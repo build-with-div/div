@@ -141,15 +141,6 @@
     ]
   },
   {
-    "kind": "rejected",
-    "reason": "the SVG paint properties belong to the SVG work",
-    "cases": [
-      "fill: red",
-      "stroke: red",
-      "stroke-width: 2px"
-    ]
-  },
-  {
     "kind": "computed",
     "reason": "Div keeps the written order; Chromium sorts the list",
     "cases": [

@@ -55,9 +55,12 @@ let tone = move || if failed.get() { Color::from_hex(0xb91c1c, false) } else { C
 <span style:color={tone()}>…</span>
 ```
 
-The type must match exactly: `Color` for `color`, `LengthValue` for
-`width`, `f32` for `opacity`, `Display` for `display`. The
-[properties reference](/reference/properties/) lists each type.
+The type is the property's: `Color` for `color`, `LengthValue` for `width`,
+`f32` for `opacity`, `Display` for `display`. The
+[properties reference](/reference/properties/) lists each type. CSS text works
+as well, `style:width={format!("{percent}%")}`, and so does an `Option`, whose
+`None` removes the property. Text is checked when it is set, so a mistake in
+it is a panic at run time and not a compile error.
 
 **A setter from code.** Every property has a typed setter on `Element`,
 such as `set_width(LengthValue::px(200.0))` or
@@ -92,6 +95,31 @@ container. The properties reference marks which properties inherit.
 
 ## Styling state
 
-Use `:hover`, `:focus` and the other pseudo-classes in a stylesheet. For
-state your code owns, use a signal in a dynamic `style:`, as the example at
-the top of this page does.
+Use `:hover`, `:focus` and the other pseudo-classes in a stylesheet, or in a
+`css!` block on the element itself:
+
+```rust
+<button style={css!("
+    padding: 6px 12px;
+    &:hover { background: #f4f4f5 }
+    @media (max-width: 400px) { width: 100% }
+")}>"Save"</button>
+```
+
+For state your code owns, use a signal in `class:name` or in a dynamic
+`style:`, as the example at the top of this page does.
+
+## Changing styles while the app runs
+
+A theme switch sets the tokens your stylesheets read with `var()`, all at once:
+
+```rust
+document.document_element().set_custom_properties([
+    ("--background", "#09090b"),
+    ("--foreground", "#fafafa"),
+])?;
+```
+
+`element.set_style("padding", "8px 16px")` sets any property from CSS text,
+and `remove_style` takes it away. In `view!`, `style:--accent={color}` sets a
+custom property.

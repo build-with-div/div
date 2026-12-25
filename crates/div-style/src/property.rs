@@ -1063,12 +1063,13 @@ pub(crate) fn content_alignment_literal(input: &str) -> Option<ContentAlignment>
 
 pub(crate) fn color(input: &str) -> Option<Color> {
     legacy_srgb_color(input)
+        .or_else(|| crate::hsl_color::hsl_color(input))
         .or_else(|| crate::color_function::color_function(input))
         .or_else(|| crate::color_spaces::color(input))
 }
 
 /// Parses a CSS `<color>` string as the `color` property does: hex, `rgb()`,
-/// named colours and the colour functions [`crate::Color`] resolves. Keywords
+/// `hsl()`, named colours and the colour functions [`crate::Color`] resolves. Keywords
 /// that need an element (`currentcolor`, system colours) return `None`. Used
 /// by `div-canvas` for `fillStyle` and `strokeStyle`.
 pub fn parse_css_color(input: &str) -> Option<Color> {
@@ -1105,11 +1106,7 @@ pub(crate) fn legacy_srgb_color(input: &str) -> Option<Color> {
 /// calc(), relative colors, missing channels and other color spaces require
 /// the richer color representation and are not accepted by this helper.
 fn rgb_color_literal(input: &str) -> Option<Color> {
-    let (name, body) = input.split_once('(')?;
-    if !name.eq_ignore_ascii_case("rgb") && !name.eq_ignore_ascii_case("rgba") {
-        return None;
-    }
-    let body = body.strip_suffix(')')?;
+    let body = crate::hsl_color::function_body(input, &["rgb", "rgba"])?;
     let (channels, alpha): (Vec<&str>, Option<&str>) = if body.contains(',') {
         let mut values: Vec<_> = body.split(',').map(str::trim).collect();
         let alpha = match values.len() {
@@ -1141,7 +1138,7 @@ fn rgb_color_literal(input: &str) -> Option<Color> {
         } else {
             token
         };
-        let value = rgb_decimal(number, false)?;
+        let value = crate::hsl_color::css_number(number)?;
         let value = if percentage {
             value / 100.0 * 255.0
         } else {
@@ -1153,31 +1150,13 @@ fn rgb_color_literal(input: &str) -> Option<Color> {
         None => 255,
         Some(token) => {
             let value = match token.strip_suffix('%') {
-                Some(percent) => rgb_decimal(percent, true)? / 100.0,
-                None => rgb_decimal(token, true)?,
+                Some(percent) => crate::hsl_color::css_number(percent)? / 100.0,
+                None => crate::hsl_color::css_number(token)?,
             };
             (value.clamp(0.0, 1.0) * 255.0).round() as u8
         }
     };
     Some(Color::from_rgba8(rgb[0], rgb[1], rgb[2], alpha))
-}
-
-/// Decimal grammar used by the pinned simple rgb path; reject Rust's NaN/inf
-/// spellings, exponent and plus syntax rather than silently invent CSS tokens.
-fn rgb_decimal(input: &str, allow_leading_point: bool) -> Option<f64> {
-    let unsigned = input.strip_prefix('-').unwrap_or(input);
-    let (whole, fraction) = match unsigned.split_once('.') {
-        Some((whole, fraction)) => (whole, Some(fraction)),
-        None => (unsigned, None),
-    };
-    if (whole.is_empty() && (!allow_leading_point || fraction.is_none()))
-        || !whole.bytes().all(|c| c.is_ascii_digit())
-        || fraction.is_some_and(|part| part.is_empty() || !part.bytes().all(|c| c.is_ascii_digit()))
-    {
-        return None;
-    }
-    let value = input.parse::<f64>().ok()?;
-    value.is_finite().then_some(value)
 }
 
 fn border(input: &str) -> Option<Border> {
@@ -3639,6 +3618,10 @@ mod tests {
             ("rgba(1, 2, 3, 12.5%)", Color::from_rgba8(1, 2, 3, 32)),
             ("rgb(1 2 3 / -5%)", Color::from_rgba8(1, 2, 3, 0)),
             ("rgb(1 2 3 / 150%)", Color::from_rgba8(1, 2, 3, 255)),
+            // CSS Syntax 3 number tokens: sign, leading point and exponent.
+            ("rgb(.5,0,0)", Color::from_rgba8(1, 0, 0, 255)),
+            ("rgb(+1,0,0)", Color::from_rgba8(1, 0, 0, 255)),
+            ("rgb(1e2,0,0)", Color::from_rgba8(100, 0, 0, 255)),
             ("#008080", Color::from_rgba8(0, 128, 128, 255)),
             ("teal", Color::from_rgba8(0, 128, 128, 255)),
         ] {

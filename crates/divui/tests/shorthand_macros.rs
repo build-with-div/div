@@ -104,6 +104,7 @@ fn style_constructs_the_longhands_of_every_shorthand() {
         "contain-intrinsic-size: auto 10px 20px",
         "grid-template: 'a b' 10px 'a c' / 1fr 2fr",
         "grid: auto-flow dense 10px / repeat(2, 1fr)",
+        "marker: none",
     ];
     for shorthand in Shorthand::ALL {
         let name = format!("{}:", shorthand.css_name());

@@ -92,10 +92,10 @@ pub mod signal;
 
 // ─── DOM wrapper modules ────────────────────────────────────
 
-mod animation_frame;
 #[doc(hidden)]
 #[path = "attribute.rs"]
 pub mod __attribute;
+mod animation_frame;
 pub use __attribute::{AttributeValue, ClassValue};
 pub use animation_frame::AnimationFrameHandle;
 mod reported_error;
@@ -117,13 +117,13 @@ mod dom_exception;
 pub use dom_exception::DomException;
 pub mod document;
 pub mod element;
-mod image;
-mod sha256;
 mod element_names;
 pub mod events;
+mod image;
 mod keyboard;
 pub mod node;
 mod node_ref;
+mod sha256;
 #[doc(hidden)]
 pub use node_ref::{__call_ref, __forward_ref};
 pub use node_ref::{create_node_ref, ElementRef, NodeRef};
@@ -160,14 +160,14 @@ pub mod http;
 pub mod menu;
 #[cfg(feature = "menu")]
 mod menu_bar;
+pub mod paths;
 #[cfg(feature = "async")]
 mod resource;
+pub mod shell;
 #[cfg(feature = "async")]
 pub mod task;
 #[cfg(feature = "testing")]
 pub mod testing;
-pub mod paths;
-pub mod shell;
 pub mod window;
 mod window_focus;
 
@@ -205,11 +205,11 @@ pub use node::{Node, NodeType};
 pub use pointer::{
     Buttons, MouseInfo, Point, PointerId, PointerInfo, PointerInput, PointerInputKind, PointerType,
 };
+pub use scoped_style::ScopedStyle;
 pub use scroll_button::{
     ScrollButton, ScrollButtonAvailability, ScrollButtonDirection, ScrollButtonState,
     ScrollSnapStrictness,
 };
-pub use scoped_style::ScopedStyle;
 pub use style::{Bitmap, Error, Rect};
 pub use style_preset::{StylePreset, UserAgentStyle};
 pub use text_node::{TextNode, WeakTextNode};
@@ -252,8 +252,6 @@ pub use app::{
     WindowOptions,
 };
 pub use app_spec::AppSpec;
-pub use image::Image;
-pub use shell::system_time_zone;
 pub use div_engine::{
     AccessibilityAction, AccessibilityLive, AccessibilityNode, AccessibilityNodeId,
     AccessibilityPlatformAction, AccessibilityRelation, AccessibilityRole,
@@ -272,6 +270,8 @@ pub use div_engine::{StyleSheetError, StyleSheetId};
     all(feature = "windows", target_os = "windows")
 ))]
 pub use div_platform::{KeyboardInput, PlatformEvent};
+pub use image::Image;
+pub use shell::system_time_zone;
 
 // ─── Re-exports: proc macros ────────────────────────────────
 

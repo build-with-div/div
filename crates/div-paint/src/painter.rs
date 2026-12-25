@@ -17548,7 +17548,9 @@ fn paint_css_image_tile(
                     skia_hinted_gradient_interpolation(gradient.color_space),
                     Some(&tile_matrix),
                 ));
-            } else if gradient.color_space == GradientColorSpace::Srgb {
+            } else if gradient.color_space == GradientColorSpace::Srgb
+                && !crate::effects::has_translucent_stop(&gradient.stops, &style.color)
+            {
                 let colors = hinted_stops.as_ref().map_or_else(
                     || gradient_colors(&gradient.stops, &style.color, opacity_multiplier),
                     |stops| resolved_gradient_colors(stops, opacity_multiplier),
@@ -17664,7 +17666,9 @@ fn paint_css_image_tile(
                         skia_hinted_gradient_interpolation(gradient.color_space),
                         Some(&tile_matrix),
                     ));
-                } else if gradient.color_space == GradientColorSpace::Srgb {
+                } else if gradient.color_space == GradientColorSpace::Srgb
+                && !crate::effects::has_translucent_stop(&gradient.stops, &style.color)
+            {
                     let colors = hinted_stops.as_ref().map_or_else(
                         || gradient_colors(&gradient.stops, &style.color, opacity_multiplier),
                         |stops| resolved_gradient_colors(stops, opacity_multiplier),
@@ -17716,7 +17720,9 @@ fn paint_css_image_tile(
                     skia_hinted_gradient_interpolation(gradient.color_space),
                     Some(&local_matrix),
                 ));
-            } else if gradient.color_space == GradientColorSpace::Srgb {
+            } else if gradient.color_space == GradientColorSpace::Srgb
+                && !crate::effects::has_translucent_stop(&gradient.stops, &style.color)
+            {
                 let colors = hinted_stops.as_ref().map_or_else(
                     || gradient_colors(&gradient.stops, &style.color, opacity_multiplier),
                     |stops| resolved_gradient_colors(stops, opacity_multiplier),
@@ -17806,7 +17812,9 @@ fn paint_css_image_tile(
                     skia_hinted_gradient_interpolation(gradient.color_space),
                     Some(&matrix),
                 ));
-            } else if gradient.color_space == GradientColorSpace::Srgb {
+            } else if gradient.color_space == GradientColorSpace::Srgb
+                && !crate::effects::has_translucent_stop(&gradient.stops, &style.color)
+            {
                 let colors = hinted_stops.as_ref().map_or_else(
                     || gradient_colors(&gradient.stops, &style.color, opacity_multiplier),
                     |stops| resolved_gradient_colors(stops, opacity_multiplier),
@@ -19641,25 +19649,6 @@ fn paint_box_shadows(
     ignore_border_radius: bool,
 ) {
     let has_border_radius = style.has_border_radius() && !ignore_border_radius;
-    fn outset_shadow_corner(radius: Point, spread: f32, box_size: (f32, f32)) -> Point {
-        if radius.x <= 0.0 || radius.y <= 0.0 || spread == 0.0 {
-            return radius;
-        }
-        let coverage = if box_size.0 > 0.0 && box_size.1 > 0.0 {
-            2.0 * (radius.x / box_size.0).min(radius.y / box_size.1)
-        } else {
-            1.0
-        };
-        let adjust = |value: f32| {
-            if spread < 0.0 || value > spread || coverage > 1.0 {
-                return (value + spread).max(0.0);
-            }
-            let ratio = value / spread;
-            (value + spread * (1.0 - (1.0 - ratio).powi(3) * (1.0 - coverage.powi(3)))).max(0.0)
-        };
-        Point::new(adjust(radius.x), adjust(radius.y))
-    }
-
     for shadow in style.box_shadow.iter().rev() {
         if shadow.inset != inset_only {
             continue;
@@ -19756,7 +19745,7 @@ fn paint_box_shadows(
                 if has_border_radius {
                     let hole_radii = normalize_radii_to_rect(
                         padding_radii.map(|radius| {
-                            outset_shadow_corner(
+                            crate::outline::outset_corner(
                                 radius,
                                 -shadow.spread_radius,
                                 (padding_rect.width(), padding_rect.height()),
@@ -19795,7 +19784,14 @@ fn paint_box_shadows(
             if has_border_radius {
                 let element_radii = normalized_border_radii(style, &border_rect);
                 let border_rrect = RRect::new_rect_radii(border_rect, &element_radii);
-                canvas.clip_rrect(border_rrect, ClipOp::Difference, true);
+                // The antialiased edge of an opaque background has the shadow
+                // behind it (`everyday-css-paint-v1`: `shadow-soft`).
+                let kept_out = if style.background_color.is_opaque() {
+                    border_rrect.with_inset((1.0, 1.0))
+                } else {
+                    border_rrect
+                };
+                canvas.clip_rrect(kept_out, ClipOp::Difference, true);
                 let saturated = element_radii[0].x + element_radii[1].x
                     >= border_rect.width() - 0.01
                     || element_radii[3].x + element_radii[2].x >= border_rect.width() - 0.01
@@ -19808,7 +19804,7 @@ fn paint_box_shadows(
                             (element_radii[i].y + shadow.spread_radius).max(0.0),
                         )
                     } else {
-                        outset_shadow_corner(
+                        crate::outline::outset_corner(
                             element_radii[i],
                             shadow.spread_radius,
                             (border_rect.width(), border_rect.height()),
@@ -22385,7 +22381,7 @@ fn one_device_pixel(canvas: &Canvas, style: &ComputedStyle) -> f32 {
 /// Paint borders around the border-box.
 ///
 /// Extracted from Blink's `BoxBorderPainter` (box_border_painter.cc).
-fn paint_borders(
+pub(crate) fn paint_borders(
     canvas: &Canvas,
     fragment: &Fragment,
     style: &ComputedStyle,
@@ -24619,6 +24615,18 @@ fn paint_outline(
     let by = abs_offset.top.round().to_f32();
     let br = (abs_offset.left + fragment.size.width).round().to_f32();
     let bb = (abs_offset.top + fragment.size.height).round().to_f32();
+    let border_box = Rect::from_ltrb(bx, by, br, bb);
+    if !fragment.paint_zero_block_outline
+        && crate::outline::paint(
+            canvas,
+            fragment,
+            style,
+            border_box,
+            &normalized_border_radii(style, &border_box),
+        )
+    {
+        return;
+    }
 
     // Outline box = border box expanded by (outline-offset + outline-width)
     let expand = offset_px + ow;

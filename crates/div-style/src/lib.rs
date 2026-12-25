@@ -31,6 +31,7 @@ mod font_keywords;
 mod font_types;
 mod gradient_literal;
 mod grid_shorthands;
+mod hsl_color;
 mod inline_style;
 mod layout_systems;
 mod literals_box;

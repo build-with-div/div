@@ -89,7 +89,15 @@ In the app's `Cargo.toml`:
 [package.metadata.div]
 assets = "assets"          # the folder shipped next to the binary (the default)
 watch = ["shaders"]        # more paths for div dev to watch
+icon = "assets/icon.png"   # the icon of the file div build makes
+id = "dev.example.notes"   # the id you give App::new
+name = "Notes"             # the name people see
 ```
+
+The icon is a square PNG, best 256 pixels or more, or an ICO file. On Windows
+it goes into the `.exe`. On Linux, where a program file has no icon, `build`
+writes `<id>.desktop` and `<id>.png` beside the program, for your package to
+install. The icon of the running window is [`App::icon`](/docs/services/images/#icons).
 
 There is no installer, code signing or app bundle yet: `build` produces a
 folder you can zip.

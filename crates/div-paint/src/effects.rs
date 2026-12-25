@@ -207,6 +207,42 @@ pub(crate) struct Effects {
     pub(crate) owns_opacity: bool,
 }
 
+/// Whether nothing in `fragment` draws outside its boxes: no text, shadow,
+/// outline, picture, transform or generated drawing.
+fn boxes_only(fragment: &Fragment, doc: &Document) -> bool {
+    if fragment.kind != div_layout::FragmentKind::Box || fragment.node_id.is_none() {
+        return false;
+    }
+    let style = &doc.node(fragment.node_id).style;
+    style.box_shadow.is_empty()
+        && !style.has_outline()
+        && style.border_image.is_none()
+        && fragment.children.iter().all(|child| {
+            boxes_only(child, doc) && {
+                let style = &doc.node(child.node_id).style;
+                !style.has_compositing_effect() && !style.has_transform()
+            }
+        })
+}
+
+/// The union of the border boxes in `fragment`, which is at `origin`.
+fn boxes(fragment: &Fragment, origin: Point) -> Rect {
+    let mut area = Rect::from_xywh(
+        origin.x,
+        origin.y,
+        fragment.size.width.to_f32(),
+        fragment.size.height.to_f32(),
+    );
+    for child in &fragment.children {
+        let offset = Point::new(
+            origin.x + child.offset.left.to_f32(),
+            origin.y + child.offset.top.to_f32(),
+        );
+        area.join(boxes(child, offset));
+    }
+    area
+}
+
 /// Open the layers around everything `fragment` draws.
 pub(crate) fn begin(
     canvas: &Canvas,
@@ -267,7 +303,10 @@ pub(crate) fn begin(
     if let Some(filter) = image_filter(&style.filter, None) {
         let mut paint = Paint::default();
         paint.set_image_filter(filter);
-        canvas.save_layer_owned(None, Some(&paint), SaveLayerFlags::empty());
+        // A gradient's dither noise starts at the layer's corner.
+        let bounds = boxes_only(fragment, doc)
+            .then(|| boxes(fragment, Point::new(border_box.left, border_box.top)));
+        canvas.save_layer_owned(bounds, Some(&paint), SaveLayerFlags::empty());
         effects.layers += 1;
     }
     effects
@@ -278,6 +317,28 @@ pub(crate) fn end(canvas: &Canvas, effects: &Effects) {
     for _ in 0..effects.layers {
         canvas.restore();
     }
+}
+
+/// A length or percentage in pixels.
+fn used(length: impl std::borrow::Borrow<div_geometry::Length>, basis: f32) -> f32 {
+    let length = length.borrow();
+    if length.is_calculated() {
+        length.calculated(basis)
+    } else if length.is_percent() {
+        length.value() * basis / 100.0
+    } else {
+        length.value()
+    }
+}
+
+/// Whether a gradient has a stop that isn't opaque, which is when it shows
+/// that colours are multiplied by their alpha before they are mixed (CSS
+/// Images 4, section 3.4.2).
+pub(crate) fn has_translucent_stop(
+    stops: &[div_style::GradientStop],
+    current: &div_style::Color,
+) -> bool {
+    stops.iter().any(|stop| stop.color.resolve(current).a < 1.0)
 }
 
 fn clip_shape(shape: &ClipShape, area: Rect) -> Path {
@@ -297,10 +358,10 @@ fn clip_shape(shape: &ClipShape, area: Rect) -> Path {
     match shape {
         ClipShape::Inset { offsets, radii } => {
             let [top, right, bottom, left] = offsets;
-            let mut left = left.calculated(width);
-            let mut right = right.calculated(width);
-            let mut top = top.calculated(height);
-            let mut bottom = bottom.calculated(height);
+            let mut left = used(left, width);
+            let mut right = used(right, width);
+            let mut top = used(top, height);
+            let mut bottom = used(bottom, height);
             // Offsets that meet shrink in proportion (CSS Shapes 1).
             let shrink = |start: &mut f32, end: &mut f32, length: f32| {
                 let sum = *start + *end;
@@ -317,9 +378,8 @@ fn clip_shape(shape: &ClipShape, area: Rect) -> Path {
                 area.right - right,
                 area.bottom - bottom,
             );
-            let mut corners = radii.map(|(x, y)| {
-                Point::new(x.calculated(width).max(0.0), y.calculated(height).max(0.0))
-            });
+            let mut corners =
+                radii.map(|(x, y)| Point::new(used(x, width).max(0.0), used(y, height).max(0.0)));
             // Corners that meet shrink together (CSS Backgrounds 3, 5.5).
             let [a, b, c, d] = corners;
             let factor = [
@@ -342,7 +402,7 @@ fn clip_shape(shape: &ClipShape, area: Rect) -> Path {
             let radius = match radius {
                 // A percentage is of the box's diagonal over the root of two.
                 RadialGradientSize::Explicit(radius, _) => {
-                    radius.calculated(width.hypot(height) / std::f32::consts::SQRT_2)
+                    used(radius, width.hypot(height) / std::f32::consts::SQRT_2)
                 }
                 side => {
                     let x = to_side(side, center.x, area.left, width);
@@ -359,7 +419,7 @@ fn clip_shape(shape: &ClipShape, area: Rect) -> Path {
             let center = point(*center);
             let radius = |size: &RadialGradientSize, center: f32, start: f32, length: f32| {
                 match size {
-                    RadialGradientSize::Explicit(radius, _) => radius.calculated(length),
+                    RadialGradientSize::Explicit(radius, _) => used(radius, length),
                     side => to_side(side, center, start, length),
                 }
                 .max(0.0)
@@ -374,10 +434,7 @@ fn clip_shape(shape: &ClipShape, area: Rect) -> Path {
         }
         ClipShape::Polygon { even_odd, points } => {
             for (index, (x, y)) in points.iter().enumerate() {
-                let point = Point::new(
-                    area.left + x.calculated(width),
-                    area.top + y.calculated(height),
-                );
+                let point = Point::new(area.left + used(x, width), area.top + used(y, height));
                 if index == 0 {
                     path.move_to(point);
                 } else {
@@ -396,9 +453,9 @@ fn clip_shape(shape: &ClipShape, area: Rect) -> Path {
 fn along(position: BackgroundPosition, start: f32, length: f32) -> f32 {
     match position {
         BackgroundPosition::Percent(percent) => start + length * percent / 100.0,
-        BackgroundPosition::Length(value) => start + value.calculated(length),
+        BackgroundPosition::Length(value) => start + used(value, length),
         BackgroundPosition::Edge { end, offset } => {
-            let offset = offset.calculated(length);
+            let offset = used(offset, length);
             if end {
                 start + length - offset
             } else {
