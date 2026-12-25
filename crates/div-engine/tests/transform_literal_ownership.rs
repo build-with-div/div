@@ -195,7 +195,7 @@ fn invalid_literals_leave_scene_unchanged_and_removed_sources_do_not_survive() {
             "translate(20px,7px) junk",
             "scale(NaN)",
             "scale(1e100)",
-            "translate(calc(50% + 1px))",
+            "translate(calc(50% + 1deg))",
         ] {
             assert!(parse_literal(StyleProperty::Transform, input).is_err());
             assert_eq!(engine.bounds(node).unwrap(), bounds);
