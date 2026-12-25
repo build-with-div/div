@@ -12,6 +12,8 @@
 - `page_theme` (9 tests), `every_component_follows_the_pages_class` in the gallery (all but Toast, which `page_theme` has), `text_color_repaint` in `divui` (3 tests).
 - The test helper `states::translucent` takes its value from `color-mix()`, which the shadows now use. Before it scaled the alpha itself; the last bit of a float differs.
 
+- Pictures of all 112 gallery pages (every component, light and dark, closed and open) before and after, Windows, 1x. With `with_theme`: 111 identical. Switched by the class while mounted: 107 identical; the pulsing skeletons and turning spinners (4) are caught at another moment. The page left over in both, `toast-open-light`, is the fixed text color: the hovered button's label is now `--accent-foreground` (#171717), as Chromium computes it, and was `--foreground` (#0a0a0a).
+
 ## Known gaps
 
 - Text styled by `::first-line` or `::first-letter` still keeps the color of its last layout when a script changes the element's color and nothing else. Chrome draws the new one. Owner: inline layout.
