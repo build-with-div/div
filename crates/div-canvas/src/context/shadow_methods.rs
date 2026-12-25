@@ -1,4 +1,7 @@
 //! The shadow attributes (HTML Standard §4.12.5.1.15, "Shadows").
+//!
+//! Upstream file (Chromium 147.0.7727.50, BSD-3-Clause):
+//! `third_party/blink/renderer/modules/canvas/canvas2d/canvas_rendering_context_2d_state.cc`.
 
 use super::{parse_canvas_color, serialize_canvas_color, CanvasRenderingContext2D};
 use crate::shadow::Shadow;

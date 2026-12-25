@@ -75,6 +75,14 @@ same builds and flags, and again every earlier trace's entry stayed unchanged
 on both platforms. Their 5 canvases and 25 observations are identical on Linux
 and Windows.
 
+The nine shadow traces (`shadow-*`) were added on 25 December 2026. Linux was
+captured locally, offline, as before. Windows was captured on a GitHub Actions
+`windows-2025` runner (AMD class) with the same pinned build, in a capture of
+every trace: every earlier trace's Windows entry and bitmap, text included,
+came out byte-identical to the stored ones before the new entries were taken.
+Of their 39 canvases, the 38 without text are identical on Linux and Windows,
+and so are their 62 observations; `shadow-text` differs, as other text does.
+
 ## CPU classes
 
 Pinned Chromium's own pixels differ between Intel and AMD CPUs on three
