@@ -1,10 +1,7 @@
 //! Faults a review of the reactive runtime and its document calls found.
 
 use div::prelude::*;
-use div::{
-    create_effect, create_signal, AttributeNamespace, Document, Image, Namespace, Node,
-    RenderOptions,
-};
+use div::{create_signal, AttributeNamespace, Document, Image, Namespace, Node, RenderOptions};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 

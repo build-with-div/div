@@ -668,6 +668,7 @@ mod desktop {
                     icon: None,
                     backend: Default::default(),
                     engine_options: None,
+                    style_preset: crate::StylePreset::NONE,
                     #[cfg(feature = "menu")]
                     menu: None,
                 },
