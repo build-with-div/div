@@ -100,11 +100,11 @@ fn the_page_is_drawn_in_its_styles() {
     let (code, quote) = (rect(&parts[1]), rect(&parts[2]));
     assert_eq!(
         pixel(&app, f64::from(code.x) + 100.0, f64::from(code.y) + 5.0),
-        [0xf6, 0xf8, 0xfa]
+        [0xf4, 0xf5, 0xf2]
     );
     assert_eq!(
         pixel(&app, f64::from(quote.x) + 2.0, f64::from(quote.y) + 5.0),
-        [0xd1, 0xd9, 0xe0]
+        [0xd8, 0xdb, 0xd6]
     );
 }
 

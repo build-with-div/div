@@ -80,7 +80,7 @@ pub fn svg_element_rect(doc: &Document, fragment: &Fragment, node: NodeId) -> Op
                 ctm = ctm.then_apply(&nested.content_transform());
                 viewport = Viewport { width, height };
             }
-            Kind::Use | Kind::Shape | Kind::Nothing => return None,
+            Kind::Use | Kind::Shape | Kind::Text | Kind::Nothing => return None,
         }
     }
     let bounds = painter.fill_box(&element, viewport)?;
@@ -124,7 +124,7 @@ impl<'a> Painter<'a> {
             return None;
         }
         match kind {
-            Kind::Nothing => None,
+            Kind::Nothing | Kind::Text => None,
             Kind::Group => self.child_at(element, &ctm, viewport, point),
             Kind::Viewport => {
                 let nested = self.nested_viewport(node, viewport)?;

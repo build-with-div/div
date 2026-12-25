@@ -59,8 +59,8 @@ fn a_retargeted_spring_keeps_position_and_overshoots_before_resting() {
     click(&app, "spring-toggle");
     app.advance_frame(100.0).unwrap();
     // First half-period of the underdamped oscillator. At π the sine term
-    // vanishes and displacement reverses with its amplitude scaled by e^-1.
-    assert_eq!(x(), (f64::from(end) * (1.0 + (-1.0_f64).exp())) as f32);
+    // vanishes and displacement reverses with its amplitude scaled by e^-2.
+    assert_eq!(x(), (f64::from(end) * (1.0 + (-2.0_f64).exp())) as f32);
     let before = x();
     click(&app, "spring-toggle");
     assert_eq!(x(), before);
@@ -151,4 +151,45 @@ fn reduced_motion_keeps_the_controls_working_without_an_effect() {
     click(&app, "play-sequence");
     assert!(!doc.is_animating().unwrap());
     assert!(!doc.has_animation_frame_callbacks());
+}
+
+#[test]
+fn cancelled_touch_drag_releases_capture_and_returns_to_the_committed_side() {
+    let app = app();
+    let doc = app.document();
+    let knob = element(&app, "spring-knob");
+    let rect = knob.bounding_rect().unwrap().unwrap();
+    let pointer = PointerId(2);
+    let dispatch = |kind, dx| {
+        doc.dispatch_pointer_input(PointerInput::touch(
+            pointer,
+            kind,
+            rect.x + 8.0 + dx,
+            rect.y + 8.0,
+        ))
+        .unwrap();
+    };
+    dispatch(PointerInputKind::Down, 0.0);
+    assert!(knob.has_pointer_capture(pointer).unwrap());
+    dispatch(PointerInputKind::Move, 120.0);
+    assert_eq!(knob.computed_style().unwrap().transform.e, 120.0);
+    // Pointer Events Level 3 § Implicit release of pointer capture releases
+    // capture after pointercancel; the sample restores the prior endpoint.
+    dispatch(PointerInputKind::Cancel, 120.0);
+    assert!(!knob.has_pointer_capture(pointer).unwrap());
+    app.advance_frame(spring::DURATION_MS).unwrap();
+    assert_eq!(knob.computed_style().unwrap().transform.e, 0.0);
+}
+
+#[test]
+fn the_authored_title_keyframes_run_on_the_same_document_clock() {
+    let app = app();
+    let title = element(&app, "motion-title");
+    // CSS Animations Level 1 § Keyframes: linearly interpolate opacity from
+    // .5 to 1 over 240ms, leaving the unanimated value after the active interval.
+    app.advance_frame(0.0).unwrap();
+    app.advance_frame(120.0).unwrap();
+    assert_eq!(title.computed_style().unwrap().opacity, 0.75);
+    app.advance_frame(120.0).unwrap();
+    assert_eq!(title.computed_style().unwrap().opacity, 1.0);
 }

@@ -109,8 +109,8 @@ impl CanvasRenderingContext2D {
     pub fn set_font(&mut self, font: &str) {
         let relative = resolve_relative_size(font, self.font_size_base);
         let state = self.text_state();
-        // CurrentFontResolvedAndUpToDate. A relative size may resolve
-        // differently against a new base, so it is resolved again.
+        // Re-resolve the font when its base changed: a relative size may
+        // resolve differently against a new base.
         if relative.is_none()
             && font == state.unparsed_font
             && state.font.is_some()
