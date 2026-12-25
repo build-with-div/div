@@ -29,6 +29,7 @@ pub struct AppSpec {
     exit_on_last_window_closed: bool,
     backend: BackendPreference,
     engine_options: Option<EngineOptions>,
+    style_preset: crate::StylePreset,
 }
 
 impl App {
@@ -48,11 +49,13 @@ impl App {
             exit_on_last_window_closed: true,
             backend: BackendPreference::Auto,
             engine_options: None,
+            style_preset: crate::StylePreset::NONE,
         }
     }
 }
 
 impl AppSpec {
+    /// Return the ID used to identify this app to platform services.
     pub fn id(&self) -> &str {
         &self.id
     }
@@ -109,6 +112,7 @@ impl AppSpec {
         self
     }
 
+    /// Set the default presentation backend preference for the app's windows.
     pub fn backend(mut self, backend: BackendPreference) -> Self {
         self.backend = backend;
         self
@@ -122,11 +126,34 @@ impl AppSpec {
         self
     }
 
+    /// The starting style of every window that does not set its own with
+    /// [`WindowSpec::style_preset`]. Without this call a window starts
+    /// unstyled ([`StylePreset::NONE`](crate::StylePreset::NONE)).
+    ///
+    /// ```no_run
+    /// use div::prelude::*;
+    /// use div::{App, StylePreset, window::WindowSpec};
+    ///
+    /// App::new("dev.example.notes")
+    ///     .style_preset(StylePreset::BROWSER)
+    ///     .window(WindowSpec::new("main"), || view! { <h1>"Notes"</h1> })
+    ///     .run()
+    /// # .unwrap();
+    /// ```
+    pub fn style_preset(mut self, preset: crate::StylePreset) -> Self {
+        self.style_preset = preset;
+        self
+    }
+
     /// Open the declared windows and block until the app exits.
     ///
     /// When `DIV_RENDER_PNG` names a file, render the first declared
     /// window's first frame there instead, as [`App::run`] does.
+    ///
+    /// A panic in a view, a listener or an effect does not end the app: see
+    /// [`PanicPolicy::Report`](crate::PanicPolicy::Report).
     pub fn run(self) -> Result<(), Error> {
+        let _report = report_panics();
         crate::paths::set_current(&self.id);
         let defaults = Defaults {
             title: self.name.clone().unwrap_or_else(|| self.id.clone()),
@@ -134,6 +161,7 @@ impl AppSpec {
             icon: self.icon,
             backend: self.backend,
             engine_options: self.engine_options,
+            style_preset: self.style_preset,
             #[cfg(feature = "menu")]
             menu: self.menu,
         };
@@ -157,6 +185,15 @@ impl AppSpec {
     }
 }
 
+/// Keep the app going when its code panics, until the result is dropped. An
+/// image of the first frame is asked for to find out whether the app works,
+/// so there a panic ends the program.
+pub(crate) fn report_panics() -> Option<crate::panics::ReportByDefault> {
+    std::env::var_os(RENDER_PNG_ENV)
+        .is_none()
+        .then(crate::panics::ReportByDefault::new)
+}
+
 /// What a window takes from its app when its spec does not say.
 pub(crate) struct Defaults {
     pub(crate) title: String,
@@ -165,6 +202,7 @@ pub(crate) struct Defaults {
     pub(crate) backend: BackendPreference,
     /// The app's explicit choice, if any (RFC 0012).
     pub(crate) engine_options: Option<EngineOptions>,
+    pub(crate) style_preset: crate::StylePreset,
     #[cfg(feature = "menu")]
     pub(crate) menu: Option<std::rc::Rc<dyn Fn() -> crate::menu::Menu>>,
 }
@@ -175,6 +213,7 @@ impl Defaults {
         let mut builder = App::builder()
             .title(spec.title.clone().unwrap_or_else(|| self.title.clone()))
             .size(spec.size)
+            .style_preset(spec.style_preset.unwrap_or(self.style_preset))
             .backend(self.backend);
         if let Some(options) = self.engine_options {
             builder = builder.engine_options(options);
@@ -452,7 +491,7 @@ mod desktop {
                 let result = match action {
                     Action::Nothing => Ok(()),
                     Action::Run(run) => {
-                        run();
+                        crate::context::run_callback(document, || "a menu action".into(), || run());
                         Ok(())
                     }
                     Action::Role(Role::Quit) => {
@@ -516,6 +555,10 @@ mod desktop {
     }
 
     impl PlatformApplication for WindowApp {
+        fn report_application_error(&mut self, operation: &str, message: &str) {
+            self.with(|app| app.report_application_error(operation, message));
+        }
+
         fn event(&mut self, event: PlatformEvent) -> Result<(), String> {
             self.with(|app| app.event(event))?;
             #[cfg(feature = "menu")]
@@ -636,6 +679,7 @@ mod desktop {
                     icon: None,
                     backend: Default::default(),
                     engine_options: None,
+                    style_preset: crate::StylePreset::NONE,
                     #[cfg(feature = "menu")]
                     menu: None,
                 },

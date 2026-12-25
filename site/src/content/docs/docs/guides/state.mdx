@@ -1,0 +1,18 @@
+---
+title: "Guide: state"
+description: Signals, memos, effects and context in one small shop.
+---
+
+import Guide from '../../../../components/Guide.astro';
+
+<Guide name="state" />
+
+| You write | As in React |
+| --- | --- |
+| `create_signal(0)` | `useState` |
+| `create_memo` | `useMemo`, without a dependency list |
+| `create_effect` | `useEffect`, without a dependency list |
+| `provide_context` / `expect_context` | context |
+
+The view function runs once. Only the parts that read a signal run again when
+it changes. More: [Events and state](/docs/concepts/events-and-state/).

@@ -1,11 +1,30 @@
-//! shadcn/ui components for Div.
+//! Styled UI components for Div, with headless behavior in [`primitives`].
 //!
-//! `div-components` is a working name. Components are written with the
-//! public `divui` crate only, with inline styles, until typed style rules
-//! and theme tokens land in the engine. Each component's pixels are compared
-//! with shadcn/ui rendered by Chromium; see `crates/div-components/README.md` for the
-//! harness and `docs/progress/tracks/components.md` for measured results.
+//! Use the components as `view!` tags. Start a document with [`PRESET`] to
+//! install its base rules and theme variables. Use `class="dark"` to apply
+//! the dark token values in a subtree, or [`with_theme`] for components
+//! that select tokens while they build their views.
+//!
+//! ```
+//! use div::prelude::*;
+//! use div_components::{Button, ButtonProps, ButtonSize, ButtonVariant, PRESET};
+//!
+//! # fn main() -> Result<(), Error> {
+//! let doc = Document::new(320, 160)?;
+//! doc.set_style_preset(PRESET)?;
+//! let view = div::with_document(&doc, || view! {
+//!     <Button variant={ButtonVariant::Default} size={ButtonSize::Default}
+//!             disabled={false} button_type={"button"}>"Save"</Button>
+//! });
+//! div::mount_view(&doc.body(), view);
+//! assert_eq!(doc.body().text_content()?, "Save");
+//! # Ok(())
+//! # }
+//! ```
 
+#![deny(missing_docs)]
+
+mod accordion;
 mod alert;
 mod alert_dialog;
 mod avatar;
@@ -13,6 +32,7 @@ mod badge;
 mod button;
 mod card;
 mod checkbox;
+mod collapsible;
 mod css;
 mod dialog;
 mod dropdown_menu;
@@ -21,6 +41,7 @@ mod form;
 mod icons;
 mod input;
 mod label;
+mod preset;
 pub mod primitives;
 mod progress;
 mod radio_group;
@@ -30,15 +51,18 @@ mod select_none_tests;
 mod separator;
 mod sheet;
 mod skeleton;
+mod slider;
 mod states;
 mod switch;
 mod table;
 mod tabs;
 #[cfg(test)]
 mod test_support;
+mod text_limits;
 mod textarea;
 mod theme;
 mod toast;
+mod toggle;
 mod tooltip;
 
 pub use alert::{
@@ -49,13 +73,14 @@ pub use alert_dialog::{
     AlertDialog, AlertDialogAction, AlertDialogActionProps, AlertDialogCancel,
     AlertDialogCancelProps, AlertDialogContent, AlertDialogContentProps, AlertDialogDescription,
     AlertDialogDescriptionProps, AlertDialogFooter, AlertDialogFooterProps, AlertDialogHeader,
-    AlertDialogHeaderProps, AlertDialogProps, AlertDialogSize, AlertDialogTitle,
-    AlertDialogTitleProps, AlertDialogTrigger, AlertDialogTriggerProps,
+    AlertDialogHeaderProps, AlertDialogMedia, AlertDialogMediaProps, AlertDialogProps,
+    AlertDialogSize, AlertDialogTitle, AlertDialogTitleProps, AlertDialogTrigger,
+    AlertDialogTriggerProps,
 };
 pub use avatar::{
     Avatar, AvatarBadge, AvatarBadgeProps, AvatarFallback, AvatarFallbackProps, AvatarGroup,
     AvatarGroupCount, AvatarGroupCountProps, AvatarGroupProps, AvatarImage, AvatarImageProps,
-    AvatarProps, AvatarSize,
+    AvatarProps, AvatarSize, AvatarSource,
 };
 pub use badge::{Badge, BadgeProps, BadgeVariant};
 pub use button::{Button, ButtonProps, ButtonSize, ButtonVariant};
@@ -89,6 +114,7 @@ pub use form::{
 pub use icons::{Icon, LucideIcon, LucideIconProps};
 pub use input::{Input, InputProps};
 pub use label::{Label, LabelProps};
+pub use preset::PRESET;
 pub use progress::{Progress, ProgressProps};
 pub use radio_group::{RadioGroup, RadioGroupItem, RadioGroupItemProps, RadioGroupProps};
 pub use select::{
@@ -129,9 +155,8 @@ thread_local! {
 
 /// The theme components read while they build their views.
 ///
-/// This stands in for the cascade of shadcn's CSS custom properties: the
-/// `.dark` class on the root swaps every token at once. It is replaced by
-/// typed theme tokens once they exist.
+/// The default is [`Theme::LIGHT`]. Use [`with_theme`] to override the
+/// build-time choice for a subtree.
 pub fn current_theme() -> Theme {
     CURRENT_THEME.with(Cell::get)
 }
@@ -161,3 +186,64 @@ mod tests {
         assert_eq!(current_theme(), Theme::LIGHT);
     }
 }
+
+pub use accordion::{
+    Accordion, AccordionContent, AccordionContentProps, AccordionItem, AccordionItemProps,
+    AccordionProps, AccordionTrigger, AccordionTriggerProps,
+};
+pub use collapsible::{
+    Collapsible, CollapsibleContent, CollapsibleContentProps, CollapsibleProps, CollapsibleTrigger,
+    CollapsibleTriggerProps,
+};
+pub use slider::{Slider, SliderProps};
+pub use toggle::{
+    Toggle, ToggleGroup, ToggleGroupItem, ToggleGroupItemProps, ToggleGroupProps, ToggleProps,
+    ToggleSize, ToggleVariant,
+};
+
+mod aspect_ratio;
+mod breadcrumb;
+mod kbd;
+mod landmark_parts;
+mod pagination;
+mod spinner;
+pub use aspect_ratio::{AspectRatio, AspectRatioProps};
+pub use breadcrumb::{
+    Breadcrumb, BreadcrumbEllipsis, BreadcrumbEllipsisProps, BreadcrumbItem, BreadcrumbItemProps,
+    BreadcrumbLink, BreadcrumbLinkProps, BreadcrumbList, BreadcrumbListProps, BreadcrumbPage,
+    BreadcrumbPageProps, BreadcrumbProps, BreadcrumbSeparator, BreadcrumbSeparatorProps,
+};
+pub use kbd::{Kbd, KbdGroup, KbdGroupProps, KbdProps};
+pub use pagination::{
+    Pagination, PaginationContent, PaginationContentProps, PaginationEllipsis,
+    PaginationEllipsisProps, PaginationItem, PaginationItemProps, PaginationLink,
+    PaginationLinkProps, PaginationNext, PaginationNextProps, PaginationPrevious,
+    PaginationPreviousProps, PaginationProps,
+};
+pub use spinner::{Spinner, SpinnerProps};
+
+mod resizable;
+mod scroll_area;
+pub use resizable::{
+    ResizableHandle, ResizableHandleProps, ResizableOptions, ResizablePanel, ResizablePanelGroup,
+    ResizablePanelGroupProps, ResizablePanelProps, ResizableState,
+};
+pub use scroll_area::{ScrollArea, ScrollAreaProps, ScrollAxes};
+
+mod navigation_menu;
+pub use navigation_menu::{
+    NavigationMenu, NavigationMenuContent, NavigationMenuContentProps, NavigationMenuItem,
+    NavigationMenuItemProps, NavigationMenuLink, NavigationMenuLinkProps, NavigationMenuList,
+    NavigationMenuListProps, NavigationMenuProps, NavigationMenuTrigger,
+    NavigationMenuTriggerProps,
+};
+
+mod sidebar;
+pub use sidebar::{
+    Sidebar, SidebarCollapse, SidebarContent, SidebarContentProps, SidebarFooter,
+    SidebarFooterProps, SidebarGroup, SidebarGroupLabel, SidebarGroupLabelProps, SidebarGroupProps,
+    SidebarHeader, SidebarHeaderProps, SidebarInset, SidebarInsetProps, SidebarMenu,
+    SidebarMenuButton, SidebarMenuButtonProps, SidebarMenuItem, SidebarMenuItemProps,
+    SidebarMenuProps, SidebarOptions, SidebarProps, SidebarProvider, SidebarProviderProps,
+    SidebarSide, SidebarState, SidebarTrigger, SidebarTriggerProps,
+};

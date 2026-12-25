@@ -3489,8 +3489,696 @@ ported_to = [
 ]
 referenced_by = []
 
+[[source]]
+id = "L0251"
+upstream = "wpt"
+path = "css/css-color/parsing/color-computed-hsl.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+ported_to = [
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0252"
+upstream = "wpt"
+path = "css/css-color/parsing/color-valid-hsl.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+ported_to = [
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0253"
+upstream = "wpt"
+path = "css/css-color/parsing/color-invalid-hsl.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+ported_to = [
+    "crates/div-canvas/src/context/color_parse_tests.rs",
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0254"
+upstream = "wpt"
+path = "css/css-sizing/abspos-auto-sizing-fit-content-percentage-005.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+cited_as = [
+    "css/css-sizing/abspos-auto-sizing-fit-content-percentage-005",
+]
+ported_to = [
+    "crates/div-layout/tests/abspos_keyword_height_percent_tests.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0255"
+upstream = "wpt"
+path = "css/css-sizing/abspos-auto-sizing-fit-content-percentage-007.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+ported_to = [
+    "crates/div-layout/tests/abspos_keyword_height_percent_tests.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0256"
+upstream = "wpt"
+path = "css/css-sizing/abspos-auto-sizing-fit-content-percentage-008.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+ported_to = [
+    "crates/div-layout/tests/abspos_keyword_height_percent_tests.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0257"
+upstream = "wpt"
+path = "html/canvas/element/text/2d.text.drawing.style.font-relative.spacing.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+ported_to = [
+    "crates/div-canvas/src/context/text_spacing_caps_tests.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0258"
+upstream = "wpt"
+path = "html/canvas/element/text/2d.text.fontVariantCaps2.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+ported_to = [
+    "crates/div-canvas/src/context/text_spacing_caps_tests.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0261"
+upstream = "wpt"
+path = "html/canvas/tools/yaml/fill-and-stroke-styles.yaml"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+cited_as = [
+    "html/canvas/element/fill-and-stroke-styles",
+]
+note = "The source of the generated `html/canvas/element/fill-and-stroke-styles` pages."
+ported_to = [
+    "crates/div-canvas/src/context/color_parse_tests.rs",
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = [
+    "crates/div-style/src/color_spaces.rs",
+]
+
+[[source]]
+id = "L0262"
+upstream = "wpt"
+path = "html/canvas/resources/canvas-tests.js"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+ported_to = [
+    "tests/wpt-script/tests/canvas/helper.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0263"
+upstream = "wpt"
+path = "html/canvas/element/canvas-host/2d.canvas.host.size.attributes.idl.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+cited_as = [
+    "2d.canvas.host.size.attributes.idl",
+]
+ported_to = [
+    "tests/wpt-script/tests/canvas/canvas_host.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0264"
+upstream = "wpt"
+path = "html/canvas/element/canvas-host/2d.canvas.host.size.invalid.attributes.idl.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+cited_as = [
+    "2d.canvas.host.size.invalid.attributes.idl",
+]
+ported_to = [
+    "tests/wpt-script/tests/canvas/canvas_host.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0265"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-hsl-1.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-canvas/src/context/color_parse_tests.rs",
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0266"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-hsl-2.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-canvas/src/context/color_parse_tests.rs",
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0267"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-hsl-3.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0268"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-hsl-4.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-canvas/src/context/color_parse_tests.rs",
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0269"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-hsl-5.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0270"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-hsl-6.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-canvas/src/context/color_parse_tests.rs",
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0271"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-hsl-7.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0272"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-hsl-8.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0273"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-hsl-9.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-canvas/src/context/color_parse_tests.rs",
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0274"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsl-1.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0275"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsl-2.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0276"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsl-3.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0277"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsl-4.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-canvas/src/context/color_parse_tests.rs",
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0278"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsl-5.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0279"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsl-6.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0280"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsl-clamp-negative-saturation.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-canvas/src/context/color_parse_tests.rs",
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0281"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsla-clamp-negative-saturation.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0282"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsla-1.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-canvas/src/context/color_parse_tests.rs",
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0283"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsla-2.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0284"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsla-clamp-alpha-1.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0285"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsla-clamp-alpha-2.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-canvas/src/context/color_parse_tests.rs",
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0286"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.rgb-eof.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-canvas/src/context/color_parse_tests.rs",
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0287"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.rgba-eof.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0288"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.rgba-solid-3.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-canvas/src/context/color_parse_tests.rs",
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0289"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.rgba-solid-4.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0290"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.rgba-num-1.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0291"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.rgb-clamp-3.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0292"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.rgb-clamp-4.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0293"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.rgb-clamp-5.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0294"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.colormix.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-canvas/src/context/color_parse_tests.rs",
+    "crates/div-style/src/color_spaces.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0295"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.colormix.currentcolor.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-canvas/src/context/color_parse_tests.rs",
+    "crates/div-style/src/color_spaces.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0296"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.relativecolor.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-canvas/src/context/color_parse_tests.rs",
+    "crates/div-style/src/color_spaces.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0297"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.relativecolor.currentcolor.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-canvas/src/context/color_parse_tests.rs",
+    "crates/div-style/src/color_spaces.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0298"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.gradient.colormix.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-canvas/src/context/color_parse_tests.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0299"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.gradient.relativecolor.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-canvas/src/context/color_parse_tests.rs",
+]
+referenced_by = []
+
 # Crates whose THIRD_PARTY.md carries hand-written framing around the
 # generated tables. Other crates get the default framing.
+[[crate]]
+path = "crates/div-components"
+title = "Third-party material in `components/`"
+outro = "The fonts are under the SIL Open Font License 1.1: they may be bundled and\nredistributed with their license, but not sold by themselves, and a modified\nfont (subsetting counts) may not keep the Reserved Font Name. They are\ntherefore bundled unmodified, byte for byte as published; `build.mjs --check`\nand `tests/fidelity/components/assets/manifest.json` hold their SHA-256 digests, and\n`.gitattributes` keeps git from converting the CRLF line endings of the\nlicense and SVG files."
+
+[[crate]]
+path = "crates/div-components"
+title = "Third-party material in `components/`"
+outro = "The fonts are under the SIL Open Font License 1.1: they may be bundled and\nredistributed with their license, but not sold by themselves, and a modified\nfont (subsetting counts) may not keep the Reserved Font Name. They are\ntherefore bundled unmodified, byte for byte as published; `build.mjs --check`\nand `tests/fidelity/components/assets/manifest.json` hold their SHA-256 digests, and\n`.gitattributes` keeps git from converting the CRLF line endings of the\nlicense and SVG files."
+
 [[crate]]
 path = "crates/div-components"
 title = "Third-party material in `components/`"
@@ -3510,7 +4198,7 @@ spdx = "MIT"
 licence_display = "MIT"
 notice = "tests/fidelity/components/reference/shadcn/LICENSE.md"
 where = "`reference/shadcn/` with [LICENSE.md](../../tests/fidelity/components/reference/shadcn/LICENSE.md)"
-use = "Vendored; rendered into the reference pages. The Rust components are reimplementations of the same designs."
+use = "Vendored; some are rendered into the reference pages. The Rust components are reimplementations of the same designs. The demo texts and sample data of `examples/rust/components-gallery` (alert, alert dialog, dialog, sheet, dropdown menu, progress, select, skeleton, table, tabs, toast, tooltip) follow the shadcn/ui documentation examples of the same repository (`apps/v4/registry/new-york-v4/examples/`), which are not vendored apart from `combobox-demo.tsx`."
 crates = ["crates/div-components"]
 
 [[material]]
@@ -3558,7 +4246,7 @@ spdx = "MIT"
 licence_display = "MIT, Copyright (c) 2022 WorkOS"
 notice = ""
 where = "npm"
-use = "The primitives shadcn's components render. Bundled, minified, into `reference/pages/interactive.js` with a license banner. `crates/div-components/src/primitives/` ports the behavior of its tabs, roving focus, switch and checkbox to Rust."
+use = "The primitives shadcn's components render. Bundled, minified, into `reference/pages/interactive.js` with a license banner. `crates/div-components/src/primitives/` ports the behavior of its tabs, roving focus, switch and checkbox to Rust. `tests/fidelity/components/render/src/fixtures/switch.rs` and `checkbox.rs` rebuild the hidden form input that its switch and checkbox render next to the button (3 attributes and 5 style values). The other primitives and components are written from the WAI-ARIA Authoring Practices and the HTML Standard; they keep Radix's public option names and its `data-state`, `data-orientation` and `data-disabled` attributes, which shadcn's classes select, and `crates/div-components/src/navigation_menu.rs` keeps Radix NavigationMenu's default timing: a mouse pointer opens it after 200 ms and leaving closes it after 150 ms."
 crates = ["crates/div-components"]
 
 [[material]]
@@ -3638,11 +4326,11 @@ id = "M0012"
 kind = "material"
 name = "Lucide icons (`lucide-static`)"
 version = "1.70.0"
-spdx = "ISC"
-licence_display = "ISC"
+spdx = "ISC AND MIT"
+licence_display = "ISC; MIT for the icons derived from Feather"
 notice = "tests/fidelity/components/assets/icons/lucide/LICENSE"
 where = "`assets/icons/lucide/` with [LICENSE](../../tests/fidelity/components/assets/icons/lucide/LICENSE); `tests/fidelity/fixtures/svg-lucide-v1/` and `tests/fidelity/fixtures/svg-paint-v1/`"
-use = "Bundled: the 20 icons the new-york-v4 components import, unmodified. The shapes of 11 of them (check, chevron-down, chevron-right, chevron-up, circle, circle-check, info, loader-2, octagon-x, triangle-alert, x) are copied unmodified into `crates/div-components/src/icons.rs`, which draws them as inline SVG. The SVG fixtures in `tests/fidelity/fixtures/svg-lucide-v1/` and `tests/fidelity/fixtures/svg-paint-v1/` embed the 20 icons' markup without the `@license` comment in their JSON, and their PNGs are renders of it; the notice is at tests/fidelity/components/assets/icons/lucide/LICENSE."
+use = "Bundled: the 20 icons the new-york-v4 components import, unmodified. The shapes of 11 of them (check, chevron-down, chevron-right, chevron-up, circle, circle-check, info, loader-2, octagon-x, triangle-alert, x) are copied unmodified into `crates/div-components/src/icons.rs`, which draws them as inline SVG; `crates/div-components/src/radio_group.rs` draws the circle as the radio's dot. `examples/rust/charts/src/icons.rs` copies the shapes of arrow-left, arrow-right and check unmodified. The SVG fixtures in `tests/fidelity/fixtures/svg-lucide-v1/` and `tests/fidelity/fixtures/svg-paint-v1/` embed the 20 icons' markup without the `@license` comment in their JSON, and their PNGs are renders of it; the notice is at tests/fidelity/components/assets/icons/lucide/LICENSE. Lucide is ISC; the icons its LICENSE lists as derived from Feather are also under Feather's MIT licence, whose text is in the same file."
 crates = ["crates/div-components"]
 
 [[material]]
@@ -3741,6 +4429,18 @@ where = "`tools/wpt/fixtures/upstream/`, the tests generated by `tools/wpt` and 
 use = "Tests converted into Div tests and fixtures."
 crates = []
 
+[[material]]
+id = "M0021"
+kind = "material"
+name = "tw-animate-css"
+version = "1.4.0 (`c20dc32`)"
+spdx = "MIT"
+licence_display = "MIT"
+notice = "tests/fidelity/components/reference/tw-animate-css/LICENSE.md"
+where = "`reference/tw-animate-css/` with [LICENSE.md](../../tests/fidelity/components/reference/tw-animate-css/LICENSE.md)"
+use = "Vendored, not compiled in. The popup animations of the Rust components are reimplementations of its utilities."
+crates = ["crates/div-components"]
+
 [[fact]]
 id = "F0001"
 kind = "interface"
@@ -3812,13 +4512,19 @@ facts = [
     "a classic scrollbar is 15 CSS pixels times the device scale, rounded to whole device pixels: 19 at 1.25 and 23 at 1.5",
     "a scroll offset rests on a whole device pixel: 50 CSS pixels at 1.25 become 63 device pixels, read as 50.400001525878906",
 ]
-basis = "Captured by running the pinned Chrome 147.0.7727.50 (tools/qualification/capture_scroll_metrics_oracle.py, tools/qualification/capture_keyboard_scroll_oracle.py and tools/qualification/capture_device_pixel_boxes_oracle.py)."
+basis = "Captured by running the pinned Chrome 147.0.7727.50 (tools/qualification/capture_scroll_metrics_oracle.py, tools/qualification/capture_keyboard_scroll_oracle.py, tools/qualification/capture_wheel_oracle.py and tools/qualification/capture_device_pixel_boxes_oracle.py)."
 used_by = [
+    "crates/div-engine/src/lib.rs",
     "crates/div-engine/src/zoom.rs",
     "crates/div-layout/src/scrollbars.rs",
     "tests/fidelity/fixtures/device-pixel-boxes-v1",
+    "tests/fidelity/fixtures/keyboard-scroll-v1",
     "tests/fidelity/fixtures/scroll-metrics-v1",
+    "tests/fidelity/fixtures/wheel-limit-v1",
     "tools/qualification/capture_device_pixel_boxes_oracle.py",
+    "tools/qualification/capture_keyboard_scroll_oracle.py",
+    "tools/qualification/capture_scroll_metrics_oracle.py",
+    "tools/qualification/capture_wheel_oracle.py",
 ]
 
 [[fact]]
@@ -3837,7 +4543,11 @@ used_by = [
     "crates/div-engine/src/resize_observation.rs",
     "crates/div-engine/src/zoom.rs",
     "tests/fidelity/fixtures/device-pixel-boxes-v1",
+    "tests/fidelity/fixtures/resize-observer-root-v1",
+    "tests/fidelity/fixtures/scroll-metrics-v1",
     "tools/qualification/capture_device_pixel_boxes_oracle.py",
+    "tools/qualification/capture_resize_observer_root_oracle.py",
+    "tools/qualification/capture_scroll_metrics_oracle.py",
 ]
 
 [[fact]]
@@ -3856,4 +4566,413 @@ used_by = [
     "crates/divui/src/window_focus.rs",
     "tests/fidelity/fixtures/app-services-v1",
     "tools/qualification/capture_app_services_oracle.py",
+]
+
+[[fact]]
+id = "F0008"
+kind = "observed"
+subject = "Default selection colours of the pinned Chrome 147"
+facts = [
+    "with no ::selection rule, selected page text is painted white on a highlight of rgba(0, 65, 198, 0.8), which shows as #3367d1 over a white page; text keeps no colour of its own, so a green span is white too",
+    "once a ::selection rule applies, the highlight is transparent unless the rule sets a background, and the text keeps its own colour unless the rule sets one: color: rgb(0, 0, 255) alone gives blue text on no highlight, background-color: rgb(0, 160, 0) alone gives that green behind black and green text",
+    "the selection in a focused text field or text area is white text on #3367d1 on Linux",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 (tools/qualification/capture_text_selection_oracle.py and tools/qualification/capture_text_control_oracle.py)."
+used_by = [
+    "crates/div-engine/src/selected_paint.rs",
+    "crates/div-paint/src/text_control_painter.rs",
+    "tests/fidelity/fixtures/text-control-v1",
+    "tests/fidelity/fixtures/text-selection-v1",
+    "tools/qualification/capture_text_control_oracle.py",
+    "tools/qualification/capture_text_selection_oracle.py",
+]
+
+[[fact]]
+id = "F0009"
+kind = "observed"
+subject = "How far the pinned Chrome 147 scrolls a scroller while a text selection is dragged at its edge"
+facts = [
+    "a drag that selects text scrolls the nearest scroller that can scroll once the pointer is within 20 CSS pixels of its edge or beyond it, and keeps scrolling while the button is held until the scroller reaches its end",
+    "each step scrolls by the pointer's distance past the line 20 pixels inside the edge: in a 100px tall scroller at the top of the page, a pointer at y 130 scrolls 51 pixels a step, at y 97 18 pixels, and at y -10 30 pixels up",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 (tools/qualification/capture_text_selection_oracle.py)."
+used_by = [
+    "crates/div-engine/src/page_selection.rs",
+    "tests/fidelity/fixtures/text-selection-v1",
+    "tools/qualification/capture_text_selection_oracle.py",
+]
+
+[[fact]]
+id = "F0010"
+kind = "observed"
+subject = "How the pinned Chrome 147 evaluates SVG conditional processing attributes"
+facts = [
+    "requiredExtensions holds only when it lists at least one extension and every one is the XHTML or the MathML namespace URI, compared case-sensitively; an empty or blank value, the SVG namespace or any other URI fails",
+    "systemLanguage compares only the primary language subtag, ignoring case, with the user's language, whose primary subtag is en when Chrome runs without a language setting: en, en-US, en-GB, EN-us, en-US-x-a, en- and \"en \" hold; e, eng, en_US, fr and fr-en do not",
+    "systemLanguage takes commas and spaces as separators (\"fr, en\", \"fr,en\" and \"fr en\" hold), and a value that is empty, is *, or starts with a comma or a space fails",
+    "requiredFeatures is ignored",
+    "a switch shows only its first SVG child whose conditions hold, and shows nothing when that child is not displayed (display: none, a title, a defs or an unknown element) or when no child qualifies",
+    "a shape, group, nested svg, use, use target or symbol whose conditions fail is not painted",
+    "a nested svg with a transform is transformed about its top left corner: scale(.5) on a 20px nested svg covers 0 to 10",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 (tools/qualification/capture_area_paint_oracle.py)."
+used_by = [
+    "crates/div-paint/src/svg/mod.rs",
+    "crates/div-paint/src/svg/style.rs",
+    "tests/fidelity/fixtures/area-paint-v1",
+    "tools/qualification/capture_area_paint_oracle.py",
+]
+
+[[fact]]
+id = "F0011"
+kind = "observed"
+subject = "What the pinned Chrome 147 shows and fires for an img element without a picture"
+facts = [
+    "while its image loads, an img shows nothing and keeps only the size its style gives: 0 by 0 without one, 100 by 60 with width: 100px and height: 60px, also with alt text",
+    "an image that failed to load, with no alt attribute and no size, shows a 16 by 16 icon",
+    "with alt text, a failed image, an empty src or no src shows the 16px icon followed by the text on the same line, and ignores its width and height: alt 'XXX X' in 10px Ahem gives a box 66 by 16, alt 'XXX' with width: 100px and height: 60px one 46 by 16; an empty alt shows nothing",
+    "with no alt and both a width and a height, or one of them and an aspect ratio, a failed image or an empty src keeps its size, drawn with a 1px silver (192, 192, 192) border and 1px padding, with the icon at the top left inside them",
+    "that border and icon are left out when a fixed width or height is below 18px: a 17 by 17 box is blank, an 18 by 18 one has both",
+    "load and error neither bubble nor can be cancelled, and fire in a later task than the one that set src; only the last src set in a task fires, an empty src fires error, an image removed in the same task fires nothing, and the old picture stays while a new one loads",
+    "decode() is rejected before error for a failed image, resolves after load for a raster image and before load for an SVG image",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 (tools/qualification/capture_image_element_oracle.py)."
+used_by = [
+    "crates/div-engine/src/image_fallback.rs",
+    "crates/divui/src/image_element.rs",
+    "tests/fidelity/fixtures/image-element-v1",
+    "tools/qualification/capture_image_element_oracle.py",
+]
+note = "The icon's picture itself is not a fact; see the material question on the bundled broken-image PNGs."
+
+[[fact]]
+id = "F0012"
+kind = "observed"
+subject = "Label activation, implicit submission and reset in the pinned Chrome 147"
+facts = [
+    "a click on a label first finishes the label's own click, then focuses its control, then clicks the control with the pointer's position and modifiers and detail 0; stopping the first click's propagation does not stop this, cancelling it does",
+    "the second click of a series clicks the control again but does not focus it",
+    "a label does nothing when its control is disabled or when the click is on interactive content inside it, such as a link with href or an img with usemap; a tabindex, or a link without href, does not count as interactive",
+    "Enter in a text field acts on its keypress: the field fires beforeinput, then change when it holds an edit, then the form's first submit button gets a click, also when it is not rendered, and the form's submit follows; cancelling keydown or keypress stops all of it",
+    "a disabled first submit button submits nothing; a form without submit buttons submits from its only text field, with no submitter, and not when it has two",
+    "submit bubbles and can be cancelled and comes after the submit button's click; reset bubbles and can be cancelled, and the controls it changes fire neither input nor change",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 (tools/qualification/capture_forms_activation_oracle.py)."
+used_by = [
+    "crates/div-engine/src/forms.rs",
+    "crates/divui/src/form_submission.rs",
+    "crates/divui/src/label_activation.rs",
+    "tests/fidelity/fixtures/forms-activation-v1",
+    "tools/qualification/capture_forms_activation_oracle.py",
+]
+
+[[fact]]
+id = "F0013"
+kind = "observed"
+subject = "Scroll offsets of a tree that is removed or inserted again in the pinned Chrome 147"
+facts = [
+    "removing an element, or inserting or replacing it where it already is, sets the scroll offsets of it and every element inside it to 0, and no scroll event reports the change: a box scrolled to 60 reads 0 at once and no scroll event follows",
+    "the scroll offsets of other elements stay, and moving an element with moveBefore keeps its offset of 60",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 (tools/qualification/capture_dom_nodes_oracle.py)."
+used_by = [
+    "crates/div-engine/src/node_tree.rs",
+    "tests/fidelity/fixtures/dom-nodes-v1",
+    "tools/qualification/capture_dom_nodes_oracle.py",
+]
+
+[[fact]]
+id = "F0014"
+kind = "observed"
+subject = "Default text, list, table and font-size values of the pinned Chrome 147"
+facts = [
+    "absolute font-size keywords xx-small to xxx-large are 9, 10, 13, 16, 18, 24, 32 and 48 px, and 9, 10, 12, 13, 16, 20, 26 and 39 px in the generic monospace family, whose medium size is 13px",
+    "the extra space of a line is split with the part above the text rounded down to a whole pixel; sub and sup keep the inherited line-height",
+    "an hr has a 1px gray inset border and 8px block margins; a size attribute N above 1 gives a height of N minus 2 pixels, and size 0 or 1 removes the bottom border",
+    "a table's border colour is gray, its cells take that colour, its border spacing is 2px, and a hidden row is not displayed",
+    "a list item's text-align is inherited; ordinals follow start, reversed and value, and numbered markers end with a full stop and a space",
+    "the size of list markers and their distance from the text for font sizes from 8px to 32px, and the position and thickness of automatic text decorations, follow the captured boxes and pixels",
+    "an inline-block scroll container sits on the line by its margin edge, a checkbox or radio button by its border box",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 (tools/qualification/capture_ua_defaults_oracle.py)."
+used_by = [
+    "crates/div-dom/src/list_ordinals.rs",
+    "crates/div-engine/src/html_hints.rs",
+    "crates/div-layout/src/inline/algorithm.rs",
+    "crates/div-layout/src/list_marker.rs",
+    "crates/div-paint/src/applied_decorations.rs",
+    "crates/div-style/src/font_size_keywords.rs",
+    "crates/div-text/src/font/relative.rs",
+    "crates/divui/src/user_agent/html.css",
+    "crates/divui/src/user_agent/lists.css",
+    "crates/divui/src/user_agent/tables.css",
+    "tests/fidelity/fixtures/ua-defaults-v1",
+    "tools/qualification/capture_ua_defaults_oracle.py",
+]
+
+[[fact]]
+id = "F0015"
+kind = "observed"
+subject = "Default look and size of the form controls, date fields and focus ring of the pinned Chrome 147"
+facts = [
+    "on Linux a button, a select and a fieldset border use rgb(239, 239, 239) and control edges rgb(118, 118, 118); on Windows buttons and fieldset borders use rgb(240, 240, 240) and a select is white; the dark cases have their own values",
+    "a disabled control's edge and face use 0.3 alpha",
+    "a checkbox or radio button is 13 by 13 CSS pixels and its focus outline stands off 2px",
+    "a focused element gets an auto outline in rgb(16, 16, 16), 1px wide",
+    "the focus ring is drawn 2 CSS pixels wide whatever outline-width says, with a 1px ring around it, white in a light scheme and dark in a dark one",
+    "the frame, label and state colours of each control and rounded borders of several colours follow the captured pixels",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 (tools/qualification/capture_ua_defaults_oracle.py)."
+used_by = [
+    "crates/div-engine/src/browser_controls.rs",
+    "crates/div-layout/src/browser_control.rs",
+    "crates/div-layout/src/date_control.rs",
+    "crates/div-paint/src/browser_controls.rs",
+    "crates/div-paint/src/date_fields.rs",
+    "crates/div-paint/src/focus_ring.rs",
+    "crates/div-paint/src/painter.rs",
+    "crates/div-paint/src/rounded_sides.rs",
+    "crates/divui/src/user_agent/forms.css",
+    "crates/divui/src/user_agent/html.css",
+    "crates/divui/src/user_agent/windows.css",
+    "tests/fidelity/fixtures/ua-defaults-v1",
+    "tools/qualification/capture_ua_defaults_oracle.py",
+]
+note = "The clock and calendar pictures drawn in crates/div-paint/src/date_fields.rs are not facts and are not covered by this row."
+
+[[fact]]
+id = "F0016"
+kind = "observed"
+subject = "Parts and keyboard editing of date and time fields in the pinned Chrome 147, English (United States)"
+facts = [
+    "empty fields show mm/dd/yyyy for a date, --------- ---- for a month, Week --, ---- for a week and --:-- -- for a time",
+    "between a date and a time is a comma and a space on Linux and a space on Windows; before AM or PM is U+202F on Linux and a space on Windows",
+    "a year takes up to 6 digits, keeps the digits typed last and shows at least 4; 999999 leaves the value empty",
+    "letters typed 0.7 s apart choose a month name together, and a letter 1.3 s later starts again; digits typed 3 s apart still form one number",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 (tools/qualification/capture_date_fields_oracle.py)."
+used_by = [
+    "crates/div-dom/src/date_field.rs",
+    "tests/fidelity/fixtures/date-fields-v1",
+    "tools/qualification/capture_date_fields_oracle.py",
+]
+
+[[fact]]
+id = "F0017"
+kind = "observed"
+subject = "The moving bar of a progress element without a value in the pinned Chrome 147"
+facts = [
+    "the bar is one fifth of the track: 40 of 200, 80 of 400 and 4 of 20 pixels",
+    "it starts at the near end when the element is shown, reaches the far end after about 1.25 s and is back after about 2.5 s, again and again",
+    "it moves in jumps of about one tenth of its path, 15 to 19 of 160 pixels, about 125 ms apart",
+    "in a right-to-left element it starts from the right",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 (tools/qualification/capture_progress_motion.py)."
+used_by = [
+    "crates/div-dom/src/browser_control.rs",
+    "crates/div-engine/src/progress_motion.rs",
+    "crates/div-paint/src/browser_controls.rs",
+    "tests/fidelity/fixtures/progress-motion-v1",
+    "tools/qualification/capture_progress_motion.py",
+]
+
+[[fact]]
+id = "F0018"
+kind = "observed"
+subject = "Static positions and flexible track sizes in grid containers of the pinned Chrome 147"
+facts = [
+    "when a grid container is the containing block of a positioned child with no insets, the child sits at the start of its grid area, and of the padding box on each side where its placement is auto: with a 4px left and 1px top border, 17px and 5px padding, a 30px first column, a 20px first row and 4px and 6px gaps, it is at (4, 1) unplaced, (55, 1) in column 2, (55, 32) in column 2 row 2, and (148, 1) in a right-to-left grid 160px wide",
+    "when the grid container is not its containing block, such a child sits at the start of the grid's content box whatever its placement: (28, 13) inside a containing block with 7px padding",
+    "flexible tracks are sized in 1/64 pixel units, truncated, and what truncation takes from one track goes to the next, summed in single precision: three 1fr tracks in 100px are 33.328125 each, in 200px they are 66.65625, 66.671875 and 66.65625",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 (tools/qualification/capture_box_layout_oracle.py and tools/qualification/capture_grid_tracks_oracle.py)."
+used_by = [
+    "crates/div-layout/src/grid.rs",
+    "crates/div-layout/src/grid/track_sizing.rs",
+    "tests/fidelity/fixtures/grid-abspos-v1",
+    "tests/fidelity/fixtures/grid-tracks-v1",
+    "tools/qualification/capture_box_layout_oracle.py",
+    "tools/qualification/capture_grid_tracks_oracle.py",
+]
+
+[[fact]]
+id = "F0019"
+kind = "observed"
+subject = "Computed values of everyday CSS in the pinned Chrome 147: system colours, font-size keywords, colour precision and the infinite length"
+facts = [
+    "system colours in a light colour scheme: ActiveText rgb(255, 0, 0); ButtonBorder, ButtonText, CanvasText, FieldText and MarkText rgb(0, 0, 0); ButtonFace rgb(239, 239, 239); Canvas, Field, HighlightText and SelectedItemText rgb(255, 255, 255); GrayText rgb(128, 128, 128); Highlight rgba(0, 65, 198, 0.8); LinkText rgb(0, 0, 238); Mark rgb(255, 255, 0); SelectedItem rgb(25, 103, 210); VisitedText rgb(85, 26, 139)",
+    "in a dark colour scheme: Canvas rgb(18, 18, 18); ButtonFace rgb(107, 107, 107); Field rgb(59, 59, 59); ButtonBorder, ButtonText, CanvasText, FieldText and HighlightText rgb(255, 255, 255); LinkText rgb(158, 158, 255); SelectedItem rgb(153, 200, 255); SelectedItemText rgb(59, 59, 59); VisitedText rgb(208, 173, 240); GrayText, Highlight, Mark, MarkText and ActiveText keep their light values",
+    "font-size keywords compute to xx-small 9px, x-small 10px, small 13px, medium 16px, large 18px, x-large 24px, xx-large 32px and xxx-large 48px; larger is 120% and smaller 1/1.2 of the parent's size (24px and 16.6667px from 20px)",
+    "calc(infinity * 1px) computes to 3.35544e+07px for lengths such as width, margin-top and border-radius",
+    "an hsl() colour has 8 bits per channel: hsl(120, 100%, 25%) computes to rgb(0, 128, 0)",
+    "a computed colour in another colour space is printed with six significant digits: color-mix(in lab, red, blue) computes to lab(41.9277 74.5607 -21.0676)",
+    "-webkit-margin-start and -webkit-padding-end are read as margin-inline-start and padding-inline-end, word-wrap as overflow-wrap, -webkit-background-clip and -webkit-user-select as background-clip and user-select",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 (tools/qualification/capture_everyday_css_oracle.py)."
+used_by = [
+    "crates/div-style/src/color_spaces.rs",
+    "crates/div-style/src/css_math.rs",
+    "crates/div-style/src/hsl_color.rs",
+    "crates/div-style/src/literals_components.rs",
+    "crates/div-style/src/shorthand.rs",
+    "crates/div-style/src/system_colors.rs",
+    "tests/fidelity/fixtures/everyday-css-v1",
+    "tools/qualification/capture_everyday_css_oracle.py",
+]
+
+[[fact]]
+id = "F0020"
+kind = "observed"
+subject = "How the pinned Chrome 147 paints a contained background image and a soft shadow under a rounded opaque background"
+facts = [
+    "with background-size: contain, the side of the image that follows its aspect ratio is a whole number of pixels: a 24 by 16 image contained in a 50 by 70 box is painted 50 by 33",
+    "an outer box-shadow behind a rounded box with an opaque background shows through the background's 1px antialiased edge",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 (tools/qualification/capture_everyday_css_paint_oracle.py)."
+used_by = [
+    "crates/div-paint/src/painter.rs",
+    "tests/fidelity/fixtures/everyday-css-paint-v1",
+    "tools/qualification/capture_everyday_css_paint_oracle.py",
+]
+
+[[fact]]
+id = "F0021"
+kind = "observed"
+subject = "Which characters the pinned Chrome 147 applies letter-spacing and word-spacing to"
+facts = [
+    "letter spacing is added once after each glyph cluster, so a ligature that stays joined gets one spacing",
+    "text in Arabic, Hanifi Rohingya, Mandaic, Mongolian, NKo, Phags-pa and Syriac gets no letter spacing; Hebrew, Thaana, Samaritan, Adlam, Manichaean, Sogdian, Chorasmian, Latin, Greek, Indic, Thai, Tibetan, Han and Hangul text does",
+    "letter spacing turns optional ligatures off even under font-variant-ligatures: common-ligatures; only font-feature-settings 'liga' 1 keeps them (DejaVu Sans fi at 10px spacing: 63 wide plain, 83 with spacing or common-ligatures, 73 with 'liga' 1)",
+    "word spacing is added after a space (U+0020) and a no-break space (U+00A0) only, also when the text starts with one; other separators such as U+2002, U+3000, U+1361 or U+10100 get none",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 (tools/qualification/capture_text_spacing_oracle.py)."
+used_by = [
+    "crates/div-text/src/font/features.rs",
+    "crates/div-text/src/shaping/spacing.rs",
+    "tests/fidelity/fixtures/text-spacing-v1",
+    "tools/qualification/capture_text_spacing_oracle.py",
+]
+
+[[fact]]
+id = "F0022"
+kind = "observed"
+subject = "How the pinned Chrome 147 activates links and sends contextmenu"
+facts = [
+    "a click on an a or area element with href focuses it, and one on an a without href leaves the focus on the body",
+    "on a focused link, Enter fires keydown, click and keyup, and Space fires no click",
+    "on Windows, a secondary-button press sends contextmenu on release, after auxclick, to the element under the release point, which may differ from the press target and from the auxclick target",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 (tools/qualification/capture_click_focus_oracle.py and tools/qualification/capture_contextmenu_oracle.py)."
+used_by = [
+    "crates/div-engine/src/links.rs",
+    "crates/divui/src/pointer_dispatch.rs",
+    "tests/fidelity/fixtures/click-focus-v1",
+    "tests/fidelity/fixtures/contextmenu-v1",
+    "tools/qualification/capture_click_focus_oracle.py",
+    "tools/qualification/capture_contextmenu_oracle.py",
+]
+
+[[fact]]
+id = "F0023"
+kind = "observed"
+subject = "CSS transition and animation events and inherited transitions in the pinned Chrome 147"
+facts = [
+    "transitionrun, transitionstart, transitionend, transitioncancel, animationstart, animationiteration, animationend and animationcancel all bubble and are cancelable",
+    "when a parent and its child both have a 1 s linear colour transition and the parent's colour changes, the child keeps its old colour at 100 ms and at 200 ms shows the colour the parent showed at 100 ms",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 (tools/qualification/capture_css_animations_oracle.py)."
+used_by = [
+    "crates/div-engine/src/css_animations.rs",
+    "crates/divui/src/events.rs",
+    "tests/fidelity/fixtures/css-animations-v1",
+    "tools/qualification/capture_css_animations_oracle.py",
+]
+
+[[fact]]
+id = "F0024"
+kind = "observed"
+subject = "English constraint validation messages of the pinned Chrome 147"
+facts = [
+    "missing values: Please fill out this field. / Please check this box if you want to proceed. / Please select one of these options. / Please select a file. / Please select an item in the list.",
+    "type mismatches: Please enter a URL. / Please enter an email address. / Please enter a non-empty email address. / Please include an '@' in the email address. '<text>' is missing an '@'. / Please enter a part followed by '@'. '<text>' is incomplete. / Please enter a part following '@'. '<text>' is incomplete. / A part followed by '@' should not contain the symbol '<c>'. / A part following '@' should not contain the symbol '<c>'. / '.' is used at a wrong position in '<domain>'.",
+    "bad input: Please enter a number.; lengths: Please shorten this text to <n> characters or less (you are currently using <m> characters). and the matching lengthen ... or more form, with character for one",
+    "ranges: Value must be greater than or equal to <n>. / Value must be less than or equal to <n>. / Value must be <date> or later. / ... or earlier., with dates shown as 12/25/2026, February 2026, Week 02, 2026 and 5:00 PM (U+202F before PM)",
+    "steps: Please enter a valid value. The two nearest valid values are <a> and <b>. or ... The nearest valid value is <a>.",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 (tools/qualification/capture_form_data_oracle.py)."
+used_by = [
+    "crates/div-engine/src/form_validation.rs",
+    "crates/divui/src/form_data.rs",
+    "tests/fidelity/fixtures/form-data-v1",
+    "tools/qualification/capture_form_data_oracle.py",
+]
+
+[[fact]]
+id = "F0025"
+kind = "observed"
+subject = "Popover light dismiss and Escape in the pinned Chrome 147"
+facts = [
+    "a press outside an open auto popover fires pointerdown, mousedown and any focus change, then the popover's beforetoggle, then pointerup, mouseup and click; its toggle event comes after",
+    "Escape with no user activation since two nested auto popovers opened hides both in one press, the inner one first",
+    "showPopover() followed at once by hidePopover() gives one toggle event, from closed to closed",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 (tools/qualification/capture_popover_oracle.py)."
+used_by = [
+    "crates/div-engine/src/popover.rs",
+    "crates/divui/src/popover_element.rs",
+    "tests/fidelity/fixtures/popover-v1",
+    "tools/qualification/capture_popover_oracle.py",
+]
+
+[[fact]]
+id = "F0026"
+kind = "observed"
+subject = "Text control editing, caret and painting in the pinned Chrome 147"
+facts = [
+    "the placeholder colour is #757575 and the caret is 1 CSS pixel wide",
+    "PageDown and PageUp in a text area move the caret by seven eighths of the visible height, in whole lines: 5 lines of 10px in a 66px box, 9 in 106px, 2 in 30px",
+    "focusing a single-line field whose caret is out of view scrolls the caret to the middle: scrollLeft 151 for a caret at offset 20 of 10px glyphs in a 106px field",
+    "pasting into a single-line field turns each line break (CR LF counts as one) into a space and drops those at the end: a CR LF b LF c becomes a b c; a text area keeps them as LF",
+    "an email field drops the spaces around a typed or pasted value; copy and cut do nothing in a password field",
+    "typing ab cd is one undo step; a cancelled beforeinput or compositionstart does not stop composition text, and losing the focus during composition commits it and fires compositionend, then change",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 (tools/qualification/capture_text_control_oracle.py and tools/qualification/capture_text_entry_oracle.py)."
+used_by = [
+    "crates/div-engine/src/text_caret.rs",
+    "crates/div-engine/src/text_entry.rs",
+    "crates/div-layout/src/text_control.rs",
+    "crates/div-paint/src/text_control_painter.rs",
+    "crates/divui/src/text_editing.rs",
+    "tests/fidelity/fixtures/text-control-v1",
+    "tests/fidelity/fixtures/text-entry-v1",
+    "tools/qualification/capture_text_control_oracle.py",
+    "tools/qualification/capture_text_entry_oracle.py",
+]
+
+[[fact]]
+id = "F0027"
+kind = "observed"
+subject = "Which keys the pinned Chrome 147 follows with a keypress event"
+facts = [
+    "a key that commits text without Ctrl or Meta, the space bar, and Enter also with Shift or Ctrl are followed by keypress; Shift+1 gives a keypress for !",
+    "Escape, Backspace and Ctrl+A get no keypress; on Linux (X11) Delete gets one",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 (tools/qualification/capture_keyboard_scroll_oracle.py)."
+used_by = [
+    "crates/divui/src/document.rs",
+    "tests/fidelity/fixtures/keyboard-scroll-v1",
+    "tools/qualification/capture_keyboard_scroll_oracle.py",
+]
+
+[[fact]]
+id = "F0028"
+kind = "interface"
+subject = "Public names of the cmdk 1 command menu that shadcn/ui's Command styles"
+facts = [
+    "the parts carry the attributes cmdk-root, cmdk-input, cmdk-list, cmdk-group, cmdk-group-heading, cmdk-group-items, cmdk-item, cmdk-empty and cmdk-separator, which shadcn/ui's command classes select",
+    "the option vimBindings, on by default, makes Ctrl+N and Ctrl+J move down and Ctrl+P and Ctrl+K move up",
+]
+basis = "The public attribute and option names of cmdk 1 (MIT), as its documentation and shadcn/ui's vendored command.tsx use them. No cmdk code is used; the scorer and the rest of the behaviour are Div's own."
+used_by = [
+    "crates/div-components/src/primitives/command.rs",
 ]

@@ -100,47 +100,16 @@ impl Engine {
             .attribute(handle, "type")?
             .is_some_and(|kind| kind.eq_ignore_ascii_case("hidden"));
         if hidden || !self.is_text_control(handle) {
-            return Ok(value);
+            // The date and time types take only a valid value of their own.
+            let dated = match self.input_type(handle)? {
+                Some(kind @ ("date" | "month" | "week" | "time" | "datetime-local")) => Some(kind),
+                _ => None,
+            };
+            let invalid =
+                dated.is_some_and(|kind| crate::form_validation::to_number(kind, &value).is_none());
+            return Ok(if invalid { String::new() } else { value });
         }
         Ok(self.text_kind(handle)?.sanitize(&value))
-    }
-
-    /// The value a text control has until something sets one: its `value`
-    /// attribute, or a text area's text.
-    pub(crate) fn default_text(&self, handle: NodeHandle) -> Result<Option<String>, EngineError> {
-        let Some(control) = self.control_state(handle)? else {
-            return Ok(None);
-        };
-        if control.default_value.is_none() && control.role == FormControlRole::TextArea {
-            return self.text_content(handle).map(Some);
-        }
-        Ok(control.default_value.clone())
-    }
-
-    /// The children of `parent` changed. Their text is a text area's value
-    /// until the user or a program sets another.
-    pub(crate) fn text_children_changed(
-        &mut self,
-        parent: div_dom::NodeId,
-    ) -> Result<(), EngineError> {
-        if parent.is_none() || self.document.node(parent).tag != ElementTag::TextArea {
-            return Ok(());
-        }
-        let Some(&index) = self.node_slots.get(&parent) else {
-            return Ok(());
-        };
-        let handle = self.handle_for_slot(index);
-        let state = &self.controls[&handle.index];
-        if state.value_dirty || state.default_value.is_some() {
-            return Ok(());
-        }
-        let text = TextKind::MultiLine.sanitize(&self.text_content(handle)?);
-        if let Some(control) = self.controls.get_mut(&handle.index) {
-            control.clear_composition();
-            control.set_default_text(text);
-        }
-        self.sync_selection_attributes(handle);
-        Ok(())
     }
 
     fn is_text_control(&self, handle: NodeHandle) -> bool {
@@ -159,6 +128,13 @@ impl Engine {
         let Some(control) = self.control_state(handle)? else {
             return Ok(None);
         };
+        if control.role == FormControlRole::Select {
+            // The value of the first option that is chosen, by the user, a
+            // program, or because one always is.
+            if let Some(&option) = self.chosen_options(handle)?.first() {
+                return self.option_value(option).map(Some);
+            }
+        }
         if !self.is_text_control(handle) {
             return Ok(Some(control.value.clone()));
         }
@@ -385,6 +361,9 @@ impl Engine {
         clicks: u32,
         extend: bool,
     ) -> Result<bool, EngineError> {
+        if self.press_date_field(handle, x)? {
+            return Ok(true);
+        }
         if !self.is_text_control(handle) || self.is_effectively_disabled(handle)? {
             return Ok(false);
         }
@@ -586,6 +565,24 @@ impl Engine {
         &mut self,
         handle: NodeHandle,
     ) -> Result<Option<(f32, f32, f32, f32)>, EngineError> {
+        self.text_offset_client_rect(handle, false)
+    }
+
+    /// The caret's box at the start of the selection, as
+    /// [`Self::caret_client_rect`] gives it at the selection's focus. A
+    /// keyboard context menu opens there.
+    pub fn selection_start_client_rect(
+        &mut self,
+        handle: NodeHandle,
+    ) -> Result<Option<(f32, f32, f32, f32)>, EngineError> {
+        self.text_offset_client_rect(handle, true)
+    }
+
+    fn text_offset_client_rect(
+        &mut self,
+        handle: NodeHandle,
+        start: bool,
+    ) -> Result<Option<(f32, f32, f32, f32)>, EngineError> {
         let Some(editor) = self.text_editor(handle)? else {
             return Ok(None);
         };
@@ -595,11 +592,15 @@ impl Engine {
         };
         let control = &self.controls[&handle.index];
         let data = self.document.node(node);
-        let rect = editor.layout.caret_rect(
-            control.selection_focus,
-            control.caret_upstream,
-            caret_width(self.document.zoom()),
-        );
+        let first = control.selection_anchor.min(control.selection_focus);
+        let (offset, upstream) = if !start || first == control.selection_focus {
+            (control.selection_focus, control.caret_upstream)
+        } else {
+            (first, false)
+        };
+        let rect = editor
+            .layout
+            .caret_rect(offset, upstream, caret_width(self.document.zoom()));
         let left = editor.origin.0 + rect.x - data.scroll_left;
         let top = editor.origin.1 + rect.y - data.scroll_top;
         let (x, y) = world.project_point(left, top);

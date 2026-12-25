@@ -205,10 +205,26 @@ fn is_authored_row_group(doc: &dyn LayoutDocument, node_id: NodeId) -> bool {
         )
 }
 
+/// White space CSS collapses; a no-break space is content.
+pub(crate) fn is_css_space(character: char) -> bool {
+    matches!(character, ' ' | '\t' | '\n' | '\r' | '\x0c')
+}
+
+/// White space between table parts, which makes no anonymous cell
+/// (CSS Tables 3, section 2.2 "Fixup", step 1).
+fn is_space_between_parts(doc: &dyn LayoutDocument, node: NodeId) -> bool {
+    let node = doc.node(node);
+    node.tag == ElementTag::Text
+        && node
+            .text
+            .as_deref()
+            .is_some_and(|text| text.chars().all(is_css_space))
+}
+
 fn collect_row_cells(doc: &dyn LayoutDocument, row_id: NodeId, cells: &mut Vec<NodeId>) {
     for child in doc.children(row_id) {
         let display = doc.node(child).style.display;
-        if display == Display::None {
+        if display == Display::None || is_space_between_parts(doc, child) {
             continue;
         }
         if display == Display::Contents {
@@ -272,7 +288,7 @@ fn collect_group_rows(
         anonymous_cells: &mut Vec<NodeId>,
     ) {
         let display = doc.node(child).style.display;
-        if display == Display::None {
+        if display == Display::None || is_space_between_parts(doc, child) {
             return;
         }
         if display == Display::Contents {
@@ -382,7 +398,7 @@ fn collect_table_model(doc: &dyn LayoutDocument, table_id: NodeId) -> TableModel
         saw_footer: &mut bool,
     ) {
         let display = doc.node(node_id).style.display;
-        if display == Display::None {
+        if display == Display::None || is_space_between_parts(doc, node_id) {
             return;
         }
         match display {
@@ -938,6 +954,8 @@ fn resolved_spacing(
     )
 }
 
+/// The table's min-content and max-content border boxes, as for every other
+/// box: the caller adds the margins.
 pub(crate) fn compute_table_intrinsic_sizes_with_layout(
     doc: &dyn LayoutDocument,
     table_id: NodeId,
@@ -976,7 +994,6 @@ pub(crate) fn compute_table_intrinsic_sizes_with_layout(
         },
     );
     let padding = logical_padding(style, LayoutUnit::zero(), writing_direction);
-    let margins = logical_margins(style, LayoutUnit::zero(), writing_direction);
     let horizontal_edges = border.inline_sum() + padding.inline_sum();
     let vertical_edges = border.block_sum() + padding.block_sum();
     let gaps_inline = inline_spacing * LayoutUnit::from_i32((column_count + 1) as i32);
@@ -1052,10 +1069,10 @@ pub(crate) fn compute_table_intrinsic_sizes_with_layout(
         + vertical_edges
         + caption_block;
     IntrinsicSizes {
-        min_content_inline_size: min_inline + margins.inline_sum(),
-        max_content_inline_size: max_inline + margins.inline_sum(),
-        min_content_block_size: min_block + margins.block_sum(),
-        max_content_block_size: max_block + margins.block_sum(),
+        min_content_inline_size: min_inline,
+        max_content_inline_size: max_inline,
+        min_content_block_size: min_block,
+        max_content_block_size: max_block,
     }
 }
 
@@ -1286,6 +1303,12 @@ fn resolve_table_grid_width(
         max_grid.min_of(available).max_of(min_grid)
     };
 
+    // The edges that `min-width` and `max-width` include.
+    let sized_edges = if style.box_sizing == BoxSizing::BorderBox {
+        edges
+    } else {
+        LayoutUnit::zero()
+    };
     if !min_inline_size.is_auto() {
         let min_width = resolve_length(
             min_inline_size,
@@ -1293,7 +1316,7 @@ fn resolve_table_grid_width(
             LayoutUnit::zero(),
             LayoutUnit::zero(),
         );
-        grid = grid.max_of((min_width - edges - gaps).clamp_negative_to_zero());
+        grid = grid.max_of((min_width - sized_edges - gaps).clamp_negative_to_zero());
     }
     if !max_inline_size.is_none() && !max_inline_size.is_auto() {
         let max_width = resolve_length(
@@ -1302,7 +1325,7 @@ fn resolve_table_grid_width(
             LayoutUnit::max(),
             LayoutUnit::max(),
         );
-        grid = grid.min_of((max_width - edges - gaps).clamp_negative_to_zero());
+        grid = grid.min_of((max_width - sized_edges - gaps).clamp_negative_to_zero());
     }
     if style.table_layout == TableLayout::Fixed
         && (authored_inline_size(
@@ -1640,6 +1663,34 @@ fn resolve_table_box_oof(doc: &dyn LayoutDocument, fragment: &mut Fragment) {
     fragment.oof_candidates = deferred;
 }
 
+/// The least width a table's captions need: their widest unbreakable content
+/// or their own `width`, with borders, padding and margins.
+fn caption_min_width(
+    doc: &dyn LayoutDocument,
+    model: &TableModel,
+    space: &ConstraintSpace,
+    writing_direction: WritingDirectionMode,
+) -> LayoutUnit {
+    let percentage_base = space.percentage_resolution_inline_size;
+    let mut widest = LayoutUnit::zero();
+    for caption in model.captions.iter().copied() {
+        let style = &doc.node(caption).style;
+        let mut width =
+            compute_intrinsic_block_sizes_with_layout(doc, caption).min_content_inline_size;
+        if let Some(own) = authored_inline_size(doc, caption, percentage_base, writing_direction) {
+            width = width.max_of(if style.box_sizing == BoxSizing::BorderBox {
+                own
+            } else {
+                own + logical_border(style, writing_direction).inline_sum()
+                    + logical_padding(style, percentage_base, writing_direction).inline_sum()
+            });
+        }
+        let margin = logical_margins(style, percentage_base, writing_direction);
+        widest = widest.max_of(width + margin.inline_sum());
+    }
+    widest
+}
+
 /// Lay out a table wrapper and its caption/table-grid contents.
 pub(crate) fn table_layout_with_layout(
     doc: &dyn LayoutDocument,
@@ -1703,6 +1754,23 @@ pub(crate) fn table_layout_contents(
         writing_direction,
         used_table_border,
     );
+    // A caption that needs more room than the columns widens them (CSS Tables
+    // 3, "Computing the table width": CAPMIN).
+    let caption_min_outer_width = caption_min_width(doc, &model, space, writing_direction);
+    let grid_width = if space.is_fixed_inline_size || space.stretch_inline_size {
+        grid_width
+    } else {
+        let border = used_table_border.unwrap_or_else(|| logical_border(style, writing_direction));
+        let padding = logical_padding(
+            style,
+            space.percentage_resolution_inline_size,
+            writing_direction,
+        );
+        let spacing = inline_spacing * LayoutUnit::from_i32((column_count + 1) as i32);
+        grid_width.max_of(
+            caption_min_outer_width - border.inline_sum() - padding.inline_sum() - spacing,
+        )
+    };
     let track_grid_width =
         (grid_width - collapsed_structural_inline_track_reduction).clamp_negative_to_zero();
     let track_widths = if style.table_layout == TableLayout::Fixed
@@ -1878,52 +1946,6 @@ pub(crate) fn table_layout_contents(
     let grid_outer_width = actual_grid_width
         + inline_spacing * LayoutUnit::from_i32((column_count + 1) as i32)
         + collapsed_structural_inline_track_reduction;
-    let (caption_min_outer_width, _caption_max_outer_width) = model
-        .captions
-        .iter()
-        .copied()
-        .map(|caption_id| {
-            let caption_style = &doc.node(caption_id).style;
-            let intrinsic = compute_intrinsic_block_sizes_with_layout(doc, caption_id);
-            let caption_border = logical_border(caption_style, writing_direction);
-            let caption_padding = logical_padding(
-                caption_style,
-                space.percentage_resolution_inline_size,
-                writing_direction,
-            );
-            let caption_margin = logical_margins(
-                caption_style,
-                space.percentage_resolution_inline_size,
-                writing_direction,
-            );
-            let edges = caption_border.inline_sum() + caption_padding.inline_sum();
-            let authored_border_box = authored_inline_size(
-                doc,
-                caption_id,
-                space.percentage_resolution_inline_size,
-                writing_direction,
-            )
-            .map(|width| {
-                if caption_style.box_sizing == BoxSizing::BorderBox {
-                    width
-                } else {
-                    width + edges
-                }
-            });
-            let minimum = authored_border_box.map_or(intrinsic.min_content_inline_size, |width| {
-                intrinsic.min_content_inline_size.max_of(width)
-            }) + caption_margin.inline_sum();
-            let maximum = authored_border_box.map_or(intrinsic.max_content_inline_size, |width| {
-                intrinsic.max_content_inline_size.max_of(width)
-            }) + caption_margin.inline_sum();
-            (minimum, maximum)
-        })
-        .fold(
-            (LayoutUnit::zero(), LayoutUnit::zero()),
-            |(min_width, max_width), (caption_min, caption_max)| {
-                (min_width.max_of(caption_min), max_width.max_of(caption_max))
-            },
-        );
     let grid_border_box_width =
         geometry_border.inline_sum() + padding.inline_sum() + grid_outer_width;
     let border_box_width = if space.is_fixed_inline_size || space.stretch_inline_size {

@@ -309,7 +309,11 @@ fn replaced_layout(doc: &dyn LayoutDocument, node_id: NodeId, space: &Constraint
         })
         .unwrap_or(natural_height);
 
-    let specified_width = if style.width.is_stretch() && !available_width.is_indefinite() {
+    let content_textarea = node.form_control == Some(div_dom::FormControlRole::TextArea)
+        && style.field_sizing == div_style::FieldSizing::Content;
+    let specified_width = if content_textarea && fixed_width && !available_width.is_indefinite() {
+        Some((available_width - inline_edges).clamp_negative_to_zero())
+    } else if style.width.is_stretch() && !available_width.is_indefinite() {
         let margin_adjustment = if fixed_width || available_width != percentage_width {
             // Float-avoidance opportunities are already expanded by the
             // child's margins before reaching replaced layout. Subtracting
@@ -339,7 +343,13 @@ fn replaced_layout(doc: &dyn LayoutDocument, node_id: NodeId, space: &Constraint
             })
         }
     };
-    let specified_height = if style.height.is_stretch() && !available_height.is_indefinite() {
+    let specified_height = if content_textarea
+        && !style.writing_mode.is_horizontal()
+        && fixed_height
+        && !available_height.is_indefinite()
+    {
+        Some((available_height - block_edges).clamp_negative_to_zero())
+    } else if style.height.is_stretch() && !available_height.is_indefinite() {
         let margin_adjustment = if fixed_height {
             LayoutUnit::zero()
         } else {
@@ -568,6 +578,10 @@ fn replaced_layout(doc: &dyn LayoutDocument, node_id: NodeId, space: &Constraint
     }
     content_width = content_width.clamp(min_width, max_width);
     content_height = content_height.clamp(min_height, max_height);
+    crate::field_content_size::fit_textarea_block(
+        doc, node_id, space, specified_width.is_some(), specified_height.is_some(),
+        min_width, max_width, min_height, max_height, &mut content_width, &mut content_height,
+    );
 
     let mut fragment = Fragment::new_box(
         node_id,
@@ -604,7 +618,13 @@ fn replaced_layout(doc: &dyn LayoutDocument, node_id: NodeId, space: &Constraint
                     / LayoutUnit::from_i32(2))
                 + LayoutUnit::from_f32(line.ascent)
         }
-        _ => fragment.size.height - fragment.margin.bottom,
+        Some(div_dom::FormControlRole::Checkbox | div_dom::FormControlRole::Radio)
+            if node.browser_control.is_some() && node.form_control_native_appearance =>
+        {
+            fragment.size.height
+        }
+        _ => crate::browser_control::label_baseline(doc, &fragment)
+            .unwrap_or(fragment.size.height - fragment.margin.bottom),
     };
     fragment.first_baseline = Some(baseline);
     fragment.last_baseline = Some(baseline);
@@ -627,7 +647,7 @@ fn missing_image_layout(
             .is_some_and(|alt| !alt.is_empty());
     let source_less_sized = doc.attribute(node_id, "src").is_none()
         && (!node.style.width.is_auto() || !node.style.height.is_auto());
-    if node.tag != ElementTag::Image
+    if !node.is_image_box()
         || node.replaced.is_some()
         || doc.children(node_id).next().is_some()
         || (doc.attribute(node_id, "src").is_none() && !source_less_alt && !source_less_sized)
@@ -1461,21 +1481,7 @@ pub(crate) fn project_logical_child_to_physical(
     let converter = WritingModeConverter::new(writing_direction, parent_physical_size);
     let logical_size = LogicalSize::new(fragment.size.width, fragment.size.height);
     let physical_size = converter.to_physical_size(logical_size);
-    let logical_block_offset = if fragment.kind == FragmentKind::Text
-        && fragment.text_run_orientation == TextRunOrientation::Clockwise
-        && !writing_direction.is_flipped_blocks()
-        && fragment.offset.top.abs() < LayoutUnit::from_raw(32)
-    {
-        // A clockwise alphabetic run in vertical-lr places subpixel
-        // half-leading on the opposite physical side of the line edge. Keep
-        // explicit leading of at least half a pixel line-start-relative; that
-        // larger spacing is already represented by inline layout and must not
-        // be mirrored during public fragment projection.
-        -fragment.offset.top
-    } else {
-        fragment.offset.top
-    };
-    let logical_offset = LogicalOffset::new(fragment.offset.left, logical_block_offset);
+    let logical_offset = LogicalOffset::new(fragment.offset.left, fragment.offset.top);
     fragment.offset = converter.to_physical_offset(logical_offset, physical_size);
     fragment.size = physical_size;
 
@@ -1660,7 +1666,7 @@ pub(crate) fn block_layout_contents(
     // remains on the block-flow compatibility path so its line descendants
     // can be counted and clipped by the clamp implementation.
     let active_legacy_flex = physical_style.legacy_webkit_box
-        && !(physical_style.line_clamp != div_style::LineClamp::None
+        && !(physical_style.used_line_clamp() != div_style::LineClamp::None
             && (physical_style.webkit_box_orient == WebkitBoxOrient::Vertical
                 || !physical_style.writing_mode.is_horizontal()));
     if physical_style.display.is_flex() || active_legacy_flex {
@@ -1734,6 +1740,11 @@ pub(crate) fn block_layout_contents(
     } else {
         algorithm_box_from_logical_strut(physical_border.to_logical(space.writing_direction))
     };
+    // The padding before a static position. Only that position is mirrored in
+    // a horizontal right-to-left block, so it starts from the right padding.
+    let static_padding = physical_padding
+        .to_logical(space.writing_direction)
+        .inline_start;
     let padding = if space.writing_direction.is_horizontal() {
         physical_padding
     } else {
@@ -2137,7 +2148,7 @@ pub(crate) fn block_layout_contents(
     // (first child with no border/padding/new-FC), we need to propagate it
     // via end_margin_strut so the parent can merge it with its own margin.
     // CSS 2.1 §8.3.1: parent/first-child margin collapsing.
-    let mut start_margin_resolved = style.line_clamp != div_style::LineClamp::None;
+    let mut start_margin_resolved = style.used_line_clamp() != div_style::LineClamp::None;
     // Holds the margin strut as it was before the first child's trailing reset.
     // CSS 2.1 §8.3.1: when the parent has no border/padding/FC, the first
     // child's top margin collapses with the parent's top margin. This saved
@@ -2325,7 +2336,7 @@ pub(crate) fn block_layout_contents(
         && has_block
         && !has_inline
     {
-        let marker_line = list_marker_line_height(style);
+        let marker_line = crate::list_marker::line_height(doc.source_document(), style);
         block_offset = block_offset + marker_line;
         intrinsic_block_size = intrinsic_block_size + marker_line;
         start_margin_resolved = true;
@@ -2426,14 +2437,20 @@ pub(crate) fn block_layout_contents(
                     })
                     .collect()
             };
-            let retained_float_line_budget = match style.line_clamp {
+            let retained_float_line_budget = match style.used_line_clamp() {
                 div_style::LineClamp::Lines(lines) => Some(lines as usize),
                 _ => None,
             };
-            let retained_float_block_budget = crate::inline::algorithm::line_clamp_auto_block_size(
-                style,
-                space.available_block_size,
-            );
+            // Only a clamped box drops the floats of the lines it drops.
+            let retained_float_block_budget = (style.used_line_clamp()
+                != div_style::LineClamp::None)
+                .then(|| {
+                    crate::inline::algorithm::line_clamp_auto_block_size(
+                        style,
+                        space.available_block_size,
+                    )
+                })
+                .flatten();
             let mut previous_float_item_index = 0usize;
             let mut cleared_float_shelf = None;
             let mut discarded_auto_float_line_extent = LayoutUnit::zero();
@@ -3222,7 +3239,7 @@ pub(crate) fn block_layout_contents(
                         intrinsic_block_size.max_of(positioned_line.offset.top + line_height);
                     child_fragments.push(positioned_line);
                 }
-                if style.line_clamp != div_style::LineClamp::None
+                if style.used_line_clamp() != div_style::LineClamp::None
                     || space.line_clamp_context.is_some()
                 {
                     intrinsic_block_size =
@@ -3373,7 +3390,7 @@ pub(crate) fn block_layout_contents(
                 // reconstruction exposes it as the next mixed-flow child. Keep it
                 // at the retained line boundary; a float after an authored break is
                 // already part of the discarded continuation.
-                let boundary_float_within_integer_budget = match style.line_clamp {
+                let boundary_float_within_integer_budget = match style.used_line_clamp() {
                     div_style::LineClamp::Lines(lines) => {
                         1 + children_ids[..i]
                             .iter()
@@ -3489,7 +3506,7 @@ pub(crate) fn block_layout_contents(
                             aligned_out_of_flow_static_inline_offset(
                                 style,
                                 child_style,
-                                border.left + padding.left,
+                                border.left + static_padding,
                                 child_available_inline,
                             ),
                             block_offset + margin_strut.sum(),
@@ -4263,6 +4280,7 @@ pub(crate) fn block_layout_contents(
     } else {
         // ── Pure block formatting context ────────────────────────────
         let mut exclusion_space = initial_exclusion_space(space);
+        let inherited_exclusion_space = exclusion_space.clone();
         let mut physical_clamp_marker_suppressed = false;
 
         let is_scroll_marker_group = virtual_marker_children.is_some();
@@ -4394,7 +4412,7 @@ pub(crate) fn block_layout_contents(
                         let logical_size = opportunity_end - opportunity_start;
                         let aligned = aligned_out_of_flow_static_inline_offset_logical(
                             style,
-                            border.left + padding.left + logical_start,
+                            border.left + static_padding + logical_start,
                             logical_size,
                         );
                         let edge = if style.direction == Direction::Rtl {
@@ -4408,7 +4426,7 @@ pub(crate) fn block_layout_contents(
                             aligned_out_of_flow_static_inline_offset(
                                 style,
                                 child_style,
-                                border.left + padding.left,
+                                border.left + static_padding,
                                 child_available_inline,
                             ),
                             crate::out_of_flow::StaticPositionEdge::Start,
@@ -4929,8 +4947,8 @@ pub(crate) fn block_layout_contents(
         }
 
         // CSS 2.1 §9.5: Floats participate in the nearest BFC's exclusion space.
-        // If this block is NOT a new formatting context, propagate all float
-        // exclusions upward so the parent can absorb them.
+        // If this block is NOT a new formatting context, propagate its own
+        // float exclusions upward so the parent can absorb them.
         if exclusion_space.has_floats() {
             if space.is_new_formatting_context {
                 // A BFC root contains floats propagated through transparent
@@ -4944,7 +4962,8 @@ pub(crate) fn block_layout_contents(
                     .map(|exclusion| exclusion.rect.end_offset.block_offset)
                     .fold(max_float_bottom, LayoutUnit::max_of);
             } else {
-                float_exclusions_result = exclusion_space.all_exclusions();
+                float_exclusions_result =
+                    exclusion_space.added_exclusions_since(&inherited_exclusion_space);
             }
         }
     } // end block children
@@ -5083,7 +5102,7 @@ pub(crate) fn block_layout_contents(
     };
     let end_margin_resolved = !margin_strut.is_empty()
         && (space.is_new_formatting_context
-            || style.line_clamp != div_style::LineClamp::None
+            || style.used_line_clamp() != div_style::LineClamp::None
             || bottom_edge > LayoutUnit::zero()
             || has_non_auto_height
             || has_aspect_ratio_block_size
@@ -5123,7 +5142,7 @@ pub(crate) fn block_layout_contents(
         && height_is_effectively_auto
     {
         intrinsic_block_size =
-            intrinsic_block_size.max_of(content_edge + list_marker_line_height(style));
+            intrinsic_block_size.max_of(content_edge + crate::list_marker::line_height(doc.source_document(), style));
     }
 
     // HTML editing hosts generate an empty line box even when they have no
@@ -5135,7 +5154,7 @@ pub(crate) fn block_layout_contents(
         && height_is_effectively_auto
     {
         intrinsic_block_size =
-            intrinsic_block_size.max_of(content_edge + list_marker_line_height(style));
+            intrinsic_block_size.max_of(content_edge + crate::list_marker::line_height(doc.source_document(), style));
     }
 
     // Add bottom border + padding
@@ -5144,7 +5163,7 @@ pub(crate) fn block_layout_contents(
     // CSS 2.1 §10.6.7: If this element establishes a BFC, its auto height
     // must include any floating descendants whose bottom margin edge extends
     // below the element's bottom content edge.
-    if (space.is_new_formatting_context || style.line_clamp != div_style::LineClamp::None)
+    if (space.is_new_formatting_context || style.used_line_clamp() != div_style::LineClamp::None)
         && max_float_bottom > LayoutUnit::zero()
     {
         let float_bottom_border_box = max_float_bottom + content_edge + bottom_edge;
@@ -5167,6 +5186,7 @@ pub(crate) fn block_layout_contents(
         border_padding_block
     } else {
         crate::containment::logical_block_fallback(physical_style)
+            .or_else(|| crate::browser_control::list_box_height(doc, node_id, &child_fragments))
             .map_or(intrinsic_block_size, |fallback| {
                 fallback + border_padding_block
             })
@@ -6276,7 +6296,7 @@ fn subtree_has_visible_in_flow_content(doc: &dyn LayoutDocument, node_id: NodeId
             ElementTag::Text => child
                 .text
                 .as_deref()
-                .is_some_and(|text| text.chars().any(|character| !character.is_whitespace())),
+                .is_some_and(|text| text.chars().any(|character| !crate::table::is_css_space(character))),
             ElementTag::Break | ElementTag::WordBreak => false,
             _ => subtree_has_visible_in_flow_content(doc, child_id),
         }
@@ -6310,7 +6330,7 @@ fn node_has_visible_in_flow_content(doc: &dyn LayoutDocument, node_id: NodeId) -
         return node
             .text
             .as_deref()
-            .is_some_and(|text| text.chars().any(|character| !character.is_whitespace()));
+            .is_some_and(|text| text.chars().any(|character| !crate::table::is_css_space(character)));
     }
     subtree_has_visible_in_flow_content(doc, node_id)
 }
@@ -6331,7 +6351,7 @@ fn inline_node_generates_line_box(doc: &dyn LayoutDocument, node_id: NodeId) -> 
     }
     match node.tag {
         ElementTag::Text => node.text.as_deref().is_some_and(|text| {
-            if text.chars().any(|character| !character.is_whitespace()) {
+            if text.chars().any(|character| !crate::table::is_css_space(character)) {
                 return true;
             }
             match node.style.white_space {
@@ -6362,7 +6382,7 @@ fn subtree_contains_only_out_of_flow_content(doc: &dyn LayoutDocument, node_id: 
             && child
                 .text
                 .as_deref()
-                .is_none_or(|text| text.chars().all(char::is_whitespace))
+                .is_none_or(|text| text.chars().all(crate::table::is_css_space))
         {
             continue;
         }
@@ -6837,7 +6857,7 @@ fn layout_block_child(
                 let parent_id = doc.node(child_id).parent;
                 let margin_is_separated = !parent_id.is_none() && {
                     let parent_style = &doc.node(parent_id).style;
-                    parent_style.line_clamp != div_style::LineClamp::None
+                    parent_style.used_line_clamp() != div_style::LineClamp::None
                         || parent_style.creates_new_formatting_context()
                         || resolve_border(parent_style).block_sum() > LayoutUnit::zero()
                         || resolve_padding(parent_style, child_available_inline).block_sum()
@@ -7458,7 +7478,7 @@ fn subtree_has_style_monolithic_descendant(doc: &dyn LayoutDocument, node_id: No
 fn subtree_has_unbacked_image_descendant(doc: &dyn LayoutDocument, node_id: NodeId) -> bool {
     doc.children(node_id).any(|child| {
         let node = doc.node(child);
-        (node.tag == ElementTag::Image && node.replaced.is_none())
+        (node.is_image_box() && node.replaced.is_none())
             || subtree_has_unbacked_image_descendant(doc, child)
     })
 }
@@ -11367,17 +11387,6 @@ fn collapsed_multicol_child_end_margin(
         }
     }
     strut.sum()
-}
-
-fn list_marker_line_height(style: &ComputedStyle) -> LayoutUnit {
-    let marker_style = style.marker_style.as_deref().unwrap_or(style);
-    let marker_line_height = match marker_style.line_height {
-        LineHeight::Normal => marker_style.font_size * 1.2,
-        LineHeight::Number(n) => marker_style.font_size * n,
-        LineHeight::Length(px) => px,
-        LineHeight::Percentage(pct) => marker_style.font_size * pct / 100.0,
-    };
-    LayoutUnit::from_f32(marker_line_height.max(marker_style.font_size).floor())
 }
 
 fn snap_wrapped_multicol_fragment_consumption(
@@ -30543,7 +30552,7 @@ fn layout_multicol(
                                         // fragment to that ink extent changes
                                         // its continuation geometry and
                                         // repeats its decoration.
-                                        if doc.node(unit_id).tag != ElementTag::Image
+                                        if !doc.node(unit_id).is_image_box()
                                             || doc.node(unit_id).replaced.is_some()
                                         {
                                             oversized_monolithic_visual_part = Some(
@@ -35719,7 +35728,7 @@ fn layout_multicol(
             let spanner_visual_offset = if spanner_frag.paint_zero_block_outline
                 && style.list_style_position == ListStylePosition::Inside
             {
-                (list_marker_line_height(style) - LayoutUnit::from_i32(1)).clamp_negative_to_zero()
+                (crate::list_marker::line_height(doc.source_document(), style) - LayoutUnit::from_i32(1)).clamp_negative_to_zero()
             } else {
                 LayoutUnit::zero()
             };
@@ -35856,7 +35865,7 @@ fn layout_multicol(
             && style.list_style_position == ListStylePosition::Inside
         {
             auto_block_size =
-                auto_block_size.max_of(list_marker_line_height(style) + border_padding_block);
+                auto_block_size.max_of(crate::list_marker::line_height(doc.source_document(), style) + border_padding_block);
         }
         auto_block_size
     });
@@ -37994,12 +38003,13 @@ mod tests {
             doc.root(),
             &ConstraintSpace::for_root(LayoutUnit::from_i32(200), LayoutUnit::from_i32(200)),
         );
+        // Its own two floats. The parent already has the leading one.
         assert_eq!(
             fragment_for_node(&fragment, inline_container)
                 .unwrap()
                 .float_exclusions
                 .len(),
-            3
+            2
         );
         assert_eq!(
             fragment_for_node(&fragment, flow_root).unwrap().size.height,

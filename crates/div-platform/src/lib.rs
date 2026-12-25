@@ -14,6 +14,11 @@ mod window_icon;
     all(feature = "linux", target_os = "linux"),
     all(feature = "windows", target_os = "windows")
 ))]
+mod window_recovery;
+#[cfg(any(
+    all(feature = "linux", target_os = "linux"),
+    all(feature = "windows", target_os = "windows")
+))]
 pub use window_icon::WindowIcon;
 
 #[cfg(all(feature = "windows", target_os = "windows"))]
@@ -516,6 +521,13 @@ pub struct SoftwareFrame {
 /// Application-side contract used by the owned native event loop.
 pub trait PlatformApplication: 'static {
     fn event(&mut self, event: PlatformEvent) -> Result<(), String>;
+
+    /// Report a recoverable error from this window's application. The
+    /// event loop continues. The default writes a diagnostic to stderr.
+    fn report_application_error(&mut self, operation: &str, message: &str) {
+        use std::io::Write;
+        let _ = writeln!(std::io::stderr(), "div: {operation} failed: {message}");
+    }
 
     /// The user chose the item `id` of this window's native menu bar.
     fn menu_selected(&mut self, _id: u32) -> Result<(), String> {

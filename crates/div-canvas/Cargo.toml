@@ -13,6 +13,7 @@ description = "CanvasRenderingContext2D for Div, ported from Blink's canvas2d at
 [dependencies]
 div-geometry = { version = "=0.2.0", path = "../div-geometry" }
 div-style = { version = "=0.2.0", path = "../div-style" }
+div-svg = { version = "=0.2.0", path = "../div-svg" }
 # Text: font matching, shaping and glyph rasterization.
 div-text = { version = "=0.2.0", path = "../div-text" }
 skia-safe = "0.94"

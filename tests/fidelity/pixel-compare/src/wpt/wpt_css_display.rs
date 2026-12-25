@@ -23440,7 +23440,6 @@ fn css_display_display_contents_details_001(
         n2,
         RendererStyleValue::ListStylePosition(ListStylePosition::Inside),
     );
-    doc.set_style(n2, RendererStyleValue::PaddingLeft(Length::px(17.0)));
     doc.set_style(
         n2,
         RendererStyleValue::LineHeight(LineHeight::Length(doc.computed_style(n2).font_size)),
@@ -23540,7 +23539,6 @@ fn css_display_display_contents_details_001_ref(
         n2,
         RendererStyleValue::ListStylePosition(ListStylePosition::Inside),
     );
-    doc.set_style(n2, RendererStyleValue::PaddingLeft(Length::px(17.0)));
     doc.set_style(
         n2,
         RendererStyleValue::LineHeight(LineHeight::Length(doc.computed_style(n2).font_size)),

@@ -17,7 +17,10 @@
 //! Chromium 147 does (see `div_style::UnparsedValue`).
 
 use std::borrow::Cow;
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
+
+use div_style::math::MathResolver;
+use div_style::registered_property::{PropertyRegistration, PropertySyntax};
 
 use div_style::{
     expand_substituted, parse_substituted, AuthoredStyleContribution, AuthoredStyleDeclarations,
@@ -37,11 +40,15 @@ pub(crate) fn is_cascade_value(value: &StyleValue) -> bool {
 pub(crate) fn substitute<'a>(
     declarations: &'a AuthoredStyleDeclarations,
     parent: &CustomProperties,
+    registered: &Registered,
+    lengths: &MathResolver,
 ) -> (CustomProperties, Cow<'a, [AuthoredStyleContribution]>) {
-    let custom = if declarations.custom().is_empty() {
+    let custom = if declarations.custom().is_empty() && registered.is_empty() {
         parent.clone()
     } else {
         let mut resolver = Resolver {
+            registered,
+            lengths,
             declared: declarations
                 .custom()
                 .iter()
@@ -52,14 +59,21 @@ pub(crate) fn substitute<'a>(
             stack: Vec::new(),
             cyclic: HashSet::new(),
         };
-        let changes: Vec<_> = declarations
+        // A registered property has a value everywhere, declared or not.
+        let undeclared = registered
+            .keys()
+            .filter_map(|name| div_style::CustomPropertyName::new(name).ok());
+        let names: Vec<_> = declarations
             .custom()
             .iter()
-            .map(|declaration| {
-                (
-                    declaration.name().clone(),
-                    resolver.resolve(declaration.name().as_str()),
-                )
+            .map(|declaration| declaration.name().clone())
+            .chain(undeclared)
+            .collect();
+        let changes: Vec<_> = names
+            .into_iter()
+            .map(|name| {
+                let value = resolver.resolve(name.as_str());
+                (name, value)
             })
             .collect();
         parent.with_changes(changes)
@@ -117,7 +131,26 @@ fn typed<'a>(
     typed.unwrap_or(StyleValue::Wide(CssWideKeyword::Unset))
 }
 
+/// The `@property` registrations by name.
+pub(crate) type Registered = BTreeMap<String, PropertyRegistration>;
+
+/// Whether a declaration of a registered property may hold a length that
+/// depends on the element's own font.
+pub(crate) fn reads_font(
+    declarations: &AuthoredStyleDeclarations,
+    registered: &Registered,
+) -> bool {
+    !registered.is_empty()
+        && declarations.custom().iter().any(|declaration| {
+            registered
+                .get(declaration.name().as_str())
+                .is_some_and(|rule| rule.syntax != PropertySyntax::Universal)
+        })
+}
+
 struct Resolver<'a> {
+    registered: &'a Registered,
+    lengths: &'a MathResolver,
     declared: HashMap<&'a str, &'a UnparsedValue>,
     parent: &'a CustomProperties,
     done: HashMap<String, Option<CustomValue>>,
@@ -126,30 +159,56 @@ struct Resolver<'a> {
 }
 
 impl Resolver<'_> {
+    fn initial(&self, name: &str) -> Option<CustomValue> {
+        let initial = self.registered.get(name)?.initial.as_ref()?;
+        Some(CustomValue::new(initial))
+    }
+
+    /// The value without a declaration: inherited, or for a property
+    /// registered with `inherits: false` the initial one.
+    fn unset(&self, name: &str) -> Option<CustomValue> {
+        let inherits = self.registered.get(name).is_none_or(|rule| rule.inherits);
+        inherits
+            .then(|| self.parent.get_shared(name))
+            .flatten()
+            .or_else(|| self.initial(name))
+    }
+
     /// `name`'s computed value, or `None` when it is guaranteed-invalid.
     fn resolve(&mut self, name: &str) -> Option<CustomValue> {
         if let Some(value) = self.done.get(name) {
             return value.clone();
         }
         let Some(value) = self.declared.get(name).copied() else {
-            return self.parent.get_shared(name);
+            return self.unset(name);
         };
         if let Some(position) = self.stack.iter().position(|entry| entry == name) {
             self.cyclic.extend(self.stack[position..].iter().cloned());
             return None;
         }
         let result = match value.wide_keyword() {
-            Some(CssWideKeyword::Initial) => None,
-            Some(_) => self.parent.get_shared(name),
+            Some(CssWideKeyword::Initial) => self.initial(name),
+            Some(CssWideKeyword::Inherit) => {
+                self.parent.get_shared(name).or_else(|| self.initial(name))
+            }
+            Some(_) => self.unset(name),
             None => {
                 self.stack.push(name.to_owned());
                 let value = value.substitute(&mut |reference| self.resolve(reference));
                 self.stack.pop();
-                value.map(CustomValue::trimmed)
+                match (value, self.registered.get(name)) {
+                    (value, None) => value.map(CustomValue::trimmed),
+                    // Invalid at computed-value time is `unset`, also when
+                    // the value does not match the syntax.
+                    (value, Some(rule)) => value
+                        .and_then(|value| rule.syntax.compute(value.as_str(), self.lengths))
+                        .map(|text| CustomValue::new(&text))
+                        .or_else(|| self.unset(name)),
+                }
             }
         };
         let result = if self.cyclic.contains(name) {
-            None
+            self.registered.get(name).and_then(|_| self.unset(name))
         } else {
             result
         };

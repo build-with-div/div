@@ -84,7 +84,7 @@ enum LineState {
 }
 
 /// Opaque rewind point for [`LineBreaker::checkpoint`]/[`LineBreaker::restore`].
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct LineBreakerCheckpoint {
     current_item: usize,
     current_text_offset: usize,
@@ -2651,11 +2651,7 @@ fn resolve_atomic_inline_size(
                 .map(|(min_size, max_size)| {
                     let min_size = LayoutUnit::from_f32(min_size);
                     let max_size = LayoutUnit::from_f32(max_size);
-                    if style.display.is_flex() {
-                        (min_size, max_size)
-                    } else {
-                        (min_size + border_padding, max_size + border_padding)
-                    }
+                    (min_size + border_padding, max_size + border_padding)
                 })
                 .unwrap_or((border_padding, border_padding));
             match size.length_type() {
@@ -2677,18 +2673,13 @@ fn resolve_atomic_inline_size(
             }
         }
         // Auto: use intrinsic size (shrink-to-fit), then min-width as floor, then zero.
-        // Flex intrinsic sizing already returns border-box sizes; the recursive
-        // non-flex atomic intrinsic helper returns content-box sizes.
+        // The item holds content-box sizes, whatever the box's display.
         _ => {
             let intrinsic = intrinsic_inline_size
                 .map(|(min_size, max_size)| {
                     let min_size = LayoutUnit::from_f32(min_size);
                     let max_size = LayoutUnit::from_f32(max_size);
-                    if style.display.is_flex() {
-                        (min_size, max_size)
-                    } else {
-                        (min_size + border_padding, max_size + border_padding)
-                    }
+                    (min_size + border_padding, max_size + border_padding)
                 })
                 .unwrap_or((border_padding, border_padding));
 
@@ -2790,7 +2781,7 @@ fn resolve_atomic_inline_size(
         }
         _ => LayoutUnit::zero(),
     };
-    match max_size.length_type() {
+    let clamped = match max_size.length_type() {
         LengthType::Fixed => {
             let max = LayoutUnit::from_f32(max_size.value());
             let max = if style.box_sizing == BoxSizing::ContentBox {
@@ -2826,7 +2817,9 @@ fn resolve_atomic_inline_size(
             }
         }
         _ => base,
-    }
+    };
+    // No box is smaller than its own padding and border.
+    clamped.max_of(border_padding)
 }
 
 /// Pre-computed byte-offset → char-offset mapping for O(1) lookups.

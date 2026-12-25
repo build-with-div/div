@@ -30,9 +30,12 @@ use crate::css::set;
 /// Radix's `CheckedState`: `boolean | 'indeterminate'`.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum CheckedState {
+    /// The checkable item is off.
     #[default]
     Unchecked,
+    /// The checkable item is on.
     Checked,
+    /// The checkable item represents a mixed or partial choice.
     Indeterminate,
 }
 
@@ -84,6 +87,7 @@ pub struct CheckboxOptions {
     pub default_checked: CheckedState,
     /// Called with the new state when the user toggles the checkbox.
     pub on_checked_change: Option<OnChange<CheckedState>>,
+    /// Whether the checkbox blocks interaction.
     pub disabled: bool,
     /// Sets `aria-required="true"`; Radix leaves the attribute out unless
     /// `required` is given.
@@ -163,6 +167,7 @@ impl CheckboxState {
         self.checkbox.checked.set(self.checked().toggled());
     }
 
+    /// Return whether this checkbox blocks interaction.
     pub fn disabled(&self) -> bool {
         self.checkbox.disabled
     }
@@ -213,7 +218,7 @@ impl CheckboxState {
     }
 
     /// The native checkbox that the control's form reads, for right after
-    /// `root` in the document ([`super::form_input`]). `name` stands in for
+    /// `root` in the document. `name` stands in for
     /// the option. `None` when the form has no use for one: no name, and not
     /// required.
     pub fn form_input(&self, root: &Element, name: Option<&str>) -> Option<Element> {

@@ -56,7 +56,7 @@ fn node_removal_skips_remaining_callbacks_and_a_borrow_failure_keeps_node_live()
     {
         let held = document.inner.listeners.borrow();
         assert!(matches!(node.remove(), Err(Error::ReentrantMutation)));
-        assert_eq!(held.values().map(Vec::len).sum::<usize>(), 2);
+        assert_eq!(held.len(), 2);
         assert!(node.get_attribute("id").is_ok());
     }
     assert!(node.dispatch_click_event().unwrap());
@@ -198,7 +198,7 @@ fn shared_foreign_add_remove_and_extract_are_transactional_and_defer_capture_dro
             document.is_listener_registered_for_native_facade(id),
             Err(Error::ReentrantMutation)
         ));
-        assert_eq!(held.values().map(Vec::len).sum::<usize>(), 1);
+        assert_eq!(held.len(), 1);
     }
     assert!(document
         .is_listener_registered_for_native_facade(id)

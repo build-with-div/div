@@ -6,6 +6,7 @@
 //! This renders layout fragments to a Skia canvas using the exact same
 //! draw calls, paint flags, and coordinate handling as Blink.
 
+mod applied_decorations;
 mod blur_mask_filters;
 mod byte_lru;
 mod canvas_frame;
@@ -15,12 +16,15 @@ mod damage;
 pub mod decoration_painter;
 mod effects;
 pub mod emphasis_painter;
+mod focus_ring;
 pub mod image_probe;
 pub mod image_resource;
 mod layer_blending;
 mod layered_program;
+mod list_marker;
 mod outline;
 pub mod paint_order;
+mod rounded_sides;
 mod paint_program;
 mod paint_record;
 mod painter;

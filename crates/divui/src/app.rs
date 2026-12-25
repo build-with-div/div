@@ -3,7 +3,7 @@
 use crate::context::with_document;
 use crate::scope::{create_scope, dispose_scope};
 use crate::style::{Bitmap, Error};
-use crate::view_node::{mount_view, IntoView};
+use crate::view_node::IntoView;
 use crate::{Document, ScopeId};
 use div_engine::{EngineOptions, ViewportMetrics};
 use std::cell::Cell;
@@ -18,30 +18,42 @@ use std::rc::Rc;
 /// the first frame there instead of opening a window.
 pub const RENDER_PNG_ENV: &str = "DIV_RENDER_PNG";
 
+/// A size in logical CSS pixels, independent of the display scale.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct LogicalSize {
+    /// Horizontal extent in logical pixels.
     pub width: f64,
+    /// Vertical extent in logical pixels.
     pub height: f64,
 }
 
 impl LogicalSize {
+    /// Store a width and height in logical pixels. The viewport checks them when built.
     pub const fn new(width: f64, height: f64) -> Self {
         Self { width, height }
     }
 }
 
+/// Preference for the backend used to present a native window.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum BackendPreference {
+    /// Choose an available backend automatically.
     #[default]
     Auto,
+    /// Request the OpenGL backend.
     OpenGl,
+    /// Request the software backend.
     Software,
 }
 
+/// Options for the title, logical size and presentation backend of a window.
 #[derive(Debug, Clone, PartialEq)]
 pub struct WindowOptions {
+    /// Text shown in the window's title bar.
     pub title: String,
+    /// Initial logical size of the window's content area.
     pub size: LogicalSize,
+    /// Backend preference used when opening the window.
     pub backend: BackendPreference,
     /// The icon of the window, the task bar and the window switcher.
     pub icon: Option<crate::Image>,
@@ -58,12 +70,14 @@ impl Default for WindowOptions {
     }
 }
 
+/// Builder for the single-window [`App`] API. Use [`App::new`] to declare named windows.
 #[derive(Debug, Clone, Default)]
 pub struct AppBuilder {
     options: WindowOptions,
     /// The app's explicit choice; `None` means the windowed default
     /// ([`windowed_engine_options`]).
     engine_options: Option<EngineOptions>,
+    style_preset: crate::StylePreset,
 }
 
 /// Cloneable shutdown request for the application's owning UI thread.
@@ -71,22 +85,26 @@ pub struct AppBuilder {
 pub struct AppExitHandle(Rc<Cell<bool>>);
 
 impl AppExitHandle {
+    /// Request that the owning application exit its window loop.
     pub fn request_exit(&self) {
         self.0.set(true);
     }
 }
 
 impl AppBuilder {
+    /// Set the window's title bar text.
     pub fn title(mut self, title: impl Into<String>) -> Self {
         self.options.title = title.into();
         self
     }
 
+    /// Set the initial size in logical pixels.
     pub fn size(mut self, size: LogicalSize) -> Self {
         self.options.size = size;
         self
     }
 
+    /// Choose how the window presents rendered frames.
     pub fn backend(mut self, backend: BackendPreference) -> Self {
         self.options.backend = backend;
         self
@@ -109,6 +127,15 @@ impl AppBuilder {
         self
     }
 
+    /// The document's starting style. The default is
+    /// [`StylePreset::NONE`](crate::StylePreset::NONE).
+    pub fn style_preset(mut self, preset: crate::StylePreset) -> Self {
+        self.style_preset = preset;
+        self
+    }
+
+    /// Build the app and its document without opening a window. Invalid viewport dimensions are
+    /// an error.
     pub fn build(self) -> Result<App, Error> {
         let viewport = ViewportMetrics::from_logical_size(
             self.options.size.width,
@@ -162,6 +189,7 @@ impl AppBuilder {
         if std::env::var_os(RENDER_PNG_ENV).is_none() {
             apply_system_preferences(&app.document, div_platform::SystemPreferences::system())?;
         }
+        app.document.set_style_preset(self.style_preset)?;
         Ok(app)
     }
 }
@@ -189,6 +217,7 @@ pub(crate) fn apply_system_preferences(
     })
 }
 
+/// Owns a document and a root view; can present it in a native window.
 pub struct App {
     document: Document,
     options: WindowOptions,
@@ -274,14 +303,17 @@ impl PlatformPointerIds {
 }
 
 impl App {
+    /// Create a single-window app builder with default window options.
     pub fn builder() -> AppBuilder {
         AppBuilder::default()
     }
 
+    /// Read the options configured for the window.
     pub fn options(&self) -> &WindowOptions {
         &self.options
     }
 
+    /// Borrow the app's document for DOM operations.
     pub fn document(&self) -> &Document {
         &self.document
     }
@@ -332,6 +364,7 @@ impl App {
         })
     }
 
+    /// Clone a UI-thread handle for requesting app shutdown.
     pub fn exit_handle(&self) -> AppExitHandle {
         self.exit_requested.clone()
     }
@@ -350,22 +383,31 @@ impl App {
         self.platform_event_handler = Some(Box::new(handler));
     }
 
+    /// Build a view in this document, replacing the previously mounted root and its reactive
+    /// scope.
     pub fn mount<V: IntoView>(&mut self, view: impl FnOnce() -> V) -> Result<(), Error> {
         if let Some(scope) = self.root_scope.take() {
             dispose_scope(scope);
         }
         self.document.body().remove_all_children()?;
         let document = self.document.clone();
-        let scope = create_scope(|| {
-            let view = with_document(&document, || view().into_view());
-            mount_view(&document.body(), view);
+        let scope = with_document(&document, || {
+            crate::error_boundary::build_region(
+                &document.body(),
+                |build| create_scope(build),
+                || view().into_view(),
+            )
         });
         self.root_scope = Some(scope);
         self.document.update_all()
     }
 
     /// Run the owned native event loop.
+    ///
+    /// A panic in the view, a listener or an effect does not end the app: see
+    /// [`PanicPolicy::Report`](crate::PanicPolicy::Report).
     pub fn run<V: IntoView>(mut self, view: impl FnOnce() -> V) -> Result<(), Error> {
+        let _report = crate::app_spec::report_panics();
         self.mount(view)?;
         self.run_document()
     }
@@ -397,6 +439,7 @@ impl App {
                 icon: self.options.icon.clone(),
                 backend: self.options.backend,
                 engine_options: self.engine_options,
+                style_preset: self.document.style_preset(),
                 #[cfg(feature = "menu")]
                 menu: None,
             };
@@ -418,10 +461,12 @@ impl App {
         self.document.render_to_png(path)
     }
 
+    /// Request that this app exit its window loop.
     pub fn request_exit(&self) {
         self.exit_requested.request_exit();
     }
 
+    /// Read whether the app has a pending exit request.
     pub fn exit_requested(&self) -> bool {
         self.exit_requested.0.get()
     }
@@ -432,6 +477,13 @@ impl App {
     all(feature = "windows", target_os = "windows")
 ))]
 impl div_platform::PlatformApplication for App {
+    fn report_application_error(&mut self, operation: &str, message: &str) {
+        self.document.report(&crate::ReportedError {
+            context: Some(operation.to_owned()),
+            ..crate::ReportedError::new(message)
+        });
+    }
+
     fn event(&mut self, event: div_platform::PlatformEvent) -> Result<(), String> {
         use crate::pointer::{PointerInput, PointerInputKind};
         use div_platform::{PlatformEvent, PointerButton, PointerPhase};
@@ -552,7 +604,11 @@ impl div_platform::PlatformApplication for App {
         };
         result.map_err(|error| error.to_string())?;
         if let Some(handler) = self.platform_event_handler.as_mut() {
-            handler(&event);
+            crate::context::run_callback(
+                &self.document,
+                || "a platform event handler".into(),
+                || handler(&event),
+            );
         }
         Ok(())
     }
@@ -573,7 +629,11 @@ impl div_platform::PlatformApplication for App {
             )
             .map_err(|error| error.to_string())?;
         if let Some(handler) = self.platform_event_handler.as_mut() {
-            handler(&input.key_event());
+            crate::context::run_callback(
+                &self.document,
+                || "a platform keyboard handler".into(),
+                || handler(&input.key_event()),
+            );
         }
         Ok(())
     }
@@ -718,14 +778,33 @@ impl div_platform::PlatformApplication for App {
     }
 
     fn accessibility_action(&mut self, request: div_platform::ActionRequest) -> Result<(), String> {
-        let (target, action) = self
+        use div_engine::EngineError;
+        let target_action = self
             .document
             .with_engine(|engine| engine.accessibility_action_from_request(&request))
-            .map_err(|error| error.to_string())?
             .map_err(|error| error.to_string())?;
-        self.document
-            .perform_accessibility_action(target, action)
-            .map_err(|error| error.to_string())
+        let (target, action) = match target_action {
+            Ok(pair) => pair,
+            // Requests are made against a snapshot, and AccessKit can send
+            // actions that Div doesn't advertise or implement.
+            Err(
+                EngineError::StaleHandle
+                | EngineError::InvalidInput(_)
+                | EngineError::NotEditable
+                | EngineError::InvalidSelection,
+            ) => return Ok(()),
+            Err(error) => return Err(error.to_string()),
+        };
+        match self.document.perform_accessibility_action(target, action) {
+            Err(Error::Engine(
+                EngineError::StaleHandle
+                | EngineError::NotFocusable
+                | EngineError::NotEditable
+                | EngineError::NotAControl
+                | EngineError::InvalidSelection,
+            )) => Ok(()),
+            result => result.map_err(|error| error.to_string()),
+        }
     }
 }
 
@@ -790,8 +869,10 @@ impl Drop for App {
     }
 }
 
+/// Frame parameters for a headless render.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct RenderOptions {
+    /// Document time for the frame, in milliseconds.
     pub time_ms: f64,
 }
 
@@ -838,6 +919,7 @@ fn system_raster_configuration() -> Option<div_engine::RasterConfiguration> {
     }
 }
 
+/// Run the same view and document APIs without opening a native window.
 pub struct HeadlessApp {
     app: App,
     // After `app`, whose cleanup can still open something.
@@ -845,6 +927,7 @@ pub struct HeadlessApp {
 }
 
 impl HeadlessApp {
+    /// Create a headless document with explicit viewport metrics.
     pub fn new(viewport: ViewportMetrics) -> Result<Self, Error> {
         Self::with_options(viewport, EngineOptions::default())
     }
@@ -892,10 +975,12 @@ impl HeadlessApp {
         })
     }
 
+    /// Replace the root view of this headless app.
     pub fn mount<V: IntoView>(&mut self, view: impl FnOnce() -> V) -> Result<(), Error> {
         self.app.mount(view)
     }
 
+    /// Borrow the headless app's document.
     pub fn document(&self) -> &Document {
         self.app.document()
     }
@@ -947,20 +1032,24 @@ impl HeadlessApp {
         Ok(())
     }
 
+    /// Advance the document to the requested frame time and render a bitmap.
     pub fn render(&self, options: RenderOptions) -> Result<Bitmap, Error> {
         self.app.document.begin_frame(options.time_ms)?;
         self.app.document.render_to_bitmap()
     }
 
+    /// Render a bitmap at the given document time in milliseconds.
     pub fn render_at(&self, time_ms: f64) -> Result<Bitmap, Error> {
         self.render(RenderOptions { time_ms })
     }
 
+    /// Render encoded PNG bytes at the given document time in milliseconds.
     pub fn render_png_at(&self, time_ms: f64) -> Result<Vec<u8>, Error> {
         self.app.document.begin_frame(time_ms)?;
         self.app.document.render_to_png_buffer()
     }
 
+    /// Render a PNG to a file at the given document time, returning rendering or I/O errors.
     pub fn render_png_to(
         &self,
         time_ms: f64,

@@ -224,6 +224,12 @@ pub struct ControlState {
     /// The column that vertical caret moves keep to.
     pub(crate) caret_column: Option<f32>,
     last_committed_value: String,
+    /// The parts of a date or time field that has been edited, and whether a
+    /// program has set a value since.
+    pub(crate) date_edit: Option<crate::date_fields::DateEdit>,
+    pub(crate) date_outdated: bool,
+    /// When the moving bar of a progress element started.
+    pub(crate) moving_since: Option<f64>,
     pending_user_edit: bool,
     /// The authored `value`, which `value` returns to when its form is
     /// reset. The live value shares the `value` attribute with it.
@@ -279,6 +285,9 @@ impl ControlState {
             caret_upstream: false,
             caret_column: None,
             last_committed_value: String::new(),
+            date_edit: None,
+            date_outdated: false,
+            moving_since: None,
             pending_user_edit: false,
             user_edited: false,
             custom_validity: String::new(),
@@ -322,6 +331,7 @@ impl ControlState {
     }
 
     fn note_programmatic_value(&mut self) {
+        self.date_outdated = true;
         if !self.pending_user_edit {
             self.last_committed_value = self.value.clone();
         }
@@ -849,6 +859,7 @@ impl Engine {
                 }
             }
             self.focused = Some(handle);
+            self.enter_date_field(handle, false)?;
             self.note_selector_state_change();
             match origin {
                 FocusOrigin::Pointer => {
@@ -884,6 +895,7 @@ impl Engine {
     pub fn focus_visible(&self) -> bool {
         self.focused.is_some_and(|focused| {
             self.may_trigger_virtual_keyboard(focused)
+                || self.focus_visible_after_pointer(focused)
                 || !self.last_focus_from_pointer
                 || self.had_keyboard_event
         })
@@ -1077,7 +1089,7 @@ impl Engine {
         control.select((value.len(), value.len(), SelectionDirection::Forward));
         control.clear_composition();
         control.history.outdate();
-        self.write_engine_attribute(node, "value", Some(&value));
+        self.publish_control_value(node, value);
         self.sync_selection_attributes(handle);
         self.mark_dirty(div_style::InvalidationClass::Intrinsic);
         self.keep_text_scroll_in_range(handle)
@@ -1100,7 +1112,7 @@ impl Engine {
         control.last_committed_value = control.value.clone();
         control.pending_user_edit = false;
         control.value_dirty = false;
-        if !authored {
+        if !authored && control.role != FormControlRole::TextArea {
             let node = self.resolve(handle)?;
             self.write_engine_attribute(node, "value", None);
         }
@@ -1386,7 +1398,7 @@ impl Engine {
         self.text_entry.forget_press();
         let node = self.resolve(handle)?;
         let value = self.controls[&handle.index].value.clone();
-        self.write_engine_attribute(node, "value", Some(&value));
+        self.publish_control_value(node, value);
         self.sync_selection_attributes(handle);
         self.mark_dirty(div_style::InvalidationClass::Intrinsic);
         Ok(())
@@ -1416,7 +1428,7 @@ impl Engine {
             control.value.clone()
         };
         let node = self.resolve(handle)?;
-        self.write_engine_attribute(node, "value", Some(&value));
+        self.publish_control_value(node, value);
         self.sync_selection_attributes(handle);
         self.mark_dirty(div_style::InvalidationClass::Intrinsic);
         Ok(())
@@ -1483,7 +1495,7 @@ impl Engine {
         control.cancel_composition();
         let changed = before != control.value;
         let value = control.value.clone();
-        self.write_engine_attribute(node, "value", Some(&value));
+        self.publish_control_value(node, value);
         self.sync_selection_attributes(handle);
         self.mark_dirty(if changed {
             div_style::InvalidationClass::Intrinsic
@@ -1931,13 +1943,18 @@ impl Engine {
             let node = self.slots[handle.index as usize]
                 .node
                 .expect("new handle has native node");
-            self.document.node_mut(node).form_control = Some(state.role);
+            let data = self.document.node_mut(node);
+            data.form_control = Some(state.role);
+            if state.role == FormControlRole::TextArea {
+                data.textarea_value = Some(String::new());
+            }
             self.controls.insert(handle.index, state);
         }
     }
 
     pub(crate) fn sync_control_attribute(&mut self, handle: NodeHandle, name: &str, value: &str) {
         let is_input = self.element_tag(handle) == Ok(ElementTag::Input);
+        let browser_defaults = self.browser_defaults();
         let default_value = self
             .sanitized_value(handle, value.to_owned())
             .unwrap_or_default();
@@ -1950,7 +1967,7 @@ impl Engine {
             "selected" => control.selected = true,
             "open" => control.open = true,
 
-            "value" => {
+            "value" if control.role != FormControlRole::TextArea => {
                 control.clear_composition();
                 control.set_default_text(default_value);
             }
@@ -1970,6 +1987,9 @@ impl Engine {
                     "range" => FormControlRole::Range,
                     "color" => FormControlRole::ColorInput,
                     "date" => FormControlRole::DateInput,
+                    "time" | "month" | "week" | "datetime-local" if browser_defaults => {
+                        FormControlRole::DateInput
+                    }
                     "file" => FormControlRole::FileInput,
                     "button" | "submit" | "reset" => FormControlRole::Button,
                     _ => FormControlRole::TextInput,
@@ -2007,7 +2027,6 @@ impl Engine {
 
     pub(crate) fn remove_control_attribute(&mut self, handle: NodeHandle, name: &str) {
         let is_input = self.element_tag(handle) == Ok(ElementTag::Input);
-        // A text area without the attribute has its text as its value.
         let default_text = (name == "value")
             .then(|| self.default_text(handle).ok().flatten())
             .flatten()
@@ -2018,7 +2037,7 @@ impl Engine {
         match name {
             // The value is not dirty here. A select's value is its chosen
             // option's, whatever attribute it carries.
-            "value" if control.role != FormControlRole::Select => {
+            "value" if !matches!(control.role, FormControlRole::Select | FormControlRole::TextArea) => {
                 control.clear_composition();
                 let text = match default_text {
                     None if control.role == FormControlRole::Range => control.middle_value(),

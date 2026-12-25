@@ -1,0 +1,18 @@
+---
+// One file of examples/guides, whole. `crates/divui/tests/guides.rs` compiles it and runs its headless tests, so the page and the tested code are the same text.
+import { Code } from '@astrojs/starlight/components';
+
+interface Props {
+  name: string;
+}
+const { name } = Astro.props;
+const sources = import.meta.glob<string>('../../../examples/guides/**/*.rs', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+});
+const raw = sources[`../../../examples/guides/${name}.rs`];
+if (raw === undefined) throw new Error(`no guide example ${name}.rs`);
+---
+
+<Code code={raw.trimEnd()} lang="rust" title={`examples/guides/${name}.rs`} />

@@ -16,6 +16,7 @@ use div_style::{
 };
 use std::rc::{Rc, Weak};
 
+/// A handle to an element owned by a [`Document`]. Cloning the handle refers to the same node.
 #[derive(Clone)]
 pub struct Element {
     pub(crate) document: Document,
@@ -32,6 +33,7 @@ impl std::fmt::Debug for Element {
     }
 }
 
+/// A non-owning handle to an element and its document.
 #[derive(Debug, Clone)]
 pub struct WeakElement {
     document: Weak<DocumentInner>,
@@ -39,6 +41,7 @@ pub struct WeakElement {
 }
 
 impl WeakElement {
+    /// Get a strong handle if both the document and element still exist.
     pub fn upgrade(&self) -> Option<Element> {
         let inner = self.document.upgrade()?;
         let document = Document { inner };
@@ -96,6 +99,7 @@ impl Element {
         Self { document, handle }
     }
 
+    /// Return a weak handle that does not keep the document alive.
     pub fn downgrade(&self) -> WeakElement {
         WeakElement {
             document: Rc::downgrade(&self.document.inner),
@@ -182,6 +186,7 @@ impl Element {
         let handle = self
             .document
             .with_engine_mut(|engine| engine.clone_subtree(self.handle))?;
+        self.document.load_cloned_images(handle)?;
         Ok(Self::from_handle(self.document.clone(), handle))
     }
 
@@ -200,6 +205,8 @@ impl Element {
             .insert_element_before(self.handle, child.handle, before.handle)
     }
 
+    /// Remove `child` from this element. The child must belong to this document and have this
+    /// element as its parent.
     pub fn remove_child(&self, child: &Element) -> Result<(), Error> {
         if !Rc::ptr_eq(&self.document.inner, &child.document.inner) {
             return Err(div_engine::EngineError::WrongDocument.into());
@@ -213,6 +220,7 @@ impl Element {
         self.document.remove_node(child.handle)
     }
 
+    /// Detach this element from its parent, like DOM `Element.remove()`.
     pub fn remove(&self) -> Result<(), Error> {
         self.document.remove_node(self.handle)
     }
@@ -263,6 +271,7 @@ impl Element {
             .map(|handle| Self::from_handle(self.document.clone(), handle)))
     }
 
+    /// Create and append a text node containing `text`.
     pub fn append_text_node(&self, text: &str) -> Result<(), Error> {
         let handle = self
             .document
@@ -307,6 +316,8 @@ impl Element {
         Ok(crate::TextNode::from_handle(self.document.clone(), handle))
     }
 
+    /// Set an inline property from a typed value. The value must be valid for the selected
+    /// property.
     pub fn set_property(&self, property: StyleProperty, value: StyleValue) -> Result<(), Error> {
         self.document.refuse_viewport(self.handle)?;
         self.document
@@ -363,6 +374,7 @@ impl Element {
         })
     }
 
+    /// Set the language used to resolve language-dependent text behavior.
     pub fn set_language(&self, language: &div_style::LanguageTag) -> Result<(), Error> {
         self.set_attribute("lang", language.as_str())
     }
@@ -394,6 +406,7 @@ impl Element {
             .with_engine_mut(|engine| engine.set_pseudo_style(self.handle, target, style))
     }
 
+    /// Animate a property's typed value over keyframes on the document timeline.
     pub fn animate<T>(
         &self,
         property: StyleProperty,
@@ -491,6 +504,8 @@ impl Element {
         })
     }
 
+    /// Animate keyframes over a subject's progress through a scrollport, with a named range and
+    /// explicit inset.
     pub fn animate_on_view_range_with_inset<T>(
         &self,
         property: StyleProperty,
@@ -521,6 +536,7 @@ impl Element {
         })
     }
 
+    /// Animate keyframes against the progress of a scroller on the selected axis.
     pub fn animate_on_scroll<T>(
         &self,
         property: StyleProperty,
@@ -549,6 +565,7 @@ impl Element {
         })
     }
 
+    /// Animate keyframes against a subject's progress through a scrollport.
     pub fn animate_on_view<T>(
         &self,
         property: StyleProperty,
@@ -577,6 +594,7 @@ impl Element {
         })
     }
 
+    /// Transition a property from its current value to a new typed value.
     pub fn transition<T>(
         &self,
         property: StyleProperty,
@@ -590,6 +608,7 @@ impl Element {
             .with_engine_mut(|engine| engine.transition(self.handle, property, to, options))
     }
 
+    /// Smoothly scroll this element to a position in CSS pixels and return the animation ID.
     pub fn smooth_scroll_to(
         &self,
         x: f64,
@@ -602,6 +621,8 @@ impl Element {
             .with_engine_mut(|engine| engine.smooth_scroll_to(node, x, y, duration_ms, easing))
     }
 
+    /// Settle the current scroll position toward the supplied x and y snap points, if it needs to
+    /// move.
     pub fn settle_scroll_snap(
         &self,
         snap_points_x: &[f64],
@@ -715,10 +736,12 @@ impl Element {
             .map_err(Into::into)
     }
 
+    /// Set the element's `id` attribute.
     pub fn set_id(&self, id: &str) -> Result<(), Error> {
         self.set_attribute("id", id)
     }
 
+    /// Replace the element's space-separated `class` attribute.
     pub fn set_class(&self, classes: &str) -> Result<(), Error> {
         self.set_attribute("class", classes)
     }
@@ -770,9 +793,7 @@ impl Element {
     /// with [`div_engine::EngineError::RootRemoval`], because replacing their
     /// children would remove `body` or `html`.
     pub fn set_text(&self, text: &str) -> Result<(), Error> {
-        self.document.validate_text_replacement(self.handle)?;
-        self.document
-            .with_engine_mut(|engine| engine.set_text_content(self.handle, text))
+        self.document.replace_element_text(self.handle, text)
     }
 
     /// Return this element's authored text and descendant text in tree order.
@@ -782,6 +803,7 @@ impl Element {
             .with_engine(|engine| engine.text_content(self.handle))??)
     }
 
+    /// Use a resource registered with this document as this element's image.
     pub fn set_image_resource(
         &self,
         resource: div_style::ImageResourceId,
@@ -792,37 +814,44 @@ impl Element {
         })
     }
 
+    /// Override the role exposed to accessibility clients.
     pub fn set_accessibility_role(&self, role: AccessibilityRole) -> Result<(), Error> {
         self.document
             .with_engine_mut(|engine| engine.set_accessibility_role(self.handle, role))
     }
 
+    /// Override the accessible name, not the element's visible text.
     pub fn set_accessibility_label(&self, label: &str) -> Result<(), Error> {
         self.document
             .with_engine_mut(|engine| engine.set_accessibility_label(self.handle, label))
     }
 
+    /// Set the description exposed to accessibility clients.
     pub fn set_accessibility_description(&self, description: &str) -> Result<(), Error> {
         self.document.with_engine_mut(|engine| {
             engine.set_accessibility_description(self.handle, description)
         })
     }
 
+    /// Override the value exposed to accessibility clients.
     pub fn set_accessibility_value(&self, value: &str) -> Result<(), Error> {
         self.document
             .with_engine_mut(|engine| engine.set_accessibility_value(self.handle, value))
     }
 
+    /// Set the live-region politeness exposed to accessibility clients.
     pub fn set_accessibility_live(&self, live: AccessibilityLive) -> Result<(), Error> {
         self.document
             .with_engine_mut(|engine| engine.set_accessibility_live(self.handle, live))
     }
 
+    /// Control whether this element is hidden from accessibility clients.
     pub fn set_accessibility_hidden(&self, hidden: bool) -> Result<(), Error> {
         self.document
             .with_engine_mut(|engine| engine.set_accessibility_hidden(self.handle, hidden))
     }
 
+    /// Set an accessibility relation to targets in this document.
     pub fn set_accessibility_relation(
         &self,
         relation: AccessibilityRelation,
@@ -840,6 +869,7 @@ impl Element {
         })
     }
 
+    /// Invoke a supported accessibility action, such as clicking or focusing the element.
     pub fn perform_accessibility_action(&self, action: AccessibilityAction) -> Result<(), Error> {
         self.document
             .perform_accessibility_action(self.handle, action)
@@ -862,14 +892,19 @@ impl Element {
             .with_engine_mut(|engine| engine.bounds(self.handle))
     }
 
+    /// Read the width of the element's bounding rectangle in CSS pixels, or zero without a layout
+    /// box.
     pub fn width(&self) -> Result<f32, Error> {
         Ok(self.bounding_rect()?.map_or(0.0, |rect| rect.width))
     }
 
+    /// Read the height of the element's bounding rectangle in CSS pixels, or zero without a
+    /// layout box.
     pub fn height(&self) -> Result<f32, Error> {
         Ok(self.bounding_rect()?.map_or(0.0, |rect| rect.height))
     }
 
+    /// Read the horizontal scroll offset in CSS pixels, like DOM `scrollLeft`.
     pub fn scroll_left(&self) -> Result<f64, Error> {
         let node = self.document.scroll_node(self.handle)?;
         Ok(self
@@ -975,6 +1010,7 @@ impl Element {
         Ok(metrics)
     }
 
+    /// Read the vertical scroll offset in CSS pixels, like DOM `scrollTop`.
     pub fn scroll_top(&self) -> Result<f64, Error> {
         let node = self.document.scroll_node(self.handle)?;
         Ok(self
@@ -986,6 +1022,7 @@ impl Element {
             .1)
     }
 
+    /// Set both scroll offsets in CSS pixels, like DOM `scrollTo()`.
     pub fn scroll_to(&self, x: f64, y: f64) -> Result<(), Error> {
         let node = self.document.scroll_node(self.handle)?;
         self.document
@@ -993,6 +1030,7 @@ impl Element {
         self.document.dispatch_animation_events()
     }
 
+    /// Add to the current scroll offsets in CSS pixels, like DOM `scrollBy()`.
     pub fn scroll_by(&self, dx: f64, dy: f64) -> Result<(), Error> {
         let node = self.document.scroll_node(self.handle)?;
         self.document
@@ -1033,12 +1071,14 @@ impl Element {
         })
     }
 
+    /// Read the live value of a native control, or `None` when there is no value.
     pub fn control_value(&self) -> Result<Option<String>, Error> {
         self.document
             .with_engine(|engine| engine.control_value(self.handle))?
             .map_err(Into::into)
     }
 
+    /// Read the displayed value of a native control, which may differ from its submitted value.
     pub fn control_display_value(&self) -> Result<Option<String>, Error> {
         self.document
             .with_engine(|engine| {
@@ -1049,10 +1089,12 @@ impl Element {
             .map_err(Into::into)
     }
 
+    /// Set a native control's live value without changing its initial `value` attribute.
     pub fn set_control_value(&self, value: &str) -> Result<(), Error> {
         self.document.set_control_value(self.handle, value)
     }
 
+    /// Read the native text control's anchor and focus as UTF-8 byte offsets.
     pub fn selection(&self) -> Result<Option<(usize, usize)>, Error> {
         self.document
             .with_engine(|engine| {
@@ -1063,6 +1105,7 @@ impl Element {
             .map_err(Into::into)
     }
 
+    /// Set both ends of a native text selection using UTF-8 byte offsets.
     pub fn set_selection(&self, anchor: usize, focus: usize) -> Result<(), Error> {
         self.document.set_selection(self.handle, anchor, focus)
     }
@@ -1119,14 +1162,18 @@ impl Element {
         self.document.edit_control(self.handle, command)
     }
 
+    /// Return the native control's live checked state.
     pub fn is_checked(&self) -> Result<bool, Error> {
         self.control_flag(|state| state.checked)
     }
 
+    /// Return the native control's live selected state.
     pub fn is_selected(&self) -> Result<bool, Error> {
         self.control_flag(|state| state.selected)
     }
 
+    /// Read the native control's open state, or the `open` attribute of `<details>`. For
+    /// `<dialog>`, read the `open` attribute directly.
     pub fn is_open(&self) -> Result<bool, Error> {
         if self
             .document
@@ -1156,40 +1203,48 @@ impl Element {
         }
     }
 
+    /// Read whether a native checkable control is indeterminate.
     pub fn is_indeterminate(&self) -> Result<bool, Error> {
         self.control_flag(|state| state.indeterminate)
     }
 
+    /// Set the native control's live checked state.
     pub fn set_checked(&self, checked: bool) -> Result<(), Error> {
         self.document
             .with_engine_mut(|engine| engine.set_checked(self.handle, checked))
     }
 
+    /// Set the native checkable control's indeterminate state.
     pub fn set_indeterminate(&self, indeterminate: bool) -> Result<(), Error> {
         self.document
             .with_engine_mut(|engine| engine.set_indeterminate(self.handle, indeterminate))
     }
 
+    /// Return whether the element is in the hovered state used by `:hover`.
     pub fn is_hovered(&self) -> Result<bool, Error> {
         self.document
             .with_engine(|engine| engine.is_hovered(self.handle))?
             .map_err(Into::into)
     }
 
+    /// Return whether the element is in the active state used by `:active`.
     pub fn is_active(&self) -> Result<bool, Error> {
         self.document
             .with_engine(|engine| engine.is_active(self.handle))?
             .map_err(Into::into)
     }
 
+    /// Request focus for this element, like DOM `focus()`.
     pub fn focus(&self) -> Result<(), Error> {
         self.document.focus_element(self.handle)
     }
 
+    /// Remove focus if this element has it, like DOM `blur()`.
     pub fn blur(&self) -> Result<(), Error> {
         self.document.blur_element(self.handle)
     }
 
+    /// Return whether this element is the exposed target of the current focus.
     pub fn has_focus(&self) -> Result<bool, Error> {
         self.document.with_engine(|engine| {
             engine

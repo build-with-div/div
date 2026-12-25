@@ -1,0 +1,130 @@
+/* The window around the text and its page. */
+
+.app {
+    --surface: #ffffff;
+    --bar: #f4f5f2;
+    --ink: #23262a;
+    --faint: #646a70;
+    --rule: #d8dbd6;
+    --hover: #e7e9e4;
+    --blue: #2c5fc9;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    background-color: var(--surface);
+    color: var(--ink);
+    color-scheme: light;
+    font-family: "Segoe UI", Inter, "Noto Sans", sans-serif;
+    font-size: 13px;
+    line-height: 20px;
+}
+.app.dark {
+    --surface: #17191c;
+    --bar: #1f2226;
+    --ink: #e8e6e1;
+    --faint: #a19f9a;
+    --rule: #3a3d42;
+    --hover: #2b2e33;
+    --blue: #7aa5f0;
+    color-scheme: dark;
+}
+.toolbar {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 2px;
+    padding: 6px 10px;
+    border-bottom: 1px solid var(--rule);
+    background-color: var(--bar);
+}
+.app button {
+    border: 0;
+    border-radius: 6px;
+    background-color: transparent;
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 13px;
+    line-height: 20px;
+}
+.app button:hover { background-color: var(--hover); }
+.app button:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
+.toolbar .file { padding: 4px 9px; white-space: nowrap; }
+.toolbar .tool {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+}
+.icon { display: block; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.bold { font-size: 14px; font-weight: 700; }
+.italic { font-family: Georgia, "Noto Serif", serif; font-size: 15px; font-style: italic; }
+.strike { font-size: 14px; text-decoration: line-through; }
+.gap { width: 1px; height: 18px; margin: 0 6px; background-color: var(--rule); }
+.space { flex: 1 1 auto; }
+.choices { display: flex; margin-left: 8px; padding: 2px; border-radius: 8px; background-color: var(--hover); }
+.app .choice { padding: 2px 9px; color: var(--faint); }
+.app .choice.chosen { background-color: var(--surface); color: var(--ink); }
+.panes { display: flex; flex: 1 1 0; min-height: 0; }
+.writing, .reading { box-sizing: border-box; flex: 1 1 0; min-width: 0; height: 100%; }
+.writing { position: relative; border-right: 1px solid var(--rule); }
+.reading { padding: 24px 32px 48px; overflow-y: auto; }
+.only-write .reading, .only-read .writing { display: none; }
+.only-write .writing { border-right: 0; }
+.only-read .markdown { max-width: 800px; margin: 0 auto; }
+.editor, .ruler {
+    font-family: Consolas, "Cascadia Mono", "DejaVu Sans Mono", "Liberation Mono", monospace;
+    font-size: 14px;
+    line-height: 21px;
+}
+.editor {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 20px;
+    border: 0;
+    outline: none;
+    background-color: var(--surface);
+    color: var(--ink);
+    white-space: pre-wrap;
+    overflow-y: auto;
+    resize: none;
+}
+.ruler { position: absolute; top: 0; left: 0; visibility: hidden; white-space: pre; }
+.status {
+    display: flex;
+    flex: 0 0 auto;
+    gap: 16px;
+    padding: 3px 14px;
+    border-top: 1px solid var(--rule);
+    background-color: var(--bar);
+    color: var(--faint);
+    font-size: 12px;
+}
+.message { flex: 1 1 auto; }
+.shade {
+    display: flex;
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    align-items: center;
+    justify-content: center;
+    background-color: rgba(0, 0, 0, 0.4);
+}
+.question {
+    width: 380px;
+    padding: 20px;
+    border: 1px solid var(--rule);
+    border-radius: 12px;
+    background-color: var(--surface);
+}
+.question-title { margin: 0; font-size: 16px; font-weight: 600; line-height: 24px; }
+.question-text { margin: 6px 0 20px; color: var(--faint); }
+.answers { display: flex; justify-content: flex-end; gap: 8px; }
+.app .answer { padding: 5px 14px; background-color: var(--hover); }
+.app .answer.first { background-color: var(--blue); color: #ffffff; }

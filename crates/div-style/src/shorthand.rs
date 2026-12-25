@@ -71,6 +71,9 @@ macro_rules! shorthands {
 }
 
 shorthands! {
+    Display "display" crate::text_limits_literal::display => [Display, WebkitBoxDisplay];
+    WebkitLineClamp "-webkit-line-clamp" crate::text_limits_literal::webkit_line_clamp => [LineClamp, BlockEllipsis];
+    LineClamp "line-clamp" crate::text_limits_literal::line_clamp => [LineClamp, BlockEllipsis];
     Margin "margin" literals_box::sides =>
         [MarginTop, MarginRight, MarginBottom, MarginLeft];
     Padding "padding" literals_box::sides =>
@@ -362,11 +365,6 @@ pub fn expand(name: &str, raw: &str) -> Option<Result<Longhands, String>> {
     if name == "all" {
         return Some(all(raw));
     }
-    if name == "display" {
-        if let Some(display) = webkit_box(&raw.trim().to_ascii_lowercase()) {
-            return Some(Ok(display));
-        }
-    }
     longhand(&name).map(|property| {
         let value = match deferred(raw)? {
             Some(value) => value,
@@ -392,25 +390,6 @@ fn all(raw: &str) -> Result<Longhands, String> {
         })
         .map(|property| (property, StyleValue::Wide(keyword)))
         .collect())
-}
-
-/// `display: -webkit-box`, which `-webkit-line-clamp` needs, and the two
-/// values that are the same box without it.
-fn webkit_box(value: &str) -> Option<Longhands> {
-    let (display, legacy) = match value {
-        "-webkit-box" => (crate::Display::FlowRoot, true),
-        "-webkit-inline-box" => (crate::Display::InlineBlock, true),
-        "flow-root" => (crate::Display::FlowRoot, false),
-        "inline-block" => (crate::Display::InlineBlock, false),
-        _ => return None,
-    };
-    Some(vec![
-        (StyleProperty::Display, StyleValue::Display(display)),
-        (
-            StyleProperty::WebkitBoxDisplay,
-            StyleValue::Renderer(crate::RendererStyleValue::WebkitBoxDisplay(legacy)),
-        ),
-    ])
 }
 
 fn expand_shorthand(shorthand: Shorthand, raw: &str) -> Result<Longhands, String> {

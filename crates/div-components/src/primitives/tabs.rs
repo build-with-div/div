@@ -50,8 +50,11 @@ pub struct TabsOptions {
     pub default_value: Option<String>,
     /// Called with a tab's value when the user selects it.
     pub on_value_change: Option<OnChange<String>>,
+    /// Axis used to interpret arrow-key navigation across tabs.
     pub orientation: Orientation,
+    /// Direction used to interpret horizontal navigation.
     pub dir: Direction,
+    /// Whether moving focus selects a tab automatically or requires activation.
     pub activation_mode: ActivationMode,
     /// Whether arrow keys wrap around the list (`TabsList`'s `loop`, true by
     /// default).
@@ -131,10 +134,12 @@ impl TabsState {
         self.tabs.value.set(value.to_owned());
     }
 
+    /// Return the axis used for tab navigation.
     pub fn orientation(&self) -> Orientation {
         self.tabs.orientation
     }
 
+    /// Return the horizontal navigation direction.
     pub fn dir(&self) -> Direction {
         self.tabs.dir
     }

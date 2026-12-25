@@ -78,6 +78,45 @@
 //! | [`with_document`] | Set the render context document |
 //! | [`current_document`] | Access the current render context document |
 
+//! Div does not embed a browser or run JavaScript. Tags such as `iframe`,
+//! `video`, `audio`, `object` and `embed` do not load pages or play media.
+//!
+//! ## Build and mount a styled component
+//!
+//! A document does not require a desktop backend. Adopt styles once, build
+//! the view inside a document context, then mount it in that document:
+//!
+//! ```
+//! use div::prelude::*;
+//! use div::{component, css, style, stylesheet, with_document};
+//!
+//! stylesheet!(theme {
+//!     .heading { color: rgb(37, 99, 235) }
+//! });
+//!
+//! #[component]
+//! fn Heading(title: String) -> ViewNode {
+//!     let space = style!("padding: 8px 16px");
+//!     let local = css!("&:hover { opacity: 0.9 }");
+//!     view! {
+//!         <h1 class="heading" style={space}>
+//!             <span class={local}>{title}</span>
+//!         </h1>
+//!     }
+//! }
+//!
+//! # fn main() -> Result<(), Error> {
+//! let doc = Document::new(360, 180)?;
+//! doc.adopt_stylesheet(&theme::SHEET)?;
+//! let heading = with_document(&doc, || view! { <Heading title="Notes" /> });
+//! div::mount_view(&doc.body(), heading);
+//! assert_eq!(doc.body().text_content()?, "Notes");
+//! # Ok(())
+//! # }
+//! ```
+
+#![deny(missing_docs)]
+
 extern crate self as div;
 
 // ─── Reactive runtime modules ───────────────────────────────
@@ -98,7 +137,17 @@ pub mod __attribute;
 mod animation_frame;
 pub use __attribute::{AttributeValue, ClassValue};
 pub use animation_frame::AnimationFrameHandle;
+mod error_boundary;
+#[cfg(feature = "testing")]
+mod lifecycle_counts;
+mod listener_store;
+mod panics;
 mod reported_error;
+mod resource_provider;
+mod text_replacement;
+mod view_traversal;
+pub use error_boundary::{use_error_boundary, ErrorBoundary, ErrorBoundaryHandle};
+pub use panics::PanicPolicy;
 pub use reported_error::ReportedError;
 mod resize_observer;
 pub use resize_observer::{
@@ -118,6 +167,7 @@ pub mod canvas;
 ))]
 mod caret_blink;
 pub mod click_count;
+mod date_fields;
 mod dialog_element;
 mod dom_exception;
 mod popover_element;
@@ -127,6 +177,8 @@ pub mod element;
 mod element_names;
 pub mod events;
 mod image;
+mod image_element;
+mod image_source;
 mod keyboard;
 pub mod node;
 mod node_ref;
@@ -141,6 +193,7 @@ pub mod scroll_button;
 pub mod selection;
 pub mod style;
 mod style_preset;
+pub mod text_geometry;
 pub mod text_node;
 
 // ─── View system modules ────────────────────────────────────
@@ -150,6 +203,8 @@ pub mod text_node;
 pub mod __view_child;
 mod children;
 pub mod context;
+mod presence;
+pub use presence::{use_presence, Presence, PresenceFor, PresenceHold, PresenceMode, PresenceShow};
 pub mod renderer;
 pub mod view_node;
 
@@ -214,13 +269,14 @@ pub use pointer::{
     Buttons, MouseInfo, Point, PointerId, PointerInfo, PointerInput, PointerInputKind, PointerType,
 };
 pub use scoped_style::ScopedStyle;
-pub use selection::{Selection, SelectionPoint, SelectionType};
 pub use scroll_button::{
     ScrollButton, ScrollButtonAvailability, ScrollButtonDirection, ScrollButtonState,
     ScrollSnapStrictness,
 };
+pub use selection::{Selection, SelectionPoint, SelectionType};
 pub use style::{Bitmap, Error, Rect};
 pub use style_preset::{StylePreset, UserAgentStyle};
+pub use text_geometry::CaretPosition;
 pub use text_node::{TextNode, WeakTextNode};
 
 /// Canonical typed style values shared with the engine, macro, and C schema.
@@ -279,7 +335,9 @@ pub use div_engine::{StyleSheetError, StyleSheetId};
     all(feature = "windows", target_os = "windows")
 ))]
 pub use div_platform::{KeyboardInput, PlatformEvent};
+pub use div_style::stylesheet::StyleSheet;
 pub use image::Image;
+pub use image_element::ImageDecode;
 pub use shell::system_time_zone;
 
 // ─── Re-exports: proc macros ────────────────────────────────

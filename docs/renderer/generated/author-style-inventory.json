@@ -173,6 +173,8 @@
         "crates/div-layout/src/block.rs",
         "crates/div-layout/src/fieldset.rs",
         "crates/div-layout/src/flex/algorithm.rs",
+        "crates/div-layout/src/grid/container.rs",
+        "crates/div-layout/src/grid/track_sizing.rs",
         "crates/div-layout/src/grid.rs",
         "crates/div-layout/src/inline/items_builder.rs",
         "crates/div-layout/src/intrinsic_sizing.rs",
@@ -742,6 +744,8 @@
         "crates/div-layout/src/block.rs",
         "crates/div-layout/src/fieldset.rs",
         "crates/div-layout/src/flex/algorithm.rs",
+        "crates/div-layout/src/grid/container.rs",
+        "crates/div-layout/src/grid/track_sizing.rs",
         "crates/div-layout/src/grid.rs",
         "crates/div-layout/src/inline/items_builder.rs",
         "crates/div-layout/src/inline/line_breaker.rs",
@@ -764,6 +768,7 @@
         "crates/div-layout/src/authored_projection.rs",
         "crates/div-layout/src/block.rs",
         "crates/div-layout/src/fragmentation/mod.rs",
+        "crates/div-layout/src/grid/fragmentation.rs",
         "crates/div-layout/src/grid.rs"
       ],
       "css_name": "break-after",
@@ -779,6 +784,7 @@
         "crates/div-layout/src/authored_projection.rs",
         "crates/div-layout/src/block.rs",
         "crates/div-layout/src/fragmentation/mod.rs",
+        "crates/div-layout/src/grid/fragmentation.rs",
         "crates/div-layout/src/grid.rs"
       ],
       "css_name": "break-before",
@@ -793,7 +799,7 @@
       "consumers": [
         "crates/div-layout/src/authored_projection.rs",
         "crates/div-layout/src/block.rs",
-        "crates/div-layout/src/grid.rs"
+        "crates/div-layout/src/grid/fragmentation.rs"
       ],
       "css_name": "break-inside",
       "field": "break_inside",
@@ -1058,6 +1064,8 @@
       "consumers": [
         "crates/div-layout/src/authored_projection.rs",
         "crates/div-layout/src/block.rs",
+        "crates/div-layout/src/grid/template.rs",
+        "crates/div-layout/src/grid/track_sizing.rs",
         "crates/div-layout/src/grid.rs",
         "crates/div-layout/src/intrinsic_sizing.rs",
         "crates/div-layout/src/resolved_table_borders.rs",
@@ -1217,6 +1225,8 @@
         "crates/div-layout/src/fieldset.rs",
         "crates/div-layout/src/flex/algorithm.rs",
         "crates/div-layout/src/fragment.rs",
+        "crates/div-layout/src/grid/container.rs",
+        "crates/div-layout/src/grid/track_sizing.rs",
         "crates/div-layout/src/grid.rs",
         "crates/div-layout/src/inline/algorithm.rs",
         "crates/div-layout/src/inline/items_builder.rs",
@@ -1257,6 +1267,8 @@
         "crates/div-layout/src/block.rs",
         "crates/div-layout/src/fieldset.rs",
         "crates/div-layout/src/flex/algorithm.rs",
+        "crates/div-layout/src/grid/container.rs",
+        "crates/div-layout/src/grid/placement.rs",
         "crates/div-layout/src/grid.rs",
         "crates/div-layout/src/inline/algorithm.rs",
         "crates/div-layout/src/inline/collected_items_tests.rs",
@@ -1990,6 +2002,7 @@
       "classification": "public-typed",
       "consumers": [
         "crates/div-layout/src/fieldset.rs",
+        "crates/div-layout/src/grid/placement.rs",
         "crates/div-layout/src/grid.rs"
       ],
       "css_name": "grid-column",
@@ -2003,6 +2016,7 @@
       "classification": "public-typed",
       "consumers": [
         "crates/div-layout/src/fieldset.rs",
+        "crates/div-layout/src/grid/placement.rs",
         "crates/div-layout/src/grid.rs"
       ],
       "css_name": "grid-row",
@@ -2016,7 +2030,7 @@
       "classification": "public-typed",
       "consumers": [
         "crates/div-layout/src/fieldset.rs",
-        "crates/div-layout/src/grid.rs"
+        "crates/div-layout/src/grid/placement.rs"
       ],
       "css_name": "grid-template-areas",
       "field": "grid_template_areas",
@@ -2063,6 +2077,9 @@
         "crates/div-layout/src/flex/algorithm.rs",
         "crates/div-layout/src/fragment.rs",
         "crates/div-layout/src/fragment_geometry.rs",
+        "crates/div-layout/src/grid/container.rs",
+        "crates/div-layout/src/grid/fragmentation.rs",
+        "crates/div-layout/src/grid/track_sizing.rs",
         "crates/div-layout/src/grid.rs",
         "crates/div-layout/src/inline/algorithm.rs",
         "crates/div-layout/src/inline/first_letter.rs",
@@ -2243,6 +2260,7 @@
         "crates/div-layout/src/flex/algorithm.rs",
         "crates/div-layout/src/fragment.rs",
         "crates/div-layout/src/fragment_geometry.rs",
+        "crates/div-layout/src/grid/container.rs",
         "crates/div-layout/src/grid.rs",
         "crates/div-layout/src/inline/algorithm.rs",
         "crates/div-layout/src/intrinsic_sizing.rs",
@@ -2644,7 +2662,8 @@
       "consumers": [
         "crates/div-layout/src/block.rs",
         "crates/div-layout/src/flex/algorithm.rs",
-        "crates/div-layout/src/grid.rs",
+        "crates/div-layout/src/grid/container.rs",
+        "crates/div-layout/src/grid/track_sizing.rs",
         "crates/div-layout/src/inline/algorithm.rs",
         "crates/div-layout/src/inline/items_builder.rs",
         "crates/div-layout/src/inline/line_breaker.rs",
@@ -2666,7 +2685,8 @@
       "consumers": [
         "crates/div-layout/src/block.rs",
         "crates/div-layout/src/flex/algorithm.rs",
-        "crates/div-layout/src/grid.rs",
+        "crates/div-layout/src/grid/container.rs",
+        "crates/div-layout/src/grid/track_sizing.rs",
         "crates/div-layout/src/inline/items_builder.rs",
         "crates/div-layout/src/inline/line_breaker.rs",
         "crates/div-layout/src/intrinsic_sizing.rs",
@@ -2686,7 +2706,8 @@
       "consumers": [
         "crates/div-layout/src/block.rs",
         "crates/div-layout/src/flex/algorithm.rs",
-        "crates/div-layout/src/grid.rs",
+        "crates/div-layout/src/grid/container.rs",
+        "crates/div-layout/src/grid/track_sizing.rs",
         "crates/div-layout/src/inline/algorithm.rs",
         "crates/div-layout/src/inline/items_builder.rs",
         "crates/div-layout/src/inline/line_breaker.rs",
@@ -2709,7 +2730,8 @@
       "consumers": [
         "crates/div-layout/src/block.rs",
         "crates/div-layout/src/flex/algorithm.rs",
-        "crates/div-layout/src/grid.rs",
+        "crates/div-layout/src/grid/container.rs",
+        "crates/div-layout/src/grid/track_sizing.rs",
         "crates/div-layout/src/inline/items_builder.rs",
         "crates/div-layout/src/inline/line_breaker.rs",
         "crates/div-layout/src/intrinsic_sizing.rs",
@@ -3172,6 +3194,8 @@
         "crates/div-layout/src/flex/algorithm.rs",
         "crates/div-layout/src/flex/alignment.rs",
         "crates/div-layout/src/fragment.rs",
+        "crates/div-layout/src/grid/alignment.rs",
+        "crates/div-layout/src/grid/track_sizing.rs",
         "crates/div-layout/src/grid.rs",
         "crates/div-layout/src/inline/algorithm.rs",
         "crates/div-layout/src/inline/items_builder.rs",
@@ -4318,6 +4342,8 @@
         "crates/div-layout/src/flex/algorithm.rs",
         "crates/div-layout/src/fragment.rs",
         "crates/div-layout/src/fragment_geometry.rs",
+        "crates/div-layout/src/grid/container.rs",
+        "crates/div-layout/src/grid/fragmentation.rs",
         "crates/div-layout/src/grid.rs",
         "crates/div-layout/src/inline/algorithm.rs",
         "crates/div-layout/src/intrinsic_sizing.rs",
@@ -4639,6 +4665,8 @@
         "crates/div-layout/src/flex/algorithm.rs",
         "crates/div-layout/src/fragment.rs",
         "crates/div-layout/src/fragment_geometry.rs",
+        "crates/div-layout/src/grid/container.rs",
+        "crates/div-layout/src/grid/track_sizing.rs",
         "crates/div-layout/src/grid.rs",
         "crates/div-layout/src/inline/algorithm.rs",
         "crates/div-layout/src/inline/collected_items_tests.rs",
@@ -4767,6 +4795,8 @@
         "crates/div-layout/src/fieldset.rs",
         "crates/div-layout/src/flex/algorithm.rs",
         "crates/div-layout/src/fragment.rs",
+        "crates/div-layout/src/grid/container.rs",
+        "crates/div-layout/src/grid/track_sizing.rs",
         "crates/div-layout/src/grid.rs",
         "crates/div-layout/src/inline/algorithm.rs",
         "crates/div-layout/src/inline/items_builder.rs",
@@ -4804,6 +4834,7 @@
       "classification": "public-typed",
       "consumers": [
         "crates/div-paint/src/effects.rs",
+        "crates/div-paint/src/paint_order.rs",
         "crates/div-paint/src/painter.rs",
         "crates/div-engine/src/lib.rs"
       ],

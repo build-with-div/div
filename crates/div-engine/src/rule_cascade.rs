@@ -58,10 +58,12 @@
 //! next `update()`. Nothing is evaluated while no rule is inside `@media`.
 
 use std::borrow::Cow;
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 
 use div_dom::{Namespace, NodeId};
+use div_style::container_query::ContainerQuery;
 use div_style::media_query::{ColorScheme, MediaQueryListData, MediaValues};
+use div_style::registered_property::PropertyRegistration;
 use div_style::selector::{
     Combinator, Compound, PseudoClass, PseudoElement, Selector, SimpleSelector, Specificity,
 };
@@ -71,6 +73,7 @@ use div_style::{
     DroppedDeclaration, InvalidationClass, Style, StyleProperty, StyleValue,
 };
 
+use crate::container_queries::ContainerTable;
 use crate::css_animations::CompiledKeyframes;
 use crate::selector_match::{is_html_space, SelectorMatchError};
 use crate::{Engine, EngineError, NodeHandle};
@@ -128,15 +131,29 @@ struct CompiledRule {
     media: Vec<MediaQueryListData>,
     /// Index into the rule set's media table; `None` without `@media`.
     media_slot: Option<u32>,
+    /// The rule's container conditions, and their places in the rule set's
+    /// container table.
+    containers: Vec<ContainerQuery>,
+    container_slots: Vec<u32>,
 }
 
 pub(crate) struct AdoptedSheet {
     id: StyleSheetId,
     pub(crate) origin: CascadeOrigin,
     layers: Vec<String>,
+    /// Where layers are declared: `StyleSheet::layer_order`.
+    layer_order: Vec<(usize, Vec<MediaQueryListData>)>,
+    properties: Vec<CompiledRegistration>,
     rules: Vec<CompiledRule>,
     keyframes: Vec<CompiledKeyframes>,
     pub(crate) font_faces: Vec<crate::font_face_sheet::SheetFontFace>,
+}
+
+/// An `@property` rule of an adopted sheet.
+struct CompiledRegistration {
+    rule: PropertyRegistration,
+    layer: Option<usize>,
+    media: Vec<MediaQueryListData>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -156,7 +173,7 @@ pub(crate) struct RuleFlags {
 }
 
 /// The state pseudo-classes, each one bit of an element's selector state.
-const STATE_PSEUDO_CLASSES: [PseudoClass; 16] = [
+const STATE_PSEUDO_CLASSES: [PseudoClass; 19] = [
     PseudoClass::Hover,
     PseudoClass::Active,
     PseudoClass::Focus,
@@ -173,6 +190,9 @@ const STATE_PSEUDO_CLASSES: [PseudoClass; 16] = [
     PseudoClass::Open,
     PseudoClass::Modal,
     PseudoClass::PopoverOpen,
+    PseudoClass::Optional,
+    PseudoClass::Valid,
+    PseudoClass::Invalid,
 ];
 
 fn state_bit(pseudo: &PseudoClass) -> Option<usize> {
@@ -341,6 +361,27 @@ impl InvalidationIndex {
                             );
                         }
                     }
+                    // Here it moves its earlier siblings' indices, which
+                    // only the relational scope reaches.
+                    PseudoClass::NthLastChild { of, .. } => {
+                        for selector in of.iter().flatten() {
+                            self.add_selector(selector, Position::Relational);
+                        }
+                    }
+                    PseudoClass::Link => self
+                        .attributes
+                        .entry("href".to_owned())
+                        .or_default()
+                        .insert(position),
+                    // An element takes the language of its nearest ancestor
+                    // with a `lang`.
+                    PseudoClass::Lang(_) => {
+                        for name in ["lang", "xml:lang"] {
+                            let positions = self.attributes.entry(name.to_owned()).or_default();
+                            positions.insert(position);
+                            positions.insert(position.left_of(Combinator::Descendant));
+                        }
+                    }
                     PseudoClass::Has(list) => {
                         for relative in list {
                             self.add_selector(&relative.selector, Position::Relational);
@@ -358,7 +399,7 @@ impl InvalidationIndex {
     }
 
     /// The state bits some selector reads.
-    fn state_mask(&self) -> u16 {
+    fn state_mask(&self) -> u32 {
         self.states
             .iter()
             .enumerate()
@@ -366,7 +407,7 @@ impl InvalidationIndex {
             .fold(0, |mask, (bit, _)| mask | 1 << bit)
     }
 
-    fn state_positions(&self, changed: u16) -> Positions {
+    fn state_positions(&self, changed: u32) -> Positions {
         self.states
             .iter()
             .enumerate()
@@ -409,6 +450,12 @@ impl InvalidationIndex {
 #[derive(Default)]
 pub(crate) struct RuleSet {
     pub(crate) sheets: Vec<AdoptedSheet>,
+    /// How many of the first sheets are the document's base sheets.
+    pub(crate) base_count: usize,
+    /// Whether the browser's defaults outside its sheet apply.
+    pub(crate) browser_defaults: bool,
+    /// Whether controls have a `BrowserControl` from an earlier update.
+    pub(crate) browser_controls: bool,
     next_id: u64,
     /// Per sheet, the origin-wide rank of each of its layers.
     pub(crate) layer_ranks: Vec<Vec<u32>>,
@@ -421,9 +468,9 @@ pub(crate) struct RuleSet {
     pub(crate) flags: RuleFlags,
     index: InvalidationIndex,
     /// The state bits some selector reads.
-    state_mask: u16,
+    state_mask: u32,
     /// Per slot, the state bits the element's style was last resolved with.
-    state_cache: HashMap<u32, u16>,
+    state_cache: HashMap<u32, u32>,
     /// Restyles queued for the next `update()`.
     pending: Vec<(NodeId, RestyleScope)>,
     /// The slots selector restyles resolved, while a test records them.
@@ -431,8 +478,52 @@ pub(crate) struct RuleSet {
     /// Each distinct stack of media query lists the rules use, and whether
     /// it matched when last evaluated.
     media_table: Vec<(Vec<MediaQueryListData>, bool)>,
+    /// The `@container` conditions the rules use, and their answers.
+    pub(crate) containers: ContainerTable,
+    /// The `@property` registration of each custom property.
+    pub(crate) registered: BTreeMap<String, PropertyRegistration>,
     /// The pseudo-elements some rule styles.
     pseudo_elements: Vec<PseudoElement>,
+}
+
+/// The layers of an origin, each with its sublayers in order.
+#[derive(Default)]
+struct LayerTree {
+    children: Vec<(String, LayerTree)>,
+}
+
+impl LayerTree {
+    fn declare(&mut self, name: &str) {
+        let (first, rest) = match name.split_once('.') {
+            Some((first, rest)) => (first, Some(rest)),
+            None => (name, None),
+        };
+        let index = match self.children.iter().position(|(child, _)| child == first) {
+            Some(index) => index,
+            None => {
+                self.children.push((first.to_owned(), LayerTree::default()));
+                self.children.len() - 1
+            }
+        };
+        if let Some(rest) = rest {
+            self.children[index].1.declare(rest);
+        }
+    }
+
+    /// Number the layers below this one, sublayers first.
+    fn rank(&self, prefix: &str, ranks: &mut HashMap<String, u32>) {
+        for (name, tree) in &self.children {
+            let full = format!("{prefix}{name}");
+            tree.rank(&format!("{full}."), ranks);
+            ranks.insert(full, ranks.len() as u32);
+        }
+    }
+}
+
+/// An anonymous layer is one of its own in each sheet, so its name, U+0000
+/// and a number, gets the sheet's id.
+fn own_layer_name(name: &str, sheet: u64) -> String {
+    name.replace('\0', &format!("\0{sheet}:"))
 }
 
 /// Where a change can alter which rules match.
@@ -461,7 +552,6 @@ fn unsupported_pseudo_class(selector: &Selector) -> Option<&'static str> {
     for simple in compounds.flat_map(|compound| compound.simple.iter()) {
         if let SimpleSelector::PseudoClass(pseudo) = simple {
             let found = match pseudo {
-                PseudoClass::Invalid => Some("invalid"),
                 PseudoClass::Is(list) | PseudoClass::Where(list) | PseudoClass::Not(list) => {
                     list.iter().find_map(unsupported_pseudo_class)
                 }
@@ -508,13 +598,18 @@ fn add_flags(selector: &Selector, flags: &mut RuleFlags) {
                     add_flags(selector, flags);
                 }
             }
-            PseudoClass::NthChild { of, .. } => {
+            PseudoClass::NthChild { of, .. } | PseudoClass::NthLastChild { of, .. } => {
                 flags.sibling_dependent = true;
                 for selector in of.iter().flatten() {
                     add_flags(selector, flags);
                 }
             }
-            PseudoClass::FirstChild | PseudoClass::LastChild | PseudoClass::OnlyChild => {
+            PseudoClass::FirstChild
+            | PseudoClass::LastChild
+            | PseudoClass::OnlyChild
+            | PseudoClass::NthOfType { .. }
+            | PseudoClass::NthLastOfType { .. }
+            | PseudoClass::OnlyOfType => {
                 flags.sibling_dependent = true;
             }
             _ => {}
@@ -602,7 +697,7 @@ impl RuleSet {
         self.sheets.is_empty()
     }
 
-    fn compile(&mut self, sheet: &StyleSheet) -> Result<AdoptedSheet, StyleSheetError> {
+    pub(crate) fn compile(&mut self, sheet: &StyleSheet) -> Result<AdoptedSheet, StyleSheetError> {
         let mut rules = Vec::new();
         for rule in sheet.rules() {
             for selector in rule.selectors() {
@@ -624,6 +719,8 @@ impl RuleSet {
                     .map(|index| index.expect("a pushed rule declares its layer")),
                 media: rule.media().to_vec(),
                 media_slot: None,
+                containers: rule.containers().to_vec(),
+                container_slots: Vec::new(),
             });
         }
         let mut keyframes = Vec::new();
@@ -658,7 +755,24 @@ impl RuleSet {
             keyframes,
             id: StyleSheetId(self.next_id),
             origin: sheet.origin(),
-            layers: sheet.layers().to_vec(),
+            layers: sheet
+                .layers()
+                .iter()
+                .map(|name| own_layer_name(name, self.next_id))
+                .collect(),
+            layer_order: sheet.layer_order().to_vec(),
+            properties: sheet
+                .properties()
+                .iter()
+                .map(|property| CompiledRegistration {
+                    rule: property.rule.clone(),
+                    layer: property
+                        .layer
+                        .as_ref()
+                        .and_then(|name| sheet.layers().iter().position(|layer| layer == name)),
+                    media: property.media.clone(),
+                })
+                .collect(),
             rules,
         })
     }
@@ -687,7 +801,7 @@ impl RuleSet {
 
     /// Recompute layer ranks, buckets, flags and media results from the
     /// adopted sheets.
-    fn rebuild(&mut self, media: &MediaValues) {
+    pub(crate) fn rebuild(&mut self, media: &MediaValues) {
         let mut table: Vec<(Vec<MediaQueryListData>, bool)> = Vec::new();
         for sheet in &mut self.sheets {
             for rule in &mut sheet.rules {
@@ -705,6 +819,20 @@ impl RuleSet {
             }
         }
         self.media_table = table;
+        let mut queries: Vec<ContainerQuery> = Vec::new();
+        for rule in self.sheets.iter_mut().flat_map(|sheet| &mut sheet.rules) {
+            rule.container_slots.clear();
+            for query in &rule.containers {
+                let slot = queries.iter().position(|other| other == query);
+                rule.container_slots.push(slot.unwrap_or(queries.len()) as u32);
+                if slot.is_none() {
+                    queries.push(query.clone());
+                }
+            }
+        }
+        self.containers.set_queries(queries);
+        self.rank_layers(media);
+        self.register_properties(media);
         self.pseudo_elements.clear();
         let selectors = self
             .sheets
@@ -716,26 +844,6 @@ impl RuleSet {
                 self.pseudo_elements.push(pseudo);
             }
         }
-        let mut names: [Vec<&str>; 2] = [Vec::new(), Vec::new()];
-        self.layer_ranks = self
-            .sheets
-            .iter()
-            .map(|sheet| {
-                let names = &mut names[origin_index(sheet.origin)];
-                sheet
-                    .layers
-                    .iter()
-                    .map(|layer| match names.iter().position(|name| name == layer) {
-                        Some(rank) => rank as u32,
-                        None => {
-                            names.push(layer);
-                            (names.len() - 1) as u32
-                        }
-                    })
-                    .collect()
-            })
-            .collect();
-        self.layer_counts = [names[0].len() as u32, names[1].len() as u32];
         self.by_id.clear();
         self.by_class.clear();
         self.by_tag.clear();
@@ -767,6 +875,15 @@ impl RuleSet {
         self.state_mask = self.index.state_mask();
     }
 
+    /// Whether anything but `@keyframes` and `@font-face` is under `@media`.
+    fn reads_media(&self) -> bool {
+        !self.media_table.is_empty()
+            || self.sheets.iter().any(|sheet| {
+                sheet.layer_order.iter().any(|(_, media)| !media.is_empty())
+                    || sheet.properties.iter().any(|one| !one.media.is_empty())
+            })
+    }
+
     /// Evaluate every media query list stack again. Whether any result
     /// changed.
     fn evaluate_media(&mut self, media: &MediaValues) -> bool {
@@ -776,7 +893,69 @@ impl RuleSet {
             flipped |= now != *matches;
             *matches = now;
         }
-        flipped
+        let ranks = std::mem::take(&mut self.layer_ranks);
+        self.rank_layers(media);
+        let registered = std::mem::take(&mut self.registered);
+        self.register_properties(media);
+        flipped || ranks != self.layer_ranks || registered != self.registered
+    }
+
+    /// The order of each origin's layers (CSS Cascade 5, 6.4.4): a layer
+    /// ranks where it is first declared among the layers of its parent, and
+    /// a layer's own rules rank above those of its sublayers. A declaration
+    /// whose media queries don't match does not count.
+    fn rank_layers(&mut self, media: &MediaValues) {
+        let mut trees = [LayerTree::default(), LayerTree::default()];
+        for sheet in &self.sheets {
+            let tree = &mut trees[origin_index(sheet.origin)];
+            for (layer, under) in &sheet.layer_order {
+                if under.iter().all(|list| list.matches(media)) {
+                    tree.declare(&sheet.layers[*layer]);
+                }
+            }
+        }
+        let ranks = trees.map(|tree| {
+            let mut ranks = HashMap::new();
+            tree.rank("", &mut ranks);
+            ranks
+        });
+        self.layer_ranks = self
+            .sheets
+            .iter()
+            .map(|sheet| {
+                let ranks = &ranks[origin_index(sheet.origin)];
+                // A layer without a rank is declared nowhere that applies,
+                // so none of its rules do.
+                let rank = |name| ranks.get(name).copied().unwrap_or(0);
+                sheet.layers.iter().map(rank).collect()
+            })
+            .collect();
+        self.layer_counts = [ranks[0].len() as u32, ranks[1].len() as u32];
+    }
+
+    /// The last `@property` rule of each name, in cascade order.
+    fn register_properties(&mut self, media: &MediaValues) {
+        let mut found: BTreeMap<&str, ((usize, u32), &PropertyRegistration)> = BTreeMap::new();
+        for (index, sheet) in self.sheets.iter().enumerate() {
+            for property in &sheet.properties {
+                if !property.media.iter().all(|list| list.matches(media)) {
+                    continue;
+                }
+                let layer = property.layer;
+                let rank = (
+                    origin_index(sheet.origin),
+                    layer.map_or(u32::MAX, |layer| self.layer_ranks[index][layer]),
+                );
+                let name = property.rule.name.as_str();
+                if found.get(name).is_none_or(|(best, _)| rank >= *best) {
+                    found.insert(name, (rank, &property.rule));
+                }
+            }
+        }
+        self.registered = found
+            .into_iter()
+            .map(|(name, (_, rule))| (name.to_owned(), rule.clone()))
+            .collect();
     }
 
     /// Whether the rule's media queries match, or it has none.
@@ -848,6 +1027,8 @@ pub(crate) struct PreviousInlineBlock {
 pub(crate) struct Cascaded<'a> {
     pub(crate) declarations: Cow<'a, AuthoredStyleDeclarations>,
     pub(crate) important: CanonicalStyleFields,
+    /// Whether an author sets this control's background or border.
+    pub(crate) author_frame: bool,
 }
 
 impl Engine {
@@ -1117,7 +1298,7 @@ impl Engine {
             .map_or(&[], |attribute| &attribute.dropped))
     }
 
-    fn restyle_document_for_rules(&mut self) -> Result<(), EngineError> {
+    pub(crate) fn restyle_document_for_rules(&mut self) -> Result<(), EngineError> {
         self.selector_restyle_pending = false;
         self.publish_native_cascade(self.document.root())?;
         self.note_css_keyframes_change();
@@ -1136,6 +1317,12 @@ impl Engine {
             return Ok(());
         }
         match change {
+            SelectorChange::Attribute { node, name, .. } if self.is_html_hint(node, name) => {
+                self.publish_native_cascade(node)?;
+                self.dirty.hit_test = true;
+                self.mark_dirty(InvalidationClass::Subtree);
+                Ok(())
+            }
             SelectorChange::Attribute {
                 node,
                 name,
@@ -1250,7 +1437,7 @@ impl Engine {
             self.dirty.compositing = true;
             self.dirty_generations.compositing += 1;
         }
-        if self.rule_set.media_table.is_empty() {
+        if !self.rule_set.reads_media() {
             return;
         }
         let media = self.media_values();
@@ -1289,7 +1476,7 @@ impl Engine {
     }
 
     /// The element's state bits that some adopted selector reads.
-    pub(crate) fn selector_state_bits(&self, handle: NodeHandle) -> u16 {
+    pub(crate) fn selector_state_bits(&self, handle: NodeHandle) -> u32 {
         let mask = self.rule_set.state_mask;
         let mut bits = 0;
         for (bit, pseudo) in STATE_PSEUDO_CLASSES.iter().enumerate() {
@@ -1352,7 +1539,7 @@ impl Engine {
     /// candidate is resolved alone first and takes its subtree along only if
     /// its own style changed. The invalidation classes marked are those of
     /// the properties whose computed values changed.
-    fn restyle_scoped(
+    pub(crate) fn restyle_scoped(
         &mut self,
         candidates: Vec<(NodeId, RestyleScope)>,
     ) -> Result<(), EngineError> {
@@ -1550,7 +1737,9 @@ impl Engine {
                 continue;
             }
             let (selector, specificity) = &rule.selectors[reference.selector as usize];
-            if selector.pseudo_element != pseudo_element {
+            if selector.pseudo_element != pseudo_element
+                || !self.containers_match(node, pseudo_element.is_some(), &rule.container_slots)
+            {
                 continue;
             }
             let matches = match self.matches_selector(handle, selector) {
@@ -1644,6 +1833,7 @@ impl Engine {
             return Ok(Cascaded {
                 declarations: Cow::Borrowed(&slot.authored),
                 important: CanonicalStyleFields::EMPTY,
+                author_frame: false,
             });
         }
         let matched = if self.rule_set.is_empty() {
@@ -1674,6 +1864,19 @@ impl Engine {
             });
             list
         };
+        let author_frame = self.controls.contains_key(&index) && {
+            let sets_frame = crate::browser_controls::sets_frame;
+            sets_frame(&slot.authored)
+                || slot.style_attribute.as_ref().is_some_and(|attribute| {
+                    sets_frame(&attribute.normal) || sets_frame(&attribute.important)
+                })
+                || matched.iter().any(|m| {
+                    let sheet = &rules.sheets[m.sheet as usize];
+                    let rule = &sheet.rules[m.rule as usize];
+                    sheet.origin == CascadeOrigin::Author
+                        && (sets_frame(&rule.normal) || sets_frame(&rule.important))
+                })
+        };
         let mut out = AuthoredStyleDeclarations::default();
         let mut important = CanonicalStyleFields::EMPTY;
         let rule = |m: &Matched| &rules.sheets[m.sheet as usize].rules[m.rule as usize];
@@ -1699,6 +1902,9 @@ impl Engine {
             origin_base,
             origin_base,
         )?;
+        if let Some(hints) = self.html_hints(self.resolve(self.handle_for_slot(index))?)? {
+            fold(&hints, &mut out, origin_base, origin_base)?;
+        }
         let mut layer: Option<(u32, Option<AuthoredStyleDeclarations>)> = None;
         for m in ordered(CascadeOrigin::Author, false) {
             let rank = rules.layer_rank(m.sheet, rule(m), false);
@@ -1758,6 +1964,7 @@ impl Engine {
         Ok(Cascaded {
             declarations: Cow::Owned(out),
             important,
+            author_frame,
         })
     }
 }

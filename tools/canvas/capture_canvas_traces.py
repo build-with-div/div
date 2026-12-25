@@ -175,7 +175,8 @@ async (lines) => {
           observations.push({path2d: e.path2d, call: e.call, throws: err.name});
         }
       } else {
-        paths.set(e.path2d, "from" in e ? new Path2D(paths.get(e.from)) : new Path2D());
+        paths.set(e.path2d, "from" in e ? new Path2D(paths.get(e.from)) :
+          "d" in e ? new Path2D(e.d) : new Path2D());
       }
       continue;
     }

@@ -13,23 +13,38 @@ pub enum Key {
     /// was typed (`'a'` or `'A'`); an accelerator matches letters in either
     /// case.
     Char(char),
+    /// The Enter key.
     Enter,
+    /// The Escape key.
     Escape,
+    /// The Tab key.
     Tab,
     /// The space bar. An event never reports it as `Char(' ')`.
     Space,
+    /// The Backspace key.
     Backspace,
+    /// The forward Delete key.
     Delete,
+    /// The Home key.
     Home,
+    /// The End key.
     End,
+    /// The Page Up key.
     PageUp,
+    /// The Page Down key.
     PageDown,
+    /// The Up Arrow key.
     ArrowUp,
+    /// The Down Arrow key.
     ArrowDown,
+    /// The Left Arrow key.
     ArrowLeft,
+    /// The Right Arrow key.
     ArrowRight,
     /// A function key, `Function(1)` to `Function(24)`.
     Function(u8),
+    /// The context menu (application) key.
+    ContextMenu,
 }
 
 macro_rules! letter_keys {
@@ -69,6 +84,7 @@ impl Key {
             Self::ArrowDown => 40,
             Self::Function(number @ 1..=24) => 111 + i32::from(number),
             Self::Function(_) => return None,
+            Self::ContextMenu => 93,
         })
     }
 
@@ -91,6 +107,7 @@ impl Key {
             39 => Some(Self::ArrowRight),
             40 => Some(Self::ArrowDown),
             46 => Some(Self::Delete),
+            93 => Some(Self::ContextMenu),
             112..=135 => Some(Self::Function((key_code - 111) as u8)),
             _ => None,
         };
@@ -133,6 +150,7 @@ impl Key {
             Self::ArrowLeft => "ArrowLeft".into(),
             Self::ArrowRight => "ArrowRight".into(),
             Self::Function(number) => format!("F{number}"),
+            Self::ContextMenu => "ContextMenu".into(),
         }
     }
 
@@ -178,6 +196,7 @@ impl Key {
             Self::ArrowLeft => "Left".into(),
             Self::ArrowRight => "Right".into(),
             Self::Function(number) => format!("F{number}"),
+            Self::ContextMenu => "Menu".into(),
         }
     }
 }

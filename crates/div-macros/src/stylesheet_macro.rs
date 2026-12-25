@@ -16,6 +16,11 @@
 //! The files that `@font-face` rules name become part of the program; see
 //! `font_face_tokens`.
 //!
+//! `stylesheet!(browser, name, "file.css")` reads a sheet written for
+//! browsers, such as a third party's, as they do: it leaves out what is wrong
+//! or not supported instead of refusing the sheet, and lists it in
+//! `name::DROPPED`.
+//!
 //! Either form defines a module `cards` holding the sheet, as
 //! `cards::SHEET: LazyLock<StyleSheet>`, and `cards::classes`, with one
 //! `ClassId` constant per class the selectors use, so a misspelt class name
@@ -29,7 +34,7 @@ use std::path::PathBuf;
 use div_style::constructor_tokens::ConstructorTokens;
 use div_style::declaration_block::{BlockDeclaration, BlockTarget};
 use div_style::stylesheet_parser::{
-    class_names, parse_stylesheet, SheetItem, SheetKeyframes, SheetRule,
+    class_names, parse_stylesheet, parse_stylesheet_as_browser, SheetItem, SheetKeyframes, SheetRule,
 };
 use proc_macro2::{Delimiter, Ident, Span, TokenStream, TokenTree};
 use quote::quote;
@@ -54,7 +59,12 @@ pub(crate) fn expand(input: TokenStream, source: Option<String>) -> TokenStream 
 }
 
 fn expand_sheet(input: TokenStream, source: Option<String>) -> syn::Result<TokenStream> {
-    let (vis, name, body) = parse_header.parse2(input)?;
+    let Header {
+        browser,
+        vis,
+        name,
+        body,
+    } = parse_header.parse2(input)?;
     let (text, span, origin, rebuild, folder) = match body {
         Body::File(path) => {
             let (text, full_path) = read_sheet(&path)?;
@@ -78,7 +88,20 @@ fn expand_sheet(input: TokenStream, source: Option<String>) -> syn::Result<Token
             (text, group.span(), origin, None, PathBuf::from(folder))
         }
     };
-    let items = parse_stylesheet(&text).map_err(|errors| {
+    let mut dropped = Vec::new();
+    let parsed = if browser {
+        let (items, errors) = parse_stylesheet_as_browser(&text);
+        dropped.extend(
+            div_style::sheet_report(&text, errors)
+                .items
+                .iter()
+                .map(|item| format!("{origin}, {item}")),
+        );
+        Ok(items)
+    } else {
+        parse_stylesheet(&text)
+    };
+    let items = parsed.map_err(|errors| {
         let mut combined: Option<syn::Error> = None;
         for error in errors {
             let (line, column) = line_column(&text, error.source.start);
@@ -100,7 +123,20 @@ fn expand_sheet(input: TokenStream, source: Option<String>) -> syn::Result<Token
     let mut statements = Vec::with_capacity(items.len());
     for item in &items {
         statements.push(match item {
-            SheetItem::Layers(names) => quote!(sheet.declare_layers([#(#names),*]);),
+            SheetItem::Layers { names, media } if media.is_empty() => {
+                quote!(sheet.declare_layers([#(#names),*]);)
+            }
+            SheetItem::Layers { names, media } => {
+                let media = media
+                    .constructor_tokens(&media_root)
+                    .map_err(|error| syn::Error::new(span, error.to_string()))?;
+                quote!(sheet.declare_layers_in([#(#names),*], &#media);)
+            }
+            SheetItem::Property(property) => {
+                let property = registration_tokens(property, &root, &media_root)
+                    .map_err(|message| syn::Error::new(span, message))?;
+                quote!(sheet.push_property(#property);)
+            }
             SheetItem::Rule(rule) => {
                 let rule = rule_tokens(rule, &text, &root, &selector_root, &media_root)
                     .map_err(|message| syn::Error::new(span, message))?;
@@ -112,14 +148,28 @@ fn expand_sheet(input: TokenStream, source: Option<String>) -> syn::Result<Token
                 quote!(sheet.push_layered_keyframes(#rule);)
             }
             SheetItem::FontFace(face) => {
-                let face = font_face_tokens(face, &folder, &root, &media_root)
-                    .map_err(|message| syn::Error::new(span, format!("{origin}: {message}")))?;
+                let face = match font_face_tokens(face, &folder, &root, &media_root) {
+                    Ok(face) => face,
+                    Err(message) if browser => {
+                        dropped.push(format!("{origin}: {message}"));
+                        continue;
+                    }
+                    Err(message) => {
+                        return Err(syn::Error::new(span, format!("{origin}: {message}")))
+                    }
+                };
                 quote!(sheet.push_layered_font_face(#face);)
             }
         });
     }
 
-    let classes = class_constants(&class_names(&items), span)?;
+    let classes = class_constants(&class_names(&items), span, browser)?;
+    let dropped = browser.then(|| {
+        quote!(
+            /// What a browser-mode sheet left out, with its place and the reason.
+            pub static DROPPED: &[&str] = &[#(#dropped),*];
+        )
+    });
     Ok(quote! {
         #vis mod #name {
             #rebuild
@@ -132,6 +182,7 @@ fn expand_sheet(input: TokenStream, source: Option<String>) -> syn::Result<Token
                     #(#statements)*
                     sheet
                 });
+            #dropped
             /// The classes this sheet's selectors use.
             pub mod classes {
                 #![allow(non_upper_case_globals)]
@@ -141,7 +192,23 @@ fn expand_sheet(input: TokenStream, source: Option<String>) -> syn::Result<Token
     })
 }
 
-fn parse_header(input: ParseStream) -> syn::Result<(Visibility, Ident, Body)> {
+struct Header {
+    /// `stylesheet!(browser, name, ...)`: read the sheet as a browser does.
+    browser: bool,
+    vis: Visibility,
+    name: Ident,
+    body: Body,
+}
+
+fn parse_header(input: ParseStream) -> syn::Result<Header> {
+    let ahead = input.fork();
+    let browser = ahead.parse::<Ident>().is_ok_and(|word| word == "browser")
+        && ahead.parse::<Token![,]>().is_ok()
+        && !ahead.peek(LitStr);
+    if browser {
+        input.parse::<Ident>()?;
+        input.parse::<Token![,]>()?;
+    }
     let vis: Visibility = input.parse()?;
     let name: Ident = input.parse()?;
     let body = if input.peek(Token![,]) {
@@ -163,7 +230,12 @@ fn parse_header(input: ParseStream) -> syn::Result<(Visibility, Ident, Body)> {
     if !input.is_empty() {
         return Err(input.error("unexpected tokens after the style sheet"));
     }
-    Ok((vis, name, body))
+    Ok(Header {
+        browser,
+        vis,
+        name,
+        body,
+    })
 }
 
 fn read_sheet(path: &LitStr) -> syn::Result<(String, PathBuf)> {
@@ -237,6 +309,30 @@ fn keyframes_tokens(
     }))
 }
 
+fn registration_tokens(
+    property: &div_style::stylesheet::LayeredProperty,
+    root: &TokenStream,
+    media_root: &TokenStream,
+) -> Result<TokenStream, String> {
+    let rule = property
+        .rule
+        .constructor_tokens(&quote!(#root::registered_property))
+        .map_err(|error| error.to_string())?;
+    let layer = match &property.layer {
+        Some(layer) => quote!(::core::option::Option::Some(#layer.into())),
+        None => quote!(::core::option::Option::None),
+    };
+    let media = property
+        .media
+        .constructor_tokens(media_root)
+        .map_err(|error| error.to_string())?;
+    Ok(quote!(#root::stylesheet::LayeredProperty {
+        rule: #rule,
+        layer: #layer,
+        media: #media,
+    }))
+}
+
 pub(crate) fn rule_tokens(
     rule: &SheetRule,
     text: &str,
@@ -267,6 +363,12 @@ pub(crate) fn rule_tokens(
             .map_err(|error| error.to_string())?;
         tokens = quote!(#tokens.with_media(#media));
     }
+    for query in &rule.containers {
+        let query = query
+            .constructor_tokens(&quote!(#root::container_query))
+            .map_err(|error| error.to_string())?;
+        tokens = quote!(#tokens.with_container(#query));
+    }
     Ok(tokens)
 }
 
@@ -295,11 +397,16 @@ fn style_tokens(
     Ok(style.finish(root))
 }
 
-fn class_constants(names: &[String], span: Span) -> syn::Result<Vec<TokenStream>> {
+/// With `browser`, a class without a name of its own gets no constant.
+fn class_constants(names: &[String], span: Span, browser: bool) -> syn::Result<Vec<TokenStream>> {
     let mut seen: BTreeMap<String, &str> = BTreeMap::new();
     let mut constants = Vec::with_capacity(names.len());
     for name in names {
-        let mangled = class_ident(name)
+        let mangled = class_ident(name);
+        if browser && mangled.as_ref().is_none_or(|name| seen.contains_key(name)) {
+            continue;
+        }
+        let mangled = mangled
             .ok_or_else(|| syn::Error::new(span, format!("class `{name}` has no Rust name")))?;
         if let Some(other) = seen.insert(mangled.clone(), name) {
             return Err(syn::Error::new(
@@ -394,7 +501,7 @@ mod tests {
     #[test]
     fn colliding_class_names_are_an_error() {
         let names = vec!["a-b".to_owned(), "a_b".to_owned()];
-        let error = class_constants(&names, Span::call_site()).expect_err("collision");
+        let error = class_constants(&names, Span::call_site(), false).expect_err("collision");
         assert!(error.to_string().contains("`a-b` and `a_b`"));
     }
 

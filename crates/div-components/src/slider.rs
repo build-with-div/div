@@ -1,0 +1,111 @@
+//! Styled one- or many-thumb sliders.
+
+use div::prelude::*;
+
+use crate::css::{black_shadow, set, set_border, set_color, styled};
+use crate::primitives::slider::SliderState;
+use crate::states::{ring_of, theme_name, translucent, StateRules, When};
+use crate::{current_theme, Orientation};
+
+/// A slider. Supply accessible `labels` in thumb order; the number of values in `state`
+/// at construction determines the number of thumbs.
+#[allow(non_snake_case)]
+#[component]
+pub fn Slider(state: SliderState, labels: Vec<String>) -> ViewNode {
+    let theme = current_theme();
+    let root = state.root();
+    let track = state.track();
+    let range = state.range();
+    let vertical = state.orientation() == Orientation::Vertical;
+    styled(
+        &root,
+        "slider",
+        &[
+            ("display", "flex"),
+            ("align-items", "center"),
+            ("user-select", "none"),
+        ],
+    );
+    styled(
+        &track,
+        "slider-track",
+        &[("flex-grow", "1"), ("border-radius", "9999px")],
+    );
+    styled(&range, "slider-range", &[]);
+    set_color(&track, "background-color", theme.muted);
+    set_color(&range, "background-color", theme.primary);
+    if vertical {
+        set(
+            &root,
+            &[
+                ("flex-direction", "column"),
+                ("min-height", "176px"),
+                ("height", "100%"),
+                ("width", "16px"),
+            ],
+        );
+        set(&track, &[("width", "6px"), ("height", "100%")]);
+        set(&range, &[("width", "100%"), ("left", "0px")]);
+    } else {
+        set(&root, &[("width", "100%"), ("min-height", "16px")]);
+        set(&track, &[("height", "6px"), ("width", "100%")]);
+        set(&range, &[("height", "100%"), ("top", "0px")]);
+    }
+    if state.disabled() {
+        set(&root, &[("opacity", "0.5")]);
+    }
+    track.append_child(&range).expect("attach range");
+    root.append_child(&track).expect("attach track");
+    let values = state.value();
+    for index in 0..values.len() {
+        let thumb = state.thumb(index);
+        let label = labels
+            .get(index)
+            .filter(|label| !label.is_empty())
+            .cloned()
+            .unwrap_or_else(|| {
+                if values.len() == 1 {
+                    "Value".into()
+                } else {
+                    format!("Value {}", index + 1)
+                }
+            });
+        thumb
+            .set_attribute("aria-label", &label)
+            .expect("name thumb");
+        styled(
+            &thumb,
+            "slider-thumb",
+            &[
+                ("width", "16px"),
+                ("height", "16px"),
+                ("border-radius", "9999px"),
+                ("background-color", "white"),
+                ("outline-style", "none"),
+                ("box-sizing", "border-box"),
+            ],
+        );
+        if vertical {
+            set(&thumb, &[("left", "0px")]);
+        }
+        set_border(&thumb, "1");
+        let shadow = black_shadow(0.0, 1.0, 3.0, 0.0, 0.1);
+        let focus = ring_of(translucent(theme.ring, 0.5), 4.0);
+        StateRules::default()
+            .rule(&[], |r| {
+                r.border_color(theme.primary).shadow(vec![shadow.clone()])
+            })
+            .rule(&[When::FocusVisible], |r| {
+                r.shadow(vec![focus.clone(), shadow.clone()])
+            })
+            .rule(&[When::Hover], |r| {
+                r.shadow(vec![focus.clone(), shadow.clone()])
+            })
+            .apply(&thumb, &format!("div-slider-thumb-{}", theme_name(theme)));
+        if state.disabled() {
+            set(&thumb, &[("pointer-events", "none")]);
+        }
+        root.append_child(&thumb).expect("attach thumb");
+    }
+    ViewNode::Element(root)
+}
