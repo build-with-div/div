@@ -57,7 +57,6 @@ fn layout(tree: &Value) -> Vec<[f64; 4]> {
     );
     let mut boxes = Vec::new();
     append(&document, &wrapper, tree, &mut boxes);
-    app.update().unwrap();
     boxes
         .iter()
         .map(|element| {
