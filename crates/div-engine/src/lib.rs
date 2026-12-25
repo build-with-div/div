@@ -3297,8 +3297,15 @@ impl Engine {
                 if let Some(area) = fragment.scroll_area.filter(|_| fragment.owns_scroll_box()) {
                     if seen.insert(fragment.node_id) {
                         let node = document.node(fragment.node_id);
-                        let (x, y) =
-                            area.clamp_offset(node.scroll_left as f64, node.scroll_top as f64);
+                        let line = (node.scroll_left != 0.0)
+                            .then(|| div_layout::text_control::line_scroll_range(document, fragment))
+                            .flatten();
+                        let (x, y) = match line {
+                            Some((left, right)) => (node.scroll_left.clamp(left, right), 0.0),
+                            None => {
+                                area.clamp_offset(node.scroll_left as f64, node.scroll_top as f64)
+                            }
+                        };
                         if (node.scroll_left, node.scroll_top) != (x, y) {
                             changes.push((fragment.node_id, x, y));
                         }

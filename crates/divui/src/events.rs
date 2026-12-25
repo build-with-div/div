@@ -20,6 +20,10 @@ pub enum InputType {
     InsertFromPaste,
     /// An input method's preview or its final text.
     InsertCompositionText,
+    /// Selected text that the mouse drags away.
+    DeleteByDrag,
+    /// Dragged text where the mouse drops it.
+    InsertFromDrop,
 }
 
 impl InputType {
@@ -37,6 +41,8 @@ impl InputType {
             Self::DeleteByCut => "deleteByCut",
             Self::InsertFromPaste => "insertFromPaste",
             Self::InsertCompositionText => "insertCompositionText",
+            Self::DeleteByDrag => "deleteByDrag",
+            Self::InsertFromDrop => "insertFromDrop",
         }
     }
 }

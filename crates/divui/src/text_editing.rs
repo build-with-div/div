@@ -421,6 +421,10 @@ impl Document {
             }
             return Ok(true);
         }
+        // Without a caret there is nothing to move, and the key scrolls.
+        if !self.is_editable_target(target)? {
+            return Ok(false);
+        }
         let left = is(37, "arrowleft");
         if left || is(39, "arrowright") {
             let rtl = self.with_engine(|engine| {
@@ -514,11 +518,27 @@ impl Document {
     }
 
     pub(super) fn release_text(&self) -> Result<(), Error> {
-        match self.with_engine(Engine::pressed_text)? {
-            Some(target) => {
-                self.mutate_control(target, true, |engine| engine.release_text())
-            }
-            None => Ok(()),
+        let Some(target) = self.with_engine(Engine::pressed_text)? else {
+            return Ok(());
+        };
+        let drop = self.mutate_control(target, true, |engine| engine.release_text())?;
+        let (Some(offset), Some(text)) = (drop, self.selected_text(target)?) else {
+            return Ok(());
+        };
+        if self.editing_target()? != Some(target)
+            || !self.before_edit(target, InputType::DeleteByDrag, None, false)?
+            || !self.before_edit(target, InputType::InsertFromDrop, Some(&text), false)?
+        {
+            return Ok(());
         }
+        let before = self.selected_text(target)?;
+        // A listener that changed the selection has cancelled the move.
+        if before.as_ref() != Some(&text) {
+            return Ok(());
+        }
+        self.mutate_control(target, true, |engine| {
+            engine.move_selected_text(target, offset)
+        })?;
+        self.after_edit(target, InputType::InsertFromDrop, Some(&text), false)
     }
 }

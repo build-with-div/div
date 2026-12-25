@@ -226,7 +226,11 @@ fn replay(scenario: &Value) -> Vec<String> {
     for (step, expected) in steps.iter().zip(records) {
         field.apply(step);
         let actual = field.record(step[0] == "shot");
-        if actual != *expected {
+        // Text edges are antialiased as the platform does it, and the capture
+        // is from Linux.
+        let same = actual["state"] == expected["state"]
+            && (cfg!(not(target_os = "linux")) || actual == *expected);
+        if !same {
             differences.push(format!("{step}\n    Chromium {expected}\n    Div      {actual}"));
         }
     }

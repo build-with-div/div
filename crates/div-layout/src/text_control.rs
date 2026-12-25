@@ -769,6 +769,17 @@ pub fn text_control_editor(
     })
 }
 
+/// How far a single-line control scrolls: its text beyond the left and the
+/// right edge. `None` for any other box.
+pub fn line_scroll_range(doc: &Document, fragment: &Fragment) -> Option<(f32, f32)> {
+    if doc.node(fragment.node_id).form_control != Some(FormControlRole::TextInput) {
+        return None;
+    }
+    let layout = value_editor(doc, fragment)?.layout;
+    let (left, right) = layout.overflow;
+    Some((left.min(0.0), (right - layout.width).max(0.0)))
+}
+
 /// The scrollable text of a textarea, relative to its editor: left, right and
 /// height, from the lines laid out at the width its scrollbars leave.
 pub(crate) fn textarea_extent(doc: &Document, fragment: &Fragment) -> Option<(f32, f32, f32)> {

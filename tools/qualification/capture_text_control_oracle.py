@@ -122,6 +122,18 @@ def scenarios() -> dict:
         + [["key", "Ctrl+ArrowRight"]] * 8 + [["key", "Ctrl+ArrowLeft"]] * 3
         + [["select", 9, 9, "none"]] + [["key", "Ctrl+ArrowLeft"]] * 6]
     tall = "\n".join("abcdefghijklmnopqrstuvwxyz")
+    out["area_focus_reveal"] = [area(tall), [
+        ["key", "Ctrl+Home"], ["blur"], ["select", 26, 26, "none"], ["focus"], ["blur"],
+        ["scroll", 0, 0], ["select", 12, 12, "none"], ["focus"], ["select", 40, 40, "none"],
+        ["key", "ArrowRight"], ["blur"], ["scroll", 0, 0], ["focus"]]]
+    out["input_focus_reveal"] = [field("abcdefghijklmnopqrstuvwxyzabcdefghijklmn"), [
+        ["blur"], ["select", 20, 20, "none"], ["focus"], ["blur"], ["select", 5, 5, "none"], ["focus"],
+        ["select", 2, 25, "forward"], ["blur"], ["focus"], ["select", 2, 25, "backward"], ["blur"],
+        ["focus"]]]
+    out["input_drop"] = [field("abcdef"), [
+        ["select", 1, 3, "none"], ["drag", 20, 25, 57, 25, 1], ["drag", 50, 25, 7, 25, 1],
+        ["key", "Ctrl+z"], ["key", "Ctrl+z"], ["select", 1, 5, "none"], ["drag", 20, 25, 40, 25, 1],
+        click(95, 25), ["select", 1, 5, "none"], ["drag", 20, 25, 22, 25, 1]]]
     for height in (24, 100):
         out[f"area_pages_{height}"] = [area(tall, f"height:{height}px;"), [
             ["key", "Ctrl+Home"], ["key", "PageDown"], ["key", "PageDown"], ["key", "PageUp"],

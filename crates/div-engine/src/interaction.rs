@@ -301,7 +301,7 @@ impl ControlState {
         self.selection_focus = previous_boundary(&self.value, self.selection_focus);
     }
 
-    fn note_user_edit(&mut self, before: &str) {
+    pub(crate) fn note_user_edit(&mut self, before: &str) {
         if before != self.value {
             self.value_dirty = true;
             self.pending_user_edit = true;
@@ -1373,7 +1373,7 @@ impl Engine {
     }
 
     /// Show a control's value and selection after an edit.
-    fn publish_text_edit(&mut self, handle: NodeHandle) -> Result<(), EngineError> {
+    pub(crate) fn publish_text_edit(&mut self, handle: NodeHandle) -> Result<(), EngineError> {
         self.text_entry.forget_press();
         let node = self.resolve(handle)?;
         let value = self.controls[&handle.index].value.clone();

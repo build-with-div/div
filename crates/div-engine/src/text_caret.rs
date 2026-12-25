@@ -5,10 +5,11 @@
 //! Chromium 147 in `tests/fidelity/fixtures/text-control-v1`.
 
 use div_dom::{ElementTag, FormControlRole, TextCaret};
-use div_layout::text_control::{value_editor, TextControlEditor};
+use div_layout::text_control::{line_scroll_range, value_editor, TextControlEditor};
 use div_style::InvalidationClass;
 
-use crate::text_entry::{self, TextKind};
+use crate::interaction::SelectionDirection;
+use crate::text_entry::{self, EditKind, Replacement, TextKind};
 use crate::{Engine, EngineError, NodeHandle};
 
 /// A caret move that depends on how the text is laid out.
@@ -41,8 +42,16 @@ struct Press {
     origin: (usize, usize),
     /// The button is down.
     held: bool,
-    /// The press was on the selection, which stays until a move or release.
-    on_selection: bool,
+    /// The press was on the selection: a release puts the caret there, and a
+    /// drag moves the selected text.
+    on_selection: Option<TextDrag>,
+}
+
+/// A drag of selected text.
+#[derive(Debug, Clone, Copy)]
+struct TextDrag {
+    /// Where the text would go, once the pointer has moved.
+    to: Option<usize>,
 }
 
 #[derive(Debug, Default)]
@@ -204,13 +213,14 @@ impl Engine {
             .and_then(|fragment| value_editor(&self.document, fragment)))
     }
 
-    /// The text offset under a viewport point in CSS pixels.
+    /// The text offset under a viewport point in CSS pixels, whether it is at
+    /// the end of a wrapped line, and whether the point is on selected text.
     fn text_offset_at(
         &mut self,
         handle: NodeHandle,
         x: f32,
         y: f32,
-    ) -> Result<Option<(usize, bool)>, EngineError> {
+    ) -> Result<Option<(usize, bool, bool)>, EngineError> {
         let Some(editor) = self.text_editor(handle)? else {
             return Ok(None);
         };
@@ -228,16 +238,20 @@ impl Engine {
         let x = x - editor.origin.0 + data.scroll_left;
         let y = y - editor.origin.1 + data.scroll_top;
         let layout = &editor.layout;
-        Ok(Some(if editor.multiline {
-            layout.offset_at(x, y)
-        } else if y < 0.0 {
-            // Above the line is before its text, and below it is after.
+        let (start, end) = self.controls[&handle.index].selection();
+        let on_selection = layout.selection_rects(start, end).iter().any(|rect| {
+            (rect.x..rect.x + rect.width).contains(&x) && (rect.y..rect.y + rect.height).contains(&y)
+        });
+        let (offset, upstream) = if y < 0.0 {
+            // Above the first line is before the text, and below the last one
+            // is after it.
             (0, false)
-        } else if y >= layout.line_height {
+        } else if y >= layout.height() {
             (layout.len(), false)
         } else {
-            layout.offset_on_line(0, x)
-        }))
+            layout.offset_at(x, y)
+        };
+        Ok(Some((offset, upstream, on_selection)))
     }
 
     /// Select for the user and put the caret on the right line.
@@ -358,7 +372,7 @@ impl Engine {
         if !self.is_text_control(handle) || self.is_effectively_disabled(handle)? {
             return Ok(false);
         }
-        let Some((offset, upstream)) = self.text_offset_at(handle, x, y)? else {
+        let Some((offset, upstream, selected)) = self.text_offset_at(handle, x, y)? else {
             return Ok(false);
         };
         let previous = self
@@ -369,19 +383,18 @@ impl Engine {
             let anchor = self.controls[&handle.index].selection_anchor;
             self.text_entry.press = Some(Press {
                 held: true,
-                on_selection: false,
+                on_selection: None,
                 ..previous.unwrap_or(Press {
                     control: handle,
                     unit: PressUnit::Caret,
                     origin: (anchor, anchor),
                     held: true,
-                    on_selection: false,
+                    on_selection: None,
                 })
             });
             return self.extend_press(handle, offset, upstream).map(|()| true);
         }
         let control = &self.controls[&handle.index];
-        let (start, end) = control.selection();
         let unit = match clicks {
             0 | 1 => PressUnit::Caret,
             2 => PressUnit::Word,
@@ -392,7 +405,7 @@ impl Engine {
             PressUnit::Word => text_entry::word_at(&control.value, offset, control.password),
             PressUnit::Paragraph => text_entry::paragraph_at(&control.value, offset),
         };
-        let on_selection = unit == PressUnit::Caret && start < offset && offset < end;
+        let on_selection = unit == PressUnit::Caret && selected;
         if !on_selection {
             let upstream = upstream && unit == PressUnit::Caret;
             self.select_text(handle, origin.0, origin.1, upstream, None)?;
@@ -402,7 +415,7 @@ impl Engine {
             unit,
             origin,
             held: true,
-            on_selection,
+            on_selection: on_selection.then_some(TextDrag { to: None }),
         });
         if !on_selection {
             self.reveal_caret(handle)?;
@@ -449,31 +462,89 @@ impl Engine {
         let Some(control) = self.pressed_text() else {
             return Ok(());
         };
-        let Some((offset, upstream)) = self.text_offset_at(control, x, y)? else {
+        let Some((offset, upstream, _)) = self.text_offset_at(control, x, y)? else {
             return Ok(());
         };
-        if let Some(press) = &mut self.text_entry.press {
-            press.on_selection = false;
+        if let Some(drag) = self
+            .text_entry
+            .press
+            .as_mut()
+            .and_then(|press| press.on_selection.as_mut())
+        {
+            drag.to = Some(offset);
+            return Ok(());
         }
         self.extend_press(control, offset, upstream)
     }
 
     /// The button is up again. A press on the selection that did not move
-    /// puts the caret there now.
-    pub fn release_text(&mut self) -> Result<(), EngineError> {
+    /// puts the caret there now. Returns the offset that a drag of the
+    /// selection dropped its text at, for [`Self::move_selected_text`].
+    pub fn release_text(&mut self) -> Result<Option<usize>, EngineError> {
         let Some(control) = self.pressed_text() else {
             self.text_entry.forget_press();
-            return Ok(());
+            return Ok(None);
         };
         let Some(press) = &mut self.text_entry.press else {
-            return Ok(());
+            return Ok(None);
         };
         press.held = false;
-        if std::mem::take(&mut press.on_selection) {
-            let offset = press.origin.0;
-            self.select_text(control, offset, offset, false, None)?;
+        let offset = press.origin.0;
+        match press.on_selection.take() {
+            Some(TextDrag { to: None }) => {
+                self.select_text(control, offset, offset, false, None)?;
+                Ok(None)
+            }
+            Some(TextDrag { to }) => {
+                let (start, end) = self.controls[&control.index].selection();
+                Ok(to.filter(|to| *to < start || end < *to))
+            }
+            None => Ok(None),
         }
-        Ok(())
+    }
+
+    /// Move the selected text to `offset`, outside the selection, and select
+    /// it there, as one undo step.
+    pub fn move_selected_text(
+        &mut self,
+        handle: NodeHandle,
+        offset: usize,
+    ) -> Result<(), EngineError> {
+        if !self.can_edit_text(handle)? {
+            return Err(EngineError::NotEditable);
+        }
+        let control = self
+            .controls
+            .get_mut(&handle.index)
+            .ok_or(EngineError::NotEditable)?;
+        let (start, end) = control.selection();
+        if !control.value.is_char_boundary(offset) || (start..=end).contains(&offset) {
+            return Err(EngineError::InvalidSelection);
+        }
+        let moved = &control.value[start..end];
+        let (at, until, text) = if offset < start {
+            let text = [moved, &control.value[offset..start]].concat();
+            (offset, end, text)
+        } else {
+            let text = [&control.value[end..offset], moved].concat();
+            (start, offset, text)
+        };
+        let before = control.value.clone();
+        control.edit(&Replacement {
+            at,
+            removed: until - at,
+            inserted: &text,
+            kind: EditKind::Single,
+            closes: true,
+        });
+        let from = if offset < start {
+            offset
+        } else {
+            offset - (end - start)
+        };
+        control.select((from, from + end - start, SelectionDirection::Forward));
+        control.note_user_edit(&before);
+        self.publish_text_edit(handle)
     }
 
     /// The caret's box in the viewport, in CSS pixels: left, top, width and
@@ -511,18 +582,41 @@ impl Engine {
 
     /// Scroll the control as little as it takes to show the caret.
     pub fn reveal_caret(&mut self, handle: NodeHandle) -> Result<(), EngineError> {
+        self.reveal_caret_at(handle, false)
+    }
+
+    /// With `focusing`, a caret that is out of view goes to the middle, and a
+    /// selection that is partly in view leaves the control as it is.
+    fn reveal_caret_at(&mut self, handle: NodeHandle, focusing: bool) -> Result<(), EngineError> {
         let Some(editor) = self.text_editor(handle)? else {
             return Ok(());
         };
         let width = caret_width(self.document.zoom());
         let control = &self.controls[&handle.index];
-        let rect =
+        let mut rect =
             editor
                 .layout
                 .caret_rect(control.selection_focus, control.caret_upstream, width);
+        let selects = control.selection_anchor != control.selection_focus;
+        if focusing && selects {
+            let anchor = editor
+                .layout
+                .caret_rect(control.selection_anchor, false, width);
+            let right = (rect.x + rect.width).max(anchor.x + anchor.width);
+            let bottom = (rect.y + rect.height).max(anchor.y + anchor.height);
+            rect.x = rect.x.min(anchor.x);
+            rect.y = rect.y.min(anchor.y);
+            rect.width = right - rect.x;
+            rect.height = bottom - rect.y;
+        }
         let data = self.document.node(self.resolve(handle)?);
         let shown = |offset: f32, start: f32, end: f32, size: f32| {
-            if start < offset {
+            let hidden = end <= offset || start >= offset + size;
+            if focusing && hidden {
+                ((start + end - size) / 2.0).round()
+            } else if focusing && selects {
+                offset
+            } else if start < offset {
                 start
             } else if end > offset + size {
                 end - size
@@ -561,9 +655,7 @@ impl Engine {
         if self.document.node(node).form_control != Some(FormControlRole::TextInput) {
             return None;
         }
-        let editor = value_editor(&self.document, self.reveal_fragment(node)?)?;
-        let (left, right) = editor.layout.overflow;
-        Some((left.min(0.0), (right - editor.layout.width).max(0.0)))
+        line_scroll_range(&self.document, self.reveal_fragment(node)?)
     }
 
     /// The value changed under a scrolled control.
@@ -592,7 +684,7 @@ impl Engine {
             self.select_text(handle, 0, end, false, None)?;
         }
         self.show_caret(handle);
-        self.reveal_caret(handle)
+        self.reveal_caret_at(handle, true)
     }
 
     /// The control lost the focus: a single line shows its start again, and
