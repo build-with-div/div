@@ -397,7 +397,7 @@ fn page_2d_text_draw_align_center() {
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
-        rt.unsupported_page("resource:@font-face");
+        rt.unsupported_page("web-feature:@font-face");
         return;
     });
     expect_canvas("html/canvas/element/text/2d.text.draw.align.center.html", &result);
@@ -411,7 +411,7 @@ fn page_2d_text_draw_align_end_ltr() {
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
-        rt.unsupported_page("resource:@font-face");
+        rt.unsupported_page("web-feature:@font-face");
         return;
     });
     expect_canvas("html/canvas/element/text/2d.text.draw.align.end.ltr.html", &result);
@@ -425,7 +425,7 @@ fn page_2d_text_draw_align_end_rtl() {
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
-        rt.unsupported_page("resource:@font-face");
+        rt.unsupported_page("web-feature:@font-face");
         return;
     });
     expect_canvas("html/canvas/element/text/2d.text.draw.align.end.rtl.html", &result);
@@ -439,7 +439,7 @@ fn page_2d_text_draw_align_left() {
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
-        rt.unsupported_page("resource:@font-face");
+        rt.unsupported_page("web-feature:@font-face");
         return;
     });
     expect_canvas("html/canvas/element/text/2d.text.draw.align.left.html", &result);
@@ -453,7 +453,7 @@ fn page_2d_text_draw_align_right() {
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
-        rt.unsupported_page("resource:@font-face");
+        rt.unsupported_page("web-feature:@font-face");
         return;
     });
     expect_canvas("html/canvas/element/text/2d.text.draw.align.right.html", &result);
@@ -467,7 +467,7 @@ fn page_2d_text_draw_align_start_ltr() {
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
-        rt.unsupported_page("resource:@font-face");
+        rt.unsupported_page("web-feature:@font-face");
         return;
     });
     expect_canvas("html/canvas/element/text/2d.text.draw.align.start.ltr.html", &result);
@@ -481,7 +481,7 @@ fn page_2d_text_draw_align_start_rtl() {
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
-        rt.unsupported_page("resource:@font-face");
+        rt.unsupported_page("web-feature:@font-face");
         return;
     });
     expect_canvas("html/canvas/element/text/2d.text.draw.align.start.rtl.html", &result);
@@ -495,7 +495,7 @@ fn page_2d_text_draw_baseline_alphabetic() {
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
-        rt.unsupported_page("resource:@font-face");
+        rt.unsupported_page("web-feature:@font-face");
         return;
     });
     expect_canvas("html/canvas/element/text/2d.text.draw.baseline.alphabetic.html", &result);
@@ -509,7 +509,7 @@ fn page_2d_text_draw_baseline_bottom() {
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
-        rt.unsupported_page("resource:@font-face");
+        rt.unsupported_page("web-feature:@font-face");
         return;
     });
     expect_canvas("html/canvas/element/text/2d.text.draw.baseline.bottom.html", &result);
@@ -523,7 +523,7 @@ fn page_2d_text_draw_baseline_hanging() {
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
-        rt.unsupported_page("resource:@font-face");
+        rt.unsupported_page("web-feature:@font-face");
         return;
     });
     expect_canvas("html/canvas/element/text/2d.text.draw.baseline.hanging.html", &result);
@@ -537,7 +537,7 @@ fn page_2d_text_draw_baseline_ideographic() {
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
-        rt.unsupported_page("resource:@font-face");
+        rt.unsupported_page("web-feature:@font-face");
         return;
     });
     expect_canvas("html/canvas/element/text/2d.text.draw.baseline.ideographic.html", &result);
@@ -551,7 +551,7 @@ fn page_2d_text_draw_baseline_middle() {
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
-        rt.unsupported_page("resource:@font-face");
+        rt.unsupported_page("web-feature:@font-face");
         return;
     });
     expect_canvas("html/canvas/element/text/2d.text.draw.baseline.middle.html", &result);
@@ -565,7 +565,7 @@ fn page_2d_text_draw_baseline_top() {
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
-        rt.unsupported_page("resource:@font-face");
+        rt.unsupported_page("web-feature:@font-face");
         return;
     });
     expect_canvas("html/canvas/element/text/2d.text.draw.baseline.top.html", &result);
@@ -625,7 +625,7 @@ fn page_2d_text_draw_fill_maxwidth_bound() {
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
-        rt.unsupported_page("resource:@font-face");
+        rt.unsupported_page("web-feature:@font-face");
         return;
     });
     expect_canvas("html/canvas/element/text/2d.text.draw.fill.maxWidth.bound.html", &result);
@@ -639,7 +639,7 @@ fn page_2d_text_draw_fill_maxwidth_fontface() {
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
-        rt.unsupported_page("resource:@font-face");
+        rt.unsupported_page("web-feature:@font-face");
         return;
     });
     expect_canvas("html/canvas/element/text/2d.text.draw.fill.maxWidth.fontface.html", &result);
@@ -843,7 +843,7 @@ fn page_2d_text_draw_fontface() {
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
-        rt.unsupported_page("resource:@font-face");
+        rt.unsupported_page("web-feature:@font-face");
         return;
     });
     expect_canvas("html/canvas/element/text/2d.text.draw.fontface.html", &result);
@@ -857,7 +857,7 @@ fn page_2d_text_draw_fontface_notinpage() {
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
-        rt.unsupported_page("resource:@font-face");
+        rt.unsupported_page("web-feature:@font-face");
         return;
     });
     expect_canvas("html/canvas/element/text/2d.text.draw.fontface.notinpage.html", &result);
@@ -871,7 +871,7 @@ fn page_2d_text_draw_fontface_repeat() {
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
-        rt.unsupported_page("resource:@font-face");
+        rt.unsupported_page("web-feature:@font-face");
         return;
     });
     expect_canvas("html/canvas/element/text/2d.text.draw.fontface.repeat.html", &result);
@@ -885,7 +885,7 @@ fn page_2d_text_draw_space_basic() {
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
-        rt.unsupported_page("resource:@font-face");
+        rt.unsupported_page("web-feature:@font-face");
         return;
     });
     expect_canvas("html/canvas/element/text/2d.text.draw.space.basic.html", &result);
@@ -899,7 +899,7 @@ fn page_2d_text_draw_space_collapse_end() {
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
-        rt.unsupported_page("resource:@font-face");
+        rt.unsupported_page("web-feature:@font-face");
         return;
     });
     expect_canvas("html/canvas/element/text/2d.text.draw.space.collapse.end.html", &result);
@@ -913,7 +913,7 @@ fn page_2d_text_draw_space_collapse_nonspace() {
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
-        rt.unsupported_page("resource:@font-face");
+        rt.unsupported_page("web-feature:@font-face");
         return;
     });
     expect_canvas("html/canvas/element/text/2d.text.draw.space.collapse.nonspace.html", &result);
@@ -927,7 +927,7 @@ fn page_2d_text_draw_space_collapse_other() {
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
-        rt.unsupported_page("resource:@font-face");
+        rt.unsupported_page("web-feature:@font-face");
         return;
     });
     expect_canvas("html/canvas/element/text/2d.text.draw.space.collapse.other.html", &result);
@@ -941,7 +941,7 @@ fn page_2d_text_draw_space_collapse_space() {
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
-        rt.unsupported_page("resource:@font-face");
+        rt.unsupported_page("web-feature:@font-face");
         return;
     });
     expect_canvas("html/canvas/element/text/2d.text.draw.space.collapse.space.html", &result);
@@ -955,7 +955,7 @@ fn page_2d_text_draw_space_collapse_start() {
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
-        rt.unsupported_page("resource:@font-face");
+        rt.unsupported_page("web-feature:@font-face");
         return;
     });
     expect_canvas("html/canvas/element/text/2d.text.draw.space.collapse.start.html", &result);
@@ -2594,7 +2594,7 @@ fn page_2d_text_measure_actualboundingbox() {
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
-        rt.unsupported_page("resource:@font-face");
+        rt.unsupported_page("web-feature:@font-face");
         return;
     });
     expect_canvas("html/canvas/element/text/2d.text.measure.actualBoundingBox.html", &result);
@@ -2608,7 +2608,7 @@ fn page_2d_text_measure_actualboundingbox_whitespace() {
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
-        rt.unsupported_page("resource:@font-face");
+        rt.unsupported_page("web-feature:@font-face");
         return;
     });
     expect_canvas("html/canvas/element/text/2d.text.measure.actualBoundingBox.whitespace.html", &result);
@@ -2622,7 +2622,7 @@ fn page_2d_text_measure_baselines() {
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
-        rt.unsupported_page("resource:@font-face");
+        rt.unsupported_page("web-feature:@font-face");
         return;
     });
     expect_canvas("html/canvas/element/text/2d.text.measure.baselines.html", &result);
@@ -2636,7 +2636,7 @@ fn page_2d_text_measure_emheights_low_ascent() {
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
-        rt.unsupported_page("resource:@font-face");
+        rt.unsupported_page("web-feature:@font-face");
         return;
     });
     expect_canvas("html/canvas/element/text/2d.text.measure.emHeights-low-ascent.html", &result);
@@ -2650,7 +2650,7 @@ fn page_2d_text_measure_emheights_zero_descent() {
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
-        rt.unsupported_page("resource:@font-face");
+        rt.unsupported_page("web-feature:@font-face");
         return;
     });
     expect_canvas("html/canvas/element/text/2d.text.measure.emHeights-zero-descent.html", &result);
@@ -2664,7 +2664,7 @@ fn page_2d_text_measure_emheights() {
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
-        rt.unsupported_page("resource:@font-face");
+        rt.unsupported_page("web-feature:@font-face");
         return;
     });
     expect_canvas("html/canvas/element/text/2d.text.measure.emHeights.html", &result);
@@ -2678,7 +2678,7 @@ fn page_2d_text_measure_filltextcluster_options_tentative() {
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
-        rt.unsupported_page("resource:@font-face");
+        rt.unsupported_page("web-feature:@font-face");
         return;
     });
     expect_canvas("html/canvas/element/text/2d.text.measure.fillTextCluster-options.tentative.html", &result);
@@ -2692,7 +2692,7 @@ fn page_2d_text_measure_filltextcluster_range_tentative() {
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
-        rt.unsupported_page("resource:@font-face");
+        rt.unsupported_page("web-feature:@font-face");
         return;
     });
     expect_canvas("html/canvas/element/text/2d.text.measure.fillTextCluster-range.tentative.html", &result);
@@ -2706,7 +2706,7 @@ fn page_2d_text_measure_fontboundingbox_reduced_ascent() {
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
-        rt.unsupported_page("resource:@font-face");
+        rt.unsupported_page("web-feature:@font-face");
         return;
     });
     expect_canvas("html/canvas/element/text/2d.text.measure.fontBoundingBox-reduced-ascent.html", &result);
@@ -2720,7 +2720,7 @@ fn page_2d_text_measure_fontboundingbox_zero_descent() {
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
-        rt.unsupported_page("resource:@font-face");
+        rt.unsupported_page("web-feature:@font-face");
         return;
     });
     expect_canvas("html/canvas/element/text/2d.text.measure.fontBoundingBox-zero-descent.html", &result);
@@ -2734,7 +2734,7 @@ fn page_2d_text_measure_fontboundingbox_ahem() {
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
-        rt.unsupported_page("resource:@font-face");
+        rt.unsupported_page("web-feature:@font-face");
         return;
     });
     expect_canvas("html/canvas/element/text/2d.text.measure.fontBoundingBox.ahem.html", &result);
@@ -2748,7 +2748,7 @@ fn page_2d_text_measure_fontboundingbox() {
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
-        rt.unsupported_page("resource:@font-face");
+        rt.unsupported_page("web-feature:@font-face");
         return;
     });
     expect_canvas("html/canvas/element/text/2d.text.measure.fontBoundingBox.html", &result);
@@ -2830,7 +2830,7 @@ fn page_2d_text_measure_getactualboundingbox_tentative() {
         super::helper::install(rt);
         let e1 = match rt.element("h1", &[], None) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(error) = rt.text("2d.text.measure.getActualBoundingBox.tentative", Some(&e1)) { rt.unsupported_page(&format!("{error:?}")); return; }
-        rt.unsupported_page("resource:@font-face");
+        rt.unsupported_page("web-feature:@font-face");
         return;
     });
     expect_canvas("html/canvas/element/text/2d.text.measure.getActualBoundingBox.tentative.html", &result);
@@ -2844,7 +2844,7 @@ fn page_2d_text_measure_index_from_offset_edge_cases_tentative() {
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
-        rt.unsupported_page("resource:@font-face");
+        rt.unsupported_page("web-feature:@font-face");
         return;
     });
     expect_canvas("html/canvas/element/text/2d.text.measure.index-from-offset-edge-cases.tentative.html", &result);
@@ -8598,7 +8598,7 @@ fn page_2d_text_measure_lang() {
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
-        rt.unsupported_page("resource:@font-face");
+        rt.unsupported_page("web-feature:@font-face");
         return;
     });
     expect_canvas("html/canvas/element/text/2d.text.measure.lang.html", &result);
@@ -8612,7 +8612,7 @@ fn page_2d_text_measure_lang_inherit() {
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
-        rt.unsupported_page("resource:@font-face");
+        rt.unsupported_page("web-feature:@font-face");
         return;
     });
     expect_canvas("html/canvas/element/text/2d.text.measure.lang.inherit.html", &result);
@@ -11702,7 +11702,7 @@ fn page_2d_text_measure_stroketextcluster_options_tentative() {
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
-        rt.unsupported_page("resource:@font-face");
+        rt.unsupported_page("web-feature:@font-face");
         return;
     });
     expect_canvas("html/canvas/element/text/2d.text.measure.strokeTextCluster-options.tentative.html", &result);
@@ -11716,7 +11716,7 @@ fn page_2d_text_measure_stroketextcluster_range_tentative() {
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
-        rt.unsupported_page("resource:@font-face");
+        rt.unsupported_page("web-feature:@font-face");
         return;
     });
     expect_canvas("html/canvas/element/text/2d.text.measure.strokeTextCluster-range.tentative.html", &result);
@@ -11764,7 +11764,7 @@ fn page_2d_text_measure_text_clusters_position_tentative() {
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
-        rt.unsupported_page("resource:@font-face");
+        rt.unsupported_page("web-feature:@font-face");
         return;
     });
     expect_canvas("html/canvas/element/text/2d.text.measure.text-clusters-position.tentative.html", &result);
@@ -11865,7 +11865,7 @@ fn page_2d_text_measure_width_basic() {
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
-        rt.unsupported_page("resource:@font-face");
+        rt.unsupported_page("web-feature:@font-face");
         return;
     });
     expect_canvas("html/canvas/element/text/2d.text.measure.width.basic.html", &result);
@@ -11879,7 +11879,7 @@ fn page_2d_text_measure_width_empty() {
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
-        rt.unsupported_page("resource:@font-face");
+        rt.unsupported_page("web-feature:@font-face");
         return;
     });
     expect_canvas("html/canvas/element/text/2d.text.measure.width.empty.html", &result);
@@ -11893,7 +11893,7 @@ fn page_2d_text_measure_width_nullcharacter() {
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
-        rt.unsupported_page("resource:@font-face");
+        rt.unsupported_page("web-feature:@font-face");
         return;
     });
     expect_canvas("html/canvas/element/text/2d.text.measure.width.nullCharacter.html", &result);
@@ -11907,7 +11907,7 @@ fn page_2d_text_measure_width_space() {
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         super::helper::install(rt);
-        rt.unsupported_page("resource:@font-face");
+        rt.unsupported_page("web-feature:@font-face");
         return;
     });
     expect_canvas("html/canvas/element/text/2d.text.measure.width.space.html", &result);

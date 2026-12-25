@@ -1287,7 +1287,12 @@ pub fn expect_canvas(page: &str, result: &super::PageResult) {
     let observed: Vec<&str> = observed.iter().map(String::as_str).collect();
     if expected != observed {
         panic!(
-            "{page}: results differ from expected/canvas.tsv\nexpected:\n  {}\nobserved:\n  {}",
+            "{page}: results differ from expected/{}\nexpected:\n  {}\nobserved:\n  {}",
+            if std::env::var_os(super::resources::ROOT_VARIABLE).is_some() {
+                "canvas-with-resources.tsv"
+            } else {
+                "canvas.tsv"
+            },
             expected.join("\n  "),
             observed.join("\n  ")
         );
