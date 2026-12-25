@@ -451,7 +451,7 @@ impl Engine {
         };
         self.canvases
             .decoded
-            .retain(|sha256, _| self.document.has_image_content(sha256));
+            .retain(|sha256, _| self.document.shows_image_content(sha256));
         self.canvases
             .decoded
             .insert(resource.sha256.clone(), image.clone());
@@ -473,6 +473,11 @@ impl Engine {
     /// [`Engine::commit_canvas_frame`] does for one. A frame shows what was
     /// drawn before it, so [`Engine::scene`] calls this first.
     pub(crate) fn commit_drawn_canvas_frames(&mut self) {
+        // A decoded picture is large: it goes with the last element that
+        // shows the image.
+        self.canvases
+            .decoded
+            .retain(|sha256, _| self.document.shows_image_content(sha256));
         let mut changed = false;
         for (index, entry) in self.canvases.entries.iter_mut().enumerate() {
             let Some(entry) = entry.as_mut() else {
@@ -578,5 +583,38 @@ mod tests {
         assert_eq!(reused, first);
         assert_eq!(table.entry_mut(reused).width, 5);
         assert_eq!(table.entry_mut(second).height, 4);
+    }
+
+    /// A decoded picture is kept while an element shows it, and no longer.
+    #[test]
+    fn a_decoded_image_goes_with_the_last_element_that_shows_it() {
+        let png = include_bytes!(
+            "../../../tests/fidelity/fixtures/canvas-traces-v1/images/opaque-8x6.png"
+        );
+        let viewport = div_geometry::ViewportMetrics::from_logical_size(80.0, 60.0, 1.0).unwrap();
+        let mut engine = Engine::new(viewport).unwrap();
+        let root = engine.root();
+        let mut images = Vec::new();
+        for name in ["one", "two"] {
+            let resource = engine.register_image_resource(name, "image/png", name, png.to_vec());
+            let image = engine
+                .create_native_element(div_dom::ElementTag::Image)
+                .unwrap();
+            engine
+                .set_image_resource(image, resource, Some((8.0, 6.0)))
+                .unwrap();
+            engine.append_child(root, image).unwrap();
+            assert!(engine.canvas_image_source(image).unwrap().image().is_some());
+            images.push(image);
+        }
+        engine.scene().unwrap();
+        assert_eq!(engine.canvases.decoded.len(), 2);
+        for (left, image) in [(1, images[0]), (0, images[1])] {
+            engine.remove(image).unwrap();
+            engine.scene().unwrap();
+            // The layout just replaced held the removed node until now.
+            engine.scene().unwrap();
+            assert_eq!(engine.canvases.decoded.len(), left);
+        }
     }
 }

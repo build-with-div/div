@@ -106,7 +106,30 @@ impl Engine {
         self.resolve(handle)?;
         Self::canonical_declarations(style)?;
         self.backdrops.authored.insert(handle, style.clone());
+        self.mark_backdrops_dirty();
+        Ok(())
+    }
+
+    /// A backdrop's box also takes presses.
+    fn mark_backdrops_dirty(&mut self) {
+        self.dirty.hit_test = true;
         self.mark_dirty(InvalidationClass::Paint);
+    }
+
+    /// Ask for a frame if a restyle changed a `::backdrop`. A rule for one
+    /// changes no element's own style.
+    pub(crate) fn note_backdrop_changes(&mut self) -> Result<(), EngineError> {
+        for entry in self.document.top_layer() {
+            // A removed element's entry goes at the next update.
+            let Some(&index) = self.node_slots.get(&entry.node) else {
+                continue;
+            };
+            let backdrop = self.compute_backdrop(self.handle_for_slot(index), entry.node)?;
+            if backdrop != entry.backdrop {
+                self.mark_backdrops_dirty();
+                return Ok(());
+            }
+        }
         Ok(())
     }
 

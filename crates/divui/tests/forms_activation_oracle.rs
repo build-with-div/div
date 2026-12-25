@@ -93,14 +93,6 @@ const KNOWN_DIFFERENCES: &[(&str, &[(&str, &str)])] = &[
         )],
     ),
     (
-        "focus() puts the caret after the value, where Chromium puts it before",
-        &[
-            ("enter_on_reset/1/controls", r#"{"t":{"value":"vx"}}"#),
-            ("enter_on_reset/2/controls", r#"{"t":{"value":"vx"}}"#),
-            ("reset_edited/1/controls", r#"{"t":{"value":"onex"}}"#),
-        ],
-    ),
-    (
         "removing a value attribute keeps the live value, also without an edit",
         &[
             (
@@ -123,15 +115,6 @@ const KNOWN_DIFFERENCES: &[(&str, &[(&str, &str)])] = &[
             ("dialog_formmethod/2/hover", r#"["d","f","b"]"#),
             ("dialog_formmethod_only/1/hover", r#"["d","f","b"]"#),
             ("dialog_submit/1/hover", r#"["d","f","b"]"#),
-        ],
-    ),
-    (
-        "the element a closed dialog took the focus from keeps its :focus-visible style",
-        &[
-            ("dialog_formmethod_only/1/focus_visible", r#"["b"]"#),
-            ("dialog_request_submit/1/focus_visible", r#"["d"]"#),
-            ("dialog_submit/1/focus_visible", r#"["b"]"#),
-            ("dialog_submit_without_value/2/focus_visible", r#"["a"]"#),
         ],
     ),
     (
