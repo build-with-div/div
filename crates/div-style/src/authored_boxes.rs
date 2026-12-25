@@ -37,22 +37,6 @@ impl ComputedStyle {
         if !fields.mask_images.is_empty() {
             fields.mask_layers = crate::mask_literal::compose(fields);
         }
-        if fields.webkit_box_display {
-            let legacy = matches!(
-                fields.display,
-                crate::Display::FlowRoot | crate::Display::InlineBlock
-            );
-            fields.legacy_webkit_box = legacy;
-        }
-        if let crate::LineClamp::LegacyLines(lines) = fields.line_clamp {
-            fields.legacy_webkit_line_clamp = fields.legacy_webkit_box
-                && fields.webkit_box_orient == crate::WebkitBoxOrient::Vertical;
-            fields.line_clamp = if fields.legacy_webkit_line_clamp {
-                crate::LineClamp::Lines(lines)
-            } else {
-                crate::LineClamp::None
-            };
-        }
         let will_change = |names: &[&str]| {
             fields
                 .will_change
@@ -74,6 +58,7 @@ impl ComputedStyle {
         if fields.mix_blend_mode != crate::BlendMode::Normal {
             BLENDS.store(true, Ordering::Relaxed);
         }
+        self.compose_legacy_text_limits();
         self.compose_individual_transforms();
     }
 

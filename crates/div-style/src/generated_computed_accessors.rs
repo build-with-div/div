@@ -646,6 +646,10 @@ impl ComputedStyle {
         &self.fields.left
     }
     #[inline]
+    pub fn legacy_line_clamp_lines(&self) -> &Option<u32> {
+        &self.fields.legacy_line_clamp_lines
+    }
+    #[inline]
     pub fn legacy_webkit_box(&self) -> &bool {
         &self.fields.legacy_webkit_box
     }

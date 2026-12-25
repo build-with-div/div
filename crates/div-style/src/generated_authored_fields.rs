@@ -781,7 +781,7 @@ impl CanonicalStyleField {
     #[allow(clippy::clone_on_copy)]
     fn copy_from(self, target: &mut ComputedStyle, source: &ComputedStyle) {
         match self {
-            Self::Display => { target.fields.display = source.fields.display.clone(); },
+            Self::Display => { target.fields.display = source.fields.display.clone(); target.fields.original_display = None; },
             Self::Position => { target.fields.position = source.fields.position.clone(); },
             Self::Width => { target.fields.width = source.fields.width.clone(); },
             Self::Height => { target.fields.height = source.fields.height.clone(); },
@@ -882,7 +882,7 @@ impl CanonicalStyleField {
             Self::InitialLetter => { target.fields.initial_letter = source.fields.initial_letter.clone(); },
             Self::TextRendering => { target.fields.text_rendering = source.fields.text_rendering.clone(); },
             Self::WebkitFontSmoothing => { target.fields.font_smoothing = source.fields.font_smoothing.clone(); },
-            Self::LineClamp => { target.fields.line_clamp = source.fields.line_clamp.clone(); },
+            Self::LineClamp => { target.fields.line_clamp = source.fields.line_clamp.clone(); target.fields.legacy_line_clamp_lines = source.fields.legacy_line_clamp_lines.clone(); },
             Self::BlockEllipsis => { target.fields.block_ellipsis = source.fields.block_ellipsis.clone(); },
             Self::TextBoxEdge => { target.fields.text_box_edge = source.fields.text_box_edge.clone(); },
             Self::TextBoxTrim => { target.fields.text_box_trim = source.fields.text_box_trim.clone(); },
@@ -1558,7 +1558,7 @@ impl StyleProperty {
     #[doc(hidden)]
     pub fn canonical_field_groups(self) -> &'static [CanonicalStyleField] {
         match self {
-            Self::Display => &[CanonicalStyleField::Display],
+            Self::Display => &[CanonicalStyleField::Display, CanonicalStyleField::WebkitBoxDisplay],
             Self::Position => &[CanonicalStyleField::Position],
             Self::Overflow => &[CanonicalStyleField::OverflowX, CanonicalStyleField::OverflowY],
             Self::Width => &[CanonicalStyleField::Width],
