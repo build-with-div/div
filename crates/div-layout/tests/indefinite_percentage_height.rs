@@ -25,15 +25,16 @@ fn layout(doc: &Document) -> Fragment {
     )
 }
 
-fn height(fragment: &Fragment, node: NodeId) -> Option<LayoutUnit> {
+fn find(fragment: &Fragment, node: NodeId) -> Option<&Fragment> {
     if fragment.node_id == node {
-        Some(fragment.height())
+        Some(fragment)
     } else {
-        fragment
-            .children
-            .iter()
-            .find_map(|child| height(child, node))
+        fragment.children.iter().find_map(|child| find(child, node))
     }
+}
+
+fn height(fragment: &Fragment, node: NodeId) -> Option<LayoutUnit> {
+    find(fragment, node).map(Fragment::height)
 }
 
 #[test]
@@ -121,4 +122,31 @@ fn nested_columns_in_an_auto_height_absolute_box_keep_their_content() {
             );
         }
     }
+}
+
+#[test]
+fn an_indefinite_percentage_maximum_does_not_limit_ratio_based_wrapping() {
+    // CSS Sizing 4 §4.2 gives the box a 40px preferred height, so both
+    // 15px items fit in its first column (Flexbox §9.3).
+    let mut doc = Document::new();
+    let root = doc.root();
+    let parent = add(&mut doc, root, |_| {});
+    let column = add(&mut doc, parent, |style| {
+        style.display = Display::Flex;
+        style.flex_direction = FlexDirection::Column;
+        style.flex_wrap = div_style::FlexWrap::Wrap;
+        style.width = Length::px(80.0);
+        style.aspect_ratio = Some(div_style::AspectRatio {
+            ratio: (2.0, 1.0),
+            auto_flag: false,
+        });
+        style.max_height = Length::percent(100.0);
+    });
+    add(&mut doc, column, |style| style.height = Length::px(15.0));
+    let second = add(&mut doc, column, |style| style.height = Length::px(15.0));
+    let fragment = layout(&doc);
+    assert_eq!(height(&fragment, column), Some(LayoutUnit::from_i32(40)));
+    let second = find(&fragment, second).unwrap();
+    assert_eq!(second.offset.left, LayoutUnit::zero());
+    assert_eq!(second.offset.top, LayoutUnit::from_i32(15));
 }
