@@ -28,11 +28,13 @@
 //!   `cmdk-item`, `cmdk-empty`, `cmdk-separator`), which shadcn/ui's
 //!   classes select. The styled layer adds `data-slot` and classes.
 //!
+//! Ctrl+N and Ctrl+J move down and Ctrl+P and Ctrl+K up, as the arrows
+//! do, unless [`CommandOptions::vim_bindings`] is off.
+//!
 //! Hidden parts get `hidden` and an inline `display: none`, which a style
-//! of the caller's on them would lose. Not built: cmdk's `Ctrl+N/J/P/K`
-//! and `Alt`/`Meta` arrow bindings, `vimBindings`, `forceMount`, a
-//! loading element, and cmdk's own fuzzy scorer (the default scorer is
-//! Div's).
+//! of the caller's on them would lose. Not built: cmdk's `Alt` and `Meta`
+//! arrow bindings, `forceMount`, a loading element, and cmdk's own fuzzy
+//! scorer (the default scorer is Div's).
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -44,7 +46,7 @@ use div::{ScrollAlignment, ScrollIntoViewContainer, ScrollIntoViewOptions};
 use super::collection::sort_in_tree_order;
 use super::controllable::{Controllable, OnChange};
 use super::id::unique_id;
-use super::keys::Key;
+use super::keys::{Held, Key};
 use super::roving_focus::{listen, same, set_attribute};
 use crate::css::set;
 
@@ -70,6 +72,9 @@ pub struct CommandOptions {
     pub filter: Option<CommandFilter>,
     /// Whether the arrows wrap from the last item to the first.
     pub looping: bool,
+    /// Whether Ctrl+N and Ctrl+J move down and Ctrl+P and Ctrl+K up, as
+    /// cmdk's `vimBindings` (on by default).
+    pub vim_bindings: bool,
     /// The list's accessible name.
     pub label: String,
 }
@@ -84,6 +89,7 @@ impl Default for CommandOptions {
             should_filter: true,
             filter: None,
             looping: false,
+            vim_bindings: true,
             label: "Suggestions".to_owned(),
         }
     }
@@ -112,6 +118,7 @@ struct Command {
     should_filter: bool,
     filter: Option<CommandFilter>,
     looping: bool,
+    vim_bindings: bool,
     label: String,
     list_id: String,
     input: RefCell<Option<WeakElement>>,
@@ -155,6 +162,7 @@ impl CommandState {
                 should_filter: options.should_filter,
                 filter: options.filter,
                 looping: options.looping,
+                vim_bindings: options.vim_bindings,
                 label: options.label,
                 list_id: unique_id("command-list"),
                 input: RefCell::new(None),
@@ -631,7 +639,7 @@ impl CommandState {
     }
 
     fn key_down(&self, event: &Event) {
-        let Some(key) = Key::of(event) else {
+        let Some(key) = Key::of(event).or_else(|| self.vim_key(event)) else {
             return;
         };
         let left = self.enabled_left();
@@ -684,6 +692,23 @@ impl CommandState {
             inline: ScrollAlignment::Nearest,
             container: ScrollIntoViewContainer::Nearest,
         });
+    }
+}
+
+impl CommandState {
+    /// Ctrl+N or Ctrl+J as ArrowDown and Ctrl+P or Ctrl+K as ArrowUp,
+    /// with no other modifier, when the bindings are on.
+    fn vim_key(&self, event: &Event) -> Option<Key> {
+        let held = Held::of(event);
+        if !self.command.vim_bindings || !held.ctrl || held.shift || held.alt || held.meta {
+            return None;
+        }
+        // The letters' key codes, as Div's platform layer reports them.
+        match event.key_code {
+            78 | 74 => Some(Key::ArrowDown),
+            80 | 75 => Some(Key::ArrowUp),
+            _ => None,
+        }
     }
 }
 
@@ -1137,5 +1162,50 @@ mod tests {
             0.95
         );
         assert_eq!(default_score("Search Emoji", "se em", &none), 0.95);
+    }
+
+    #[test]
+    fn ctrl_n_j_p_k_move_like_the_arrows() {
+        let page = page(CommandOptions::default());
+        let ctrl = |code: i32| {
+            for kind in [div::KeyEventType::Down, div::KeyEventType::Up] {
+                page.driver
+                    .document
+                    .dispatch_key_input(kind, code, None, None, div::Modifiers::CTRL)
+                    .unwrap();
+            }
+            page.driver.document.update_all().unwrap();
+        };
+        ctrl(78);
+        assert_eq!(
+            active_value(&page).as_deref(),
+            Some("Search Emoji"),
+            "Ctrl+N"
+        );
+        ctrl(74);
+        assert_eq!(active_value(&page).as_deref(), Some("Profile"), "Ctrl+J");
+        ctrl(80);
+        assert_eq!(
+            active_value(&page).as_deref(),
+            Some("Search Emoji"),
+            "Ctrl+P"
+        );
+        ctrl(75);
+        assert_eq!(active_value(&page).as_deref(), Some("Calendar"), "Ctrl+K");
+    }
+
+    #[test]
+    fn the_bindings_can_be_turned_off() {
+        let page = page(CommandOptions {
+            vim_bindings: false,
+            ..CommandOptions::default()
+        });
+        for kind in [div::KeyEventType::Down, div::KeyEventType::Up] {
+            page.driver
+                .document
+                .dispatch_key_input(kind, 78, None, None, div::Modifiers::CTRL)
+                .unwrap();
+        }
+        assert_eq!(active_value(&page).as_deref(), Some("Calendar"));
     }
 }
