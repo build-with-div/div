@@ -1731,11 +1731,11 @@ impl Engine {
     /// control active too, even a disabled one.
     pub fn is_active(&self, handle: NodeHandle) -> Result<bool, EngineError> {
         self.resolve(handle)?;
-        if self.window_focus.released == Some(handle) {
-            return Ok(false);
-        }
         if self.window_focus.key_pressed == Some(handle) {
             return Ok(true);
+        }
+        if self.window_focus.released == Some(handle) {
+            return Ok(false);
         }
         for active in self.active_chains.values() {
             let path = self.path_to_root(*active)?;
