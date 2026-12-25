@@ -9,8 +9,8 @@ Chromium's computed tree, not what a screen reader receives from the
 operating system. The whole capture runs twice and must match.
 
 The recorded tree leaves out the nodes Chromium ignores, `InlineTextBox`
-nodes, and `generic` nodes with neither a name nor a description; their children
-take their place. The tests `crates/divui/tests/accessibility_tree_oracle.rs`
+nodes, and `generic` nodes with no name, description or property; their
+children take their place. The tests `crates/divui/tests/accessibility_tree_oracle.rs`
 and `crates/div-components/tests/accessibility_tree.rs` compare Div with it.
 """
 
@@ -92,7 +92,8 @@ def reduce_tree(nodes: list[dict], ids: dict[int, str], url: str) -> list[dict]:
             return []
         name = value_of(node.get("name")) or ""
         description = value_of(node.get("description")) or ""
-        if node.get("ignored") or (role == "generic" and not name and not description):
+        plain = role == "generic" and not (name or description or node.get("properties"))
+        if node.get("ignored") or plain:
             return children(node)
         record: dict = {"role": role}
         element = ids.get(node.get("backendDOMNodeId"))

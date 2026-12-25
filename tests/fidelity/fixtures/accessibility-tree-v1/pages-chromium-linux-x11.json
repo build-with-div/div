@@ -1,7 +1,7 @@
 {
  "chromium": "147.0.7727.50",
  "chromeSha256": "0ba87684df0afc11faaea40ac57bd2f1d68b67191443b38215a36b90e6f08848",
- "casesSha256": "dc9f02f585e3ce2e89e26ae35081a31ea1e54188a3a9225f74def31442090968",
+ "casesSha256": "ea8ea604d126470c6155e1d1bdbc76b96b3ede7e8b16db80aa0ee133a4a47851",
  "trees": {
   "headings": [
    {
@@ -989,11 +989,20 @@
     },
     "children": [
      {
-      "role": "StaticText",
-      "name": "abc",
+      "role": "generic",
+      "name": "",
       "properties": {
        "editable": "plaintext"
-      }
+      },
+      "children": [
+       {
+        "role": "StaticText",
+        "name": "abc",
+        "properties": {
+         "editable": "plaintext"
+        }
+       }
+      ]
      }
     ]
    },
@@ -1013,11 +1022,20 @@
     },
     "children": [
      {
-      "role": "StaticText",
-      "name": "a@b.c",
+      "role": "generic",
+      "name": "",
       "properties": {
        "editable": "plaintext"
-      }
+      },
+      "children": [
+       {
+        "role": "StaticText",
+        "name": "a@b.c",
+        "properties": {
+         "editable": "plaintext"
+        }
+       }
+      ]
      }
     ]
    },
@@ -1034,11 +1052,20 @@
     },
     "children": [
      {
-      "role": "StaticText",
-      "name": "find",
+      "role": "generic",
+      "name": "",
       "properties": {
        "editable": "plaintext"
-      }
+      },
+      "children": [
+       {
+        "role": "StaticText",
+        "name": "find",
+        "properties": {
+         "editable": "plaintext"
+        }
+       }
+      ]
      }
     ]
    },
@@ -1058,11 +1085,20 @@
     },
     "children": [
      {
-      "role": "StaticText",
-      "name": "123",
+      "role": "generic",
+      "name": "",
       "properties": {
        "editable": "plaintext"
-      }
+      },
+      "children": [
+       {
+        "role": "StaticText",
+        "name": "123",
+        "properties": {
+         "editable": "plaintext"
+        }
+       }
+      ]
      }
     ]
    },
@@ -1082,11 +1118,20 @@
     },
     "children": [
      {
-      "role": "StaticText",
-      "name": "http://a",
+      "role": "generic",
+      "name": "",
       "properties": {
        "editable": "plaintext"
-      }
+      },
+      "children": [
+       {
+        "role": "StaticText",
+        "name": "http://a",
+        "properties": {
+         "editable": "plaintext"
+        }
+       }
+      ]
      }
     ]
    },
@@ -1106,11 +1151,20 @@
     },
     "children": [
      {
-      "role": "StaticText",
-      "name": "••••••",
+      "role": "generic",
+      "name": "",
       "properties": {
        "editable": "plaintext"
-      }
+      },
+      "children": [
+       {
+        "role": "StaticText",
+        "name": "••••••",
+        "properties": {
+         "editable": "plaintext"
+        }
+       }
+      ]
      }
     ]
    },
@@ -1131,11 +1185,20 @@
     },
     "children": [
      {
-      "role": "StaticText",
-      "name": "4",
+      "role": "generic",
+      "name": "",
       "properties": {
        "editable": "plaintext"
-      }
+      },
+      "children": [
+       {
+        "role": "StaticText",
+        "name": "4",
+        "properties": {
+         "editable": "plaintext"
+        }
+       }
+      ]
      }
     ]
    },
@@ -1226,7 +1289,16 @@
      "readonly": false,
      "required": false,
      "settable": true
-    }
+    },
+    "children": [
+     {
+      "role": "generic",
+      "name": "",
+      "properties": {
+       "editable": "plaintext"
+      }
+     }
+    ]
    },
    {
     "role": "slider",
@@ -1257,7 +1329,16 @@
      "readonly": false,
      "required": true,
      "settable": true
-    }
+    },
+    "children": [
+     {
+      "role": "generic",
+      "name": "",
+      "properties": {
+       "editable": "plaintext"
+      }
+     }
+    ]
    },
    {
     "role": "textbox",
@@ -1311,7 +1392,16 @@
      "readonly": false,
      "required": false,
      "settable": true
-    }
+    },
+    "children": [
+     {
+      "role": "generic",
+      "name": "",
+      "properties": {
+       "editable": "plaintext"
+      }
+     }
+    ]
    },
    {
     "role": "textbox",
@@ -1325,7 +1415,16 @@
      "readonly": false,
      "required": false,
      "settable": true
-    }
+    },
+    "children": [
+     {
+      "role": "generic",
+      "name": "",
+      "properties": {
+       "editable": "plaintext"
+      }
+     }
+    ]
    },
    {
     "role": "textbox",
@@ -1339,7 +1438,16 @@
      "readonly": false,
      "required": false,
      "settable": true
-    }
+    },
+    "children": [
+     {
+      "role": "generic",
+      "name": "",
+      "properties": {
+       "editable": "plaintext"
+      }
+     }
+    ]
    },
    {
     "role": "textbox",
@@ -1353,7 +1461,16 @@
      "readonly": false,
      "required": true,
      "settable": true
-    }
+    },
+    "children": [
+     {
+      "role": "generic",
+      "name": "",
+      "properties": {
+       "editable": "plaintext"
+      }
+     }
+    ]
    },
    {
     "role": "textbox",
@@ -1366,7 +1483,16 @@
      "multiline": false,
      "readonly": true,
      "required": false
-    }
+    },
+    "children": [
+     {
+      "role": "generic",
+      "name": "",
+      "properties": {
+       "editable": "plaintext"
+      }
+     }
+    ]
    },
    {
     "role": "textbox",
@@ -1380,7 +1506,16 @@
      "readonly": false,
      "required": false,
      "settable": true
-    }
+    },
+    "children": [
+     {
+      "role": "generic",
+      "name": "",
+      "properties": {
+       "editable": "plaintext"
+      }
+     }
+    ]
    },
    {
     "role": "textbox",
@@ -1394,7 +1529,16 @@
      "readonly": false,
      "required": false,
      "settable": true
-    }
+    },
+    "children": [
+     {
+      "role": "generic",
+      "name": "",
+      "properties": {
+       "editable": "plaintext"
+      }
+     }
+    ]
    },
    {
     "role": "textbox",
@@ -1408,7 +1552,16 @@
      "readonly": false,
      "required": false,
      "settable": true
-    }
+    },
+    "children": [
+     {
+      "role": "generic",
+      "name": "",
+      "properties": {
+       "editable": "plaintext"
+      }
+     }
+    ]
    },
    {
     "role": "textbox",
@@ -1422,7 +1575,16 @@
      "readonly": false,
      "required": false,
      "settable": true
-    }
+    },
+    "children": [
+     {
+      "role": "generic",
+      "name": "",
+      "properties": {
+       "editable": "plaintext"
+      }
+     }
+    ]
    },
    {
     "role": "textbox",
@@ -1439,7 +1601,16 @@
      "readonly": false,
      "required": false,
      "settable": true
-    }
+    },
+    "children": [
+     {
+      "role": "generic",
+      "name": "",
+      "properties": {
+       "editable": "plaintext"
+      }
+     }
+    ]
    },
    {
     "role": "paragraph",
@@ -1648,7 +1819,16 @@
      "readonly": false,
      "required": false,
      "settable": true
-    }
+    },
+    "children": [
+     {
+      "role": "generic",
+      "name": "",
+      "properties": {
+       "editable": "plaintext"
+      }
+     }
+    ]
    },
    {
     "role": "textbox",
@@ -1662,7 +1842,16 @@
      "readonly": false,
      "required": false,
      "settable": true
-    }
+    },
+    "children": [
+     {
+      "role": "generic",
+      "name": "",
+      "properties": {
+       "editable": "plaintext"
+      }
+     }
+    ]
    }
   ],
   "select": [
@@ -1764,7 +1953,16 @@
          "readonly": false,
          "required": false,
          "settable": true
-        }
+        },
+        "children": [
+         {
+          "role": "generic",
+          "name": "",
+          "properties": {
+           "editable": "plaintext"
+          }
+         }
+        ]
        }
       ]
      }
@@ -3098,11 +3296,20 @@
     },
     "children": [
      {
-      "role": "StaticText",
-      "name": "App",
+      "role": "generic",
+      "name": "",
       "properties": {
        "editable": "plaintext"
-      }
+      },
+      "children": [
+       {
+        "role": "StaticText",
+        "name": "App",
+        "properties": {
+         "editable": "plaintext"
+        }
+       }
+      ]
      }
     ]
    },
@@ -3205,7 +3412,16 @@
      "focusable": true,
      "invalid": "false",
      "settable": true
-    }
+    },
+    "children": [
+     {
+      "role": "generic",
+      "name": "",
+      "properties": {
+       "editable": "plaintext"
+      }
+     }
+    ]
    },
    {
     "role": "spinbutton",
@@ -3224,11 +3440,20 @@
     },
     "children": [
      {
-      "role": "StaticText",
-      "name": "2",
+      "role": "generic",
+      "name": "",
       "properties": {
        "editable": "plaintext"
-      }
+      },
+      "children": [
+       {
+        "role": "StaticText",
+        "name": "2",
+        "properties": {
+         "editable": "plaintext"
+        }
+       }
+      ]
      }
     ]
    }
@@ -3932,12 +4157,37 @@
     ]
    },
    {
-    "role": "StaticText",
-    "name": "Polite"
+    "role": "generic",
+    "id": "polite",
+    "name": "",
+    "properties": {
+     "atomic": false,
+     "live": "polite",
+     "relevant": "additions text"
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "Polite"
+     }
+    ]
    },
    {
-    "role": "StaticText",
-    "name": "Assertive"
+    "role": "generic",
+    "id": "assertive",
+    "name": "",
+    "properties": {
+     "atomic": true,
+     "busy": 1,
+     "live": "assertive",
+     "relevant": "all"
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "Assertive"
+     }
+    ]
    },
    {
     "role": "StaticText",
@@ -4136,8 +4386,18 @@
     "name": "Item"
    },
    {
-    "role": "StaticText",
-    "name": "Tabbable none"
+    "role": "generic",
+    "id": "tab-none",
+    "name": "",
+    "properties": {
+     "focusable": true
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "Tabbable none"
+     }
+    ]
    },
    {
     "role": "StaticText",
@@ -4638,11 +4898,20 @@
     },
     "children": [
      {
-      "role": "StaticText",
-      "name": "typed",
+      "role": "generic",
+      "name": "",
       "properties": {
        "editable": "plaintext"
-      }
+      },
+      "children": [
+       {
+        "role": "StaticText",
+        "name": "typed",
+        "properties": {
+         "editable": "plaintext"
+        }
+       }
+      ]
      }
     ]
    },
@@ -4693,7 +4962,16 @@
      "readonly": false,
      "required": false,
      "settable": true
-    }
+    },
+    "children": [
+     {
+      "role": "generic",
+      "name": "",
+      "properties": {
+       "editable": "plaintext"
+      }
+     }
+    ]
    },
    {
     "role": "LabelText",
@@ -4719,7 +4997,16 @@
        "readonly": false,
        "required": false,
        "settable": true
-      }
+      },
+      "children": [
+       {
+        "role": "generic",
+        "name": "",
+        "properties": {
+         "editable": "plaintext"
+        }
+       }
+      ]
      },
      {
       "role": "StaticText",
@@ -4763,7 +5050,16 @@
      "readonly": false,
      "required": false,
      "settable": true
-    }
+    },
+    "children": [
+     {
+      "role": "generic",
+      "name": "",
+      "properties": {
+       "editable": "plaintext"
+      }
+     }
+    ]
    },
    {
     "role": "LabelText",
@@ -4791,7 +5087,16 @@
      "readonly": false,
      "required": false,
      "settable": true
-    }
+    },
+    "children": [
+     {
+      "role": "generic",
+      "name": "",
+      "properties": {
+       "editable": "plaintext"
+      }
+     }
+    ]
    },
    {
     "role": "LabelText",
@@ -4866,7 +5171,16 @@
      "readonly": false,
      "required": false,
      "settable": true
-    }
+    },
+    "children": [
+     {
+      "role": "generic",
+      "name": "",
+      "properties": {
+       "editable": "plaintext"
+      }
+     }
+    ]
    }
   ],
   "name_contents": [
@@ -5049,7 +5363,7 @@
     "name": "Title Subtitle",
     "properties": {
      "focusable": true,
-     "url": "file:///tmp/tmpfiiy9qos/page.html#"
+     "url": "PAGE#"
     },
     "children": [
      {
@@ -5157,11 +5471,20 @@
       },
       "children": [
        {
-        "role": "StaticText",
-        "name": "5",
+        "role": "generic",
+        "name": "",
         "properties": {
          "editable": "plaintext"
-        }
+        },
+        "children": [
+         {
+          "role": "StaticText",
+          "name": "5",
+          "properties": {
+           "editable": "plaintext"
+          }
+         }
+        ]
        }
       ]
      },
@@ -5453,7 +5776,16 @@
      "readonly": false,
      "required": false,
      "settable": true
-    }
+    },
+    "children": [
+     {
+      "role": "generic",
+      "name": "",
+      "properties": {
+       "editable": "plaintext"
+      }
+     }
+    ]
    },
    {
     "role": "textbox",
@@ -5472,7 +5804,16 @@
      "readonly": false,
      "required": false,
      "settable": true
-    }
+    },
+    "children": [
+     {
+      "role": "generic",
+      "name": "",
+      "properties": {
+       "editable": "plaintext"
+      }
+     }
+    ]
    },
    {
     "role": "button",
@@ -5647,7 +5988,7 @@
       "name": "Link",
       "properties": {
        "focusable": true,
-       "url": "file:///tmp/tmpfiiy9qos/page.html#"
+       "url": "PAGE#"
       },
       "children": [
        {
@@ -6012,7 +6353,16 @@
      "invalid": "false",
      "required": false,
      "settable": true
-    }
+    },
+    "children": [
+     {
+      "role": "generic",
+      "name": "",
+      "properties": {
+       "editable": "plaintext"
+      }
+     }
+    ]
    },
    {
     "role": "listbox",
@@ -6088,12 +6438,32 @@
     ]
    },
    {
-    "role": "StaticText",
-    "name": "Focusable div"
+    "role": "generic",
+    "id": "div",
+    "name": "",
+    "properties": {
+     "focusable": true
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "Focusable div"
+     }
+    ]
    },
    {
-    "role": "StaticText",
-    "name": "By program"
+    "role": "generic",
+    "id": "program",
+    "name": "",
+    "properties": {
+     "focusable": true
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "By program"
+     }
+    ]
    }
   ],
   "focused_generic": [
@@ -6163,6 +6533,1481 @@
       "name": "next"
      }
     ]
+   }
+  ],
+  "images_without_alt": [
+   {
+    "role": "image",
+    "id": "none",
+    "name": ""
+   },
+   {
+    "role": "image",
+    "id": "src",
+    "name": "",
+    "properties": {
+     "url": "file:///tmp/tmpk6gd19r9/missing.png"
+    }
+   },
+   {
+    "role": "image",
+    "id": "empty-label",
+    "name": "Named"
+   },
+   {
+    "role": "image",
+    "id": "empty-title",
+    "name": "",
+    "description": "Titled"
+   },
+   {
+    "role": "Canvas",
+    "id": "canvas",
+    "name": ""
+   },
+   {
+    "role": "Canvas",
+    "id": "named-canvas",
+    "name": "Chart"
+   }
+  ],
+  "table_sections": [
+   {
+    "role": "table",
+    "id": "one",
+    "name": "",
+    "children": [
+     {
+      "role": "rowgroup",
+      "name": "",
+      "children": [
+       {
+        "role": "row",
+        "name": "",
+        "children": [
+         {
+          "role": "columnheader",
+          "name": "H",
+          "properties": {
+           "readonly": false,
+           "required": false
+          },
+          "children": [
+           {
+            "role": "StaticText",
+            "name": "H"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "role": "row",
+      "name": "",
+      "children": [
+       {
+        "role": "cell",
+        "name": "D",
+        "children": [
+         {
+          "role": "StaticText",
+          "name": "D"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "role": "rowgroup",
+      "name": "",
+      "children": [
+       {
+        "role": "row",
+        "name": "",
+        "children": [
+         {
+          "role": "cell",
+          "name": "F",
+          "children": [
+           {
+            "role": "StaticText",
+            "name": "F"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "role": "LayoutTable",
+    "id": "two",
+    "name": "",
+    "children": [
+     {
+      "role": "LayoutTableRow",
+      "name": "",
+      "children": [
+       {
+        "role": "LayoutTableCell",
+        "name": "H",
+        "children": [
+         {
+          "role": "StaticText",
+          "name": "H"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "role": "LayoutTable",
+    "id": "three",
+    "name": "",
+    "children": [
+     {
+      "role": "generic",
+      "name": "Named",
+      "children": [
+       {
+        "role": "LayoutTableRow",
+        "name": "",
+        "children": [
+         {
+          "role": "LayoutTableCell",
+          "name": "H",
+          "children": [
+           {
+            "role": "StaticText",
+            "name": "H"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "role": "LayoutTable",
+    "id": "four",
+    "name": "",
+    "children": [
+     {
+      "role": "generic",
+      "name": "",
+      "description": "Titled",
+      "children": [
+       {
+        "role": "LayoutTableRow",
+        "name": "",
+        "children": [
+         {
+          "role": "LayoutTableCell",
+          "name": "H",
+          "children": [
+           {
+            "role": "StaticText",
+            "name": "H"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "role": "table",
+    "id": "five",
+    "name": "Label",
+    "description": "Caption",
+    "children": [
+     {
+      "role": "caption",
+      "name": "",
+      "children": [
+       {
+        "role": "StaticText",
+        "name": "Caption"
+       }
+      ]
+     },
+     {
+      "role": "row",
+      "name": "",
+      "children": [
+       {
+        "role": "columnheader",
+        "name": "H",
+        "properties": {
+         "readonly": false,
+         "required": false
+        },
+        "children": [
+         {
+          "role": "StaticText",
+          "name": "H"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "role": "table",
+    "id": "six",
+    "name": "Caption",
+    "description": "Title",
+    "properties": {
+     "labelledby": [
+      "?"
+     ]
+    },
+    "children": [
+     {
+      "role": "caption",
+      "name": "",
+      "children": [
+       {
+        "role": "StaticText",
+        "name": "Caption"
+       }
+      ]
+     },
+     {
+      "role": "row",
+      "name": "",
+      "children": [
+       {
+        "role": "columnheader",
+        "name": "H",
+        "properties": {
+         "readonly": false,
+         "required": false
+        },
+        "children": [
+         {
+          "role": "StaticText",
+          "name": "H"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "role": "LayoutTable",
+    "id": "seven",
+    "name": "Title",
+    "children": [
+     {
+      "role": "LayoutTableRow",
+      "name": "",
+      "children": [
+       {
+        "role": "LayoutTableCell",
+        "name": "H",
+        "children": [
+         {
+          "role": "StaticText",
+          "name": "H"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "tables_without_headers": [
+   {
+    "role": "LayoutTable",
+    "id": "grid",
+    "name": "",
+    "children": [
+     {
+      "role": "LayoutTableRow",
+      "name": "",
+      "children": [
+       {
+        "role": "LayoutTableCell",
+        "name": "1",
+        "children": [
+         {
+          "role": "StaticText",
+          "name": "1"
+         }
+        ]
+       },
+       {
+        "role": "LayoutTableCell",
+        "name": "2",
+        "children": [
+         {
+          "role": "StaticText",
+          "name": "2"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "role": "LayoutTableRow",
+      "name": "",
+      "children": [
+       {
+        "role": "LayoutTableCell",
+        "name": "3",
+        "children": [
+         {
+          "role": "StaticText",
+          "name": "3"
+         }
+        ]
+       },
+       {
+        "role": "LayoutTableCell",
+        "name": "4",
+        "children": [
+         {
+          "role": "StaticText",
+          "name": "4"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "role": "table",
+    "id": "thead",
+    "name": "",
+    "children": [
+     {
+      "role": "rowgroup",
+      "name": "",
+      "children": [
+       {
+        "role": "row",
+        "name": "",
+        "children": [
+         {
+          "role": "cell",
+          "name": "1",
+          "children": [
+           {
+            "role": "StaticText",
+            "name": "1"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "role": "row",
+      "name": "",
+      "children": [
+       {
+        "role": "cell",
+        "name": "2",
+        "children": [
+         {
+          "role": "StaticText",
+          "name": "2"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "role": "table",
+    "id": "caption",
+    "name": "Cap",
+    "properties": {
+     "labelledby": [
+      "?"
+     ]
+    },
+    "children": [
+     {
+      "role": "caption",
+      "name": "",
+      "children": [
+       {
+        "role": "StaticText",
+        "name": "Cap"
+       }
+      ]
+     },
+     {
+      "role": "row",
+      "name": "",
+      "children": [
+       {
+        "role": "cell",
+        "name": "2",
+        "children": [
+         {
+          "role": "StaticText",
+          "name": "2"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "role": "table",
+    "id": "role",
+    "name": "",
+    "children": [
+     {
+      "role": "row",
+      "name": "",
+      "children": [
+       {
+        "role": "cell",
+        "name": "2",
+        "children": [
+         {
+          "role": "StaticText",
+          "name": "2"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "role": "LayoutTable",
+    "id": "label",
+    "name": "Label",
+    "children": [
+     {
+      "role": "LayoutTableRow",
+      "name": "",
+      "children": [
+       {
+        "role": "LayoutTableCell",
+        "name": "2",
+        "children": [
+         {
+          "role": "StaticText",
+          "name": "2"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "role": "table",
+    "id": "bordered",
+    "name": "",
+    "children": [
+     {
+      "role": "row",
+      "name": "",
+      "children": [
+       {
+        "role": "cell",
+        "name": "1",
+        "children": [
+         {
+          "role": "StaticText",
+          "name": "1"
+         }
+        ]
+       },
+       {
+        "role": "cell",
+        "name": "2",
+        "children": [
+         {
+          "role": "StaticText",
+          "name": "2"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "role": "row",
+      "name": "",
+      "children": [
+       {
+        "role": "cell",
+        "name": "3",
+        "children": [
+         {
+          "role": "StaticText",
+          "name": "3"
+         }
+        ]
+       },
+       {
+        "role": "cell",
+        "name": "4",
+        "children": [
+         {
+          "role": "StaticText",
+          "name": "4"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "titles": [
+   {
+    "role": "paragraph",
+    "id": "p",
+    "name": "",
+    "description": "Tip",
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "P"
+     }
+    ]
+   },
+   {
+    "role": "heading",
+    "id": "h2",
+    "name": "H",
+    "description": "Tip",
+    "properties": {
+     "level": 2
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "H"
+     }
+    ]
+   },
+   {
+    "role": "listitem",
+    "id": "li",
+    "name": "Tip",
+    "properties": {
+     "level": 1
+    },
+    "children": [
+     {
+      "role": "ListMarker",
+      "name": "• "
+     },
+     {
+      "role": "StaticText",
+      "name": "L"
+     }
+    ]
+   },
+   {
+    "role": "strong",
+    "id": "strong",
+    "name": "",
+    "description": "Tip",
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "S"
+     }
+    ]
+   },
+   {
+    "role": "navigation",
+    "id": "nav",
+    "name": "Tip",
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "N"
+     }
+    ]
+   },
+   {
+    "role": "status",
+    "id": "status",
+    "name": "Tip",
+    "properties": {
+     "atomic": true,
+     "live": "polite",
+     "relevant": "additions text"
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "S"
+     }
+    ]
+   },
+   {
+    "role": "dialog",
+    "id": "dialog",
+    "name": "Tip",
+    "properties": {
+     "modal": false
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "D"
+     }
+    ]
+   },
+   {
+    "role": "progressbar",
+    "id": "bar",
+    "name": "Tip",
+    "properties": {
+     "valuemax": 100,
+     "valuemin": 0,
+     "valuetext": ""
+    }
+   },
+   {
+    "role": "image",
+    "id": "img",
+    "name": "Tip"
+   },
+   {
+    "role": "link",
+    "id": "a",
+    "name": "A",
+    "description": "Tip",
+    "properties": {
+     "focusable": true,
+     "url": "PAGE#"
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "A"
+     }
+    ]
+   },
+   {
+    "role": "link",
+    "id": "a-image",
+    "name": "Tip",
+    "properties": {
+     "focusable": true,
+     "url": "PAGE#"
+    }
+   },
+   {
+    "role": "LabelText",
+    "name": "Tip",
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "Label "
+     },
+     {
+      "role": "textbox",
+      "id": "input",
+      "name": "Label ",
+      "properties": {
+       "editable": "plaintext",
+       "focusable": true,
+       "invalid": "false",
+       "labelledby": [
+        "?"
+       ],
+       "multiline": false,
+       "readonly": false,
+       "required": false,
+       "settable": true
+      },
+      "children": [
+       {
+        "role": "generic",
+        "name": "",
+        "properties": {
+         "editable": "plaintext"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "role": "button",
+    "id": "label-same",
+    "name": "Tip",
+    "description": "Tip",
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "B"
+     }
+    ]
+   }
+  ],
+  "lists_nested": [
+   {
+    "role": "list",
+    "id": "outer",
+    "name": "",
+    "children": [
+     {
+      "role": "listitem",
+      "id": "a",
+      "name": "",
+      "properties": {
+       "level": 1
+      },
+      "children": [
+       {
+        "role": "ListMarker",
+        "name": "• "
+       },
+       {
+        "role": "StaticText",
+        "name": "A"
+       },
+       {
+        "role": "list",
+        "id": "inner",
+        "name": "",
+        "children": [
+         {
+          "role": "listitem",
+          "id": "b",
+          "name": "",
+          "properties": {
+           "level": 2
+          },
+          "children": [
+           {
+            "role": "ListMarker",
+            "name": "◦ "
+           },
+           {
+            "role": "StaticText",
+            "name": "B"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "role": "list",
+    "id": "aria",
+    "name": "",
+    "children": [
+     {
+      "role": "listitem",
+      "id": "c",
+      "name": "",
+      "properties": {
+       "level": 1
+      },
+      "children": [
+       {
+        "role": "StaticText",
+        "name": "C"
+       },
+       {
+        "role": "list",
+        "name": "",
+        "children": [
+         {
+          "role": "listitem",
+          "id": "d",
+          "name": "",
+          "properties": {
+           "level": 2
+          },
+          "children": [
+           {
+            "role": "StaticText",
+            "name": "D"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "role": "tree",
+    "id": "tree",
+    "name": "",
+    "properties": {
+     "multiselectable": false,
+     "orientation": "vertical",
+     "required": false
+    },
+    "children": [
+     {
+      "role": "treeitem",
+      "id": "e",
+      "name": "E",
+      "properties": {
+       "level": 1,
+       "selected": false
+      },
+      "children": [
+       {
+        "role": "StaticText",
+        "name": "E"
+       },
+       {
+        "role": "group",
+        "name": "",
+        "children": [
+         {
+          "role": "treeitem",
+          "id": "f",
+          "name": "F",
+          "properties": {
+           "level": 2,
+           "selected": false
+          },
+          "children": [
+           {
+            "role": "StaticText",
+            "name": "F"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "select_multiple": [
+   {
+    "role": "listbox",
+    "id": "many",
+    "name": "Many",
+    "properties": {
+     "activedescendant": [
+      "a"
+     ],
+     "focusable": true,
+     "invalid": "false",
+     "multiselectable": true,
+     "orientation": "vertical",
+     "required": false
+    },
+    "children": [
+     {
+      "role": "option",
+      "id": "a",
+      "name": "A",
+      "properties": {
+       "focusable": true,
+       "selected": true
+      }
+     },
+     {
+      "role": "group",
+      "id": "group",
+      "name": "Group",
+      "children": [
+       {
+        "role": "option",
+        "id": "b",
+        "name": "B",
+        "properties": {
+         "focusable": true,
+         "selected": false
+        }
+       },
+       {
+        "role": "option",
+        "id": "c",
+        "name": "C",
+        "properties": {
+         "disabled": true
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "role": "listbox",
+    "id": "sized",
+    "name": "Sized",
+    "properties": {
+     "focusable": true,
+     "invalid": "false",
+     "multiselectable": false,
+     "orientation": "vertical",
+     "required": false
+    },
+    "children": [
+     {
+      "role": "option",
+      "name": "A",
+      "properties": {
+       "focusable": true,
+       "selected": false
+      }
+     }
+    ]
+   },
+   {
+    "role": "combobox",
+    "id": "grouped",
+    "name": "Grouped",
+    "value": "In",
+    "properties": {
+     "expanded": false,
+     "focusable": true,
+     "hasPopup": "menu",
+     "invalid": "false"
+    },
+    "children": [
+     {
+      "role": "MenuListPopup",
+      "name": "",
+      "children": [
+       {
+        "role": "group",
+        "name": "G",
+        "children": [
+         {
+          "role": "option",
+          "id": "g",
+          "name": "In",
+          "properties": {
+           "focusable": true,
+           "selected": true
+          }
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "icons_in_buttons": [
+   {
+    "role": "button",
+    "id": "icon",
+    "name": "Close",
+    "properties": {
+     "focusable": true,
+     "invalid": "false"
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "Close"
+     }
+    ]
+   },
+   {
+    "role": "button",
+    "id": "unhidden",
+    "name": " Save",
+    "properties": {
+     "focusable": true,
+     "invalid": "false"
+    },
+    "children": [
+     {
+      "role": "image",
+      "name": ""
+     },
+     {
+      "role": "StaticText",
+      "name": " Save"
+     }
+    ]
+   },
+   {
+    "role": "button",
+    "id": "flex",
+    "name": "Send",
+    "properties": {
+     "focusable": true,
+     "invalid": "false"
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "Send"
+     }
+    ]
+   },
+   {
+    "role": "button",
+    "id": "flex-spans",
+    "name": "A B",
+    "properties": {
+     "focusable": true,
+     "invalid": "false"
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "A"
+     },
+     {
+      "role": "StaticText",
+      "name": "B"
+     }
+    ]
+   }
+  ],
+  "focusable_generics": [
+   {
+    "role": "generic",
+    "id": "tab",
+    "name": "",
+    "properties": {
+     "focusable": true
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "Tab"
+     }
+    ]
+   },
+   {
+    "role": "generic",
+    "id": "labelled",
+    "name": "Label",
+    "properties": {
+     "focusable": true
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "Tab"
+     }
+    ]
+   },
+   {
+    "role": "StaticText",
+    "name": "Tall"
+   },
+   {
+    "role": "generic",
+    "id": "editable",
+    "name": "",
+    "value": "Edit",
+    "properties": {
+     "editable": "richtext",
+     "focusable": true
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "Edit",
+      "properties": {
+       "editable": "richtext"
+      }
+     }
+    ]
+   }
+  ],
+  "live_children": [
+   {
+    "role": "status",
+    "id": "status",
+    "name": "",
+    "properties": {
+     "atomic": true,
+     "live": "polite",
+     "relevant": "additions text"
+    },
+    "children": [
+     {
+      "role": "button",
+      "id": "button",
+      "name": "B",
+      "properties": {
+       "focusable": true,
+       "invalid": "false"
+      },
+      "children": [
+       {
+        "role": "StaticText",
+        "name": "B"
+       }
+      ]
+     },
+     {
+      "role": "paragraph",
+      "id": "p",
+      "name": "",
+      "children": [
+       {
+        "role": "StaticText",
+        "name": "P"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "role": "generic",
+    "id": "region",
+    "name": "",
+    "properties": {
+     "atomic": false,
+     "live": "polite",
+     "relevant": "additions text"
+    },
+    "children": [
+     {
+      "role": "heading",
+      "id": "h2",
+      "name": "H",
+      "properties": {
+       "level": 2
+      },
+      "children": [
+       {
+        "role": "StaticText",
+        "name": "H"
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "invalid_values": [
+   {
+    "role": "checkbox",
+    "id": "checked",
+    "name": "C",
+    "properties": {
+     "checked": "true"
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "C"
+     }
+    ]
+   },
+   {
+    "role": "checkbox",
+    "id": "checked-undefined",
+    "name": "C",
+    "properties": {
+     "checked": "false"
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "C"
+     }
+    ]
+   },
+   {
+    "role": "checkbox",
+    "id": "checked-upper",
+    "name": "C",
+    "properties": {
+     "checked": "true"
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "C"
+     }
+    ]
+   },
+   {
+    "role": "button",
+    "id": "expanded",
+    "name": "E",
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "E"
+     }
+    ]
+   },
+   {
+    "role": "button",
+    "id": "expanded-undefined",
+    "name": "E",
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "E"
+     }
+    ]
+   },
+   {
+    "role": "button",
+    "id": "expanded-word",
+    "name": "E",
+    "properties": {
+     "expanded": true
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "E"
+     }
+    ]
+   },
+   {
+    "role": "button",
+    "id": "pressed",
+    "name": "P",
+    "properties": {
+     "pressed": "true"
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "P"
+     }
+    ]
+   },
+   {
+    "role": "button",
+    "id": "popup-true",
+    "name": "H",
+    "properties": {
+     "hasPopup": "menu"
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "H"
+     }
+    ]
+   },
+   {
+    "role": "button",
+    "id": "popup-word",
+    "name": "H",
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "H"
+     }
+    ]
+   },
+   {
+    "role": "button",
+    "id": "popup-false",
+    "name": "H",
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "H"
+     }
+    ]
+   },
+   {
+    "role": "heading",
+    "id": "level-zero",
+    "name": "L",
+    "properties": {
+     "level": 1
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "L"
+     }
+    ]
+   },
+   {
+    "role": "heading",
+    "id": "level-word",
+    "name": "L",
+    "properties": {
+     "level": 1
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "L"
+     }
+    ]
+   },
+   {
+    "role": "heading",
+    "id": "level-nine",
+    "name": "L",
+    "properties": {
+     "level": 9
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "L"
+     }
+    ]
+   },
+   {
+    "role": "separator",
+    "id": "orientation",
+    "name": "",
+    "properties": {
+     "orientation": "horizontal",
+     "settable": true
+    }
+   },
+   {
+    "role": "group",
+    "id": "live",
+    "name": "",
+    "properties": {
+     "atomic": false,
+     "live": "loud",
+     "relevant": "additions text"
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "L"
+     }
+    ]
+   },
+   {
+    "role": "group",
+    "id": "hidden",
+    "name": "",
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "H"
+     }
+    ]
+   },
+   {
+    "role": "option",
+    "id": "selected",
+    "name": "S",
+    "properties": {
+     "selected": true
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "S"
+     }
+    ]
+   },
+   {
+    "role": "group",
+    "id": "label",
+    "name": "",
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "L"
+     }
+    ]
+   },
+   {
+    "role": "button",
+    "id": "label-space",
+    "name": "Content",
+    "properties": {
+     "focusable": true,
+     "invalid": "false"
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "Content"
+     }
+    ]
+   },
+   {
+    "role": "button",
+    "id": "label-spaces",
+    "name": " a b ",
+    "properties": {
+     "focusable": true,
+     "invalid": "false"
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "Content"
+     }
+    ]
+   },
+   {
+    "role": "group",
+    "id": "roledescription",
+    "name": "",
+    "properties": {
+     "roledescription": " "
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "R"
+     }
+    ]
+   },
+   {
+    "role": "button",
+    "id": "disabled-word",
+    "name": "D",
+    "properties": {
+     "disabled": true
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "D"
+     }
+    ]
+   },
+   {
+    "role": "slider",
+    "id": "out",
+    "name": "",
+    "value": 10,
+    "properties": {
+     "orientation": "horizontal",
+     "settable": true,
+     "valuemax": 10,
+     "valuemin": 0,
+     "valuetext": ""
+    }
    }
   ]
  }
