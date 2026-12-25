@@ -759,6 +759,8 @@ struct WindowState {
     accessibility: AccessibilityAdapter,
     accessibility_active: bool,
     cursor: LogicalPosition<f64>,
+    /// Files dragged in from outside hover over the window.
+    file_hover: bool,
     scale_factor: f64,
     modifiers: Modifiers,
     ime: ImeState,
@@ -814,6 +816,7 @@ impl WindowState {
                 accessibility,
                 accessibility_active: false,
                 cursor: LogicalPosition::new(0.0, 0.0),
+                file_hover: false,
                 modifiers: Modifiers::default(),
                 ime: ImeState::default(),
                 text_input: None,
@@ -840,6 +843,68 @@ impl WindowState {
     fn send(&mut self, event: PlatformEvent) -> Result<(), PlatformError> {
         window_recovery::send(self.application.as_mut(), event);
         Ok(())
+    }
+
+    /// Where the system's cursor is over this window, in logical pixels.
+    /// The system's drag loop sends the window no mouse moves while files
+    /// are dragged over it, so the cursor is asked for.
+    fn system_cursor(&self) -> Option<LogicalPosition<f64>> {
+        #[cfg(all(feature = "windows", target_os = "windows"))]
+        {
+            use windows_sys::Win32::Foundation::POINT;
+            use windows_sys::Win32::Graphics::Gdi::ScreenToClient;
+            use windows_sys::Win32::UI::WindowsAndMessaging::GetCursorPos;
+            let Ok(raw_window_handle::RawWindowHandle::Win32(handle)) =
+                self.window.window_handle().map(|handle| handle.as_raw())
+            else {
+                return None;
+            };
+            let mut point = POINT { x: 0, y: 0 };
+            // SAFETY: both calls write only the `POINT` passed, and the
+            // window handle is this live window's.
+            let found = unsafe {
+                GetCursorPos(&mut point) != 0
+                    && ScreenToClient(handle.hwnd.get() as _, &mut point) != 0
+            };
+            found.then(|| {
+                winit::dpi::PhysicalPosition::new(f64::from(point.x), f64::from(point.y))
+                    .to_logical(self.scale_factor)
+            })
+        }
+        #[cfg(not(all(feature = "windows", target_os = "windows")))]
+        {
+            None
+        }
+    }
+
+    /// Tell the application where dragged files are: the system's cursor
+    /// where it can be read, else the last pointer position.
+    fn send_file_drag_point(&mut self) {
+        if let Some(cursor) = self.system_cursor() {
+            self.cursor = cursor;
+        }
+        let _ = self.send(PlatformEvent::FileDragMoved {
+            x: self.cursor.x as f32,
+            y: self.cursor.y as f32,
+        });
+    }
+
+    /// While files hover, follow the cursor. Returns whether to look again.
+    fn poll_file_drag(&mut self) -> bool {
+        if !self.file_hover {
+            return false;
+        }
+        if let Some(cursor) = self.system_cursor() {
+            if cursor != self.cursor {
+                self.cursor = cursor;
+                let _ = self.send(PlatformEvent::FileDragMoved {
+                    x: cursor.x as f32,
+                    y: cursor.y as f32,
+                });
+                self.request_redraw();
+            }
+        }
+        true
     }
 
     /// Replace the window's native menu bar with `entries`.
@@ -1188,13 +1253,21 @@ impl WindowState {
             WindowEvent::DroppedFile(path) => {
                 // Like the other file notifications, a failing handler does
                 // not end the app.
+                self.file_hover = false;
+                self.send_file_drag_point();
                 let _ = self.send(PlatformEvent::DroppedFile(path));
+                self.request_redraw();
             }
             WindowEvent::HoveredFile(path) => {
+                self.file_hover = true;
+                self.send_file_drag_point();
                 let _ = self.send(PlatformEvent::HoveredFile(path));
+                self.request_redraw();
             }
             WindowEvent::HoveredFileCancelled => {
+                self.file_hover = false;
                 let _ = self.send(PlatformEvent::HoveredFileCancelled);
+                self.request_redraw();
             }
             WindowEvent::RedrawRequested => self.redraw(display, started)?,
             _ => {}
@@ -1208,7 +1281,8 @@ impl WindowState {
 struct Runtime<C: WindowController> {
     windows: Vec<WindowState>,
     controller: C,
-    clipboard: Rc<NativeClipboard>,
+    /// Only owned here: controllers hold weak handles to it.
+    _clipboard: Rc<NativeClipboard>,
     display: OwnedDisplayHandle,
     proxy: EventLoopProxy<UserEvent>,
     started: Instant,
@@ -1559,11 +1633,20 @@ impl<C: WindowController> ApplicationHandler<UserEvent> for Runtime<C> {
         if self.exit_if_requested(event_loop) {
             return;
         }
+        let mut file_drag = false;
+        for window in &mut self.windows {
+            file_drag |= window.poll_file_drag();
+        }
         self.request_frames();
         let wakeup = self
             .windows
             .iter_mut()
             .filter_map(|window| window.application.next_wakeup())
+            .chain(
+                file_drag.then(|| {
+                    std::time::Instant::now() + std::time::Duration::from_millis(16)
+                }),
+            )
             .min();
         event_loop.set_control_flow(match wakeup {
             _ if pending => ControlFlow::Poll,
@@ -1639,7 +1722,7 @@ pub fn run_windows<C: WindowController>(mut controller: C) -> Result<(), Platfor
     let mut runtime = Runtime {
         windows: Vec::new(),
         controller,
-        clipboard,
+        _clipboard: clipboard,
         display,
         proxy,
         started: Instant::now(),
@@ -1836,7 +1919,9 @@ fn logical_key_text(key: &Key) -> Option<String> {
     match key {
         Key::Character(value) => Some(value.to_string()),
         Key::Named(value) => Some(named_key_name(*value).to_owned()),
-        Key::Dead(value) => value.map(|value| value.to_string()),
+        // A dead key types nothing itself; the DOM names it "Dead", and the
+        // key after it carries the composed character as its text.
+        Key::Dead(_) => Some("Dead".to_owned()),
         Key::Unidentified(_) => None,
     }
 }
@@ -2024,6 +2109,21 @@ mod tests {
             logical_key_text(&Key::Named(NamedKey::Escape)).as_deref(),
             Some("Escape")
         );
+    }
+
+    #[test]
+    fn dead_and_context_menu_keys_have_their_dom_names() {
+        assert_eq!(
+            logical_key_text(&Key::Dead(Some('\u{b4}'))).as_deref(),
+            Some("Dead")
+        );
+        assert_eq!(logical_key_text(&Key::Dead(None)).as_deref(), Some("Dead"));
+        assert_eq!(key_code(&Key::Dead(Some('\u{b4}'))), 0);
+        assert_eq!(
+            logical_key_text(&Key::Named(NamedKey::ContextMenu)).as_deref(),
+            Some("ContextMenu")
+        );
+        assert_eq!(key_code(&Key::Named(NamedKey::ContextMenu)), 93);
     }
 
     #[test]

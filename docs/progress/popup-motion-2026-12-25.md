@@ -1,0 +1,22 @@
+# Popup open and close animations (components, 25 December 2026)
+
+- **What changed:** the Dropdown Menu (content and sub-content), Select and Tooltip contents take tw-animate-css's popup animations from `motion.rs`: `fade-in-0 zoom-in-95` plus an 8px slide from the side facing the trigger (`slide-in-from-top-2` and so on) on opening, `fade-out-0 zoom-out-95` on closing, 150 ms `ease`. The Tooltip animates in any open state, as shadcn's unconditional `animate-in` does.
+- **Kept until the exit ends:**
+  - `Popup::hide` (menus, select) keeps the wrapper until the content's exit animation ends; showing again in the meantime takes it back;
+  - the Tooltip keeps its container; disposal still detaches at once;
+  - Popover and Hover Card hide their native popover after the exit when the state closes them. A light dismiss by the platform hides at once (named gap: the popover has no exit of its own).
+- **Presence fallback:** `presence::after_exit` also ends after the longest named animation's delay plus duration and one frame, so a name whose animation ended earlier never holds a part forever.
+- **Transform origin:** `origin-(--radix-*-content-transform-origin)` is the content's edge facing the anchor at its alignment (0%, 50%, 100%), and the arrow's tip for the Tooltip. This is the documented meaning of Radix's variable.
+- **Placement during animations:**
+  - `Popup` follows its anchor on every frame while shown and places again when the anchor's box changes (Floating UI's `autoUpdate`), so a sub-menu opened while its menu zooms in lands beside the settled sub-trigger;
+  - placement measures the content with its animation briefly off while it is transformed, so the Select's item-aligned position measures the chosen item unscaled;
+  - the Tooltip measures its untransformed container.
+- **Tests:**
+  - `test_support::end_motion` now runs 32 frames of 16 ms, as the app does;
+  - the menu, select and tooltip tests settle before reading boxes and after closing (several first check `data-state="closed"` while the part is still there);
+  - a Select test now waits for the closing list before clicking the trigger again: the item-aligned list covers the trigger while it fades;
+  - the dialog motion test is driven by frames.
+- **Verification:**
+  - `div.py cargo --windows gallery-nav test -p div-components --lib`: 213 passed, 2 ignored (engine gaps), 2 failed (`primitives::toggle` from big/more-components, unrelated; the engine lane reported them too);
+  - `test -p components-gallery`: 9 + 1 passed; the gallery renders its 56 pictures settled (sub-menu beside its sub-trigger, checked in the picture).
+- **Needs census:** no.

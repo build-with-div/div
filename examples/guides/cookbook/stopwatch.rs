@@ -5,7 +5,7 @@ use std::rc::Rc;
 use std::time::{Duration, Instant};
 
 use div::prelude::*;
-use div::task::{Task, spawn_local, time};
+use div::task::{spawn_local, time, Task};
 use div::testing::TestApp;
 
 fn stopwatch() -> ViewNode {

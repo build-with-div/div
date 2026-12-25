@@ -859,15 +859,22 @@ fn paint_plain_meter(
         let colors = [edge, light, middle, middle, edge].map(color);
         let mut paint = Paint::default();
         paint.set_dither(true);
-        paint.set_shader(gradient_shader::linear_with_interpolation(
+        let stops = [0.0, 0.2, 0.45, 0.55, 1.0];
+        let gradient = skia_safe::gradient::Gradient::new(
+            skia_safe::gradient::Colors::new(
+                &colors,
+                Some(stops.as_slice()),
+                skia_safe::TileMode::Clamp,
+                None,
+            ),
+            skia_safe::gradient::Interpolation::default(),
+        );
+        paint.set_shader(skia_safe::gradient::shaders::linear_gradient(
             (
                 Point::new(rect.left, rect.top),
                 Point::new(rect.left, rect.bottom),
             ),
-            (colors.as_slice(), None),
-            [0.0, 0.2, 0.45, 0.55, 1.0].as_slice(),
-            skia_safe::TileMode::Clamp,
-            gradient_shader::Interpolation::default(),
+            &gradient,
             None,
         ));
         canvas.draw_rect(rect, &paint);

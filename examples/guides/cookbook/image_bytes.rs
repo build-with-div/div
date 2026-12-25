@@ -1,8 +1,8 @@
 //! Show an image you hold as bytes, from a file or a download.
 
-use div::Image;
 use div::prelude::*;
 use div::testing::TestApp;
+use div::Image;
 
 /// A 1 by 1 PNG; read your own with `Image::from_file`.
 fn png() -> Vec<u8> {

@@ -241,7 +241,7 @@ impl TooltipState {
         let state = self.clone();
         on_cleanup(move || {
             state.cancel_pending();
-            state.unmount();
+            state.unmount(false);
         });
         content
     }
@@ -374,7 +374,7 @@ impl TooltipState {
         if open {
             self.mount(&content);
         } else {
-            self.unmount();
+            self.unmount(true);
         }
     }
 
@@ -474,17 +474,32 @@ impl TooltipState {
         });
     }
 
-    fn unmount(&self) {
+    /// Take the container away: after the content's exit animation when
+    /// `animated`, at once when the component goes away.
+    fn unmount(&self, animated: bool) {
         if let Some(handle) = self.tooltip.escape.borrow_mut().take() {
             // The document may be gone; its listeners went with it.
             let _ = handle.remove();
         }
-        if let Some(container) = self.tooltip.container.borrow().as_ref() {
-            if container.is_connected().unwrap_or(false) {
+        let Some(container) = self.tooltip.container.borrow().clone() else {
+            return;
+        };
+        if !container.is_connected().unwrap_or(false) {
+            return;
+        }
+        // A styled content animates out first (its `data-state` is
+        // `closed`); opening again in the meantime keeps it.
+        let state = self.clone();
+        let detach = move || {
+            if !state.is_still_open() && container.is_connected().unwrap_or(false) {
                 container
                     .detach()
                     .unwrap_or_else(|error| panic!("unmount the tooltip: {error}"));
             }
+        };
+        match self.content_element().filter(|_| animated) {
+            Some(content) => super::presence::after_exit(&content, detach),
+            None => detach(),
         }
     }
 
@@ -495,7 +510,12 @@ impl TooltipState {
         let Some(trigger) = self.trigger_element() else {
             return false;
         };
-        let (Ok(Some(anchor)), Ok(Some(own))) = (trigger.bounding_rect(), content.bounding_rect())
+        // The container at left 0, top 0: its box is the content's size
+        // without the content's opening zoom, and its corner the origin of
+        // its containing block (the dialog's, in a dialog).
+        set(container, &[("left", "0px"), ("top", "0px")]);
+        let (Ok(Some(anchor)), Ok(Some(own))) =
+            (trigger.bounding_rect(), container.bounding_rect())
         else {
             *self.tooltip.followed.borrow_mut() = None;
             return false;
@@ -514,14 +534,18 @@ impl TooltipState {
             viewport,
         );
         set_attribute(content, "data-side", placement.side.name());
-        // In a dialog the fixed container's origin is the dialog's: measure
-        // it at left 0, top 0.
-        let (mut x, mut y) = (placement.x, placement.y);
-        set(container, &[("left", "0px"), ("top", "0px")]);
-        if let Ok(Some(origin)) = container.bounding_rect() {
-            x -= origin.x;
-            y -= origin.y;
-        }
+        // `origin-(--radix-tooltip-content-transform-origin)`: the arrow's
+        // tip, where it zooms from.
+        let half = ARROW_SIZE / 2.0;
+        let (ax, ay) = (placement.arrow_x + half, placement.arrow_y + half);
+        let origin = match placement.side {
+            Side::Top => format!("{ax}px {}px", own.height + ARROW_HEIGHT),
+            Side::Bottom => format!("{ax}px {}px", -ARROW_HEIGHT),
+            Side::Right => format!("{}px {ay}px", -ARROW_HEIGHT),
+            Side::Left => format!("{}px {ay}px", own.width + ARROW_HEIGHT),
+        };
+        set(content, &[("transform-origin", &origin)]);
+        let (x, y) = (placement.x - own.x, placement.y - own.y);
         set(
             container,
             &[("left", &format!("{x}px")), ("top", &format!("{y}px"))],

@@ -9,9 +9,10 @@
 //!   both trigger and card, or focus leaves the trigger. Coming back
 //!   before the delay ends cancels it, so the pointer can cross the gap
 //!   onto the card and stay there (SC 1.4.13 "hoverable").
-//! - The content has `data-state` and `popover="hint"`: while open it is in
-//!   the top layer, and the engine's popover closes it on Escape (SC 1.4.13
-//!   "dismissible") and on a press outside. Opening does not move focus.
+//! - The content has `data-state` and `popover="manual"`: while open it is
+//!   in the top layer. Escape (SC 1.4.13 "dismissible") and a press outside
+//!   it and its trigger close it ([`super::dismiss`]), through its state, so
+//!   a styled content animates out first. Opening does not move focus.
 //!   As a hint for sighted pointer users, it gets no role; what it shows
 //!   should be reachable elsewhere.
 //! - It is placed against the trigger like the popover ([`super::popover`]):
@@ -29,6 +30,7 @@ use std::rc::Rc;
 use div::prelude::{create_effect, current_document, on_cleanup, Element, Signal, WeakElement};
 
 use super::controllable::{Controllable, OnChange};
+use super::dismiss::Layer;
 use super::popup::{place_popover, Align, Placement, Side};
 use super::roving_focus::{listen, set_attribute};
 use super::timer::{after, FrameTimer};
@@ -69,6 +71,7 @@ struct HoverCard {
     content: RefCell<Option<Element>>,
     placement: Cell<Placement>,
     pending: RefCell<Option<FrameTimer>>,
+    layer: RefCell<Option<Layer>>,
 }
 
 /// The state of one hover card, shared by its parts. Clones share it.
@@ -99,6 +102,7 @@ impl HoverCardState {
                     align_offset: 0.0,
                 }),
                 pending: RefCell::new(None),
+                layer: RefCell::new(None),
             }),
         }
     }
@@ -153,14 +157,14 @@ impl HoverCardState {
     /// while open. Mount it where the component is. Build one per state.
     pub fn content(&self) -> Element {
         let content = Element::create(&current_document(), "div").expect("create the card");
-        set_attribute(&content, "popover", "hint");
+        set_attribute(&content, "popover", "manual");
         set_attribute(&content, "data-state", "closed");
         *self.card.content.borrow_mut() = Some(content.clone());
         let state = self.clone();
         listen(&content, "pointerenter", move |_| state.schedule(true));
         let state = self.clone();
         listen(&content, "pointerleave", move |_| state.schedule(false));
-        // Escape and a press outside hide the popover themselves: follow.
+        // Should anything else hide it, follow.
         let state = self.clone();
         // `beforetoggle` comes at once; `toggle` waits for a later turn.
         listen(&content, "beforetoggle", move |event| {
@@ -174,7 +178,10 @@ impl HoverCardState {
             state.sync(open);
         });
         let state = self.clone();
-        on_cleanup(move || state.cancel_pending());
+        on_cleanup(move || {
+            state.cancel_pending();
+            state.card.layer.borrow_mut().take();
+        });
         content
     }
 
@@ -230,9 +237,25 @@ impl HoverCardState {
         if open && !showing && content.is_connected().unwrap_or(false) {
             if content.show_popover(None).is_ok() {
                 self.place();
+                let state = self.clone();
+                let trigger = self.card.trigger.borrow().clone();
+                *self.card.layer.borrow_mut() = Some(Layer::open(&content, trigger, move || {
+                    state.cancel_pending();
+                    state.set_open(false);
+                }));
             }
         } else if !open && showing {
-            let _ = content.hide_popover();
+            self.card.layer.borrow_mut().take();
+            // A styled content animates out first.
+            let state = self.clone();
+            let weak = content.downgrade();
+            super::presence::after_exit(&content, move || {
+                if state.card.open.try_get() != Some(true) {
+                    if let Some(content) = weak.upgrade() {
+                        let _ = content.hide_popover();
+                    }
+                }
+            });
         }
     }
 }

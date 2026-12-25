@@ -824,7 +824,8 @@ impl RuleSet {
             rule.container_slots.clear();
             for query in &rule.containers {
                 let slot = queries.iter().position(|other| other == query);
-                rule.container_slots.push(slot.unwrap_or(queries.len()) as u32);
+                rule.container_slots
+                    .push(slot.unwrap_or(queries.len()) as u32);
                 if slot.is_none() {
                     queries.push(query.clone());
                 }

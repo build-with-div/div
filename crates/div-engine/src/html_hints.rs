@@ -14,7 +14,7 @@ use div_style::{
     ListStyleType, RendererStyleValue, StyleProperty as P, StyleValue, TextAlign,
 };
 
-use crate::{Engine, EngineError, NodeHandle};
+use crate::{Engine, EngineError};
 
 /// The attributes these mappings read.
 const ATTRIBUTES: [&str; 16] = [

@@ -5,20 +5,12 @@
     all(feature = "windows", target_os = "windows")
 ))]
 mod desktop;
-#[cfg(any(
-    all(feature = "linux", target_os = "linux"),
-    all(feature = "windows", target_os = "windows")
-))]
 mod window_icon;
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
     all(feature = "windows", target_os = "windows")
 ))]
 mod window_recovery;
-#[cfg(any(
-    all(feature = "linux", target_os = "linux"),
-    all(feature = "windows", target_os = "windows")
-))]
 pub use window_icon::WindowIcon;
 
 #[cfg(all(feature = "windows", target_os = "windows"))]
@@ -471,6 +463,13 @@ pub enum PlatformEvent {
     Focused(bool),
     DroppedFile(PathBuf),
     HoveredFile(PathBuf),
+    /// Files dragged in from outside are over the window at this point, in
+    /// logical pixels. Sent before `HoveredFile` and `DroppedFile`, and while
+    /// files hover where the system reports where they are.
+    FileDragMoved {
+        x: f32,
+        y: f32,
+    },
     HoveredFileCancelled,
     Presented {
         frame_number: u64,

@@ -7,6 +7,8 @@ use div_components::*;
 mod aspect_ratio_gallery;
 #[path = "../../../examples/rust/components-gallery/src/breadcrumb.rs"]
 mod breadcrumb_gallery;
+#[path = "../../../examples/rust/components-gallery/src/form.rs"]
+mod form_gallery;
 #[path = "../../../examples/rust/components-gallery/src/kbd.rs"]
 mod kbd_gallery;
 #[path = "../../../examples/rust/components-gallery/src/pagination.rs"]
@@ -133,4 +135,11 @@ fn spinner_animates_only_without_a_reduced_motion_preference() {
     let reduced = svg.computed_style().unwrap().transform;
     doc.begin_frame(375.0).unwrap();
     assert_eq!(svg.computed_style().unwrap().transform, reduced);
+}
+
+#[test]
+fn form_gallery_section_mounts() {
+    // The gallery's form section is not in its main.rs yet; this builds it.
+    let doc = page(form_gallery::section);
+    assert!(doc.body().first_child().unwrap().is_some());
 }

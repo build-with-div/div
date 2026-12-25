@@ -98,7 +98,7 @@ class CanonicalOwnershipGeneratorTests(unittest.TestCase):
 
     def test_real_cli_check_rejects_drift_without_writing_outputs(self):
         generated = GENERATOR.outputs()
-        inputs = [GENERATOR.SCHEMA, GENERATOR.INTERNAL_SCHEMA, GENERATOR.CANONICAL_SCHEMA, GENERATOR.CANONICAL_IDS_SCHEMA, GENERATOR.COMPUTED,
+        inputs = [GENERATOR.SCHEMA, GENERATOR.INTERNAL_SCHEMA, GENERATOR.CANONICAL_SCHEMA, GENERATOR.CANONICAL_IDS_SCHEMA, GENERATOR.INHERITED_OVERRIDES, GENERATOR.COMPUTED,
                   GENERATOR.ROOT / "crates/div-style/src/property.rs",
                   GENERATOR.ROOT / "crates/div-style/src/enums.rs",
                   GENERATOR.ROOT / "crates/div-style/src/layout_systems.rs"]
@@ -122,6 +122,28 @@ class CanonicalOwnershipGeneratorTests(unittest.TestCase):
             self.assertIn("generated style schema drift", actual.stderr)
             after = {path: (hashlib.sha256(path.read_bytes()).hexdigest(), path.stat().st_mtime_ns) for path in outputs}
             self.assertEqual(before, after)
+
+
+    def test_inherited_overrides_apply_and_reject_stale_rows(self):
+        caption = next(row for row in GENERATOR.rows() if row["css_name"] == "caption-side")
+        self.assertEqual(caption["inherited"], "true")
+        header = "# comment\ncss_name,inherited,source\n"
+        bad = {
+            "unknown property": header + "no-such-property,true,CSS\n",
+            "changes nothing": header + "color,true,CSS\n",
+            "listed twice": header + "caption-side,true,CSS\ncaption-side,true,CSS\n",
+            "true or false": header + "caption-side,yes,CSS\n",
+            "needs a source": header + "caption-side,true, \n",
+            "exactly the columns": "css_name,inherited,source,initial\ncaption-side,true,CSS,top\n",
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            for expected, text in bad.items():
+                path = Path(directory) / "overrides.csv"
+                path.write_bytes(text.encode())
+                with patch.object(GENERATOR, "INHERITED_OVERRIDES", path):
+                    with self.assertRaises(SystemExit) as raised:
+                        GENERATOR.rows()
+                self.assertIn(expected, str(raised.exception))
 
 
 if __name__ == "__main__":
