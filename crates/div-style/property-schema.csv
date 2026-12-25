@@ -327,3 +327,4 @@ id,rust_name,css_name,rust_type,value_kind,initial,inherited,invalidation,interp
 326,BlockSize,block-size,LengthValue,length,renderer-initial,false,intrinsic,discrete,-
 327,MinBlockSize,min-block-size,LengthValue,length,renderer-initial,false,intrinsic,discrete,-
 328,MaxBlockSize,max-block-size,LengthValue,length,renderer-initial,false,intrinsic,discrete,-
+329,WebkitBoxDisplay,webkit-box-display,bool,compound,renderer-initial,false,layout,discrete,webkit_box_display

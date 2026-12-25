@@ -926,6 +926,17 @@ pub(crate) fn observe_operation(canvas: &Canvas, operation: &ProgramOperation) {
                     layer,
                 });
             }
+            // Its pixels depend on all that is under it, also outside a
+            // damaged part.
+            ProgramOperation::SaveLayerBackdrop(..) => {
+                observer.chunks.complete = false;
+                let layer = observer.new_layer();
+                observer.levels.push(Level {
+                    state: h.finish(),
+                    spread: top.spread,
+                    layer,
+                });
+            }
             ProgramOperation::ClipRect(rect, op, aa) => {
                 22u8.hash(&mut h);
                 hash_rect(rect, &mut h);

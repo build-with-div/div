@@ -307,3 +307,4 @@ id,canonical_group
 305,BlockSize
 306,MinBlockSize
 307,MaxBlockSize
+308,WebkitBoxDisplay

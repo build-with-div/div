@@ -14,6 +14,7 @@ mod border_literal;
 mod clip_path;
 mod color;
 mod color_function;
+mod color_spaces;
 mod computed;
 #[cfg(feature = "constructor-tokens")]
 #[doc(hidden)]
@@ -58,6 +59,7 @@ mod typography;
 mod ui_properties;
 mod value_parts;
 mod zoom;
+pub use authored_boxes::any_style_blends;
 pub use clip_path::ClipShape;
 pub use contextual::{ContextualValue, LengthContext};
 pub use filter::FilterOperation;

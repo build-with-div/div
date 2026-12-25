@@ -18,8 +18,7 @@ pub(crate) fn box_shadow(input: &str) -> Option<Vec<BoxShadow>> {
             .filter(|part| !part.is("inset"))
             .collect();
         // `inset` stands at either end.
-        if inset > 1 || inset == 1 && !layer[0].is("inset") && !layer[layer.len() - 1].is("inset")
-        {
+        if inset > 1 || inset == 1 && !layer[0].is("inset") && !layer[layer.len() - 1].is("inset") {
             return None;
         }
         let (lengths, color) = shadow(&rest)?;
@@ -80,7 +79,7 @@ pub(crate) fn with_colors(property: StyleProperty, text: &str) -> Option<String>
     };
     let all = parts(text);
     let text = match property {
-        StyleProperty::BoxShadow => all
+        StyleProperty::BoxShadow | StyleProperty::TextShadow => all
             .split(|part| part.is(","))
             .map(&mut complete)
             .collect::<Vec<_>>()

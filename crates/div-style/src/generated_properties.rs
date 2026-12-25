@@ -332,6 +332,7 @@ pub enum StyleProperty {
     BlockSize = 326,
     MinBlockSize = 327,
     MaxBlockSize = 328,
+    WebkitBoxDisplay = 329,
 }
 
 /// Schema-generated values for renderer longhands appended after the stable
@@ -600,6 +601,7 @@ pub enum RendererStyleValue {
     OverscrollBehaviorX(crate::OverscrollBehavior),
     OverscrollBehaviorY(crate::OverscrollBehavior),
     WebkitTapHighlightColor(Option<StyleColor>),
+    WebkitBoxDisplay(bool),
 }
 
 impl PartialEq for RendererStyleValue {
@@ -875,6 +877,7 @@ impl RendererStyleValue {
             Self::OverscrollBehaviorX(..) => StyleProperty::OverscrollBehaviorX,
             Self::OverscrollBehaviorY(..) => StyleProperty::OverscrollBehaviorY,
             Self::WebkitTapHighlightColor(..) => StyleProperty::WebkitTapHighlightColor,
+            Self::WebkitBoxDisplay(..) => StyleProperty::WebkitBoxDisplay,
         }
     }
 
@@ -1145,6 +1148,7 @@ impl RendererStyleValue {
             (StyleProperty::OverscrollBehaviorX, Self::OverscrollBehaviorX(value)) => { style.fields.overscroll_behavior_x = value.clone(); true },
             (StyleProperty::OverscrollBehaviorY, Self::OverscrollBehaviorY(value)) => { style.fields.overscroll_behavior_y = value.clone(); true },
             (StyleProperty::WebkitTapHighlightColor, Self::WebkitTapHighlightColor(value)) => { style.fields.tap_highlight_color = value.clone(); true },
+            (StyleProperty::WebkitBoxDisplay, Self::WebkitBoxDisplay(value)) => { style.fields.webkit_box_display = value.clone(); true },
             _ => false,
         }
     }
@@ -1624,6 +1628,7 @@ impl RendererStyleValue {
             StyleProperty::OverscrollBehaviorX => Some(Self::OverscrollBehaviorX(style.fields.overscroll_behavior_x.clone())),
             StyleProperty::OverscrollBehaviorY => Some(Self::OverscrollBehaviorY(style.fields.overscroll_behavior_y.clone())),
             StyleProperty::WebkitTapHighlightColor => Some(Self::WebkitTapHighlightColor(style.fields.tap_highlight_color.clone())),
+            StyleProperty::WebkitBoxDisplay => Some(Self::WebkitBoxDisplay(style.fields.webkit_box_display.clone())),
             _ => None,
         }
     }
@@ -2341,6 +2346,7 @@ impl StyleProperty {
             Self::BlockSize => &[],
             Self::MinBlockSize => &[],
             Self::MaxBlockSize => &[],
+            Self::WebkitBoxDisplay => &["webkit_box_display"],
         }
     }
 
@@ -5942,6 +5948,16 @@ pub const PROPERTY_METADATA: &[PropertyMetadata] = &[
         invalidation: InvalidationClass::Intrinsic,
         interpolation: InterpolationKind::Discrete,
     },
+    PropertyMetadata {
+        property: StyleProperty::WebkitBoxDisplay,
+        css_name: "webkit-box-display",
+        rust_type: "bool",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Layout,
+        interpolation: InterpolationKind::Discrete,
+    },
 ];
 
 /// Schema names that are not CSS properties. [`StyleProperty::from_css_name`]
@@ -5967,6 +5983,7 @@ pub const INTERNAL_CSS_NAMES: &[&str] = &[
     "font-synthesis-position",
     "hanging-punctuation",
     "ruby-overhang",
+    "webkit-box-display",
     "background-clip-layers",
     "background-attachment-layers",
     "border-start-start-radius-x",
@@ -6312,6 +6329,7 @@ pub const INTERNAL_CSS_NAMES: &[&str] = &[
 ///     let _ = Style::default().block_size(());
 ///     let _ = Style::default().min_block_size(());
 ///     let _ = Style::default().max_block_size(());
+///     let _ = Style::default().webkit_box_display(());
 /// }
 /// ```
 #[doc(hidden)]
@@ -6651,6 +6669,7 @@ mod generated_property_compile_pass {
         let _ = Style::default().block_size(unimplemented!());
         let _ = Style::default().min_block_size(unimplemented!());
         let _ = Style::default().max_block_size(unimplemented!());
+        let _ = Style::default().webkit_box_display(unimplemented!());
     }
 }
 
@@ -7639,5 +7658,8 @@ impl Style {
     }
     pub fn max_block_size(self, value: LengthValue) -> Self {
         self.with(StyleProperty::MaxBlockSize, value)
+    }
+    pub fn webkit_box_display(self, value: bool) -> Self {
+        self.with_renderer(StyleProperty::WebkitBoxDisplay, RendererStyleValue::WebkitBoxDisplay(value))
     }
 }

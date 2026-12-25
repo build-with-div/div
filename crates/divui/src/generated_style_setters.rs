@@ -990,4 +990,7 @@ impl Element {
     pub fn set_max_block_size(&self, value: LengthValue) -> Result<(), Error> {
         self.set_property(StyleProperty::MaxBlockSize, value.into())
     }
+    pub fn set_webkit_box_display(&self, value: bool) -> Result<(), Error> {
+        self.set_property(StyleProperty::WebkitBoxDisplay, StyleValue::Renderer(RendererStyleValue::WebkitBoxDisplay(value)))
+    }
 }

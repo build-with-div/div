@@ -315,6 +315,7 @@ pub enum CanonicalStyleField {
     BlockSize = 305,
     MinBlockSize = 306,
     MaxBlockSize = 307,
+    WebkitBoxDisplay = 308,
 }
 
 const CANONICAL_STYLE_FIELDS: &[CanonicalStyleField] = &[
@@ -626,6 +627,7 @@ const CANONICAL_STYLE_FIELDS: &[CanonicalStyleField] = &[
     CanonicalStyleField::BlockSize,
     CanonicalStyleField::MinBlockSize,
     CanonicalStyleField::MaxBlockSize,
+    CanonicalStyleField::WebkitBoxDisplay,
 ];
 
 #[rustfmt::skip]
@@ -941,6 +943,7 @@ impl CanonicalStyleField {
             Self::BlockSize => {  },
             Self::MinBlockSize => {  },
             Self::MaxBlockSize => {  },
+            Self::WebkitBoxDisplay => { target.fields.webkit_box_display = source.fields.webkit_box_display.clone(); },
         }
     }
     fn dependent_mutation_groups(self) -> CanonicalStyleFields {
@@ -1253,6 +1256,7 @@ impl CanonicalStyleField {
             Self::BlockSize => CanonicalStyleFields([0, 0, 0, 0, 0]),
             Self::MinBlockSize => CanonicalStyleFields([0, 0, 0, 0, 0]),
             Self::MaxBlockSize => CanonicalStyleFields([0, 0, 0, 0, 0]),
+            Self::WebkitBoxDisplay => CanonicalStyleFields([0, 0, 0, 0, 4503599627370496]),
         }
     }
 }
@@ -1590,6 +1594,7 @@ impl StyleProperty {
             Self::BlockSize => &[CanonicalStyleField::BlockSize],
             Self::MinBlockSize => &[CanonicalStyleField::MinBlockSize],
             Self::MaxBlockSize => &[CanonicalStyleField::MaxBlockSize],
+            Self::WebkitBoxDisplay => &[CanonicalStyleField::WebkitBoxDisplay],
         }
     }
 }

@@ -22,7 +22,52 @@ pub(crate) fn literal(property: StyleProperty, input: &str) -> Option<Option<Sty
         P::Width | P::Height | P::MinWidth | P::MinHeight | P::MaxWidth | P::MaxHeight => {
             return sizing(property, input)
         }
-        P::FontSize => return font_size(input).map(Some),
+        // `auto` is the initial value, which has no typed form.
+        P::ZIndex if input == "auto" => {
+            return Some(Some(StyleValue::Wide(crate::CssWideKeyword::Initial)))
+        }
+        P::TextShadow if input != "none" => {
+            return Some(text_shadow(input).map(|shadows| {
+                StyleValue::Typography(crate::TypographyValue::TextShadows(shadows))
+            }))
+        }
+        P::OverflowClipMargin if input.ends_with(|c: char| !c.is_ascii_digit()) => pixels(input)
+            .filter(|margin| *margin >= 0.0)
+            .map(R::OverflowClipMargin),
+        P::WebkitTapHighlightColor => {
+            color(input).map(|color| R::WebkitTapHighlightColor(Some(color.into())))
+        }
+        P::ListStyleType if input.starts_with("disclosure-") => {
+            return Some(
+                keyword(
+                    input,
+                    &[
+                        ("disclosure-open", crate::ListStyleType::DisclosureOpen),
+                        ("disclosure-closed", crate::ListStyleType::DisclosureClosed),
+                    ],
+                )
+                .map(StyleValue::ListStyle),
+            )
+        }
+        P::ShapeOutside => shape_outside(input).map(R::ShapeOutside),
+        P::FontSize => {
+            if let Some(size) = font_size(input) {
+                return Some(Some(size));
+            }
+            // A size below zero is invalid, and a calculation of one is zero.
+            return match crate::property::length(input) {
+                Some(LengthValue::Computed(value))
+                    if !value.is_calculated() && value.value() < 0.0 =>
+                {
+                    Some(
+                        input
+                            .contains('(')
+                            .then(|| StyleValue::Length(LengthValue::px(0.0))),
+                    )
+                }
+                _ => None,
+            };
+        }
         P::BoxShadow => crate::shadow_literal::box_shadow(input).map(R::BoxShadow),
         P::Filter => crate::filter::literal(input).map(R::Filter),
         P::BackdropFilter => crate::filter::literal(input).map(R::BackdropFilter),
@@ -193,6 +238,69 @@ pub(crate) fn literal(property: StyleProperty, input: &str) -> Option<Option<Sty
         _ => return None,
     };
     Some(value.map(StyleValue::Renderer))
+}
+
+/// Each shadow has two or three lengths and a colour.
+fn text_shadow(input: &str) -> Option<crate::TextShadowList> {
+    crate::value_parts::each(input, |shadow| {
+        let (lengths, color) = crate::shadow_literal::shadow(shadow)?;
+        let [offset_x, offset_y, ref blur @ ..] = *lengths else {
+            return None;
+        };
+        Some(crate::TextShadow {
+            offset_x,
+            offset_y,
+            blur_radius: match *blur {
+                [] => 0.0,
+                [blur] if blur >= 0.0 => blur,
+                _ => return None,
+            },
+            color,
+        })
+    })
+    .map(crate::TextShadowList)
+}
+
+/// The shapes and boxes Div's floats have; `ellipse()`, `path()` and a shape
+/// beside a box are not read.
+fn shape_outside(input: &str) -> Option<crate::ShapeOutside> {
+    use crate::{ClipShape, RadialGradientSize, ShapeOutside};
+    if let Some(area) = keyword(
+        input,
+        &[
+            ("none", ShapeOutside::None),
+            ("margin-box", ShapeOutside::MarginBox),
+            ("border-box", ShapeOutside::BorderBox),
+            ("padding-box", ShapeOutside::PaddingBox),
+            ("content-box", ShapeOutside::ContentBox),
+        ],
+    ) {
+        return Some(area);
+    }
+    match crate::clip_path::literal(input)?? {
+        ClipShape::Inset { offsets, radii } => Some(ShapeOutside::Inset {
+            offsets,
+            radii: {
+                if !radii.iter().all(|(x, y)| x.is_fixed() && y.is_fixed()) {
+                    return None;
+                }
+                radii.map(|(x, y)| (x.value(), y.value()))
+            },
+        }),
+        ClipShape::Circle {
+            radius: RadialGradientSize::Explicit(radius, _),
+            center: (center_x, center_y),
+        } => Some(ShapeOutside::Circle {
+            radius,
+            center_x,
+            center_y,
+        }),
+        ClipShape::Polygon {
+            even_odd: false,
+            points,
+        } => Some(ShapeOutside::Polygon(points)),
+        _ => None,
+    }
 }
 
 /// A size: a non-negative length-percentage or an intrinsic keyword.
@@ -520,7 +628,17 @@ fn content(input: &str) -> Option<Option<Vec<GeneratedContentItem>>> {
             _ => None,
         }
     });
-    items.collect::<Option<Vec<_>>>().map(Some)
+    let mut joined: Vec<GeneratedContentItem> = Vec::with_capacity(all.len());
+    for item in items {
+        match (joined.last_mut(), item?) {
+            // Strings next to each other are one text.
+            (Some(GeneratedContentItem::String(text)), GeneratedContentItem::String(more)) => {
+                text.push_str(&more);
+            }
+            (_, item) => joined.push(item),
+        }
+    }
+    Some(Some(joined))
 }
 
 /// `none | [ <string> <string> ]+`. `auto` is the initial value.
@@ -755,6 +873,9 @@ pub(crate) fn scroll_snap_type(shorthand: Shorthand, parts: &[Part]) -> Result<L
         return Err(extra_part(shorthand, extra, 2));
     }
     let strictness = match parts.get(1) {
+        None if parts[0].is("none") => {
+            crate::shorthand::initial(StyleProperty::ScrollSnapStrictness)
+        }
         Some(part) => component(shorthand, StyleProperty::ScrollSnapStrictness, part)?,
         None => (
             StyleProperty::ScrollSnapStrictness,
@@ -864,4 +985,50 @@ pub(crate) fn border_image(shorthand: Shorthand, all: &[Part]) -> Result<Longhan
             repeat_y: repeats.get(1).copied().unwrap_or(repeat_x),
         }))),
     )])
+}
+
+/// `<visual-box> || <length [0,∞]>`
+pub(crate) fn overflow_clip_margin(
+    shorthand: Shorthand,
+    parts: &[Part],
+) -> Result<Longhands, String> {
+    let mut margin = None;
+    let mut area = None;
+    for part in parts {
+        let found = keyword(
+            part.text,
+            &[
+                ("border-box", crate::OverflowClipBox::BorderBox),
+                ("padding-box", crate::OverflowClipBox::PaddingBox),
+                ("content-box", crate::OverflowClipBox::ContentBox),
+            ],
+        );
+        // Chromium takes no unitless zero here.
+        let length = pixels(part.text).filter(|_| part.text != "0");
+        match (found, length) {
+            (Some(found), _) if area.is_none() => area = Some(found),
+            (None, Some(length)) if margin.is_none() && length >= 0.0 => margin = Some(length),
+            _ => {
+                return Err(crate::shorthand::unexpected(
+                    shorthand,
+                    part,
+                    shorthand.longhands(),
+                ))
+            }
+        }
+    }
+    Ok(vec![
+        (
+            StyleProperty::OverflowClipMargin,
+            StyleValue::Renderer(RendererStyleValue::OverflowClipMargin(
+                margin.unwrap_or(0.0),
+            )),
+        ),
+        (
+            StyleProperty::OverflowClipBox,
+            StyleValue::Renderer(RendererStyleValue::OverflowClipBox(
+                area.unwrap_or(crate::OverflowClipBox::PaddingBox),
+            )),
+        ),
+    ])
 }

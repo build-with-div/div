@@ -714,14 +714,15 @@ impl SourceLayerProgram {
                 ProgramOperation::ClipRect(..)
                 | ProgramOperation::ClipRRect(..)
                 | ProgramOperation::ClipPath(..) => Some(SourcePaintPropertyKind::Clip),
-                ProgramOperation::SaveLayerAlpha(..) | ProgramOperation::SaveLayer { .. } => {
-                    Some(SourcePaintPropertyKind::Effect)
-                }
+                ProgramOperation::SaveLayerAlpha(..)
+                | ProgramOperation::SaveLayerBackdrop(..)
+                | ProgramOperation::SaveLayer { .. } => Some(SourcePaintPropertyKind::Effect),
                 _ => None,
             };
             match op {
                 ProgramOperation::Save
                 | ProgramOperation::SaveLayerAlpha(..)
+                | ProgramOperation::SaveLayerBackdrop(..)
                 | ProgramOperation::SaveLayer { .. } => stack.push(state.clone()),
                 ProgramOperation::Restore => {
                     state = stack.pop().ok_or(SourceLayerError::InvalidHierarchy)?
@@ -1349,6 +1350,9 @@ fn extract(
                 }
                 internal_depth += 1;
                 has_internal_properties = true;
+            }
+            ProgramOperation::SaveLayerBackdrop(..) => {
+                return Err(SourceLayerUnavailable::FilterDependency);
             }
             ProgramOperation::SaveLayer { paint, .. } => {
                 internal_depth += 1;

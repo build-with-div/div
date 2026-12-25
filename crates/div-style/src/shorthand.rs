@@ -23,8 +23,8 @@ use crate::custom_property::matching_close;
 use crate::declaration_block::collapse_whitespace;
 use crate::{
     background_literal, border_literal, font_keywords, grid_shorthands, literals_box,
-    literals_components, literals_misc, parse_value,
-    ComputedStyle, CssWideKeyword, StyleProperty, StyleValue, UnparsedValue,
+    literals_components, literals_misc, parse_value, ComputedStyle, CssWideKeyword, StyleProperty,
+    StyleValue, UnparsedValue,
 };
 
 /// Longhand declarations, in the order they apply.
@@ -198,6 +198,8 @@ shorthands! {
         [BackgroundAttachments, BackgroundAttachment];
     Mask "mask" background_literal::mask => [MaskLayers];
     MaskImage "mask-image" background_literal::mask => [MaskLayers];
+    OverflowClipMargin "overflow-clip-margin" literals_components::overflow_clip_margin =>
+        [OverflowClipMargin, OverflowClipBox];
     BorderImage "border-image" literals_components::border_image => [BorderImage];
     Font "font" font_keywords::font => [
         FontStyle, FontVariantCaps, FontWeight, FontStretch, FontSize, LineHeight, FontFamily,
@@ -254,16 +256,50 @@ pub(crate) fn unprefixed(name: &str) -> &str {
         "margin-end" => "margin-inline-end",
         "padding-start" => "padding-inline-start",
         "padding-end" => "padding-inline-end",
-        "align-content" | "align-items" | "align-self" | "appearance" | "background-clip"
-        | "background-origin" | "background-size" | "border-radius" | "border-bottom-left-radius"
-        | "border-bottom-right-radius" | "border-top-left-radius" | "border-top-right-radius"
-        | "box-shadow" | "box-sizing" | "clip-path" | "column-count" | "column-gap"
-        | "column-rule" | "column-rule-color" | "column-rule-style" | "column-rule-width"
-        | "column-span" | "column-width" | "columns" | "filter" | "flex" | "flex-basis"
-        | "flex-direction" | "flex-flow" | "flex-grow" | "flex-shrink" | "flex-wrap"
-        | "justify-content" | "mask" | "mask-image" | "opacity" | "order"
-        | "shape-image-threshold" | "shape-margin" | "shape-outside" | "text-size-adjust"
-        | "transform" | "transform-origin" | "user-select" => plain,
+        "align-content"
+        | "align-items"
+        | "align-self"
+        | "appearance"
+        | "background-clip"
+        | "background-origin"
+        | "background-size"
+        | "border-radius"
+        | "border-bottom-left-radius"
+        | "border-bottom-right-radius"
+        | "border-top-left-radius"
+        | "border-top-right-radius"
+        | "box-shadow"
+        | "box-sizing"
+        | "clip-path"
+        | "column-count"
+        | "column-gap"
+        | "column-rule"
+        | "column-rule-color"
+        | "column-rule-style"
+        | "column-rule-width"
+        | "column-span"
+        | "column-width"
+        | "columns"
+        | "filter"
+        | "flex"
+        | "flex-basis"
+        | "flex-direction"
+        | "flex-flow"
+        | "flex-grow"
+        | "flex-shrink"
+        | "flex-wrap"
+        | "justify-content"
+        | "mask"
+        | "mask-image"
+        | "opacity"
+        | "order"
+        | "shape-image-threshold"
+        | "shape-margin"
+        | "shape-outside"
+        | "text-size-adjust"
+        | "transform"
+        | "transform-origin"
+        | "user-select" => plain,
         _ => name,
     }
 }
@@ -274,6 +310,8 @@ pub fn longhand(name: &str) -> Option<StyleProperty> {
     match name {
         // Div's schema names this longhand after its shorthand.
         "list-style-type" => Some(StyleProperty::ListStyleType),
+        "-webkit-box-orient" => Some(StyleProperty::WebkitBoxOrient),
+        "-webkit-line-clamp" => Some(StyleProperty::LineClamp),
         _ => StyleProperty::from_css_name(name),
     }
 }
@@ -288,6 +326,14 @@ pub fn expand(name: &str, raw: &str) -> Option<Result<Longhands, String>> {
     if let Some(shorthand) = Shorthand::from_css_name(&name) {
         return Some(expand_shorthand(shorthand, raw));
     }
+    if name == "all" {
+        return Some(all(raw));
+    }
+    if name == "display" {
+        if let Some(display) = webkit_box(&raw.trim().to_ascii_lowercase()) {
+            return Some(Ok(display));
+        }
+    }
     longhand(&name).map(|property| {
         let value = match deferred(raw)? {
             Some(value) => value,
@@ -295,6 +341,43 @@ pub fn expand(name: &str, raw: &str) -> Option<Result<Longhands, String>> {
         };
         Ok(vec![(property, value)])
     })
+}
+
+/// `all`: a CSS-wide keyword for every property but `direction`,
+/// `unicode-bidi` and the custom properties (CSS Cascade 5, section 3.2).
+fn all(raw: &str) -> Result<Longhands, String> {
+    let keyword = crate::CssWideKeyword::from_css(raw.trim())
+        .ok_or_else(|| format!("`{raw}` for `all` is no CSS-wide keyword"))?;
+    Ok(crate::PROPERTY_METADATA
+        .iter()
+        .map(|metadata| metadata.property)
+        .filter(|property| {
+            !matches!(
+                property,
+                StyleProperty::Direction | StyleProperty::UnicodeBidi
+            )
+        })
+        .map(|property| (property, StyleValue::Wide(keyword)))
+        .collect())
+}
+
+/// `display: -webkit-box`, which `-webkit-line-clamp` needs, and the two
+/// values that are the same box without it.
+fn webkit_box(value: &str) -> Option<Longhands> {
+    let (display, legacy) = match value {
+        "-webkit-box" => (crate::Display::FlowRoot, true),
+        "-webkit-inline-box" => (crate::Display::InlineBlock, true),
+        "flow-root" => (crate::Display::FlowRoot, false),
+        "inline-block" => (crate::Display::InlineBlock, false),
+        _ => return None,
+    };
+    Some(vec![
+        (StyleProperty::Display, StyleValue::Display(display)),
+        (
+            StyleProperty::WebkitBoxDisplay,
+            StyleValue::Renderer(crate::RendererStyleValue::WebkitBoxDisplay(legacy)),
+        ),
+    ])
 }
 
 fn expand_shorthand(shorthand: Shorthand, raw: &str) -> Result<Longhands, String> {

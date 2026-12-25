@@ -501,6 +501,7 @@ fn zoom_fields(fields: &mut ComputedStyleFields, zoom: f64) {
         tap_highlight_color: _,
         // Paint reads the composed layers.
         background_images: _,
+        webkit_box_display: _,
         background_position_x: _,
         background_position_y: _,
         background_sizes: _,

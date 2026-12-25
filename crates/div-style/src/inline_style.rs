@@ -325,7 +325,9 @@ fn parse_segment(cleaned: &str, segment: Segment, parsed: &mut ParsedStyleAttrib
     let mut value = collapse_whitespace(value);
     value.extend(segment.closers.iter().map(|&byte| byte as char));
     let lowercase = value.to_ascii_lowercase();
-    if lowercase.contains("env(") || lowercase.contains("attr(") {
+    // `attr()` in `content` is the attribute's text (CSS 2.2, 12.2).
+    let attribute = lowercase.contains("attr(") && !name.eq_ignore_ascii_case("content");
+    if lowercase.contains("env(") || attribute {
         return drop(
             parsed,
             format!("`{value}`: `env()` and `attr()` are not supported yet"),

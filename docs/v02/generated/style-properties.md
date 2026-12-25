@@ -331,3 +331,4 @@
 | 326 | `block-size` | `-` | `LengthValue` | `renderer-initial` | false | intrinsic | discrete |
 | 327 | `min-block-size` | `-` | `LengthValue` | `renderer-initial` | false | intrinsic | discrete |
 | 328 | `max-block-size` | `-` | `LengthValue` | `renderer-initial` | false | intrinsic | discrete |
+| 329 | `webkit-box-display` | `webkit_box_display` | `bool` | `renderer-initial` | false | layout | discrete |

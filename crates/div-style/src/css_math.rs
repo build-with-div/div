@@ -66,10 +66,16 @@ impl Tree {
     }
 
     fn scaled(self, factor: f64) -> Self {
+        // A term that is not there stays away from `infinity`.
+        let times = |term: f64| if term == 0.0 { term } else { term * factor };
         match self {
-            Self::Linear { value, percent } => Self::Linear {
+            Self::Linear { value, percent } if percent != 0.0 => Self::Linear {
+                value: times(value),
+                percent: times(percent),
+            },
+            Self::Linear { value, .. } => Self::Linear {
                 value: value * factor,
-                percent: percent * factor,
+                percent: 0.0,
             },
             Self::Scale(inner, tree) => Self::Scale(inner * factor, tree),
             tree => Self::Scale(factor, Box::new(tree)),
@@ -88,9 +94,24 @@ impl Tree {
                 value: value + other,
                 percent: percent + other_percent,
             },
-            (Self::Sum(mut terms), other) => {
-                terms.push(other);
+            // The plain term of a sum stands first, whichever way it was
+            // written.
+            (Self::Sum(mut terms), other @ Self::Linear { .. })
+                if matches!(terms.first(), Some(Self::Linear { .. })) =>
+            {
+                let plain = terms.remove(0).plus(other);
+                terms.insert(0, plain);
                 Self::Sum(terms)
+            }
+            (Self::Sum(mut terms), other) => {
+                let first = matches!(other, Self::Linear { .. });
+                terms.insert(if first { 0 } else { terms.len() }, other);
+                Self::Sum(terms)
+            }
+            (one, other @ (Self::Linear { .. } | Self::Sum(_)))
+                if !matches!(one, Self::Linear { .. }) =>
+            {
+                other.plus(one)
             }
             (one, other) => Self::Sum(vec![one, other]),
         }
@@ -315,9 +336,7 @@ fn function(name: &str, arguments: &[ComponentValue], depth: usize) -> Option<Va
         ("acos", [value]) => degrees(number(value)?.acos()),
         ("atan", [value]) => degrees(number(value)?.atan()),
         ("atan2", [y, x]) if y.unit == x.unit => degrees(y.plain()?.atan2(x.plain()?)),
-        ("pow", [base, exponent]) => {
-            Some(Value::number(number(base)?.powf(number(exponent)?)))
-        }
+        ("pow", [base, exponent]) => Some(Value::number(number(base)?.powf(number(exponent)?))),
         ("sqrt", [value]) => Some(Value::number(number(value)?.sqrt())),
         ("exp", [value]) => Some(Value::number(number(value)?.exp())),
         ("log", [value]) => Some(Value::number(number(value)?.ln())),
@@ -708,7 +727,10 @@ mod tests {
     #[test]
     fn a_percentage_keeps_its_calculation() {
         let length = |input| length_percentage(input).unwrap();
-        assert_eq!(length("calc(50% - 10px)"), Length::calc_percent_px(50.0, -10.0));
+        assert_eq!(
+            length("calc(50% - 10px)"),
+            Length::calc_percent_px(50.0, -10.0)
+        );
         assert_eq!(length("calc(100% / 3)"), Length::percent(100.0 / 3.0));
         let least = length("calc(min(100%, 500px) - 32px)");
         assert_eq!(least.calculated(400.0), 368.0);

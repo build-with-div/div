@@ -2,9 +2,20 @@
 //! lists become layers, and `translate`, `rotate` and `scale` join the
 //! transform list.
 
+use std::sync::atomic::{AtomicBool, Ordering};
+
 use div_geometry::Length;
 
 use crate::{ComputedStyle, LengthValue, TransformList, TransformOperation};
+
+static BLENDS: AtomicBool = AtomicBool::new(false);
+
+/// Whether any style of the process has had a `mix-blend-mode`. Paint then
+/// looks for the groups that blending needs.
+#[doc(hidden)]
+pub fn any_style_blends() -> bool {
+    BLENDS.load(Ordering::Relaxed)
+}
 
 impl ComputedStyle {
     /// Join the declared parts once every declaration has been applied.
@@ -23,6 +34,14 @@ impl ComputedStyle {
             }
             fields.background_layers = crate::background_literal::compose(fields);
         }
+        if fields.webkit_box_display {
+            let legacy = matches!(
+                fields.display,
+                crate::Display::FlowRoot | crate::Display::InlineBlock
+            );
+            fields.legacy_webkit_box = legacy;
+            fields.legacy_webkit_line_clamp = legacy && fields.line_clamp != crate::LineClamp::None;
+        }
         let will_change = |names: &[&str]| {
             fields
                 .will_change
@@ -38,6 +57,9 @@ impl ComputedStyle {
             || !fields.backdrop_filter.is_empty()
         {
             fields.establishes_transform_containing_block = true;
+        }
+        if fields.mix_blend_mode != crate::BlendMode::Normal {
+            BLENDS.store(true, Ordering::Relaxed);
         }
         self.compose_individual_transforms();
     }
@@ -119,6 +141,18 @@ impl ComputedStyle {
             || self.fields.isolation == crate::Isolation::Isolate
             || self.fields.clip_path.is_some()
             || !self.fields.filter.is_empty()
+    }
+}
+
+impl crate::ComputedStyleFields {
+    /// Take away the effects an outer drawing of the element already has.
+    #[doc(hidden)]
+    pub fn reset_effects(&mut self) {
+        self.filter.clear();
+        self.backdrop_filter.clear();
+        self.mix_blend_mode = crate::BlendMode::Normal;
+        self.isolation = crate::Isolation::Auto;
+        self.clip_path = None;
     }
 }
 

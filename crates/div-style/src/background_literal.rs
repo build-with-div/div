@@ -40,25 +40,25 @@ pub(crate) fn literal(property: StyleProperty, input: &str) -> Option<Option<Sty
         [part] => Some(part.text.to_owned()),
         _ => None,
     };
-    let value = match property {
-        P::BackgroundImages => each(input, image).map(R::BackgroundImages),
-        P::BackgroundPositionX => each(input, |parts| axis_position(parts, "left", "right"))
-            .map(R::BackgroundPositionX),
-        P::BackgroundPositionY => each(input, |parts| axis_position(parts, "top", "bottom"))
-            .map(R::BackgroundPositionY),
-        P::BackgroundSizes => each(input, size).map(R::BackgroundSizes),
-        P::BackgroundRepeats => each(input, repeat).map(R::BackgroundRepeats),
-        P::BackgroundOrigins => {
-            each(input, |parts| keyword(&one(parts)?, &BOXES)).map(R::BackgroundOrigins)
-        }
-        P::BackgroundClips => each(input, |parts| clip(&one(parts)?)).map(R::BackgroundClips),
-        P::BackgroundAttachments => {
-            each(input, |parts| keyword(&one(parts)?, &ATTACHMENTS)).map(R::BackgroundAttachments)
-        }
-        P::BackgroundClip => clip(input).map(R::BackgroundClip),
-        P::BackgroundAttachment => keyword(input, &ATTACHMENTS).map(R::BackgroundAttachment),
-        _ => return None,
-    };
+    let value =
+        match property {
+            P::BackgroundImages => each(input, image).map(R::BackgroundImages),
+            P::BackgroundPositionX => each(input, |parts| axis_position(parts, "left", "right"))
+                .map(R::BackgroundPositionX),
+            P::BackgroundPositionY => each(input, |parts| axis_position(parts, "top", "bottom"))
+                .map(R::BackgroundPositionY),
+            P::BackgroundSizes => each(input, size).map(R::BackgroundSizes),
+            P::BackgroundRepeats => each(input, repeat).map(R::BackgroundRepeats),
+            P::BackgroundOrigins => {
+                each(input, |parts| keyword(&one(parts)?, &BOXES)).map(R::BackgroundOrigins)
+            }
+            P::BackgroundClips => each(input, |parts| clip(&one(parts)?)).map(R::BackgroundClips),
+            P::BackgroundAttachments => each(input, |parts| keyword(&one(parts)?, &ATTACHMENTS))
+                .map(R::BackgroundAttachments),
+            P::BackgroundClip => clip(input).map(R::BackgroundClip),
+            P::BackgroundAttachment => keyword(input, &ATTACHMENTS).map(R::BackgroundAttachment),
+            _ => return None,
+        };
     Some(value.map(StyleValue::Renderer))
 }
 
@@ -144,7 +144,7 @@ fn position_longhands(x: Vec<BackgroundPosition>, y: Vec<BackgroundPosition>) ->
 pub(crate) fn listed(shorthand: Shorthand, parts: &[Part]) -> Result<Longhands, String> {
     let error = || invalid(shorthand, parts);
     let text = join(parts);
-    let last = parts.last().ok_or_else(error)?.text;
+    let first = parts.first().ok_or_else(error)?.text;
     shorthand
         .longhands()
         .iter()
@@ -153,7 +153,7 @@ pub(crate) fn listed(shorthand: Shorthand, parts: &[Part]) -> Result<Longhands, 
                 property,
                 StyleProperty::BackgroundClip | StyleProperty::BackgroundAttachment
             );
-            literal(property, if single { last } else { &text })
+            literal(property, if single { first } else { &text })
                 .flatten()
                 .map(|value| (property, value))
                 .ok_or_else(error)
@@ -231,8 +231,18 @@ pub(crate) fn background(shorthand: Shorthand, parts: &[Part]) -> Result<Longhan
         ),
         color,
     ];
-    // Without an image the lists have no effect.
-    if layers.iter().all(|layer| layer.image.is_none()) {
+    // A colour alone leaves every list at its initial value, which is empty.
+    let repeat = (BackgroundRepeat::Repeat, BackgroundRepeat::Repeat);
+    let start = (BackgroundPosition::start(), BackgroundPosition::start());
+    if layers.iter().all(|layer| {
+        layer.image.is_none()
+            && layer.position == start
+            && layer.size == BackgroundSize::Auto
+            && layer.repeat == repeat
+            && layer.origin == BackgroundClip::PaddingBox
+            && layer.clip == BackgroundClip::BorderBox
+            && layer.attachment == BackgroundAttachment::Scroll
+    }) {
         declarations.extend(LISTS.map(initial));
         return Ok(declarations);
     }
@@ -314,7 +324,7 @@ impl Layer {
     /// layer.
     fn parse(shorthand: Shorthand, parts: &[Part], last: bool) -> Result<Self, String> {
         let name = shorthand.css_name();
-        let mask = shorthand == Shorthand::Mask;
+        let mask = matches!(shorthand, Shorthand::Mask | Shorthand::MaskImage);
         // The initial origin of a mask is the border box.
         let start = if mask {
             BackgroundClip::BorderBox
@@ -340,7 +350,10 @@ impl Layer {
         let mut index = 0;
         while let Some(part) = parts.get(index) {
             let twice = |what: &str| {
-                format!("`{}` in `{name}` is a second value for `{name}-{what}`", part.text)
+                format!(
+                    "`{}` in `{name}` is a second value for `{name}-{what}`",
+                    part.text
+                )
             };
             index += 1;
             if let Some(image) = image(std::slice::from_ref(part)) {
@@ -368,9 +381,10 @@ impl Layer {
                     } else {
                         1
                     };
-                    layer.size = rest.get(..length).and_then(size).ok_or_else(|| {
-                        format!("`/` in `{name}` needs a `{name}-size` after it")
-                    })?;
+                    layer.size = rest
+                        .get(..length)
+                        .and_then(size)
+                        .ok_or_else(|| format!("`/` in `{name}` needs a `{name}-size` after it"))?;
                     index += 1 + length;
                 }
             } else if let Some(one) = repeat(std::slice::from_ref(part)) {
@@ -446,7 +460,9 @@ fn is_position(part: &Part) -> bool {
 /// repeats and a longer one is cut (CSS Backgrounds 3, 2.1).
 pub(crate) fn compose(fields: &crate::ComputedStyleFields) -> Vec<BackgroundLayer> {
     fn at<T: Clone>(list: &[T], index: usize, initial: T) -> T {
-        list.get(index % list.len().max(1)).cloned().unwrap_or(initial)
+        list.get(index % list.len().max(1))
+            .cloned()
+            .unwrap_or(initial)
     }
     fields
         .background_images

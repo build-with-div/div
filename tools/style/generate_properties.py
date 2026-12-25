@@ -56,6 +56,8 @@ INTERNAL_CSS_NAMES = (
     "font-synthesis-position",
     "hanging-punctuation",
     "ruby-overhang",
+    # Whether `display` is `-webkit-box`.
+    "webkit-box-display",
     # The lists behind `background-clip` and `background-attachment`.
     "background-clip-layers",
     "background-attachment-layers",

@@ -816,6 +816,59 @@ fn calculated_length(input: &str) -> Option<LengthValue> {
         .map(LengthValue::Computed)
 }
 
+/// The one keyword a `display` of two is (CSS Display 3, section 2).
+fn legacy_display(input: &str) -> &str {
+    let words: Vec<_> = input.split_ascii_whitespace().collect();
+    let [one, two] = words.as_slice() else {
+        return input;
+    };
+    let (outside, inside) = if matches!(*two, "block" | "inline") {
+        (*two, *one)
+    } else {
+        (*one, *two)
+    };
+    match (outside, inside) {
+        ("block", "flow") => "block",
+        ("block", "flow-root") => "flow-root",
+        ("block", "flex") => "flex",
+        ("block", "grid") => "grid",
+        ("block", "table") => "table",
+        ("inline", "flow") => "inline",
+        ("inline", "flow-root") => "inline-block",
+        ("inline", "flex") => "inline-flex",
+        ("inline", "grid") => "inline-grid",
+        ("inline", "table") => "inline-table",
+        _ => input,
+    }
+}
+
+/// `[ <url> [ <x> <y> ]? , ]* <keyword>`: Div draws no cursor from an image,
+/// so the keyword that stands in for one is the value.
+fn cursor_list(input: &str) -> Option<&str> {
+    let parts = crate::shorthand::parts(input);
+    let groups = crate::value_parts::comma_list(&parts)?;
+    let (last, images) = groups.split_last()?;
+    let image = |group: &&[crate::shorthand::Part]| {
+        let url = |part: &crate::shorthand::Part| {
+            crate::value_parts::function(part.text).is_some_and(|(name, _)| name == "url")
+        };
+        match group {
+            [image] => url(image),
+            [image, x, y] => {
+                url(image)
+                    && [x, y]
+                        .iter()
+                        .all(|n| crate::literals_box::number(n.text).is_some())
+            }
+            _ => false,
+        }
+    };
+    match last {
+        [keyword] if images.iter().all(image) => Some(keyword.text),
+        _ => None,
+    }
+}
+
 /// The cursor keywords of CSS UI 4, after `none` and its older ones.
 fn cursor_keyword(input: &str) -> Option<Cursor> {
     crate::value_parts::keyword(
@@ -1004,7 +1057,9 @@ pub(crate) fn content_alignment_literal(input: &str) -> Option<ContentAlignment>
 }
 
 pub(crate) fn color(input: &str) -> Option<Color> {
-    legacy_srgb_color(input).or_else(|| crate::color_function::color_function(input))
+    legacy_srgb_color(input)
+        .or_else(|| crate::color_function::color_function(input))
+        .or_else(|| crate::color_spaces::color(input))
 }
 
 /// Parses a CSS `<color>` string as the `color` property does: hex, `rgb()`,
@@ -2135,7 +2190,7 @@ pub fn parse_literal(property: StyleProperty, input: &str) -> Result<StyleValue,
         return value.ok_or_else(|| invalid(property, input));
     }
     let result = match property {
-        P::Display => match input {
+        P::Display => match legacy_display(input) {
             "none" => Some(Display::None),
             "inline" => Some(Display::Inline),
             "block" => Some(Display::Block),
@@ -2295,8 +2350,8 @@ pub fn parse_literal(property: StyleProperty, input: &str) -> Result<StyleValue,
             .filter(|value| value.is_valid_for_radius_axis())
             .map(StyleValue::Length),
         P::BorderRadius => edges(input).map(|v| StyleValue::CornerRadii(CornerRadii(v))),
-        P::Cursor => match input {
-            _ if cursor_keyword(input).is_some() => cursor_keyword(input),
+        P::Cursor => match cursor_list(input).unwrap_or(input) {
+            input if cursor_keyword(input).is_some() => cursor_keyword(input),
             "auto" => Some(Cursor::Auto),
             "default" => Some(Cursor::Default),
             "pointer" => Some(Cursor::Pointer),
@@ -3072,9 +3127,7 @@ pub fn value_from_computed(style: &ComputedStyle, property: StyleProperty) -> St
     }
     match property {
         P::GridRowStart | P::GridRowEnd => return value_from_computed(style, P::GridRow),
-        P::GridColumnStart | P::GridColumnEnd => {
-            return value_from_computed(style, P::GridColumn)
-        }
+        P::GridColumnStart | P::GridColumnEnd => return value_from_computed(style, P::GridColumn),
         _ => {}
     }
     if let Some(value) = style.border_radius_axis_length(property) {
@@ -3504,7 +3557,6 @@ mod tests {
             "NaNpx",
             "infpx",
             "2em",
-            "calc(2px)",
         ] {
             assert!(
                 parse_literal(StyleProperty::BorderSpacing, literal).is_err(),
@@ -3616,24 +3668,33 @@ mod tests {
             "rgb(1,2,3 / .5)",
             "rgb(1 2 3 / .5 / .2)",
             "rgb(1, 2%, 3)",
-            "rgb(1 2% 3)",
             "rgb(NaN,0,0)",
             "rgb(inf,0,0)",
             "rgb(1.,0,0)",
-            "rgb(.5,0,0)",
-            "rgb(+1,0,0)",
-            "rgb(1e2,0,0)",
-            "rgb(none 0 0)",
-            "rgb(from teal r g b)",
-            "rgb(calc(1) 2 3)",
             "rgb (1,2,3)",
             "rgb(1,2,3) garbage",
-            "color(display-p3 1 0 0)",
         ] {
             assert!(
                 parse_literal(StyleProperty::Color, literal).is_err(),
                 "{literal}"
             );
+        }
+        // CSS Color 4 and 5: any number, mixed kinds, `none`, calculations and
+        // relative colours.
+        for (literal, red) in [
+            ("rgb(1 2% 3)", 1),
+            ("rgb(.5,0,0)", 1),
+            ("rgb(+1,0,0)", 1),
+            ("rgb(1e2,0,0)", 100),
+            ("rgb(none 0 0)", 0),
+            ("rgb(calc(1) 2 3)", 1),
+            ("rgb(from teal r g b)", 0),
+        ] {
+            let StyleValue::Color(color) = parse_literal(StyleProperty::Color, literal).unwrap()
+            else {
+                panic!("{literal}");
+            };
+            assert_eq!((color.r * 255.0).round() as i32, red, "{literal}");
         }
         assert!(matches!(
             parse_literal(StyleProperty::Color, "currentColor").unwrap(),
@@ -3726,10 +3787,11 @@ mod tests {
         assert_eq!(StyleProperty::ScrollPaddingTop as u16, 238);
         assert_eq!(StyleProperty::ScrollSnapAlignInline as u16, 249);
         assert_eq!(StyleProperty::WebkitTextFillColor as u16, 250);
-        assert_eq!(PROPERTY_METADATA.len(), 258);
+        assert_eq!(StyleProperty::BorderBottomLeftRadiusY as u16, 258);
+        assert_eq!(PROPERTY_METADATA.len(), 329);
         assert_eq!(
             PROPERTY_METADATA.last().unwrap().property,
-            StyleProperty::BorderBottomLeftRadiusY
+            StyleProperty::WebkitBoxDisplay
         );
         for (index, metadata) in PROPERTY_METADATA.iter().enumerate() {
             let id = u16::try_from(index + 1).unwrap();
@@ -3747,7 +3809,7 @@ mod tests {
             assert_eq!(parsed.dropped.len(), 1, "{name}");
         }
         assert_eq!(StyleProperty::from_u16(0), None);
-        assert_eq!(StyleProperty::from_u16(259), None);
+        assert_eq!(StyleProperty::from_u16(330), None);
         assert_eq!(
             StyleProperty::Opacity.metadata().invalidation,
             InvalidationClass::Composite

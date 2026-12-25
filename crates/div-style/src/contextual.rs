@@ -17,11 +17,10 @@ use crate::css_math::{evaluate, is_math_function};
 use crate::css_tokens::{component_values, tokenize_spans, ComponentValue, Token};
 use crate::custom_property::matching_close;
 use crate::system_colors::system_color;
-use crate::{
-    Color, FontRelativeLengthMetrics, Longhands, Shorthand, StyleProperty, StyleValue,
-};
+use crate::{Color, FontRelativeLengthMetrics, Longhands, Shorthand, StyleProperty, StyleValue};
 
 const FONT_METRICS: u8 = 1;
+const FONT_WEIGHT: u8 = 1 << 6;
 const COLORS: u8 = 2;
 const LENGTHS: u8 = 4;
 const ROOT_METRICS: u8 = 8;
@@ -102,6 +101,18 @@ pub(crate) fn parse(property: StyleProperty, text: &str) -> Option<StyleValue> {
     if resolving() {
         return None;
     }
+    // A percentage is of the font size (CSS Text 4, section 8).
+    let relative;
+    let mut text = text;
+    if matches!(
+        property,
+        StyleProperty::LetterSpacing | StyleProperty::WordSpacing
+    ) {
+        if let Some(percent) = text.strip_suffix('%').and_then(crate::literals_box::number) {
+            relative = format!("{}em", percent / 100.0);
+            text = &relative;
+        }
+    }
     let completed = crate::shadow_literal::with_colors(property, text);
     let text = completed.as_deref().unwrap_or(text);
     let (needs, math) = needs(text);
@@ -114,7 +125,9 @@ pub(crate) fn parse(property: StyleProperty, text: &str) -> Option<StyleValue> {
         shorthand: None,
     };
     let sample = LengthContext::without_font(16.0, 16.0, (800.0, 600.0));
-    let probe = value.bind_colors(Color::BLACK, false).resolve(property, &sample)?;
+    let probe = value
+        .bind_colors(Color::BLACK, false)
+        .resolve(property, &sample)?;
     // A calculation of absolute values is the same for every element.
     let has_tree = ["min(", "max(", "clamp("]
         .iter()
@@ -179,6 +192,11 @@ fn needs(text: &str) -> (u8, bool) {
             {
                 needs |= COLORS;
             }
+            Token::Ident(name)
+                if name.eq_ignore_ascii_case("bolder") || name.eq_ignore_ascii_case("lighter") =>
+            {
+                needs |= FONT_WEIGHT;
+            }
             _ => {}
         }
     }
@@ -242,6 +260,49 @@ impl ContextualValue {
         }
     }
 
+    /// Whether the value uses `bolder` or `lighter`.
+    #[doc(hidden)]
+    pub fn depends_on_font_weight(&self) -> bool {
+        self.needs & FONT_WEIGHT != 0
+    }
+
+    /// The value with the weight that `bolder` and `lighter` are for a parent
+    /// of `weight` (CSS Fonts 4, section 2.2.1).
+    #[doc(hidden)]
+    pub fn bind_font_weight(&self, weight: f32) -> Self {
+        if !self.depends_on_font_weight() {
+            return self.clone();
+        }
+        let mut out = String::with_capacity(self.text.len());
+        let mut copied = 0;
+        for (token, span) in tokenize_spans(&self.text) {
+            let bound = match token {
+                Token::Ident(name) if name.eq_ignore_ascii_case("bolder") => match weight {
+                    ..350.0 => 400.0,
+                    ..550.0 => 700.0,
+                    ..900.0 => 900.0,
+                    _ => weight,
+                },
+                Token::Ident(name) if name.eq_ignore_ascii_case("lighter") => match weight {
+                    ..100.0 => weight,
+                    ..550.0 => 100.0,
+                    ..750.0 => 400.0,
+                    _ => 700.0,
+                },
+                _ => continue,
+            };
+            out.push_str(&self.text[copied..span.start]);
+            out.push_str(&format!("{bound}"));
+            copied = span.end;
+        }
+        out.push_str(&self.text[copied..]);
+        Self {
+            text: Arc::from(out),
+            needs: self.needs & !FONT_WEIGHT,
+            shorthand: self.shorthand,
+        }
+    }
+
     /// The value with the root element's `rch`, `rex` and `rlh` in pixels.
     #[doc(hidden)]
     pub fn bind_root_metrics(&self, root: FontRelativeLengthMetrics) -> Self {
@@ -271,12 +332,15 @@ impl ContextualValue {
         } else {
             &self.text
         };
+        if self.depends_on_font_weight() {
+            return self.bind_font_weight(400.0).resolve(property, context);
+        }
         let lengths = write_lengths(text, &|unit| context.pixels(unit));
         let previous = RESOLVING.replace(true);
         // A calculation outside the property's range takes the nearest value
         // in it: zero for a length that may not be negative, a whole number
         // for an integer (CSS Values 4, 10.12).
-        let value = [Range::Any, Range::NotNegative, Range::Integer]
+        let value = [Range::Any, Range::Integer, Range::NotNegative]
             .into_iter()
             .find_map(|range| {
                 let text = write_math(&lengths, range)?;
@@ -307,8 +371,7 @@ fn color_css(color: Color) -> String {
     let bytes = [color.r, color.g, color.b].map(|channel| (channel * 255.0).round());
     let [r, g, b] = bytes;
     if bytes.iter().all(|byte| (0.0..=255.0).contains(byte))
-        && Color::from_rgba8(r as u8, g as u8, b as u8, 255)
-            == (Color { a: 1.0, ..color })
+        && Color::from_rgba8(r as u8, g as u8, b as u8, 255) == (Color { a: 1.0, ..color })
     {
         let alpha = (color.a * 255.0).round();
         if color.a == 1.0 {
@@ -344,7 +407,9 @@ fn write_colors(text: &str, current: Color, dark: bool, out: &mut String) {
             }
             Token::Function(name) if name.eq_ignore_ascii_case("light-dark") => {
                 let close = matching_close(&tokens, index);
-                let end = tokens.get(close).map_or(text.len(), |(_, close)| close.start);
+                let end = tokens
+                    .get(close)
+                    .map_or(text.len(), |(_, close)| close.start);
                 let mut depth = 0;
                 let comma = tokens[index + 1..close.min(tokens.len())]
                     .iter()
@@ -414,7 +479,11 @@ fn write_math(text: &str, range: Range) -> Option<String> {
             let [ComponentValue::Function(name, arguments)] = values.as_slice() else {
                 return None;
             };
-            let value = evaluate(name, arguments)?;
+            let Some(value) = evaluate(name, arguments) else {
+                // A channel of a relative colour; the grammar reads it.
+                index = close + 1;
+                continue;
+            };
             out.push_str(&text[copied..span.start]);
             match (range, value.integer()) {
                 (Range::Integer, Some(integer)) => out.push_str(&integer.to_string()),

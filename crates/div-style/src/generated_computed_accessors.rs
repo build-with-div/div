@@ -1078,6 +1078,10 @@ impl ComputedStyle {
         &self.fields.visibility
     }
     #[inline]
+    pub fn webkit_box_display(&self) -> &bool {
+        &self.fields.webkit_box_display
+    }
+    #[inline]
     pub fn webkit_box_orient(&self) -> &WebkitBoxOrient {
         &self.fields.webkit_box_orient
     }

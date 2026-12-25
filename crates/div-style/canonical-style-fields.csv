@@ -327,3 +327,4 @@ MaxInlineSize,MaxInlineSize,-
 BlockSize,BlockSize,-
 MinBlockSize,MinBlockSize,-
 MaxBlockSize,MaxBlockSize,-
+WebkitBoxDisplay,WebkitBoxDisplay,webkit_box_display

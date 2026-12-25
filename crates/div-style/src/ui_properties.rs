@@ -6,7 +6,7 @@ use div_geometry::Length;
 /// An enum with one CSS keyword per variant. The first variant is the initial
 /// value.
 macro_rules! keywords {
-    ($(#[$doc:meta])* $name:ident { $($(#[$variant_doc:meta])* $variant:ident $css:literal $(| $alias:literal)*),+ $(,)? }) => {
+    ($(#[$doc:meta])* $name:ident { $($(#[$variant_doc:meta])* $variant:ident $css:literal),+ $(,)? }) => {
         $(#[$doc])*
         #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
         #[cfg_attr(
@@ -23,7 +23,7 @@ macro_rules! keywords {
 
             /// The value of a CSS keyword, in any case.
             pub fn from_css(text: &str) -> Option<Self> {
-                $(if text.eq_ignore_ascii_case($css) $(|| text.eq_ignore_ascii_case($alias))* {
+                $(if text.eq_ignore_ascii_case($css) {
                     return Some(Self::$variant);
                 })+
                 None
@@ -142,8 +142,6 @@ keywords! {
         Text "text",
         /// The whole element is selected at once.
         All "all",
-        /// A selection that starts inside stays inside.
-        Contain "contain",
     }
 }
 
@@ -151,11 +149,11 @@ keywords! {
     /// `image-rendering`.
     ImageRendering {
         /// Smooth scaling.
-        Auto "auto" | "smooth",
+        Auto "auto",
         /// Nearest-neighbour scaling.
         Pixelated "pixelated",
         /// Contrast and edges stay.
-        CrispEdges "crisp-edges" | "-webkit-optimize-contrast",
+        OptimizeContrast "-webkit-optimize-contrast",
     }
 }
 
