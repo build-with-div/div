@@ -3595,7 +3595,7 @@ mod tests {
         assert_eq!(PROPERTY_METADATA.len(), 304);
         assert_eq!(
             PROPERTY_METADATA.last().unwrap().property,
-            StyleProperty::MarkerEnd
+            StyleProperty::AnimationComposition
         );
         for (index, metadata) in PROPERTY_METADATA.iter().enumerate() {
             let id = u16::try_from(index + 1).unwrap();
