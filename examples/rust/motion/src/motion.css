@@ -1,0 +1,23 @@
+body {
+    margin: 0;
+    background: #101827;
+    color: #f1f5f9;
+    font: 16px sans-serif;
+}
+main { padding: 24px; }
+h1 { margin: 0; }
+h2 { margin: 0 0 12px; font-size: 18px; }
+section {
+    background: #253247;
+    border-radius: 12px;
+    padding: 14px;
+    margin-top: 12px;
+}
+button {
+    background: #dbeafe;
+    color: #142136;
+    border: 0;
+    border-radius: 6px;
+    padding: 6px 12px;
+}
+#presence-card { color: #a5f3fc; margin: 8px 0 0; }
