@@ -2,14 +2,20 @@
 //! query, and an inline style that follows state.
 
 use div::prelude::*;
-use div::stylesheet;
 use div::testing::TestApp;
-use div::typed_style::Display;
+use div::typed_style::{Display, FlexDirection};
+use div::{style, stylesheet};
 
 stylesheet!(sheet {
-    :root { --accent: rgb(37, 99, 235); --gap: 8px }
-    .card { display: flex; flex-direction: column; gap: var(--gap); padding: 16px; width: 240px }
-    .title { font-weight: 700; color: var(--accent) }
+    @layer defaults, components;
+    @layer defaults {
+        .card .title { color: black }
+    }
+    @layer components {
+        :root { --accent: rgb(37, 99, 235); --gap: 8px }
+        .card { display: flex; flex-direction: column; gap: var(--gap); width: calc(200px + 40px) }
+        .title { font-weight: 700; color: var(--accent) }
+    }
     .row { display: flex; gap: var(--gap) }
     .save { padding: 4px 12px; background-color: #e4e4e7 }
     .save:hover { background-color: var(--accent); color: white }
@@ -18,7 +24,7 @@ stylesheet!(sheet {
     }
 });
 
-fn card() -> ViewNode {
+fn card_view() -> ViewNode {
     current_document()
         .adopt_stylesheet(&sheet::SHEET)
         .expect("the sheet is valid");
@@ -30,9 +36,10 @@ fn card() -> ViewNode {
             Color::from_hex(0x15803d, false)
         }
     };
+    let padding = style!("padding: 16px; box-sizing: border-box");
     view! {
-        <div class="card">
-            <span class="title">"Build #418"</span>
+        <div id="card" class="card" style={padding}>
+            <span id="title" class="title">"Build #418"</span>
             <span id="status" style:color={tone()}>
                 {if failed.get() { "Failed" } else { "Passed" }}
             </span>
@@ -46,12 +53,31 @@ fn card() -> ViewNode {
 
 #[test]
 fn a_stylesheet_and_a_signal_style_the_card() {
-    let mut app = TestApp::new(LogicalSize::new(640.0, 300.0)).mount(card);
+    let mut app = TestApp::new(LogicalSize::new(640.0, 300.0)).mount(card_view);
     let row = app.by_id("row");
-    assert_eq!(row.computed_style().unwrap().display, Display::Flex);
+    let style = row.computed_style().unwrap();
+    assert_eq!(style.display, Display::Flex);
+    assert_eq!(style.flex_direction, FlexDirection::Row);
+    let card = app.by_id("card").bounding_rect().unwrap().unwrap();
+    assert_eq!(card.width, 240.0);
+    // CSS Cascade section 6.4: the later layer wins before comparing specificity.
+    let title = app.by_id("title").computed_style().unwrap();
+    assert_eq!(title.color, Color::from_rgba8(37, 99, 235, 255));
     let status = app.by_id("status");
-    let red = status.computed_style().unwrap().color;
+    assert_eq!(
+        status.computed_style().unwrap().color,
+        Color::from_hex(0xb91c1c, false)
+    );
     app.click(&app.by_id("retry"));
-    assert_ne!(status.computed_style().unwrap().color, red);
+    assert_eq!(
+        status.computed_style().unwrap().color,
+        Color::from_hex(0x15803d, false)
+    );
     assert_eq!(status.text_content().unwrap(), "Passed");
+
+    let narrow = TestApp::new(LogicalSize::new(320.0, 300.0)).mount(card_view);
+    assert_eq!(
+        narrow.by_id("row").computed_style().unwrap().flex_direction,
+        FlexDirection::Column
+    );
 }
