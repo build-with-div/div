@@ -63,7 +63,7 @@ mod date_fields;
 #[path = "spin_button.rs"]
 mod spin_button;
 
-use crate::paint_order::is_grid_item_with_z_index;
+use crate::paint_order::{is_grid_item_with_z_index, source_children};
 
 type Canvas = dyn crate::paint_record::PaintCanvas;
 
@@ -7530,36 +7530,20 @@ fn fragmented_flex_has_internal_four_way_junction(fragment: &Fragment) -> bool {
     false
 }
 
-/// Source paint order is separate from arena allocation. Grid/Flex item
-/// producers publish order-modified in-flow items and a separate OOF list.
-/// Generated pseudo nodes use the same real sibling links as ordinary nodes.
-fn stacking_source_children(doc: &Document, node: NodeId) -> Vec<NodeId> {
-    let style = &doc.node(node).style;
-    if !style.display.is_flex() && !style.display.is_grid() {
-        return doc.children(node).collect();
+/// Whether `owner` paints the positioned descendants of its in-flow children
+/// although it isn't a stacking context: no ancestor reaches into a positioned
+/// box or through an overflow clip to paint them in the order of the document.
+fn paints_positioned_descendants(owner: &Fragment, doc: &Document) -> bool {
+    if owner.node_id.is_none() || !owner.owns_element_box() {
+        return false;
     }
-    fn flatten(doc: &Document, node: NodeId, output: &mut Vec<NodeId>) {
-        for child in doc.children(node) {
-            match doc.node(child).style.display {
-                Display::None => {}
-                Display::Contents => flatten(doc, child, output),
-                _ => output.push(child),
-            }
-        }
-    }
-    let mut flat = Vec::new();
-    flatten(doc, node, &mut flat);
-    let (mut items, positioned): (Vec<_>, Vec<_>) = flat
-        .into_iter()
-        .partition(|child| !doc.node(*child).style.position.is_absolutely_positioned());
-    items.sort_by_key(|child| doc.node(*child).style.order);
-    items.extend(positioned);
-    items
+    let style = &doc.node(owner.node_id).style;
+    style.position != div_style::Position::Static || needs_overflow_clip(owner, style, doc)
 }
 
 /// Give every projection of a source node the same actual source rank.
 /// Equal ranks retain the original continuation order through the stable
-/// sort. Correct retained Flex item order takes precedence over raw DOM order.
+/// sort. The items of a flex container or a grid follow their `order`.
 /// If a source is detached, use the actual retained tree. Unrepresented
 /// metadata leaves the caller's stream stable within z; it cannot manufacture
 /// a source order from numeric node identities.
@@ -7568,7 +7552,6 @@ fn assign_stacking_source_order<'a>(
     children: &'a [Fragment],
     negative: &mut [(i32, usize, StackingEntry<'a>)],
     non_negative: &mut [(i32, usize, StackingEntry<'a>)],
-    retained_item_order: bool,
 ) -> bool {
     if negative.len() <= 1 && non_negative.len() <= 1 {
         return true;
@@ -7582,18 +7565,16 @@ fn assign_stacking_source_order<'a>(
         return false;
     }
     let mut ranks = HashMap::new();
-    if !retained_item_order {
-        let mut pending = vec![doc.root()];
-        while let Some(node) = pending.pop() {
-            if wanted.contains(&node) {
-                let next = ranks.len();
-                ranks.entry(node).or_insert(next);
-                if ranks.len() == wanted.len() {
-                    break;
-                }
+    let mut pending = vec![doc.root()];
+    while let Some(node) = pending.pop() {
+        if wanted.contains(&node) {
+            let next = ranks.len();
+            ranks.entry(node).or_insert(next);
+            if ranks.len() == wanted.len() {
+                break;
             }
-            pending.extend(stacking_source_children(doc, node).into_iter().rev());
         }
+        pending.extend(source_children(doc, node).into_iter().rev());
     }
     if ranks.len() != wanted.len() {
         ranks.clear();
@@ -7724,7 +7705,9 @@ fn paint_children_with_stacking_order(
     // Inside a clip that is no stacking context, no ancestor collects these:
     // a flex container then stacks them itself. A stacking context's own
     // collection below already takes in all of them.
-    if parent_is_flex && !is_stacking_context {
+    let collects = !is_stacking_context
+        && table_owner.is_some_and(|owner| paints_positioned_descendants(owner, doc));
+    if parent_is_flex && !is_stacking_context && !collects {
         for &idx in &in_flow {
             collect_flex_descendant_stacking_contexts(
                 &children[idx],
@@ -7736,17 +7719,20 @@ fn paint_children_with_stacking_order(
             );
         }
     }
-    if is_stacking_context {
+    let direct = non_negative_z.len();
+    if is_stacking_context || collects {
         for &idx in &in_flow {
             let child = &children[idx];
-            collect_negative_z_descendants(
-                child,
-                doc,
-                offset,
-                None,
-                &mut negative_z,
-                &mut negative_hoisted_ptrs,
-            );
+            if is_stacking_context {
+                collect_negative_z_descendants(
+                    child,
+                    doc,
+                    offset,
+                    None,
+                    &mut negative_z,
+                    &mut negative_hoisted_ptrs,
+                );
+            }
             // Don't hoist across overflow-clip boundaries: elements inside a
             // clipping container must remain inside it.
             let child_clips = if child.node_id.is_none() {
@@ -7767,6 +7753,17 @@ fn paint_children_with_stacking_order(
         }
     }
 
+    if collects {
+        // An ancestor that is a stacking context has already taken some.
+        let taken = |pointer: usize| HOIST_SKIP.with(|skip| skip.borrow().contains(&pointer));
+        let mut index = 0;
+        non_negative_z.retain(|(_, _, entry)| {
+            index += 1;
+            index <= direct || !taken(stacking_entry_fragment(entry, children) as *const _ as usize)
+        });
+        hoisted_ptrs.retain(|pointer| !taken(*pointer));
+    }
+
     if let Some(owner) = table_owner.filter(|owner| owner.owns_element_box()) {
         for &index in &in_flow {
             collect_authored_source_projection_transforms(
@@ -7782,13 +7779,7 @@ fn paint_children_with_stacking_order(
 
     // One current source key joins direct and hoisted entries. Stable ties
     // retain each node's real continuation order; arena IDs are identities.
-    if assign_stacking_source_order(
-        doc,
-        children,
-        &mut negative_z,
-        &mut non_negative_z,
-        parent_is_flex,
-    ) {
+    if assign_stacking_source_order(doc, children, &mut negative_z, &mut non_negative_z) {
         negative_z.sort_by_key(|&(z, order, _)| (z, order));
         non_negative_z.sort_by_key(|&(z, order, _)| (z, order));
     } else {
@@ -30911,8 +30902,7 @@ mod tests {
             &doc,
             &children,
             &mut [],
-            &mut entries,
-            false
+            &mut entries
         ));
         entries.sort_by_key(|&(z, order, _)| (z, order));
         assert_eq!(
@@ -30944,8 +30934,7 @@ mod tests {
             &doc,
             &retained,
             &mut [],
-            &mut entries,
-            false
+            &mut entries
         ));
         entries.sort_by_key(|&(z, order, _)| (z, order));
         assert_eq!(
@@ -30956,8 +30945,10 @@ mod tests {
             [detached_b, detached_a]
         );
 
-        // Flex's producer already supplied its order-modified item ordinal.
-        // The retained array wins over a different current raw sibling list.
+        // The items of a flex container follow their `order`, not the list of
+        // siblings, in which `b` is the first one.
+        doc.update_resolved_style(doc.root(), |style| style.display = Display::Flex);
+        doc.update_resolved_style(b, |style| style.order = 1);
         let retained = [Fragment::new_box(a, size), Fragment::new_box(b, size)];
         let mut entries = vec![
             (0, 1, StackingEntry::Direct(1)),
@@ -30967,8 +30958,7 @@ mod tests {
             &doc,
             &retained,
             &mut [],
-            &mut entries,
-            true
+            &mut entries
         ));
         entries.sort_by_key(|&(z, order, _)| (z, order));
         assert_eq!(
