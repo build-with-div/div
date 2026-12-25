@@ -4,8 +4,8 @@
 mod grid_literal;
 
 use crate::{
-    AnimationList, AnimationName, AnimationTime, CompositeOperation, Easing, FillMode, IterationCount,
-    PlayState, PlaybackDirection, TransitionBehavior, TransitionTarget,
+    AnimationList, AnimationName, AnimationTime, CompositeOperation, Easing, FillMode,
+    IterationCount, PlayState, PlaybackDirection, TransitionBehavior, TransitionTarget,
 };
 use crate::{
     AnimationSnapshot, AspectRatio, BackgroundAttachment, BackgroundClip, BackgroundLayer,

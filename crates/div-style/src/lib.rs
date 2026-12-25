@@ -12,11 +12,11 @@ mod background_literal;
 mod border_literal;
 mod color;
 mod color_function;
-mod css_animations;
 mod computed;
 #[cfg(feature = "constructor-tokens")]
 #[doc(hidden)]
 pub mod constructor_tokens;
+mod css_animations;
 mod css_tokens;
 mod custom_property;
 #[doc(hidden)]
@@ -54,8 +54,6 @@ pub use zoom::zoomed_length;
 pub use animation::*;
 pub use animation_value::*;
 pub use authored_style::*;
-pub use css_animations::*;
-pub use interpolate_css::*;
 pub use color::{Color, StyleColor};
 pub use computed::{
     AspectRatio, BackgroundLayer, BackgroundPosition, BackgroundRepeat, BackgroundSize,
@@ -66,11 +64,13 @@ pub use computed::{
     PositionArea, QuotePair, RadialGradient, RadialGradientShape, RadialGradientSize,
     WebkitBoxOrient,
 };
+pub use css_animations::*;
 pub use custom_property::*;
 pub use div_geometry::Length;
 pub use enums::*;
 pub use font_types::*;
 pub use inline_style::*;
+pub use interpolate_css::*;
 pub use layout_systems::*;
 pub use property::*;
 pub use radius_axes::*;

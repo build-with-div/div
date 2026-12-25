@@ -22,8 +22,8 @@ use crate::css_tokens::{tokenize, tokenize_spans, Token};
 use crate::custom_property::matching_close;
 use crate::declaration_block::collapse_whitespace;
 use crate::{
-    background_literal, border_literal, css_animations, font_keywords, literals_box, literals_misc, parse_value,
-    ComputedStyle, CssWideKeyword, StyleProperty, StyleValue, UnparsedValue,
+    background_literal, border_literal, css_animations, font_keywords, literals_box, literals_misc,
+    parse_value, ComputedStyle, CssWideKeyword, StyleProperty, StyleValue, UnparsedValue,
 };
 
 /// Longhand declarations, in the order they apply.

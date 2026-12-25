@@ -191,9 +191,7 @@ fn covered_longhands(property: StyleProperty) -> Vec<StyleProperty> {
     animatable_longhands()
         .iter()
         .copied()
-        .filter(|longhand| {
-            fields.union(CanonicalStyleFields::for_property(*longhand)) == fields
-        })
+        .filter(|longhand| fields.union(CanonicalStyleFields::for_property(*longhand)) == fields)
         .collect()
 }
 
@@ -714,9 +712,12 @@ impl Engine {
                 continue;
             }
             changed = true;
-            let progress = self.animations.get(&transition.effect).map_or(0.0, |effect| {
-                effect.last_sample.map_or(0.0, |sample| sample.progress())
-            });
+            let progress = self
+                .animations
+                .get(&transition.effect)
+                .map_or(0.0, |effect| {
+                    effect.last_sample.map_or(0.0, |sample| sample.progress())
+                });
             let start = value_from_computed(&current, property);
             self.cancel_css_effect(transition.effect, event_name(property));
             if start == end
@@ -1025,7 +1026,10 @@ impl Engine {
     ) -> Result<AnimationId, EngineError> {
         let node = self.resolve(target)?;
         options.validate().map_err(EngineError::from)?;
-        if self.slots[target.index as usize].animation_base_style.is_none() {
+        if self.slots[target.index as usize]
+            .animation_base_style
+            .is_none()
+        {
             let base = self.unanimated_style(node, target.index)?;
             self.slots[target.index as usize].animation_base_style = Some(base);
         }
