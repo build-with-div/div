@@ -849,6 +849,37 @@ class ProvenanceTests(unittest.TestCase):
         code, output = self.check("--base", replaced)
         self.assertEqual(code, 0, output)
 
+    def test_an_approved_keep_accepts_an_interface_kept_out_of_order(self):
+        base = self.class_r_file()
+        lines = self.LINES.splitlines(keepends=True)
+        interface = [lines[i] for i in (25, 18, 9, 2)]  # about 13%, out of order
+        write(self.root, {"crates/plain/src/lib.rs": "fn written_from_the_specification() {}\n" + "".join(interface)})
+        self.commit()
+        output = self.check("--base", base)[1]
+        self.assertIn("keeps 13% of the substantive lines in any order (3% in order)", output)
+        self.approve("crates/plain/src/lib.rs", "keep")
+        self.commit()
+        code, output = self.check("--base", base)
+        self.assertEqual(code, 0, output)
+        # The entry may leave in the same pull request.
+        baseline = self.root / check_provenance.BASELINE
+        baseline.write_text(baseline.read_text().split("[[file]]")[0].rstrip() + "\n")
+        (self.root / check_provenance.BASELINE_TXT).write_text(check_provenance.BASELINE_TXT_GRAMMAR)
+        self.commit()
+        code, output = self.check("--base", base)
+        self.assertEqual(code, 0, output)
+
+    def test_a_keep_approval_does_not_accept_lines_kept_in_order(self):
+        self.class_r_file()
+        padding = "".join(f"let padding_line_number_{i} = own_value({i});\n" for i in range(300))
+        write(self.root, {"crates/plain/src/lib.rs": self.LINES + padding})
+        padded = self.commit()
+        write(self.root, {"crates/plain/src/lib.rs": self.LINES.replace("(3)", "(4)")})
+        self.approve("crates/plain/src/lib.rs", "keep")
+        self.commit()
+        self.assertIn("crates/plain/src/lib.rs: 97% of the substantive lines this class R file had",
+                      self.check("--base", padded)[1])
+
     def test_downgrading_a_class_r_entry_needs_a_structured_approval(self):
         base = self.class_r_file()
         self.seed("P crates/plain/src/lib.rs", approval="downgraded, approved in the test")
