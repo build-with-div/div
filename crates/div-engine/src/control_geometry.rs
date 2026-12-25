@@ -175,8 +175,12 @@ impl Engine {
         let nodes: Vec<_> = self
             .controls
             .iter()
-            .filter(|(_, state)| state.native_intrinsic_sizing)
-            .filter_map(|(index, _)| self.slots[*index as usize].node.map(|node| (*index, node)))
+            .filter_map(|(index, state)| {
+                let node = self.slots[*index as usize].node?;
+                let sized = state.native_intrinsic_sizing
+                    || self.document.node(node).browser_control.is_some();
+                sized.then_some((*index, node))
+            })
             .collect();
         for (index, node) in nodes {
             let data = self.document.node(node);
@@ -197,6 +201,9 @@ impl Engine {
     }
 
     fn native_control_metadata(&self, node: NodeId) -> Option<ReplacedContent> {
+        if let Some(content) = self.browser_control_size(node) {
+            return Some(content);
+        }
         let data = self.document.node(node);
         let role = data.form_control?;
         if !matches!(role, FormControlRole::TextInput | FormControlRole::TextArea) {

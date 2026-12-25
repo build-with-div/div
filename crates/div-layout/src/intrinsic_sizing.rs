@@ -1006,8 +1006,10 @@ fn compute_intrinsic_block_sizes_uncached(
 
     let border = used_border.unwrap_or_else(|| resolve_border(style));
     let padding = resolve_padding(style, LayoutUnit::zero());
-    let bp_inline = border.inline_sum() + padding.inline_sum();
-    let bp_block = border.block_sum() + padding.block_sum();
+    // A forced scrollbar takes its space beside the content.
+    let scrollbars = crate::scrollbars::intrinsic_insets(doc, node_id);
+    let bp_inline = border.inline_sum() + padding.inline_sum() + scrollbars.inline_sum();
+    let bp_block = border.block_sum() + padding.block_sum() + scrollbars.block_sum();
 
     let mut min_inline = LayoutUnit::zero();
     // CSS Sizing 3 §4.1: Max-content inline size must accommodate all floats

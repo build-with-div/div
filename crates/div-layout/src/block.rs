@@ -604,7 +604,13 @@ fn replaced_layout(doc: &dyn LayoutDocument, node_id: NodeId, space: &Constraint
                     / LayoutUnit::from_i32(2))
                 + LayoutUnit::from_f32(line.ascent)
         }
-        _ => fragment.size.height - fragment.margin.bottom,
+        Some(div_dom::FormControlRole::Checkbox | div_dom::FormControlRole::Radio)
+            if node.browser_control.is_some() && node.form_control_native_appearance =>
+        {
+            fragment.size.height
+        }
+        _ => crate::browser_control::label_baseline(doc, &fragment)
+            .unwrap_or(fragment.size.height - fragment.margin.bottom),
     };
     fragment.first_baseline = Some(baseline);
     fragment.last_baseline = Some(baseline);
@@ -2325,7 +2331,7 @@ pub(crate) fn block_layout_contents(
         && has_block
         && !has_inline
     {
-        let marker_line = list_marker_line_height(style);
+        let marker_line = crate::list_marker::line_height(doc.source_document(), style);
         block_offset = block_offset + marker_line;
         intrinsic_block_size = intrinsic_block_size + marker_line;
         start_margin_resolved = true;
@@ -5123,7 +5129,7 @@ pub(crate) fn block_layout_contents(
         && height_is_effectively_auto
     {
         intrinsic_block_size =
-            intrinsic_block_size.max_of(content_edge + list_marker_line_height(style));
+            intrinsic_block_size.max_of(content_edge + crate::list_marker::line_height(doc.source_document(), style));
     }
 
     // HTML editing hosts generate an empty line box even when they have no
@@ -5135,7 +5141,7 @@ pub(crate) fn block_layout_contents(
         && height_is_effectively_auto
     {
         intrinsic_block_size =
-            intrinsic_block_size.max_of(content_edge + list_marker_line_height(style));
+            intrinsic_block_size.max_of(content_edge + crate::list_marker::line_height(doc.source_document(), style));
     }
 
     // Add bottom border + padding
@@ -5167,6 +5173,7 @@ pub(crate) fn block_layout_contents(
         border_padding_block
     } else {
         crate::containment::logical_block_fallback(physical_style)
+            .or_else(|| crate::browser_control::list_box_height(doc, node_id, &child_fragments))
             .map_or(intrinsic_block_size, |fallback| {
                 fallback + border_padding_block
             })
@@ -6276,7 +6283,7 @@ fn subtree_has_visible_in_flow_content(doc: &dyn LayoutDocument, node_id: NodeId
             ElementTag::Text => child
                 .text
                 .as_deref()
-                .is_some_and(|text| text.chars().any(|character| !character.is_whitespace())),
+                .is_some_and(|text| text.chars().any(|character| !crate::table::is_css_space(character))),
             ElementTag::Break | ElementTag::WordBreak => false,
             _ => subtree_has_visible_in_flow_content(doc, child_id),
         }
@@ -6310,7 +6317,7 @@ fn node_has_visible_in_flow_content(doc: &dyn LayoutDocument, node_id: NodeId) -
         return node
             .text
             .as_deref()
-            .is_some_and(|text| text.chars().any(|character| !character.is_whitespace()));
+            .is_some_and(|text| text.chars().any(|character| !crate::table::is_css_space(character)));
     }
     subtree_has_visible_in_flow_content(doc, node_id)
 }
@@ -6331,7 +6338,7 @@ fn inline_node_generates_line_box(doc: &dyn LayoutDocument, node_id: NodeId) -> 
     }
     match node.tag {
         ElementTag::Text => node.text.as_deref().is_some_and(|text| {
-            if text.chars().any(|character| !character.is_whitespace()) {
+            if text.chars().any(|character| !crate::table::is_css_space(character)) {
                 return true;
             }
             match node.style.white_space {
@@ -6362,7 +6369,7 @@ fn subtree_contains_only_out_of_flow_content(doc: &dyn LayoutDocument, node_id: 
             && child
                 .text
                 .as_deref()
-                .is_none_or(|text| text.chars().all(char::is_whitespace))
+                .is_none_or(|text| text.chars().all(crate::table::is_css_space))
         {
             continue;
         }
@@ -11367,17 +11374,6 @@ fn collapsed_multicol_child_end_margin(
         }
     }
     strut.sum()
-}
-
-fn list_marker_line_height(style: &ComputedStyle) -> LayoutUnit {
-    let marker_style = style.marker_style.as_deref().unwrap_or(style);
-    let marker_line_height = match marker_style.line_height {
-        LineHeight::Normal => marker_style.font_size * 1.2,
-        LineHeight::Number(n) => marker_style.font_size * n,
-        LineHeight::Length(px) => px,
-        LineHeight::Percentage(pct) => marker_style.font_size * pct / 100.0,
-    };
-    LayoutUnit::from_f32(marker_line_height.max(marker_style.font_size).floor())
 }
 
 fn snap_wrapped_multicol_fragment_consumption(
@@ -35719,7 +35715,7 @@ fn layout_multicol(
             let spanner_visual_offset = if spanner_frag.paint_zero_block_outline
                 && style.list_style_position == ListStylePosition::Inside
             {
-                (list_marker_line_height(style) - LayoutUnit::from_i32(1)).clamp_negative_to_zero()
+                (crate::list_marker::line_height(doc.source_document(), style) - LayoutUnit::from_i32(1)).clamp_negative_to_zero()
             } else {
                 LayoutUnit::zero()
             };
@@ -35856,7 +35852,7 @@ fn layout_multicol(
             && style.list_style_position == ListStylePosition::Inside
         {
             auto_block_size =
-                auto_block_size.max_of(list_marker_line_height(style) + border_padding_block);
+                auto_block_size.max_of(crate::list_marker::line_height(doc.source_document(), style) + border_padding_block);
         }
         auto_block_size
     });

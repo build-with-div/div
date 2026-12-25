@@ -4,7 +4,9 @@ mod accessibility;
 mod animation;
 mod animation_timeline;
 mod authored_source;
+mod base_sheets;
 mod blockify;
+mod browser_controls;
 mod canvas_element;
 mod client_geometry;
 mod compositor_scene;
@@ -18,11 +20,13 @@ mod dialog;
 mod element_dimensions;
 mod font_face_sheet;
 mod focus_navigation;
+mod font_size_defaults;
 mod foreign_elements;
 mod form_validation;
 mod forms;
 mod generated_boxes;
 mod hit_geometry;
+mod html_hints;
 mod image;
 pub use css_images::LoadedImage;
 #[doc(hidden)]
@@ -2309,7 +2313,11 @@ impl Engine {
             &self.rule_set.registered,
             lengths,
         );
-        style.update_derived(|fields| fields.custom_properties = custom);
+        let (substituted, font_rule) = self.font_defaults(substituted, parent);
+        style.update_derived(|fields| {
+            fields.custom_properties = custom;
+            fields.font_size_basis = font_rule.basis;
+        });
         // Flow-relative properties become physical ones, in their order.
         let substituted = match div_style::settle_virtual_properties(&substituted, &style, parent) {
             Some(settled) => std::borrow::Cow::Owned(settled),
@@ -2373,7 +2381,8 @@ impl Engine {
                     })?;
             }
         }
-        let font_size = font_style.font_size;
+        let font_size = font_rule.size(font_style.font_size);
+        font_style.update_derived(|fields| fields.font_size = font_size);
         style.update_derived(|fields| fields.font_size = font_size);
         // Metric-dependent lengths see every final font/line-height property,
         // even when width or padding was declared before the font family.
@@ -3502,6 +3511,8 @@ impl Engine {
             }
             self.dirty.hit_test = false;
         }
+        self.sync_browser_controls()?;
+        self.sync_canvas_scheme();
         if !self.dirty.visual() {
             return self
                 .latest_scene
