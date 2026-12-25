@@ -46,7 +46,12 @@
     "calc(1px + 2px)",
     "\t1px\n2px ",
     "1px/**/2px",
-    "1px solid"
+    "1px solid",
+    "3pt 1in 2pc 2.54cm",
+    "25.4mm 101.6Q",
+    "-3PT",
+    "1dvh",
+    "1cqw 1vi"
    ]
   },
   "padding": {
@@ -94,7 +99,9 @@
     "calc(1px + 2px)",
     "\t1px\n2px ",
     "1px/**/2px",
-    "1px solid"
+    "1px solid",
+    "3pt 1in",
+    "-3pt"
    ]
   },
   "inset": {
@@ -369,7 +376,10 @@
     "-0px solid",
     "1px solid currentcolor red",
     "medium",
-    "1px solid hsl(0 100% 50%)"
+    "1px solid hsl(0 100% 50%)",
+    "1pt solid",
+    "1in solid red",
+    "1e8px solid"
    ]
   },
   "border-top": {
@@ -537,7 +547,8 @@
     "initial",
     "var(--ten)",
     "var(--pair)",
-    "var(--missing)"
+    "var(--missing)",
+    "1in 0.2pt"
    ]
   },
   "border-style": {
@@ -582,7 +593,8 @@
     "initial",
     "var(--red)",
     "var(--red) var(--missing, blue)",
-    "var(--missing)"
+    "var(--missing)",
+    "rgb(0 0 0 / 25%)"
    ]
   },
   "border-radius": {
@@ -621,7 +633,8 @@
     "calc(1px + 2px)",
     "0 / 0",
     "1px /2px",
-    "1px 2px 3px 4px / 5px"
+    "1px 2px 3px 4px / 5px",
+    "3pt / 1pc"
    ]
   },
   "outline": {
@@ -656,7 +669,9 @@
     "initial",
     "var(--line)",
     "var(--missing)",
-    "1px, solid"
+    "1px, solid",
+    "0.1cm solid",
+    "1e8px solid"
    ]
   },
   "background": {
@@ -749,7 +764,11 @@
     "none, none",
     "none red, none",
     "red , , red",
-    "red calc(1px + 2px) 0"
+    "red calc(1px + 2px) 0",
+    "rgb(0 0 0 / 50%)",
+    "rgba(0, 0, 0, 50%)",
+    "rgb(0 0 0 / 150%)",
+    "rgb(1, 2, 3, -5%)"
    ]
   },
   "font": {
@@ -859,7 +878,8 @@
     "large-caps 16px serif",
     "1e1px serif",
     "auto serif",
-    "16px/auto serif"
+    "16px/auto serif",
+    "12pt serif"
    ]
   },
   "list-style": {
@@ -1156,7 +1176,8 @@
     "1 / span",
     "1 / span 2 foo",
     "foo / foo",
-    "a / a 2"
+    "a / a 2",
+    "\\66oo / 2"
    ]
   },
   "grid-column": {
@@ -1364,7 +1385,8 @@
     "inherit",
     "initial",
     "var(--line)",
-    "var(--missing)"
+    "var(--missing)",
+    "1pt solid"
    ]
   },
   "text-decoration": {
@@ -1422,7 +1444,8 @@
     "grammar-error",
     "auto underline",
     "currentcolor",
-    "line-through 0.5px"
+    "line-through 0.5px",
+    "underline rgb(0 0 0 / 50%)"
    ]
   }
  },
@@ -1535,7 +1558,7 @@
   "outline-width: 5",
   "column-rule-width: thin",
   "column-rule-width: 1.7px",
-  "column-rule-width: 3",
+  "column-rule-width: 7",
   "column-rule-style: hidden",
   "overflow-x: overlay",
   "list-style-position: outside",

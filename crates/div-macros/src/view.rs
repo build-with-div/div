@@ -10,9 +10,29 @@ use syn::parse::{Parse, ParseStream};
 use syn::{braced, Expr, Ident, LitStr, Token};
 
 fn property(prop: &str, span: Span) -> Result<div_style::StyleProperty, TokenStream> {
-    div_style::StyleProperty::from_css_name(prop).ok_or_else(|| {
-        syn::Error::new(span, format!("unknown Div style property `{prop}`")).to_compile_error()
-    })
+    div_style::longhand_named(prop)
+        .ok_or_else(|| syn::Error::new(span, unknown_property(prop)).to_compile_error())
+}
+
+fn unknown_property(prop: &str) -> String {
+    format!("unknown Div style property `{prop}`")
+}
+
+/// The longhands a static `style:prop="value"` sets, read as `style!` reads
+/// `prop: value`. The element takes typed values only, so CSS-wide keywords
+/// and `var()` are errors until run-time writes take them.
+fn static_style(prop: &str, value: &str) -> Result<div_style::Longhands, String> {
+    let longhands =
+        div_style::expand_declaration(prop, value).ok_or_else(|| unknown_property(prop))??;
+    let limit = longhands
+        .iter()
+        .find_map(|(_, value)| div_style::runtime_value_limit(value));
+    match limit {
+        Some(limit) => Err(format!(
+            "`{value}` in `style:{prop}`: {limit}; `stylesheet!` and the `style` attribute take it"
+        )),
+        None => Ok(longhands),
+    }
 }
 
 /// An expression that builds `value` under `::div::typed_style`.
@@ -597,16 +617,7 @@ fn gen_attr_stmt(attr: &Attr) -> TokenStream {
             }
         }
         Attr::StyleStatic { prop, value, span } => {
-            let parsed = match div_style::Shorthand::from_css_name(prop) {
-                Some(shorthand) => shorthand.expand(&value.value()),
-                None => match property(prop, *span) {
-                    Ok(property) => div_style::parse_literal(property, &value.value())
-                        .map(|parsed| vec![(property, parsed)])
-                        .map_err(|error| error.to_string()),
-                    Err(error) => return error,
-                },
-            };
-            let declarations = match parsed {
+            let declarations = match static_style(prop, &value.value()) {
                 Ok(declarations) => declarations,
                 Err(error) => return syn::Error::new(value.span(), error).to_compile_error(),
             };
@@ -630,12 +641,8 @@ fn gen_attr_stmt(attr: &Attr) -> TokenStream {
                 Ok(value) => value,
                 Err(error) => return error,
             };
+            let expected = dynamic_type_tokens(property);
             let property = property_tokens(property);
-            let expected =
-                dynamic_type_tokens(match div_style::StyleProperty::from_css_name(prop) {
-                    Some(value) => value,
-                    None => unreachable!(),
-                });
             quote_spanned! {*span=> {
                 let __style_node = __el.downgrade();
                 ::div::create_effect({
@@ -845,6 +852,41 @@ mod tests {
     /// Helper: parse a token stream as a ViewBody and assert success.
     fn parse_ok(input: TokenStream) -> ViewBody {
         syn::parse2::<ViewBody>(input).expect("failed to parse view body")
+    }
+
+    #[test]
+    fn static_styles_read_values_as_style_does() {
+        use div_style::StyleProperty as P;
+        for (prop, value) in [
+            ("border", "1PX solid"),
+            ("inset", "1in"),
+            ("list-style-type", "none"),
+            ("grid-row", "1 / 3"),
+        ] {
+            let block =
+                div_style::declaration_block::parse_declaration_block(&format!("{prop}: {value}"))
+                    .unwrap();
+            let block: Vec<_> = block
+                .iter()
+                .map(|one| (one.property().unwrap(), one.value().unwrap().clone()))
+                .collect();
+            assert_eq!(static_style(prop, value), Ok(block), "{prop}: {value}");
+        }
+        assert_eq!(
+            static_style("list-style-type", "none").unwrap()[0].0,
+            P::ListStyleType
+        );
+        for (prop, value, error) in [
+            ("margin", "inherit", "CSS-wide keywords cannot be applied"),
+            ("margin", "var(--x)", "var() cannot be applied"),
+            ("border", "1px solid var(--line)", "var() cannot be applied"),
+            ("color", "inherit", "CSS-wide keywords cannot be applied"),
+            ("align-items", "left", "invalid literal `left`"),
+            ("nonsense", "1", "unknown Div style property `nonsense`"),
+        ] {
+            let found = static_style(prop, value).unwrap_err();
+            assert!(found.contains(error), "{prop}: {value}: {found}");
+        }
     }
 
     #[test]

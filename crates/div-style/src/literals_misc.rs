@@ -156,7 +156,7 @@ fn grid_line(words: &[Part]) -> Option<GridLine> {
             if integer == 0 || index.replace(integer).is_some() {
                 return None;
             }
-        } else if !custom_ident(word) || name.replace(word.text.to_owned()).is_some() {
+        } else if !custom_ident(word) || name.replace(word.decoded()).is_some() {
             return None;
         }
     }

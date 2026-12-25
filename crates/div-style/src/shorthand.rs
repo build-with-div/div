@@ -1,14 +1,15 @@
 //! CSS shorthands: one declaration that sets several longhands.
 //!
-//! `style!`, `stylesheet!` and the `style` attribute all pass through
-//! [`expand`] after `!important` and the declaration's name are read. It turns
+//! `style!`, `stylesheet!`, `view!`'s static `style:` attributes and the
+//! `style` attribute all pass through [`expand`] after `!important` and the
+//! declaration's name are read. It turns
 //! a shorthand into declarations of its longhands, so the cascade, `var()` and
 //! the runtime only ever see longhands:
 //!
 //! - a CSS-wide keyword goes to every longhand;
 //! - a value with `var()` stays pending on every longhand, with a note of its
 //!   shorthand, and is expanded after substitution
-//!   ([`crate::parse_substituted`]);
+//!   ([`crate::expand_substituted`]);
 //! - any other value is parsed with the shorthand's grammar. A longhand the
 //!   value does not mention is reset to its initial value, and one invalid
 //!   part makes the whole declaration invalid.
@@ -26,7 +27,7 @@ use crate::{
 };
 
 /// Longhand declarations, in the order they apply.
-pub(crate) type Longhands = Vec<(StyleProperty, StyleValue)>;
+pub type Longhands = Vec<(StyleProperty, StyleValue)>;
 
 macro_rules! shorthands {
     ($($variant:ident $name:literal $expand:path => [$($longhand:ident),+ $(,)?];)+) => {
@@ -150,7 +151,8 @@ impl Shorthand {
 }
 
 /// The property a declaration's lowercase name sets when it is no shorthand.
-pub(crate) fn longhand(name: &str) -> Option<StyleProperty> {
+#[doc(hidden)]
+pub fn longhand(name: &str) -> Option<StyleProperty> {
     match name {
         // Div's schema names this longhand after its shorthand.
         "list-style-type" => Some(StyleProperty::ListStyleType),
@@ -161,7 +163,8 @@ pub(crate) fn longhand(name: &str) -> Option<StyleProperty> {
 /// The longhand declarations `name: value` stands for: the property itself,
 /// or a shorthand's longhands. `raw` keeps the source's whitespace, which a
 /// value with `var()` serializes. `None` when Div has no such property.
-pub(crate) fn expand(name: &str, raw: &str) -> Option<Result<Longhands, String>> {
+#[doc(hidden)]
+pub fn expand(name: &str, raw: &str) -> Option<Result<Longhands, String>> {
     let name = name.to_ascii_lowercase();
     if let Some(shorthand) = Shorthand::from_css_name(&name) {
         return Some(expand_shorthand(shorthand, raw));

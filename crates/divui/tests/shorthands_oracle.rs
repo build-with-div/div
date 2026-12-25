@@ -4,9 +4,10 @@
 //! `tools/qualification/capture_shorthands_oracle.py` recorded, for each case
 //! of `tests/fidelity/fixtures/shorthands-v1/cases.json`, whether Chromium
 //! accepts the declaration and what every longhand computes to. This test
-//! builds the same element and compares each longhand Div has. The cases Div
-//! reads otherwise are listed in `div-gaps.json` with the reason, and the test
-//! fails when that list is out of date in either direction.
+//! builds the same element and compares every longhand; one Div has no
+//! property for counts as its initial value. The cases Div reads otherwise are
+//! listed in `div-gaps.json` with the reason, and the test fails when that
+//! list is out of date in either direction.
 //!
 //! `crates/div-macros/tests/shorthands_oracle.rs` checks that `style!` and
 //! `stylesheet!` read each case as the attribute does.
@@ -29,15 +30,16 @@ const ORACLE: &str =
 const CASES: &str = include_str!("../../../tests/fidelity/fixtures/shorthands-v1/cases.json");
 const GAPS: &str = include_str!("../../../tests/fidelity/fixtures/shorthands-v1/div-gaps.json");
 
-/// Chromium longhands Div has no property for.
-const MISSING: [&str; 7] = [
-    "background-image",
-    "background-origin",
-    "background-position-x",
-    "background-position-y",
-    "background-repeat",
-    "background-size",
-    "list-style-image",
+/// Chromium longhands Div has no property for, and their initial values: all
+/// that Div can stand for, so any other value is a gap.
+const MISSING: [(&str, &str); 7] = [
+    ("background-image", "none"),
+    ("background-origin", "padding-box"),
+    ("background-position-x", "0%"),
+    ("background-position-y", "0%"),
+    ("background-repeat", "repeat"),
+    ("background-size", "auto"),
+    ("list-style-image", "none"),
 ];
 
 /// The parts of `border-image`, which Div keeps in one property without a
@@ -123,7 +125,6 @@ fn differences<'a>(
 ) -> Vec<String> {
     expected
         .into_iter()
-        .filter(|(name, _)| !MISSING.contains(name))
         .filter_map(|(name, chromium)| {
             let div = value(style, name);
             (div != normal(name, chromium))
@@ -209,7 +210,7 @@ fn style_attribute_shorthands_compute_as_in_chromium() {
         found_computed, computed,
         "a gap that closed leaves div-gaps.json"
     );
-    assert_eq!(compared, 1279);
+    assert_eq!(compared, 1302);
 }
 
 #[test]
@@ -262,10 +263,6 @@ fn normal(name: &str, chromium: &str) -> String {
             let percent: f32 = chromium.trim_end_matches('%').parse().unwrap();
             format!("{}px", percent / 100.0 * 20.0)
         }
-        // Div paints the colour with the last layer's, and keeps only that.
-        "background-attachment" | "background-clip" => {
-            chromium.rsplit(", ").next().unwrap().to_owned()
-        }
         name if RESET_ONLY.contains(&name) => keyword(chromium == "normal"),
         _ => chromium.to_owned(),
     }
@@ -278,6 +275,9 @@ fn value(style: &ComputedStyle, name: &str) -> String {
             None => (*initial).to_owned(),
             Some(image) => format!("{image:?}"),
         };
+    }
+    if let Some((_, initial)) = MISSING.iter().find(|(missing, _)| *missing == name) {
+        return (*initial).to_owned();
     }
     let current = |value: StyleColor| match value {
         StyleColor::CurrentColor => color(style.color),
@@ -312,10 +312,10 @@ fn value(style: &ComputedStyle, name: &str) -> String {
         "align-self" => item_alignment(style.align_self),
         "justify-items" => item_alignment(style.justify_items),
         "justify-self" => item_alignment(style.justify_self),
-        "border-top-width" => format!("{}px", style.effective_border_top()),
-        "border-right-width" => format!("{}px", style.effective_border_right()),
-        "border-bottom-width" => format!("{}px", style.effective_border_bottom()),
-        "border-left-width" => format!("{}px", style.effective_border_left()),
+        "border-top-width" => line_width(style.effective_border_top()),
+        "border-right-width" => line_width(style.effective_border_right()),
+        "border-bottom-width" => line_width(style.effective_border_bottom()),
+        "border-left-width" => line_width(style.effective_border_left()),
         "border-top-style" => debug(style.border_top_style),
         "border-right-style" => debug(style.border_right_style),
         "border-bottom-style" => debug(style.border_bottom_style),
@@ -328,10 +328,10 @@ fn value(style: &ComputedStyle, name: &str) -> String {
         "border-top-right-radius" => radius(style, 1),
         "border-bottom-right-radius" => radius(style, 2),
         "border-bottom-left-radius" => radius(style, 3),
-        "outline-width" => format!("{}px", style.outline_width),
+        "outline-width" => line_width(style.outline_width),
         "outline-style" => debug::<BorderStyle>(style.outline_style),
         "outline-color" => current(style.outline_color),
-        "column-rule-width" => format!("{}px", style.column_rule_width),
+        "column-rule-width" => line_width(style.column_rule_width),
         "column-rule-style" => debug(style.column_rule_style),
         "column-rule-color" => current(style.column_rule_color),
         "background-attachment" => debug::<BackgroundAttachment>(style.background_attachment),
@@ -475,8 +475,29 @@ fn color(value: Color) -> String {
     match a {
         255 => format!("rgb({r}, {g}, {b})"),
         0 => format!("rgba({r}, {g}, {b}, 0)"),
-        _ => panic!("the cases use alpha 0 and 1 only"),
+        // Two decimals when they give the same 8 bits, else three.
+        _ => {
+            let alpha = f32::from(a) / 255.0;
+            let short = (alpha * 100.0).round() / 100.0;
+            let alpha = if (short * 255.0).round() as u8 == a {
+                short
+            } else {
+                (alpha * 1000.0).round() / 1000.0
+            };
+            format!("rgba({r}, {g}, {b}, {alpha})")
+        }
     }
+}
+
+/// A line width: Chromium writes six digits of any number, and an exponent
+/// from a million up.
+fn line_width(value: i32) -> String {
+    if value < 1_000_000 {
+        return format!("{value}px");
+    }
+    let text = format!("{value:.5e}");
+    let (digits, exponent) = text.split_once('e').unwrap();
+    format!("{digits}e+{exponent:0>2}px")
 }
 
 fn content_alignment(value: ContentAlignment) -> String {

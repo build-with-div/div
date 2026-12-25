@@ -388,6 +388,11 @@ fn resolve_axis_range(
             start,
             span: end - start,
         }),
+        // An end line before the start line: the two swap (CSS Grid 2, 8.3.1).
+        (Some(start), Some(end), _, _) if end < start => Some(AxisRange {
+            start: end,
+            span: start - end,
+        }),
         (Some(start), _, _, Some(span)) => Some(AxisRange { start, span }),
         (_, Some(end), Some(span), _) => Some(AxisRange {
             start: end.saturating_sub(span),

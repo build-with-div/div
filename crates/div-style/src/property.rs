@@ -15,23 +15,22 @@ use crate::{
     FontSynthesisShorthand, FontVariantAlternates, FontVariantCaps, FontVariantEastAsian,
     FontVariantEmoji, FontVariantLigatures, FontVariantNumeric, FontVariantPosition,
     FontVariantShorthand, FontVariation, FontVariationList, FontWeight, GeneratedContentItem,
-    GenericFontFamily, GridAutoFlow, GridPlacement, GridTemplateAreas, GridTrackList,
-    GridTrackSize, HangingPunctuation, HyphenateCharacter, HyphenationLimits, Hyphens,
-    InitialLetter, InitialLetterValue, ItemAlignment, ItemPosition, LineBreak, LineClamp,
-    LineHeight, LinearGradient, ListStylePosition, ListStyleType, MarginTrim, ObjectFit,
-    ObjectPosition, OpenTypeFeatureList, Overflow, OverflowAlignment, OverflowClipBox,
-    OverflowWrap, Position, PositionArea, QuotePair, Resize, RubyAlign, RubyOverhang, RubyPosition,
-    ScrollMarkerGroup, ScrollSnapAlign, ScrollSnapAxis, ScrollSnapStop, ScrollSnapStrictness,
-    ScrollTargetGroup, ScrollbarGutter, ScrollbarWidth, ShapeOutside, StyleColor, TabSize,
-    TableLayout, TextAlign, TextAlignLast, TextAutospace, TextBoxEdge, TextBoxShorthand,
-    TextBoxTrim, TextCombineUpright, TextDecorationLine, TextDecorationShorthand,
-    TextDecorationSkipInk, TextDecorationStyle, TextDecorationThickness, TextEmphasisFill,
-    TextEmphasisMark, TextEmphasisPosition, TextEmphasisShorthand, TextEmphasisStyle, TextJustify,
-    TextOrientation, TextOverflow, TextRendering, TextShadow, TextShadowList, TextSizeAdjust,
-    TextSpacingTrim, TextTransform, TextUnderlinePosition, TextWrap, TextWrapMode,
-    TextWrapShorthand, TextWrapStyle, Transform2D, TypographyValue, UnicodeBidi, VerticalAlign,
-    Visibility, WebkitBoxOrient, WhiteSpace, WhiteSpaceCollapse, WhiteSpaceShorthand, WordBreak,
-    WritingMode,
+    GridAutoFlow, GridPlacement, GridTemplateAreas, GridTrackList, GridTrackSize,
+    HangingPunctuation, HyphenateCharacter, HyphenationLimits, Hyphens, InitialLetter,
+    InitialLetterValue, ItemAlignment, ItemPosition, LineBreak, LineClamp, LineHeight,
+    LinearGradient, ListStylePosition, ListStyleType, MarginTrim, ObjectFit, ObjectPosition,
+    OpenTypeFeatureList, Overflow, OverflowAlignment, OverflowClipBox, OverflowWrap, Position,
+    PositionArea, QuotePair, Resize, RubyAlign, RubyOverhang, RubyPosition, ScrollMarkerGroup,
+    ScrollSnapAlign, ScrollSnapAxis, ScrollSnapStop, ScrollSnapStrictness, ScrollTargetGroup,
+    ScrollbarGutter, ScrollbarWidth, ShapeOutside, StyleColor, TabSize, TableLayout, TextAlign,
+    TextAlignLast, TextAutospace, TextBoxEdge, TextBoxShorthand, TextBoxTrim, TextCombineUpright,
+    TextDecorationLine, TextDecorationShorthand, TextDecorationSkipInk, TextDecorationStyle,
+    TextDecorationThickness, TextEmphasisFill, TextEmphasisMark, TextEmphasisPosition,
+    TextEmphasisShorthand, TextEmphasisStyle, TextJustify, TextOrientation, TextOverflow,
+    TextRendering, TextShadow, TextShadowList, TextSizeAdjust, TextSpacingTrim, TextTransform,
+    TextUnderlinePosition, TextWrap, TextWrapMode, TextWrapShorthand, TextWrapStyle, Transform2D,
+    TypographyValue, UnicodeBidi, VerticalAlign, Visibility, WebkitBoxOrient, WhiteSpace,
+    WhiteSpaceCollapse, WhiteSpaceShorthand, WordBreak, WritingMode,
 };
 use div_geometry::{Length, LengthType, RasterConfiguration};
 
@@ -761,7 +760,7 @@ pub(crate) fn length(input: &str) -> Option<LengthValue> {
                     return Some(make(number + 0.0));
                 }
             }
-            None
+            crate::literals_box::absolute_length(input)
         }
     }
 }
@@ -998,7 +997,13 @@ fn rgb_color_literal(input: &str) -> Option<Color> {
     }
     let alpha = match alpha {
         None => 255,
-        Some(token) => (rgb_decimal(token, true)?.clamp(0.0, 1.0) * 255.0).round() as u8,
+        Some(token) => {
+            let value = match token.strip_suffix('%') {
+                Some(percent) => rgb_decimal(percent, true)? / 100.0,
+                None => rgb_decimal(token, true)?,
+            };
+            (value.clamp(0.0, 1.0) * 255.0).round() as u8
+        }
     };
     Some(Color::from_rgba8(rgb[0], rgb[1], rgb[2], alpha))
 }
@@ -3438,6 +3443,10 @@ mod tests {
             ("rgb(-50 255 999 / 0.1)", Color::from_rgba8(0, 255, 255, 26)),
             ("rgba(0, 0, 0, -2)", Color::from_rgba8(0, 0, 0, 0)),
             ("rgba(0 0 0 / 2)", Color::from_rgba8(0, 0, 0, 255)),
+            ("rgb(1 2 3 / 50%)", Color::from_rgba8(1, 2, 3, 128)),
+            ("rgba(1, 2, 3, 12.5%)", Color::from_rgba8(1, 2, 3, 32)),
+            ("rgb(1 2 3 / -5%)", Color::from_rgba8(1, 2, 3, 0)),
+            ("rgb(1 2 3 / 150%)", Color::from_rgba8(1, 2, 3, 255)),
             ("#008080", Color::from_rgba8(0, 128, 128, 255)),
             ("teal", Color::from_rgba8(0, 128, 128, 255)),
         ] {
@@ -3484,7 +3493,6 @@ mod tests {
             "rgb(.5,0,0)",
             "rgb(+1,0,0)",
             "rgb(1e2,0,0)",
-            "rgb(1 2 3 / 50%)",
             "rgb(none 0 0)",
             "rgb(from teal r g b)",
             "rgb(calc(1) 2 3)",

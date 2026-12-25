@@ -236,27 +236,23 @@ fn substituted_values_parse_with_the_property_grammar() {
     let mut resolve = values(&[("--n", "3"), ("--one", "2px"), ("--c", "rgb(0, 0, 255)")]);
     // `calc()` over lengths in margins and padding waits for calc() PR 2;
     // the custom-properties-v1 oracle names it as a gap.
-    for (property, shorthand, source) in [
-        (StyleProperty::LineHeight, None, "calc(var(--n) * 1.5)"),
-        (
-            StyleProperty::BorderTopColor,
-            Some(Shorthand::Border),
-            "var(--one) solid var(--c)",
-        ),
-        (
-            StyleProperty::MarginLeft,
-            Some(Shorthand::Margin),
-            "var(--one) var(--one)",
-        ),
-    ] {
-        let text = UnparsedValue::parse(source)
+    let mut substituted = |source| {
+        UnparsedValue::parse(source)
             .unwrap()
             .substitute(&mut resolve)
-            .unwrap();
-        let parsed = parse_substituted(property, shorthand, text.as_str());
+            .unwrap()
+    };
+    let text = substituted("calc(var(--n) * 1.5)");
+    assert!(parse_substituted(StyleProperty::LineHeight, text.as_str()).is_ok());
+    for (shorthand, source) in [
+        (Shorthand::Border, "var(--one) solid var(--c)"),
+        (Shorthand::Margin, "var(--one) var(--one)"),
+    ] {
+        let text = substituted(source);
+        let longhands = expand_substituted(shorthand, text.as_str());
         assert!(
-            parsed.is_ok(),
-            "{source} -> {:?}: {parsed:?}",
+            longhands.is_ok(),
+            "{source} -> {:?}: {longhands:?}",
             text.as_str()
         );
     }

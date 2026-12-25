@@ -290,8 +290,8 @@ impl UnparsedValue {
     }
 
     /// The same text as a value of `shorthand`, pending on one of its
-    /// longhands. After substitution, [`parse_substituted`] expands it and
-    /// takes that longhand's part.
+    /// longhands. After substitution, [`expand_substituted`] gives each
+    /// longhand its part.
     #[doc(hidden)]
     pub fn in_shorthand(mut self, shorthand: Shorthand) -> Self {
         self.shorthand = Some(shorthand);
@@ -669,38 +669,41 @@ pub fn runtime_style_limit(style: &crate::Style) -> Option<&'static str> {
 
 /// Parse a substituted value with `property`'s grammar, as the `style`
 /// attribute reads values. A result that is exactly a CSS-wide keyword acts
-/// as that keyword, as in Chromium 147. The text of a `shorthand` is expanded
-/// first, and gives `property`'s part.
+/// as that keyword, as in Chromium 147.
 #[doc(hidden)]
 pub fn parse_substituted(
     property: crate::StyleProperty,
-    shorthand: Option<Shorthand>,
     text: &str,
 ) -> Result<crate::StyleValue, String> {
+    let text = substituted_text(text)?;
+    match CssWideKeyword::from_css(&text) {
+        Some(keyword) => Ok(crate::StyleValue::Wide(keyword)),
+        None => crate::parse_value(property, &text),
+    }
+}
+
+/// The same for the text of a `shorthand`: the value of each longhand.
+#[doc(hidden)]
+pub fn expand_substituted(shorthand: Shorthand, text: &str) -> Result<crate::Longhands, String> {
+    let text = substituted_text(text)?;
+    match CssWideKeyword::from_css(&text) {
+        Some(keyword) => Ok(shorthand
+            .longhands()
+            .iter()
+            .map(|&longhand| (longhand, crate::StyleValue::Wide(keyword)))
+            .collect()),
+        None => shorthand.expand(&text),
+    }
+}
+
+fn substituted_text(text: &str) -> Result<String, String> {
     // A comment, including one substitution wrote, separates tokens.
     let text = crate::declaration_block::strip_comments(text).map_err(|error| error.message)?;
     let text = crate::declaration_block::collapse_whitespace(&text);
     if text.is_empty() {
         return Err("the value is empty after substitution".into());
     }
-    if let Some(keyword) = CssWideKeyword::from_css(&text) {
-        return Ok(crate::StyleValue::Wide(keyword));
-    }
-    if let Some(shorthand) = shorthand {
-        return shorthand
-            .expand(&text)?
-            .into_iter()
-            .find(|(longhand, _)| *longhand == property)
-            .map(|(_, value)| value)
-            .ok_or_else(|| {
-                format!(
-                    "`{}` sets no `{}`",
-                    shorthand.css_name(),
-                    property.metadata().css_name
-                )
-            });
-    }
-    crate::parse_value(property, &text)
+    Ok(text)
 }
 
 /// CSS Syntax 3.3 preprocessing, so token ranges index the stored text.

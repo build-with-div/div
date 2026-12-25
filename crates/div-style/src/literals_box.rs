@@ -62,6 +62,29 @@ pub(crate) fn number(input: &str) -> Option<f32> {
         .map(|number| number + 0.0)
 }
 
+/// A `<length>` in one of the absolute units but `px`, in pixels (CSS Values
+/// 4, 6.2).
+pub(crate) fn absolute_length(input: &str) -> Option<LengthValue> {
+    [
+        ("in", 96.0, 1.0),
+        ("cm", 96.0, 2.54),
+        ("mm", 96.0, 25.4),
+        ("q", 96.0, 101.6),
+        ("pt", 96.0, 72.0),
+        ("pc", 96.0, 6.0),
+    ]
+    .into_iter()
+    .find_map(|(unit, pixels, per)| {
+        let number = input.strip_suffix(unit)?;
+        let number: f64 = crate::inline_style::is_css_number(number)
+            .then(|| number.parse().ok())
+            .flatten()?;
+        let pixels = (number * pixels / per) as f32;
+        // `-0pt` is `0px`.
+        pixels.is_finite().then_some(LengthValue::px(pixels + 0.0))
+    })
+}
+
 /// A `<length-percentage>`. `length` also reads `auto` and `none`.
 pub(crate) fn length_percentage(input: &str) -> Option<LengthValue> {
     length(input).filter(|value| match value {

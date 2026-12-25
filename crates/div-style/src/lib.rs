@@ -66,6 +66,8 @@ pub use inline_style::*;
 pub use layout_systems::*;
 pub use property::*;
 pub use radius_axes::*;
-pub use shorthand::Shorthand;
+#[doc(hidden)]
+pub use shorthand::{expand as expand_declaration, longhand as longhand_named};
+pub use shorthand::{Longhands, Shorthand};
 pub use transform_composition::*;
 pub use typography::*;
