@@ -57,7 +57,8 @@ input:not([type=range i], [type=checkbox i], [type=radio i], [type=image i]) {
 input[type=search i] { box-sizing: border-box; }
 input:is([type=date i], [type=time i], [type=datetime-local i], [type=month i], [type=week i]) {
   font-family: monospace;
-  padding: 0 0 0 1px;
+  padding: 0;
+  padding-inline-start: 1px;
   cursor: default;
 }
 
@@ -210,3 +211,9 @@ legend[align=right i] { justify-self: right; text-align: right; }
 
 form { display: block; }
 label { cursor: default; }
+
+/* The focus ring of a tick mark or a dot stands off (ua-defaults-v1, cases
+   look-focus-checkbox and look-focus-radio). */
+input:is([type="checkbox" i], [type="radio" i]):focus-visible {
+  outline-offset: 2px;
+}

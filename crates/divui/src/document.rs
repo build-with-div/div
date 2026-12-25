@@ -1882,6 +1882,9 @@ impl Document {
         // DefaultSpaceEventHandler`): Shift pages back; Ctrl, Alt and Meta
         // do not scroll.
         if let Some(text) = committed {
+            if self.date_field_text(target, text)? {
+                return Ok(());
+            }
             self.dispatch_text_input(text)?;
         }
         if is_space
@@ -2027,6 +2030,9 @@ impl Document {
             return Ok(KeyDefault::Handled);
         }
         if key_code == 9 || key.eq_ignore_ascii_case("tab") {
+            if self.tab_in_date_field(target, !modifiers.contains(Modifiers::SHIFT))? {
+                return Ok(KeyDefault::Handled);
+            }
             return self
                 .advance_focus(if modifiers.contains(Modifiers::SHIFT) {
                     -1
@@ -2049,6 +2055,9 @@ impl Document {
                 "v" => return handled(self.paste_clipboard()),
                 _ => {}
             }
+        }
+        if self.date_field_key(target, key_code, key, modifiers)? {
+            return Ok(KeyDefault::Handled);
         }
         let adjustment = match (key_code, key.to_ascii_lowercase().as_str()) {
             (37 | 38, _) | (_, "arrowleft" | "arrowup") => Some(ControlAdjustment::Previous),
@@ -2250,6 +2259,13 @@ impl Document {
         let next = self.with_engine(|engine| engine.next_focus_target(direction))??;
         if let Some(next) = next {
             self.change_focus(Some(next), FocusOrigin::Keyboard)?;
+            if direction < 0 {
+                // Going backwards starts at a date field's last part.
+                self.with_engine_mut(|engine| match engine.focused() {
+                    Some(focused) => engine.enter_date_field(focused, true),
+                    None => Ok(()),
+                })?;
+            }
         }
         Ok(())
     }
@@ -2657,7 +2673,7 @@ impl Document {
         }
     }
 
-    fn notify_control_activation(&self, target: NodeHandle) -> Result<(), Error> {
+    pub(crate) fn notify_control_activation(&self, target: NodeHandle) -> Result<(), Error> {
         if !self.control_target_is_live(target)? {
             return Ok(());
         }

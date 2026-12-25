@@ -167,6 +167,7 @@ pub mod canvas;
 ))]
 mod caret_blink;
 pub mod click_count;
+mod date_fields;
 mod dialog_element;
 mod dom_exception;
 mod popover_element;

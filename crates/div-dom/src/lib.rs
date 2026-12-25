@@ -10,6 +10,7 @@
 
 mod attributes;
 mod browser_control;
+mod date_field;
 mod list_ordinals;
 mod generated_text;
 mod identity;
@@ -19,7 +20,8 @@ mod selected_text;
 mod top_layer;
 mod tree;
 
-pub use browser_control::BrowserControl;
+pub use browser_control::{BrowserControl, ControlPart, ControlPicker, moving_bar_start, PROGRESS_ROUND, PROGRESS_STEP};
+pub use date_field::{DateField, DateKey, DateKind, DatePart, DateSteps, DateUnit};
 pub use attributes::{Attribute, Attributes};
 pub use selected_text::SelectedText;
 pub use namespace::{

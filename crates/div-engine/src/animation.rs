@@ -1668,6 +1668,7 @@ impl Engine {
 
     pub fn is_animating(&self) -> bool {
         self.css_animations.has_events()
+            || self.has_moving_bar()
             || (!self.reduced_motion && !self.scroll_animations.is_empty())
             || self.animations.values().any(|animation| {
                 // Reduced motion reaches CSS effects as a media query only.
