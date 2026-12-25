@@ -12,9 +12,14 @@ use crate::landmark_parts::{mount, name};
 use crate::primitives::collection::sort_in_tree_order;
 use crate::primitives::id::unique_id;
 use crate::primitives::roving_focus::{listen, same, set_attribute};
+
+// `list-none`, which the typed setters cannot express.
+div::stylesheet!(list {
+    [data-slot="navigation-menu-list"] { list-style: none }
+});
 use crate::primitives::timer::{after, FrameTimer};
 use crate::primitives::{Direction, Held, Key};
-use crate::states::{ring, theme_name, translucent, StateRules, When};
+use crate::states::{adopt_once, ring, theme_name, translucent, StateRules, When};
 
 #[derive(Clone)]
 struct Menu {
@@ -211,6 +216,7 @@ pub fn NavigationMenu(
 #[allow(non_snake_case)]
 #[component]
 pub fn NavigationMenuList(children: Vec<ViewNode>) -> ViewNode {
+    adopt_once("div-navigation-menu-list", &list::SHEET);
     mount(
         element(
             "ul",
@@ -221,7 +227,6 @@ pub fn NavigationMenuList(children: Vec<ViewNode>) -> ViewNode {
                 ("flex-grow", "1"),
                 ("flex-shrink", "1"),
                 ("flex-basis", "0%"),
-                ("list-style-type", "none"),
                 ("align-items", "center"),
                 ("justify-content", "center"),
                 ("gap", "4px"),
