@@ -67,20 +67,23 @@ impl Engine {
             return data.style.scrollbar_width;
         };
         let slot = &self.slots[index as usize];
-        let mut style = data.style.clone();
+        let mut style = data.computed_style().clone();
         style.update_derived(|fields| fields.scrollbar_width = source);
-        let viewport = (
-            self.viewport.logical_width() as f32,
-            self.viewport.logical_height() as f32,
-        );
+        let viewport = self.css_viewport();
         let cascaded = self
             .cascaded_declarations(index)
             .map(|cascaded| cascaded.declarations.into_owned())
             .unwrap_or_else(|_| slot.authored.clone());
         for contribution in cascaded.contributions() {
+            // A value with `var()` or a CSS-wide keyword is typed only by the
+            // full cascade, which this scrollbar probe does not run.
             if contribution
                 .fields()
                 .contains(CanonicalStyleField::ScrollbarWidth)
+                && !matches!(
+                    contribution.value(),
+                    div_style::StyleValue::Wide(_) | div_style::StyleValue::Unparsed(_)
+                )
             {
                 contribution
                     .project_resolved(&mut style, contribution.value(), viewport)
@@ -90,9 +93,9 @@ impl Engine {
         let parent = if data.parent.is_none() {
             ComputedStyle::initial()
         } else {
-            self.document.node(data.parent).style.clone()
+            self.document.node(data.parent).computed_style().clone()
         };
-        let root_font = self.document.node(self.document.root()).style.font_size;
+        let root_font = self.root_font_size();
         for (property, value) in
             self.animation_values_for_node(index, &style, &parent, root_font, viewport, false)
         {
@@ -126,7 +129,13 @@ impl Engine {
     }
 
     pub(crate) fn control_attribute_changes_geometry(&self, node: NodeId, name: &str) -> bool {
-        match self.document.node(node).tag {
+        let data = self.document.node(node);
+        // The text a control shows is laid out with the page, as after
+        // `set_control_value`.
+        if data.form_control.is_some() && matches!(name, "value" | "placeholder") {
+            return true;
+        }
+        match data.tag {
             ElementTag::Input => matches!(name, "size" | "type"),
             ElementTag::TextArea => matches!(name, "rows" | "cols" | "wrap"),
             _ => false,
@@ -166,19 +175,35 @@ impl Engine {
         let nodes: Vec<_> = self
             .controls
             .iter()
-            .filter(|(_, state)| state.native_intrinsic_sizing)
-            .filter_map(|(index, _)| self.slots[*index as usize].node.map(|node| (*index, node)))
+            .filter_map(|(index, state)| {
+                let node = self.slots[*index as usize].node?;
+                let sized = state.native_intrinsic_sizing
+                    || self.document.node(node).browser_control.is_some();
+                sized.then_some((*index, node))
+            })
             .collect();
         for (index, node) in nodes {
-            let mut style = self.document.node(node).style.clone();
+            let data = self.document.node(node);
+            // Content without a box, such as that of a closed `details`, is
+            // hidden for this update in the used style only.
+            let hidden = data.style.display == Display::None;
+            let mut style = data.computed_style().clone();
             self.adjust_native_control_style(index, node, &mut style);
-            self.document.install_resolved_style(node, style);
+            self.document.install_computed_style(node, style);
+            if hidden {
+                self.document
+                    .update_resolved_style(node, |style| style.display = Display::None);
+            }
             let metadata = self.native_control_metadata(node);
-            self.document.node_mut(node).replaced = metadata;
+            self.release_overwritten_canvas_slot(node, metadata);
+            self.document.set_used_replaced_content(node, metadata);
         }
     }
 
     fn native_control_metadata(&self, node: NodeId) -> Option<ReplacedContent> {
+        if let Some(content) = self.browser_control_size(node) {
+            return Some(content);
+        }
         let data = self.document.node(node);
         let role = data.form_control?;
         if !matches!(role, FormControlRole::TextInput | FormControlRole::TextArea) {
@@ -192,11 +217,11 @@ impl Engine {
         let metrics = font.font_metrics().copied().unwrap_or_default();
         let normal = div_text::used_line_height(&metrics, &LineHeight::Normal, style.font_size);
         let mut line = div_text::used_line_height(&metrics, &style.line_height, style.font_size);
-        let thickness = match self.intrinsic_scrollbar_width(node) {
-            ScrollbarWidth::Auto => 15.0,
-            ScrollbarWidth::Thin => 10.0,
-            ScrollbarWidth::None => 0.0,
-        };
+        let thickness = div_layout::scrollbar_thickness(
+            self.intrinsic_scrollbar_width(node),
+            self.document.zoom(),
+        )
+        .to_f32();
         let horizontal = style.writing_mode.is_horizontal();
         let (inline, block) = if role == FormControlRole::TextInput {
             // The anonymous single-line editor cannot be shorter than normal.
@@ -240,6 +265,22 @@ impl Engine {
                 (average * cols as f32).ceil() + inline_bar,
                 line * rows as f32 + block_bar,
             )
+        };
+        let (inline, block) = if style.field_sizing == div_style::FieldSizing::Content {
+            let (width, height) = div_layout::field_content_size::measure(
+                &self.document,
+                node,
+                style,
+                role,
+                None,
+            );
+            if role == FormControlRole::TextInput {
+                (width.to_f32(), LayoutUnit::from_f32(line).to_f32())
+            } else {
+                (width.to_f32(), height.to_f32())
+            }
+        } else {
+            (inline, block)
         };
         let (width, height) = if horizontal {
             (inline, block)

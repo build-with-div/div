@@ -10,6 +10,9 @@
 //! - Line breaking (UAX#14 + CSS word-break/overflow-wrap/line-break)
 
 pub mod algorithm;
+pub(crate) mod collected_items;
+#[cfg(test)]
+mod collected_items_tests;
 pub mod first_letter;
 pub mod first_line;
 pub mod initial_letter;
@@ -18,5 +21,9 @@ pub mod items_builder;
 pub mod line_breaker;
 pub mod line_info;
 pub mod line_width;
+#[cfg(test)]
+mod mixed_text_corpus;
 pub mod score_line_breaker;
 pub mod text_combine;
+
+mod text_overflow;

@@ -37,6 +37,66 @@ pub struct Selector {
     /// The compounds to the subject's left, nearest first. Each combinator
     /// relates its compound to the compound on its right.
     pub ancestors: Vec<(Combinator, Compound)>,
+    /// The pseudo-element the selector ends in, if any. The subject is then
+    /// its originating element, and the selector styles the pseudo-element,
+    /// never the element itself.
+    pub pseudo_element: Option<PseudoElement>,
+}
+
+/// A pseudo-element a style rule can style.
+#[cfg_attr(
+    feature = "constructor-tokens",
+    derive(crate::constructor_tokens::ConstructorTokens)
+)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum PseudoElement {
+    /// `::backdrop`, the box below a top-layer element (CSS Position 4).
+    Backdrop,
+    /// `::before`, a box before the element's content (CSS Pseudo-Elements 4).
+    Before,
+    /// `::after`, a box after the element's content.
+    After,
+    /// `::marker`, the marker box of a list item.
+    Marker,
+    /// `::placeholder`, the hint in an empty text field.
+    Placeholder,
+    /// `::first-line`, the first formatted line of a block.
+    FirstLine,
+    /// `::first-letter`, the first letter of a block.
+    FirstLetter,
+    /// `::selection`.
+    Selection,
+}
+
+impl PseudoElement {
+    const NAMES: [(&'static str, Self); 8] = [
+        ("backdrop", Self::Backdrop),
+        ("before", Self::Before),
+        ("after", Self::After),
+        ("marker", Self::Marker),
+        ("placeholder", Self::Placeholder),
+        ("first-line", Self::FirstLine),
+        ("first-letter", Self::FirstLetter),
+        ("selection", Self::Selection),
+    ];
+
+    /// The pseudo-element with this name, in any case.
+    pub fn from_css_name(name: &str) -> Option<Self> {
+        Self::NAMES
+            .iter()
+            .find(|(known, _)| name.eq_ignore_ascii_case(known))
+            .map(|(_, pseudo)| *pseudo)
+    }
+
+    /// The one a single colon names too, as CSS2 wrote it.
+    pub(crate) fn from_css2_name(name: &str) -> Option<Self> {
+        Self::from_css_name(name).filter(|pseudo| {
+            matches!(
+                pseudo,
+                Self::Before | Self::After | Self::FirstLine | Self::FirstLetter
+            )
+        })
+    }
 }
 
 /// A compound selector: simple selectors in source order. Never empty.
@@ -131,6 +191,8 @@ pub enum PseudoClass {
     Invalid,
     Open,
     Modal,
+    /// `:popover-open`: a showing popover.
+    PopoverOpen,
     FirstChild,
     LastChild,
     OnlyChild,
@@ -146,6 +208,32 @@ pub enum PseudoClass {
     Where(Vec<Selector>),
     Not(Vec<Selector>),
     Has(Vec<RelativeSelector>),
+    /// `:nth-last-child(An+B of S)`, counted from the last sibling.
+    NthLastChild {
+        step: i32,
+        offset: i32,
+        of: Option<Vec<Selector>>,
+    },
+    /// `:nth-of-type()`; `:first-of-type` is `:nth-of-type(1)`.
+    NthOfType {
+        step: i32,
+        offset: i32,
+    },
+    /// `:nth-last-of-type()`; `:last-of-type` is `:nth-last-of-type(1)`.
+    NthLastOfType {
+        step: i32,
+        offset: i32,
+    },
+    OnlyOfType,
+    /// `:any-link` and `:link`: Div keeps no history, so every link is
+    /// unvisited.
+    Link,
+    /// `:visited`: matches nothing, for the same reason.
+    Visited,
+    Optional,
+    Valid,
+    /// `:lang()` with its language ranges.
+    Lang(Vec<String>),
 }
 
 /// An argument of `:has()`: a selector and the combinator that relates its
@@ -221,6 +309,15 @@ impl Selector {
                 total = temp;
             }
         }
+        // A pseudo-element counts as a type selector (Selectors 4, §17).
+        if self.pseudo_element.is_some() {
+            let temp = total.wrapping_add(Specificity::TAG);
+            if (temp & Specificity::ELEMENT_MASK) < (total & Specificity::ELEMENT_MASK) {
+                total |= Specificity::ELEMENT_MASK;
+            } else {
+                total = temp;
+            }
+        }
         Specificity(total)
     }
 }
@@ -243,7 +340,8 @@ impl SimpleSelector {
                     .max()
                     .unwrap_or(0),
                 // Blink adds without clamping here; the caller clamps.
-                PseudoClass::NthChild { of: Some(list), .. } => {
+                PseudoClass::NthChild { of: Some(list), .. }
+                | PseudoClass::NthLastChild { of: Some(list), .. } => {
                     Specificity::CLASS_LIKE.wrapping_add(Specificity::maximum(list).0)
                 }
                 _ => Specificity::CLASS_LIKE,

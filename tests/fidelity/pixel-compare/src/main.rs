@@ -44,6 +44,7 @@ pub struct FixtureEngine {
     inner: Engine,
     authored_scrollbar_widths: std::collections::HashMap<NodeId, ScrollbarWidth>,
     native_geometry_requests: std::collections::HashMap<NodeId, div_dom::FormControlRole>,
+    backdrop_styles: std::collections::HashMap<NodeId, Style>,
 }
 
 impl FixtureEngine {
@@ -70,6 +71,7 @@ impl FixtureEngine {
             inner,
             authored_scrollbar_widths: std::collections::HashMap::new(),
             native_geometry_requests: std::collections::HashMap::new(),
+            backdrop_styles: std::collections::HashMap::new(),
         })
     }
 
@@ -120,6 +122,25 @@ impl FixtureEngine {
         self.inner
             .set_property(node, property, value)
             .expect("fixture author declaration");
+    }
+
+    /// One author declaration of a top-layer dialog's `::backdrop`. A later
+    /// one of a property overrides an earlier one: the porter emits them in
+    /// cascade order, lowest first.
+    fn set_backdrop_literal(&mut self, node: NodeId, name: &str, value: &str) {
+        let property = StyleProperty::from_css_name(name)
+            .unwrap_or_else(|| panic!("porter-checked property {name}"));
+        let value = parse_value(property, value)
+            .unwrap_or_else(|error| panic!("porter-checked value {name}: {value}: {error}"));
+        let style = self
+            .backdrop_styles
+            .remove(&node)
+            .unwrap_or_default()
+            .with_declaration(Declaration { property, value });
+        self.inner
+            .set_backdrop_style(node, &style)
+            .expect("fixture backdrop declaration");
+        self.backdrop_styles.insert(node, style);
     }
 
     fn show_modal(&mut self, node: NodeId) {
@@ -569,13 +590,25 @@ fn main() {
             render_test(test_id, output, viewport);
         }
         Some("damage-coverage") => {
-            // pixel_compare damage-coverage [--filter PREFIX] [profile options]
+            // pixel_compare damage-coverage [--filter PREFIX]
+            //     [--reuse off|dry-run|on|verify]
+            //     [profile options]
             let (filter, rest) = match args.get(2).map(String::as_str) {
                 Some("--filter") => (args.get(3).cloned(), &args[4..]),
                 _ => (None, &args[2..]),
             };
+            let (reuse, rest) = match rest.first().map(String::as_str) {
+                Some("--reuse") => match rest.get(1).map(String::as_str) {
+                    Some("off") => (div_paint::RecordingReuseMode::Off, &rest[2..]),
+                    Some("dry-run") => (div_paint::RecordingReuseMode::DryRun, &rest[2..]),
+                    Some("on") => (div_paint::RecordingReuseMode::On, &rest[2..]),
+                    Some("verify") => (div_paint::RecordingReuseMode::Verify, &rest[2..]),
+                    other => panic!("--reuse takes off, dry-run, on or verify, not {other:?}"),
+                },
+                _ => (div_paint::RecordingReuseMode::DryRun, rest),
+            };
             let viewport = install_viewport(rest);
-            if !damage_coverage::run(&registry(), viewport, filter.as_deref()) {
+            if !damage_coverage::run(&registry(), viewport, filter.as_deref(), reuse) {
                 std::process::exit(1);
             }
         }

@@ -4,9 +4,9 @@
 //! creating, cloning or mutating semantic DOM nodes. Public algorithm entries
 //! retain their Document signatures; internal algorithms share this context.
 use div_dom::{Document, ElementTag, NodeData, NodeId};
-use div_geometry::RasterConfiguration;
 use div_style::ComputedStyle;
 use div_text::{Font, FontCollection, FontDescription};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -36,6 +36,12 @@ impl Iterator for LayoutChildren<'_> {
 
 pub(crate) trait LayoutDocument {
     fn source_document(&self) -> &Document;
+    /// Tells this view of the document from every other one: 0 for the
+    /// document itself, and a new number for each context that overrides
+    /// styles or children.
+    fn context_id(&self) -> u64 {
+        0
+    }
     fn node(&self, id: NodeId) -> &NodeData {
         self.source_document().node(id)
     }
@@ -95,11 +101,9 @@ pub(crate) trait LayoutDocument {
     fn resolve_font(&self, description: FontDescription) -> Font {
         self.source_document().resolve_font(description)
     }
-    fn raster_configuration(&self) -> RasterConfiguration {
-        self.source_document().raster_configuration()
-    }
-    fn device_scale_factor(&self) -> f64 {
-        self.source_document().device_scale_factor()
+    /// A size in CSS pixels that no style holds, in this layout's units.
+    fn zoomed(&self, css_pixels: f32) -> f32 {
+        self.source_document().zoomed(css_pixels)
     }
     fn find_anchor_named(&self, name: &str) -> Option<NodeId> {
         self.source_document().find_anchor_named(name)
@@ -111,23 +115,38 @@ impl LayoutDocument for Document {
     }
 }
 
+/// A number no other context made on any thread has.
+fn next_context_id() -> u64 {
+    static NEXT: AtomicU64 = AtomicU64::new(1);
+    NEXT.fetch_add(1, Ordering::Relaxed)
+}
+
 /// A single layout-style substitution; semantic tree storage stays borrowed.
 /// Flex measurement and anonymous content use the same read-only operation.
 pub(crate) struct NodeStyleContext<'a> {
     source: &'a dyn LayoutDocument,
     node: NodeId,
     data: NodeData,
+    id: u64,
 }
 impl<'a> NodeStyleContext<'a> {
     pub(crate) fn new(source: &'a dyn LayoutDocument, node: NodeId, style: ComputedStyle) -> Self {
         let mut data = source.node(node).clone();
         data.style = style;
-        Self { source, node, data }
+        Self {
+            source,
+            node,
+            data,
+            id: next_context_id(),
+        }
     }
 }
 impl LayoutDocument for NodeStyleContext<'_> {
     fn source_document(&self) -> &Document {
         self.source.source_document()
+    }
+    fn context_id(&self) -> u64 {
+        self.id
     }
     fn node(&self, node: NodeId) -> &NodeData {
         if node == self.node {
@@ -152,6 +171,7 @@ pub(crate) struct FieldsetContentContext<'a> {
     owner: NodeId,
     data: NodeData,
     excluded: Vec<NodeId>,
+    id: u64,
 }
 impl<'a> FieldsetContentContext<'a> {
     pub(crate) fn new(
@@ -176,12 +196,16 @@ impl<'a> FieldsetContentContext<'a> {
             owner,
             data,
             excluded,
+            id: next_context_id(),
         }
     }
 }
 impl LayoutDocument for FieldsetContentContext<'_> {
     fn source_document(&self) -> &Document {
         self.source.source_document()
+    }
+    fn context_id(&self) -> u64 {
+        self.id
     }
     fn node(&self, node: NodeId) -> &NodeData {
         if node == self.owner {

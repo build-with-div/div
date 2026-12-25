@@ -48,6 +48,7 @@
 //! |------|---------|
 //! | [`Document`] | Native retained document and rendering context |
 //! | [`Element`] | A node in the retained document tree |
+//! | [`Node`] | An element or text node, for walking and editing children with the DOM's rules |
 //! | [`TextNode`] | Native text data that can be created, edited, attached, and moved |
 //! | [`AnimationFrameHandle`] | A callback from [`Document::request_animation_frame`], run at the next frame |
 //! | [`ListenerHandle`] | One event listener from [`Element::on`] or [`Element::on_with`], removable on its own |
@@ -91,9 +92,23 @@ pub mod signal;
 
 // ─── DOM wrapper modules ────────────────────────────────────
 
+#[doc(hidden)]
+#[path = "attribute.rs"]
+pub mod __attribute;
 mod animation_frame;
+pub use __attribute::{AttributeValue, ClassValue};
 pub use animation_frame::AnimationFrameHandle;
+mod error_boundary;
+#[cfg(feature = "testing")]
+mod lifecycle_counts;
+mod listener_store;
+mod panics;
 mod reported_error;
+mod resource_provider;
+mod text_replacement;
+mod view_traversal;
+pub use error_boundary::{use_error_boundary, ErrorBoundary, ErrorBoundaryHandle};
+pub use panics::PanicPolicy;
 pub use reported_error::ReportedError;
 mod resize_observer;
 pub use resize_observer::{
@@ -104,16 +119,41 @@ pub use animation_timeline::AnimationTimelineBinding;
 mod media_query_list;
 pub use media_query_list::{MediaQueryList, MediaQueryListEvent};
 
+mod backdrop;
+pub mod canvas;
+#[cfg(any(
+    test,
+    all(feature = "linux", target_os = "linux"),
+    all(feature = "windows", target_os = "windows")
+))]
+mod caret_blink;
 pub mod click_count;
 mod dialog_element;
+mod dom_exception;
+mod popover_element;
+pub use dom_exception::DomException;
 pub mod document;
 pub mod element;
+mod element_names;
 pub mod events;
+mod image;
+mod image_element;
+mod image_source;
 mod keyboard;
+pub mod node;
+mod node_ref;
+mod sha256;
+#[doc(hidden)]
+pub use node_ref::{__call_ref, __forward_ref};
+pub use node_ref::{create_node_ref, ElementRef, NodeRef};
 pub mod pointer;
+mod runtime_style;
+mod scoped_style;
 pub mod scroll_button;
+pub mod selection;
 pub mod style;
 mod style_preset;
+pub mod text_geometry;
 pub mod text_node;
 
 // ─── View system modules ────────────────────────────────────
@@ -121,6 +161,7 @@ pub mod text_node;
 #[doc(hidden)]
 #[path = "view_child.rs"]
 pub mod __view_child;
+mod children;
 pub mod context;
 pub mod renderer;
 pub mod view_node;
@@ -140,20 +181,23 @@ pub mod http;
 pub mod menu;
 #[cfg(feature = "menu")]
 mod menu_bar;
+pub mod paths;
 #[cfg(feature = "async")]
 mod resource;
+pub mod shell;
 #[cfg(feature = "async")]
 pub mod task;
 #[cfg(feature = "testing")]
 pub mod testing;
 pub mod window;
+mod window_focus;
 
 /// Convenience prelude for common imports.
 pub mod prelude;
 
 // ─── Re-exports: reactive primitives ────────────────────────
 
-pub use effect::{batch, create_effect};
+pub use effect::{batch, create_effect, untrack};
 pub use reactive_context::{expect_context, provide_context, use_context};
 #[cfg(feature = "async")]
 pub use resource::{create_resource, Resource};
@@ -165,24 +209,32 @@ pub use signal::{create_memo, create_signal, Memo, Signal};
 
 // ─── Re-exports: DOM wrappers ───────────────────────────────
 
+pub use canvas::{
+    CanvasRenderingContext2d, CanvasRenderingContext2dSettings, FrameLoop, HtmlCanvasElement,
+    PredefinedColorSpace,
+};
 pub use click_count::{ClickCountRule, ClickCounter, ClickInput, DoubleClickSettings, TapCounter};
-pub use div_dom::ElementTag;
-pub use document::Document;
+pub use div_dom::{AttributeNamespace, ElementTag, Namespace};
+pub use document::{Document, FormData};
 pub use element::{Element, WeakElement};
 pub use events::{
-    Event, EventPhase, InputEventInfo, InputType, KeyEventType, ListenerHandle, ListenerOptions,
-    Modifiers, MouseButton, MouseEventType, WheelDeltaMode,
+    AnimationEventInfo, Event, EventPhase, InputEventInfo, InputType, KeyEventType, ListenerHandle,
+    ListenerOptions, Modifiers, MouseButton, MouseEventType, WheelDeltaMode,
 };
 pub use keyboard::Key;
+pub use node::{Node, NodeType};
 pub use pointer::{
     Buttons, MouseInfo, Point, PointerId, PointerInfo, PointerInput, PointerInputKind, PointerType,
 };
+pub use scoped_style::ScopedStyle;
 pub use scroll_button::{
     ScrollButton, ScrollButtonAvailability, ScrollButtonDirection, ScrollButtonState,
     ScrollSnapStrictness,
 };
+pub use selection::{Selection, SelectionPoint, SelectionType};
 pub use style::{Bitmap, Error, Rect};
 pub use style_preset::{StylePreset, UserAgentStyle};
+pub use text_geometry::CaretPosition;
 pub use text_node::{TextNode, WeakTextNode};
 
 /// Canonical typed style values shared with the engine, macro, and C schema.
@@ -206,6 +258,7 @@ pub use div_text::{
 
 // ─── Re-exports: view system ────────────────────────────────
 
+pub use children::Children;
 pub use context::{current_document, with_document};
 pub use renderer::{DynChild, For, Show};
 #[doc(hidden)]
@@ -228,11 +281,11 @@ pub use div_engine::{
     AccessibilityScrollDirection, AccessibilityTreeUpdate, AnimationAttachmentSnapshot,
     AnimationEvent, AnimationEventKind, AnimationId, AnimationResolvedTimelineRanges,
     AnimationState, AnimationTimelineSnapshot, AnimationTimelineSource, ControlAdjustment,
-    EditCommand, EngineError, EngineOptions, FocusOrigin, PointerEventKind, RangeSelectionMode,
-    RasterBackend, RasterConfiguration, RasterPixelGeometry, ScrollAlignment, ScrollAnimationId,
-    ScrollIntoViewContainer, ScrollIntoViewOptions, ScrollMetrics, SelectionDirection,
-    TextDirection, TextEdging, TextHinting, TextRasterConfiguration, TextUnit, ViewportAuthority,
-    ViewportMetrics, ViewportMetricsError,
+    EditCommand, EngineError, EngineOptions, FocusOrigin, PhaseTimes, PointerEventKind,
+    RangeSelectionMode, RasterBackend, RasterConfiguration, RasterPixelGeometry, ScrollAlignment,
+    ScrollAnimationId, ScrollIntoViewContainer, ScrollIntoViewOptions, ScrollMetrics,
+    SelectionDirection, TextDirection, TextEdging, TextHinting, TextRasterConfiguration, TextUnit,
+    Validity, ViewportAuthority, ViewportMetrics, ViewportMetricsError,
 };
 pub use div_engine::{StyleSheetError, StyleSheetId};
 #[cfg(any(
@@ -240,10 +293,14 @@ pub use div_engine::{StyleSheetError, StyleSheetId};
     all(feature = "windows", target_os = "windows")
 ))]
 pub use div_platform::{KeyboardInput, PlatformEvent};
+pub use div_style::stylesheet::StyleSheet;
+pub use image::Image;
+pub use image_element::ImageDecode;
+pub use shell::system_time_zone;
 
 // ─── Re-exports: proc macros ────────────────────────────────
 
-pub use div_macros::{component, style, stylesheet, view};
+pub use div_macros::{component, css, style, stylesheet, view};
 
 #[cfg(test)]
 mod dialog_oracle_tests;

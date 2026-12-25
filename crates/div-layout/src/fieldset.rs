@@ -135,6 +135,7 @@ pub(crate) fn layout(doc: &dyn LayoutDocument, owner: NodeId, space: &Constraint
         false,
     );
     let automatic_block = (logical_style.height.is_auto()
+        || logical_style.height.is_content_or_intrinsic()
         || logical_style.height.is_percent()
             && space.percentage_resolution_block_size.is_indefinite())
         && logical_style.aspect_ratio.is_none()
@@ -247,7 +248,8 @@ pub(crate) fn layout(doc: &dyn LayoutDocument, owner: NodeId, space: &Constraint
     );
     helper_space.stretch_inline_size = true;
     helper_space.is_fixed_block_size = !automatic_block;
-    helper_space.is_initial_block_size_indefinite = automatic_block;
+    helper_space.is_initial_block_size_indefinite =
+        automatic_block || space.is_initial_block_size_indefinite;
     helper_space.block_offset_in_fragmentainer += content_start;
     let mut helper = crate::block_layout_with_layout(&context, owner, &helper_space);
     let mut helper_block = WritingModeConverter::new(direction, PhysicalSize::zero())
@@ -358,6 +360,7 @@ fn finish_out_of_flow(
             } else {
                 captures_absolute
             };
+            let captures = captures && crate::out_of_flow::held_by(doc, owner, candidate.node_id);
             if !captures {
                 wrapper.oof_candidates.push(candidate);
                 continue;

@@ -3,6 +3,9 @@ use div::{AccessibilityAction, AccessibilityRelation, KeyEventType, MouseEventTy
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
+#[path = "../../div-engine/tests/support/device_pixel_boxes.rs"]
+mod recorded;
+
 fn document() -> Document {
     Document::new(320, 240).unwrap()
 }
@@ -1091,20 +1094,20 @@ fn native_geometry_updates_after_scroll_transform_and_detachment() {
         scroller.append_child(&target).unwrap();
         let original = target.client_rects().unwrap();
         assert_eq!(
-            (
+            [
                 original[0].x,
                 original[0].y,
                 original[0].width,
                 original[0].height
-            ),
-            (0.0, 0.0, 120.0, 100.0)
+            ],
+            recorded::bounds(scale, "scrolled", "original")
         );
 
         scroller.scroll_to(20.0, 30.0).unwrap();
         let scrolled = target.bounding_rect().unwrap().unwrap();
         assert_eq!(
-            (scrolled.x, scrolled.y, scrolled.width, scrolled.height),
-            (-20.0, -30.0, 120.0, 100.0)
+            [scrolled.x, scrolled.y, scrolled.width, scrolled.height],
+            recorded::bounds(scale, "scrolled", "scrolled")
         );
         target
             .set_transform(TransformList(vec![TransformOperation::Translate(
@@ -1114,13 +1117,13 @@ fn native_geometry_updates_after_scroll_transform_and_detachment() {
             .unwrap();
         let transformed = target.bounding_rect().unwrap().unwrap();
         assert_eq!(
-            (
+            [
                 transformed.x,
                 transformed.y,
                 transformed.width,
                 transformed.height
-            ),
-            (-5.0, -23.0, 120.0, 100.0)
+            ],
+            recorded::bounds(scale, "scrolled", "transformed")
         );
         assert_eq!((original[0].x, original[0].y), (0.0, 0.0));
 
@@ -1777,15 +1780,18 @@ fn ime_commits_final_text_after_platform_clears_preview_as_one_undo_step() {
     );
     assert_eq!(
         events.borrow().as_slice(),
+        // Previews are edits too, and `input` comes before `compositionend`:
+        // the `max_compose_*` scenarios of the text-entry-v1 capture.
         [
-            ("beforeinput".into(), "漢字".into(), "leftright".into()),
-            (
-                "compositionend".into(),
-                "漢字".into(),
-                "left漢字right".into()
-            ),
-            ("input".into(), "漢字".into(), "left漢字right".into()),
+            ("beforeinput", "ka", "leftかなright"),
+            ("input", "ka", "leftkaright"),
+            ("beforeinput", "kanji", "leftkaright"),
+            ("input", "kanji", "leftkanjiright"),
+            ("beforeinput", "漢字", "leftright"),
+            ("input", "漢字", "left漢字right"),
+            ("compositionend", "漢字", "left漢字right"),
         ]
+        .map(|(name, text, value)| (name.to_owned(), text.to_owned(), value.to_owned()))
     );
     assert_eq!(input.selection().unwrap(), Some((10, 10)));
     assert!(input
@@ -1839,7 +1845,8 @@ fn ime_cancel_restores_selection_pixels_and_existing_redo() {
     document.dispatch_composition_cancel().unwrap();
     assert_eq!(input.control_value().unwrap().as_deref(), Some("original"));
     assert_eq!(input.selection().unwrap(), Some((2, 6)));
-    assert_eq!(inputs.get(), 0);
+    // One for each preview, none for the cancellation.
+    assert_eq!(inputs.get(), 2);
     assert!(input
         .get_attribute("data-divui-composition-start")
         .unwrap()
@@ -1878,42 +1885,31 @@ fn ime_ignores_noneditable_controls_and_cancels_when_disabled() {
 }
 
 #[test]
-fn ime_commit_can_be_canceled_by_a_native_beforeinput_callback() {
-    let document = document();
-    let input = child(&document, "input");
-    input.set_control_value("kept").unwrap();
-    input.set_selection(0, 4).unwrap();
-    input.focus().unwrap();
-    input
-        .on("beforeinput", |event| event.prevent_default())
-        .unwrap();
-    let inputs = Rc::new(Cell::new(0));
-    let observed = inputs.clone();
-    input
-        .on("input", move |_| observed.set(observed.get() + 1))
-        .unwrap();
-    document.dispatch_composition_start().unwrap();
-    document.dispatch_composition_update("preview").unwrap();
-    document.dispatch_composition_end("committed").unwrap();
-    assert_eq!(input.control_value().unwrap().as_deref(), Some("kept"));
-    assert_eq!(input.selection().unwrap(), Some((0, 4)));
-    assert_eq!(inputs.get(), 0);
-
-    input.remove_event("beforeinput").unwrap();
-    let retained = document.clone();
-    input
-        .on("compositionstart", move |event| {
-            retained
-                .dispatch_composition_update("reentrant preview")
-                .unwrap();
-            event.prevent_default();
-        })
-        .unwrap();
-    document.dispatch_composition_start().unwrap();
-    document.dispatch_composition_end("ignored commit").unwrap();
-    assert_eq!(input.control_value().unwrap().as_deref(), Some("kept"));
-    assert_eq!(inputs.get(), 0);
-    input.remove_event("compositionstart").unwrap();
+fn ime_edits_cannot_be_canceled_by_callbacks() {
+    // `compose_cancel_*` and `commit_cancel_*` in the text-entry-v1 capture:
+    // cancelling a composition's events changes nothing in Chromium.
+    for name in ["beforeinput", "compositionstart", "compositionupdate"] {
+        let document = document();
+        let input = child(&document, "input");
+        input.set_control_value("kept").unwrap();
+        input.set_selection(0, 4).unwrap();
+        input.focus().unwrap();
+        input.on(name, |event| event.prevent_default()).unwrap();
+        let inputs = Rc::new(Cell::new(0));
+        let observed = inputs.clone();
+        input
+            .on("input", move |_| observed.set(observed.get() + 1))
+            .unwrap();
+        document.dispatch_composition_start().unwrap();
+        document.dispatch_composition_update("preview").unwrap();
+        assert_eq!(input.control_value().unwrap().as_deref(), Some("preview"));
+        document.dispatch_composition_end("committed").unwrap();
+        assert_eq!(input.control_value().unwrap().as_deref(), Some("committed"));
+        assert_eq!(input.selection().unwrap(), Some((9, 9)));
+        assert_eq!(inputs.get(), 2);
+        input.remove_event(name).unwrap();
+        input.remove_event("input").unwrap();
+    }
 }
 
 #[test]
@@ -1935,7 +1931,12 @@ fn ime_callbacks_cannot_redirect_an_edit_to_a_different_focused_control() {
         .dispatch_composition_update("late preview")
         .unwrap();
     document.dispatch_composition_end("late commit").unwrap();
-    assert_eq!(first.control_value().unwrap().as_deref(), Some("first"));
+    // The preview stays: `commit_blur_in_beforeinput` in the text-entry-v1
+    // capture.
+    assert_eq!(
+        first.control_value().unwrap().as_deref(),
+        Some("firstpreview")
+    );
     assert_eq!(second.control_value().unwrap().as_deref(), Some("second"));
     first.remove_event("beforeinput").unwrap();
 }
@@ -2574,32 +2575,52 @@ fn native_integer_dimensions_round_layout_and_preserve_fractional_scroll_metrics
         let content = Element::create(&document, "div").unwrap();
         sized(&content, 200.5, 160.5);
         scroller.append_child(&content).unwrap();
-        assert_eq!(integer_dimensions(&scroller), (86, 66, 201, 161));
-        let raw = scroller.scroll_metrics().unwrap().unwrap();
-        assert_eq!(
+        let dimensions = |step| {
+            let list = recorded::values(scale, "integer", step);
             (
-                raw.client_width,
-                raw.client_height,
-                raw.scroll_width,
-                raw.scroll_height
-            ),
-            (85.5, 65.5, 200.5, 160.5)
-        );
+                list[0] as i32,
+                list[1] as i32,
+                list[2] as i32,
+                list[3] as i32,
+            )
+        };
+        let size = |step| {
+            let [_, _, width, height] = recorded::bounds(scale, "integer", step);
+            (width, height)
+        };
+        assert_eq!(integer_dimensions(&scroller), dimensions("dims"));
+        let raw = scroller.scroll_metrics().unwrap().unwrap();
+        // No web API reports these without rounding, so nothing is recorded
+        // for the scales where a scrollbar isn't 15 CSS pixels.
+        if scale.fract() == 0.0 {
+            assert_eq!(
+                (
+                    raw.client_width,
+                    raw.client_height,
+                    raw.scroll_width,
+                    raw.scroll_height
+                ),
+                (85.5, 65.5, 200.5, 160.5)
+            );
+        }
         assert_eq!(
             (scroller.width().unwrap(), scroller.height().unwrap()),
-            (104.5, 84.5)
+            size("bounds")
         );
         scroller
             .set_transform(TransformList(vec![TransformOperation::Scale(2.0, 3.0)]))
             .unwrap();
         assert_eq!(
             (scroller.width().unwrap(), scroller.height().unwrap()),
-            (209.0, 253.5)
+            size("transformed_bounds")
         );
-        assert_eq!(integer_dimensions(&scroller), (86, 66, 201, 161));
+        assert_eq!(
+            integer_dimensions(&scroller),
+            dimensions("transformed_dims")
+        );
         assert_eq!(scroller.scroll_metrics().unwrap().unwrap(), raw);
         scroller.set_overflow(Overflow::Hidden).unwrap();
-        assert_eq!(integer_dimensions(&scroller), (101, 81, 201, 161));
+        assert_eq!(integer_dimensions(&scroller), dimensions("hidden_dims"));
         assert_eq!(
             scroller.scroll_metrics().unwrap().unwrap().client_width,
             100.5

@@ -25,3 +25,7 @@ serde_json = { workspace = true }
 [[bench]]
 name = "layout_benchmarks"
 harness = false
+
+[[bench]]
+name = "text_views"
+harness = false

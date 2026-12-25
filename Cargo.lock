@@ -526,6 +526,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "canvas-board"
+version = "0.2.0"
+dependencies = [
+ "divui",
+]
+
+[[package]]
 name = "cast"
 version = "0.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -571,6 +578,20 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0ced0551234e87afee12411d535648dd89d2e7f34c78b753395567aff3d447ff"
 dependencies = [
  "libc",
+]
+
+[[package]]
+name = "chart-dashboard"
+version = "0.2.0"
+dependencies = [
+ "divui",
+]
+
+[[package]]
+name = "charts"
+version = "0.2.0"
+dependencies = [
+ "divui",
 ]
 
 [[package]]
@@ -651,6 +672,14 @@ checksum = "cfc320937d09e6de266b31b9afb480f197d7a861be86be7cb2ea7e5d1bfffc5e"
 dependencies = [
  "bytes",
  "memchr",
+]
+
+[[package]]
+name = "components-gallery"
+version = "0.2.0"
+dependencies = [
+ "div-components",
+ "divui",
 ]
 
 [[package]]
@@ -865,6 +894,7 @@ dependencies = [
 name = "div-cli"
 version = "0.2.0"
 dependencies = [
+ "png 0.18.1",
  "serde_json",
 ]
 
@@ -912,13 +942,16 @@ name = "div-engine"
 version = "0.2.0"
 dependencies = [
  "accesskit",
+ "div-canvas",
  "div-compositor",
  "div-dom",
  "div-geometry",
  "div-layout",
  "div-paint",
  "div-style",
+ "div-svg",
  "div-text",
+ "png 0.17.16",
  "serde_json",
  "unicode-segmentation",
 ]
@@ -974,6 +1007,7 @@ dependencies = [
  "div-geometry",
  "div-layout",
  "div-style",
+ "div-svg",
  "div-text",
  "png 0.17.16",
  "skia-safe",
@@ -1064,6 +1098,7 @@ dependencies = [
  "async-io",
  "async-task",
  "blocking",
+ "div-canvas",
  "div-compositor",
  "div-dom",
  "div-engine",
@@ -1105,6 +1140,15 @@ name = "dtor"
 version = "0.8.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "edf234dd1594d6dd434a8fb8cada51ddbbc593e40e4a01556a0b31c62da2775b"
+
+[[package]]
+name = "editor"
+version = "0.2.0"
+dependencies = [
+ "divui",
+ "serde_json",
+ "unicode-segmentation",
+]
 
 [[package]]
 name = "either"
@@ -2773,6 +2817,14 @@ checksum = "c4db69cba1110affc0e9f7bcd48bbf87b3f4fc7c61fc9155afd4c469eb3d6c1b"
 dependencies = [
  "errno",
  "libc",
+]
+
+[[package]]
+name = "signup"
+version = "0.2.0"
+dependencies = [
+ "div-components",
+ "divui",
 ]
 
 [[package]]

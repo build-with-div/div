@@ -1945,7 +1945,7 @@ impl<'a> LineBreaker<'a> {
 /// handled correctly.
 fn uses_truncated_collapsible_boundary(
     items: &[InlineItem],
-    styles: &[ComputedStyle],
+    styles: &[Arc<ComputedStyle>],
     item_index: usize,
     text: &str,
 ) -> bool {
@@ -1974,7 +1974,7 @@ fn strip_trailing_spaces(
     line: &mut LineInfo,
     items: &[InlineItem],
     text: &str,
-    styles: &[ComputedStyle],
+    styles: &[Arc<ComputedStyle>],
 ) {
     // Walk items from the end; skip close/open tags; find last text item index.
     let target_idx = {
@@ -2651,11 +2651,7 @@ fn resolve_atomic_inline_size(
                 .map(|(min_size, max_size)| {
                     let min_size = LayoutUnit::from_f32(min_size);
                     let max_size = LayoutUnit::from_f32(max_size);
-                    if style.display.is_flex() {
-                        (min_size, max_size)
-                    } else {
-                        (min_size + border_padding, max_size + border_padding)
-                    }
+                    (min_size + border_padding, max_size + border_padding)
                 })
                 .unwrap_or((border_padding, border_padding));
             match size.length_type() {
@@ -2677,18 +2673,13 @@ fn resolve_atomic_inline_size(
             }
         }
         // Auto: use intrinsic size (shrink-to-fit), then min-width as floor, then zero.
-        // Flex intrinsic sizing already returns border-box sizes; the recursive
-        // non-flex atomic intrinsic helper returns content-box sizes.
+        // The item holds content-box sizes, whatever the box's display.
         _ => {
             let intrinsic = intrinsic_inline_size
                 .map(|(min_size, max_size)| {
                     let min_size = LayoutUnit::from_f32(min_size);
                     let max_size = LayoutUnit::from_f32(max_size);
-                    if style.display.is_flex() {
-                        (min_size, max_size)
-                    } else {
-                        (min_size + border_padding, max_size + border_padding)
-                    }
+                    (min_size + border_padding, max_size + border_padding)
                 })
                 .unwrap_or((border_padding, border_padding));
 
@@ -2790,7 +2781,7 @@ fn resolve_atomic_inline_size(
         }
         _ => LayoutUnit::zero(),
     };
-    match max_size.length_type() {
+    let clamped = match max_size.length_type() {
         LengthType::Fixed => {
             let max = LayoutUnit::from_f32(max_size.value());
             let max = if style.box_sizing == BoxSizing::ContentBox {
@@ -2826,7 +2817,9 @@ fn resolve_atomic_inline_size(
             }
         }
         _ => base,
-    }
+    };
+    // No box is smaller than its own padding and border.
+    clamped.max_of(border_padding)
 }
 
 /// Pre-computed byte-offset → char-offset mapping for O(1) lookups.
@@ -3023,7 +3016,12 @@ mod tests {
         line.used_width = LayoutUnit::from_f32(50.0);
         line.items.push(item_result);
 
-        strip_trailing_spaces(&mut line, &[item], text, &[ComputedStyle::default()]);
+        strip_trailing_spaces(
+            &mut line,
+            &[item],
+            text,
+            &[Arc::new(ComputedStyle::default())],
+        );
 
         // text_range should now exclude the trailing space: 0..5 ("hello")
         assert_eq!(
@@ -3073,7 +3071,12 @@ mod tests {
         line.used_width = LayoutUnit::from_f32(40.0);
         line.items.push(item_result);
 
-        strip_trailing_spaces(&mut line, &[item], text, &[ComputedStyle::default()]);
+        strip_trailing_spaces(
+            &mut line,
+            &[item],
+            text,
+            &[Arc::new(ComputedStyle::default())],
+        );
 
         // text_range should be trimmed to exclude the trailing space: 0..5 ("hello")
         assert_eq!(
@@ -3126,7 +3129,12 @@ mod tests {
         line.used_width = LayoutUnit::from_f32(initial_width);
         line.items.push(item_result);
 
-        strip_trailing_spaces(&mut line, &[item], text, &[ComputedStyle::default()]);
+        strip_trailing_spaces(
+            &mut line,
+            &[item],
+            text,
+            &[Arc::new(ComputedStyle::default())],
+        );
 
         assert_eq!(
             line.items[0].text_range,
@@ -3183,7 +3191,12 @@ mod tests {
         line.used_width = LayoutUnit::from_f32(initial_width);
         line.items.push(item_result);
 
-        strip_trailing_spaces(&mut line, &[item], text, &[ComputedStyle::default()]);
+        strip_trailing_spaces(
+            &mut line,
+            &[item],
+            text,
+            &[Arc::new(ComputedStyle::default())],
+        );
 
         assert_eq!(
             line.items[0].text_range,
@@ -3347,7 +3360,7 @@ mod tests {
                 bidi_level: 0,
                 intrinsic_inline_size: None,
             }],
-            styles: vec![style],
+            styles: vec![Arc::new(style)],
             oof_children: Vec::new(),
             block_in_inline: Vec::new(),
         };
@@ -3418,7 +3431,7 @@ mod tests {
         line.used_width = original_width;
         line.items.push(item_result);
 
-        strip_trailing_spaces(&mut line, &[item], text, &[pre_style]);
+        strip_trailing_spaces(&mut line, &[item], text, &[Arc::new(pre_style)]);
 
         // For pre mode, text_range and used_width must be unchanged.
         assert_eq!(
@@ -3476,7 +3489,7 @@ mod tests {
         line.used_width = initial_width;
         line.items.push(item_result);
 
-        strip_trailing_spaces(&mut line, &[item], text, &[pre_wrap_style]);
+        strip_trailing_spaces(&mut line, &[item], text, &[Arc::new(pre_wrap_style)]);
 
         // For pre-wrap, text_range should NOT be trimmed (spaces still render / "hang").
         assert_eq!(
@@ -3526,7 +3539,7 @@ mod tests {
                 bidi_level: 0,
                 intrinsic_inline_size: None,
             }],
-            styles: vec![style],
+            styles: vec![Arc::new(style)],
             oof_children: Vec::new(),
             block_in_inline: Vec::new(),
         };
@@ -3640,7 +3653,7 @@ mod tests {
         });
         line.used_width = original_width;
 
-        strip_trailing_spaces(&mut line, &items, text, &[prewrap_style]);
+        strip_trailing_spaces(&mut line, &items, text, &[Arc::new(prewrap_style)]);
 
         // Width should be reduced (spaces subtracted for alignment).
         assert!(
@@ -3703,7 +3716,7 @@ mod tests {
         });
         line.used_width = original_width;
 
-        strip_trailing_spaces(&mut line, &items, text, &[style]);
+        strip_trailing_spaces(&mut line, &items, text, &[Arc::new(style)]);
 
         // Width should be reduced.
         assert!(
@@ -3756,7 +3769,7 @@ mod tests {
             font_collection: div_text::FontCollection::system(),
             text: text.to_string(),
             items: vec![item],
-            styles: vec![style],
+            styles: vec![Arc::new(style)],
             oof_children: Vec::new(),
             block_in_inline: Vec::new(),
         };
@@ -3946,7 +3959,7 @@ mod tests {
         line.used_width = initial_width;
         line.items.push(item_result);
 
-        strip_trailing_spaces(&mut line, &items, text, &[style]);
+        strip_trailing_spaces(&mut line, &items, text, &[Arc::new(style)]);
 
         assert_eq!(
             line.hang_width,
@@ -3970,7 +3983,7 @@ mod tests {
         line.used_width = initial_width;
         line.items.push(item_result);
 
-        strip_trailing_spaces(&mut line, &items, text, &[style]);
+        strip_trailing_spaces(&mut line, &items, text, &[Arc::new(style)]);
 
         assert!(
             line.hang_width > LayoutUnit::zero(),
@@ -3994,7 +4007,7 @@ mod tests {
         line.used_width = LayoutUnit::from_f32(40.0);
         line.items.push(item_result);
 
-        strip_trailing_spaces(&mut line, &items, text, &[style]);
+        strip_trailing_spaces(&mut line, &items, text, &[Arc::new(style)]);
 
         assert!(
             line.hang_width > LayoutUnit::zero(),
@@ -4019,7 +4032,7 @@ mod tests {
         line.used_width = initial_width;
         line.items.push(item_result);
 
-        strip_trailing_spaces(&mut line, &items, text, &[style]);
+        strip_trailing_spaces(&mut line, &items, text, &[Arc::new(style)]);
 
         assert_eq!(
             line.hang_width,
@@ -4043,7 +4056,7 @@ mod tests {
         line.used_width = initial_used;
         line.items.push(item_result);
 
-        strip_trailing_spaces(&mut line, &items, text, &[style]);
+        strip_trailing_spaces(&mut line, &items, text, &[Arc::new(style)]);
 
         assert_eq!(
             line.hang_width,
@@ -4066,7 +4079,7 @@ mod tests {
         line.used_width = item_result.inline_size;
         line.items.push(item_result);
 
-        strip_trailing_spaces(&mut line, &items, text, &[style]);
+        strip_trailing_spaces(&mut line, &items, text, &[Arc::new(style)]);
 
         assert_eq!(
             line.hang_width,
@@ -4085,7 +4098,7 @@ mod tests {
         line.used_width = item_result.inline_size;
         line.items.push(item_result);
 
-        strip_trailing_spaces(&mut line, &items, text, &[style]);
+        strip_trailing_spaces(&mut line, &items, text, &[Arc::new(style)]);
 
         assert_eq!(
             line.hang_width,
@@ -4105,7 +4118,7 @@ mod tests {
         line.used_width = initial_width;
         line.items.push(item_result);
 
-        strip_trailing_spaces(&mut line, &items, text, &[style]);
+        strip_trailing_spaces(&mut line, &items, text, &[Arc::new(style)]);
 
         assert!(
             line.hang_width > LayoutUnit::zero(),
@@ -4129,7 +4142,7 @@ mod tests {
         line.used_width = initial_width;
         line.items.push(item_result);
 
-        strip_trailing_spaces(&mut line, &items, text, &[style]);
+        strip_trailing_spaces(&mut line, &items, text, &[Arc::new(style)]);
 
         assert_eq!(
             line.hang_width,
@@ -4153,7 +4166,7 @@ mod tests {
         line.used_width = initial_width;
         line.items.push(item_result);
 
-        strip_trailing_spaces(&mut line, &items, text, &[style]);
+        strip_trailing_spaces(&mut line, &items, text, &[Arc::new(style)]);
 
         assert_eq!(
             line.hang_width, initial_width,
@@ -4177,7 +4190,7 @@ mod tests {
         line.used_width = initial_width;
         line.items.push(item_result);
 
-        strip_trailing_spaces(&mut line, &items, text, &[style]);
+        strip_trailing_spaces(&mut line, &items, text, &[Arc::new(style)]);
 
         assert!(
             line.hang_width > LayoutUnit::zero(),
@@ -4202,7 +4215,7 @@ mod tests {
         line.used_width = initial_width;
         line.items.push(item_result);
 
-        strip_trailing_spaces(&mut line, &items, text, &[style]);
+        strip_trailing_spaces(&mut line, &items, text, &[Arc::new(style)]);
 
         assert!(
             line.hang_width > LayoutUnit::zero(),
@@ -4226,7 +4239,7 @@ mod tests {
         line.used_width = item_result.inline_size;
         line.items.push(item_result);
 
-        strip_trailing_spaces(&mut line, &items, text, &[style]);
+        strip_trailing_spaces(&mut line, &items, text, &[Arc::new(style)]);
 
         assert_eq!(
             line.hang_width,
@@ -4252,7 +4265,7 @@ mod tests {
         line.used_width = initial_width;
         line.items.push(item_result);
 
-        strip_trailing_spaces(&mut line, &items, text, &[style]);
+        strip_trailing_spaces(&mut line, &items, text, &[Arc::new(style)]);
 
         assert!(
             line.hang_width > LayoutUnit::zero(),
@@ -4270,7 +4283,7 @@ mod tests {
         // Empty line: nothing to strip.
         let mut line = LineInfo::new(LayoutUnit::from_f32(200.0));
         let items: Vec<InlineItem> = vec![];
-        let styles: Vec<ComputedStyle> = vec![];
+        let styles: Vec<Arc<ComputedStyle>> = vec![];
         strip_trailing_spaces(&mut line, &items, "", &styles);
 
         assert_eq!(line.hang_width, LayoutUnit::zero());
@@ -4307,7 +4320,12 @@ mod tests {
         line.used_width = LayoutUnit::from_f32(50.0);
         line.items.push(item_result);
 
-        strip_trailing_spaces(&mut line, &[item], "", &[ComputedStyle::default()]);
+        strip_trailing_spaces(
+            &mut line,
+            &[item],
+            "",
+            &[Arc::new(ComputedStyle::default())],
+        );
 
         assert_eq!(
             line.hang_width,
@@ -4441,7 +4459,7 @@ mod tests {
             font_collection: div_text::FontCollection::system(),
             text: text.to_string(),
             items: vec![item],
-            styles: vec![ComputedStyle::default()],
+            styles: vec![Arc::new(ComputedStyle::default())],
             oof_children: Vec::new(),
             block_in_inline: Vec::new(),
         };
@@ -4492,7 +4510,7 @@ mod tests {
             font_collection: div_text::FontCollection::system(),
             text: text.to_string(),
             items: vec![item],
-            styles: vec![ComputedStyle::default()],
+            styles: vec![Arc::new(ComputedStyle::default())],
             oof_children: Vec::new(),
             block_in_inline: Vec::new(),
         };
@@ -4548,7 +4566,7 @@ mod tests {
             font_collection: div_text::FontCollection::system(),
             text: text.to_string(),
             items: vec![item],
-            styles: vec![ComputedStyle::default()],
+            styles: vec![Arc::new(ComputedStyle::default())],
             oof_children: Vec::new(),
             block_in_inline: Vec::new(),
         };
@@ -4637,7 +4655,7 @@ mod tests {
                 bidi_level: 0,
                 intrinsic_inline_size: None,
             }],
-            styles: vec![ComputedStyle::default()],
+            styles: vec![Arc::new(ComputedStyle::default())],
             oof_children: Vec::new(),
             block_in_inline: Vec::new(),
         };
@@ -4681,7 +4699,7 @@ mod tests {
                 bidi_level: 0,
                 intrinsic_inline_size: None,
             }],
-            styles: vec![ComputedStyle::default()],
+            styles: vec![Arc::new(ComputedStyle::default())],
             oof_children: Vec::new(),
             block_in_inline: Vec::new(),
         };
@@ -4719,7 +4737,7 @@ mod tests {
                 bidi_level: 0,
                 intrinsic_inline_size: None,
             }],
-            styles: vec![ComputedStyle::default()],
+            styles: vec![Arc::new(ComputedStyle::default())],
             oof_children: Vec::new(),
             block_in_inline: Vec::new(),
         };
@@ -4802,7 +4820,10 @@ mod tests {
                     intrinsic_inline_size: None,
                 },
             ],
-            styles: vec![ComputedStyle::default(), ComputedStyle::default()],
+            styles: vec![
+                Arc::new(ComputedStyle::default()),
+                Arc::new(ComputedStyle::default()),
+            ],
             oof_children: Vec::new(),
             block_in_inline: Vec::new(),
         };
@@ -4882,7 +4903,10 @@ mod tests {
                     intrinsic_inline_size: None,
                 },
             ],
-            styles: vec![ComputedStyle::default(), ComputedStyle::default()],
+            styles: vec![
+                Arc::new(ComputedStyle::default()),
+                Arc::new(ComputedStyle::default()),
+            ],
             oof_children: Vec::new(),
             block_in_inline: Vec::new(),
         };
@@ -4938,7 +4962,7 @@ mod tests {
                         intrinsic_inline_size: None,
                     })
                     .collect(),
-                styles: vec![ComputedStyle::default()],
+                styles: vec![Arc::new(ComputedStyle::default())],
                 oof_children: Vec::new(),
                 block_in_inline: Vec::new(),
             };
@@ -4999,7 +5023,7 @@ mod tests {
                     intrinsic_inline_size: None,
                 })
                 .collect(),
-            styles: vec![ComputedStyle::default()],
+            styles: vec![Arc::new(ComputedStyle::default())],
             oof_children: Vec::new(),
             block_in_inline: Vec::new(),
         };
@@ -5054,12 +5078,12 @@ mod tests {
                 5,
             ),
         ] {
-            data.styles[0] = ComputedStyle::default().derive(|style| {
+            data.styles[0] = Arc::new(ComputedStyle::default().derive(|style| {
                 style.word_break = word_break;
                 style.overflow_wrap = overflow_wrap;
                 style.line_break = line_break;
                 style.white_space = white_space;
-            });
+            }));
             let mut breaker = LineBreaker::new(&data, width);
             let first = breaker.next_line(width).unwrap();
             assert_eq!(

@@ -147136,7 +147136,6 @@ fn css_multicol_multicol_span_all_005(viewport: ViewportMetrics) -> Result<Engin
         n40,
         RendererStyleValue::ListStylePosition(ListStylePosition::Inside),
     );
-    doc.set_style(n40, RendererStyleValue::PaddingLeft(Length::px(17.0)));
     doc.set_style(
         n40,
         RendererStyleValue::LineHeight(LineHeight::Length(doc.computed_style(n40).font_size)),
@@ -148627,7 +148626,6 @@ fn css_multicol_multicol_span_all_005_ref(
         n40,
         RendererStyleValue::ListStylePosition(ListStylePosition::Inside),
     );
-    doc.set_style(n40, RendererStyleValue::PaddingLeft(Length::px(17.0)));
     doc.set_style(
         n40,
         RendererStyleValue::LineHeight(LineHeight::Length(doc.computed_style(n40).font_size)),

@@ -2,18 +2,21 @@
 //! Each declaration must equal the runtime parse of the same text, in order.
 
 use div::style;
-use div::typed_style::{parse_literal, Declaration, Style, StyleProperty};
+use div::typed_style::{parse_style_attribute, Declaration, Style, StyleProperty};
 
-/// The `Style` the runtime parser builds from `(property, value)` pairs.
+/// The `Style` the runtime parser builds from `(property, value)` pairs,
+/// shorthands included.
 fn parsed(pairs: &[(&str, &str)]) -> Style {
     pairs
         .iter()
-        .map(|(name, value)| {
-            let property = StyleProperty::from_css_name(name).expect(name);
-            Declaration {
-                property,
-                value: parse_literal(property, value).unwrap_or_else(|e| panic!("{name}: {e}")),
-            }
+        .flat_map(|(name, value)| {
+            let parsed = parse_style_attribute(&format!("{name}: {value}"));
+            assert!(parsed.dropped.is_empty(), "{:?}", parsed.dropped);
+            parsed.declarations
+        })
+        .map(|declaration| Declaration {
+            property: declaration.property,
+            value: declaration.value,
         })
         .collect()
 }
@@ -128,4 +131,105 @@ fn applied_blocks_reach_the_computed_style() {
     assert_eq!(*style.opacity(), 0.25);
     assert_eq!(*style.padding_top(), Length::px(8.0));
     assert_eq!(*style.padding_left(), Length::px(16.0));
+}
+
+#[test]
+fn custom_properties_and_var_match_the_runtime_parse_in_order() {
+    use div::typed_style::declaration_block::{parse_declaration_block, BlockTarget};
+    use div::typed_style::StyleValue;
+
+    let text = "--a: 1px  2px; color: var(--a, red)";
+    let expected = parse_declaration_block(text).unwrap().into_iter().fold(
+        Style::default(),
+        |style, declaration| match declaration.target {
+            BlockTarget::Property(property, value) => {
+                style.with_declaration(Declaration { property, value })
+            }
+            BlockTarget::Custom(custom) => {
+                style.with_custom_property(custom.name().clone(), custom.value().clone())
+            }
+        },
+    );
+    let built = style! { --a: 1px  2px; color: var(--a, red) };
+    assert_same(&built, &expected);
+    let custom = &built.custom_declarations()[0];
+    assert_eq!(custom.name().as_str(), "--a");
+    assert_eq!(custom.value().as_str(), "1px  2px");
+    assert!(matches!(
+        &built.declarations()[0].value,
+        StyleValue::Unparsed(value) if value.as_str() == "var(--a, red)"
+    ));
+    // The same declarations in another order are another `Style`.
+    assert_ne!(built, style! { color: var(--a, red); --a: 1px  2px });
+}
+
+/// An element with `color: rgb(0, 0, 255)` applied, and its app.
+fn blue_element() -> (div::HeadlessApp, div::Element) {
+    use div::prelude::*;
+
+    let mut app =
+        HeadlessApp::new(ViewportMetrics::from_logical_size(64.0, 64.0, 1.0).unwrap()).unwrap();
+    app.mount(|| view! { <div /> }).unwrap();
+    let element = app.document().body().first_child().unwrap().unwrap();
+    element
+        .apply_style(&style! { color: rgb(0, 0, 255) })
+        .unwrap();
+    (app, element)
+}
+
+#[test]
+fn run_time_writes_take_keywords_var_and_custom_properties() {
+    use div::typed_style::{Color, CssWideKeyword, Length, StyleValue, UnparsedValue};
+
+    let (app, element) = blue_element();
+    app.document()
+        .body()
+        .apply_style(&style! { color: rgb(255, 0, 0); --gap: 4px })
+        .unwrap();
+    element
+        .set_property(
+            StyleProperty::Color,
+            StyleValue::Wide(CssWideKeyword::Inherit),
+        )
+        .unwrap();
+    element
+        .set_property(
+            StyleProperty::MarginLeft,
+            StyleValue::Unparsed(UnparsedValue::parse("var(--gap)").unwrap()),
+        )
+        .unwrap();
+    let style = element.computed_style().unwrap();
+    assert_eq!(*style.color(), Color::from_rgba8(255, 0, 0, 255));
+    assert_eq!(*style.margin_left(), Length::px(4.0));
+    // The block's own `--gap` is used, and the whole block is one change.
+    element
+        .apply_style(&style! { margin: var(--gap); --gap: 9px; color: rgb(0, 128, 0) })
+        .unwrap();
+    let style = element.computed_style().unwrap();
+    assert_eq!(*style.color(), Color::from_rgba8(0, 128, 0, 255));
+    assert_eq!(*style.margin_left(), Length::px(9.0));
+    assert_eq!(*style.margin_top(), Length::px(9.0));
+}
+
+#[test]
+fn pseudo_styles_take_custom_properties_and_var() {
+    use div::typed_style::{Color, PseudoStyleTarget};
+
+    let (_app, element) = blue_element();
+    element
+        .set_pseudo_style(
+            PseudoStyleTarget::FirstLine,
+            &style! { --c: rgb(0, 128, 0); color: var(--c) },
+        )
+        .unwrap();
+    let style = element.computed_style().unwrap();
+    let first_line = style
+        .first_line_style
+        .as_deref()
+        .expect("a ::first-line style");
+    assert_eq!(first_line.color, Color::from_rgba8(0, 128, 0, 255));
+    assert_eq!(first_line.custom_property("--c"), Some("rgb(0, 128, 0)"));
+    // The originating element is unchanged.
+    assert_eq!(*style.color(), Color::from_rgba8(0, 0, 255, 255));
+    assert_eq!(style.custom_property("--c"), None);
 }

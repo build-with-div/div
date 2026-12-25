@@ -297,6 +297,104 @@ def _expand_dialog_shorthand(prop: str, value: str) -> list | None:
     return [(prop, value)]
 
 
+_BACKDROP_PSEUDO_RE = re.compile(r'^(.*?)::backdrop\s*$', re.IGNORECASE)
+
+
+def top_layer_backdrop_declarations(root, top_layer, rules, root_ancestors) -> dict:
+    """Each top-layer dialog's `::backdrop` declarations, in cascade order.
+
+    A rule styles a dialog's backdrop when its selector, less `::backdrop`,
+    matches the dialog; `:modal` and `:open` match its final state. The
+    result maps `id(dialog)` to `(declarations, unported)`: the winning
+    declarations as `(name, value)` pairs for `set_backdrop_literal`,
+    lowest priority first, and the selectors or declarations it cannot
+    carry. A selector with a pseudo-class other than those two is not
+    carried: the porter matches it without sibling positions.
+    """
+    wanted = {id(dialog) for dialog in top_layer}
+    ancestry = {}
+
+    def walk(node, ancestors):
+        if node.is_text:
+            return
+        if id(node) in wanted:
+            ancestry[id(node)] = list(ancestors)
+        entry = (
+            node.tag,
+            node.attrs.get('class', '').split(),
+            node.attrs.get('id', ''),
+            node.attrs,
+        )
+        for child in node.children:
+            walk(child, ancestors + [entry])
+
+    walk(root, list(root_ancestors or []))
+    schema = _schema_css_names()
+    result = {}
+    for dialog in top_layer:
+        ancestors = ancestry.get(id(dialog))
+        if ancestors is None:
+            continue
+        cascade = {}
+        unported = []
+        dialog.attrs[_MODAL_MARKER] = ''
+        try:
+            for rule_index, (selector, styles) in enumerate(rules):
+                for part in _split_selector_list(selector):
+                    match = _BACKDROP_PSEUDO_RE.match(part.strip())
+                    if not match:
+                        continue
+                    origin = match.group(1).strip() or '*'
+                    origin = re.sub(r':modal\b', f'[{_MODAL_MARKER}]', origin, flags=re.IGNORECASE)
+                    origin = re.sub(r':open\b', '[open]', origin, flags=re.IGNORECASE)
+                    if ':' in re.sub(r'\[[^\]]*\]', '', origin):
+                        unported.append(part.strip())
+                        continue
+                    if not match_selector(
+                        origin,
+                        dialog.tag,
+                        dialog.attrs.get('class', '').split(),
+                        dialog.attrs.get('id', ''),
+                        ancestors,
+                        attrs=dialog.attrs,
+                    ):
+                        continue
+                    spec = compute_specificity(part)
+                    for declaration_index, (prop, value) in enumerate(styles.items()):
+                        important = (
+                            styles.important.get(prop, False)
+                            if isinstance(styles, CssDeclarations) else False
+                        )
+                        priority = (
+                            int(important), spec[0], spec[1], spec[2],
+                            rule_index, declaration_index,
+                        )
+                        if prop not in cascade or priority >= cascade[prop][0]:
+                            cascade[prop] = (priority, value)
+        finally:
+            dialog.attrs.pop(_MODAL_MARKER, None)
+        declarations = []
+        for prop, (_priority, value) in sorted(cascade.items(), key=lambda item: item[1][0]):
+            value, _important = _split_important(str(value))
+            value = value.strip()
+            lowered = value.lower()
+            # The fixture's literal parser takes no quoted strings, so a
+            # `content` value is not carried.
+            if (
+                prop.startswith('--') or prop == 'content'
+                or lowered in _CSS_WIDE or 'var(' in lowered
+            ):
+                unported.append(f'{prop}: {value}')
+                continue
+            expanded = _expand_dialog_shorthand(prop, value)
+            if expanded is None or any(name not in schema for name, _part in expanded):
+                unported.append(f'{prop}: {value}')
+                continue
+            declarations.extend(expanded)
+        result[id(dialog)] = (declarations, unported)
+    return result
+
+
 def dialog_author_declarations(node) -> tuple[list, str | None]:
     """The declarations a dialog's author CSS gives it, for `set_property`.
 
@@ -4645,6 +4743,9 @@ class WptHtmlParser(HTMLParser):
                 for dialog in self.top_layer:
                     dialog.attrs.pop(_MODAL_MARKER, None)
             if DIALOG_ELEMENTS_ENABLED:
+                self.root.backdrop_declarations = top_layer_backdrop_declarations(
+                    self.root, self.top_layer, self.backdrop_rules, root_ancestors
+                )
                 pending = [self.root]
                 while pending:
                     node = pending.pop()
@@ -12968,7 +13069,6 @@ def generate_rust_fn(
                 ),
                 f"{ws}    doc.node_mut({default_summary}).style.list_style_position = "
                 "ListStylePosition::Inside;",
-                f"{ws}    doc.node_mut({default_summary}).style.padding_left = Length::px(17.0);",
                 f"{ws}    doc.node_mut({default_summary}).style.line_height = "
                 f"LineHeight::Length(doc.node({default_summary}).style.font_size);",
                 f"{ws}    doc.append_child({var}, {default_summary});",
@@ -13603,6 +13703,14 @@ def generate_rust_fn(
                     + (dialog.attrs.get('id') or '(no id)')
                 )
             lines.append(f"    doc.show_modal({dialog_var[id(dialog)]});")
+            backdrop, _unported = getattr(root, 'backdrop_declarations', {}).get(
+                id(dialog), ([], [])
+            )
+            for name, value in backdrop:
+                lines.append(
+                    f'    doc.set_backdrop_literal({dialog_var[id(dialog)]}, '
+                    f'"{_rust_escape_string(name)}", "{_rust_escape_string(value)}");'
+                )
     if materialization_required[0]:
         lines.append("    doc.materialize_generated_content();")
     lines.append("    doc")

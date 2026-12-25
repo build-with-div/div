@@ -18,25 +18,21 @@
 //! - `md:text-sm` is a media query. Div has no media queries for inline
 //!   styles, so the input always has the 14px text of viewports 768px and
 //!   wider; below that Chromium gives `text-base` (16px).
-//! - `:focus-visible` is set inline from `focus` and `blur` events. A text
-//!   field matches `:focus-visible` whenever it has focus, however it got
-//!   it, so the two agree for an input.
-//! - `aria-invalid` is a prop, as Div restyles nothing on an attribute.
+//! - `aria-invalid` is a prop.
 //!
-//! Not built: `transition-[color,box-shadow]`; the `selection:` colors
+//! The border color and shadow, which `:focus-visible` and `aria-invalid`
+//! change, are style rules on a state class ([`crate::states`]).
+//!
+//! Not built: the `selection:` colors
 //! (Div has no `::selection` style); the `file:` styles of a file input's
 //! button.
 
 use div::prelude::*;
-use div::typed_style::{
-    BoxShadow, Declaration, PseudoStyleTarget, Style, StyleProperty, StyleValue,
-};
+use div::typed_style::{Declaration, PseudoStyleTarget, Style, StyleProperty, StyleValue};
 
-use crate::css::{
-    black_shadow, element, set, set_border, set_border_color, set_box_shadow, set_color,
-    with_opacity,
-};
-use crate::{current_theme, Token};
+use crate::css::{black_shadow, element, set, set_border, set_color, set_transition, with_opacity};
+use crate::current_theme;
+use crate::states::{ring, theme_name, translucent, StateRules, When};
 
 /// A shadcn/ui input of `input_type` (`"text"`, `"email"`, `"password"`
 /// and the other text types). `default_value` is its initial value (the
@@ -44,16 +40,21 @@ use crate::{current_theme, Token};
 /// sets `aria-invalid="true"`, which shadcn styles with the destructive
 /// color.
 ///
-/// Every prop is required in `view!`, which does not fill omitted optional
-/// props yet (RFC 0003, request 3).
+/// For a form: `name` is the name the value is sent under, or the name of the
+/// [`Field`](crate::Field) around it; `required` and `min_length` are
+/// checked when the form is submitted; `id` lets a `<label for>` name it.
 #[allow(non_snake_case)]
 #[component]
 pub fn Input(
     input_type: &'static str,
-    placeholder: Option<&'static str>,
-    default_value: Option<&'static str>,
-    disabled: bool,
-    invalid: bool,
+    #[prop(optional, into)] placeholder: Option<&'static str>,
+    #[prop(optional, into)] default_value: Option<&'static str>,
+    #[prop(optional)] disabled: bool,
+    #[prop(optional)] invalid: bool,
+    #[prop(optional, into)] id: String,
+    #[prop(optional, into)] name: String,
+    #[prop(optional)] required: bool,
+    #[prop(optional, into)] min_length: Option<u32>,
 ) -> ViewNode {
     let theme = current_theme();
     // `rounded-md`: calc(var(--radius) * 0.8).
@@ -79,12 +80,19 @@ pub fn Input(
     input
         .set_native_appearance(false)
         .expect("authored input appearance");
+    let name = Some(name)
+        .filter(|name| !name.is_empty())
+        .or_else(crate::form::field_name);
+    let min_length = min_length.map(|length| length.to_string());
     for (name, value) in [
         ("type", Some(input_type)),
         ("placeholder", placeholder),
         ("value", default_value),
-        ("aria-invalid", invalid.then_some("true")),
         ("disabled", disabled.then_some("")),
+        ("id", Some(id.as_str()).filter(|id| !id.is_empty())),
+        ("name", name.as_deref()),
+        ("required", required.then_some("")),
+        ("minlength", min_length.as_deref()),
     ] {
         if let Some(value) = value {
             input
@@ -123,60 +131,32 @@ pub fn Input(
         .set_pseudo_style(PseudoStyleTarget::Placeholder, &placeholder_style)
         .expect("set the placeholder style");
 
-    // `border-input`, `aria-invalid:border-destructive` and, while focused,
-    // `focus-visible:border-ring`; the invalid border wins, as its rule
-    // comes later in Tailwind's variant order. The same holds for the ring
-    // color. `shadow-xs` is always under the ring.
+    // `border-input` and `shadow-xs`, then `focus-visible:border-ring
+    // focus-visible:ring-[3px] focus-visible:ring-ring/50`, then
+    // `aria-invalid:border-destructive aria-invalid:ring-destructive/20`
+    // (`dark:` /40): Tailwind's order, so an invalid input keeps its
+    // destructive border and ring color while focused. A text field
+    // matches `:focus-visible` whenever it has focus.
     let shadow = black_shadow(0.0, 1.0, 2.0, 0.0, 0.05);
-    let focused = create_signal(false);
-    for (event, value) in [("focus", true), ("blur", false)] {
-        input
-            .on(event, move |_| focused.set(value))
-            .unwrap_or_else(|error| panic!("listen for {event}: {error}"));
-    }
-    let weak = input.downgrade();
-    create_effect(move || {
-        let focused = focused.get();
-        let Some(input) = weak.upgrade() else {
-            return;
-        };
-        let border = match (invalid, focused) {
-            (true, _) => theme.destructive,
-            (false, true) => theme.ring,
-            (false, false) => theme.input,
-        };
-        set_border_color(&input, border.css());
-        let mut layers = Vec::new();
-        if focused {
-            // `ring-[3px]`: 0 0 0 3px in the ring color.
-            let ring = match (invalid, theme.dark) {
-                (true, false) => translucent(theme.destructive, 0.2),
-                (true, true) => translucent(theme.destructive, 0.4),
-                (false, _) => translucent(theme.ring, 0.5),
-            };
-            layers.push(BoxShadow {
-                offset_x: 0.0,
-                offset_y: 0.0,
-                blur_radius: 0.0,
-                spread_radius: 3.0,
-                color: ring,
-                inset: false,
-            });
-        }
-        layers.push(shadow.clone());
-        set_box_shadow(&input, layers);
-    });
+    let invalid_ring = translucent(theme.destructive, if theme.dark { 0.4 } else { 0.2 });
+    let invalid_state = When::Attribute("aria-invalid", "true");
+    StateRules::default()
+        .rule(&[], |rule| {
+            rule.border_color(theme.input).shadow(vec![shadow.clone()])
+        })
+        .rule(&[When::FocusVisible], |rule| {
+            rule.border_color(theme.ring)
+                .shadow(vec![ring(translucent(theme.ring, 0.5)), shadow.clone()])
+        })
+        .rule(&[invalid_state], |rule| {
+            rule.border_color(theme.destructive)
+        })
+        .rule(&[invalid_state, When::FocusVisible], |rule| {
+            rule.shadow(vec![ring(invalid_ring), shadow.clone()])
+        })
+        .apply(&input, &format!("div-input-{}", theme_name(theme)));
+    set_transition(&input, "color, box-shadow");
 
+    crate::form::connect(&input, None, invalid);
     ViewNode::Element(input)
-}
-
-/// Tailwind's opacity modifier as a color: `color-mix(in oklab, <token>
-/// <fraction>, transparent)` keeps the token's color and scales its alpha.
-/// `box-shadow` takes a typed color, so the mix is computed here.
-fn translucent(token: Token, fraction: f32) -> Color {
-    let color = token.color();
-    Color {
-        a: color.a * fraction,
-        ..color
-    }
 }

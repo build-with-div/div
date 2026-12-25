@@ -669,28 +669,47 @@ Together they use only `svg`, `path` (26), `circle` (13) and `rect`
 So stage 1 needs presentation attributes and `currentColor` with no
 cascade work.
 
-**Matrix.** One fixture page per variant. Each page uses the census
-profiles and the components harness's raster configuration
-(`chromium-linux-lcd`):
+**Matrix.**
 
 | Axis | Values |
 | --- | --- |
 | icon | the 20 vendored icons |
-| embedding | inline `<svg>`; `<img src=icon.svg>` (static-image path, same painter) |
+| embedding | inline `<svg>`; `<img>` with the same icon file as a data URL |
 | size | 16 px (shadcn `size-4`), 24 px (natural) |
-| position | integer origin; origin offset by 0.5 px (anti-aliasing across pixel edges) |
+| position | integer origin; origin offset by 0.5 px on both axes (anti-aliasing across pixel edges) |
 | colour | `#09090b` on white; `#fafafa` on `#09090b` |
-| device scale | 1, 2 |
+| device scale | 1, 2 (real zoom, RFC 0010) |
 
 That is 20 × 2 × 2 × 2 × 2 × 2 = 640 Chromium captures.
 
-**Capture.** It extends `tests/fidelity/components/harness/reference_harness.py`
-rather than adding a new launcher. The fixture HTML is generated from the
-vendored files. Chromium screenshots each page through CDP at the
-profile's viewport and scale. Div renders the same fixture IDs through
-its renderer binary, and the comparison is exact, as in `compare`. The
-report gives exact captures out of 640, with every non-exact capture
-listed by its differing pixel count and maximum channel difference.
+**Capture (built 24 December 2026).** `lucide_corpus.py` lays each scale out
+as one sheet: one row per icon, one 32-px slot per variant, the slot filled
+with the pair's background and the icon 4 px in (plus the offset). An
+inline icon takes its colour from the slot's CSS `color`. An image can't see
+the page's colour, so its file gets the ink as a `color` attribute on the
+root `<svg>`; no other byte changes. It captures through `render_chrome`,
+the launcher the census and the paint corpus use, rather than one page per
+variant in the components harness as first planned: the icons have no text,
+so that harness's LCD-text configuration doesn't apply, and one sheet per
+scale keeps the capture to two screenshots.
+
+```
+# Linux, in WSL, with loopback up inside the namespace
+unshare --user --map-root-user --net sh -c 'ip link set lo up && exec python3 tools/svg/lucide_corpus.py capture --chrome "$0" --output-prefix tests/fidelity/fixtures/svg-lucide-v1/chromium-linux' \
+  ~/openui-oracle/chrome/linux-147.0.7727.50/chrome-linux64/chrome
+python tools/svg/lucide_corpus.py check tests/fidelity/fixtures/svg-lucide-v1/chromium-linux
+python tools/svg/lucide_corpus.py pages --output-dir DIR
+```
+
+The Linux capture is in `tests/fidelity/fixtures/svg-lucide-v1/`. Two runs
+were byte-identical. `check` needs no browser and fails unless the fixture's
+cases, pages and PNG hashes are what the script and the icon files give.
+`pages` writes the exact sheets Chromium was shown.
+
+**Comparison.** `lucide_icons_match_chromium` in
+`crates/divui/tests/inline_svg_corpus.rs` draws the inline half of the matrix
+and compares it with the Linux capture; its list names what still differs.
+The `<img>` half is not compared yet, and there is no Windows capture.
 
 **Extended set (after the gate).** sample-git's icon list, and then
 every icon in `lucide-static` 1.70.0 at 24 px and scale 1, 2. That needs

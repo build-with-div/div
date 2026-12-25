@@ -3,7 +3,7 @@
 use crate::context::with_document;
 use crate::scope::{create_scope, dispose_scope};
 use crate::style::{Bitmap, Error};
-use crate::view_node::{mount_view, IntoView};
+use crate::view_node::IntoView;
 use crate::{Document, ScopeId};
 use div_engine::{EngineOptions, ViewportMetrics};
 use std::cell::Cell;
@@ -43,6 +43,8 @@ pub struct WindowOptions {
     pub title: String,
     pub size: LogicalSize,
     pub backend: BackendPreference,
+    /// The icon of the window, the task bar and the window switcher.
+    pub icon: Option<crate::Image>,
 }
 
 impl Default for WindowOptions {
@@ -51,6 +53,7 @@ impl Default for WindowOptions {
             title: "Div".to_owned(),
             size: LogicalSize::new(800.0, 600.0),
             backend: BackendPreference::Auto,
+            icon: None,
         }
     }
 }
@@ -61,6 +64,7 @@ pub struct AppBuilder {
     /// The app's explicit choice; `None` means the windowed default
     /// ([`windowed_engine_options`]).
     engine_options: Option<EngineOptions>,
+    style_preset: crate::StylePreset,
 }
 
 /// Cloneable shutdown request for the application's owning UI thread.
@@ -89,6 +93,13 @@ impl AppBuilder {
         self
     }
 
+    /// The icon of the window, the task bar and the window switcher: a PNG,
+    /// JPEG or GIF image, best square and 128 pixels or more.
+    pub fn icon(mut self, icon: crate::Image) -> Self {
+        self.options.icon = Some(icon);
+        self
+    }
+
     /// Select immutable engine options independently of window presentation.
     ///
     /// Without this call, a Windows app's documents use the system's text
@@ -96,6 +107,13 @@ impl AppBuilder {
     /// `EngineOptions::default()` included.
     pub fn engine_options(mut self, options: EngineOptions) -> Self {
         self.engine_options = Some(options);
+        self
+    }
+
+    /// The document's starting style. The default is
+    /// [`StylePreset::NONE`](crate::StylePreset::NONE).
+    pub fn style_preset(mut self, preset: crate::StylePreset) -> Self {
+        self.style_preset = preset;
         self
     }
 
@@ -133,6 +151,11 @@ impl AppBuilder {
                 all(feature = "linux", target_os = "linux"),
                 all(feature = "windows", target_os = "windows")
             ))]
+            caret_blink: Default::default(),
+            #[cfg(any(
+                all(feature = "linux", target_os = "linux"),
+                all(feature = "windows", target_os = "windows")
+            ))]
             pointer_ids: PlatformPointerIds::default(),
         };
         // The document starts with the operating system's color scheme and
@@ -147,6 +170,7 @@ impl AppBuilder {
         if std::env::var_os(RENDER_PNG_ENV).is_none() {
             apply_system_preferences(&app.document, div_platform::SystemPreferences::system())?;
         }
+        app.document.set_style_preset(self.style_preset)?;
         Ok(app)
     }
 }
@@ -197,6 +221,11 @@ pub struct App {
         all(feature = "windows", target_os = "windows")
     ))]
     rendered_generations: Cell<Option<[u64; 5]>>,
+    #[cfg(any(
+        all(feature = "linux", target_os = "linux"),
+        all(feature = "windows", target_os = "windows")
+    ))]
+    caret_blink: crate::caret_blink::CaretBlink,
     #[cfg(any(
         all(feature = "linux", target_os = "linux"),
         all(feature = "windows", target_os = "windows")
@@ -303,6 +332,11 @@ impl App {
                 all(feature = "linux", target_os = "linux"),
                 all(feature = "windows", target_os = "windows")
             ))]
+            caret_blink: Default::default(),
+            #[cfg(any(
+                all(feature = "linux", target_os = "linux"),
+                all(feature = "windows", target_os = "windows")
+            ))]
             pointer_ids: PlatformPointerIds::default(),
         })
     }
@@ -331,16 +365,23 @@ impl App {
         }
         self.document.body().remove_all_children()?;
         let document = self.document.clone();
-        let scope = create_scope(|| {
-            let view = with_document(&document, || view().into_view());
-            mount_view(&document.body(), view);
+        let scope = with_document(&document, || {
+            crate::error_boundary::build_region(
+                &document.body(),
+                |build| create_scope(build),
+                || view().into_view(),
+            )
         });
         self.root_scope = Some(scope);
         self.document.update_all()
     }
 
     /// Run the owned native event loop.
+    ///
+    /// A panic in the view, a listener or an effect does not end the app: see
+    /// [`PanicPolicy::Report`](crate::PanicPolicy::Report).
     pub fn run<V: IntoView>(mut self, view: impl FnOnce() -> V) -> Result<(), Error> {
+        let _report = crate::app_spec::report_panics();
         self.mount(view)?;
         self.run_document()
     }
@@ -368,8 +409,11 @@ impl App {
             // theme does.
             let defaults = crate::app_spec::Defaults {
                 title: self.options.title.clone(),
+                id: None,
+                icon: self.options.icon.clone(),
                 backend: self.options.backend,
                 engine_options: self.engine_options,
+                style_preset: self.document.style_preset(),
                 #[cfg(feature = "menu")]
                 menu: None,
             };
@@ -405,6 +449,13 @@ impl App {
     all(feature = "windows", target_os = "windows")
 ))]
 impl div_platform::PlatformApplication for App {
+    fn report_application_error(&mut self, operation: &str, message: &str) {
+        self.document.report(&crate::ReportedError {
+            context: Some(operation.to_owned()),
+            ..crate::ReportedError::new(message)
+        });
+    }
+
     fn event(&mut self, event: div_platform::PlatformEvent) -> Result<(), String> {
         use crate::pointer::{PointerInput, PointerInputKind};
         use div_platform::{PlatformEvent, PointerButton, PointerPhase};
@@ -513,12 +564,11 @@ impl div_platform::PlatformApplication for App {
                 self.document.dispatch_composition_update(&text)
             }
             PlatformEvent::CompositionEnd(text) => self.document.dispatch_composition_end(&text),
-            PlatformEvent::Focused(false) => self.document.dispatch_composition_cancel(),
+            PlatformEvent::Focused(focused) => self.document.set_window_focus(*focused),
             PlatformEvent::SystemPreferencesChanged(preferences) => {
                 apply_system_preferences(&self.document, *preferences)
             }
-            PlatformEvent::Focused(true)
-            | PlatformEvent::DroppedFile(_)
+            PlatformEvent::DroppedFile(_)
             | PlatformEvent::HoveredFile(_)
             | PlatformEvent::HoveredFileCancelled
             | PlatformEvent::Presented { .. }
@@ -526,7 +576,11 @@ impl div_platform::PlatformApplication for App {
         };
         result.map_err(|error| error.to_string())?;
         if let Some(handler) = self.platform_event_handler.as_mut() {
-            handler(&event);
+            crate::context::run_callback(
+                &self.document,
+                || "a platform event handler".into(),
+                || handler(&event),
+            );
         }
         Ok(())
     }
@@ -547,7 +601,11 @@ impl div_platform::PlatformApplication for App {
             )
             .map_err(|error| error.to_string())?;
         if let Some(handler) = self.platform_event_handler.as_mut() {
-            handler(&input.key_event());
+            crate::context::run_callback(
+                &self.document,
+                || "a platform keyboard handler".into(),
+                || handler(&input.key_event()),
+            );
         }
         Ok(())
     }
@@ -596,24 +654,26 @@ impl div_platform::PlatformApplication for App {
         self.exit_requested()
     }
 
+    fn next_wakeup(&mut self) -> Option<std::time::Instant> {
+        self.caret_blink.advance(
+            &self.document,
+            std::time::Instant::now(),
+            div_platform::caret_blink_interval,
+        )
+    }
+
+    fn text_input_area(&mut self) -> Result<Option<div_platform::TextInputArea>, String> {
+        self.document
+            .text_input_area()
+            .map_err(|error| error.to_string())
+    }
+
     fn dispatch_pending_events(&mut self) -> Result<bool, String> {
         self.document
             .dispatch_pending_events()
             .map_err(|error| error.to_string())?;
         self.document
             .has_pending_events()
-            .map_err(|error| error.to_string())
-    }
-
-    fn clipboard_text(&self) -> Result<String, String> {
-        self.document
-            .clipboard_text()
-            .map_err(|error| error.to_string())
-    }
-
-    fn set_clipboard_text(&mut self, text: String) -> Result<(), String> {
-        self.document
-            .set_clipboard_text(text)
             .map_err(|error| error.to_string())
     }
 
@@ -628,6 +688,10 @@ impl div_platform::PlatformApplication for App {
         self.document
             .with_engine(visual_generations)
             .is_ok_and(|generations| self.rendered_generations.get() != Some(generations))
+            || self
+                .document
+                .with_engine(|engine| engine.has_uncommitted_canvas_frames())
+                .unwrap_or(false)
     }
 
     fn cursor_icon(&mut self, x: f32, y: f32) -> Result<div_platform::CursorIcon, String> {
@@ -644,6 +708,36 @@ impl div_platform::PlatformApplication for App {
                     div_style::Cursor::Text => div_platform::CursorIcon::Text,
                     div_style::Cursor::Move => div_platform::CursorIcon::Move,
                     div_style::Cursor::NotAllowed => div_platform::CursorIcon::NotAllowed,
+                    div_style::Cursor::None => div_platform::CursorIcon::None,
+                    div_style::Cursor::ContextMenu => div_platform::CursorIcon::ContextMenu,
+                    div_style::Cursor::Help => div_platform::CursorIcon::Help,
+                    div_style::Cursor::Progress => div_platform::CursorIcon::Progress,
+                    div_style::Cursor::Wait => div_platform::CursorIcon::Wait,
+                    div_style::Cursor::Cell => div_platform::CursorIcon::Cell,
+                    div_style::Cursor::Crosshair => div_platform::CursorIcon::Crosshair,
+                    div_style::Cursor::VerticalText => div_platform::CursorIcon::VerticalText,
+                    div_style::Cursor::Alias => div_platform::CursorIcon::Alias,
+                    div_style::Cursor::Copy => div_platform::CursorIcon::Copy,
+                    div_style::Cursor::NoDrop => div_platform::CursorIcon::NoDrop,
+                    div_style::Cursor::Grab => div_platform::CursorIcon::Grab,
+                    div_style::Cursor::Grabbing => div_platform::CursorIcon::Grabbing,
+                    div_style::Cursor::EResize => div_platform::CursorIcon::EResize,
+                    div_style::Cursor::NResize => div_platform::CursorIcon::NResize,
+                    div_style::Cursor::NeResize => div_platform::CursorIcon::NeResize,
+                    div_style::Cursor::NwResize => div_platform::CursorIcon::NwResize,
+                    div_style::Cursor::SResize => div_platform::CursorIcon::SResize,
+                    div_style::Cursor::SeResize => div_platform::CursorIcon::SeResize,
+                    div_style::Cursor::SwResize => div_platform::CursorIcon::SwResize,
+                    div_style::Cursor::WResize => div_platform::CursorIcon::WResize,
+                    div_style::Cursor::EwResize => div_platform::CursorIcon::EwResize,
+                    div_style::Cursor::NsResize => div_platform::CursorIcon::NsResize,
+                    div_style::Cursor::NeswResize => div_platform::CursorIcon::NeswResize,
+                    div_style::Cursor::NwseResize => div_platform::CursorIcon::NwseResize,
+                    div_style::Cursor::ColResize => div_platform::CursorIcon::ColResize,
+                    div_style::Cursor::RowResize => div_platform::CursorIcon::RowResize,
+                    div_style::Cursor::AllScroll => div_platform::CursorIcon::AllScroll,
+                    div_style::Cursor::ZoomIn => div_platform::CursorIcon::ZoomIn,
+                    div_style::Cursor::ZoomOut => div_platform::CursorIcon::ZoomOut,
                 })
             })
             .map_err(|error| error.to_string())
@@ -656,14 +750,33 @@ impl div_platform::PlatformApplication for App {
     }
 
     fn accessibility_action(&mut self, request: div_platform::ActionRequest) -> Result<(), String> {
-        let (target, action) = self
+        use div_engine::EngineError;
+        let target_action = self
             .document
             .with_engine(|engine| engine.accessibility_action_from_request(&request))
-            .map_err(|error| error.to_string())?
             .map_err(|error| error.to_string())?;
-        self.document
-            .perform_accessibility_action(target, action)
-            .map_err(|error| error.to_string())
+        let (target, action) = match target_action {
+            Ok(pair) => pair,
+            // Requests are made against a snapshot, and AccessKit can send
+            // actions that Div doesn't advertise or implement.
+            Err(
+                EngineError::StaleHandle
+                | EngineError::InvalidInput(_)
+                | EngineError::NotEditable
+                | EngineError::InvalidSelection,
+            ) => return Ok(()),
+            Err(error) => return Err(error.to_string()),
+        };
+        match self.document.perform_accessibility_action(target, action) {
+            Err(Error::Engine(
+                EngineError::StaleHandle
+                | EngineError::NotFocusable
+                | EngineError::NotEditable
+                | EngineError::NotAControl
+                | EngineError::InvalidSelection,
+            )) => Ok(()),
+            result => result.map_err(|error| error.to_string()),
+        }
     }
 }
 
@@ -778,6 +891,8 @@ fn system_raster_configuration() -> Option<div_engine::RasterConfiguration> {
 
 pub struct HeadlessApp {
     app: App,
+    // After `app`, whose cleanup can still open something.
+    _keep_opened: crate::shell::Keep,
 }
 
 impl HeadlessApp {
@@ -787,7 +902,9 @@ impl HeadlessApp {
 
     /// Create a headless application with explicit, immutable engine options.
     pub fn with_options(viewport: ViewportMetrics, options: EngineOptions) -> Result<Self, Error> {
+        let keep_opened = crate::shell::Keep::new();
         Ok(Self {
+            _keep_opened: keep_opened,
             app: App {
                 document: Document::with_options(viewport, options)?,
                 options: WindowOptions {
@@ -816,6 +933,11 @@ impl HeadlessApp {
                     all(feature = "linux", target_os = "linux"),
                     all(feature = "windows", target_os = "windows")
                 ))]
+                caret_blink: Default::default(),
+                #[cfg(any(
+                    all(feature = "linux", target_os = "linux"),
+                    all(feature = "windows", target_os = "windows")
+                ))]
                 pointer_ids: PlatformPointerIds::default(),
             },
         })
@@ -827,6 +949,12 @@ impl HeadlessApp {
 
     pub fn document(&self) -> &Document {
         self.app.document()
+    }
+
+    /// The links and files that [`shell`](crate::shell) calls on this thread
+    /// would have opened since the last call.
+    pub fn take_opened(&self) -> Vec<crate::shell::Opened> {
+        crate::shell::take_kept()
     }
 
     /// Run the UI tasks that are ready now, without waiting for timers or
@@ -1266,7 +1394,7 @@ mod tests {
             app.event(event).unwrap();
         }
         assert_eq!(input.control_value().unwrap().as_deref(), Some("é"));
-        let before = app.render(0.0).unwrap();
+        app.render(0.0).unwrap();
         app.event(PlatformEvent::CompositionStart).unwrap();
         app.event(PlatformEvent::CompositionUpdate("preview".into()))
             .unwrap();
@@ -1274,13 +1402,14 @@ mod tests {
         assert!(!app.needs_redraw());
         app.event(PlatformEvent::Focused(false)).unwrap();
         assert!(app.needs_redraw());
-        let after = app.render(0.0).unwrap();
-        assert_eq!(input.control_value().unwrap().as_deref(), Some("é"));
-        assert_eq!(before.pixels, after.pixels);
+        app.render(0.0).unwrap();
+        // The preview stays, as Chromium shows in the `composing` scenario of
+        // tests/fidelity/fixtures/app-services-v1/window-focus-linux.json.
+        assert_eq!(input.control_value().unwrap().as_deref(), Some("épreview"));
         assert!(!app.needs_redraw());
         app.event(PlatformEvent::CompositionEnd("late commit".into()))
             .unwrap();
-        assert_eq!(input.control_value().unwrap().as_deref(), Some("é"));
+        assert_eq!(input.control_value().unwrap().as_deref(), Some("épreview"));
     }
 
     #[cfg(any(

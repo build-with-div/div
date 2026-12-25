@@ -135319,7 +135319,6 @@ fn css_position_sticky_position_sticky_details_crash(
         n2,
         RendererStyleValue::ListStylePosition(ListStylePosition::Inside),
     );
-    doc.set_style(n2, RendererStyleValue::PaddingLeft(Length::px(17.0)));
     doc.set_style(
         n2,
         RendererStyleValue::LineHeight(LineHeight::Length(doc.computed_style(n2).font_size)),

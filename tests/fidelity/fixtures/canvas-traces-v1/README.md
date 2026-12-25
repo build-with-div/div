@@ -26,6 +26,13 @@ capture for the operating system it runs on:
   JSON `sha256` maps each class to a hash.
 - `cpu-classes.json`: the canvases whose Chromium pixels differ by CPU class,
   and each class's RCPPS fingerprint.
+- `images/*.png`: the source images of the `drawImage` and `createPattern`
+  traces, made by `tools/canvas/generate_trace_images.py`. An `image` line
+  names one; Chromium decodes it as an `<img>`, and Div with
+  `CanvasImage::decode`, so both draw it through their decoded-image path.
+  `tests/chromium_traces.rs` lists the traces still waiting for a Windows
+  capture in `AWAITING_CAPTURE`: it skips them on Windows and fails once the
+  capture exists, so the list is kept honest.
 
 ## Oracle
 
@@ -74,6 +81,14 @@ The four `Path2D` traces (`path2d-*`) were added on 24 November 2026 with the
 same builds and flags, and again every earlier trace's entry stayed unchanged
 on both platforms. Their 5 canvases and 25 observations are identical on Linux
 and Windows.
+
+The nine shadow traces (`shadow-*`) were added on 25 December 2026. Linux was
+captured locally, offline, as before. Windows was captured on a GitHub Actions
+`windows-2025` runner (AMD class) with the same pinned build, in a capture of
+every trace: every earlier trace's Windows entry and bitmap, text included,
+came out byte-identical to the stored ones before the new entries were taken.
+Of their 39 canvases, the 38 without text are identical on Linux and Windows,
+and so are their 62 observations; `shadow-text` differs, as other text does.
 
 ## CPU classes
 

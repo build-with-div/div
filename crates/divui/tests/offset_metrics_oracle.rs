@@ -19,18 +19,6 @@ const ORACLE: &str =
 /// Records Div does not yet match, as (reason, scenario/step/id). Each comes
 /// from style or layout, not from the offset metrics themselves.
 const GAPS: &[(&str, &[&str])] = &[
-    // div-style rejects the `layout` keyword of `contain` in a style
-    // attribute, so the element has no containment.
-    (
-        "style-contain-literal",
-        &["walk/initial/inContain", "walk/scrolled/inContain"],
-    ),
-    // Chromium rounds a border width between 0 and 1px up to 1px; Div's
-    // 0.5px border is 0px wide.
-    (
-        "style-subpixel-border-width",
-        &["rounding/initial/m3", "rounding/initial/flow"],
-    ),
     // An inline box with `font-size: 0` and `line-height: 0` is 1px tall in
     // Div and 0px in Chromium.
     (

@@ -262,6 +262,150 @@ pub enum StyleProperty {
     BorderBottomRightRadiusY = 256,
     BorderBottomLeftRadiusX = 257,
     BorderBottomLeftRadiusY = 258,
+    Fill = 259,
+    Stroke = 260,
+    FillOpacity = 261,
+    StrokeOpacity = 262,
+    FillRule = 263,
+    ClipRule = 264,
+    StrokeWidth = 265,
+    StrokeLinecap = 266,
+    StrokeLinejoin = 267,
+    StrokeMiterlimit = 268,
+    StrokeDasharray = 269,
+    StrokeDashoffset = 270,
+    PaintOrder = 271,
+    VectorEffect = 272,
+    ShapeRendering = 273,
+    X = 274,
+    Y = 275,
+    Cx = 276,
+    Cy = 277,
+    R = 278,
+    Rx = 279,
+    Ry = 280,
+    StopColor = 281,
+    StopOpacity = 282,
+    TextAnchor = 283,
+    DominantBaseline = 284,
+    ClipPath = 285,
+    MaskImage = 286,
+    MaskType = 287,
+    MarkerStart = 288,
+    MarkerMid = 289,
+    MarkerEnd = 290,
+    TransitionProperty = 291,
+    TransitionDuration = 292,
+    TransitionTimingFunction = 293,
+    TransitionDelay = 294,
+    TransitionBehavior = 295,
+    AnimationName = 296,
+    AnimationDuration = 297,
+    AnimationTimingFunction = 298,
+    AnimationDelay = 299,
+    AnimationIterationCount = 300,
+    AnimationDirection = 301,
+    AnimationFillMode = 302,
+    AnimationPlayState = 303,
+    AnimationComposition = 304,
+    BackgroundImages = 305,
+    BackgroundPositionX = 306,
+    BackgroundPositionY = 307,
+    BackgroundSizes = 308,
+    BackgroundRepeats = 309,
+    BackgroundOrigins = 310,
+    BackgroundClips = 311,
+    BackgroundAttachments = 312,
+    Filter = 313,
+    BackdropFilter = 314,
+    Translate = 315,
+    Rotate = 316,
+    Scale = 317,
+    MixBlendMode = 318,
+    Isolation = 319,
+    WillChange = 320,
+    UserSelect = 321,
+    TouchAction = 322,
+    Appearance = 323,
+    ColorScheme = 324,
+    ImageRendering = 325,
+    CaretColor = 326,
+    AccentColor = 327,
+    ScrollBehavior = 328,
+    OverscrollBehaviorX = 329,
+    OverscrollBehaviorY = 330,
+    WebkitTapHighlightColor = 331,
+    GridRowStart = 332,
+    GridRowEnd = 333,
+    GridColumnStart = 334,
+    GridColumnEnd = 335,
+    MarginBlockStart = 336,
+    MarginBlockEnd = 337,
+    MarginInlineStart = 338,
+    MarginInlineEnd = 339,
+    PaddingBlockStart = 340,
+    PaddingBlockEnd = 341,
+    PaddingInlineStart = 342,
+    PaddingInlineEnd = 343,
+    InsetBlockStart = 344,
+    InsetBlockEnd = 345,
+    InsetInlineStart = 346,
+    InsetInlineEnd = 347,
+    BorderBlockStartWidth = 348,
+    BorderBlockEndWidth = 349,
+    BorderInlineStartWidth = 350,
+    BorderInlineEndWidth = 351,
+    BorderBlockStartStyle = 352,
+    BorderBlockEndStyle = 353,
+    BorderInlineStartStyle = 354,
+    BorderInlineEndStyle = 355,
+    BorderBlockStartColor = 356,
+    BorderBlockEndColor = 357,
+    BorderInlineStartColor = 358,
+    BorderInlineEndColor = 359,
+    BorderStartStartRadiusX = 360,
+    BorderStartStartRadiusY = 361,
+    BorderStartEndRadiusX = 362,
+    BorderStartEndRadiusY = 363,
+    BorderEndStartRadiusX = 364,
+    BorderEndStartRadiusY = 365,
+    BorderEndEndRadiusX = 366,
+    BorderEndEndRadiusY = 367,
+    InlineSize = 368,
+    MinInlineSize = 369,
+    MaxInlineSize = 370,
+    BlockSize = 371,
+    MinBlockSize = 372,
+    MaxBlockSize = 373,
+    WebkitBoxDisplay = 374,
+    MaskImages = 375,
+    MaskPositions = 376,
+    MaskSizes = 377,
+    MaskRepeats = 378,
+    MaskOrigins = 379,
+    MaskClips = 380,
+    MaskComposites = 381,
+    BackgroundBlendModes = 382,
+    Perspective = 383,
+    PerspectiveOrigin = 384,
+    TransformStyle = 385,
+    TransformBox = 386,
+    BackfaceVisibility = 387,
+    Zoom = 388,
+    FieldSizing = 389,
+    PrintColorAdjust = 390,
+    WebkitTextStrokeWidth = 391,
+    WebkitTextStrokeColor = 392,
+    ScrollMarginBlockStart = 393,
+    ScrollMarginBlockEnd = 394,
+    ScrollMarginInlineStart = 395,
+    ScrollMarginInlineEnd = 396,
+    ScrollPaddingBlockStart = 397,
+    ScrollPaddingBlockEnd = 398,
+    ScrollPaddingInlineStart = 399,
+    ScrollPaddingInlineEnd = 400,
+    OverscrollBehaviorInline = 401,
+    OverscrollBehaviorBlock = 402,
 }
 
 /// Schema-generated values for renderer longhands appended after the stable
@@ -502,6 +646,98 @@ pub enum RendererStyleValue {
     ScrollSnapAlignBlock(Option<ScrollSnapAlign>),
     ScrollSnapAlignInline(Option<ScrollSnapAlign>),
     WebkitTextFillColor(StyleColor),
+    Fill(crate::SvgPaintValue),
+    Stroke(crate::SvgPaintValue),
+    FillOpacity(f32),
+    StrokeOpacity(f32),
+    FillRule(crate::SvgFillRule),
+    ClipRule(crate::SvgFillRule),
+    StrokeWidth(Length),
+    StrokeLinecap(crate::SvgLineCap),
+    StrokeLinejoin(crate::SvgLineJoin),
+    StrokeMiterlimit(f32),
+    StrokeDasharray(crate::SvgDashArray),
+    StrokeDashoffset(Length),
+    PaintOrder(crate::SvgPaintOrder),
+    VectorEffect(crate::SvgVectorEffect),
+    ShapeRendering(crate::SvgShapeRendering),
+    X(Length),
+    Y(Length),
+    Cx(Length),
+    Cy(Length),
+    R(Length),
+    Rx(Length),
+    Ry(Length),
+    StopColor(StyleColor),
+    StopOpacity(f32),
+    TextAnchor(crate::SvgTextAnchor),
+    DominantBaseline(crate::SvgDominantBaseline),
+    ClipPath(crate::SvgReference),
+    MaskImage(crate::SvgReference),
+    MaskType(crate::SvgMaskType),
+    MarkerStart(crate::SvgReference),
+    MarkerMid(crate::SvgReference),
+    MarkerEnd(crate::SvgReference),
+    TransitionProperty(crate::AnimationList<crate::TransitionTarget>),
+    TransitionDuration(crate::AnimationList<crate::AnimationTime>),
+    TransitionTimingFunction(crate::AnimationList<crate::Easing>),
+    TransitionDelay(crate::AnimationList<crate::AnimationTime>),
+    TransitionBehavior(crate::AnimationList<crate::TransitionBehavior>),
+    AnimationName(crate::AnimationList<crate::AnimationName>),
+    AnimationDuration(crate::AnimationList<crate::AnimationTime>),
+    AnimationTimingFunction(crate::AnimationList<crate::Easing>),
+    AnimationDelay(crate::AnimationList<crate::AnimationTime>),
+    AnimationIterationCount(crate::AnimationList<crate::IterationCount>),
+    AnimationDirection(crate::AnimationList<crate::PlaybackDirection>),
+    AnimationFillMode(crate::AnimationList<crate::FillMode>),
+    AnimationPlayState(crate::AnimationList<crate::PlayState>),
+    AnimationComposition(crate::AnimationList<crate::CompositeOperation>),
+    BackgroundImages(Vec<Option<CssImage>>),
+    BackgroundPositionX(Vec<BackgroundPosition>),
+    BackgroundPositionY(Vec<BackgroundPosition>),
+    BackgroundSizes(Vec<BackgroundSize>),
+    BackgroundRepeats(Vec<(BackgroundRepeat, BackgroundRepeat)>),
+    BackgroundOrigins(Vec<BackgroundClip>),
+    BackgroundClips(Vec<BackgroundClip>),
+    BackgroundAttachments(Vec<BackgroundAttachment>),
+    Filter(Vec<crate::FilterOperation>),
+    BackdropFilter(Vec<crate::FilterOperation>),
+    Translate(Option<crate::Translate>),
+    Rotate(Option<crate::Rotate>),
+    Scale(Option<crate::Scale>),
+    MixBlendMode(crate::BlendMode),
+    Isolation(crate::Isolation),
+    WillChange(Vec<String>),
+    UserSelect(crate::UserSelect),
+    TouchAction(crate::TouchAction),
+    Appearance(crate::Appearance),
+    ColorScheme(crate::ColorScheme),
+    ImageRendering(crate::ImageRendering),
+    CaretColor(Option<StyleColor>),
+    AccentColor(Option<StyleColor>),
+    ScrollBehavior(crate::ScrollBehavior),
+    OverscrollBehaviorX(crate::OverscrollBehavior),
+    OverscrollBehaviorY(crate::OverscrollBehavior),
+    WebkitTapHighlightColor(Option<StyleColor>),
+    WebkitBoxDisplay(bool),
+    MaskImages(Vec<Option<CssImage>>),
+    MaskPositions(Vec<(BackgroundPosition, BackgroundPosition)>),
+    MaskSizes(Vec<BackgroundSize>),
+    MaskRepeats(Vec<(BackgroundRepeat, BackgroundRepeat)>),
+    MaskOrigins(Vec<BackgroundClip>),
+    MaskClips(Vec<BackgroundClip>),
+    MaskComposites(Vec<crate::MaskComposite>),
+    BackgroundBlendModes(Vec<crate::BlendMode>),
+    Perspective(Length),
+    PerspectiveOrigin((Length, Length)),
+    TransformStyle(crate::TransformStyle),
+    TransformBox(crate::TransformBox),
+    BackfaceVisibility(crate::BackfaceVisibility),
+    Zoom(f32),
+    FieldSizing(crate::FieldSizing),
+    PrintColorAdjust(crate::PrintColorAdjust),
+    WebkitTextStrokeWidth(Length),
+    WebkitTextStrokeColor(StyleColor),
 }
 
 impl PartialEq for RendererStyleValue {
@@ -749,6 +985,98 @@ impl RendererStyleValue {
             Self::ScrollSnapAlignBlock(..) => StyleProperty::ScrollSnapAlignBlock,
             Self::ScrollSnapAlignInline(..) => StyleProperty::ScrollSnapAlignInline,
             Self::WebkitTextFillColor(..) => StyleProperty::WebkitTextFillColor,
+            Self::Fill(..) => StyleProperty::Fill,
+            Self::Stroke(..) => StyleProperty::Stroke,
+            Self::FillOpacity(..) => StyleProperty::FillOpacity,
+            Self::StrokeOpacity(..) => StyleProperty::StrokeOpacity,
+            Self::FillRule(..) => StyleProperty::FillRule,
+            Self::ClipRule(..) => StyleProperty::ClipRule,
+            Self::StrokeWidth(..) => StyleProperty::StrokeWidth,
+            Self::StrokeLinecap(..) => StyleProperty::StrokeLinecap,
+            Self::StrokeLinejoin(..) => StyleProperty::StrokeLinejoin,
+            Self::StrokeMiterlimit(..) => StyleProperty::StrokeMiterlimit,
+            Self::StrokeDasharray(..) => StyleProperty::StrokeDasharray,
+            Self::StrokeDashoffset(..) => StyleProperty::StrokeDashoffset,
+            Self::PaintOrder(..) => StyleProperty::PaintOrder,
+            Self::VectorEffect(..) => StyleProperty::VectorEffect,
+            Self::ShapeRendering(..) => StyleProperty::ShapeRendering,
+            Self::X(..) => StyleProperty::X,
+            Self::Y(..) => StyleProperty::Y,
+            Self::Cx(..) => StyleProperty::Cx,
+            Self::Cy(..) => StyleProperty::Cy,
+            Self::R(..) => StyleProperty::R,
+            Self::Rx(..) => StyleProperty::Rx,
+            Self::Ry(..) => StyleProperty::Ry,
+            Self::StopColor(..) => StyleProperty::StopColor,
+            Self::StopOpacity(..) => StyleProperty::StopOpacity,
+            Self::TextAnchor(..) => StyleProperty::TextAnchor,
+            Self::DominantBaseline(..) => StyleProperty::DominantBaseline,
+            Self::ClipPath(..) => StyleProperty::ClipPath,
+            Self::MaskImage(..) => StyleProperty::MaskImage,
+            Self::MaskType(..) => StyleProperty::MaskType,
+            Self::MarkerStart(..) => StyleProperty::MarkerStart,
+            Self::MarkerMid(..) => StyleProperty::MarkerMid,
+            Self::MarkerEnd(..) => StyleProperty::MarkerEnd,
+            Self::TransitionProperty(..) => StyleProperty::TransitionProperty,
+            Self::TransitionDuration(..) => StyleProperty::TransitionDuration,
+            Self::TransitionTimingFunction(..) => StyleProperty::TransitionTimingFunction,
+            Self::TransitionDelay(..) => StyleProperty::TransitionDelay,
+            Self::TransitionBehavior(..) => StyleProperty::TransitionBehavior,
+            Self::AnimationName(..) => StyleProperty::AnimationName,
+            Self::AnimationDuration(..) => StyleProperty::AnimationDuration,
+            Self::AnimationTimingFunction(..) => StyleProperty::AnimationTimingFunction,
+            Self::AnimationDelay(..) => StyleProperty::AnimationDelay,
+            Self::AnimationIterationCount(..) => StyleProperty::AnimationIterationCount,
+            Self::AnimationDirection(..) => StyleProperty::AnimationDirection,
+            Self::AnimationFillMode(..) => StyleProperty::AnimationFillMode,
+            Self::AnimationPlayState(..) => StyleProperty::AnimationPlayState,
+            Self::AnimationComposition(..) => StyleProperty::AnimationComposition,
+            Self::BackgroundImages(..) => StyleProperty::BackgroundImages,
+            Self::BackgroundPositionX(..) => StyleProperty::BackgroundPositionX,
+            Self::BackgroundPositionY(..) => StyleProperty::BackgroundPositionY,
+            Self::BackgroundSizes(..) => StyleProperty::BackgroundSizes,
+            Self::BackgroundRepeats(..) => StyleProperty::BackgroundRepeats,
+            Self::BackgroundOrigins(..) => StyleProperty::BackgroundOrigins,
+            Self::BackgroundClips(..) => StyleProperty::BackgroundClips,
+            Self::BackgroundAttachments(..) => StyleProperty::BackgroundAttachments,
+            Self::Filter(..) => StyleProperty::Filter,
+            Self::BackdropFilter(..) => StyleProperty::BackdropFilter,
+            Self::Translate(..) => StyleProperty::Translate,
+            Self::Rotate(..) => StyleProperty::Rotate,
+            Self::Scale(..) => StyleProperty::Scale,
+            Self::MixBlendMode(..) => StyleProperty::MixBlendMode,
+            Self::Isolation(..) => StyleProperty::Isolation,
+            Self::WillChange(..) => StyleProperty::WillChange,
+            Self::UserSelect(..) => StyleProperty::UserSelect,
+            Self::TouchAction(..) => StyleProperty::TouchAction,
+            Self::Appearance(..) => StyleProperty::Appearance,
+            Self::ColorScheme(..) => StyleProperty::ColorScheme,
+            Self::ImageRendering(..) => StyleProperty::ImageRendering,
+            Self::CaretColor(..) => StyleProperty::CaretColor,
+            Self::AccentColor(..) => StyleProperty::AccentColor,
+            Self::ScrollBehavior(..) => StyleProperty::ScrollBehavior,
+            Self::OverscrollBehaviorX(..) => StyleProperty::OverscrollBehaviorX,
+            Self::OverscrollBehaviorY(..) => StyleProperty::OverscrollBehaviorY,
+            Self::WebkitTapHighlightColor(..) => StyleProperty::WebkitTapHighlightColor,
+            Self::WebkitBoxDisplay(..) => StyleProperty::WebkitBoxDisplay,
+            Self::MaskImages(..) => StyleProperty::MaskImages,
+            Self::MaskPositions(..) => StyleProperty::MaskPositions,
+            Self::MaskSizes(..) => StyleProperty::MaskSizes,
+            Self::MaskRepeats(..) => StyleProperty::MaskRepeats,
+            Self::MaskOrigins(..) => StyleProperty::MaskOrigins,
+            Self::MaskClips(..) => StyleProperty::MaskClips,
+            Self::MaskComposites(..) => StyleProperty::MaskComposites,
+            Self::BackgroundBlendModes(..) => StyleProperty::BackgroundBlendModes,
+            Self::Perspective(..) => StyleProperty::Perspective,
+            Self::PerspectiveOrigin(..) => StyleProperty::PerspectiveOrigin,
+            Self::TransformStyle(..) => StyleProperty::TransformStyle,
+            Self::TransformBox(..) => StyleProperty::TransformBox,
+            Self::BackfaceVisibility(..) => StyleProperty::BackfaceVisibility,
+            Self::Zoom(..) => StyleProperty::Zoom,
+            Self::FieldSizing(..) => StyleProperty::FieldSizing,
+            Self::PrintColorAdjust(..) => StyleProperty::PrintColorAdjust,
+            Self::WebkitTextStrokeWidth(..) => StyleProperty::WebkitTextStrokeWidth,
+            Self::WebkitTextStrokeColor(..) => StyleProperty::WebkitTextStrokeColor,
         }
     }
 
@@ -991,6 +1319,98 @@ impl RendererStyleValue {
             (StyleProperty::ScrollSnapAlignBlock, Self::ScrollSnapAlignBlock(value)) => { style.fields.scroll_snap_align_block = value.clone(); true },
             (StyleProperty::ScrollSnapAlignInline, Self::ScrollSnapAlignInline(value)) => { style.fields.scroll_snap_align_inline = value.clone(); true },
             (StyleProperty::WebkitTextFillColor, Self::WebkitTextFillColor(value)) => { style.fields.text_fill_color = value.clone(); true },
+            (StyleProperty::Fill, Self::Fill(value)) => { style.fields.fill = value.clone(); true },
+            (StyleProperty::Stroke, Self::Stroke(value)) => { style.fields.stroke = value.clone(); true },
+            (StyleProperty::FillOpacity, Self::FillOpacity(value)) => { style.fields.fill_opacity = value.clone(); true },
+            (StyleProperty::StrokeOpacity, Self::StrokeOpacity(value)) => { style.fields.stroke_opacity = value.clone(); true },
+            (StyleProperty::FillRule, Self::FillRule(value)) => { style.fields.fill_rule = value.clone(); true },
+            (StyleProperty::ClipRule, Self::ClipRule(value)) => { style.fields.clip_rule = value.clone(); true },
+            (StyleProperty::StrokeWidth, Self::StrokeWidth(value)) => { style.fields.stroke_width = value.clone(); true },
+            (StyleProperty::StrokeLinecap, Self::StrokeLinecap(value)) => { style.fields.stroke_linecap = value.clone(); true },
+            (StyleProperty::StrokeLinejoin, Self::StrokeLinejoin(value)) => { style.fields.stroke_linejoin = value.clone(); true },
+            (StyleProperty::StrokeMiterlimit, Self::StrokeMiterlimit(value)) => { style.fields.stroke_miterlimit = value.clone(); true },
+            (StyleProperty::StrokeDasharray, Self::StrokeDasharray(value)) => { style.fields.stroke_dasharray = value.clone(); true },
+            (StyleProperty::StrokeDashoffset, Self::StrokeDashoffset(value)) => { style.fields.stroke_dashoffset = value.clone(); true },
+            (StyleProperty::PaintOrder, Self::PaintOrder(value)) => { style.fields.paint_order = value.clone(); true },
+            (StyleProperty::VectorEffect, Self::VectorEffect(value)) => { style.fields.vector_effect = value.clone(); true },
+            (StyleProperty::ShapeRendering, Self::ShapeRendering(value)) => { style.fields.shape_rendering = value.clone(); true },
+            (StyleProperty::X, Self::X(value)) => { style.fields.svg_x = value.clone(); true },
+            (StyleProperty::Y, Self::Y(value)) => { style.fields.svg_y = value.clone(); true },
+            (StyleProperty::Cx, Self::Cx(value)) => { style.fields.svg_cx = value.clone(); true },
+            (StyleProperty::Cy, Self::Cy(value)) => { style.fields.svg_cy = value.clone(); true },
+            (StyleProperty::R, Self::R(value)) => { style.fields.svg_r = value.clone(); true },
+            (StyleProperty::Rx, Self::Rx(value)) => { style.fields.svg_rx = value.clone(); true },
+            (StyleProperty::Ry, Self::Ry(value)) => { style.fields.svg_ry = value.clone(); true },
+            (StyleProperty::StopColor, Self::StopColor(value)) => { style.fields.stop_color = value.clone(); true },
+            (StyleProperty::StopOpacity, Self::StopOpacity(value)) => { style.fields.stop_opacity = value.clone(); true },
+            (StyleProperty::TextAnchor, Self::TextAnchor(value)) => { style.fields.text_anchor = value.clone(); true },
+            (StyleProperty::DominantBaseline, Self::DominantBaseline(value)) => { style.fields.dominant_baseline = value.clone(); true },
+            (StyleProperty::ClipPath, Self::ClipPath(value)) => { style.fields.clip_path = value.clone(); true },
+            (StyleProperty::MaskImage, Self::MaskImage(value)) => { style.fields.mask_image = value.clone(); true },
+            (StyleProperty::MaskType, Self::MaskType(value)) => { style.fields.mask_type = value.clone(); true },
+            (StyleProperty::MarkerStart, Self::MarkerStart(value)) => { style.fields.marker_start = value.clone(); true },
+            (StyleProperty::MarkerMid, Self::MarkerMid(value)) => { style.fields.marker_mid = value.clone(); true },
+            (StyleProperty::MarkerEnd, Self::MarkerEnd(value)) => { style.fields.marker_end = value.clone(); true },
+            (StyleProperty::TransitionProperty, Self::TransitionProperty(value)) => { style.fields.transition_property = value.clone(); true },
+            (StyleProperty::TransitionDuration, Self::TransitionDuration(value)) => { style.fields.transition_duration = value.clone(); true },
+            (StyleProperty::TransitionTimingFunction, Self::TransitionTimingFunction(value)) => { style.fields.transition_timing_function = value.clone(); true },
+            (StyleProperty::TransitionDelay, Self::TransitionDelay(value)) => { style.fields.transition_delay = value.clone(); true },
+            (StyleProperty::TransitionBehavior, Self::TransitionBehavior(value)) => { style.fields.transition_behavior = value.clone(); true },
+            (StyleProperty::AnimationName, Self::AnimationName(value)) => { style.fields.animation_name = value.clone(); true },
+            (StyleProperty::AnimationDuration, Self::AnimationDuration(value)) => { style.fields.animation_duration = value.clone(); true },
+            (StyleProperty::AnimationTimingFunction, Self::AnimationTimingFunction(value)) => { style.fields.animation_timing_function = value.clone(); true },
+            (StyleProperty::AnimationDelay, Self::AnimationDelay(value)) => { style.fields.animation_delay = value.clone(); true },
+            (StyleProperty::AnimationIterationCount, Self::AnimationIterationCount(value)) => { style.fields.animation_iteration_count = value.clone(); true },
+            (StyleProperty::AnimationDirection, Self::AnimationDirection(value)) => { style.fields.animation_direction = value.clone(); true },
+            (StyleProperty::AnimationFillMode, Self::AnimationFillMode(value)) => { style.fields.animation_fill_mode = value.clone(); true },
+            (StyleProperty::AnimationPlayState, Self::AnimationPlayState(value)) => { style.fields.animation_play_state = value.clone(); true },
+            (StyleProperty::AnimationComposition, Self::AnimationComposition(value)) => { style.fields.animation_composition = value.clone(); true },
+            (StyleProperty::BackgroundImages, Self::BackgroundImages(value)) => { style.fields.background_images = value.clone(); true },
+            (StyleProperty::BackgroundPositionX, Self::BackgroundPositionX(value)) => { style.fields.background_position_x = value.clone(); true },
+            (StyleProperty::BackgroundPositionY, Self::BackgroundPositionY(value)) => { style.fields.background_position_y = value.clone(); true },
+            (StyleProperty::BackgroundSizes, Self::BackgroundSizes(value)) => { style.fields.background_sizes = value.clone(); true },
+            (StyleProperty::BackgroundRepeats, Self::BackgroundRepeats(value)) => { style.fields.background_repeats = value.clone(); true },
+            (StyleProperty::BackgroundOrigins, Self::BackgroundOrigins(value)) => { style.fields.background_origins = value.clone(); true },
+            (StyleProperty::BackgroundClips, Self::BackgroundClips(value)) => { style.fields.background_clips = value.clone(); true },
+            (StyleProperty::BackgroundAttachments, Self::BackgroundAttachments(value)) => { style.fields.background_attachments = value.clone(); true },
+            (StyleProperty::Filter, Self::Filter(value)) => { style.fields.filter = value.clone(); true },
+            (StyleProperty::BackdropFilter, Self::BackdropFilter(value)) => { style.fields.backdrop_filter = value.clone(); true },
+            (StyleProperty::Translate, Self::Translate(value)) => { style.fields.translate = value.clone(); true },
+            (StyleProperty::Rotate, Self::Rotate(value)) => { style.fields.rotate = value.clone(); true },
+            (StyleProperty::Scale, Self::Scale(value)) => { style.fields.scale = value.clone(); true },
+            (StyleProperty::MixBlendMode, Self::MixBlendMode(value)) => { style.fields.mix_blend_mode = value.clone(); true },
+            (StyleProperty::Isolation, Self::Isolation(value)) => { style.fields.isolation = value.clone(); true },
+            (StyleProperty::WillChange, Self::WillChange(value)) => { style.fields.will_change = value.clone(); true },
+            (StyleProperty::UserSelect, Self::UserSelect(value)) => { style.fields.user_select = value.clone(); true },
+            (StyleProperty::TouchAction, Self::TouchAction(value)) => { style.fields.touch_action = value.clone(); true },
+            (StyleProperty::Appearance, Self::Appearance(value)) => { style.fields.appearance = value.clone(); true },
+            (StyleProperty::ColorScheme, Self::ColorScheme(value)) => { style.fields.color_scheme = value.clone(); true },
+            (StyleProperty::ImageRendering, Self::ImageRendering(value)) => { style.fields.image_rendering = value.clone(); true },
+            (StyleProperty::CaretColor, Self::CaretColor(value)) => { style.fields.caret_color = value.clone(); true },
+            (StyleProperty::AccentColor, Self::AccentColor(value)) => { style.fields.accent_color = value.clone(); true },
+            (StyleProperty::ScrollBehavior, Self::ScrollBehavior(value)) => { style.fields.scroll_behavior = value.clone(); true },
+            (StyleProperty::OverscrollBehaviorX, Self::OverscrollBehaviorX(value)) => { style.fields.overscroll_behavior_x = value.clone(); true },
+            (StyleProperty::OverscrollBehaviorY, Self::OverscrollBehaviorY(value)) => { style.fields.overscroll_behavior_y = value.clone(); true },
+            (StyleProperty::WebkitTapHighlightColor, Self::WebkitTapHighlightColor(value)) => { style.fields.tap_highlight_color = value.clone(); true },
+            (StyleProperty::WebkitBoxDisplay, Self::WebkitBoxDisplay(value)) => { style.fields.webkit_box_display = value.clone(); true },
+            (StyleProperty::MaskImages, Self::MaskImages(value)) => { style.fields.mask_images = value.clone(); true },
+            (StyleProperty::MaskPositions, Self::MaskPositions(value)) => { style.fields.mask_positions = value.clone(); true },
+            (StyleProperty::MaskSizes, Self::MaskSizes(value)) => { style.fields.mask_sizes = value.clone(); true },
+            (StyleProperty::MaskRepeats, Self::MaskRepeats(value)) => { style.fields.mask_repeats = value.clone(); true },
+            (StyleProperty::MaskOrigins, Self::MaskOrigins(value)) => { style.fields.mask_origins = value.clone(); true },
+            (StyleProperty::MaskClips, Self::MaskClips(value)) => { style.fields.mask_clips = value.clone(); true },
+            (StyleProperty::MaskComposites, Self::MaskComposites(value)) => { style.fields.mask_composites = value.clone(); true },
+            (StyleProperty::BackgroundBlendModes, Self::BackgroundBlendModes(value)) => { style.fields.background_blend_modes = value.clone(); true },
+            (StyleProperty::Perspective, Self::Perspective(value)) => { style.fields.perspective = value.clone(); true },
+            (StyleProperty::PerspectiveOrigin, Self::PerspectiveOrigin(value)) => { style.fields.perspective_origin = value.clone(); true },
+            (StyleProperty::TransformStyle, Self::TransformStyle(value)) => { style.fields.transform_style = value.clone(); true },
+            (StyleProperty::TransformBox, Self::TransformBox(value)) => { style.fields.transform_box = value.clone(); true },
+            (StyleProperty::BackfaceVisibility, Self::BackfaceVisibility(value)) => { style.fields.backface_visibility = value.clone(); true },
+            (StyleProperty::Zoom, Self::Zoom(value)) => { style.fields.zoom = value.clone(); true },
+            (StyleProperty::FieldSizing, Self::FieldSizing(value)) => { style.fields.field_sizing = value.clone(); true },
+            (StyleProperty::PrintColorAdjust, Self::PrintColorAdjust(value)) => { style.fields.print_color_adjust = value.clone(); true },
+            (StyleProperty::WebkitTextStrokeWidth, Self::WebkitTextStrokeWidth(value)) => { style.fields.text_stroke_width = value.clone(); true },
+            (StyleProperty::WebkitTextStrokeColor, Self::WebkitTextStrokeColor(value)) => { style.fields.text_stroke_color = value.clone(); true },
             _ => false,
         }
     }
@@ -1142,6 +1562,24 @@ impl RendererStyleValue {
             Self::ScrollMarginBottom(value) => Some(crate::CompositedStyleValue::from_style_value(StyleValue::Length(LengthValue::Computed(*value)))),
             Self::ScrollMarginLeft(value) => Some(crate::CompositedStyleValue::from_style_value(StyleValue::Length(LengthValue::Computed(*value)))),
             Self::WebkitTextFillColor(value) => Some(crate::CompositedStyleValue::from_style_value(StyleValue::Typography(TypographyValue::StyleColor(value.clone())))),
+            Self::FillOpacity(value) => Some(crate::CompositedStyleValue::Number { value: *value as f64, kind: crate::AnimationNumberKind::Number }),
+            Self::StrokeOpacity(value) => Some(crate::CompositedStyleValue::Number { value: *value as f64, kind: crate::AnimationNumberKind::Number }),
+            Self::StrokeWidth(value) => Some(crate::CompositedStyleValue::from_style_value(StyleValue::Length(LengthValue::Computed(*value)))),
+            Self::StrokeMiterlimit(value) => Some(crate::CompositedStyleValue::Number { value: *value as f64, kind: crate::AnimationNumberKind::Number }),
+            Self::StrokeDashoffset(value) => Some(crate::CompositedStyleValue::from_style_value(StyleValue::Length(LengthValue::Computed(*value)))),
+            Self::X(value) => Some(crate::CompositedStyleValue::from_style_value(StyleValue::Length(LengthValue::Computed(*value)))),
+            Self::Y(value) => Some(crate::CompositedStyleValue::from_style_value(StyleValue::Length(LengthValue::Computed(*value)))),
+            Self::Cx(value) => Some(crate::CompositedStyleValue::from_style_value(StyleValue::Length(LengthValue::Computed(*value)))),
+            Self::Cy(value) => Some(crate::CompositedStyleValue::from_style_value(StyleValue::Length(LengthValue::Computed(*value)))),
+            Self::R(value) => Some(crate::CompositedStyleValue::from_style_value(StyleValue::Length(LengthValue::Computed(*value)))),
+            Self::Rx(value) => Some(crate::CompositedStyleValue::from_style_value(StyleValue::Length(LengthValue::Computed(*value)))),
+            Self::Ry(value) => Some(crate::CompositedStyleValue::from_style_value(StyleValue::Length(LengthValue::Computed(*value)))),
+            Self::StopColor(value) => Some(crate::CompositedStyleValue::from_style_value(StyleValue::Typography(TypographyValue::StyleColor(*value)))),
+            Self::StopOpacity(value) => Some(crate::CompositedStyleValue::Number { value: *value as f64, kind: crate::AnimationNumberKind::Number }),
+            Self::Perspective(value) => Some(crate::CompositedStyleValue::from_style_value(StyleValue::Length(LengthValue::Computed(*value)))),
+            Self::Zoom(value) => Some(crate::CompositedStyleValue::Number { value: *value as f64, kind: crate::AnimationNumberKind::Number }),
+            Self::WebkitTextStrokeWidth(value) => Some(crate::CompositedStyleValue::from_style_value(StyleValue::Length(LengthValue::Computed(*value)))),
+            Self::WebkitTextStrokeColor(value) => Some(crate::CompositedStyleValue::from_style_value(StyleValue::Typography(TypographyValue::StyleColor(value.clone())))),
             _ => None,
         }
     }
@@ -1202,6 +1640,24 @@ impl RendererStyleValue {
             (StyleProperty::ScrollMarginRight, StyleValue::Length(value)) => Some(Self::ScrollMarginRight(resolve_length(*value))),
             (StyleProperty::ScrollMarginBottom, StyleValue::Length(value)) => Some(Self::ScrollMarginBottom(resolve_length(*value))),
             (StyleProperty::ScrollMarginLeft, StyleValue::Length(value)) => Some(Self::ScrollMarginLeft(resolve_length(*value))),
+            (StyleProperty::FillOpacity, StyleValue::Number(value)) => Some(Self::FillOpacity(*value)),
+            (StyleProperty::StrokeOpacity, StyleValue::Number(value)) => Some(Self::StrokeOpacity(*value)),
+            (StyleProperty::StrokeWidth, StyleValue::Length(value)) => Some(Self::StrokeWidth(resolve_length(*value))),
+            (StyleProperty::StrokeMiterlimit, StyleValue::Number(value)) => Some(Self::StrokeMiterlimit(*value)),
+            (StyleProperty::StrokeDashoffset, StyleValue::Length(value)) => Some(Self::StrokeDashoffset(resolve_length(*value))),
+            (StyleProperty::X, StyleValue::Length(value)) => Some(Self::X(resolve_length(*value))),
+            (StyleProperty::Y, StyleValue::Length(value)) => Some(Self::Y(resolve_length(*value))),
+            (StyleProperty::Cx, StyleValue::Length(value)) => Some(Self::Cx(resolve_length(*value))),
+            (StyleProperty::Cy, StyleValue::Length(value)) => Some(Self::Cy(resolve_length(*value))),
+            (StyleProperty::R, StyleValue::Length(value)) => Some(Self::R(resolve_length(*value))),
+            (StyleProperty::Rx, StyleValue::Length(value)) => Some(Self::Rx(resolve_length(*value))),
+            (StyleProperty::Ry, StyleValue::Length(value)) => Some(Self::Ry(resolve_length(*value))),
+            (StyleProperty::StopColor, StyleValue::Color(value)) => Some(Self::StopColor(StyleColor::Resolved(*value))),
+            (StyleProperty::StopColor, StyleValue::Typography(TypographyValue::StyleColor(value))) => Some(Self::StopColor(*value)),
+            (StyleProperty::StopOpacity, StyleValue::Number(value)) => Some(Self::StopOpacity(*value)),
+            (StyleProperty::Perspective, StyleValue::Length(value)) => Some(Self::Perspective(resolve_length(*value))),
+            (StyleProperty::Zoom, StyleValue::Number(value)) => Some(Self::Zoom(*value)),
+            (StyleProperty::WebkitTextStrokeWidth, StyleValue::Length(value)) => Some(Self::WebkitTextStrokeWidth(resolve_length(*value))),
             _ => None,
         }
     }
@@ -1442,6 +1898,98 @@ impl RendererStyleValue {
             StyleProperty::ScrollSnapAlignBlock => Some(Self::ScrollSnapAlignBlock(style.fields.scroll_snap_align_block.clone())),
             StyleProperty::ScrollSnapAlignInline => Some(Self::ScrollSnapAlignInline(style.fields.scroll_snap_align_inline.clone())),
             StyleProperty::WebkitTextFillColor => Some(Self::WebkitTextFillColor(style.fields.text_fill_color.clone())),
+            StyleProperty::Fill => Some(Self::Fill(style.fields.fill.clone())),
+            StyleProperty::Stroke => Some(Self::Stroke(style.fields.stroke.clone())),
+            StyleProperty::FillOpacity => Some(Self::FillOpacity(style.fields.fill_opacity.clone())),
+            StyleProperty::StrokeOpacity => Some(Self::StrokeOpacity(style.fields.stroke_opacity.clone())),
+            StyleProperty::FillRule => Some(Self::FillRule(style.fields.fill_rule.clone())),
+            StyleProperty::ClipRule => Some(Self::ClipRule(style.fields.clip_rule.clone())),
+            StyleProperty::StrokeWidth => Some(Self::StrokeWidth(style.fields.stroke_width.clone())),
+            StyleProperty::StrokeLinecap => Some(Self::StrokeLinecap(style.fields.stroke_linecap.clone())),
+            StyleProperty::StrokeLinejoin => Some(Self::StrokeLinejoin(style.fields.stroke_linejoin.clone())),
+            StyleProperty::StrokeMiterlimit => Some(Self::StrokeMiterlimit(style.fields.stroke_miterlimit.clone())),
+            StyleProperty::StrokeDasharray => Some(Self::StrokeDasharray(style.fields.stroke_dasharray.clone())),
+            StyleProperty::StrokeDashoffset => Some(Self::StrokeDashoffset(style.fields.stroke_dashoffset.clone())),
+            StyleProperty::PaintOrder => Some(Self::PaintOrder(style.fields.paint_order.clone())),
+            StyleProperty::VectorEffect => Some(Self::VectorEffect(style.fields.vector_effect.clone())),
+            StyleProperty::ShapeRendering => Some(Self::ShapeRendering(style.fields.shape_rendering.clone())),
+            StyleProperty::X => Some(Self::X(style.fields.svg_x.clone())),
+            StyleProperty::Y => Some(Self::Y(style.fields.svg_y.clone())),
+            StyleProperty::Cx => Some(Self::Cx(style.fields.svg_cx.clone())),
+            StyleProperty::Cy => Some(Self::Cy(style.fields.svg_cy.clone())),
+            StyleProperty::R => Some(Self::R(style.fields.svg_r.clone())),
+            StyleProperty::Rx => Some(Self::Rx(style.fields.svg_rx.clone())),
+            StyleProperty::Ry => Some(Self::Ry(style.fields.svg_ry.clone())),
+            StyleProperty::StopColor => Some(Self::StopColor(style.fields.stop_color.clone())),
+            StyleProperty::StopOpacity => Some(Self::StopOpacity(style.fields.stop_opacity.clone())),
+            StyleProperty::TextAnchor => Some(Self::TextAnchor(style.fields.text_anchor.clone())),
+            StyleProperty::DominantBaseline => Some(Self::DominantBaseline(style.fields.dominant_baseline.clone())),
+            StyleProperty::ClipPath => Some(Self::ClipPath(style.fields.clip_path.clone())),
+            StyleProperty::MaskImage => Some(Self::MaskImage(style.fields.mask_image.clone())),
+            StyleProperty::MaskType => Some(Self::MaskType(style.fields.mask_type.clone())),
+            StyleProperty::MarkerStart => Some(Self::MarkerStart(style.fields.marker_start.clone())),
+            StyleProperty::MarkerMid => Some(Self::MarkerMid(style.fields.marker_mid.clone())),
+            StyleProperty::MarkerEnd => Some(Self::MarkerEnd(style.fields.marker_end.clone())),
+            StyleProperty::TransitionProperty => Some(Self::TransitionProperty(style.fields.transition_property.clone())),
+            StyleProperty::TransitionDuration => Some(Self::TransitionDuration(style.fields.transition_duration.clone())),
+            StyleProperty::TransitionTimingFunction => Some(Self::TransitionTimingFunction(style.fields.transition_timing_function.clone())),
+            StyleProperty::TransitionDelay => Some(Self::TransitionDelay(style.fields.transition_delay.clone())),
+            StyleProperty::TransitionBehavior => Some(Self::TransitionBehavior(style.fields.transition_behavior.clone())),
+            StyleProperty::AnimationName => Some(Self::AnimationName(style.fields.animation_name.clone())),
+            StyleProperty::AnimationDuration => Some(Self::AnimationDuration(style.fields.animation_duration.clone())),
+            StyleProperty::AnimationTimingFunction => Some(Self::AnimationTimingFunction(style.fields.animation_timing_function.clone())),
+            StyleProperty::AnimationDelay => Some(Self::AnimationDelay(style.fields.animation_delay.clone())),
+            StyleProperty::AnimationIterationCount => Some(Self::AnimationIterationCount(style.fields.animation_iteration_count.clone())),
+            StyleProperty::AnimationDirection => Some(Self::AnimationDirection(style.fields.animation_direction.clone())),
+            StyleProperty::AnimationFillMode => Some(Self::AnimationFillMode(style.fields.animation_fill_mode.clone())),
+            StyleProperty::AnimationPlayState => Some(Self::AnimationPlayState(style.fields.animation_play_state.clone())),
+            StyleProperty::AnimationComposition => Some(Self::AnimationComposition(style.fields.animation_composition.clone())),
+            StyleProperty::BackgroundImages => Some(Self::BackgroundImages(style.fields.background_images.clone())),
+            StyleProperty::BackgroundPositionX => Some(Self::BackgroundPositionX(style.fields.background_position_x.clone())),
+            StyleProperty::BackgroundPositionY => Some(Self::BackgroundPositionY(style.fields.background_position_y.clone())),
+            StyleProperty::BackgroundSizes => Some(Self::BackgroundSizes(style.fields.background_sizes.clone())),
+            StyleProperty::BackgroundRepeats => Some(Self::BackgroundRepeats(style.fields.background_repeats.clone())),
+            StyleProperty::BackgroundOrigins => Some(Self::BackgroundOrigins(style.fields.background_origins.clone())),
+            StyleProperty::BackgroundClips => Some(Self::BackgroundClips(style.fields.background_clips.clone())),
+            StyleProperty::BackgroundAttachments => Some(Self::BackgroundAttachments(style.fields.background_attachments.clone())),
+            StyleProperty::Filter => Some(Self::Filter(style.fields.filter.clone())),
+            StyleProperty::BackdropFilter => Some(Self::BackdropFilter(style.fields.backdrop_filter.clone())),
+            StyleProperty::Translate => Some(Self::Translate(style.fields.translate.clone())),
+            StyleProperty::Rotate => Some(Self::Rotate(style.fields.rotate.clone())),
+            StyleProperty::Scale => Some(Self::Scale(style.fields.scale.clone())),
+            StyleProperty::MixBlendMode => Some(Self::MixBlendMode(style.fields.mix_blend_mode.clone())),
+            StyleProperty::Isolation => Some(Self::Isolation(style.fields.isolation.clone())),
+            StyleProperty::WillChange => Some(Self::WillChange(style.fields.will_change.clone())),
+            StyleProperty::UserSelect => Some(Self::UserSelect(style.fields.user_select.clone())),
+            StyleProperty::TouchAction => Some(Self::TouchAction(style.fields.touch_action.clone())),
+            StyleProperty::Appearance => Some(Self::Appearance(style.fields.appearance.clone())),
+            StyleProperty::ColorScheme => Some(Self::ColorScheme(style.fields.color_scheme.clone())),
+            StyleProperty::ImageRendering => Some(Self::ImageRendering(style.fields.image_rendering.clone())),
+            StyleProperty::CaretColor => Some(Self::CaretColor(style.fields.caret_color.clone())),
+            StyleProperty::AccentColor => Some(Self::AccentColor(style.fields.accent_color.clone())),
+            StyleProperty::ScrollBehavior => Some(Self::ScrollBehavior(style.fields.scroll_behavior.clone())),
+            StyleProperty::OverscrollBehaviorX => Some(Self::OverscrollBehaviorX(style.fields.overscroll_behavior_x.clone())),
+            StyleProperty::OverscrollBehaviorY => Some(Self::OverscrollBehaviorY(style.fields.overscroll_behavior_y.clone())),
+            StyleProperty::WebkitTapHighlightColor => Some(Self::WebkitTapHighlightColor(style.fields.tap_highlight_color.clone())),
+            StyleProperty::WebkitBoxDisplay => Some(Self::WebkitBoxDisplay(style.fields.webkit_box_display.clone())),
+            StyleProperty::MaskImages => Some(Self::MaskImages(style.fields.mask_images.clone())),
+            StyleProperty::MaskPositions => Some(Self::MaskPositions(style.fields.mask_positions.clone())),
+            StyleProperty::MaskSizes => Some(Self::MaskSizes(style.fields.mask_sizes.clone())),
+            StyleProperty::MaskRepeats => Some(Self::MaskRepeats(style.fields.mask_repeats.clone())),
+            StyleProperty::MaskOrigins => Some(Self::MaskOrigins(style.fields.mask_origins.clone())),
+            StyleProperty::MaskClips => Some(Self::MaskClips(style.fields.mask_clips.clone())),
+            StyleProperty::MaskComposites => Some(Self::MaskComposites(style.fields.mask_composites.clone())),
+            StyleProperty::BackgroundBlendModes => Some(Self::BackgroundBlendModes(style.fields.background_blend_modes.clone())),
+            StyleProperty::Perspective => Some(Self::Perspective(style.fields.perspective.clone())),
+            StyleProperty::PerspectiveOrigin => Some(Self::PerspectiveOrigin(style.fields.perspective_origin.clone())),
+            StyleProperty::TransformStyle => Some(Self::TransformStyle(style.fields.transform_style.clone())),
+            StyleProperty::TransformBox => Some(Self::TransformBox(style.fields.transform_box.clone())),
+            StyleProperty::BackfaceVisibility => Some(Self::BackfaceVisibility(style.fields.backface_visibility.clone())),
+            StyleProperty::Zoom => Some(Self::Zoom(style.fields.zoom.clone())),
+            StyleProperty::FieldSizing => Some(Self::FieldSizing(style.fields.field_sizing.clone())),
+            StyleProperty::PrintColorAdjust => Some(Self::PrintColorAdjust(style.fields.print_color_adjust.clone())),
+            StyleProperty::WebkitTextStrokeWidth => Some(Self::WebkitTextStrokeWidth(style.fields.text_stroke_width.clone())),
+            StyleProperty::WebkitTextStrokeColor => Some(Self::WebkitTextStrokeColor(style.fields.text_stroke_color.clone())),
             _ => None,
         }
     }
@@ -1553,6 +2101,13 @@ fn parse_renderer_author_literal(property: StyleProperty, input: &str) -> Option
             "avoid-column" => Some(BreakInside::AvoidColumn),
             _ => None,
         }).map(|value| StyleValue::Renderer(RendererStyleValue::BreakInside(value))),
+        StyleProperty::Clear => (match input.trim() {
+            "none" => Some(Clear::None),
+            "left" => Some(Clear::Left),
+            "right" => Some(Clear::Right),
+            "both" => Some(Clear::Both),
+            _ => None,
+        }).map(|value| StyleValue::Renderer(RendererStyleValue::Clear(value))),
         StyleProperty::ColumnFill => (match input.trim() {
             "balance" => Some(ColumnFill::Balance),
             "balance-all" => Some(ColumnFill::BalanceAll),
@@ -1589,6 +2144,12 @@ fn parse_renderer_author_literal(property: StyleProperty, input: &str) -> Option
         }).map(|value| StyleValue::Renderer(RendererStyleValue::ColumnWrap(value))),
         StyleProperty::FilterBlur => input.parse::<f32>().ok().filter(|value| value.is_finite()).map(StyleValue::Number),
         StyleProperty::FilterGrayscale => input.parse::<f32>().ok().filter(|value| value.is_finite()).map(StyleValue::Number),
+        StyleProperty::Float => (match input.trim() {
+            "none" => Some(Float::None),
+            "left" => Some(Float::Left),
+            "right" => Some(Float::Right),
+            _ => None,
+        }).map(|value| StyleValue::Renderer(RendererStyleValue::Float(value))),
         StyleProperty::JustifyItems => item_alignment_literal(input).map(StyleValue::ItemAlignment),
         StyleProperty::JustifySelf => item_alignment_literal(input).map(StyleValue::ItemAlignment),
         StyleProperty::Left => length(input).map(StyleValue::Length),
@@ -1674,6 +2235,23 @@ fn parse_renderer_author_literal(property: StyleProperty, input: &str) -> Option
             "auto" => Some(None),
             _ => None,
         }).map(|value| StyleValue::Renderer(RendererStyleValue::ScrollSnapAlignInline(value))),
+        StyleProperty::FillOpacity => input.parse::<f32>().ok().filter(|value| value.is_finite()).map(StyleValue::Number),
+        StyleProperty::StrokeOpacity => input.parse::<f32>().ok().filter(|value| value.is_finite()).map(StyleValue::Number),
+        StyleProperty::StrokeWidth => length(input).map(StyleValue::Length),
+        StyleProperty::StrokeMiterlimit => input.parse::<f32>().ok().filter(|value| value.is_finite()).map(StyleValue::Number),
+        StyleProperty::StrokeDashoffset => length(input).map(StyleValue::Length),
+        StyleProperty::X => length(input).map(StyleValue::Length),
+        StyleProperty::Y => length(input).map(StyleValue::Length),
+        StyleProperty::Cx => length(input).map(StyleValue::Length),
+        StyleProperty::Cy => length(input).map(StyleValue::Length),
+        StyleProperty::R => length(input).map(StyleValue::Length),
+        StyleProperty::Rx => length(input).map(StyleValue::Length),
+        StyleProperty::Ry => length(input).map(StyleValue::Length),
+        StyleProperty::StopColor => if input.eq_ignore_ascii_case("currentcolor") { Some(StyleValue::Renderer(RendererStyleValue::StopColor(StyleColor::CurrentColor))) } else { color(input).map(StyleValue::Color) },
+        StyleProperty::StopOpacity => input.parse::<f32>().ok().filter(|value| value.is_finite()).map(StyleValue::Number),
+        StyleProperty::Perspective => length(input).map(StyleValue::Length),
+        StyleProperty::Zoom => input.parse::<f32>().ok().filter(|value| value.is_finite()).map(StyleValue::Number),
+        StyleProperty::WebkitTextStrokeWidth => length(input).map(StyleValue::Length),
         _ => None,
     }
 }
@@ -1693,6 +2271,7 @@ pub enum RendererInternalStyleValue {
     LegacyWebkitBox(bool),
     LegacyWebkitLineClamp(bool),
     ListItemIsFlowRoot(bool),
+    OriginalDisplay(Option<Display>),
     MarkerStyle(Option<Box<ComputedStyle>>),
     NativeButtonTextMetrics(bool),
     NativeControlText(bool),
@@ -1703,6 +2282,12 @@ pub enum RendererInternalStyleValue {
     NativeTransform(Option<crate::TransformList>),
     TransformMatrix(Option<crate::TransformMatrix>),
     BorderRadiusLengths([Option<(Length, Length)>; 4]),
+    CustomProperties(crate::CustomProperties),
+    FontSizeBasis(crate::FontSizeBasis),
+    Decorations(crate::TextDecorations),
+    OutlineAuto(bool),
+    NativeFrame(bool),
+    LineWidthFractions([Option<f32>; 6]),
 }
 
 impl RendererInternalStyleValue {
@@ -1719,6 +2304,7 @@ impl RendererInternalStyleValue {
             Self::LegacyWebkitBox(value) => style.legacy_webkit_box = value,
             Self::LegacyWebkitLineClamp(value) => style.legacy_webkit_line_clamp = value,
             Self::ListItemIsFlowRoot(value) => style.list_item_is_flow_root = value,
+            Self::OriginalDisplay(value) => style.original_display = value,
             Self::MarkerStyle(value) => style.marker_style = value,
             Self::NativeButtonTextMetrics(value) => style.native_button_text_metrics = value,
             Self::NativeControlText(value) => style.native_control_text = value,
@@ -1729,6 +2315,12 @@ impl RendererInternalStyleValue {
             Self::NativeTransform(value) => style.native_transform = value,
             Self::TransformMatrix(value) => style.transform_matrix = value,
             Self::BorderRadiusLengths(value) => style.border_radius_lengths = value,
+            Self::CustomProperties(value) => style.custom_properties = value,
+            Self::FontSizeBasis(value) => style.font_size_basis = value,
+            Self::Decorations(value) => style.decorations = value,
+            Self::OutlineAuto(value) => style.outline_auto = value,
+            Self::NativeFrame(value) => style.native_frame = value,
+            Self::LineWidthFractions(value) => style.line_width_fractions = value,
         });
     }
 }
@@ -1738,10 +2330,20 @@ impl ComputedStyle {
     /// Authored values are reapplied by the retained engine afterwards.
     #[doc(hidden)]
     pub fn inherit_properties_from(&mut self, parent: &Self) {
+        self.fields.accent_color = parent.fields.accent_color.clone();
         self.fields.border_collapse = parent.fields.border_collapse.clone();
+        self.fields.border_spacing = parent.fields.border_spacing.clone();
+        self.fields.caption_side = parent.fields.caption_side.clone();
+        self.fields.caret_color = parent.fields.caret_color.clone();
+        self.fields.clip_rule = parent.fields.clip_rule.clone();
         self.fields.color = parent.fields.color.clone();
+        self.fields.color_scheme = parent.fields.color_scheme.clone();
         self.fields.direction = parent.fields.direction.clone();
+        self.fields.dominant_baseline = parent.fields.dominant_baseline.clone();
         self.fields.empty_cells = parent.fields.empty_cells.clone();
+        self.fields.fill = parent.fields.fill.clone();
+        self.fields.fill_opacity = parent.fields.fill_opacity.clone();
+        self.fields.fill_rule = parent.fields.fill_rule.clone();
         self.fields.font_family = parent.fields.font_family.clone();
         self.fields.font_feature_settings = parent.fields.font_feature_settings.clone();
         self.fields.font_kerning = parent.fields.font_kerning.clone();
@@ -1770,22 +2372,39 @@ impl ComputedStyle {
         self.fields.hyphenate_character = parent.fields.hyphenate_character.clone();
         self.fields.hyphenate_limit_chars = parent.fields.hyphenate_limit_chars.clone();
         self.fields.hyphens = parent.fields.hyphens.clone();
+        self.fields.image_rendering = parent.fields.image_rendering.clone();
         self.fields.letter_spacing = parent.fields.letter_spacing.clone();
         self.fields.line_break = parent.fields.line_break.clone();
         self.fields.line_height = parent.fields.line_height.clone();
         self.fields.list_style_position = parent.fields.list_style_position.clone();
         self.fields.list_style_type = parent.fields.list_style_type.clone();
         self.fields.locale = parent.fields.locale.clone();
+        self.fields.marker_end = parent.fields.marker_end.clone();
+        self.fields.marker_mid = parent.fields.marker_mid.clone();
+        self.fields.marker_start = parent.fields.marker_start.clone();
         self.fields.orphans = parent.fields.orphans.clone();
         self.fields.overflow_wrap = parent.fields.overflow_wrap.clone();
+        self.fields.paint_order = parent.fields.paint_order.clone();
         self.fields.pointer_events = parent.fields.pointer_events.clone();
+        self.fields.print_color_adjust = parent.fields.print_color_adjust.clone();
         self.fields.quotes = parent.fields.quotes.clone();
         self.fields.ruby_align = parent.fields.ruby_align.clone();
         self.fields.ruby_overhang = parent.fields.ruby_overhang.clone();
         self.fields.ruby_position = parent.fields.ruby_position.clone();
+        self.fields.shape_rendering = parent.fields.shape_rendering.clone();
+        self.fields.stroke = parent.fields.stroke.clone();
+        self.fields.stroke_dasharray = parent.fields.stroke_dasharray.clone();
+        self.fields.stroke_dashoffset = parent.fields.stroke_dashoffset.clone();
+        self.fields.stroke_linecap = parent.fields.stroke_linecap.clone();
+        self.fields.stroke_linejoin = parent.fields.stroke_linejoin.clone();
+        self.fields.stroke_miterlimit = parent.fields.stroke_miterlimit.clone();
+        self.fields.stroke_opacity = parent.fields.stroke_opacity.clone();
+        self.fields.stroke_width = parent.fields.stroke_width.clone();
         self.fields.tab_size = parent.fields.tab_size.clone();
+        self.fields.tap_highlight_color = parent.fields.tap_highlight_color.clone();
         self.fields.text_align = parent.fields.text_align.clone();
         self.fields.text_align_last = parent.fields.text_align_last.clone();
+        self.fields.text_anchor = parent.fields.text_anchor.clone();
         self.fields.text_autospace = parent.fields.text_autospace.clone();
         self.fields.text_decoration_skip_ink = parent.fields.text_decoration_skip_ink.clone();
         self.fields.text_emphasis_color = parent.fields.text_emphasis_color.clone();
@@ -1800,6 +2419,8 @@ impl ComputedStyle {
         self.fields.text_shadow = parent.fields.text_shadow.clone();
         self.fields.text_size_adjust = parent.fields.text_size_adjust.clone();
         self.fields.text_spacing_trim = parent.fields.text_spacing_trim.clone();
+        self.fields.text_stroke_color = parent.fields.text_stroke_color.clone();
+        self.fields.text_stroke_width = parent.fields.text_stroke_width.clone();
         self.fields.text_transform = parent.fields.text_transform.clone();
         self.fields.text_underline_position = parent.fields.text_underline_position.clone();
         self.fields.text_wrap = parent.fields.text_wrap.clone();
@@ -1860,11 +2481,11 @@ impl StyleProperty {
             Self::FontFamily => &["font_family"],
             Self::FontSize => &["font_size"],
             Self::FontWeight => &["font_weight"],
-            Self::Border => &["border_top_color", "border_top_style", "border_top_width", "border_right_color", "border_right_style", "border_right_width", "border_bottom_color", "border_bottom_style", "border_bottom_width", "border_left_color", "border_left_style", "border_left_width", "border_image"],
-            Self::BorderTop => &["border_top_color", "border_top_style", "border_top_width"],
-            Self::BorderRight => &["border_right_color", "border_right_style", "border_right_width"],
-            Self::BorderBottom => &["border_bottom_color", "border_bottom_style", "border_bottom_width"],
-            Self::BorderLeft => &["border_left_color", "border_left_style", "border_left_width"],
+            Self::Border => &["border_top_color", "border_top_style", "border_top_width", "border_right_color", "border_right_style", "border_right_width", "border_bottom_color", "border_bottom_style", "border_bottom_width", "border_left_color", "border_left_style", "border_left_width", "border_image", "line_width_fractions[0]", "line_width_fractions[1]", "line_width_fractions[2]", "line_width_fractions[3]"],
+            Self::BorderTop => &["border_top_color", "border_top_style", "border_top_width", "line_width_fractions[0]"],
+            Self::BorderRight => &["border_right_color", "border_right_style", "border_right_width", "line_width_fractions[1]"],
+            Self::BorderBottom => &["border_bottom_color", "border_bottom_style", "border_bottom_width", "line_width_fractions[2]"],
+            Self::BorderLeft => &["border_left_color", "border_left_style", "border_left_width", "line_width_fractions[3]"],
             Self::BorderRadius => &["border_top_left_radius.0", "border_radius_percent[0].0", "border_radius_lengths[0].0", "border_top_left_radius.1", "border_radius_percent[0].1", "border_radius_lengths[0].1", "border_top_right_radius.0", "border_radius_percent[1].0", "border_radius_lengths[1].0", "border_top_right_radius.1", "border_radius_percent[1].1", "border_radius_lengths[1].1", "border_bottom_right_radius.0", "border_radius_percent[2].0", "border_radius_lengths[2].0", "border_bottom_right_radius.1", "border_radius_percent[2].1", "border_radius_lengths[2].1", "border_bottom_left_radius.0", "border_radius_percent[3].0", "border_radius_lengths[3].0", "border_bottom_left_radius.1", "border_radius_percent[3].1", "border_radius_lengths[3].1"],
             Self::Cursor => &[],
             Self::ListStyleType => &["list_style_type"],
@@ -1960,22 +2581,22 @@ impl StyleProperty {
             Self::BorderBottomLeftRadius => &["border_bottom_left_radius.0", "border_radius_percent[3].0", "border_radius_lengths[3].0", "border_bottom_left_radius.1", "border_radius_percent[3].1", "border_radius_lengths[3].1"],
             Self::BorderBottomRightRadius => &["border_bottom_right_radius.0", "border_radius_percent[2].0", "border_radius_lengths[2].0", "border_bottom_right_radius.1", "border_radius_percent[2].1", "border_radius_lengths[2].1"],
             Self::BorderBottomStyle => &["border_bottom_style"],
-            Self::BorderBottomWidth => &["border_bottom_width"],
+            Self::BorderBottomWidth => &["border_bottom_width", "line_width_fractions[2]"],
             Self::BorderCollapse => &["border_collapse"],
             Self::BorderImage => &["border_image"],
             Self::BorderLeftColor => &["border_left_color"],
             Self::BorderLeftStyle => &["border_left_style"],
-            Self::BorderLeftWidth => &["border_left_width"],
+            Self::BorderLeftWidth => &["border_left_width", "line_width_fractions[3]"],
             Self::BorderRadiusPercent => &["border_radius_percent[0].0", "border_radius_lengths[0].0", "border_radius_percent[0].1", "border_radius_lengths[0].1", "border_radius_percent[1].0", "border_radius_lengths[1].0", "border_radius_percent[1].1", "border_radius_lengths[1].1", "border_radius_percent[2].0", "border_radius_lengths[2].0", "border_radius_percent[2].1", "border_radius_lengths[2].1", "border_radius_percent[3].0", "border_radius_lengths[3].0", "border_radius_percent[3].1", "border_radius_lengths[3].1"],
             Self::BorderRightColor => &["border_right_color"],
             Self::BorderRightStyle => &["border_right_style"],
-            Self::BorderRightWidth => &["border_right_width"],
+            Self::BorderRightWidth => &["border_right_width", "line_width_fractions[1]"],
             Self::BorderSpacing => &["border_spacing"],
             Self::BorderTopColor => &["border_top_color"],
             Self::BorderTopLeftRadius => &["border_top_left_radius.0", "border_radius_percent[0].0", "border_radius_lengths[0].0", "border_top_left_radius.1", "border_radius_percent[0].1", "border_radius_lengths[0].1"],
             Self::BorderTopRightRadius => &["border_top_right_radius.0", "border_radius_percent[1].0", "border_radius_lengths[1].0", "border_top_right_radius.1", "border_radius_percent[1].1", "border_radius_lengths[1].1"],
             Self::BorderTopStyle => &["border_top_style"],
-            Self::BorderTopWidth => &["border_top_width"],
+            Self::BorderTopWidth => &["border_top_width", "line_width_fractions[0]"],
             Self::Bottom => &["bottom"],
             Self::BoxDecorationBreak => &["box_decoration_break"],
             Self::BoxShadow => &["box_shadow"],
@@ -1985,13 +2606,13 @@ impl StyleProperty {
             Self::BreakInside => &["break_inside"],
             Self::CaptionSide => &["caption_side"],
             Self::Clear => &["clear"],
-            Self::ClipPathInset => &["clip_path_inset"],
+            Self::ClipPathInset => &["clip_path_inset", "clip_path"],
             Self::ColumnCount => &["column_count"],
             Self::ColumnFill => &["column_fill"],
             Self::ColumnHeight => &["column_height"],
             Self::ColumnRuleColor => &["column_rule_color"],
             Self::ColumnRuleStyle => &["column_rule_style"],
-            Self::ColumnRuleWidth => &["column_rule_width"],
+            Self::ColumnRuleWidth => &["column_rule_width", "line_width_fractions[5]"],
             Self::ColumnSpan => &["column_span"],
             Self::ColumnWidth => &["column_width"],
             Self::ColumnWrap => &["column_wrap"],
@@ -2017,14 +2638,14 @@ impl StyleProperty {
             Self::ListStylePosition => &["list_style_position"],
             Self::Locale => &["locale"],
             Self::MarginTrim => &["margin_trim"],
-            Self::MaskLayers => &["mask_layers"],
+            Self::MaskLayers => &["mask_layers", "mask_image"],
             Self::ObjectFit => &["object_fit"],
             Self::ObjectPosition => &["object_position"],
             Self::Order => &["order"],
             Self::Orphans => &["orphans"],
             Self::OutlineColor => &["outline_color"],
             Self::OutlineOffset => &["outline_offset"],
-            Self::OutlineStyle => &["outline_style"],
+            Self::OutlineStyle => &["outline_style", "outline_auto"],
             Self::OverflowClipBox => &["overflow_clip_box"],
             Self::OverflowClipMargin => &["overflow_clip_margin"],
             Self::OverflowX => &["overflow_x"],
@@ -2054,7 +2675,7 @@ impl StyleProperty {
             Self::CounterReset => &["counter_reset"],
             Self::CounterSet => &["counter_set"],
             Self::EmptyCells => &["empty_cells"],
-            Self::OutlineWidth => &["outline_width"],
+            Self::OutlineWidth => &["outline_width", "line_width_fractions[4]"],
             Self::Quotes => &["quotes"],
             Self::ScrollTargetGroup => &["scroll_target_group"],
             Self::ScrollbarThumbColor => &["scrollbar_thumb_color"],
@@ -2082,6 +2703,150 @@ impl StyleProperty {
             Self::BorderBottomRightRadiusY => &["border_bottom_right_radius.1", "border_radius_percent[2].1", "border_radius_lengths[2].1"],
             Self::BorderBottomLeftRadiusX => &["border_bottom_left_radius.0", "border_radius_percent[3].0", "border_radius_lengths[3].0"],
             Self::BorderBottomLeftRadiusY => &["border_bottom_left_radius.1", "border_radius_percent[3].1", "border_radius_lengths[3].1"],
+            Self::Fill => &["fill"],
+            Self::Stroke => &["stroke"],
+            Self::FillOpacity => &["fill_opacity"],
+            Self::StrokeOpacity => &["stroke_opacity"],
+            Self::FillRule => &["fill_rule"],
+            Self::ClipRule => &["clip_rule"],
+            Self::StrokeWidth => &["stroke_width"],
+            Self::StrokeLinecap => &["stroke_linecap"],
+            Self::StrokeLinejoin => &["stroke_linejoin"],
+            Self::StrokeMiterlimit => &["stroke_miterlimit"],
+            Self::StrokeDasharray => &["stroke_dasharray"],
+            Self::StrokeDashoffset => &["stroke_dashoffset"],
+            Self::PaintOrder => &["paint_order"],
+            Self::VectorEffect => &["vector_effect"],
+            Self::ShapeRendering => &["shape_rendering"],
+            Self::X => &["svg_x"],
+            Self::Y => &["svg_y"],
+            Self::Cx => &["svg_cx"],
+            Self::Cy => &["svg_cy"],
+            Self::R => &["svg_r"],
+            Self::Rx => &["svg_rx"],
+            Self::Ry => &["svg_ry"],
+            Self::StopColor => &["stop_color"],
+            Self::StopOpacity => &["stop_opacity"],
+            Self::TextAnchor => &["text_anchor"],
+            Self::DominantBaseline => &["dominant_baseline"],
+            Self::ClipPath => &["clip_path", "clip_path_inset"],
+            Self::MaskImage => &["mask_image", "mask_layers"],
+            Self::MaskType => &["mask_type"],
+            Self::MarkerStart => &["marker_start"],
+            Self::MarkerMid => &["marker_mid"],
+            Self::MarkerEnd => &["marker_end"],
+            Self::TransitionProperty => &["transition_property"],
+            Self::TransitionDuration => &["transition_duration"],
+            Self::TransitionTimingFunction => &["transition_timing_function"],
+            Self::TransitionDelay => &["transition_delay"],
+            Self::TransitionBehavior => &["transition_behavior"],
+            Self::AnimationName => &["animation_name"],
+            Self::AnimationDuration => &["animation_duration"],
+            Self::AnimationTimingFunction => &["animation_timing_function"],
+            Self::AnimationDelay => &["animation_delay"],
+            Self::AnimationIterationCount => &["animation_iteration_count"],
+            Self::AnimationDirection => &["animation_direction"],
+            Self::AnimationFillMode => &["animation_fill_mode"],
+            Self::AnimationPlayState => &["animation_play_state"],
+            Self::AnimationComposition => &["animation_composition"],
+            Self::BackgroundImages => &["background_images"],
+            Self::BackgroundPositionX => &["background_position_x"],
+            Self::BackgroundPositionY => &["background_position_y"],
+            Self::BackgroundSizes => &["background_sizes"],
+            Self::BackgroundRepeats => &["background_repeats"],
+            Self::BackgroundOrigins => &["background_origins"],
+            Self::BackgroundClips => &["background_clips"],
+            Self::BackgroundAttachments => &["background_attachments"],
+            Self::Filter => &["filter"],
+            Self::BackdropFilter => &["backdrop_filter"],
+            Self::Translate => &["translate"],
+            Self::Rotate => &["rotate"],
+            Self::Scale => &["scale"],
+            Self::MixBlendMode => &["mix_blend_mode"],
+            Self::Isolation => &["isolation"],
+            Self::WillChange => &["will_change"],
+            Self::UserSelect => &["user_select"],
+            Self::TouchAction => &["touch_action"],
+            Self::Appearance => &["appearance"],
+            Self::ColorScheme => &["color_scheme"],
+            Self::ImageRendering => &["image_rendering"],
+            Self::CaretColor => &["caret_color"],
+            Self::AccentColor => &["accent_color"],
+            Self::ScrollBehavior => &["scroll_behavior"],
+            Self::OverscrollBehaviorX => &["overscroll_behavior_x"],
+            Self::OverscrollBehaviorY => &["overscroll_behavior_y"],
+            Self::WebkitTapHighlightColor => &["tap_highlight_color"],
+            Self::GridRowStart => &["grid_row"],
+            Self::GridRowEnd => &["grid_row"],
+            Self::GridColumnStart => &["grid_column"],
+            Self::GridColumnEnd => &["grid_column"],
+            Self::MarginBlockStart => &[],
+            Self::MarginBlockEnd => &[],
+            Self::MarginInlineStart => &[],
+            Self::MarginInlineEnd => &[],
+            Self::PaddingBlockStart => &[],
+            Self::PaddingBlockEnd => &[],
+            Self::PaddingInlineStart => &[],
+            Self::PaddingInlineEnd => &[],
+            Self::InsetBlockStart => &[],
+            Self::InsetBlockEnd => &[],
+            Self::InsetInlineStart => &[],
+            Self::InsetInlineEnd => &[],
+            Self::BorderBlockStartWidth => &[],
+            Self::BorderBlockEndWidth => &[],
+            Self::BorderInlineStartWidth => &[],
+            Self::BorderInlineEndWidth => &[],
+            Self::BorderBlockStartStyle => &[],
+            Self::BorderBlockEndStyle => &[],
+            Self::BorderInlineStartStyle => &[],
+            Self::BorderInlineEndStyle => &[],
+            Self::BorderBlockStartColor => &[],
+            Self::BorderBlockEndColor => &[],
+            Self::BorderInlineStartColor => &[],
+            Self::BorderInlineEndColor => &[],
+            Self::BorderStartStartRadiusX => &[],
+            Self::BorderStartStartRadiusY => &[],
+            Self::BorderStartEndRadiusX => &[],
+            Self::BorderStartEndRadiusY => &[],
+            Self::BorderEndStartRadiusX => &[],
+            Self::BorderEndStartRadiusY => &[],
+            Self::BorderEndEndRadiusX => &[],
+            Self::BorderEndEndRadiusY => &[],
+            Self::InlineSize => &[],
+            Self::MinInlineSize => &[],
+            Self::MaxInlineSize => &[],
+            Self::BlockSize => &[],
+            Self::MinBlockSize => &[],
+            Self::MaxBlockSize => &[],
+            Self::WebkitBoxDisplay => &["webkit_box_display"],
+            Self::MaskImages => &["mask_images"],
+            Self::MaskPositions => &["mask_positions"],
+            Self::MaskSizes => &["mask_sizes"],
+            Self::MaskRepeats => &["mask_repeats"],
+            Self::MaskOrigins => &["mask_origins"],
+            Self::MaskClips => &["mask_clips"],
+            Self::MaskComposites => &["mask_composites"],
+            Self::BackgroundBlendModes => &["background_blend_modes"],
+            Self::Perspective => &["perspective"],
+            Self::PerspectiveOrigin => &["perspective_origin"],
+            Self::TransformStyle => &["transform_style"],
+            Self::TransformBox => &["transform_box"],
+            Self::BackfaceVisibility => &["backface_visibility"],
+            Self::Zoom => &["zoom"],
+            Self::FieldSizing => &["field_sizing"],
+            Self::PrintColorAdjust => &["print_color_adjust"],
+            Self::WebkitTextStrokeWidth => &["text_stroke_width"],
+            Self::WebkitTextStrokeColor => &["text_stroke_color"],
+            Self::ScrollMarginBlockStart => &[],
+            Self::ScrollMarginBlockEnd => &[],
+            Self::ScrollMarginInlineStart => &[],
+            Self::ScrollMarginInlineEnd => &[],
+            Self::ScrollPaddingBlockStart => &[],
+            Self::ScrollPaddingBlockEnd => &[],
+            Self::ScrollPaddingInlineStart => &[],
+            Self::ScrollPaddingInlineEnd => &[],
+            Self::OverscrollBehaviorInline => &[],
+            Self::OverscrollBehaviorBlock => &[],
         }
     }
 
@@ -2333,6 +3098,138 @@ impl StyleProperty {
             "scroll-margin-left" => Some(Self::ScrollMarginLeft),
             "scroll-snap-stop" => Some(Self::ScrollSnapStop),
             "-webkit-text-fill-color" => Some(Self::WebkitTextFillColor),
+            "fill" => Some(Self::Fill),
+            "stroke" => Some(Self::Stroke),
+            "fill-opacity" => Some(Self::FillOpacity),
+            "stroke-opacity" => Some(Self::StrokeOpacity),
+            "fill-rule" => Some(Self::FillRule),
+            "clip-rule" => Some(Self::ClipRule),
+            "stroke-width" => Some(Self::StrokeWidth),
+            "stroke-linecap" => Some(Self::StrokeLinecap),
+            "stroke-linejoin" => Some(Self::StrokeLinejoin),
+            "stroke-miterlimit" => Some(Self::StrokeMiterlimit),
+            "stroke-dasharray" => Some(Self::StrokeDasharray),
+            "stroke-dashoffset" => Some(Self::StrokeDashoffset),
+            "paint-order" => Some(Self::PaintOrder),
+            "vector-effect" => Some(Self::VectorEffect),
+            "shape-rendering" => Some(Self::ShapeRendering),
+            "x" => Some(Self::X),
+            "y" => Some(Self::Y),
+            "cx" => Some(Self::Cx),
+            "cy" => Some(Self::Cy),
+            "r" => Some(Self::R),
+            "rx" => Some(Self::Rx),
+            "ry" => Some(Self::Ry),
+            "stop-color" => Some(Self::StopColor),
+            "stop-opacity" => Some(Self::StopOpacity),
+            "text-anchor" => Some(Self::TextAnchor),
+            "dominant-baseline" => Some(Self::DominantBaseline),
+            "clip-path" => Some(Self::ClipPath),
+            "mask-image" => Some(Self::MaskImage),
+            "mask-type" => Some(Self::MaskType),
+            "marker-start" => Some(Self::MarkerStart),
+            "marker-mid" => Some(Self::MarkerMid),
+            "marker-end" => Some(Self::MarkerEnd),
+            "transition-property" => Some(Self::TransitionProperty),
+            "transition-duration" => Some(Self::TransitionDuration),
+            "transition-timing-function" => Some(Self::TransitionTimingFunction),
+            "transition-delay" => Some(Self::TransitionDelay),
+            "transition-behavior" => Some(Self::TransitionBehavior),
+            "animation-name" => Some(Self::AnimationName),
+            "animation-duration" => Some(Self::AnimationDuration),
+            "animation-timing-function" => Some(Self::AnimationTimingFunction),
+            "animation-delay" => Some(Self::AnimationDelay),
+            "animation-iteration-count" => Some(Self::AnimationIterationCount),
+            "animation-direction" => Some(Self::AnimationDirection),
+            "animation-fill-mode" => Some(Self::AnimationFillMode),
+            "animation-play-state" => Some(Self::AnimationPlayState),
+            "animation-composition" => Some(Self::AnimationComposition),
+            "background-image" => Some(Self::BackgroundImages),
+            "background-position-x" => Some(Self::BackgroundPositionX),
+            "background-position-y" => Some(Self::BackgroundPositionY),
+            "background-size" => Some(Self::BackgroundSizes),
+            "background-repeat" => Some(Self::BackgroundRepeats),
+            "background-origin" => Some(Self::BackgroundOrigins),
+            "filter" => Some(Self::Filter),
+            "backdrop-filter" => Some(Self::BackdropFilter),
+            "translate" => Some(Self::Translate),
+            "rotate" => Some(Self::Rotate),
+            "scale" => Some(Self::Scale),
+            "mix-blend-mode" => Some(Self::MixBlendMode),
+            "isolation" => Some(Self::Isolation),
+            "will-change" => Some(Self::WillChange),
+            "user-select" => Some(Self::UserSelect),
+            "touch-action" => Some(Self::TouchAction),
+            "appearance" => Some(Self::Appearance),
+            "color-scheme" => Some(Self::ColorScheme),
+            "image-rendering" => Some(Self::ImageRendering),
+            "caret-color" => Some(Self::CaretColor),
+            "accent-color" => Some(Self::AccentColor),
+            "scroll-behavior" => Some(Self::ScrollBehavior),
+            "overscroll-behavior-x" => Some(Self::OverscrollBehaviorX),
+            "overscroll-behavior-y" => Some(Self::OverscrollBehaviorY),
+            "-webkit-tap-highlight-color" => Some(Self::WebkitTapHighlightColor),
+            "grid-row-start" => Some(Self::GridRowStart),
+            "grid-row-end" => Some(Self::GridRowEnd),
+            "grid-column-start" => Some(Self::GridColumnStart),
+            "grid-column-end" => Some(Self::GridColumnEnd),
+            "margin-block-start" => Some(Self::MarginBlockStart),
+            "margin-block-end" => Some(Self::MarginBlockEnd),
+            "margin-inline-start" => Some(Self::MarginInlineStart),
+            "margin-inline-end" => Some(Self::MarginInlineEnd),
+            "padding-block-start" => Some(Self::PaddingBlockStart),
+            "padding-block-end" => Some(Self::PaddingBlockEnd),
+            "padding-inline-start" => Some(Self::PaddingInlineStart),
+            "padding-inline-end" => Some(Self::PaddingInlineEnd),
+            "inset-block-start" => Some(Self::InsetBlockStart),
+            "inset-block-end" => Some(Self::InsetBlockEnd),
+            "inset-inline-start" => Some(Self::InsetInlineStart),
+            "inset-inline-end" => Some(Self::InsetInlineEnd),
+            "border-block-start-width" => Some(Self::BorderBlockStartWidth),
+            "border-block-end-width" => Some(Self::BorderBlockEndWidth),
+            "border-inline-start-width" => Some(Self::BorderInlineStartWidth),
+            "border-inline-end-width" => Some(Self::BorderInlineEndWidth),
+            "border-block-start-style" => Some(Self::BorderBlockStartStyle),
+            "border-block-end-style" => Some(Self::BorderBlockEndStyle),
+            "border-inline-start-style" => Some(Self::BorderInlineStartStyle),
+            "border-inline-end-style" => Some(Self::BorderInlineEndStyle),
+            "border-block-start-color" => Some(Self::BorderBlockStartColor),
+            "border-block-end-color" => Some(Self::BorderBlockEndColor),
+            "border-inline-start-color" => Some(Self::BorderInlineStartColor),
+            "border-inline-end-color" => Some(Self::BorderInlineEndColor),
+            "inline-size" => Some(Self::InlineSize),
+            "min-inline-size" => Some(Self::MinInlineSize),
+            "max-inline-size" => Some(Self::MaxInlineSize),
+            "block-size" => Some(Self::BlockSize),
+            "min-block-size" => Some(Self::MinBlockSize),
+            "max-block-size" => Some(Self::MaxBlockSize),
+            "mask-position" => Some(Self::MaskPositions),
+            "mask-size" => Some(Self::MaskSizes),
+            "mask-repeat" => Some(Self::MaskRepeats),
+            "mask-origin" => Some(Self::MaskOrigins),
+            "mask-clip" => Some(Self::MaskClips),
+            "mask-composite" => Some(Self::MaskComposites),
+            "background-blend-mode" => Some(Self::BackgroundBlendModes),
+            "perspective" => Some(Self::Perspective),
+            "perspective-origin" => Some(Self::PerspectiveOrigin),
+            "transform-style" => Some(Self::TransformStyle),
+            "transform-box" => Some(Self::TransformBox),
+            "backface-visibility" => Some(Self::BackfaceVisibility),
+            "zoom" => Some(Self::Zoom),
+            "field-sizing" => Some(Self::FieldSizing),
+            "print-color-adjust" => Some(Self::PrintColorAdjust),
+            "-webkit-text-stroke-width" => Some(Self::WebkitTextStrokeWidth),
+            "-webkit-text-stroke-color" => Some(Self::WebkitTextStrokeColor),
+            "scroll-margin-block-start" => Some(Self::ScrollMarginBlockStart),
+            "scroll-margin-block-end" => Some(Self::ScrollMarginBlockEnd),
+            "scroll-margin-inline-start" => Some(Self::ScrollMarginInlineStart),
+            "scroll-margin-inline-end" => Some(Self::ScrollMarginInlineEnd),
+            "scroll-padding-block-start" => Some(Self::ScrollPaddingBlockStart),
+            "scroll-padding-block-end" => Some(Self::ScrollPaddingBlockEnd),
+            "scroll-padding-inline-start" => Some(Self::ScrollPaddingInlineStart),
+            "scroll-padding-inline-end" => Some(Self::ScrollPaddingInlineEnd),
+            "overscroll-behavior-inline" => Some(Self::OverscrollBehaviorInline),
+            "overscroll-behavior-block" => Some(Self::OverscrollBehaviorBlock),
             _ => None,
         }
     }
@@ -3809,7 +4706,7 @@ pub const PROPERTY_METADATA: &[PropertyMetadata] = &[
         rust_type: "(Length, Length)",
         value_kind: ValueKind::Compound,
         initial: "renderer-initial",
-        inherited: false,
+        inherited: true,
         invalidation: InvalidationClass::Layout,
         interpolation: InterpolationKind::Discrete,
     },
@@ -3939,7 +4836,7 @@ pub const PROPERTY_METADATA: &[PropertyMetadata] = &[
         rust_type: "CaptionSide",
         value_kind: ValueKind::Compound,
         initial: "renderer-initial",
-        inherited: false,
+        inherited: true,
         invalidation: InvalidationClass::Layout,
         interpolation: InterpolationKind::Discrete,
     },
@@ -4923,6 +5820,1446 @@ pub const PROPERTY_METADATA: &[PropertyMetadata] = &[
         invalidation: InvalidationClass::Paint,
         interpolation: InterpolationKind::Length,
     },
+    PropertyMetadata {
+        property: StyleProperty::Fill,
+        css_name: "fill",
+        rust_type: "SvgPaintValue",
+        value_kind: ValueKind::Compound,
+        initial: "black",
+        inherited: true,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::Stroke,
+        css_name: "stroke",
+        rust_type: "SvgPaintValue",
+        value_kind: ValueKind::Compound,
+        initial: "none",
+        inherited: true,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::FillOpacity,
+        css_name: "fill-opacity",
+        rust_type: "f32",
+        value_kind: ValueKind::Number,
+        initial: "1",
+        inherited: true,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Number,
+    },
+    PropertyMetadata {
+        property: StyleProperty::StrokeOpacity,
+        css_name: "stroke-opacity",
+        rust_type: "f32",
+        value_kind: ValueKind::Number,
+        initial: "1",
+        inherited: true,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Number,
+    },
+    PropertyMetadata {
+        property: StyleProperty::FillRule,
+        css_name: "fill-rule",
+        rust_type: "SvgFillRule",
+        value_kind: ValueKind::Compound,
+        initial: "nonzero",
+        inherited: true,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::ClipRule,
+        css_name: "clip-rule",
+        rust_type: "SvgFillRule",
+        value_kind: ValueKind::Compound,
+        initial: "nonzero",
+        inherited: true,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::StrokeWidth,
+        css_name: "stroke-width",
+        rust_type: "LengthValue",
+        value_kind: ValueKind::Length,
+        initial: "1px",
+        inherited: true,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Length,
+    },
+    PropertyMetadata {
+        property: StyleProperty::StrokeLinecap,
+        css_name: "stroke-linecap",
+        rust_type: "SvgLineCap",
+        value_kind: ValueKind::Compound,
+        initial: "butt",
+        inherited: true,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::StrokeLinejoin,
+        css_name: "stroke-linejoin",
+        rust_type: "SvgLineJoin",
+        value_kind: ValueKind::Compound,
+        initial: "miter",
+        inherited: true,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::StrokeMiterlimit,
+        css_name: "stroke-miterlimit",
+        rust_type: "f32",
+        value_kind: ValueKind::Number,
+        initial: "4",
+        inherited: true,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Number,
+    },
+    PropertyMetadata {
+        property: StyleProperty::StrokeDasharray,
+        css_name: "stroke-dasharray",
+        rust_type: "SvgDashArray",
+        value_kind: ValueKind::Compound,
+        initial: "none",
+        inherited: true,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::StrokeDashoffset,
+        css_name: "stroke-dashoffset",
+        rust_type: "LengthValue",
+        value_kind: ValueKind::Length,
+        initial: "0px",
+        inherited: true,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Length,
+    },
+    PropertyMetadata {
+        property: StyleProperty::PaintOrder,
+        css_name: "paint-order",
+        rust_type: "SvgPaintOrder",
+        value_kind: ValueKind::Compound,
+        initial: "normal",
+        inherited: true,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::VectorEffect,
+        css_name: "vector-effect",
+        rust_type: "SvgVectorEffect",
+        value_kind: ValueKind::Compound,
+        initial: "none",
+        inherited: false,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::ShapeRendering,
+        css_name: "shape-rendering",
+        rust_type: "SvgShapeRendering",
+        value_kind: ValueKind::Compound,
+        initial: "auto",
+        inherited: true,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::X,
+        css_name: "x",
+        rust_type: "LengthValue",
+        value_kind: ValueKind::Length,
+        initial: "0px",
+        inherited: false,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Length,
+    },
+    PropertyMetadata {
+        property: StyleProperty::Y,
+        css_name: "y",
+        rust_type: "LengthValue",
+        value_kind: ValueKind::Length,
+        initial: "0px",
+        inherited: false,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Length,
+    },
+    PropertyMetadata {
+        property: StyleProperty::Cx,
+        css_name: "cx",
+        rust_type: "LengthValue",
+        value_kind: ValueKind::Length,
+        initial: "0px",
+        inherited: false,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Length,
+    },
+    PropertyMetadata {
+        property: StyleProperty::Cy,
+        css_name: "cy",
+        rust_type: "LengthValue",
+        value_kind: ValueKind::Length,
+        initial: "0px",
+        inherited: false,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Length,
+    },
+    PropertyMetadata {
+        property: StyleProperty::R,
+        css_name: "r",
+        rust_type: "LengthValue",
+        value_kind: ValueKind::Length,
+        initial: "0px",
+        inherited: false,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Length,
+    },
+    PropertyMetadata {
+        property: StyleProperty::Rx,
+        css_name: "rx",
+        rust_type: "LengthValue",
+        value_kind: ValueKind::Length,
+        initial: "auto",
+        inherited: false,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Length,
+    },
+    PropertyMetadata {
+        property: StyleProperty::Ry,
+        css_name: "ry",
+        rust_type: "LengthValue",
+        value_kind: ValueKind::Length,
+        initial: "auto",
+        inherited: false,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Length,
+    },
+    PropertyMetadata {
+        property: StyleProperty::StopColor,
+        css_name: "stop-color",
+        rust_type: "StyleColor",
+        value_kind: ValueKind::Color,
+        initial: "black",
+        inherited: false,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Color,
+    },
+    PropertyMetadata {
+        property: StyleProperty::StopOpacity,
+        css_name: "stop-opacity",
+        rust_type: "f32",
+        value_kind: ValueKind::Number,
+        initial: "1",
+        inherited: false,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Number,
+    },
+    PropertyMetadata {
+        property: StyleProperty::TextAnchor,
+        css_name: "text-anchor",
+        rust_type: "SvgTextAnchor",
+        value_kind: ValueKind::Compound,
+        initial: "start",
+        inherited: true,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::DominantBaseline,
+        css_name: "dominant-baseline",
+        rust_type: "SvgDominantBaseline",
+        value_kind: ValueKind::Compound,
+        initial: "auto",
+        inherited: true,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::ClipPath,
+        css_name: "clip-path",
+        rust_type: "SvgReference",
+        value_kind: ValueKind::Compound,
+        initial: "none",
+        inherited: false,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::MaskImage,
+        css_name: "mask-image",
+        rust_type: "SvgReference",
+        value_kind: ValueKind::Compound,
+        initial: "none",
+        inherited: false,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::MaskType,
+        css_name: "mask-type",
+        rust_type: "SvgMaskType",
+        value_kind: ValueKind::Compound,
+        initial: "luminance",
+        inherited: false,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::MarkerStart,
+        css_name: "marker-start",
+        rust_type: "SvgReference",
+        value_kind: ValueKind::Compound,
+        initial: "none",
+        inherited: true,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::MarkerMid,
+        css_name: "marker-mid",
+        rust_type: "SvgReference",
+        value_kind: ValueKind::Compound,
+        initial: "none",
+        inherited: true,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::MarkerEnd,
+        css_name: "marker-end",
+        rust_type: "SvgReference",
+        value_kind: ValueKind::Compound,
+        initial: "none",
+        inherited: true,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::TransitionProperty,
+        css_name: "transition-property",
+        rust_type: "AnimationList<TransitionTarget>",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Composite,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::TransitionDuration,
+        css_name: "transition-duration",
+        rust_type: "AnimationList<AnimationTime>",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Composite,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::TransitionTimingFunction,
+        css_name: "transition-timing-function",
+        rust_type: "AnimationList<Easing>",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Composite,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::TransitionDelay,
+        css_name: "transition-delay",
+        rust_type: "AnimationList<AnimationTime>",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Composite,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::TransitionBehavior,
+        css_name: "transition-behavior",
+        rust_type: "AnimationList<TransitionBehavior>",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Composite,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::AnimationName,
+        css_name: "animation-name",
+        rust_type: "AnimationList<AnimationName>",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Composite,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::AnimationDuration,
+        css_name: "animation-duration",
+        rust_type: "AnimationList<AnimationTime>",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Composite,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::AnimationTimingFunction,
+        css_name: "animation-timing-function",
+        rust_type: "AnimationList<Easing>",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Composite,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::AnimationDelay,
+        css_name: "animation-delay",
+        rust_type: "AnimationList<AnimationTime>",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Composite,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::AnimationIterationCount,
+        css_name: "animation-iteration-count",
+        rust_type: "AnimationList<IterationCount>",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Composite,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::AnimationDirection,
+        css_name: "animation-direction",
+        rust_type: "AnimationList<PlaybackDirection>",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Composite,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::AnimationFillMode,
+        css_name: "animation-fill-mode",
+        rust_type: "AnimationList<FillMode>",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Composite,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::AnimationPlayState,
+        css_name: "animation-play-state",
+        rust_type: "AnimationList<PlayState>",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Composite,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::AnimationComposition,
+        css_name: "animation-composition",
+        rust_type: "AnimationList<CompositeOperation>",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Composite,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::BackgroundImages,
+        css_name: "background-image",
+        rust_type: "Vec<Option<CssImage>>",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::BackgroundPositionX,
+        css_name: "background-position-x",
+        rust_type: "Vec<BackgroundPosition>",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::BackgroundPositionY,
+        css_name: "background-position-y",
+        rust_type: "Vec<BackgroundPosition>",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::BackgroundSizes,
+        css_name: "background-size",
+        rust_type: "Vec<BackgroundSize>",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::BackgroundRepeats,
+        css_name: "background-repeat",
+        rust_type: "Vec<(BackgroundRepeat, BackgroundRepeat)>",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::BackgroundOrigins,
+        css_name: "background-origin",
+        rust_type: "Vec<BackgroundClip>",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::BackgroundClips,
+        css_name: "background-clip-layers",
+        rust_type: "Vec<BackgroundClip>",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::BackgroundAttachments,
+        css_name: "background-attachment-layers",
+        rust_type: "Vec<BackgroundAttachment>",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::Filter,
+        css_name: "filter",
+        rust_type: "Vec<FilterOperation>",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Layout,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::BackdropFilter,
+        css_name: "backdrop-filter",
+        rust_type: "Vec<FilterOperation>",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Layout,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::Translate,
+        css_name: "translate",
+        rust_type: "Option<Translate>",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Layout,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::Rotate,
+        css_name: "rotate",
+        rust_type: "Option<Rotate>",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Layout,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::Scale,
+        css_name: "scale",
+        rust_type: "Option<Scale>",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Layout,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::MixBlendMode,
+        css_name: "mix-blend-mode",
+        rust_type: "BlendMode",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::Isolation,
+        css_name: "isolation",
+        rust_type: "Isolation",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::WillChange,
+        css_name: "will-change",
+        rust_type: "Vec<String>",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Layout,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::UserSelect,
+        css_name: "user-select",
+        rust_type: "UserSelect",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::TouchAction,
+        css_name: "touch-action",
+        rust_type: "TouchAction",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::Appearance,
+        css_name: "appearance",
+        rust_type: "Appearance",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Layout,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::ColorScheme,
+        css_name: "color-scheme",
+        rust_type: "ColorScheme",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: true,
+        invalidation: InvalidationClass::Subtree,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::ImageRendering,
+        css_name: "image-rendering",
+        rust_type: "ImageRendering",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: true,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::CaretColor,
+        css_name: "caret-color",
+        rust_type: "Option<StyleColor>",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: true,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::AccentColor,
+        css_name: "accent-color",
+        rust_type: "Option<StyleColor>",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: true,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::ScrollBehavior,
+        css_name: "scroll-behavior",
+        rust_type: "ScrollBehavior",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::OverscrollBehaviorX,
+        css_name: "overscroll-behavior-x",
+        rust_type: "OverscrollBehavior",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::OverscrollBehaviorY,
+        css_name: "overscroll-behavior-y",
+        rust_type: "OverscrollBehavior",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::WebkitTapHighlightColor,
+        css_name: "-webkit-tap-highlight-color",
+        rust_type: "Option<StyleColor>",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: true,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::GridRowStart,
+        css_name: "grid-row-start",
+        rust_type: "GridPlacement",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Layout,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::GridRowEnd,
+        css_name: "grid-row-end",
+        rust_type: "GridPlacement",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Layout,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::GridColumnStart,
+        css_name: "grid-column-start",
+        rust_type: "GridPlacement",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Layout,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::GridColumnEnd,
+        css_name: "grid-column-end",
+        rust_type: "GridPlacement",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Layout,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::MarginBlockStart,
+        css_name: "margin-block-start",
+        rust_type: "LengthValue",
+        value_kind: ValueKind::Length,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Layout,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::MarginBlockEnd,
+        css_name: "margin-block-end",
+        rust_type: "LengthValue",
+        value_kind: ValueKind::Length,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Layout,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::MarginInlineStart,
+        css_name: "margin-inline-start",
+        rust_type: "LengthValue",
+        value_kind: ValueKind::Length,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Layout,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::MarginInlineEnd,
+        css_name: "margin-inline-end",
+        rust_type: "LengthValue",
+        value_kind: ValueKind::Length,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Layout,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::PaddingBlockStart,
+        css_name: "padding-block-start",
+        rust_type: "LengthValue",
+        value_kind: ValueKind::Length,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Layout,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::PaddingBlockEnd,
+        css_name: "padding-block-end",
+        rust_type: "LengthValue",
+        value_kind: ValueKind::Length,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Layout,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::PaddingInlineStart,
+        css_name: "padding-inline-start",
+        rust_type: "LengthValue",
+        value_kind: ValueKind::Length,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Layout,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::PaddingInlineEnd,
+        css_name: "padding-inline-end",
+        rust_type: "LengthValue",
+        value_kind: ValueKind::Length,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Layout,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::InsetBlockStart,
+        css_name: "inset-block-start",
+        rust_type: "LengthValue",
+        value_kind: ValueKind::Length,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Layout,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::InsetBlockEnd,
+        css_name: "inset-block-end",
+        rust_type: "LengthValue",
+        value_kind: ValueKind::Length,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Layout,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::InsetInlineStart,
+        css_name: "inset-inline-start",
+        rust_type: "LengthValue",
+        value_kind: ValueKind::Length,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Layout,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::InsetInlineEnd,
+        css_name: "inset-inline-end",
+        rust_type: "LengthValue",
+        value_kind: ValueKind::Length,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Layout,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::BorderBlockStartWidth,
+        css_name: "border-block-start-width",
+        rust_type: "i32",
+        value_kind: ValueKind::Integer,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Layout,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::BorderBlockEndWidth,
+        css_name: "border-block-end-width",
+        rust_type: "i32",
+        value_kind: ValueKind::Integer,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Layout,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::BorderInlineStartWidth,
+        css_name: "border-inline-start-width",
+        rust_type: "i32",
+        value_kind: ValueKind::Integer,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Layout,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::BorderInlineEndWidth,
+        css_name: "border-inline-end-width",
+        rust_type: "i32",
+        value_kind: ValueKind::Integer,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Layout,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::BorderBlockStartStyle,
+        css_name: "border-block-start-style",
+        rust_type: "BorderStyle",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Layout,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::BorderBlockEndStyle,
+        css_name: "border-block-end-style",
+        rust_type: "BorderStyle",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Layout,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::BorderInlineStartStyle,
+        css_name: "border-inline-start-style",
+        rust_type: "BorderStyle",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Layout,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::BorderInlineEndStyle,
+        css_name: "border-inline-end-style",
+        rust_type: "BorderStyle",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Layout,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::BorderBlockStartColor,
+        css_name: "border-block-start-color",
+        rust_type: "StyleColor",
+        value_kind: ValueKind::Color,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::BorderBlockEndColor,
+        css_name: "border-block-end-color",
+        rust_type: "StyleColor",
+        value_kind: ValueKind::Color,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::BorderInlineStartColor,
+        css_name: "border-inline-start-color",
+        rust_type: "StyleColor",
+        value_kind: ValueKind::Color,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::BorderInlineEndColor,
+        css_name: "border-inline-end-color",
+        rust_type: "StyleColor",
+        value_kind: ValueKind::Color,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::BorderStartStartRadiusX,
+        css_name: "border-start-start-radius-x",
+        rust_type: "LengthValue",
+        value_kind: ValueKind::Length,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::BorderStartStartRadiusY,
+        css_name: "border-start-start-radius-y",
+        rust_type: "LengthValue",
+        value_kind: ValueKind::Length,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::BorderStartEndRadiusX,
+        css_name: "border-start-end-radius-x",
+        rust_type: "LengthValue",
+        value_kind: ValueKind::Length,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::BorderStartEndRadiusY,
+        css_name: "border-start-end-radius-y",
+        rust_type: "LengthValue",
+        value_kind: ValueKind::Length,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::BorderEndStartRadiusX,
+        css_name: "border-end-start-radius-x",
+        rust_type: "LengthValue",
+        value_kind: ValueKind::Length,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::BorderEndStartRadiusY,
+        css_name: "border-end-start-radius-y",
+        rust_type: "LengthValue",
+        value_kind: ValueKind::Length,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::BorderEndEndRadiusX,
+        css_name: "border-end-end-radius-x",
+        rust_type: "LengthValue",
+        value_kind: ValueKind::Length,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::BorderEndEndRadiusY,
+        css_name: "border-end-end-radius-y",
+        rust_type: "LengthValue",
+        value_kind: ValueKind::Length,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::InlineSize,
+        css_name: "inline-size",
+        rust_type: "LengthValue",
+        value_kind: ValueKind::Length,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Intrinsic,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::MinInlineSize,
+        css_name: "min-inline-size",
+        rust_type: "LengthValue",
+        value_kind: ValueKind::Length,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Intrinsic,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::MaxInlineSize,
+        css_name: "max-inline-size",
+        rust_type: "LengthValue",
+        value_kind: ValueKind::Length,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Intrinsic,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::BlockSize,
+        css_name: "block-size",
+        rust_type: "LengthValue",
+        value_kind: ValueKind::Length,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Intrinsic,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::MinBlockSize,
+        css_name: "min-block-size",
+        rust_type: "LengthValue",
+        value_kind: ValueKind::Length,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Intrinsic,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::MaxBlockSize,
+        css_name: "max-block-size",
+        rust_type: "LengthValue",
+        value_kind: ValueKind::Length,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Intrinsic,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::WebkitBoxDisplay,
+        css_name: "webkit-box-display",
+        rust_type: "bool",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Layout,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::MaskImages,
+        css_name: "mask-image-layers",
+        rust_type: "Vec<Option<CssImage>>",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::MaskPositions,
+        css_name: "mask-position",
+        rust_type: "Vec<(BackgroundPosition, BackgroundPosition)>",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::MaskSizes,
+        css_name: "mask-size",
+        rust_type: "Vec<BackgroundSize>",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::MaskRepeats,
+        css_name: "mask-repeat",
+        rust_type: "Vec<(BackgroundRepeat, BackgroundRepeat)>",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::MaskOrigins,
+        css_name: "mask-origin",
+        rust_type: "Vec<BackgroundClip>",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::MaskClips,
+        css_name: "mask-clip",
+        rust_type: "Vec<BackgroundClip>",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::MaskComposites,
+        css_name: "mask-composite",
+        rust_type: "Vec<MaskComposite>",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::BackgroundBlendModes,
+        css_name: "background-blend-mode",
+        rust_type: "Vec<BlendMode>",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::Perspective,
+        css_name: "perspective",
+        rust_type: "LengthValue",
+        value_kind: ValueKind::Length,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Layout,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::PerspectiveOrigin,
+        css_name: "perspective-origin",
+        rust_type: "(Length, Length)",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Layout,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::TransformStyle,
+        css_name: "transform-style",
+        rust_type: "TransformStyle",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Layout,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::TransformBox,
+        css_name: "transform-box",
+        rust_type: "TransformBox",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Layout,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::BackfaceVisibility,
+        css_name: "backface-visibility",
+        rust_type: "BackfaceVisibility",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::Zoom,
+        css_name: "zoom",
+        rust_type: "f32",
+        value_kind: ValueKind::Number,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Subtree,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::FieldSizing,
+        css_name: "field-sizing",
+        rust_type: "FieldSizing",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Layout,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::PrintColorAdjust,
+        css_name: "print-color-adjust",
+        rust_type: "PrintColorAdjust",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: true,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::WebkitTextStrokeWidth,
+        css_name: "-webkit-text-stroke-width",
+        rust_type: "LengthValue",
+        value_kind: ValueKind::Length,
+        initial: "renderer-initial",
+        inherited: true,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::WebkitTextStrokeColor,
+        css_name: "-webkit-text-stroke-color",
+        rust_type: "StyleColor",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: true,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::ScrollMarginBlockStart,
+        css_name: "scroll-margin-block-start",
+        rust_type: "LengthValue",
+        value_kind: ValueKind::Length,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Layout,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::ScrollMarginBlockEnd,
+        css_name: "scroll-margin-block-end",
+        rust_type: "LengthValue",
+        value_kind: ValueKind::Length,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Layout,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::ScrollMarginInlineStart,
+        css_name: "scroll-margin-inline-start",
+        rust_type: "LengthValue",
+        value_kind: ValueKind::Length,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Layout,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::ScrollMarginInlineEnd,
+        css_name: "scroll-margin-inline-end",
+        rust_type: "LengthValue",
+        value_kind: ValueKind::Length,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Layout,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::ScrollPaddingBlockStart,
+        css_name: "scroll-padding-block-start",
+        rust_type: "LengthValue",
+        value_kind: ValueKind::Length,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Layout,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::ScrollPaddingBlockEnd,
+        css_name: "scroll-padding-block-end",
+        rust_type: "LengthValue",
+        value_kind: ValueKind::Length,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Layout,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::ScrollPaddingInlineStart,
+        css_name: "scroll-padding-inline-start",
+        rust_type: "LengthValue",
+        value_kind: ValueKind::Length,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Layout,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::ScrollPaddingInlineEnd,
+        css_name: "scroll-padding-inline-end",
+        rust_type: "LengthValue",
+        value_kind: ValueKind::Length,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Layout,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::OverscrollBehaviorInline,
+        css_name: "overscroll-behavior-inline",
+        rust_type: "OverscrollBehavior",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Discrete,
+    },
+    PropertyMetadata {
+        property: StyleProperty::OverscrollBehaviorBlock,
+        css_name: "overscroll-behavior-block",
+        rust_type: "OverscrollBehavior",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Paint,
+        interpolation: InterpolationKind::Discrete,
+    },
 ];
 
 /// Schema names that are not CSS properties. [`StyleProperty::from_css_name`]
@@ -4948,6 +7285,18 @@ pub const INTERNAL_CSS_NAMES: &[&str] = &[
     "font-synthesis-position",
     "hanging-punctuation",
     "ruby-overhang",
+    "webkit-box-display",
+    "background-clip-layers",
+    "background-attachment-layers",
+    "mask-image-layers",
+    "border-start-start-radius-x",
+    "border-start-start-radius-y",
+    "border-start-end-radius-x",
+    "border-start-end-radius-y",
+    "border-end-start-radius-x",
+    "border-end-start-radius-y",
+    "border-end-end-radius-x",
+    "border-end-end-radius-y",
 ];
 
 /// Compile contract for every schema-generated Rust property builder.
@@ -5213,6 +7562,150 @@ pub const INTERNAL_CSS_NAMES: &[&str] = &[
 ///     let _ = Style::default().border_bottom_right_radius_y(());
 ///     let _ = Style::default().border_bottom_left_radius_x(());
 ///     let _ = Style::default().border_bottom_left_radius_y(());
+///     let _ = Style::default().fill(());
+///     let _ = Style::default().stroke(());
+///     let _ = Style::default().fill_opacity(());
+///     let _ = Style::default().stroke_opacity(());
+///     let _ = Style::default().fill_rule(());
+///     let _ = Style::default().clip_rule(());
+///     let _ = Style::default().stroke_width(());
+///     let _ = Style::default().stroke_linecap(());
+///     let _ = Style::default().stroke_linejoin(());
+///     let _ = Style::default().stroke_miterlimit(());
+///     let _ = Style::default().stroke_dasharray(());
+///     let _ = Style::default().stroke_dashoffset(());
+///     let _ = Style::default().paint_order(());
+///     let _ = Style::default().vector_effect(());
+///     let _ = Style::default().shape_rendering(());
+///     let _ = Style::default().x(());
+///     let _ = Style::default().y(());
+///     let _ = Style::default().cx(());
+///     let _ = Style::default().cy(());
+///     let _ = Style::default().r(());
+///     let _ = Style::default().rx(());
+///     let _ = Style::default().ry(());
+///     let _ = Style::default().stop_color(());
+///     let _ = Style::default().stop_opacity(());
+///     let _ = Style::default().text_anchor(());
+///     let _ = Style::default().dominant_baseline(());
+///     let _ = Style::default().clip_path(());
+///     let _ = Style::default().mask_image(());
+///     let _ = Style::default().mask_type(());
+///     let _ = Style::default().marker_start(());
+///     let _ = Style::default().marker_mid(());
+///     let _ = Style::default().marker_end(());
+///     let _ = Style::default().transition_property(());
+///     let _ = Style::default().transition_duration(());
+///     let _ = Style::default().transition_timing_function(());
+///     let _ = Style::default().transition_delay(());
+///     let _ = Style::default().transition_behavior(());
+///     let _ = Style::default().animation_name(());
+///     let _ = Style::default().animation_duration(());
+///     let _ = Style::default().animation_timing_function(());
+///     let _ = Style::default().animation_delay(());
+///     let _ = Style::default().animation_iteration_count(());
+///     let _ = Style::default().animation_direction(());
+///     let _ = Style::default().animation_fill_mode(());
+///     let _ = Style::default().animation_play_state(());
+///     let _ = Style::default().animation_composition(());
+///     let _ = Style::default().background_image(());
+///     let _ = Style::default().background_position_x(());
+///     let _ = Style::default().background_position_y(());
+///     let _ = Style::default().background_size(());
+///     let _ = Style::default().background_repeat(());
+///     let _ = Style::default().background_origin(());
+///     let _ = Style::default().background_clip_layers(());
+///     let _ = Style::default().background_attachment_layers(());
+///     let _ = Style::default().filter(());
+///     let _ = Style::default().backdrop_filter(());
+///     let _ = Style::default().translate(());
+///     let _ = Style::default().rotate(());
+///     let _ = Style::default().scale(());
+///     let _ = Style::default().mix_blend_mode(());
+///     let _ = Style::default().isolation(());
+///     let _ = Style::default().will_change(());
+///     let _ = Style::default().user_select(());
+///     let _ = Style::default().touch_action(());
+///     let _ = Style::default().appearance(());
+///     let _ = Style::default().color_scheme(());
+///     let _ = Style::default().image_rendering(());
+///     let _ = Style::default().caret_color(());
+///     let _ = Style::default().accent_color(());
+///     let _ = Style::default().scroll_behavior(());
+///     let _ = Style::default().overscroll_behavior_x(());
+///     let _ = Style::default().overscroll_behavior_y(());
+///     let _ = Style::default().webkit_tap_highlight_color(());
+///     let _ = Style::default().grid_row_start(());
+///     let _ = Style::default().grid_row_end(());
+///     let _ = Style::default().grid_column_start(());
+///     let _ = Style::default().grid_column_end(());
+///     let _ = Style::default().margin_block_start(());
+///     let _ = Style::default().margin_block_end(());
+///     let _ = Style::default().margin_inline_start(());
+///     let _ = Style::default().margin_inline_end(());
+///     let _ = Style::default().padding_block_start(());
+///     let _ = Style::default().padding_block_end(());
+///     let _ = Style::default().padding_inline_start(());
+///     let _ = Style::default().padding_inline_end(());
+///     let _ = Style::default().inset_block_start(());
+///     let _ = Style::default().inset_block_end(());
+///     let _ = Style::default().inset_inline_start(());
+///     let _ = Style::default().inset_inline_end(());
+///     let _ = Style::default().border_block_start_width(());
+///     let _ = Style::default().border_block_end_width(());
+///     let _ = Style::default().border_inline_start_width(());
+///     let _ = Style::default().border_inline_end_width(());
+///     let _ = Style::default().border_block_start_style(());
+///     let _ = Style::default().border_block_end_style(());
+///     let _ = Style::default().border_inline_start_style(());
+///     let _ = Style::default().border_inline_end_style(());
+///     let _ = Style::default().border_block_start_color(());
+///     let _ = Style::default().border_block_end_color(());
+///     let _ = Style::default().border_inline_start_color(());
+///     let _ = Style::default().border_inline_end_color(());
+///     let _ = Style::default().border_start_start_radius_x(());
+///     let _ = Style::default().border_start_start_radius_y(());
+///     let _ = Style::default().border_start_end_radius_x(());
+///     let _ = Style::default().border_start_end_radius_y(());
+///     let _ = Style::default().border_end_start_radius_x(());
+///     let _ = Style::default().border_end_start_radius_y(());
+///     let _ = Style::default().border_end_end_radius_x(());
+///     let _ = Style::default().border_end_end_radius_y(());
+///     let _ = Style::default().inline_size(());
+///     let _ = Style::default().min_inline_size(());
+///     let _ = Style::default().max_inline_size(());
+///     let _ = Style::default().block_size(());
+///     let _ = Style::default().min_block_size(());
+///     let _ = Style::default().max_block_size(());
+///     let _ = Style::default().webkit_box_display(());
+///     let _ = Style::default().mask_image_layers(());
+///     let _ = Style::default().mask_position(());
+///     let _ = Style::default().mask_size(());
+///     let _ = Style::default().mask_repeat(());
+///     let _ = Style::default().mask_origin(());
+///     let _ = Style::default().mask_clip(());
+///     let _ = Style::default().mask_composite(());
+///     let _ = Style::default().background_blend_mode(());
+///     let _ = Style::default().perspective(());
+///     let _ = Style::default().perspective_origin(());
+///     let _ = Style::default().transform_style(());
+///     let _ = Style::default().transform_box(());
+///     let _ = Style::default().backface_visibility(());
+///     let _ = Style::default().zoom(());
+///     let _ = Style::default().field_sizing(());
+///     let _ = Style::default().print_color_adjust(());
+///     let _ = Style::default().webkit_text_stroke_width(());
+///     let _ = Style::default().webkit_text_stroke_color(());
+///     let _ = Style::default().scroll_margin_block_start(());
+///     let _ = Style::default().scroll_margin_block_end(());
+///     let _ = Style::default().scroll_margin_inline_start(());
+///     let _ = Style::default().scroll_margin_inline_end(());
+///     let _ = Style::default().scroll_padding_block_start(());
+///     let _ = Style::default().scroll_padding_block_end(());
+///     let _ = Style::default().scroll_padding_inline_start(());
+///     let _ = Style::default().scroll_padding_inline_end(());
+///     let _ = Style::default().overscroll_behavior_inline(());
+///     let _ = Style::default().overscroll_behavior_block(());
 /// }
 /// ```
 #[doc(hidden)]
@@ -5482,6 +7975,150 @@ mod generated_property_compile_pass {
         let _ = Style::default().border_bottom_right_radius_y(unimplemented!());
         let _ = Style::default().border_bottom_left_radius_x(unimplemented!());
         let _ = Style::default().border_bottom_left_radius_y(unimplemented!());
+        let _ = Style::default().fill(unimplemented!());
+        let _ = Style::default().stroke(unimplemented!());
+        let _ = Style::default().fill_opacity(unimplemented!());
+        let _ = Style::default().stroke_opacity(unimplemented!());
+        let _ = Style::default().fill_rule(unimplemented!());
+        let _ = Style::default().clip_rule(unimplemented!());
+        let _ = Style::default().stroke_width(unimplemented!());
+        let _ = Style::default().stroke_linecap(unimplemented!());
+        let _ = Style::default().stroke_linejoin(unimplemented!());
+        let _ = Style::default().stroke_miterlimit(unimplemented!());
+        let _ = Style::default().stroke_dasharray(unimplemented!());
+        let _ = Style::default().stroke_dashoffset(unimplemented!());
+        let _ = Style::default().paint_order(unimplemented!());
+        let _ = Style::default().vector_effect(unimplemented!());
+        let _ = Style::default().shape_rendering(unimplemented!());
+        let _ = Style::default().x(unimplemented!());
+        let _ = Style::default().y(unimplemented!());
+        let _ = Style::default().cx(unimplemented!());
+        let _ = Style::default().cy(unimplemented!());
+        let _ = Style::default().r(unimplemented!());
+        let _ = Style::default().rx(unimplemented!());
+        let _ = Style::default().ry(unimplemented!());
+        let _ = Style::default().stop_color(unimplemented!());
+        let _ = Style::default().stop_opacity(unimplemented!());
+        let _ = Style::default().text_anchor(unimplemented!());
+        let _ = Style::default().dominant_baseline(unimplemented!());
+        let _ = Style::default().clip_path(unimplemented!());
+        let _ = Style::default().mask_image(unimplemented!());
+        let _ = Style::default().mask_type(unimplemented!());
+        let _ = Style::default().marker_start(unimplemented!());
+        let _ = Style::default().marker_mid(unimplemented!());
+        let _ = Style::default().marker_end(unimplemented!());
+        let _ = Style::default().transition_property(unimplemented!());
+        let _ = Style::default().transition_duration(unimplemented!());
+        let _ = Style::default().transition_timing_function(unimplemented!());
+        let _ = Style::default().transition_delay(unimplemented!());
+        let _ = Style::default().transition_behavior(unimplemented!());
+        let _ = Style::default().animation_name(unimplemented!());
+        let _ = Style::default().animation_duration(unimplemented!());
+        let _ = Style::default().animation_timing_function(unimplemented!());
+        let _ = Style::default().animation_delay(unimplemented!());
+        let _ = Style::default().animation_iteration_count(unimplemented!());
+        let _ = Style::default().animation_direction(unimplemented!());
+        let _ = Style::default().animation_fill_mode(unimplemented!());
+        let _ = Style::default().animation_play_state(unimplemented!());
+        let _ = Style::default().animation_composition(unimplemented!());
+        let _ = Style::default().background_image(unimplemented!());
+        let _ = Style::default().background_position_x(unimplemented!());
+        let _ = Style::default().background_position_y(unimplemented!());
+        let _ = Style::default().background_size(unimplemented!());
+        let _ = Style::default().background_repeat(unimplemented!());
+        let _ = Style::default().background_origin(unimplemented!());
+        let _ = Style::default().background_clip_layers(unimplemented!());
+        let _ = Style::default().background_attachment_layers(unimplemented!());
+        let _ = Style::default().filter(unimplemented!());
+        let _ = Style::default().backdrop_filter(unimplemented!());
+        let _ = Style::default().translate(unimplemented!());
+        let _ = Style::default().rotate(unimplemented!());
+        let _ = Style::default().scale(unimplemented!());
+        let _ = Style::default().mix_blend_mode(unimplemented!());
+        let _ = Style::default().isolation(unimplemented!());
+        let _ = Style::default().will_change(unimplemented!());
+        let _ = Style::default().user_select(unimplemented!());
+        let _ = Style::default().touch_action(unimplemented!());
+        let _ = Style::default().appearance(unimplemented!());
+        let _ = Style::default().color_scheme(unimplemented!());
+        let _ = Style::default().image_rendering(unimplemented!());
+        let _ = Style::default().caret_color(unimplemented!());
+        let _ = Style::default().accent_color(unimplemented!());
+        let _ = Style::default().scroll_behavior(unimplemented!());
+        let _ = Style::default().overscroll_behavior_x(unimplemented!());
+        let _ = Style::default().overscroll_behavior_y(unimplemented!());
+        let _ = Style::default().webkit_tap_highlight_color(unimplemented!());
+        let _ = Style::default().grid_row_start(unimplemented!());
+        let _ = Style::default().grid_row_end(unimplemented!());
+        let _ = Style::default().grid_column_start(unimplemented!());
+        let _ = Style::default().grid_column_end(unimplemented!());
+        let _ = Style::default().margin_block_start(unimplemented!());
+        let _ = Style::default().margin_block_end(unimplemented!());
+        let _ = Style::default().margin_inline_start(unimplemented!());
+        let _ = Style::default().margin_inline_end(unimplemented!());
+        let _ = Style::default().padding_block_start(unimplemented!());
+        let _ = Style::default().padding_block_end(unimplemented!());
+        let _ = Style::default().padding_inline_start(unimplemented!());
+        let _ = Style::default().padding_inline_end(unimplemented!());
+        let _ = Style::default().inset_block_start(unimplemented!());
+        let _ = Style::default().inset_block_end(unimplemented!());
+        let _ = Style::default().inset_inline_start(unimplemented!());
+        let _ = Style::default().inset_inline_end(unimplemented!());
+        let _ = Style::default().border_block_start_width(unimplemented!());
+        let _ = Style::default().border_block_end_width(unimplemented!());
+        let _ = Style::default().border_inline_start_width(unimplemented!());
+        let _ = Style::default().border_inline_end_width(unimplemented!());
+        let _ = Style::default().border_block_start_style(unimplemented!());
+        let _ = Style::default().border_block_end_style(unimplemented!());
+        let _ = Style::default().border_inline_start_style(unimplemented!());
+        let _ = Style::default().border_inline_end_style(unimplemented!());
+        let _ = Style::default().border_block_start_color(unimplemented!());
+        let _ = Style::default().border_block_end_color(unimplemented!());
+        let _ = Style::default().border_inline_start_color(unimplemented!());
+        let _ = Style::default().border_inline_end_color(unimplemented!());
+        let _ = Style::default().border_start_start_radius_x(unimplemented!());
+        let _ = Style::default().border_start_start_radius_y(unimplemented!());
+        let _ = Style::default().border_start_end_radius_x(unimplemented!());
+        let _ = Style::default().border_start_end_radius_y(unimplemented!());
+        let _ = Style::default().border_end_start_radius_x(unimplemented!());
+        let _ = Style::default().border_end_start_radius_y(unimplemented!());
+        let _ = Style::default().border_end_end_radius_x(unimplemented!());
+        let _ = Style::default().border_end_end_radius_y(unimplemented!());
+        let _ = Style::default().inline_size(unimplemented!());
+        let _ = Style::default().min_inline_size(unimplemented!());
+        let _ = Style::default().max_inline_size(unimplemented!());
+        let _ = Style::default().block_size(unimplemented!());
+        let _ = Style::default().min_block_size(unimplemented!());
+        let _ = Style::default().max_block_size(unimplemented!());
+        let _ = Style::default().webkit_box_display(unimplemented!());
+        let _ = Style::default().mask_image_layers(unimplemented!());
+        let _ = Style::default().mask_position(unimplemented!());
+        let _ = Style::default().mask_size(unimplemented!());
+        let _ = Style::default().mask_repeat(unimplemented!());
+        let _ = Style::default().mask_origin(unimplemented!());
+        let _ = Style::default().mask_clip(unimplemented!());
+        let _ = Style::default().mask_composite(unimplemented!());
+        let _ = Style::default().background_blend_mode(unimplemented!());
+        let _ = Style::default().perspective(unimplemented!());
+        let _ = Style::default().perspective_origin(unimplemented!());
+        let _ = Style::default().transform_style(unimplemented!());
+        let _ = Style::default().transform_box(unimplemented!());
+        let _ = Style::default().backface_visibility(unimplemented!());
+        let _ = Style::default().zoom(unimplemented!());
+        let _ = Style::default().field_sizing(unimplemented!());
+        let _ = Style::default().print_color_adjust(unimplemented!());
+        let _ = Style::default().webkit_text_stroke_width(unimplemented!());
+        let _ = Style::default().webkit_text_stroke_color(unimplemented!());
+        let _ = Style::default().scroll_margin_block_start(unimplemented!());
+        let _ = Style::default().scroll_margin_block_end(unimplemented!());
+        let _ = Style::default().scroll_margin_inline_start(unimplemented!());
+        let _ = Style::default().scroll_margin_inline_end(unimplemented!());
+        let _ = Style::default().scroll_padding_block_start(unimplemented!());
+        let _ = Style::default().scroll_padding_block_end(unimplemented!());
+        let _ = Style::default().scroll_padding_inline_start(unimplemented!());
+        let _ = Style::default().scroll_padding_inline_end(unimplemented!());
+        let _ = Style::default().overscroll_behavior_inline(unimplemented!());
+        let _ = Style::default().overscroll_behavior_block(unimplemented!());
     }
 }
 
@@ -6260,5 +8897,437 @@ impl Style {
     }
     pub fn border_bottom_left_radius_y(self, value: LengthValue) -> Self {
         self.with(StyleProperty::BorderBottomLeftRadiusY, value)
+    }
+    pub fn fill(self, value: SvgPaintValue) -> Self {
+        self.with_renderer(StyleProperty::Fill, RendererStyleValue::Fill(value))
+    }
+    pub fn stroke(self, value: SvgPaintValue) -> Self {
+        self.with_renderer(StyleProperty::Stroke, RendererStyleValue::Stroke(value))
+    }
+    pub fn fill_opacity(self, value: f32) -> Self {
+        self.with_renderer(StyleProperty::FillOpacity, RendererStyleValue::FillOpacity(value))
+    }
+    pub fn stroke_opacity(self, value: f32) -> Self {
+        self.with_renderer(StyleProperty::StrokeOpacity, RendererStyleValue::StrokeOpacity(value))
+    }
+    pub fn fill_rule(self, value: SvgFillRule) -> Self {
+        self.with_renderer(StyleProperty::FillRule, RendererStyleValue::FillRule(value))
+    }
+    pub fn clip_rule(self, value: SvgFillRule) -> Self {
+        self.with_renderer(StyleProperty::ClipRule, RendererStyleValue::ClipRule(value))
+    }
+    pub fn stroke_width(self, value: LengthValue) -> Self {
+        self.with(StyleProperty::StrokeWidth, value)
+    }
+    pub fn stroke_linecap(self, value: SvgLineCap) -> Self {
+        self.with_renderer(StyleProperty::StrokeLinecap, RendererStyleValue::StrokeLinecap(value))
+    }
+    pub fn stroke_linejoin(self, value: SvgLineJoin) -> Self {
+        self.with_renderer(StyleProperty::StrokeLinejoin, RendererStyleValue::StrokeLinejoin(value))
+    }
+    pub fn stroke_miterlimit(self, value: f32) -> Self {
+        self.with_renderer(StyleProperty::StrokeMiterlimit, RendererStyleValue::StrokeMiterlimit(value))
+    }
+    pub fn stroke_dasharray(self, value: SvgDashArray) -> Self {
+        self.with_renderer(StyleProperty::StrokeDasharray, RendererStyleValue::StrokeDasharray(value))
+    }
+    pub fn stroke_dashoffset(self, value: LengthValue) -> Self {
+        self.with(StyleProperty::StrokeDashoffset, value)
+    }
+    pub fn paint_order(self, value: SvgPaintOrder) -> Self {
+        self.with_renderer(StyleProperty::PaintOrder, RendererStyleValue::PaintOrder(value))
+    }
+    pub fn vector_effect(self, value: SvgVectorEffect) -> Self {
+        self.with_renderer(StyleProperty::VectorEffect, RendererStyleValue::VectorEffect(value))
+    }
+    pub fn shape_rendering(self, value: SvgShapeRendering) -> Self {
+        self.with_renderer(StyleProperty::ShapeRendering, RendererStyleValue::ShapeRendering(value))
+    }
+    pub fn x(self, value: LengthValue) -> Self {
+        self.with(StyleProperty::X, value)
+    }
+    pub fn y(self, value: LengthValue) -> Self {
+        self.with(StyleProperty::Y, value)
+    }
+    pub fn cx(self, value: LengthValue) -> Self {
+        self.with(StyleProperty::Cx, value)
+    }
+    pub fn cy(self, value: LengthValue) -> Self {
+        self.with(StyleProperty::Cy, value)
+    }
+    pub fn r(self, value: LengthValue) -> Self {
+        self.with(StyleProperty::R, value)
+    }
+    pub fn rx(self, value: LengthValue) -> Self {
+        self.with(StyleProperty::Rx, value)
+    }
+    pub fn ry(self, value: LengthValue) -> Self {
+        self.with(StyleProperty::Ry, value)
+    }
+    pub fn stop_color(self, value: StyleColor) -> Self {
+        self.with_renderer(StyleProperty::StopColor, RendererStyleValue::StopColor(value))
+    }
+    pub fn stop_opacity(self, value: f32) -> Self {
+        self.with_renderer(StyleProperty::StopOpacity, RendererStyleValue::StopOpacity(value))
+    }
+    pub fn text_anchor(self, value: SvgTextAnchor) -> Self {
+        self.with_renderer(StyleProperty::TextAnchor, RendererStyleValue::TextAnchor(value))
+    }
+    pub fn dominant_baseline(self, value: SvgDominantBaseline) -> Self {
+        self.with_renderer(StyleProperty::DominantBaseline, RendererStyleValue::DominantBaseline(value))
+    }
+    pub fn clip_path(self, value: SvgReference) -> Self {
+        self.with_renderer(StyleProperty::ClipPath, RendererStyleValue::ClipPath(value))
+    }
+    pub fn mask_image(self, value: SvgReference) -> Self {
+        self.with_renderer(StyleProperty::MaskImage, RendererStyleValue::MaskImage(value))
+    }
+    pub fn mask_type(self, value: SvgMaskType) -> Self {
+        self.with_renderer(StyleProperty::MaskType, RendererStyleValue::MaskType(value))
+    }
+    pub fn marker_start(self, value: SvgReference) -> Self {
+        self.with_renderer(StyleProperty::MarkerStart, RendererStyleValue::MarkerStart(value))
+    }
+    pub fn marker_mid(self, value: SvgReference) -> Self {
+        self.with_renderer(StyleProperty::MarkerMid, RendererStyleValue::MarkerMid(value))
+    }
+    pub fn marker_end(self, value: SvgReference) -> Self {
+        self.with_renderer(StyleProperty::MarkerEnd, RendererStyleValue::MarkerEnd(value))
+    }
+    pub fn transition_property(self, value: AnimationList<TransitionTarget>) -> Self {
+        self.with_renderer(StyleProperty::TransitionProperty, RendererStyleValue::TransitionProperty(value))
+    }
+    pub fn transition_duration(self, value: AnimationList<AnimationTime>) -> Self {
+        self.with_renderer(StyleProperty::TransitionDuration, RendererStyleValue::TransitionDuration(value))
+    }
+    pub fn transition_timing_function(self, value: AnimationList<Easing>) -> Self {
+        self.with_renderer(StyleProperty::TransitionTimingFunction, RendererStyleValue::TransitionTimingFunction(value))
+    }
+    pub fn transition_delay(self, value: AnimationList<AnimationTime>) -> Self {
+        self.with_renderer(StyleProperty::TransitionDelay, RendererStyleValue::TransitionDelay(value))
+    }
+    pub fn transition_behavior(self, value: AnimationList<TransitionBehavior>) -> Self {
+        self.with_renderer(StyleProperty::TransitionBehavior, RendererStyleValue::TransitionBehavior(value))
+    }
+    pub fn animation_name(self, value: AnimationList<AnimationName>) -> Self {
+        self.with_renderer(StyleProperty::AnimationName, RendererStyleValue::AnimationName(value))
+    }
+    pub fn animation_duration(self, value: AnimationList<AnimationTime>) -> Self {
+        self.with_renderer(StyleProperty::AnimationDuration, RendererStyleValue::AnimationDuration(value))
+    }
+    pub fn animation_timing_function(self, value: AnimationList<Easing>) -> Self {
+        self.with_renderer(StyleProperty::AnimationTimingFunction, RendererStyleValue::AnimationTimingFunction(value))
+    }
+    pub fn animation_delay(self, value: AnimationList<AnimationTime>) -> Self {
+        self.with_renderer(StyleProperty::AnimationDelay, RendererStyleValue::AnimationDelay(value))
+    }
+    pub fn animation_iteration_count(self, value: AnimationList<IterationCount>) -> Self {
+        self.with_renderer(StyleProperty::AnimationIterationCount, RendererStyleValue::AnimationIterationCount(value))
+    }
+    pub fn animation_direction(self, value: AnimationList<PlaybackDirection>) -> Self {
+        self.with_renderer(StyleProperty::AnimationDirection, RendererStyleValue::AnimationDirection(value))
+    }
+    pub fn animation_fill_mode(self, value: AnimationList<FillMode>) -> Self {
+        self.with_renderer(StyleProperty::AnimationFillMode, RendererStyleValue::AnimationFillMode(value))
+    }
+    pub fn animation_play_state(self, value: AnimationList<PlayState>) -> Self {
+        self.with_renderer(StyleProperty::AnimationPlayState, RendererStyleValue::AnimationPlayState(value))
+    }
+    pub fn animation_composition(self, value: AnimationList<CompositeOperation>) -> Self {
+        self.with_renderer(StyleProperty::AnimationComposition, RendererStyleValue::AnimationComposition(value))
+    }
+    pub fn background_image(self, value: Vec<Option<CssImage>>) -> Self {
+        self.with_renderer(StyleProperty::BackgroundImages, RendererStyleValue::BackgroundImages(value))
+    }
+    pub fn background_position_x(self, value: Vec<BackgroundPosition>) -> Self {
+        self.with_renderer(StyleProperty::BackgroundPositionX, RendererStyleValue::BackgroundPositionX(value))
+    }
+    pub fn background_position_y(self, value: Vec<BackgroundPosition>) -> Self {
+        self.with_renderer(StyleProperty::BackgroundPositionY, RendererStyleValue::BackgroundPositionY(value))
+    }
+    pub fn background_size(self, value: Vec<BackgroundSize>) -> Self {
+        self.with_renderer(StyleProperty::BackgroundSizes, RendererStyleValue::BackgroundSizes(value))
+    }
+    pub fn background_repeat(self, value: Vec<(BackgroundRepeat, BackgroundRepeat)>) -> Self {
+        self.with_renderer(StyleProperty::BackgroundRepeats, RendererStyleValue::BackgroundRepeats(value))
+    }
+    pub fn background_origin(self, value: Vec<BackgroundClip>) -> Self {
+        self.with_renderer(StyleProperty::BackgroundOrigins, RendererStyleValue::BackgroundOrigins(value))
+    }
+    pub fn background_clip_layers(self, value: Vec<BackgroundClip>) -> Self {
+        self.with_renderer(StyleProperty::BackgroundClips, RendererStyleValue::BackgroundClips(value))
+    }
+    pub fn background_attachment_layers(self, value: Vec<BackgroundAttachment>) -> Self {
+        self.with_renderer(StyleProperty::BackgroundAttachments, RendererStyleValue::BackgroundAttachments(value))
+    }
+    pub fn filter(self, value: Vec<FilterOperation>) -> Self {
+        self.with_renderer(StyleProperty::Filter, RendererStyleValue::Filter(value))
+    }
+    pub fn backdrop_filter(self, value: Vec<FilterOperation>) -> Self {
+        self.with_renderer(StyleProperty::BackdropFilter, RendererStyleValue::BackdropFilter(value))
+    }
+    pub fn translate(self, value: Option<Translate>) -> Self {
+        self.with_renderer(StyleProperty::Translate, RendererStyleValue::Translate(value))
+    }
+    pub fn rotate(self, value: Option<Rotate>) -> Self {
+        self.with_renderer(StyleProperty::Rotate, RendererStyleValue::Rotate(value))
+    }
+    pub fn scale(self, value: Option<Scale>) -> Self {
+        self.with_renderer(StyleProperty::Scale, RendererStyleValue::Scale(value))
+    }
+    pub fn mix_blend_mode(self, value: BlendMode) -> Self {
+        self.with_renderer(StyleProperty::MixBlendMode, RendererStyleValue::MixBlendMode(value))
+    }
+    pub fn isolation(self, value: Isolation) -> Self {
+        self.with_renderer(StyleProperty::Isolation, RendererStyleValue::Isolation(value))
+    }
+    pub fn will_change(self, value: Vec<String>) -> Self {
+        self.with_renderer(StyleProperty::WillChange, RendererStyleValue::WillChange(value))
+    }
+    pub fn user_select(self, value: UserSelect) -> Self {
+        self.with_renderer(StyleProperty::UserSelect, RendererStyleValue::UserSelect(value))
+    }
+    pub fn touch_action(self, value: TouchAction) -> Self {
+        self.with_renderer(StyleProperty::TouchAction, RendererStyleValue::TouchAction(value))
+    }
+    pub fn appearance(self, value: Appearance) -> Self {
+        self.with_renderer(StyleProperty::Appearance, RendererStyleValue::Appearance(value))
+    }
+    pub fn color_scheme(self, value: ColorScheme) -> Self {
+        self.with_renderer(StyleProperty::ColorScheme, RendererStyleValue::ColorScheme(value))
+    }
+    pub fn image_rendering(self, value: ImageRendering) -> Self {
+        self.with_renderer(StyleProperty::ImageRendering, RendererStyleValue::ImageRendering(value))
+    }
+    pub fn caret_color(self, value: Option<StyleColor>) -> Self {
+        self.with_renderer(StyleProperty::CaretColor, RendererStyleValue::CaretColor(value))
+    }
+    pub fn accent_color(self, value: Option<StyleColor>) -> Self {
+        self.with_renderer(StyleProperty::AccentColor, RendererStyleValue::AccentColor(value))
+    }
+    pub fn scroll_behavior(self, value: ScrollBehavior) -> Self {
+        self.with_renderer(StyleProperty::ScrollBehavior, RendererStyleValue::ScrollBehavior(value))
+    }
+    pub fn overscroll_behavior_x(self, value: OverscrollBehavior) -> Self {
+        self.with_renderer(StyleProperty::OverscrollBehaviorX, RendererStyleValue::OverscrollBehaviorX(value))
+    }
+    pub fn overscroll_behavior_y(self, value: OverscrollBehavior) -> Self {
+        self.with_renderer(StyleProperty::OverscrollBehaviorY, RendererStyleValue::OverscrollBehaviorY(value))
+    }
+    pub fn webkit_tap_highlight_color(self, value: Option<StyleColor>) -> Self {
+        self.with_renderer(StyleProperty::WebkitTapHighlightColor, RendererStyleValue::WebkitTapHighlightColor(value))
+    }
+    pub fn grid_row_start(self, value: GridPlacement) -> Self {
+        self.with_renderer(StyleProperty::GridRowStart, RendererStyleValue::GridRow(value))
+    }
+    pub fn grid_row_end(self, value: GridPlacement) -> Self {
+        self.with_renderer(StyleProperty::GridRowEnd, RendererStyleValue::GridRow(value))
+    }
+    pub fn grid_column_start(self, value: GridPlacement) -> Self {
+        self.with_renderer(StyleProperty::GridColumnStart, RendererStyleValue::GridColumn(value))
+    }
+    pub fn grid_column_end(self, value: GridPlacement) -> Self {
+        self.with_renderer(StyleProperty::GridColumnEnd, RendererStyleValue::GridColumn(value))
+    }
+    pub fn margin_block_start(self, value: LengthValue) -> Self {
+        self.with(StyleProperty::MarginBlockStart, value)
+    }
+    pub fn margin_block_end(self, value: LengthValue) -> Self {
+        self.with(StyleProperty::MarginBlockEnd, value)
+    }
+    pub fn margin_inline_start(self, value: LengthValue) -> Self {
+        self.with(StyleProperty::MarginInlineStart, value)
+    }
+    pub fn margin_inline_end(self, value: LengthValue) -> Self {
+        self.with(StyleProperty::MarginInlineEnd, value)
+    }
+    pub fn padding_block_start(self, value: LengthValue) -> Self {
+        self.with(StyleProperty::PaddingBlockStart, value)
+    }
+    pub fn padding_block_end(self, value: LengthValue) -> Self {
+        self.with(StyleProperty::PaddingBlockEnd, value)
+    }
+    pub fn padding_inline_start(self, value: LengthValue) -> Self {
+        self.with(StyleProperty::PaddingInlineStart, value)
+    }
+    pub fn padding_inline_end(self, value: LengthValue) -> Self {
+        self.with(StyleProperty::PaddingInlineEnd, value)
+    }
+    pub fn inset_block_start(self, value: LengthValue) -> Self {
+        self.with(StyleProperty::InsetBlockStart, value)
+    }
+    pub fn inset_block_end(self, value: LengthValue) -> Self {
+        self.with(StyleProperty::InsetBlockEnd, value)
+    }
+    pub fn inset_inline_start(self, value: LengthValue) -> Self {
+        self.with(StyleProperty::InsetInlineStart, value)
+    }
+    pub fn inset_inline_end(self, value: LengthValue) -> Self {
+        self.with(StyleProperty::InsetInlineEnd, value)
+    }
+    pub fn border_block_start_width(self, value: i32) -> Self {
+        self.with_renderer(StyleProperty::BorderBlockStartWidth, RendererStyleValue::BorderTopWidth(value))
+    }
+    pub fn border_block_end_width(self, value: i32) -> Self {
+        self.with_renderer(StyleProperty::BorderBlockEndWidth, RendererStyleValue::BorderBottomWidth(value))
+    }
+    pub fn border_inline_start_width(self, value: i32) -> Self {
+        self.with_renderer(StyleProperty::BorderInlineStartWidth, RendererStyleValue::BorderLeftWidth(value))
+    }
+    pub fn border_inline_end_width(self, value: i32) -> Self {
+        self.with_renderer(StyleProperty::BorderInlineEndWidth, RendererStyleValue::BorderRightWidth(value))
+    }
+    pub fn border_block_start_style(self, value: BorderStyle) -> Self {
+        self.with_renderer(StyleProperty::BorderBlockStartStyle, RendererStyleValue::BorderTopStyle(value))
+    }
+    pub fn border_block_end_style(self, value: BorderStyle) -> Self {
+        self.with_renderer(StyleProperty::BorderBlockEndStyle, RendererStyleValue::BorderBottomStyle(value))
+    }
+    pub fn border_inline_start_style(self, value: BorderStyle) -> Self {
+        self.with_renderer(StyleProperty::BorderInlineStartStyle, RendererStyleValue::BorderLeftStyle(value))
+    }
+    pub fn border_inline_end_style(self, value: BorderStyle) -> Self {
+        self.with_renderer(StyleProperty::BorderInlineEndStyle, RendererStyleValue::BorderRightStyle(value))
+    }
+    pub fn border_block_start_color(self, value: StyleColor) -> Self {
+        self.with_renderer(StyleProperty::BorderBlockStartColor, RendererStyleValue::BorderTopColor(value))
+    }
+    pub fn border_block_end_color(self, value: StyleColor) -> Self {
+        self.with_renderer(StyleProperty::BorderBlockEndColor, RendererStyleValue::BorderBottomColor(value))
+    }
+    pub fn border_inline_start_color(self, value: StyleColor) -> Self {
+        self.with_renderer(StyleProperty::BorderInlineStartColor, RendererStyleValue::BorderLeftColor(value))
+    }
+    pub fn border_inline_end_color(self, value: StyleColor) -> Self {
+        self.with_renderer(StyleProperty::BorderInlineEndColor, RendererStyleValue::BorderRightColor(value))
+    }
+    pub fn border_start_start_radius_x(self, value: LengthValue) -> Self {
+        self.with(StyleProperty::BorderStartStartRadiusX, value)
+    }
+    pub fn border_start_start_radius_y(self, value: LengthValue) -> Self {
+        self.with(StyleProperty::BorderStartStartRadiusY, value)
+    }
+    pub fn border_start_end_radius_x(self, value: LengthValue) -> Self {
+        self.with(StyleProperty::BorderStartEndRadiusX, value)
+    }
+    pub fn border_start_end_radius_y(self, value: LengthValue) -> Self {
+        self.with(StyleProperty::BorderStartEndRadiusY, value)
+    }
+    pub fn border_end_start_radius_x(self, value: LengthValue) -> Self {
+        self.with(StyleProperty::BorderEndStartRadiusX, value)
+    }
+    pub fn border_end_start_radius_y(self, value: LengthValue) -> Self {
+        self.with(StyleProperty::BorderEndStartRadiusY, value)
+    }
+    pub fn border_end_end_radius_x(self, value: LengthValue) -> Self {
+        self.with(StyleProperty::BorderEndEndRadiusX, value)
+    }
+    pub fn border_end_end_radius_y(self, value: LengthValue) -> Self {
+        self.with(StyleProperty::BorderEndEndRadiusY, value)
+    }
+    pub fn inline_size(self, value: LengthValue) -> Self {
+        self.with(StyleProperty::InlineSize, value)
+    }
+    pub fn min_inline_size(self, value: LengthValue) -> Self {
+        self.with(StyleProperty::MinInlineSize, value)
+    }
+    pub fn max_inline_size(self, value: LengthValue) -> Self {
+        self.with(StyleProperty::MaxInlineSize, value)
+    }
+    pub fn block_size(self, value: LengthValue) -> Self {
+        self.with(StyleProperty::BlockSize, value)
+    }
+    pub fn min_block_size(self, value: LengthValue) -> Self {
+        self.with(StyleProperty::MinBlockSize, value)
+    }
+    pub fn max_block_size(self, value: LengthValue) -> Self {
+        self.with(StyleProperty::MaxBlockSize, value)
+    }
+    pub fn webkit_box_display(self, value: bool) -> Self {
+        self.with_renderer(StyleProperty::WebkitBoxDisplay, RendererStyleValue::WebkitBoxDisplay(value))
+    }
+    pub fn mask_image_layers(self, value: Vec<Option<CssImage>>) -> Self {
+        self.with_renderer(StyleProperty::MaskImages, RendererStyleValue::MaskImages(value))
+    }
+    pub fn mask_position(self, value: Vec<(BackgroundPosition, BackgroundPosition)>) -> Self {
+        self.with_renderer(StyleProperty::MaskPositions, RendererStyleValue::MaskPositions(value))
+    }
+    pub fn mask_size(self, value: Vec<BackgroundSize>) -> Self {
+        self.with_renderer(StyleProperty::MaskSizes, RendererStyleValue::MaskSizes(value))
+    }
+    pub fn mask_repeat(self, value: Vec<(BackgroundRepeat, BackgroundRepeat)>) -> Self {
+        self.with_renderer(StyleProperty::MaskRepeats, RendererStyleValue::MaskRepeats(value))
+    }
+    pub fn mask_origin(self, value: Vec<BackgroundClip>) -> Self {
+        self.with_renderer(StyleProperty::MaskOrigins, RendererStyleValue::MaskOrigins(value))
+    }
+    pub fn mask_clip(self, value: Vec<BackgroundClip>) -> Self {
+        self.with_renderer(StyleProperty::MaskClips, RendererStyleValue::MaskClips(value))
+    }
+    pub fn mask_composite(self, value: Vec<MaskComposite>) -> Self {
+        self.with_renderer(StyleProperty::MaskComposites, RendererStyleValue::MaskComposites(value))
+    }
+    pub fn background_blend_mode(self, value: Vec<BlendMode>) -> Self {
+        self.with_renderer(StyleProperty::BackgroundBlendModes, RendererStyleValue::BackgroundBlendModes(value))
+    }
+    pub fn perspective(self, value: LengthValue) -> Self {
+        self.with(StyleProperty::Perspective, value)
+    }
+    pub fn perspective_origin(self, value: (Length, Length)) -> Self {
+        self.with_renderer(StyleProperty::PerspectiveOrigin, RendererStyleValue::PerspectiveOrigin(value))
+    }
+    pub fn transform_style(self, value: TransformStyle) -> Self {
+        self.with_renderer(StyleProperty::TransformStyle, RendererStyleValue::TransformStyle(value))
+    }
+    pub fn transform_box(self, value: TransformBox) -> Self {
+        self.with_renderer(StyleProperty::TransformBox, RendererStyleValue::TransformBox(value))
+    }
+    pub fn backface_visibility(self, value: BackfaceVisibility) -> Self {
+        self.with_renderer(StyleProperty::BackfaceVisibility, RendererStyleValue::BackfaceVisibility(value))
+    }
+    pub fn zoom(self, value: f32) -> Self {
+        self.with_renderer(StyleProperty::Zoom, RendererStyleValue::Zoom(value))
+    }
+    pub fn field_sizing(self, value: FieldSizing) -> Self {
+        self.with_renderer(StyleProperty::FieldSizing, RendererStyleValue::FieldSizing(value))
+    }
+    pub fn print_color_adjust(self, value: PrintColorAdjust) -> Self {
+        self.with_renderer(StyleProperty::PrintColorAdjust, RendererStyleValue::PrintColorAdjust(value))
+    }
+    pub fn webkit_text_stroke_width(self, value: LengthValue) -> Self {
+        self.with(StyleProperty::WebkitTextStrokeWidth, value)
+    }
+    pub fn webkit_text_stroke_color(self, value: StyleColor) -> Self {
+        self.with_renderer(StyleProperty::WebkitTextStrokeColor, RendererStyleValue::WebkitTextStrokeColor(value))
+    }
+    pub fn scroll_margin_block_start(self, value: LengthValue) -> Self {
+        self.with(StyleProperty::ScrollMarginBlockStart, value)
+    }
+    pub fn scroll_margin_block_end(self, value: LengthValue) -> Self {
+        self.with(StyleProperty::ScrollMarginBlockEnd, value)
+    }
+    pub fn scroll_margin_inline_start(self, value: LengthValue) -> Self {
+        self.with(StyleProperty::ScrollMarginInlineStart, value)
+    }
+    pub fn scroll_margin_inline_end(self, value: LengthValue) -> Self {
+        self.with(StyleProperty::ScrollMarginInlineEnd, value)
+    }
+    pub fn scroll_padding_block_start(self, value: LengthValue) -> Self {
+        self.with(StyleProperty::ScrollPaddingBlockStart, value)
+    }
+    pub fn scroll_padding_block_end(self, value: LengthValue) -> Self {
+        self.with(StyleProperty::ScrollPaddingBlockEnd, value)
+    }
+    pub fn scroll_padding_inline_start(self, value: LengthValue) -> Self {
+        self.with(StyleProperty::ScrollPaddingInlineStart, value)
+    }
+    pub fn scroll_padding_inline_end(self, value: LengthValue) -> Self {
+        self.with(StyleProperty::ScrollPaddingInlineEnd, value)
+    }
+    pub fn overscroll_behavior_inline(self, value: OverscrollBehavior) -> Self {
+        self.with_renderer(StyleProperty::OverscrollBehaviorInline, RendererStyleValue::OverscrollBehaviorX(value))
+    }
+    pub fn overscroll_behavior_block(self, value: OverscrollBehavior) -> Self {
+        self.with_renderer(StyleProperty::OverscrollBehaviorBlock, RendererStyleValue::OverscrollBehaviorY(value))
     }
 }

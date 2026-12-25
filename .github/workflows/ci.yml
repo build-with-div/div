@@ -19,9 +19,12 @@ permissions:
   contents: read
 
 concurrency:
-  # The event keeps a push to main from cancelling the weekly run.
+  # The event keeps a push to main from replacing the weekly run. A run on
+  # main finishes even if the next merge arrives: only main can save the
+  # compiled Skia that every pull request reuses, and a cancelled compile
+  # saves nothing. Of the runs that wait for it, GitHub keeps the newest.
   group: ci-${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name != 'push' }}
 
 jobs:
   dependency-security:
@@ -74,6 +77,9 @@ jobs:
       # The checked-in Cargo config describes the pinned Chromium pixel runner.
       # Public CI deliberately uses the hosted runner toolchain instead.
       BINDGEN_EXTRA_CLANG_ARGS: ""
+      # Cheaper compiles; docs/CI.md, "Compile settings".
+      CARGO_INCREMENTAL: "0"
+      CARGO_PROFILE_DEV_DEBUG: line-tables-only
       CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUSTFLAGS: ""
       CC: clang
       CLANGCC: clang
@@ -100,9 +106,21 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
+      # In a pull request's own run this job can be left to the merge queue
+      # (docs/CI.md, "What a pull request runs"). Every step after this one has
+      # the same condition: without the answer `skip`, the job runs in full.
+      - name: Decide whether this pull request needs the job
+        id: scope
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        uses: ./.github/actions/pr-scope
+        with:
+          job: rust-parity
+
       # The X11, XCB, xkbcommon and Wayland headers are for the site
       # showcase check below: its desktop features find them with pkg-config.
       - name: Install Rust and Skia build dependencies
+        if: steps.scope.outputs.scope != 'skip'
         run: |
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends \
@@ -116,11 +134,13 @@ jobs:
       # Each cargo command below resolves its own features and so runs
       # Skia's build script again. They need one Skia compile between them,
       # or none if an earlier run stored it (docs/CI.md, "Compiled Skia").
-      - uses: ./.github/actions/skia-ninja
+      - if: steps.scope.outputs.scope != 'skip'
+        uses: ./.github/actions/skia-ninja
         with:
           flags: dev
 
       - name: Test the Rust format check
+        if: steps.scope.outputs.scope != 'skip'
         run: python3 -m unittest tools.ci.test_check_rust_format
 
       # `cargo fmt --all --check` can pass when rustfmt crashes, and it does
@@ -132,6 +152,7 @@ jobs:
       # lag main; the merge queue's run compares with the current base and is
       # the binding one.
       - name: Check Rust formatting
+        if: steps.scope.outputs.scope != 'skip'
         timeout-minutes: 20
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before || github.sha }}
@@ -142,6 +163,7 @@ jobs:
             --toolchain-bin "$(dirname "$rustfmt_path")" --base-ref "$BASE_SHA"
 
       - name: Build and verify the C ABI
+        if: steps.scope.outputs.scope != 'skip'
         run: |
           cargo build \
             --config 'target.x86_64-unknown-linux-gnu.rustflags=[]' \
@@ -149,6 +171,7 @@ jobs:
           python3 tools/ffi/verify_abi.py
 
       - name: Run parity-relevant Rust tests
+        if: steps.scope.outputs.scope != 'skip'
         run: >-
           cargo --config 'target.x86_64-unknown-linux-gnu.rustflags=[]'
           test --locked --no-fail-fast
@@ -174,13 +197,14 @@ jobs:
       # div-components API change once broke it unnoticed. The shared target
       # directory reuses whatever matches the steps above.
       - name: Check the site showcase against divui
+        if: steps.scope.outputs.scope != 'skip'
         run: >-
           cargo --config 'target.x86_64-unknown-linux-gnu.rustflags=[]'
           check --locked --manifest-path site/showcase/Cargo.toml
           --target-dir target
 
       - name: Report and keep the compiled Skia libraries
-        if: always()
+        if: always() && steps.scope.outputs.scope != 'skip'
         uses: ./.github/actions/skia-ninja/save
         with:
           flags: dev
@@ -191,6 +215,9 @@ jobs:
     timeout-minutes: 240
     env:
       CARGO_TARGET_DIR: ${{ github.workspace }}\out\cargo-win
+      # Cheaper compiles; docs/CI.md, "Compile settings".
+      CARGO_INCREMENTAL: "0"
+      CARGO_PROFILE_DEV_DEBUG: line-tables-only
       FORCE_SKIA_BUILD: "1"
       LIBCLANG_PATH: C:\Program Files\LLVM\bin
       PYTHONUTF8: "1"
@@ -229,26 +256,42 @@ jobs:
 
       - uses: actions/checkout@v6
 
-      - uses: actions/setup-python@v5
+      # In a pull request's own run this job can be left to the merge queue
+      # (docs/CI.md, "What a pull request runs"). Every step after this one has
+      # the same condition: without the answer `skip`, the job runs in full.
+      - name: Decide whether this pull request needs the job
+        id: scope
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        uses: ./.github/actions/pr-scope
+        with:
+          job: windows-msvc
+
+      - if: steps.scope.outputs.scope != 'skip'
+        uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
-      - uses: actions/setup-node@v4
+      - if: steps.scope.outputs.scope != 'skip'
+        uses: actions/setup-node@v4
         with:
           node-version: 22.18.0
 
       - name: Install Rust, Ninja and Python test dependencies
+        if: steps.scope.outputs.scope != 'skip'
         run: |
           rustup toolchain install 1.94.1 --profile minimal --component rustfmt
           rustup default 1.94.1
           python -m pip install Pillow==12.2.0 clang-format==18.1.8 ninja==1.13.0
 
       - name: Verify the pinned MSVC toolset
+        if: steps.scope.outputs.scope != 'skip'
         run: |
           python tools/ci/msvc_toolset.py list
           python tools/ci/msvc_toolset.py verify
 
       - name: Install Chromium-locked Acorn parser
+        if: steps.scope.outputs.scope != 'skip'
         run: |
           parser_root="$RUNNER_TEMP/chromium-acorn"
           npm install --prefix "$parser_root" --no-save --ignore-scripts \
@@ -260,6 +303,7 @@ jobs:
           printf 'CHROMIUM_ACORN=%s\n' "$parser" >> "$GITHUB_ENV"
 
       - name: Fetch pinned Chromium 147 WPT sources
+        if: steps.scope.outputs.scope != 'skip'
         run: |
           # Keep upstream bytes exact; Windows runners default to autocrlf.
           chromium_src="$RUNNER_TEMP/chromium-src"
@@ -282,14 +326,17 @@ jobs:
             "$wpt_root" "$wpt_root/css" >> "$GITHUB_ENV"
 
       - name: Restore the pinned fidelity data
+        if: steps.scope.outputs.scope != 'skip'
         run: python tools/fidelity_data.py fetch
 
       - name: Verify the Windows-pending test ledger
+        if: steps.scope.outputs.scope != 'skip'
         run: |
           python -m unittest tools.ci.test_check_platform_scoped_tests
           python tools/ci/check_platform_scoped_tests.py
 
       - name: Run closure, porter, renderer, packaging and security tool tests
+        if: steps.scope.outputs.scope != 'skip'
         run: |
           python -m unittest \
             tools.accountability.test_audit_frozen_oracle \
@@ -324,6 +371,7 @@ jobs:
             tools.release.test_dependency_security
 
       - name: Verify immutable closure ledgers byte for byte
+        if: steps.scope.outputs.scope != 'skip'
         run: |
           python tools/accountability/restore_frozen_openui_archive.py --check
           python tools/qualification/generate_renderer_contract.py --check
@@ -347,24 +395,29 @@ jobs:
       # under a matching key is valid, so a run restores the newest one and
       # saves only when it packed a new feature set.
       - name: Name the prebuilt Skia inputs
+        if: steps.scope.outputs.scope != 'skip'
         id: skia
         run: echo "inputs=$(python tools/skia_prebuilt.py --cache-dir out/skia-prebuilt id)" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/cache/restore@v5
+      - if: steps.scope.outputs.scope != 'skip'
+        uses: actions/cache/restore@v5
         with:
           path: out/skia-prebuilt
           key: skia-prebuilt-v1-${{ steps.skia.outputs.inputs }}-${{ hashFiles('Cargo.lock') }}-${{ github.run_id }}
           restore-keys: skia-prebuilt-v1-${{ steps.skia.outputs.inputs }}-${{ hashFiles('Cargo.lock') }}-
 
       - name: Build the headless workspace
+        if: steps.scope.outputs.scope != 'skip'
         run: $SKIA_CARGO build --workspace --locked
 
       - name: Build and verify the C ABI DLL and consumers
+        if: steps.scope.outputs.scope != 'skip'
         run: |
           $SKIA_CARGO build --locked --package div-ffi
           python tools/ffi/verify_abi.py --library "$CARGO_TARGET_DIR/debug/div_ffi.dll"
 
       - name: Build and smoke the Win32 desktop runtime
+        if: steps.scope.outputs.scope != 'skip'
         run: |
           features="div-platform/windows divui/windows div-ffi/windows hello/windows multi-window/windows tasks/windows clipboard/windows dialogs/windows menus/windows fetch/windows"
           $SKIA_CARGO build --locked \
@@ -389,6 +442,7 @@ jobs:
             --protocol win32 --backend software
 
       - name: Drive the accessibility example through UI Automation
+        if: steps.scope.outputs.scope != 'skip'
         run: |
           $SKIA_CARGO build --locked \
             --package accessibility --features windows
@@ -402,6 +456,7 @@ jobs:
       # runners have no OpenGL, so OpenGL and the fallback after an OpenGL
       # present error are covered on X11 with Mesa (hardening.yml), not here.
       - name: Present frames on real Win32 surfaces (RFC 0006 A3 T2)
+        if: steps.scope.outputs.scope != 'skip'
         timeout-minutes: 20
         run: |
           $SKIA_CARGO test --locked --no-run --package div-platform --lib --features div-platform/windows
@@ -410,11 +465,13 @@ jobs:
             present_tests -- --ignored --nocapture
 
       - name: Build and smoke the Windows SDK archive
+        if: steps.scope.outputs.scope != 'skip'
         run: |
           python tools/release/build_v02_windows.py \
             --library-dir "$CARGO_TARGET_DIR/debug" --output "$RUNNER_TEMP/sdk" --smoke
 
       - name: Run the headless workspace tests
+        if: steps.scope.outputs.scope != 'skip'
         run: >-
           $SKIA_CARGO test --locked --no-fail-fast
           --package div-geometry
@@ -435,10 +492,11 @@ jobs:
           --features divui/async
 
       - name: Confirm LF checkout bytes are unchanged
+        if: steps.scope.outputs.scope != 'skip'
         run: git diff --exit-code
 
       - name: Save new prebuilt Skia archives
-        if: always() && hashFiles('out/skia-new-archives.txt') != ''
+        if: always() && hashFiles('out/skia-new-archives.txt') != '' && steps.scope.outputs.scope != 'skip'
         uses: actions/cache/save@v5
         with:
           path: out/skia-prebuilt
@@ -585,9 +643,11 @@ jobs:
             tools.qualification.test_scrollbar_probe_tools \
             tools.style.test_generate_properties \
             tools.test_skia_prebuilt \
+            tools.ci.test_check_debug_assert_side_effects \
             tools.ci.test_check_platform_scoped_tests \
             tools.ci.test_check_skia_flags \
             tools.ci.test_msvc_toolset \
+            tools.ci.test_pr_scope \
             tools.ci.test_skia_ninja \
             tools.wpt_script.test_ledger \
             tools.wpt_script.test_codegen \
@@ -621,6 +681,7 @@ jobs:
           python3 tools/licensing/generate_notices.py --check
           python3 tools/ci/check_platform_scoped_tests.py
           python3 tools/ci/check_skia_flags.py
+          python3 tools/ci/check_debug_assert_side_effects.py
           python3 tools/accountability/restore_frozen_openui_archive.py --check
           python3 tools/qualification/generate_renderer_contract.py --check
           python3 tools/wpt_script/ledger.py --check
@@ -671,19 +732,31 @@ jobs:
 
       - uses: actions/checkout@v6
 
-      - uses: actions/setup-python@v5
+      # In a pull request's own run this job can be left to the merge queue
+      # (docs/CI.md, "What a pull request runs"). Every step after this one has
+      # the same condition: without the answer `skip`, the job runs in full.
+      - name: Decide whether this pull request needs the job
+        id: scope
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        uses: ./.github/actions/pr-scope
+        with:
+          job: cli-template
+
+      - if: steps.scope.outputs.scope != 'skip'
+        uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
       - name: Install Linux build dependencies
-        if: runner.os == 'Linux'
+        if: runner.os == 'Linux' && steps.scope.outputs.scope != 'skip'
         run: |
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends             build-essential clang libclang-18-dev libfontconfig1-dev             libfreetype-dev libgl1-mesa-dev libwayland-dev libx11-dev             libx11-xcb-dev libxcb1-dev libxkbcommon-dev ninja-build             pkg-config python3
           echo "LIBCLANG_PATH=/usr/lib/llvm-18/lib" >> "$GITHUB_ENV"
 
       - name: Install Windows build dependencies
-        if: runner.os == 'Windows'
+        if: runner.os == 'Windows' && steps.scope.outputs.scope != 'skip'
         run: |
           python -m pip install ninja==1.13.0
           echo 'LIBCLANG_PATH=C:\Program Files\LLVM\bin' >> "$GITHUB_ENV"
@@ -694,13 +767,14 @@ jobs:
           echo 'VCToolsInstallDir=C:\Program Files\Microsoft Visual Studio\18\Enterprise\VC\Tools\MSVC\14.44.35207\' >> "$GITHUB_ENV"
 
       - name: Pin the MSVC toolset for every compiler, Skia included
-        if: runner.os == 'Windows'
+        if: runner.os == 'Windows' && steps.scope.outputs.scope != 'skip'
         run: |
           python tools/ci/msvc_toolset.py list
           python tools/ci/msvc_toolset.py skia-vc
           python tools/ci/msvc_toolset.py verify --skia app
 
       - name: Install Rust
+        if: steps.scope.outputs.scope != 'skip'
         run: |
           rustup toolchain install 1.94.1 --profile minimal
           rustup default 1.94.1
@@ -708,24 +782,26 @@ jobs:
       # The apps' own settings still name `ninja`, GN still reads their Skia
       # flags, and the bindings compile in every build. Only Skia's libraries
       # are shared by the builds that ask for the same ones (docs/CI.md).
-      - uses: ./.github/actions/skia-ninja
+      - if: steps.scope.outputs.scope != 'skip'
+        uses: ./.github/actions/skia-ninja
         with:
           flags: app
 
-      - name: Create, build, render and test the minimal and default templates
+      - name: Create, build, render and test the app templates
+        if: steps.scope.outputs.scope != 'skip'
         run: >-
           python tools/framework/check_cli_template.py
           --work "$RUNNER_TEMP/cli-template"
           --report "$RUNNER_TEMP/cli-template.json"
 
       - name: Report and keep the compiled Skia libraries
-        if: always()
+        if: always() && steps.scope.outputs.scope != 'skip'
         uses: ./.github/actions/skia-ninja/save
         with:
           flags: app
 
       - name: Preserve the template report
-        if: always()
+        if: always() && steps.scope.outputs.scope != 'skip'
         uses: actions/upload-artifact@v4
         with:
           name: cli-template-${{ matrix.os }}

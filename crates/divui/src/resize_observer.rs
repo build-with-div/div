@@ -354,9 +354,15 @@ impl Document {
                 return Ok(());
             };
             for observer in &observers {
-                crate::context::with_document(self, || {
-                    crate::runtime::untracked(|| observer.deliver())
-                });
+                crate::panics::guard(
+                    Some(self),
+                    || "a ResizeObserver callback".into(),
+                    || {
+                        crate::context::with_document(self, || {
+                            crate::runtime::untracked(|| observer.deliver())
+                        })
+                    },
+                );
             }
             depth = shallowest;
             self.update_all()?;

@@ -112,6 +112,48 @@ pub struct Theme {
 }
 
 impl Theme {
+    /// Every color token with the name of its custom property, without the
+    /// two dashes: `("primary-foreground", theme.primary_foreground)`.
+    /// [`PRESET`](crate::PRESET) defines the same ones for style sheets.
+    pub const fn tokens(&self) -> [(&'static str, Token); 31] {
+        [
+            ("background", self.background),
+            ("foreground", self.foreground),
+            ("card", self.card),
+            ("card-foreground", self.card_foreground),
+            ("popover", self.popover),
+            ("popover-foreground", self.popover_foreground),
+            ("primary", self.primary),
+            ("primary-foreground", self.primary_foreground),
+            ("secondary", self.secondary),
+            ("secondary-foreground", self.secondary_foreground),
+            ("muted", self.muted),
+            ("muted-foreground", self.muted_foreground),
+            ("accent", self.accent),
+            ("accent-foreground", self.accent_foreground),
+            ("destructive", self.destructive),
+            ("border", self.border),
+            ("input", self.input),
+            ("ring", self.ring),
+            ("chart-1", self.chart_1),
+            ("chart-2", self.chart_2),
+            ("chart-3", self.chart_3),
+            ("chart-4", self.chart_4),
+            ("chart-5", self.chart_5),
+            ("sidebar", self.sidebar),
+            ("sidebar-foreground", self.sidebar_foreground),
+            ("sidebar-primary", self.sidebar_primary),
+            (
+                "sidebar-primary-foreground",
+                self.sidebar_primary_foreground,
+            ),
+            ("sidebar-accent", self.sidebar_accent),
+            ("sidebar-accent-foreground", self.sidebar_accent_foreground),
+            ("sidebar-border", self.sidebar_border),
+            ("sidebar-ring", self.sidebar_ring),
+        ]
+    }
+
     /// The light neutral theme (`:root`).
     pub const LIGHT: Theme = Theme {
         background: Token("oklch(1 0 0)"),

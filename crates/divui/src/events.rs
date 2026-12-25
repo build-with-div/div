@@ -18,6 +18,12 @@ pub enum InputType {
     DeleteWordForward,
     DeleteByCut,
     InsertFromPaste,
+    /// An input method's preview or its final text.
+    InsertCompositionText,
+    /// Selected text that the mouse drags away.
+    DeleteByDrag,
+    /// Dragged text where the mouse drops it.
+    InsertFromDrop,
 }
 
 impl InputType {
@@ -34,6 +40,9 @@ impl InputType {
             Self::DeleteWordForward => "deleteWordForward",
             Self::DeleteByCut => "deleteByCut",
             Self::InsertFromPaste => "insertFromPaste",
+            Self::InsertCompositionText => "insertCompositionText",
+            Self::DeleteByDrag => "deleteByDrag",
+            Self::InsertFromDrop => "insertFromDrop",
         }
     }
 }
@@ -62,6 +71,18 @@ impl InputEventInfo {
     }
 }
 
+/// What a CSS transition or animation event is about, as the DOM's
+/// `TransitionEvent` and `AnimationEvent` report it.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct AnimationEventInfo {
+    /// The `@keyframes` name; empty for a transition.
+    pub animation_name: String,
+    /// The transition's CSS property; empty for an animation.
+    pub property_name: String,
+    /// The time the effect has run, in seconds, without its delay.
+    pub elapsed_time: f64,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum EventPhase {
     Capture,
@@ -74,6 +95,7 @@ struct EventState {
     bubbles: bool,
     cancelable: bool,
     input_info: Option<InputEventInfo>,
+    animation_info: Option<AnimationEventInfo>,
     mouse_info: Option<crate::pointer::MouseInfo>,
     pointer_info: Option<crate::pointer::PointerInfo>,
     timestamp_ns: u64,
@@ -91,6 +113,8 @@ struct EventState {
     target: RefCell<Option<WeakElement>>,
     current_target: RefCell<Option<WeakElement>>,
     related_target: RefCell<Option<WeakElement>>,
+    submitter: Option<WeakElement>,
+    toggle_source: Option<WeakElement>,
 }
 
 impl EventState {
@@ -163,6 +187,17 @@ impl Drop for DispatchScope<'_> {
         self.event.state.dispatching.set(false);
         *self.event.state.current_target.borrow_mut() = None;
         self.event.state.phase.set(None);
+    }
+}
+
+/// Holds the "in passive listener flag" while one listener runs.
+pub(crate) struct PassiveListenerScope<'a> {
+    event: &'a Event,
+}
+
+impl Drop for PassiveListenerScope<'_> {
+    fn drop(&mut self) {
+        self.event.state.in_passive_listener.set(false);
     }
 }
 
@@ -362,9 +397,11 @@ impl Event {
     ) -> Self {
         let mut event = Self::keyboard(event_type, key_code, key_text, modifiers);
         event.is_composing = is_composing;
-        Rc::get_mut(&mut event.state)
-            .expect("new event state is uniquely owned")
-            .input_info = Some(InputEventInfo {
+        let state = Rc::get_mut(&mut event.state).expect("new event state is uniquely owned");
+        // Input Events Level 2, section 4.1.2: an app can't cancel the text of
+        // a composition.
+        state.cancelable &= input_type != InputType::InsertCompositionText;
+        state.input_info = Some(InputEventInfo {
             input_type,
             data: data.map(str::to_owned),
             is_composing,
@@ -372,9 +409,6 @@ impl Event {
         event
     }
 
-    /// Immutable native editing intent and nullable data.
-    /// Returns None for events without a typed editing operation. The owned
-    /// metadata remains unchanged in saved clones after dispatch or teardown.
     /// The web's `MouseEvent` data of a mouse, pointer, `click`,
     /// `auxclick` or `contextmenu` event from a pointing device.
     pub fn mouse_info(&self) -> Option<&crate::pointer::MouseInfo> {
@@ -435,6 +469,34 @@ impl Event {
         event
     }
 
+    /// A CSS transition's or animation's data, for its events only.
+    pub fn animation_info(&self) -> Option<&AnimationEventInfo> {
+        self.state.animation_info.as_ref()
+    }
+
+    /// A CSS transition or animation event. Chromium 147 lets every one
+    /// bubble and be canceled (`css-animations-v1`).
+    pub(crate) fn css_animation(event: &div_engine::CssAnimationEvent) -> Self {
+        let event_type = event.kind.event_type();
+        let mut out = Self::new(event_type, true, true);
+        let (animation_name, property_name) = if event.kind.is_transition() {
+            (String::new(), event.name.clone())
+        } else {
+            (event.name.clone(), String::new())
+        };
+        Rc::get_mut(&mut out.state)
+            .expect("a new event has one owner")
+            .animation_info = Some(AnimationEventInfo {
+            animation_name,
+            property_name,
+            elapsed_time: event.elapsed_time,
+        });
+        out
+    }
+
+    /// Immutable native editing intent and nullable data.
+    /// Returns None for events without a typed editing operation. The owned
+    /// metadata remains unchanged in saved clones after dispatch or teardown.
     pub fn input_info(&self) -> Option<&InputEventInfo> {
         self.state.input_info.as_ref()
     }
@@ -459,6 +521,30 @@ impl Event {
     pub(crate) fn focus(event_type: &str, related_target: Option<WeakElement>) -> Self {
         let event = Self::keyboard(event_type, 0, None, Modifiers::NONE);
         *event.state.related_target.borrow_mut() = related_target;
+        event
+    }
+
+    /// A popover's `beforetoggle` or `toggle` event, with the element that
+    /// showed or hid it.
+    pub(crate) fn popover_toggle(
+        event_type: &str,
+        cancelable: bool,
+        old_state: &str,
+        new_state: &str,
+        source: Option<WeakElement>,
+    ) -> Self {
+        let mut event = Self::toggle(event_type, cancelable, old_state, new_state);
+        Rc::get_mut(&mut event.state)
+            .expect("new event state")
+            .toggle_source = source;
+        event
+    }
+
+    pub(crate) fn submit(submitter: Option<WeakElement>) -> Self {
+        let mut event = Self::new("submit", true, true);
+        Rc::get_mut(&mut event.state)
+            .expect("new event state")
+            .submitter = submitter;
         event
     }
 
@@ -555,6 +641,24 @@ impl Event {
         self.state.related_target.borrow().as_ref()?.upgrade()
     }
 
+    /// The submit button a `submit` event comes from, as the DOM's
+    /// `SubmitEvent.submitter`. `None` when the form was submitted without
+    /// one, by Enter in a form that has no submit button or by
+    /// [`Element::request_submit`] without a submitter, and for other event
+    /// types. Like [`Self::target`], it doesn't keep the element alive.
+    pub fn submitter(&self) -> Option<Element> {
+        self.state.submitter.as_ref()?.upgrade()
+    }
+
+    /// The element a popover's `beforetoggle` or `toggle` event comes
+    /// from, as the DOM's `ToggleEvent.source`: the `popovertarget` button,
+    /// or the source given to [`Element::show_popover`] or
+    /// [`Element::toggle_popover`]. `None` otherwise. Like
+    /// [`Self::target`], it doesn't keep the element alive.
+    pub fn source(&self) -> Option<Element> {
+        self.state.toggle_source.as_ref()?.upgrade()
+    }
+
     #[cfg(feature = "ffi-integration")]
     #[doc(hidden)]
     pub fn related_node_for_native_facade(&self) -> Option<div_engine::NodeHandle> {
@@ -580,8 +684,11 @@ impl Event {
         }
     }
 
-    pub(crate) fn set_in_passive_listener(&self, passive: bool) {
+    /// Set the "in passive listener flag" for a listener. It is cleared when
+    /// the scope drops, also when the listener fails or panics.
+    pub(crate) fn passive_listener_scope(&self, passive: bool) -> PassiveListenerScope<'_> {
         self.state.in_passive_listener.set(passive);
+        PassiveListenerScope { event: self }
     }
 
     pub fn default_prevented(&self) -> bool {
@@ -608,6 +715,9 @@ impl Event {
     pub(crate) fn composition(event_type: &str, text: &str) -> Self {
         let mut event = Self::keyboard(event_type, 0, Some(text), Modifiers::NONE);
         event.is_composing = event_type != "compositionend";
+        let state = Rc::get_mut(&mut event.state).expect("new event state");
+        // UI Events 5.7.2: only the start can be cancelled.
+        state.cancelable = event_type == "compositionstart";
         event
     }
 }

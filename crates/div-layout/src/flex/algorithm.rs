@@ -876,24 +876,31 @@ pub(crate) fn flex_layout_contents(
         || style.has_layout_containment()
         || doc.anonymous_fixed_container(node_id);
 
+    let hold = |c: &mut crate::out_of_flow::OutOfFlowCandidate| {
+        let captures = if c.style.position == div_style::Position::Fixed {
+            captures_fixed
+        } else {
+            establishes_cb_for_abspos
+        };
+        if !captures || !crate::out_of_flow::held_by(doc, node_id, c.node_id) {
+            return false;
+        }
+        c.containing_block_size = cb_size;
+        c.containing_block_offset =
+            PhysicalOffset::new(scrollbar_insets.left, scrollbar_insets.top);
+        c.containing_block_border = border.clone();
+        c.containing_block_direction = style.direction;
+        c.containing_block_node = node_id;
+        true
+    };
+
     // Collect bubbled OOF candidates from flex item fragments.
     for child_frag in &mut fragment.children {
         let bubbled = std::mem::take(&mut child_frag.oof_candidates);
         for mut c in bubbled {
             c.static_position.left = c.static_position.left + child_frag.offset.left;
             c.static_position.top = c.static_position.top + child_frag.offset.top;
-            let captures = if c.style.position == div_style::Position::Fixed {
-                captures_fixed
-            } else {
-                establishes_cb_for_abspos
-            };
-            if captures {
-                c.containing_block_size = cb_size;
-                c.containing_block_offset =
-                    PhysicalOffset::new(scrollbar_insets.left, scrollbar_insets.top);
-                c.containing_block_border = border.clone();
-                c.containing_block_direction = style.direction;
-                c.containing_block_node = node_id;
+            if hold(&mut c) {
                 oof_candidates.push(c);
             } else {
                 bubbled_oof_candidates.push(c);
@@ -937,13 +944,7 @@ pub(crate) fn flex_layout_contents(
                 has_inline_containing_block: false,
                 inline_containing_block_node: None,
             };
-            let captures = if child_style.position == div_style::Position::Fixed {
-                captures_fixed
-            } else {
-                establishes_cb_for_abspos
-            };
-            if captures {
-                candidate.containing_block_node = node_id;
+            if hold(&mut candidate) {
                 oof_candidates.push(candidate);
             } else {
                 bubbled_oof_candidates.push(candidate);
@@ -951,8 +952,12 @@ pub(crate) fn flex_layout_contents(
         }
     }
     if !oof_candidates.is_empty() {
-        let oof_fragments =
-            crate::out_of_flow::layout_out_of_flow_children_with_layout(doc, &oof_candidates);
+        let oof_fragments = crate::out_of_flow::layout_held_children(
+            doc,
+            oof_candidates,
+            &mut bubbled_oof_candidates,
+            hold,
+        );
         fragment.children.extend(oof_fragments);
     }
     fragment.oof_candidates = bubbled_oof_candidates;
@@ -1037,6 +1042,8 @@ fn resolve_container_inline_size(
 
     // Clamp to min/max
     clamp_inline_size(doc, node_id, style, space, resolved, border_padding_inline)
+        // No box is smaller than its own padding and border.
+        .max_of(border_padding_inline)
 }
 
 /// Clamp the logical inline size to its min/max constraints.
@@ -2019,6 +2026,7 @@ fn resolve_flex_basis(
             let descendant_style = &doc.node(descendant_id).style;
             if in_flow.next().is_none()
                 && descendant_style.display.is_table_wrapper()
+                && !descendant_style.display.is_inline_level()
                 && descendant_style.width.is_percent()
             {
                 let descendant_border = resolve_border(descendant_style);
@@ -2133,7 +2141,7 @@ fn resolve_content_based_size(
         }
     }
     let effective_aspect_ratio = effective_flex_item_aspect_ratio(doc, child_id, child_style);
-    let (_container_main_percentage, container_cross_percentage) = axis_mapping
+    let (container_main_percentage, container_cross_percentage) = axis_mapping
         .container_logical_to_main_cross(child_percentage_inline, child_percentage_block);
     // Check if aspect-ratio can resolve the main-axis size from a known cross-axis size
     if let Some(ar) = effective_aspect_ratio.as_ref() {
@@ -2311,13 +2319,13 @@ fn resolve_content_based_size(
                             {
                                 return None;
                             }
-                            let default_ratio = 300.0 / 150.0;
+                            let (width, height) = (doc.zoomed(300.0), doc.zoomed(150.0));
                             let (ratio_width, ratio_height) = ratio;
                             let (default_width, default_height) =
-                                if ratio_width / ratio_height > default_ratio {
-                                    (300.0, 300.0 * ratio_height / ratio_width)
+                                if ratio_width / ratio_height > width / height {
+                                    (width, width * ratio_height / ratio_width)
                                 } else {
-                                    (150.0 * ratio_width / ratio_height, 150.0)
+                                    (height * ratio_width / ratio_height, height)
                                 };
                             Some(if is_main_axis_horizontal {
                                 default_height
@@ -2486,7 +2494,18 @@ fn resolve_content_based_size(
             // A ratio-only replaced item has no natural size contribution in
             // an unconstrained main axis. Definite cross-size transfers have
             // already returned above; do not invent the 300x150 default box
-            // while resolving its flex base.
+            // while resolving its flex base. In a row of definite size it
+            // takes the whole row, as a block-level replaced box takes its
+            // containing block (CSS 2.2, section 10.3.2; the inline-svg-v1
+            // capture, `flex-start`).
+            if is_main_axis_horizontal
+                && child_style.width.is_auto()
+                && !container_main_percentage.is_indefinite()
+            {
+                let margins = resolve_margins(child_style, container_main_percentage).inline_sum();
+                return (container_main_percentage - margins - main_axis_border_padding)
+                    .clamp_negative_to_zero();
+            }
             return LayoutUnit::zero();
         }
     }
@@ -3542,6 +3561,14 @@ fn resolve_main_axis_min_max(
                     main_axis_border_padding,
                 )
             });
+            // An image that is not there yet has no natural size, only what
+            // its ratio makes of a definite cross size.
+            let no_picture = doc.node(child_id).replaced.is_some_and(|replaced| {
+                (replaced.intrinsic_width, replaced.intrinsic_height) == (Some(0.0), Some(0.0))
+            });
+            let content_size = transferred_suggestion
+                .filter(|_| no_picture)
+                .unwrap_or(content_size);
             let ratio_only_replaced_main = doc.node(child_id).replaced.is_some_and(|replaced| {
                 let natural_main = if is_main_axis_horizontal {
                     replaced.intrinsic_width
@@ -3568,7 +3595,7 @@ fn resolve_main_axis_min_max(
                 // replaced box. It has no packaged resource metadata, but it
                 // must retain the same flex automatic minimum as a decoded
                 // image instead of shrinking as an empty non-replaced box.
-                let source_less_sized_image = doc.node(child_id).tag == ElementTag::Image
+                let source_less_sized_image = doc.node(child_id).is_image_box()
                     && doc.node(child_id).replaced.is_none()
                     && doc.attribute(child_id, "src").is_none();
                 let specified_content = if source_less_sized_image {
@@ -4157,7 +4184,9 @@ fn resolve_cross_size(
         } else {
             (&child_style.min_width, &child_style.max_width)
         };
-        if !cross_min_prop.is_auto()
+        if !(doc.node(item.node_id).form_control == Some(div_dom::FormControlRole::TextArea)
+            && child_style.field_sizing == div_style::FieldSizing::Content)
+            && !cross_min_prop.is_auto()
             && !cross_min_prop.is_none()
             && (!pct_base.is_indefinite()
                 || cross_min_prop.is_fixed()

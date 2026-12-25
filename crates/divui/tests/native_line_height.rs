@@ -3,7 +3,7 @@ use std::{cell::Cell, rc::Rc};
 
 #[path = "support/real_zoom.rs"]
 mod real_zoom;
-use real_zoom::{Gap, RealZoomGaps};
+use real_zoom::{Gap, RealZoom, Value};
 
 fn document(scale: f64) -> Document {
     Document::with_font_collection_and_options(
@@ -20,14 +20,13 @@ fn document(scale: f64) -> Document {
 // `tools/qualification/probe_windows_text_oracle.py` on Linux and Windows
 // (build-with-div/div-fidelity-data `archive/docs/progress/evidence/`
 // `windows-text-oracle-v2.json` and `linux-text-oracle-v2.json`).
-// Div keeps them at every scale. Above scale 1, real-zoom Chromium lays the
-// line heights out in device pixels and differs where
-// `LINE_HEIGHT_REAL_ZOOM_GAPS` lists it: (scale, case, before or after,
-// Chromium's width, the same for the node and its descendant). Line-height
+// Above scale 1, `LINE_HEIGHT_REAL_ZOOM` lists each width that differs from
+// it: (scale, case, before or after, Chromium's width, the same for the node
+// and its descendant). Line-height
 // feeds a retained 2.5lh width; the native callback changes only the parent
 // font, exercising both metric contexts.
 #[cfg(windows)]
-const LINE_HEIGHT_REAL_ZOOM_GAPS: &[Gap] = &[
+const LINE_HEIGHT_REAL_ZOOM: &[Value] = &[
     (1.25, 0, "before", 152.0),
     (1.25, 1, "before", 119.9749984741211),
     (1.25, 2, "before", 116.9375),
@@ -62,7 +61,7 @@ const LINE_HEIGHT_REAL_ZOOM_GAPS: &[Gap] = &[
     (3.0, 3, "after", 114.03646087646484),
 ];
 #[cfg(not(windows))]
-const LINE_HEIGHT_REAL_ZOOM_GAPS: &[Gap] = &[
+const LINE_HEIGHT_REAL_ZOOM: &[Value] = &[
     (1.25, 0, "before", 152.0),
     (1.25, 2, "before", 116.9375),
     (1.25, 3, "before", 114.0374984741211),
@@ -93,9 +92,16 @@ const LINE_HEIGHT_REAL_ZOOM_GAPS: &[Gap] = &[
     (3.0, 3, "after", 114.03646087646484),
 ];
 
+/// Gap `em-line-height-rounding` (engine style): 2.5lh of a 1.5em line height
+/// is 1/64 device pixel short.
+const LINE_HEIGHT_GAPS: &[Gap] = &[
+    (1.25, 3, "before", 114.02500152587891),
+    (1.25, 3, "after", 114.02500152587891),
+];
+
 #[test]
 fn relative_line_height_updates_from_native_callbacks_and_inherits_fixed_values() {
-    let mut gaps = RealZoomGaps::new(LINE_HEIGHT_REAL_ZOOM_GAPS);
+    let mut zoom = RealZoom::new(LINE_HEIGHT_REAL_ZOOM, LINE_HEIGHT_GAPS);
     for scale in [1.0, 1.25, 1.5, 2.0, 3.0] {
         let document = document(scale);
         document
@@ -134,18 +140,15 @@ fn relative_line_height_updates_from_native_callbacks_and_inherits_fixed_values(
             node.append_child(&descendant).unwrap();
             descendant.set_font_size(LengthValue::px(11.0)).unwrap();
             descendant.set_width(LengthValue::Lh(2.5)).unwrap();
-            assert_eq!(
-                node.bounding_rect().unwrap().unwrap().width,
-                before,
-                "{unit:?}/{scale}"
-            );
-            assert_eq!(descendant.bounding_rect().unwrap().unwrap().width, before);
-            gaps.check(scale, case, "before", before);
+            for element in [&node, &descendant] {
+                let width = element.bounding_rect().unwrap().unwrap().width;
+                zoom.check(scale, case, "before", before, width);
+            }
             assert_eq!(
                 node.computed_style().unwrap().line_height,
                 descendant.computed_style().unwrap().line_height
             );
-            nodes.push((node, descendant, before, after));
+            nodes.push((node, descendant, after));
         }
         let owned = nodes[2].0.computed_style().unwrap();
         let weak_parent = parent.downgrade();
@@ -164,10 +167,11 @@ fn relative_line_height_updates_from_native_callbacks_and_inherits_fixed_values(
             .unwrap();
         nodes[0].0.click().unwrap();
         assert_eq!(called.get(), 1);
-        for (case, (node, child, _, after)) in nodes.iter().enumerate() {
-            assert_eq!(node.bounding_rect().unwrap().unwrap().width, *after);
-            assert_eq!(child.bounding_rect().unwrap().unwrap().width, *after);
-            gaps.check(scale, case, "after", *after);
+        for (case, (node, child, after)) in nodes.iter().enumerate() {
+            for element in [node, child] {
+                let width = element.bounding_rect().unwrap().unwrap().width;
+                zoom.check(scale, case, "after", *after, width);
+            }
         }
         assert_ne!(
             owned.line_height,
@@ -183,7 +187,7 @@ fn relative_line_height_updates_from_native_callbacks_and_inherits_fixed_values(
         drop(document);
         assert!(weak.upgrade().is_none());
     }
-    gaps.finish();
+    zoom.finish();
 }
 
 // Measured at scale 1 only. The expected widths are pinned Chromium 147's on

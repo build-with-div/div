@@ -104,12 +104,6 @@ const DIV_D10_ON_TOP: &str = "Div ≠ Chromium: top-layer order after `removeAtt
 const CHROMIUM_INERT_SHOW_FOCUS: &str = "`show()` on an `inert` dialog moves focus to `body`, \
      where the test expects focus to stay on `#outer-input`";
 
-const DIALOG_SHORT_BOX: &str = "`blessTopLayer` clicks an empty `<button>` added to the dialog \
-     after its `<p>`. Div gives an open `<dialog>` whose block child is followed by inline \
-     content a box too short to hold that content (the dialog is 89px tall here; the button \
-     starts 9px below it), so the click lands outside the dialog, on inert content, and the \
-     page gets no user activation. Owner: engine (the open dialog's block size)";
-
 /// The test `test` reached the point its [`Row::Fails`] row records.
 fn recorded_failure(test: &str) {
     assert!(
@@ -247,16 +241,13 @@ const LEDGER: &[(&str, &str, Row, Chromium)] = &[
     (
         "dialog-cancel-events.html",
         "Test cancel event is fired when the dialog is closed by user close requests",
-        Row::Fails(
-            "escape_fires_cancel_then_close",
-            DIALOG_SHORT_BOX,
-        ),
+        Row::Translated("escape_fires_cancel_then_close"),
         Chromium::DriverDependent,
     ),
     (
         "dialog-cancel-preventDefault.html",
         "Test cancel event with preventDefault on cancel event for dialog element",
-        Row::Fails("cancel_prevent_default_keeps_dialog_open", DIALOG_SHORT_BOX),
+        Row::Translated("cancel_prevent_default_keeps_dialog_open"),
         Chromium::DriverDependent,
     ),
     (
@@ -1470,8 +1461,9 @@ fn ancestors_of_a_modal_dialog_are_inert() {
     )
     .unwrap();
     let dialog = page.add(&div, "dialog", "dialog");
-    // `dialog::backdrop { display: none }`: divui draws no backdrop yet
-    // (RFC 0015 PR 4).
+    dialog
+        .set_backdrop_style(&div::style! { display: none })
+        .unwrap();
     dialog
         .set_attribute(
             "style",

@@ -2,6 +2,7 @@
 
 use crate::document::{Document, DocumentInner};
 use crate::events::{Event, Listener, ListenerHandle, ListenerOptions};
+use crate::node::Node;
 use crate::style::{Error, Rect};
 use div_dom::ElementTag;
 use div_engine::{
@@ -62,9 +63,10 @@ impl Element {
     /// have yet: `script`, `style`, `template`, `head`, `title`, `meta`,
     /// `link`, `base`, `area`, `datalist` and `noscript`.
     ///
-    /// `foreignObject` creates an SVG viewport for native UI children; like
-    /// `div`, it has container kind [`ElementTag::Div`]. No document scripts
-    /// execute.
+    /// The element is in the HTML namespace, `svg` included:
+    /// [`Element::create_ns`] makes SVG elements. `foreignObject` creates an
+    /// SVG viewport for native UI children; like `div`, it has container kind
+    /// [`ElementTag::Div`]. No document scripts execute.
     pub fn create(document: &Document, tag: &str) -> Result<Self, Error> {
         if tag.eq_ignore_ascii_case("foreignobject") {
             return Self::create_svg_foreign_object(document);
@@ -155,10 +157,14 @@ impl Element {
             .with_engine_mut(|engine| engine.set_row_span(self.handle, value))
     }
 
+    /// Append an element, moving it from its present parent if it has one.
+    /// Such a move takes the focus out of it and returns the scroll offsets
+    /// inside it to zero; [`Self::move_before`] keeps both.
     pub fn append_child(&self, child: &Element) -> Result<(), Error> {
         if !Rc::ptr_eq(&self.document.inner, &child.document.inner) {
             return Err(div_engine::EngineError::WrongDocument.into());
         }
+        self.document.refuse_viewport(self.handle)?;
         self.document
             .append_element_child(self.handle, child.handle)
     }
@@ -176,15 +182,21 @@ impl Element {
         let handle = self
             .document
             .with_engine_mut(|engine| engine.clone_subtree(self.handle))?;
+        self.document.load_cloned_images(handle)?;
         Ok(Self::from_handle(self.document.clone(), handle))
     }
 
+    /// Insert an element before `before`, a child of this element, moving it
+    /// from its present parent if it has one. Such a move takes the focus out
+    /// of it and returns the scroll offsets inside it to zero;
+    /// [`Self::move_before`] keeps both.
     pub fn insert_before(&self, child: &Element, before: &Element) -> Result<(), Error> {
         if !Rc::ptr_eq(&self.document.inner, &child.document.inner)
             || !Rc::ptr_eq(&self.document.inner, &before.document.inner)
         {
             return Err(div_engine::EngineError::WrongDocument.into());
         }
+        self.document.refuse_viewport(self.handle)?;
         self.document
             .insert_element_before(self.handle, child.handle, before.handle)
     }
@@ -207,42 +219,27 @@ impl Element {
     }
 
     /// Detach this element while keeping its handle, descendants, state, and
-    /// Rust event listeners. Attach it again with [`Self::append_child`] or
-    /// [`Self::insert_before`]. Use [`Self::remove`] to destroy it instead.
+    /// Rust event listeners. Scroll offsets inside it return to zero. Attach it
+    /// again with [`Self::append_child`] or [`Self::insert_before`]. Use
+    /// [`Self::remove`] to destroy it instead.
     pub fn detach(&self) -> Result<(), Error> {
         self.document.detach_node(self.handle)
     }
 
     /// Return the first authored element child, skipping text nodes.
     pub fn first_child(&self) -> Result<Option<Element>, Error> {
-        let child = self.document.with_engine(|engine| {
-            for handle in engine.children(self.handle)? {
-                if engine.is_authored_element(handle)? {
-                    return Ok(Some(handle));
-                }
-            }
-            Ok::<_, div_engine::EngineError>(None)
-        })??;
-        Ok(child.map(|handle| Self::from_handle(self.document.clone(), handle)))
+        let first = self
+            .document
+            .with_engine(|engine| engine.first_child(self.handle))??;
+        crate::node::element_along(&self.document, first, div_engine::Engine::next_sibling)
     }
 
     /// Return the next authored element sibling, skipping text nodes.
     pub fn next_sibling(&self) -> Result<Option<Element>, Error> {
-        let next = self.document.with_engine(|engine| {
-            let Some(parent) = engine.parent(self.handle)? else {
-                return Ok(None);
-            };
-            let siblings = engine.children(parent)?;
-            if let Some(index) = siblings.iter().position(|handle| *handle == self.handle) {
-                for handle in siblings.into_iter().skip(index + 1) {
-                    if engine.is_authored_element(handle)? {
-                        return Ok(Some(handle));
-                    }
-                }
-            }
-            Ok::<_, div_engine::EngineError>(None)
-        })??;
-        Ok(next.map(|handle| Self::from_handle(self.document.clone(), handle)))
+        let next = self
+            .document
+            .with_engine(|engine| engine.next_sibling(self.handle))??;
+        crate::node::element_along(&self.document, next, div_engine::Engine::next_sibling)
     }
 
     /// Query this native control's current associated form. The returned owned
@@ -312,6 +309,7 @@ impl Element {
     }
 
     pub fn set_property(&self, property: StyleProperty, value: StyleValue) -> Result<(), Error> {
+        self.document.refuse_viewport(self.handle)?;
         self.document
             .with_engine_mut(|engine| engine.set_property(self.handle, property, value))
     }
@@ -361,7 +359,7 @@ impl Element {
     /// Subsequent mutations do not change the returned value.
     pub fn computed_style(&self) -> Result<ComputedStyle, Error> {
         self.document.with_engine_mut(|engine| {
-            engine.synchronize_font_collection()?;
+            engine.flush_style()?;
             engine.computed_style(self.handle).cloned()
         })
     }
@@ -370,13 +368,14 @@ impl Element {
         self.set_attribute("lang", language.as_str())
     }
 
+    /// Apply `style`'s declarations to this element, in order: custom
+    /// properties, CSS-wide keywords and `var()` included. It is one change,
+    /// so a block of theme tokens restyles once.
     pub fn apply_style(&self, style: &Style) -> Result<(), Error> {
-        self.document.transaction(|_| {
-            for declaration in style.declarations() {
-                self.set_property(declaration.property, declaration.value.clone())?;
-            }
-            Ok(())
-        })
+        self.document.refuse_viewport(self.handle)?;
+        self.document
+            .with_engine_mut(|engine| engine.apply_style(self.handle, style))
+            .map(|_| ())
     }
 
     /// Select native control decoration or fully authored decoration.
@@ -625,11 +624,18 @@ impl Element {
         }
     }
 
+    /// Set an attribute, as the DOM's `setAttribute` does. On an HTML element
+    /// the name's ASCII letters are lowercased; on an SVG or MathML element
+    /// the name keeps its case, as in `viewBox`. An attribute that already has
+    /// this qualified name gets the new value.
     pub fn set_attribute(&self, name: &str, value: &str) -> Result<(), Error> {
+        self.document.refuse_viewport(self.handle)?;
         self.document
             .set_element_attribute(self.handle, name, value)
     }
 
+    /// Remove the first attribute with this qualified name, and return whether
+    /// there was one. The name's case counts as in [`Self::set_attribute`].
     pub fn remove_attribute(&self, name: &str) -> Result<bool, Error> {
         self.document.remove_element_attribute(self.handle, name)
     }
@@ -660,15 +666,7 @@ impl Element {
 
     /// Compare live native node identity, including independently owned aliases.
     pub fn is_same_node(&self, other: &Element) -> Result<bool, Error> {
-        self.document
-            .with_engine(|engine| self.handle.downgrade().upgrade(engine))??;
-        other
-            .document
-            .with_engine(|engine| other.handle.downgrade().upgrade(engine))??;
-        Ok(
-            Rc::ptr_eq(&self.document.inner.engine, &other.document.inner.engine)
-                && self.handle == other.handle,
-        )
+        Node::from(self).is_same_node(&other.into())
     }
 
     /// Whether `other` is this element or one of its descendants, as the
@@ -676,26 +674,11 @@ impl Element {
     /// contained. Detached subtrees answer the same way, and the query runs
     /// no layout. Either element being removed is a `StaleHandle` error.
     pub fn contains(&self, other: &Element) -> Result<bool, Error> {
-        self.document
-            .with_engine(|engine| self.handle.downgrade().upgrade(engine))??;
-        other
-            .document
-            .with_engine(|engine| other.handle.downgrade().upgrade(engine))??;
-        if !Rc::ptr_eq(&self.document.inner.engine, &other.document.inner.engine) {
-            return Ok(false);
-        }
-        Ok(self.document.with_engine(|engine| {
-            let mut node = Some(other.handle);
-            while let Some(current) = node {
-                if current == self.handle {
-                    return Ok(true);
-                }
-                node = engine.parent(current)?;
-            }
-            Ok::<_, div_engine::EngineError>(false)
-        })??)
+        Node::from(self).contains(&other.into())
     }
 
+    /// The value of the first attribute with this qualified name, prefix
+    /// included. The name's case counts as in [`Self::set_attribute`].
     pub fn get_attribute(&self, name: &str) -> Result<Option<String>, Error> {
         self.document
             .with_engine(|engine| {
@@ -709,9 +692,10 @@ impl Element {
     /// The names of this element's attributes, in order, as the DOM's
     /// `getAttributeNames()`. The order is the DOM Standard's attribute list:
     /// setting an attribute that exists keeps its place, a new attribute
-    /// comes last, and an attribute removed and set again comes last. Names
-    /// are lowercase, since [`Self::set_attribute`] lowercases ASCII letters
-    /// as HTML elements do. The query runs no layout.
+    /// comes last, and an attribute removed and set again comes last. On an
+    /// HTML element, a name set with [`Self::set_attribute`] is lowercase;
+    /// one set with [`Self::set_attribute_ns`] keeps its case. On SVG and
+    /// MathML elements every name is as written. The query runs no layout.
     ///
     /// Div's own marker attributes are not listed. A form control's `value`,
     /// and the `open` and `selected` Div mirrors, are listed as attributes.
@@ -750,6 +734,7 @@ impl Element {
 
     /// Add a class token, returning whether the attribute changed.
     pub fn add_class(&self, class: &str) -> Result<bool, Error> {
+        self.document.refuse_viewport(self.handle)?;
         validate_class_token(class)?;
         let classes = self.get_attribute("class")?.unwrap_or_default();
         let mut tokens: Vec<_> = class_tokens(&classes).collect();
@@ -786,9 +771,7 @@ impl Element {
     /// with [`div_engine::EngineError::RootRemoval`], because replacing their
     /// children would remove `body` or `html`.
     pub fn set_text(&self, text: &str) -> Result<(), Error> {
-        self.document.validate_text_replacement(self.handle)?;
-        self.document
-            .with_engine_mut(|engine| engine.set_text_content(self.handle, text))
+        self.document.replace_element_text(self.handle, text)
     }
 
     /// Return this element's authored text and descendant text in tree order.
@@ -1051,11 +1034,7 @@ impl Element {
 
     pub fn control_value(&self) -> Result<Option<String>, Error> {
         self.document
-            .with_engine(|engine| {
-                engine
-                    .control_state(self.handle)
-                    .map(|state| state.map(|state| state.value.clone()))
-            })?
+            .with_engine(|engine| engine.control_value(self.handle))?
             .map_err(Into::into)
     }
 
@@ -1275,6 +1254,20 @@ impl Element {
     /// Listen for `event_type` in the target and bubble phases, as the DOM's
     /// `addEventListener` without options. The handle removes exactly this
     /// listener; dropping it leaves the listener in place.
+    ///
+    /// The callback runs with the element's document current, so
+    /// [`current_document`](crate::current_document) and `view!` work in it,
+    /// and the signals it reads subscribe no effect, even when an effect
+    /// caused the event. It runs with no current scope:
+    /// [`use_context`](crate::use_context) returns `None`, so read context in
+    /// the component's body and move the value in.
+    ///
+    /// What the callback creates belongs to no scope either. Build a view with
+    /// dynamic text (`{signal.get()}`) inside a
+    /// [`create_scope`](crate::create_scope), and dispose that scope when the
+    /// view goes away: outside a scope, the text keeps its document in memory
+    /// after the window closes. An effect created outside a scope runs until
+    /// its document is gone.
     pub fn on<F>(&self, event_type: &str, callback: F) -> Result<ListenerHandle, Error>
     where
         F: Fn(&Event) + 'static,
@@ -1387,7 +1380,7 @@ pub(crate) fn validate_class_token(class: &str) -> Result<(), Error> {
 /// them; the style preset adds the rest of their default style. A valid
 /// name not listed is an inline `Span`, as Blink's `HTMLUnknownElement`,
 /// except the elements a browser hides by default, which stay rejected.
-fn tag_definition(name: &str) -> Result<(ElementTag, Option<Display>), Error> {
+pub(crate) fn tag_definition(name: &str) -> Result<(ElementTag, Option<Display>), Error> {
     use ElementTag as T;
     let definition = match name {
         "div" | "main" | "nav" | "header" | "footer" | "section" | "article" | "aside" | "p"
@@ -1451,31 +1444,10 @@ fn tag_definition(name: &str) -> Result<(ElementTag, Option<Display>), Error> {
         // paint treat every `Html` and `Body` node as the document's, so
         // content cannot create another one.
         "html" | "body" => return Err(Error::UnknownTag(name.to_owned())),
-        _ if is_valid_element_name(name) => (T::Span, None),
+        _ if div_dom::is_valid_element_name(name) => (T::Span, None),
         _ => return Err(Error::UnknownTag(name.to_owned())),
     };
     Ok(definition)
-}
-
-/// DOM's "valid element local name", which Chromium 147's `createElement`
-/// follows:
-/// - an ASCII letter, then anything but ASCII whitespace, NULL, `/` and `>`;
-/// - or `:`, `_` or a non-ASCII character, then only ASCII alphanumerics,
-///   `-`, `.`, `:`, `_` and non-ASCII characters.
-fn is_valid_element_name(name: &str) -> bool {
-    let mut chars = name.chars();
-    let Some(first) = chars.next() else {
-        return false;
-    };
-    if first.is_ascii_alphabetic() {
-        chars.all(|ch| !matches!(ch, '\t' | '\n' | '\x0c' | '\r' | ' ' | '\0' | '/' | '>'))
-    } else if matches!(first, ':' | '_') || !first.is_ascii() {
-        chars.all(|ch| {
-            ch.is_ascii_alphanumeric() || matches!(ch, '-' | '.' | ':' | '_') || !ch.is_ascii()
-        })
-    } else {
-        false
-    }
 }
 
 #[cfg(test)]
@@ -1789,7 +1761,9 @@ mod tests {
         let image = Element::create(&document, "img").unwrap();
         image.set_overflow_x(Overflow::Scroll).unwrap();
         assert_eq!(image.computed_style().unwrap().overflow_x, Overflow::Scroll);
-        assert_eq!(image.computed_style().unwrap().overflow_y, Overflow::Clip);
+        // CSS Overflow 3, section 3.1: `clip` computes to `hidden` once the
+        // other axis scrolls.
+        assert_eq!(image.computed_style().unwrap().overflow_y, Overflow::Hidden);
         // Object fallback children currently use a native block-flow path;
         // its host clip needs separate qualification against Chromium.
         assert_eq!(

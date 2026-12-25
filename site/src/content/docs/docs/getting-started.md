@@ -6,14 +6,30 @@ description: Install the divui CLI, create an app, run it, change it and build i
 This guide takes you from nothing to a running app and a release build in
 five steps. It works on Windows and Linux.
 
-The packages and the CLI are still named `divui` while the rename to Div
-lands.
+The command is `div`. The Rust package is still named `divui`; your code
+imports it as `div`.
 
 ## Before you start
 
 You need [Rust](https://rustup.rs) 1.85 or later, Git, Python 3, Ninja and
-clang. On Windows you also need the Visual Studio C++ build tools ("Desktop
-development with C++"). The CLI checks all of this for you in the next step.
+clang. The CLI checks all of this for you in the next step.
+
+On Windows you also need the Visual Studio C++ build tools ("Desktop
+development with C++") and LLVM in `C:\Program Files\LLVM` (or set
+`LLVM_HOME`). Let Git use long paths, because fetching Skia can exceed
+Windows' limit:
+
+```sh
+git config --global core.longpaths true
+```
+
+On Debian or Ubuntu you also need these packages:
+
+```sh
+sudo apt install build-essential clang libclang-dev ninja-build pkg-config python3 \
+  libfontconfig1-dev libfreetype-dev libgl1-mesa-dev libegl-dev libwayland-dev \
+  libx11-dev libx11-xcb-dev libxcb1-dev libxkbcommon-dev
+```
 
 ## 1. Install the CLI
 
@@ -22,10 +38,15 @@ cargo install --locked --git https://github.com/build-with-div/div div-cli
 div doctor
 ```
 
-`div doctor` lists each tool it needs and how to install any that are
-missing.
+`div doctor` lists what a first build needs and how to get what is missing.
+A warning does not stop a build. It changes nothing on your system.
 
 ## 2. Create an app
+
+There are three templates. `default` is used below. `shadcn` starts you with
+shadcn/ui components and a light and dark theme; the
+[tutorial](/docs/tutorial/) builds a small app from it. `minimal` is one
+file.
 
 ```sh
 div new my-app
@@ -52,8 +73,9 @@ div dev
 ```
 
 A window opens. `div dev` rebuilds and restarts the app each time you
-save. The first build takes a few minutes, because it compiles the Skia
-graphics library; later builds are quick.
+save. The first build compiles the Skia graphics library and takes a while:
+for the `minimal` template on CI machines it was about 8 to 11 minutes on
+Linux and 14 to 16 minutes on Windows. Later builds are much shorter.
 
 ## 4. Change it
 
@@ -109,8 +131,16 @@ You get a release binary with your `assets/` beside it in
 `dist/my-app-<version>-<os>-<arch>/`. It is one native executable: no
 browser runtime and no bundled webview.
 
+## Stack size on Windows
+
+Windows gives a program's main thread 1 MiB of stack, which a debug build of
+a large screen can overflow. The templates include a `build.rs` that
+reserves 8 MiB, as Linux and macOS do by default. If you write your own
+`Cargo.toml`, copy it.
+
 ## Next
 
+- [Tutorial](/docs/tutorial/): finish a small app with shadcn/ui components.
 - [Views and `view!`](/docs/concepts/views/) explains markup and
   components, and [Elements](/docs/concepts/elements/) the elements
   every view is made of.

@@ -69,7 +69,9 @@ impl<T: IntoView> IntoView for Option<T> {
 /// Run a component in a reactive scope of its own, nested in the current
 /// scope. `view!` calls every component through this, so the effects,
 /// cleanups and context values the component creates belong to it, and
-/// are disposed with the scope that rendered it. A component rendered with no
+/// are disposed with the scope that rendered it. Children it builds with
+/// [`Children::build`](crate::Children::build) are built in this scope, so
+/// they see what it provides. A component rendered with no
 /// current scope gets a root scope, so `provide_context` works in any
 /// component body.
 #[doc(hidden)]
@@ -84,8 +86,8 @@ pub fn __component<V>(component: impl FnOnce() -> V) -> V {
 /// `view!` calls this for `<Component on:event=handler>`. The listener goes
 /// on the component's root element, or on each top-level element of a
 /// fragment, so events from inside the component bubble to it as they do to
-/// a listener on that element. (`Show`, `For` and `DynChild` render a
-/// `display: contents` container, which receives it.) A view with no element
+/// a listener on that element. (`Show` and `For` render a `display: contents`
+/// container and `DynChild` a `span`, which receives it.) A view with no element
 /// to receive it (only text, nothing, or dynamic text) panics naming the
 /// component, rather than dropping the listener.
 #[doc(hidden)]
@@ -93,17 +95,10 @@ pub fn __forward_listener(
     view: ViewNode,
     component: &str,
     event_type: &str,
+    options: crate::ListenerOptions,
     handler: impl Fn(&crate::Event) + 'static,
 ) -> ViewNode {
-    fn roots<'a>(view: &'a ViewNode, found: &mut Vec<&'a Element>) {
-        match view {
-            ViewNode::Element(element) => found.push(element),
-            ViewNode::Fragment(nodes) => nodes.iter().for_each(|node| roots(node, found)),
-            ViewNode::Text(_) | ViewNode::Empty | ViewNode::MountFn(_) => {}
-        }
-    }
-    let mut elements = Vec::new();
-    roots(&view, &mut elements);
+    let elements = crate::view_traversal::elements(&view);
     assert!(
         !elements.is_empty(),
         "`<{component} on:{event_type}>`: `{component}` returns no element to          attach the listener to; give it a handler prop instead"
@@ -112,7 +107,7 @@ pub fn __forward_listener(
     for element in elements {
         let handler = handler.clone();
         element
-            .on(event_type, move |event| handler(event))
+            .on_with(event_type, options, move |event| handler(event))
             .expect("forward a component listener");
     }
     view
@@ -123,19 +118,5 @@ pub fn __forward_listener(
 /// Elements are appended and then "forgotten" (ownership transfers to the
 /// DOM tree). Text nodes are appended as proper DOM `Text` nodes.
 pub fn mount_view(parent: &Element, view: ViewNode) {
-    match view {
-        ViewNode::Element(el) => {
-            parent.append_child(&el).expect("mount element");
-        }
-        ViewNode::Text(text) => {
-            parent.append_text_node(&text).expect("mount text");
-        }
-        ViewNode::Fragment(nodes) => {
-            for node in nodes {
-                mount_view(parent, node);
-            }
-        }
-        ViewNode::Empty => {}
-        ViewNode::MountFn(f) => f(parent),
-    }
+    crate::view_traversal::mount(parent, view);
 }

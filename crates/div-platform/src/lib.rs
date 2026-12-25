@@ -5,6 +5,21 @@
     all(feature = "windows", target_os = "windows")
 ))]
 mod desktop;
+#[cfg(any(
+    all(feature = "linux", target_os = "linux"),
+    all(feature = "windows", target_os = "windows")
+))]
+mod window_icon;
+#[cfg(any(
+    all(feature = "linux", target_os = "linux"),
+    all(feature = "windows", target_os = "windows")
+))]
+mod window_recovery;
+#[cfg(any(
+    all(feature = "linux", target_os = "linux"),
+    all(feature = "windows", target_os = "windows")
+))]
+pub use window_icon::WindowIcon;
 
 #[cfg(all(feature = "windows", target_os = "windows"))]
 mod windows_clipboard;
@@ -21,8 +36,32 @@ pub use desktop::{run, run_windows};
 #[cfg(any(feature = "linux", feature = "windows"))]
 pub use accesskit::{ActionRequest, TreeUpdate};
 
+/// Calls to the user's desktop and account, outside any window.
+#[cfg(any(
+    all(feature = "linux", target_os = "linux"),
+    all(feature = "windows", target_os = "windows")
+))]
+pub mod paths;
+#[cfg(any(
+    all(feature = "linux", target_os = "linux"),
+    all(feature = "windows", target_os = "windows")
+))]
+pub mod shell;
+#[cfg(any(
+    all(feature = "linux", target_os = "linux"),
+    all(feature = "windows", target_os = "windows")
+))]
+mod time_zone;
+#[cfg(any(
+    all(feature = "linux", target_os = "linux"),
+    all(feature = "windows", target_os = "windows")
+))]
+pub use time_zone::system_time_zone;
+
 mod click;
+mod text_input;
 pub use click::DoubleClickLimits;
+pub use text_input::{caret_blink_interval, TextInputArea};
 mod wheel;
 pub use wheel::{WheelDeltaMode, WheelDeltas, WheelSettings, WHEEL_PAGESCROLL};
 mod text_raster;
@@ -61,6 +100,10 @@ pub struct WindowOptions {
     pub max_size: Option<(f64, f64)>,
     pub resizable: bool,
     pub decorations: bool,
+    pub icon: Option<WindowIcon>,
+    /// The app's reverse-DNS name. On Linux it is the window's class, by
+    /// which a desktop finds the app's `.desktop` file and its icon.
+    pub app_id: Option<String>,
 }
 
 impl Default for WindowOptions {
@@ -74,6 +117,8 @@ impl Default for WindowOptions {
             max_size: None,
             resizable: true,
             decorations: true,
+            icon: None,
+            app_id: None,
         }
     }
 }
@@ -95,6 +140,8 @@ pub enum WindowCommand {
     Close(WindowId),
     Focus(WindowId),
     SetTitle(WindowId, String),
+    /// Change the icon, or go back to the system's for `None`.
+    SetIcon(WindowId, Option<WindowIcon>),
     /// Show `entries` as the window's native menu bar, replacing any
     /// earlier one; empty entries remove it. Ignored where
     /// [`NATIVE_MENU_BAR`] is false.
@@ -142,6 +189,11 @@ impl std::fmt::Debug for WindowCommand {
                 .debug_tuple("SetTitle")
                 .field(id)
                 .field(title)
+                .finish(),
+            Self::SetIcon(id, icon) => formatter
+                .debug_tuple("SetIcon")
+                .field(id)
+                .field(icon)
                 .finish(),
             Self::SetMenu(id, entries) => formatter
                 .debug_tuple("SetMenu")
@@ -334,6 +386,37 @@ pub enum CursorIcon {
     Text,
     Move,
     NotAllowed,
+    /// No cursor is drawn.
+    None,
+    ContextMenu,
+    Help,
+    Progress,
+    Wait,
+    Cell,
+    Crosshair,
+    VerticalText,
+    Alias,
+    Copy,
+    NoDrop,
+    Grab,
+    Grabbing,
+    EResize,
+    NResize,
+    NeResize,
+    NwResize,
+    SResize,
+    SeResize,
+    SwResize,
+    WResize,
+    EwResize,
+    NsResize,
+    NeswResize,
+    NwseResize,
+    ColResize,
+    RowResize,
+    AllScroll,
+    ZoomIn,
+    ZoomOut,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -439,6 +522,13 @@ pub struct SoftwareFrame {
 pub trait PlatformApplication: 'static {
     fn event(&mut self, event: PlatformEvent) -> Result<(), String>;
 
+    /// Report a recoverable error from this window's application. The
+    /// event loop continues. The default writes a diagnostic to stderr.
+    fn report_application_error(&mut self, operation: &str, message: &str) {
+        use std::io::Write;
+        let _ = writeln!(std::io::stderr(), "div: {operation} failed: {message}");
+    }
+
     /// The user chose the item `id` of this window's native menu bar.
     fn menu_selected(&mut self, _id: u32) -> Result<(), String> {
         Ok(())
@@ -465,12 +555,16 @@ pub trait PlatformApplication: 'static {
         Ok(false)
     }
 
-    fn clipboard_text(&self) -> Result<String, String> {
-        Ok(String::new())
+    /// When the application needs [`Self::dispatch_pending_events`] again
+    /// even if nothing happens, for example to blink a caret.
+    fn next_wakeup(&mut self) -> Option<std::time::Instant> {
+        None
     }
 
-    fn set_clipboard_text(&mut self, _text: String) -> Result<(), String> {
-        Ok(())
+    /// The caret of the focused text field. Input methods are on while there
+    /// is one. Asked for after every frame.
+    fn text_input_area(&mut self) -> Result<Option<TextInputArea>, String> {
+        Ok(None)
     }
 
     fn is_animating(&self) -> bool {

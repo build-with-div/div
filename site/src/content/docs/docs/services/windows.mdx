@@ -20,6 +20,7 @@ resizable, decorated 800×600 window; chain options onto it:
 | Method | Effect |
 | --- | --- |
 | `title(text)` | The title. Without one, the app's `name`. |
+| `icon(image)` | Its [icon](/docs/services/images/#icons). Without one, the app's `icon`. |
 | `size(width, height)` | The inner size, in logical pixels. |
 | `min_size(w, h)`, `max_size(w, h)` | Limits on resizing. |
 | `resizable(bool)` | Whether the user can resize it. |
@@ -49,6 +50,7 @@ A `WindowHandle` stays valid after its window closes.
 | `is_open()` | Whether it is still open. |
 | `focus()` | Bring it to the front. |
 | `set_title(text)` | Change the title. |
+| `set_icon(image)` | Change the icon; `None` goes back to the system's. |
 | `close()` | Close it. |
 
 <Aside type="caution" title="close() does not ask">

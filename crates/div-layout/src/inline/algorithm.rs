@@ -21,6 +21,7 @@ use div_text::{
     used_line_height, used_line_height_metrics, Font, FontBaseline, FontMetrics, ShapeResult,
     TextShaper, UsedLineHeightMetrics,
 };
+use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use unicode_segmentation::UnicodeSegmentation;
@@ -31,10 +32,9 @@ use crate::fragment::{resolve_text_run_orientation, Fragment, FragmentKind};
 use crate::length_resolver::{resolve_length, resolve_margin_or_padding};
 use crate::out_of_flow::OutOfFlowCandidate;
 
+use super::collected_items;
 use super::items::{InlineItemResult, InlineItemType};
-use super::items_builder::{
-    style_to_font_description, FloatPlaceholder, InlineItemsBuilder, InlineItemsData,
-};
+use super::items_builder::{style_to_font_description, FloatPlaceholder, InlineItemsData};
 use super::line_breaker::{byte_to_char_offset, find_break_opportunities, LineBreaker};
 use super::line_info::LineInfo;
 use super::line_width::{
@@ -80,13 +80,17 @@ fn effective_locale<'a>(
     }
     let mut current = node_id;
     while !current.is_none() {
-        if let Some(locale) = doc
-            .attribute(current, "lang")
-            .or_else(|| doc.attribute(current, "xml:lang"))
-        {
-            return Some(locale);
+        let data = doc.node(current);
+        // `lang` and `xml:lang` set no language on a MathML element.
+        if data.namespace != div_dom::Namespace::MathMl {
+            if let Some(locale) = doc
+                .attribute(current, "lang")
+                .or_else(|| doc.attribute(current, "xml:lang"))
+            {
+                return Some(locale);
+            }
         }
-        current = doc.node(current).parent;
+        current = data.parent;
     }
     None
 }
@@ -671,6 +675,44 @@ fn fragment_contains_tag(doc: &dyn LayoutDocument, fragment: &Fragment, tag: Ele
 /// child's synthesized baseline (for example a table row baseline) is useful
 /// to flex/grid alignment, but it must not turn a line-less inline-block into
 /// one with a line baseline.
+/// The baseline of an atomic picture, from the top of its border box: that of
+/// the last line of an image's fallback content, or an inner `None` for the
+/// bottom margin edge (CSS 2.1, section 10.8.1). `None` for any other box.
+fn picture_baseline(doc: &dyn LayoutDocument, fragment: &Fragment) -> Option<Option<LayoutUnit>> {
+    if fragment.node_id.is_none() {
+        return None;
+    }
+    let node = doc.node(fragment.node_id);
+    if node.image_fallback {
+        return Some(last_line_baseline(fragment));
+    }
+    let picture = matches!(
+        node.tag,
+        ElementTag::Image | ElementTag::Canvas | ElementTag::Svg | ElementTag::Video
+    ) && node.replaced.is_some();
+    // The outlined box of a fallback is a scroll container.
+    let outline = node.pseudo_kind == Some(PseudoElementKind::ImageFallback);
+    (picture || outline).then_some(None)
+}
+
+/// The baseline of the last line among `fragment`'s own lines, not those of
+/// its floats.
+fn last_line_baseline(fragment: &Fragment) -> Option<LayoutUnit> {
+    let lines = fragment.children.iter().rev();
+    lines
+        .filter(|child| child.node_id.is_none())
+        .find_map(|line| {
+            line.last_baseline
+                .or(line.first_baseline)
+                .or_else(|| {
+                    (line.kind == FragmentKind::Box && line.baseline_offset > 0.0)
+                        .then(|| LayoutUnit::from_f32(line.baseline_offset))
+                })
+                .or_else(|| last_line_baseline(line))
+                .map(|baseline| line.offset.top + baseline)
+        })
+}
+
 fn inline_block_last_line_baseline(
     doc: &dyn LayoutDocument,
     fragment: &Fragment,
@@ -754,8 +796,44 @@ fn form_control_atomic_baseline(
         Some(div_dom::FormControlRole::Button) => fragment.first_baseline.or_else(|| {
             Some((fragment.size.height - fragment.border.bottom).max_of(LayoutUnit::zero()))
         }),
-        Some(_) => fragment.first_baseline,
+        Some(_) => fragment
+            .first_baseline
+            .or_else(|| control_edge_baseline(doc, fragment)),
         None => None,
+    }
+}
+
+/// Whether an inline block sits on the line with its margin edge although it
+/// has text: CSS 2.2, section 10.8.1, for one that is a scroll container
+/// (ua-defaults-v1, case `line-scrollers`). A control keeps its own baseline.
+fn hides_its_baseline(
+    doc: &dyn LayoutDocument,
+    fragment: &Fragment,
+    style: &ComputedStyle,
+) -> bool {
+    use div_style::Overflow::{Clip, Visible};
+    style.display == Display::InlineBlock
+        && !matches!(style.overflow_x, Visible | Clip)
+        && !fragment.node_id.is_none()
+        && doc.node(fragment.node_id).form_control.is_none()
+}
+
+/// The baseline of a control without text: a native checkbox or radio button
+/// sits on the line with its border box, not with its margin, and an empty
+/// button with the end of its content box (ua-defaults-v1, cases `checkbox-line`
+/// and `look-*`).
+fn control_edge_baseline(doc: &dyn LayoutDocument, fragment: &Fragment) -> Option<LayoutUnit> {
+    use div_dom::FormControlRole::{Button, Checkbox, Radio};
+    if fragment.node_id.is_none() {
+        return None;
+    }
+    let node = doc.node(fragment.node_id);
+    match node.form_control? {
+        Checkbox | Radio if node.form_control_native_appearance => Some(fragment.size.height),
+        Button => {
+            Some(fragment.size.height - fragment.border.bottom - fragment.padding.bottom)
+        }
+        _ => None,
     }
 }
 
@@ -1024,19 +1102,14 @@ fn attach_inline_line_child(
 fn inline_decoration_content_bounds(
     baseline: LayoutUnit,
     metrics: &FontMetrics,
-    snap_block_edges: bool,
 ) -> (LayoutUnit, LayoutUnit) {
     // CSS 2.2 §10.6.1: the content area of a non-replaced inline box is
     // established by that box's font, independently of descendant ink. Blink
     // uses its rounded fixed ascent/descent for these decoration bounds. Glyph
     // ink and nested inline boxes may overflow them, but must not enlarge the
     // box's background or vertical border/padding area.
-    let mut content_top = baseline - LayoutUnit::from_f32(metrics.int_ascent());
-    let mut content_bottom = baseline + LayoutUnit::from_f32(metrics.int_descent());
-    if snap_block_edges {
-        content_top = content_top.floor();
-        content_bottom = content_bottom.floor();
-    }
+    let content_top = baseline - LayoutUnit::from_f32(metrics.int_ascent());
+    let content_bottom = baseline + LayoutUnit::from_f32(metrics.int_descent());
     (content_top, content_bottom)
 }
 
@@ -1050,7 +1123,6 @@ fn materialize_inline_line_child(
     line_height: LayoutUnit,
     parent_metrics: &FontMetrics,
     parent_font_size: f32,
-    snap_block_edges: bool,
     font_baseline: FontBaseline,
 ) -> Fragment {
     match child {
@@ -1086,14 +1158,13 @@ fn materialize_inline_line_child(
                         line_height,
                         &metrics,
                         style.font_size,
-                        snap_block_edges,
                         font_baseline,
                     ),
                 })
                 .collect();
 
             let (content_top, content_bottom) =
-                inline_decoration_content_bounds(baseline, &metrics, snap_block_edges);
+                inline_decoration_content_bounds(baseline, &metrics);
 
             let border = BoxStrut::new(
                 LayoutUnit::from_i32(style.effective_border_top()),
@@ -1712,18 +1783,7 @@ pub(crate) fn inline_layout_with_layout(
     node_id: NodeId,
     space: &ConstraintSpace,
 ) -> Fragment {
-    let mut items_data = InlineItemsBuilder::collect_with_layout(doc, node_id);
-    let style = &doc.node(node_id).style;
-    let base_direction = if style.unicode_bidi == div_style::UnicodeBidi::Plaintext {
-        None
-    } else if style.direction == Direction::Rtl {
-        Some(div_text::TextDirection::Rtl)
-    } else {
-        Some(div_text::TextDirection::Ltr)
-    };
-    items_data.apply_bidi(base_direction);
-    items_data.split_shaping_runs();
-    items_data.shape_text();
+    let items_data = collected_items::collect(doc, node_id, None).shaped(doc, node_id);
     inline_layout_from_items_with_layout(
         doc,
         node_id,
@@ -1761,7 +1821,7 @@ pub(crate) fn inline_layout_from_items_with_layout(
     // the items in [item_start..item_end). The line breaker and layout
     // functions work on item indices relative to the data's items array.
     let working_items_data = if item_start == 0 && item_end == items_data.items.len() {
-        items_data.clone()
+        Cow::Borrowed(items_data)
     } else {
         // Create a filtered copy with only the items in the requested range.
         let mut filtered = items_data.clone();
@@ -1778,8 +1838,9 @@ pub(crate) fn inline_layout_from_items_with_layout(
             })
             .collect();
         filtered.block_in_inline = Vec::new(); // already handled by caller
-        filtered
+        Cow::Owned(filtered)
     };
+    let working_items_data: &InlineItemsData = &working_items_data;
     // Ordinary vertical RTL lines cross the logical-to-physical boundary in
     // their owning block. Keep the established positioned-inline path when
     // out-of-flow placeholders are present: their static positions already
@@ -1790,13 +1851,10 @@ pub(crate) fn inline_layout_from_items_with_layout(
             && working_items_data.oof_children.is_empty());
 
     // Create line breaker from the (possibly filtered) items.
-    let inline_float_placeholders = InlineItemsBuilder::collect_with_floats(doc, node_id).1;
-    let inline_float_reservations = float_line_break_reservations(
-        doc,
-        &inline_float_placeholders,
-        available_inline_size,
-        space,
-    );
+    let collected = collected_items::collect(doc, node_id, None);
+    let inline_float_placeholders = &collected.floats;
+    let inline_float_reservations =
+        float_line_break_reservations(doc, inline_float_placeholders, available_inline_size, space);
     let mut consumed_inline_floats = HashSet::new();
     let first_float_text_offset = inline_float_placeholders
         .iter()
@@ -1805,14 +1863,14 @@ pub(crate) fn inline_layout_from_items_with_layout(
         .min();
     let locale = effective_locale(doc, node_id, style);
     let balanced_width = balanced_wrap_width(
-        &working_items_data,
+        working_items_data,
         available_inline_size,
         style,
         space,
         first_float_text_offset,
         locale,
     );
-    let mut line_breaker = LineBreaker::new(&working_items_data, available_inline_size);
+    let mut line_breaker = LineBreaker::new(working_items_data, available_inline_size);
     configure_line_breaker(
         &mut line_breaker,
         style,
@@ -1847,6 +1905,12 @@ pub(crate) fn inline_layout_from_items_with_layout(
         LayoutUnit::zero(),
         LayoutUnit::zero(),
     );
+    // An inside marker takes the start of the item's first line.
+    let text_indent = if item_start == 0 {
+        text_indent + crate::list_marker::inside_advance(doc.source_document(), node_id, style)
+    } else {
+        text_indent
+    };
 
     // Get block's font metrics for the strut.
     let block_font_desc = style_to_font_description(style);
@@ -1910,7 +1974,7 @@ pub(crate) fn inline_layout_from_items_with_layout(
             line_avail.available_inline_size
         };
         let float_reservation = pending_float_line_reservation(
-            &inline_float_placeholders,
+            inline_float_placeholders,
             &inline_float_reservations,
             &consumed_inline_floats,
         );
@@ -1977,22 +2041,20 @@ pub(crate) fn inline_layout_from_items_with_layout(
         } {
             if float_reservation > LayoutUnit::zero() {
                 consume_pending_float_line_reservation(
-                    &inline_float_placeholders,
+                    inline_float_placeholders,
                     &inline_float_reservations,
                     &mut consumed_inline_floats,
                 );
             }
-            for float in &inline_float_placeholders {
-                if line_reaches_float_source(&line_info, &working_items_data, float) {
+            for float in inline_float_placeholders {
+                if line_reaches_float_source(&line_info, working_items_data, float) {
                     consumed_inline_floats.insert(float.node_id);
                 }
             }
             let line_items_data = if is_first_line {
-                first_line_items_data
-                    .as_ref()
-                    .unwrap_or(&working_items_data)
+                first_line_items_data.as_ref().unwrap_or(working_items_data)
             } else {
-                &working_items_data
+                working_items_data
             };
             if is_first_line && first_line_breaker.is_some() {
                 line_breaker.seek_after_line(&line_info);
@@ -2010,11 +2072,7 @@ pub(crate) fn inline_layout_from_items_with_layout(
             bidi_reorder_line(&mut line_info.items, line_items_data);
 
             // Apply text-overflow: ellipsis if configured on the block style.
-            if style.text_overflow == div_style::TextOverflow::Ellipsis
-                && matches!(
-                    style.overflow_x,
-                    div_style::Overflow::Hidden | div_style::Overflow::Clip
-                )
+            if super::text_overflow::clips_inline_overflow(style)
             {
                 apply_text_overflow_ellipsis(
                     &mut line_info,
@@ -2055,10 +2113,7 @@ pub(crate) fn inline_layout_from_items_with_layout(
             let clearance_advances = clearance_target.is_some_and(|target| target > block_offset);
             let clearance_at_float_boundary = clearance_target
                 .is_some_and(|target| target == block_offset)
-                && line_break_follows_float_at_same_boundary(
-                    &line_info,
-                    &inline_float_placeholders,
-                );
+                && line_break_follows_float_at_same_boundary(&line_info, inline_float_placeholders);
             let clearance_only_break = exclusion_ref.is_some_and(ExclusionSpace::has_floats)
                 && (clearance_advances || clearance_at_float_boundary);
             let clearance_only_extent = (clearance_only_break && clearance_advances).then(|| {
@@ -2405,7 +2460,7 @@ pub(crate) fn inline_layout_from_items_with_layout(
         doc,
         node_id,
         space,
-        &working_items_data,
+        working_items_data,
         &line_item_bounds,
         &line_static_inline_data,
         intrinsic_block_size,
@@ -2481,7 +2536,9 @@ pub(crate) fn inline_layout_from_items_with_layout(
         });
         for mut candidate in std::mem::take(&mut block_fragment.oof_candidates) {
             candidate.static_position.top = candidate.static_position.top + static_block;
-            if let Some((cb_node_id, offset, size)) = inline_cb {
+            if let Some((cb_node_id, offset, size)) =
+                inline_cb.filter(|_| !crate::out_of_flow::is_in_top_layer(doc, candidate.node_id))
+            {
                 candidate.containing_block_offset = offset;
                 candidate.containing_block_size = size;
                 candidate.containing_block_border = div_geometry::BoxStrut::zero();
@@ -2531,12 +2588,15 @@ fn append_positioned_inline_candidates(
             continue;
         }
         let oof_style = doc.node(oof.node_id).style.clone();
+        // The hypothetical box is that of `position: static`, before the
+        // position made its display a block-level one (CSS 2.1, 10.3.7).
+        let block_level = oof_style.display_before_blockification().is_block_level();
         let mut static_block = find_static_block_for_item_index(
             oof.item_index,
             &fragment.children,
             line_item_bounds,
             intrinsic_block_size,
-            oof_style.display.is_block_level()
+            block_level
                 && items_data.items[..oof.item_index]
                     .iter()
                     .any(|item| match item.item_type {
@@ -2595,7 +2655,7 @@ fn append_positioned_inline_candidates(
             oof.item_index,
             line_static_inline_data,
             doc.node(node_id).style.direction,
-            oof_style.display.is_block_level(),
+            block_level,
             border_box_size.width,
         );
         static_inline = logical_inline_axis_offset(
@@ -3350,23 +3410,13 @@ pub(crate) fn inline_layout_for_children_with_layout(
     let available_inline_size = space.available_inline_size.clamp_negative_to_zero();
 
     // Collect inline items only from the specified children.
-    let (mut items_data, inline_float_placeholders) =
-        InlineItemsBuilder::collect_for_children_with_floats(doc, node_id, children);
+    let collected = collected_items::collect(doc, node_id, Some(children));
+    let items_data = collected.shaped(doc, node_id);
+    let inline_float_placeholders = &collected.floats;
     let normalize_vertical_rtl = normalize_positioned_vertical_rtl
         || (!space.writing_direction.is_horizontal()
             && space.writing_direction.is_rtl()
             && items_data.oof_children.is_empty());
-
-    let base_direction = if style.unicode_bidi == div_style::UnicodeBidi::Plaintext {
-        None
-    } else if style.direction == Direction::Rtl {
-        Some(div_text::TextDirection::Rtl)
-    } else {
-        Some(div_text::TextDirection::Ltr)
-    };
-    items_data.apply_bidi(base_direction);
-    items_data.split_shaping_runs();
-    items_data.shape_text();
 
     let mut line_breaker = LineBreaker::new(&items_data, available_inline_size);
     let mut saw_float = false;
@@ -3384,6 +3434,12 @@ pub(crate) fn inline_layout_for_children_with_layout(
         LayoutUnit::zero(),
         LayoutUnit::zero(),
     );
+    // An inside marker takes the start of the item's first line.
+    let text_indent = if children.first() == doc.children(node_id).next().as_ref() {
+        text_indent + crate::list_marker::inside_advance(doc.source_document(), node_id, style)
+    } else {
+        text_indent
+    };
 
     let block_font_desc = style_to_font_description(style);
     let block_font = doc.resolve_font(block_font_desc);
@@ -3454,11 +3510,7 @@ pub(crate) fn inline_layout_for_children_with_layout(
             ));
             bidi_reorder_line(&mut line_info.items, &items_data);
 
-            if style.text_overflow == div_style::TextOverflow::Ellipsis
-                && matches!(
-                    style.overflow_x,
-                    div_style::Overflow::Hidden | div_style::Overflow::Clip
-                )
+            if super::text_overflow::clips_inline_overflow(style)
             {
                 apply_text_overflow_ellipsis(&mut line_info, line_available, &items_data, style);
             }
@@ -3504,10 +3556,7 @@ pub(crate) fn inline_layout_for_children_with_layout(
             let clearance_advances = clearance_target.is_some_and(|target| target > block_offset);
             let clearance_at_float_boundary = clearance_target
                 .is_some_and(|target| target == block_offset)
-                && line_break_follows_float_at_same_boundary(
-                    &line_info,
-                    &inline_float_placeholders,
-                );
+                && line_break_follows_float_at_same_boundary(&line_info, inline_float_placeholders);
             let clearance_only_break = exclusion_ref.is_some_and(ExclusionSpace::has_floats)
                 && (clearance_advances || clearance_at_float_boundary);
             let clearance_only_extent = (clearance_only_break && clearance_advances).then(|| {
@@ -3784,7 +3833,12 @@ fn snap_line_baseline(
     line_height: &LineHeight,
     is_horizontal_writing_direction: bool,
 ) -> LayoutUnit {
-    if *line_height == LineHeight::Normal || !is_horizontal_writing_direction {
+    // Boxes on the line already have whole-pixel leading. Only a line thinner
+    // than a pixel still has fractional face metrics to round here.
+    if *line_height == LineHeight::Normal
+        || !is_horizontal_writing_direction
+        || line_ascent >= 1.0
+    {
         LayoutUnit::from_f32_ceil(line_ascent)
     } else {
         LayoutUnit::from_f32(line_ascent).floor()
@@ -3949,6 +4003,31 @@ fn create_line_box(
     // and popped on CloseTag.
     let mut inline_metrics_stack: Vec<FontMetrics> = Vec::new();
     let mut inline_font_size_stack: Vec<f32> = Vec::new();
+    // How far each open box lowers its content from the line's baseline, with
+    // the boxes around it. A box that continues from the line before counts.
+    let mut inline_shift_stack: Vec<f32> = Vec::new();
+    for open_box in boxes_open_at_line_start {
+        let style = &items_data.styles[open_box.style_index];
+        let metrics = collected_items::primary_font_metrics(doc, style)
+            .relative_to_baseline(ifc_baseline);
+        let item_lh = compute_line_height_metrics(&metrics, &style.line_height, style.font_size);
+        let parent_metrics = inline_metrics_stack.last().unwrap_or(block_metrics);
+        let shift = compute_baseline_shift(
+            &style.vertical_align,
+            *inline_font_size_stack
+                .last()
+                .unwrap_or(&block_style.font_size),
+            parent_metrics.ascent,
+            parent_metrics.descent,
+            parent_metrics.x_height,
+            item_lh.ascent,
+            item_lh.descent,
+            item_lh.line_height,
+        );
+        inline_shift_stack.push(inline_shift_stack.last().unwrap_or(&0.0) + shift);
+        inline_metrics_stack.push(metrics);
+        inline_font_size_stack.push(style.font_size);
+    }
 
     // === PRE-STEP: Run block_layout_with_layout for atomic inlines ===
     // Per CSS 2.1 §10.6.1, inline-block/inline-flex/inline-grid establish a new
@@ -4046,9 +4125,7 @@ fn create_line_box(
             InlineItemType::Text => {
                 let item = &items_data.items[item_result.item_index];
                 let style = &items_data.styles[item.style_index];
-                let font_desc = style_to_font_description(style);
-                let font = doc.resolve_font(font_desc);
-                let primary_metrics = font.font_metrics().copied().unwrap_or_default();
+                let primary_metrics = collected_items::primary_font_metrics(doc, style);
                 let metrics =
                     text_line_metrics(primary_metrics, style, item, item_result, items_data)
                         .relative_to_baseline(ifc_baseline);
@@ -4090,7 +4167,7 @@ fn create_line_box(
                     item_lh.ascent,
                     item_lh.descent,
                     element_line_height,
-                );
+                ) + inline_shift_stack.last().unwrap_or(&0.0);
 
                 match effective_vertical_align {
                     VerticalAlign::Top => {
@@ -4230,7 +4307,9 @@ fn create_line_box(
                             .and_then(|result| {
                                 let child_direction =
                                     style.direction.writing_direction(style.writing_mode);
-                                if style.legacy_webkit_box {
+                                if let Some(baseline) = picture_baseline(doc, result) {
+                                    baseline
+                                } else if style.legacy_webkit_box {
                                     // The compatibility -webkit-box used by legacy
                                     // line clamping does not expose a descendant
                                     // line baseline when it is atomic inline-level.
@@ -4256,7 +4335,7 @@ fn create_line_box(
                                             // A failed image exports the
                                             // baseline of its anonymous
                                             // alternative-text run.
-                                            (doc.node(result.node_id).tag == ElementTag::Image
+                                            (doc.node(result.node_id).is_image_box()
                                                 && doc.node(result.node_id).replaced.is_none())
                                             .then_some(result.first_baseline)
                                             .flatten()
@@ -4267,13 +4346,23 @@ fn create_line_box(
                                             // contain no author-visible line box.
                                             form_control_atomic_baseline(doc, result)
                                         })
+                                } else if hides_its_baseline(doc, result, style) {
+                                    None
                                 } else {
-                                    result.first_baseline
+                                    result
+                                    .first_baseline
+                                    .or_else(|| control_edge_baseline(doc, result))
                                 }
                             })
                             .map(|baseline| baseline.to_f32())
                     });
 
+                // Inside a raised or lowered box, its part of the line moves too.
+                let boxes_shift = *inline_shift_stack.last().unwrap_or(&0.0);
+                let other_items = (line_ascent, line_descent);
+                if boxes_shift != 0.0 {
+                    (line_ascent, line_descent) = (f32::NEG_INFINITY, f32::NEG_INFINITY);
+                }
                 match style.vertical_align {
                     VerticalAlign::Top => {
                         deferred_items.push(DeferredItem {
@@ -4322,14 +4411,14 @@ fn create_line_box(
                     VerticalAlign::TextTop => {
                         // Margin-top of item aligns with parent inline's font ascent.
                         let parent_metrics = inline_metrics_stack.last().unwrap_or(block_metrics);
-                        let font_ascent = parent_metrics.ascent;
+                        let font_ascent = parent_metrics.int_ascent();
                         line_ascent = line_ascent.max(font_ascent);
                         line_descent = line_descent.max((margin_box_height - font_ascent).max(0.0));
                     }
                     VerticalAlign::TextBottom => {
                         // Margin-bottom of item aligns with parent inline's font descent.
                         let parent_metrics = inline_metrics_stack.last().unwrap_or(block_metrics);
-                        let font_descent = parent_metrics.descent;
+                        let font_descent = parent_metrics.int_descent();
                         line_ascent = line_ascent.max((margin_box_height - font_descent).max(0.0));
                         line_descent = line_descent.max(font_descent);
                     }
@@ -4370,18 +4459,17 @@ fn create_line_box(
                         }
                     }
                 }
+                if boxes_shift != 0.0 {
+                    line_ascent = other_items.0.max(line_ascent - boxes_shift);
+                    line_descent = other_items.1.max(line_descent + boxes_shift);
+                }
             }
             // OpenTag: push this inline element's font metrics onto the stack
             // so nested content uses the parent inline's metrics for vertical-align.
             InlineItemType::OpenTag => {
                 let item = &items_data.items[item_result.item_index];
                 let style = &items_data.styles[item.style_index];
-                let font_desc = style_to_font_description(style);
-                let font = doc.resolve_font(font_desc);
-                let metrics = font
-                    .font_metrics()
-                    .copied()
-                    .unwrap_or_default()
+                let metrics = collected_items::primary_font_metrics(doc, style)
                     .relative_to_baseline(ifc_baseline);
                 let item_lh =
                     compute_line_height_metrics(&metrics, &style.line_height, style.font_size);
@@ -4420,7 +4508,7 @@ fn create_line_box(
                     item_lh.ascent,
                     item_lh.descent,
                     element_line_height,
-                );
+                ) + inline_shift_stack.last().unwrap_or(&0.0);
                 // Font metrics from an inline box only enlarge an established
                 // line. A line made solely of empty, undecorated inline boxes
                 // is zero-height under CSS 2.1 §9.4.2.
@@ -4444,11 +4532,13 @@ fn create_line_box(
                 }
                 inline_metrics_stack.push(metrics);
                 inline_font_size_stack.push(style.font_size);
+                inline_shift_stack.push(baseline_shift);
             }
             // CloseTag: pop the parent inline's font metrics.
             InlineItemType::CloseTag => {
                 inline_metrics_stack.pop();
                 inline_font_size_stack.pop();
+                inline_shift_stack.pop();
             }
             InlineItemType::Control => {
                 // A semantic <br> has no inline-size or painted fragment, but
@@ -4478,12 +4568,7 @@ fn create_line_box(
                             block_style.font_size,
                         )
                     } else {
-                        let font_desc = style_to_font_description(style);
-                        let font = doc.resolve_font(font_desc);
-                        let metrics = font
-                            .font_metrics()
-                            .copied()
-                            .unwrap_or_default()
+                        let metrics = collected_items::primary_font_metrics(doc, style)
                             .relative_to_baseline(ifc_baseline);
                         compute_line_height_metrics(&metrics, &style.line_height, style.font_size)
                     };
@@ -4597,7 +4682,7 @@ fn create_line_box(
         let last_style = line_info
             .items
             .last()
-            .map(|r| &items_data.styles[items_data.items[r.item_index].style_index])
+            .map(|r| items_data.styles[items_data.items[r.item_index].style_index].as_ref())
             .unwrap_or(block_style);
         let hyphen_font_desc = style_to_font_description(last_style);
         let hyphen_font = doc.resolve_font(hyphen_font_desc);
@@ -4802,9 +4887,7 @@ fn create_line_box(
         match item_result.item_type {
             InlineItemType::Text => {
                 let style = &items_data.styles[item.style_index];
-                let font_desc = style_to_font_description(style);
-                let font = doc.resolve_font(font_desc);
-                let primary_metrics = font.font_metrics().copied().unwrap_or_default();
+                let primary_metrics = collected_items::primary_font_metrics(doc, style);
                 let alphabetic_metrics =
                     text_line_metrics(primary_metrics, style, item, item_result, items_data);
                 let metrics = alphabetic_metrics.relative_to_baseline(ifc_baseline);
@@ -4969,13 +5052,14 @@ fn create_line_box(
                 // emphasis marks and skip-ink CJK filtering.
                 let text_content = &items_data.text[item_result.text_range.clone()];
                 text_fragment.text_content = Some(text_content.to_string());
+                text_fragment.text_start = item_result.text_range.start;
                 text_fragment.text_run_orientation =
                     resolve_text_run_orientation(style, text_content);
                 // First-line/first-letter layout uses a styled clone of the
                 // inline item stream. Preserve that resolved style on the
                 // fragment; looking the DOM node up again during paint would
                 // lose pseudo colors, backgrounds, shadows, and decorations.
-                text_fragment.inherited_style = Some(Arc::new(style.clone()));
+                text_fragment.inherited_style = Some(Arc::clone(style));
                 text_fragment.offset = PhysicalOffset::new(inline_offset, text_top);
                 // Store the baseline offset (distance from fragment top to baseline)
                 // so paint can use it directly instead of recomputing from metrics.
@@ -5037,12 +5121,7 @@ fn create_line_box(
                 );
                 inline_box_record_stack.push(index);
                 // Push this inline element's font metrics for nested content.
-                let font_desc = style_to_font_description(style);
-                let font = doc.resolve_font(font_desc);
-                let metrics = font
-                    .font_metrics()
-                    .copied()
-                    .unwrap_or_default()
+                let metrics = collected_items::primary_font_metrics(doc, style)
                     .relative_to_baseline(ifc_baseline);
                 inline_metrics_stack.push(metrics);
                 inline_font_size_stack.push(style.font_size);
@@ -5151,7 +5230,9 @@ fn create_line_box(
                         .and_then(|result| {
                             let child_direction =
                                 style.direction.writing_direction(style.writing_mode);
-                            if style.legacy_webkit_box {
+                            if let Some(baseline) = picture_baseline(doc, result) {
+                                baseline
+                            } else if style.legacy_webkit_box {
                                 // Match the legacy atomic -webkit-box baseline:
                                 // synthesize it from the margin-box bottom instead
                                 // of propagating an internal clamped line baseline.
@@ -5168,14 +5249,18 @@ fn create_line_box(
                             {
                                 inline_block_last_line_baseline(doc, result)
                                     .or_else(|| {
-                                        (doc.node(result.node_id).tag == ElementTag::Image
+                                        (doc.node(result.node_id).is_image_box()
                                             && doc.node(result.node_id).replaced.is_none())
                                         .then_some(result.first_baseline)
                                         .flatten()
                                     })
                                     .or_else(|| form_control_atomic_baseline(doc, result))
+                            } else if hides_its_baseline(doc, result, style) {
+                                None
                             } else {
-                                result.first_baseline
+                                result
+                                    .first_baseline
+                                    .or_else(|| control_edge_baseline(doc, result))
                             }
                         });
 
@@ -5210,12 +5295,12 @@ fn create_line_box(
                     VerticalAlign::TextTop => {
                         // Top margin edge aligns with parent font ascent.
                         let parent_metrics = inline_metrics_stack.last().unwrap_or(block_metrics);
-                        baseline - LayoutUnit::from_f32_ceil(parent_metrics.ascent) + margin_top_lu
+                        baseline - LayoutUnit::from_f32(parent_metrics.int_ascent()) + margin_top_lu
                     }
                     VerticalAlign::TextBottom => {
                         // Bottom margin edge aligns with parent font descent.
                         let parent_metrics = inline_metrics_stack.last().unwrap_or(block_metrics);
-                        baseline + LayoutUnit::from_f32_ceil(parent_metrics.descent)
+                        baseline + LayoutUnit::from_f32(parent_metrics.int_descent())
                             - item_height
                             - margin_bottom_lu
                     }
@@ -5316,7 +5401,9 @@ fn create_line_box(
                         candidate.static_position.left + atomic_fragment.offset.left;
                     candidate.static_position.top =
                         candidate.static_position.top + atomic_fragment.offset.top;
-                    if candidate.inline_containing_block_node.is_none() {
+                    if candidate.inline_containing_block_node.is_none()
+                        && !crate::out_of_flow::is_in_top_layer(doc, candidate.node_id)
+                    {
                         candidate.inline_containing_block_node = containing_inline;
                     }
                     line_oof_candidates.push(candidate);
@@ -5520,8 +5607,6 @@ fn create_line_box(
                 line_height,
                 block_metrics,
                 block_style.font_size,
-                block_style.line_clamp == div_style::LineClamp::None
-                    && space.line_clamp_context.is_none(),
                 ifc_baseline,
             )
         })
@@ -5854,6 +5939,11 @@ fn apply_ellipsis_marker(
     let target_width = available_width - ellipsis_width;
 
     let is_rtl = block_style.direction == Direction::Rtl;
+    if !is_line_clamp
+        && super::text_overflow::starts_with_clipped_atomic(line_info, available_width, is_rtl)
+    {
+        return;
+    }
     // An emergency break inside one unbreakable token is not a normal
     // block-ellipsis opportunity. If that token already fills the line,
     // replace it as a unit instead of preserving a first-letter split or a
@@ -6226,7 +6316,7 @@ pub(crate) fn line_clamp_budget(
         return None;
     }
     match style.line_clamp {
-        LineClamp::None => None,
+        LineClamp::None | LineClamp::LegacyLines(_) => None,
         LineClamp::Lines(lines) => {
             let legacy_inactive = style.legacy_webkit_line_clamp
                 && (!style.legacy_webkit_box
@@ -6646,6 +6736,7 @@ pub(crate) fn has_inline_children_with_layout(doc: &dyn LayoutDocument, node_id:
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::inline::items_builder::InlineItemsBuilder;
     use div_dom::ElementTag;
     use div_style::{Color, Direction, Display, Position, WhiteSpace, WritingMode};
 
@@ -6658,6 +6749,20 @@ mod tests {
             line_spacing: ascent + descent + line_gap,
             ..FontMetrics::zero()
         }
+    }
+
+    #[test]
+    fn mathml_elements_give_line_breaking_no_language() {
+        let mut doc = Document::new();
+        let outer = doc.create_node(ElementTag::Div);
+        let inner = doc.create_node(ElementTag::Span);
+        doc.append_child(outer, inner);
+        doc.set_attribute(outer, "lang", "fr");
+        doc.set_attribute(inner, "lang", "ja");
+        let style = ComputedStyle::default();
+        assert_eq!(effective_locale(&doc, inner, &style), Some("ja"));
+        doc.node_mut(inner).namespace = div_dom::Namespace::MathMl;
+        assert_eq!(effective_locale(&doc, inner, &style), Some("fr"));
     }
 
     #[test]
@@ -7013,7 +7118,7 @@ mod tests {
     fn inline_decoration_uses_rounded_font_content_bounds() {
         let metrics = test_metrics(9.296_875, 2.343_75, 0.0);
         let (top, bottom) =
-            inline_decoration_content_bounds(LayoutUnit::from_i32(8), &metrics, true);
+            inline_decoration_content_bounds(LayoutUnit::from_i32(8), &metrics);
         assert_eq!(top, LayoutUnit::from_i32(-1));
         assert_eq!(bottom, LayoutUnit::from_i32(10));
     }
@@ -7080,12 +7185,13 @@ mod tests {
 
     #[test]
     fn line_height_half_leading_odd() {
-        // Odd leading: sub-pixel precision preserved (no floor/ceil rounding)
+        // The half above the text is rounded down to a whole pixel, as Chromium
+        // draws it (tests/fidelity/fixtures/ua-defaults-v1, cases `line-*`).
         let metrics = test_metrics(10.0, 4.0, 2.0);
         let m = compute_line_height_metrics(&metrics, &LineHeight::Length(25.0), 16.0);
-        // leading = 25 - 14 = 11, half = 5.5, rest = 5.5
-        assert_eq!(m.ascent, 15.5);
-        assert_eq!(m.descent, 9.5);
+        // leading = 25 - 14 = 11, 5 above and 6 below
+        assert_eq!(m.ascent, 15.0);
+        assert_eq!(m.descent, 10.0);
     }
 
     #[test]

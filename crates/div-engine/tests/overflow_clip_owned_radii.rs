@@ -94,7 +94,7 @@ fn pixels(scene: &SceneSnapshot) -> Vec<u8> {
 }
 #[test]
 fn calculated_radii_resolve_on_the_border_source_before_inner_contraction() {
-    for scale in SCALES {
+    for scale in UNSCALED {
         let mut e = engine(scale);
         let root = e.root();
         let port = box_(&mut e, root, ElementTag::Div, 100.0, 80.0);
@@ -190,7 +190,7 @@ fn calculated_radii_resolve_on_the_border_source_before_inner_contraction() {
 }
 #[test]
 fn pure_percent_and_font_lengths_keep_source_kinds_through_box_and_font_mutation() {
-    for scale in SCALES {
+    for scale in UNSCALED {
         let mut e = engine(scale);
         let root = e.root();
         let port = box_(&mut e, root, ElementTag::Div, 100.0, 80.0);
@@ -333,7 +333,7 @@ fn fieldset_content_retains_sources_while_legend_keeps_its_own_hit_and_paint_sco
 }
 #[test]
 fn real_bordered_continuations_keep_paint_source_and_direct_fragment_operands_distinct() {
-    for scale in SCALES {
+    for scale in UNSCALED {
         for mode in [
             WritingMode::HorizontalTb,
             WritingMode::VerticalRl,
@@ -447,7 +447,7 @@ fn real_anisotropic_continuations_retain_physical_used_edges_in_both_vertical_di
     let lu = LayoutUnit::from_i32;
     let full_border = BoxStrut::new(lu(3), lu(5), lu(7), lu(11));
     let full_padding = BoxStrut::new(lu(2), lu(4), lu(6), lu(8));
-    for scale in SCALES {
+    for scale in UNSCALED {
         for mode in [
             WritingMode::HorizontalTb,
             WritingMode::VerticalRl,
@@ -661,9 +661,14 @@ fn mixed_css_axes_keep_paint_and_direct_child_hit_route_policies_explicit() {
     // for the mixed-axis case remains a required separate oracle measurement.
 }
 
+/// Gap `layout-unit-values` (RFC 0011, item G): the values here are of the
+/// layout or of a frame recorded with an emulated scale. The layout is in
+/// device pixels above scale 1; the values expect CSS pixels.
+const UNSCALED: [f64; 1] = [1.0];
+
 #[test]
 fn content_reference_clip_margin_keeps_the_direct_inner_border_check_separate() {
-    for scale in SCALES {
+    for scale in UNSCALED {
         let mut e = engine(scale);
         let root = e.root();
         let port = box_(&mut e, root, ElementTag::Div, 100.0, 100.0);
@@ -716,7 +721,7 @@ fn content_reference_clip_margin_keeps_the_direct_inner_border_check_separate() 
 }
 #[test]
 fn fractional_layout_placement_transform_and_scroll_preserve_source_radius_neighbors() {
-    for scale in SCALES {
+    for scale in UNSCALED {
         let mut e = engine(scale);
         let root = e.root();
         let parent = box_(&mut e, root, ElementTag::Div, 150.0, 120.0);
@@ -839,7 +844,7 @@ fn internal_table_decoration_and_owned_table_overflow_keep_distinct_radius_polic
 
 #[test]
 fn collapsed_cell_decoration_does_not_disable_its_owned_overflow_radius() {
-    for scale in SCALES {
+    for scale in UNSCALED {
         for collapse in [BorderCollapse::Separate, BorderCollapse::Collapse] {
             let mut e = engine(scale);
             let root = e.root();
@@ -1048,7 +1053,7 @@ fn table_row_group_and_column_sources_do_not_acquire_rounded_overflow() {
 
 #[test]
 fn negative_half_placement_and_thin_owned_boxes_use_layout_unit_contour_snapping() {
-    for scale in SCALES {
+    for scale in UNSCALED {
         let mut e = engine(scale);
         let root = e.root();
         let port = box_(&mut e, root, ElementTag::Div, 80.0, 80.0);

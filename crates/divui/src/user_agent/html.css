@@ -14,9 +14,10 @@
  * yet, because its local name is `div`: `hidden` on it computes `display: none`
  * where Chromium keeps `block`. That is a named gap, owned by the engine.
  *
- * The parts follow docs/architecture/user-agent-stylesheet.md: this first
- * part is the section's "Hidden elements" (15.3.1) and "The page" (15.3.2).
- * Text and sections, lists, tables and forms follow, one part at a time.
+ * This file holds hidden elements, the page, and text and sections. Lists
+ * are in lists.css, tables in tables.css and form controls in forms.css.
+ * What the section maps from attributes with numbers or colours
+ * (`<table border>`, `<hr size>`) is in div-engine's html_hints.rs.
  *
  * Licence: the WHATWG licenses the Standard's text under CC BY 4.0,
  * https://creativecommons.org/licenses/by/4.0/, and the portions of it
@@ -86,17 +87,14 @@ html, body { display: block; }
 
 body { margin: 8px; }
 
-/* Part 1: text and sections.
+/* Text and sections.
  *
  * Div's sheets have no logical margin properties yet, so the section's
  * `margin-block` and `margin-inline` are written as the physical margins they
- * are in horizontal writing modes. Its `background`, `border-style` and
- * `border-width` shorthands are written as the longhands they set; Div spells
- * a border width as a whole number of pixels. */
+ * are in horizontal writing modes. */
 
 /* 15.3.3 Flow content. The section's rules for `dialog` and `[popover]` are
- * the engine's (RFC 0015), `slot` waits for shadow trees, and `form` and
- * `legend` come with the forms part. */
+ * the engine's (RFC 0015), and `slot` waits for shadow trees. */
 
 address, blockquote, center, div, figure, figcaption, footer,
 header, hr, listing, main, p, plaintext, pre, search, xmp {
@@ -116,18 +114,55 @@ listing, plaintext, pre, xmp {
 
 pre[wrap] { white-space: pre-wrap; }
 
-/* 15.3.4 Phrasing content. Div's value parser does not yet read
- * `font-weight: bolder` or `font-size: larger` and `smaller`, so the
- * section's rules for `b`, `strong`, `big` and `small`, and the font size of
- * `sub` and `sup`, wait for it. Links, `:focus-visible`, quotes, `ruby`, `br`
- * and `wbr` come in later parts. */
+/* 15.3.5 Bidirectional text. Chromium 147 isolates every block too, which
+ * shows nowhere. */
 
+/* Chromium's standard font and `CanvasText`. Div's own initial family is
+ * `sans-serif`. */
+:root { font-family: "Times New Roman"; color: light-dark(black, white); }
+
+[dir=ltr i] { direction: ltr; unicode-bidi: isolate; }
+[dir=rtl i] { direction: rtl; unicode-bidi: isolate; }
+bdi, output { unicode-bidi: isolate; }
+bdo { unicode-bidi: bidi-override; }
+bdo[dir] { unicode-bidi: isolate-override; }
+
+/* 15.4.1 Embedded content. */
+
+iframe { border: 2px inset; }
+
+/* 15.3.4 Phrasing content. `ruby`, `br` and `wbr` wait for their display
+ * types in sheets.
+ *
+ * Chromium 147 gives a link an `outline-offset` of 1px and the focus outline
+ * the colour rgb(16, 16, 16), 1px wide (tests/fidelity/fixtures/
+ * ua-defaults-v1); the section sets neither. Div keeps no history, so no link
+ * is `:visited`. */
+
+b, strong { font-weight: bolder; }
 cite, dfn, em, i, var { font-style: italic; }
 code, kbd, samp, tt { font-family: monospace; }
 
 sub { vertical-align: sub; }
 sup { vertical-align: super; }
-sub, sup { line-height: normal; }
+/* The section also gives both `line-height: normal`; Chromium 147 lets them
+ * inherit it (ua-defaults-v1, cases `line-*`). */
+sub, sup { font-size: smaller; }
+big { font-size: larger; }
+small { font-size: smaller; }
+
+a[href], area[href] {
+  color: light-dark(#0000EE, #9E9EFF); text-decoration: underline; cursor: pointer;
+}
+a[href]:active, area[href]:active { color: #FF0000; }
+
+:focus-visible { outline: auto 1px rgb(16, 16, 16); }
+a[href]:focus-visible { outline-offset: 1; }
+
+rt { font-size: 50%; }
+
+q::before { content: open-quote; }
+q::after { content: close-quote; }
 
 mark { background-color: yellow; color: black; }
 
@@ -158,53 +193,45 @@ h6 { margin-top: 2.33em; margin-bottom: 2.33em; font-size: 0.67em; }
 
 hr {
   color: gray;
-  border-top-style: inset; border-right-style: inset;
-  border-bottom-style: inset; border-left-style: inset;
-  border-top-width: 1; border-right-width: 1;
-  border-bottom-width: 1; border-left-width: 1;
-  margin-top: 0.5em; margin-bottom: 0.5em;
-  margin-left: auto; margin-right: auto;
+  border: inset 1px;
+  margin: 0.5em auto;
   overflow: hidden;
 }
 
 hr[align=left i] { margin-left: 0; margin-right: auto; }
 hr[align=right i] { margin-left: auto; margin-right: 0; }
 hr[align=center i] { margin-left: auto; margin-right: auto; }
-hr[color], hr[noshade] {
-  border-top-style: solid; border-right-style: solid;
-  border-bottom-style: solid; border-left-style: solid;
+hr[color], hr[noshade] { border-style: solid; }
+
+/* 15.3.8 Tables: the `align` attribute of paragraphs and headings. */
+
+p[align=left i], h1[align=left i], h2[align=left i], h3[align=left i],
+h4[align=left i], h5[align=left i], h6[align=left i], div[align=left i] {
+  text-align: left;
+}
+p[align=right i], h1[align=right i], h2[align=right i], h3[align=right i],
+h4[align=right i], h5[align=right i], h6[align=right i], div[align=right i] {
+  text-align: right;
+}
+p[align=center i], h1[align=center i], h2[align=center i], h3[align=center i],
+h4[align=center i], h5[align=center i], h6[align=center i],
+div[align=center i], center {
+  text-align: center;
+}
+p[align=justify i], h1[align=justify i], h2[align=justify i],
+h3[align=justify i], h4[align=justify i], h5[align=justify i],
+h6[align=justify i], div[align=justify i] {
+  text-align: justify;
 }
 
-/* 15.3.10 Form controls: the `button` element's box. The section gives
- * `button` `display: inline-block`, `text-align: center` and `box-sizing:
- * border-box`; it sets no padding or border. The padding (1px 6px) and the
- * 2px outset border are measured from pinned Chrome 147
- * (tests/fidelity/fixtures/ua-form-controls-v1/chromium-linux.json, SHA-256
- * dc95705500f8c738c219e96c3edba33efe0f819d78bd36ab2d5f1ba9f5c16063).
- *
- * Only the box comes in this part. The section's other rules that match
- * `button` are not here:
- *
- * - `align-content: center`: pinned Chrome 147 computes `normal` for a
- *   button (the fixture above), and this sheet follows Chrome, so the rule is
- *   left out.
- * - The resets of `letter-spacing`, `word-spacing`, `line-height`,
- *   `text-transform`, `text-indent` and `text-shadow` to `initial`: the sheet
- *   parser has no CSS-wide keywords yet, so a button still inherits these
- *   from its parent. Owner: engine (CSS-wide keywords in the style parser).
- * - A button's native appearance (`appearance: auto`, its system colours for
- *   the background and border, its font and cursor, and the focus ring)
- *   waits for the styled-control rule (RFC 0004, prerequisite 3); `input`'s
- *   buttons and the other controls come with it. */
+/* 15.5.5 The details and summary elements. Div draws the disclosure
+ * marker from `list-style-type`. */
 
-button {
-  display: inline-block;
-  box-sizing: border-box;
-  text-align: center;
-  padding-top: 1px; padding-right: 6px;
-  padding-bottom: 1px; padding-left: 6px;
-  border-top-style: outset; border-right-style: outset;
-  border-bottom-style: outset; border-left-style: outset;
-  border-top-width: 2; border-right-width: 2;
-  border-bottom-width: 2; border-left-width: 2;
+details, summary { display: block; }
+details > summary:not(summary ~ summary) {
+  display: list-item;
+  list-style: inside disclosure-closed;
+}
+details[open] > summary:not(summary ~ summary) {
+  list-style-type: disclosure-open;
 }

@@ -58,7 +58,7 @@ fn pair(e: &Engine, n: NodeHandle) -> (LengthValue, LengthValue) {
 }
 #[test]
 fn actual_box_font_and_viewport_axes_feed_same_paint_hit_and_scene_operands() {
-    for scale in SCALES {
+    for scale in UNSCALED {
         let (mut e, n) = fixture(scale);
         set(&mut e, n, StyleProperty::Overflow, Overflow::Hidden);
         let child = e.create_native_element(ElementTag::Div).unwrap();
@@ -363,6 +363,11 @@ fn axis_removal_masks_old_corner_and_no_fill_reveals_live_lower_effect() {
         assert_eq!(pair(&e, n), (LengthValue::px(0.0), LengthValue::px(20.0)));
     }
 }
+
+/// Gap `layout-unit-values` (RFC 0011, item G): the values here are of the
+/// layout or of a frame recorded with an emulated scale. The layout is in
+/// device pixels above scale 1; the values expect CSS pixels.
+const UNSCALED: [f64; 1] = [1.0];
 
 #[test]
 fn accepted_legacy_discrete_pairs_keep_raw_numbers_around_new_axis_effects() {

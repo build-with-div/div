@@ -11,7 +11,17 @@ use div_style::{
     StyleValue, TransformList, TransformOperation,
 };
 
+#[path = "support/device_pixel_boxes.rs"]
+mod recorded;
+
 const SCALES: [f64; 5] = [1.0, 1.25, 1.5, 1.75, 2.0];
+
+/// The rectangles recorded for one element of a page.
+fn recorded_rects(scale: f64, case: &str, step: &str) -> Vec<SceneRect> {
+    let list = recorded::rects(scale, case, step).into_iter();
+    list.map(|[x, y, width, height]| rect(x, y, width, height))
+        .collect()
+}
 
 fn rect(x: f32, y: f32, width: f32, height: f32) -> SceneRect {
     SceneRect {
@@ -151,15 +161,10 @@ fn source_client_rectangles_and_physical_ink_keep_their_measured_distinct_coordi
                 let (mut e, outer, child) = simple(scale, height, visual_top);
                 let movement = visual_top.unwrap_or(0.0);
                 let source_y = height * 0.25 + movement;
-                let expected = if height == 20.0 {
-                    vec![rect(25.0, source_y, 50.0, 10.0)]
-                } else {
-                    vec![
-                        rect(25.0, source_y, 50.0, 20.0),
-                        rect(75.0, source_y, 50.0, 20.0),
-                        rect(125.0, source_y, 50.0, 10.0),
-                    ]
-                };
+                let moved = if visual_top.is_some() { "_moved" } else { "" };
+                let case = format!("fragmented_{height}{moved}");
+                let expected = recorded_rects(scale, &case, "outer");
+                assert_eq!(expected.len(), if height == 20.0 { 1 } else { 3 });
                 assert_eq!(
                     e.client_rects(outer).unwrap(),
                     expected,
@@ -167,7 +172,7 @@ fn source_client_rectangles_and_physical_ink_keep_their_measured_distinct_coordi
                 );
                 assert_eq!(
                     e.client_rects(child).unwrap(),
-                    vec![rect(25.0, source_y, 4.0, 4.0)]
+                    recorded_rects(scale, &case, "child")
                 );
                 let mut raster = SoftwareCompositor::default();
                 let scene = e.scene().unwrap();
@@ -210,13 +215,9 @@ fn nested_source_transforms_map_real_positioned_continuations_before_column_adva
         let (mut e, outer, _inner, child) = nested(scale);
         assert_eq!(
             e.client_rects(outer).unwrap(),
-            vec![rect(25.0, 27.0, 50.0, 25.0), rect(75.0, 27.0, 50.0, 15.0)]
+            recorded_rects(scale, "nested", "outer")
         );
-        let expected = vec![
-            rect(30.0, 41.625, 3.0, 14.25),
-            rect(67.5, 37.125, 3.0, 18.75),
-            rect(105.0, 37.125, 3.0, 12.0),
-        ];
+        let expected = recorded_rects(scale, "nested", "child");
         assert_eq!(e.client_rects(child).unwrap(), expected);
         let stats = e.stats();
         let scene = e.scene().unwrap();
@@ -235,10 +236,7 @@ fn measured_nested_in_flow_principal_parts_remain_a_required_layout_gate() {
         // independent layout defect or substitute the child's correct 38px part.
         assert_eq!(
             e.client_rects(inner).unwrap(),
-            vec![
-                rect(30.0, 41.625, 30.0, 14.25),
-                rect(67.5, 37.125, 30.0, 4.5)
-            ]
+            recorded_rects(scale, "nested", "inner")
         );
     }
 }
@@ -249,13 +247,13 @@ fn source_reference_mutation_removal_and_fitting_neighbor_preserve_native_owners
         let (mut e, outer, child) = simple(scale, 100.0, None);
         assert_eq!(
             e.client_rects(child).unwrap(),
-            vec![rect(25.0, 25.0, 4.0, 4.0)]
+            recorded_rects(scale, "fragmented_100", "child")
         );
         e.set_property(outer, StyleProperty::Height, LengthValue::px(20.0).into())
             .unwrap();
         assert_eq!(
             e.client_rects(child).unwrap(),
-            vec![rect(25.0, 5.0, 4.0, 4.0)]
+            recorded_rects(scale, "fragmented_100", "child_short")
         );
         e.set_property(
             outer,
@@ -265,7 +263,7 @@ fn source_reference_mutation_removal_and_fitting_neighbor_preserve_native_owners
         .unwrap();
         assert_eq!(
             e.client_rects(child).unwrap(),
-            vec![rect(0.0, 0.0, 8.0, 8.0)]
+            recorded_rects(scale, "fragmented_100", "child_untransformed")
         );
         let stats = e.stats();
         let generation = e.scene().unwrap().generation();

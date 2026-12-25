@@ -22,12 +22,24 @@ impl ElementScrollbars {
     }
 }
 
-fn geometry(style: &ComputedStyle, horizontal: bool, vertical: bool) -> ElementScrollbars {
-    let thickness = LayoutUnit::from_i32(match style.scrollbar_width {
-        ScrollbarWidth::Auto => 15,
-        ScrollbarWidth::Thin => 10,
-        ScrollbarWidth::None => 0,
-    });
+/// The thickness of a classic scrollbar under a root zoom: 15 CSS pixels, or
+/// 10 when thin, rounded to whole device pixels.
+pub fn scrollbar_thickness(width: ScrollbarWidth, zoom: f64) -> LayoutUnit {
+    let css_pixels = match width {
+        ScrollbarWidth::Auto => 15.0,
+        ScrollbarWidth::Thin => 10.0,
+        ScrollbarWidth::None => 0.0,
+    };
+    LayoutUnit::from_i32((css_pixels * zoom).round() as i32)
+}
+
+fn geometry(
+    style: &ComputedStyle,
+    zoom: f64,
+    horizontal: bool,
+    vertical: bool,
+) -> ElementScrollbars {
+    let thickness = scrollbar_thickness(style.scrollbar_width, zoom);
     let stable = style.scrollbar_gutter.is_stable();
     let direction = style.direction.writing_direction(style.writing_mode);
     let (overflow_x, overflow_y) = crate::scroll_area::overflow_pair(style);
@@ -89,6 +101,7 @@ pub(crate) fn intrinsic_insets(doc: &dyn LayoutDocument, node: NodeId) -> BoxStr
     let enabled = style.scrollbar_width != ScrollbarWidth::None;
     geometry(
         style,
+        doc.source_document().zoom(),
         enabled && overflow_x == Overflow::Scroll,
         enabled && overflow_y == Overflow::Scroll,
     )
@@ -126,7 +139,8 @@ pub(crate) fn layout(doc: &dyn LayoutDocument, node: NodeId, space: &ConstraintS
     let item = doc.node(node);
     let style = &item.style;
     let viewport_source = crate::scroll_area::viewport_defining_element(doc);
-    let replaced = crate::scroll_area::is_replaced_layout_box(doc, node);
+    let replaced = crate::scroll_area::is_replaced_layout_box(doc, node)
+        && !crate::scroll_area::scrolls_own_text(doc, node);
     // Stable gutters are available on replaced boxes too, although those
     // boxes never own actual scrollbars. Table boxes use adjusted overflow;
     // their track sizing and fragment placement consume different edge struts.
@@ -156,7 +170,8 @@ pub(crate) fn layout(doc: &dyn LayoutDocument, node: NodeId, space: &ConstraintS
     let enabled = style.scrollbar_width != ScrollbarWidth::None && !replaced;
     let mut horizontal = enabled && overflow_x == Overflow::Scroll;
     let mut vertical = enabled && overflow_y == Overflow::Scroll;
-    let mut scrollbars = geometry(style, horizontal, vertical);
+    let zoom = doc.source_document().zoom();
+    let mut scrollbars = geometry(style, zoom, horizontal, vertical);
     loop {
         let mut current = space.clone();
         current.element_scrollbars = Some((node, scrollbars));
@@ -184,7 +199,7 @@ pub(crate) fn layout(doc: &dyn LayoutDocument, node: NodeId, space: &ConstraintS
         }
         horizontal = next_horizontal;
         vertical = next_vertical;
-        scrollbars = geometry(style, horizontal, vertical);
+        scrollbars = geometry(style, zoom, horizontal, vertical);
     }
 }
 
@@ -199,13 +214,14 @@ pub(crate) fn retained_requires_layout(doc: &dyn LayoutDocument, fragment: &Frag
     };
     let style = fragment.layout_style(&doc.node(fragment.node_id).style);
     let enabled = style.scrollbar_width != ScrollbarWidth::None
-        && !crate::scroll_area::is_replaced_layout_box(doc, fragment.node_id);
+        && (!crate::scroll_area::is_replaced_layout_box(doc, fragment.node_id)
+            || crate::scroll_area::scrolls_own_text(doc, fragment.node_id));
     let (x, y) = area.limits();
     let horizontal = enabled
         && (area.overflow_x == Overflow::Scroll || area.overflow_x == Overflow::Auto && x.0 != x.1);
     let vertical = enabled
         && (area.overflow_y == Overflow::Scroll || area.overflow_y == Overflow::Auto && y.0 != y.1);
-    let mut next = geometry(style, horizontal, vertical);
+    let mut next = geometry(style, doc.source_document().zoom(), horizontal, vertical);
     next.insets.left = next.insets.left.min_of(
         (crate::scroll_area::client_rect(fragment, BoxStrut::zero()).width()
             - crate::ScrollArea::used_padding(fragment).inline_sum())

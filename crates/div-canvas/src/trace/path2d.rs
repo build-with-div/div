@@ -131,7 +131,7 @@ fn path_arg<'a>(args: &'a [Value], i: usize, method: &str) -> Result<&'a str, St
 }
 
 /// A `DOMMatrix2DInit` object.
-fn matrix_init(value: &Value) -> Result<DomMatrix2DInit, String> {
+pub(super) fn matrix_init(value: &Value) -> Result<DomMatrix2DInit, String> {
     let object = value
         .as_object()
         .ok_or("addPath: transform is not an object")?;

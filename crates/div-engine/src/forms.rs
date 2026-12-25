@@ -1,5 +1,7 @@
-//! Native form ownership and ordered radio registration over the retained tree.
+//! Native form ownership, labels, form buttons and reset, and ordered radio
+//! registration over the retained tree.
 
+use crate::selector_match::TEXT_FIELD_TYPES;
 use crate::{Engine, EngineError, NodeHandle};
 use div_dom::{ElementTag, FormControlRole, NodeId};
 use div_style::InvalidationClass;
@@ -14,6 +16,347 @@ enum RadioGroupScope {
 pub(crate) struct RadioAssociation {
     scope: Option<RadioGroupScope>,
     name: String,
+}
+
+/// What a click that no listener cancelled does through a label or a form
+/// button: the target itself, or the nearest ancestor that acts on it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ClickActivation {
+    /// A label clicks its control.
+    Label { control: NodeHandle },
+    /// `submitter`, a submit button, submits its form.
+    Submit {
+        form: NodeHandle,
+        submitter: NodeHandle,
+    },
+    /// A reset button resets its form.
+    Reset { form: NodeHandle },
+}
+
+/// What Enter does in the focused element, once no listener cancelled its
+/// `keypress`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EnterKeyAction {
+    /// Nothing: a select, or no form control.
+    None,
+    /// A textarea inserts a line break.
+    LineBreak,
+    /// A button, and an input that opens a chooser, is clicked.
+    Click,
+    /// Any other input submits its form implicitly. A text field commits its
+    /// edit first.
+    Submit { text_field: bool },
+}
+
+/// How a form submits when Enter is pressed in one of its fields.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ImplicitSubmission {
+    /// By a click on its first submit button.
+    Click(NodeHandle),
+    /// Without a submitter: the form has no submit button.
+    Submit(NodeHandle),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum FormButton {
+    Submit,
+    Reset,
+}
+
+/// Labels (HTML Standard, "The label element"). What the standard leaves to
+/// the platform is Chromium 147's, recorded in `forms-activation-v1`.
+impl Engine {
+    pub(crate) fn is_label(&self, handle: NodeHandle) -> Result<bool, EngineError> {
+        Ok(self.local_name(handle)? == Some("label"))
+    }
+
+    /// HTML's labelable elements: the form controls that a label can name.
+    fn is_labelable(&self, handle: NodeHandle) -> Result<bool, EngineError> {
+        Ok(match self.local_name(handle)? {
+            Some("button" | "meter" | "output" | "progress" | "select" | "textarea") => true,
+            Some("input") => self.input_type(handle)? != Some("hidden"),
+            _ => false,
+        })
+    }
+
+    /// The control `label` names, as the DOM's `HTMLLabelElement.control`:
+    /// the element whose ID is its `for`, if that is labelable, or without a
+    /// `for` its first labelable descendant. `None` for any other element.
+    pub fn labeled_control(&self, label: NodeHandle) -> Result<Option<NodeHandle>, EngineError> {
+        if !self.is_label(label)? {
+            return Ok(None);
+        }
+        if let Some(id) = self.attribute(label, "for")? {
+            if !self.is_connected(label)? {
+                return Ok(None);
+            }
+            let Some(control) = self.element_by_id(id) else {
+                return Ok(None);
+            };
+            return Ok(self.is_labelable(control)?.then_some(control));
+        }
+        let mut stack = self.children(label)?;
+        stack.reverse();
+        while let Some(node) = stack.pop() {
+            if self.is_labelable(node)? {
+                return Ok(Some(node));
+            }
+            stack.extend(self.children(node)?.into_iter().rev());
+        }
+        Ok(None)
+    }
+
+    /// Whether a label among `nodes` names `control`.
+    pub(crate) fn is_labeled_by_any(
+        &self,
+        control: NodeHandle,
+        nodes: &[NodeHandle],
+    ) -> Result<bool, EngineError> {
+        if !self.is_labelable(control)? {
+            return Ok(false);
+        }
+        for &node in nodes {
+            // Comparing the ID first avoids a search of the document.
+            if self.is_label(node)?
+                && self
+                    .attribute(node, "for")?
+                    .is_none_or(|id| self.attribute(control, "id") == Ok(Some(id)))
+                && self.labeled_control(node)? == Some(control)
+            {
+                return Ok(true);
+            }
+        }
+        Ok(false)
+    }
+
+    /// HTML's interactive content, whose clicks a label around it leaves
+    /// alone. A `tabindex` does not make an element interactive.
+    fn is_interactive_content(&self, handle: NodeHandle) -> Result<bool, EngineError> {
+        Ok(match self.local_name(handle)? {
+            Some("button" | "details" | "embed" | "iframe" | "label" | "select" | "textarea") => {
+                true
+            }
+            Some("a") => self.attribute(handle, "href")?.is_some(),
+            Some("img" | "object") => self.attribute(handle, "usemap")?.is_some(),
+            Some("audio" | "video") => self.attribute(handle, "controls")?.is_some(),
+            Some("input") => self.input_type(handle)? != Some("hidden"),
+            _ => false,
+        })
+    }
+
+    /// What an uncancelled click on `target` does through a label or a form
+    /// button. A label does nothing when the click is on interactive content
+    /// inside it or on its own control, or when its control is disabled.
+    pub fn click_activation(
+        &self,
+        target: NodeHandle,
+    ) -> Result<Option<ClickActivation>, EngineError> {
+        let path = self.path_to_root(target)?;
+        let mut in_interactive_content = false;
+        for &node in &path {
+            if !in_interactive_content {
+                if let Some(control) = self.labeled_control(node)? {
+                    if !path.contains(&control) && !self.is_effectively_disabled(control)? {
+                        return Ok(Some(ClickActivation::Label { control }));
+                    }
+                }
+            }
+            if let Some(button) = self.form_button(node)? {
+                if !self.is_effectively_disabled(node)? {
+                    return Ok(self.form_owner(node)?.map(|form| match button {
+                        FormButton::Submit => ClickActivation::Submit {
+                            form,
+                            submitter: node,
+                        },
+                        FormButton::Reset => ClickActivation::Reset { form },
+                    }));
+                }
+            }
+            in_interactive_content |= self.is_interactive_content(node)?;
+        }
+        Ok(None)
+    }
+}
+
+/// Submission and reset (HTML Standard, "Form submission", "Implicit
+/// submission" and "Resetting a form").
+impl Engine {
+    fn form_button(&self, handle: NodeHandle) -> Result<Option<FormButton>, EngineError> {
+        Ok(match self.element_tag(handle)? {
+            // A missing or unknown type submits.
+            ElementTag::Button => match self.attribute(handle, "type")? {
+                Some(kind) if kind.eq_ignore_ascii_case("button") => None,
+                Some(kind) if kind.eq_ignore_ascii_case("reset") => Some(FormButton::Reset),
+                _ => Some(FormButton::Submit),
+            },
+            ElementTag::Input => match self.input_type(handle)? {
+                Some("submit" | "image") => Some(FormButton::Submit),
+                Some("reset") => Some(FormButton::Reset),
+                _ => None,
+            },
+            _ => None,
+        })
+    }
+
+    /// Whether the element is one of HTML's submit buttons, disabled or not.
+    pub fn is_submit_button(&self, handle: NodeHandle) -> Result<bool, EngineError> {
+        Ok(self.form_button(handle)? == Some(FormButton::Submit))
+    }
+
+    /// The controls that `form` owns, in tree order.
+    pub(crate) fn form_controls(&self, form: NodeHandle) -> Result<Vec<NodeHandle>, EngineError> {
+        let mut controls = Vec::new();
+        let mut stack = vec![self.tree_root(form)?];
+        while let Some(node) = stack.pop() {
+            if self.controls.contains_key(&node.index) && self.associated_form(node)? == Some(form)
+            {
+                controls.push(node);
+            }
+            stack.extend(self.children(node)?.into_iter().rev());
+        }
+        Ok(controls)
+    }
+
+    fn is_text_field(&self, handle: NodeHandle) -> Result<bool, EngineError> {
+        Ok(self
+            .input_type(handle)?
+            .is_some_and(|kind| TEXT_FIELD_TYPES.contains(&kind)))
+    }
+
+    /// What Enter does in `handle`.
+    pub fn enter_key_action(&self, handle: NodeHandle) -> Result<EnterKeyAction, EngineError> {
+        Ok(match self.element_tag(handle)? {
+            ElementTag::Button => EnterKeyAction::Click,
+            ElementTag::TextArea => EnterKeyAction::LineBreak,
+            ElementTag::Input => match self.input_type(handle)? {
+                Some("button" | "submit" | "reset" | "image" | "color" | "file") => {
+                    EnterKeyAction::Click
+                }
+                _ => EnterKeyAction::Submit {
+                    text_field: self.is_text_field(handle)?,
+                },
+            },
+            _ if self.is_link(handle) => EnterKeyAction::Click,
+            _ => EnterKeyAction::None,
+        })
+    }
+
+    /// How Enter in `field` submits its form: through the first submit
+    /// button the form owns, and not at all when that one is disabled. A form
+    /// without one submits only from a text field that is its only text
+    /// field; disabled text fields count.
+    pub fn implicit_submission(
+        &self,
+        field: NodeHandle,
+    ) -> Result<Option<ImplicitSubmission>, EngineError> {
+        let Some(form) = self.associated_form(field)? else {
+            return Ok(None);
+        };
+        let mut text_fields = 0;
+        for control in self.form_controls(form)? {
+            if self.is_submit_button(control)? {
+                return Ok((!self.is_effectively_disabled(control)?)
+                    .then_some(ImplicitSubmission::Click(control)));
+            }
+            text_fields += usize::from(self.is_text_field(control)?);
+        }
+        Ok((text_fields == 1 && self.is_text_field(field)?)
+            .then_some(ImplicitSubmission::Submit(form)))
+    }
+
+    /// Remember the authored `value` and `selected` that a reset restores.
+    /// The control's live state is written to the same attributes, but not
+    /// through here.
+    pub(crate) fn note_control_default(
+        &mut self,
+        handle: NodeHandle,
+        name: &str,
+        value: Option<&str>,
+    ) {
+        if let Some(control) = self.controls.get_mut(&handle.index) {
+            match name {
+                "value" if control.role != div_dom::FormControlRole::TextArea => {
+                    control.default_value = value.map(str::to_owned);
+                }
+                "selected" => control.default_selected = value.is_some(),
+                _ => {}
+            }
+        }
+    }
+
+    /// Whether the `value` attribute is only the control's default now, as
+    /// HTML's dirty value flag says for a text field, a range,
+    /// a color and a date. Its live value then stays when the attribute
+    /// changes. For the other controls the attribute is the value.
+    pub(crate) fn value_attribute_is_default(&self, handle: NodeHandle) -> bool {
+        use div_dom::FormControlRole as Role;
+        self.controls.get(&handle.index).is_some_and(|control| {
+            control.value_dirty
+                && matches!(
+                    control.role,
+                    Role::TextInput
+                        | Role::Range
+                        | Role::ColorInput
+                        | Role::DateInput
+                )
+        }) && self.input_type(handle) != Ok(Some("hidden"))
+    }
+
+    /// Give every control that `form` owns, disabled ones included, its
+    /// default state back. A checkbox stays indeterminate, and a hidden input
+    /// and a button keep their value.
+    pub fn reset_form_controls(&mut self, form: NodeHandle) -> Result<(), EngineError> {
+        let controls = self.form_controls(form)?;
+        for &control in &controls {
+            match self.element_tag(control)? {
+                ElementTag::Input => match self.input_type(control)? {
+                    Some("checkbox" | "radio") => self.reset_checkedness(control)?,
+                    Some("hidden" | "button" | "submit" | "reset" | "image") => {}
+                    _ => self.reset_control_value(control)?,
+                },
+                ElementTag::TextArea => self.reset_control_value(control)?,
+                ElementTag::Select => self.reset_select(control)?,
+                _ => {}
+            }
+        }
+        // After every radio, because checking one marks its group as changed.
+        for control in controls {
+            self.clean_checkedness(control);
+        }
+        Ok(())
+    }
+
+    /// The options take their authored selectedness, and the select the value
+    /// of the option that leaves selected. Div also takes a `value` attribute
+    /// on the select, which stands when no option has `selected`.
+    fn reset_select(&mut self, select: NodeHandle) -> Result<(), EngineError> {
+        self.reset_control_value(select)?;
+        let options = self.list_of_options(select)?;
+        for &option in &options {
+            if let Some(control) = self.controls.get_mut(&option.index) {
+                let selected = control.default_selected;
+                control.selected = selected;
+                self.sync_bool_attribute(option, "selected", selected);
+            }
+        }
+        let authored_value = self
+            .control_state(select)?
+            .is_some_and(|control| control.default_value.is_some());
+        if authored_value
+            && !options
+                .iter()
+                .any(|option| self.controls[&option.index].default_selected)
+        {
+            return Ok(());
+        }
+        for option in options {
+            if self.option_selectedness(option)? {
+                let value = self.option_value(option)?;
+                return self.set_control_value(select, value);
+            }
+        }
+        Ok(())
+    }
 }
 
 impl Engine {

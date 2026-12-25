@@ -2,22 +2,46 @@
 //!
 //! `style!` hands its CSS text to [`parse_declaration_block`], which splits it
 //! into declarations the way CSS Syntax Level 3 does and parses each value
-//! with the same [`parse_literal`] the runtime uses. The set of accepted values
-//! is therefore exactly what `parse_literal` accepts. The runtime reads the
+//! with the same shorthand expansion and [`crate::parse_value`] the runtime
+//! uses, so both accept the same values. The runtime reads the
 //! `style` attribute with the browser-compatible parser in `inline_style`,
 //! which shares this module's value handling.
 
 use std::ops::Range;
 
-use crate::{parse_literal, StyleProperty, StyleValue};
+use crate::{CustomDeclaration, CustomPropertyName, StyleProperty, StyleValue, UnparsedValue};
 
 /// One declaration of a block, with its byte range in the source text.
 #[derive(Debug, Clone, PartialEq)]
 pub struct BlockDeclaration {
-    pub property: StyleProperty,
-    pub value: StyleValue,
+    pub target: BlockTarget,
     pub important: bool,
     pub source: Range<usize>,
+}
+
+/// What a declaration sets: a standard property or a custom one.
+#[derive(Debug, Clone, PartialEq)]
+pub enum BlockTarget {
+    Property(StyleProperty, StyleValue),
+    Custom(CustomDeclaration),
+}
+
+impl BlockDeclaration {
+    /// The standard property, or `None` for a custom property.
+    pub fn property(&self) -> Option<StyleProperty> {
+        match &self.target {
+            BlockTarget::Property(property, _) => Some(*property),
+            BlockTarget::Custom(_) => None,
+        }
+    }
+
+    /// The standard property's value, or `None` for a custom property.
+    pub fn value(&self) -> Option<&StyleValue> {
+        match &self.target {
+            BlockTarget::Property(_, value) => Some(value),
+            BlockTarget::Custom(_) => None,
+        }
+    }
 }
 
 /// A declaration the block cannot accept, with its byte range in the source.
@@ -61,7 +85,7 @@ pub fn parse_declaration_block(text: &str) -> Result<Vec<BlockDeclaration>, Vec<
             continue;
         }
         match parse_declaration(&cleaned, source.clone()) {
-            Ok(declaration) => declarations.push(declaration),
+            Ok(parsed) => declarations.extend(parsed),
             Err(error) => errors.push(error),
         }
     }
@@ -72,13 +96,16 @@ pub fn parse_declaration_block(text: &str) -> Result<Vec<BlockDeclaration>, Vec<
     }
 }
 
+/// One declaration: a shorthand gives one for each of its longhands, all with
+/// the same source.
 pub(crate) fn parse_declaration(
     text: &str,
     source: Range<usize>,
-) -> Result<BlockDeclaration, BlockError> {
+) -> Result<Vec<BlockDeclaration>, BlockError> {
     let declaration = &text[source.clone()];
     let error = |message: String| BlockError::new(message, source.clone());
-    if top_level_position(declaration, b'{').is_some() {
+    let custom = declaration.trim_start().starts_with("--");
+    if !custom && top_level_position(declaration, b'{').is_some() {
         return Err(error(format!(
             "`{declaration}`: a declaration block holds no nested rules"
         )));
@@ -90,26 +117,32 @@ pub(crate) fn parse_declaration(
     };
     let name = declaration[..colon].trim();
     if name.starts_with("--") {
-        return Err(error(format!(
-            "`{name}`: custom properties are not supported yet"
-        )));
+        let name = CustomPropertyName::new(name).map_err(|literal| error(literal.0))?;
+        let (value, important) = split_important(declaration[colon + 1..].trim());
+        let value = UnparsedValue::parse(value)
+            .map_err(|literal| error(format!("`{name}`: {}", literal.0)))?;
+        return Ok(vec![BlockDeclaration {
+            target: BlockTarget::Custom(CustomDeclaration::new(name, value, 0)),
+            important,
+            source,
+        }]);
     }
-    let lowercase = name.to_ascii_lowercase();
-    let Some(property) = StyleProperty::from_css_name(&lowercase) else {
+    let (value, important) = split_important(declaration[colon + 1..].trim());
+    let Some(declarations) = crate::shorthand::expand(name, value) else {
         return Err(error(format!("unknown Div style property `{name}`")));
     };
-    let (value, important) = split_important(declaration[colon + 1..].trim());
     if value.is_empty() {
         return Err(error(format!("`{name}` has no value")));
     }
-    let value_text = collapse_whitespace(value);
-    let value = parse_literal(property, &value_text).map_err(|literal| error(literal.0))?;
-    Ok(BlockDeclaration {
-        property,
-        value,
-        important,
-        source,
-    })
+    Ok(declarations
+        .map_err(error)?
+        .into_iter()
+        .map(|(property, value)| BlockDeclaration {
+            target: BlockTarget::Property(property, value),
+            important,
+            source: source.clone(),
+        })
+        .collect())
 }
 
 /// The value without a trailing `!important` (any ASCII case, with optional
@@ -299,7 +332,7 @@ pub(crate) fn collapse_whitespace(value: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{Display, Edges, LengthValue};
+    use crate::{parse_literal, Display, LengthValue};
 
     fn parse(text: &str) -> Vec<BlockDeclaration> {
         parse_declaration_block(text).unwrap_or_else(|errors| panic!("{text}: {errors:?}"))
@@ -317,23 +350,26 @@ mod tests {
     fn declarations_parse_with_the_runtime_literal_parser() {
         let block = "padding: 8px 16px; display: flex;\n opacity: 0.25";
         let declarations = parse(block);
-        assert_eq!(declarations.len(), 3);
-        assert_eq!(declarations[0].property, StyleProperty::Padding);
+        assert_eq!(declarations.len(), 6);
+        // A shorthand gives its longhands, all with its source.
+        for (declaration, (property, value)) in declarations.iter().zip([
+            (StyleProperty::PaddingTop, 8.0),
+            (StyleProperty::PaddingRight, 16.0),
+            (StyleProperty::PaddingBottom, 8.0),
+            (StyleProperty::PaddingLeft, 16.0),
+        ]) {
+            assert_eq!(declaration.property(), Some(property));
+            assert_eq!(
+                declaration.value().unwrap().clone(),
+                StyleValue::from(LengthValue::px(value))
+            );
+            assert_eq!(&block[declaration.source.clone()], "padding: 8px 16px");
+        }
         assert_eq!(
-            declarations[0].value,
-            parse_literal(StyleProperty::Padding, "8px 16px").unwrap()
+            declarations[4].value().unwrap().clone(),
+            StyleValue::from(Display::Flex)
         );
-        assert_eq!(
-            declarations[0].value,
-            StyleValue::from(Edges {
-                top: LengthValue::px(8.0),
-                right: LengthValue::px(16.0),
-                bottom: LengthValue::px(8.0),
-                left: LengthValue::px(16.0),
-            })
-        );
-        assert_eq!(declarations[1].value, StyleValue::from(Display::Flex));
-        assert_eq!(&block[declarations[2].source.clone()], "opacity: 0.25");
+        assert_eq!(&block[declarations[5].source.clone()], "opacity: 0.25");
     }
 
     #[test]
@@ -344,7 +380,7 @@ mod tests {
         );
         assert_eq!(declarations.len(), 2);
         assert_eq!(
-            declarations[0].value,
+            declarations[0].value().unwrap().clone(),
             parse_literal(StyleProperty::FontFamily, "\"a;b\", 'c:d'").unwrap()
         );
     }
@@ -353,16 +389,24 @@ mod tests {
     fn whitespace_runs_collapse_outside_strings() {
         assert_eq!(collapse_whitespace("8px \n\t 16px"), "8px 16px");
         assert_eq!(collapse_whitespace("\"a  b\"   c"), "\"a  b\" c");
-        let declarations = parse("padding:\n    8px\n    16px");
+        let values = |text| -> Vec<_> {
+            parse(text)
+                .into_iter()
+                .map(|declaration| declaration.target)
+                .collect()
+        };
         assert_eq!(
-            declarations[0].value,
-            parse_literal(StyleProperty::Padding, "8px 16px").unwrap()
+            values("padding:\n    8px\n    16px"),
+            values("padding: 8px 16px")
         );
     }
 
     #[test]
     fn property_names_are_ascii_case_insensitive() {
-        assert_eq!(parse("Display: flex")[0].property, StyleProperty::Display);
+        assert_eq!(
+            parse("Display: flex")[0].property(),
+            Some(StyleProperty::Display)
+        );
     }
 
     #[test]
@@ -375,7 +419,10 @@ mod tests {
         ] {
             let declarations = parse(block);
             assert!(declarations[0].important, "{block}");
-            assert_eq!(declarations[0].value, StyleValue::from(Display::Flex));
+            assert_eq!(
+                declarations[0].value().unwrap().clone(),
+                StyleValue::from(Display::Flex)
+            );
         }
         assert!(!parse("display: flex")[0].important);
     }
@@ -389,12 +436,12 @@ mod tests {
 
     #[test]
     fn every_invalid_declaration_is_reported() {
-        let errors = messages("colr: red; display: sideways; width; --x: 1; opacity: 1");
+        let errors = messages("colr: red; display: sideways; width; --x: a ! b; opacity: 1");
         assert_eq!(errors.len(), 4, "{errors:?}");
         assert!(errors[0].contains("unknown Div style property `colr`"));
         assert!(errors[1].contains("sideways"), "{}", errors[1]);
         assert!(errors[2].contains("expected `property: value`"));
-        assert!(errors[3].contains("custom properties"));
+        assert!(errors[3].contains("top-level `!`"), "{}", errors[3]);
     }
 
     #[test]

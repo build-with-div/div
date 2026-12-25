@@ -11,11 +11,15 @@ use div_style::{
 };
 use std::collections::HashMap;
 
-const TIMELINE_MICROSECONDS_PER_CSS_PIXEL: f64 = 16.0;
+const TIMELINE_MICROSECONDS_PER_PIXEL: f64 = 16.0;
 
 fn cover_clock_seconds(scroll_offset: f64, cover_start: f64) -> f64 {
-    let microseconds = ((scroll_offset - cover_start) * TIMELINE_MICROSECONDS_PER_CSS_PIXEL) as i64;
+    let microseconds = ((scroll_offset - cover_start) * TIMELINE_MICROSECONDS_PER_PIXEL) as i64;
     microseconds as f64 / 1_000_000.0
+}
+
+fn duration_seconds(cover_start: f64, cover_end: f64) -> f64 {
+    ((cover_end - cover_start) * TIMELINE_MICROSECONDS_PER_PIXEL / 1000.0) / 1000.0
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -55,6 +59,9 @@ pub struct AnimationResolvedTimelineRanges {
 pub(crate) struct ProgressTimelineSnapshot {
     pub source: NodeHandle,
     pub axis: usize,
+    /// Device pixels per CSS pixel: the seconds below count 16 microseconds
+    /// for each device pixel.
+    pub zoom: f64,
     pub scroll_offset: f64,
     pub cover_start: f64,
     pub cover_end: f64,
@@ -80,7 +87,8 @@ impl ProgressTimelineSnapshot {
         // zoom and view_offsets, excluding its current-time/scroll-position
         // sample. Native geometry is already expressed in logical CSS pixels;
         // cover bounds and view crossing distances retain those layout operands.
-        self.cover_start == other.cover_start
+        self.zoom == other.zoom
+            && self.cover_start == other.cover_start
             && self.cover_end == other.cover_end
             && self.entry_crossing_distance == other.entry_crossing_distance
             && self.exit_crossing_distance == other.exit_crossing_distance
@@ -100,8 +108,8 @@ impl ProgressTimelineSnapshot {
             cover_end: Some(self.cover_end),
             range_start: self.range.start,
             range_end: self.range.end,
-            duration_ms: Some(self.duration_seconds * 1000.0),
-            current_time_ms: local_time_seconds.map(|time| time * 1000.0),
+            duration_ms: Some(duration_seconds(self.cover_start, self.cover_end) * 1000.0),
+            current_time_ms: local_time_seconds.map(|time| time * 1000.0 / self.zoom),
             current_time_percentage: local_time_seconds
                 .map(|time| time / self.duration_seconds * 100.0),
         }
@@ -332,7 +340,7 @@ fn minimum_length(length: &div_geometry::Length, extent: f64) -> f64 {
     } else if length.is_percent() {
         basis * length.value() / 100.0
     } else if length.is_calculated() {
-        length.calc_offset() + length.value() / 100.0 * basis
+        length.calculated(basis)
     } else {
         0.0
     };
@@ -366,26 +374,24 @@ fn stickiness(stuck: f64, sticky: f64, viewport: f64, size: f64, target: f64) ->
 }
 
 impl Engine {
+    /// A timeline inset or range offset in CSS pixels.
     fn resolve_timeline_length(
         &self,
         reference: NodeId,
         value: LengthValue,
     ) -> div_geometry::Length {
-        let style = &self.document.node(reference).style;
-        let root_style = &self.document.node(self.document.root()).style;
-        let viewport = (
-            self.viewport.logical_width() as f32,
-            self.viewport.logical_height() as f32,
-        );
+        let style = self.document.node(reference).computed_style();
+        let root_font = self.root_font_size();
+        let viewport = self.css_viewport();
         if value.depends_on_font_metrics() {
             value.resolve_with_font_metrics(
                 viewport,
                 style.font_size,
-                root_style.font_size,
+                root_font,
                 self.native_font_length_metrics(style),
             )
         } else {
-            value.resolve(viewport, style.font_size, root_style.font_size)
+            value.resolve(viewport, style.font_size, root_font)
         }
     }
 
@@ -488,13 +494,17 @@ impl Engine {
                 AnimationTimelineSource::ViewWithInset { inset, .. } => inset,
                 _ => ViewTimelineInset::default(),
             };
+            let device_inset = |value| {
+                let inset = self.resolve_timeline_length(subject, value);
+                div_style::zoomed_length(inset, self.document.zoom())
+            };
             let start_inset = inset
                 .start
-                .map(|value| self.resolve_timeline_length(subject, value))
+                .map(device_inset)
                 .unwrap_or_else(|| start_inset.clone());
             let end_inset = inset
                 .end
-                .map(|value| self.resolve_timeline_length(subject, value))
+                .map(device_inset)
                 .unwrap_or_else(|| end_inset.clone());
             start = position - viewport + minimum_length(&end_inset, viewport);
             end = position + size - minimum_length(&start_inset, viewport);
@@ -603,6 +613,10 @@ impl Engine {
         if end <= start {
             return None;
         }
+        // Everything up to the snapshot is in the layout's pixels, also the
+        // clock: it counts whole microseconds, 16 for each device pixel
+        // (device-pixel-boxes-v1, `timelines`).
+        let zoom = self.document.zoom();
         let cover = TimelineRangeBounds { start, end };
         // ToFractionalOffset bypasses named conversion when ViewOffsets==(0,0),
         // including an ordinary Scroll timeline and a zero-size View subject.
@@ -654,15 +668,15 @@ impl Engine {
             if let Some(range) = legacy_range {
                 (
                     TimelineRangeBounds {
-                        start: range.start,
-                        end: range.end,
+                        start: range.start * zoom,
+                        end: range.end * zoom,
                     },
                     TimelineRangeBounds {
-                        start: start + range.start,
-                        end: start + range.end,
+                        start: start + range.start * zoom,
+                        end: start + range.end * zoom,
                     },
-                    range.start / (end - start),
-                    range.end / (end - start),
+                    range.start * zoom / (end - start),
+                    range.end * zoom / (end - start),
                 )
             } else {
                 let (range, reference) = browser_range?;
@@ -670,6 +684,7 @@ impl Engine {
                 let resolve = |endpoint: TimelineRangeOffset| {
                     let bounds = named_ranges.get(endpoint.name);
                     let value = self.resolve_timeline_length(reference, endpoint.offset);
+                    let value = div_style::zoomed_length(value, zoom);
                     let offset = minimum_length(&value, bounds.end - bounds.start);
                     let absolute = bounds.start + offset;
                     let relative = absolute - start;
@@ -694,32 +709,46 @@ impl Engine {
                     end_fraction,
                 )
             };
-        let duration_seconds =
-            ((end - start) * TIMELINE_MICROSECONDS_PER_CSS_PIXEL / 1000.0) / 1000.0;
+        let duration_seconds = duration_seconds(start, end);
         let attachment_start_seconds = attachment_start_fraction * duration_seconds;
         let attachment_end_seconds = attachment_end_fraction * duration_seconds;
         // ComputeTimelineState converts cover-relative time to integer
         // microseconds *before* animation attachment/start alignment. Rust's
         // float-to-i64 conversion has the same finite truncation/saturation.
         let timeline_seconds = cover_clock_seconds(scroll_offset, start);
+        // Snapshots are in CSS pixels.
+        let css = |value: f64| self.css_px(value);
+        let css_bounds = |bounds: TimelineRangeBounds| TimelineRangeBounds {
+            start: css(bounds.start),
+            end: css(bounds.end),
+        };
         Some(ProgressTimelineSnapshot {
             source,
             axis,
-            scroll_offset,
-            cover_start: start,
-            cover_end: end,
-            range,
+            zoom,
+            scroll_offset: css(scroll_offset),
+            cover_start: css(start),
+            cover_end: css(end),
+            range: css_bounds(range),
             legacy_oriented,
             attachment_start_fraction,
             attachment_end_fraction,
-            attachment_bounds,
-            named_ranges,
-            entry_crossing_distance,
-            exit_crossing_distance,
+            attachment_bounds: css_bounds(attachment_bounds),
+            named_ranges: NamedTimelineRanges {
+                cover: css_bounds(named_ranges.cover),
+                contain: css_bounds(named_ranges.contain),
+                entry: css_bounds(named_ranges.entry),
+                entry_crossing: css_bounds(named_ranges.entry_crossing),
+                exit: css_bounds(named_ranges.exit),
+                exit_crossing: css_bounds(named_ranges.exit_crossing),
+                scroll: css_bounds(named_ranges.scroll),
+            },
+            entry_crossing_distance: css(entry_crossing_distance),
+            exit_crossing_distance: css(exit_crossing_distance),
             cover_time_seconds: timeline_seconds,
             attachment_start_seconds,
             attachment_end_seconds,
-            scroll_maximum: maximum,
+            scroll_maximum: css(maximum),
             duration_seconds,
         })
     }

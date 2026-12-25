@@ -13,11 +13,9 @@
 
 use div::prelude::*;
 
-use crate::css::{
-    black_shadow, element, set, set_border, set_border_color, set_box_shadow, set_color,
-    with_opacity,
-};
+use crate::css::{black_shadow, set, set_border, set_transition, styled, with_opacity};
 use crate::current_theme;
+use crate::states::{ring, theme_name, translucent, StateRules, When};
 
 /// `variant` in shadcn's `buttonVariants`.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -51,26 +49,48 @@ pub enum ButtonSize {
     Lg,
 }
 
-/// A shadcn/ui button holding `children`.
-///
-/// Every prop is required in `view!`, which does not fill omitted optional
-/// props yet.
+/// A shadcn/ui button holding `children`. In a form it submits; `button_type`
+/// is `"reset"` or `"button"` for one that doesn't.
 #[allow(non_snake_case)]
 #[component]
 pub fn Button(
     variant: ButtonVariant,
     size: ButtonSize,
     disabled: bool,
+    #[prop(default = "submit")] button_type: &'static str,
     children: Vec<ViewNode>,
 ) -> ViewNode {
+    let button = Element::create(&current_document(), "button").expect("create a button");
+    // HTML's default type needs no attribute.
+    if button_type != "submit" {
+        button
+            .set_attribute("type", button_type)
+            .expect("set the button's type");
+    }
+    style_button(&button, "button", variant, size, disabled);
+    for child in children {
+        mount_view(&button, child);
+    }
+    ViewNode::Element(button)
+}
+
+/// Give `button`, a `<button>`, the look of a [`Button`] of `variant` and
+/// `size` with `data-slot` `slot`: what shadcn's `asChild` does when a part
+/// such as a dialog's trigger renders through a `Button`.
+pub(crate) fn style_button(
+    button: &Element,
+    slot: &str,
+    variant: ButtonVariant,
+    size: ButtonSize,
+    disabled: bool,
+) {
     let theme = current_theme();
     // `rounded-md`: calc(var(--radius) * 0.8).
     let radius = format!("{}px", theme.radius * 0.8);
-    let button = element(
-        "button",
-        "button",
+    styled(
+        button,
+        slot,
         &[
-            ("background-color", "transparent"),
             ("display", "inline-flex"),
             ("flex-shrink", "0"),
             ("align-items", "center"),
@@ -85,6 +105,7 @@ pub fn Button(
             ("outline-style", "none"),
         ],
     );
+    let button = button.clone();
     // Chromium drops a button's native look once the author styles its
     // background or border; Div is told explicitly.
     button
@@ -96,7 +117,6 @@ pub fn Button(
     button
         .set_attribute("data-size", size.name())
         .expect("set data-size");
-    set_color(&button, "color", theme.foreground);
 
     match size {
         ButtonSize::Default => set(&button, &[("height", "36px"), ("padding", "8px 16px")]),
@@ -118,54 +138,132 @@ pub fn Button(
         ButtonSize::Lg => set(&button, &[("height", "40px"), ("padding", "0 24px")]),
     }
 
-    match variant {
-        ButtonVariant::Default => {
-            set_color(&button, "background-color", theme.primary);
-            set_color(&button, "color", theme.primary_foreground);
-        }
+    // The properties the states change are the state class's: its base
+    // rule, then `hover:`, then `focus-visible:` (Tailwind's order), then
+    // the `dark:` variants, which outrank a plain `hover:` of the same
+    // specificity because they come later.
+    let accent_hover = |rule: crate::states::Rule, background: String| {
+        rule.set("background-color", background)
+            .set("color", theme.accent_foreground)
+    };
+    let mut shadow = Vec::new();
+    let mut rules = StateRules::default();
+    rules = match variant {
+        ButtonVariant::Default => rules
+            .rule(&[], |rule| {
+                rule.set("background-color", theme.primary)
+                    .set("color", theme.primary_foreground)
+            })
+            .rule(&[When::Hover], |rule| {
+                rule.set("background-color", with_opacity(theme.primary, 90))
+            }),
         ButtonVariant::Destructive => {
-            let background = if theme.dark {
-                with_opacity(theme.destructive, 60)
-            } else {
-                theme.destructive.css().to_owned()
-            };
-            set_color(&button, "background-color", background);
             // `text-white`: Tailwind's `--color-white`, #fff.
-            set(&button, &[("color", "#fff")]);
+            let base = rules.rule(&[], |rule| {
+                let background = if theme.dark {
+                    with_opacity(theme.destructive, 60)
+                } else {
+                    theme.destructive.css().to_owned()
+                };
+                rule.set("background-color", background)
+                    .set("color", "#fff")
+            });
+            // `dark:bg-destructive/60` comes after `hover:bg-destructive/90`
+            // with the same specificity, so a dark button keeps it.
+            if theme.dark {
+                base
+            } else {
+                base.rule(&[When::Hover], |rule| {
+                    rule.set("background-color", with_opacity(theme.destructive, 90))
+                })
+            }
         }
         ButtonVariant::Outline => {
             set_border(&button, "1");
             // `shadow-xs`: 0 1px 2px 0 rgb(0 0 0 / 0.05)
-            set_box_shadow(&button, vec![black_shadow(0.0, 1.0, 2.0, 0.0, 0.05)]);
-            if theme.dark {
-                set_border_color(&button, theme.input);
-                set_color(&button, "background-color", with_opacity(theme.input, 30));
-            } else {
-                // Every element's border is `--border` (shadcn's base layer).
-                set_border_color(&button, theme.border);
-                set_color(&button, "background-color", theme.background);
-            }
+            shadow.push(black_shadow(0.0, 1.0, 2.0, 0.0, 0.05));
+            let layers = shadow.clone();
+            rules
+                .rule(&[], move |rule| {
+                    let rule = rule.set("color", theme.foreground).shadow(layers);
+                    if theme.dark {
+                        rule.border_color(theme.input)
+                            .set("background-color", with_opacity(theme.input, 30))
+                    } else {
+                        // Every element's border is `--border` (shadcn's base
+                        // layer).
+                        rule.border_color(theme.border)
+                            .set("background-color", theme.background)
+                    }
+                })
+                .rule(&[When::Hover], |rule| {
+                    // `dark:hover:bg-input/50` outranks `hover:bg-accent`.
+                    let background = if theme.dark {
+                        with_opacity(theme.input, 50)
+                    } else {
+                        theme.accent.css().to_owned()
+                    };
+                    accent_hover(rule, background)
+                })
         }
-        ButtonVariant::Secondary => {
-            set_color(&button, "background-color", theme.secondary);
-            set_color(&button, "color", theme.secondary_foreground);
-        }
-        ButtonVariant::Ghost => {}
+        ButtonVariant::Secondary => rules
+            .rule(&[], |rule| {
+                rule.set("background-color", theme.secondary)
+                    .set("color", theme.secondary_foreground)
+            })
+            .rule(&[When::Hover], |rule| {
+                rule.set("background-color", with_opacity(theme.secondary, 80))
+            }),
+        ButtonVariant::Ghost => rules
+            .rule(&[], |rule| {
+                rule.set("background-color", "transparent")
+                    .set("color", theme.foreground)
+            })
+            .rule(&[When::Hover], |rule| {
+                // `dark:hover:bg-accent/50` outranks `hover:bg-accent`.
+                let background = if theme.dark {
+                    with_opacity(theme.accent, 50)
+                } else {
+                    theme.accent.css().to_owned()
+                };
+                accent_hover(rule, background)
+            }),
         ButtonVariant::Link => {
-            set_color(&button, "color", theme.primary);
             set(&button, &[("text-underline-offset", "4px")]);
+            rules
+                .rule(&[], |rule| {
+                    rule.set("background-color", "transparent")
+                        .set("color", theme.primary)
+                })
+                .rule(&[When::Hover], |rule| {
+                    rule.set("text-decoration-line", "underline")
+                })
         }
-    }
+    };
+    // `focus-visible:border-ring focus-visible:ring-[3px]` in
+    // `ring-ring/50`, or for the destructive variant `ring-destructive/20`
+    // (`dark:` /40).
+    let ring_color = match (variant, theme.dark) {
+        (ButtonVariant::Destructive, false) => translucent(theme.destructive, 0.2),
+        (ButtonVariant::Destructive, true) => translucent(theme.destructive, 0.4),
+        _ => translucent(theme.ring, 0.5),
+    };
+    let mut focused = vec![ring(ring_color)];
+    focused.extend(shadow);
+    rules
+        .rule(&[When::FocusVisible], |rule| {
+            rule.border_color(theme.ring).shadow(focused)
+        })
+        .apply(
+            &button,
+            &format!("div-button-{}-{}", variant.name(), theme_name(theme)),
+        );
+    set_transition(&button, "all");
 
     if disabled {
         button.set_attribute("disabled", "").expect("set disabled");
         set(&button, &[("pointer-events", "none"), ("opacity", "0.5")]);
     }
-
-    for child in children {
-        mount_view(&button, child);
-    }
-    ViewNode::Element(button)
 }
 
 impl ButtonVariant {

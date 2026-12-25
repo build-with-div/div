@@ -32,7 +32,7 @@ one PR each, smallest first.
 | 7 | `Element::contains` | Merged (#25) |
 | 2 | Key names on keyboard events, and `repeat` | Merged (#27) |
 | 3 | `view!` fills omitted optional props | Merged (#171) |
-| 1 | `provide_context` / `use_context` | Part A (context, a scope per component) in review; part B (lazy `Children`) next |
+| 1 | `provide_context` / `use_context` | Part A (context, a scope per component) merged (#201); part B (lazy `Children`, `#[prop(into)]`) in review |
 
 ## Dogfood gaps (sample-git)
 

@@ -102,6 +102,8 @@ pub(super) struct TrackPositions {
     edges: Vec<(LayoutUnit, LayoutUnit)>,
     collapsed: Vec<bool>,
     end: LayoutUnit,
+    /// The end of the last track, or the start of the tracks if there is none.
+    last_line: LayoutUnit,
 }
 
 impl TrackPositions {
@@ -110,11 +112,13 @@ impl TrackPositions {
     /// track sits where the next track starts and adds nothing.
     pub(super) fn new(tracks: &[Track], initial: LayoutUnit, between: LayoutUnit) -> Self {
         let mut start = initial;
+        let mut last_line = initial;
         let mut edges = Vec::with_capacity(tracks.len());
         for track in tracks {
             let end = start + track.base;
             // A clearance follows the area of an item that ends on the track.
             edges.push((start, end - track.fragmentation_clearance));
+            last_line = end;
             if !track.collapsed {
                 start = end + between;
             }
@@ -123,7 +127,26 @@ impl TrackPositions {
             edges,
             collapsed: tracks.iter().map(|track| track.collapsed).collect(),
             end: start,
+            last_line,
         }
+    }
+
+    /// Where an area that starts at `line` begins: after the gutter, except at
+    /// the end of the grid, which has none.
+    pub(super) fn area_start(&self, line: usize) -> LayoutUnit {
+        self.edges
+            .get(line)
+            .map_or(self.last_line, |(start, _)| *start)
+    }
+
+    /// Where an area that ends at `line` stops: before the gutter.
+    pub(super) fn area_end(&self, line: usize) -> LayoutUnit {
+        (0..line)
+            .rev()
+            .find(|index| !self.collapsed[*index])
+            .map(|index| self.edges[index].1)
+            .or(self.edges.first().map(|(start, _)| *start))
+            .unwrap_or(self.last_line)
     }
 
     /// The offset and the size of the area of `span` tracks from `start`. It

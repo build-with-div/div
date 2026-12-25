@@ -8,6 +8,11 @@ use div_style::{
     TimelineRangeOffset, TransformList, TransformOperation, ViewTimelineInset, WritingMode,
 };
 
+/// Gap `emulated-scale-values` (RFC 0011, item G): the values here for 1.25,
+/// 1.5 and 1.75 were recorded with an emulated scale, which lays out in CSS
+/// pixels. Real zoom rounds to device pixels.
+const WHOLE_SCALES: [f64; 2] = [1.0, 2.0];
+
 fn set(
     engine: &mut Engine,
     node: NodeHandle,
@@ -24,6 +29,9 @@ fn box_(engine: &mut Engine, parent: NodeHandle, width: f32, height: f32) -> Nod
     engine.append_child(parent, node).unwrap();
     node
 }
+#[path = "support/device_pixel_boxes.rs"]
+mod recorded;
+
 fn fixture(scale: f64) -> (Engine, NodeHandle, NodeHandle, NodeHandle) {
     let mut engine =
         Engine::new(ViewportMetrics::from_logical_size(500.0, 400.0, scale).unwrap()).unwrap();
@@ -72,13 +80,37 @@ fn scroll(source: NodeHandle, axis: TimelineAxis, start: f64, end: f64) -> Anima
         range: TimelineRange::new(start, end).unwrap(),
     }
 }
+/// A fade over a scroll range as a style sheet's `animation-range` gives it.
+fn animate_range(
+    engine: &mut Engine,
+    source: NodeHandle,
+    target: NodeHandle,
+    range: [f32; 2],
+    options: AnimationOptions,
+) -> AnimationId {
+    let endpoint =
+        |px| TimelineRangeOffset::new(TimelineNamedRange::Cover, LengthValue::px(px)).unwrap();
+    let keyframes = Keyframes::from_values(0.0_f32, 1.0_f32);
+    engine
+        .animate_with_attachment_range(
+            target,
+            PropertyKeyframes::typed(StyleProperty::Opacity, keyframes).unwrap(),
+            options,
+            AnimationTimelineSource::Scroll {
+                source,
+                axis: TimelineAxis::Y,
+            },
+            AnimationAttachmentRange::new(endpoint(range[0]), endpoint(range[1])).unwrap(),
+        )
+        .unwrap()
+}
 fn opacity(engine: &Engine, target: NodeHandle) -> f32 {
     engine.computed_style(target).unwrap().opacity
 }
 
 #[test]
-fn logical_axes_and_negative_origins_share_retained_scroll_geometry_at_five_scales() {
-    for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+fn logical_axes_and_negative_origins_share_retained_scroll_geometry_at_two_scales() {
+    for scale in WHOLE_SCALES {
         for mode in [
             WritingMode::HorizontalTb,
             WritingMode::VerticalRl,
@@ -473,7 +505,9 @@ fn progress_timeline_idle_transitions_cancel_and_reactivation_starts_again() {
 
 #[test]
 fn integer_scroll_api_and_fractional_attachment_alignment_keep_distinct_clock_policies() {
-    for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+    // CSS pixel arithmetic: milliseconds are Div's own unit for progress, and a
+    // length's 1/64 pixel is a device pixel's, so 1 and 2 are enough.
+    for scale in WHOLE_SCALES {
         let (mut engine, source, _, target) = fixture(scale);
         let id = animate(
             &mut engine,
@@ -806,7 +840,7 @@ fn genuine_cover_and_attachment_changes_rebuild_normalized_phase_context() {
 
 #[test]
 fn equal_attachment_endpoints_preserve_manual_start_and_cached_phase_operands() {
-    for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+    for scale in WHOLE_SCALES {
         let (mut engine, source, _, target) = fixture(scale);
         engine.scroll_to(source, 0.0, 25.0).unwrap();
         let id = engine
@@ -1036,10 +1070,10 @@ fn reverse_zero_duration_reentry_keeps_start_alignment_without_filling_the_inter
 }
 
 #[test]
-fn tiny_ordinary_overflow_has_no_active_scroll_timeline_at_five_scales() {
+fn tiny_ordinary_overflow_has_no_active_scroll_timeline_at_two_scales() {
     // Stock pinned Chromium: these retained sizes both reflect scrollHeight80,
     // legal offsets0..0 and an unresolved ScrollTimeline.currentTime.
-    for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+    for scale in WHOLE_SCALES {
         for excess in [1.0 / 64.0, 9.0 / 64.0] {
             let (mut engine, source, content, target) = fixture(scale);
             set(
@@ -1076,7 +1110,7 @@ fn tiny_ordinary_overflow_has_no_active_scroll_timeline_at_five_scales() {
 
 #[test]
 fn paused_timeline_resize_uses_resolved_percentage_before_new_duration() {
-    for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+    for scale in WHOLE_SCALES {
         let (mut engine, source, subject, target) = fixture(scale);
         set(
             &mut engine,
@@ -1147,7 +1181,7 @@ fn paused_timeline_resize_uses_resolved_percentage_before_new_duration() {
 
 #[test]
 fn pending_pause_preserves_a_discontinuous_seek_inside_a_tiny_finished_range() {
-    for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+    for scale in WHOLE_SCALES {
         let (mut engine, source, subject, target) = fixture(scale);
         set(
             &mut engine,
@@ -1224,7 +1258,7 @@ fn pending_pause_preserves_a_discontinuous_seek_inside_a_tiny_finished_range() {
 
 #[test]
 fn finished_progress_holds_explicit_outside_seeks_and_reenters_in_both_directions() {
-    for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+    for scale in WHOLE_SCALES {
         for rate in [1.0, -1.0] {
             let (mut engine, source, _, target) = fixture(scale);
             let id = animate(
@@ -1301,7 +1335,9 @@ fn finished_progress_holds_explicit_outside_seeks_and_reenters_in_both_direction
 
 #[test]
 fn running_interior_seek_reanchors_but_paused_seek_keeps_the_requested_hold() {
-    for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+    // CSS pixel arithmetic: milliseconds are Div's own unit for progress, and a
+    // length's 1/64 pixel is a device pixel's, so 1 and 2 are enough.
+    for scale in WHOLE_SCALES {
         for rate in [1.0, -1.0] {
             let (mut engine, source, _, target) = fixture(scale);
             let id = animate(
@@ -1389,7 +1425,7 @@ fn inactive_percentage_seek_resolves_before_paused_finished_sampling() {
 
 #[test]
 fn inactive_finish_retains_its_unresolved_start_and_endpoint_until_explicit_play() {
-    for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+    for scale in WHOLE_SCALES {
         for paused in [false, true] {
             for rate in [1.0, -1.0] {
                 let (mut engine, source, _, target) = fixture(scale);
@@ -1450,7 +1486,7 @@ fn inactive_finish_retains_its_unresolved_start_and_endpoint_until_explicit_play
 
 #[test]
 fn finish_naturally_finished_progress_keeps_its_resolved_start_beyond_the_effect_end() {
-    for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+    for scale in WHOLE_SCALES {
         for content_height in [280.0, 380.0] {
             for rate in [1.0, -1.0] {
                 let (mut engine, source, content, target) = fixture(scale);
@@ -1520,7 +1556,7 @@ fn finish_naturally_finished_progress_keeps_its_resolved_start_beyond_the_effect
 
 #[test]
 fn finish_paused_progress_resolves_an_endpoint_and_retains_running_reentry() {
-    for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+    for scale in WHOLE_SCALES {
         for rate in [1.0, -1.0] {
             let (mut engine, source, _, target) = fixture(scale);
             let id = animate(
@@ -1652,7 +1688,7 @@ fn sticky_stage_for_block_flex_grid_preserves_static_ink_bounds_hits_and_normal_
 
 #[test]
 fn normalized_table_helpers_do_not_own_sticky_boundaries_but_hidden_table_does() {
-    for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+    for scale in WHOLE_SCALES {
         let (mut engine, source, content, target) = fixture(scale);
         engine.detach(content).unwrap();
         let table = box_(&mut engine, source, 100.0, 300.0);
@@ -1735,7 +1771,7 @@ fn normalized_table_helpers_do_not_own_sticky_boundaries_but_hidden_table_does()
 
 #[test]
 fn propagated_body_sticky_geometry_and_invalidation_belong_to_viewport() {
-    for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+    for scale in WHOLE_SCALES {
         let mut engine =
             Engine::new(ViewportMetrics::from_logical_size(500.0, 400.0, scale).unwrap()).unwrap();
         let root = engine.root();
@@ -2006,6 +2042,14 @@ fn tiny_effects_snap_before_then_after_and_keep_boundary_alignment_context() {
 #[test]
 fn fractional_attachment_boundary_uses_snapped_active_time_without_resolving_inactive_sources() {
     for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+        // 1/32px is a whole microsecond of the clock from 2 on, and then the
+        // effect hasn't started.
+        let recorded = recorded::values(scale, "timelines", "range_start");
+        let (phase, value) = if recorded[0] == 0.0 {
+            (AnimationPhase::Active, 0.0)
+        } else {
+            (AnimationPhase::Before, 0.25)
+        };
         let (mut engine, source, _, target) = fixture(scale);
         set(
             &mut engine,
@@ -2013,10 +2057,11 @@ fn fractional_attachment_boundary_uses_snapped_active_time_without_resolving_ina
             StyleProperty::Opacity,
             StyleValue::Number(0.25),
         );
-        let id = animate(
+        let id = animate_range(
             &mut engine,
+            source,
             target,
-            scroll(source, TimelineAxis::Y, 1.0 / 32.0, 100.0),
+            [1.0 / 32.0, 100.0],
             AnimationOptions {
                 fill: FillMode::None,
                 ..options()
@@ -2027,14 +2072,11 @@ fn fractional_attachment_boundary_uses_snapped_active_time_without_resolving_ina
                 .animation_timeline_snapshot(id)
                 .unwrap()
                 .unwrap()
-                .current_time_ms,
-            Some(-((1.0_f64 / 32.0 / 100.0) * ((100.0 * 16.0 / 1000.0) / 1000.0)) * 1000.0)
+                .current_time_percentage,
+            Some(recorded[1])
         );
-        assert_eq!(
-            engine.animation_state(id).unwrap().phase,
-            AnimationPhase::Active
-        );
-        assert_eq!(opacity(&engine, target), 0.0);
+        assert_eq!(engine.animation_state(id).unwrap().phase, phase);
+        assert_eq!(opacity(&engine, target), value);
         set(&mut engine, source, StyleProperty::Display, Display::None);
         let inactive = engine.animation_timeline_snapshot(id).unwrap().unwrap();
         assert!(!inactive.active);
@@ -2042,10 +2084,21 @@ fn fractional_attachment_boundary_uses_snapped_active_time_without_resolving_ina
         assert_eq!(opacity(&engine, target), 0.25);
         set(&mut engine, source, StyleProperty::Display, Display::Block);
         engine.animation_timeline_snapshot(id).unwrap();
-        assert_eq!(
-            engine.animation_state(id).unwrap().phase,
-            AnimationPhase::Active
-        );
-        assert_eq!(opacity(&engine, target), 0.0);
+        assert_eq!(engine.animation_state(id).unwrap().phase, phase);
+        assert_eq!(opacity(&engine, target), value);
+    }
+}
+
+#[test]
+fn a_px_range_is_in_css_pixels_at_every_scale() {
+    for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+        let (mut engine, source, _, target) = fixture(scale);
+        let id = animate_range(&mut engine, source, target, [10.0, 60.0], options());
+        engine.scroll_to(source, 0.0, 40.0).unwrap();
+        // As a range in a style sheet. Chromium doesn't scale one from script.
+        let recorded = recorded::values(scale, "timelines", "range_style");
+        let snapshot = engine.animation_timeline_snapshot(id).unwrap().unwrap();
+        assert_eq!(snapshot.current_time_percentage, Some(recorded[2]));
+        assert_eq!(opacity(&engine, target), recorded[4] as f32);
     }
 }

@@ -979,7 +979,7 @@ impl Engine {
         self.scroll_into_view_plan(target, options)?
             .into_iter()
             .map(|(ancestor, x, y)| {
-                self.smooth_scroll_to(ancestor, x, y, duration_ms, easing.clone())
+                self.smooth_scroll_to_device(ancestor, x, y, duration_ms, easing.clone())
             })
             .collect()
     }
@@ -1051,6 +1051,7 @@ impl Engine {
         (!source.parent.is_none()).then_some(source.parent)
     }
 
+    /// The scrollers to move and their new offsets, in device pixels.
     fn scroll_into_view_plan(
         &mut self,
         target: NodeHandle,
@@ -1133,7 +1134,7 @@ impl Engine {
             // CSS pixel, when scroll-padding leaves no positive snapport size.
             snapport[2] = snapport[2].max(1.0 / 64.0);
             snapport[3] = snapport[3].max(1.0 / 64.0);
-            let (x, y) = self.scroll_offset(handle)?;
+            let (x, y) = self.device_scroll_offset(handle)?;
             let (new_x, new_y) = area.clamp_offset(
                 (x + alignment_delta(
                     local.x - margin[0],

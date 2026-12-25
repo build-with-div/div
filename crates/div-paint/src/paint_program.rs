@@ -252,12 +252,15 @@ impl OwnedDraw {
 pub(crate) enum ProgramOperation {
     Save,
     OpacityBarrier,
-    SaveLayerAlpha(Option<Rect>, f32),
+    /// Its bounds, its alpha, and whether text in it keeps LCD antialiasing.
+    SaveLayerAlpha(Option<Rect>, f32, bool),
     SaveLayer {
         bounds: Option<Rect>,
         paint: Option<Paint>,
         flags: SaveLayerFlags,
     },
+    /// A layer that starts with the filtered pixels under it.
+    SaveLayerBackdrop(Paint, skia_safe::ImageFilter),
     Restore,
     RestoreTo(usize),
     Translate(Vector),
@@ -447,8 +450,8 @@ pub(crate) fn replay_operations_with<'a, E>(
             ProgramOperation::OpacityBarrier => {
                 tracked.legacy_helper_boundary();
             }
-            ProgramOperation::SaveLayerAlpha(bounds, alpha) => {
-                tracked.save_layer_alpha_f(*bounds, *alpha);
+            ProgramOperation::SaveLayerAlpha(bounds, alpha, preserve_lcd_text) => {
+                tracked.save_alpha_layer_tracked(*bounds, *alpha, *preserve_lcd_text);
             }
             ProgramOperation::SaveLayer {
                 bounds,
@@ -456,6 +459,9 @@ pub(crate) fn replay_operations_with<'a, E>(
                 flags,
             } => {
                 tracked.save_layer_owned(*bounds, paint.as_ref(), *flags);
+            }
+            ProgramOperation::SaveLayerBackdrop(paint, backdrop) => {
+                tracked.save_layer_backdrop(paint, backdrop);
             }
             ProgramOperation::Restore => {
                 tracked.restore();
@@ -646,6 +652,7 @@ pub(crate) fn record_draw(canvas: &Canvas, make_draw: impl FnOnce() -> OwnedDraw
 
 pub(crate) fn mark_incomplete(canvas: &Canvas, reason: PaintCaptureIncompleteReason) {
     crate::damage::mark_incomplete(canvas);
+    crate::recording_reuse::note_escape(canvas);
     matching(canvas, |capture| {
         if !capture.program.reasons.contains(&reason) {
             capture.program.reasons.push(reason);
@@ -749,33 +756,75 @@ impl<'a> PaintProgramScope<'a> {
 
 impl Drop for PaintProgramScope<'_> {
     fn drop(&mut self) {
-        CAPTURES.with(|state| {
+        let capture = CAPTURES.with(|state| {
             let mut state = state.borrow_mut();
             let index = state
                 .iter()
                 .rposition(|c| c.canvas == self.canvas as *const Canvas as usize)
                 .expect("owned paint-program capture");
-            state.remove(index);
+            state.remove(index)
         });
+        crate::recording_reuse::finish_capture(self.canvas, capture.program);
     }
 }
 
 pub(crate) struct PaintOwnerScope<'a> {
     canvas: &'a Canvas,
+    /// Whether this scope is a fragment's paint.
+    fragment: bool,
+    /// Whether this scope opened a fragment-phase interval on a capture.
+    reuse_interval: bool,
+    /// Whether the fragment's kept recording is to be replayed.
+    replay: bool,
 }
 impl<'a> PaintOwnerScope<'a> {
     pub(crate) fn new(canvas: &'a Canvas, fragment: &Fragment) -> Self {
-        Self::with_phase(canvas, fragment, PaintOwnerPhase::Fragment)
+        Self::with_phase(canvas, fragment, PaintOwnerPhase::Fragment, None)
+    }
+    /// The painter's fragment entry: `offset` and `doc` decide whether the
+    /// fragment's recording could be reused (`recording_reuse`).
+    pub(crate) fn fragment(
+        canvas: &'a Canvas,
+        fragment: &Fragment,
+        offset: div_geometry::PhysicalOffset,
+        doc: &div_dom::Document,
+    ) -> Self {
+        Self::with_phase(
+            canvas,
+            fragment,
+            PaintOwnerPhase::Fragment,
+            Some((offset, doc)),
+        )
     }
     pub(crate) fn contents(canvas: &'a Canvas, fragment: &Fragment) -> Self {
-        Self::with_phase(canvas, fragment, PaintOwnerPhase::Contents)
+        Self::with_phase(canvas, fragment, PaintOwnerPhase::Contents, None)
     }
-    fn with_phase(canvas: &'a Canvas, fragment: &Fragment, phase: PaintOwnerPhase) -> Self {
+    fn with_phase(
+        canvas: &'a Canvas,
+        fragment: &Fragment,
+        phase: PaintOwnerPhase,
+        entry: Option<(div_geometry::PhysicalOffset, &div_dom::Document)>,
+    ) -> Self {
         let owner = PaintProgramOwner {
             node_id: fragment.node_id,
             owns_element_box: fragment.owns_authored_projection_box(),
         };
         let role = layout_scope_role(fragment);
+        let mut reuse_interval = false;
+        let mut replay = false;
+        if phase == PaintOwnerPhase::Fragment {
+            crate::painter::enter_fragment_walk();
+            if let Some(start) = operation_count(canvas) {
+                replay = crate::recording_reuse::enter_fragment(
+                    canvas,
+                    owner,
+                    start,
+                    entry.map(|(offset, _)| offset),
+                    entry.map(|(_, doc)| doc),
+                );
+                reuse_interval = true;
+            }
+        }
         crate::damage::enter_owner(canvas, owner.node_id, owner.owns_element_box, phase);
         matching(canvas, |capture| {
             capture.owners.push(owner);
@@ -784,7 +833,18 @@ impl<'a> PaintOwnerScope<'a> {
                 .operations
                 .push(ProgramOperation::EnterOwner(owner, phase, role));
         });
-        Self { canvas }
+        Self {
+            canvas,
+            fragment: phase == PaintOwnerPhase::Fragment,
+            reuse_interval,
+            replay,
+        }
+    }
+
+    /// Whether the painter replays the fragment's kept recording
+    /// (`recording_reuse::replay`) instead of painting it.
+    pub(crate) fn replays(&self) -> bool {
+        self.replay
     }
 }
 impl Drop for PaintOwnerScope<'_> {
@@ -794,7 +854,79 @@ impl Drop for PaintOwnerScope<'_> {
             capture.owners.pop();
             capture.program.operations.push(ProgramOperation::ExitOwner);
         });
+        if self.reuse_interval {
+            if let Some(end) = operation_count(self.canvas) {
+                crate::recording_reuse::exit_fragment(self.canvas, end);
+            }
+        }
+        if self.fragment {
+            crate::painter::exit_fragment_walk();
+        }
     }
+}
+
+/// A reused recording re-enters a nested owner: what
+/// [`PaintOwnerScope`] does on entry, without a fragment.
+pub(crate) fn replay_enter_owner(
+    canvas: &Canvas,
+    owner: PaintProgramOwner,
+    phase: PaintOwnerPhase,
+    role: PaintLayoutScopeRole,
+) {
+    crate::damage::enter_owner(canvas, owner.node_id, owner.owns_element_box, phase);
+    matching(canvas, |capture| {
+        capture.owners.push(owner);
+        capture
+            .program
+            .operations
+            .push(ProgramOperation::EnterOwner(owner, phase, role));
+    });
+}
+
+/// A reused recording leaves a nested owner.
+pub(crate) fn replay_exit_owner(canvas: &Canvas) {
+    crate::damage::exit_owner(canvas);
+    matching(canvas, |capture| {
+        capture.owners.pop();
+        capture.program.operations.push(ProgramOperation::ExitOwner);
+    });
+}
+
+/// The save count at which the capture on `canvas` started.
+pub(crate) fn capture_base_save_count(canvas: &Canvas) -> Option<usize> {
+    let mut base = None;
+    matching(canvas, |capture| base = Some(capture.base_save_count));
+    base
+}
+
+/// Appends a reused recording's side metadata: its source events, moved to
+/// start at `shift` operations later, and its canvas queries.
+pub(crate) fn replay_side_metadata(
+    canvas: &Canvas,
+    events: &[crate::source_layer_program::PaintSourceEvent],
+    shift: isize,
+    queries: usize,
+) {
+    matching(canvas, |capture| {
+        for event in events {
+            let mut event = event.clone();
+            event.operation = event
+                .operation
+                .checked_add_signed(shift)
+                .expect("a moved source event");
+            capture.program.source_events.push(event);
+        }
+        capture.program.canvas_queries += queries;
+    });
+}
+
+/// The number of operations captured so far on `canvas`, if it is captured.
+pub(crate) fn operation_count(canvas: &Canvas) -> Option<usize> {
+    let mut count = None;
+    matching(canvas, |capture| {
+        count = Some(capture.program.operations.len())
+    });
+    count
 }
 
 pub(crate) fn save_layer(

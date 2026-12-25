@@ -1,0 +1,212 @@
+//! Which SVG element is at a point (SVG 2, section 16.6, pointer events).
+
+use div_dom::{Document, NodeId};
+use div_geometry::PhysicalOffset;
+use div_layout::Fragment;
+use div_style::{PointerEvents, SvgPaintValue, Visibility};
+use div_svg::geometry::{contains_in_fill, contains_in_stroke};
+use div_svg::transform::Matrix;
+use div_svg::viewport::NestedViewport;
+use div_svg::{Point, Rect};
+
+use super::bounds::map_rect;
+use super::style::{fill_rule, stroke_style, Props, Source, Viewport};
+use super::{root, Element, Kind, Painter};
+
+/// The topmost element inside an outer `svg` that a pointer at (`x`, `y`)
+/// hits: a shape whose painted fill or stroke is there, or the `use` that
+/// shows it. The point and `offset`, where `fragment` is, are in layout
+/// pixels. `None` leaves the hit to the `svg` itself.
+pub fn svg_element_at(
+    doc: &Document,
+    fragment: &Fragment,
+    offset: PhysicalOffset,
+    x: f32,
+    y: f32,
+) -> Option<NodeId> {
+    let source = Source { doc };
+    if !source.conditions_hold(fragment.node_id) {
+        return None;
+    }
+    let root = root(source, fragment, offset)?;
+    let painter = Painter::new(source);
+    if painter.clips(fragment.node_id) && !contains(root.clip, Point::new(x, y)) {
+        return None;
+    }
+    let element = Element {
+        node: fragment.node_id,
+        props: Props::own(source.style(fragment.node_id)),
+        instance: false,
+    };
+    let point = Point::new(x - root.origin.0 as f32, y - root.origin.1 as f32);
+    painter.child_at(&element, &root.transform, root.viewport, point)
+}
+
+/// The bounds of an element's geometry inside an outer `svg`, in the
+/// coordinates of the `svg`'s border box, `fragment`. `None` for an element
+/// that is not rendered where it is.
+pub fn svg_element_rect(doc: &Document, fragment: &Fragment, node: NodeId) -> Option<Rect> {
+    let source = Source { doc };
+    let root = root(source, fragment, PhysicalOffset::zero())?;
+    let painter = Painter::new(source);
+    let mut path = vec![node];
+    loop {
+        let parent = doc.node(*path.last()?).parent;
+        if parent == fragment.node_id {
+            break;
+        }
+        path.push(parent);
+    }
+    let (mut ctm, mut viewport) = (root.transform, root.viewport);
+    let mut element = Element {
+        node: fragment.node_id,
+        props: Props::own(source.style(fragment.node_id)),
+        instance: false,
+    };
+    for step in path.into_iter().rev() {
+        element = painter
+            .rendered_children(&element)
+            .into_iter()
+            .find(|child| child.node == step)?;
+        ctm = ctm.then_apply(&painter.local_transform(step, viewport));
+        if step == node {
+            break;
+        }
+        match painter.kind(step) {
+            Kind::Group => {}
+            Kind::Viewport => {
+                let nested = painter.nested_viewport(step, viewport)?;
+                let (width, height) = nested.content_size();
+                ctm = ctm.then_apply(&nested.content_transform());
+                viewport = Viewport { width, height };
+            }
+            Kind::Use | Kind::Shape | Kind::Nothing => return None,
+        }
+    }
+    let bounds = painter.fill_box(&element, viewport)?;
+    Some(map_rect(&ctm, bounds))
+}
+
+fn contains(rect: Rect, point: Point) -> bool {
+    point.x >= rect.x
+        && point.x < rect.x + rect.width
+        && point.y >= rect.y
+        && point.y < rect.y + rect.height
+}
+
+impl<'a> Painter<'a> {
+    /// The last child painted at the point, which is in the outermost space;
+    /// `ctm` maps the parent's user space to it.
+    fn child_at(
+        &self,
+        parent: &Element<'a>,
+        ctm: &Matrix,
+        viewport: Viewport,
+        point: Point,
+    ) -> Option<NodeId> {
+        self.rendered_children(parent)
+            .iter()
+            .rev()
+            .find_map(|child| self.at(child, ctm, viewport, point))
+    }
+
+    fn at(
+        &self,
+        element: &Element<'a>,
+        parent: &Matrix,
+        viewport: Viewport,
+        point: Point,
+    ) -> Option<NodeId> {
+        let node = element.node;
+        let ctm = parent.then_apply(&self.local_transform(node, viewport));
+        let kind = self.kind(node);
+        if matches!(kind, Kind::Nothing) || self.clipped_out(element, &ctm, viewport, point) {
+            return None;
+        }
+        match kind {
+            Kind::Nothing => None,
+            Kind::Group => self.child_at(element, &ctm, viewport, point),
+            Kind::Viewport => {
+                let nested = self.nested_viewport(node, viewport)?;
+                self.in_viewport(element, &nested, &ctm, point)
+            }
+            Kind::Use => self
+                .with_instance(element, |target| {
+                    if matches!(self.source.name(target.node), "svg" | "symbol") {
+                        let nested = self.instance_viewport(node, target.node, viewport)?;
+                        self.in_viewport(target, &nested, &ctm, point)
+                    } else {
+                        self.at(target, &ctm, viewport, point)
+                    }
+                })?
+                .map(|_| node),
+            Kind::Shape => self
+                .shape_contains(element, viewport, ctm.inverse()?.map(point))
+                .then_some(node),
+        }
+    }
+
+    fn in_viewport(
+        &self,
+        element: &Element<'a>,
+        nested: &NestedViewport,
+        ctm: &Matrix,
+        point: Point,
+    ) -> Option<NodeId> {
+        if self.clips(element.node) && !contains(nested.viewport, ctm.inverse()?.map(point)) {
+            return None;
+        }
+        let (width, height) = nested.content_size();
+        self.child_at(
+            element,
+            &ctm.then_apply(&nested.content_transform()),
+            Viewport { width, height },
+            point,
+        )
+    }
+
+    /// Whether the element's `clip-path` keeps the point out. A clip that is
+    /// not a path, which needs a mask to paint, is not looked at.
+    fn clipped_out(
+        &self,
+        element: &Element<'a>,
+        ctm: &Matrix,
+        viewport: Viewport,
+        point: Point,
+    ) -> bool {
+        let reference = &self.source.style(element.node).clip_path;
+        let Some(clip) = self.clip_path(reference, viewport, &mut Vec::new()) else {
+            return false;
+        };
+        let reference_box = self.fill_box(element, viewport).unwrap_or_default();
+        match (clip.path_based_clip(reference_box), ctm.inverse()) {
+            (Some(path), Some(inverse)) => {
+                let point = inverse.map(point);
+                !path.contains((point.x, point.y))
+            }
+            _ => false,
+        }
+    }
+
+    /// `pointer-events: auto` is `visiblePainted`: the fill and the stroke
+    /// count where the element is visible and they are not `none`.
+    fn shape_contains(&self, element: &Element<'a>, viewport: Viewport, point: Point) -> bool {
+        let props = &element.props;
+        let style = self.source.style(element.node);
+        if *props.visibility != Visibility::Visible || style.pointer_events == PointerEvents::None {
+            return false;
+        }
+        let shape = self.source.shape(element.node, viewport);
+        if shape.empty {
+            return false;
+        }
+        (*props.fill != SvgPaintValue::None
+            && contains_in_fill(&shape.path, point, fill_rule(*props.fill_rule)))
+            || (*props.stroke != SvgPaintValue::None
+                && contains_in_stroke(
+                    &shape.path,
+                    point,
+                    &stroke_style(props, &self.source.context(element.node, viewport)),
+                ))
+    }
+}

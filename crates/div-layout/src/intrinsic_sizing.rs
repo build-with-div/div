@@ -28,7 +28,7 @@ use div_style::FontFamily;
 use crate::block::{resolve_border, resolve_margins, resolve_padding};
 use crate::inline::items::InlineItemType;
 use crate::inline::items_builder::{
-    preprocess_text_for_shaping, style_to_font_description, InlineItemsBuilder, InlineItemsData,
+    preprocess_text_for_shaping, style_to_font_description, InlineItemsData,
 };
 use crate::inline::line_breaker::find_break_opportunities;
 use crate::length_resolver::{resolve_length, resolve_margin_or_padding};
@@ -358,7 +358,8 @@ fn compute_inline_sequence_intrinsic_sizes(
     node_id: NodeId,
 ) -> MinMaxSizes {
     let container_style = &doc.node(node_id).style;
-    let mut data = InlineItemsBuilder::collect_with_layout(doc, node_id);
+    let mut data =
+        crate::inline::items_builder::InlineItemsBuilder::collect_with_layout(doc, node_id);
     data.shape_for_base_style(container_style);
     measure_block_in_inline_items(doc, &mut data);
     compute_inline_items_intrinsic_sizes(&data, container_style, false)
@@ -965,7 +966,7 @@ fn compute_intrinsic_block_sizes_uncached(
     }
 
     // Replaced elements use their own intrinsic dimensions.
-    if node.replaced.is_some() || is_replaced_element(tag) {
+    if is_replaced(node) {
         return apply_size_containment_with_border(
             style,
             used_border,
@@ -1005,8 +1006,10 @@ fn compute_intrinsic_block_sizes_uncached(
 
     let border = used_border.unwrap_or_else(|| resolve_border(style));
     let padding = resolve_padding(style, LayoutUnit::zero());
-    let bp_inline = border.inline_sum() + padding.inline_sum();
-    let bp_block = border.block_sum() + padding.block_sum();
+    // A forced scrollbar takes its space beside the content.
+    let scrollbars = crate::scrollbars::intrinsic_insets(doc, node_id);
+    let bp_inline = border.inline_sum() + padding.inline_sum() + scrollbars.inline_sum();
+    let bp_block = border.block_sum() + padding.block_sum() + scrollbars.block_sum();
 
     let mut min_inline = LayoutUnit::zero();
     // CSS Sizing 3 §4.1: Max-content inline size must accommodate all floats
@@ -1079,7 +1082,34 @@ fn compute_intrinsic_block_sizes_uncached(
         .iter()
         .map(|(_, child_id, _)| *child_id)
         .collect();
-    for (ordered_index, child_id) in ordered_child_ids.iter().copied().enumerate() {
+    // The inline sizes of purely inline content without floats are measured
+    // below from its flattened items, and its block sizes by laying it out.
+    // What each child would contribute on its own is not used then.
+    let has_inline_children_with_layout =
+        crate::inline::algorithm::has_inline_children_with_layout(doc, node_id);
+    let has_block_children_with_layout = crate::block::has_block_children_with_layout(doc, node_id);
+    let inline_items = (has_inline_children_with_layout && !has_block_children_with_layout)
+        .then(|| crate::inline::collected_items::collect(doc, node_id, None))
+        .filter(|collected| collected.floats.is_empty());
+    let measured_as_inline_items = inline_items.is_some()
+        && multicol_algo.is_none()
+        && ordered_child_ids.iter().all(|&child_id| {
+            let child = doc.node(child_id);
+            child.style.display == div_style::Display::None
+                || child.style.position.is_absolutely_positioned()
+                || (child.style.float == div_style::Float::None
+                    && (is_inline_level(&child.style) || child.tag == ElementTag::Text))
+        });
+    // Tests compare with a layout that measures every child.
+    #[cfg(test)]
+    let measured_as_inline_items =
+        measured_as_inline_items && crate::inline::collected_items::enabled();
+    let children_measured_alone: &[NodeId] = if measured_as_inline_items {
+        &[]
+    } else {
+        &ordered_child_ids
+    };
+    for (ordered_index, child_id) in children_measured_alone.iter().copied().enumerate() {
         let child_style = &doc.node(child_id).style;
 
         // Skip absolutely positioned and display:none children.
@@ -1273,10 +1303,6 @@ fn compute_intrinsic_block_sizes_uncached(
     //
     // Blink: BlockNode::ComputeMinMaxSizes → runs inline layout to
     // determine block-size contribution from inline formatting contexts.
-    let has_inline_children_with_layout =
-        crate::inline::algorithm::has_inline_children_with_layout(doc, node_id);
-    let has_block_children_with_layout = crate::block::has_block_children_with_layout(doc, node_id);
-
     if has_inline_children_with_layout && !has_block_children_with_layout {
         // Intrinsic inline sizing is a property of the flattened inline
         // sequence, not of each direct child in isolation. In particular,
@@ -1286,16 +1312,16 @@ fn compute_intrinsic_block_sizes_uncached(
         // when it lives just inside an inline boundary. Use the same flattened
         // item stream as line layout so decoration edges, forced breaks, and
         // cross-node whitespace collapsing all participate in the result.
-        let (mut inline_data, inline_floats) =
-            InlineItemsBuilder::collect_with_floats(doc, node_id);
-        if inline_floats.is_empty() {
+        if let Some(collected) = &inline_items {
             // Whitespace and breaks belong to the complete IFC even when
             // there are no decoration edges. An atomic box ends Leading,
             // including a real zero-width box; separately measuring its next
             // text child would trim an interior space. Keep the source-order
             // float-row accumulator above when floats require that route.
-            inline_data.shape_for_base_style(style);
-            measure_block_in_inline_items(doc, &mut inline_data);
+            let mut inline_data = collected.shaped(doc, node_id);
+            if !inline_data.block_in_inline.is_empty() {
+                measure_block_in_inline_items(doc, std::sync::Arc::make_mut(&mut inline_data));
+            }
             let inline_sizes = compute_inline_items_intrinsic_sizes(&inline_data, style, false);
             min_inline = inline_sizes.min;
             max_inline = inline_sizes.max;
@@ -2466,7 +2492,7 @@ pub(crate) fn compute_child_intrinsic_contribution_with_layout(
     // For text nodes and inline-level elements, use inline intrinsic sizing.
     // Block-size contribution requires running inline layout at the given
     // width to determine how many lines wrap.
-    let child_intrinsic = if doc.node(child_id).replaced.is_some() || is_replaced_element(child_tag)
+    let child_intrinsic = if is_replaced(doc.node(child_id))
     {
         // Replaced elements are atomic in both axes even when their computed
         // outer display is inline-level. Their natural block size therefore
@@ -2734,7 +2760,7 @@ pub(crate) fn compute_intrinsic_inline_sizes_with_layout(
                 MinMaxSizes::zero()
             }
         }
-        _ if node.replaced.is_some() || is_replaced_element(tag) => {
+        _ if is_replaced(node) => {
             let sizes = compute_replaced_intrinsic_sizes_for_node_with_layout(doc, node_id);
             MinMaxSizes::new(sizes.min_content_inline_size, sizes.max_content_inline_size)
         }
@@ -2805,7 +2831,7 @@ pub(crate) fn has_block_dependent_replaced_descendant(
         let depends_on_block = block_lengths
             .iter()
             .any(|length| length.is_percent() || length.length_type() == LengthType::Calculated);
-        ((child.replaced.is_some() || is_replaced_element(child.tag)) && depends_on_block)
+        (is_replaced(child) && depends_on_block)
             || has_block_dependent_replaced_descendant(doc, child_id)
     })
 }
@@ -2824,8 +2850,7 @@ pub(crate) fn has_nested_block_dependent_replaced_descendant(
         let child = doc.node(child_id);
         if child.style.display == div_style::Display::None
             || child.style.position.is_absolutely_positioned()
-            || child.replaced.is_some()
-            || is_replaced_element(child.tag)
+            || is_replaced(child)
         {
             return false;
         }
@@ -2884,7 +2909,7 @@ fn compute_logical_intrinsic_inline_sizes_impl(
             .map(|text| compute_text_intrinsic_sizes(doc, text, &node.style))
             .unwrap_or_else(MinMaxSizes::zero);
     }
-    if node.replaced.is_some() || is_replaced_element(node.tag) {
+    if is_replaced(node) {
         let physical = compute_replaced_intrinsic_sizes_for_node_with_layout(doc, node_id);
         let direction = IntrinsicAxisMapping::for_style(&node.style).writing_direction;
         return if direction.is_horizontal() {
@@ -2975,7 +3000,7 @@ fn compute_logical_intrinsic_inline_sizes_impl(
                 })
                 .unwrap_or_else(MinMaxSizes::zero)
         } else if let Some(content_block_size) = definite_content_block_size
-            .filter(|_| child.replaced.is_some() || is_replaced_element(child.tag))
+            .filter(|_| is_replaced(child))
         {
             // The intrinsic walk normally measures a replaced child without a
             // containing-block opportunity. Once this vertical container's
@@ -3512,15 +3537,22 @@ fn compute_replaced_intrinsic_sizes_for_node_impl(
     let natural_width = replaced
         .and_then(|content| content.intrinsic_width)
         .unwrap_or(if missing_image {
-            16.0 + source_less_alt_width
+            doc.zoomed(16.0) + source_less_alt_width
         } else {
-            300.0
+            doc.zoomed(300.0)
         });
     let natural_height = replaced
         .and_then(|content| content.intrinsic_height)
-        .unwrap_or(if missing_image { 16.0 } else { 150.0 });
+        .unwrap_or(doc.zoomed(if missing_image { 16.0 } else { 150.0 }));
     let natural_ratio = replaced.and_then(|content| content.intrinsic_ratio);
-    let svg_ratio_only = node.tag == ElementTag::Svg
+    let is_svg = node.tag == ElementTag::Svg
+        || replaced.is_some_and(|content| {
+            matches!(
+                content.resource,
+                div_dom::ReplacedResourceKind::StaticSvg(_)
+            )
+        });
+    let svg_ratio_only = is_svg
         && replaced.is_some_and(|content| {
             !content
                 .intrinsic_width
@@ -3531,11 +3563,12 @@ fn compute_replaced_intrinsic_sizes_for_node_impl(
         })
         && (node.style.width.is_stretch()
             || (node.style.width.is_auto()
-                && node
-                    .style
-                    .aspect_ratio
-                    .as_ref()
-                    .is_some_and(|ratio| ratio.ratio.0 > 0.0 && ratio.ratio.1 > 0.0)));
+                && (natural_ratio.is_some()
+                    || node
+                        .style
+                        .aspect_ratio
+                        .as_ref()
+                        .is_some_and(|ratio| ratio.ratio.0 > 0.0 && ratio.ratio.1 > 0.0))));
     let mut sizes = compute_replaced_intrinsic_sizes_with_natural_and_border(
         &node.style,
         used_border,
@@ -3830,6 +3863,12 @@ fn is_replaced_element(tag: ElementTag) -> bool {
             | ElementTag::Audio
             | ElementTag::Video
     )
+}
+
+/// Whether `node` is laid out as a replaced element. An `img` element that
+/// shows fallback content is the box of that content.
+fn is_replaced(node: &div_dom::NodeData) -> bool {
+    node.replaced.is_some() || (is_replaced_element(node.tag) && !node.image_fallback)
 }
 
 /// Derive height from width using the default aspect ratio.

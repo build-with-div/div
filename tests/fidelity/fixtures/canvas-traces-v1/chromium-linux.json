@@ -335,6 +335,148 @@
    },
    "observations": []
   },
+  "draw-image-basic": {
+   "canvases": {
+    "a": {
+     "height": 60,
+     "sha256": "688f1139b7a667e91797975c3d7d1392789a2306684c3598b029ebf30bc9259c",
+     "width": 80
+    },
+    "blank": {
+     "height": 10,
+     "sha256": "7a12e561363385e9dfeeab326368731c030ed4b374e7f5897ac819159d2884c5",
+     "width": 10
+    },
+    "off": {
+     "height": 20,
+     "sha256": "b193b9a4d789e1b83159421dd63dd95d28efe2d757ea3c3db51ad29d525af890",
+     "width": 30
+    }
+   },
+   "observations": [
+    {
+     "canvas": "a",
+     "get": "imageSmoothingEnabled",
+     "value": true
+    },
+    {
+     "canvas": "a",
+     "get": "imageSmoothingQuality",
+     "value": "low"
+    },
+    {
+     "canvas": "a",
+     "get": "imageSmoothingQuality",
+     "value": "low"
+    },
+    {
+     "canvas": "off",
+     "get": "imageSmoothingEnabled",
+     "value": false
+    }
+   ]
+  },
+  "draw-image-canvas": {
+   "canvases": {
+    "dst": {
+     "height": 40,
+     "sha256": "5c94e6b29caf974d328d6c903697a598dc664e6652944fc1802d8a242bc8baf4",
+     "width": 60
+    },
+    "empty": {
+     "height": 12,
+     "sha256": "1a0295f4bf5986c5f74eca9153a6a4cb10b073a01a76ba4a457fd862c78966a4",
+     "width": 12
+    },
+    "src": {
+     "height": 16,
+     "sha256": "5caf9116c2920406828f87b8884c5c8bd60193e8e83bdad061fc6693788415a8",
+     "width": 20
+    }
+   },
+   "observations": []
+  },
+  "draw-image-quality": {
+   "canvases": {
+    "qhigh": {
+     "height": 64,
+     "sha256": "a07d0cfb679b68ba897c220c705d60b08ea4ac084454537998f3a1bf7954827b",
+     "width": 90
+    },
+    "qlow": {
+     "height": 64,
+     "sha256": "a07d0cfb679b68ba897c220c705d60b08ea4ac084454537998f3a1bf7954827b",
+     "width": 90
+    },
+    "qmedium": {
+     "height": 64,
+     "sha256": "a07d0cfb679b68ba897c220c705d60b08ea4ac084454537998f3a1bf7954827b",
+     "width": 90
+    }
+   },
+   "observations": [
+    {
+     "canvas": "qlow",
+     "get": "imageSmoothingQuality",
+     "value": "low"
+    },
+    {
+     "canvas": "qmedium",
+     "get": "imageSmoothingQuality",
+     "value": "medium"
+    },
+    {
+     "canvas": "qhigh",
+     "get": "imageSmoothingQuality",
+     "value": "high"
+    }
+   ]
+  },
+  "draw-image-shadow": {
+   "canvases": {
+    "s": {
+     "height": 50,
+     "sha256": "d99c1e6fd7d9c8019798ea41d6dc0373aad2a1b139d0b4046f38942eb0446c03",
+     "width": 90
+    }
+   },
+   "observations": []
+  },
+  "draw-image-transform": {
+   "canvases": {
+    "m-copy": {
+     "height": 24,
+     "sha256": "d55a124f3dab273bfd58a2aa30ae2682177717dab58822aa3f5a4ab539dfc4cd",
+     "width": 30
+    },
+    "m-destination-over": {
+     "height": 24,
+     "sha256": "3e582d3043d0dbe197558b61dfd89724fb0e711b1bc059af0282d073aad91ca3",
+     "width": 30
+    },
+    "m-multiply": {
+     "height": 24,
+     "sha256": "7e195172958cfa498933560c03dae3f5f4f7e714a3376fb7d47ca99ac4aa78f3",
+     "width": 30
+    },
+    "m-source-in": {
+     "height": 24,
+     "sha256": "aa095ecdb9f65dec222da625308b8fcdc975f3a12e29d19d0a0b2ee0d8acb72f",
+     "width": 30
+    },
+    "m-xor": {
+     "height": 24,
+     "sha256": "8f1a505f834bad38e5a7c51ff99a91e373d94be725397b713a6ed7d21c6f39e8",
+     "width": 30
+    },
+    "t": {
+     "height": 70,
+     "sha256": "eab354c96f3c348f4df36d43eb83e3d8ece1564e6753bb4bbe227b755834878e",
+     "width": 90
+    }
+   },
+   "observations": []
+  },
   "ellipses": {
    "canvases": {
     "c": {
@@ -2070,6 +2212,137 @@
     }
    ]
   },
+  "pattern-basic": {
+   "canvases": {
+    "p": {
+     "height": 60,
+     "sha256": "e9a41fd600a448e8c005fdab196d7767947c29fe265d074db8317112e6d1d2ab",
+     "width": 100
+    },
+    "pt": {
+     "height": 40,
+     "sha256": "8a65aeadadc62997cb63e4b79b417c552644dbb87061b7d8514506f7b0574a3a",
+     "width": 60
+    }
+   },
+   "observations": [
+    {
+     "call": "createPattern",
+     "canvas": "p",
+     "return": "CanvasPattern"
+    },
+    {
+     "call": "createPattern",
+     "canvas": "p",
+     "return": "CanvasPattern"
+    },
+    {
+     "call": "createPattern",
+     "canvas": "p",
+     "return": "CanvasPattern"
+    },
+    {
+     "call": "createPattern",
+     "canvas": "p",
+     "return": "CanvasPattern"
+    },
+    {
+     "call": "createPattern",
+     "canvas": "p",
+     "return": "CanvasPattern"
+    },
+    {
+     "call": "createPattern",
+     "canvas": "p",
+     "return": "CanvasPattern"
+    },
+    {
+     "call": "createPattern",
+     "canvas": "p",
+     "throws": "SyntaxError"
+    },
+    {
+     "call": "createPattern",
+     "canvas": "p",
+     "throws": "SyntaxError"
+    },
+    {
+     "canvas": "p",
+     "get": "fillStyle",
+     "value": {
+      "pattern": "p0"
+     }
+    },
+    {
+     "canvas": "p",
+     "get": "strokeStyle",
+     "value": {
+      "pattern": "pn"
+     }
+    },
+    {
+     "canvas": "p",
+     "get": "fillStyle",
+     "value": "#000000"
+    },
+    {
+     "call": "createPattern",
+     "canvas": "pt",
+     "return": "CanvasPattern"
+    },
+    {
+     "call": "setTransform",
+     "pattern": "po",
+     "throws": "TypeError"
+    },
+    {
+     "call": "createPattern",
+     "canvas": "pt",
+     "return": "CanvasPattern"
+    }
+   ]
+  },
+  "pattern-sources": {
+   "canvases": {
+    "pc": {
+     "height": 30,
+     "sha256": "cec2f1cf70da0aaeda839d4461621673f6b0b8846ebc4cdc6694ebd4f8cb0ac0",
+     "width": 40
+    },
+    "ps": {
+     "height": 40,
+     "sha256": "acd88cc4327d1d98fd1dfd6ead3970fdc4fa4be4b2ee620aa1ed416aef2e1135",
+     "width": 90
+    },
+    "psh": {
+     "height": 40,
+     "sha256": "082b6bea3dcd513c913e0333f95e4ec00fd335cf8b274e0c2a72d72326b8246a",
+     "width": 60
+    },
+    "tile": {
+     "height": 6,
+     "sha256": "194cf708a13511df2dc6f97a9c16ccb4e829340649d683bcb9b07c107464a394",
+     "width": 6
+    }
+   },
+   "observations": [
+    {
+     "call": "createPattern",
+     "canvas": "ps",
+     "return": "CanvasPattern"
+    },
+    {
+     "call": "createPattern",
+     "canvas": "pc",
+     "return": "CanvasPattern"
+    },
+    {
+     "call": "createPattern",
+     "canvas": "psh",
+     "return": "CanvasPattern"
+    }
+   ]
+  },
   "point-in-stroke": {
    "canvases": {
     "c": {
@@ -2618,6 +2891,559 @@
      "value": 3.4028234663852886e+38
     }
    ]
+  },
+  "shadow-attributes": {
+   "canvases": {
+    "c": {
+     "height": 10,
+     "sha256": "7a12e561363385e9dfeeab326368731c030ed4b374e7f5897ac819159d2884c5",
+     "width": 10
+    }
+   },
+   "observations": [
+    {
+     "canvas": "c",
+     "get": "shadowColor",
+     "value": "rgba(0, 0, 0, 0)"
+    },
+    {
+     "canvas": "c",
+     "get": "shadowBlur",
+     "value": 0
+    },
+    {
+     "canvas": "c",
+     "get": "shadowOffsetX",
+     "value": 0
+    },
+    {
+     "canvas": "c",
+     "get": "shadowOffsetY",
+     "value": 0
+    },
+    {
+     "canvas": "c",
+     "get": "shadowBlur",
+     "value": 0.10000000149011612
+    },
+    {
+     "canvas": "c",
+     "get": "shadowBlur",
+     "value": 2
+    },
+    {
+     "canvas": "c",
+     "get": "shadowBlur",
+     "value": 11.869999885559082
+    },
+    {
+     "canvas": "c",
+     "get": "shadowBlur",
+     "value": 3.4028234663852886e+38
+    },
+    {
+     "canvas": "c",
+     "get": "shadowBlur",
+     "value": 3.4028234663852886e+38
+    },
+    {
+     "canvas": "c",
+     "get": "shadowBlur",
+     "value": 3.4028234663852886e+38
+    },
+    {
+     "canvas": "c",
+     "get": "shadowBlur",
+     "value": 3.4028234663852886e+38
+    },
+    {
+     "canvas": "c",
+     "get": "shadowBlur",
+     "value": 3.4028234663852886e+38
+    },
+    {
+     "canvas": "c",
+     "get": "shadowBlur",
+     "value": 0
+    },
+    {
+     "canvas": "c",
+     "get": "shadowBlur",
+     "value": 3.25
+    },
+    {
+     "canvas": "c",
+     "get": "shadowBlur",
+     "value": "-0"
+    },
+    {
+     "canvas": "c",
+     "get": "shadowOffsetX",
+     "value": 5
+    },
+    {
+     "canvas": "c",
+     "get": "shadowOffsetX",
+     "value": -7.300000190734863
+    },
+    {
+     "canvas": "c",
+     "get": "shadowOffsetX",
+     "value": 0.10000000149011612
+    },
+    {
+     "canvas": "c",
+     "get": "shadowOffsetX",
+     "value": 3.4028234663852886e+38
+    },
+    {
+     "canvas": "c",
+     "get": "shadowOffsetX",
+     "value": -3.4028234663852886e+38
+    },
+    {
+     "canvas": "c",
+     "get": "shadowOffsetX",
+     "value": -3.4028234663852886e+38
+    },
+    {
+     "canvas": "c",
+     "get": "shadowOffsetX",
+     "value": -3.4028234663852886e+38
+    },
+    {
+     "canvas": "c",
+     "get": "shadowOffsetX",
+     "value": -3.4028234663852886e+38
+    },
+    {
+     "canvas": "c",
+     "get": "shadowOffsetX",
+     "value": "-0"
+    },
+    {
+     "canvas": "c",
+     "get": "shadowOffsetX",
+     "value": "-0"
+    },
+    {
+     "canvas": "c",
+     "get": "shadowOffsetX",
+     "value": 2.5
+    },
+    {
+     "canvas": "c",
+     "get": "shadowOffsetY",
+     "value": 5
+    },
+    {
+     "canvas": "c",
+     "get": "shadowOffsetY",
+     "value": -7.300000190734863
+    },
+    {
+     "canvas": "c",
+     "get": "shadowOffsetY",
+     "value": 0.10000000149011612
+    },
+    {
+     "canvas": "c",
+     "get": "shadowOffsetY",
+     "value": 3.4028234663852886e+38
+    },
+    {
+     "canvas": "c",
+     "get": "shadowOffsetY",
+     "value": -3.4028234663852886e+38
+    },
+    {
+     "canvas": "c",
+     "get": "shadowOffsetY",
+     "value": -3.4028234663852886e+38
+    },
+    {
+     "canvas": "c",
+     "get": "shadowOffsetY",
+     "value": -3.4028234663852886e+38
+    },
+    {
+     "canvas": "c",
+     "get": "shadowOffsetY",
+     "value": -3.4028234663852886e+38
+    },
+    {
+     "canvas": "c",
+     "get": "shadowOffsetY",
+     "value": "-0"
+    },
+    {
+     "canvas": "c",
+     "get": "shadowOffsetY",
+     "value": "-0"
+    },
+    {
+     "canvas": "c",
+     "get": "shadowOffsetY",
+     "value": 2.5
+    },
+    {
+     "canvas": "c",
+     "get": "shadowColor",
+     "value": "#000000"
+    },
+    {
+     "canvas": "c",
+     "get": "shadowColor",
+     "value": "#800bff"
+    },
+    {
+     "canvas": "c",
+     "get": "shadowColor",
+     "value": "rgba(0, 0, 0, 0)"
+    },
+    {
+     "canvas": "c",
+     "get": "shadowColor",
+     "value": "#ff0000"
+    },
+    {
+     "canvas": "c",
+     "get": "shadowColor",
+     "value": "rgba(18, 52, 86, 0.47)"
+    },
+    {
+     "canvas": "c",
+     "get": "shadowColor",
+     "value": "rgba(18, 52, 86, 0.47)"
+    },
+    {
+     "canvas": "c",
+     "get": "shadowColor",
+     "value": "#000000"
+    },
+    {
+     "canvas": "c",
+     "get": "shadowColor",
+     "value": "rgba(0, 0, 0, 0)"
+    },
+    {
+     "canvas": "c",
+     "get": "shadowColor",
+     "value": "rgba(0, 0, 255, 0.5)"
+    },
+    {
+     "canvas": "c",
+     "get": "shadowColor",
+     "value": "#0a141e"
+    },
+    {
+     "canvas": "c",
+     "get": "shadowColor",
+     "value": "#0000ff"
+    },
+    {
+     "canvas": "c",
+     "get": "shadowColor",
+     "value": "rgba(255, 0, 0, 0.12)"
+    },
+    {
+     "canvas": "c",
+     "get": "shadowColor",
+     "value": "#663399"
+    },
+    {
+     "canvas": "c",
+     "get": "shadowColor",
+     "value": "#00ff00"
+    },
+    {
+     "canvas": "c",
+     "get": "shadowColor",
+     "value": "#00ff00"
+    },
+    {
+     "canvas": "c",
+     "get": "shadowColor",
+     "value": "#ff0000"
+    },
+    {
+     "canvas": "c",
+     "get": "shadowBlur",
+     "value": 4
+    },
+    {
+     "canvas": "c",
+     "get": "shadowOffsetX",
+     "value": 3
+    },
+    {
+     "canvas": "c",
+     "get": "shadowOffsetY",
+     "value": -2
+    },
+    {
+     "canvas": "c",
+     "get": "shadowColor",
+     "value": "#00ff00"
+    },
+    {
+     "canvas": "c",
+     "get": "shadowBlur",
+     "value": "-0"
+    },
+    {
+     "canvas": "c",
+     "get": "shadowOffsetX",
+     "value": 2.5
+    },
+    {
+     "canvas": "c",
+     "get": "shadowOffsetY",
+     "value": 2.5
+    }
+   ]
+  },
+  "shadow-clip": {
+   "canvases": {
+    "c": {
+     "height": 50,
+     "sha256": "dd6e90eb9f3df6a6ff630ca1f98e6057089f353f000b3324f6ebc54bcf716142",
+     "width": 60
+    },
+    "copy": {
+     "height": 50,
+     "sha256": "d0cc63f2ab62310f922ca3b3fe055b77fbf9e4f7981b92343c3eb1bc3312df50",
+     "width": 60
+    }
+   },
+   "observations": []
+  },
+  "shadow-composite": {
+   "canvases": {
+    "copy": {
+     "height": 40,
+     "sha256": "14a4a699e0b6b16b2575ecb4493cfb63b9e67e31a26724f70b5bd7c7125dc80d",
+     "width": 50
+    },
+    "destination-atop": {
+     "height": 40,
+     "sha256": "6c3e71c7b415690c7b69d1b7861118a122608638a30f649749037370b9913367",
+     "width": 50
+    },
+    "destination-in": {
+     "height": 40,
+     "sha256": "7d17cae4e1e19678571190799da0f34faac24de790719827afb220e42e5d38ab",
+     "width": 50
+    },
+    "destination-out": {
+     "height": 40,
+     "sha256": "ce74b2b9299e7f7a776b390e94a5172fe9a9b70e042f70484317d6cbadd8ff58",
+     "width": 50
+    },
+    "destination-over": {
+     "height": 40,
+     "sha256": "b942b705b389981c825baddc403ae51c85a6da157234b92c52bab0c70b2921f3",
+     "width": 50
+    },
+    "lighter": {
+     "height": 40,
+     "sha256": "9579febed9c1a520a44fc250922e061ffccc4530862cfb84d532a312be465622",
+     "width": 50
+    },
+    "multiply": {
+     "height": 40,
+     "sha256": "7cabb0accfd0edbf366d80983ce79bcfe0fb58157960d3e6fe5582a9c3305780",
+     "width": 50
+    },
+    "screen": {
+     "height": 40,
+     "sha256": "8768b66a77de53fc684105835b852d9ccb83db2aa88be4cb40b4f8a0d62ef425",
+     "width": 50
+    },
+    "source-atop": {
+     "height": 40,
+     "sha256": "1d2aff78808981029061a1ce6fc1283dcec87784cfe655e1e4f4fd70c1a500bb",
+     "width": 50
+    },
+    "source-in": {
+     "height": 40,
+     "sha256": "40b3daef0f7a75ca11491899e4985066781c4826b71561951f88e382b1302926",
+     "width": 50
+    },
+    "source-out": {
+     "height": 40,
+     "sha256": "9b41eaa297024ad9f0949a7186d02d0b1ef10052509af348f1c4d0c487268410",
+     "width": 50
+    },
+    "source-over": {
+     "height": 40,
+     "sha256": "31343191f19eb8f20d8a94677c5b1d43bf460a3d10840b4a751f95b2c1c2a8c8",
+     "width": 50
+    },
+    "xor": {
+     "height": 40,
+     "sha256": "73f19f7c101924c076ae682b63892b742cd8d2f514247d1fa8d3c485cb57a26b",
+     "width": 50
+    }
+   },
+   "observations": []
+  },
+  "shadow-fill-rect": {
+   "canvases": {
+    "blur": {
+     "height": 40,
+     "sha256": "51966314ed29bf7050b25e056311ec4e1afc18cdee49cb86e58ab2b604883821",
+     "width": 50
+    },
+    "both": {
+     "height": 40,
+     "sha256": "8d827812241c7cef2a340642bf812181cad7733b1e2cee39de9fb1679ecb2a36",
+     "width": 50
+    },
+    "empty": {
+     "height": 40,
+     "sha256": "f2d3adcbb554c4266e2f23397e1090398ff5f80840f8e1173acf34704274d46a",
+     "width": 50
+    },
+    "fractional": {
+     "height": 40,
+     "sha256": "285b32ff141602dd29c3c4137873e4677a930d78ea2e74ccb62b4bfdadf1eb16",
+     "width": 50
+    },
+    "huge-blur": {
+     "height": 40,
+     "sha256": "7a0f27ce9f09557710ce25a05d84812f80c8f6efa215ff150edacf34d0bce523",
+     "width": 50
+    },
+    "large-blur": {
+     "height": 40,
+     "sha256": "0a290b0aefee209f5bf6b00e714e3c5b56127246304a239d1d8902ef978b00fa",
+     "width": 50
+    },
+    "negative": {
+     "height": 40,
+     "sha256": "eb4b832c09c91f1fe38d213af3ad4152ea9c0315e2fe5db8e7e5872a714302e9",
+     "width": 50
+    },
+    "none": {
+     "height": 40,
+     "sha256": "1091e42fa3256eeb4896a225fe5cd0b633711459741dc0330dc1ba885e637c06",
+     "width": 50
+    },
+    "offset": {
+     "height": 40,
+     "sha256": "48f0c5b9a45c14d7921c0b1245bc72ea82a9212deaae2fb51c1b4022dad34bfa",
+     "width": 50
+    },
+    "outside": {
+     "height": 40,
+     "sha256": "8e095636e3b85d8aa6ff86a6ff254e03a98ff01ba6b5791a2520bdceb5f809fe",
+     "width": 50
+    },
+    "transparent": {
+     "height": 40,
+     "sha256": "1091e42fa3256eeb4896a225fe5cd0b633711459741dc0330dc1ba885e637c06",
+     "width": 50
+    },
+    "zero-alpha-hex": {
+     "height": 40,
+     "sha256": "1091e42fa3256eeb4896a225fe5cd0b633711459741dc0330dc1ba885e637c06",
+     "width": 50
+    }
+   },
+   "observations": []
+  },
+  "shadow-gradient": {
+   "canvases": {
+    "c": {
+     "height": 50,
+     "sha256": "dd086f3462a1364d6744e2613c37b28411ff84127d1a14c38a17eee41d093f49",
+     "width": 70
+    }
+   },
+   "observations": [
+    {
+     "call": "createLinearGradient",
+     "canvas": "c",
+     "return": "CanvasGradient"
+    }
+   ]
+  },
+  "shadow-konva": {
+   "canvases": {
+    "c": {
+     "height": 70,
+     "sha256": "f627d0444ee022f7179c7f023bbf265294c735325e5c051cc7b667f4d1813fc1",
+     "width": 90
+    }
+   },
+   "observations": [
+    {
+     "canvas": "c",
+     "get": "shadowColor",
+     "value": "#800bff"
+    }
+   ]
+  },
+  "shadow-paths": {
+   "canvases": {
+    "dash": {
+     "height": 60,
+     "sha256": "29221c4711387f2c55bda9f474469379744342cbf36d8fc362c67f8759acd416",
+     "width": 70
+    },
+    "fill": {
+     "height": 60,
+     "sha256": "34a76be60ec73f2b75d1e5ade8f277b6ce1bdcb3e10251134b8308d69d521f26",
+     "width": 70
+    },
+    "hairline": {
+     "height": 60,
+     "sha256": "b44126e95ba4550b5d6bb92feb6cd6b80df09c3931b600726b67f6ff5f588819",
+     "width": 70
+    },
+    "stroke": {
+     "height": 60,
+     "sha256": "acecba2092352131a9ca1db2fa6b25ae282d77e0e444abc59c03c36c9cb2c4f9",
+     "width": 70
+    }
+   },
+   "observations": []
+  },
+  "shadow-text": {
+   "canvases": {
+    "c": {
+     "height": 70,
+     "sha256": "cc7217949be5675d237028f1286d4df05ba4e0a2a8edf64e6fbb5ca27237df43",
+     "width": 160
+    }
+   },
+   "observations": []
+  },
+  "shadow-transform": {
+   "canvases": {
+    "rotate": {
+     "height": 60,
+     "sha256": "fa458cd70c1e38e3cde85a3e7c77a218cb8aec7b92188ac19f52b944fe5f77da",
+     "width": 70
+    },
+    "scale": {
+     "height": 60,
+     "sha256": "cfefe35ddf9eceb1af1cd111586f3ac480584afc7f62565ee9396e3fe22bd8dd",
+     "width": 70
+    },
+    "set": {
+     "height": 60,
+     "sha256": "088cf42891c574219064b41c2dd3219c763d5e5e9af30ac89c7b127d46466f53",
+     "width": 70
+    },
+    "skew": {
+     "height": 60,
+     "sha256": "ed3221667130befcf4e3823f4f1744c1137737c11b7397278d3f3186f94c7b57",
+     "width": 70
+    }
+   },
+   "observations": []
   },
   "single-line": {
    "canvases": {

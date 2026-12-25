@@ -107,6 +107,36 @@ file = "licensing/notices/chromium-path-2d-h.txt"
 description = ""
 
 [[notice]]
+id = "chromium-html-canvas-element-h"
+spdx = "BSD-2-Clause"
+file = "licensing/notices/chromium-html-canvas-element-h.txt"
+description = ""
+
+[[notice]]
+id = "chromium-html-canvas-element-cc"
+spdx = "BSD-2-Clause"
+file = "licensing/notices/chromium-html-canvas-element-cc.txt"
+description = ""
+
+[[notice]]
+id = "chromium-layout-html-canvas-cc"
+spdx = "BSD-2-Clause"
+file = "licensing/notices/chromium-layout-html-canvas-cc.txt"
+description = ""
+
+[[notice]]
+id = "chromium-canvas-rendering-context-2d-cc"
+spdx = "BSD-2-Clause"
+file = "licensing/notices/chromium-canvas-rendering-context-2d-cc.txt"
+description = ""
+
+[[notice]]
+id = "chromium-draw-looper-builder-cc"
+spdx = "BSD-3-Clause"
+file = "licensing/notices/chromium-draw-looper-builder-cc.txt"
+description = ""
+
+[[notice]]
 id = "chromium-canvas-style-h"
 spdx = "BSD-2-Clause"
 file = "licensing/notices/chromium-canvas-style-h.txt"
@@ -312,6 +342,8 @@ copyright = "2017 The Chromium Authors"
 note = "`DrawArcImpl`"
 ported_to = [
     "crates/div-canvas/src/context.rs",
+    "crates/div-canvas/src/context/image_methods.rs",
+    "crates/div-canvas/src/image.rs",
 ]
 referenced_by = []
 
@@ -323,7 +355,9 @@ revision = "147.0.7727.50"
 spdx = "BSD-3-Clause"
 notice = "chromium-147"
 licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-10 (out/chromium-ref/SOURCES-fetch-upstream.txt)"
-ported_to = []
+ported_to = [
+    "crates/div-canvas/src/image.rs",
+]
 referenced_by = [
     "crates/div-svg/src/paint_server.rs",
     "tests/fidelity/fixtures/svg-paint-v4/known-gaps.txt",
@@ -1655,7 +1689,9 @@ licence_evidence = "crates/div-canvas/THIRD_PARTY.md (canvas lane, 2026-11)"
 copyright = "2025 The Chromium Authors"
 ported_to = [
     "crates/div-canvas/src/context.rs",
+    "crates/div-canvas/src/context/image_methods.rs",
     "crates/div-canvas/src/context/path2d_methods.rs",
+    "crates/div-canvas/src/image.rs",
 ]
 referenced_by = []
 
@@ -1670,6 +1706,7 @@ licence_evidence = "crates/div-canvas/THIRD_PARTY.md (canvas lane, 2026-11)"
 copyright = "2025 The Chromium Authors"
 ported_to = [
     "crates/div-canvas/src/context.rs",
+    "crates/div-canvas/src/shadow.rs",
 ]
 referenced_by = []
 
@@ -1736,6 +1773,9 @@ notice = "chromium-147"
 licence_evidence = "out/chromium-ref/SOURCES.txt:124; crates/div-canvas/THIRD_PARTY.md (canvas lane, 2026-11)"
 copyright = "2015 The Chromium Authors"
 ported_to = [
+    "crates/div-canvas/src/context/shadow_methods.rs",
+    "crates/div-canvas/src/image.rs",
+    "crates/div-canvas/src/shadow.rs",
     "crates/div-canvas/src/state.rs",
     "crates/div-canvas/src/text.rs",
 ]
@@ -2702,6 +2742,8 @@ notice = "chromium-147"
 licence_evidence = "fetch_upstream.py --classify-only, 2026-12-10: BSD-3-Clause (LICENSE file)"
 copyright = "2012 The Chromium Authors"
 ported_to = [
+    "crates/div-canvas/src/image.rs",
+    "crates/div-canvas/src/shadow.rs",
     "crates/div-canvas/src/text.rs",
 ]
 referenced_by = []
@@ -2716,6 +2758,8 @@ notice = "chromium-147"
 licence_evidence = "fetch_upstream.py --classify-only, 2026-12-10: BSD-3-Clause (LICENSE file)"
 copyright = "2012 The Chromium Authors"
 ported_to = [
+    "crates/div-canvas/src/image.rs",
+    "crates/div-canvas/src/shadow.rs",
     "crates/div-canvas/src/text.rs",
 ]
 referenced_by = []
@@ -3034,6 +3078,106 @@ referenced_by = [
 ]
 
 [[source]]
+id = "L0204"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/html/canvas/html_canvas_element.h"
+revision = "147.0.7727.50"
+spdx = "BSD-2-Clause"
+notice = "chromium-html-canvas-element-h"
+licence_evidence = "fetch_upstream.py --classify-only, 2026-12-11: BSD-2-Clause (header)"
+copyright = "2004, 2006, 2009, 2010 Apple Inc.; 2007 Alp Toker; 2010 Torch Mobile (Beijing) Co. Ltd."
+ported_to = [
+    "crates/div-engine/src/canvas_element.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0205"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/html/canvas/html_canvas_element.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-2-Clause"
+notice = "chromium-html-canvas-element-cc"
+licence_evidence = "fetch_upstream.py --classify-only, 2026-12-11: BSD-2-Clause (header)"
+copyright = "2004, 2006, 2007 Apple Inc.; 2007 Alp Toker; 2010 Torch Mobile (Beijing) Co. Ltd."
+ported_to = [
+    "crates/div-canvas/src/context.rs",
+    "crates/div-engine/src/canvas_element.rs",
+    "crates/div-paint/src/painter.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0206"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/html/canvas/canvas_rendering_context_host.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "fetch_upstream.py --classify-only, 2026-12-11: BSD-3-Clause (LICENSE file)"
+copyright = "The Chromium Authors"
+ported_to = [
+    "crates/div-engine/src/canvas_element.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0207"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/layout/layout_html_canvas.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-2-Clause"
+notice = "chromium-layout-html-canvas-cc"
+licence_evidence = "fetch_upstream.py --classify-only, 2026-12-11: BSD-2-Clause (header)"
+copyright = "2004, 2006, 2007 Apple Inc."
+ported_to = [
+    "crates/div-paint/src/painter.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0208"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/paint/html_canvas_painter.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "fetch_upstream.py --classify-only, 2026-12-11: BSD-3-Clause (LICENSE file)"
+copyright = "The Chromium Authors"
+ported_to = [
+    "crates/div-paint/src/painter.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0209"
+upstream = "chromium"
+path = "components/viz/service/display/software_renderer.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "fetch_upstream.py --classify-only, 2026-12-11: BSD-3-Clause (LICENSE file)"
+copyright = "The Chromium Authors"
+ported_to = [
+    "crates/div-paint/src/painter.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0210"
+upstream = "chromium"
+path = "third_party/blink/renderer/modules/canvas/canvas2d/canvas_rendering_context_2d.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-2-Clause"
+notice = "chromium-canvas-rendering-context-2d-cc"
+licence_evidence = "fetch_upstream.py --classify-only, 2026-12-11: BSD-2-Clause (header)"
+copyright = "2004, 2005, 2006, 2007, 2008, 2009, 2010, 2011, 2012 Apple Inc.; 2008, 2010 Nokia Corporation and/or its subsidiary(-ies); 2007 Alp Toker; 2008 Eric Seidel; 2008 Dirk Schulze; 2010 Torch Mobile (Beijing) Co. Ltd.; 2012, 2013 Intel Corporation; 2013 Adobe Systems Incorporated"
+ported_to = [
+    "crates/div-canvas/src/context.rs",
+]
+referenced_by = []
+
+[[source]]
 id = "L0211"
 upstream = "chromium"
 path = "third_party/blink/renderer/core/layout/min_max_sizes.h"
@@ -3115,8 +3259,243 @@ referenced_by = [
     "crates/div-text/src/font/platform.rs",
 ]
 
+[[source]]
+id = "L0216"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/css/resolver/style_cascade.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-24: BSD-3-Clause (LICENSE file)"
+copyright = "2019 The Chromium Authors"
+note = "The revert/revert-layer rollback in crates/div-engine/src/rule_cascade.rs also draws on this file. That file is not listed, so that its other, unrelated port claims stay in the provenance baseline."
+ported_to = [
+    "crates/div-engine/src/authored_source.rs",
+    "crates/div-engine/src/custom_properties.rs",
+    "crates/div-style/src/custom_property.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0217"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/css/resolver/style_cascade.h"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-24: BSD-3-Clause (LICENSE file)"
+copyright = "2019 The Chromium Authors"
+ported_to = [
+    "crates/div-engine/src/custom_properties.rs",
+    "crates/div-style/src/custom_property.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0218"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/css/css_variable_data.h"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-24: BSD-3-Clause (LICENSE file)"
+copyright = "2015 The Chromium Authors"
+ported_to = [
+    "crates/div-style/src/custom_property.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0219"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/style/style_variables.h"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-24: BSD-3-Clause (LICENSE file)"
+copyright = "2019 The Chromium Authors"
+ported_to = [
+    "crates/div-style/src/custom_property.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0230"
+upstream = "chromium"
+path = "third_party/blink/renderer/modules/canvas/canvas2d/canvas_rendering_context_2d_state.h"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: BSD-3-Clause (LICENSE file)"
+copyright = "2015 The Chromium Authors"
+ported_to = [
+    "crates/div-canvas/src/shadow.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0231"
+upstream = "chromium"
+path = "third_party/blink/renderer/platform/graphics/draw_looper_builder.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-draw-looper-builder-cc"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: BSD-3-Clause (header)"
+copyright = "2013 Google Inc."
+ported_to = [
+    "crates/div-canvas/src/shadow.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0232"
+upstream = "chromium"
+path = "cc/paint/draw_looper.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: BSD-3-Clause (LICENSE file)"
+copyright = "2024 The Chromium Authors"
+ported_to = [
+    "crates/div-canvas/src/shadow.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0233"
+upstream = "chromium"
+path = "cc/paint/draw_looper.h"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: BSD-3-Clause (LICENSE file)"
+copyright = "2024 The Chromium Authors"
+ported_to = [
+    "crates/div-canvas/src/shadow.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0234"
+upstream = "chromium"
+path = "cc/paint/paint_flags.h"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: BSD-3-Clause (LICENSE file)"
+copyright = "2017 The Chromium Authors"
+ported_to = [
+    "crates/div-canvas/src/image.rs",
+    "crates/div-canvas/src/shadow.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0235"
+upstream = "chromium"
+path = "ui/gfx/geometry/rect_f.h"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: BSD-3-Clause (LICENSE file)"
+copyright = "2012 The Chromium Authors"
+ported_to = [
+    "crates/div-canvas/src/image.rs",
+    "crates/div-canvas/src/shadow.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0245"
+upstream = "chromium"
+path = "cc/paint/paint_flags.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "tools/licensing/fetch_upstream.py, 2026-12-25: BSD-3-Clause (LICENSE file); canvas lane SOURCES-fetch-upstream.txt:10"
+copyright = "2017 The Chromium Authors"
+ported_to = [
+    "crates/div-canvas/src/image.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0246"
+upstream = "chromium"
+path = "cc/paint/draw_image.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "tools/licensing/fetch_upstream.py, 2026-12-25: BSD-3-Clause (LICENSE file); canvas lane SOURCES-fetch-upstream.txt:17"
+copyright = "2015 The Chromium Authors"
+ported_to = [
+    "crates/div-canvas/src/image.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0247"
+upstream = "chromium"
+path = "cc/paint/paint_filter.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "tools/licensing/fetch_upstream.py, 2026-12-25: BSD-3-Clause (LICENSE file); canvas lane SOURCES-fetch-upstream.txt:25"
+copyright = "2017 The Chromium Authors"
+ported_to = [
+    "crates/div-canvas/src/shadow.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0248"
+upstream = "chromium"
+path = "cc/tiles/mipmap_util.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "tools/licensing/fetch_upstream.py, 2026-12-25: BSD-3-Clause (LICENSE file); canvas lane SOURCES-fetch-upstream.txt:22"
+copyright = "2016 The Chromium Authors"
+ported_to = [
+    "crates/div-canvas/src/image.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0249"
+upstream = "chromium"
+path = "cc/tiles/software_image_decode_cache.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "tools/licensing/fetch_upstream.py, 2026-12-25: BSD-3-Clause (LICENSE file); canvas lane SOURCES-fetch-upstream.txt:20"
+copyright = "2015 The Chromium Authors"
+ported_to = [
+    "crates/div-canvas/src/image.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0250"
+upstream = "chromium"
+path = "cc/tiles/software_image_decode_cache_utils.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "tools/licensing/fetch_upstream.py, 2026-12-25: BSD-3-Clause (LICENSE file); canvas lane SOURCES-fetch-upstream.txt:15"
+copyright = "2018 The Chromium Authors"
+ported_to = [
+    "crates/div-canvas/src/image.rs",
+]
+referenced_by = []
+
 # Crates whose THIRD_PARTY.md carries hand-written framing around the
 # generated tables. Other crates get the default framing.
+[[crate]]
+path = "crates/div-components"
+title = "Third-party material in `components/`"
+outro = "The fonts are under the SIL Open Font License 1.1: they may be bundled and\nredistributed with their license, but not sold by themselves, and a modified\nfont (subsetting counts) may not keep the Reserved Font Name. They are\ntherefore bundled unmodified, byte for byte as published; `build.mjs --check`\nand `tests/fidelity/components/assets/manifest.json` hold their SHA-256 digests, and\n`.gitattributes` keeps git from converting the CRLF line endings of the\nlicense and SVG files."
+
 [[crate]]
 path = "crates/div-components"
 title = "Third-party material in `components/`"
@@ -3131,7 +3510,7 @@ spdx = "MIT"
 licence_display = "MIT"
 notice = "tests/fidelity/components/reference/shadcn/LICENSE.md"
 where = "`reference/shadcn/` with [LICENSE.md](../../tests/fidelity/components/reference/shadcn/LICENSE.md)"
-use = "Vendored; rendered into the reference pages. The Rust components are reimplementations of the same designs."
+use = "Vendored; some are rendered into the reference pages. The Rust components are reimplementations of the same designs."
 crates = ["crates/div-components"]
 
 [[material]]
@@ -3262,8 +3641,8 @@ version = "1.70.0"
 spdx = "ISC"
 licence_display = "ISC"
 notice = "tests/fidelity/components/assets/icons/lucide/LICENSE"
-where = "`assets/icons/lucide/` with [LICENSE](../../tests/fidelity/components/assets/icons/lucide/LICENSE)"
-use = "Bundled: the 20 icons the new-york-v4 components import, unmodified. Not drawn by Div yet."
+where = "`assets/icons/lucide/` with [LICENSE](../../tests/fidelity/components/assets/icons/lucide/LICENSE); `tests/fidelity/fixtures/svg-lucide-v1/` and `tests/fidelity/fixtures/svg-paint-v1/`"
+use = "Bundled: the 20 icons the new-york-v4 components import, unmodified. The shapes of 11 of them (check, chevron-down, chevron-right, chevron-up, circle, circle-check, info, loader-2, octagon-x, triangle-alert, x) are copied unmodified into `crates/div-components/src/icons.rs`, which draws them as inline SVG. The SVG fixtures in `tests/fidelity/fixtures/svg-lucide-v1/` and `tests/fidelity/fixtures/svg-paint-v1/` embed the 20 icons' markup without the `@license` comment in their JSON, and their PNGs are renders of it; the notice is at tests/fidelity/components/assets/icons/lucide/LICENSE."
 crates = ["crates/div-components"]
 
 [[material]]
@@ -3362,6 +3741,18 @@ where = "`tools/wpt/fixtures/upstream/`, the tests generated by `tools/wpt` and 
 use = "Tests converted into Div tests and fixtures."
 crates = []
 
+[[material]]
+id = "M0021"
+kind = "material"
+name = "tw-animate-css"
+version = "1.4.0 (`c20dc32`)"
+spdx = "MIT"
+licence_display = "MIT"
+notice = "tests/fidelity/components/reference/tw-animate-css/LICENSE.md"
+where = "`reference/tw-animate-css/` with [LICENSE.md](../../tests/fidelity/components/reference/tw-animate-css/LICENSE.md)"
+use = "Vendored, not compiled in. The popup animations of the Rust components are reimplementations of its utilities."
+crates = ["crates/div-components"]
+
 [[fact]]
 id = "F0001"
 kind = "interface"
@@ -3424,3 +3815,57 @@ used_by = [
     "tools/qualification/capture_ua_sheet_oracle.py",
 ]
 note = "Lists the captures whose measured values are written into shipped code. Test-only oracle fixtures, such as the document-root geometry, are covered by the existing fixture treatment and are not listed."
+
+[[fact]]
+id = "F0005"
+kind = "observed"
+subject = "Scrollbar thickness and scroll offsets of the pinned Chrome 147 at real zoom"
+facts = [
+    "a classic scrollbar is 15 CSS pixels times the device scale, rounded to whole device pixels: 19 at 1.25 and 23 at 1.5",
+    "a scroll offset rests on a whole device pixel: 50 CSS pixels at 1.25 become 63 device pixels, read as 50.400001525878906",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 (tools/qualification/capture_scroll_metrics_oracle.py, tools/qualification/capture_keyboard_scroll_oracle.py and tools/qualification/capture_device_pixel_boxes_oracle.py)."
+used_by = [
+    "crates/div-engine/src/zoom.rs",
+    "crates/div-layout/src/scrollbars.rs",
+    "tests/fidelity/fixtures/device-pixel-boxes-v1",
+    "tests/fidelity/fixtures/scroll-metrics-v1",
+    "tools/qualification/capture_device_pixel_boxes_oracle.py",
+]
+
+[[fact]]
+id = "F0006"
+kind = "observed"
+subject = "How the pinned Chrome 147 reads geometry and scroll progress back at real zoom"
+facts = [
+    "client rectangles are single precision products of the device value and the scale's single precision reciprocal: 50 CSS pixels at 1.75 read 50.000003814697266",
+    "ResizeObserver box sizes and content rectangles are truncated to 1/64 CSS pixel",
+    "scroll offsets are single precision",
+    "a scroll timeline's clock counts whole microseconds of device pixels, 16 for each",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 (tools/qualification/capture_device_pixel_boxes_oracle.py, tools/qualification/capture_resize_observer_root_oracle.py and tools/qualification/capture_scroll_metrics_oracle.py)."
+used_by = [
+    "crates/div-engine/src/animation_timeline.rs",
+    "crates/div-engine/src/resize_observation.rs",
+    "crates/div-engine/src/zoom.rs",
+    "tests/fidelity/fixtures/device-pixel-boxes-v1",
+    "tools/qualification/capture_device_pixel_boxes_oracle.py",
+]
+
+[[fact]]
+id = "F0007"
+kind = "observed"
+subject = "What the pinned Chrome 147 does when a window loses the focus and gets it back"
+facts = [
+    "losing it fires change for an edit, blur and focusout on the focused element, blur on the window, then compositionend, and keeps the composition's text",
+    "getting it back fires focus on the window, then focus and focusin on the focused element",
+    "while it is away the focused element stays, and nothing matches :focus, :focus-visible or :focus-within",
+    "a pressed button stops matching :active for good and its ancestors do not; a held Space key makes the button alone match :active, until the window loses the focus",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 (tools/qualification/capture_app_services_oracle.py)."
+used_by = [
+    "crates/div-engine/src/window_focus.rs",
+    "crates/divui/src/window_focus.rs",
+    "tests/fidelity/fixtures/app-services-v1",
+    "tools/qualification/capture_app_services_oracle.py",
+]

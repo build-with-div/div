@@ -1,0 +1,2 @@
+@keyframes pulse{50%{opacity:.5}}
+#t{animation:pulse 2s cubic-bezier(.4,0,.6,1) infinite}

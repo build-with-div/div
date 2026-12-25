@@ -3,16 +3,25 @@
 //! Parses a JSX-like syntax tree and emits Rust code that constructs
 //! DOM elements via the `divui` crate's API.
 
+use crate::svg_names::Context;
 use proc_macro2::{Span, TokenStream, TokenTree};
 use quote::{format_ident, quote, quote_spanned};
 use syn::ext::IdentExt;
 use syn::parse::{Parse, ParseStream};
 use syn::{braced, Expr, Ident, LitStr, Token};
 
-fn property(prop: &str, span: Span) -> Result<div_style::StyleProperty, TokenStream> {
-    div_style::StyleProperty::from_css_name(prop).ok_or_else(|| {
-        syn::Error::new(span, format!("unknown Div style property `{prop}`")).to_compile_error()
-    })
+use crate::view_attribute::{
+    element_statements, parse_directive, parse_event, parse_name, ElementStatements, ListenerFlags,
+};
+
+pub(crate) fn unknown_property(prop: &str) -> String {
+    format!("unknown Div style property `{prop}`")
+}
+
+/// The longhands a static `style:prop="value"` sets, read as `style!` reads
+/// `prop: value`.
+pub(crate) fn static_style(prop: &str, value: &str) -> Result<div_style::Longhands, String> {
+    div_style::expand_declaration(prop, value).ok_or_else(|| unknown_property(prop))?
 }
 
 /// An expression that builds `value` under `::div::typed_style`.
@@ -23,22 +32,175 @@ pub(crate) fn typed_value_tokens(value: &div_style::StyleValue) -> Result<TokenS
         .map_err(|error| error.to_string())
 }
 
+/// `.with_custom_property(name, value)` for one custom declaration.
+pub(crate) fn custom_declaration_tokens(
+    declaration: &div_style::CustomDeclaration,
+    root: &TokenStream,
+) -> Result<TokenStream, String> {
+    use div_style::constructor_tokens::ConstructorTokens;
+    let name = declaration
+        .name()
+        .constructor_tokens(root)
+        .map_err(|error| error.to_string())?;
+    let value = declaration
+        .value()
+        .constructor_tokens(root)
+        .map_err(|error| error.to_string())?;
+    Ok(quote!(.with_custom_property(#name, #value)))
+}
+
+/// A `Style` with its declarations in source order. The standard
+/// declarations before the first custom one are collected with
+/// `from_iter`; every later declaration is appended with
+/// `.with_declaration(..)` or `.with_custom_property(..)`.
+pub(crate) struct OrderedStyleTokens {
+    leading: Vec<TokenStream>,
+    calls: Vec<TokenStream>,
+}
+
+impl OrderedStyleTokens {
+    pub(crate) fn new() -> Self {
+        Self {
+            leading: Vec::new(),
+            calls: Vec::new(),
+        }
+    }
+
+    /// Add `#root::Declaration { .. }`.
+    pub(crate) fn declaration(&mut self, declaration: TokenStream) {
+        if self.calls.is_empty() {
+            self.leading.push(declaration);
+        } else {
+            self.calls.push(quote!(.with_declaration(#declaration)));
+        }
+    }
+
+    /// Add `.with_custom_property(..)`.
+    pub(crate) fn custom(&mut self, call: TokenStream) {
+        self.calls.push(call);
+    }
+
+    pub(crate) fn finish(self, root: &TokenStream) -> TokenStream {
+        let Self { leading, calls } = self;
+        quote! {
+            <#root::Style as ::core::iter::FromIterator<#root::Declaration>>::from_iter([#(#leading),*])
+                #(#calls)*
+        }
+    }
+}
+
 pub(crate) fn property_tokens(value: div_style::StyleProperty) -> TokenStream {
     let variant = format_ident!("{}", format!("{value:?}"));
     quote! { ::div::typed_style::StyleProperty::#variant }
 }
 
-fn dynamic_type_tokens(value: div_style::StyleProperty) -> TokenStream {
+/// The types of property values that become a `StyleValue` by themselves. A
+/// property of another type takes CSS text and whole `StyleValue`s.
+const CONVERTED: &[&str] = &[
+    "BlockEllipsis",
+    "Border",
+    "Color",
+    "ContentAlignment",
+    "CornerRadii",
+    "Cursor",
+    "Direction",
+    "Display",
+    "FlexDirection",
+    "FlexWrap",
+    "FontFamilyList",
+    "FontKerning",
+    "FontLanguageOverride",
+    "FontOpticalSizing",
+    "FontPalette",
+    "FontShorthand",
+    "FontSizeAdjust",
+    "FontSmoothing",
+    "FontStretch",
+    "FontStyleEnum",
+    "FontSynthesis",
+    "FontSynthesisShorthand",
+    "FontVariantAlternates",
+    "FontVariantCaps",
+    "FontVariantEastAsian",
+    "FontVariantEmoji",
+    "FontVariantLigatures",
+    "FontVariantNumeric",
+    "FontVariantPosition",
+    "FontVariantShorthand",
+    "FontVariationList",
+    "FontWeight",
+    "Gap",
+    "HangingPunctuation",
+    "HyphenateCharacter",
+    "HyphenationLimits",
+    "Hyphens",
+    "InitialLetterValue",
+    "ItemAlignment",
+    "LengthValue",
+    "LineBreak",
+    "LineClamp",
+    "LineHeight",
+    "ListStyleType",
+    "OpenTypeFeatureList",
+    "Overflow",
+    "OverflowWrap",
+    "PointerEvents",
+    "Position",
+    "RubyAlign",
+    "RubyOverhang",
+    "RubyPosition",
+    "StyleColor",
+    "TabSize",
+    "TextAlign",
+    "TextAlignLast",
+    "TextAutospace",
+    "TextBoxEdge",
+    "TextBoxShorthand",
+    "TextBoxTrim",
+    "TextCombineUpright",
+    "TextDecorationLine",
+    "TextDecorationShorthand",
+    "TextDecorationSkipInk",
+    "TextDecorationStyle",
+    "TextDecorationThickness",
+    "TextEmphasisPosition",
+    "TextEmphasisShorthand",
+    "TextEmphasisStyle",
+    "TextJustify",
+    "TextOrientation",
+    "TextOverflow",
+    "TextRendering",
+    "TextShadowList",
+    "TextSizeAdjust",
+    "TextSpacingTrim",
+    "TextTransform",
+    "TextUnderlinePosition",
+    "TextWrapMode",
+    "TextWrapShorthand",
+    "TextWrapStyle",
+    "TransformList",
+    "UnicodeBidi",
+    "VerticalAlign",
+    "WhiteSpaceCollapse",
+    "WhiteSpaceShorthand",
+    "WordBreak",
+    "WritingMode",
+];
+
+pub(crate) fn dynamic_type_tokens(value: div_style::StyleProperty) -> TokenStream {
     match value.metadata().rust_type {
         "f32" => quote!(f32),
         "i32" => quote!(i32),
         "Edges<LengthValue>" => {
             quote!(::div::typed_style::Edges<::div::typed_style::LengthValue>)
         }
-        name => {
+        // The insets keep a `Length`, but take any `LengthValue`.
+        "Length" => quote!(::div::typed_style::LengthValue),
+        name if CONVERTED.contains(&name) => {
             let ty = format_ident!("{name}");
             quote!(::div::typed_style::#ty)
         }
+        _ => quote!(::div::typed_style::StyleValue),
     }
 }
 
@@ -68,16 +230,18 @@ enum ViewNode {
 
 /// An attribute on an element.
 #[cfg_attr(test, derive(Debug))]
-enum Attr {
+pub(crate) enum Attr {
     /// `name="value"` — static string attribute.
     Static {
         name: String,
         value: LitStr,
         span: Span,
     },
-    /// `on:eventname=handler_expr` — event handler.
+    /// `on:eventname=handler_expr` — event handler, with the listener
+    /// options of `on:eventname:once:capture:passive`.
     Event {
         name: String,
+        options: ListenerFlags,
         handler: Expr,
         span: Span,
     },
@@ -93,6 +257,20 @@ enum Attr {
         expr: Expr,
         span: Span,
     },
+    /// `class:name=expr` — a class that is there while the value is true.
+    Class {
+        name: String,
+        value: Expr,
+        span: Span,
+    },
+    /// `prop:name=expr` — the live state of a form control.
+    Prop {
+        name: String,
+        value: Expr,
+        span: Span,
+    },
+    /// `ref=expr` — a `NodeRef` or a closure that gets the element.
+    Ref { value: Expr, span: Span },
     /// `name` (no value) — boolean attribute.
     Bool { name: String, span: Span },
     /// `name=expr` — expression attribute or component prop.
@@ -223,20 +401,19 @@ fn parse_attr(input: ParseStream) -> syn::Result<Attr> {
     // ── on:eventname ────────────────────────────────────────
     if first_str == "on" && input.peek(Token![:]) {
         input.parse::<Token![:]>()?;
-        let event_name: Ident = input.call(Ident::parse_any)?;
-        input.parse::<Token![=]>()?;
-        let handler = parse_attr_value_expr(input)?;
-        return Ok(Attr::Event {
-            name: event_name.to_string(),
-            handler,
-            span,
-        });
+        return parse_event(input, span);
+    }
+
+    // ── class:name and prop:name ────────────────────────────
+    if (first_str == "class" || first_str == "prop") && input.peek(Token![:]) {
+        input.parse::<Token![:]>()?;
+        return parse_directive(input, span, &first_str);
     }
 
     // ── style:prop-name ─────────────────────────────────────
     if first_str == "style" && input.peek(Token![:]) {
         input.parse::<Token![:]>()?;
-        let prop_str = parse_dash_name(input)?;
+        let prop_str = parse_name(input)?;
         input.parse::<Token![=]>()?;
 
         if input.peek(LitStr) {
@@ -256,18 +433,10 @@ fn parse_attr(input: ParseStream) -> syn::Result<Attr> {
     }
 
     // ── Regular attribute (possibly dash-separated) ─────────
-    let full_name = if input.peek(Token![-]) && !input.peek(Token![>]) {
-        let mut name = first_str;
-        while input.peek(Token![-]) && !input.peek2(Token![>]) {
-            input.parse::<Token![-]>()?;
-            let part: Ident = input.call(Ident::parse_any)?;
-            name.push('-');
-            name.push_str(&part.to_string());
-        }
-        name
-    } else {
-        first_str
-    };
+    let mut full_name = first_str;
+    if input.peek(Token![-]) && !input.peek2(Token![>]) {
+        full_name.push_str(&parse_name(input)?);
+    }
 
     // Has a value?
     if input.peek(Token![=]) {
@@ -281,6 +450,9 @@ fn parse_attr(input: ParseStream) -> syn::Result<Attr> {
             });
         }
         let expr = parse_attr_value_expr(input)?;
+        if full_name == "ref" {
+            return Ok(Attr::Ref { value: expr, span });
+        }
         return Ok(Attr::Dynamic {
             name: full_name,
             value: expr,
@@ -295,19 +467,6 @@ fn parse_attr(input: ParseStream) -> syn::Result<Attr> {
     })
 }
 
-/// Parse a dash-separated name like `background-color`.
-fn parse_dash_name(input: ParseStream) -> syn::Result<String> {
-    let first: Ident = input.call(Ident::parse_any)?;
-    let mut name = first.to_string();
-    while input.peek(Token![-]) && !input.peek2(Token![>]) {
-        input.parse::<Token![-]>()?;
-        let part: Ident = input.call(Ident::parse_any)?;
-        name.push('-');
-        name.push_str(&part.to_string());
-    }
-    Ok(name)
-}
-
 /// Parse an attribute value expression.
 ///
 /// Handles three forms:
@@ -316,7 +475,7 @@ fn parse_dash_name(input: ParseStream) -> syn::Result<String> {
 /// 3. Bare tokens — collected until a boundary (`>`, `/>`, or next attribute)
 ///
 /// Bare `>` in expressions must be wrapped in braces: `attr={a > b}`.
-fn parse_attr_value_expr(input: ParseStream) -> syn::Result<Expr> {
+pub(crate) fn parse_attr_value_expr(input: ParseStream) -> syn::Result<Expr> {
     // Braced expression — parse contents directly
     if input.peek(syn::token::Brace) {
         let content;
@@ -411,9 +570,13 @@ pub(crate) fn view_macro(input: TokenStream) -> TokenStream {
 fn generate(body: &ViewBody) -> TokenStream {
     match body.nodes.len() {
         0 => quote! { ::div::ViewNode::Empty },
-        1 => gen_view_node(&body.nodes[0]),
+        1 => gen_view_node(&body.nodes[0], Context::Root),
         _ => {
-            let items: Vec<_> = body.nodes.iter().map(gen_view_node).collect();
+            let items: Vec<_> = body
+                .nodes
+                .iter()
+                .map(|node| gen_view_node(node, Context::Root))
+                .collect();
             quote! {
                 ::div::ViewNode::Fragment(::std::vec![#(#items),*])
             }
@@ -422,20 +585,20 @@ fn generate(body: &ViewBody) -> TokenStream {
 }
 
 /// Generate code for a single top-level view node.
-fn gen_view_node(node: &ViewNode) -> TokenStream {
+fn gen_view_node(node: &ViewNode, context: Context) -> TokenStream {
     match node {
         ViewNode::Element {
             is_component: false,
             tag,
             attrs,
             children,
-        } => gen_html_element(tag, attrs, children),
+        } => gen_html_element(tag, attrs, children, context),
         ViewNode::Element {
             is_component: true,
             tag,
             attrs,
             children,
-        } => gen_component_node(tag, attrs, children),
+        } => gen_component_node(tag, attrs, children, context),
         ViewNode::Text(lit) => {
             let val = lit.value();
             quote_spanned! {lit.span()=>
@@ -447,20 +610,28 @@ fn gen_view_node(node: &ViewNode) -> TokenStream {
 }
 
 /// Generate code for an HTML element that returns `ViewNode::Element(el)`.
-fn gen_html_element(tag: &Ident, attrs: &[Attr], children: &[ViewNode]) -> TokenStream {
-    let tag_str = tag.to_string();
+fn gen_html_element(
+    tag: &Ident,
+    attrs: &[Attr],
+    children: &[ViewNode],
+    context: Context,
+) -> TokenStream {
+    let (create, context) = context.create(&tag.to_string(), tag.span());
     let span = tag.span();
 
-    let attr_stmts: Vec<_> = attrs.iter().map(gen_attr_stmt).collect();
-    let child_stmts: Vec<_> = children.iter().map(gen_child_stmt).collect();
+    let ElementStatements { before, after } = element_statements(attrs);
+    let child_stmts: Vec<_> = children
+        .iter()
+        .map(|child| gen_child_stmt(child, context))
+        .collect();
 
     quote_spanned! {span=> {
         let __doc = ::div::current_document();
         #[allow(unused_variables)]
-        let __el = ::div::Element::create(&__doc, #tag_str)
-            .expect("failed to create element");
-        #(#attr_stmts)*
+        let __el = #create.expect("failed to create element");
+        #before
         #(#child_stmts)*
+        #after
         ::div::ViewNode::Element(__el)
     }}
 }
@@ -522,100 +693,21 @@ fn is_place(expr: &Expr) -> bool {
     }
 }
 
-/// Generate an attribute-setting statement (runs in scope where `__el` exists).
-fn gen_attr_stmt(attr: &Attr) -> TokenStream {
-    match attr {
-        Attr::Static { name, value, span } => {
-            quote_spanned! {*span=>
-                __el.set_attribute(#name, #value).expect("set attribute");
-            }
-        }
-        Attr::Event {
-            name,
-            handler,
-            span,
-        } => {
-            quote_spanned! {*span=>
-                __el.on(#name, #handler).expect("set event handler");
-            }
-        }
-        Attr::StyleStatic { prop, value, span } => {
-            let property = match property(prop, *span) {
-                Ok(value) => value,
-                Err(error) => return error,
-            };
-            let parsed = match div_style::parse_literal(property, &value.value()) {
-                Ok(parsed) => parsed,
-                Err(error) => {
-                    return syn::Error::new(value.span(), error.to_string()).to_compile_error()
-                }
-            };
-            // The literal is parsed here, once; the element receives the
-            // typed value through its constructors (RFC 0001).
-            let constructed = match typed_value_tokens(&parsed) {
-                Ok(tokens) => tokens,
-                Err(error) => return syn::Error::new(value.span(), error).to_compile_error(),
-            };
-            let property = property_tokens(property);
-            quote_spanned! {*span=>
-                __el.set_property(#property, #constructed).expect("set typed style");
-            }
-        }
-        Attr::StyleDynamic { prop, expr, span } => {
-            let property = match property(prop, *span) {
-                Ok(value) => value,
-                Err(error) => return error,
-            };
-            let property = property_tokens(property);
-            let expected =
-                dynamic_type_tokens(match div_style::StyleProperty::from_css_name(prop) {
-                    Some(value) => value,
-                    None => unreachable!(),
-                });
-            quote_spanned! {*span=> {
-                let __style_node = __el.downgrade();
-                ::div::create_effect({
-                    let __style_node = __style_node;
-                    move || {
-                        if let Some(__el_ref) = __style_node.upgrade() {
-                            let __val: #expected = #expr;
-                            __el_ref.set_property(#property, __val.into()).expect("set typed style");
-                        }
-                    }
-                });
-            }}
-        }
-        Attr::Bool { name, span } => {
-            quote_spanned! {*span=>
-                __el.set_attribute(#name, "").expect("set attribute");
-            }
-        }
-        Attr::Dynamic {
-            name, value, span, ..
-        } => {
-            quote_spanned! {*span=>
-                __el.set_attribute(#name, &::std::string::ToString::to_string(&(#value)))
-                    .expect("set attribute");
-            }
-        }
-    }
-}
-
 /// Generate a child-appending statement (runs in scope where `__el` is parent).
-fn gen_child_stmt(child: &ViewNode) -> TokenStream {
+fn gen_child_stmt(child: &ViewNode, context: Context) -> TokenStream {
     match child {
         ViewNode::Element {
             is_component: false,
             tag,
             attrs,
             children,
-        } => gen_child_html_element(tag, attrs, children),
+        } => gen_child_html_element(tag, attrs, children, context),
         ViewNode::Element {
             is_component: true,
             tag,
             attrs,
             children,
-        } => gen_child_component(tag, attrs, children),
+        } => gen_child_component(tag, attrs, children, context),
         ViewNode::Text(lit) => {
             let text = lit.value();
             quote_spanned! {lit.span()=>
@@ -632,22 +724,30 @@ fn gen_child_stmt(child: &ViewNode) -> TokenStream {
 }
 
 /// Generate a child HTML element: create it in its own scope, then append.
-fn gen_child_html_element(tag: &Ident, attrs: &[Attr], children: &[ViewNode]) -> TokenStream {
-    let tag_str = tag.to_string();
+fn gen_child_html_element(
+    tag: &Ident,
+    attrs: &[Attr],
+    children: &[ViewNode],
+    context: Context,
+) -> TokenStream {
+    let (create, context) = context.create(&tag.to_string(), tag.span());
     let span = tag.span();
 
-    let attr_stmts: Vec<_> = attrs.iter().map(gen_attr_stmt).collect();
-    let child_stmts: Vec<_> = children.iter().map(gen_child_stmt).collect();
+    let ElementStatements { before, after } = element_statements(attrs);
+    let child_stmts: Vec<_> = children
+        .iter()
+        .map(|child| gen_child_stmt(child, context))
+        .collect();
 
     // Inner block defines its own `__el`; outer block appends to parent `__el`.
     quote_spanned! {span=> {
         let __child = {
             let __doc = ::div::current_document();
             #[allow(unused_variables)]
-            let __el = ::div::Element::create(&__doc, #tag_str)
-                .expect("failed to create element");
-            #(#attr_stmts)*
+        let __el = #create.expect("failed to create element");
+        #before
             #(#child_stmts)*
+            #after
             __el
         };
         __el.append_child(&__child).expect("append child element");
@@ -655,8 +755,13 @@ fn gen_child_html_element(tag: &Ident, attrs: &[Attr], children: &[ViewNode]) ->
 }
 
 /// Generate a component call for a child position.
-fn gen_child_component(tag: &Ident, attrs: &[Attr], children: &[ViewNode]) -> TokenStream {
-    let view_expr = gen_component_call_expr(tag, attrs, children);
+fn gen_child_component(
+    tag: &Ident,
+    attrs: &[Attr],
+    children: &[ViewNode],
+    context: Context,
+) -> TokenStream {
+    let view_expr = gen_component_call_expr(tag, attrs, children, context);
     quote! {{
         let __child_view = ::div::IntoView::into_view(#view_expr);
         ::div::mount_view(&__el, __child_view);
@@ -664,8 +769,13 @@ fn gen_child_component(tag: &Ident, attrs: &[Attr], children: &[ViewNode]) -> To
 }
 
 /// Generate a component invocation that returns `ViewNode`.
-fn gen_component_node(tag: &Ident, attrs: &[Attr], children: &[ViewNode]) -> TokenStream {
-    let call = gen_component_call_expr(tag, attrs, children);
+fn gen_component_node(
+    tag: &Ident,
+    attrs: &[Attr],
+    children: &[ViewNode],
+    context: Context,
+) -> TokenStream {
+    let call = gen_component_call_expr(tag, attrs, children, context);
     quote! {
         ::div::IntoView::into_view(#call)
     }
@@ -679,11 +789,19 @@ fn gen_component_node(tag: &Ident, attrs: &[Attr], children: &[ViewNode]) -> Tok
 /// a compile error here, since the builder would keep the last value. The
 /// props are built in the caller's scope, and the component is then called
 /// through `div::__component`, which runs its body in a scope of its own.
+/// Children are passed as `div::Children`: a `Children` prop builds them when
+/// the component calls `build()`, in the component's scope, and a
+/// `Vec<ViewNode>` prop builds them at its setter, in the caller's.
 ///
 /// `on:` attributes are forwarded to the element the component returns (see
 /// `div::__forward_listener`). Attributes a component cannot take, `style:`
 /// and valueless ones, are compile errors rather than dropped.
-fn gen_component_call_expr(tag: &Ident, attrs: &[Attr], children: &[ViewNode]) -> TokenStream {
+fn gen_component_call_expr(
+    tag: &Ident,
+    attrs: &[Attr],
+    children: &[ViewNode],
+    context: Context,
+) -> TokenStream {
     let props_type = format_ident!("{}Props", tag);
     let tag_str = tag.to_string();
 
@@ -714,12 +832,37 @@ fn gen_component_call_expr(tag: &Ident, attrs: &[Attr], children: &[ViewNode]) -
             }
             Attr::Event {
                 name,
+                options,
                 handler,
                 span,
             } => {
+                let options = options.tokens();
                 listeners.push(quote_spanned! {*span=>
-                    let __view = ::div::__forward_listener(__view, #tag_str, #name, #handler);
+                    let __view =
+                        ::div::__forward_listener(__view, #tag_str, #name, #options, #handler);
                 });
+                None
+            }
+            Attr::Ref { value, span } => {
+                listeners.push(quote_spanned! {*span=>
+                    let __view = ::div::__forward_ref(__view, #tag_str, #value);
+                });
+                None
+            }
+            Attr::Class { name, span, .. } => {
+                let message = format!(
+                    "`class:{name}` does not apply to the component `<{tag_str}>`; give it a prop \
+                     for its classes"
+                );
+                errors.extend(syn::Error::new(*span, message).to_compile_error());
+                None
+            }
+            Attr::Prop { name, span, .. } => {
+                let message = format!(
+                    "`prop:{name}` does not apply to the component `<{tag_str}>`; it is for the \
+                     elements of a view"
+                );
+                errors.extend(syn::Error::new(*span, message).to_compile_error());
                 None
             }
             Attr::StyleStatic { prop, span, .. } | Attr::StyleDynamic { prop, span, .. } => {
@@ -751,8 +894,14 @@ fn gen_component_call_expr(tag: &Ident, attrs: &[Attr], children: &[ViewNode]) -
                 format!("`<{tag_str}>` has children and a `children` prop; give one of them");
             return quote! {{ ::std::compile_error!(#message); ::div::ViewNode::Empty }};
         }
-        let child_exprs: Vec<_> = children.iter().map(gen_view_node).collect();
-        Some(quote! { .children(::std::vec![#(#child_exprs),*]) })
+        let child_exprs: Vec<_> = children
+            .iter()
+            .map(|child| gen_view_node(child, context))
+            .collect();
+        // Built when the component calls `build()`, or, for a
+        // `Vec<ViewNode>` prop, when the setter converts them. The closure
+        // borrows rather than moves, so locals stay usable afterwards.
+        Some(quote! { .children(::div::Children::new(|| ::std::vec![#(#child_exprs),*])) })
     };
 
     // The props are built in the caller's scope; the component body runs in
@@ -781,6 +930,37 @@ mod tests {
     /// Helper: parse a token stream as a ViewBody and assert success.
     fn parse_ok(input: TokenStream) -> ViewBody {
         syn::parse2::<ViewBody>(input).expect("failed to parse view body")
+    }
+
+    #[test]
+    fn static_styles_read_values_as_style_does() {
+        use div_style::StyleProperty as P;
+        for (prop, value) in [
+            ("border", "1PX solid"),
+            ("inset", "1in"),
+            ("list-style-type", "none"),
+            ("grid-row", "1 / 3"),
+        ] {
+            let block =
+                div_style::declaration_block::parse_declaration_block(&format!("{prop}: {value}"))
+                    .unwrap();
+            let block: Vec<_> = block
+                .iter()
+                .map(|one| (one.property().unwrap(), one.value().unwrap().clone()))
+                .collect();
+            assert_eq!(static_style(prop, value), Ok(block), "{prop}: {value}");
+        }
+        assert_eq!(
+            static_style("list-style-type", "none").unwrap()[0].0,
+            P::ListStyleType
+        );
+        for (prop, value, error) in [
+            ("align-items", "left", "invalid literal `left`"),
+            ("nonsense", "1", "unknown Div style property `nonsense`"),
+        ] {
+            let found = static_style(prop, value).unwrap_err();
+            assert!(found.contains(error), "{prop}: {value}: {found}");
+        }
     }
 
     #[test]
@@ -1108,10 +1288,12 @@ mod tests {
         let body = parse_ok(quote! { <div style:padding="8px 16px" /> });
         let output = generate(&body).to_string();
         assert!(output.contains("set_property"));
-        assert!(output.contains("StyleProperty :: Padding"));
+        for side in ["Top", "Right", "Bottom", "Left"] {
+            assert!(output.contains(&format!("StyleProperty :: Padding{side} ")));
+        }
         // Parsed once at compile time: the runtime receives constructors.
         assert!(!output.contains("parse_literal"), "{output}");
-        assert!(output.contains("StyleValue :: Edges"), "{output}");
+        assert!(output.contains("StyleValue :: Length"), "{output}");
         assert!(output.contains("Length :: px"), "{output}");
         // 8.0_f32 and 16.0_f32 as bit patterns.
         assert!(output.contains("1090519040u32"), "{output}");
@@ -1123,8 +1305,9 @@ mod tests {
     fn codegen_dynamic_style_uses_typed_weak_handle() {
         let body = parse_ok(quote! { <div style:opacity={0.5_f32} /> });
         let output = generate(&body).to_string();
-        assert!(output.contains("let __val : f32"));
-        assert!(output.contains("downgrade"));
+        assert!(output.contains("StyleWrite < f32 >"), "{output}");
+        // `Target` holds a `WeakElement`.
+        assert!(output.contains("Target :: new (& __el)"), "{output}");
         assert!(!output.contains("as_raw"));
         assert!(!output.contains("from_raw"));
     }
@@ -1222,7 +1405,10 @@ mod tests {
         );
         assert!(output.contains(". label (name)"), "{output}");
         assert!(output.contains(". count (3)"), "{output}");
-        assert!(output.contains(". children (:: std :: vec !"), "{output}");
+        assert!(
+            output.contains(". children (:: div :: Children :: new (|| :: std :: vec !"),
+            "{output}"
+        );
         assert!(output.contains(". __build () ;"), "{output}");
         assert!(
             output.contains(":: div :: __component (move || Badge (__props))"),

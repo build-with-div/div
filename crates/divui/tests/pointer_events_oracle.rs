@@ -51,10 +51,6 @@ const TOUCH: PointerId = PointerId(2);
 /// Steps (scenario, step index) that differ from Chromium, with the gap's
 /// name and owner.
 const GAPS: &[(&str, usize, &str)] = &[
-    // `click` goes to the common ancestor of the press and release targets in
-    // Chromium; Div clicks the release target. Click targeting is I2's (RFC
-    // 0007 section 4).
-    ("drag_elsewhere", 3, "click-common-ancestor (framework, I2)"),
     // Chromium updates hover after the captor's removal without input and
     // fires `lostpointercapture` then; Div does both at the pointer's next
     // event.

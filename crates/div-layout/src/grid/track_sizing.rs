@@ -339,14 +339,15 @@ pub(super) fn grid_item_min_contribution(
     } else if minimum.is_auto()
         && is_replaced_box(doc, node_id)
         && ((preferred.is_percent() || preferred.length_type() == LengthType::Calculated)
-            || (preferred.is_auto()
-                && if columns {
-                    style.max_width.is_percent()
-                        || style.max_width.length_type() == LengthType::Calculated
-                } else {
-                    style.max_height.is_percent()
-                        || style.max_height.length_type() == LengthType::Calculated
-                }))
+            // A percentage maximum width compresses it whatever its width.
+            || if columns {
+                style.max_width.is_percent()
+                    || style.max_width.length_type() == LengthType::Calculated
+            } else {
+                preferred.is_auto()
+                    && (style.max_height.is_percent()
+                        || style.max_height.length_type() == LengthType::Calculated)
+            })
     {
         // A percentage behaves as `auto` while the tracks that it depends on
         // are sized, and resolves against the finished grid area. A replaced
@@ -991,8 +992,10 @@ pub(super) fn size_row_tracks_from_layout(
         let child_block_size = style_axis_size(&doc.node(item.node_id).style, false);
         // A percentage depends on the row, so it behaved as `auto` in the
         // layout above. In a grid of definite block size a replaced box with
-        // one is compressible (CSS Sizing 3, section 5.2.2).
+        // one is compressible (CSS Sizing 3, section 5.2.2). A block size from
+        // the content isn't a percentage basis for the items.
         let compressible = !percentage_block_size.is_indefinite()
+            && !space.is_initial_block_size_indefinite
             && is_replaced_box(doc, item.node_id)
             && (child_block_size.is_percent()
                 || child_block_size.length_type() == LengthType::Calculated);

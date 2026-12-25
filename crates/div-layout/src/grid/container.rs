@@ -45,7 +45,7 @@ pub(super) fn container_writing_direction(
 /// Whether the item is a replaced box or a form control laid out as one.
 pub(super) fn is_replaced_box(doc: &dyn LayoutDocument, node_id: NodeId) -> bool {
     let node = doc.node(node_id);
-    node.replaced.is_some() || node.tag == ElementTag::Image
+    node.replaced.is_some() || node.is_image_box()
 }
 
 pub(super) fn layout_grid_child(
@@ -86,7 +86,16 @@ pub(super) fn layout_grid_child(
         } else {
             crate::intrinsic_sizing::compute_intrinsic_inline_sizes_with_layout(doc, child_id)
         };
-        if child_style.aspect_ratio.is_none() || !child_logical.sizes.block_size.is_auto() {
+        // A replaced item with a natural ratio alone fills its area (CSS 2.2,
+        // section 10.3.2), although its intrinsic contributions are zero.
+        let ratio_only = doc.node(child_id).replaced.is_some_and(|content| {
+            content.intrinsic_ratio.is_some()
+                && content.intrinsic_width.is_none()
+                && content.intrinsic_height.is_none()
+        });
+        if !ratio_only
+            && (child_style.aspect_ratio.is_none() || !child_logical.sizes.block_size.is_auto())
+        {
             available_inline = crate::intrinsic_sizing::shrink_to_fit_inline_size(
                 intrinsic.min,
                 intrinsic.max,
@@ -388,9 +397,12 @@ pub(super) fn resolve_container_inline_size(
                 space,
                 compute_grid_intrinsic_sizes_with_layout(doc, node_id),
             );
+            // Intrinsic sizes count percentage padding as zero.
+            let padding = logical_inline_edges(style, space.percentage_resolution_inline_size)
+                - logical_inline_edges(style, LayoutUnit::zero());
             (
-                intrinsic.min_content_inline_size,
-                intrinsic.max_content_inline_size,
+                intrinsic.min_content_inline_size + padding,
+                intrinsic.max_content_inline_size + padding,
             )
         };
         match preferred.length_type() {
@@ -432,6 +444,15 @@ pub(super) fn resolve_container_inline_size(
         style.box_sizing,
     );
     size.max_of(border_padding)
+}
+
+/// The container's inline border and padding, with percentages of `base`.
+fn logical_inline_edges(style: &div_style::ComputedStyle, base: LayoutUnit) -> LayoutUnit {
+    let direction = style.direction.writing_direction(style.writing_mode);
+    resolve_border(style).to_logical(direction).inline_sum()
+        + resolve_padding(style, base)
+            .to_logical(direction)
+            .inline_sum()
 }
 
 pub(super) fn resolve_container_block_size(

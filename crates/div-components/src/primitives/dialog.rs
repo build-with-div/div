@@ -50,6 +50,14 @@ use super::id::unique_id;
 use super::keys::Key;
 use super::roving_focus::{is_target, listen, set_attribute};
 
+mod parts;
+
+pub use parts::{
+    Dialog, DialogClose, DialogCloseProps, DialogContent, DialogContentProps, DialogDescription,
+    DialogDescriptionProps, DialogProps, DialogTitle, DialogTitleProps, DialogTrigger,
+    DialogTriggerProps,
+};
+
 /// How a [`DialogState`] starts.
 #[derive(Clone, Default)]
 pub struct DialogOptions {
@@ -80,6 +88,7 @@ pub struct DialogState {
 
 impl DialogState {
     /// A new dialog in the current document.
+    #[track_caller]
     pub fn new(options: DialogOptions) -> Self {
         let open = match options.open {
             Some(signal) => Controllable::controlled(signal, options.on_open_change),
@@ -138,6 +147,20 @@ impl DialogState {
     /// The content: a `<dialog>` that is shown as a modal dialog while the
     /// state is open and closed while it is not. Build one per state.
     pub fn content(&self) -> Element {
+        self.build_content(true)
+    }
+
+    /// The content of an alert dialog (the APG's "Alert and Message
+    /// Dialogs" pattern): [`DialogState::content`] with the `alertdialog`
+    /// role, which a press on the backdrop does not close, so the user
+    /// answers it with one of its buttons or Escape.
+    pub fn alert_content(&self) -> Element {
+        let content = self.build_content(false);
+        set_attribute(&content, "role", "alertdialog");
+        content
+    }
+
+    fn build_content(&self, backdrop_closes: bool) -> Element {
         let content = create("dialog");
         set_attribute(&content, "id", &self.dialog.content_id);
         if self.dialog.has_title.get() {
@@ -185,11 +208,18 @@ impl DialogState {
         // `method="dialog"` or a `cancel` that could not be cancelled:
         // report the request, and open the dialog again if the caller keeps
         // the state open.
+        //
+        // HTML fires `close` from a queued task, so it can arrive after the
+        // dialog was shown again (closed, then reopened before the task
+        // ran). A `<dialog>` that is showing again was not closed: that
+        // event is stale and asks nothing.
         let state = self.clone();
+        let weak = content.downgrade();
         listen(&content, "close", move |_| {
-            if state.is_open() {
+            let reopened = weak.upgrade().is_some_and(|content| is_showing(&content));
+            if state.is_open() && !reopened {
                 state.set_open(false);
-                if state.is_open() {
+                if state.is_still_open() {
                     state.sync(true);
                 }
             }
@@ -214,7 +244,7 @@ impl DialogState {
                 }
                 _ => true,
             };
-            if outside {
+            if outside && backdrop_closes {
                 state.set_open(false);
             }
         });
@@ -260,6 +290,12 @@ impl DialogState {
             .and_then(WeakElement::upgrade)
     }
 
+    /// Whether the state is open and its component is still there. For code
+    /// that runs after a caller's callback, or in a later frame.
+    fn is_still_open(&self) -> bool {
+        self.dialog.open.try_get() == Some(true)
+    }
+
     /// Bring the `<dialog>` to the state's value. A content that is not in
     /// the document yet opens in the next frame that finds it there.
     fn sync(&self, open: bool) {
@@ -276,7 +312,7 @@ impl DialogState {
             } else {
                 let state = self.clone();
                 current_document().request_animation_frame(move |_| {
-                    if state.is_open() {
+                    if state.is_still_open() {
                         state.sync(true);
                     }
                 });
@@ -505,6 +541,20 @@ mod tests {
     }
 
     #[test]
+    fn a_close_event_that_arrives_after_reopening_leaves_the_dialog_open() {
+        let mut page = Page::new();
+        let parts = build(&page, DialogOptions::default());
+        page.run(|| page.click(&parts.trigger));
+        // Closed and opened again before the frame that fires `close`.
+        page.run(|| page.click(&parts.close));
+        page.run(|| parts.state.set_open(true));
+        assert!(is_showing(&parts.content));
+        page.frame();
+        assert!(parts.state.is_open());
+        assert!(is_showing(&parts.content));
+    }
+
+    #[test]
     fn the_close_button_closes() {
         let mut page = Page::new();
         let parts = build(&page, DialogOptions::default());
@@ -540,6 +590,19 @@ mod tests {
             ..DialogOptions::default()
         };
         (build(page, options), signal, requests)
+    }
+
+    #[test]
+    fn a_dialog_that_goes_away_before_it_opens_stays_closed() {
+        let mut page = Page::new();
+        let parts = RefCell::new(None);
+        // Opened before it is in the document, so it waits for a frame.
+        let scope =
+            page.run(|| div::create_scope(|| *parts.borrow_mut() = Some(controlled(&page, true))));
+        div::dispose_scope(scope);
+        page.frame();
+        let (parts, ..) = parts.take().unwrap();
+        assert!(!is_showing(&parts.content));
     }
 
     #[test]

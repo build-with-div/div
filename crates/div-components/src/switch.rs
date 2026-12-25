@@ -10,21 +10,16 @@
 //! `translate-x-[calc(100%-2px)]` when checked (dark: `bg-primary-foreground`
 //! when checked, `bg-foreground` when not).
 //!
-//! Div has no attribute selectors in the cascade yet (RFC 0003, request 6),
-//! so the `data-state` styles are set inline by an effect on the state.
-//! `focus-visible` (a 3px `ring` and the `ring` border color) and the
-//! `transition-all`/`transition-transform` animations are interactive and
-//! not built yet; the pixel fixtures compare the settled states. `ring-0`
-//! is a zero-width shadow that draws nothing and is left out.
+//! The `data-state` colors are set inline by an effect on the state; the
+//! `focus-visible` ring and border color are style rules on a state class
+//! ([`crate::states`]). `ring-0` is a zero-width shadow that draws nothing and is left out.
 
 use div::prelude::*;
 
-use crate::css::{
-    black_shadow, set, set_border, set_border_color, set_box_shadow, set_color, styled,
-    with_opacity,
-};
+use crate::css::{black_shadow, set, set_border, set_color, set_transition, styled, with_opacity};
 use crate::current_theme;
 use crate::primitives::SwitchState;
+use crate::states::{ring, theme_name, translucent, StateRules, When};
 
 /// `size` of shadcn's switch.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -55,10 +50,18 @@ impl SwitchSize {
 }
 
 /// A shadcn/ui switch. `state` holds whether it is on; see
-/// [`SwitchState`].
+/// [`SwitchState`]. `invalid` sets `aria-invalid="true"`, which shadcn's
+/// switch doesn't style, and `id` lets a `<label for>` name it. With a name,
+/// `required` or a field around it, a hidden native checkbox follows it for
+/// the form.
 #[allow(non_snake_case)]
 #[component]
-pub fn Switch(state: SwitchState, size: SwitchSize) -> ViewNode {
+pub fn Switch(
+    state: SwitchState,
+    #[prop(optional)] size: SwitchSize,
+    #[prop(optional)] invalid: bool,
+    #[prop(optional, into)] id: String,
+) -> ViewNode {
     let theme = current_theme();
     let root = state.root();
     let (height, width) = match size {
@@ -86,13 +89,28 @@ pub fn Switch(state: SwitchState, size: SwitchSize) -> ViewNode {
     );
     root.set_native_appearance(false)
         .expect("authored button appearance");
+    if !id.is_empty() {
+        root.set_id(&id).expect("set the id");
+    }
     root.set_attribute("data-size", size.name())
         .expect("set data-size");
-    // `border border-transparent`
+    // `border border-transparent shadow-xs`, then `focus-visible:border-ring
+    // focus-visible:ring-[3px] focus-visible:ring-ring/50`, as style rules
+    // on a state class.
     set_border(&root, "1");
-    set_border_color(&root, "transparent");
     // `shadow-xs`: 0 1px 2px 0 rgb(0 0 0 / 0.05)
-    set_box_shadow(&root, vec![black_shadow(0.0, 1.0, 2.0, 0.0, 0.05)]);
+    let shadow = black_shadow(0.0, 1.0, 2.0, 0.0, 0.05);
+    StateRules::default()
+        .rule(&[], |rule| {
+            rule.border_color("transparent")
+                .shadow(vec![shadow.clone()])
+        })
+        .rule(&[When::FocusVisible], |rule| {
+            rule.border_color(theme.ring)
+                .shadow(vec![ring(translucent(theme.ring, 0.5)), shadow.clone()])
+        })
+        .apply(&root, &format!("div-switch-{}", theme_name(theme)));
+    set_transition(&root, "all");
     if state.disabled() {
         set(&root, &[("cursor", "not-allowed"), ("opacity", "0.5")]);
     }
@@ -110,12 +128,15 @@ pub fn Switch(state: SwitchState, size: SwitchSize) -> ViewNode {
             ("height", &side),
         ],
     );
+    // `transition-transform`.
+    set_transition(&thumb, "transform, translate, scale, rotate");
     root.append_child(&thumb).expect("attach the thumb");
 
     let weak_root = root.downgrade();
     let weak_thumb = thumb.downgrade();
+    let effect_state = state.clone();
     create_effect(move || {
-        let checked = state.is_checked();
+        let checked = effect_state.is_checked();
         let (Some(root), Some(thumb)) = (weak_root.upgrade(), weak_thumb.upgrade()) else {
             return;
         };
@@ -141,5 +162,7 @@ pub fn Switch(state: SwitchState, size: SwitchSize) -> ViewNode {
         );
     });
 
-    ViewNode::Element(root)
+    let input = state.form_input(&root, crate::form::field_name().as_deref());
+    crate::form::connect(&root, input.as_ref(), invalid);
+    crate::css::with_form_input(root, input)
 }
