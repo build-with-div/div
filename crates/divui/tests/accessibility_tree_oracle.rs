@@ -30,6 +30,11 @@ const KNOWN: &[(&str, &str, &str)] = &[
         "`contenteditable` makes nothing editable or focusable in Div",
     ),
     (
+        "inputs_more",
+        "checkbox#required: required",
+        "the DevTools protocol never lists `required` for a checkbox",
+    ),
+    (
         "invalid_values",
         "live: Chromium \"loud\"",
         "AccessKit has no live setting for an unknown word; Div says polite",

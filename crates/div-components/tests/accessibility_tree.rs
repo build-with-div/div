@@ -20,7 +20,8 @@ use serde_json::{json, Map, Value};
 #[path = "../../divui/tests/support/accessibility_tree.rs"]
 mod accessibility_tree;
 
-use accessibility_tree::{differences, recorded, Tree};
+use accessibility_tree::{differences, recorded, Seen, Tree};
+use std::collections::HashMap;
 
 #[path = "../../../examples/rust/components-gallery/src/accordion.rs"]
 mod accordion;
@@ -253,9 +254,47 @@ fn is_noise(name: &str) -> bool {
     matches!(name, "class" | "style") || name.starts_with("data-")
 }
 
+/// The numbers in the components' own IDs, `div-menu-content-36`, count up for
+/// the whole process. Here they count from one in each case.
+#[derive(Default)]
+struct Numbers(HashMap<String, usize>);
+
+impl Numbers {
+    fn renumber(&mut self, words: &str) -> String {
+        let word = |word: &str| {
+            if !word.starts_with("div-") {
+                return word.to_owned();
+            }
+            word.split('-')
+                .map(|part| {
+                    if part.is_empty() || !part.bytes().all(|byte| byte.is_ascii_digit()) {
+                        return part.to_owned();
+                    }
+                    let next = self.0.len() + 1;
+                    self.0.entry(part.to_owned()).or_insert(next).to_string()
+                })
+                .collect::<Vec<_>>()
+                .join("-")
+        };
+        words.split(' ').map(word).collect::<Vec<_>>().join(" ")
+    }
+
+    fn renumber_tree(&mut self, nodes: &mut [Seen]) {
+        for node in nodes {
+            node.id = self.renumber(&node.id);
+            for value in node.fields.values_mut() {
+                for id in value.as_array_mut().into_iter().flatten() {
+                    *id = json!(self.renumber(id.as_str().unwrap()));
+                }
+            }
+            self.renumber_tree(&mut node.children);
+        }
+    }
+}
+
 /// An element and all in it, as the capture tool builds one. Its style is
 /// written out, because the page there has none of the preset's rules.
-fn describe(document: &Document, node: &Node) -> Value {
+fn describe(document: &Document, node: &Node, numbers: &mut Numbers) -> Value {
     if let Some(text) = node.as_text() {
         return json!(text.data().unwrap());
     }
@@ -263,7 +302,7 @@ fn describe(document: &Document, node: &Node) -> Value {
     let mut attributes = Map::new();
     for (name, value) in element.attributes().unwrap() {
         if !is_noise(&name) {
-            attributes.insert(name, json!(value));
+            attributes.insert(name, json!(numbers.renumber(&value)));
         }
     }
     let style = element.computed_style().unwrap();
@@ -302,7 +341,7 @@ fn describe(document: &Document, node: &Node) -> Value {
                 .child_nodes()
                 .unwrap()
                 .iter()
-                .map(|child| describe(document, child)),
+                .map(|child| describe(document, child, numbers)),
         );
     }
     json!(described)
@@ -334,12 +373,13 @@ fn the_tree_of_each_component_matches_chromium() {
     let mut used = vec![false; KNOWN.len()];
     for case in LIST {
         let document = mount(case);
+        let mut numbers = Numbers::default();
         let body: Vec<_> = document
             .body()
             .child_nodes()
             .unwrap()
             .iter()
-            .map(|child| describe(&document, child))
+            .map(|child| describe(&document, child, &mut numbers))
             .collect();
         let name = case.0;
         let described = json!({ "body": body });
@@ -351,7 +391,9 @@ fn the_tree_of_each_component_matches_chromium() {
             failures.push(format!("{name}: its elements changed; capture it again"));
             continue;
         }
-        for line in differences(&recorded(&oracle["trees"][name]), &Tree::read(&document).seen()) {
+        let mut seen = Tree::read(&document).seen();
+        numbers.renumber_tree(&mut seen);
+        for line in differences(&recorded(&oracle["trees"][name]), &seen) {
             let known = KNOWN
                 .iter()
                 .position(|(page, part, _)| *page == name && line.contains(part));

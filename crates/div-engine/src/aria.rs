@@ -319,7 +319,9 @@ impl<'a> Semantics<'a> {
     /// from the keyboard too, but Chromium does not tell a screen reader.
     pub fn is_focusable(&self, node: DomNodeId) -> bool {
         self.handle(node).is_some_and(|handle| {
-            self.engine.has_focus_semantics(handle) && self.engine.is_focusable(handle)
+            self.document.node(node).style.display != Display::Contents
+                && self.engine.has_focus_semantics(handle)
+                && self.engine.is_focusable(handle)
         })
     }
 
@@ -489,6 +491,7 @@ impl<'a> Semantics<'a> {
                 _ => inferred_role(data.tag, data.form_control, false),
             },
             "select" if self.is_list_select(node) => Role::ListBox,
+            "caption" if self.descendants(node).is_empty() => Role::GenericContainer,
             "summary" if self.details_of(node).is_none() => Role::GenericContainer,
             _ => named_role(name)
                 .unwrap_or_else(|| inferred_role(data.tag, data.form_control, false)),

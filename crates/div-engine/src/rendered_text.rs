@@ -94,9 +94,6 @@ fn is_replaced(tag: ElementTag) -> bool {
 /// between two pieces of a name.
 pub(crate) fn separates_words(document: &Document, node: NodeId) -> bool {
     matches!(kind(document, node), Kind::Block | Kind::Atomic)
-        && !is_replaced(document.node(node).tag)
-        && !(document.node(node).form_control.is_some()
-            && document.node(node).style.display.is_inline_level())
 }
 
 pub(crate) fn rendered_texts(document: &Document, order: &[NodeId]) -> HashMap<NodeId, String> {

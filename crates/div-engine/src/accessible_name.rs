@@ -45,6 +45,8 @@ fn collapse(text: &str) -> String {
 struct Words {
     text: String,
     separate: bool,
+    /// Blocks are lines of a value, not words of a name.
+    lines: bool,
 }
 
 impl Words {
@@ -57,7 +59,7 @@ impl Words {
             && !self.text.ends_with(char::is_whitespace)
             && !piece.starts_with(char::is_whitespace)
         {
-            self.text.push(' ');
+            self.text.push(if self.lines { '\n' } else { ' ' });
         }
         self.separate = false;
         self.text.push_str(piece);
@@ -76,6 +78,21 @@ struct Walk {
     skip: Option<DomNodeId>,
     /// Groups inside the root are items of their own.
     without_groups: bool,
+    /// Keep the line breaks, for the value of a text field.
+    lines: bool,
+}
+
+impl Walk {
+    /// Through the contents of an element with this role.
+    fn contents_of(role: Role) -> Self {
+        Self {
+            by_reference: false,
+            hidden: false,
+            skip: None,
+            without_groups: matches!(role, Role::TreeItem | Role::MenuItem),
+            lines: false,
+        }
+    }
 }
 
 pub(crate) fn names_from_contents(role: Role) -> bool {
@@ -203,7 +220,8 @@ impl Semantics<'_> {
         if names_from_contents(role)
             || role == Role::Row && self.is_in_grid(node)
             // A focused element that says nothing else is read out whole.
-            || role == Role::GenericContainer && self.focused == Some(node)
+            || matches!(role, Role::GenericContainer | Role::Paragraph)
+                && self.focused == Some(node)
         {
             let text = self.contents(node, role);
             if !text.is_empty() {
@@ -353,6 +371,7 @@ impl Semantics<'_> {
                 hidden: self.is_hidden(*node),
                 skip: None,
                 without_groups: false,
+                lines: false,
             };
             match self.own_text(*node, walk) {
                 Some(text) => collapse(&text),
@@ -372,21 +391,14 @@ impl Semantics<'_> {
                 hidden: false,
                 skip: Some(control),
                 without_groups: false,
+                lines: false,
             },
         )
     }
 
     /// The name an element's contents give it.
     pub fn contents(&self, node: DomNodeId, role: Role) -> String {
-        self.contents_with(
-            node,
-            Walk {
-                by_reference: false,
-                hidden: false,
-                skip: None,
-                without_groups: matches!(role, Role::TreeItem | Role::MenuItem),
-            },
-        )
+        self.contents_with(node, Walk::contents_of(role))
     }
 
     fn contents_with(&self, root: DomNodeId, walk: Walk) -> String {
@@ -394,7 +406,10 @@ impl Semantics<'_> {
             Enter(DomNodeId),
             Leave(DomNodeId, usize),
         }
-        let mut words = Words::default();
+        let mut words = Words {
+            lines: walk.lines,
+            ..Words::default()
+        };
         let mut stack: Vec<_> = self
             .reading_order(root)
             .into_iter()
@@ -446,6 +461,9 @@ impl Semantics<'_> {
             let start = stack.len();
             stack.extend(self.reading_order(node).into_iter().map(Step::Enter));
             stack[start..].reverse();
+        }
+        if walk.lines {
+            return words.text;
         }
         collapse(&words.text)
     }
@@ -576,7 +594,11 @@ impl Semantics<'_> {
                 | Role::ComboBox
                 | Role::EditableComboBox
         )
-        .then(|| self.contents(node, role))
+        .then(|| {
+            let mut walk = Walk::contents_of(role);
+            walk.lines = true;
+            self.contents_with(node, walk)
+        })
     }
 
     /// Whether the text says again what the checkbox or radio button in the

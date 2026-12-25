@@ -147,6 +147,7 @@ fn role_name(role: Role) -> &'static str {
         Role::Status => "status",
         Role::Strong => "strong",
         Role::Suggestion => "suggestion",
+        Role::SvgRoot => "SvgRoot",
         Role::Switch => "switch",
         Role::Tab => "tab",
         Role::Table => "table",
@@ -242,7 +243,12 @@ impl Tree {
         }
         let mut fields = BTreeMap::new();
         let is_text = role == "StaticText";
-        let name = if is_text { node.value() } else { node.label() };
+        // A run keeps the line break that ends its line.
+        let name = if is_text {
+            node.value().map(|text| text.trim_end_matches('\n'))
+        } else {
+            node.label()
+        };
         fields.insert("name", text(name));
         fields.insert("description", text(node.description()));
         if !is_text {
