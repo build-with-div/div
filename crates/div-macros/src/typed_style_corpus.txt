@@ -267,3 +267,19 @@ max-inline-size: 1.5rem
 block-size: 1.5rem
 min-block-size: 1.5rem
 max-block-size: 1.5rem
+transition-property: all
+transition-property: none
+transition-property: color, --x, nonsense
+transition-duration: 0.2s, 30ms
+transition-delay: -1s
+transition-timing-function: ease, cubic-bezier(0.4, 0, 0.6, 1), steps(3, jump-both), linear(0, 1 50% 20%, 1)
+transition-behavior: normal, allow-discrete
+animation-name: none, pulse, "a b"
+animation-duration: auto, 2s
+animation-delay: 1s
+animation-timing-function: ease-in-out, step-start
+animation-iteration-count: 1.5, infinite
+animation-direction: alternate-reverse, normal
+animation-fill-mode: both, forwards
+animation-play-state: paused, running
+animation-composition: add, accumulate, replace

@@ -823,6 +823,8 @@ fn system_raster_configuration() -> Option<div_engine::RasterConfiguration> {
 
 pub struct HeadlessApp {
     app: App,
+    // After `app`, whose cleanup can still open something.
+    _keep_opened: crate::shell::Keep,
 }
 
 impl HeadlessApp {
@@ -832,8 +834,9 @@ impl HeadlessApp {
 
     /// Create a headless application with explicit, immutable engine options.
     pub fn with_options(viewport: ViewportMetrics, options: EngineOptions) -> Result<Self, Error> {
-        crate::shell::keep();
+        let keep_opened = crate::shell::Keep::new();
         Ok(Self {
+            _keep_opened: keep_opened,
             app: App {
                 document: Document::with_options(viewport, options)?,
                 options: WindowOptions {

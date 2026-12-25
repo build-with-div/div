@@ -23,7 +23,9 @@
 use div::prelude::*;
 use div::typed_style::{Length, RendererStyleValue, StyleProperty};
 
-use crate::css::{black_shadow, set, set_border, set_color, set_transition, set_typed, styled, with_opacity};
+use crate::css::{
+    black_shadow, set, set_border, set_color, set_transition, set_typed, styled, with_opacity,
+};
 use crate::primitives::TabsState;
 use crate::states::{ring, theme_name, translucent, StateRules, When};
 use crate::{current_theme, Orientation};
@@ -241,7 +243,7 @@ pub fn TabsTrigger(
             &trigger,
             &format!("div-tabs-trigger-{}", theme_name(theme.dark)),
         );
-    set_transition(&trigger, "color, box-shadow");
+    set_transition(&trigger, "all");
 
     mount(&trigger, children);
     ViewNode::Element(trigger)

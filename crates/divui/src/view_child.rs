@@ -131,8 +131,10 @@ impl<F: Fn() -> Text + 'static> __ChildText for &Child<F> {
         let evaluate = self.take();
         let created_at = std::panic::Location::caller();
         ViewNode::MountFn(Box::new(move |parent: &Element| {
+            // Only the text's own effect below subscribes to what it reads,
+            // not an effect that is building this view.
             let text_node = parent
-                .create_text_child(&evaluate().0)
+                .create_text_child(&crate::untrack(|| evaluate().0))
                 .expect("create dynamic text node");
             let text_weak = text_node.downgrade();
             // The enclosing scope owns the text: its cleanup removes the

@@ -369,6 +369,8 @@ pub struct SoftwareCompositor {
 pub struct PartialRasterStats {
     pub frames: u64,
     pub tiles: u64,
+    /// Physical pixels rastered again in those frames.
+    pub pixels: u64,
 }
 
 impl Default for SoftwareCompositor {
@@ -488,6 +490,7 @@ impl SoftwareCompositor {
         if let Some(tiles) = update.tiles {
             self.partial.frames += 1;
             self.partial.tiles += tiles as u64;
+            self.partial.pixels += update.pixels.unwrap_or(0);
         }
         let (frame, damage) = match update.changed {
             Some(changed)

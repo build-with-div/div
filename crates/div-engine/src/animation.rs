@@ -1811,7 +1811,10 @@ impl Engine {
     /// root. A changed root element restyles every tree, because every
     /// element's `rem` resolves against it, detached ones included. With a
     /// restyle pending, every root is restyled (`restyle_pending`).
-    pub(crate) fn refresh_sampled_targets(&mut self, targets: &[NodeHandle]) -> Result<(), EngineError> {
+    pub(crate) fn refresh_sampled_targets(
+        &mut self,
+        targets: &[NodeHandle],
+    ) -> Result<(), EngineError> {
         if targets.is_empty() {
             return Ok(());
         }
