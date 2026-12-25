@@ -1080,7 +1080,30 @@ fn compute_intrinsic_block_sizes_uncached(
         .iter()
         .map(|(_, child_id, _)| *child_id)
         .collect();
-    for (ordered_index, child_id) in ordered_child_ids.iter().copied().enumerate() {
+    // The inline sizes of purely inline content without floats are measured
+    // below from its flattened items, and its block sizes by laying it out.
+    // What each child would contribute on its own is not used then.
+    let has_inline_children_with_layout =
+        crate::inline::algorithm::has_inline_children_with_layout(doc, node_id);
+    let has_block_children_with_layout = crate::block::has_block_children_with_layout(doc, node_id);
+    let inline_items = (has_inline_children_with_layout && !has_block_children_with_layout)
+        .then(|| crate::inline::collected_items::collect(doc, node_id, None))
+        .filter(|collected| collected.floats.is_empty());
+    let measured_as_inline_items = inline_items.is_some()
+        && multicol_algo.is_none()
+        && ordered_child_ids.iter().all(|&child_id| {
+            let child = doc.node(child_id);
+            child.style.display == div_style::Display::None
+                || child.style.position.is_absolutely_positioned()
+                || (child.style.float == div_style::Float::None
+                    && (is_inline_level(&child.style) || child.tag == ElementTag::Text))
+        });
+    let children_measured_alone: &[NodeId] = if measured_as_inline_items {
+        &[]
+    } else {
+        &ordered_child_ids
+    };
+    for (ordered_index, child_id) in children_measured_alone.iter().copied().enumerate() {
         let child_style = &doc.node(child_id).style;
 
         // Skip absolutely positioned and display:none children.
@@ -1274,10 +1297,6 @@ fn compute_intrinsic_block_sizes_uncached(
     //
     // Blink: BlockNode::ComputeMinMaxSizes → runs inline layout to
     // determine block-size contribution from inline formatting contexts.
-    let has_inline_children_with_layout =
-        crate::inline::algorithm::has_inline_children_with_layout(doc, node_id);
-    let has_block_children_with_layout = crate::block::has_block_children_with_layout(doc, node_id);
-
     if has_inline_children_with_layout && !has_block_children_with_layout {
         // Intrinsic inline sizing is a property of the flattened inline
         // sequence, not of each direct child in isolation. In particular,
@@ -1287,8 +1306,7 @@ fn compute_intrinsic_block_sizes_uncached(
         // when it lives just inside an inline boundary. Use the same flattened
         // item stream as line layout so decoration edges, forced breaks, and
         // cross-node whitespace collapsing all participate in the result.
-        let collected = crate::inline::collected_items::collect(doc, node_id, None);
-        if collected.floats.is_empty() {
+        if let Some(collected) = &inline_items {
             // Whitespace and breaks belong to the complete IFC even when
             // there are no decoration edges. An atomic box ends Leading,
             // including a real zero-width box; separately measuring its next

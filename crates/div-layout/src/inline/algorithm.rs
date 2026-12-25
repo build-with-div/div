@@ -4015,9 +4015,7 @@ fn create_line_box(
             InlineItemType::Text => {
                 let item = &items_data.items[item_result.item_index];
                 let style = &items_data.styles[item.style_index];
-                let font_desc = style_to_font_description(style);
-                let font = doc.resolve_font(font_desc);
-                let primary_metrics = font.font_metrics().copied().unwrap_or_default();
+                let primary_metrics = collected_items::primary_font_metrics(doc, style);
                 let metrics =
                     text_line_metrics(primary_metrics, style, item, item_result, items_data)
                         .relative_to_baseline(ifc_baseline);
@@ -4345,12 +4343,7 @@ fn create_line_box(
             InlineItemType::OpenTag => {
                 let item = &items_data.items[item_result.item_index];
                 let style = &items_data.styles[item.style_index];
-                let font_desc = style_to_font_description(style);
-                let font = doc.resolve_font(font_desc);
-                let metrics = font
-                    .font_metrics()
-                    .copied()
-                    .unwrap_or_default()
+                let metrics = collected_items::primary_font_metrics(doc, style)
                     .relative_to_baseline(ifc_baseline);
                 let item_lh =
                     compute_line_height_metrics(&metrics, &style.line_height, style.font_size);
@@ -4447,12 +4440,7 @@ fn create_line_box(
                             block_style.font_size,
                         )
                     } else {
-                        let font_desc = style_to_font_description(style);
-                        let font = doc.resolve_font(font_desc);
-                        let metrics = font
-                            .font_metrics()
-                            .copied()
-                            .unwrap_or_default()
+                        let metrics = collected_items::primary_font_metrics(doc, style)
                             .relative_to_baseline(ifc_baseline);
                         compute_line_height_metrics(&metrics, &style.line_height, style.font_size)
                     };
@@ -4771,9 +4759,7 @@ fn create_line_box(
         match item_result.item_type {
             InlineItemType::Text => {
                 let style = &items_data.styles[item.style_index];
-                let font_desc = style_to_font_description(style);
-                let font = doc.resolve_font(font_desc);
-                let primary_metrics = font.font_metrics().copied().unwrap_or_default();
+                let primary_metrics = collected_items::primary_font_metrics(doc, style);
                 let alphabetic_metrics =
                     text_line_metrics(primary_metrics, style, item, item_result, items_data);
                 let metrics = alphabetic_metrics.relative_to_baseline(ifc_baseline);
@@ -5006,12 +4992,7 @@ fn create_line_box(
                 );
                 inline_box_record_stack.push(index);
                 // Push this inline element's font metrics for nested content.
-                let font_desc = style_to_font_description(style);
-                let font = doc.resolve_font(font_desc);
-                let metrics = font
-                    .font_metrics()
-                    .copied()
-                    .unwrap_or_default()
+                let metrics = collected_items::primary_font_metrics(doc, style)
                     .relative_to_baseline(ifc_baseline);
                 inline_metrics_stack.push(metrics);
                 inline_font_size_stack.push(style.font_size);

@@ -8,7 +8,8 @@
 //! The memo lives while [`crate::block_layout`] runs. The document is
 //! borrowed immutably for that whole time, and collection and shaping are
 //! functions of the document, the layout context it is seen through, the
-//! block and its children. Every context that overrides styles or children
+//! block and its children. The same holds for the font metrics of an item's
+//! style, which each line and each nested box asks for. Every context that overrides styles or children
 //! has an identity of its own, so its items are never taken for another's.
 
 use std::cell::{OnceCell, RefCell};
@@ -17,8 +18,12 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use div_dom::{Document, NodeId};
+use div_style::ComputedStyle;
+use div_text::FontMetrics;
 
-use super::items_builder::{FloatPlaceholder, InlineItemsBuilder, InlineItemsData};
+use super::items_builder::{
+    style_to_font_description, FloatPlaceholder, InlineItemsBuilder, InlineItemsData,
+};
 use crate::layout_context::LayoutDocument;
 
 /// The inline content of one block, or of a run of its children.
@@ -69,6 +74,9 @@ struct Memo {
     recent: HashMap<Key, Rc<CollectedItems>>,
     recent_items: usize,
     older: HashMap<Key, Rc<CollectedItems>>,
+    /// The primary font metrics of item styles, by address. Holding a style
+    /// keeps its address from being reused.
+    metrics: HashMap<*const ComputedStyle, (Arc<ComputedStyle>, FontMetrics)>,
 }
 
 impl Memo {
@@ -85,6 +93,7 @@ impl Memo {
         if self.recent_items >= MAX_ITEMS / 2 {
             self.older = std::mem::take(&mut self.recent);
             self.recent_items = 0;
+            self.metrics.clear();
         }
         self.recent_items += collected.items.items.len() + 1;
         self.recent.insert(key, collected);
@@ -160,4 +169,30 @@ pub(crate) fn collect(
         }
     });
     collected
+}
+
+/// The metrics of the primary font of an inline item's style.
+pub(crate) fn primary_font_metrics(
+    doc: &dyn LayoutDocument,
+    style: &Arc<ComputedStyle>,
+) -> FontMetrics {
+    let address = Arc::as_ptr(style);
+    let known = MEMO.with_borrow(|memo| {
+        let (_, metrics) = memo.as_ref()?.metrics.get(&address)?;
+        Some(*metrics)
+    });
+    if let Some(metrics) = known {
+        return metrics;
+    }
+    let metrics = doc
+        .resolve_font(style_to_font_description(style))
+        .font_metrics()
+        .copied()
+        .unwrap_or_default();
+    MEMO.with_borrow_mut(|memo| {
+        if let Some(memo) = memo {
+            memo.metrics.insert(address, (Arc::clone(style), metrics));
+        }
+    });
+    metrics
 }
