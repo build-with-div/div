@@ -114,3 +114,43 @@ fn a_failed_task_does_not_skip_the_next_ui_task() {
     app.run_ready_tasks().unwrap();
     assert_eq!(*log.borrow(), ["task failed", "next task"]);
 }
+
+#[cfg(any(
+    all(feature = "windows", windows),
+    all(feature = "linux", target_os = "linux")
+))]
+#[test]
+fn unsupported_and_stale_accessibility_actions_are_ignored() {
+    use div_engine::{AccessibilityPlatformAction as Action, AccessibilityRole as Role};
+    use div_platform::{ActionRequest, PlatformApplication};
+
+    let mut app = App::builder().build().unwrap();
+    let doc = app.document().clone();
+    let button = Element::create(&doc, "button").unwrap();
+    doc.body().append_child(&button).unwrap();
+    let calls = Rc::new(std::cell::Cell::new(0));
+    let count = Rc::clone(&calls);
+    button
+        .on("click", move |_| count.set(count.get() + 1))
+        .unwrap();
+    let tree = app.accessibility_update().unwrap();
+    let node = tree
+        .nodes
+        .iter()
+        .find(|(_, node)| node.role() == Role::Button)
+        .unwrap()
+        .0;
+    let request = |action| ActionRequest {
+        action,
+        target_tree: tree.tree_id,
+        target_node: node,
+        data: None,
+    };
+    app.accessibility_action(request(Action::Click)).unwrap();
+    assert_eq!(calls.get(), 1);
+    app.accessibility_action(request(Action::CustomAction))
+        .unwrap();
+    button.remove().unwrap();
+    app.accessibility_action(request(Action::Click)).unwrap();
+    assert_eq!(calls.get(), 1);
+}

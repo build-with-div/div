@@ -489,7 +489,7 @@ mod desktop {
                 let result = match action {
                     Action::Nothing => Ok(()),
                     Action::Run(run) => {
-                        run();
+                        crate::context::run_callback(document, || "a menu action".into(), || run());
                         Ok(())
                     }
                     Action::Role(Role::Quit) => {
@@ -553,6 +553,10 @@ mod desktop {
     }
 
     impl PlatformApplication for WindowApp {
+        fn report_application_error(&mut self, operation: &str, message: &str) {
+            self.with(|app| app.report_application_error(operation, message));
+        }
+
         fn event(&mut self, event: PlatformEvent) -> Result<(), String> {
             self.with(|app| app.event(event))?;
             #[cfg(feature = "menu")]
@@ -673,6 +677,7 @@ mod desktop {
                     icon: None,
                     backend: Default::default(),
                     engine_options: None,
+                    style_preset: crate::StylePreset::NONE,
                     #[cfg(feature = "menu")]
                     menu: None,
                 },
