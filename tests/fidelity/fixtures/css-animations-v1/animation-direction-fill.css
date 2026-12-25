@@ -1,0 +1,3 @@
+@keyframes a{from{margin-left:0px} to{margin-left:100px}}
+#t{animation:a 1s linear 500ms 3 alternate both}
+#u{animation:a 1s ease-out 1.5 reverse forwards}

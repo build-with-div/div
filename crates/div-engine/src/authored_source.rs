@@ -149,6 +149,7 @@ impl Engine {
                         !cascaded
                             .important
                             .intersects(CanonicalStyleFields::for_property(*property))
+                            || self.transition_sets(index, *property)
                     })
                     .collect();
                 let mut style = if font_effects.is_empty() {
@@ -175,6 +176,7 @@ impl Engine {
                     if cascaded
                         .important
                         .intersects(CanonicalStyleFields::for_property(property))
+                        && !self.transition_sets(index, property)
                     {
                         continue;
                     }
@@ -183,6 +185,10 @@ impl Engine {
                 }
                 style.resolve_current_color_dependencies();
                 self.adjust_native_control_style(index, node, &mut style);
+                self.blockify(node, &mut style, |ancestor| match staged.get(&ancestor) {
+                    Some(position) => updates[*position].style.display,
+                    None => self.document.node(ancestor).computed_style().display,
+                });
                 // CSS Overflow 3: `visible` or `clip` beside a scrolling value
                 // computes to `auto` or `hidden`, so `getComputedStyle` reports
                 // the pair layout uses.
@@ -223,6 +229,28 @@ impl Engine {
             if !descend {
                 continue;
             }
+            // Every tree's `rem`, `rlh` and so on follow the document
+            // element, the detached trees and its siblings included.
+            if node == self.rem_root()
+                && staged.get(&node).is_some_and(|position| {
+                    root_units_differ(&updates[*position].old_style, &updates[*position].style)
+                })
+            {
+                let document_root = self.document.root();
+                let others: Vec<_> = self
+                    .slots
+                    .iter()
+                    .filter_map(|slot| slot.node)
+                    .filter(|&other| {
+                        let parent = self.document.node(other).parent;
+                        other != document_root && (parent.is_none() || parent == document_root)
+                    })
+                    .collect();
+                pending
+                    .try_reserve(others.len())
+                    .map_err(|_| EngineError::AllocationFailure)?;
+                pending.extend(others.into_iter().rev());
+            }
             let children: Vec<_> = self.document.children(node).collect();
             let owned_buttons = self.owned_buttons(node);
             pending
@@ -261,6 +289,13 @@ impl Engine {
                 .animations
                 .values()
                 .any(|effect| effect.target == self.handle_for_slot(update.index));
+            let changed = match &self.slots[update.index as usize].animation_base_style {
+                Some(base) => *base != update.base,
+                None => update.old_style != update.style,
+            };
+            if changed {
+                self.note_css_style_change(self.handle_for_slot(update.index), update.old_style);
+            }
             let slot = &mut self.slots[update.index as usize];
             if slot.animation_base_style.is_some() {
                 slot.animation_base_style = has_effect_owner.then_some(update.base);
@@ -374,8 +409,35 @@ impl Engine {
         } else {
             self.document.node(parent_node).computed_style().clone()
         };
+        self.resolve_native_source_under(node, index, declarations, &parent)
+    }
+
+    /// The style without effects of an element whose parent's style is
+    /// `parent`, as the cascade adjusts it.
+    pub(crate) fn unanimated_style_under(
+        &self,
+        node: NodeId,
+        index: u32,
+        parent: &ComputedStyle,
+    ) -> Result<ComputedStyle, EngineError> {
+        let cascaded = self.cascaded_declarations(index)?;
+        let mut style =
+            self.resolve_native_source_under(node, index, &cascaded.declarations, parent)?;
+        style.resolve_current_color_dependencies();
+        self.adjust_native_control_style(index, node, &mut style);
+        Ok(style)
+    }
+
+    fn resolve_native_source_under(
+        &self,
+        node: NodeId,
+        index: u32,
+        declarations: &AuthoredStyleDeclarations,
+        parent: &ComputedStyle,
+    ) -> Result<ComputedStyle, EngineError> {
+        let slot = &self.slots[index as usize];
         let root_font = if node == self.rem_root() {
-            initial.font_size
+            ComputedStyle::initial().font_size
         } else {
             self.document
                 .node(self.rem_root())
@@ -388,12 +450,12 @@ impl Engine {
             self.viewport.device_scale_factor(),
         );
         if !slot.native_source.is_snapshot() {
-            style.inherit_properties_from(&parent);
+            style.inherit_properties_from(parent);
         }
         self.resolve_native_declarations(
             style,
             declarations,
-            &parent,
+            parent,
             root_font,
             self.css_viewport(),
             node == self.rem_root(),
@@ -421,4 +483,15 @@ impl Engine {
         }
         Ok(Some(candidate))
     }
+}
+
+/// Whether the units that refer to the document element's font (`rem`, `rlh`,
+/// `rex`, `rch`) can differ between two of its styles.
+fn root_units_differ(old: &ComputedStyle, new: &ComputedStyle) -> bool {
+    old.font_size != new.font_size
+        || old.line_height != new.line_height
+        || old.font_family != new.font_family
+        || old.font_weight != new.font_weight
+        || old.font_style != new.font_style
+        || old.font_stretch != new.font_stretch
 }

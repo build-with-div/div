@@ -1,0 +1,9 @@
+# A modal dialog's ::backdrop on a 200 by 160 page: name | declarations.
+# The dialog is a 10 by 10 green box at the top left with a 10px font; the
+# root's font is 16px.
+stripes | background: repeating-linear-gradient(90deg, rgb(255, 0, 0) 0 10px, rgb(0, 0, 255) 10px 20px)
+size | background: linear-gradient(rgb(255, 0, 0), rgb(255, 0, 0)) 10px 20px / 30px 40px no-repeat
+tiles | background: linear-gradient(90deg, rgb(255, 0, 0) 0 5px, rgb(0, 0, 255) 5px) 0 0 / 20px 20px
+rem | position: absolute; top: 2rem; left: 2rem; width: 5rem; height: 5rem; background: rgb(255, 0, 0)
+em | position: absolute; top: 2em; left: 3em; width: 5em; height: 6em; background: rgb(255, 0, 0)
+right | position: absolute; top: auto; left: auto; right: 1rem; bottom: 1em; width: 40px; height: calc(10% + 1em); background: rgb(255, 0, 0)

@@ -307,12 +307,17 @@ impl Engine {
             // A modal dialog (`dialog.rs`). The modal root of
             // `set_modal_root` is not one.
             PseudoClass::Modal => self.is_modal_dialog(element)?,
+            // A showing popover (`popover.rs`).
+            PseudoClass::PopoverOpen => self.is_popover_showing(element)?,
         })
     }
 
+    /// Whether `element` matches a selector in a pseudo-class's list. One of
+    /// a pseudo-element matches no element; only `&` puts one in a list (CSS
+    /// Nesting 1, section 3).
     fn match_any_complex(&self, element: NodeHandle, list: &[Selector]) -> MatchResult {
         for selector in list {
-            if self.match_complex(element, selector)? {
+            if selector.pseudo_element.is_none() && self.match_complex(element, selector)? {
                 return Ok(true);
             }
         }

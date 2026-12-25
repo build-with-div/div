@@ -114,7 +114,7 @@ fn native_focus_callback_order_matches_the_pinned_chromium_observations() {
 }
 
 #[test]
-fn native_focus_transfer_cancels_composition_before_blur_and_allows_callback_mutation() {
+fn native_focus_transfer_commits_composition_before_blur_and_allows_callback_mutation() {
     let (document, [a, b, c], log) = fixture();
     a.set_control_value("kept").unwrap();
     a.set_selection(4, 4).unwrap();
@@ -135,7 +135,12 @@ fn native_focus_transfer_cancels_composition_before_blur_and_allows_callback_mut
     })
     .unwrap();
     b.focus().unwrap();
-    assert_eq!(*observed.borrow(), [("".into(), true, "kept".into())]);
+    // Chromium commits the preview when the focus leaves: `max_compose_blur_text`
+    // in the text-entry-v1 capture.
+    assert_eq!(
+        *observed.borrow(),
+        [("preview".into(), true, "keptpreview".into())]
+    );
     assert_eq!(
         c.get_attribute("data-cancel").unwrap().as_deref(),
         Some("seen")
@@ -149,7 +154,7 @@ fn native_focus_transfer_cancels_composition_before_blur_and_allows_callback_mut
         ])
     );
     document.dispatch_composition_end("late commit").unwrap();
-    assert_eq!(a.control_value().unwrap().as_deref(), Some("kept"));
+    assert_eq!(a.control_value().unwrap().as_deref(), Some("keptpreview"));
     for element in [a, b, c] {
         for event in ["focus", "blur", "compositionend"] {
             element.remove_event(event).unwrap();
@@ -425,7 +430,7 @@ fn relabeling_a_saved_event_does_not_make_native_focus_cancelable() {
 }
 
 #[test]
-fn modal_focus_delivers_callbacks_cancels_composition_and_restores_focus() {
+fn modal_focus_delivers_callbacks_commits_composition_and_restores_focus() {
     let (document, [outside, inside, sibling], log) = fixture();
     let modal = Element::create(&document, "div").unwrap();
     document.body().append_child(&modal).unwrap();
@@ -437,7 +442,10 @@ fn modal_focus_delivers_callbacks_cancels_composition_and_restores_focus() {
     document.dispatch_composition_update("preview").unwrap();
     document.set_modal_root(Some(&modal)).unwrap();
     assert!(inside.has_focus().unwrap());
-    assert_eq!(outside.control_value().unwrap().as_deref(), Some("kept"));
+    assert_eq!(
+        outside.control_value().unwrap().as_deref(),
+        Some("keptpreview")
+    );
     document.set_modal_root(None).unwrap();
     assert!(outside.has_focus().unwrap());
     document.set_modal_root(None).unwrap();

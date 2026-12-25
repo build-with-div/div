@@ -510,7 +510,7 @@ fn listen(fixture: &Fixture, context: &Callback) -> Vec<*mut DivUiListener> {
 }
 
 #[test]
-fn c_focus_and_blur_share_rust_callbacks_state_and_composition_cancellation() {
+fn c_focus_and_blur_share_rust_callbacks_state_and_composition_commit() {
     let fixture = Fixture::new();
     let state = document(fixture.document as usize).unwrap();
     let context = Callback {
@@ -529,9 +529,11 @@ fn c_focus_and_blur_share_rust_callbacks_state_and_composition_cancellation() {
     state.native.dispatch_composition_start().unwrap();
     state.native.dispatch_composition_update("preview").unwrap();
     assert_eq!(divui_element_focus(b), DivUiStatus::Ok);
+    // The focus takes the preview with it, committed: `max_compose_blur_text`
+    // in the text-entry-v1 capture.
     assert_eq!(
         fixture.native("a").control_value().unwrap().as_deref(),
-        Some("kept")
+        Some("keptpreview")
     );
     fixture.native("c").focus().unwrap();
     assert_eq!(
@@ -690,7 +692,7 @@ fn c_sequential_and_modal_focus_share_callbacks_composition_and_final_output() {
     assert!(fixture.native("c").has_focus().unwrap());
     assert_eq!(
         fixture.native("a").control_value().unwrap().as_deref(),
-        Some("")
+        Some("preview")
     );
     assert_eq!(
         divui_document_set_modal_root(fixture.document, ptr::null_mut()),
@@ -801,7 +803,7 @@ fn c_focus_requests_capture_without_bubbling_and_ignore_cancellation() {
 }
 
 #[test]
-fn c_pointer_focus_cancels_the_shared_composition_and_delivers_focus_callbacks() {
+fn c_pointer_focus_commits_the_shared_composition_and_delivers_focus_callbacks() {
     let fixture = Fixture::new();
     for id in ["a", "b", "c"] {
         let input = fixture.native(id);
@@ -835,7 +837,7 @@ fn c_pointer_focus_cancels_the_shared_composition_and_delivers_focus_callbacks()
     assert!(fixture.native("b").has_focus().unwrap());
     assert_eq!(
         fixture.native("a").control_value().unwrap().as_deref(),
-        Some("")
+        Some("preview")
     );
     assert_eq!(
         *context.events.borrow(),

@@ -10,8 +10,9 @@ use div_dom::FormControlRole;
 
 pub(crate) struct WindowFocus {
     focused: bool,
-    /// The pressed button that stopped being `:active` when the window lost
-    /// the focus, until the next press.
+    /// The focused button when the window lost the focus: a pointer that
+    /// holds it no longer makes it `:active`, until the next pointer press.
+    /// A key can still press it.
     pub(crate) released: Option<NodeHandle>,
     /// The control the held Space key presses.
     pub(crate) key_pressed: Option<NodeHandle>,
@@ -41,6 +42,10 @@ impl Engine {
             return false;
         }
         self.window_focus.focused = focused;
+        if !focused {
+            // A key held on a control no longer presses it.
+            self.window_focus.key_pressed = None;
+        }
         if let Some(handle) = self.focused {
             if let Ok(node) = self.resolve(handle) {
                 self.write_engine_attribute(node, "data-divui-focused", focused.then_some(""));

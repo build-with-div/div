@@ -25,7 +25,6 @@
 //!   textarea keeps the height of its `rows` (two by default) and does not
 //!   grow with its text. With `min-h-16` the two agree until the text needs
 //!   more than two lines.
-//! - `transition-[color,box-shadow]`.
 //! - The default value is given as the `value` attribute, which is where
 //!   Div reads a textarea's default value; HTML takes it from the element's
 //!   text content.
@@ -33,7 +32,7 @@
 use div::prelude::*;
 use div::typed_style::{Declaration, PseudoStyleTarget, Style, StyleProperty, StyleValue};
 
-use crate::css::{black_shadow, element, set, set_border, set_color, with_opacity};
+use crate::css::{black_shadow, element, set, set_border, set_color, set_transition, with_opacity};
 use crate::current_theme;
 use crate::states::{ring, theme_name, translucent, StateRules, When};
 
@@ -139,10 +138,8 @@ pub fn Textarea(
         .rule(&[invalid_state, When::FocusVisible], |rule| {
             rule.shadow(vec![ring(invalid_ring), shadow.clone()])
         })
-        .apply(
-            &textarea,
-            &format!("div-textarea-{}", theme_name(theme.dark)),
-        );
+        .apply(&textarea, &format!("div-textarea-{}", theme_name(theme)));
+    set_transition(&textarea, "color, box-shadow");
 
     ViewNode::Element(textarea)
 }
@@ -154,7 +151,7 @@ mod tests {
     use div::{KeyEventType, Modifiers};
 
     use crate::primitives::Key;
-    use crate::states::translucent;
+    use crate::states::{settle, translucent};
     use crate::{with_theme, Textarea, TextareaProps, Theme};
 
     fn page(theme: Theme, disabled: bool, invalid: bool) -> (Document, Element) {
@@ -194,7 +191,7 @@ mod tests {
         document
             .dispatch_key_input(KeyEventType::Up, code, text, None, Modifiers::NONE)
             .unwrap();
-        document.update_all().unwrap();
+        settle(document);
     }
 
     fn is_focused(document: &Document, element: &Element) -> bool {
@@ -241,7 +238,7 @@ mod tests {
             translucent(Theme::LIGHT.ring, 0.5)
         );
         textarea.blur().unwrap();
-        document.update_all().unwrap();
+        settle(&document);
         assert_eq!(textarea.computed_style().unwrap().box_shadow.len(), 1);
     }
 
