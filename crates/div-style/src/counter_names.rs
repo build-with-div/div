@@ -33,7 +33,28 @@ impl std::fmt::Debug for Name {
     }
 }
 
-/// `list-style-type` as a string or as a name that no counter style has.
+// CSS Counter Styles 3: predefined names are ASCII case-insensitive;
+// names of author counter styles are case-sensitive.
+const KEYWORDS: &[(&str, crate::ListStyleType)] = &{
+    use crate::ListStyleType::*;
+    [
+        ("none", None),
+        ("disc", Disc),
+        ("circle", Circle),
+        ("square", Square),
+        ("disclosure-open", DisclosureOpen),
+        ("disclosure-closed", DisclosureClosed),
+        ("decimal", Decimal),
+        ("decimal-leading-zero", DecimalLeadingZero),
+        ("lower-alpha", LowerAlpha),
+        ("upper-alpha", UpperAlpha),
+        ("lower-roman", LowerRoman),
+        ("upper-roman", UpperRoman),
+        ("lower-greek", LowerGreek),
+    ]
+};
+
+/// Parse a predefined counter style, a custom name or a marker string.
 pub(crate) fn list_style_type(input: &str) -> Option<crate::ListStyleType> {
     let parts = crate::shorthand::parts(input);
     let [part] = parts.as_slice() else {
@@ -42,7 +63,20 @@ pub(crate) fn list_style_type(input: &str) -> Option<crate::ListStyleType> {
     if part.is_string() {
         return Some(crate::ListStyleType::String(Name::new(&part.decoded())));
     }
-    let is = |name: &&str| part.is(name);
+    if !part.is_ident() {
+        return None;
+    }
+    let name = part.decoded();
+    let is = |keyword: &&str| name.eq_ignore_ascii_case(keyword);
+    if let Some((_, value)) = KEYWORDS.iter().find(|(keyword, _)| is(keyword)) {
+        return Some(*value);
+    }
+    if is(&"lower-latin") {
+        return Some(crate::ListStyleType::LowerAlpha);
+    }
+    if is(&"upper-latin") {
+        return Some(crate::ListStyleType::UpperAlpha);
+    }
     // The words every property takes are no names (CSS Values 4, section
     // 4.2). The styles of CSS Counter Styles 3 that Div doesn't have yet stay
     // invalid, so that a sheet's author is told.
@@ -97,8 +131,56 @@ pub(crate) fn list_style_type(input: &str) -> Option<crate::ListStyleType> {
         "trad-chinese-informal",
         "upper-armenian",
     ];
-    let name = part.is_ident() && !reserved.iter().any(is) && !missing.iter().any(is);
-    name.then(|| crate::ListStyleType::Unknown(Name::new(part.text)))
+    (!reserved.iter().any(is) && !missing.iter().any(is))
+        .then(|| crate::ListStyleType::Unknown(Name::new(&name)))
+}
+
+impl crate::ListStyleType {
+    /// Serialize the computed marker type as CSS (CSS Lists 3 §3.1 and
+    /// CSSOM §2.1, Common Serializing Idioms).
+    pub fn to_css(self) -> String {
+        match self {
+            Self::String(text) => serialize_name(text.as_str(), true),
+            Self::Unknown(name) => serialize_name(name.as_str(), false),
+            keyword => KEYWORDS
+                .iter()
+                .find(|(_, value)| *value == keyword)
+                .map(|(name, _)| (*name).to_owned())
+                .expect("predefined list-style-type has a CSS keyword"),
+        }
+    }
+}
+
+fn serialize_name(value: &str, string: bool) -> String {
+    use std::fmt::Write;
+
+    let mut css = String::new();
+    if string {
+        css.push('"');
+    }
+    for (index, ch) in value.chars().enumerate() {
+        match ch {
+            '\0' => css.push('\u{fffd}'),
+            '\u{1}'..='\u{1f}' | '\u{7f}' => write!(css, "\{:x} ", ch as u32).unwrap(),
+            '0'..='9' if !string && (index == 0 || index == 1 && value.starts_with('-')) => {
+                write!(css, "\{:x} ", ch as u32).unwrap();
+            }
+            '"' | '\' if string => {
+                css.push('\');
+                css.push(ch);
+            }
+            _ if string || ch == '_' || ch == '-' && value != "-"
+                || ch.is_ascii_alphanumeric() || !ch.is_ascii() => css.push(ch),
+            _ => {
+                css.push('\');
+                css.push(ch);
+            }
+        }
+    }
+    if string {
+        css.push('"');
+    }
+    css
 }
 
 #[cfg(feature = "constructor-tokens")]
@@ -115,6 +197,22 @@ impl crate::constructor_tokens::ConstructorTokens for Name {
 #[cfg(test)]
 mod tests {
     use crate::{parse_literal, ListStyleType, StyleProperty, StyleValue};
+
+    #[test]
+    fn list_style_type_serializes_keywords_names_and_strings() {
+        for (input, css) in [
+            ("DISC", "disc"),
+            (r"\44 ISC", "disc"),
+            ("Fancy-Count", "Fancy-Count"),
+            (r"\31 st", r"\31 st"),
+            (r"'A\22 B\a C'", r#""A\"B\a C""#),
+        ] {
+            let StyleValue::ListStyle(value) = parse_literal(StyleProperty::ListStyleType, input).unwrap() else {
+                panic!("expected list style type");
+            };
+            assert_eq!(value.to_css(), css);
+        }
+    }
 
     #[test]
     fn a_list_takes_strings_and_unknown_names() {

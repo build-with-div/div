@@ -3929,7 +3929,7 @@ fn compute_line_cross_sizes(
                 }
                 let child_fragment = layout_flex_item(doc, item.node_id, &child_space);
                 let synthesized = clamped_cross_bb;
-                let is_line_clamped = child_style.line_clamp != div_style::LineClamp::None;
+                let is_line_clamped = child_style.used_line_clamp() != div_style::LineClamp::None;
                 if is_line_clamped
                     && child_fragment.first_baseline.is_none()
                     && child_fragment.last_baseline.is_none()
@@ -4430,7 +4430,7 @@ fn give_items_final_position(
 
         let mut item_data: Vec<ItemLayoutData> = Vec::with_capacity(line.item_count());
         let line_has_line_clamp = line.item_indices.iter().any(|&idx| {
-            doc.node(items[idx].node_id).style.line_clamp != div_style::LineClamp::None
+            doc.node(items[idx].node_id).style.used_line_clamp() != div_style::LineClamp::None
         });
 
         for &idx in line.item_indices.iter() {
@@ -4783,7 +4783,7 @@ fn give_items_final_position(
                     child_fragment.first_baseline
                 };
                 if item.alignment == ItemPosition::LastBaseline
-                    && child_style.line_clamp != div_style::LineClamp::None
+                    && child_style.used_line_clamp() != div_style::LineClamp::None
                 {
                     // A clipped/clamped flex item cannot expose a baseline
                     // from a discarded line beyond its border-box. Clamp the
@@ -5688,6 +5688,16 @@ mod tests {
 
     #[test]
     fn baseline_line_cross_size_preserves_legacy_line_clamp_measurement() {
+        assert_eq!(baseline_line_height_with_clamp(LineClamp::Lines(3)), LayoutUnit::from_i32(12));
+    }
+
+    #[test]
+    fn inactive_legacy_line_clamp_does_not_change_flex_baseline_sizing() {
+        assert_eq!(baseline_line_height_with_clamp(LineClamp::LegacyLines(3)),
+            baseline_line_height_with_clamp(LineClamp::None));
+    }
+
+    fn baseline_line_height_with_clamp(line_clamp: LineClamp) -> LayoutUnit {
         let mut doc = Document::new();
         let container = doc.create_node(ElementTag::Div);
         {
@@ -5705,11 +5715,10 @@ mod tests {
         let clamped = add_flex_child(&mut doc, container, 50, 2);
         doc.update_resolved_style(clamped, |style| style.min_width = Length::zero());
         doc.update_resolved_style(clamped, |style| style.margin_bottom = Length::px(8.0));
-        doc.update_resolved_style(clamped, |style| style.line_clamp = LineClamp::Lines(3));
+        doc.update_resolved_style(clamped, |style| style.line_clamp = line_clamp);
 
         let space = ConstraintSpace::for_root(LayoutUnit::from_i32(300), LayoutUnit::from_i32(200));
-        let fragment = flex_layout_with_layout(&doc, container, &space);
-        assert_eq!(fragment.height(), LayoutUnit::from_i32(12));
+        flex_layout_with_layout(&doc, container, &space).height()
     }
 
     #[test]

@@ -3862,6 +3862,13 @@ pub(crate) fn inline_layout_for_children_with_layout(
 /// 4. Position each item within the line box
 ///
 /// Blink: `InlineLayoutAlgorithm::CreateLine()`.
+fn middle_alignment_ascent(margin_box_height: LayoutUnit, x_height: f32) -> LayoutUnit {
+    // CSS 2.2 §10.8: align the margin-box midpoint with the parent
+    // baseline plus half its x-height. Measure and position with the same
+    // rounded ascent so the box cannot gain a layout unit after measurement.
+    LayoutUnit::from_f32_round((margin_box_height.to_f32() + x_height) / 2.0)
+}
+
 fn snap_line_baseline(
     line_ascent: f32,
     line_height: &LineHeight,
@@ -4420,9 +4427,12 @@ fn create_line_box(
                         // CSS defines "middle" relative to the parent inline's
                         // x-height, not the block's.
                         let parent_metrics = inline_metrics_stack.last().unwrap_or(block_metrics);
-                        let x_height = parent_metrics.x_height;
-                        let above_baseline = margin_box_height / 2.0 + x_height / 2.0;
-                        let below_baseline = (margin_box_height / 2.0 - x_height / 2.0).max(0.0);
+                        let above_baseline = middle_alignment_ascent(
+                            LayoutUnit::from_f32(margin_box_height),
+                            parent_metrics.x_height,
+                        )
+                        .to_f32();
+                        let below_baseline = (margin_box_height - above_baseline).max(0.0);
                         line_ascent = line_ascent.max(above_baseline);
                         line_descent = line_descent.max(below_baseline);
                     }
@@ -5316,13 +5326,11 @@ fn create_line_box(
                     VerticalAlign::Middle => {
                         // Center of margin box at baseline - x_height/2.
                         let parent_metrics = inline_metrics_stack.last().unwrap_or(block_metrics);
-                        let x_height = LayoutUnit::from_f32(parent_metrics.x_height);
-                        let two = LayoutUnit::from_f32(2.0);
-                        // The ascent is device-snapped toward block-start. Do
-                        // not let the discarded subpixel half-leading move an
-                        // item above the line box that it expanded to contain.
-                        (baseline - x_height / two - margin_box_height_lu / two + margin_top_lu)
-                            .max_of(LayoutUnit::zero())
+                        let above_baseline = middle_alignment_ascent(
+                            margin_box_height_lu,
+                            parent_metrics.x_height,
+                        );
+                        (baseline - above_baseline + margin_top_lu).max_of(LayoutUnit::zero())
                     }
                     VerticalAlign::TextTop => {
                         // Top margin edge aligns with parent font ascent.

@@ -177,15 +177,15 @@ mod vertical_align {
         assert_eq!(style.vertical_align, VerticalAlign::Baseline);
     }
 
-    /// Baseline-aligned text has a non-negative top offset.
+    /// CSS 2.2 §10.8.1 aligns baselines, not the tops of font boxes.
     #[test]
-    fn baseline_text_has_nonnegative_offset() {
+    fn baseline_text_shares_the_line_baseline() {
         let frag = layout_text(&["Hello"], 800);
-        let texts = collect_text_fragments(&frag);
-        assert!(!texts.is_empty());
-        assert!(
-            texts[0].offset.top >= LayoutUnit::zero(),
-            "Baseline text top should be >= 0"
+        let line = &frag.children[0];
+        let text = collect_text_fragments(line)[0];
+        assert_eq!(
+            text.offset.top + LayoutUnit::from_f32(text.baseline_offset),
+            LayoutUnit::from_f32(line.baseline_offset),
         );
     }
 

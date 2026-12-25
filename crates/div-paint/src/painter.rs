@@ -15408,6 +15408,38 @@ fn paint_text_fragment(
     }
 }
 
+fn text_ancestor_context(
+    fragment: &Fragment,
+    style: &ComputedStyle,
+    doc: &Document,
+) -> (bool, bool, bool) {
+    let mut inside_line_clamp =
+        style.used_line_clamp() != div_style::LineClamp::None || fragment.is_line_clamp_marker;
+    let mut inside_block_content_alignment = false;
+    let mut inside_ruby = false;
+    let mut ancestor = if fragment.node_id.is_none() {
+        NodeId::NONE
+    } else {
+        doc.node(fragment.node_id).parent
+    };
+    while !ancestor.is_none() {
+        let ancestor_node = doc.node(ancestor);
+        let ancestor_style = &ancestor_node.style;
+        inside_ruby |= matches!(
+            ancestor_node.tag,
+            ElementTag::Ruby | ElementTag::RubyText
+        );
+        let ancestor_line_clamp = ancestor_style.used_line_clamp();
+        inside_line_clamp |= ancestor_line_clamp != div_style::LineClamp::None;
+        inside_block_content_alignment |= matches!(
+            ancestor_style.align_content.position,
+            ContentPosition::Center | ContentPosition::End | ContentPosition::FlexEnd
+        );
+        ancestor = ancestor_node.parent;
+    }
+    (inside_line_clamp, inside_block_content_alignment, inside_ruby)
+}
+
 fn paint_text_glyphs(
     canvas: &Canvas,
     fragment: &Fragment,
@@ -15514,29 +15546,8 @@ fn paint_text_glyphs(
             }
             found
         };
-    let mut inside_line_clamp =
-        style.line_clamp != div_style::LineClamp::None || fragment.is_line_clamp_marker;
-    let mut inside_block_content_alignment = false;
-    let mut inside_ruby = false;
-    let mut clamp_ancestor = if fragment.node_id.is_none() {
-        NodeId::NONE
-    } else {
-        doc.node(fragment.node_id).parent
-    };
-    while !clamp_ancestor.is_none() {
-        let ancestor_style = &doc.node(clamp_ancestor).style;
-        inside_ruby |= matches!(
-            doc.node(clamp_ancestor).tag,
-            ElementTag::Ruby | ElementTag::RubyText
-        );
-        let ancestor_line_clamp = ancestor_style.line_clamp;
-        inside_line_clamp |= ancestor_line_clamp != div_style::LineClamp::None;
-        inside_block_content_alignment |= matches!(
-            ancestor_style.align_content.position,
-            ContentPosition::Center | ContentPosition::End | ContentPosition::FlexEnd
-        );
-        clamp_ancestor = doc.node(clamp_ancestor).parent;
-    }
+    let (inside_line_clamp, inside_block_content_alignment, inside_ruby) =
+        text_ancestor_context(fragment, style, doc);
     let mut origin = match fragment.text_run_orientation {
         div_layout::TextRunOrientation::Clockwise => {
             canvas.save();
@@ -27081,6 +27092,29 @@ fn shade_3d_light(
 mod tests {
     #[allow(unused_imports)]
     use super::*;
+
+    #[test]
+    fn inactive_legacy_line_clamp_does_not_select_clamped_text_paint() {
+        use div_dom::ElementTag;
+        use div_style::LineClamp;
+
+        let mut doc = Document::new();
+        let parent = doc.create_node(ElementTag::Div);
+        let text = doc.create_node(ElementTag::Text);
+        doc.append_child(doc.root(), parent);
+        doc.append_child(parent, text);
+        let mut fragment = Fragment::new_box(text, PhysicalSize::default());
+        let mut style = ComputedStyle::default();
+        style.update_derived(|s| s.line_clamp = LineClamp::LegacyLines(2));
+        doc.update_resolved_style(parent, |s| s.line_clamp = LineClamp::LegacyLines(2));
+        assert!(!text_ancestor_context(&fragment, &style, &doc).0);
+
+        doc.update_resolved_style(parent, |s| s.line_clamp = LineClamp::Lines(2));
+        assert!(text_ancestor_context(&fragment, &style, &doc).0);
+        doc.update_resolved_style(parent, |s| s.line_clamp = LineClamp::None);
+        fragment.is_line_clamp_marker = true;
+        assert!(text_ancestor_context(&fragment, &style, &doc).0);
+    }
 
     #[test]
     fn the_background_log_is_read_when_its_fragments_are_done() {

@@ -20,7 +20,7 @@ use div::typed_style::{
     FontLanguageOverride, FontOpticalSizing, FontSizeAdjust, FontStyleEnum, FontVariantAlternates,
     FontVariantCaps, FontVariantEastAsian, FontVariantEmoji, FontVariantLigatures,
     FontVariantNumeric, FontVariantPosition, GridLine, ItemAlignment, ItemPosition, Length,
-    LineHeight, ListStylePosition, ListStyleType, OverflowAlignment, StyleColor,
+    LineHeight, ListStylePosition, OverflowAlignment, StyleColor,
     TextDecorationStyle, TextDecorationThickness,
 };
 use div::{ComputedStyle, Document, Element};
@@ -472,7 +472,7 @@ fn value(style: &ComputedStyle, name: &str) -> String {
             keyword(style.font_language_override == FontLanguageOverride::default())
         }
         "list-style-position" => debug::<ListStylePosition>(style.list_style_position),
-        "list-style-type" => debug::<ListStyleType>(style.list_style_type),
+        "list-style-type" => style.list_style_type.to_css(),
         "grid-row-start" => grid_line(&style.grid_row.start),
         "grid-row-end" => grid_line(&style.grid_row.end),
         "grid-column-start" => grid_line(&style.grid_column.start),
