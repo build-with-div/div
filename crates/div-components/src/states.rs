@@ -328,7 +328,7 @@ pub(crate) fn adopt_once(name: &str, sheet: &StyleSheet) {
 /// Update `document` and let the transitions this starts end, so that a test
 /// reads the styles a change leads to.
 #[cfg(test)]
-pub(crate) fn settle(document: &Document) {
+pub(crate) fn settle(document: &div::Document) {
     document.update_all().unwrap();
     // Every transition of shadcn's takes 150 ms.
     document.advance_time_by(150.0).unwrap();
