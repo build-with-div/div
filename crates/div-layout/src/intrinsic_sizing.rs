@@ -1368,57 +1368,14 @@ fn compute_intrinsic_block_sizes_uncached(
 
     if let Some(algo) = multicol_algo {
         let column_count = algo.column_count.max(1);
-        let count = if algo.column_count > 0 {
-            LayoutUnit::from_i32(column_count as i32)
-        } else {
-            LayoutUnit::from_i32(1)
-        };
-        let gaps = if has_multicol_columnar_content {
-            algo.column_gap * LayoutUnit::from_i32(algo.column_count.saturating_sub(1) as i32)
-        } else {
-            LayoutUnit::zero()
-        };
-        let specified_column_width = algo.column_width.unwrap_or(LayoutUnit::zero());
-        let min_content_gaps =
-            if algo.column_width.is_some() && specified_column_width == LayoutUnit::zero() {
-                // A zero authored column measure contributes no hypothetical
-                // columns to min-content sizing. The used layout measure still
-                // receives its 1px progress floor and paints gaps between columns
-                // that are actually generated, but those gaps cannot force an
-                // auto-width float wider than its zero-width containing block.
-                LayoutUnit::zero()
-            } else {
-                gaps
-            };
-        // CSS Multicol §3: a specified column-width is the preferred
-        // fragmentainer measure and therefore the columnar contribution to
-        // the multicol min-content size. Oversized descendants may visibly
-        // overflow that fragmentainer; they do not inflate it. With
-        // column-width:auto, the columnar min-content contribution supplies
-        // the measure instead.
-        let min_column_width = if !has_multicol_columnar_content {
-            // An empty multicol has no min-content floor, but its authored
-            // column width remains its preferred (max-content) measure. This
-            // lets an auto-width float shrink to the available inline space
-            // while still filling that space instead of collapsing to zero.
-            LayoutUnit::zero()
-        } else if algo.column_width.is_some() {
-            specified_column_width
-        } else {
-            multicol_columnar_min_inline
-        };
-        // Max-content measurement keeps an uninterrupted row of floats
-        // side-by-side even when final layout will place them into a narrow
-        // authored column. This is observable when an auto-width floated
-        // multicol is itself shrink-to-fit: its minimum contribution remains
-        // the column measure, while its preferred contribution includes the
-        // complete float row.
-        let max_column_width = specified_column_width
-            .max_of(multicol_columnar_max_inline)
-            .max_of(widest_float_inline_line);
-        min_inline =
-            multicol_spanner_min_inline.max_of(min_column_width * count + min_content_gaps);
-        max_inline = multicol_spanner_max_inline.max_of(max_column_width * count + gaps);
+        let sizes = algo.intrinsic_sizes(
+            MinMaxSizes::new(
+                multicol_columnar_min_inline,
+                multicol_columnar_max_inline.max_of(widest_float_inline_line),
+            ),
+            MinMaxSizes::new(multicol_spanner_min_inline, multicol_spanner_max_inline),
+        );
+        (min_inline, max_inline) = (sizes.min, sizes.max);
 
         // An unconstrained balanced multicol's intrinsic block contribution is
         // the height of one balanced column, not the unfragmented linear flow.
@@ -2980,6 +2937,7 @@ fn compute_logical_intrinsic_inline_sizes_uncached(
     let mut max_inline = LayoutUnit::zero();
     let mut current_line_max = LayoutUnit::zero();
     let mut flex_items = crate::flex::InlineAxis::of(&node.style);
+    let mut columns = crate::multicol::intrinsic::ColumnContents::of(&node.style);
 
     let child_ids: Vec<NodeId> = doc.children(node_id).collect();
     for (child_index, child_id) in child_ids.iter().copied().enumerate() {
@@ -3090,6 +3048,11 @@ fn compute_logical_intrinsic_inline_sizes_uncached(
             items.add(MinMaxSizes::new(child_min, child_max));
             continue;
         }
+        if columns.take_spanner(child_style, MinMaxSizes::new(child_min, child_max)) {
+            max_inline = max_inline.max_of(current_line_max);
+            current_line_max = LayoutUnit::zero();
+            continue;
+        }
         min_inline = min_inline.max_of(child_min);
         if child_style.display.is_block_level() && child_style.float == div_style::Float::None {
             // Normal-flow block children occupy separate block-axis rows. Their
@@ -3110,7 +3073,8 @@ fn compute_logical_intrinsic_inline_sizes_uncached(
         let sizes = items.total();
         (min_inline, max_inline) = (sizes.min, sizes.max);
     }
-    MinMaxSizes::new(min_inline + container_edges, max_inline + container_edges)
+    let sizes = columns.sizes(MinMaxSizes::new(min_inline, max_inline));
+    MinMaxSizes::new(sizes.min + container_edges, sizes.max + container_edges)
 }
 
 /// Compute intrinsic inline sizes when the element has a definite border-box

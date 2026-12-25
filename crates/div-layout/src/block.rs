@@ -1402,6 +1402,12 @@ fn finalize_multicol_fragment(
     physical_border: BoxStrut,
     physical_padding: BoxStrut,
 ) {
+    let mode = doc.node(fragment.node_id).style.writing_mode;
+    if let Some((first, last)) = crate::multicol::baseline::container_baselines(doc, fragment, mode)
+    {
+        fragment.first_baseline = Some(first);
+        fragment.last_baseline = Some(last);
+    }
     if !writing_direction.is_horizontal() {
         let physical_size = WritingModeConverter::new(writing_direction, PhysicalSize::zero())
             .to_physical_size(LogicalSize::new(fragment.size.width, fragment.size.height));
@@ -1471,20 +1477,6 @@ fn finalize_multicol_fragment(
             }
         }
         fragment.size = physical_size;
-        fragment.first_baseline = fragment.first_baseline.map(|baseline| {
-            if writing_direction.is_flipped_blocks() {
-                physical_size.width - baseline
-            } else {
-                baseline
-            }
-        });
-        fragment.last_baseline = fragment.last_baseline.map(|baseline| {
-            if writing_direction.is_flipped_blocks() {
-                physical_size.width - baseline
-            } else {
-                baseline
-            }
-        });
     } else {
         for child in &mut fragment.children {
             if writing_direction.is_rtl() && child.positioned_fragmentation.is_none() {

@@ -168,21 +168,11 @@ pub fn block_child_constraint_space(
         }
     }
 
-    // The document flow-root fills the orthogonal viewport's inline measure.
-    // Ordinary orthogonal block/flex children remain shrink-to-fit in that
-    // axis; extending this stretch to them turns vertical flex test boxes into
-    // viewport-wide strips. Atomic inlines are excluded for the same reason.
-    if is_orthogonal
-        && child_style.display == div_style::Display::FlowRoot
-        && !child_style.legacy_webkit_box
-        && child_logical.sizes.block_size.is_auto()
-    {
-        child_space.stretch_block_size = true;
-    }
+    // An orthogonal block-level box is as long as its lines need, and its
+    // automatic block size follows its content (CSS Writing Modes 4, section
+    // 7.3).
     if is_orthogonal
         && child_style.display.is_block_level()
-        && (child_style.display != div_style::Display::FlowRoot
-            || child_style.legacy_webkit_box)
         // An orthogonal float normally shrink-wraps an automatic physical
         // width and height. A flex float with a definite logical block-size,
         // however, retains the containing block's definite logical inline
