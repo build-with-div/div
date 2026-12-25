@@ -124,6 +124,8 @@ mod path2d_methods;
 mod readback;
 mod shadow_methods;
 mod text_methods;
+#[cfg(test)]
+mod text_spacing_caps_tests;
 
 type Bounds = (f32, f32, f32, f32);
 
