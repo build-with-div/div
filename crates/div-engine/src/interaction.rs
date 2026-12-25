@@ -228,6 +228,8 @@ pub struct ControlState {
     /// program has set a value since.
     pub(crate) date_edit: Option<crate::date_fields::DateEdit>,
     pub(crate) date_outdated: bool,
+    /// When the moving bar of a progress element started.
+    pub(crate) moving_since: Option<f64>,
     pending_user_edit: bool,
     /// The authored `value`, which `value` returns to when its form is
     /// reset. The live value shares the `value` attribute with it.
@@ -285,6 +287,7 @@ impl ControlState {
             last_committed_value: String::new(),
             date_edit: None,
             date_outdated: false,
+            moving_since: None,
             pending_user_edit: false,
             user_edited: false,
             custom_validity: String::new(),

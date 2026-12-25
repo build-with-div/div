@@ -5557,15 +5557,19 @@ fn paint_progress_control(
     canvas.save();
     canvas.clip_rrect(track_shape, ClipOp::Intersect, true);
     set_paint_css_color_with_alpha(&mut paint, &browser_controls::accent_color(doc, fragment.node_id), opacity_multiplier);
-    canvas.draw_rect(
-        browser_controls::started_part(
-            doc,
-            fragment.node_id,
-            track,
-            (x + width * fraction).floor() - x,
-        ),
-        &paint,
-    );
+    if let Some(bar) = browser_controls::moving_bar(doc, fragment.node_id, track) {
+        canvas.draw_rrect(bar, &paint);
+    } else {
+        canvas.draw_rect(
+            browser_controls::started_part(
+                doc,
+                fragment.node_id,
+                track,
+                (x + width * fraction).floor() - x,
+            ),
+            &paint,
+        );
+    }
     canvas.restore();
     if browser_controls::draws(doc, fragment.node_id) {
         return browser_controls::paint_track_edge(
@@ -15454,20 +15458,8 @@ fn paint_text_glyphs(
     let mut origin = match fragment.text_run_orientation {
         div_layout::TextRunOrientation::Clockwise => {
             canvas.save();
-            let aliased_ahem_inline_shift = if all_ahem_runs
-                && style.raster_configuration.author_text.edging == TextEdging::Alias
-            {
-                chromium_rotated_aliased_inline_shift(
-                    abs_offset.left,
-                    style.font_size,
-                    style.device_scale_factor,
-                )
-            } else {
-                0.0
-            };
             let horizontal_translation = abs_offset.left.to_f32()
                 + fragment.size.width.to_f32()
-                + aliased_ahem_inline_shift
                 // Native vertical controls align the clockwise glyph ink
                 // to the device pixel after their logical inline padding.
                 // The anonymous flex item's fractional Ahem advance would
@@ -15772,27 +15764,6 @@ fn paint_text_glyphs(
     if rotated {
         canvas.restore();
     }
-}
-
-/// Return the logical translation that selects Chromium's device cell for a
-/// clockwise strong-aliased physical glyph strike.
-///
-/// Skia positions the smallest custom hinted outline from the preceding
-/// device cell. Chromium's vertical draw path retains the inclusive edge of
-/// that 8px strike and advances its mask origin by three half-cells per
-/// magnification step. Larger physical strikes already expose Chromium's
-/// block-axis origin and must not receive the small-strike correction.
-fn chromium_rotated_aliased_inline_shift(
-    _offset: LayoutUnit,
-    font_size: f32,
-    device_scale: f64,
-) -> f32 {
-    if !device_scale.is_finite() || device_scale <= 0.0 || font_size > 8.0 {
-        return 0.0;
-    }
-    let fractional_magnification = device_scale.rem_euclid(1.0);
-    let physical_shift = 1.5 * (device_scale + fractional_magnification) - 0.5;
-    (physical_shift / device_scale) as f32
 }
 
 /// Replay the terminal device cell of a scaled, clockwise Ahem glyph when its
@@ -27961,27 +27932,6 @@ mod tests {
         assert!(pixels
             .chunks_exact(4)
             .any(|pixel| pixel != [255, 255, 255, 255]));
-    }
-
-    #[test]
-    fn rotated_aliased_inline_shift_follows_the_physical_strike() {
-        for (scale, expected_physical_shift) in
-            [(1.0, 1.0), (1.25, 1.75), (1.5, 2.5), (2.0, 2.5), (3.0, 4.0)]
-        {
-            let shift =
-                chromium_rotated_aliased_inline_shift(LayoutUnit::from_f32(26.5), 8.0, scale);
-            assert!((f64::from(shift) * scale - expected_physical_shift).abs() < 1.0e-6);
-            assert_eq!(
-                shift,
-                chromium_rotated_aliased_inline_shift(LayoutUnit::from_f32(41.5), 8.0, scale),
-                "physical strike origin must not depend on the CSS origin phase"
-            );
-        }
-        assert_eq!(
-            chromium_rotated_aliased_inline_shift(LayoutUnit::from_f32(26.5), 10.0, 1.25),
-            0.0,
-            "larger strong-aliased strikes already expose Chromium's block-axis origin"
-        );
     }
 
     #[test]

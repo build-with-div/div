@@ -7,8 +7,8 @@
 //! mirrored.
 
 use crate::fragment::Fragment;
-use div_geometry::{LayoutUnit, WritingDirectionMode};
-use div_style::{ComputedStyle, WritingMode};
+use div_geometry::{LayoutUnit, PhysicalOffset, WritingDirectionMode};
+use div_style::{ComputedStyle, Position, WritingMode};
 
 /// Whether the lines of `mode` have their over side on the right.
 pub(super) fn over_is_right(mode: WritingMode) -> bool {
@@ -38,6 +38,49 @@ pub(super) fn from_over(
     }
 }
 
+/// How far `position: relative` moves a box within its line. The offsets are
+/// physical; a line's own axes run along its text and away from its over side.
+pub(super) fn relative_offset(
+    style: &ComputedStyle,
+    inline_size: LayoutUnit,
+    block_size: LayoutUnit,
+) -> PhysicalOffset {
+    let offset = crate::relative::compute_relative_offset(style, inline_size, block_size);
+    match style.writing_mode {
+        WritingMode::HorizontalTb => offset,
+        // The text runs upwards there.
+        WritingMode::SidewaysLr => PhysicalOffset::new(-offset.top, offset.left),
+        _ => PhysicalOffset::new(offset.top, -offset.left),
+    }
+}
+
+/// Move a relatively positioned box within its line.
+pub(super) fn apply_relative_offset(
+    fragment: &mut Fragment,
+    style: &ComputedStyle,
+    inline_size: LayoutUnit,
+    block_size: LayoutUnit,
+) {
+    if style.position == Position::Relative {
+        let offset = relative_offset(style, inline_size, block_size);
+        fragment.offset.left += offset.left;
+        fragment.offset.top += offset.top;
+    }
+}
+
+/// Where a box of a line ends up, from the line's block start.
+pub(super) fn final_top(
+    fragment: &Fragment,
+    line_height: LayoutUnit,
+    mode: WritingMode,
+) -> LayoutUnit {
+    if is_mirrored(mode) {
+        line_height - fragment.offset.top - fragment.size.height
+    } else {
+        fragment.offset.top
+    }
+}
+
 /// Turn a line that was laid out from its over side around, with the boxes
 /// inside it.
 pub(super) fn mirror(line: &mut Fragment) {
@@ -58,7 +101,7 @@ pub(super) fn mirror(line: &mut Fragment) {
 mod tests {
     use super::*;
     use div_dom::NodeId;
-    use div_geometry::{PhysicalOffset, PhysicalSize};
+    use div_geometry::PhysicalSize;
 
     #[test]
     fn a_mirrored_line_keeps_what_is_above_the_text_on_its_far_side() {

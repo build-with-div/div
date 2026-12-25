@@ -1211,7 +1211,7 @@ fn materialize_inline_line_child(
             fragment.is_first_for_node = record.is_first;
             fragment.is_last_for_node = record.is_last;
             fragment.is_inline_box_fragment = true;
-            crate::relative::apply_relative_offset(
+            super::line_sides::apply_relative_offset(
                 &mut fragment,
                 style,
                 percentage_base,
@@ -2635,7 +2635,7 @@ fn append_positioned_inline_candidates(
                 // back to logical coordinates before the block projection,
                 // so reconstruct that translation once on the retained
                 // logical anchor here.
-                let relative = crate::relative::compute_relative_offset(
+                let relative = super::line_sides::relative_offset(
                     &doc.node(cb_node_id).style,
                     space.percentage_resolution_inline_size,
                     LayoutUnit::zero(),
@@ -5343,7 +5343,7 @@ fn create_line_box(
                 // relative visual offset after that assignment; otherwise a
                 // positioned image/control loses left/top when it becomes an
                 // atomic inline fragment.
-                crate::relative::apply_relative_offset(
+                super::line_sides::apply_relative_offset(
                     &mut atomic_fragment,
                     style,
                     percentage_base,
@@ -5359,8 +5359,12 @@ fn create_line_box(
                 for mut candidate in std::mem::take(&mut atomic_fragment.oof_candidates) {
                     candidate.static_position.left =
                         candidate.static_position.left + atomic_fragment.offset.left;
-                    candidate.static_position.top =
-                        candidate.static_position.top + atomic_fragment.offset.top;
+                    candidate.static_position.top = candidate.static_position.top
+                        + super::line_sides::final_top(
+                            &atomic_fragment,
+                            line_height,
+                            block_style.writing_mode,
+                        );
                     if candidate.inline_containing_block_node.is_none()
                         && !crate::out_of_flow::is_in_top_layer(doc, candidate.node_id)
                     {

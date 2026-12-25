@@ -18,6 +18,22 @@ pub struct BrowserControl {
     pub parts: Vec<ControlPart>,
     /// The button at the end of such a field.
     pub picker: Option<ControlPicker>,
+    /// How many milliseconds ago the moving bar of a progress element without
+    /// a value left its start, counted within one round.
+    pub moving: Option<u32>,
+}
+
+/// How long the bar of a progress element without a value takes to the far
+/// end and back, in milliseconds (progress-motion-v1).
+pub const PROGRESS_ROUND: u32 = 2500;
+/// The bar moves in steps of this many milliseconds.
+pub const PROGRESS_STEP: u32 = 125;
+
+/// Where that bar starts, in whole pixels of the `distance` it has to go.
+pub fn moving_bar_start(moving: u32, distance: f32) -> f32 {
+    let moving = moving % PROGRESS_ROUND;
+    let gone = moving.min(PROGRESS_ROUND - moving);
+    (gone as f32 * distance / (PROGRESS_ROUND / 2) as f32).floor()
 }
 
 /// A part of a date or time field: a number or a name, or the text between.

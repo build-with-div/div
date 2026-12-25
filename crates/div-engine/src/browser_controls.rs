@@ -150,6 +150,16 @@ impl Engine {
         pressed.extend(self.window_focus.key_pressed);
         let mut changes = Vec::new();
         let mut appearances = Vec::new();
+        let mut moving = std::collections::HashMap::new();
+        if on {
+            let bars: Vec<_> = self.controls.keys().copied().collect();
+            for index in bars {
+                let handle = self.handle_for_slot(index);
+                if let Some(bar) = self.moving_bar(handle)? {
+                    moving.insert(index, bar);
+                }
+            }
+        }
         for (&index, control) in &self.controls {
             let Some(node) = self.slots[index as usize].node else {
                 continue;
@@ -171,6 +181,7 @@ impl Engine {
                     choices,
                     parts,
                     picker,
+                    moving: moving.get(&index).copied(),
                 }))
             } else {
                 None

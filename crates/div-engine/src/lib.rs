@@ -43,6 +43,7 @@ mod page_layout;
 mod page_selection;
 mod page_text;
 mod popover;
+mod progress_motion;
 mod removed_nodes;
 mod resize_observation;
 mod rule_cascade;

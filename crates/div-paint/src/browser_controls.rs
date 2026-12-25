@@ -932,6 +932,22 @@ pub(super) fn meter_value(doc: &Document, node: NodeId) -> (f32, MeterRank) {
     (fraction, rank)
 }
 
+/// The moving bar of a progress element without a value: a fifth of the
+/// track, with round ends, on whole pixels.
+pub(super) fn moving_bar(doc: &Document, node: NodeId, track: Rect) -> Option<RRect> {
+    let moving = control(doc, node)?.moving?;
+    let width = track.width() / 5.0;
+    let gone = div_dom::moving_bar_start(moving, track.width() - width);
+    let start = if doc.node(node).style.direction == div_style::Direction::Rtl {
+        track.right - gone - width
+    } else {
+        track.left + gone
+    };
+    let radius = track.height() / 2.0;
+    let bar = Rect::from_xywh(start, track.top, width, track.height());
+    Some(RRect::new_rect_xy(bar, radius, radius))
+}
+
 /// How far a progress bar is, or `None` without a `value` (HTML section
 /// 4.10.13).
 pub(super) fn progress_fraction(doc: &Document, node: NodeId) -> Option<f32> {
