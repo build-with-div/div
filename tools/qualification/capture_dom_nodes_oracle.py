@@ -30,6 +30,7 @@ change an offset. After each step the capture records:
 - `nodes`: for each named node `[parentNode, previousSibling, nextSibling,
   firstChild, lastChild, childNodes]`, and `null` in place of the whole list
   when it equals the previous record's;
+- `focusWithin`: the named elements that match `:focus-within`, in `PAGE`'s order;
 - `active`, `scroll` (each scroller's `scrollTop`), `selection`, `modal`, and
   `animations`: per animated element, whether its script animation and its
   CSS animation are still the ones that `animate` started, and running.
@@ -254,6 +255,15 @@ SCENARIOS = {
         ["moveBefore", "other", "a", "o1"],
         ["frame"],
     ],
+    # `:focus-within` changes above both parents, which are not in a scroller at the end.
+    "focus_move_between_deep_parents": [
+        ["insertBefore", "other", "d", None],
+        ["focus", "a1"],
+        ["moveBefore", "d", "a1", "d1"],
+        ["frame"],
+        ["moveBefore", "d1", "a1", None],
+        ["frame"],
+    ],
     "focus_move_into_hidden": [["focus", "a1"], ["moveBefore", "hidden", "a1", None], ["frame"]],
     # Scroll offsets of the node itself, of a descendant and of an ancestor.
     "scroll_insert_self": [
@@ -417,6 +427,8 @@ SCRIPT = """
       const record = {
         result, events: events.splice(0), nodes: text === previous ? null : now,
         active: nameOf(document.activeElement),
+        focusWithin: Object.keys(nodes).filter(name =>
+          !TEXT.has(name) && nodes[name].matches(":focus-within")),
         scroll: Object.fromEntries(SCROLLERS.map(s => [s, nodes[s].scrollTop])),
         selection: [nodes.c.selectionStart, nodes.c.selectionEnd],
         modal: [nodes.m.open, nodes.m.matches(":modal")],

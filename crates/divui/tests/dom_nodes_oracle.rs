@@ -6,8 +6,9 @@
 //! describes the steps and records. This test builds the same page in Div,
 //! runs every scenario's steps, and after each one compares the exception,
 //! the focus and scroll events, every node's links and child list, the
-//! focused element, the scroll offsets, the input's selection, the dialog's
-//! state and whether the script animation still runs.
+//! focused element, the elements that match `:focus-within`, the scroll
+//! offsets, the input's selection, the dialog's state and whether the script
+//! animation still runs.
 //!
 //! Two things in the capture have no counterpart in Div's API. A text node
 //! has no method that inserts a child, so those steps cannot be written, and
@@ -30,6 +31,7 @@ const FRAME_MS: f64 = 16.0;
 
 div::stylesheet!(marks {
     :modal { opacity: 0.5 }
+    :focus-within { z-index: 7 }
 });
 
 type Nodes = Rc<Vec<(String, Node)>>;
@@ -288,7 +290,7 @@ impl Page {
             let runs = state.is_ok_and(|state| state.play_state == PlayState::Running);
             (name.clone(), json!(runs))
         });
-        json!({
+        let mut record = json!({
             "result": result,
             "events": self.events.borrow_mut().drain(..).collect::<Vec<_>>(),
             "nodes": nodes,
@@ -297,7 +299,21 @@ impl Page {
             "selection": [selection.0, selection.1],
             "modal": [self.element("m").get_attribute("open").unwrap().is_some(), self.is_modal()],
             "animations": Value::Object(animations.collect()),
-        })
+        });
+        record["focusWithin"] = self.focus_within();
+        record
+    }
+
+    /// The elements that match `:focus-within`, which the page's sheet marks.
+    /// A computed style is a snapshot of the last update, where Chromium's
+    /// `matches` is always current, so this updates the document first.
+    fn focus_within(&self) -> Value {
+        self.document.update_all().unwrap();
+        let matching = self.nodes.iter().filter_map(|(name, node)| {
+            let style = node.as_element()?.computed_style().unwrap();
+            (style.z_index == Some(7)).then_some(name)
+        });
+        json!(matching.collect::<Vec<_>>())
     }
 }
 
@@ -326,6 +342,9 @@ fn exception(result: Result<(), Error>) -> &'static str {
 ///   element in neither case.
 /// - Chromium's script animation runs again once its removed target is
 ///   inserted. Div's detach cancels it.
+/// - Until the next frame blurs it, a focused element moved into a
+///   `display: none` parent does not match `:focus-within` in Chromium, and
+///   its new parent does. In Div both match.
 fn gaps(scenario: &str, step: usize) -> Vec<(&'static str, Value)> {
     let unscrolled = ("scroll", json!({"root": 0, "b": 0}));
     match (scenario, step) {
@@ -333,6 +352,7 @@ fn gaps(scenario: &str, step: usize) -> Vec<(&'static str, Value)> {
         ("focus_move_self", 7) | ("focus_move_ancestor", 3) => {
             vec![unscrolled, ("events", json!([]))]
         }
+        ("focus_move_into_hidden", 1) => vec![("focusWithin", json!(["a1", "hidden"]))],
         ("animation_removed_and_inserted", 3 | 4) => {
             vec![("animations", json!({"a": false}))]
         }
@@ -365,7 +385,7 @@ fn every_mutation_leaves_chromiums_tree_and_state() {
             }
             for (field, value) in gaps(scenario, index) {
                 assert_ne!(
-                    expected[field], value,
+                    actual[field], expected[field],
                     "{scenario} {index}: the gap in `{field}` is closed; remove it"
                 );
                 expected[field] = value;
@@ -382,7 +402,7 @@ fn every_mutation_leaves_chromiums_tree_and_state() {
         }
     }
     assert!(failures.is_empty(), "{}", failures.join("\n"));
-    assert_eq!((compared, without_api), (215, 4));
+    assert_eq!((compared, without_api), (221, 4));
 }
 
 #[test]
@@ -525,5 +545,45 @@ fn reordering_for_rows_keeps_focus_and_scroll() {
         let focused = document.focused_element().unwrap().unwrap();
         assert!(focused.is_same_node(&button).unwrap());
         assert_eq!(row.scroll_top().unwrap(), 30.0);
+    });
+}
+
+/// An app can take a row out of the list with the node methods. A later
+/// update puts a row it keeps back in its place.
+#[test]
+fn for_puts_back_a_kept_row_that_the_app_took_out() {
+    let document = Document::new(200, 200).unwrap();
+    with_document(&document, || {
+        let items = create_signal(vec!["a", "b", "c"]);
+        let list = For(
+            move || items.get(),
+            |item| *item,
+            |item| view! { <p id={item}>{item}</p> },
+        );
+        mount_view(&document.body(), list);
+        document.update_all().unwrap();
+        let wrapper = |id: &str| {
+            let row = document.element_by_id(id).unwrap().unwrap();
+            row.parent().unwrap().unwrap()
+        };
+        let rows = ["a", "b", "c"].map(wrapper);
+        let container = rows[0].parent().unwrap().unwrap();
+        let elsewhere = Element::create(&document, "div").unwrap();
+        for order in [["c", "b", "a"], ["b", "a", "c"]] {
+            // Out of the document, first alone and then inside another tree.
+            Node::from(&rows[1]).detach().unwrap();
+            if order[0] == "b" {
+                elsewhere.append_node(&rows[1]).unwrap();
+            }
+            items.set(order.to_vec());
+            let now = container.child_nodes().unwrap();
+            assert_eq!(now.len(), 3);
+            for (node, id) in now.iter().zip(order) {
+                assert!(
+                    node.is_same_node(&wrapper(id).into()).unwrap(),
+                    "{order:?}: {id}"
+                );
+            }
+        }
     });
 }

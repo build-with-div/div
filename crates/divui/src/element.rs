@@ -157,6 +157,9 @@ impl Element {
             .with_engine_mut(|engine| engine.set_row_span(self.handle, value))
     }
 
+    /// Append an element, moving it from its present parent if it has one.
+    /// Such a move takes the focus out of it and returns the scroll offsets
+    /// inside it to zero; [`Self::move_before`] keeps both.
     pub fn append_child(&self, child: &Element) -> Result<(), Error> {
         if !Rc::ptr_eq(&self.document.inner, &child.document.inner) {
             return Err(div_engine::EngineError::WrongDocument.into());
@@ -181,6 +184,10 @@ impl Element {
         Ok(Self::from_handle(self.document.clone(), handle))
     }
 
+    /// Insert an element before `before`, a child of this element, moving it
+    /// from its present parent if it has one. Such a move takes the focus out
+    /// of it and returns the scroll offsets inside it to zero;
+    /// [`Self::move_before`] keeps both.
     pub fn insert_before(&self, child: &Element, before: &Element) -> Result<(), Error> {
         if !Rc::ptr_eq(&self.document.inner, &child.document.inner)
             || !Rc::ptr_eq(&self.document.inner, &before.document.inner)
@@ -209,8 +216,9 @@ impl Element {
     }
 
     /// Detach this element while keeping its handle, descendants, state, and
-    /// Rust event listeners. Scroll offsets inside it return to zero. Attach it again with [`Self::append_child`] or
-    /// [`Self::insert_before`]. Use [`Self::remove`] to destroy it instead.
+    /// Rust event listeners. Scroll offsets inside it return to zero. Attach it
+    /// again with [`Self::append_child`] or [`Self::insert_before`]. Use
+    /// [`Self::remove`] to destroy it instead.
     pub fn detach(&self) -> Result<(), Error> {
         self.document.detach_node(self.handle)
     }

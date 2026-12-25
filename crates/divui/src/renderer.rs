@@ -164,15 +164,23 @@ where
 
         // Build new state: reuse kept items and create new ones, appending in
         // order. `move_before` with no reference node moves a kept item to the
-        // end and keeps its focus and scroll offsets.
+        // end and keeps its focus and scroll offsets. It refuses a node of
+        // another tree, so an item the app took out is inserted instead.
         let mut new_state = Vec::with_capacity(new_data.len());
         for (item, k) in new_data.into_iter().zip(new_keys.into_iter()) {
             if let Some((scope_id, element)) = kept.remove(&k) {
                 // Re-use existing element — move it to the end.
                 if let Some(element_ref) = element.upgrade() {
-                    container_ref
-                        .move_before(&element_ref, None)
-                        .expect("For: reorder item");
+                    let parent = element_ref.parent().expect("For: find item");
+                    let in_place = parent.is_some_and(|parent| {
+                        parent.is_same_node(&container_ref).expect("For: find item")
+                    });
+                    if in_place {
+                        container_ref.move_before(&element_ref, None)
+                    } else {
+                        container_ref.append_child(&element_ref)
+                    }
+                    .expect("For: reorder item");
                     new_state.push((k, scope_id, element));
                 }
             } else {
