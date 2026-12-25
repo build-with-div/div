@@ -6701,6 +6701,7 @@ fn css_grid_subgrid_item_percentage_height_001_ref(viewport: ViewportMetrics) ->
         doc.set_style(n2, RendererStyleValue::Display(Display::Grid));
         doc.set_style(n2, RendererStyleValue::GridTemplateRows(GridTrackList::Tracks(vec![GridTrackComponent::Track(GridTrackSize::Breadth(GridTrackBreadth::Auto)), GridTrackComponent::Track(GridTrackSize::Breadth(GridTrackBreadth::Auto))])));
         doc.set_style(n2, RendererStyleValue::GridTemplateColumns(GridTrackList::Tracks(vec![GridTrackComponent::Track(GridTrackSize::Breadth(GridTrackBreadth::Auto))])));
+        doc.set_style(n2, RendererStyleValue::RowGap(Some(Length::px(60.0))));
         doc.set_style(n2, RendererStyleValue::Height(Length::px(300.0)));
         doc.set_style(n2, RendererStyleValue::BackgroundColor(Color::from_rgba8(211, 211, 211, 255)));
         doc.set_style(n2, RendererStyleValue::BackgroundLinearGradient(None));
@@ -6844,6 +6845,7 @@ fn css_grid_subgrid_item_percentage_height_001(viewport: ViewportMetrics) -> Res
     doc.set_style(n1, RendererStyleValue::Display(Display::Grid));
     doc.set_style(n1, RendererStyleValue::GridTemplateRows(GridTrackList::Tracks(vec![GridTrackComponent::Track(GridTrackSize::Breadth(GridTrackBreadth::Auto)), GridTrackComponent::Track(GridTrackSize::Breadth(GridTrackBreadth::Auto))])));
     doc.set_style(n1, RendererStyleValue::GridTemplateColumns(GridTrackList::Tracks(vec![GridTrackComponent::Track(GridTrackSize::Breadth(GridTrackBreadth::Auto))])));
+    doc.set_style(n1, RendererStyleValue::RowGap(Some(Length::px(60.0))));
     doc.set_style(n1, RendererStyleValue::BorderTopWidth(1));
     doc.set_style(n1, RendererStyleValue::BorderTopStyle(BorderStyle::Solid));
     doc.set_style(n1, RendererStyleValue::BorderRightWidth(1));
@@ -6873,6 +6875,7 @@ fn css_grid_subgrid_item_percentage_height_001(viewport: ViewportMetrics) -> Res
         doc.set_style(n2, RendererStyleValue::GridTemplateRows(GridTrackList::Subgrid(vec![])));
         doc.set_style(n2, RendererStyleValue::GridTemplateColumns(GridTrackList::Tracks(vec![GridTrackComponent::Track(GridTrackSize::Breadth(GridTrackBreadth::Auto))])));
         doc.set_style(n2, RendererStyleValue::GridRow(GridPlacement { start: GridLine::Span { count: 2, name: None }, end: GridLine::Auto }));
+        doc.set_style(n2, RendererStyleValue::RowGap(Some(Length::px(40.0))));
         doc.set_style(n2, RendererStyleValue::BackgroundColor(Color::from_rgba8(211, 211, 211, 255)));
         doc.set_style(n2, RendererStyleValue::BackgroundLinearGradient(None));
         doc.set_style(n2, RendererStyleValue::PaddingTop(Length::px(5.0)));
@@ -17007,7 +17010,7 @@ fn css_grid_subgrid_line_names_006(viewport: ViewportMetrics) -> Result<Engine, 
             doc.set_style(n143, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
             doc.set_style(n143, RendererStyleValue::BackgroundColor(Color::from_rgba8(192, 192, 192, 255)));
             doc.set_style(n143, RendererStyleValue::BackgroundLinearGradient(None));
-            doc.set_style(n143, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: Some("a".to_string()) }, end: GridLine::Auto }));
+            doc.set_style(n143, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 0, name: Some("a".to_string()) }, end: GridLine::Line { index: 0, name: Some("a".to_string()) } }));
             doc.set_style(n143, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
             doc.set_style(n143, RendererStyleValue::FontFamily(font_families_0()));
             doc.set_style(n143, RendererStyleValue::Color(Color::BLACK));
@@ -18855,7 +18858,7 @@ fn css_grid_subgrid_line_names_006(viewport: ViewportMetrics) -> Result<Engine, 
             doc.set_style(n287, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
             doc.set_style(n287, RendererStyleValue::BackgroundColor(Color::from_rgba8(192, 192, 192, 255)));
             doc.set_style(n287, RendererStyleValue::BackgroundLinearGradient(None));
-            doc.set_style(n287, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: Some("a".to_string()) }, end: GridLine::Auto }));
+            doc.set_style(n287, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 0, name: Some("a".to_string()) }, end: GridLine::Line { index: 0, name: Some("a".to_string()) } }));
             doc.set_style(n287, RendererStyleValue::Direction(Direction::Rtl));
             doc.set_style(n287, RendererStyleValue::WritingMode(WritingMode::HorizontalTb));
             doc.set_style(n287, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
@@ -24848,7 +24851,7 @@ fn css_grid_subgrid_line_names_007(viewport: ViewportMetrics) -> Result<Engine, 
             doc.set_style(n143, RendererStyleValue::Right(Length::px(0.0)));
             doc.set_style(n143, RendererStyleValue::BackgroundColor(Color::from_rgba8(192, 192, 192, 255)));
             doc.set_style(n143, RendererStyleValue::BackgroundLinearGradient(None));
-            doc.set_style(n143, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: Some("a".to_string()) }, end: GridLine::Auto }));
+            doc.set_style(n143, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 0, name: Some("a".to_string()) }, end: GridLine::Line { index: 0, name: Some("a".to_string()) } }));
             doc.set_style(n143, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
             doc.set_style(n143, RendererStyleValue::FontFamily(font_families_0()));
             doc.set_style(n143, RendererStyleValue::Color(Color::BLACK));
@@ -26863,7 +26866,7 @@ fn css_grid_subgrid_line_names_007(viewport: ViewportMetrics) -> Result<Engine, 
             doc.set_style(n287, RendererStyleValue::Right(Length::px(0.0)));
             doc.set_style(n287, RendererStyleValue::BackgroundColor(Color::from_rgba8(192, 192, 192, 255)));
             doc.set_style(n287, RendererStyleValue::BackgroundLinearGradient(None));
-            doc.set_style(n287, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: Some("a".to_string()) }, end: GridLine::Auto }));
+            doc.set_style(n287, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 0, name: Some("a".to_string()) }, end: GridLine::Line { index: 0, name: Some("a".to_string()) } }));
             doc.set_style(n287, RendererStyleValue::Direction(Direction::Rtl));
             doc.set_style(n287, RendererStyleValue::WritingMode(WritingMode::HorizontalTb));
             doc.set_style(n287, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
@@ -32861,7 +32864,7 @@ fn css_grid_subgrid_line_names_008(viewport: ViewportMetrics) -> Result<Engine, 
         doc.set_style(n46, RendererStyleValue::BorderLeftColor(StyleColor::Resolved(Color::BLACK)));
         doc.set_style(n46, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
         doc.set_style(n46, RendererStyleValue::BackgroundLinearGradient(None));
-        doc.set_style(n46, RendererStyleValue::GridTemplateColumns(GridTrackList::Subgrid(vec![vec!["][a][".to_string()]])));
+        doc.set_style(n46, RendererStyleValue::GridTemplateColumns(GridTrackList::Subgrid(vec![vec![], vec!["a".to_string()], vec![]])));
         doc.set_style(n46, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
         doc.set_style(n46, RendererStyleValue::FontFamily(font_families_0()));
         doc.set_style(n46, RendererStyleValue::Color(Color::BLACK));
@@ -33191,7 +33194,7 @@ fn css_grid_subgrid_line_names_008(viewport: ViewportMetrics) -> Result<Engine, 
         doc.set_style(n70, RendererStyleValue::BorderLeftColor(StyleColor::Resolved(Color::BLACK)));
         doc.set_style(n70, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
         doc.set_style(n70, RendererStyleValue::BackgroundLinearGradient(None));
-        doc.set_style(n70, RendererStyleValue::GridTemplateColumns(GridTrackList::Subgrid(vec![vec!["][a][".to_string()]])));
+        doc.set_style(n70, RendererStyleValue::GridTemplateColumns(GridTrackList::Subgrid(vec![vec![], vec!["a".to_string()], vec![]])));
         { let mut value = doc.computed_style(n70).grid_column.clone(); value.end = GridLine::Span { count: 5, name: None }; doc.set_style(n70, RendererStyleValue::GridColumn(value)); }
         doc.set_style(n70, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
         doc.set_style(n70, RendererStyleValue::FontFamily(font_families_0()));
@@ -33253,6 +33256,7 @@ fn css_grid_subgrid_line_names_008(viewport: ViewportMetrics) -> Result<Engine, 
     doc.set_style(n73, RendererStyleValue::BorderBottomStyle(BorderStyle::Solid));
     doc.set_style(n73, RendererStyleValue::BorderLeftWidth(1));
     doc.set_style(n73, RendererStyleValue::BorderLeftStyle(BorderStyle::Solid));
+    doc.set_style(n73, RendererStyleValue::GridTemplateColumns(GridTrackList::Tracks(vec![GridTrackComponent::Repeat { repetition: GridRepetition::Count(5), tracks: vec![GridTrackComponent::LineNames(vec!["a".to_string()]), GridTrackComponent::Track(GridTrackSize::Breadth(GridTrackBreadth::Length(Length::px(30.0))))] }, GridTrackComponent::Repeat { repetition: GridRepetition::Count(5), tracks: vec![GridTrackComponent::Track(GridTrackSize::Breadth(GridTrackBreadth::Length(Length::px(30.0))))] }])));
     doc.set_style(n73, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
     doc.set_style(n73, RendererStyleValue::FontFamily(font_families_0()));
     doc.set_style(n73, RendererStyleValue::Color(Color::BLACK));
@@ -34535,7 +34539,7 @@ fn css_grid_subgrid_line_names_008(viewport: ViewportMetrics) -> Result<Engine, 
             doc.set_style(n167, RendererStyleValue::Right(Length::px(0.0)));
             doc.set_style(n167, RendererStyleValue::BackgroundColor(Color::from_rgba8(192, 192, 192, 255)));
             doc.set_style(n167, RendererStyleValue::BackgroundLinearGradient(None));
-            doc.set_style(n167, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: Some("a".to_string()) }, end: GridLine::Span { count: 1, name: Some("a".to_string()) } }));
+            doc.set_style(n167, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 0, name: Some("a".to_string()) }, end: GridLine::Span { count: 1, name: Some("a".to_string()) } }));
             doc.set_style(n167, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
             doc.set_style(n167, RendererStyleValue::FontFamily(font_families_0()));
             doc.set_style(n167, RendererStyleValue::Color(Color::BLACK));
@@ -34865,7 +34869,7 @@ fn css_grid_subgrid_line_names_008(viewport: ViewportMetrics) -> Result<Engine, 
             doc.set_style(n191, RendererStyleValue::Right(Length::px(0.0)));
             doc.set_style(n191, RendererStyleValue::BackgroundColor(Color::from_rgba8(192, 192, 192, 255)));
             doc.set_style(n191, RendererStyleValue::BackgroundLinearGradient(None));
-            doc.set_style(n191, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: Some("a".to_string()) }, end: GridLine::Line { index: 2, name: Some("a".to_string()) } }));
+            doc.set_style(n191, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 0, name: Some("a".to_string()) }, end: GridLine::Line { index: 2, name: Some("a".to_string()) } }));
             doc.set_style(n191, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
             doc.set_style(n191, RendererStyleValue::FontFamily(font_families_0()));
             doc.set_style(n191, RendererStyleValue::Color(Color::BLACK));
@@ -35506,7 +35510,7 @@ fn css_grid_subgrid_line_names_008(viewport: ViewportMetrics) -> Result<Engine, 
         doc.set_style(n238, RendererStyleValue::BackgroundLinearGradient(None));
         doc.set_style(n238, RendererStyleValue::WritingMode(WritingMode::HorizontalTb));
         doc.set_style(n238, RendererStyleValue::Direction(Direction::Rtl));
-        doc.set_style(n238, RendererStyleValue::GridTemplateColumns(GridTrackList::Subgrid(vec![vec!["][a][".to_string()]])));
+        doc.set_style(n238, RendererStyleValue::GridTemplateColumns(GridTrackList::Subgrid(vec![vec![], vec!["a".to_string()], vec![]])));
         doc.set_style(n238, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
         doc.set_style(n238, RendererStyleValue::FontFamily(font_families_0()));
         doc.set_style(n238, RendererStyleValue::Color(Color::BLACK));
@@ -35843,7 +35847,7 @@ fn css_grid_subgrid_line_names_008(viewport: ViewportMetrics) -> Result<Engine, 
         doc.set_style(n262, RendererStyleValue::BackgroundLinearGradient(None));
         doc.set_style(n262, RendererStyleValue::WritingMode(WritingMode::HorizontalTb));
         doc.set_style(n262, RendererStyleValue::Direction(Direction::Rtl));
-        doc.set_style(n262, RendererStyleValue::GridTemplateColumns(GridTrackList::Subgrid(vec![vec!["][a][".to_string()]])));
+        doc.set_style(n262, RendererStyleValue::GridTemplateColumns(GridTrackList::Subgrid(vec![vec![], vec!["a".to_string()], vec![]])));
         { let mut value = doc.computed_style(n262).grid_column.clone(); value.end = GridLine::Span { count: 5, name: None }; doc.set_style(n262, RendererStyleValue::GridColumn(value)); }
         doc.set_style(n262, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
         doc.set_style(n262, RendererStyleValue::FontFamily(font_families_0()));
@@ -35910,6 +35914,7 @@ fn css_grid_subgrid_line_names_008(viewport: ViewportMetrics) -> Result<Engine, 
     doc.set_style(n265, RendererStyleValue::BorderBottomStyle(BorderStyle::Solid));
     doc.set_style(n265, RendererStyleValue::BorderLeftWidth(1));
     doc.set_style(n265, RendererStyleValue::BorderLeftStyle(BorderStyle::Solid));
+    doc.set_style(n265, RendererStyleValue::GridTemplateColumns(GridTrackList::Tracks(vec![GridTrackComponent::Repeat { repetition: GridRepetition::Count(5), tracks: vec![GridTrackComponent::LineNames(vec!["a".to_string()]), GridTrackComponent::Track(GridTrackSize::Breadth(GridTrackBreadth::Length(Length::px(30.0))))] }, GridTrackComponent::Repeat { repetition: GridRepetition::Count(5), tracks: vec![GridTrackComponent::Track(GridTrackSize::Breadth(GridTrackBreadth::Length(Length::px(30.0))))] }])));
     doc.set_style(n265, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
     doc.set_style(n265, RendererStyleValue::FontFamily(font_families_0()));
     doc.set_style(n265, RendererStyleValue::Color(Color::BLACK));
@@ -37216,7 +37221,7 @@ fn css_grid_subgrid_line_names_008(viewport: ViewportMetrics) -> Result<Engine, 
             doc.set_style(n359, RendererStyleValue::Right(Length::px(0.0)));
             doc.set_style(n359, RendererStyleValue::BackgroundColor(Color::from_rgba8(192, 192, 192, 255)));
             doc.set_style(n359, RendererStyleValue::BackgroundLinearGradient(None));
-            doc.set_style(n359, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: Some("a".to_string()) }, end: GridLine::Span { count: 1, name: Some("a".to_string()) } }));
+            doc.set_style(n359, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 0, name: Some("a".to_string()) }, end: GridLine::Span { count: 1, name: Some("a".to_string()) } }));
             doc.set_style(n359, RendererStyleValue::Direction(Direction::Rtl));
             doc.set_style(n359, RendererStyleValue::WritingMode(WritingMode::HorizontalTb));
             doc.set_style(n359, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
@@ -37553,7 +37558,7 @@ fn css_grid_subgrid_line_names_008(viewport: ViewportMetrics) -> Result<Engine, 
             doc.set_style(n383, RendererStyleValue::Right(Length::px(0.0)));
             doc.set_style(n383, RendererStyleValue::BackgroundColor(Color::from_rgba8(192, 192, 192, 255)));
             doc.set_style(n383, RendererStyleValue::BackgroundLinearGradient(None));
-            doc.set_style(n383, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: Some("a".to_string()) }, end: GridLine::Line { index: 2, name: Some("a".to_string()) } }));
+            doc.set_style(n383, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 0, name: Some("a".to_string()) }, end: GridLine::Line { index: 2, name: Some("a".to_string()) } }));
             doc.set_style(n383, RendererStyleValue::Direction(Direction::Rtl));
             doc.set_style(n383, RendererStyleValue::WritingMode(WritingMode::HorizontalTb));
             doc.set_style(n383, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
@@ -37873,7 +37878,7 @@ fn css_grid_subgrid_line_names_009_ref(viewport: ViewportMetrics) -> Result<Engi
         doc.set_style(n22, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 2, name: None }, end: GridLine::Line { index: 9, name: None } }));
         doc.set_style(n22, RendererStyleValue::Display(Display::Grid));
         doc.set_style(n22, RendererStyleValue::GridTemplateRows(GridTrackList::Tracks(vec![GridTrackComponent::Track(GridTrackSize::Breadth(GridTrackBreadth::Auto))])));
-        doc.set_style(n22, RendererStyleValue::GridTemplateColumns(GridTrackList::Subgrid(vec![vec!["a][b][c][d][e".to_string()]])));
+        doc.set_style(n22, RendererStyleValue::GridTemplateColumns(GridTrackList::Subgrid(vec![vec!["a".to_string()], vec!["b".to_string()], vec!["c".to_string()], vec!["d".to_string()], vec!["e".to_string()]])));
         doc.set_style(n22, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
         doc.set_style(n22, RendererStyleValue::FontFamily(font_families_0()));
         doc.set_style(n22, RendererStyleValue::Color(Color::BLACK));
@@ -37918,7 +37923,7 @@ fn css_grid_subgrid_line_names_009_ref(viewport: ViewportMetrics) -> Result<Engi
                 doc.set_style(n24, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
                 doc.set_style(n24, RendererStyleValue::BackgroundColor(Color::from_rgba8(192, 192, 192, 255)));
                 doc.set_style(n24, RendererStyleValue::BackgroundLinearGradient(None));
-                doc.set_style(n24, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: Some("c".to_string()) }, end: GridLine::Auto }));
+                doc.set_style(n24, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 0, name: Some("c".to_string()) }, end: GridLine::Line { index: 0, name: Some("c".to_string()) } }));
                 doc.set_style(n24, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
                 doc.set_style(n24, RendererStyleValue::FontFamily(font_families_0()));
                 doc.set_style(n24, RendererStyleValue::Color(Color::BLACK));
@@ -38198,7 +38203,7 @@ fn css_grid_subgrid_line_names_009_ref(viewport: ViewportMetrics) -> Result<Engi
         doc.set_style(n47, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 2, name: None }, end: GridLine::Line { index: 9, name: None } }));
         doc.set_style(n47, RendererStyleValue::Display(Display::Grid));
         doc.set_style(n47, RendererStyleValue::GridTemplateRows(GridTrackList::Tracks(vec![GridTrackComponent::Track(GridTrackSize::Breadth(GridTrackBreadth::Auto))])));
-        doc.set_style(n47, RendererStyleValue::GridTemplateColumns(GridTrackList::Subgrid(vec![vec!["a][b][c][d][e".to_string()]])));
+        doc.set_style(n47, RendererStyleValue::GridTemplateColumns(GridTrackList::Subgrid(vec![vec!["a".to_string()], vec!["b".to_string()], vec!["c".to_string()], vec!["d".to_string()], vec!["e".to_string()]])));
         doc.set_style(n47, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
         doc.set_style(n47, RendererStyleValue::FontFamily(font_families_0()));
         doc.set_style(n47, RendererStyleValue::Color(Color::BLACK));
@@ -38219,7 +38224,7 @@ fn css_grid_subgrid_line_names_009_ref(viewport: ViewportMetrics) -> Result<Engi
             doc.set_style(n48, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
             doc.set_style(n48, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
             doc.set_style(n48, RendererStyleValue::BackgroundLinearGradient(None));
-            doc.set_style(n48, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: Some("c".to_string()) }, end: GridLine::Line { index: 4, name: None } }));
+            doc.set_style(n48, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 0, name: Some("c".to_string()) }, end: GridLine::Line { index: 4, name: None } }));
             doc.set_style(n48, RendererStyleValue::Display(Display::Grid));
             doc.set_style(n48, RendererStyleValue::GridTemplateRows(GridTrackList::Subgrid(vec![])));
             doc.set_style(n48, RendererStyleValue::GridTemplateColumns(GridTrackList::Tracks(vec![GridTrackComponent::Track(GridTrackSize::Breadth(GridTrackBreadth::Auto))])));
@@ -38523,7 +38528,7 @@ fn css_grid_subgrid_line_names_009_ref(viewport: ViewportMetrics) -> Result<Engi
         doc.set_style(n72, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 2, name: None }, end: GridLine::Line { index: 9, name: None } }));
         doc.set_style(n72, RendererStyleValue::Display(Display::Grid));
         doc.set_style(n72, RendererStyleValue::GridTemplateRows(GridTrackList::Tracks(vec![GridTrackComponent::Track(GridTrackSize::Breadth(GridTrackBreadth::Auto))])));
-        doc.set_style(n72, RendererStyleValue::GridTemplateColumns(GridTrackList::Subgrid(vec![vec!["a][b][c][c][c".to_string()]])));
+        doc.set_style(n72, RendererStyleValue::GridTemplateColumns(GridTrackList::Subgrid(vec![vec!["a".to_string()], vec!["b".to_string()], vec!["c".to_string()], vec!["c".to_string()], vec!["c".to_string()]])));
         doc.set_style(n72, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
         doc.set_style(n72, RendererStyleValue::FontFamily(font_families_0()));
         doc.set_style(n72, RendererStyleValue::Color(Color::BLACK));
@@ -38848,7 +38853,7 @@ fn css_grid_subgrid_line_names_009_ref(viewport: ViewportMetrics) -> Result<Engi
         doc.set_style(n97, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 2, name: None }, end: GridLine::Line { index: 9, name: None } }));
         doc.set_style(n97, RendererStyleValue::Display(Display::Grid));
         doc.set_style(n97, RendererStyleValue::GridTemplateRows(GridTrackList::Tracks(vec![GridTrackComponent::Track(GridTrackSize::Breadth(GridTrackBreadth::Auto))])));
-        doc.set_style(n97, RendererStyleValue::GridTemplateColumns(GridTrackList::Subgrid(vec![vec!["a][b][c][c][c".to_string()]])));
+        doc.set_style(n97, RendererStyleValue::GridTemplateColumns(GridTrackList::Subgrid(vec![vec!["a".to_string()], vec!["b".to_string()], vec!["c".to_string()], vec!["c".to_string()], vec!["c".to_string()]])));
         doc.set_style(n97, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
         doc.set_style(n97, RendererStyleValue::FontFamily(font_families_0()));
         doc.set_style(n97, RendererStyleValue::Color(Color::BLACK));
@@ -39173,7 +39178,7 @@ fn css_grid_subgrid_line_names_009_ref(viewport: ViewportMetrics) -> Result<Engi
         doc.set_style(n122, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 2, name: None }, end: GridLine::Line { index: 9, name: None } }));
         doc.set_style(n122, RendererStyleValue::Display(Display::Grid));
         doc.set_style(n122, RendererStyleValue::GridTemplateRows(GridTrackList::Tracks(vec![GridTrackComponent::Track(GridTrackSize::Breadth(GridTrackBreadth::Auto))])));
-        doc.set_style(n122, RendererStyleValue::GridTemplateColumns(GridTrackList::Subgrid(vec![vec!["a][b][c][c][c".to_string()]])));
+        doc.set_style(n122, RendererStyleValue::GridTemplateColumns(GridTrackList::Subgrid(vec![vec!["a".to_string()], vec!["b".to_string()], vec!["c".to_string()], vec!["c".to_string()], vec!["c".to_string()]])));
         doc.set_style(n122, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
         doc.set_style(n122, RendererStyleValue::FontFamily(font_families_0()));
         doc.set_style(n122, RendererStyleValue::Color(Color::BLACK));
@@ -39194,7 +39199,7 @@ fn css_grid_subgrid_line_names_009_ref(viewport: ViewportMetrics) -> Result<Engi
             doc.set_style(n123, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
             doc.set_style(n123, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
             doc.set_style(n123, RendererStyleValue::BackgroundLinearGradient(None));
-            doc.set_style(n123, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: Some("c-1".to_string()) }, end: GridLine::Line { index: 3, name: Some("c".to_string()) } }));
+            doc.set_style(n123, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 0, name: Some("c-1".to_string()) }, end: GridLine::Line { index: 3, name: Some("c".to_string()) } }));
             doc.set_style(n123, RendererStyleValue::Display(Display::Grid));
             doc.set_style(n123, RendererStyleValue::GridTemplateRows(GridTrackList::Subgrid(vec![])));
             doc.set_style(n123, RendererStyleValue::GridTemplateColumns(GridTrackList::Tracks(vec![GridTrackComponent::Track(GridTrackSize::Breadth(GridTrackBreadth::Auto))])));
@@ -39534,7 +39539,7 @@ fn css_grid_subgrid_line_names_009(viewport: ViewportMetrics) -> Result<Engine, 
         doc.set_style(n22, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 2, name: None }, end: GridLine::Line { index: 9, name: None } }));
         doc.set_style(n22, RendererStyleValue::Display(Display::Grid));
         doc.set_style(n22, RendererStyleValue::GridTemplateRows(GridTrackList::Tracks(vec![GridTrackComponent::Track(GridTrackSize::Breadth(GridTrackBreadth::Auto))])));
-        doc.set_style(n22, RendererStyleValue::GridTemplateColumns(GridTrackList::Subgrid(vec![vec!["a][b][c][d][e".to_string()]])));
+        doc.set_style(n22, RendererStyleValue::GridTemplateColumns(GridTrackList::Subgrid(vec![vec!["a".to_string()], vec!["b".to_string()], vec!["c".to_string()], vec!["d".to_string()], vec!["e".to_string()]])));
         doc.set_style(n22, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
         doc.set_style(n22, RendererStyleValue::FontFamily(font_families_0()));
         doc.set_style(n22, RendererStyleValue::Color(Color::BLACK));
@@ -39579,7 +39584,7 @@ fn css_grid_subgrid_line_names_009(viewport: ViewportMetrics) -> Result<Engine, 
                 doc.set_style(n24, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
                 doc.set_style(n24, RendererStyleValue::BackgroundColor(Color::from_rgba8(192, 192, 192, 255)));
                 doc.set_style(n24, RendererStyleValue::BackgroundLinearGradient(None));
-                doc.set_style(n24, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: Some("c".to_string()) }, end: GridLine::Auto }));
+                doc.set_style(n24, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 0, name: Some("c".to_string()) }, end: GridLine::Line { index: 0, name: Some("c".to_string()) } }));
                 doc.set_style(n24, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
                 doc.set_style(n24, RendererStyleValue::FontFamily(font_families_0()));
                 doc.set_style(n24, RendererStyleValue::Color(Color::BLACK));
@@ -39859,7 +39864,7 @@ fn css_grid_subgrid_line_names_009(viewport: ViewportMetrics) -> Result<Engine, 
         doc.set_style(n47, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 2, name: None }, end: GridLine::Line { index: 9, name: None } }));
         doc.set_style(n47, RendererStyleValue::Display(Display::Grid));
         doc.set_style(n47, RendererStyleValue::GridTemplateRows(GridTrackList::Tracks(vec![GridTrackComponent::Track(GridTrackSize::Breadth(GridTrackBreadth::Auto))])));
-        doc.set_style(n47, RendererStyleValue::GridTemplateColumns(GridTrackList::Subgrid(vec![vec!["a][b][c][d][e".to_string()]])));
+        doc.set_style(n47, RendererStyleValue::GridTemplateColumns(GridTrackList::Subgrid(vec![vec!["a".to_string()], vec!["b".to_string()], vec!["c".to_string()], vec!["d".to_string()], vec!["e".to_string()]])));
         doc.set_style(n47, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
         doc.set_style(n47, RendererStyleValue::FontFamily(font_families_0()));
         doc.set_style(n47, RendererStyleValue::Color(Color::BLACK));
@@ -39880,7 +39885,7 @@ fn css_grid_subgrid_line_names_009(viewport: ViewportMetrics) -> Result<Engine, 
             doc.set_style(n48, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
             doc.set_style(n48, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
             doc.set_style(n48, RendererStyleValue::BackgroundLinearGradient(None));
-            doc.set_style(n48, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: Some("c".to_string()) }, end: GridLine::Line { index: 4, name: None } }));
+            doc.set_style(n48, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 0, name: Some("c".to_string()) }, end: GridLine::Line { index: 4, name: None } }));
             doc.set_style(n48, RendererStyleValue::Display(Display::Grid));
             doc.set_style(n48, RendererStyleValue::GridTemplateRows(GridTrackList::Subgrid(vec![])));
             doc.set_style(n48, RendererStyleValue::GridTemplateColumns(GridTrackList::Tracks(vec![GridTrackComponent::Track(GridTrackSize::Breadth(GridTrackBreadth::Auto))])));
@@ -40184,7 +40189,7 @@ fn css_grid_subgrid_line_names_009(viewport: ViewportMetrics) -> Result<Engine, 
         doc.set_style(n72, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 2, name: None }, end: GridLine::Line { index: 9, name: None } }));
         doc.set_style(n72, RendererStyleValue::Display(Display::Grid));
         doc.set_style(n72, RendererStyleValue::GridTemplateRows(GridTrackList::Tracks(vec![GridTrackComponent::Track(GridTrackSize::Breadth(GridTrackBreadth::Auto))])));
-        doc.set_style(n72, RendererStyleValue::GridTemplateColumns(GridTrackList::Subgrid(vec![vec!["a][b][c][c][c".to_string()]])));
+        doc.set_style(n72, RendererStyleValue::GridTemplateColumns(GridTrackList::Subgrid(vec![vec!["a".to_string()], vec!["b".to_string()], vec!["c".to_string()], vec!["c".to_string()], vec!["c".to_string()]])));
         doc.set_style(n72, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
         doc.set_style(n72, RendererStyleValue::FontFamily(font_families_0()));
         doc.set_style(n72, RendererStyleValue::Color(Color::BLACK));
@@ -40509,7 +40514,7 @@ fn css_grid_subgrid_line_names_009(viewport: ViewportMetrics) -> Result<Engine, 
         doc.set_style(n97, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 2, name: None }, end: GridLine::Line { index: 9, name: None } }));
         doc.set_style(n97, RendererStyleValue::Display(Display::Grid));
         doc.set_style(n97, RendererStyleValue::GridTemplateRows(GridTrackList::Tracks(vec![GridTrackComponent::Track(GridTrackSize::Breadth(GridTrackBreadth::Auto))])));
-        doc.set_style(n97, RendererStyleValue::GridTemplateColumns(GridTrackList::Subgrid(vec![vec!["a][b][c][c][c".to_string()]])));
+        doc.set_style(n97, RendererStyleValue::GridTemplateColumns(GridTrackList::Subgrid(vec![vec!["a".to_string()], vec!["b".to_string()], vec!["c".to_string()], vec!["c".to_string()], vec!["c".to_string()]])));
         doc.set_style(n97, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
         doc.set_style(n97, RendererStyleValue::FontFamily(font_families_0()));
         doc.set_style(n97, RendererStyleValue::Color(Color::BLACK));
@@ -40834,7 +40839,7 @@ fn css_grid_subgrid_line_names_009(viewport: ViewportMetrics) -> Result<Engine, 
         doc.set_style(n122, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 2, name: None }, end: GridLine::Line { index: 9, name: None } }));
         doc.set_style(n122, RendererStyleValue::Display(Display::Grid));
         doc.set_style(n122, RendererStyleValue::GridTemplateRows(GridTrackList::Tracks(vec![GridTrackComponent::Track(GridTrackSize::Breadth(GridTrackBreadth::Auto))])));
-        doc.set_style(n122, RendererStyleValue::GridTemplateColumns(GridTrackList::Subgrid(vec![vec!["a][b][c][c][c".to_string()]])));
+        doc.set_style(n122, RendererStyleValue::GridTemplateColumns(GridTrackList::Subgrid(vec![vec!["a".to_string()], vec!["b".to_string()], vec!["c".to_string()], vec!["c".to_string()], vec!["c".to_string()]])));
         doc.set_style(n122, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
         doc.set_style(n122, RendererStyleValue::FontFamily(font_families_0()));
         doc.set_style(n122, RendererStyleValue::Color(Color::BLACK));
@@ -40855,7 +40860,7 @@ fn css_grid_subgrid_line_names_009(viewport: ViewportMetrics) -> Result<Engine, 
             doc.set_style(n123, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
             doc.set_style(n123, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
             doc.set_style(n123, RendererStyleValue::BackgroundLinearGradient(None));
-            doc.set_style(n123, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: Some("c-1".to_string()) }, end: GridLine::Line { index: 3, name: Some("c".to_string()) } }));
+            doc.set_style(n123, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 0, name: Some("c-1".to_string()) }, end: GridLine::Line { index: 3, name: Some("c".to_string()) } }));
             doc.set_style(n123, RendererStyleValue::Display(Display::Grid));
             doc.set_style(n123, RendererStyleValue::GridTemplateRows(GridTrackList::Subgrid(vec![])));
             doc.set_style(n123, RendererStyleValue::GridTemplateColumns(GridTrackList::Tracks(vec![GridTrackComponent::Track(GridTrackSize::Breadth(GridTrackBreadth::Auto))])));
@@ -44525,7 +44530,7 @@ fn css_grid_subgrid_line_names_010_ref(viewport: ViewportMetrics) -> Result<Engi
         doc.set_style(n286, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n286, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
         doc.set_style(n286, RendererStyleValue::BackgroundLinearGradient(None));
-        doc.set_style(n286, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: Some("a".to_string()) }, end: GridLine::Line { index: 1, name: Some("d".to_string()) } }));
+        doc.set_style(n286, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 0, name: Some("a".to_string()) }, end: GridLine::Line { index: 0, name: Some("d".to_string()) } }));
         doc.set_style(n286, RendererStyleValue::Display(Display::Grid));
         doc.set_style(n286, RendererStyleValue::GridTemplateRows(GridTrackList::Subgrid(vec![])));
         doc.set_style(n286, RendererStyleValue::GridTemplateColumns(GridTrackList::Subgrid(vec![])));
@@ -44888,7 +44893,7 @@ fn css_grid_subgrid_line_names_010(viewport: ViewportMetrics) -> Result<Engine, 
             doc.set_style(n23, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
             doc.set_style(n23, RendererStyleValue::BackgroundColor(Color::from_rgba8(192, 192, 192, 255)));
             doc.set_style(n23, RendererStyleValue::BackgroundLinearGradient(None));
-            doc.set_style(n23, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: Some("a".to_string()) }, end: GridLine::Auto }));
+            doc.set_style(n23, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 0, name: Some("a".to_string()) }, end: GridLine::Line { index: 0, name: Some("a".to_string()) } }));
             doc.set_style(n23, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
             doc.set_style(n23, RendererStyleValue::FontFamily(font_families_0()));
             doc.set_style(n23, RendererStyleValue::Color(Color::BLACK));
@@ -45190,7 +45195,7 @@ fn css_grid_subgrid_line_names_010(viewport: ViewportMetrics) -> Result<Engine, 
             doc.set_style(n47, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
             doc.set_style(n47, RendererStyleValue::BackgroundColor(Color::from_rgba8(192, 192, 192, 255)));
             doc.set_style(n47, RendererStyleValue::BackgroundLinearGradient(None));
-            doc.set_style(n47, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: Some("a".to_string()) }, end: GridLine::Auto }));
+            doc.set_style(n47, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 0, name: Some("a".to_string()) }, end: GridLine::Line { index: 0, name: Some("a".to_string()) } }));
             doc.set_style(n47, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
             doc.set_style(n47, RendererStyleValue::FontFamily(font_families_0()));
             doc.set_style(n47, RendererStyleValue::Color(Color::BLACK));
@@ -45492,7 +45497,7 @@ fn css_grid_subgrid_line_names_010(viewport: ViewportMetrics) -> Result<Engine, 
             doc.set_style(n71, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
             doc.set_style(n71, RendererStyleValue::BackgroundColor(Color::from_rgba8(192, 192, 192, 255)));
             doc.set_style(n71, RendererStyleValue::BackgroundLinearGradient(None));
-            doc.set_style(n71, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: Some("a-start".to_string()) }, end: GridLine::Line { index: 1, name: Some("a-end".to_string()) } }));
+            doc.set_style(n71, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 0, name: Some("a-start".to_string()) }, end: GridLine::Line { index: 0, name: Some("a-end".to_string()) } }));
             doc.set_style(n71, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
             doc.set_style(n71, RendererStyleValue::FontFamily(font_families_0()));
             doc.set_style(n71, RendererStyleValue::Color(Color::BLACK));
@@ -45794,7 +45799,7 @@ fn css_grid_subgrid_line_names_010(viewport: ViewportMetrics) -> Result<Engine, 
             doc.set_style(n95, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
             doc.set_style(n95, RendererStyleValue::BackgroundColor(Color::from_rgba8(192, 192, 192, 255)));
             doc.set_style(n95, RendererStyleValue::BackgroundLinearGradient(None));
-            doc.set_style(n95, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: Some("a-start".to_string()) }, end: GridLine::Line { index: 1, name: Some("a-end".to_string()) } }));
+            doc.set_style(n95, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 0, name: Some("a-start".to_string()) }, end: GridLine::Line { index: 0, name: Some("a-end".to_string()) } }));
             doc.set_style(n95, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
             doc.set_style(n95, RendererStyleValue::FontFamily(font_families_0()));
             doc.set_style(n95, RendererStyleValue::Color(Color::BLACK));
@@ -46098,7 +46103,7 @@ fn css_grid_subgrid_line_names_010(viewport: ViewportMetrics) -> Result<Engine, 
             doc.set_style(n119, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
             doc.set_style(n119, RendererStyleValue::BackgroundColor(Color::from_rgba8(192, 192, 192, 255)));
             doc.set_style(n119, RendererStyleValue::BackgroundLinearGradient(None));
-            doc.set_style(n119, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: Some("a".to_string()) }, end: GridLine::Auto }));
+            doc.set_style(n119, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 0, name: Some("a".to_string()) }, end: GridLine::Line { index: 0, name: Some("a".to_string()) } }));
             doc.set_style(n119, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
             doc.set_style(n119, RendererStyleValue::FontFamily(font_families_0()));
             doc.set_style(n119, RendererStyleValue::Color(Color::BLACK));
@@ -46401,7 +46406,7 @@ fn css_grid_subgrid_line_names_010(viewport: ViewportMetrics) -> Result<Engine, 
             doc.set_style(n143, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
             doc.set_style(n143, RendererStyleValue::BackgroundColor(Color::from_rgba8(192, 192, 192, 255)));
             doc.set_style(n143, RendererStyleValue::BackgroundLinearGradient(None));
-            doc.set_style(n143, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: Some("a".to_string()) }, end: GridLine::Auto }));
+            doc.set_style(n143, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 0, name: Some("a".to_string()) }, end: GridLine::Line { index: 0, name: Some("a".to_string()) } }));
             doc.set_style(n143, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
             doc.set_style(n143, RendererStyleValue::FontFamily(font_families_0()));
             doc.set_style(n143, RendererStyleValue::Color(Color::BLACK));
@@ -46704,7 +46709,7 @@ fn css_grid_subgrid_line_names_010(viewport: ViewportMetrics) -> Result<Engine, 
             doc.set_style(n167, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
             doc.set_style(n167, RendererStyleValue::BackgroundColor(Color::from_rgba8(192, 192, 192, 255)));
             doc.set_style(n167, RendererStyleValue::BackgroundLinearGradient(None));
-            doc.set_style(n167, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: Some("a-start".to_string()) }, end: GridLine::Line { index: 1, name: Some("a-end".to_string()) } }));
+            doc.set_style(n167, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 0, name: Some("a-start".to_string()) }, end: GridLine::Line { index: 0, name: Some("a-end".to_string()) } }));
             doc.set_style(n167, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
             doc.set_style(n167, RendererStyleValue::FontFamily(font_families_0()));
             doc.set_style(n167, RendererStyleValue::Color(Color::BLACK));
@@ -47007,7 +47012,7 @@ fn css_grid_subgrid_line_names_010(viewport: ViewportMetrics) -> Result<Engine, 
             doc.set_style(n191, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
             doc.set_style(n191, RendererStyleValue::BackgroundColor(Color::from_rgba8(192, 192, 192, 255)));
             doc.set_style(n191, RendererStyleValue::BackgroundLinearGradient(None));
-            doc.set_style(n191, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: Some("a-start".to_string()) }, end: GridLine::Line { index: 1, name: Some("a-end".to_string()) } }));
+            doc.set_style(n191, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 0, name: Some("a-start".to_string()) }, end: GridLine::Line { index: 0, name: Some("a-end".to_string()) } }));
             doc.set_style(n191, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
             doc.set_style(n191, RendererStyleValue::FontFamily(font_families_0()));
             doc.set_style(n191, RendererStyleValue::Color(Color::BLACK));
@@ -47310,7 +47315,7 @@ fn css_grid_subgrid_line_names_010(viewport: ViewportMetrics) -> Result<Engine, 
             doc.set_style(n215, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
             doc.set_style(n215, RendererStyleValue::BackgroundColor(Color::from_rgba8(192, 192, 192, 255)));
             doc.set_style(n215, RendererStyleValue::BackgroundLinearGradient(None));
-            doc.set_style(n215, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: Some("a-start".to_string()) }, end: GridLine::Line { index: 1, name: Some("a-end".to_string()) } }));
+            doc.set_style(n215, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 0, name: Some("a-start".to_string()) }, end: GridLine::Line { index: 0, name: Some("a-end".to_string()) } }));
             doc.set_style(n215, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
             doc.set_style(n215, RendererStyleValue::FontFamily(font_families_0()));
             doc.set_style(n215, RendererStyleValue::Color(Color::BLACK));
@@ -47612,7 +47617,7 @@ fn css_grid_subgrid_line_names_010(viewport: ViewportMetrics) -> Result<Engine, 
             doc.set_style(n239, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
             doc.set_style(n239, RendererStyleValue::BackgroundColor(Color::from_rgba8(192, 192, 192, 255)));
             doc.set_style(n239, RendererStyleValue::BackgroundLinearGradient(None));
-            doc.set_style(n239, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: Some("a".to_string()) }, end: GridLine::Auto }));
+            doc.set_style(n239, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 0, name: Some("a".to_string()) }, end: GridLine::Line { index: 0, name: Some("a".to_string()) } }));
             doc.set_style(n239, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
             doc.set_style(n239, RendererStyleValue::FontFamily(font_families_0()));
             doc.set_style(n239, RendererStyleValue::Color(Color::BLACK));
@@ -47914,7 +47919,7 @@ fn css_grid_subgrid_line_names_010(viewport: ViewportMetrics) -> Result<Engine, 
             doc.set_style(n263, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
             doc.set_style(n263, RendererStyleValue::BackgroundColor(Color::from_rgba8(192, 192, 192, 255)));
             doc.set_style(n263, RendererStyleValue::BackgroundLinearGradient(None));
-            doc.set_style(n263, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: Some("a".to_string()) }, end: GridLine::Auto }));
+            doc.set_style(n263, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 0, name: Some("a".to_string()) }, end: GridLine::Line { index: 0, name: Some("a".to_string()) } }));
             doc.set_style(n263, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
             doc.set_style(n263, RendererStyleValue::FontFamily(font_families_0()));
             doc.set_style(n263, RendererStyleValue::Color(Color::BLACK));
@@ -48193,7 +48198,7 @@ fn css_grid_subgrid_line_names_010(viewport: ViewportMetrics) -> Result<Engine, 
         doc.set_style(n286, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n286, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
         doc.set_style(n286, RendererStyleValue::BackgroundLinearGradient(None));
-        doc.set_style(n286, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: Some("a".to_string()) }, end: GridLine::Line { index: 1, name: Some("d".to_string()) } }));
+        doc.set_style(n286, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 0, name: Some("a".to_string()) }, end: GridLine::Line { index: 0, name: Some("d".to_string()) } }));
         doc.set_style(n286, RendererStyleValue::Display(Display::Grid));
         doc.set_style(n286, RendererStyleValue::GridTemplateRows(GridTrackList::Subgrid(vec![])));
         doc.set_style(n286, RendererStyleValue::GridTemplateColumns(GridTrackList::Subgrid(vec![])));
@@ -48218,7 +48223,7 @@ fn css_grid_subgrid_line_names_010(viewport: ViewportMetrics) -> Result<Engine, 
             doc.set_style(n287, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
             doc.set_style(n287, RendererStyleValue::BackgroundColor(Color::from_rgba8(192, 192, 192, 255)));
             doc.set_style(n287, RendererStyleValue::BackgroundLinearGradient(None));
-            doc.set_style(n287, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: Some("c".to_string()) }, end: GridLine::Auto }));
+            doc.set_style(n287, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 0, name: Some("c".to_string()) }, end: GridLine::Line { index: 0, name: Some("c".to_string()) } }));
             doc.set_style(n287, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
             doc.set_style(n287, RendererStyleValue::FontFamily(font_families_0()));
             doc.set_style(n287, RendererStyleValue::Color(Color::BLACK));
@@ -49147,7 +49152,7 @@ fn css_grid_subgrid_line_names_011(viewport: ViewportMetrics) -> Result<Engine, 
         doc.set_style(n22, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n22, RendererStyleValue::BackgroundColor(Color::from_rgba8(192, 192, 192, 255)));
         doc.set_style(n22, RendererStyleValue::BackgroundLinearGradient(None));
-        doc.set_style(n22, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: Some("a".to_string()) }, end: GridLine::Line { index: 1, name: Some("d".to_string()) } }));
+        doc.set_style(n22, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 0, name: Some("a".to_string()) }, end: GridLine::Line { index: 0, name: Some("d".to_string()) } }));
         doc.set_style(n22, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
         doc.set_style(n22, RendererStyleValue::FontFamily(font_families_0()));
         doc.set_style(n22, RendererStyleValue::Color(Color::BLACK));
@@ -49448,7 +49453,7 @@ fn css_grid_subgrid_line_names_011(viewport: ViewportMetrics) -> Result<Engine, 
             doc.set_style(n46, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
             doc.set_style(n46, RendererStyleValue::BackgroundColor(Color::from_rgba8(192, 192, 192, 255)));
             doc.set_style(n46, RendererStyleValue::BackgroundLinearGradient(None));
-            doc.set_style(n46, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: Some("c".to_string()) }, end: GridLine::Auto }));
+            doc.set_style(n46, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 0, name: Some("c".to_string()) }, end: GridLine::Line { index: 0, name: Some("c".to_string()) } }));
             doc.set_style(n46, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
             doc.set_style(n46, RendererStyleValue::FontFamily(font_families_0()));
             doc.set_style(n46, RendererStyleValue::Color(Color::BLACK));
@@ -55211,7 +55216,7 @@ fn css_grid_subgrid_line_names_012(viewport: ViewportMetrics) -> Result<Engine, 
         doc.set_style(n22, RendererStyleValue::BackgroundLinearGradient(None));
         doc.set_style(n22, RendererStyleValue::WritingMode(WritingMode::HorizontalTb));
         doc.set_style(n22, RendererStyleValue::Direction(Direction::Rtl));
-        doc.set_style(n22, RendererStyleValue::GridTemplateColumns(GridTrackList::Subgrid(vec![vec!["a][][".to_string()]])));
+        doc.set_style(n22, RendererStyleValue::GridTemplateColumns(GridTrackList::Subgrid(vec![vec!["a".to_string()], vec![], vec![]])));
         doc.set_style(n22, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
         doc.set_style(n22, RendererStyleValue::FontFamily(font_families_0()));
         doc.set_style(n22, RendererStyleValue::Color(Color::BLACK));
@@ -55252,7 +55257,7 @@ fn css_grid_subgrid_line_names_012(viewport: ViewportMetrics) -> Result<Engine, 
             doc.set_style(n23, RendererStyleValue::BackgroundLinearGradient(None));
             doc.set_style(n23, RendererStyleValue::WritingMode(WritingMode::HorizontalTb));
             doc.set_style(n23, RendererStyleValue::Direction(Direction::Ltr));
-            doc.set_style(n23, RendererStyleValue::GridTemplateColumns(GridTrackList::Subgrid(vec![vec!["a][][".to_string()]])));
+            doc.set_style(n23, RendererStyleValue::GridTemplateColumns(GridTrackList::Subgrid(vec![vec!["a".to_string()], vec![], vec![]])));
             doc.set_style(n23, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
             doc.set_style(n23, RendererStyleValue::FontFamily(font_families_0()));
             doc.set_style(n23, RendererStyleValue::Color(Color::BLACK));
@@ -55274,7 +55279,7 @@ fn css_grid_subgrid_line_names_012(viewport: ViewportMetrics) -> Result<Engine, 
                 doc.set_style(n24, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
                 doc.set_style(n24, RendererStyleValue::BackgroundColor(Color::from_rgba8(192, 192, 192, 255)));
                 doc.set_style(n24, RendererStyleValue::BackgroundLinearGradient(None));
-                doc.set_style(n24, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: Some("a".to_string()) }, end: GridLine::Auto }));
+                doc.set_style(n24, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 0, name: Some("a".to_string()) }, end: GridLine::Line { index: 0, name: Some("a".to_string()) } }));
                 doc.set_style(n24, RendererStyleValue::Direction(Direction::Ltr));
                 doc.set_style(n24, RendererStyleValue::WritingMode(WritingMode::HorizontalTb));
                 doc.set_style(n24, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
@@ -55584,7 +55589,7 @@ fn css_grid_subgrid_line_names_012(viewport: ViewportMetrics) -> Result<Engine, 
         doc.set_style(n47, RendererStyleValue::BackgroundLinearGradient(None));
         doc.set_style(n47, RendererStyleValue::WritingMode(WritingMode::HorizontalTb));
         doc.set_style(n47, RendererStyleValue::Direction(Direction::Rtl));
-        doc.set_style(n47, RendererStyleValue::GridTemplateColumns(GridTrackList::Subgrid(vec![vec!["][][a".to_string()]])));
+        doc.set_style(n47, RendererStyleValue::GridTemplateColumns(GridTrackList::Subgrid(vec![vec![], vec![], vec!["a".to_string()]])));
         doc.set_style(n47, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
         doc.set_style(n47, RendererStyleValue::FontFamily(font_families_0()));
         doc.set_style(n47, RendererStyleValue::Color(Color::BLACK));
@@ -55625,7 +55630,7 @@ fn css_grid_subgrid_line_names_012(viewport: ViewportMetrics) -> Result<Engine, 
             doc.set_style(n48, RendererStyleValue::BackgroundLinearGradient(None));
             doc.set_style(n48, RendererStyleValue::WritingMode(WritingMode::HorizontalTb));
             doc.set_style(n48, RendererStyleValue::Direction(Direction::Ltr));
-            doc.set_style(n48, RendererStyleValue::GridTemplateColumns(GridTrackList::Subgrid(vec![vec!["a][][".to_string()]])));
+            doc.set_style(n48, RendererStyleValue::GridTemplateColumns(GridTrackList::Subgrid(vec![vec!["a".to_string()], vec![], vec![]])));
             doc.set_style(n48, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
             doc.set_style(n48, RendererStyleValue::FontFamily(font_families_0()));
             doc.set_style(n48, RendererStyleValue::Color(Color::BLACK));
@@ -55647,7 +55652,7 @@ fn css_grid_subgrid_line_names_012(viewport: ViewportMetrics) -> Result<Engine, 
                 doc.set_style(n49, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
                 doc.set_style(n49, RendererStyleValue::BackgroundColor(Color::from_rgba8(192, 192, 192, 255)));
                 doc.set_style(n49, RendererStyleValue::BackgroundLinearGradient(None));
-                doc.set_style(n49, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: Some("a".to_string()) }, end: GridLine::Auto }));
+                doc.set_style(n49, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 0, name: Some("a".to_string()) }, end: GridLine::Line { index: 0, name: Some("a".to_string()) } }));
                 doc.set_style(n49, RendererStyleValue::Direction(Direction::Ltr));
                 doc.set_style(n49, RendererStyleValue::WritingMode(WritingMode::HorizontalTb));
                 doc.set_style(n49, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
@@ -55957,7 +55962,7 @@ fn css_grid_subgrid_line_names_012(viewport: ViewportMetrics) -> Result<Engine, 
         doc.set_style(n72, RendererStyleValue::BackgroundLinearGradient(None));
         doc.set_style(n72, RendererStyleValue::WritingMode(WritingMode::HorizontalTb));
         doc.set_style(n72, RendererStyleValue::Direction(Direction::Rtl));
-        doc.set_style(n72, RendererStyleValue::GridTemplateColumns(GridTrackList::Subgrid(vec![vec!["][][a".to_string()]])));
+        doc.set_style(n72, RendererStyleValue::GridTemplateColumns(GridTrackList::Subgrid(vec![vec![], vec![], vec!["a".to_string()]])));
         { let mut value = doc.computed_style(n72).grid_column.clone(); value.end = GridLine::Span { count: 5, name: None }; doc.set_style(n72, RendererStyleValue::GridColumn(value)); }
         doc.set_style(n72, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
         doc.set_style(n72, RendererStyleValue::FontFamily(font_families_0()));
@@ -55999,7 +56004,7 @@ fn css_grid_subgrid_line_names_012(viewport: ViewportMetrics) -> Result<Engine, 
             doc.set_style(n73, RendererStyleValue::BackgroundLinearGradient(None));
             doc.set_style(n73, RendererStyleValue::WritingMode(WritingMode::HorizontalTb));
             doc.set_style(n73, RendererStyleValue::Direction(Direction::Ltr));
-            doc.set_style(n73, RendererStyleValue::GridTemplateColumns(GridTrackList::Subgrid(vec![vec!["a][][".to_string()]])));
+            doc.set_style(n73, RendererStyleValue::GridTemplateColumns(GridTrackList::Subgrid(vec![vec!["a".to_string()], vec![], vec![]])));
             doc.set_style(n73, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
             doc.set_style(n73, RendererStyleValue::FontFamily(font_families_0()));
             doc.set_style(n73, RendererStyleValue::Color(Color::BLACK));
@@ -56371,7 +56376,7 @@ fn css_grid_subgrid_line_names_012(viewport: ViewportMetrics) -> Result<Engine, 
             doc.set_style(n98, RendererStyleValue::BackgroundLinearGradient(None));
             doc.set_style(n98, RendererStyleValue::WritingMode(WritingMode::HorizontalTb));
             doc.set_style(n98, RendererStyleValue::Direction(Direction::Ltr));
-            doc.set_style(n98, RendererStyleValue::GridTemplateColumns(GridTrackList::Subgrid(vec![vec!["][][a".to_string()]])));
+            doc.set_style(n98, RendererStyleValue::GridTemplateColumns(GridTrackList::Subgrid(vec![vec![], vec![], vec!["a".to_string()]])));
             doc.set_style(n98, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
             doc.set_style(n98, RendererStyleValue::FontFamily(font_families_0()));
             doc.set_style(n98, RendererStyleValue::Color(Color::BLACK));
@@ -56393,7 +56398,7 @@ fn css_grid_subgrid_line_names_012(viewport: ViewportMetrics) -> Result<Engine, 
                 doc.set_style(n99, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
                 doc.set_style(n99, RendererStyleValue::BackgroundColor(Color::from_rgba8(192, 192, 192, 255)));
                 doc.set_style(n99, RendererStyleValue::BackgroundLinearGradient(None));
-                doc.set_style(n99, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: Some("a".to_string()) }, end: GridLine::Auto }));
+                doc.set_style(n99, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 0, name: Some("a".to_string()) }, end: GridLine::Line { index: 0, name: Some("a".to_string()) } }));
                 doc.set_style(n99, RendererStyleValue::Direction(Direction::Ltr));
                 doc.set_style(n99, RendererStyleValue::WritingMode(WritingMode::HorizontalTb));
                 doc.set_style(n99, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
@@ -56743,7 +56748,7 @@ fn css_grid_subgrid_line_names_012(viewport: ViewportMetrics) -> Result<Engine, 
             doc.set_style(n123, RendererStyleValue::BackgroundLinearGradient(None));
             doc.set_style(n123, RendererStyleValue::WritingMode(WritingMode::HorizontalTb));
             doc.set_style(n123, RendererStyleValue::Direction(Direction::Ltr));
-            doc.set_style(n123, RendererStyleValue::GridTemplateColumns(GridTrackList::Subgrid(vec![vec!["a][][".to_string()]])));
+            doc.set_style(n123, RendererStyleValue::GridTemplateColumns(GridTrackList::Subgrid(vec![vec!["a".to_string()], vec![], vec![]])));
             doc.set_style(n123, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
             doc.set_style(n123, RendererStyleValue::FontFamily(font_families_0()));
             doc.set_style(n123, RendererStyleValue::Color(Color::BLACK));
@@ -57075,7 +57080,7 @@ fn css_grid_subgrid_line_names_012(viewport: ViewportMetrics) -> Result<Engine, 
         doc.set_style(n147, RendererStyleValue::BackgroundLinearGradient(None));
         doc.set_style(n147, RendererStyleValue::WritingMode(WritingMode::HorizontalTb));
         doc.set_style(n147, RendererStyleValue::Direction(Direction::Rtl));
-        doc.set_style(n147, RendererStyleValue::GridTemplateColumns(GridTrackList::Subgrid(vec![vec!["][][a".to_string()]])));
+        doc.set_style(n147, RendererStyleValue::GridTemplateColumns(GridTrackList::Subgrid(vec![vec![], vec![], vec!["a".to_string()]])));
         { let mut value = doc.computed_style(n147).grid_column.clone(); value.end = GridLine::Span { count: 5, name: None }; doc.set_style(n147, RendererStyleValue::GridColumn(value)); }
         doc.set_style(n147, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
         doc.set_style(n147, RendererStyleValue::FontFamily(font_families_0()));
@@ -57117,7 +57122,7 @@ fn css_grid_subgrid_line_names_012(viewport: ViewportMetrics) -> Result<Engine, 
             doc.set_style(n148, RendererStyleValue::BackgroundLinearGradient(None));
             doc.set_style(n148, RendererStyleValue::WritingMode(WritingMode::HorizontalTb));
             doc.set_style(n148, RendererStyleValue::Direction(Direction::Ltr));
-            doc.set_style(n148, RendererStyleValue::GridTemplateColumns(GridTrackList::Subgrid(vec![vec!["a][][".to_string()]])));
+            doc.set_style(n148, RendererStyleValue::GridTemplateColumns(GridTrackList::Subgrid(vec![vec!["a".to_string()], vec![], vec![]])));
             doc.set_style(n148, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
             doc.set_style(n148, RendererStyleValue::FontFamily(font_families_0()));
             doc.set_style(n148, RendererStyleValue::Color(Color::BLACK));
@@ -57139,7 +57144,7 @@ fn css_grid_subgrid_line_names_012(viewport: ViewportMetrics) -> Result<Engine, 
                 doc.set_style(n149, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
                 doc.set_style(n149, RendererStyleValue::BackgroundColor(Color::from_rgba8(192, 192, 192, 255)));
                 doc.set_style(n149, RendererStyleValue::BackgroundLinearGradient(None));
-                doc.set_style(n149, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: Some("a".to_string()) }, end: GridLine::Auto }));
+                doc.set_style(n149, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 0, name: Some("a".to_string()) }, end: GridLine::Line { index: 0, name: Some("a".to_string()) } }));
                 doc.set_style(n149, RendererStyleValue::Direction(Direction::Ltr));
                 doc.set_style(n149, RendererStyleValue::WritingMode(WritingMode::HorizontalTb));
                 doc.set_style(n149, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
@@ -57449,7 +57454,7 @@ fn css_grid_subgrid_line_names_012(viewport: ViewportMetrics) -> Result<Engine, 
         doc.set_style(n172, RendererStyleValue::BackgroundLinearGradient(None));
         doc.set_style(n172, RendererStyleValue::WritingMode(WritingMode::HorizontalTb));
         doc.set_style(n172, RendererStyleValue::Direction(Direction::Rtl));
-        doc.set_style(n172, RendererStyleValue::GridTemplateColumns(GridTrackList::Subgrid(vec![vec!["][][a".to_string()]])));
+        doc.set_style(n172, RendererStyleValue::GridTemplateColumns(GridTrackList::Subgrid(vec![vec![], vec![], vec!["a".to_string()]])));
         { let mut value = doc.computed_style(n172).grid_column.clone(); value.end = GridLine::Span { count: 5, name: None }; doc.set_style(n172, RendererStyleValue::GridColumn(value)); }
         doc.set_style(n172, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
         doc.set_style(n172, RendererStyleValue::FontFamily(font_families_0()));
@@ -57491,7 +57496,7 @@ fn css_grid_subgrid_line_names_012(viewport: ViewportMetrics) -> Result<Engine, 
             doc.set_style(n173, RendererStyleValue::BackgroundLinearGradient(None));
             doc.set_style(n173, RendererStyleValue::WritingMode(WritingMode::HorizontalTb));
             doc.set_style(n173, RendererStyleValue::Direction(Direction::Ltr));
-            doc.set_style(n173, RendererStyleValue::GridTemplateColumns(GridTrackList::Subgrid(vec![vec!["a][][".to_string()]])));
+            doc.set_style(n173, RendererStyleValue::GridTemplateColumns(GridTrackList::Subgrid(vec![vec!["a".to_string()], vec![], vec![]])));
             doc.set_style(n173, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
             doc.set_style(n173, RendererStyleValue::FontFamily(font_families_0()));
             doc.set_style(n173, RendererStyleValue::Color(Color::BLACK));
@@ -57825,7 +57830,7 @@ fn css_grid_subgrid_line_names_012(viewport: ViewportMetrics) -> Result<Engine, 
         doc.set_style(n197, RendererStyleValue::BackgroundLinearGradient(None));
         doc.set_style(n197, RendererStyleValue::WritingMode(WritingMode::HorizontalTb));
         doc.set_style(n197, RendererStyleValue::Direction(Direction::Rtl));
-        doc.set_style(n197, RendererStyleValue::GridTemplateColumns(GridTrackList::Subgrid(vec![vec!["][][a".to_string()]])));
+        doc.set_style(n197, RendererStyleValue::GridTemplateColumns(GridTrackList::Subgrid(vec![vec![], vec![], vec!["a".to_string()]])));
         { let mut value = doc.computed_style(n197).grid_column.clone(); value.end = GridLine::Span { count: 5, name: None }; doc.set_style(n197, RendererStyleValue::GridColumn(value)); }
         doc.set_style(n197, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
         doc.set_style(n197, RendererStyleValue::FontFamily(font_families_0()));
@@ -57867,7 +57872,7 @@ fn css_grid_subgrid_line_names_012(viewport: ViewportMetrics) -> Result<Engine, 
             doc.set_style(n198, RendererStyleValue::BackgroundLinearGradient(None));
             doc.set_style(n198, RendererStyleValue::WritingMode(WritingMode::HorizontalTb));
             doc.set_style(n198, RendererStyleValue::Direction(Direction::Ltr));
-            doc.set_style(n198, RendererStyleValue::GridTemplateColumns(GridTrackList::Subgrid(vec![vec!["a][][".to_string()]])));
+            doc.set_style(n198, RendererStyleValue::GridTemplateColumns(GridTrackList::Subgrid(vec![vec!["a".to_string()], vec![], vec![]])));
             doc.set_style(n198, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
             doc.set_style(n198, RendererStyleValue::FontFamily(font_families_0()));
             doc.set_style(n198, RendererStyleValue::Color(Color::BLACK));
@@ -57889,7 +57894,7 @@ fn css_grid_subgrid_line_names_012(viewport: ViewportMetrics) -> Result<Engine, 
                 doc.set_style(n199, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
                 doc.set_style(n199, RendererStyleValue::BackgroundColor(Color::from_rgba8(192, 192, 192, 255)));
                 doc.set_style(n199, RendererStyleValue::BackgroundLinearGradient(None));
-                doc.set_style(n199, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: Some("a".to_string()) }, end: GridLine::Auto }));
+                doc.set_style(n199, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 0, name: Some("a".to_string()) }, end: GridLine::Line { index: 0, name: Some("a".to_string()) } }));
                 doc.set_style(n199, RendererStyleValue::Direction(Direction::Ltr));
                 doc.set_style(n199, RendererStyleValue::WritingMode(WritingMode::HorizontalTb));
                 doc.set_style(n199, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
@@ -58201,7 +58206,7 @@ fn css_grid_subgrid_line_names_012(viewport: ViewportMetrics) -> Result<Engine, 
         doc.set_style(n222, RendererStyleValue::BackgroundLinearGradient(None));
         doc.set_style(n222, RendererStyleValue::WritingMode(WritingMode::HorizontalTb));
         doc.set_style(n222, RendererStyleValue::Direction(Direction::Rtl));
-        doc.set_style(n222, RendererStyleValue::GridTemplateColumns(GridTrackList::Subgrid(vec![vec!["][][a".to_string()]])));
+        doc.set_style(n222, RendererStyleValue::GridTemplateColumns(GridTrackList::Subgrid(vec![vec![], vec![], vec!["a".to_string()]])));
         { let mut value = doc.computed_style(n222).grid_column.clone(); value.end = GridLine::Span { count: 5, name: None }; doc.set_style(n222, RendererStyleValue::GridColumn(value)); }
         doc.set_style(n222, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
         doc.set_style(n222, RendererStyleValue::FontFamily(font_families_0()));
@@ -58243,7 +58248,7 @@ fn css_grid_subgrid_line_names_012(viewport: ViewportMetrics) -> Result<Engine, 
             doc.set_style(n223, RendererStyleValue::BackgroundLinearGradient(None));
             doc.set_style(n223, RendererStyleValue::WritingMode(WritingMode::HorizontalTb));
             doc.set_style(n223, RendererStyleValue::Direction(Direction::Ltr));
-            doc.set_style(n223, RendererStyleValue::GridTemplateColumns(GridTrackList::Subgrid(vec![vec!["a][][".to_string()]])));
+            doc.set_style(n223, RendererStyleValue::GridTemplateColumns(GridTrackList::Subgrid(vec![vec!["a".to_string()], vec![], vec![]])));
             doc.set_style(n223, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
             doc.set_style(n223, RendererStyleValue::FontFamily(font_families_0()));
             doc.set_style(n223, RendererStyleValue::Color(Color::BLACK));
@@ -58577,7 +58582,7 @@ fn css_grid_subgrid_line_names_012(viewport: ViewportMetrics) -> Result<Engine, 
         doc.set_style(n247, RendererStyleValue::BackgroundLinearGradient(None));
         doc.set_style(n247, RendererStyleValue::WritingMode(WritingMode::HorizontalTb));
         doc.set_style(n247, RendererStyleValue::Direction(Direction::Rtl));
-        doc.set_style(n247, RendererStyleValue::GridTemplateColumns(GridTrackList::Subgrid(vec![vec!["][][a".to_string()]])));
+        doc.set_style(n247, RendererStyleValue::GridTemplateColumns(GridTrackList::Subgrid(vec![vec![], vec![], vec!["a".to_string()]])));
         doc.set_style(n247, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
         doc.set_style(n247, RendererStyleValue::FontFamily(font_families_0()));
         doc.set_style(n247, RendererStyleValue::Color(Color::BLACK));
@@ -58618,7 +58623,7 @@ fn css_grid_subgrid_line_names_012(viewport: ViewportMetrics) -> Result<Engine, 
             doc.set_style(n248, RendererStyleValue::BackgroundLinearGradient(None));
             doc.set_style(n248, RendererStyleValue::WritingMode(WritingMode::HorizontalTb));
             doc.set_style(n248, RendererStyleValue::Direction(Direction::Ltr));
-            doc.set_style(n248, RendererStyleValue::GridTemplateColumns(GridTrackList::Subgrid(vec![vec!["a][][".to_string()]])));
+            doc.set_style(n248, RendererStyleValue::GridTemplateColumns(GridTrackList::Subgrid(vec![vec!["a".to_string()], vec![], vec![]])));
             doc.set_style(n248, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
             doc.set_style(n248, RendererStyleValue::FontFamily(font_families_0()));
             doc.set_style(n248, RendererStyleValue::Color(Color::BLACK));
@@ -58640,7 +58645,7 @@ fn css_grid_subgrid_line_names_012(viewport: ViewportMetrics) -> Result<Engine, 
                 doc.set_style(n249, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
                 doc.set_style(n249, RendererStyleValue::BackgroundColor(Color::from_rgba8(192, 192, 192, 255)));
                 doc.set_style(n249, RendererStyleValue::BackgroundLinearGradient(None));
-                doc.set_style(n249, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: Some("a".to_string()) }, end: GridLine::Auto }));
+                doc.set_style(n249, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 0, name: Some("a".to_string()) }, end: GridLine::Line { index: 0, name: Some("a".to_string()) } }));
                 doc.set_style(n249, RendererStyleValue::Direction(Direction::Ltr));
                 doc.set_style(n249, RendererStyleValue::WritingMode(WritingMode::HorizontalTb));
                 doc.set_style(n249, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
@@ -58952,7 +58957,7 @@ fn css_grid_subgrid_line_names_012(viewport: ViewportMetrics) -> Result<Engine, 
         doc.set_style(n272, RendererStyleValue::BackgroundLinearGradient(None));
         doc.set_style(n272, RendererStyleValue::WritingMode(WritingMode::HorizontalTb));
         doc.set_style(n272, RendererStyleValue::Direction(Direction::Rtl));
-        doc.set_style(n272, RendererStyleValue::GridTemplateColumns(GridTrackList::Subgrid(vec![vec!["][][a".to_string()]])));
+        doc.set_style(n272, RendererStyleValue::GridTemplateColumns(GridTrackList::Subgrid(vec![vec![], vec![], vec!["a".to_string()]])));
         doc.set_style(n272, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
         doc.set_style(n272, RendererStyleValue::FontFamily(font_families_0()));
         doc.set_style(n272, RendererStyleValue::Color(Color::BLACK));
@@ -58993,7 +58998,7 @@ fn css_grid_subgrid_line_names_012(viewport: ViewportMetrics) -> Result<Engine, 
             doc.set_style(n273, RendererStyleValue::BackgroundLinearGradient(None));
             doc.set_style(n273, RendererStyleValue::WritingMode(WritingMode::HorizontalTb));
             doc.set_style(n273, RendererStyleValue::Direction(Direction::Ltr));
-            doc.set_style(n273, RendererStyleValue::GridTemplateColumns(GridTrackList::Subgrid(vec![vec!["a][][".to_string()]])));
+            doc.set_style(n273, RendererStyleValue::GridTemplateColumns(GridTrackList::Subgrid(vec![vec!["a".to_string()], vec![], vec![]])));
             doc.set_style(n273, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
             doc.set_style(n273, RendererStyleValue::FontFamily(font_families_0()));
             doc.set_style(n273, RendererStyleValue::Color(Color::BLACK));
@@ -59327,7 +59332,7 @@ fn css_grid_subgrid_line_names_012(viewport: ViewportMetrics) -> Result<Engine, 
         doc.set_style(n297, RendererStyleValue::BackgroundLinearGradient(None));
         doc.set_style(n297, RendererStyleValue::WritingMode(WritingMode::HorizontalTb));
         doc.set_style(n297, RendererStyleValue::Direction(Direction::Rtl));
-        doc.set_style(n297, RendererStyleValue::GridTemplateColumns(GridTrackList::Subgrid(vec![vec!["a][a".to_string()]])));
+        doc.set_style(n297, RendererStyleValue::GridTemplateColumns(GridTrackList::Subgrid(vec![vec!["a".to_string()], vec!["a".to_string()]])));
         doc.set_style(n297, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
         doc.set_style(n297, RendererStyleValue::FontFamily(font_families_0()));
         doc.set_style(n297, RendererStyleValue::Color(Color::BLACK));
@@ -59368,7 +59373,7 @@ fn css_grid_subgrid_line_names_012(viewport: ViewportMetrics) -> Result<Engine, 
             doc.set_style(n298, RendererStyleValue::BackgroundLinearGradient(None));
             doc.set_style(n298, RendererStyleValue::WritingMode(WritingMode::HorizontalTb));
             doc.set_style(n298, RendererStyleValue::Direction(Direction::Ltr));
-            doc.set_style(n298, RendererStyleValue::GridTemplateColumns(GridTrackList::Subgrid(vec![vec!["a][a".to_string()]])));
+            doc.set_style(n298, RendererStyleValue::GridTemplateColumns(GridTrackList::Subgrid(vec![vec!["a".to_string()], vec!["a".to_string()]])));
             doc.set_style(n298, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
             doc.set_style(n298, RendererStyleValue::FontFamily(font_families_0()));
             doc.set_style(n298, RendererStyleValue::Color(Color::BLACK));
@@ -59390,7 +59395,7 @@ fn css_grid_subgrid_line_names_012(viewport: ViewportMetrics) -> Result<Engine, 
                 doc.set_style(n299, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
                 doc.set_style(n299, RendererStyleValue::BackgroundColor(Color::from_rgba8(192, 192, 192, 255)));
                 doc.set_style(n299, RendererStyleValue::BackgroundLinearGradient(None));
-                doc.set_style(n299, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: Some("a".to_string()) }, end: GridLine::Auto }));
+                doc.set_style(n299, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 0, name: Some("a".to_string()) }, end: GridLine::Line { index: 0, name: Some("a".to_string()) } }));
                 doc.set_style(n299, RendererStyleValue::Direction(Direction::Ltr));
                 doc.set_style(n299, RendererStyleValue::WritingMode(WritingMode::HorizontalTb));
                 doc.set_style(n299, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
@@ -59702,7 +59707,7 @@ fn css_grid_subgrid_line_names_012(viewport: ViewportMetrics) -> Result<Engine, 
         doc.set_style(n322, RendererStyleValue::BackgroundLinearGradient(None));
         doc.set_style(n322, RendererStyleValue::WritingMode(WritingMode::HorizontalTb));
         doc.set_style(n322, RendererStyleValue::Direction(Direction::Rtl));
-        doc.set_style(n322, RendererStyleValue::GridTemplateColumns(GridTrackList::Subgrid(vec![vec!["a][a".to_string()]])));
+        doc.set_style(n322, RendererStyleValue::GridTemplateColumns(GridTrackList::Subgrid(vec![vec!["a".to_string()], vec!["a".to_string()]])));
         doc.set_style(n322, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
         doc.set_style(n322, RendererStyleValue::FontFamily(font_families_0()));
         doc.set_style(n322, RendererStyleValue::Color(Color::BLACK));
@@ -59743,7 +59748,7 @@ fn css_grid_subgrid_line_names_012(viewport: ViewportMetrics) -> Result<Engine, 
             doc.set_style(n323, RendererStyleValue::BackgroundLinearGradient(None));
             doc.set_style(n323, RendererStyleValue::WritingMode(WritingMode::HorizontalTb));
             doc.set_style(n323, RendererStyleValue::Direction(Direction::Ltr));
-            doc.set_style(n323, RendererStyleValue::GridTemplateColumns(GridTrackList::Subgrid(vec![vec!["a][a".to_string()]])));
+            doc.set_style(n323, RendererStyleValue::GridTemplateColumns(GridTrackList::Subgrid(vec![vec!["a".to_string()], vec!["a".to_string()]])));
             doc.set_style(n323, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
             doc.set_style(n323, RendererStyleValue::FontFamily(font_families_0()));
             doc.set_style(n323, RendererStyleValue::Color(Color::BLACK));
@@ -60140,7 +60145,7 @@ fn css_grid_subgrid_line_names_012(viewport: ViewportMetrics) -> Result<Engine, 
                 doc.set_style(n349, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
                 doc.set_style(n349, RendererStyleValue::BackgroundColor(Color::from_rgba8(192, 192, 192, 255)));
                 doc.set_style(n349, RendererStyleValue::BackgroundLinearGradient(None));
-                doc.set_style(n349, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: Some("a".to_string()) }, end: GridLine::Auto }));
+                doc.set_style(n349, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 0, name: Some("a".to_string()) }, end: GridLine::Line { index: 0, name: Some("a".to_string()) } }));
                 doc.set_style(n349, RendererStyleValue::Direction(Direction::Ltr));
                 doc.set_style(n349, RendererStyleValue::WritingMode(WritingMode::HorizontalTb));
                 doc.set_style(n349, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
@@ -60607,8 +60612,8 @@ fn css_grid_subgrid_line_names_013(viewport: ViewportMetrics) -> Result<Engine, 
             doc.set_style(n3, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
             doc.set_style(n3, RendererStyleValue::BackgroundColor(Color::from_rgba8(0, 128, 0, 255)));
             doc.set_style(n3, RendererStyleValue::BackgroundLinearGradient(None));
-            doc.set_style(n3, RendererStyleValue::GridRow(GridPlacement { start: GridLine::Line { index: 1, name: Some("item".to_string()) }, end: GridLine::Auto }));
-            doc.set_style(n3, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: Some("item".to_string()) }, end: GridLine::Auto }));
+            doc.set_style(n3, RendererStyleValue::GridRow(GridPlacement { start: GridLine::Line { index: 0, name: Some("item".to_string()) }, end: GridLine::Line { index: 0, name: Some("item".to_string()) } }));
+            doc.set_style(n3, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 0, name: Some("item".to_string()) }, end: GridLine::Line { index: 0, name: Some("item".to_string()) } }));
             doc.set_style(n3, RendererStyleValue::FontFamily(font_families_0()));
             doc.append_child(n2, n3);
             doc.set_attribute(n3, "class", "item");
@@ -60709,8 +60714,8 @@ fn css_grid_subgrid_line_names_014(viewport: ViewportMetrics) -> Result<Engine, 
                 doc.set_style(n4, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
                 doc.set_style(n4, RendererStyleValue::BackgroundColor(Color::from_rgba8(0, 128, 0, 255)));
                 doc.set_style(n4, RendererStyleValue::BackgroundLinearGradient(None));
-                doc.set_style(n4, RendererStyleValue::GridRow(GridPlacement { start: GridLine::Line { index: 1, name: Some("item".to_string()) }, end: GridLine::Auto }));
-                doc.set_style(n4, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: Some("item".to_string()) }, end: GridLine::Auto }));
+                doc.set_style(n4, RendererStyleValue::GridRow(GridPlacement { start: GridLine::Line { index: 0, name: Some("item".to_string()) }, end: GridLine::Line { index: 0, name: Some("item".to_string()) } }));
+                doc.set_style(n4, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 0, name: Some("item".to_string()) }, end: GridLine::Line { index: 0, name: Some("item".to_string()) } }));
                 doc.set_style(n4, RendererStyleValue::FontFamily(font_families_0()));
                 doc.append_child(n3, n4);
                 doc.set_attribute(n4, "class", "item");
@@ -60790,8 +60795,8 @@ fn css_grid_subgrid_line_names_015(viewport: ViewportMetrics) -> Result<Engine, 
             doc.set_style(n3, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
             doc.set_style(n3, RendererStyleValue::BackgroundColor(Color::RED));
             doc.set_style(n3, RendererStyleValue::BackgroundLinearGradient(None));
-            doc.set_style(n3, RendererStyleValue::GridRow(GridPlacement { start: GridLine::Line { index: 1, name: Some("item".to_string()) }, end: GridLine::Auto }));
-            doc.set_style(n3, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: Some("item".to_string()) }, end: GridLine::Auto }));
+            doc.set_style(n3, RendererStyleValue::GridRow(GridPlacement { start: GridLine::Line { index: 0, name: Some("item".to_string()) }, end: GridLine::Line { index: 0, name: Some("item".to_string()) } }));
+            doc.set_style(n3, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 0, name: Some("item".to_string()) }, end: GridLine::Line { index: 0, name: Some("item".to_string()) } }));
             doc.set_style(n3, RendererStyleValue::FontFamily(font_families_0()));
             doc.append_child(n2, n3);
             doc.set_attribute(n3, "class", "item");
@@ -72198,6 +72203,7 @@ fn css_grid_subgrid_orthogonal_writing_mode_005_ref(viewport: ViewportMetrics) -
         doc.set_style(n2, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n2, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n2, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n2, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![], repeated: vec![vec!["y".to_string()]], after: vec![vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()]] }));
         doc.set_style(n2, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n2, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
         doc.set_style(n2, RendererStyleValue::BackgroundLinearGradient(None));
@@ -72219,6 +72225,7 @@ fn css_grid_subgrid_orthogonal_writing_mode_005_ref(viewport: ViewportMetrics) -
             doc.set_style(n3, RendererStyleValue::PaddingLeft(Length::px(0.0)));
             doc.set_style(n3, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
             doc.set_style(n3, RendererStyleValue::Display(Display::Grid));
+            doc.set_style(n3, RendererStyleValue::GridTemplateColumns(GridTrackList::None));
             doc.set_style(n3, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: None }, end: GridLine::Span { count: 4, name: None } }));
             doc.set_style(n3, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
             doc.set_style(n3, RendererStyleValue::BackgroundLinearGradient(None));
@@ -72498,6 +72505,7 @@ fn css_grid_subgrid_orthogonal_writing_mode_005_ref(viewport: ViewportMetrics) -
         doc.set_style(n16, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n16, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n16, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n16, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()]], repeated: vec![vec!["y".to_string()]], after: vec![vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()]] }));
         doc.set_style(n16, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n16, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
         doc.set_style(n16, RendererStyleValue::BackgroundLinearGradient(None));
@@ -72519,6 +72527,7 @@ fn css_grid_subgrid_orthogonal_writing_mode_005_ref(viewport: ViewportMetrics) -
             doc.set_style(n17, RendererStyleValue::PaddingLeft(Length::px(0.0)));
             doc.set_style(n17, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
             doc.set_style(n17, RendererStyleValue::Display(Display::Grid));
+            doc.set_style(n17, RendererStyleValue::GridTemplateColumns(GridTrackList::None));
             doc.set_style(n17, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: None }, end: GridLine::Span { count: 4, name: None } }));
             doc.set_style(n17, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
             doc.set_style(n17, RendererStyleValue::BackgroundLinearGradient(None));
@@ -72798,6 +72807,7 @@ fn css_grid_subgrid_orthogonal_writing_mode_005_ref(viewport: ViewportMetrics) -
         doc.set_style(n30, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n30, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n30, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n30, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()], vec!["x".to_string()]], repeated: vec![vec!["y".to_string()]], after: vec![vec!["z".to_string()], vec!["z".to_string()]] }));
         doc.set_style(n30, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n30, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
         doc.set_style(n30, RendererStyleValue::BackgroundLinearGradient(None));
@@ -72819,6 +72829,7 @@ fn css_grid_subgrid_orthogonal_writing_mode_005_ref(viewport: ViewportMetrics) -
             doc.set_style(n31, RendererStyleValue::PaddingLeft(Length::px(0.0)));
             doc.set_style(n31, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
             doc.set_style(n31, RendererStyleValue::Display(Display::Grid));
+            doc.set_style(n31, RendererStyleValue::GridTemplateColumns(GridTrackList::None));
             doc.set_style(n31, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: None }, end: GridLine::Span { count: 4, name: None } }));
             doc.set_style(n31, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
             doc.set_style(n31, RendererStyleValue::BackgroundLinearGradient(None));
@@ -73098,6 +73109,7 @@ fn css_grid_subgrid_orthogonal_writing_mode_005_ref(viewport: ViewportMetrics) -
         doc.set_style(n44, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n44, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n44, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n44, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()]], repeated: vec![vec!["y".to_string()]], after: vec![vec!["z".to_string()]] }));
         doc.set_style(n44, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n44, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
         doc.set_style(n44, RendererStyleValue::BackgroundLinearGradient(None));
@@ -73119,6 +73131,7 @@ fn css_grid_subgrid_orthogonal_writing_mode_005_ref(viewport: ViewportMetrics) -
             doc.set_style(n45, RendererStyleValue::PaddingLeft(Length::px(0.0)));
             doc.set_style(n45, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
             doc.set_style(n45, RendererStyleValue::Display(Display::Grid));
+            doc.set_style(n45, RendererStyleValue::GridTemplateColumns(GridTrackList::None));
             doc.set_style(n45, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: None }, end: GridLine::Span { count: 4, name: None } }));
             doc.set_style(n45, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
             doc.set_style(n45, RendererStyleValue::BackgroundLinearGradient(None));
@@ -73398,6 +73411,7 @@ fn css_grid_subgrid_orthogonal_writing_mode_005_ref(viewport: ViewportMetrics) -
         doc.set_style(n58, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n58, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n58, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n58, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()]], repeated: vec![vec!["y".to_string()]], after: vec![] }));
         doc.set_style(n58, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n58, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
         doc.set_style(n58, RendererStyleValue::BackgroundLinearGradient(None));
@@ -73419,6 +73433,7 @@ fn css_grid_subgrid_orthogonal_writing_mode_005_ref(viewport: ViewportMetrics) -
             doc.set_style(n59, RendererStyleValue::PaddingLeft(Length::px(0.0)));
             doc.set_style(n59, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
             doc.set_style(n59, RendererStyleValue::Display(Display::Grid));
+            doc.set_style(n59, RendererStyleValue::GridTemplateColumns(GridTrackList::None));
             doc.set_style(n59, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: None }, end: GridLine::Span { count: 4, name: None } }));
             doc.set_style(n59, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
             doc.set_style(n59, RendererStyleValue::BackgroundLinearGradient(None));
@@ -73698,6 +73713,7 @@ fn css_grid_subgrid_orthogonal_writing_mode_005_ref(viewport: ViewportMetrics) -
         doc.set_style(n72, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n72, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n72, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n72, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![], repeated: vec![vec!["y".to_string()]], after: vec![vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()]] }));
         doc.set_style(n72, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n72, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
         doc.set_style(n72, RendererStyleValue::BackgroundLinearGradient(None));
@@ -73719,6 +73735,7 @@ fn css_grid_subgrid_orthogonal_writing_mode_005_ref(viewport: ViewportMetrics) -
             doc.set_style(n73, RendererStyleValue::PaddingLeft(Length::px(0.0)));
             doc.set_style(n73, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
             doc.set_style(n73, RendererStyleValue::Display(Display::Grid));
+            doc.set_style(n73, RendererStyleValue::GridTemplateColumns(GridTrackList::None));
             doc.set_style(n73, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: None }, end: GridLine::Span { count: 4, name: None } }));
             doc.set_style(n73, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
             doc.set_style(n73, RendererStyleValue::BackgroundLinearGradient(None));
@@ -73998,6 +74015,7 @@ fn css_grid_subgrid_orthogonal_writing_mode_005_ref(viewport: ViewportMetrics) -
         doc.set_style(n86, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n86, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n86, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n86, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()]], repeated: vec![vec!["y".to_string()]], after: vec![vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()]] }));
         doc.set_style(n86, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n86, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
         doc.set_style(n86, RendererStyleValue::BackgroundLinearGradient(None));
@@ -74019,6 +74037,7 @@ fn css_grid_subgrid_orthogonal_writing_mode_005_ref(viewport: ViewportMetrics) -
             doc.set_style(n87, RendererStyleValue::PaddingLeft(Length::px(0.0)));
             doc.set_style(n87, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
             doc.set_style(n87, RendererStyleValue::Display(Display::Grid));
+            doc.set_style(n87, RendererStyleValue::GridTemplateColumns(GridTrackList::None));
             doc.set_style(n87, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: None }, end: GridLine::Span { count: 4, name: None } }));
             doc.set_style(n87, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
             doc.set_style(n87, RendererStyleValue::BackgroundLinearGradient(None));
@@ -74298,6 +74317,7 @@ fn css_grid_subgrid_orthogonal_writing_mode_005_ref(viewport: ViewportMetrics) -
         doc.set_style(n100, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n100, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n100, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n100, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()], vec!["x".to_string()]], repeated: vec![vec!["y".to_string()]], after: vec![vec!["z".to_string()], vec!["z".to_string()]] }));
         doc.set_style(n100, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n100, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
         doc.set_style(n100, RendererStyleValue::BackgroundLinearGradient(None));
@@ -74319,6 +74339,7 @@ fn css_grid_subgrid_orthogonal_writing_mode_005_ref(viewport: ViewportMetrics) -
             doc.set_style(n101, RendererStyleValue::PaddingLeft(Length::px(0.0)));
             doc.set_style(n101, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
             doc.set_style(n101, RendererStyleValue::Display(Display::Grid));
+            doc.set_style(n101, RendererStyleValue::GridTemplateColumns(GridTrackList::None));
             doc.set_style(n101, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: None }, end: GridLine::Span { count: 4, name: None } }));
             doc.set_style(n101, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
             doc.set_style(n101, RendererStyleValue::BackgroundLinearGradient(None));
@@ -74598,6 +74619,7 @@ fn css_grid_subgrid_orthogonal_writing_mode_005_ref(viewport: ViewportMetrics) -
         doc.set_style(n114, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n114, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n114, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n114, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()]], repeated: vec![vec!["y".to_string()]], after: vec![vec!["z".to_string()]] }));
         doc.set_style(n114, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n114, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
         doc.set_style(n114, RendererStyleValue::BackgroundLinearGradient(None));
@@ -74619,6 +74641,7 @@ fn css_grid_subgrid_orthogonal_writing_mode_005_ref(viewport: ViewportMetrics) -
             doc.set_style(n115, RendererStyleValue::PaddingLeft(Length::px(0.0)));
             doc.set_style(n115, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
             doc.set_style(n115, RendererStyleValue::Display(Display::Grid));
+            doc.set_style(n115, RendererStyleValue::GridTemplateColumns(GridTrackList::None));
             doc.set_style(n115, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: None }, end: GridLine::Span { count: 4, name: None } }));
             doc.set_style(n115, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
             doc.set_style(n115, RendererStyleValue::BackgroundLinearGradient(None));
@@ -74898,6 +74921,7 @@ fn css_grid_subgrid_orthogonal_writing_mode_005_ref(viewport: ViewportMetrics) -
         doc.set_style(n128, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n128, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n128, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n128, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()]], repeated: vec![vec!["y".to_string()]], after: vec![] }));
         doc.set_style(n128, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n128, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
         doc.set_style(n128, RendererStyleValue::BackgroundLinearGradient(None));
@@ -74919,6 +74943,7 @@ fn css_grid_subgrid_orthogonal_writing_mode_005_ref(viewport: ViewportMetrics) -
             doc.set_style(n129, RendererStyleValue::PaddingLeft(Length::px(0.0)));
             doc.set_style(n129, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
             doc.set_style(n129, RendererStyleValue::Display(Display::Grid));
+            doc.set_style(n129, RendererStyleValue::GridTemplateColumns(GridTrackList::None));
             doc.set_style(n129, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: None }, end: GridLine::Span { count: 4, name: None } }));
             doc.set_style(n129, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
             doc.set_style(n129, RendererStyleValue::BackgroundLinearGradient(None));
@@ -75198,6 +75223,7 @@ fn css_grid_subgrid_orthogonal_writing_mode_005_ref(viewport: ViewportMetrics) -
         doc.set_style(n142, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n142, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n142, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n142, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![], repeated: vec![vec!["y".to_string()]], after: vec![vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()]] }));
         doc.set_style(n142, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n142, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
         doc.set_style(n142, RendererStyleValue::BackgroundLinearGradient(None));
@@ -75219,6 +75245,7 @@ fn css_grid_subgrid_orthogonal_writing_mode_005_ref(viewport: ViewportMetrics) -
             doc.set_style(n143, RendererStyleValue::PaddingLeft(Length::px(0.0)));
             doc.set_style(n143, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
             doc.set_style(n143, RendererStyleValue::Display(Display::Grid));
+            doc.set_style(n143, RendererStyleValue::GridTemplateColumns(GridTrackList::None));
             doc.set_style(n143, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: None }, end: GridLine::Span { count: 4, name: None } }));
             doc.set_style(n143, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
             doc.set_style(n143, RendererStyleValue::BackgroundLinearGradient(None));
@@ -75498,6 +75525,7 @@ fn css_grid_subgrid_orthogonal_writing_mode_005_ref(viewport: ViewportMetrics) -
         doc.set_style(n156, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n156, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n156, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n156, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()]], repeated: vec![vec!["y".to_string()]], after: vec![vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()]] }));
         doc.set_style(n156, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n156, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
         doc.set_style(n156, RendererStyleValue::BackgroundLinearGradient(None));
@@ -75519,6 +75547,7 @@ fn css_grid_subgrid_orthogonal_writing_mode_005_ref(viewport: ViewportMetrics) -
             doc.set_style(n157, RendererStyleValue::PaddingLeft(Length::px(0.0)));
             doc.set_style(n157, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
             doc.set_style(n157, RendererStyleValue::Display(Display::Grid));
+            doc.set_style(n157, RendererStyleValue::GridTemplateColumns(GridTrackList::None));
             doc.set_style(n157, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: None }, end: GridLine::Span { count: 4, name: None } }));
             doc.set_style(n157, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
             doc.set_style(n157, RendererStyleValue::BackgroundLinearGradient(None));
@@ -75798,6 +75827,7 @@ fn css_grid_subgrid_orthogonal_writing_mode_005_ref(viewport: ViewportMetrics) -
         doc.set_style(n170, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n170, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n170, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n170, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()], vec!["x".to_string()]], repeated: vec![vec!["y".to_string()]], after: vec![vec!["z".to_string()], vec!["z".to_string()]] }));
         doc.set_style(n170, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n170, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
         doc.set_style(n170, RendererStyleValue::BackgroundLinearGradient(None));
@@ -75819,6 +75849,7 @@ fn css_grid_subgrid_orthogonal_writing_mode_005_ref(viewport: ViewportMetrics) -
             doc.set_style(n171, RendererStyleValue::PaddingLeft(Length::px(0.0)));
             doc.set_style(n171, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
             doc.set_style(n171, RendererStyleValue::Display(Display::Grid));
+            doc.set_style(n171, RendererStyleValue::GridTemplateColumns(GridTrackList::None));
             doc.set_style(n171, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: None }, end: GridLine::Span { count: 4, name: None } }));
             doc.set_style(n171, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
             doc.set_style(n171, RendererStyleValue::BackgroundLinearGradient(None));
@@ -76098,6 +76129,7 @@ fn css_grid_subgrid_orthogonal_writing_mode_005_ref(viewport: ViewportMetrics) -
         doc.set_style(n184, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n184, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n184, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n184, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()]], repeated: vec![vec!["y".to_string()]], after: vec![vec!["z".to_string()]] }));
         doc.set_style(n184, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n184, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
         doc.set_style(n184, RendererStyleValue::BackgroundLinearGradient(None));
@@ -76119,6 +76151,7 @@ fn css_grid_subgrid_orthogonal_writing_mode_005_ref(viewport: ViewportMetrics) -
             doc.set_style(n185, RendererStyleValue::PaddingLeft(Length::px(0.0)));
             doc.set_style(n185, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
             doc.set_style(n185, RendererStyleValue::Display(Display::Grid));
+            doc.set_style(n185, RendererStyleValue::GridTemplateColumns(GridTrackList::None));
             doc.set_style(n185, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: None }, end: GridLine::Span { count: 4, name: None } }));
             doc.set_style(n185, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
             doc.set_style(n185, RendererStyleValue::BackgroundLinearGradient(None));
@@ -76398,6 +76431,7 @@ fn css_grid_subgrid_orthogonal_writing_mode_005_ref(viewport: ViewportMetrics) -
         doc.set_style(n198, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n198, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n198, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n198, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()]], repeated: vec![vec!["y".to_string()]], after: vec![] }));
         doc.set_style(n198, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n198, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
         doc.set_style(n198, RendererStyleValue::BackgroundLinearGradient(None));
@@ -76419,6 +76453,7 @@ fn css_grid_subgrid_orthogonal_writing_mode_005_ref(viewport: ViewportMetrics) -
             doc.set_style(n199, RendererStyleValue::PaddingLeft(Length::px(0.0)));
             doc.set_style(n199, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
             doc.set_style(n199, RendererStyleValue::Display(Display::Grid));
+            doc.set_style(n199, RendererStyleValue::GridTemplateColumns(GridTrackList::None));
             doc.set_style(n199, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: None }, end: GridLine::Span { count: 4, name: None } }));
             doc.set_style(n199, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
             doc.set_style(n199, RendererStyleValue::BackgroundLinearGradient(None));
@@ -76721,6 +76756,7 @@ fn css_grid_subgrid_orthogonal_writing_mode_005_ref(viewport: ViewportMetrics) -
             doc.set_style(n213, RendererStyleValue::PaddingLeft(Length::px(0.0)));
             doc.set_style(n213, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
             doc.set_style(n213, RendererStyleValue::Display(Display::Grid));
+            doc.set_style(n213, RendererStyleValue::GridTemplateColumns(GridTrackList::None));
             doc.set_style(n213, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: None }, end: GridLine::Span { count: 4, name: None } }));
             doc.set_style(n213, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
             doc.set_style(n213, RendererStyleValue::BackgroundLinearGradient(None));
@@ -76891,6 +76927,7 @@ fn css_grid_subgrid_orthogonal_writing_mode_005_ref(viewport: ViewportMetrics) -
             doc.set_style(n221, RendererStyleValue::PaddingLeft(Length::px(0.0)));
             doc.set_style(n221, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
             doc.set_style(n221, RendererStyleValue::Display(Display::Grid));
+            doc.set_style(n221, RendererStyleValue::GridTemplateColumns(GridTrackList::None));
             doc.set_style(n221, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: None }, end: GridLine::Span { count: 4, name: None } }));
             doc.set_style(n221, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
             doc.set_style(n221, RendererStyleValue::BackgroundLinearGradient(None));
@@ -77061,6 +77098,7 @@ fn css_grid_subgrid_orthogonal_writing_mode_005_ref(viewport: ViewportMetrics) -
             doc.set_style(n229, RendererStyleValue::PaddingLeft(Length::px(0.0)));
             doc.set_style(n229, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
             doc.set_style(n229, RendererStyleValue::Display(Display::Grid));
+            doc.set_style(n229, RendererStyleValue::GridTemplateColumns(GridTrackList::None));
             doc.set_style(n229, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: None }, end: GridLine::Span { count: 4, name: None } }));
             doc.set_style(n229, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
             doc.set_style(n229, RendererStyleValue::BackgroundLinearGradient(None));
@@ -77231,6 +77269,7 @@ fn css_grid_subgrid_orthogonal_writing_mode_005_ref(viewport: ViewportMetrics) -
             doc.set_style(n237, RendererStyleValue::PaddingLeft(Length::px(0.0)));
             doc.set_style(n237, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
             doc.set_style(n237, RendererStyleValue::Display(Display::Grid));
+            doc.set_style(n237, RendererStyleValue::GridTemplateColumns(GridTrackList::None));
             doc.set_style(n237, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: None }, end: GridLine::Span { count: 4, name: None } }));
             doc.set_style(n237, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
             doc.set_style(n237, RendererStyleValue::BackgroundLinearGradient(None));
@@ -77401,6 +77440,7 @@ fn css_grid_subgrid_orthogonal_writing_mode_005_ref(viewport: ViewportMetrics) -
             doc.set_style(n245, RendererStyleValue::PaddingLeft(Length::px(0.0)));
             doc.set_style(n245, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
             doc.set_style(n245, RendererStyleValue::Display(Display::Grid));
+            doc.set_style(n245, RendererStyleValue::GridTemplateColumns(GridTrackList::None));
             doc.set_style(n245, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: None }, end: GridLine::Span { count: 4, name: None } }));
             doc.set_style(n245, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
             doc.set_style(n245, RendererStyleValue::BackgroundLinearGradient(None));
@@ -77575,6 +77615,7 @@ fn css_grid_subgrid_orthogonal_writing_mode_005(viewport: ViewportMetrics) -> Re
         doc.set_style(n2, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n2, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n2, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n2, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![], repeated: vec![vec!["y".to_string()]], after: vec![vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()]] }));
         doc.set_style(n2, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n2, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
         doc.set_style(n2, RendererStyleValue::BackgroundLinearGradient(None));
@@ -77597,6 +77638,7 @@ fn css_grid_subgrid_orthogonal_writing_mode_005(viewport: ViewportMetrics) -> Re
             doc.set_style(n3, RendererStyleValue::PaddingLeft(Length::px(0.0)));
             doc.set_style(n3, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
             doc.set_style(n3, RendererStyleValue::Display(Display::Grid));
+            doc.set_style(n3, RendererStyleValue::GridTemplateColumns(GridTrackList::None));
             doc.set_style(n3, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: None }, end: GridLine::Span { count: 4, name: None } }));
             doc.set_style(n3, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
             doc.set_style(n3, RendererStyleValue::BackgroundLinearGradient(None));
@@ -77889,6 +77931,7 @@ fn css_grid_subgrid_orthogonal_writing_mode_005(viewport: ViewportMetrics) -> Re
         doc.set_style(n16, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n16, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n16, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n16, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()]], repeated: vec![vec!["y".to_string()]], after: vec![vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()]] }));
         doc.set_style(n16, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n16, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
         doc.set_style(n16, RendererStyleValue::BackgroundLinearGradient(None));
@@ -77911,6 +77954,7 @@ fn css_grid_subgrid_orthogonal_writing_mode_005(viewport: ViewportMetrics) -> Re
             doc.set_style(n17, RendererStyleValue::PaddingLeft(Length::px(0.0)));
             doc.set_style(n17, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
             doc.set_style(n17, RendererStyleValue::Display(Display::Grid));
+            doc.set_style(n17, RendererStyleValue::GridTemplateColumns(GridTrackList::None));
             doc.set_style(n17, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: None }, end: GridLine::Span { count: 4, name: None } }));
             doc.set_style(n17, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
             doc.set_style(n17, RendererStyleValue::BackgroundLinearGradient(None));
@@ -78203,6 +78247,7 @@ fn css_grid_subgrid_orthogonal_writing_mode_005(viewport: ViewportMetrics) -> Re
         doc.set_style(n30, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n30, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n30, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n30, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()], vec!["x".to_string()]], repeated: vec![vec!["y".to_string()]], after: vec![vec!["z".to_string()], vec!["z".to_string()]] }));
         doc.set_style(n30, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n30, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
         doc.set_style(n30, RendererStyleValue::BackgroundLinearGradient(None));
@@ -78225,6 +78270,7 @@ fn css_grid_subgrid_orthogonal_writing_mode_005(viewport: ViewportMetrics) -> Re
             doc.set_style(n31, RendererStyleValue::PaddingLeft(Length::px(0.0)));
             doc.set_style(n31, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
             doc.set_style(n31, RendererStyleValue::Display(Display::Grid));
+            doc.set_style(n31, RendererStyleValue::GridTemplateColumns(GridTrackList::None));
             doc.set_style(n31, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: None }, end: GridLine::Span { count: 4, name: None } }));
             doc.set_style(n31, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
             doc.set_style(n31, RendererStyleValue::BackgroundLinearGradient(None));
@@ -78517,6 +78563,7 @@ fn css_grid_subgrid_orthogonal_writing_mode_005(viewport: ViewportMetrics) -> Re
         doc.set_style(n44, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n44, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n44, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n44, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()]], repeated: vec![vec!["y".to_string()]], after: vec![vec!["z".to_string()]] }));
         doc.set_style(n44, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n44, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
         doc.set_style(n44, RendererStyleValue::BackgroundLinearGradient(None));
@@ -78539,6 +78586,7 @@ fn css_grid_subgrid_orthogonal_writing_mode_005(viewport: ViewportMetrics) -> Re
             doc.set_style(n45, RendererStyleValue::PaddingLeft(Length::px(0.0)));
             doc.set_style(n45, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
             doc.set_style(n45, RendererStyleValue::Display(Display::Grid));
+            doc.set_style(n45, RendererStyleValue::GridTemplateColumns(GridTrackList::None));
             doc.set_style(n45, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: None }, end: GridLine::Span { count: 4, name: None } }));
             doc.set_style(n45, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
             doc.set_style(n45, RendererStyleValue::BackgroundLinearGradient(None));
@@ -78831,6 +78879,7 @@ fn css_grid_subgrid_orthogonal_writing_mode_005(viewport: ViewportMetrics) -> Re
         doc.set_style(n58, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n58, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n58, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n58, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()]], repeated: vec![vec!["y".to_string()]], after: vec![] }));
         doc.set_style(n58, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n58, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
         doc.set_style(n58, RendererStyleValue::BackgroundLinearGradient(None));
@@ -78853,6 +78902,7 @@ fn css_grid_subgrid_orthogonal_writing_mode_005(viewport: ViewportMetrics) -> Re
             doc.set_style(n59, RendererStyleValue::PaddingLeft(Length::px(0.0)));
             doc.set_style(n59, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
             doc.set_style(n59, RendererStyleValue::Display(Display::Grid));
+            doc.set_style(n59, RendererStyleValue::GridTemplateColumns(GridTrackList::None));
             doc.set_style(n59, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: None }, end: GridLine::Span { count: 4, name: None } }));
             doc.set_style(n59, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
             doc.set_style(n59, RendererStyleValue::BackgroundLinearGradient(None));
@@ -79145,6 +79195,7 @@ fn css_grid_subgrid_orthogonal_writing_mode_005(viewport: ViewportMetrics) -> Re
         doc.set_style(n72, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n72, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n72, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n72, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![], repeated: vec![vec!["y".to_string()]], after: vec![vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()]] }));
         doc.set_style(n72, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n72, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
         doc.set_style(n72, RendererStyleValue::BackgroundLinearGradient(None));
@@ -79167,6 +79218,7 @@ fn css_grid_subgrid_orthogonal_writing_mode_005(viewport: ViewportMetrics) -> Re
             doc.set_style(n73, RendererStyleValue::PaddingLeft(Length::px(0.0)));
             doc.set_style(n73, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
             doc.set_style(n73, RendererStyleValue::Display(Display::Grid));
+            doc.set_style(n73, RendererStyleValue::GridTemplateColumns(GridTrackList::None));
             doc.set_style(n73, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: None }, end: GridLine::Span { count: 4, name: None } }));
             doc.set_style(n73, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
             doc.set_style(n73, RendererStyleValue::BackgroundLinearGradient(None));
@@ -79459,6 +79511,7 @@ fn css_grid_subgrid_orthogonal_writing_mode_005(viewport: ViewportMetrics) -> Re
         doc.set_style(n86, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n86, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n86, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n86, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()]], repeated: vec![vec!["y".to_string()]], after: vec![vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()]] }));
         doc.set_style(n86, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n86, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
         doc.set_style(n86, RendererStyleValue::BackgroundLinearGradient(None));
@@ -79481,6 +79534,7 @@ fn css_grid_subgrid_orthogonal_writing_mode_005(viewport: ViewportMetrics) -> Re
             doc.set_style(n87, RendererStyleValue::PaddingLeft(Length::px(0.0)));
             doc.set_style(n87, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
             doc.set_style(n87, RendererStyleValue::Display(Display::Grid));
+            doc.set_style(n87, RendererStyleValue::GridTemplateColumns(GridTrackList::None));
             doc.set_style(n87, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: None }, end: GridLine::Span { count: 4, name: None } }));
             doc.set_style(n87, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
             doc.set_style(n87, RendererStyleValue::BackgroundLinearGradient(None));
@@ -79773,6 +79827,7 @@ fn css_grid_subgrid_orthogonal_writing_mode_005(viewport: ViewportMetrics) -> Re
         doc.set_style(n100, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n100, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n100, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n100, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()], vec!["x".to_string()]], repeated: vec![vec!["y".to_string()]], after: vec![vec!["z".to_string()], vec!["z".to_string()]] }));
         doc.set_style(n100, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n100, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
         doc.set_style(n100, RendererStyleValue::BackgroundLinearGradient(None));
@@ -79795,6 +79850,7 @@ fn css_grid_subgrid_orthogonal_writing_mode_005(viewport: ViewportMetrics) -> Re
             doc.set_style(n101, RendererStyleValue::PaddingLeft(Length::px(0.0)));
             doc.set_style(n101, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
             doc.set_style(n101, RendererStyleValue::Display(Display::Grid));
+            doc.set_style(n101, RendererStyleValue::GridTemplateColumns(GridTrackList::None));
             doc.set_style(n101, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: None }, end: GridLine::Span { count: 4, name: None } }));
             doc.set_style(n101, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
             doc.set_style(n101, RendererStyleValue::BackgroundLinearGradient(None));
@@ -80087,6 +80143,7 @@ fn css_grid_subgrid_orthogonal_writing_mode_005(viewport: ViewportMetrics) -> Re
         doc.set_style(n114, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n114, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n114, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n114, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()]], repeated: vec![vec!["y".to_string()]], after: vec![vec!["z".to_string()]] }));
         doc.set_style(n114, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n114, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
         doc.set_style(n114, RendererStyleValue::BackgroundLinearGradient(None));
@@ -80109,6 +80166,7 @@ fn css_grid_subgrid_orthogonal_writing_mode_005(viewport: ViewportMetrics) -> Re
             doc.set_style(n115, RendererStyleValue::PaddingLeft(Length::px(0.0)));
             doc.set_style(n115, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
             doc.set_style(n115, RendererStyleValue::Display(Display::Grid));
+            doc.set_style(n115, RendererStyleValue::GridTemplateColumns(GridTrackList::None));
             doc.set_style(n115, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: None }, end: GridLine::Span { count: 4, name: None } }));
             doc.set_style(n115, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
             doc.set_style(n115, RendererStyleValue::BackgroundLinearGradient(None));
@@ -80401,6 +80459,7 @@ fn css_grid_subgrid_orthogonal_writing_mode_005(viewport: ViewportMetrics) -> Re
         doc.set_style(n128, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n128, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n128, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n128, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()]], repeated: vec![vec!["y".to_string()]], after: vec![] }));
         doc.set_style(n128, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n128, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
         doc.set_style(n128, RendererStyleValue::BackgroundLinearGradient(None));
@@ -80423,6 +80482,7 @@ fn css_grid_subgrid_orthogonal_writing_mode_005(viewport: ViewportMetrics) -> Re
             doc.set_style(n129, RendererStyleValue::PaddingLeft(Length::px(0.0)));
             doc.set_style(n129, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
             doc.set_style(n129, RendererStyleValue::Display(Display::Grid));
+            doc.set_style(n129, RendererStyleValue::GridTemplateColumns(GridTrackList::None));
             doc.set_style(n129, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: None }, end: GridLine::Span { count: 4, name: None } }));
             doc.set_style(n129, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
             doc.set_style(n129, RendererStyleValue::BackgroundLinearGradient(None));
@@ -80715,6 +80775,7 @@ fn css_grid_subgrid_orthogonal_writing_mode_005(viewport: ViewportMetrics) -> Re
         doc.set_style(n142, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n142, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n142, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n142, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![], repeated: vec![vec!["y".to_string()]], after: vec![vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()]] }));
         doc.set_style(n142, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n142, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
         doc.set_style(n142, RendererStyleValue::BackgroundLinearGradient(None));
@@ -80737,6 +80798,7 @@ fn css_grid_subgrid_orthogonal_writing_mode_005(viewport: ViewportMetrics) -> Re
             doc.set_style(n143, RendererStyleValue::PaddingLeft(Length::px(0.0)));
             doc.set_style(n143, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
             doc.set_style(n143, RendererStyleValue::Display(Display::Grid));
+            doc.set_style(n143, RendererStyleValue::GridTemplateColumns(GridTrackList::None));
             doc.set_style(n143, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: None }, end: GridLine::Span { count: 4, name: None } }));
             doc.set_style(n143, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
             doc.set_style(n143, RendererStyleValue::BackgroundLinearGradient(None));
@@ -81029,6 +81091,7 @@ fn css_grid_subgrid_orthogonal_writing_mode_005(viewport: ViewportMetrics) -> Re
         doc.set_style(n156, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n156, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n156, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n156, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()]], repeated: vec![vec!["y".to_string()]], after: vec![vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()]] }));
         doc.set_style(n156, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n156, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
         doc.set_style(n156, RendererStyleValue::BackgroundLinearGradient(None));
@@ -81051,6 +81114,7 @@ fn css_grid_subgrid_orthogonal_writing_mode_005(viewport: ViewportMetrics) -> Re
             doc.set_style(n157, RendererStyleValue::PaddingLeft(Length::px(0.0)));
             doc.set_style(n157, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
             doc.set_style(n157, RendererStyleValue::Display(Display::Grid));
+            doc.set_style(n157, RendererStyleValue::GridTemplateColumns(GridTrackList::None));
             doc.set_style(n157, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: None }, end: GridLine::Span { count: 4, name: None } }));
             doc.set_style(n157, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
             doc.set_style(n157, RendererStyleValue::BackgroundLinearGradient(None));
@@ -81343,6 +81407,7 @@ fn css_grid_subgrid_orthogonal_writing_mode_005(viewport: ViewportMetrics) -> Re
         doc.set_style(n170, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n170, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n170, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n170, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()], vec!["x".to_string()]], repeated: vec![vec!["y".to_string()]], after: vec![vec!["z".to_string()], vec!["z".to_string()]] }));
         doc.set_style(n170, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n170, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
         doc.set_style(n170, RendererStyleValue::BackgroundLinearGradient(None));
@@ -81365,6 +81430,7 @@ fn css_grid_subgrid_orthogonal_writing_mode_005(viewport: ViewportMetrics) -> Re
             doc.set_style(n171, RendererStyleValue::PaddingLeft(Length::px(0.0)));
             doc.set_style(n171, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
             doc.set_style(n171, RendererStyleValue::Display(Display::Grid));
+            doc.set_style(n171, RendererStyleValue::GridTemplateColumns(GridTrackList::None));
             doc.set_style(n171, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: None }, end: GridLine::Span { count: 4, name: None } }));
             doc.set_style(n171, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
             doc.set_style(n171, RendererStyleValue::BackgroundLinearGradient(None));
@@ -81657,6 +81723,7 @@ fn css_grid_subgrid_orthogonal_writing_mode_005(viewport: ViewportMetrics) -> Re
         doc.set_style(n184, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n184, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n184, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n184, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()]], repeated: vec![vec!["y".to_string()]], after: vec![vec!["z".to_string()]] }));
         doc.set_style(n184, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n184, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
         doc.set_style(n184, RendererStyleValue::BackgroundLinearGradient(None));
@@ -81679,6 +81746,7 @@ fn css_grid_subgrid_orthogonal_writing_mode_005(viewport: ViewportMetrics) -> Re
             doc.set_style(n185, RendererStyleValue::PaddingLeft(Length::px(0.0)));
             doc.set_style(n185, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
             doc.set_style(n185, RendererStyleValue::Display(Display::Grid));
+            doc.set_style(n185, RendererStyleValue::GridTemplateColumns(GridTrackList::None));
             doc.set_style(n185, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: None }, end: GridLine::Span { count: 4, name: None } }));
             doc.set_style(n185, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
             doc.set_style(n185, RendererStyleValue::BackgroundLinearGradient(None));
@@ -81971,6 +82039,7 @@ fn css_grid_subgrid_orthogonal_writing_mode_005(viewport: ViewportMetrics) -> Re
         doc.set_style(n198, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n198, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n198, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n198, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()]], repeated: vec![vec!["y".to_string()]], after: vec![] }));
         doc.set_style(n198, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n198, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
         doc.set_style(n198, RendererStyleValue::BackgroundLinearGradient(None));
@@ -81993,6 +82062,7 @@ fn css_grid_subgrid_orthogonal_writing_mode_005(viewport: ViewportMetrics) -> Re
             doc.set_style(n199, RendererStyleValue::PaddingLeft(Length::px(0.0)));
             doc.set_style(n199, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
             doc.set_style(n199, RendererStyleValue::Display(Display::Grid));
+            doc.set_style(n199, RendererStyleValue::GridTemplateColumns(GridTrackList::None));
             doc.set_style(n199, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: None }, end: GridLine::Span { count: 4, name: None } }));
             doc.set_style(n199, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
             doc.set_style(n199, RendererStyleValue::BackgroundLinearGradient(None));
@@ -82309,6 +82379,7 @@ fn css_grid_subgrid_orthogonal_writing_mode_005(viewport: ViewportMetrics) -> Re
             doc.set_style(n213, RendererStyleValue::PaddingLeft(Length::px(0.0)));
             doc.set_style(n213, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
             doc.set_style(n213, RendererStyleValue::Display(Display::Grid));
+            doc.set_style(n213, RendererStyleValue::GridTemplateColumns(GridTrackList::None));
             doc.set_style(n213, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: None }, end: GridLine::Span { count: 4, name: None } }));
             doc.set_style(n213, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
             doc.set_style(n213, RendererStyleValue::BackgroundLinearGradient(None));
@@ -82338,7 +82409,7 @@ fn css_grid_subgrid_orthogonal_writing_mode_005(viewport: ViewportMetrics) -> Re
                 doc.set_style(n214, RendererStyleValue::BackgroundColor(Color::from_rgba8(255, 192, 203, 255)));
                 doc.set_style(n214, RendererStyleValue::BackgroundLinearGradient(None));
                 doc.set_style(n214, RendererStyleValue::WritingMode(WritingMode::HorizontalTb));
-                doc.set_style(n214, RendererStyleValue::GridRow(GridPlacement { start: GridLine::Line { index: 1, name: Some("x-start".to_string()) }, end: GridLine::Auto }));
+                doc.set_style(n214, RendererStyleValue::GridRow(GridPlacement { start: GridLine::Line { index: 0, name: Some("x-start".to_string()) }, end: GridLine::Line { index: 0, name: Some("x-start".to_string()) } }));
                 doc.set_style(n214, RendererStyleValue::LineHeight(LineHeight::Normal));
                 doc.set_style(n214, RendererStyleValue::FontFamily(font_families_0()));
                 doc.set_style(n214, RendererStyleValue::Color(Color::BLACK));
@@ -82361,7 +82432,7 @@ fn css_grid_subgrid_orthogonal_writing_mode_005(viewport: ViewportMetrics) -> Re
                 doc.set_style(n215, RendererStyleValue::BackgroundColor(Color::BLACK));
                 doc.set_style(n215, RendererStyleValue::BackgroundLinearGradient(None));
                 doc.set_style(n215, RendererStyleValue::WritingMode(WritingMode::HorizontalTb));
-                doc.set_style(n215, RendererStyleValue::GridRow(GridPlacement { start: GridLine::Line { index: 1, name: Some("x".to_string()) }, end: GridLine::Auto }));
+                doc.set_style(n215, RendererStyleValue::GridRow(GridPlacement { start: GridLine::Line { index: 0, name: Some("x".to_string()) }, end: GridLine::Line { index: 0, name: Some("x".to_string()) } }));
                 doc.set_style(n215, RendererStyleValue::LineHeight(LineHeight::Normal));
                 doc.set_style(n215, RendererStyleValue::FontFamily(font_families_0()));
                 doc.set_style(n215, RendererStyleValue::Color(Color::BLACK));
@@ -82384,7 +82455,7 @@ fn css_grid_subgrid_orthogonal_writing_mode_005(viewport: ViewportMetrics) -> Re
                 doc.set_style(n216, RendererStyleValue::BackgroundColor(Color::from_rgba8(255, 192, 203, 255)));
                 doc.set_style(n216, RendererStyleValue::BackgroundLinearGradient(None));
                 doc.set_style(n216, RendererStyleValue::WritingMode(WritingMode::HorizontalTb));
-                doc.set_style(n216, RendererStyleValue::GridRow(GridPlacement { start: GridLine::Line { index: 1, name: Some("x-start".to_string()) }, end: GridLine::Line { index: 1, name: Some("x-end".to_string()) } }));
+                doc.set_style(n216, RendererStyleValue::GridRow(GridPlacement { start: GridLine::Line { index: 0, name: Some("x-start".to_string()) }, end: GridLine::Line { index: 0, name: Some("x-end".to_string()) } }));
                 doc.set_style(n216, RendererStyleValue::LineHeight(LineHeight::Normal));
                 doc.set_style(n216, RendererStyleValue::FontFamily(font_families_0()));
                 doc.set_style(n216, RendererStyleValue::Color(Color::BLACK));
@@ -82407,7 +82478,7 @@ fn css_grid_subgrid_orthogonal_writing_mode_005(viewport: ViewportMetrics) -> Re
                 doc.set_style(n217, RendererStyleValue::BackgroundColor(Color::BLACK));
                 doc.set_style(n217, RendererStyleValue::BackgroundLinearGradient(None));
                 doc.set_style(n217, RendererStyleValue::WritingMode(WritingMode::HorizontalTb));
-                doc.set_style(n217, RendererStyleValue::GridRow(GridPlacement { start: GridLine::Line { index: 1, name: Some("x-end".to_string()) }, end: GridLine::Auto }));
+                doc.set_style(n217, RendererStyleValue::GridRow(GridPlacement { start: GridLine::Line { index: 0, name: Some("x-end".to_string()) }, end: GridLine::Line { index: 0, name: Some("x-end".to_string()) } }));
                 doc.set_style(n217, RendererStyleValue::LineHeight(LineHeight::Normal));
                 doc.set_style(n217, RendererStyleValue::FontFamily(font_families_0()));
                 doc.set_style(n217, RendererStyleValue::Color(Color::BLACK));
@@ -82487,6 +82558,7 @@ fn css_grid_subgrid_orthogonal_writing_mode_005(viewport: ViewportMetrics) -> Re
             doc.set_style(n221, RendererStyleValue::PaddingLeft(Length::px(0.0)));
             doc.set_style(n221, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
             doc.set_style(n221, RendererStyleValue::Display(Display::Grid));
+            doc.set_style(n221, RendererStyleValue::GridTemplateColumns(GridTrackList::None));
             doc.set_style(n221, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: None }, end: GridLine::Span { count: 4, name: None } }));
             doc.set_style(n221, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
             doc.set_style(n221, RendererStyleValue::BackgroundLinearGradient(None));
@@ -82516,7 +82588,7 @@ fn css_grid_subgrid_orthogonal_writing_mode_005(viewport: ViewportMetrics) -> Re
                 doc.set_style(n222, RendererStyleValue::BackgroundColor(Color::from_rgba8(255, 192, 203, 255)));
                 doc.set_style(n222, RendererStyleValue::BackgroundLinearGradient(None));
                 doc.set_style(n222, RendererStyleValue::WritingMode(WritingMode::HorizontalTb));
-                doc.set_style(n222, RendererStyleValue::GridRow(GridPlacement { start: GridLine::Line { index: 1, name: Some("x-start".to_string()) }, end: GridLine::Auto }));
+                doc.set_style(n222, RendererStyleValue::GridRow(GridPlacement { start: GridLine::Line { index: 0, name: Some("x-start".to_string()) }, end: GridLine::Line { index: 0, name: Some("x-start".to_string()) } }));
                 doc.set_style(n222, RendererStyleValue::LineHeight(LineHeight::Normal));
                 doc.set_style(n222, RendererStyleValue::FontFamily(font_families_0()));
                 doc.set_style(n222, RendererStyleValue::Color(Color::BLACK));
@@ -82539,7 +82611,7 @@ fn css_grid_subgrid_orthogonal_writing_mode_005(viewport: ViewportMetrics) -> Re
                 doc.set_style(n223, RendererStyleValue::BackgroundColor(Color::BLACK));
                 doc.set_style(n223, RendererStyleValue::BackgroundLinearGradient(None));
                 doc.set_style(n223, RendererStyleValue::WritingMode(WritingMode::HorizontalTb));
-                doc.set_style(n223, RendererStyleValue::GridRow(GridPlacement { start: GridLine::Line { index: 1, name: Some("x".to_string()) }, end: GridLine::Auto }));
+                doc.set_style(n223, RendererStyleValue::GridRow(GridPlacement { start: GridLine::Line { index: 0, name: Some("x".to_string()) }, end: GridLine::Line { index: 0, name: Some("x".to_string()) } }));
                 doc.set_style(n223, RendererStyleValue::LineHeight(LineHeight::Normal));
                 doc.set_style(n223, RendererStyleValue::FontFamily(font_families_0()));
                 doc.set_style(n223, RendererStyleValue::Color(Color::BLACK));
@@ -82562,7 +82634,7 @@ fn css_grid_subgrid_orthogonal_writing_mode_005(viewport: ViewportMetrics) -> Re
                 doc.set_style(n224, RendererStyleValue::BackgroundColor(Color::from_rgba8(255, 192, 203, 255)));
                 doc.set_style(n224, RendererStyleValue::BackgroundLinearGradient(None));
                 doc.set_style(n224, RendererStyleValue::WritingMode(WritingMode::HorizontalTb));
-                doc.set_style(n224, RendererStyleValue::GridRow(GridPlacement { start: GridLine::Line { index: 1, name: Some("x-start".to_string()) }, end: GridLine::Line { index: 1, name: Some("x-end".to_string()) } }));
+                doc.set_style(n224, RendererStyleValue::GridRow(GridPlacement { start: GridLine::Line { index: 0, name: Some("x-start".to_string()) }, end: GridLine::Line { index: 0, name: Some("x-end".to_string()) } }));
                 doc.set_style(n224, RendererStyleValue::LineHeight(LineHeight::Normal));
                 doc.set_style(n224, RendererStyleValue::FontFamily(font_families_0()));
                 doc.set_style(n224, RendererStyleValue::Color(Color::BLACK));
@@ -82585,7 +82657,7 @@ fn css_grid_subgrid_orthogonal_writing_mode_005(viewport: ViewportMetrics) -> Re
                 doc.set_style(n225, RendererStyleValue::BackgroundColor(Color::BLACK));
                 doc.set_style(n225, RendererStyleValue::BackgroundLinearGradient(None));
                 doc.set_style(n225, RendererStyleValue::WritingMode(WritingMode::HorizontalTb));
-                doc.set_style(n225, RendererStyleValue::GridRow(GridPlacement { start: GridLine::Line { index: 1, name: Some("x-end".to_string()) }, end: GridLine::Auto }));
+                doc.set_style(n225, RendererStyleValue::GridRow(GridPlacement { start: GridLine::Line { index: 0, name: Some("x-end".to_string()) }, end: GridLine::Line { index: 0, name: Some("x-end".to_string()) } }));
                 doc.set_style(n225, RendererStyleValue::LineHeight(LineHeight::Normal));
                 doc.set_style(n225, RendererStyleValue::FontFamily(font_families_0()));
                 doc.set_style(n225, RendererStyleValue::Color(Color::BLACK));
@@ -82665,6 +82737,7 @@ fn css_grid_subgrid_orthogonal_writing_mode_005(viewport: ViewportMetrics) -> Re
             doc.set_style(n229, RendererStyleValue::PaddingLeft(Length::px(0.0)));
             doc.set_style(n229, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
             doc.set_style(n229, RendererStyleValue::Display(Display::Grid));
+            doc.set_style(n229, RendererStyleValue::GridTemplateColumns(GridTrackList::None));
             doc.set_style(n229, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: None }, end: GridLine::Span { count: 4, name: None } }));
             doc.set_style(n229, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
             doc.set_style(n229, RendererStyleValue::BackgroundLinearGradient(None));
@@ -82694,7 +82767,7 @@ fn css_grid_subgrid_orthogonal_writing_mode_005(viewport: ViewportMetrics) -> Re
                 doc.set_style(n230, RendererStyleValue::BackgroundColor(Color::from_rgba8(255, 192, 203, 255)));
                 doc.set_style(n230, RendererStyleValue::BackgroundLinearGradient(None));
                 doc.set_style(n230, RendererStyleValue::WritingMode(WritingMode::HorizontalTb));
-                doc.set_style(n230, RendererStyleValue::GridRow(GridPlacement { start: GridLine::Line { index: 1, name: Some("x-start".to_string()) }, end: GridLine::Auto }));
+                doc.set_style(n230, RendererStyleValue::GridRow(GridPlacement { start: GridLine::Line { index: 0, name: Some("x-start".to_string()) }, end: GridLine::Line { index: 0, name: Some("x-start".to_string()) } }));
                 doc.set_style(n230, RendererStyleValue::LineHeight(LineHeight::Normal));
                 doc.set_style(n230, RendererStyleValue::FontFamily(font_families_0()));
                 doc.set_style(n230, RendererStyleValue::Color(Color::BLACK));
@@ -82717,7 +82790,7 @@ fn css_grid_subgrid_orthogonal_writing_mode_005(viewport: ViewportMetrics) -> Re
                 doc.set_style(n231, RendererStyleValue::BackgroundColor(Color::BLACK));
                 doc.set_style(n231, RendererStyleValue::BackgroundLinearGradient(None));
                 doc.set_style(n231, RendererStyleValue::WritingMode(WritingMode::HorizontalTb));
-                doc.set_style(n231, RendererStyleValue::GridRow(GridPlacement { start: GridLine::Line { index: 1, name: Some("x".to_string()) }, end: GridLine::Auto }));
+                doc.set_style(n231, RendererStyleValue::GridRow(GridPlacement { start: GridLine::Line { index: 0, name: Some("x".to_string()) }, end: GridLine::Line { index: 0, name: Some("x".to_string()) } }));
                 doc.set_style(n231, RendererStyleValue::LineHeight(LineHeight::Normal));
                 doc.set_style(n231, RendererStyleValue::FontFamily(font_families_0()));
                 doc.set_style(n231, RendererStyleValue::Color(Color::BLACK));
@@ -82740,7 +82813,7 @@ fn css_grid_subgrid_orthogonal_writing_mode_005(viewport: ViewportMetrics) -> Re
                 doc.set_style(n232, RendererStyleValue::BackgroundColor(Color::from_rgba8(255, 192, 203, 255)));
                 doc.set_style(n232, RendererStyleValue::BackgroundLinearGradient(None));
                 doc.set_style(n232, RendererStyleValue::WritingMode(WritingMode::HorizontalTb));
-                doc.set_style(n232, RendererStyleValue::GridRow(GridPlacement { start: GridLine::Line { index: 1, name: Some("x-start".to_string()) }, end: GridLine::Line { index: 1, name: Some("x-end".to_string()) } }));
+                doc.set_style(n232, RendererStyleValue::GridRow(GridPlacement { start: GridLine::Line { index: 0, name: Some("x-start".to_string()) }, end: GridLine::Line { index: 0, name: Some("x-end".to_string()) } }));
                 doc.set_style(n232, RendererStyleValue::LineHeight(LineHeight::Normal));
                 doc.set_style(n232, RendererStyleValue::FontFamily(font_families_0()));
                 doc.set_style(n232, RendererStyleValue::Color(Color::BLACK));
@@ -82763,7 +82836,7 @@ fn css_grid_subgrid_orthogonal_writing_mode_005(viewport: ViewportMetrics) -> Re
                 doc.set_style(n233, RendererStyleValue::BackgroundColor(Color::BLACK));
                 doc.set_style(n233, RendererStyleValue::BackgroundLinearGradient(None));
                 doc.set_style(n233, RendererStyleValue::WritingMode(WritingMode::HorizontalTb));
-                doc.set_style(n233, RendererStyleValue::GridRow(GridPlacement { start: GridLine::Line { index: 1, name: Some("x-end".to_string()) }, end: GridLine::Auto }));
+                doc.set_style(n233, RendererStyleValue::GridRow(GridPlacement { start: GridLine::Line { index: 0, name: Some("x-end".to_string()) }, end: GridLine::Line { index: 0, name: Some("x-end".to_string()) } }));
                 doc.set_style(n233, RendererStyleValue::LineHeight(LineHeight::Normal));
                 doc.set_style(n233, RendererStyleValue::FontFamily(font_families_0()));
                 doc.set_style(n233, RendererStyleValue::Color(Color::BLACK));
@@ -82843,6 +82916,7 @@ fn css_grid_subgrid_orthogonal_writing_mode_005(viewport: ViewportMetrics) -> Re
             doc.set_style(n237, RendererStyleValue::PaddingLeft(Length::px(0.0)));
             doc.set_style(n237, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
             doc.set_style(n237, RendererStyleValue::Display(Display::Grid));
+            doc.set_style(n237, RendererStyleValue::GridTemplateColumns(GridTrackList::None));
             doc.set_style(n237, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: None }, end: GridLine::Span { count: 4, name: None } }));
             doc.set_style(n237, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
             doc.set_style(n237, RendererStyleValue::BackgroundLinearGradient(None));
@@ -82872,7 +82946,7 @@ fn css_grid_subgrid_orthogonal_writing_mode_005(viewport: ViewportMetrics) -> Re
                 doc.set_style(n238, RendererStyleValue::BackgroundColor(Color::from_rgba8(255, 192, 203, 255)));
                 doc.set_style(n238, RendererStyleValue::BackgroundLinearGradient(None));
                 doc.set_style(n238, RendererStyleValue::WritingMode(WritingMode::HorizontalTb));
-                doc.set_style(n238, RendererStyleValue::GridRow(GridPlacement { start: GridLine::Line { index: 1, name: Some("x-start".to_string()) }, end: GridLine::Auto }));
+                doc.set_style(n238, RendererStyleValue::GridRow(GridPlacement { start: GridLine::Line { index: 0, name: Some("x-start".to_string()) }, end: GridLine::Line { index: 0, name: Some("x-start".to_string()) } }));
                 doc.set_style(n238, RendererStyleValue::LineHeight(LineHeight::Normal));
                 doc.set_style(n238, RendererStyleValue::FontFamily(font_families_0()));
                 doc.set_style(n238, RendererStyleValue::Color(Color::BLACK));
@@ -82895,7 +82969,7 @@ fn css_grid_subgrid_orthogonal_writing_mode_005(viewport: ViewportMetrics) -> Re
                 doc.set_style(n239, RendererStyleValue::BackgroundColor(Color::BLACK));
                 doc.set_style(n239, RendererStyleValue::BackgroundLinearGradient(None));
                 doc.set_style(n239, RendererStyleValue::WritingMode(WritingMode::HorizontalTb));
-                doc.set_style(n239, RendererStyleValue::GridRow(GridPlacement { start: GridLine::Line { index: 1, name: Some("x".to_string()) }, end: GridLine::Auto }));
+                doc.set_style(n239, RendererStyleValue::GridRow(GridPlacement { start: GridLine::Line { index: 0, name: Some("x".to_string()) }, end: GridLine::Line { index: 0, name: Some("x".to_string()) } }));
                 doc.set_style(n239, RendererStyleValue::LineHeight(LineHeight::Normal));
                 doc.set_style(n239, RendererStyleValue::FontFamily(font_families_0()));
                 doc.set_style(n239, RendererStyleValue::Color(Color::BLACK));
@@ -82918,7 +82992,7 @@ fn css_grid_subgrid_orthogonal_writing_mode_005(viewport: ViewportMetrics) -> Re
                 doc.set_style(n240, RendererStyleValue::BackgroundColor(Color::from_rgba8(255, 192, 203, 255)));
                 doc.set_style(n240, RendererStyleValue::BackgroundLinearGradient(None));
                 doc.set_style(n240, RendererStyleValue::WritingMode(WritingMode::HorizontalTb));
-                doc.set_style(n240, RendererStyleValue::GridRow(GridPlacement { start: GridLine::Line { index: 1, name: Some("x-start".to_string()) }, end: GridLine::Line { index: 1, name: Some("x-end".to_string()) } }));
+                doc.set_style(n240, RendererStyleValue::GridRow(GridPlacement { start: GridLine::Line { index: 0, name: Some("x-start".to_string()) }, end: GridLine::Line { index: 0, name: Some("x-end".to_string()) } }));
                 doc.set_style(n240, RendererStyleValue::LineHeight(LineHeight::Normal));
                 doc.set_style(n240, RendererStyleValue::FontFamily(font_families_0()));
                 doc.set_style(n240, RendererStyleValue::Color(Color::BLACK));
@@ -82941,7 +83015,7 @@ fn css_grid_subgrid_orthogonal_writing_mode_005(viewport: ViewportMetrics) -> Re
                 doc.set_style(n241, RendererStyleValue::BackgroundColor(Color::BLACK));
                 doc.set_style(n241, RendererStyleValue::BackgroundLinearGradient(None));
                 doc.set_style(n241, RendererStyleValue::WritingMode(WritingMode::HorizontalTb));
-                doc.set_style(n241, RendererStyleValue::GridRow(GridPlacement { start: GridLine::Line { index: 1, name: Some("x-end".to_string()) }, end: GridLine::Auto }));
+                doc.set_style(n241, RendererStyleValue::GridRow(GridPlacement { start: GridLine::Line { index: 0, name: Some("x-end".to_string()) }, end: GridLine::Line { index: 0, name: Some("x-end".to_string()) } }));
                 doc.set_style(n241, RendererStyleValue::LineHeight(LineHeight::Normal));
                 doc.set_style(n241, RendererStyleValue::FontFamily(font_families_0()));
                 doc.set_style(n241, RendererStyleValue::Color(Color::BLACK));
@@ -83021,6 +83095,7 @@ fn css_grid_subgrid_orthogonal_writing_mode_005(viewport: ViewportMetrics) -> Re
             doc.set_style(n245, RendererStyleValue::PaddingLeft(Length::px(0.0)));
             doc.set_style(n245, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
             doc.set_style(n245, RendererStyleValue::Display(Display::Grid));
+            doc.set_style(n245, RendererStyleValue::GridTemplateColumns(GridTrackList::None));
             doc.set_style(n245, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: None }, end: GridLine::Span { count: 4, name: None } }));
             doc.set_style(n245, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
             doc.set_style(n245, RendererStyleValue::BackgroundLinearGradient(None));
@@ -83050,7 +83125,7 @@ fn css_grid_subgrid_orthogonal_writing_mode_005(viewport: ViewportMetrics) -> Re
                 doc.set_style(n246, RendererStyleValue::BackgroundColor(Color::from_rgba8(255, 192, 203, 255)));
                 doc.set_style(n246, RendererStyleValue::BackgroundLinearGradient(None));
                 doc.set_style(n246, RendererStyleValue::WritingMode(WritingMode::HorizontalTb));
-                doc.set_style(n246, RendererStyleValue::GridRow(GridPlacement { start: GridLine::Line { index: 1, name: Some("x-start".to_string()) }, end: GridLine::Auto }));
+                doc.set_style(n246, RendererStyleValue::GridRow(GridPlacement { start: GridLine::Line { index: 0, name: Some("x-start".to_string()) }, end: GridLine::Line { index: 0, name: Some("x-start".to_string()) } }));
                 doc.set_style(n246, RendererStyleValue::LineHeight(LineHeight::Normal));
                 doc.set_style(n246, RendererStyleValue::FontFamily(font_families_0()));
                 doc.set_style(n246, RendererStyleValue::Color(Color::BLACK));
@@ -83073,7 +83148,7 @@ fn css_grid_subgrid_orthogonal_writing_mode_005(viewport: ViewportMetrics) -> Re
                 doc.set_style(n247, RendererStyleValue::BackgroundColor(Color::BLACK));
                 doc.set_style(n247, RendererStyleValue::BackgroundLinearGradient(None));
                 doc.set_style(n247, RendererStyleValue::WritingMode(WritingMode::HorizontalTb));
-                doc.set_style(n247, RendererStyleValue::GridRow(GridPlacement { start: GridLine::Line { index: 1, name: Some("x".to_string()) }, end: GridLine::Auto }));
+                doc.set_style(n247, RendererStyleValue::GridRow(GridPlacement { start: GridLine::Line { index: 0, name: Some("x".to_string()) }, end: GridLine::Line { index: 0, name: Some("x".to_string()) } }));
                 doc.set_style(n247, RendererStyleValue::LineHeight(LineHeight::Normal));
                 doc.set_style(n247, RendererStyleValue::FontFamily(font_families_0()));
                 doc.set_style(n247, RendererStyleValue::Color(Color::BLACK));
@@ -83096,7 +83171,7 @@ fn css_grid_subgrid_orthogonal_writing_mode_005(viewport: ViewportMetrics) -> Re
                 doc.set_style(n248, RendererStyleValue::BackgroundColor(Color::from_rgba8(255, 192, 203, 255)));
                 doc.set_style(n248, RendererStyleValue::BackgroundLinearGradient(None));
                 doc.set_style(n248, RendererStyleValue::WritingMode(WritingMode::HorizontalTb));
-                doc.set_style(n248, RendererStyleValue::GridRow(GridPlacement { start: GridLine::Line { index: 1, name: Some("x-start".to_string()) }, end: GridLine::Line { index: 1, name: Some("x-end".to_string()) } }));
+                doc.set_style(n248, RendererStyleValue::GridRow(GridPlacement { start: GridLine::Line { index: 0, name: Some("x-start".to_string()) }, end: GridLine::Line { index: 0, name: Some("x-end".to_string()) } }));
                 doc.set_style(n248, RendererStyleValue::LineHeight(LineHeight::Normal));
                 doc.set_style(n248, RendererStyleValue::FontFamily(font_families_0()));
                 doc.set_style(n248, RendererStyleValue::Color(Color::BLACK));
@@ -83119,7 +83194,7 @@ fn css_grid_subgrid_orthogonal_writing_mode_005(viewport: ViewportMetrics) -> Re
                 doc.set_style(n249, RendererStyleValue::BackgroundColor(Color::BLACK));
                 doc.set_style(n249, RendererStyleValue::BackgroundLinearGradient(None));
                 doc.set_style(n249, RendererStyleValue::WritingMode(WritingMode::HorizontalTb));
-                doc.set_style(n249, RendererStyleValue::GridRow(GridPlacement { start: GridLine::Line { index: 1, name: Some("x-end".to_string()) }, end: GridLine::Auto }));
+                doc.set_style(n249, RendererStyleValue::GridRow(GridPlacement { start: GridLine::Line { index: 0, name: Some("x-end".to_string()) }, end: GridLine::Line { index: 0, name: Some("x-end".to_string()) } }));
                 doc.set_style(n249, RendererStyleValue::LineHeight(LineHeight::Normal));
                 doc.set_style(n249, RendererStyleValue::FontFamily(font_families_0()));
                 doc.set_style(n249, RendererStyleValue::Color(Color::BLACK));
@@ -100542,7 +100617,7 @@ fn css_grid_subgrid_placement_implicit_001_ref(viewport: ViewportMetrics) -> Res
             doc.set_style(n4, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
             doc.set_style(n4, RendererStyleValue::BackgroundColor(Color::BLACK));
             doc.set_style(n4, RendererStyleValue::BackgroundLinearGradient(None));
-            doc.set_style(n4, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: Some("x".to_string()) }, end: GridLine::Auto }));
+            doc.set_style(n4, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 0, name: Some("x".to_string()) }, end: GridLine::Line { index: 0, name: Some("x".to_string()) } }));
             doc.set_style(n4, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
             doc.set_style(n4, RendererStyleValue::FontFamily(font_families_0()));
             doc.set_style(n4, RendererStyleValue::FontSize(10.0));
@@ -101085,7 +101160,7 @@ fn css_grid_subgrid_placement_implicit_001(viewport: ViewportMetrics) -> Result<
             doc.set_style(n4, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
             doc.set_style(n4, RendererStyleValue::BackgroundColor(Color::BLACK));
             doc.set_style(n4, RendererStyleValue::BackgroundLinearGradient(None));
-            doc.set_style(n4, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: Some("x".to_string()) }, end: GridLine::Auto }));
+            doc.set_style(n4, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 0, name: Some("x".to_string()) }, end: GridLine::Line { index: 0, name: Some("x".to_string()) } }));
             doc.set_style(n4, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
             doc.set_style(n4, RendererStyleValue::FontFamily(font_families_0()));
             doc.set_style(n4, RendererStyleValue::FontSize(10.0));
@@ -101265,7 +101340,7 @@ fn css_grid_subgrid_placement_implicit_001(viewport: ViewportMetrics) -> Result<
             doc.set_style(n13, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
             doc.set_style(n13, RendererStyleValue::BackgroundColor(Color::from_rgba8(255, 192, 203, 255)));
             doc.set_style(n13, RendererStyleValue::BackgroundLinearGradient(None));
-            doc.set_style(n13, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: Some("x".to_string()) }, end: GridLine::Auto }));
+            doc.set_style(n13, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 0, name: Some("x".to_string()) }, end: GridLine::Line { index: 0, name: Some("x".to_string()) } }));
             doc.set_style(n13, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
             doc.set_style(n13, RendererStyleValue::FontFamily(font_families_0()));
             doc.set_style(n13, RendererStyleValue::FontSize(10.0));
@@ -101307,7 +101382,7 @@ fn css_grid_subgrid_placement_implicit_001(viewport: ViewportMetrics) -> Result<
             doc.set_style(n15, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
             doc.set_style(n15, RendererStyleValue::BackgroundColor(Color::from_rgba8(255, 192, 203, 255)));
             doc.set_style(n15, RendererStyleValue::BackgroundLinearGradient(None));
-            doc.set_style(n15, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: Some("x".to_string()) }, end: GridLine::Auto }));
+            doc.set_style(n15, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 0, name: Some("x".to_string()) }, end: GridLine::Line { index: 0, name: Some("x".to_string()) } }));
             doc.set_style(n15, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
             doc.set_style(n15, RendererStyleValue::FontFamily(font_families_0()));
             doc.set_style(n15, RendererStyleValue::FontSize(10.0));
@@ -109426,6 +109501,7 @@ fn css_grid_subgrid_repeat_auto_fill_002(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n2, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n2, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n2, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n2, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![], repeated: vec![vec!["y".to_string()]], after: vec![vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()]] }));
         doc.set_style(n2, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n2, RendererStyleValue::GridAutoRows(vec![GridTrackSize::Breadth(GridTrackBreadth::Length(Length::px(8.0)))]));
         doc.set_style(n2, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
@@ -109729,6 +109805,7 @@ fn css_grid_subgrid_repeat_auto_fill_002(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n16, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n16, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n16, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n16, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()]], repeated: vec![vec!["y".to_string()]], after: vec![vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()]] }));
         doc.set_style(n16, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n16, RendererStyleValue::GridAutoRows(vec![GridTrackSize::Breadth(GridTrackBreadth::Length(Length::px(8.0)))]));
         doc.set_style(n16, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
@@ -110032,6 +110109,7 @@ fn css_grid_subgrid_repeat_auto_fill_002(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n30, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n30, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n30, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n30, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()], vec!["x".to_string()]], repeated: vec![vec!["y".to_string()]], after: vec![vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()]] }));
         doc.set_style(n30, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n30, RendererStyleValue::GridAutoRows(vec![GridTrackSize::Breadth(GridTrackBreadth::Length(Length::px(8.0)))]));
         doc.set_style(n30, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
@@ -110335,6 +110413,7 @@ fn css_grid_subgrid_repeat_auto_fill_002(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n44, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n44, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n44, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n44, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()]], repeated: vec![vec!["y".to_string()]], after: vec![vec!["z".to_string()], vec!["z".to_string()]] }));
         doc.set_style(n44, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n44, RendererStyleValue::GridAutoRows(vec![GridTrackSize::Breadth(GridTrackBreadth::Length(Length::px(8.0)))]));
         doc.set_style(n44, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
@@ -110638,6 +110717,7 @@ fn css_grid_subgrid_repeat_auto_fill_002(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n58, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n58, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n58, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n58, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()]], repeated: vec![vec!["y".to_string()]], after: vec![vec!["z".to_string()]] }));
         doc.set_style(n58, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n58, RendererStyleValue::GridAutoRows(vec![GridTrackSize::Breadth(GridTrackBreadth::Length(Length::px(8.0)))]));
         doc.set_style(n58, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
@@ -110941,6 +111021,7 @@ fn css_grid_subgrid_repeat_auto_fill_002(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n72, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n72, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n72, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n72, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()]], repeated: vec![vec!["y".to_string()]], after: vec![] }));
         doc.set_style(n72, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n72, RendererStyleValue::GridAutoRows(vec![GridTrackSize::Breadth(GridTrackBreadth::Length(Length::px(8.0)))]));
         doc.set_style(n72, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
@@ -111244,6 +111325,7 @@ fn css_grid_subgrid_repeat_auto_fill_002(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n86, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n86, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n86, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n86, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()]], repeated: vec![vec!["y".to_string()]], after: vec![vec!["z".to_string()], vec!["z".to_string()]] }));
         doc.set_style(n86, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n86, RendererStyleValue::GridAutoRows(vec![GridTrackSize::Breadth(GridTrackBreadth::Length(Length::px(8.0)))]));
         doc.set_style(n86, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
@@ -111547,6 +111629,7 @@ fn css_grid_subgrid_repeat_auto_fill_002(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n100, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n100, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n100, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n100, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()]], repeated: vec![vec!["y".to_string()]], after: vec![vec!["z".to_string()], vec!["z".to_string()]] }));
         doc.set_style(n100, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n100, RendererStyleValue::GridAutoRows(vec![GridTrackSize::Breadth(GridTrackBreadth::Length(Length::px(8.0)))]));
         doc.set_style(n100, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
@@ -111850,6 +111933,7 @@ fn css_grid_subgrid_repeat_auto_fill_002(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n114, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n114, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n114, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n114, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()]], repeated: vec![vec!["y".to_string()]], after: vec![vec!["z".to_string()]] }));
         doc.set_style(n114, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n114, RendererStyleValue::GridAutoRows(vec![GridTrackSize::Breadth(GridTrackBreadth::Length(Length::px(8.0)))]));
         doc.set_style(n114, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
@@ -112153,6 +112237,7 @@ fn css_grid_subgrid_repeat_auto_fill_002(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n128, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n128, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n128, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n128, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()]], repeated: vec![vec!["y".to_string()]], after: vec![] }));
         doc.set_style(n128, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n128, RendererStyleValue::GridAutoRows(vec![GridTrackSize::Breadth(GridTrackBreadth::Length(Length::px(8.0)))]));
         doc.set_style(n128, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
@@ -112456,6 +112541,7 @@ fn css_grid_subgrid_repeat_auto_fill_002(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n142, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n142, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n142, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n142, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![], repeated: vec![vec!["y".to_string()]], after: vec![vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()]] }));
         doc.set_style(n142, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n142, RendererStyleValue::GridAutoRows(vec![GridTrackSize::Breadth(GridTrackBreadth::Length(Length::px(8.0)))]));
         doc.set_style(n142, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
@@ -112759,6 +112845,7 @@ fn css_grid_subgrid_repeat_auto_fill_002(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n156, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n156, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n156, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n156, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()]], repeated: vec![vec!["y".to_string()]], after: vec![vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()]] }));
         doc.set_style(n156, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n156, RendererStyleValue::GridAutoRows(vec![GridTrackSize::Breadth(GridTrackBreadth::Length(Length::px(8.0)))]));
         doc.set_style(n156, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
@@ -113062,6 +113149,7 @@ fn css_grid_subgrid_repeat_auto_fill_002(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n170, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n170, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n170, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n170, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()]], repeated: vec![vec!["y".to_string()]], after: vec![] }));
         doc.set_style(n170, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n170, RendererStyleValue::GridAutoRows(vec![GridTrackSize::Breadth(GridTrackBreadth::Length(Length::px(8.0)))]));
         doc.set_style(n170, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
@@ -113365,6 +113453,7 @@ fn css_grid_subgrid_repeat_auto_fill_002(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n184, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n184, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n184, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n184, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![], repeated: vec![vec!["y".to_string()]], after: vec![vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()]] }));
         doc.set_style(n184, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n184, RendererStyleValue::GridAutoRows(vec![GridTrackSize::Breadth(GridTrackBreadth::Length(Length::px(8.0)))]));
         doc.set_style(n184, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
@@ -113668,6 +113757,7 @@ fn css_grid_subgrid_repeat_auto_fill_002(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n198, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n198, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n198, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n198, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()]], repeated: vec![vec!["y".to_string()]], after: vec![vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()]] }));
         doc.set_style(n198, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n198, RendererStyleValue::GridAutoRows(vec![GridTrackSize::Breadth(GridTrackBreadth::Length(Length::px(8.0)))]));
         doc.set_style(n198, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
@@ -113971,6 +114061,7 @@ fn css_grid_subgrid_repeat_auto_fill_002(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n212, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n212, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n212, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n212, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()], vec!["x".to_string()]], repeated: vec![vec!["y".to_string()]], after: vec![vec!["z".to_string()], vec!["z".to_string()]] }));
         doc.set_style(n212, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n212, RendererStyleValue::GridAutoRows(vec![GridTrackSize::Breadth(GridTrackBreadth::Length(Length::px(8.0)))]));
         doc.set_style(n212, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
@@ -114274,6 +114365,7 @@ fn css_grid_subgrid_repeat_auto_fill_002(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n226, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n226, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n226, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n226, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()]], repeated: vec![vec!["y".to_string()]], after: vec![vec!["z".to_string()]] }));
         doc.set_style(n226, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n226, RendererStyleValue::GridAutoRows(vec![GridTrackSize::Breadth(GridTrackBreadth::Length(Length::px(8.0)))]));
         doc.set_style(n226, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
@@ -114577,6 +114669,7 @@ fn css_grid_subgrid_repeat_auto_fill_002(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n240, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n240, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n240, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n240, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()]], repeated: vec![vec!["y".to_string()]], after: vec![] }));
         doc.set_style(n240, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n240, RendererStyleValue::GridAutoRows(vec![GridTrackSize::Breadth(GridTrackBreadth::Length(Length::px(8.0)))]));
         doc.set_style(n240, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
@@ -114880,6 +114973,7 @@ fn css_grid_subgrid_repeat_auto_fill_002(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n254, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n254, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n254, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n254, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![], repeated: vec![vec!["y".to_string()]], after: vec![vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()]] }));
         doc.set_style(n254, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n254, RendererStyleValue::GridAutoRows(vec![GridTrackSize::Breadth(GridTrackBreadth::Length(Length::px(8.0)))]));
         doc.set_style(n254, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
@@ -115183,6 +115277,7 @@ fn css_grid_subgrid_repeat_auto_fill_002(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n268, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n268, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n268, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n268, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()]], repeated: vec![vec!["y".to_string()]], after: vec![vec!["z".to_string()], vec!["z".to_string()]] }));
         doc.set_style(n268, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n268, RendererStyleValue::GridAutoRows(vec![GridTrackSize::Breadth(GridTrackBreadth::Length(Length::px(8.0)))]));
         doc.set_style(n268, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
@@ -115486,6 +115581,7 @@ fn css_grid_subgrid_repeat_auto_fill_002(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n282, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n282, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n282, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n282, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()], vec!["x".to_string()]], repeated: vec![vec!["y".to_string()]], after: vec![vec!["z".to_string()]] }));
         doc.set_style(n282, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n282, RendererStyleValue::GridAutoRows(vec![GridTrackSize::Breadth(GridTrackBreadth::Length(Length::px(8.0)))]));
         doc.set_style(n282, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
@@ -115789,6 +115885,7 @@ fn css_grid_subgrid_repeat_auto_fill_002(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n296, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n296, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n296, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n296, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()]], repeated: vec![vec!["y".to_string()]], after: vec![] }));
         doc.set_style(n296, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n296, RendererStyleValue::GridAutoRows(vec![GridTrackSize::Breadth(GridTrackBreadth::Length(Length::px(8.0)))]));
         doc.set_style(n296, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
@@ -116092,6 +116189,7 @@ fn css_grid_subgrid_repeat_auto_fill_002(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n310, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n310, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n310, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n310, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![], repeated: vec![vec!["y".to_string()]], after: vec![vec!["z".to_string()], vec!["z".to_string()]] }));
         doc.set_style(n310, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n310, RendererStyleValue::GridAutoRows(vec![GridTrackSize::Breadth(GridTrackBreadth::Length(Length::px(8.0)))]));
         doc.set_style(n310, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
@@ -116395,6 +116493,7 @@ fn css_grid_subgrid_repeat_auto_fill_002(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n324, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n324, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n324, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n324, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()]], repeated: vec![vec!["y".to_string()]], after: vec![vec!["z".to_string()]] }));
         doc.set_style(n324, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n324, RendererStyleValue::GridAutoRows(vec![GridTrackSize::Breadth(GridTrackBreadth::Length(Length::px(8.0)))]));
         doc.set_style(n324, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
@@ -116698,6 +116797,7 @@ fn css_grid_subgrid_repeat_auto_fill_002(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n338, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n338, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n338, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n338, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()], vec!["x".to_string()]], repeated: vec![vec!["y".to_string()]], after: vec![] }));
         doc.set_style(n338, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n338, RendererStyleValue::GridAutoRows(vec![GridTrackSize::Breadth(GridTrackBreadth::Length(Length::px(8.0)))]));
         doc.set_style(n338, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
@@ -117001,6 +117101,7 @@ fn css_grid_subgrid_repeat_auto_fill_002(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n352, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n352, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n352, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n352, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![], repeated: vec![vec!["y".to_string()]], after: vec![vec!["z".to_string()]] }));
         doc.set_style(n352, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n352, RendererStyleValue::GridAutoRows(vec![GridTrackSize::Breadth(GridTrackBreadth::Length(Length::px(8.0)))]));
         doc.set_style(n352, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
@@ -117304,6 +117405,7 @@ fn css_grid_subgrid_repeat_auto_fill_002(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n366, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n366, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n366, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n366, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()]], repeated: vec![vec!["y".to_string()]], after: vec![] }));
         doc.set_style(n366, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n366, RendererStyleValue::GridAutoRows(vec![GridTrackSize::Breadth(GridTrackBreadth::Length(Length::px(8.0)))]));
         doc.set_style(n366, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
@@ -117607,6 +117709,7 @@ fn css_grid_subgrid_repeat_auto_fill_002(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n380, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n380, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n380, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n380, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![], repeated: vec![vec!["y".to_string()]], after: vec![] }));
         doc.set_style(n380, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n380, RendererStyleValue::GridAutoRows(vec![GridTrackSize::Breadth(GridTrackBreadth::Length(Length::px(8.0)))]));
         doc.set_style(n380, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
@@ -117941,6 +118044,7 @@ fn css_grid_subgrid_repeat_auto_fill_003(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n2, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n2, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n2, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n2, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![], repeated: vec![vec!["y".to_string()]], after: vec![vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()]] }));
         doc.set_style(n2, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n2, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
         doc.set_style(n2, RendererStyleValue::BackgroundLinearGradient(None));
@@ -117963,6 +118067,7 @@ fn css_grid_subgrid_repeat_auto_fill_003(viewport: ViewportMetrics) -> Result<En
             doc.set_style(n3, RendererStyleValue::PaddingLeft(Length::px(0.0)));
             doc.set_style(n3, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
             doc.set_style(n3, RendererStyleValue::Display(Display::Grid));
+            doc.set_style(n3, RendererStyleValue::GridTemplateColumns(GridTrackList::None));
             doc.set_style(n3, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: None }, end: GridLine::Span { count: 4, name: None } }));
             doc.set_style(n3, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
             doc.set_style(n3, RendererStyleValue::BackgroundLinearGradient(None));
@@ -118255,6 +118360,7 @@ fn css_grid_subgrid_repeat_auto_fill_003(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n16, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n16, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n16, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n16, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()]], repeated: vec![vec!["y".to_string()]], after: vec![vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()]] }));
         doc.set_style(n16, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n16, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
         doc.set_style(n16, RendererStyleValue::BackgroundLinearGradient(None));
@@ -118277,6 +118383,7 @@ fn css_grid_subgrid_repeat_auto_fill_003(viewport: ViewportMetrics) -> Result<En
             doc.set_style(n17, RendererStyleValue::PaddingLeft(Length::px(0.0)));
             doc.set_style(n17, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
             doc.set_style(n17, RendererStyleValue::Display(Display::Grid));
+            doc.set_style(n17, RendererStyleValue::GridTemplateColumns(GridTrackList::None));
             doc.set_style(n17, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: None }, end: GridLine::Span { count: 4, name: None } }));
             doc.set_style(n17, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
             doc.set_style(n17, RendererStyleValue::BackgroundLinearGradient(None));
@@ -118569,6 +118676,7 @@ fn css_grid_subgrid_repeat_auto_fill_003(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n30, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n30, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n30, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n30, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()], vec!["x".to_string()]], repeated: vec![vec!["y".to_string()]], after: vec![vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()]] }));
         doc.set_style(n30, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n30, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
         doc.set_style(n30, RendererStyleValue::BackgroundLinearGradient(None));
@@ -118591,6 +118699,7 @@ fn css_grid_subgrid_repeat_auto_fill_003(viewport: ViewportMetrics) -> Result<En
             doc.set_style(n31, RendererStyleValue::PaddingLeft(Length::px(0.0)));
             doc.set_style(n31, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
             doc.set_style(n31, RendererStyleValue::Display(Display::Grid));
+            doc.set_style(n31, RendererStyleValue::GridTemplateColumns(GridTrackList::None));
             doc.set_style(n31, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: None }, end: GridLine::Span { count: 4, name: None } }));
             doc.set_style(n31, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
             doc.set_style(n31, RendererStyleValue::BackgroundLinearGradient(None));
@@ -118883,6 +118992,7 @@ fn css_grid_subgrid_repeat_auto_fill_003(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n44, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n44, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n44, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n44, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()]], repeated: vec![vec!["y".to_string()]], after: vec![vec!["z".to_string()], vec!["z".to_string()]] }));
         doc.set_style(n44, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n44, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
         doc.set_style(n44, RendererStyleValue::BackgroundLinearGradient(None));
@@ -118905,6 +119015,7 @@ fn css_grid_subgrid_repeat_auto_fill_003(viewport: ViewportMetrics) -> Result<En
             doc.set_style(n45, RendererStyleValue::PaddingLeft(Length::px(0.0)));
             doc.set_style(n45, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
             doc.set_style(n45, RendererStyleValue::Display(Display::Grid));
+            doc.set_style(n45, RendererStyleValue::GridTemplateColumns(GridTrackList::None));
             doc.set_style(n45, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: None }, end: GridLine::Span { count: 4, name: None } }));
             doc.set_style(n45, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
             doc.set_style(n45, RendererStyleValue::BackgroundLinearGradient(None));
@@ -119197,6 +119308,7 @@ fn css_grid_subgrid_repeat_auto_fill_003(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n58, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n58, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n58, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n58, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()]], repeated: vec![vec!["y".to_string()]], after: vec![vec!["z".to_string()]] }));
         doc.set_style(n58, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n58, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
         doc.set_style(n58, RendererStyleValue::BackgroundLinearGradient(None));
@@ -119219,6 +119331,7 @@ fn css_grid_subgrid_repeat_auto_fill_003(viewport: ViewportMetrics) -> Result<En
             doc.set_style(n59, RendererStyleValue::PaddingLeft(Length::px(0.0)));
             doc.set_style(n59, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
             doc.set_style(n59, RendererStyleValue::Display(Display::Grid));
+            doc.set_style(n59, RendererStyleValue::GridTemplateColumns(GridTrackList::None));
             doc.set_style(n59, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: None }, end: GridLine::Span { count: 4, name: None } }));
             doc.set_style(n59, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
             doc.set_style(n59, RendererStyleValue::BackgroundLinearGradient(None));
@@ -119511,6 +119624,7 @@ fn css_grid_subgrid_repeat_auto_fill_003(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n72, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n72, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n72, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n72, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()]], repeated: vec![vec!["y".to_string()]], after: vec![] }));
         doc.set_style(n72, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n72, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
         doc.set_style(n72, RendererStyleValue::BackgroundLinearGradient(None));
@@ -119533,6 +119647,7 @@ fn css_grid_subgrid_repeat_auto_fill_003(viewport: ViewportMetrics) -> Result<En
             doc.set_style(n73, RendererStyleValue::PaddingLeft(Length::px(0.0)));
             doc.set_style(n73, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
             doc.set_style(n73, RendererStyleValue::Display(Display::Grid));
+            doc.set_style(n73, RendererStyleValue::GridTemplateColumns(GridTrackList::None));
             doc.set_style(n73, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: None }, end: GridLine::Span { count: 4, name: None } }));
             doc.set_style(n73, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
             doc.set_style(n73, RendererStyleValue::BackgroundLinearGradient(None));
@@ -119825,6 +119940,7 @@ fn css_grid_subgrid_repeat_auto_fill_003(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n86, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n86, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n86, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n86, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()]], repeated: vec![vec!["y".to_string()]], after: vec![vec!["z".to_string()], vec!["z".to_string()]] }));
         doc.set_style(n86, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n86, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
         doc.set_style(n86, RendererStyleValue::BackgroundLinearGradient(None));
@@ -119847,6 +119963,7 @@ fn css_grid_subgrid_repeat_auto_fill_003(viewport: ViewportMetrics) -> Result<En
             doc.set_style(n87, RendererStyleValue::PaddingLeft(Length::px(0.0)));
             doc.set_style(n87, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
             doc.set_style(n87, RendererStyleValue::Display(Display::Grid));
+            doc.set_style(n87, RendererStyleValue::GridTemplateColumns(GridTrackList::None));
             doc.set_style(n87, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: None }, end: GridLine::Span { count: 4, name: None } }));
             doc.set_style(n87, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
             doc.set_style(n87, RendererStyleValue::BackgroundLinearGradient(None));
@@ -120139,6 +120256,7 @@ fn css_grid_subgrid_repeat_auto_fill_003(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n100, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n100, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n100, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n100, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()]], repeated: vec![vec!["y".to_string()]], after: vec![vec!["z".to_string()], vec!["z".to_string()]] }));
         doc.set_style(n100, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n100, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
         doc.set_style(n100, RendererStyleValue::BackgroundLinearGradient(None));
@@ -120161,6 +120279,7 @@ fn css_grid_subgrid_repeat_auto_fill_003(viewport: ViewportMetrics) -> Result<En
             doc.set_style(n101, RendererStyleValue::PaddingLeft(Length::px(0.0)));
             doc.set_style(n101, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
             doc.set_style(n101, RendererStyleValue::Display(Display::Grid));
+            doc.set_style(n101, RendererStyleValue::GridTemplateColumns(GridTrackList::None));
             doc.set_style(n101, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: None }, end: GridLine::Span { count: 4, name: None } }));
             doc.set_style(n101, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
             doc.set_style(n101, RendererStyleValue::BackgroundLinearGradient(None));
@@ -120453,6 +120572,7 @@ fn css_grid_subgrid_repeat_auto_fill_003(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n114, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n114, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n114, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n114, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()]], repeated: vec![vec!["y".to_string()]], after: vec![vec!["z".to_string()]] }));
         doc.set_style(n114, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n114, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
         doc.set_style(n114, RendererStyleValue::BackgroundLinearGradient(None));
@@ -120475,6 +120595,7 @@ fn css_grid_subgrid_repeat_auto_fill_003(viewport: ViewportMetrics) -> Result<En
             doc.set_style(n115, RendererStyleValue::PaddingLeft(Length::px(0.0)));
             doc.set_style(n115, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
             doc.set_style(n115, RendererStyleValue::Display(Display::Grid));
+            doc.set_style(n115, RendererStyleValue::GridTemplateColumns(GridTrackList::None));
             doc.set_style(n115, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: None }, end: GridLine::Span { count: 4, name: None } }));
             doc.set_style(n115, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
             doc.set_style(n115, RendererStyleValue::BackgroundLinearGradient(None));
@@ -120767,6 +120888,7 @@ fn css_grid_subgrid_repeat_auto_fill_003(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n128, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n128, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n128, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n128, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()]], repeated: vec![vec!["y".to_string()]], after: vec![] }));
         doc.set_style(n128, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n128, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
         doc.set_style(n128, RendererStyleValue::BackgroundLinearGradient(None));
@@ -120789,6 +120911,7 @@ fn css_grid_subgrid_repeat_auto_fill_003(viewport: ViewportMetrics) -> Result<En
             doc.set_style(n129, RendererStyleValue::PaddingLeft(Length::px(0.0)));
             doc.set_style(n129, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
             doc.set_style(n129, RendererStyleValue::Display(Display::Grid));
+            doc.set_style(n129, RendererStyleValue::GridTemplateColumns(GridTrackList::None));
             doc.set_style(n129, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: None }, end: GridLine::Span { count: 4, name: None } }));
             doc.set_style(n129, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
             doc.set_style(n129, RendererStyleValue::BackgroundLinearGradient(None));
@@ -121081,6 +121204,7 @@ fn css_grid_subgrid_repeat_auto_fill_003(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n142, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n142, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n142, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n142, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![], repeated: vec![vec!["y".to_string()]], after: vec![vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()]] }));
         doc.set_style(n142, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n142, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
         doc.set_style(n142, RendererStyleValue::BackgroundLinearGradient(None));
@@ -121103,6 +121227,7 @@ fn css_grid_subgrid_repeat_auto_fill_003(viewport: ViewportMetrics) -> Result<En
             doc.set_style(n143, RendererStyleValue::PaddingLeft(Length::px(0.0)));
             doc.set_style(n143, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
             doc.set_style(n143, RendererStyleValue::Display(Display::Grid));
+            doc.set_style(n143, RendererStyleValue::GridTemplateColumns(GridTrackList::None));
             doc.set_style(n143, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: None }, end: GridLine::Span { count: 4, name: None } }));
             doc.set_style(n143, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
             doc.set_style(n143, RendererStyleValue::BackgroundLinearGradient(None));
@@ -121395,6 +121520,7 @@ fn css_grid_subgrid_repeat_auto_fill_003(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n156, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n156, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n156, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n156, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()]], repeated: vec![vec!["y".to_string()]], after: vec![vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()]] }));
         doc.set_style(n156, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n156, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
         doc.set_style(n156, RendererStyleValue::BackgroundLinearGradient(None));
@@ -121417,6 +121543,7 @@ fn css_grid_subgrid_repeat_auto_fill_003(viewport: ViewportMetrics) -> Result<En
             doc.set_style(n157, RendererStyleValue::PaddingLeft(Length::px(0.0)));
             doc.set_style(n157, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
             doc.set_style(n157, RendererStyleValue::Display(Display::Grid));
+            doc.set_style(n157, RendererStyleValue::GridTemplateColumns(GridTrackList::None));
             doc.set_style(n157, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: None }, end: GridLine::Span { count: 4, name: None } }));
             doc.set_style(n157, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
             doc.set_style(n157, RendererStyleValue::BackgroundLinearGradient(None));
@@ -121709,6 +121836,7 @@ fn css_grid_subgrid_repeat_auto_fill_003(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n170, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n170, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n170, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n170, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()]], repeated: vec![vec!["y".to_string()]], after: vec![] }));
         doc.set_style(n170, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n170, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
         doc.set_style(n170, RendererStyleValue::BackgroundLinearGradient(None));
@@ -121731,6 +121859,7 @@ fn css_grid_subgrid_repeat_auto_fill_003(viewport: ViewportMetrics) -> Result<En
             doc.set_style(n171, RendererStyleValue::PaddingLeft(Length::px(0.0)));
             doc.set_style(n171, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
             doc.set_style(n171, RendererStyleValue::Display(Display::Grid));
+            doc.set_style(n171, RendererStyleValue::GridTemplateColumns(GridTrackList::None));
             doc.set_style(n171, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: None }, end: GridLine::Span { count: 4, name: None } }));
             doc.set_style(n171, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
             doc.set_style(n171, RendererStyleValue::BackgroundLinearGradient(None));
@@ -122023,6 +122152,7 @@ fn css_grid_subgrid_repeat_auto_fill_003(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n184, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n184, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n184, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n184, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![], repeated: vec![vec!["y".to_string()]], after: vec![vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()]] }));
         doc.set_style(n184, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n184, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
         doc.set_style(n184, RendererStyleValue::BackgroundLinearGradient(None));
@@ -122045,6 +122175,7 @@ fn css_grid_subgrid_repeat_auto_fill_003(viewport: ViewportMetrics) -> Result<En
             doc.set_style(n185, RendererStyleValue::PaddingLeft(Length::px(0.0)));
             doc.set_style(n185, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
             doc.set_style(n185, RendererStyleValue::Display(Display::Grid));
+            doc.set_style(n185, RendererStyleValue::GridTemplateColumns(GridTrackList::None));
             doc.set_style(n185, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: None }, end: GridLine::Span { count: 4, name: None } }));
             doc.set_style(n185, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
             doc.set_style(n185, RendererStyleValue::BackgroundLinearGradient(None));
@@ -122337,6 +122468,7 @@ fn css_grid_subgrid_repeat_auto_fill_003(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n198, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n198, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n198, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n198, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()]], repeated: vec![vec!["y".to_string()]], after: vec![vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()]] }));
         doc.set_style(n198, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n198, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
         doc.set_style(n198, RendererStyleValue::BackgroundLinearGradient(None));
@@ -122359,6 +122491,7 @@ fn css_grid_subgrid_repeat_auto_fill_003(viewport: ViewportMetrics) -> Result<En
             doc.set_style(n199, RendererStyleValue::PaddingLeft(Length::px(0.0)));
             doc.set_style(n199, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
             doc.set_style(n199, RendererStyleValue::Display(Display::Grid));
+            doc.set_style(n199, RendererStyleValue::GridTemplateColumns(GridTrackList::None));
             doc.set_style(n199, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: None }, end: GridLine::Span { count: 4, name: None } }));
             doc.set_style(n199, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
             doc.set_style(n199, RendererStyleValue::BackgroundLinearGradient(None));
@@ -122651,6 +122784,7 @@ fn css_grid_subgrid_repeat_auto_fill_003(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n212, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n212, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n212, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n212, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()], vec!["x".to_string()]], repeated: vec![vec!["y".to_string()]], after: vec![vec!["z".to_string()], vec!["z".to_string()]] }));
         doc.set_style(n212, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n212, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
         doc.set_style(n212, RendererStyleValue::BackgroundLinearGradient(None));
@@ -122673,6 +122807,7 @@ fn css_grid_subgrid_repeat_auto_fill_003(viewport: ViewportMetrics) -> Result<En
             doc.set_style(n213, RendererStyleValue::PaddingLeft(Length::px(0.0)));
             doc.set_style(n213, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
             doc.set_style(n213, RendererStyleValue::Display(Display::Grid));
+            doc.set_style(n213, RendererStyleValue::GridTemplateColumns(GridTrackList::None));
             doc.set_style(n213, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: None }, end: GridLine::Span { count: 4, name: None } }));
             doc.set_style(n213, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
             doc.set_style(n213, RendererStyleValue::BackgroundLinearGradient(None));
@@ -122965,6 +123100,7 @@ fn css_grid_subgrid_repeat_auto_fill_003(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n226, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n226, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n226, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n226, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()]], repeated: vec![vec!["y".to_string()]], after: vec![vec!["z".to_string()]] }));
         doc.set_style(n226, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n226, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
         doc.set_style(n226, RendererStyleValue::BackgroundLinearGradient(None));
@@ -122987,6 +123123,7 @@ fn css_grid_subgrid_repeat_auto_fill_003(viewport: ViewportMetrics) -> Result<En
             doc.set_style(n227, RendererStyleValue::PaddingLeft(Length::px(0.0)));
             doc.set_style(n227, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
             doc.set_style(n227, RendererStyleValue::Display(Display::Grid));
+            doc.set_style(n227, RendererStyleValue::GridTemplateColumns(GridTrackList::None));
             doc.set_style(n227, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: None }, end: GridLine::Span { count: 4, name: None } }));
             doc.set_style(n227, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
             doc.set_style(n227, RendererStyleValue::BackgroundLinearGradient(None));
@@ -123279,6 +123416,7 @@ fn css_grid_subgrid_repeat_auto_fill_003(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n240, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n240, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n240, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n240, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()]], repeated: vec![vec!["y".to_string()]], after: vec![] }));
         doc.set_style(n240, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n240, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
         doc.set_style(n240, RendererStyleValue::BackgroundLinearGradient(None));
@@ -123301,6 +123439,7 @@ fn css_grid_subgrid_repeat_auto_fill_003(viewport: ViewportMetrics) -> Result<En
             doc.set_style(n241, RendererStyleValue::PaddingLeft(Length::px(0.0)));
             doc.set_style(n241, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
             doc.set_style(n241, RendererStyleValue::Display(Display::Grid));
+            doc.set_style(n241, RendererStyleValue::GridTemplateColumns(GridTrackList::None));
             doc.set_style(n241, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: None }, end: GridLine::Span { count: 4, name: None } }));
             doc.set_style(n241, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
             doc.set_style(n241, RendererStyleValue::BackgroundLinearGradient(None));
@@ -123593,6 +123732,7 @@ fn css_grid_subgrid_repeat_auto_fill_003(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n254, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n254, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n254, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n254, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![], repeated: vec![vec!["y".to_string()]], after: vec![vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()]] }));
         doc.set_style(n254, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n254, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
         doc.set_style(n254, RendererStyleValue::BackgroundLinearGradient(None));
@@ -123615,6 +123755,7 @@ fn css_grid_subgrid_repeat_auto_fill_003(viewport: ViewportMetrics) -> Result<En
             doc.set_style(n255, RendererStyleValue::PaddingLeft(Length::px(0.0)));
             doc.set_style(n255, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
             doc.set_style(n255, RendererStyleValue::Display(Display::Grid));
+            doc.set_style(n255, RendererStyleValue::GridTemplateColumns(GridTrackList::None));
             doc.set_style(n255, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: None }, end: GridLine::Span { count: 4, name: None } }));
             doc.set_style(n255, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
             doc.set_style(n255, RendererStyleValue::BackgroundLinearGradient(None));
@@ -123907,6 +124048,7 @@ fn css_grid_subgrid_repeat_auto_fill_003(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n268, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n268, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n268, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n268, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()]], repeated: vec![vec!["y".to_string()]], after: vec![vec!["z".to_string()], vec!["z".to_string()]] }));
         doc.set_style(n268, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n268, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
         doc.set_style(n268, RendererStyleValue::BackgroundLinearGradient(None));
@@ -123929,6 +124071,7 @@ fn css_grid_subgrid_repeat_auto_fill_003(viewport: ViewportMetrics) -> Result<En
             doc.set_style(n269, RendererStyleValue::PaddingLeft(Length::px(0.0)));
             doc.set_style(n269, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
             doc.set_style(n269, RendererStyleValue::Display(Display::Grid));
+            doc.set_style(n269, RendererStyleValue::GridTemplateColumns(GridTrackList::None));
             doc.set_style(n269, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: None }, end: GridLine::Span { count: 4, name: None } }));
             doc.set_style(n269, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
             doc.set_style(n269, RendererStyleValue::BackgroundLinearGradient(None));
@@ -124221,6 +124364,7 @@ fn css_grid_subgrid_repeat_auto_fill_003(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n282, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n282, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n282, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n282, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()], vec!["x".to_string()]], repeated: vec![vec!["y".to_string()]], after: vec![vec!["z".to_string()]] }));
         doc.set_style(n282, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n282, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
         doc.set_style(n282, RendererStyleValue::BackgroundLinearGradient(None));
@@ -124243,6 +124387,7 @@ fn css_grid_subgrid_repeat_auto_fill_003(viewport: ViewportMetrics) -> Result<En
             doc.set_style(n283, RendererStyleValue::PaddingLeft(Length::px(0.0)));
             doc.set_style(n283, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
             doc.set_style(n283, RendererStyleValue::Display(Display::Grid));
+            doc.set_style(n283, RendererStyleValue::GridTemplateColumns(GridTrackList::None));
             doc.set_style(n283, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: None }, end: GridLine::Span { count: 4, name: None } }));
             doc.set_style(n283, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
             doc.set_style(n283, RendererStyleValue::BackgroundLinearGradient(None));
@@ -124535,6 +124680,7 @@ fn css_grid_subgrid_repeat_auto_fill_003(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n296, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n296, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n296, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n296, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()]], repeated: vec![vec!["y".to_string()]], after: vec![] }));
         doc.set_style(n296, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n296, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
         doc.set_style(n296, RendererStyleValue::BackgroundLinearGradient(None));
@@ -124557,6 +124703,7 @@ fn css_grid_subgrid_repeat_auto_fill_003(viewport: ViewportMetrics) -> Result<En
             doc.set_style(n297, RendererStyleValue::PaddingLeft(Length::px(0.0)));
             doc.set_style(n297, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
             doc.set_style(n297, RendererStyleValue::Display(Display::Grid));
+            doc.set_style(n297, RendererStyleValue::GridTemplateColumns(GridTrackList::None));
             doc.set_style(n297, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: None }, end: GridLine::Span { count: 4, name: None } }));
             doc.set_style(n297, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
             doc.set_style(n297, RendererStyleValue::BackgroundLinearGradient(None));
@@ -124849,6 +124996,7 @@ fn css_grid_subgrid_repeat_auto_fill_003(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n310, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n310, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n310, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n310, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![], repeated: vec![vec!["y".to_string()]], after: vec![vec!["z".to_string()], vec!["z".to_string()]] }));
         doc.set_style(n310, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n310, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
         doc.set_style(n310, RendererStyleValue::BackgroundLinearGradient(None));
@@ -124871,6 +125019,7 @@ fn css_grid_subgrid_repeat_auto_fill_003(viewport: ViewportMetrics) -> Result<En
             doc.set_style(n311, RendererStyleValue::PaddingLeft(Length::px(0.0)));
             doc.set_style(n311, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
             doc.set_style(n311, RendererStyleValue::Display(Display::Grid));
+            doc.set_style(n311, RendererStyleValue::GridTemplateColumns(GridTrackList::None));
             doc.set_style(n311, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: None }, end: GridLine::Span { count: 4, name: None } }));
             doc.set_style(n311, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
             doc.set_style(n311, RendererStyleValue::BackgroundLinearGradient(None));
@@ -125163,6 +125312,7 @@ fn css_grid_subgrid_repeat_auto_fill_003(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n324, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n324, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n324, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n324, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()]], repeated: vec![vec!["y".to_string()]], after: vec![vec!["z".to_string()]] }));
         doc.set_style(n324, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n324, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
         doc.set_style(n324, RendererStyleValue::BackgroundLinearGradient(None));
@@ -125185,6 +125335,7 @@ fn css_grid_subgrid_repeat_auto_fill_003(viewport: ViewportMetrics) -> Result<En
             doc.set_style(n325, RendererStyleValue::PaddingLeft(Length::px(0.0)));
             doc.set_style(n325, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
             doc.set_style(n325, RendererStyleValue::Display(Display::Grid));
+            doc.set_style(n325, RendererStyleValue::GridTemplateColumns(GridTrackList::None));
             doc.set_style(n325, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: None }, end: GridLine::Span { count: 4, name: None } }));
             doc.set_style(n325, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
             doc.set_style(n325, RendererStyleValue::BackgroundLinearGradient(None));
@@ -125477,6 +125628,7 @@ fn css_grid_subgrid_repeat_auto_fill_003(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n338, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n338, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n338, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n338, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()], vec!["x".to_string()]], repeated: vec![vec!["y".to_string()]], after: vec![] }));
         doc.set_style(n338, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n338, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
         doc.set_style(n338, RendererStyleValue::BackgroundLinearGradient(None));
@@ -125499,6 +125651,7 @@ fn css_grid_subgrid_repeat_auto_fill_003(viewport: ViewportMetrics) -> Result<En
             doc.set_style(n339, RendererStyleValue::PaddingLeft(Length::px(0.0)));
             doc.set_style(n339, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
             doc.set_style(n339, RendererStyleValue::Display(Display::Grid));
+            doc.set_style(n339, RendererStyleValue::GridTemplateColumns(GridTrackList::None));
             doc.set_style(n339, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: None }, end: GridLine::Span { count: 4, name: None } }));
             doc.set_style(n339, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
             doc.set_style(n339, RendererStyleValue::BackgroundLinearGradient(None));
@@ -125791,6 +125944,7 @@ fn css_grid_subgrid_repeat_auto_fill_003(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n352, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n352, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n352, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n352, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![], repeated: vec![vec!["y".to_string()]], after: vec![vec!["z".to_string()]] }));
         doc.set_style(n352, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n352, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
         doc.set_style(n352, RendererStyleValue::BackgroundLinearGradient(None));
@@ -125813,6 +125967,7 @@ fn css_grid_subgrid_repeat_auto_fill_003(viewport: ViewportMetrics) -> Result<En
             doc.set_style(n353, RendererStyleValue::PaddingLeft(Length::px(0.0)));
             doc.set_style(n353, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
             doc.set_style(n353, RendererStyleValue::Display(Display::Grid));
+            doc.set_style(n353, RendererStyleValue::GridTemplateColumns(GridTrackList::None));
             doc.set_style(n353, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: None }, end: GridLine::Span { count: 4, name: None } }));
             doc.set_style(n353, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
             doc.set_style(n353, RendererStyleValue::BackgroundLinearGradient(None));
@@ -126105,6 +126260,7 @@ fn css_grid_subgrid_repeat_auto_fill_003(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n366, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n366, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n366, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n366, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()]], repeated: vec![vec!["y".to_string()]], after: vec![] }));
         doc.set_style(n366, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n366, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
         doc.set_style(n366, RendererStyleValue::BackgroundLinearGradient(None));
@@ -126127,6 +126283,7 @@ fn css_grid_subgrid_repeat_auto_fill_003(viewport: ViewportMetrics) -> Result<En
             doc.set_style(n367, RendererStyleValue::PaddingLeft(Length::px(0.0)));
             doc.set_style(n367, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
             doc.set_style(n367, RendererStyleValue::Display(Display::Grid));
+            doc.set_style(n367, RendererStyleValue::GridTemplateColumns(GridTrackList::None));
             doc.set_style(n367, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: None }, end: GridLine::Span { count: 4, name: None } }));
             doc.set_style(n367, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
             doc.set_style(n367, RendererStyleValue::BackgroundLinearGradient(None));
@@ -126419,6 +126576,7 @@ fn css_grid_subgrid_repeat_auto_fill_003(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n380, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n380, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n380, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n380, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![], repeated: vec![vec!["y".to_string()]], after: vec![] }));
         doc.set_style(n380, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n380, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
         doc.set_style(n380, RendererStyleValue::BackgroundLinearGradient(None));
@@ -126441,6 +126599,7 @@ fn css_grid_subgrid_repeat_auto_fill_003(viewport: ViewportMetrics) -> Result<En
             doc.set_style(n381, RendererStyleValue::PaddingLeft(Length::px(0.0)));
             doc.set_style(n381, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
             doc.set_style(n381, RendererStyleValue::Display(Display::Grid));
+            doc.set_style(n381, RendererStyleValue::GridTemplateColumns(GridTrackList::None));
             doc.set_style(n381, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: None }, end: GridLine::Span { count: 4, name: None } }));
             doc.set_style(n381, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
             doc.set_style(n381, RendererStyleValue::BackgroundLinearGradient(None));
@@ -134600,6 +134759,7 @@ fn css_grid_subgrid_repeat_auto_fill_004(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n2, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n2, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n2, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n2, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![], repeated: vec![vec!["y".to_string()]], after: vec![vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()]] }));
         doc.set_style(n2, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n2, RendererStyleValue::GridAutoRows(vec![GridTrackSize::Breadth(GridTrackBreadth::Length(Length::px(8.0)))]));
         doc.set_style(n2, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
@@ -134915,6 +135075,7 @@ fn css_grid_subgrid_repeat_auto_fill_004(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n16, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n16, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n16, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n16, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()]], repeated: vec![vec!["y".to_string()]], after: vec![vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()]] }));
         doc.set_style(n16, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n16, RendererStyleValue::GridAutoRows(vec![GridTrackSize::Breadth(GridTrackBreadth::Length(Length::px(8.0)))]));
         doc.set_style(n16, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
@@ -135230,6 +135391,7 @@ fn css_grid_subgrid_repeat_auto_fill_004(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n30, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n30, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n30, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n30, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()], vec!["x".to_string()]], repeated: vec![vec!["y".to_string()]], after: vec![vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()]] }));
         doc.set_style(n30, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n30, RendererStyleValue::GridAutoRows(vec![GridTrackSize::Breadth(GridTrackBreadth::Length(Length::px(8.0)))]));
         doc.set_style(n30, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
@@ -135545,6 +135707,7 @@ fn css_grid_subgrid_repeat_auto_fill_004(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n44, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n44, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n44, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n44, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()]], repeated: vec![vec!["y".to_string()]], after: vec![vec!["z".to_string()], vec!["z".to_string()]] }));
         doc.set_style(n44, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n44, RendererStyleValue::GridAutoRows(vec![GridTrackSize::Breadth(GridTrackBreadth::Length(Length::px(8.0)))]));
         doc.set_style(n44, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
@@ -135860,6 +136023,7 @@ fn css_grid_subgrid_repeat_auto_fill_004(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n58, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n58, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n58, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n58, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()]], repeated: vec![vec!["y".to_string()]], after: vec![vec!["z".to_string()]] }));
         doc.set_style(n58, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n58, RendererStyleValue::GridAutoRows(vec![GridTrackSize::Breadth(GridTrackBreadth::Length(Length::px(8.0)))]));
         doc.set_style(n58, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
@@ -136175,6 +136339,7 @@ fn css_grid_subgrid_repeat_auto_fill_004(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n72, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n72, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n72, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n72, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()]], repeated: vec![vec!["y".to_string()]], after: vec![] }));
         doc.set_style(n72, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n72, RendererStyleValue::GridAutoRows(vec![GridTrackSize::Breadth(GridTrackBreadth::Length(Length::px(8.0)))]));
         doc.set_style(n72, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
@@ -136490,6 +136655,7 @@ fn css_grid_subgrid_repeat_auto_fill_004(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n86, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n86, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n86, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n86, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()]], repeated: vec![vec!["y".to_string()]], after: vec![vec!["z".to_string()], vec!["z".to_string()]] }));
         doc.set_style(n86, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n86, RendererStyleValue::GridAutoRows(vec![GridTrackSize::Breadth(GridTrackBreadth::Length(Length::px(8.0)))]));
         doc.set_style(n86, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
@@ -136805,6 +136971,7 @@ fn css_grid_subgrid_repeat_auto_fill_004(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n100, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n100, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n100, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n100, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()]], repeated: vec![vec!["y".to_string()]], after: vec![vec!["z".to_string()], vec!["z".to_string()]] }));
         doc.set_style(n100, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n100, RendererStyleValue::GridAutoRows(vec![GridTrackSize::Breadth(GridTrackBreadth::Length(Length::px(8.0)))]));
         doc.set_style(n100, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
@@ -137120,6 +137287,7 @@ fn css_grid_subgrid_repeat_auto_fill_004(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n114, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n114, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n114, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n114, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()]], repeated: vec![vec!["y".to_string()]], after: vec![vec!["z".to_string()]] }));
         doc.set_style(n114, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n114, RendererStyleValue::GridAutoRows(vec![GridTrackSize::Breadth(GridTrackBreadth::Length(Length::px(8.0)))]));
         doc.set_style(n114, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
@@ -137435,6 +137603,7 @@ fn css_grid_subgrid_repeat_auto_fill_004(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n128, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n128, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n128, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n128, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()]], repeated: vec![vec!["y".to_string()]], after: vec![] }));
         doc.set_style(n128, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n128, RendererStyleValue::GridAutoRows(vec![GridTrackSize::Breadth(GridTrackBreadth::Length(Length::px(8.0)))]));
         doc.set_style(n128, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
@@ -137750,6 +137919,7 @@ fn css_grid_subgrid_repeat_auto_fill_004(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n142, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n142, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n142, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n142, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![], repeated: vec![vec!["y".to_string()]], after: vec![vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()]] }));
         doc.set_style(n142, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n142, RendererStyleValue::GridAutoRows(vec![GridTrackSize::Breadth(GridTrackBreadth::Length(Length::px(8.0)))]));
         doc.set_style(n142, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
@@ -138065,6 +138235,7 @@ fn css_grid_subgrid_repeat_auto_fill_004(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n156, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n156, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n156, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n156, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()]], repeated: vec![vec!["y".to_string()]], after: vec![vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()]] }));
         doc.set_style(n156, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n156, RendererStyleValue::GridAutoRows(vec![GridTrackSize::Breadth(GridTrackBreadth::Length(Length::px(8.0)))]));
         doc.set_style(n156, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
@@ -138380,6 +138551,7 @@ fn css_grid_subgrid_repeat_auto_fill_004(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n170, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n170, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n170, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n170, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()]], repeated: vec![vec!["y".to_string()]], after: vec![] }));
         doc.set_style(n170, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n170, RendererStyleValue::GridAutoRows(vec![GridTrackSize::Breadth(GridTrackBreadth::Length(Length::px(8.0)))]));
         doc.set_style(n170, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
@@ -138695,6 +138867,7 @@ fn css_grid_subgrid_repeat_auto_fill_004(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n184, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n184, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n184, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n184, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![], repeated: vec![vec!["y".to_string()]], after: vec![vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()]] }));
         doc.set_style(n184, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n184, RendererStyleValue::GridAutoRows(vec![GridTrackSize::Breadth(GridTrackBreadth::Length(Length::px(8.0)))]));
         doc.set_style(n184, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
@@ -139010,6 +139183,7 @@ fn css_grid_subgrid_repeat_auto_fill_004(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n198, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n198, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n198, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n198, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()]], repeated: vec![vec!["y".to_string()]], after: vec![vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()]] }));
         doc.set_style(n198, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n198, RendererStyleValue::GridAutoRows(vec![GridTrackSize::Breadth(GridTrackBreadth::Length(Length::px(8.0)))]));
         doc.set_style(n198, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
@@ -139325,6 +139499,7 @@ fn css_grid_subgrid_repeat_auto_fill_004(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n212, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n212, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n212, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n212, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()], vec!["x".to_string()]], repeated: vec![vec!["y".to_string()]], after: vec![vec!["z".to_string()], vec!["z".to_string()]] }));
         doc.set_style(n212, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n212, RendererStyleValue::GridAutoRows(vec![GridTrackSize::Breadth(GridTrackBreadth::Length(Length::px(8.0)))]));
         doc.set_style(n212, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
@@ -139640,6 +139815,7 @@ fn css_grid_subgrid_repeat_auto_fill_004(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n226, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n226, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n226, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n226, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()]], repeated: vec![vec!["y".to_string()]], after: vec![vec!["z".to_string()]] }));
         doc.set_style(n226, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n226, RendererStyleValue::GridAutoRows(vec![GridTrackSize::Breadth(GridTrackBreadth::Length(Length::px(8.0)))]));
         doc.set_style(n226, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
@@ -139955,6 +140131,7 @@ fn css_grid_subgrid_repeat_auto_fill_004(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n240, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n240, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n240, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n240, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()]], repeated: vec![vec!["y".to_string()]], after: vec![] }));
         doc.set_style(n240, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n240, RendererStyleValue::GridAutoRows(vec![GridTrackSize::Breadth(GridTrackBreadth::Length(Length::px(8.0)))]));
         doc.set_style(n240, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
@@ -140270,6 +140447,7 @@ fn css_grid_subgrid_repeat_auto_fill_004(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n254, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n254, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n254, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n254, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![], repeated: vec![vec!["y".to_string()]], after: vec![vec!["z".to_string()], vec!["z".to_string()], vec!["z".to_string()]] }));
         doc.set_style(n254, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n254, RendererStyleValue::GridAutoRows(vec![GridTrackSize::Breadth(GridTrackBreadth::Length(Length::px(8.0)))]));
         doc.set_style(n254, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
@@ -140585,6 +140763,7 @@ fn css_grid_subgrid_repeat_auto_fill_004(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n268, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n268, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n268, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n268, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()]], repeated: vec![vec!["y".to_string()]], after: vec![vec!["z".to_string()], vec!["z".to_string()]] }));
         doc.set_style(n268, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n268, RendererStyleValue::GridAutoRows(vec![GridTrackSize::Breadth(GridTrackBreadth::Length(Length::px(8.0)))]));
         doc.set_style(n268, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
@@ -140900,6 +141079,7 @@ fn css_grid_subgrid_repeat_auto_fill_004(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n282, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n282, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n282, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n282, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()], vec!["x".to_string()]], repeated: vec![vec!["y".to_string()]], after: vec![vec!["z".to_string()]] }));
         doc.set_style(n282, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n282, RendererStyleValue::GridAutoRows(vec![GridTrackSize::Breadth(GridTrackBreadth::Length(Length::px(8.0)))]));
         doc.set_style(n282, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
@@ -141215,6 +141395,7 @@ fn css_grid_subgrid_repeat_auto_fill_004(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n296, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n296, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n296, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n296, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()], vec!["x".to_string()], vec!["x".to_string()]], repeated: vec![vec!["y".to_string()]], after: vec![] }));
         doc.set_style(n296, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n296, RendererStyleValue::GridAutoRows(vec![GridTrackSize::Breadth(GridTrackBreadth::Length(Length::px(8.0)))]));
         doc.set_style(n296, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
@@ -141530,6 +141711,7 @@ fn css_grid_subgrid_repeat_auto_fill_004(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n310, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n310, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n310, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n310, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![], repeated: vec![vec!["y".to_string()]], after: vec![vec!["z".to_string()], vec!["z".to_string()]] }));
         doc.set_style(n310, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n310, RendererStyleValue::GridAutoRows(vec![GridTrackSize::Breadth(GridTrackBreadth::Length(Length::px(8.0)))]));
         doc.set_style(n310, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
@@ -141845,6 +142027,7 @@ fn css_grid_subgrid_repeat_auto_fill_004(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n324, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n324, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n324, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n324, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()]], repeated: vec![vec!["y".to_string()]], after: vec![vec!["z".to_string()]] }));
         doc.set_style(n324, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n324, RendererStyleValue::GridAutoRows(vec![GridTrackSize::Breadth(GridTrackBreadth::Length(Length::px(8.0)))]));
         doc.set_style(n324, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
@@ -142160,6 +142343,7 @@ fn css_grid_subgrid_repeat_auto_fill_004(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n338, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n338, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n338, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n338, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()], vec!["x".to_string()]], repeated: vec![vec!["y".to_string()]], after: vec![] }));
         doc.set_style(n338, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n338, RendererStyleValue::GridAutoRows(vec![GridTrackSize::Breadth(GridTrackBreadth::Length(Length::px(8.0)))]));
         doc.set_style(n338, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
@@ -142475,6 +142659,7 @@ fn css_grid_subgrid_repeat_auto_fill_004(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n352, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n352, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n352, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n352, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![], repeated: vec![vec!["y".to_string()]], after: vec![vec!["z".to_string()]] }));
         doc.set_style(n352, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n352, RendererStyleValue::GridAutoRows(vec![GridTrackSize::Breadth(GridTrackBreadth::Length(Length::px(8.0)))]));
         doc.set_style(n352, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
@@ -142790,6 +142975,7 @@ fn css_grid_subgrid_repeat_auto_fill_004(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n366, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n366, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n366, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n366, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()]], repeated: vec![vec!["y".to_string()]], after: vec![] }));
         doc.set_style(n366, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n366, RendererStyleValue::GridAutoRows(vec![GridTrackSize::Breadth(GridTrackBreadth::Length(Length::px(8.0)))]));
         doc.set_style(n366, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
@@ -143105,6 +143291,7 @@ fn css_grid_subgrid_repeat_auto_fill_004(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n380, RendererStyleValue::PaddingLeft(Length::px(0.0)));
         doc.set_style(n380, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
         doc.set_style(n380, RendererStyleValue::Display(Display::Grid));
+        doc.set_style(n380, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![], repeated: vec![vec!["y".to_string()]], after: vec![] }));
         doc.set_style(n380, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n380, RendererStyleValue::GridAutoRows(vec![GridTrackSize::Breadth(GridTrackBreadth::Length(Length::px(8.0)))]));
         doc.set_style(n380, RendererStyleValue::BackgroundColor(Color::from_rgba8(128, 128, 128, 255)));
@@ -145069,6 +145256,7 @@ fn css_grid_subgrid_repeat_auto_fill_005(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n2, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 2, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n2, RendererStyleValue::BackgroundColor(Color::BLACK));
         doc.set_style(n2, RendererStyleValue::BackgroundLinearGradient(None));
+        doc.set_style(n2, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec![], vec![]], repeated: vec![vec![]], after: vec![vec![], vec!["x".to_string()]] }));
         doc.set_style(n2, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
         doc.set_style(n2, RendererStyleValue::FontFamily(font_families_0()));
         doc.set_style(n2, RendererStyleValue::Color(Color::BLACK));
@@ -145143,6 +145331,7 @@ fn css_grid_subgrid_repeat_auto_fill_005(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n6, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 2, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n6, RendererStyleValue::BackgroundColor(Color::BLACK));
         doc.set_style(n6, RendererStyleValue::BackgroundLinearGradient(None));
+        doc.set_style(n6, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec![], vec![]], repeated: vec![vec!["x".to_string()]], after: vec![vec![], vec![], vec!["x".to_string()]] }));
         doc.set_style(n6, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
         doc.set_style(n6, RendererStyleValue::FontFamily(font_families_0()));
         doc.set_style(n6, RendererStyleValue::Color(Color::BLACK));
@@ -145217,6 +145406,7 @@ fn css_grid_subgrid_repeat_auto_fill_005(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n10, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 2, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n10, RendererStyleValue::BackgroundColor(Color::BLACK));
         doc.set_style(n10, RendererStyleValue::BackgroundLinearGradient(None));
+        doc.set_style(n10, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec![], vec![]], repeated: vec![vec!["x".to_string()]], after: vec![vec![], vec![], vec![], vec!["x".to_string()]] }));
         doc.set_style(n10, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
         doc.set_style(n10, RendererStyleValue::FontFamily(font_families_0()));
         doc.set_style(n10, RendererStyleValue::Color(Color::BLACK));
@@ -145291,6 +145481,7 @@ fn css_grid_subgrid_repeat_auto_fill_005(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n14, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 2, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n14, RendererStyleValue::BackgroundColor(Color::BLACK));
         doc.set_style(n14, RendererStyleValue::BackgroundLinearGradient(None));
+        doc.set_style(n14, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()], vec!["x".to_string()]], repeated: vec![vec!["x".to_string()]], after: vec![vec![], vec![], vec!["x".to_string()]] }));
         doc.set_style(n14, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
         doc.set_style(n14, RendererStyleValue::FontFamily(font_families_0()));
         doc.set_style(n14, RendererStyleValue::Color(Color::BLACK));
@@ -145365,6 +145556,7 @@ fn css_grid_subgrid_repeat_auto_fill_005(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n18, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 2, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n18, RendererStyleValue::BackgroundColor(Color::BLACK));
         doc.set_style(n18, RendererStyleValue::BackgroundLinearGradient(None));
+        doc.set_style(n18, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()], vec!["x".to_string()]], repeated: vec![vec!["x".to_string()]], after: vec![vec![], vec!["x".to_string()], vec![]] }));
         doc.set_style(n18, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
         doc.set_style(n18, RendererStyleValue::FontFamily(font_families_0()));
         doc.set_style(n18, RendererStyleValue::Color(Color::BLACK));
@@ -145439,6 +145631,7 @@ fn css_grid_subgrid_repeat_auto_fill_005(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n22, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 2, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n22, RendererStyleValue::BackgroundColor(Color::BLACK));
         doc.set_style(n22, RendererStyleValue::BackgroundLinearGradient(None));
+        doc.set_style(n22, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()], vec!["x".to_string()]], repeated: vec![vec!["x".to_string()]], after: vec![vec!["x".to_string()], vec!["x".to_string()], vec![]] }));
         doc.set_style(n22, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
         doc.set_style(n22, RendererStyleValue::FontFamily(font_families_0()));
         doc.set_style(n22, RendererStyleValue::Color(Color::BLACK));
@@ -145513,6 +145706,7 @@ fn css_grid_subgrid_repeat_auto_fill_005(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n26, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 2, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n26, RendererStyleValue::BackgroundColor(Color::BLACK));
         doc.set_style(n26, RendererStyleValue::BackgroundLinearGradient(None));
+        doc.set_style(n26, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec![], vec![]], repeated: vec![vec!["x".to_string()]], after: vec![vec![], vec![], vec![], vec![], vec!["x".to_string()]] }));
         doc.set_style(n26, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
         doc.set_style(n26, RendererStyleValue::FontFamily(font_families_0()));
         doc.set_style(n26, RendererStyleValue::Color(Color::BLACK));
@@ -145587,6 +145781,7 @@ fn css_grid_subgrid_repeat_auto_fill_005(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n30, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 2, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n30, RendererStyleValue::BackgroundColor(Color::BLACK));
         doc.set_style(n30, RendererStyleValue::BackgroundLinearGradient(None));
+        doc.set_style(n30, RendererStyleValue::GridTemplateColumns(GridTrackList::Subgrid(vec![vec![], vec![], vec![], vec!["x".to_string()]])));
         doc.set_style(n30, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
         doc.set_style(n30, RendererStyleValue::FontFamily(font_families_0()));
         doc.set_style(n30, RendererStyleValue::Color(Color::BLACK));
@@ -145661,6 +145856,7 @@ fn css_grid_subgrid_repeat_auto_fill_005(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n34, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 2, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n34, RendererStyleValue::BackgroundColor(Color::BLACK));
         doc.set_style(n34, RendererStyleValue::BackgroundLinearGradient(None));
+        doc.set_style(n34, RendererStyleValue::GridTemplateColumns(GridTrackList::Subgrid(vec![vec![], vec![], vec![], vec![], vec!["x".to_string()]])));
         doc.set_style(n34, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
         doc.set_style(n34, RendererStyleValue::FontFamily(font_families_0()));
         doc.set_style(n34, RendererStyleValue::Color(Color::BLACK));
@@ -145735,6 +145931,7 @@ fn css_grid_subgrid_repeat_auto_fill_005(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n38, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 2, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n38, RendererStyleValue::BackgroundColor(Color::BLACK));
         doc.set_style(n38, RendererStyleValue::BackgroundLinearGradient(None));
+        doc.set_style(n38, RendererStyleValue::GridTemplateColumns(GridTrackList::Subgrid(vec![vec![], vec![], vec![], vec![], vec![], vec!["x".to_string()]])));
         doc.set_style(n38, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
         doc.set_style(n38, RendererStyleValue::FontFamily(font_families_0()));
         doc.set_style(n38, RendererStyleValue::Color(Color::BLACK));
@@ -145809,6 +146006,7 @@ fn css_grid_subgrid_repeat_auto_fill_005(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n42, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 2, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n42, RendererStyleValue::BackgroundColor(Color::BLACK));
         doc.set_style(n42, RendererStyleValue::BackgroundLinearGradient(None));
+        doc.set_style(n42, RendererStyleValue::GridTemplateColumns(GridTrackList::Subgrid(vec![vec![], vec![], vec![], vec![], vec![], vec![], vec!["x".to_string()]])));
         doc.set_style(n42, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
         doc.set_style(n42, RendererStyleValue::FontFamily(font_families_0()));
         doc.set_style(n42, RendererStyleValue::Color(Color::BLACK));
@@ -145883,6 +146081,7 @@ fn css_grid_subgrid_repeat_auto_fill_005(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n46, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 2, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n46, RendererStyleValue::BackgroundColor(Color::BLACK));
         doc.set_style(n46, RendererStyleValue::BackgroundLinearGradient(None));
+        doc.set_style(n46, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec![], vec![]], repeated: vec![vec![]], after: vec![vec![], vec!["x".to_string()]] }));
         doc.set_style(n46, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
         doc.set_style(n46, RendererStyleValue::FontFamily(font_families_0()));
         doc.set_style(n46, RendererStyleValue::Color(Color::BLACK));
@@ -145957,6 +146156,7 @@ fn css_grid_subgrid_repeat_auto_fill_005(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n50, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 2, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n50, RendererStyleValue::BackgroundColor(Color::BLACK));
         doc.set_style(n50, RendererStyleValue::BackgroundLinearGradient(None));
+        doc.set_style(n50, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()], vec!["x".to_string()]], repeated: vec![vec![]], after: vec![vec![], vec!["x".to_string()]] }));
         doc.set_style(n50, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
         doc.set_style(n50, RendererStyleValue::FontFamily(font_families_0()));
         doc.set_style(n50, RendererStyleValue::Color(Color::BLACK));
@@ -146031,6 +146231,7 @@ fn css_grid_subgrid_repeat_auto_fill_005(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n54, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 2, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n54, RendererStyleValue::BackgroundColor(Color::BLACK));
         doc.set_style(n54, RendererStyleValue::BackgroundLinearGradient(None));
+        doc.set_style(n54, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()], vec!["x".to_string()]], repeated: vec![vec!["x".to_string()]], after: vec![vec![], vec![]] }));
         doc.set_style(n54, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
         doc.set_style(n54, RendererStyleValue::FontFamily(font_families_0()));
         doc.set_style(n54, RendererStyleValue::Color(Color::BLACK));
@@ -146105,6 +146306,7 @@ fn css_grid_subgrid_repeat_auto_fill_005(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n58, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 2, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n58, RendererStyleValue::BackgroundColor(Color::BLACK));
         doc.set_style(n58, RendererStyleValue::BackgroundLinearGradient(None));
+        doc.set_style(n58, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec![], vec![], vec![]], repeated: vec![vec![]], after: vec![vec!["x".to_string()]] }));
         doc.set_style(n58, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
         doc.set_style(n58, RendererStyleValue::FontFamily(font_families_0()));
         doc.set_style(n58, RendererStyleValue::Color(Color::BLACK));
@@ -146179,6 +146381,7 @@ fn css_grid_subgrid_repeat_auto_fill_005(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n62, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 2, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n62, RendererStyleValue::BackgroundColor(Color::BLACK));
         doc.set_style(n62, RendererStyleValue::BackgroundLinearGradient(None));
+        doc.set_style(n62, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec![], vec![], vec![], vec![]], repeated: vec![vec!["x".to_string()]], after: vec![vec!["x".to_string()]] }));
         doc.set_style(n62, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
         doc.set_style(n62, RendererStyleValue::FontFamily(font_families_0()));
         doc.set_style(n62, RendererStyleValue::Color(Color::BLACK));
@@ -146253,6 +146456,7 @@ fn css_grid_subgrid_repeat_auto_fill_005(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n66, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 2, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n66, RendererStyleValue::BackgroundColor(Color::BLACK));
         doc.set_style(n66, RendererStyleValue::BackgroundLinearGradient(None));
+        doc.set_style(n66, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec![], vec![], vec![], vec![]], repeated: vec![vec!["x".to_string()]], after: vec![vec!["x".to_string()]] }));
         doc.set_style(n66, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
         doc.set_style(n66, RendererStyleValue::FontFamily(font_families_0()));
         doc.set_style(n66, RendererStyleValue::Color(Color::BLACK));
@@ -146327,6 +146531,7 @@ fn css_grid_subgrid_repeat_auto_fill_005(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n70, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 2, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n70, RendererStyleValue::BackgroundColor(Color::BLACK));
         doc.set_style(n70, RendererStyleValue::BackgroundLinearGradient(None));
+        doc.set_style(n70, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![], repeated: vec![vec![]], after: vec![vec![], vec![], vec![], vec!["x".to_string()]] }));
         doc.set_style(n70, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
         doc.set_style(n70, RendererStyleValue::FontFamily(font_families_0()));
         doc.set_style(n70, RendererStyleValue::Color(Color::BLACK));
@@ -146401,6 +146606,7 @@ fn css_grid_subgrid_repeat_auto_fill_005(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n74, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 2, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n74, RendererStyleValue::BackgroundColor(Color::BLACK));
         doc.set_style(n74, RendererStyleValue::BackgroundLinearGradient(None));
+        doc.set_style(n74, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![], repeated: vec![vec!["x".to_string()]], after: vec![vec![], vec![], vec![], vec![], vec!["x".to_string()]] }));
         doc.set_style(n74, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
         doc.set_style(n74, RendererStyleValue::FontFamily(font_families_0()));
         doc.set_style(n74, RendererStyleValue::Color(Color::BLACK));
@@ -146475,6 +146681,7 @@ fn css_grid_subgrid_repeat_auto_fill_005(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n78, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 2, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n78, RendererStyleValue::BackgroundColor(Color::BLACK));
         doc.set_style(n78, RendererStyleValue::BackgroundLinearGradient(None));
+        doc.set_style(n78, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec![]], repeated: vec![vec!["x".to_string()]], after: vec![vec![], vec![], vec![], vec!["x".to_string()]] }));
         doc.set_style(n78, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
         doc.set_style(n78, RendererStyleValue::FontFamily(font_families_0()));
         doc.set_style(n78, RendererStyleValue::Color(Color::BLACK));
@@ -146549,6 +146756,7 @@ fn css_grid_subgrid_repeat_auto_fill_005(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n82, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 2, name: None }, end: GridLine::Span { count: 4, name: None } }));
         doc.set_style(n82, RendererStyleValue::BackgroundColor(Color::BLACK));
         doc.set_style(n82, RendererStyleValue::BackgroundLinearGradient(None));
+        doc.set_style(n82, RendererStyleValue::GridTemplateColumns(GridTrackList::RepeatedSubgrid { before: vec![vec![], vec![], vec![], vec![], vec![]], repeated: vec![vec![]], after: vec![vec!["x".to_string()]] }));
         doc.set_style(n82, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
         doc.set_style(n82, RendererStyleValue::FontFamily(font_families_0()));
         doc.set_style(n82, RendererStyleValue::Color(Color::BLACK));
@@ -148318,6 +148526,7 @@ fn css_grid_subgrid_repeat_auto_fill_007(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n2, RendererStyleValue::BackgroundColor(Color::BLACK));
         doc.set_style(n2, RendererStyleValue::BackgroundLinearGradient(None));
         doc.set_style(n2, RendererStyleValue::WritingMode(WritingMode::VerticalRl));
+        doc.set_style(n2, RendererStyleValue::GridTemplateRows(GridTrackList::RepeatedSubgrid { before: vec![vec![], vec![]], repeated: vec![vec![]], after: vec![vec![], vec!["x".to_string()]] }));
         doc.set_style(n2, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
         doc.set_style(n2, RendererStyleValue::FontFamily(font_families_0()));
         doc.set_style(n2, RendererStyleValue::Color(Color::BLACK));
@@ -148394,6 +148603,7 @@ fn css_grid_subgrid_repeat_auto_fill_007(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n6, RendererStyleValue::BackgroundColor(Color::BLACK));
         doc.set_style(n6, RendererStyleValue::BackgroundLinearGradient(None));
         doc.set_style(n6, RendererStyleValue::WritingMode(WritingMode::VerticalRl));
+        doc.set_style(n6, RendererStyleValue::GridTemplateRows(GridTrackList::RepeatedSubgrid { before: vec![vec![], vec![]], repeated: vec![vec!["x".to_string()]], after: vec![vec![], vec![], vec!["x".to_string()]] }));
         doc.set_style(n6, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
         doc.set_style(n6, RendererStyleValue::FontFamily(font_families_0()));
         doc.set_style(n6, RendererStyleValue::Color(Color::BLACK));
@@ -148470,6 +148680,7 @@ fn css_grid_subgrid_repeat_auto_fill_007(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n10, RendererStyleValue::BackgroundColor(Color::BLACK));
         doc.set_style(n10, RendererStyleValue::BackgroundLinearGradient(None));
         doc.set_style(n10, RendererStyleValue::WritingMode(WritingMode::VerticalRl));
+        doc.set_style(n10, RendererStyleValue::GridTemplateRows(GridTrackList::RepeatedSubgrid { before: vec![vec![], vec![]], repeated: vec![vec!["x".to_string()]], after: vec![vec![], vec![], vec![], vec!["x".to_string()]] }));
         doc.set_style(n10, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
         doc.set_style(n10, RendererStyleValue::FontFamily(font_families_0()));
         doc.set_style(n10, RendererStyleValue::Color(Color::BLACK));
@@ -148546,6 +148757,7 @@ fn css_grid_subgrid_repeat_auto_fill_007(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n14, RendererStyleValue::BackgroundColor(Color::BLACK));
         doc.set_style(n14, RendererStyleValue::BackgroundLinearGradient(None));
         doc.set_style(n14, RendererStyleValue::WritingMode(WritingMode::VerticalRl));
+        doc.set_style(n14, RendererStyleValue::GridTemplateRows(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()], vec!["x".to_string()]], repeated: vec![vec!["x".to_string()]], after: vec![vec![], vec![], vec!["x".to_string()]] }));
         doc.set_style(n14, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
         doc.set_style(n14, RendererStyleValue::FontFamily(font_families_0()));
         doc.set_style(n14, RendererStyleValue::Color(Color::BLACK));
@@ -148622,6 +148834,7 @@ fn css_grid_subgrid_repeat_auto_fill_007(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n18, RendererStyleValue::BackgroundColor(Color::BLACK));
         doc.set_style(n18, RendererStyleValue::BackgroundLinearGradient(None));
         doc.set_style(n18, RendererStyleValue::WritingMode(WritingMode::VerticalRl));
+        doc.set_style(n18, RendererStyleValue::GridTemplateRows(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()], vec!["x".to_string()]], repeated: vec![vec!["x".to_string()]], after: vec![vec![], vec!["x".to_string()], vec![]] }));
         doc.set_style(n18, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
         doc.set_style(n18, RendererStyleValue::FontFamily(font_families_0()));
         doc.set_style(n18, RendererStyleValue::Color(Color::BLACK));
@@ -148698,6 +148911,7 @@ fn css_grid_subgrid_repeat_auto_fill_007(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n22, RendererStyleValue::BackgroundColor(Color::BLACK));
         doc.set_style(n22, RendererStyleValue::BackgroundLinearGradient(None));
         doc.set_style(n22, RendererStyleValue::WritingMode(WritingMode::VerticalRl));
+        doc.set_style(n22, RendererStyleValue::GridTemplateRows(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()], vec!["x".to_string()]], repeated: vec![vec!["x".to_string()]], after: vec![vec!["x".to_string()], vec!["x".to_string()], vec![]] }));
         doc.set_style(n22, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
         doc.set_style(n22, RendererStyleValue::FontFamily(font_families_0()));
         doc.set_style(n22, RendererStyleValue::Color(Color::BLACK));
@@ -148774,6 +148988,7 @@ fn css_grid_subgrid_repeat_auto_fill_007(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n26, RendererStyleValue::BackgroundColor(Color::BLACK));
         doc.set_style(n26, RendererStyleValue::BackgroundLinearGradient(None));
         doc.set_style(n26, RendererStyleValue::WritingMode(WritingMode::VerticalRl));
+        doc.set_style(n26, RendererStyleValue::GridTemplateRows(GridTrackList::RepeatedSubgrid { before: vec![vec![], vec![]], repeated: vec![vec!["x".to_string()]], after: vec![vec![], vec![], vec![], vec![], vec!["x".to_string()]] }));
         doc.set_style(n26, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
         doc.set_style(n26, RendererStyleValue::FontFamily(font_families_0()));
         doc.set_style(n26, RendererStyleValue::Color(Color::BLACK));
@@ -148850,6 +149065,7 @@ fn css_grid_subgrid_repeat_auto_fill_007(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n30, RendererStyleValue::BackgroundColor(Color::BLACK));
         doc.set_style(n30, RendererStyleValue::BackgroundLinearGradient(None));
         doc.set_style(n30, RendererStyleValue::WritingMode(WritingMode::VerticalRl));
+        doc.set_style(n30, RendererStyleValue::GridTemplateRows(GridTrackList::Subgrid(vec![vec![], vec![], vec![], vec!["x".to_string()]])));
         doc.set_style(n30, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
         doc.set_style(n30, RendererStyleValue::FontFamily(font_families_0()));
         doc.set_style(n30, RendererStyleValue::Color(Color::BLACK));
@@ -148926,6 +149142,7 @@ fn css_grid_subgrid_repeat_auto_fill_007(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n34, RendererStyleValue::BackgroundColor(Color::BLACK));
         doc.set_style(n34, RendererStyleValue::BackgroundLinearGradient(None));
         doc.set_style(n34, RendererStyleValue::WritingMode(WritingMode::VerticalRl));
+        doc.set_style(n34, RendererStyleValue::GridTemplateRows(GridTrackList::Subgrid(vec![vec![], vec![], vec![], vec![], vec!["x".to_string()]])));
         doc.set_style(n34, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
         doc.set_style(n34, RendererStyleValue::FontFamily(font_families_0()));
         doc.set_style(n34, RendererStyleValue::Color(Color::BLACK));
@@ -149002,6 +149219,7 @@ fn css_grid_subgrid_repeat_auto_fill_007(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n38, RendererStyleValue::BackgroundColor(Color::BLACK));
         doc.set_style(n38, RendererStyleValue::BackgroundLinearGradient(None));
         doc.set_style(n38, RendererStyleValue::WritingMode(WritingMode::VerticalRl));
+        doc.set_style(n38, RendererStyleValue::GridTemplateRows(GridTrackList::Subgrid(vec![vec![], vec![], vec![], vec![], vec![], vec!["x".to_string()]])));
         doc.set_style(n38, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
         doc.set_style(n38, RendererStyleValue::FontFamily(font_families_0()));
         doc.set_style(n38, RendererStyleValue::Color(Color::BLACK));
@@ -149078,6 +149296,7 @@ fn css_grid_subgrid_repeat_auto_fill_007(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n42, RendererStyleValue::BackgroundColor(Color::BLACK));
         doc.set_style(n42, RendererStyleValue::BackgroundLinearGradient(None));
         doc.set_style(n42, RendererStyleValue::WritingMode(WritingMode::VerticalRl));
+        doc.set_style(n42, RendererStyleValue::GridTemplateRows(GridTrackList::Subgrid(vec![vec![], vec![], vec![], vec![], vec![], vec![], vec!["x".to_string()]])));
         doc.set_style(n42, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
         doc.set_style(n42, RendererStyleValue::FontFamily(font_families_0()));
         doc.set_style(n42, RendererStyleValue::Color(Color::BLACK));
@@ -149154,6 +149373,7 @@ fn css_grid_subgrid_repeat_auto_fill_007(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n46, RendererStyleValue::BackgroundColor(Color::BLACK));
         doc.set_style(n46, RendererStyleValue::BackgroundLinearGradient(None));
         doc.set_style(n46, RendererStyleValue::WritingMode(WritingMode::VerticalRl));
+        doc.set_style(n46, RendererStyleValue::GridTemplateRows(GridTrackList::RepeatedSubgrid { before: vec![vec![], vec![]], repeated: vec![vec![]], after: vec![vec![], vec!["x".to_string()]] }));
         doc.set_style(n46, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
         doc.set_style(n46, RendererStyleValue::FontFamily(font_families_0()));
         doc.set_style(n46, RendererStyleValue::Color(Color::BLACK));
@@ -149230,6 +149450,7 @@ fn css_grid_subgrid_repeat_auto_fill_007(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n50, RendererStyleValue::BackgroundColor(Color::BLACK));
         doc.set_style(n50, RendererStyleValue::BackgroundLinearGradient(None));
         doc.set_style(n50, RendererStyleValue::WritingMode(WritingMode::VerticalRl));
+        doc.set_style(n50, RendererStyleValue::GridTemplateRows(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()], vec!["x".to_string()]], repeated: vec![vec![]], after: vec![vec![], vec!["x".to_string()]] }));
         doc.set_style(n50, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
         doc.set_style(n50, RendererStyleValue::FontFamily(font_families_0()));
         doc.set_style(n50, RendererStyleValue::Color(Color::BLACK));
@@ -149306,6 +149527,7 @@ fn css_grid_subgrid_repeat_auto_fill_007(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n54, RendererStyleValue::BackgroundColor(Color::BLACK));
         doc.set_style(n54, RendererStyleValue::BackgroundLinearGradient(None));
         doc.set_style(n54, RendererStyleValue::WritingMode(WritingMode::VerticalRl));
+        doc.set_style(n54, RendererStyleValue::GridTemplateRows(GridTrackList::RepeatedSubgrid { before: vec![vec!["x".to_string()], vec!["x".to_string()]], repeated: vec![vec!["x".to_string()]], after: vec![vec![], vec![]] }));
         doc.set_style(n54, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
         doc.set_style(n54, RendererStyleValue::FontFamily(font_families_0()));
         doc.set_style(n54, RendererStyleValue::Color(Color::BLACK));
@@ -149382,6 +149604,7 @@ fn css_grid_subgrid_repeat_auto_fill_007(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n58, RendererStyleValue::BackgroundColor(Color::BLACK));
         doc.set_style(n58, RendererStyleValue::BackgroundLinearGradient(None));
         doc.set_style(n58, RendererStyleValue::WritingMode(WritingMode::VerticalRl));
+        doc.set_style(n58, RendererStyleValue::GridTemplateRows(GridTrackList::RepeatedSubgrid { before: vec![vec![], vec![], vec![]], repeated: vec![vec![]], after: vec![vec!["x".to_string()]] }));
         doc.set_style(n58, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
         doc.set_style(n58, RendererStyleValue::FontFamily(font_families_0()));
         doc.set_style(n58, RendererStyleValue::Color(Color::BLACK));
@@ -149458,6 +149681,7 @@ fn css_grid_subgrid_repeat_auto_fill_007(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n62, RendererStyleValue::BackgroundColor(Color::BLACK));
         doc.set_style(n62, RendererStyleValue::BackgroundLinearGradient(None));
         doc.set_style(n62, RendererStyleValue::WritingMode(WritingMode::VerticalRl));
+        doc.set_style(n62, RendererStyleValue::GridTemplateRows(GridTrackList::RepeatedSubgrid { before: vec![vec![], vec![], vec![], vec![]], repeated: vec![vec!["x".to_string()]], after: vec![vec!["x".to_string()]] }));
         doc.set_style(n62, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
         doc.set_style(n62, RendererStyleValue::FontFamily(font_families_0()));
         doc.set_style(n62, RendererStyleValue::Color(Color::BLACK));
@@ -149534,6 +149758,7 @@ fn css_grid_subgrid_repeat_auto_fill_007(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n66, RendererStyleValue::BackgroundColor(Color::BLACK));
         doc.set_style(n66, RendererStyleValue::BackgroundLinearGradient(None));
         doc.set_style(n66, RendererStyleValue::WritingMode(WritingMode::VerticalRl));
+        doc.set_style(n66, RendererStyleValue::GridTemplateRows(GridTrackList::RepeatedSubgrid { before: vec![vec![], vec![], vec![], vec![]], repeated: vec![vec!["x".to_string()]], after: vec![vec!["x".to_string()]] }));
         doc.set_style(n66, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
         doc.set_style(n66, RendererStyleValue::FontFamily(font_families_0()));
         doc.set_style(n66, RendererStyleValue::Color(Color::BLACK));
@@ -149610,6 +149835,7 @@ fn css_grid_subgrid_repeat_auto_fill_007(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n70, RendererStyleValue::BackgroundColor(Color::BLACK));
         doc.set_style(n70, RendererStyleValue::BackgroundLinearGradient(None));
         doc.set_style(n70, RendererStyleValue::WritingMode(WritingMode::VerticalRl));
+        doc.set_style(n70, RendererStyleValue::GridTemplateRows(GridTrackList::RepeatedSubgrid { before: vec![], repeated: vec![vec![]], after: vec![vec![], vec![], vec![], vec!["x".to_string()]] }));
         doc.set_style(n70, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
         doc.set_style(n70, RendererStyleValue::FontFamily(font_families_0()));
         doc.set_style(n70, RendererStyleValue::Color(Color::BLACK));
@@ -149686,6 +149912,7 @@ fn css_grid_subgrid_repeat_auto_fill_007(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n74, RendererStyleValue::BackgroundColor(Color::BLACK));
         doc.set_style(n74, RendererStyleValue::BackgroundLinearGradient(None));
         doc.set_style(n74, RendererStyleValue::WritingMode(WritingMode::VerticalRl));
+        doc.set_style(n74, RendererStyleValue::GridTemplateRows(GridTrackList::RepeatedSubgrid { before: vec![], repeated: vec![vec!["x".to_string()]], after: vec![vec![], vec![], vec![], vec![], vec!["x".to_string()]] }));
         doc.set_style(n74, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
         doc.set_style(n74, RendererStyleValue::FontFamily(font_families_0()));
         doc.set_style(n74, RendererStyleValue::Color(Color::BLACK));
@@ -149762,6 +149989,7 @@ fn css_grid_subgrid_repeat_auto_fill_007(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n78, RendererStyleValue::BackgroundColor(Color::BLACK));
         doc.set_style(n78, RendererStyleValue::BackgroundLinearGradient(None));
         doc.set_style(n78, RendererStyleValue::WritingMode(WritingMode::VerticalRl));
+        doc.set_style(n78, RendererStyleValue::GridTemplateRows(GridTrackList::RepeatedSubgrid { before: vec![vec![]], repeated: vec![vec!["x".to_string()]], after: vec![vec![], vec![], vec![], vec!["x".to_string()]] }));
         doc.set_style(n78, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
         doc.set_style(n78, RendererStyleValue::FontFamily(font_families_0()));
         doc.set_style(n78, RendererStyleValue::Color(Color::BLACK));
@@ -149838,6 +150066,7 @@ fn css_grid_subgrid_repeat_auto_fill_007(viewport: ViewportMetrics) -> Result<En
         doc.set_style(n82, RendererStyleValue::BackgroundColor(Color::BLACK));
         doc.set_style(n82, RendererStyleValue::BackgroundLinearGradient(None));
         doc.set_style(n82, RendererStyleValue::WritingMode(WritingMode::VerticalRl));
+        doc.set_style(n82, RendererStyleValue::GridTemplateRows(GridTrackList::RepeatedSubgrid { before: vec![vec![], vec![], vec![], vec![], vec![]], repeated: vec![vec![]], after: vec![vec!["x".to_string()]] }));
         doc.set_style(n82, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
         doc.set_style(n82, RendererStyleValue::FontFamily(font_families_0()));
         doc.set_style(n82, RendererStyleValue::Color(Color::BLACK));
@@ -157846,639 +158075,6 @@ fn css_grid_subgrid_standalone_axis_size_006(viewport: ViewportMetrics) -> Resul
     Ok(doc.into_engine())
 }
 
-// Source: subgrid_standalone-axis-size-007
-fn css_grid_subgrid_standalone_axis_size_007(viewport: ViewportMetrics) -> Result<Engine, EngineError> {
-    let (mut doc, vp) = base_doc(viewport);
-    doc.set_style(vp, RendererStyleValue::FontFamily(font_families_0()));
-    doc.set_style(vp, RendererStyleValue::MarginTop(Length::px(0.0)));
-    doc.set_style(vp, RendererStyleValue::MarginRight(Length::px(0.0)));
-    doc.set_style(vp, RendererStyleValue::MarginBottom(Length::px(0.0)));
-    doc.set_style(vp, RendererStyleValue::MarginLeft(Length::px(0.0)));
-    doc.set_style(vp, RendererStyleValue::PaddingTop(Length::px(20.0)));
-    doc.set_style(vp, RendererStyleValue::PaddingRight(Length::px(20.0)));
-    doc.set_style(vp, RendererStyleValue::PaddingBottom(Length::px(20.0)));
-    doc.set_style(vp, RendererStyleValue::PaddingLeft(Length::px(20.0)));
-    doc.set_style(vp, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
-    doc.set_style(vp, RendererStyleValue::FontFamily(font_families_0()));
-    doc.set_style(vp, RendererStyleValue::ListStyleType(ListStyleType::None));
-    let n1 = doc.create_node(ElementTag::Div);
-    doc.set_style(n1, RendererStyleValue::FontFamily(font_families_0()));
-    doc.set_style(n1, RendererStyleValue::ListStyleType(ListStyleType::None));
-    doc.set_style(n1, RendererStyleValue::MarginTop(Length::px(0.0)));
-    doc.set_style(n1, RendererStyleValue::MarginRight(Length::px(0.0)));
-    doc.set_style(n1, RendererStyleValue::MarginBottom(Length::px(0.0)));
-    doc.set_style(n1, RendererStyleValue::MarginLeft(Length::px(0.0)));
-    doc.set_style(n1, RendererStyleValue::PaddingTop(Length::px(0.0)));
-    doc.set_style(n1, RendererStyleValue::PaddingRight(Length::px(0.0)));
-    doc.set_style(n1, RendererStyleValue::PaddingBottom(Length::px(0.0)));
-    doc.set_style(n1, RendererStyleValue::PaddingLeft(Length::px(0.0)));
-    doc.set_style(n1, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
-    doc.set_style(n1, RendererStyleValue::BackgroundColor(Color::RED));
-    doc.set_style(n1, RendererStyleValue::BackgroundLinearGradient(None));
-    doc.set_style(n1, RendererStyleValue::Display(Display::InlineGrid));
-    doc.set_style(n1, RendererStyleValue::FontFamily(font_families_0()));
-    doc.append_child(vp, n1);
-    doc.set_attribute(n1, "class", "grid");
-        let n2 = doc.create_node(ElementTag::Div);
-        doc.set_style(n2, RendererStyleValue::FontFamily(font_families_0()));
-        doc.set_style(n2, RendererStyleValue::ListStyleType(ListStyleType::None));
-        doc.set_style(n2, RendererStyleValue::MarginTop(Length::px(0.0)));
-        doc.set_style(n2, RendererStyleValue::MarginRight(Length::px(0.0)));
-        doc.set_style(n2, RendererStyleValue::MarginBottom(Length::px(0.0)));
-        doc.set_style(n2, RendererStyleValue::MarginLeft(Length::px(0.0)));
-        doc.set_style(n2, RendererStyleValue::PaddingTop(Length::px(0.0)));
-        doc.set_style(n2, RendererStyleValue::PaddingRight(Length::px(0.0)));
-        doc.set_style(n2, RendererStyleValue::PaddingBottom(Length::px(0.0)));
-        doc.set_style(n2, RendererStyleValue::PaddingLeft(Length::px(0.0)));
-        doc.set_style(n2, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
-        doc.set_style(n2, RendererStyleValue::Display(Display::Grid));
-        doc.set_style(n2, RendererStyleValue::GridRow(GridPlacement { start: GridLine::Span { count: 2, name: None }, end: GridLine::Auto }));
-        doc.set_style(n2, RendererStyleValue::BackgroundColor(Color::from_rgba8(0, 128, 0, 255)));
-        doc.set_style(n2, RendererStyleValue::BackgroundLinearGradient(None));
-        doc.set_style(n2, RendererStyleValue::MinWidth(Length::min_content()));
-        doc.set_style(n2, RendererStyleValue::GridAutoFlow(GridAutoFlow { direction: GridAutoFlowDirection::Column, dense: false }));
-        doc.set_style(n2, RendererStyleValue::GridTemplateRows(GridTrackList::Subgrid(vec![])));
-        doc.set_style(n2, RendererStyleValue::FontFamily(font_families_0()));
-        doc.append_child(n1, n2);
-        doc.set_attribute(n2, "class", "subgrid");
-            let n3 = doc.create_node(ElementTag::Div);
-            doc.set_style(n3, RendererStyleValue::FontFamily(font_families_0()));
-            doc.set_style(n3, RendererStyleValue::ListStyleType(ListStyleType::None));
-            doc.set_style(n3, RendererStyleValue::Display(Display::Block));
-            doc.set_style(n3, RendererStyleValue::MarginTop(Length::px(0.0)));
-            doc.set_style(n3, RendererStyleValue::MarginRight(Length::px(0.0)));
-            doc.set_style(n3, RendererStyleValue::MarginBottom(Length::px(0.0)));
-            doc.set_style(n3, RendererStyleValue::MarginLeft(Length::px(0.0)));
-            doc.set_style(n3, RendererStyleValue::PaddingTop(Length::px(0.0)));
-            doc.set_style(n3, RendererStyleValue::PaddingRight(Length::px(0.0)));
-            doc.set_style(n3, RendererStyleValue::PaddingBottom(Length::px(0.0)));
-            doc.set_style(n3, RendererStyleValue::PaddingLeft(Length::px(0.0)));
-            doc.set_style(n3, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
-            doc.set_style(n3, RendererStyleValue::Height(Length::px(50.0)));
-            doc.set_style(n3, RendererStyleValue::Width(Length::px(100.0)));
-            doc.set_style(n3, RendererStyleValue::FontFamily(font_families_0()));
-            doc.append_child(n2, n3);
-            doc.set_attribute(n3, "class", "w100");
-            let n4 = doc.create_node(ElementTag::Div);
-            doc.set_style(n4, RendererStyleValue::FontFamily(font_families_0()));
-            doc.set_style(n4, RendererStyleValue::ListStyleType(ListStyleType::None));
-            doc.set_style(n4, RendererStyleValue::Display(Display::Block));
-            doc.set_style(n4, RendererStyleValue::MarginTop(Length::px(0.0)));
-            doc.set_style(n4, RendererStyleValue::MarginRight(Length::px(0.0)));
-            doc.set_style(n4, RendererStyleValue::MarginBottom(Length::px(0.0)));
-            doc.set_style(n4, RendererStyleValue::MarginLeft(Length::px(0.0)));
-            doc.set_style(n4, RendererStyleValue::PaddingTop(Length::px(0.0)));
-            doc.set_style(n4, RendererStyleValue::PaddingRight(Length::px(0.0)));
-            doc.set_style(n4, RendererStyleValue::PaddingBottom(Length::px(0.0)));
-            doc.set_style(n4, RendererStyleValue::PaddingLeft(Length::px(0.0)));
-            doc.set_style(n4, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
-            doc.set_style(n4, RendererStyleValue::Height(Length::px(50.0)));
-            doc.set_style(n4, RendererStyleValue::Width(Length::px(100.0)));
-            doc.set_style(n4, RendererStyleValue::FontFamily(font_families_0()));
-            doc.append_child(n2, n4);
-            doc.set_attribute(n4, "class", "w100");
-    Ok(doc.into_engine())
-}
-
-// Source: subgrid_standalone-axis-size-008
-fn css_grid_subgrid_standalone_axis_size_008(viewport: ViewportMetrics) -> Result<Engine, EngineError> {
-    let (mut doc, vp) = base_doc(viewport);
-    doc.set_style(vp, RendererStyleValue::FontFamily(font_families_0()));
-    doc.set_style(vp, RendererStyleValue::MarginTop(Length::px(0.0)));
-    doc.set_style(vp, RendererStyleValue::MarginRight(Length::px(0.0)));
-    doc.set_style(vp, RendererStyleValue::MarginBottom(Length::px(0.0)));
-    doc.set_style(vp, RendererStyleValue::MarginLeft(Length::px(0.0)));
-    doc.set_style(vp, RendererStyleValue::PaddingTop(Length::px(20.0)));
-    doc.set_style(vp, RendererStyleValue::PaddingRight(Length::px(20.0)));
-    doc.set_style(vp, RendererStyleValue::PaddingBottom(Length::px(20.0)));
-    doc.set_style(vp, RendererStyleValue::PaddingLeft(Length::px(20.0)));
-    doc.set_style(vp, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
-    doc.set_style(vp, RendererStyleValue::FontFamily(font_families_0()));
-    doc.set_style(vp, RendererStyleValue::ListStyleType(ListStyleType::None));
-    let n1 = doc.create_node(ElementTag::Div);
-    doc.set_style(n1, RendererStyleValue::FontFamily(font_families_0()));
-    doc.set_style(n1, RendererStyleValue::ListStyleType(ListStyleType::None));
-    doc.set_style(n1, RendererStyleValue::MarginTop(Length::px(0.0)));
-    doc.set_style(n1, RendererStyleValue::MarginRight(Length::px(0.0)));
-    doc.set_style(n1, RendererStyleValue::MarginBottom(Length::px(0.0)));
-    doc.set_style(n1, RendererStyleValue::MarginLeft(Length::px(0.0)));
-    doc.set_style(n1, RendererStyleValue::PaddingTop(Length::px(0.0)));
-    doc.set_style(n1, RendererStyleValue::PaddingRight(Length::px(0.0)));
-    doc.set_style(n1, RendererStyleValue::PaddingBottom(Length::px(0.0)));
-    doc.set_style(n1, RendererStyleValue::PaddingLeft(Length::px(0.0)));
-    doc.set_style(n1, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
-    doc.set_style(n1, RendererStyleValue::BackgroundColor(Color::from_rgba8(0, 128, 0, 255)));
-    doc.set_style(n1, RendererStyleValue::BackgroundLinearGradient(None));
-    doc.set_style(n1, RendererStyleValue::Display(Display::InlineGrid));
-    doc.set_style(n1, RendererStyleValue::GridTemplateColumns(GridTrackList::Tracks(vec![GridTrackComponent::Track(GridTrackSize::Breadth(GridTrackBreadth::Length(Length::px(100.0))))])));
-    doc.set_style(n1, RendererStyleValue::FontFamily(font_families_0()));
-    doc.append_child(vp, n1);
-    doc.set_attribute(n1, "class", "grid");
-        let n2 = doc.create_node(ElementTag::Div);
-        doc.set_style(n2, RendererStyleValue::FontFamily(font_families_0()));
-        doc.set_style(n2, RendererStyleValue::ListStyleType(ListStyleType::None));
-        doc.set_style(n2, RendererStyleValue::MarginTop(Length::px(0.0)));
-        doc.set_style(n2, RendererStyleValue::MarginRight(Length::px(0.0)));
-        doc.set_style(n2, RendererStyleValue::MarginBottom(Length::px(0.0)));
-        doc.set_style(n2, RendererStyleValue::MarginLeft(Length::px(0.0)));
-        doc.set_style(n2, RendererStyleValue::PaddingTop(Length::px(0.0)));
-        doc.set_style(n2, RendererStyleValue::PaddingRight(Length::px(0.0)));
-        doc.set_style(n2, RendererStyleValue::PaddingBottom(Length::px(0.0)));
-        doc.set_style(n2, RendererStyleValue::PaddingLeft(Length::px(0.0)));
-        doc.set_style(n2, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
-        doc.set_style(n2, RendererStyleValue::Height(Length::px(100.0)));
-        doc.set_style(n2, RendererStyleValue::Display(Display::Grid));
-        doc.set_style(n2, RendererStyleValue::GridTemplateColumns(GridTrackList::Subgrid(vec![])));
-        doc.set_style(n2, RendererStyleValue::FontFamily(font_families_0()));
-        doc.append_child(n1, n2);
-        doc.set_attribute(n2, "class", "subgrid");
-            let n3 = doc.create_node(ElementTag::Div);
-            doc.set_style(n3, RendererStyleValue::FontFamily(font_families_0()));
-            doc.set_style(n3, RendererStyleValue::ListStyleType(ListStyleType::None));
-            doc.set_style(n3, RendererStyleValue::Display(Display::Block));
-            doc.set_style(n3, RendererStyleValue::MarginTop(Length::px(0.0)));
-            doc.set_style(n3, RendererStyleValue::MarginRight(Length::px(0.0)));
-            doc.set_style(n3, RendererStyleValue::MarginBottom(Length::px(0.0)));
-            doc.set_style(n3, RendererStyleValue::MarginLeft(Length::px(0.0)));
-            doc.set_style(n3, RendererStyleValue::PaddingTop(Length::px(0.0)));
-            doc.set_style(n3, RendererStyleValue::PaddingRight(Length::px(0.0)));
-            doc.set_style(n3, RendererStyleValue::PaddingBottom(Length::px(0.0)));
-            doc.set_style(n3, RendererStyleValue::PaddingLeft(Length::px(0.0)));
-            doc.set_style(n3, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
-            doc.set_style(n3, RendererStyleValue::Height(Length::px(200.0)));
-            doc.set_style(n3, RendererStyleValue::FontFamily(font_families_0()));
-            doc.append_child(n2, n3);
-            doc.set_attribute(n3, "class", "h200");
-    Ok(doc.into_engine())
-}
-
-// Source: subgrid_standalone-axis-size-009
-fn css_grid_subgrid_standalone_axis_size_009(viewport: ViewportMetrics) -> Result<Engine, EngineError> {
-    let (mut doc, vp) = base_doc(viewport);
-    doc.set_style(vp, RendererStyleValue::FontFamily(font_families_0()));
-    doc.set_style(vp, RendererStyleValue::MarginTop(Length::px(0.0)));
-    doc.set_style(vp, RendererStyleValue::MarginRight(Length::px(0.0)));
-    doc.set_style(vp, RendererStyleValue::MarginBottom(Length::px(0.0)));
-    doc.set_style(vp, RendererStyleValue::MarginLeft(Length::px(0.0)));
-    doc.set_style(vp, RendererStyleValue::PaddingTop(Length::px(20.0)));
-    doc.set_style(vp, RendererStyleValue::PaddingRight(Length::px(20.0)));
-    doc.set_style(vp, RendererStyleValue::PaddingBottom(Length::px(20.0)));
-    doc.set_style(vp, RendererStyleValue::PaddingLeft(Length::px(20.0)));
-    doc.set_style(vp, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
-    doc.set_style(vp, RendererStyleValue::FontFamily(font_families_0()));
-    doc.set_style(vp, RendererStyleValue::ListStyleType(ListStyleType::None));
-    let n1 = doc.create_node(ElementTag::Div);
-    doc.set_style(n1, RendererStyleValue::FontFamily(font_families_0()));
-    doc.set_style(n1, RendererStyleValue::ListStyleType(ListStyleType::None));
-    doc.set_style(n1, RendererStyleValue::MarginTop(Length::px(0.0)));
-    doc.set_style(n1, RendererStyleValue::MarginRight(Length::px(0.0)));
-    doc.set_style(n1, RendererStyleValue::MarginBottom(Length::px(0.0)));
-    doc.set_style(n1, RendererStyleValue::MarginLeft(Length::px(0.0)));
-    doc.set_style(n1, RendererStyleValue::PaddingTop(Length::px(0.0)));
-    doc.set_style(n1, RendererStyleValue::PaddingRight(Length::px(0.0)));
-    doc.set_style(n1, RendererStyleValue::PaddingBottom(Length::px(0.0)));
-    doc.set_style(n1, RendererStyleValue::PaddingLeft(Length::px(0.0)));
-    doc.set_style(n1, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
-    doc.set_style(n1, RendererStyleValue::Display(Display::InlineGrid));
-    doc.set_style(n1, RendererStyleValue::GridTemplateRows(GridTrackList::Tracks(vec![GridTrackComponent::Track(GridTrackSize::MinMax { min: GridTrackBreadth::Auto, max: GridTrackBreadth::Length(Length::px(100.0)) })])));
-    doc.set_style(n1, RendererStyleValue::GridTemplateColumns(GridTrackList::Tracks(vec![GridTrackComponent::Track(GridTrackSize::Breadth(GridTrackBreadth::Length(Length::px(100.0))))])));
-    doc.set_style(n1, RendererStyleValue::FontFamily(font_families_0()));
-    doc.append_child(vp, n1);
-    doc.set_attribute(n1, "class", "grid");
-        let n2 = doc.create_node(ElementTag::Div);
-        doc.set_style(n2, RendererStyleValue::FontFamily(font_families_0()));
-        doc.set_style(n2, RendererStyleValue::ListStyleType(ListStyleType::None));
-        doc.set_style(n2, RendererStyleValue::MarginTop(Length::px(0.0)));
-        doc.set_style(n2, RendererStyleValue::MarginRight(Length::px(0.0)));
-        doc.set_style(n2, RendererStyleValue::MarginBottom(Length::px(0.0)));
-        doc.set_style(n2, RendererStyleValue::MarginLeft(Length::px(0.0)));
-        doc.set_style(n2, RendererStyleValue::PaddingTop(Length::px(0.0)));
-        doc.set_style(n2, RendererStyleValue::PaddingRight(Length::px(0.0)));
-        doc.set_style(n2, RendererStyleValue::PaddingBottom(Length::px(0.0)));
-        doc.set_style(n2, RendererStyleValue::PaddingLeft(Length::px(0.0)));
-        doc.set_style(n2, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
-        doc.set_style(n2, RendererStyleValue::Height(Length::percent(100.0)));
-        doc.set_style(n2, RendererStyleValue::Display(Display::Grid));
-        doc.set_style(n2, RendererStyleValue::BackgroundColor(Color::from_rgba8(0, 128, 0, 255)));
-        doc.set_style(n2, RendererStyleValue::BackgroundLinearGradient(None));
-        doc.set_style(n2, RendererStyleValue::GridTemplateColumns(GridTrackList::Subgrid(vec![])));
-        doc.set_style(n2, RendererStyleValue::FontFamily(font_families_0()));
-        doc.append_child(n1, n2);
-        doc.set_attribute(n2, "class", "subgrid");
-            let n3 = doc.create_node(ElementTag::Div);
-            doc.set_style(n3, RendererStyleValue::FontFamily(font_families_0()));
-            doc.set_style(n3, RendererStyleValue::ListStyleType(ListStyleType::None));
-            doc.set_style(n3, RendererStyleValue::Display(Display::Block));
-            doc.set_style(n3, RendererStyleValue::MarginTop(Length::px(0.0)));
-            doc.set_style(n3, RendererStyleValue::MarginRight(Length::px(0.0)));
-            doc.set_style(n3, RendererStyleValue::MarginBottom(Length::px(0.0)));
-            doc.set_style(n3, RendererStyleValue::MarginLeft(Length::px(0.0)));
-            doc.set_style(n3, RendererStyleValue::PaddingTop(Length::px(0.0)));
-            doc.set_style(n3, RendererStyleValue::PaddingRight(Length::px(0.0)));
-            doc.set_style(n3, RendererStyleValue::PaddingBottom(Length::px(0.0)));
-            doc.set_style(n3, RendererStyleValue::PaddingLeft(Length::px(0.0)));
-            doc.set_style(n3, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
-            doc.set_style(n3, RendererStyleValue::Height(Length::px(200.0)));
-            doc.set_style(n3, RendererStyleValue::FontFamily(font_families_0()));
-            doc.append_child(n2, n3);
-            doc.set_attribute(n3, "class", "h200");
-    Ok(doc.into_engine())
-}
-
-// Source: subgrid_sticky-subgrid-item-ref
-fn css_grid_subgrid_sticky_subgrid_item_ref(viewport: ViewportMetrics) -> Result<Engine, EngineError> {
-    let (mut doc, vp) = base_doc(viewport);
-    doc.set_style(vp, RendererStyleValue::FontFamily(font_families_0()));
-    doc.set_style(vp, RendererStyleValue::MarginTop(Length::px(0.0)));
-    doc.set_style(vp, RendererStyleValue::MarginRight(Length::px(0.0)));
-    doc.set_style(vp, RendererStyleValue::MarginBottom(Length::px(0.0)));
-    doc.set_style(vp, RendererStyleValue::MarginLeft(Length::px(0.0)));
-    doc.set_style(vp, RendererStyleValue::PaddingTop(Length::px(20.0)));
-    doc.set_style(vp, RendererStyleValue::PaddingRight(Length::px(20.0)));
-    doc.set_style(vp, RendererStyleValue::PaddingBottom(Length::px(20.0)));
-    doc.set_style(vp, RendererStyleValue::PaddingLeft(Length::px(20.0)));
-    doc.set_style(vp, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
-    doc.set_style(vp, RendererStyleValue::FontFamily(font_families_0()));
-    doc.set_style(vp, RendererStyleValue::ListStyleType(ListStyleType::None));
-    let n1 = doc.create_node(ElementTag::Div);
-    doc.set_style(n1, RendererStyleValue::FontFamily(font_families_0()));
-    doc.set_style(n1, RendererStyleValue::ListStyleType(ListStyleType::None));
-    doc.set_style(n1, RendererStyleValue::Display(Display::Block));
-    doc.set_style(n1, RendererStyleValue::MarginTop(Length::px(0.0)));
-    doc.set_style(n1, RendererStyleValue::MarginRight(Length::px(0.0)));
-    doc.set_style(n1, RendererStyleValue::MarginBottom(Length::px(0.0)));
-    doc.set_style(n1, RendererStyleValue::MarginLeft(Length::px(0.0)));
-    doc.set_style(n1, RendererStyleValue::PaddingTop(Length::px(0.0)));
-    doc.set_style(n1, RendererStyleValue::PaddingRight(Length::px(0.0)));
-    doc.set_style(n1, RendererStyleValue::PaddingBottom(Length::px(0.0)));
-    doc.set_style(n1, RendererStyleValue::PaddingLeft(Length::px(0.0)));
-    doc.set_style(n1, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
-    doc.set_style(n1, RendererStyleValue::BorderTopWidth(10));
-    doc.set_style(n1, RendererStyleValue::BorderTopStyle(BorderStyle::Solid));
-    doc.set_style(n1, RendererStyleValue::BorderTopColor(StyleColor::Resolved(Color::from_rgba8(255, 165, 0, 255))));
-    doc.set_style(n1, RendererStyleValue::BorderRightWidth(10));
-    doc.set_style(n1, RendererStyleValue::BorderRightStyle(BorderStyle::Solid));
-    doc.set_style(n1, RendererStyleValue::BorderRightColor(StyleColor::Resolved(Color::from_rgba8(255, 165, 0, 255))));
-    doc.set_style(n1, RendererStyleValue::BorderBottomWidth(10));
-    doc.set_style(n1, RendererStyleValue::BorderBottomStyle(BorderStyle::Solid));
-    doc.set_style(n1, RendererStyleValue::BorderBottomColor(StyleColor::Resolved(Color::from_rgba8(255, 165, 0, 255))));
-    doc.set_style(n1, RendererStyleValue::BorderLeftWidth(10));
-    doc.set_style(n1, RendererStyleValue::BorderLeftStyle(BorderStyle::Solid));
-    doc.set_style(n1, RendererStyleValue::BorderLeftColor(StyleColor::Resolved(Color::from_rgba8(255, 165, 0, 255))));
-    doc.set_style(n1, RendererStyleValue::Height(Length::px(400.0)));
-    doc.set_style(n1, RendererStyleValue::FontFamily(font_families_0()));
-    doc.append_child(vp, n1);
-    Ok(doc.into_engine())
-}
-
-// Source: subgrid_subgrid-baseline-001-ref
-fn css_grid_subgrid_subgrid_baseline_001_ref(viewport: ViewportMetrics) -> Result<Engine, EngineError> {
-    let (mut doc, html, vp) = root_doc(viewport);
-    doc.set_style(vp, RendererStyleValue::FontFamily(font_families_0()));
-    doc.set_style(html, RendererStyleValue::MarginTop(Length::px(0.0)));
-    doc.set_style(html, RendererStyleValue::MarginRight(Length::px(0.0)));
-    doc.set_style(html, RendererStyleValue::MarginBottom(Length::px(0.0)));
-    doc.set_style(html, RendererStyleValue::MarginLeft(Length::px(0.0)));
-    doc.set_style(html, RendererStyleValue::PaddingTop(Length::px(0.0)));
-    doc.set_style(html, RendererStyleValue::PaddingRight(Length::px(0.0)));
-    doc.set_style(html, RendererStyleValue::PaddingBottom(Length::px(0.0)));
-    doc.set_style(html, RendererStyleValue::PaddingLeft(Length::px(0.0)));
-    doc.set_style(html, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
-    doc.set_style(html, RendererStyleValue::Color(Color::BLACK));
-    doc.set_style(html, RendererStyleValue::BackgroundColor(Color::WHITE));
-    doc.set_style(html, RendererStyleValue::FontSize(16.0));
-    doc.set_style(html, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
-    doc.set_style(vp, RendererStyleValue::MarginTop(Length::px(0.0)));
-    doc.set_style(vp, RendererStyleValue::MarginRight(Length::px(0.0)));
-    doc.set_style(vp, RendererStyleValue::MarginBottom(Length::px(0.0)));
-    doc.set_style(vp, RendererStyleValue::MarginLeft(Length::px(0.0)));
-    doc.set_style(vp, RendererStyleValue::PaddingTop(Length::px(0.0)));
-    doc.set_style(vp, RendererStyleValue::PaddingRight(Length::px(0.0)));
-    doc.set_style(vp, RendererStyleValue::PaddingBottom(Length::px(0.0)));
-    doc.set_style(vp, RendererStyleValue::PaddingLeft(Length::px(0.0)));
-    doc.set_style(vp, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
-    doc.set_style(vp, RendererStyleValue::Color(Color::BLACK));
-    doc.set_style(vp, RendererStyleValue::BackgroundColor(Color::WHITE));
-    doc.set_style(vp, RendererStyleValue::FontSize(16.0));
-    doc.set_style(vp, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
-    doc.set_style(vp, RendererStyleValue::FontFamily(font_families_0()));
-    doc.set_style(vp, RendererStyleValue::ListStyleType(ListStyleType::None));
-    let n1 = doc.create_node(ElementTag::Div);
-    doc.set_style(n1, RendererStyleValue::FontFamily(font_families_0()));
-    doc.set_style(n1, RendererStyleValue::ListStyleType(ListStyleType::None));
-    doc.set_style(n1, RendererStyleValue::MarginTop(Length::px(0.0)));
-    doc.set_style(n1, RendererStyleValue::MarginRight(Length::px(0.0)));
-    doc.set_style(n1, RendererStyleValue::MarginBottom(Length::px(0.0)));
-    doc.set_style(n1, RendererStyleValue::MarginLeft(Length::px(0.0)));
-    doc.set_style(n1, RendererStyleValue::PaddingTop(Length::px(0.0)));
-    doc.set_style(n1, RendererStyleValue::PaddingRight(Length::px(0.0)));
-    doc.set_style(n1, RendererStyleValue::PaddingBottom(Length::px(0.0)));
-    doc.set_style(n1, RendererStyleValue::PaddingLeft(Length::px(0.0)));
-    doc.set_style(n1, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
-    doc.set_style(n1, RendererStyleValue::Display(Display::Grid));
-    doc.set_style(n1, RendererStyleValue::GridTemplateRows(GridTrackList::Tracks(vec![GridTrackComponent::Track(GridTrackSize::Breadth(GridTrackBreadth::Length(Length::px(20.0)))), GridTrackComponent::Repeat { repetition: GridRepetition::Count(4), tracks: vec![GridTrackComponent::Track(GridTrackSize::Breadth(GridTrackBreadth::Auto))] }, GridTrackComponent::Track(GridTrackSize::Breadth(GridTrackBreadth::Length(Length::px(30.0))))])));
-    doc.set_style(n1, RendererStyleValue::GridTemplateColumns(GridTrackList::Tracks(vec![GridTrackComponent::Track(GridTrackSize::Breadth(GridTrackBreadth::Length(Length::px(30.0)))), GridTrackComponent::Repeat { repetition: GridRepetition::Count(4), tracks: vec![GridTrackComponent::Track(GridTrackSize::Breadth(GridTrackBreadth::Auto))] }, GridTrackComponent::Track(GridTrackSize::Breadth(GridTrackBreadth::Length(Length::px(20.0))))])));
-    doc.set_style(n1, RendererStyleValue::AlignContent(ContentAlignment::new(ContentPosition::Start)));
-    doc.set_style(n1, RendererStyleValue::JustifyContent(ContentAlignment::new(ContentPosition::Start)));
-    doc.set_style(n1, RendererStyleValue::AlignItems(ItemAlignment::new(ItemPosition::Baseline)));
-    doc.set_style(n1, RendererStyleValue::JustifyItems(ItemAlignment::new(ItemPosition::Start)));
-    doc.set_style(n1, RendererStyleValue::BorderTopWidth(1));
-    doc.set_style(n1, RendererStyleValue::BorderTopStyle(BorderStyle::Solid));
-    doc.set_style(n1, RendererStyleValue::BorderRightWidth(1));
-    doc.set_style(n1, RendererStyleValue::BorderRightStyle(BorderStyle::Solid));
-    doc.set_style(n1, RendererStyleValue::BorderBottomWidth(1));
-    doc.set_style(n1, RendererStyleValue::BorderBottomStyle(BorderStyle::Solid));
-    doc.set_style(n1, RendererStyleValue::BorderLeftWidth(1));
-    doc.set_style(n1, RendererStyleValue::BorderLeftStyle(BorderStyle::Solid));
-    doc.set_style(n1, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
-    doc.set_style(n1, RendererStyleValue::FontFamily(font_families_0()));
-    doc.set_style(n1, RendererStyleValue::Color(Color::BLACK));
-    doc.set_style(n1, RendererStyleValue::FontSize(16.0));
-    doc.append_child(vp, n1);
-    doc.set_attribute(n1, "class", "grid");
-        let n2 = doc.create_node(ElementTag::Div);
-        doc.set_style(n2, RendererStyleValue::FontFamily(font_families_0()));
-        doc.set_style(n2, RendererStyleValue::ListStyleType(ListStyleType::None));
-        doc.set_style(n2, RendererStyleValue::MarginTop(Length::px(0.0)));
-        doc.set_style(n2, RendererStyleValue::MarginRight(Length::px(0.0)));
-        doc.set_style(n2, RendererStyleValue::MarginBottom(Length::px(0.0)));
-        doc.set_style(n2, RendererStyleValue::MarginLeft(Length::px(0.0)));
-        doc.set_style(n2, RendererStyleValue::PaddingTop(Length::px(0.0)));
-        doc.set_style(n2, RendererStyleValue::PaddingRight(Length::px(0.0)));
-        doc.set_style(n2, RendererStyleValue::PaddingBottom(Length::px(0.0)));
-        doc.set_style(n2, RendererStyleValue::PaddingLeft(Length::px(0.0)));
-        doc.set_style(n2, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
-        doc.set_style(n2, RendererStyleValue::GridRow(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Auto }));
-        doc.set_style(n2, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: None }, end: GridLine::Auto }));
-        doc.set_style(n2, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
-        doc.set_style(n2, RendererStyleValue::FontFamily(font_families_0()));
-        doc.set_style(n2, RendererStyleValue::Color(Color::BLACK));
-        doc.set_style(n2, RendererStyleValue::FontSize(16.0));
-        doc.append_child(n1, n2);
-        doc.set_attribute(n2, "style", "grid-area:3/1");
-            let n3 = doc.create_node(ElementTag::Text);
-            doc.set_style(n3, RendererStyleValue::FontSize(16.0));
-            doc.set_style(n3, RendererStyleValue::FontFamily(font_families_0()));
-            doc.set_style(n3, RendererStyleValue::Color(Color::BLACK));
-            doc.set_style(n3, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
-            doc.set_node_state(n3, RendererNodeState::Text(Some("A\u{a0}".to_string())));
-            doc.append_child(n2, n3);
-        let n4 = doc.create_node(ElementTag::Div);
-        doc.set_style(n4, RendererStyleValue::FontFamily(font_families_0()));
-        doc.set_style(n4, RendererStyleValue::ListStyleType(ListStyleType::None));
-        doc.set_style(n4, RendererStyleValue::Display(Display::Block));
-        doc.set_style(n4, RendererStyleValue::MarginTop(Length::px(0.0)));
-        doc.set_style(n4, RendererStyleValue::MarginRight(Length::px(0.0)));
-        doc.set_style(n4, RendererStyleValue::MarginBottom(Length::px(0.0)));
-        doc.set_style(n4, RendererStyleValue::MarginLeft(Length::px(0.0)));
-        doc.set_style(n4, RendererStyleValue::PaddingTop(Length::px(0.0)));
-        doc.set_style(n4, RendererStyleValue::PaddingRight(Length::px(0.0)));
-        doc.set_style(n4, RendererStyleValue::PaddingBottom(Length::px(0.0)));
-        doc.set_style(n4, RendererStyleValue::PaddingLeft(Length::px(0.0)));
-        doc.set_style(n4, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
-        doc.set_style(n4, RendererStyleValue::BackgroundColor(Color::from_rgba8(255, 255, 0, 255)));
-        doc.set_style(n4, RendererStyleValue::BackgroundLinearGradient(None));
-        doc.set_style(n4, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 2, name: None }, end: GridLine::Span { count: 4, name: None } }));
-        doc.set_style(n4, RendererStyleValue::GridRow(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 2, name: None } }));
-        doc.set_style(n4, RendererStyleValue::MinWidth(Length::px(10.0)));
-        doc.set_style(n4, RendererStyleValue::MinHeight(Length::px(0.0)));
-        doc.set_style(n4, RendererStyleValue::PaddingTop(Length::px(20.0)));
-        doc.set_style(n4, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
-        doc.set_style(n4, RendererStyleValue::FontFamily(font_families_0()));
-        doc.set_style(n4, RendererStyleValue::Color(Color::BLACK));
-        doc.set_style(n4, RendererStyleValue::FontSize(16.0));
-        doc.append_child(n1, n4);
-        doc.set_attribute(n4, "class", "subgrid");
-            let n5 = doc.create_node(ElementTag::Div);
-            doc.set_style(n5, RendererStyleValue::FontFamily(font_families_0()));
-            doc.set_style(n5, RendererStyleValue::ListStyleType(ListStyleType::None));
-            doc.set_style(n5, RendererStyleValue::MarginTop(Length::px(0.0)));
-            doc.set_style(n5, RendererStyleValue::MarginRight(Length::px(0.0)));
-            doc.set_style(n5, RendererStyleValue::MarginBottom(Length::px(0.0)));
-            doc.set_style(n5, RendererStyleValue::MarginLeft(Length::px(0.0)));
-            doc.set_style(n5, RendererStyleValue::PaddingTop(Length::px(0.0)));
-            doc.set_style(n5, RendererStyleValue::PaddingRight(Length::px(0.0)));
-            doc.set_style(n5, RendererStyleValue::PaddingBottom(Length::px(0.0)));
-            doc.set_style(n5, RendererStyleValue::PaddingLeft(Length::px(0.0)));
-            doc.set_style(n5, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
-            doc.set_style(n5, RendererStyleValue::Display(Display::Block));
-            doc.set_style(n5, RendererStyleValue::MinWidth(Length::px(20.0)));
-            doc.set_style(n5, RendererStyleValue::MinHeight(Length::px(10.0)));
-            doc.set_style(n5, RendererStyleValue::FontSize(128.0));
-            doc.set_style(n5, RendererStyleValue::BackgroundColor(Color::from_rgba8(192, 192, 192, 255)));
-            doc.set_style(n5, RendererStyleValue::BackgroundLinearGradient(None));
-            doc.set_style(n5, RendererStyleValue::Width(Length::px(20.0)));
-            doc.set_style(n5, RendererStyleValue::Height(Length::px(10.0)));
-            doc.set_style(n5, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
-            doc.set_style(n5, RendererStyleValue::FontFamily(font_families_0()));
-            doc.set_style(n5, RendererStyleValue::Color(Color::BLACK));
-            doc.append_child(n4, n5);
-            let n6 = doc.create_node(ElementTag::Div);
-            doc.set_style(n6, RendererStyleValue::FontFamily(font_families_0()));
-            doc.set_style(n6, RendererStyleValue::ListStyleType(ListStyleType::None));
-            doc.set_style(n6, RendererStyleValue::MarginTop(Length::px(0.0)));
-            doc.set_style(n6, RendererStyleValue::MarginRight(Length::px(0.0)));
-            doc.set_style(n6, RendererStyleValue::MarginBottom(Length::px(0.0)));
-            doc.set_style(n6, RendererStyleValue::MarginLeft(Length::px(0.0)));
-            doc.set_style(n6, RendererStyleValue::PaddingTop(Length::px(0.0)));
-            doc.set_style(n6, RendererStyleValue::PaddingRight(Length::px(0.0)));
-            doc.set_style(n6, RendererStyleValue::PaddingBottom(Length::px(0.0)));
-            doc.set_style(n6, RendererStyleValue::PaddingLeft(Length::px(0.0)));
-            doc.set_style(n6, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
-            doc.set_style(n6, RendererStyleValue::Display(Display::Block));
-            doc.set_style(n6, RendererStyleValue::MinWidth(Length::px(20.0)));
-            doc.set_style(n6, RendererStyleValue::MinHeight(Length::px(10.0)));
-            doc.set_style(n6, RendererStyleValue::FontSize(128.0));
-            doc.set_style(n6, RendererStyleValue::BackgroundColor(Color::from_rgba8(192, 192, 192, 255)));
-            doc.set_style(n6, RendererStyleValue::BackgroundLinearGradient(None));
-            doc.set_style(n6, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
-            doc.set_style(n6, RendererStyleValue::FontFamily(font_families_0()));
-            doc.set_style(n6, RendererStyleValue::Color(Color::BLACK));
-            doc.append_child(n4, n6);
-                let n7 = doc.create_node(ElementTag::Text);
-                doc.set_style(n7, RendererStyleValue::FontSize(128.0));
-                doc.set_style(n7, RendererStyleValue::FontFamily(font_families_0()));
-                doc.set_style(n7, RendererStyleValue::Color(Color::BLACK));
-                doc.set_style(n7, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
-                doc.set_node_state(n7, RendererNodeState::Text(Some("\u{a0}A".to_string())));
-                doc.append_child(n6, n7);
-    Ok(doc.into_engine())
-}
-
-// Source: subgrid_subgrid-baseline-001
-fn css_grid_subgrid_subgrid_baseline_001(viewport: ViewportMetrics) -> Result<Engine, EngineError> {
-    let (mut doc, html, vp) = root_doc(viewport);
-    doc.set_style(vp, RendererStyleValue::FontFamily(font_families_0()));
-    doc.set_style(html, RendererStyleValue::MarginTop(Length::px(0.0)));
-    doc.set_style(html, RendererStyleValue::MarginRight(Length::px(0.0)));
-    doc.set_style(html, RendererStyleValue::MarginBottom(Length::px(0.0)));
-    doc.set_style(html, RendererStyleValue::MarginLeft(Length::px(0.0)));
-    doc.set_style(html, RendererStyleValue::PaddingTop(Length::px(0.0)));
-    doc.set_style(html, RendererStyleValue::PaddingRight(Length::px(0.0)));
-    doc.set_style(html, RendererStyleValue::PaddingBottom(Length::px(0.0)));
-    doc.set_style(html, RendererStyleValue::PaddingLeft(Length::px(0.0)));
-    doc.set_style(html, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
-    doc.set_style(html, RendererStyleValue::Color(Color::BLACK));
-    doc.set_style(html, RendererStyleValue::BackgroundColor(Color::WHITE));
-    doc.set_style(html, RendererStyleValue::FontSize(16.0));
-    doc.set_style(html, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
-    doc.set_style(vp, RendererStyleValue::MarginTop(Length::px(0.0)));
-    doc.set_style(vp, RendererStyleValue::MarginRight(Length::px(0.0)));
-    doc.set_style(vp, RendererStyleValue::MarginBottom(Length::px(0.0)));
-    doc.set_style(vp, RendererStyleValue::MarginLeft(Length::px(0.0)));
-    doc.set_style(vp, RendererStyleValue::PaddingTop(Length::px(0.0)));
-    doc.set_style(vp, RendererStyleValue::PaddingRight(Length::px(0.0)));
-    doc.set_style(vp, RendererStyleValue::PaddingBottom(Length::px(0.0)));
-    doc.set_style(vp, RendererStyleValue::PaddingLeft(Length::px(0.0)));
-    doc.set_style(vp, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
-    doc.set_style(vp, RendererStyleValue::Color(Color::BLACK));
-    doc.set_style(vp, RendererStyleValue::BackgroundColor(Color::WHITE));
-    doc.set_style(vp, RendererStyleValue::FontSize(16.0));
-    doc.set_style(vp, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
-    doc.set_style(vp, RendererStyleValue::FontFamily(font_families_0()));
-    doc.set_style(vp, RendererStyleValue::ListStyleType(ListStyleType::None));
-    let n1 = doc.create_node(ElementTag::Div);
-    doc.set_style(n1, RendererStyleValue::FontFamily(font_families_0()));
-    doc.set_style(n1, RendererStyleValue::ListStyleType(ListStyleType::None));
-    doc.set_style(n1, RendererStyleValue::MarginTop(Length::px(0.0)));
-    doc.set_style(n1, RendererStyleValue::MarginRight(Length::px(0.0)));
-    doc.set_style(n1, RendererStyleValue::MarginBottom(Length::px(0.0)));
-    doc.set_style(n1, RendererStyleValue::MarginLeft(Length::px(0.0)));
-    doc.set_style(n1, RendererStyleValue::PaddingTop(Length::px(0.0)));
-    doc.set_style(n1, RendererStyleValue::PaddingRight(Length::px(0.0)));
-    doc.set_style(n1, RendererStyleValue::PaddingBottom(Length::px(0.0)));
-    doc.set_style(n1, RendererStyleValue::PaddingLeft(Length::px(0.0)));
-    doc.set_style(n1, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
-    doc.set_style(n1, RendererStyleValue::Display(Display::Grid));
-    doc.set_style(n1, RendererStyleValue::GridTemplateRows(GridTrackList::Tracks(vec![GridTrackComponent::Track(GridTrackSize::Breadth(GridTrackBreadth::Length(Length::px(20.0)))), GridTrackComponent::Repeat { repetition: GridRepetition::Count(4), tracks: vec![GridTrackComponent::Track(GridTrackSize::Breadth(GridTrackBreadth::Auto))] }, GridTrackComponent::Track(GridTrackSize::Breadth(GridTrackBreadth::Length(Length::px(30.0))))])));
-    doc.set_style(n1, RendererStyleValue::GridTemplateColumns(GridTrackList::Tracks(vec![GridTrackComponent::Track(GridTrackSize::Breadth(GridTrackBreadth::Length(Length::px(30.0)))), GridTrackComponent::Repeat { repetition: GridRepetition::Count(4), tracks: vec![GridTrackComponent::Track(GridTrackSize::Breadth(GridTrackBreadth::Auto))] }, GridTrackComponent::Track(GridTrackSize::Breadth(GridTrackBreadth::Length(Length::px(20.0))))])));
-    doc.set_style(n1, RendererStyleValue::AlignContent(ContentAlignment::new(ContentPosition::Start)));
-    doc.set_style(n1, RendererStyleValue::JustifyContent(ContentAlignment::new(ContentPosition::Start)));
-    doc.set_style(n1, RendererStyleValue::AlignItems(ItemAlignment::new(ItemPosition::Baseline)));
-    doc.set_style(n1, RendererStyleValue::JustifyItems(ItemAlignment::new(ItemPosition::Start)));
-    doc.set_style(n1, RendererStyleValue::BorderTopWidth(1));
-    doc.set_style(n1, RendererStyleValue::BorderTopStyle(BorderStyle::Solid));
-    doc.set_style(n1, RendererStyleValue::BorderRightWidth(1));
-    doc.set_style(n1, RendererStyleValue::BorderRightStyle(BorderStyle::Solid));
-    doc.set_style(n1, RendererStyleValue::BorderBottomWidth(1));
-    doc.set_style(n1, RendererStyleValue::BorderBottomStyle(BorderStyle::Solid));
-    doc.set_style(n1, RendererStyleValue::BorderLeftWidth(1));
-    doc.set_style(n1, RendererStyleValue::BorderLeftStyle(BorderStyle::Solid));
-    doc.set_style(n1, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
-    doc.set_style(n1, RendererStyleValue::FontFamily(font_families_0()));
-    doc.set_style(n1, RendererStyleValue::Color(Color::BLACK));
-    doc.set_style(n1, RendererStyleValue::FontSize(16.0));
-    doc.append_child(vp, n1);
-    doc.set_attribute(n1, "class", "grid");
-        let n2 = doc.create_node(ElementTag::Div);
-        doc.set_style(n2, RendererStyleValue::FontFamily(font_families_0()));
-        doc.set_style(n2, RendererStyleValue::ListStyleType(ListStyleType::None));
-        doc.set_style(n2, RendererStyleValue::MarginTop(Length::px(0.0)));
-        doc.set_style(n2, RendererStyleValue::MarginRight(Length::px(0.0)));
-        doc.set_style(n2, RendererStyleValue::MarginBottom(Length::px(0.0)));
-        doc.set_style(n2, RendererStyleValue::MarginLeft(Length::px(0.0)));
-        doc.set_style(n2, RendererStyleValue::PaddingTop(Length::px(0.0)));
-        doc.set_style(n2, RendererStyleValue::PaddingRight(Length::px(0.0)));
-        doc.set_style(n2, RendererStyleValue::PaddingBottom(Length::px(0.0)));
-        doc.set_style(n2, RendererStyleValue::PaddingLeft(Length::px(0.0)));
-        doc.set_style(n2, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
-        doc.set_style(n2, RendererStyleValue::GridRow(GridPlacement { start: GridLine::Line { index: 4, name: None }, end: GridLine::Auto }));
-        doc.set_style(n2, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: None }, end: GridLine::Auto }));
-        doc.set_style(n2, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
-        doc.set_style(n2, RendererStyleValue::FontFamily(font_families_0()));
-        doc.set_style(n2, RendererStyleValue::Color(Color::BLACK));
-        doc.set_style(n2, RendererStyleValue::FontSize(16.0));
-        doc.append_child(n1, n2);
-        doc.set_attribute(n2, "style", "grid-area:4/1");
-            let n3 = doc.create_node(ElementTag::Text);
-            doc.set_style(n3, RendererStyleValue::FontSize(16.0));
-            doc.set_style(n3, RendererStyleValue::FontFamily(font_families_0()));
-            doc.set_style(n3, RendererStyleValue::Color(Color::BLACK));
-            doc.set_style(n3, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
-            doc.set_node_state(n3, RendererNodeState::Text(Some("A\u{a0}".to_string())));
-            doc.append_child(n2, n3);
-        let n4 = doc.create_node(ElementTag::Div);
-        doc.set_style(n4, RendererStyleValue::FontFamily(font_families_0()));
-        doc.set_style(n4, RendererStyleValue::ListStyleType(ListStyleType::None));
-        doc.set_style(n4, RendererStyleValue::MarginTop(Length::px(0.0)));
-        doc.set_style(n4, RendererStyleValue::MarginRight(Length::px(0.0)));
-        doc.set_style(n4, RendererStyleValue::MarginBottom(Length::px(0.0)));
-        doc.set_style(n4, RendererStyleValue::MarginLeft(Length::px(0.0)));
-        doc.set_style(n4, RendererStyleValue::PaddingTop(Length::px(0.0)));
-        doc.set_style(n4, RendererStyleValue::PaddingRight(Length::px(0.0)));
-        doc.set_style(n4, RendererStyleValue::PaddingBottom(Length::px(0.0)));
-        doc.set_style(n4, RendererStyleValue::PaddingLeft(Length::px(0.0)));
-        doc.set_style(n4, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
-        doc.set_style(n4, RendererStyleValue::Display(Display::Grid));
-        doc.set_style(n4, RendererStyleValue::GridTemplateRows(GridTrackList::Subgrid(vec![])));
-        doc.set_style(n4, RendererStyleValue::GridTemplateColumns(GridTrackList::Tracks(vec![GridTrackComponent::Track(GridTrackSize::Breadth(GridTrackBreadth::Auto))])));
-        doc.set_style(n4, RendererStyleValue::BackgroundColor(Color::from_rgba8(255, 255, 0, 255)));
-        doc.set_style(n4, RendererStyleValue::BackgroundLinearGradient(None));
-        doc.set_style(n4, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 2, name: None }, end: GridLine::Span { count: 4, name: None } }));
-        doc.set_style(n4, RendererStyleValue::GridRow(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Span { count: 2, name: None } }));
-        doc.set_style(n4, RendererStyleValue::MinWidth(Length::px(10.0)));
-        doc.set_style(n4, RendererStyleValue::MinHeight(Length::px(0.0)));
-        doc.set_style(n4, RendererStyleValue::PaddingTop(Length::px(20.0)));
-        doc.set_style(n4, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
-        doc.set_style(n4, RendererStyleValue::FontFamily(font_families_0()));
-        doc.set_style(n4, RendererStyleValue::Color(Color::BLACK));
-        doc.set_style(n4, RendererStyleValue::FontSize(16.0));
-        doc.append_child(n1, n4);
-        doc.set_attribute(n4, "class", "subgrid");
-            let n5 = doc.create_node(ElementTag::Div);
-            doc.set_style(n5, RendererStyleValue::FontFamily(font_families_0()));
-            doc.set_style(n5, RendererStyleValue::ListStyleType(ListStyleType::None));
-            doc.set_style(n5, RendererStyleValue::MarginTop(Length::px(0.0)));
-            doc.set_style(n5, RendererStyleValue::MarginRight(Length::px(0.0)));
-            doc.set_style(n5, RendererStyleValue::MarginBottom(Length::px(0.0)));
-            doc.set_style(n5, RendererStyleValue::MarginLeft(Length::px(0.0)));
-            doc.set_style(n5, RendererStyleValue::PaddingTop(Length::px(0.0)));
-            doc.set_style(n5, RendererStyleValue::PaddingRight(Length::px(0.0)));
-            doc.set_style(n5, RendererStyleValue::PaddingBottom(Length::px(0.0)));
-            doc.set_style(n5, RendererStyleValue::PaddingLeft(Length::px(0.0)));
-            doc.set_style(n5, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
-            doc.set_style(n5, RendererStyleValue::MinWidth(Length::px(20.0)));
-            doc.set_style(n5, RendererStyleValue::MinHeight(Length::px(10.0)));
-            doc.set_style(n5, RendererStyleValue::FontSize(128.0));
-            doc.set_style(n5, RendererStyleValue::BackgroundColor(Color::from_rgba8(192, 192, 192, 255)));
-            doc.set_style(n5, RendererStyleValue::BackgroundLinearGradient(None));
-            doc.set_style(n5, RendererStyleValue::GridRow(GridPlacement { start: GridLine::Line { index: 2, name: None }, end: GridLine::Auto }));
-            doc.set_style(n5, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
-            doc.set_style(n5, RendererStyleValue::FontFamily(font_families_0()));
-            doc.set_style(n5, RendererStyleValue::Color(Color::BLACK));
-            doc.append_child(n4, n5);
-            doc.set_attribute(n5, "style", "grid-row:2");
-                let n6 = doc.create_node(ElementTag::Text);
-                doc.set_style(n6, RendererStyleValue::FontSize(128.0));
-                doc.set_style(n6, RendererStyleValue::FontFamily(font_families_0()));
-                doc.set_style(n6, RendererStyleValue::Color(Color::BLACK));
-                doc.set_style(n6, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
-                doc.set_node_state(n6, RendererNodeState::Text(Some("\u{a0}A".to_string())));
-                doc.append_child(n5, n6);
-            let n7 = doc.create_node(ElementTag::Div);
-            doc.set_style(n7, RendererStyleValue::FontFamily(font_families_0()));
-            doc.set_style(n7, RendererStyleValue::ListStyleType(ListStyleType::None));
-            doc.set_style(n7, RendererStyleValue::MarginTop(Length::px(0.0)));
-            doc.set_style(n7, RendererStyleValue::MarginRight(Length::px(0.0)));
-            doc.set_style(n7, RendererStyleValue::MarginBottom(Length::px(0.0)));
-            doc.set_style(n7, RendererStyleValue::MarginLeft(Length::px(0.0)));
-            doc.set_style(n7, RendererStyleValue::PaddingTop(Length::px(0.0)));
-            doc.set_style(n7, RendererStyleValue::PaddingRight(Length::px(0.0)));
-            doc.set_style(n7, RendererStyleValue::PaddingBottom(Length::px(0.0)));
-            doc.set_style(n7, RendererStyleValue::PaddingLeft(Length::px(0.0)));
-            doc.set_style(n7, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
-            doc.set_style(n7, RendererStyleValue::MinWidth(Length::px(20.0)));
-            doc.set_style(n7, RendererStyleValue::MinHeight(Length::px(10.0)));
-            doc.set_style(n7, RendererStyleValue::FontSize(128.0));
-            doc.set_style(n7, RendererStyleValue::BackgroundColor(Color::from_rgba8(192, 192, 192, 255)));
-            doc.set_style(n7, RendererStyleValue::BackgroundLinearGradient(None));
-            doc.set_style(n7, RendererStyleValue::LineHeight(LineHeight::Number(1.0)));
-            doc.set_style(n7, RendererStyleValue::FontFamily(font_families_0()));
-            doc.set_style(n7, RendererStyleValue::Color(Color::BLACK));
-            doc.append_child(n4, n7);
-    Ok(doc.into_engine())
-}
-
 pub fn registry() -> Vec<(&'static str, fn(ViewportMetrics) -> Result<Engine, EngineError>)> {
     vec![
         ("wpt/css_grid/subgrid_grid-gap-003-ref", css_grid_subgrid_grid_gap_003_ref as fn(ViewportMetrics) -> Result<Engine, EngineError>),
@@ -158576,11 +158172,5 @@ pub fn registry() -> Vec<(&'static str, fn(ViewportMetrics) -> Result<Engine, En
         ("wpt/css_grid/subgrid_standalone-axis-size-004", css_grid_subgrid_standalone_axis_size_004 as fn(ViewportMetrics) -> Result<Engine, EngineError>),
         ("wpt/css_grid/subgrid_standalone-axis-size-005", css_grid_subgrid_standalone_axis_size_005 as fn(ViewportMetrics) -> Result<Engine, EngineError>),
         ("wpt/css_grid/subgrid_standalone-axis-size-006", css_grid_subgrid_standalone_axis_size_006 as fn(ViewportMetrics) -> Result<Engine, EngineError>),
-        ("wpt/css_grid/subgrid_standalone-axis-size-007", css_grid_subgrid_standalone_axis_size_007 as fn(ViewportMetrics) -> Result<Engine, EngineError>),
-        ("wpt/css_grid/subgrid_standalone-axis-size-008", css_grid_subgrid_standalone_axis_size_008 as fn(ViewportMetrics) -> Result<Engine, EngineError>),
-        ("wpt/css_grid/subgrid_standalone-axis-size-009", css_grid_subgrid_standalone_axis_size_009 as fn(ViewportMetrics) -> Result<Engine, EngineError>),
-        ("wpt/css_grid/subgrid_sticky-subgrid-item-ref", css_grid_subgrid_sticky_subgrid_item_ref as fn(ViewportMetrics) -> Result<Engine, EngineError>),
-        ("wpt/css_grid/subgrid_subgrid-baseline-001-ref", css_grid_subgrid_subgrid_baseline_001_ref as fn(ViewportMetrics) -> Result<Engine, EngineError>),
-        ("wpt/css_grid/subgrid_subgrid-baseline-001", css_grid_subgrid_subgrid_baseline_001 as fn(ViewportMetrics) -> Result<Engine, EngineError>),
     ]
 }

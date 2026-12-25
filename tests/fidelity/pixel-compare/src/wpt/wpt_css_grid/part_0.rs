@@ -115509,8 +115509,8 @@ fn css_grid_abspos_grid_positioned_items_padding_001(viewport: ViewportMetrics) 
         doc.set_style(n24, RendererStyleValue::Height(Length::percent(100.0)));
         doc.set_style(n24, RendererStyleValue::BackgroundColor(Color::from_rgba8(0, 255, 0, 255)));
         doc.set_style(n24, RendererStyleValue::BackgroundLinearGradient(None));
-        doc.set_style(n24, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: Some("foo".to_string()) }, end: GridLine::Line { index: 1, name: None } }));
-        doc.set_style(n24, RendererStyleValue::GridRow(GridPlacement { start: GridLine::Line { index: 1, name: Some("foo".to_string()) }, end: GridLine::Line { index: 1, name: None } }));
+        doc.set_style(n24, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 0, name: Some("foo".to_string()) }, end: GridLine::Line { index: 1, name: None } }));
+        doc.set_style(n24, RendererStyleValue::GridRow(GridPlacement { start: GridLine::Line { index: 0, name: Some("foo".to_string()) }, end: GridLine::Line { index: 1, name: None } }));
         doc.set_style(n24, RendererStyleValue::FontFamily(font_families_0()));
         doc.append_child(n23, n24);
         doc.set_attribute(n24, "class", "absolute");
@@ -115540,7 +115540,7 @@ fn css_grid_abspos_grid_positioned_items_padding_001(viewport: ViewportMetrics) 
         doc.set_style(n25, RendererStyleValue::BackgroundColor(Color::from_rgba8(0, 255, 0, 255)));
         doc.set_style(n25, RendererStyleValue::BackgroundLinearGradient(None));
         doc.set_style(n25, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: None }, end: GridLine::Line { index: 2, name: None } }));
-        doc.set_style(n25, RendererStyleValue::GridRow(GridPlacement { start: GridLine::Line { index: 1, name: Some("foo".to_string()) }, end: GridLine::Line { index: 1, name: None } }));
+        doc.set_style(n25, RendererStyleValue::GridRow(GridPlacement { start: GridLine::Line { index: 0, name: Some("foo".to_string()) }, end: GridLine::Line { index: 1, name: None } }));
         doc.set_style(n25, RendererStyleValue::FontFamily(font_families_0()));
         doc.append_child(n23, n25);
         doc.set_attribute(n25, "class", "absolute");
@@ -115569,7 +115569,7 @@ fn css_grid_abspos_grid_positioned_items_padding_001(viewport: ViewportMetrics) 
         doc.set_style(n26, RendererStyleValue::Height(Length::percent(100.0)));
         doc.set_style(n26, RendererStyleValue::BackgroundColor(Color::from_rgba8(0, 255, 0, 255)));
         doc.set_style(n26, RendererStyleValue::BackgroundLinearGradient(None));
-        doc.set_style(n26, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: Some("foo".to_string()) }, end: GridLine::Line { index: 1, name: None } }));
+        doc.set_style(n26, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 0, name: Some("foo".to_string()) }, end: GridLine::Line { index: 1, name: None } }));
         doc.set_style(n26, RendererStyleValue::GridRow(GridPlacement { start: GridLine::Line { index: 1, name: None }, end: GridLine::Line { index: 2, name: None } }));
         doc.set_style(n26, RendererStyleValue::FontFamily(font_families_0()));
         doc.append_child(n23, n26);
@@ -115599,8 +115599,8 @@ fn css_grid_abspos_grid_positioned_items_padding_001(viewport: ViewportMetrics) 
         doc.set_style(n27, RendererStyleValue::Height(Length::percent(100.0)));
         doc.set_style(n27, RendererStyleValue::BackgroundColor(Color::from_rgba8(0, 255, 0, 255)));
         doc.set_style(n27, RendererStyleValue::BackgroundLinearGradient(None));
-        doc.set_style(n27, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Line { index: 1, name: Some("foo".to_string()) } }));
-        doc.set_style(n27, RendererStyleValue::GridRow(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Line { index: 1, name: Some("foo".to_string()) } }));
+        doc.set_style(n27, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Line { index: 0, name: Some("foo".to_string()) } }));
+        doc.set_style(n27, RendererStyleValue::GridRow(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Line { index: 0, name: Some("foo".to_string()) } }));
         doc.set_style(n27, RendererStyleValue::FontFamily(font_families_0()));
         doc.append_child(n23, n27);
         doc.set_attribute(n27, "class", "absolute");
@@ -115630,7 +115630,7 @@ fn css_grid_abspos_grid_positioned_items_padding_001(viewport: ViewportMetrics) 
         doc.set_style(n28, RendererStyleValue::BackgroundColor(Color::from_rgba8(0, 255, 0, 255)));
         doc.set_style(n28, RendererStyleValue::BackgroundLinearGradient(None));
         doc.set_style(n28, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 2, name: None }, end: GridLine::Line { index: 3, name: None } }));
-        doc.set_style(n28, RendererStyleValue::GridRow(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Line { index: 1, name: Some("foo".to_string()) } }));
+        doc.set_style(n28, RendererStyleValue::GridRow(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Line { index: 0, name: Some("foo".to_string()) } }));
         doc.set_style(n28, RendererStyleValue::FontFamily(font_families_0()));
         doc.append_child(n23, n28);
         doc.set_attribute(n28, "class", "absolute");
@@ -115659,7 +115659,7 @@ fn css_grid_abspos_grid_positioned_items_padding_001(viewport: ViewportMetrics) 
         doc.set_style(n29, RendererStyleValue::Height(Length::percent(100.0)));
         doc.set_style(n29, RendererStyleValue::BackgroundColor(Color::from_rgba8(0, 255, 0, 255)));
         doc.set_style(n29, RendererStyleValue::BackgroundLinearGradient(None));
-        doc.set_style(n29, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Line { index: 1, name: Some("foo".to_string()) } }));
+        doc.set_style(n29, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Line { index: 0, name: Some("foo".to_string()) } }));
         doc.set_style(n29, RendererStyleValue::GridRow(GridPlacement { start: GridLine::Line { index: 2, name: None }, end: GridLine::Line { index: 3, name: None } }));
         doc.set_style(n29, RendererStyleValue::FontFamily(font_families_0()));
         doc.append_child(n23, n29);
@@ -116361,8 +116361,8 @@ fn css_grid_abspos_grid_positioned_items_padding_001(viewport: ViewportMetrics) 
         doc.set_style(n52, RendererStyleValue::Height(Length::percent(100.0)));
         doc.set_style(n52, RendererStyleValue::BackgroundColor(Color::from_rgba8(0, 255, 0, 255)));
         doc.set_style(n52, RendererStyleValue::BackgroundLinearGradient(None));
-        doc.set_style(n52, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: Some("foo".to_string()) }, end: GridLine::Line { index: 1, name: None } }));
-        doc.set_style(n52, RendererStyleValue::GridRow(GridPlacement { start: GridLine::Line { index: 1, name: Some("foo".to_string()) }, end: GridLine::Line { index: 1, name: None } }));
+        doc.set_style(n52, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 0, name: Some("foo".to_string()) }, end: GridLine::Line { index: 1, name: None } }));
+        doc.set_style(n52, RendererStyleValue::GridRow(GridPlacement { start: GridLine::Line { index: 0, name: Some("foo".to_string()) }, end: GridLine::Line { index: 1, name: None } }));
         doc.set_style(n52, RendererStyleValue::FontFamily(font_families_0()));
         doc.append_child(n51, n52);
         doc.set_attribute(n52, "class", "absolute");
@@ -116392,7 +116392,7 @@ fn css_grid_abspos_grid_positioned_items_padding_001(viewport: ViewportMetrics) 
         doc.set_style(n53, RendererStyleValue::BackgroundColor(Color::from_rgba8(0, 255, 0, 255)));
         doc.set_style(n53, RendererStyleValue::BackgroundLinearGradient(None));
         doc.set_style(n53, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: None }, end: GridLine::Line { index: 2, name: None } }));
-        doc.set_style(n53, RendererStyleValue::GridRow(GridPlacement { start: GridLine::Line { index: 1, name: Some("foo".to_string()) }, end: GridLine::Line { index: 1, name: None } }));
+        doc.set_style(n53, RendererStyleValue::GridRow(GridPlacement { start: GridLine::Line { index: 0, name: Some("foo".to_string()) }, end: GridLine::Line { index: 1, name: None } }));
         doc.set_style(n53, RendererStyleValue::FontFamily(font_families_0()));
         doc.append_child(n51, n53);
         doc.set_attribute(n53, "class", "absolute");
@@ -116421,7 +116421,7 @@ fn css_grid_abspos_grid_positioned_items_padding_001(viewport: ViewportMetrics) 
         doc.set_style(n54, RendererStyleValue::Height(Length::percent(100.0)));
         doc.set_style(n54, RendererStyleValue::BackgroundColor(Color::from_rgba8(0, 255, 0, 255)));
         doc.set_style(n54, RendererStyleValue::BackgroundLinearGradient(None));
-        doc.set_style(n54, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 1, name: Some("foo".to_string()) }, end: GridLine::Line { index: 1, name: None } }));
+        doc.set_style(n54, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 0, name: Some("foo".to_string()) }, end: GridLine::Line { index: 1, name: None } }));
         doc.set_style(n54, RendererStyleValue::GridRow(GridPlacement { start: GridLine::Line { index: 1, name: None }, end: GridLine::Line { index: 2, name: None } }));
         doc.set_style(n54, RendererStyleValue::FontFamily(font_families_0()));
         doc.append_child(n51, n54);
@@ -116451,8 +116451,8 @@ fn css_grid_abspos_grid_positioned_items_padding_001(viewport: ViewportMetrics) 
         doc.set_style(n55, RendererStyleValue::Height(Length::percent(100.0)));
         doc.set_style(n55, RendererStyleValue::BackgroundColor(Color::from_rgba8(0, 255, 0, 255)));
         doc.set_style(n55, RendererStyleValue::BackgroundLinearGradient(None));
-        doc.set_style(n55, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Line { index: 1, name: Some("foo".to_string()) } }));
-        doc.set_style(n55, RendererStyleValue::GridRow(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Line { index: 1, name: Some("foo".to_string()) } }));
+        doc.set_style(n55, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Line { index: 0, name: Some("foo".to_string()) } }));
+        doc.set_style(n55, RendererStyleValue::GridRow(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Line { index: 0, name: Some("foo".to_string()) } }));
         doc.set_style(n55, RendererStyleValue::FontFamily(font_families_0()));
         doc.append_child(n51, n55);
         doc.set_attribute(n55, "class", "absolute");
@@ -116482,7 +116482,7 @@ fn css_grid_abspos_grid_positioned_items_padding_001(viewport: ViewportMetrics) 
         doc.set_style(n56, RendererStyleValue::BackgroundColor(Color::from_rgba8(0, 255, 0, 255)));
         doc.set_style(n56, RendererStyleValue::BackgroundLinearGradient(None));
         doc.set_style(n56, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 2, name: None }, end: GridLine::Line { index: 3, name: None } }));
-        doc.set_style(n56, RendererStyleValue::GridRow(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Line { index: 1, name: Some("foo".to_string()) } }));
+        doc.set_style(n56, RendererStyleValue::GridRow(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Line { index: 0, name: Some("foo".to_string()) } }));
         doc.set_style(n56, RendererStyleValue::FontFamily(font_families_0()));
         doc.append_child(n51, n56);
         doc.set_attribute(n56, "class", "absolute");
@@ -116511,7 +116511,7 @@ fn css_grid_abspos_grid_positioned_items_padding_001(viewport: ViewportMetrics) 
         doc.set_style(n57, RendererStyleValue::Height(Length::percent(100.0)));
         doc.set_style(n57, RendererStyleValue::BackgroundColor(Color::from_rgba8(0, 255, 0, 255)));
         doc.set_style(n57, RendererStyleValue::BackgroundLinearGradient(None));
-        doc.set_style(n57, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Line { index: 1, name: Some("foo".to_string()) } }));
+        doc.set_style(n57, RendererStyleValue::GridColumn(GridPlacement { start: GridLine::Line { index: 3, name: None }, end: GridLine::Line { index: 0, name: Some("foo".to_string()) } }));
         doc.set_style(n57, RendererStyleValue::GridRow(GridPlacement { start: GridLine::Line { index: 2, name: None }, end: GridLine::Line { index: 3, name: None } }));
         doc.set_style(n57, RendererStyleValue::FontFamily(font_families_0()));
         doc.append_child(n51, n57);

@@ -499,6 +499,7 @@ SUPPORTED_PROPERTIES = {
     'grid-template-areas', 'grid-auto-columns', 'grid-auto-rows',
     'grid-auto-flow', 'grid-column', 'grid-column-start', 'grid-column-end',
     'grid-row', 'grid-row-start', 'grid-row-end', 'grid-area', 'grid-gap',
+    'grid-row-gap', 'grid-column-gap',
     'place-items', 'place-content', 'place-self', 'justify-items',
     'justify-self',
     # Containment and static container queries
@@ -1062,6 +1063,10 @@ def _grid_tokens(value: str) -> list[str] | None:
             if brackets < 0:
                 return None
             current.append(char)
+            if parens == 0 and brackets == 0:
+                # A line-name list ends here also without a space after it.
+                tokens.append(''.join(current))
+                current = []
         elif char.isspace() and parens == 0 and brackets == 0:
             if current:
                 tokens.append(''.join(current))
@@ -1159,26 +1164,74 @@ def _grid_track_components_rust(value: str, font_size: float) -> list[str] | Non
     return result
 
 
+def _alignment_values(value: str) -> list[str]:
+    """The values of a `place-*` shorthand; `last baseline` is one value."""
+    values: list[str] = []
+    for token in value.split():
+        if values and values[-1].lower() in ('first', 'last', 'safe', 'unsafe'):
+            values[-1] += ' ' + token
+        else:
+            values.append(token)
+    return values
+
+
+def _line_name_groups(value: str) -> list[str] | None:
+    """`[a b] [c]` as Rust vectors, one for each line."""
+    tokens = _grid_tokens(value)
+    if tokens is None:
+        return None
+    groups = []
+    for token in tokens:
+        if not (token.startswith('[') and token.endswith(']')):
+            return None
+        rust_names = ', '.join(
+            f'"{_rust_escape_string(name)}".to_string()' for name in token[1:-1].split()
+        )
+        groups.append(f'vec![{rust_names}]')
+    return groups
+
+
+def _subgrid_line_names_rust(value: str) -> str | None:
+    """The `<line-name-list>` after `subgrid`, with its repetitions."""
+    before: list[str] = []
+    repeated: list[str] | None = None
+    after: list[str] = []
+    for token in _grid_tokens(value) or []:
+        target = before if repeated is None else after
+        repeat = re.fullmatch(r'repeat\((.*)\)', token, re.I | re.DOTALL)
+        if repeat is None:
+            groups = _line_name_groups(token)
+            if groups is None:
+                return None
+            target.extend(groups)
+            continue
+        count, comma, names = repeat.group(1).partition(',')
+        groups = _line_name_groups(names) if comma else None
+        if not groups:
+            return None
+        count = count.strip().lower()
+        if count == 'auto-fill':
+            if repeated is not None:
+                return None
+            repeated = groups
+        elif count.isdigit() and int(count) > 0:
+            target.extend(groups * int(count))
+        else:
+            return None
+    if repeated is None:
+        return f'GridTrackList::Subgrid(vec![{", ".join(before)}])'
+    return (
+        f'GridTrackList::RepeatedSubgrid {{ before: vec![{", ".join(before)}], '
+        f'repeated: vec![{", ".join(repeated)}], after: vec![{", ".join(after)}] }}'
+    )
+
+
 def parse_grid_track_list(value: str, font_size: float = 16.0) -> str | None:
     value = value.strip()
-    if value.lower() == 'none':
+    if value.lower() in ('none', 'initial'):
         return 'GridTrackList::None'
     if value.lower().startswith('subgrid'):
-        suffix = value[len('subgrid'):].strip()
-        groups = []
-        if suffix:
-            tokens = _grid_tokens(suffix)
-            if tokens is None or any(
-                not (token.startswith('[') and token.endswith(']')) for token in tokens
-            ):
-                return None
-            for token in tokens:
-                names = token[1:-1].split()
-                rust_names = ', '.join(
-                    f'"{_rust_escape_string(name)}".to_string()' for name in names
-                )
-                groups.append(f'vec![{rust_names}]')
-        return f'GridTrackList::Subgrid(vec![{", ".join(groups)}])'
+        return _subgrid_line_names_rust(value[len('subgrid'):].strip())
     components = _grid_track_components_rust(value, font_size)
     if not components:
         return None
@@ -1211,8 +1264,14 @@ def parse_grid_line(value: str) -> str | None:
         if count <= 0:
             return None
         return f'GridLine::Span {{ count: {count}, name: {rust_name} }}'
-    index = number if number is not None else 1
+    # A name without a number is index 0: it also matches a named area.
+    index = number if number is not None else 0
     return f'GridLine::Line {{ index: {index}, name: {rust_name} }}'
+
+
+def _omitted_grid_line(line: str) -> str:
+    """What an omitted line takes from the opposite one: a lone name."""
+    return line if line.startswith('GridLine::Line { index: 0, ') else 'GridLine::Auto'
 
 
 def parse_grid_placement(value: str) -> str | None:
@@ -1220,7 +1279,7 @@ def parse_grid_placement(value: str) -> str | None:
     if len(parts) > 2 or any(not part for part in parts):
         return None
     start = parse_grid_line(parts[0])
-    end = parse_grid_line(parts[1]) if len(parts) == 2 else 'GridLine::Auto'
+    end = parse_grid_line(parts[1]) if len(parts) == 2 else start and _omitted_grid_line(start)
     if start and end:
         return f'GridPlacement {{ start: {start}, end: {end} }}'
     return None
@@ -7464,8 +7523,8 @@ def generate_single_style(
 ) -> list[str] | str | None:
     """Generate Rust code for a single CSS property:value."""
     val = val.strip().rstrip(';').strip()
-    if prop == 'grid-gap':
-        prop = 'gap'
+    if prop in ('grid-gap', 'grid-row-gap', 'grid-column-gap'):
+        prop = prop.removeprefix('grid-')
 
     # ── display ──
     if prop == 'display':
@@ -7595,21 +7654,9 @@ def generate_single_style(
             lines = [parse_grid_line(part) for part in parts]
             if all(lines):
                 row_start = lines[0]
-                # A single custom identifier names a template area on both
-                # axes. Numeric/special grid lines retain the shorthand's
-                # `auto` default for the omitted column start.
-                single_named_area = (
-                    len(parts) == 1
-                    and re.fullmatch(r'[-_a-zA-Z][-_a-zA-Z0-9]*', parts[0].strip())
-                    and parts[0].strip().lower() not in {'auto', 'span'}
-                )
-                column_start = (
-                    lines[0]
-                    if single_named_area
-                    else lines[1] if len(lines) > 1 else 'GridLine::Auto'
-                )
-                row_end = lines[2] if len(lines) > 2 else 'GridLine::Auto'
-                column_end = lines[3] if len(lines) > 3 else 'GridLine::Auto'
+                column_start = lines[1] if len(lines) > 1 else _omitted_grid_line(row_start)
+                row_end = lines[2] if len(lines) > 2 else _omitted_grid_line(row_start)
+                column_end = lines[3] if len(lines) > 3 else _omitted_grid_line(column_start)
                 return [
                     f"{s}.grid_row = GridPlacement {{ start: {row_start}, end: {row_end} }};",
                     f"{s}.grid_column = GridPlacement {{ start: {column_start}, end: {column_end} }};",
@@ -7638,7 +7685,7 @@ def generate_single_style(
             return f"{s}.{field} = {alignment};"
 
     if prop in ('place-items', 'place-self'):
-        values = _grid_tokens(val)
+        values = _alignment_values(val)
         if values and len(values) in (1, 2):
             align = _item_alignment_rust(
                 values[0], self_value=prop.endswith('self')
@@ -7655,7 +7702,7 @@ def generate_single_style(
                 ]
 
     if prop == 'place-content':
-        values = _grid_tokens(val)
+        values = _alignment_values(val)
         if values and len(values) in (1, 2):
             align = _content_alignment_rust(values[0])
             justify = _content_alignment_rust(values[-1])
