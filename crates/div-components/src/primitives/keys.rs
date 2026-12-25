@@ -12,18 +12,29 @@ use div::prelude::{Event, Modifiers};
 /// A named key, as in `KeyboardEvent.key`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Key {
+    /// The Tab key.
     Tab,
+    /// The Enter key.
     Enter,
+    /// The Escape key.
     Escape,
     /// The space bar (`" "`).
     Space,
+    /// The Page Up key.
     PageUp,
+    /// The Page Down key.
     PageDown,
+    /// The End key.
     End,
+    /// The Home key.
     Home,
+    /// The Left Arrow key.
     ArrowLeft,
+    /// The Up Arrow key.
     ArrowUp,
+    /// The Right Arrow key.
     ArrowRight,
+    /// The Down Arrow key.
     ArrowDown,
     /// The F10 function key (Shift+F10 opens a context menu).
     F10,
@@ -136,13 +147,18 @@ impl Key {
 /// `altKey`, `metaKey`).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Held {
+    /// Whether Shift was held.
     pub shift: bool,
+    /// Whether Control was held.
     pub ctrl: bool,
+    /// Whether Alt was held.
     pub alt: bool,
+    /// Whether Meta was held.
     pub meta: bool,
 }
 
 impl Held {
+    /// Read the modifier snapshot carried by the given event.
     pub fn of(event: &Event) -> Self {
         let bits = event.modifiers as u32;
         let has = |modifier: Modifiers| bits & modifier.bits() != 0;

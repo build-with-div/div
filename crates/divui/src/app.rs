@@ -18,30 +18,42 @@ use std::rc::Rc;
 /// the first frame there instead of opening a window.
 pub const RENDER_PNG_ENV: &str = "DIV_RENDER_PNG";
 
+/// A size in logical CSS pixels, independent of the display scale.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct LogicalSize {
+    /// Horizontal extent in logical pixels.
     pub width: f64,
+    /// Vertical extent in logical pixels.
     pub height: f64,
 }
 
 impl LogicalSize {
+    /// Store a width and height in logical pixels. The viewport checks them when built.
     pub const fn new(width: f64, height: f64) -> Self {
         Self { width, height }
     }
 }
 
+/// Preference for the backend used to present a native window.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum BackendPreference {
+    /// Choose an available backend automatically.
     #[default]
     Auto,
+    /// Request the OpenGL backend.
     OpenGl,
+    /// Request the software backend.
     Software,
 }
 
+/// Options for the title, logical size and presentation backend of a window.
 #[derive(Debug, Clone, PartialEq)]
 pub struct WindowOptions {
+    /// Text shown in the window's title bar.
     pub title: String,
+    /// Initial logical size of the window's content area.
     pub size: LogicalSize,
+    /// Backend preference used when opening the window.
     pub backend: BackendPreference,
     /// The icon of the window, the task bar and the window switcher.
     pub icon: Option<crate::Image>,
@@ -58,6 +70,7 @@ impl Default for WindowOptions {
     }
 }
 
+/// Builder for the single-window [`App`] API. Use [`App::new`] to declare named windows.
 #[derive(Debug, Clone, Default)]
 pub struct AppBuilder {
     options: WindowOptions,
@@ -72,22 +85,26 @@ pub struct AppBuilder {
 pub struct AppExitHandle(Rc<Cell<bool>>);
 
 impl AppExitHandle {
+    /// Request that the owning application exit its window loop.
     pub fn request_exit(&self) {
         self.0.set(true);
     }
 }
 
 impl AppBuilder {
+    /// Set the window's title bar text.
     pub fn title(mut self, title: impl Into<String>) -> Self {
         self.options.title = title.into();
         self
     }
 
+    /// Set the initial size in logical pixels.
     pub fn size(mut self, size: LogicalSize) -> Self {
         self.options.size = size;
         self
     }
 
+    /// Choose how the window presents rendered frames.
     pub fn backend(mut self, backend: BackendPreference) -> Self {
         self.options.backend = backend;
         self
@@ -117,6 +134,8 @@ impl AppBuilder {
         self
     }
 
+    /// Build the app and its document without opening a window. Invalid viewport dimensions are
+    /// an error.
     pub fn build(self) -> Result<App, Error> {
         let viewport = ViewportMetrics::from_logical_size(
             self.options.size.width,
@@ -198,6 +217,7 @@ pub(crate) fn apply_system_preferences(
     })
 }
 
+/// Owns a document and a root view; can present it in a native window.
 pub struct App {
     document: Document,
     options: WindowOptions,
@@ -283,14 +303,17 @@ impl PlatformPointerIds {
 }
 
 impl App {
+    /// Create a single-window app builder with default window options.
     pub fn builder() -> AppBuilder {
         AppBuilder::default()
     }
 
+    /// Read the options configured for the window.
     pub fn options(&self) -> &WindowOptions {
         &self.options
     }
 
+    /// Borrow the app's document for DOM operations.
     pub fn document(&self) -> &Document {
         &self.document
     }
@@ -341,6 +364,7 @@ impl App {
         })
     }
 
+    /// Clone a UI-thread handle for requesting app shutdown.
     pub fn exit_handle(&self) -> AppExitHandle {
         self.exit_requested.clone()
     }
@@ -359,6 +383,8 @@ impl App {
         self.platform_event_handler = Some(Box::new(handler));
     }
 
+    /// Build a view in this document, replacing the previously mounted root and its reactive
+    /// scope.
     pub fn mount<V: IntoView>(&mut self, view: impl FnOnce() -> V) -> Result<(), Error> {
         if let Some(scope) = self.root_scope.take() {
             dispose_scope(scope);
@@ -435,10 +461,12 @@ impl App {
         self.document.render_to_png(path)
     }
 
+    /// Request that this app exit its window loop.
     pub fn request_exit(&self) {
         self.exit_requested.request_exit();
     }
 
+    /// Read whether the app has a pending exit request.
     pub fn exit_requested(&self) -> bool {
         self.exit_requested.0.get()
     }
@@ -841,8 +869,10 @@ impl Drop for App {
     }
 }
 
+/// Frame parameters for a headless render.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct RenderOptions {
+    /// Document time for the frame, in milliseconds.
     pub time_ms: f64,
 }
 
@@ -889,6 +919,7 @@ fn system_raster_configuration() -> Option<div_engine::RasterConfiguration> {
     }
 }
 
+/// Run the same view and document APIs without opening a native window.
 pub struct HeadlessApp {
     app: App,
     // After `app`, whose cleanup can still open something.
@@ -896,6 +927,7 @@ pub struct HeadlessApp {
 }
 
 impl HeadlessApp {
+    /// Create a headless document with explicit viewport metrics.
     pub fn new(viewport: ViewportMetrics) -> Result<Self, Error> {
         Self::with_options(viewport, EngineOptions::default())
     }
@@ -943,10 +975,12 @@ impl HeadlessApp {
         })
     }
 
+    /// Replace the root view of this headless app.
     pub fn mount<V: IntoView>(&mut self, view: impl FnOnce() -> V) -> Result<(), Error> {
         self.app.mount(view)
     }
 
+    /// Borrow the headless app's document.
     pub fn document(&self) -> &Document {
         self.app.document()
     }
@@ -998,20 +1032,24 @@ impl HeadlessApp {
         Ok(())
     }
 
+    /// Advance the document to the requested frame time and render a bitmap.
     pub fn render(&self, options: RenderOptions) -> Result<Bitmap, Error> {
         self.app.document.begin_frame(options.time_ms)?;
         self.app.document.render_to_bitmap()
     }
 
+    /// Render a bitmap at the given document time in milliseconds.
     pub fn render_at(&self, time_ms: f64) -> Result<Bitmap, Error> {
         self.render(RenderOptions { time_ms })
     }
 
+    /// Render encoded PNG bytes at the given document time in milliseconds.
     pub fn render_png_at(&self, time_ms: f64) -> Result<Vec<u8>, Error> {
         self.app.document.begin_frame(time_ms)?;
         self.app.document.render_to_png_buffer()
     }
 
+    /// Render a PNG to a file at the given document time, returning rendering or I/O errors.
     pub fn render_png_to(
         &self,
         time_ms: f64,

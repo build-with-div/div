@@ -21,7 +21,7 @@
 //! arrow's 5px away, centered on the trigger. It flips to the opposite side
 //! when it fits only there, and shifts along the trigger to stay inside the
 //! viewport, the arrow still pointing at the trigger's center
-//! ([`super::popup`]'s placement; `data-side` names the side it ended on).
+//! (`data-side` names the side it ended on).
 //!
 //! Not built: the alignments other than center, repositioning while open
 //! when the trigger moves, a grace area across the gap between trigger and

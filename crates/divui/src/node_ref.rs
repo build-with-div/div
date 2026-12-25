@@ -60,6 +60,7 @@ pub fn create_node_ref() -> NodeRef {
     label = "not a `NodeRef`"
 )]
 pub trait ElementRef {
+    /// Bind this ref target to the element created by the view.
     fn set_element(self, element: &Element);
 }
 

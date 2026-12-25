@@ -66,6 +66,7 @@ pub struct ComboboxState {
 }
 
 impl ComboboxState {
+    /// Create state for a combobox using the given initial options.
     pub fn new(options: ComboboxOptions) -> Self {
         let value = match options.value {
             Some(signal) => Controllable::controlled(signal, options.on_value_change),
