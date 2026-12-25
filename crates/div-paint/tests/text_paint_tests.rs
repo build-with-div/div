@@ -1119,6 +1119,7 @@ fn paint_text_fragment_no_shape_result() {
         children: Vec::new(),
         shape_result: None,
         text_content: None,
+        text_start: 0,
         text_run_orientation: div_layout::TextRunOrientation::Horizontal,
         inherited_style: None,
         is_line_clamp_marker: false,
@@ -1522,6 +1523,7 @@ fn paint_ellipsis_hidden_visibility_no_output() {
         children: Vec::new(),
         shape_result: Some(Arc::clone(&sr)),
         text_content: Some("\u{2026}".to_string()),
+        text_start: 0,
         text_run_orientation: div_layout::TextRunOrientation::Horizontal,
         inherited_style: Some(Arc::new({
             let mut s = ComputedStyle::default();

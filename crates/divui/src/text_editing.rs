@@ -372,8 +372,8 @@ impl Document {
     /// only a caret, or in a password field, the clipboard stays as it is and
     /// nothing is deleted.
     pub(crate) fn copy_selection(&self, cut: bool) -> Result<(), Error> {
-        let Some(target) = self.with_engine(Engine::focused)? else {
-            return Ok(());
+        let Some(target) = self.focused_text_control()? else {
+            return if cut { Ok(()) } else { self.copy_page_text() };
         };
         let password = self.with_engine(|engine| {
             engine

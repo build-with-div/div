@@ -64,10 +64,12 @@ pub enum PseudoElement {
     FirstLine,
     /// `::first-letter`, the first letter of a block.
     FirstLetter,
+    /// `::selection`.
+    Selection,
 }
 
 impl PseudoElement {
-    const NAMES: [(&'static str, Self); 7] = [
+    const NAMES: [(&'static str, Self); 8] = [
         ("backdrop", Self::Backdrop),
         ("before", Self::Before),
         ("after", Self::After),
@@ -75,6 +77,7 @@ impl PseudoElement {
         ("placeholder", Self::Placeholder),
         ("first-line", Self::FirstLine),
         ("first-letter", Self::FirstLetter),
+        ("selection", Self::Selection),
     ];
 
     /// The pseudo-element with this name, in any case.

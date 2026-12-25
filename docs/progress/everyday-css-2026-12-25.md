@@ -24,4 +24,4 @@
   shorthands_oracle`, `-p div-style`, `-p div-paint`.
 - Clean-up: `literals_components.rs` holds too many families in one file.
 - Left: SVG images from `url()` (the SVG work), `content: url()`,
-  `::selection`, `image-set()`, `mask-mode`, longer hues, `position-area`.
+  `image-set()`, `mask-mode`, longer hues, `position-area`.

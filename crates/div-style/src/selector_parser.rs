@@ -1030,13 +1030,18 @@ mod tests {
             }
         }
         assert_eq!(one("::marker").pseudo_element, Some(PseudoElement::Marker));
+        assert_eq!(
+            one("p::selection").pseudo_element,
+            Some(PseudoElement::Selection)
+        );
         let list = parse_selector_list("a:before, input::PLACEHOLDER", None).unwrap();
         assert_eq!(list[1].pseudo_element, Some(PseudoElement::Placeholder));
     }
 
     #[test]
     fn unsupported_selectors_are_errors() {
-        assert!(error("p::selection").contains("pseudo-elements"));
+        assert!(error("p::target-text").contains("pseudo-elements"));
+        assert!(error("p:selection").contains("unsupported pseudo-class"));
         assert!(error("p:marker").contains("unsupported pseudo-class"));
         assert!(error("a:visited").contains("unsupported pseudo-class `:visited`"));
         assert!(error(":nth-of-type(2)").contains("unsupported"));
