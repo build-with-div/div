@@ -1,0 +1,227 @@
+//! The `<canvas>` API (RFC 0008 §3): `HtmlCanvasElement`, its 2D context, and
+//! a drawn canvas showing in the next frame without an explicit commit.
+
+use div::canvas::CanvasStyleValue;
+use div::prelude::*;
+use div::Bitmap;
+use div::{
+    CanvasRenderingContext2d, CanvasRenderingContext2dSettings, DomException, HtmlCanvasElement,
+};
+use std::cell::RefCell;
+use std::rc::Rc;
+
+fn document() -> Document {
+    Document::new(400, 200).unwrap()
+}
+
+fn canvas_in(document: &Document) -> HtmlCanvasElement {
+    let canvas = HtmlCanvasElement::create(document).unwrap();
+    document.body().append_child(canvas.element()).unwrap();
+    canvas
+}
+
+fn context(canvas: &HtmlCanvasElement) -> CanvasRenderingContext2d {
+    canvas
+        .get_context_2d(CanvasRenderingContext2dSettings::default())
+        .unwrap()
+        .expect("a fresh canvas has no other context")
+}
+
+/// The bitmap's pixel at (x, y), as its four bytes in the compositor's order.
+fn pixel(bitmap: &Bitmap, x: usize, y: usize) -> [u8; 4] {
+    let offset = y * bitmap.stride() + x * 4;
+    bitmap.pixels()[offset..offset + 4].try_into().unwrap()
+}
+
+/// Green is the second byte in both RGBA and BGRA.
+fn is_green(pixel: [u8; 4]) -> bool {
+    pixel == [0, 255, 0, 255]
+}
+
+#[test]
+fn a_canvas_is_300_by_150_until_its_size_is_set() {
+    let document = document();
+    let canvas = canvas_in(&document);
+    assert_eq!(
+        (canvas.width().unwrap(), canvas.height().unwrap()),
+        (300, 150)
+    );
+
+    canvas.set_width(640).unwrap();
+    canvas.set_height(0).unwrap();
+    assert_eq!(
+        (canvas.width().unwrap(), canvas.height().unwrap()),
+        (640, 0)
+    );
+    assert_eq!(
+        canvas.element().get_attribute("width").unwrap().as_deref(),
+        Some("640")
+    );
+
+    // HTML's reflection of `unsigned long`: past 2147483647, the default.
+    canvas.set_width(u32::MAX).unwrap();
+    assert_eq!(
+        canvas.element().get_attribute("width").unwrap().as_deref(),
+        Some("300")
+    );
+
+    // The attribute's own parsing rules: leading digits, else the default.
+    canvas.element().set_attribute("height", "75px").unwrap();
+    assert_eq!(canvas.height().unwrap(), 75);
+    canvas.element().set_attribute("height", "-5").unwrap();
+    assert_eq!(canvas.height().unwrap(), 150);
+}
+
+#[test]
+fn only_a_canvas_element_is_a_canvas() {
+    let document = document();
+    let div = Element::create(&document, "div").unwrap();
+    assert!(HtmlCanvasElement::from_element(&div).is_none());
+
+    let element = Element::create(&document, "canvas").unwrap();
+    let canvas = HtmlCanvasElement::from_element(&element).expect("a canvas");
+    assert_eq!(canvas.width().unwrap(), 300);
+}
+
+#[test]
+fn every_get_context_call_reaches_the_same_context() {
+    let document = document();
+    let canvas = canvas_in(&document);
+    let first = context(&canvas);
+    first.set_fill_style("#00ff00");
+    first.fill_rect(0.0, 0.0, 1.0, 1.0);
+
+    let second = context(&HtmlCanvasElement::from_element(canvas.element()).unwrap());
+    assert_eq!(
+        second.fill_style(),
+        CanvasStyleValue::Color("#00ff00".to_owned())
+    );
+    let data = second.get_image_data(0, 0, 1, 1).unwrap();
+    assert_eq!(data.data(), &[0, 255, 0, 255]);
+    assert_eq!(second.canvas().width().unwrap(), 300);
+}
+
+#[test]
+fn setting_a_size_clears_the_bitmap_and_resets_the_state() {
+    let document = document();
+    let canvas = canvas_in(&document);
+    let context = context(&canvas);
+    context.set_fill_style("#00ff00");
+    context.translate(5.0, 5.0);
+    context.fill_rect(-5.0, -5.0, 2.0, 2.0);
+
+    canvas.set_width(300).unwrap();
+    assert_eq!(
+        context.fill_style(),
+        CanvasStyleValue::Color("#000000".to_owned())
+    );
+    assert_eq!(context.get_transform(), [1.0, 0.0, 0.0, 1.0, 0.0, 0.0]);
+    assert_eq!(context.get_image_data(0, 0, 1, 1).unwrap().data(), &[0; 4]);
+}
+
+#[test]
+fn throwing_members_return_the_web_error() {
+    let document = document();
+    let context = context(&canvas_in(&document));
+    assert_eq!(
+        context.arc(0.0, 0.0, -1.0, 0.0, 1.0, false),
+        Err(DomException::INDEX_SIZE)
+    );
+    assert_eq!(context.arc(0.0, 0.0, 1.0, 0.0, 1.0, false), Ok(()));
+    assert_eq!(
+        context.get_image_data(0, 0, 0, 1).unwrap_err().name(),
+        "IndexSizeError"
+    );
+    assert_eq!(
+        context
+            .create_radial_gradient(0.0, 0.0, -1.0, 0.0, 0.0, 1.0)
+            .unwrap_err(),
+        DomException::INDEX_SIZE
+    );
+}
+
+#[test]
+fn a_bitmap_too_large_loses_the_context_until_it_fits() {
+    let document = document();
+    let canvas = canvas_in(&document);
+    canvas.set_width(100_000).unwrap();
+    canvas.set_height(100_000).unwrap();
+    let context = context(&canvas);
+    assert!(context.is_context_lost());
+    context.fill_rect(0.0, 0.0, 10.0, 10.0);
+    assert_eq!(context.line_width(), 1.0);
+
+    canvas.set_width(10).unwrap();
+    canvas.set_height(10).unwrap();
+    assert!(!context.is_context_lost());
+    context.set_fill_style("#00ff00");
+    context.fill_rect(0.0, 0.0, 10.0, 10.0);
+    assert_eq!(
+        context.get_image_data(9, 9, 1, 1).unwrap().data(),
+        &[0, 255, 0, 255]
+    );
+}
+
+#[test]
+fn a_drawn_canvas_shows_in_the_next_frame_without_a_commit() {
+    let document = document();
+    let canvas = canvas_in(&document);
+    let context = context(&canvas);
+    // (150, 75) is inside the canvas whatever the body's margin.
+    assert!(!is_green(pixel(
+        &document.render_to_bitmap().unwrap(),
+        150,
+        75
+    )));
+
+    context.set_fill_style("#00ff00");
+    context.fill_rect(0.0, 0.0, 300.0, 150.0);
+    assert!(is_green(pixel(
+        &document.render_to_bitmap().unwrap(),
+        150,
+        75
+    )));
+
+    context.clear_rect(0.0, 0.0, 300.0, 150.0);
+    assert!(!is_green(pixel(
+        &document.render_to_bitmap().unwrap(),
+        150,
+        75
+    )));
+}
+
+#[test]
+fn drawing_in_an_animation_frame_callback_shows_in_that_frame() {
+    let document = document();
+    let canvas = canvas_in(&document);
+    let context = Rc::new(RefCell::new(Some(context(&canvas))));
+    let drawn = context.clone();
+    document.request_animation_frame(move |_| {
+        let context = drawn.borrow_mut().take().unwrap();
+        context.set_fill_style("#00ff00");
+        context.fill_rect(0.0, 0.0, 300.0, 150.0);
+    });
+    document.begin_frame(16.0).unwrap();
+    assert!(context.borrow().is_none(), "the callback ran");
+    assert!(is_green(pixel(
+        &document.render_to_bitmap().unwrap(),
+        150,
+        75
+    )));
+}
+
+#[test]
+fn a_detached_canvas_draws_and_reads_back() {
+    let document = document();
+    let canvas = HtmlCanvasElement::create(&document).unwrap();
+    canvas.set_width(4).unwrap();
+    canvas.set_height(4).unwrap();
+    let context = context(&canvas);
+    context.set_fill_style("#00ff00");
+    context.fill_rect(1.0, 1.0, 2.0, 2.0);
+    assert_eq!(
+        context.get_image_data(1, 1, 1, 1).unwrap().data(),
+        &[0, 255, 0, 255]
+    );
+    assert_eq!(context.get_image_data(0, 0, 1, 1).unwrap().data(), &[0; 4]);
+}

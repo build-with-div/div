@@ -3284,6 +3284,7 @@ impl Engine {
     }
 
     pub fn scene(&mut self) -> Result<SceneSnapshot, EngineError> {
+        self.commit_drawn_canvas_frames();
         Ok(self.update()?.clone())
     }
 

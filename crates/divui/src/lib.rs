@@ -104,8 +104,11 @@ pub use animation_timeline::AnimationTimelineBinding;
 mod media_query_list;
 pub use media_query_list::{MediaQueryList, MediaQueryListEvent};
 
+pub mod canvas;
 pub mod click_count;
 mod dialog_element;
+mod dom_exception;
+pub use dom_exception::DomException;
 pub mod document;
 pub mod element;
 pub mod events;
@@ -166,6 +169,10 @@ pub use signal::{create_memo, create_signal, Memo, Signal};
 
 // ─── Re-exports: DOM wrappers ───────────────────────────────
 
+pub use canvas::{
+    CanvasRenderingContext2d, CanvasRenderingContext2dSettings, HtmlCanvasElement,
+    PredefinedColorSpace,
+};
 pub use click_count::{ClickCountRule, ClickCounter, ClickInput, DoubleClickSettings, TapCounter};
 pub use div_dom::ElementTag;
 pub use document::Document;
