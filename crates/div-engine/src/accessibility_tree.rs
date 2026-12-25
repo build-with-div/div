@@ -112,7 +112,7 @@ impl Engine {
                 child_ids.push(id);
                 nodes.insert(id, marker);
             }
-            for (id, run) in semantics.entered_text(place.node, handle) {
+            for (id, run) in semantics.entered_text(place.node, handle, &mut node) {
                 child_ids.push(id);
                 nodes.insert(id, run);
             }
@@ -358,7 +358,12 @@ impl Semantics<'_> {
     }
 
     /// The runs of the text in a text field.
-    fn entered_text(&self, node: DomNodeId, handle: NodeHandle) -> Vec<(NodeId, Node)> {
+    fn entered_text(
+        &self,
+        node: DomNodeId,
+        handle: NodeHandle,
+        field: &mut Node,
+    ) -> Vec<(NodeId, Node)> {
         match self.native_control(node) {
             Some(FormControlRole::TextInput | FormControlRole::TextArea) => {}
             Some(FormControlRole::Button) if self.tag_name(node) == Some("input") => {
@@ -373,7 +378,7 @@ impl Semantics<'_> {
         let Some(control) = self.control(node) else {
             return Vec::new();
         };
-        text_runs(self.engine, handle, control, node)
+        text_runs(self.engine, field, handle, control, node)
     }
 
     fn element_node(

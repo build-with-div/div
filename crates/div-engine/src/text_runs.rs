@@ -172,9 +172,11 @@ pub(crate) fn value_offset(
     Some(offset)
 }
 
-/// The runs of a text field, first to last.
+/// The runs of a text field, first to last. The field itself gets the
+/// selection, where the platform adapters look for it.
 pub(crate) fn text_runs(
     engine: &Engine,
+    field: &mut Node,
     handle: NodeHandle,
     control: &ControlState,
     node: DomNodeId,
@@ -197,10 +199,10 @@ pub(crate) fn text_runs(
             ),
         }
     };
-    let selection = TextSelection {
+    field.set_text_selection(TextSelection {
         anchor: position(control.selection_anchor),
         focus: position(control.selection_focus),
-    };
+    });
     runs.iter()
         .enumerate()
         .map(|(index, (range, _))| {
@@ -227,9 +229,6 @@ pub(crate) fn text_runs(
             }
             if runs.get(index + 1).is_some_and(|(_, continues)| *continues) {
                 run.set_next_on_line(run_id(handle, index + 1));
-            }
-            if index == 0 {
-                run.set_text_selection(selection);
             }
             (run_id(handle, index), run)
         })
@@ -377,7 +376,8 @@ mod tests {
         let (mut engine, area) = field(ElementTag::TextArea, value);
         engine.set_selection(area, 6, 20).unwrap();
         let seen = runs(&mut engine, area);
-        let selection = *seen[0].1.text_selection().unwrap();
+        let node = engine.accessibility_node(area).unwrap().unwrap();
+        let selection = *node.text_selection().unwrap();
         assert_eq!(
             (selection.anchor.node, selection.anchor.character_index),
             (seen[0].0, 6)
@@ -423,6 +423,6 @@ mod tests {
         assert_eq!(node.value(), Some(dots.as_str()));
         let runs = runs(&mut engine, input);
         assert_eq!(runs[0].1.value(), Some(dots.as_str()));
-        assert_eq!(runs[0].1.text_selection().unwrap().focus.character_index, 2);
+        assert_eq!(node.text_selection().unwrap().focus.character_index, 2);
     }
 }

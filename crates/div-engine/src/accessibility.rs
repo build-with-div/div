@@ -924,7 +924,12 @@ mod tests {
             .find(|(id, _)| *id == text_node_id(input))
             .unwrap();
         assert_eq!(text.1.role(), Role::TextRun);
-        assert!(text.1.text_selection().is_some());
+        // AccessKit reads the selection from the field, not from its runs.
+        let field = engine.accessibility_node(input).unwrap().unwrap();
+        let selection = field.text_selection().unwrap();
+        assert_eq!(selection.anchor.node, text_node_id(input));
+        assert_eq!(selection.anchor.character_index, 1);
+        assert_eq!(selection.focus.character_index, 2);
     }
 
     #[test]

@@ -31,13 +31,8 @@ const KNOWN: &[(&str, &str, &str)] = &[
     ),
     (
         "inert_references",
-        "describedby: Chromium [\"far\"], Div null",
+        "describedby: Chromium [\"far\"], Div []",
         "Chromium keeps a relation to a node that is not in the tree, which an adapter can't follow",
-    ),
-    (
-        "inert_references",
-        "name: Chromium \"Save \"",
-        "Chromium keeps the space before a part that is left out",
     ),
     (
         "inputs_more",
