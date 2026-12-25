@@ -12,12 +12,13 @@
 //!   the top;
 //! - a toast is a row with 16px padding: the title (`font-medium`) over
 //!   the description (`text-muted-foreground`), then the action (a default
-//!   extra-small [`Button`]) and, when asked for, a ghost "Close" button.
+//!   extra-small [`Button`]) and, when asked for, a ghost close button.
 //!
-//! Gaps: the icons shadcn passes (CircleCheck, Info, TriangleAlert,
-//! OctagonX, Loader2) wait for inline SVG drawing, so the variants look the
-//! same; Sonner's close button draws an X icon in a circle, where this
-//! one says "Close"; Sonner's own styles, animations, swipe to dismiss and
+//! Success, info, warning and error toasts lead with shadcn's icons
+//! (CircleCheck, Info, TriangleAlert, OctagonX); the close button is a
+//! ghost button with an X icon. Gaps: Sonner draws its close button as a
+//! circle on the toast's corner; Loader2 waits for loading toasts; Sonner's
+//! own styles, animations, swipe to dismiss and
 //! collapsed stack are not reproduced; promise and loading toasts are not
 //! built.
 
@@ -27,6 +28,7 @@ use std::rc::{Rc, Weak};
 use div::prelude::*;
 
 use crate::css::{black_shadow, set, set_border, set_border_color, set_box_shadow, styled};
+use crate::icons::{icon_element, Icon, LucideIcon, LucideIconProps};
 use crate::primitives::toast::{ToastHandle, ToastVariant, ToasterState, DEFAULT_DURATION_MS};
 use crate::{current_theme, Button, ButtonProps, ButtonSize, ButtonVariant, Theme};
 
@@ -308,6 +310,22 @@ fn toast_body(theme: Theme, options: &ToastOptions, handle: &ToastHandle) -> Ele
         ],
     );
 
+    // shadcn's `icons` prop: `CircleCheckIcon`, `InfoIcon`,
+    // `TriangleAlertIcon` and `OctagonXIcon`, each `size-4`.
+    let icon = match options.variant {
+        ToastVariant::Default => None,
+        ToastVariant::Success => Some(Icon::CircleCheck),
+        ToastVariant::Info => Some(Icon::Info),
+        ToastVariant::Warning => Some(Icon::TriangleAlert),
+        ToastVariant::Error => Some(Icon::OctagonX),
+    };
+    if let Some(icon) = icon {
+        let svg = icon_element(icon, 16.0);
+        svg.set_attribute("data-icon", icon.name())
+            .expect("set data-icon");
+        body.append_child(&svg).expect("append the icon");
+    }
+
     let text = Element::create(&current_document(), "div").expect("create the text");
     styled(
         &text,
@@ -359,7 +377,7 @@ fn toast_body(theme: Theme, options: &ToastOptions, handle: &ToastHandle) -> Ele
     if options.close_button {
         let button = view! {
             <Button variant={ButtonVariant::Ghost} size={ButtonSize::Xs} disabled={false}>
-                "Close"
+                <LucideIcon icon={Icon::X} />
             </Button>
         };
         let ViewNode::Element(button) = button else {

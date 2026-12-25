@@ -1,0 +1,235 @@
+//! Lucide icons: the shapes of the icons shadcn/ui's components import,
+//! copied unmodified from `lucide-static` 1.70.0 (ISC; ledger row M0012,
+//! licence text in `tests/fidelity/components/assets/icons/lucide/LICENSE`
+//! and in `NOTICE`).
+//!
+//! Each icon is an inline `svg` 24 units square, stroked in `currentColor`
+//! at width 2 with round caps and joins, as `lucide-react` draws it, with
+//! Tailwind's preflight for `svg` (`display: block; vertical-align:
+//! middle`) and a `size-*` class.
+
+use div::prelude::*;
+
+use crate::css::{set, set_border, styled};
+use crate::states::{StateRules, Target, When};
+
+/// A Lucide icon.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Icon {
+    /// `check`
+    Check,
+    /// `chevron-down`
+    ChevronDown,
+    /// `chevron-right`
+    ChevronRight,
+    /// `chevron-up`
+    ChevronUp,
+    /// `circle`
+    Circle,
+    /// `circle-check`
+    CircleCheck,
+    /// `info`
+    Info,
+    /// `loader-2`
+    Loader2,
+    /// `octagon-x`
+    OctagonX,
+    /// `triangle-alert`
+    TriangleAlert,
+    /// `x`
+    X,
+}
+
+/// One element of an icon.
+enum Shape {
+    /// `<path d="…">`
+    Path(&'static str),
+    /// `<circle cx="12" cy="12" r="10">`, the only circle these icons use.
+    Circle,
+}
+
+use Shape::{Circle, Path};
+
+impl Icon {
+    /// The icon's Lucide name.
+    pub fn name(self) -> &'static str {
+        match self {
+            Icon::Check => "check",
+            Icon::ChevronDown => "chevron-down",
+            Icon::ChevronRight => "chevron-right",
+            Icon::ChevronUp => "chevron-up",
+            Icon::Circle => "circle",
+            Icon::CircleCheck => "circle-check",
+            Icon::Info => "info",
+            Icon::Loader2 => "loader-2",
+            Icon::OctagonX => "octagon-x",
+            Icon::TriangleAlert => "triangle-alert",
+            Icon::X => "x",
+        }
+    }
+
+    fn shapes(self) -> &'static [Shape] {
+        match self {
+            Icon::Check => &[Path("M20 6 9 17l-5-5")],
+            Icon::ChevronDown => &[Path("m6 9 6 6 6-6")],
+            Icon::ChevronRight => &[Path("m9 18 6-6-6-6")],
+            Icon::ChevronUp => &[Path("m18 15-6-6-6 6")],
+            Icon::Circle => &[Circle],
+            Icon::CircleCheck => &[Circle, Path("m16 9-5.5 5.5L8 12")],
+            Icon::Info => &[Circle, Path("M12 16v-4"), Path("M12 8h.01")],
+            Icon::Loader2 => &[Path("M21 12a9 9 0 1 1-6.219-8.56")],
+            Icon::OctagonX => &[
+                Path("m15 9-6 6"),
+                Path(
+                    "M2.586 16.726A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2h6.624a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586z",
+                ),
+                Path("m9 9 6 6"),
+            ],
+            Icon::TriangleAlert => &[
+                Path("m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"),
+                Path("M12 9v4"),
+                Path("M12 17h.01"),
+            ],
+            Icon::X => &[Path("M18 6 6 18"), Path("m6 6 12 12")],
+        }
+    }
+}
+
+/// `icon` as an element `size` CSS pixels square, hidden from assistive
+/// technology.
+pub(crate) fn icon_element(icon: Icon, size: f32) -> Element {
+    let shapes = icon
+        .shapes()
+        .iter()
+        .map(|shape| match shape {
+            Path(d) => view! { <path d={*d}/> },
+            Circle => view! { <circle cx="12" cy="12" r="10"/> },
+        })
+        .collect::<Vec<_>>();
+    let view = view! {
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
+             fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+             stroke-linejoin="round" class={format!("lucide lucide-{}", icon.name())}
+             aria-hidden="true">
+            {shapes}
+        </svg>
+    };
+    let ViewNode::Element(svg) = view else {
+        unreachable!("an svg view is an element")
+    };
+    let size = format!("{size}px");
+    set(
+        &svg,
+        &[
+            ("box-sizing", "border-box"),
+            ("margin", "0"),
+            ("padding", "0"),
+            ("display", "block"),
+            ("vertical-align", "middle"),
+            ("flex-shrink", "0"),
+            ("width", &size),
+            ("height", &size),
+        ],
+    );
+    set_border(&svg, "0");
+    svg
+}
+
+/// shadcn's item indicator, appended to `item`: `pointer-events-none
+/// absolute left-2 flex size-3.5 items-center justify-center` (`right-2`
+/// with `right`) holding `icon` `size` pixels square, shown while `item`'s
+/// `attribute` is `"true"`, as Radix's `ItemIndicator` renders only then.
+/// `fill` is `fill-current`. Rules hide it by `visibility`, because the
+/// icon's inline `display` would outrank them.
+pub(crate) fn item_indicator(
+    item: &Element,
+    right: bool,
+    icon: Icon,
+    size: f32,
+    fill: bool,
+    attribute: &'static str,
+) {
+    let indicator = Element::create(&current_document(), "span").expect("create a span");
+    styled(
+        &indicator,
+        "item-indicator",
+        &[
+            ("pointer-events", "none"),
+            ("position", "absolute"),
+            (if right { "right" } else { "left" }, "8px"),
+            ("display", "flex"),
+            ("width", "14px"),
+            ("height", "14px"),
+            ("align-items", "center"),
+            ("justify-content", "center"),
+        ],
+    );
+    let svg = icon_element(icon, size);
+    if fill {
+        set(&svg, &[("fill", "currentColor")]);
+    }
+    indicator.append_child(&svg).expect("attach the icon");
+    item.append_child(&indicator).expect("attach the indicator");
+    StateRules::default()
+        .rule_on(
+            Target::Descendant("svg"),
+            &[When::Attribute(attribute, "false")],
+            |rule| rule.set("visibility", "hidden"),
+        )
+        .apply(item, &format!("div-indicator-{attribute}"));
+}
+
+/// A Lucide icon in the text color, `size` CSS pixels square (16, shadcn's
+/// usual `size-4`, by default): pass one to [`crate::Alert`] or a button.
+#[allow(non_snake_case)]
+#[component]
+pub fn LucideIcon(icon: Icon, #[prop(default = 16.0)] size: f32) -> ViewNode {
+    ViewNode::Element(icon_element(icon, size))
+}
+
+#[cfg(test)]
+mod tests {
+    use div::{with_document, Document, Namespace};
+
+    use super::*;
+
+    #[test]
+    fn an_icon_is_an_svg_with_its_shapes() {
+        let document = Document::new(100, 100).unwrap();
+        with_document(&document, || {
+            let svg = icon_element(Icon::Info, 16.0);
+            document.body().append_child(&svg).unwrap();
+            document.update_all().unwrap();
+            assert_eq!(svg.namespace().unwrap(), Some(Namespace::Svg));
+            let mut names = Vec::new();
+            let mut child = svg.first_child().unwrap();
+            while let Some(node) = child {
+                assert_eq!(node.namespace().unwrap(), Some(Namespace::Svg));
+                names.push(node.local_name().unwrap().unwrap());
+                child = node.next_sibling().unwrap();
+            }
+            assert_eq!(names, ["circle", "path", "path"]);
+            let rect = svg.bounding_rect().unwrap().expect("a box");
+            assert_eq!((rect.width, rect.height), (16.0, 16.0));
+        });
+    }
+
+    /// The tick draws: pixels under its stroke take the text color.
+    #[test]
+    fn the_check_icon_draws_in_the_text_color() {
+        let document = Document::new(40, 40).unwrap();
+        with_document(&document, || {
+            let svg = icon_element(Icon::Check, 24.0);
+            set(&svg, &[("color", "rgb(255, 0, 0)")]);
+            document.body().append_child(&svg).unwrap();
+            document.update_all().unwrap();
+            let rect = svg.bounding_rect().unwrap().expect("a box");
+            let bitmap = document.render_to_bitmap().unwrap();
+            // (9, 17) is the tick's corner, in icon units.
+            let (x, y) = ((rect.x + 9.0) as usize, (rect.y + 17.0 - 0.5) as usize);
+            let at = y * bitmap.stride() + x * 4;
+            let pixel = &bitmap.pixels()[at..at + 3];
+            assert!(pixel[0] > 200 && pixel[1] < 80, "{pixel:?}");
+        });
+    }
+}
