@@ -4292,17 +4292,22 @@ fn paint_checkable_control(
         && node
             .form_control_indeterminate
             .unwrap_or_else(|| doc.attribute(fragment.node_id, "indeterminate").is_some());
-    let left = abs_offset.left.round().to_f32();
-    let top = abs_offset.top.round().to_f32();
-    let right = (abs_offset.left + fragment.size.width).round().to_f32();
-    let bottom = (abs_offset.top + fragment.size.height).round().to_f32();
-    let width = (right - left).max(0.0);
-    let height = (bottom - top).max(0.0);
+    let item_rect = Rect::from_ltrb(
+        abs_offset.left.round().to_f32(),
+        abs_offset.top.round().to_f32(),
+        (abs_offset.left + fragment.size.width).round().to_f32(),
+        (abs_offset.top + fragment.size.height).round().to_f32(),
+    );
+    // The theme draws on the border box as laid out, which can end between
+    // device pixels (WPT `stretch-flex-item-checkbox-input` at 1.25).
+    let left = abs_offset.left.to_f32();
+    let top = abs_offset.top.to_f32();
+    let width = fragment.size.width.to_f32().max(0.0);
+    let height = fragment.size.height.to_f32().max(0.0);
     let side = width.min(height);
     if side <= 0.0 {
         return;
     }
-    let item_rect = Rect::from_ltrb(left, top, right, bottom);
     let rect = Rect::from_xywh(
         left + (width - side) / 2.0,
         top + (height - side) / 2.0,

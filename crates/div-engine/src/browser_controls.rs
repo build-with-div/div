@@ -304,7 +304,8 @@ impl Engine {
             return Some(content(side, side));
         }
         let label = control.label.as_ref()?;
-        let style = data.computed_style();
+        // The used style: layout is in device pixels above scale 1 (RFC 0011).
+        let style = &data.style;
         let font = self
             .document
             .resolve_font(FontDescription::from_computed_style(style));
@@ -325,7 +326,9 @@ impl Engine {
                     let (before, after, block) = DROP_DOWN_SPACE;
                     (
                         text + self.document.zoomed(before + after),
-                        line + self.document.zoomed(2.0 * block),
+                        // Whole device pixels, rounded down, as Chromium
+                        // gives them (native-control-boxes-v1).
+                        line + 2.0 * self.document.zoomed(block).floor(),
                     )
                 } else {
                     (text, line)
