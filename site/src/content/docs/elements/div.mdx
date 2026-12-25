@@ -72,18 +72,13 @@ For a rule, give `<hr>` a border:
 
 ## Accessibility
 
-The role is `GenericContainer` for every one of these tags: Div does
-not know that an `<h2>` is a heading or a `<nav>` is navigation. Set the
-role on the element when it matters, as the example does for its heading:
-
-```rust
-if let ViewNode::Element(h2) = &title {
-    h2.set_accessibility_role(AccessibilityRole::Heading).unwrap();
-}
-```
-
-`set_accessibility_label` and `aria-label` name a container that has no
-text of its own.
+`<div>` is a `GenericContainer`, which is not announced. The tags with a
+meaning have its role: `<h1>` to `<h6>` are headings with their level,
+`<main>`, `<nav>` and `<aside>` landmarks, `<header>` and `<footer>` landmarks
+when they belong to the page and not to an `<article>` or `<section>`, and a
+`<section>` is a region when it has a name. Use the `role` attribute for
+anything else, and name a container with `aria-label` or
+`aria-labelledby`.
 
 ## Differences from HTML
 
