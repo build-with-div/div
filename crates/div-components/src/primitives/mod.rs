@@ -18,7 +18,9 @@ pub mod dialog;
 pub mod id;
 pub mod keys;
 pub mod menu;
+mod popup;
 pub mod roving_focus;
+pub mod select;
 pub mod switch;
 pub mod tabs;
 
@@ -32,5 +34,6 @@ pub use dialog::{
 pub use keys::{Held, Key};
 pub use menu::{Align, MenuOptions, MenuRadioGroup, MenuState, OnSelect};
 pub use roving_focus::{Direction, ItemOptions, RovingFocusGroup, RovingFocusOptions};
+pub use select::{SelectOptions, SelectState};
 pub use switch::{SwitchOptions, SwitchState};
 pub use tabs::{ActivationMode, TabsOptions, TabsState};

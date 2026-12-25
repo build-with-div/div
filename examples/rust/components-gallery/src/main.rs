@@ -13,6 +13,7 @@ mod avatar;
 mod dropdown_menu;
 mod table;
 mod textarea;
+mod select;
 
 use div::prelude::*;
 use div_components::primitives::{
@@ -85,6 +86,7 @@ fn panel(theme: Theme, name: &'static str) -> ViewNode {
                 {section("Avatar", avatar::section())}
                 {section("Table", table::section())}
                 {section("Dropdown Menu", dropdown_menu::section())}
+                {section("Select", select::section())}
             </div>
         }
     })
@@ -456,6 +458,35 @@ mod tests {
         assert!(first_slot(&document.body(), "dropdown-menu-content").is_none());
         let text = document.body().text_content().unwrap();
         assert!(text.contains("Chosen: Profile"), "{text:?}");
+    }
+
+    /// The first select opens from the keyboard on its first option, and
+    /// Enter chooses it and shows it in the trigger.
+    #[test]
+    fn the_select_opens_and_chooses() {
+        let mut app =
+            HeadlessApp::new(ViewportMetrics::from_logical_size(SIZE.0, SIZE.1, 1.0).unwrap())
+                .unwrap();
+        app.mount(application_view).unwrap();
+        let document = app.document().clone();
+        document.update_all().unwrap();
+        let enter = || {
+            for kind in [KeyEventType::Down, KeyEventType::Up] {
+                document
+                    .dispatch_key(kind, div::Key::Enter, Modifiers::NONE, false)
+                    .unwrap();
+            }
+            document.update_all().unwrap();
+        };
+        let trigger = first_slot(&document.body(), "select-trigger").expect("a select");
+        assert_eq!(trigger.text_content().unwrap(), "Theme");
+        trigger.focus().unwrap();
+        enter();
+        let item = first_slot(&document.body(), "select-item").expect("an open list");
+        assert!(item.has_focus().unwrap(), "the first option takes focus");
+        enter();
+        assert!(first_slot(&document.body(), "select-content").is_none());
+        assert_eq!(trigger.text_content().unwrap(), "Light");
     }
 
     fn first_slot(element: &Element, slot: &str) -> Option<Element> {
