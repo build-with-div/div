@@ -1,0 +1,63 @@
+//! Headless UI tests: no window opens, so they run anywhere `cargo test`
+//! does.
+//!
+//! The snapshot test compares the rendered frame, pixel for pixel, with
+//! `tests/snapshots/<name>.<os>.png`. A new project has none yet: record
+//! them with `DIV_UPDATE_SNAPSHOTS=1 cargo test`, look at the images and
+//! commit them.
+
+use div::prelude::*;
+use div::testing::TestApp;
+use {{crate_name}}::{app, State};
+
+fn ui(state: State) -> TestApp {
+    TestApp::new(LogicalSize::new(720.0, 600.0)).mount(move || app::root(state))
+}
+
+#[test]
+fn a_typed_task_is_added() {
+    let state = State::new();
+    state.draft.set("Water the plants".to_owned());
+    let mut ui = ui(state);
+    let add = ui.by_text("Add");
+    ui.click(&add);
+    ui.find_by_text("Water the plants");
+    ui.find_by_text("3 open");
+    assert_eq!(state.draft.get(), "");
+}
+
+#[test]
+fn a_task_survives_a_change_of_theme() {
+    let state = State::new();
+    state.draft.set("Water the plants".to_owned());
+    let mut ui = ui(state);
+    let add = ui.by_text("Add");
+    ui.click(&add);
+    state.dark.set(true);
+    ui.find_by_text("Water the plants");
+    ui.find_by_text("3 open");
+}
+
+#[test]
+fn clicking_a_task_ticks_it_off() {
+    let mut ui = ui(State::new());
+    let task = ui.by_text("Try the dark mode switch");
+    ui.click(&task);
+    ui.find_by_text("1 open");
+}
+
+#[test]
+fn the_switch_turns_on_dark_mode() {
+    let state = State::new();
+    let mut ui = ui(state);
+    let label = ui.by_text("Dark mode");
+    ui.click(&label);
+    assert!(state.dark.get());
+    div::assert_snapshot!(ui, "dark");
+}
+
+#[test]
+fn the_first_screen_matches_its_snapshot() {
+    let ui = ui(State::new());
+    div::assert_snapshot!(ui, "first-screen");
+}

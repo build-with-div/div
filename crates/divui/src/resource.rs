@@ -33,6 +33,12 @@ impl<T: 'static, E: 'static> std::fmt::Debug for Resource<T, E> {
 impl<T: Clone + 'static, E: Clone + 'static> Resource<T, E> {
     /// The latest completed fetch, or `None` before the first completes. A
     /// refetch keeps the previous result until the new one arrives.
+    ///
+    /// # Panics
+    ///
+    /// Panics if the resource is gone, because the scope it was created in was
+    /// disposed, naming the line that created it. See [`Signal`].
+    #[track_caller]
     pub fn get(&self) -> Option<Result<T, E>> {
         self.value.get()
     }
@@ -40,13 +46,21 @@ impl<T: Clone + 'static, E: Clone + 'static> Resource<T, E> {
 
 impl<T: 'static, E: 'static> Resource<T, E> {
     /// Whether a fetch is running.
+    ///
+    /// # Panics
+    ///
+    /// Panics if the resource is gone, as [`get`](Self::get) does.
+    #[track_caller]
     pub fn loading(&self) -> bool {
         self.loading.get()
     }
 
-    /// Fetch again with the current source.
+    /// Fetch again with the current source. Does nothing if the resource is
+    /// gone, as [`Signal::set`].
     pub fn refetch(&self) {
-        self.version.update(|version| *version += 1);
+        if let Some(version) = crate::untrack(|| self.version.try_get()) {
+            self.version.set(version + 1);
+        }
     }
 }
 
@@ -67,6 +81,7 @@ impl<T: 'static, E: 'static> Resource<T, E> {
 ///         .await
 /// });
 /// ```
+#[track_caller]
 pub fn create_resource<S, T, E, Fut>(
     source: impl Fn() -> S + 'static,
     fetch: impl Fn(S) -> Fut + 'static,
@@ -94,7 +109,7 @@ where
             resource.value.set(Some(result));
             resource.loading.set(false);
         });
-        drop(running.replace(Some(task)));
+        crate::runtime::drop_unowned(running.replace(Some(task)));
         resource.loading.set(true);
     });
     resource

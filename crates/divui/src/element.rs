@@ -1779,7 +1779,9 @@ mod tests {
         let image = Element::create(&document, "img").unwrap();
         image.set_overflow_x(Overflow::Scroll).unwrap();
         assert_eq!(image.computed_style().unwrap().overflow_x, Overflow::Scroll);
-        assert_eq!(image.computed_style().unwrap().overflow_y, Overflow::Clip);
+        // CSS Overflow 3, section 3.1: `clip` computes to `hidden` once the
+        // other axis scrolls.
+        assert_eq!(image.computed_style().unwrap().overflow_y, Overflow::Hidden);
         // Object fallback children currently use a native block-flow path;
         // its host clip needs separate qualification against Chromium.
         assert_eq!(
