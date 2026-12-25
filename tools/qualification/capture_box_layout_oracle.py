@@ -184,6 +184,11 @@ def grid_cases() -> dict[str, str]:
                 result[f"scrolled-{bars}-{display}-{inset}"] = element(
                     "g", "position:relative;" + style + overflow, tall + child(INSETS[inset]),
                     extra=' data-scroll="20,30"')
+    for name, placement in (("", ""), ("-placed", "grid-column:2;")):
+        result[f"descendant-rtl{name}-static"] = element(
+            "g", GRID + "direction:rtl;",
+            element("i", "padding:3px 2px 1px 5px;border:0px solid black;border-width:0px 1px 0px 4px;",
+                    child(placement + SIZE)))
     # A grid that holds absolutely positioned boxes but not this fixed one,
     # and one that holds neither.
     for name, position in (("fixed-relative", "position:fixed;"), ("outer", "position:absolute;")):

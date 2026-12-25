@@ -2867,6 +2867,18 @@ pub(crate) fn grid_layout_contents(
             }
         }
         for mut candidate in std::mem::take(&mut child.oof_candidates) {
+            // A right-to-left block reports the static position of its own
+            // child from its inline-start side; this grid needs the left one.
+            let item_style = &doc.node(child.node_id).style;
+            if doc.node(candidate.node_id).parent == child.node_id
+                && item_style.display == Display::Block
+                && item_style.writing_mode.is_horizontal()
+                && item_style.direction == div_style::Direction::Rtl
+            {
+                let border = resolve_border(item_style);
+                candidate.static_position.left =
+                    child.size.width - border.right + border.left - candidate.static_position.left;
+            }
             candidate.static_position.left = candidate.static_position.left + child.offset.left;
             candidate.static_position.top = candidate.static_position.top + child.offset.top;
             descendant_oof_candidates.push(candidate);
