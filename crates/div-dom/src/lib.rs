@@ -15,14 +15,12 @@ mod generated_text;
 mod identity;
 mod image_registry;
 mod list_ordinals;
-mod list_ordinals;
 mod namespace;
 mod selected_text;
 mod top_layer;
 mod tree;
 
 pub use attributes::{Attribute, Attributes};
-pub use browser_control::BrowserControl;
 pub use browser_control::{
     moving_bar_start, BrowserControl, ControlPart, ControlPicker, PROGRESS_ROUND, PROGRESS_STEP,
 };
