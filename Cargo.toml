@@ -32,6 +32,7 @@ members = [
     "examples/rust/fetch",
     "examples/rust/canvas-board",
     "examples/rust/charts",
+    "examples/rust/editor",
     "examples/rust/components-gallery",
     "tests/fidelity/pixel-compare",
     "crates/div-components",

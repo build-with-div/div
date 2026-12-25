@@ -1,0 +1,19 @@
+[package]
+name = "editor"
+version = "0.2.0"
+edition = "2024"
+publish = false
+build = "../stack_reserve.rs"
+
+[features]
+default = []
+linux = ["divui/linux", "divui/dialog", "divui/menu"]
+windows = ["divui/windows", "divui/dialog", "divui/menu"]
+
+[dependencies]
+divui = { version = "=0.2.0", path = "../../../crates/divui" }
+unicode-segmentation = "1.10"
+
+[dev-dependencies]
+divui = { version = "=0.2.0", path = "../../../crates/divui", features = ["testing"] }
+serde_json = "1.0"
