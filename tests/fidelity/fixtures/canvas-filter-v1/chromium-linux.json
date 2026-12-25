@@ -1,0 +1,1009 @@
+{
+ "chromium": "147.0.7727.50",
+ "flags": [
+  "--headless",
+  "--disable-gpu",
+  "--enable-features=FontDataServiceLinux:typeface/Freetype"
+ ],
+ "platform": "linux",
+ "traces": {
+  "filter-composite": {
+   "canvases": {
+    "copy": {
+     "height": 50,
+     "sha256": "b95ff94414e4fe8f984be285b7c46ad5a41c638e2f19afaf09dbbe9385b54335",
+     "width": 60
+    },
+    "copy-shadow": {
+     "height": 50,
+     "sha256": "b95ff94414e4fe8f984be285b7c46ad5a41c638e2f19afaf09dbbe9385b54335",
+     "width": 60
+    },
+    "destination-atop": {
+     "height": 50,
+     "sha256": "ea47d49c47c169c88c886826b4753d8417a12b59a4f582291ed0543d60989f0d",
+     "width": 60
+    },
+    "destination-atop-shadow": {
+     "height": 50,
+     "sha256": "f3934d908c9a098c5b2f4139faa5e49e76fbe0b825cacb6be56f9e66a9e17ff8",
+     "width": 60
+    },
+    "destination-in": {
+     "height": 50,
+     "sha256": "93db0aa3c13fc193cab6f468b48138d8ab2ce11bb5aa7f56269ba84ee9506887",
+     "width": 60
+    },
+    "destination-in-shadow": {
+     "height": 50,
+     "sha256": "b4e99d4a04c0c1c50660f76065fff7100cec7f1ddff35b60d9ef68a1c8cafa77",
+     "width": 60
+    },
+    "destination-out": {
+     "height": 50,
+     "sha256": "46e72bf0e2fdaf85a2baeb0daed1971622410e0d3c652d09222a934c7c5b33c0",
+     "width": 60
+    },
+    "destination-out-shadow": {
+     "height": 50,
+     "sha256": "40f8d6d22d3a5cb08e72a91a0e82f85219dc516a199ac443613eae129156f3fe",
+     "width": 60
+    },
+    "destination-over": {
+     "height": 50,
+     "sha256": "021ba96712f63022f537cbf37bb51496ca1905c4ea86da9d1e09817d2340133c",
+     "width": 60
+    },
+    "destination-over-shadow": {
+     "height": 50,
+     "sha256": "aeebc8ca4624d36006ee077c656a0450de6f0bfa42cf63992a9e33745872ff4f",
+     "width": 60
+    },
+    "difference": {
+     "height": 50,
+     "sha256": "0028bb6b2968bcaccf4dae6fb6a077ee39a485e1ca3ad5b3744826003b903dd2",
+     "width": 60
+    },
+    "difference-shadow": {
+     "height": 50,
+     "sha256": "fb9b09340e61bd61240a254720246895a49112f0da23c827a90a070ee9fe9d22",
+     "width": 60
+    },
+    "lighter": {
+     "height": 50,
+     "sha256": "fd87286cb2ac0bdd297f43b9e7bf2eae0c7a27bb575cda118e4ac597c02bfbaf",
+     "width": 60
+    },
+    "lighter-shadow": {
+     "height": 50,
+     "sha256": "85470854dfb9e205bf56071cb4ca2150565e68c89752fa02fe059a586afed952",
+     "width": 60
+    },
+    "multiply": {
+     "height": 50,
+     "sha256": "9985496c4ee8a53ed6809d7f75196c90ba719e63f3df35cfa5b0ba74ae7a1c06",
+     "width": 60
+    },
+    "multiply-shadow": {
+     "height": 50,
+     "sha256": "b231c955f955c3e91085d531042be3fbabc85931eee72840570d585e09d15c50",
+     "width": 60
+    },
+    "screen": {
+     "height": 50,
+     "sha256": "fc573aa0c8161121faf9516c3dca3761fb1b13ac7ddba8e93454eac855af20e0",
+     "width": 60
+    },
+    "screen-shadow": {
+     "height": 50,
+     "sha256": "47575310ada8acae0a1d783561a0a76d3d17157271fc9ad924b6f9a17029ec13",
+     "width": 60
+    },
+    "source-atop": {
+     "height": 50,
+     "sha256": "e1bf6d29b6fc05d0b511bf082e1214fd8a01e86a0d8774600fcea1f4121a4498",
+     "width": 60
+    },
+    "source-atop-shadow": {
+     "height": 50,
+     "sha256": "bd5af60703a7b6778722ee628f9cb21d4ba51a6c34938c93972d4434b40ed33c",
+     "width": 60
+    },
+    "source-in": {
+     "height": 50,
+     "sha256": "4c87864ea3c1d2b262caffea635ce8cbf95c1ca185c21a6d7875a7944908ddbf",
+     "width": 60
+    },
+    "source-in-shadow": {
+     "height": 50,
+     "sha256": "55d9f8cb610e8b3ea832503d15ee80d701483201421db07f2ca6b9dd7885d0d1",
+     "width": 60
+    },
+    "source-out": {
+     "height": 50,
+     "sha256": "c26b07d63aae2c2576e8a907cbb3f77b6445dcaa3ff94f16ee37ba29dc1d8b32",
+     "width": 60
+    },
+    "source-out-shadow": {
+     "height": 50,
+     "sha256": "da4181a0b2e2f14354778df14ef1b23ff6695607266b0139c2c39b78f9903fd3",
+     "width": 60
+    },
+    "source-over": {
+     "height": 50,
+     "sha256": "60be343f47aa034715723b4dec8f9ed15bfd7d08e4c54f6ce783fb41869e31a9",
+     "width": 60
+    },
+    "source-over-shadow": {
+     "height": 50,
+     "sha256": "c0201444e6432d1151192b3dd99e20a43f25edb680a7e9a1342afa6b9f88ba36",
+     "width": 60
+    },
+    "xor": {
+     "height": 50,
+     "sha256": "b3c2b7441008db0748c0582df00bdacb65478b7728684e58aa32d8ecac5fa230",
+     "width": 60
+    },
+    "xor-shadow": {
+     "height": 50,
+     "sha256": "ffbf866914cbc690d75fbb2f2c8f30823f9c21b7baeb5221913d0cec0d2444ae",
+     "width": 60
+    }
+   },
+   "observations": []
+  },
+  "filter-functions": {
+   "canvases": {
+    "blur": {
+     "height": 50,
+     "sha256": "a97ae8ea950d5b9392815e00147278b4ce4b46fc5afb121eb56d2d8dd58cb302",
+     "width": 60
+    },
+    "blur-default": {
+     "height": 50,
+     "sha256": "60e90f30d50d730cf0c8ce180d7d1921f85cbdd674704caf8415f9562f5a141f",
+     "width": 60
+    },
+    "blur-small": {
+     "height": 50,
+     "sha256": "60e90f30d50d730cf0c8ce180d7d1921f85cbdd674704caf8415f9562f5a141f",
+     "width": 60
+    },
+    "brightness-double": {
+     "height": 50,
+     "sha256": "6443a5533f5a1f88d40cf58ff40aaaf727526d445eaeb949c428486d3b0e44c4",
+     "width": 60
+    },
+    "brightness-half": {
+     "height": 50,
+     "sha256": "a22c682d0e9aae9f6a0f07e359876b137921a0b155d9ae34b6e8021d5f7df816",
+     "width": 60
+    },
+    "calc": {
+     "height": 50,
+     "sha256": "53b1e84e2825dddcbe7a2ddc91fe32b259ba1d7c714f9fd3371c8d2c5fd27d9d",
+     "width": 60
+    },
+    "chain": {
+     "height": 50,
+     "sha256": "83204654e6d6c0e360a95915885fa4f31774678994a50ab9310cc2c66f064b47",
+     "width": 60
+    },
+    "chain-order": {
+     "height": 50,
+     "sha256": "22fbca6d73d8f099a561ec11705d350ae84472e49f0df06da2331cf904bdbe46",
+     "width": 60
+    },
+    "contrast-high": {
+     "height": 50,
+     "sha256": "bb93dc2f2fa00edf56b03fb88008bbc45cbe7a39f6bcbc82c1dba5d6bb818487",
+     "width": 60
+    },
+    "contrast-low": {
+     "height": 50,
+     "sha256": "d3a133960b9864fa243fd42b2298c8bf9811c78941cd374e57e257dbe51ff163",
+     "width": 60
+    },
+    "drop-shadow": {
+     "height": 50,
+     "sha256": "9556f83e04f31c4af0e5d80027377ec8b4bb1e785ca40435adb023bb8789ed4d",
+     "width": 60
+    },
+    "drop-shadow-black": {
+     "height": 50,
+     "sha256": "dfcb0bb695c0808255f8278e4f554fb23860f88e6a9db3a2bc0db858f385f361",
+     "width": 60
+    },
+    "drop-shadow-sharp": {
+     "height": 50,
+     "sha256": "854abba53fef0eec68af114ad6ac610c8f693e37fa1ce1d081139704e3e80a16",
+     "width": 60
+    },
+    "grayscale": {
+     "height": 50,
+     "sha256": "5877e113f7a53901d76e643c56b6f5b137008db1673fd9ae563cafd8d69b1fb5",
+     "width": 60
+    },
+    "grayscale-part": {
+     "height": 50,
+     "sha256": "9471590eca3c6d30c1ff70c5677d3a2b0b005372a16d0cc273b26c3d192cc2d4",
+     "width": 60
+    },
+    "hue-rotate": {
+     "height": 50,
+     "sha256": "2662993c56e5f5ee458733ea9443763c5b1fd8749aceb8450047cc2981d7aa37",
+     "width": 60
+    },
+    "hue-rotate-turn": {
+     "height": 50,
+     "sha256": "c119a8534f7e6ed1ca5838da7be553a4c6bed796e6e743b9d93290f0e6fad8fb",
+     "width": 60
+    },
+    "invert": {
+     "height": 50,
+     "sha256": "aab3c6cbc237abc958a0ea5c97aeaa2bd208d327963c699586905a97fa67a70d",
+     "width": 60
+    },
+    "invert-part": {
+     "height": 50,
+     "sha256": "fa015c4595bc09844ea00b5a2875f40ae640e24928fc275ddbac24689e773d11",
+     "width": 60
+    },
+    "none": {
+     "height": 50,
+     "sha256": "60e90f30d50d730cf0c8ce180d7d1921f85cbdd674704caf8415f9562f5a141f",
+     "width": 60
+    },
+    "opacity": {
+     "height": 50,
+     "sha256": "0c42f83a9b1c8e944b5e35288ebbe01043ca5174b27fc64cc50cd8e56f3bfe33",
+     "width": 60
+    },
+    "saturate-high": {
+     "height": 50,
+     "sha256": "02d28695ee0613794c509ae2ef8c6d360799c2bdb9cf6c4afb406a38ab184b16",
+     "width": 60
+    },
+    "saturate-low": {
+     "height": 50,
+     "sha256": "8eee9c2ac00ccddbdd254553ff7d14a5b608fa0cec13584b96a5a390cbc7f338",
+     "width": 60
+    },
+    "sepia": {
+     "height": 50,
+     "sha256": "3f41a8bc1517a7b7a351cb3e1c41de521d0f4132704f5deb3cae05bb13c7a039",
+     "width": 60
+    },
+    "sepia-part": {
+     "height": 50,
+     "sha256": "8819bb0e897350f1b22426b6db8152e4cea8b16489a63be682fee0e8e3630707",
+     "width": 60
+    }
+   },
+   "observations": []
+  },
+  "filter-images": {
+   "canvases": {
+    "alpha-shadow": {
+     "height": 50,
+     "sha256": "95f7ba231519990da99ba345f2642054756b2de2a14ce65c35f1a41eb8596372",
+     "width": 60
+    },
+    "blur": {
+     "height": 50,
+     "sha256": "e8f3b03e37aac8999e9b69ca1d7c14e5e36d2909b1f1fc4376506559e51ed412",
+     "width": 60
+    },
+    "blur-default": {
+     "height": 50,
+     "sha256": "8f9569256e23cb3b091b6c92d64087b07d8cb784acc0d6a385a291bbf37cb325",
+     "width": 60
+    },
+    "blur-small": {
+     "height": 50,
+     "sha256": "8f9569256e23cb3b091b6c92d64087b07d8cb784acc0d6a385a291bbf37cb325",
+     "width": 60
+    },
+    "brightness-double": {
+     "height": 50,
+     "sha256": "b9ab2913858904df4e7db83ead30cb5f97105d168c2fe24c2ccb7135c6f9010f",
+     "width": 60
+    },
+    "brightness-half": {
+     "height": 50,
+     "sha256": "44d7aeba73d2b65b8e87f834223353785387da7f7d3cc0d3f6a5c45c22267526",
+     "width": 60
+    },
+    "calc": {
+     "height": 50,
+     "sha256": "c75a3057d1963949e888996ad70634d06749cd2eef2a0cce49e7887c216bf3b2",
+     "width": 60
+    },
+    "chain": {
+     "height": 50,
+     "sha256": "dbf871931638e3ac27a53d735bd06478cbf127772abf95adc37e7786eedf8f43",
+     "width": 60
+    },
+    "chain-order": {
+     "height": 50,
+     "sha256": "94d2cf41fdc06c6bab2a5d9ae367e3f054a277f458dc26a230ed1bc978186a34",
+     "width": 60
+    },
+    "contrast-high": {
+     "height": 50,
+     "sha256": "5910ac0f7e7855470ab9b1e978c36f8da2b78f2fc689129a37f514139ac507b7",
+     "width": 60
+    },
+    "contrast-low": {
+     "height": 50,
+     "sha256": "16e3f004826f0f524f20626c596d32042495cd15a81278e67446b59094fba84b",
+     "width": 60
+    },
+    "drop-shadow": {
+     "height": 50,
+     "sha256": "cdfe76397e810356e2efa87ce2e60c2e93ea6eff17bca68026ef5aebe72d8891",
+     "width": 60
+    },
+    "drop-shadow-black": {
+     "height": 50,
+     "sha256": "dad09a3f012c60f97a0d9fc5e64ff723ec220d11622385a65a334b76e3a1f28e",
+     "width": 60
+    },
+    "drop-shadow-sharp": {
+     "height": 50,
+     "sha256": "89a18e3cee7c175045dd01e790d06be03695410ea72c7d57488f5a2f1ca51c81",
+     "width": 60
+    },
+    "grayscale": {
+     "height": 50,
+     "sha256": "6d6fbb889410e6d2f41a30cb5258dfbb6492ee3b40c3d1684bd1ed65ea91f1e8",
+     "width": 60
+    },
+    "grayscale-part": {
+     "height": 50,
+     "sha256": "4fd696724e31336ed41c595f733440a0b361752fdb4c03469116e47d723bdde6",
+     "width": 60
+    },
+    "hue-rotate": {
+     "height": 50,
+     "sha256": "b350880decaa82613c75498896872b3ad96f7faf27b7ef96acb965a00f6c4386",
+     "width": 60
+    },
+    "hue-rotate-turn": {
+     "height": 50,
+     "sha256": "6b52449d95cc96e0ab0d54dcd9ee12f101d69b4fb3d10191f855ca0605d45aab",
+     "width": 60
+    },
+    "invert": {
+     "height": 50,
+     "sha256": "d3f50579f9f857c14a6a8c6fa5ff1bb79f68fea41479469c88505754d83e7684",
+     "width": 60
+    },
+    "invert-part": {
+     "height": 50,
+     "sha256": "85defaf91f9ba0c25bb4982b165688be8af76b4264d1b76828fc3805e4031b96",
+     "width": 60
+    },
+    "none": {
+     "height": 50,
+     "sha256": "8f9569256e23cb3b091b6c92d64087b07d8cb784acc0d6a385a291bbf37cb325",
+     "width": 60
+    },
+    "opacity": {
+     "height": 50,
+     "sha256": "ef911c8a16991600deb1bb6be0f29df96dffa1faa8736740af18d9539addec07",
+     "width": 60
+    },
+    "saturate-high": {
+     "height": 50,
+     "sha256": "bcb96ae9e309b1ede756c8b50221f36ac05a2b13b9d6ffd207a75df0fa081a22",
+     "width": 60
+    },
+    "saturate-low": {
+     "height": 50,
+     "sha256": "c27af19cf33043cce85b96b47c94911e47dfb082ec69ee315e2ff79cb8fcdaae",
+     "width": 60
+    },
+    "sepia": {
+     "height": 50,
+     "sha256": "328b15c20214ec7648bc9efbf177a707039c481ae3a73b269e39e427caa63168",
+     "width": 60
+    },
+    "sepia-part": {
+     "height": 50,
+     "sha256": "d402751b7d4a4bdcee29d33b37e8de669ea217a84ef42de9dc2eb4168f28fb3d",
+     "width": 60
+    },
+    "shadow": {
+     "height": 50,
+     "sha256": "c884086eb4b0198b8bb9352ff75242d157b1f97ecd59f4fa4755fd5008a39f6b",
+     "width": 60
+    },
+    "source": {
+     "height": 20,
+     "sha256": "05f9ff3e163f943929e52c2a210f8ffdcbdef47e44f77713ba8375711e65bb17",
+     "width": 24
+    }
+   },
+   "observations": []
+  },
+  "filter-sources": {
+   "canvases": {
+    "dashed-stroke": {
+     "height": 50,
+     "sha256": "29842c561558bc9096ca4cb86544b55d769d5938fe2280c03bab4fb0e13a3e2a",
+     "width": 60
+    },
+    "gradient": {
+     "height": 50,
+     "sha256": "c7465d5ce0d2dcb8d72638e069fd4a96a23909da3bac7882a1fc3bf77891926d",
+     "width": 60
+    },
+    "image-composite": {
+     "height": 50,
+     "sha256": "e076dc1cb63634bbc64e22ad1487bf33753403fd9b39a9b5303ec4f77162625c",
+     "width": 60
+    },
+    "opacity-zero": {
+     "height": 50,
+     "sha256": "ff6698a6e831ffcf47af2fed388ffc262f319e72b26cd140929d1e19b1246ad4",
+     "width": 60
+    },
+    "pattern": {
+     "height": 50,
+     "sha256": "511151477663200e3bd1f2f6e7895ddef9c846f4dd8507204dbc62311e5b4e34",
+     "width": 60
+    },
+    "pattern-shadow": {
+     "height": 50,
+     "sha256": "675914d19f3eeb429cefd071afc4e67412a4dd0ff7f6ad2c06a4ba3ca381d66c",
+     "width": 60
+    },
+    "text": {
+     "height": 40,
+     "sha256": "a769345201086f2ebcfee70b4a92432ee75f4ede289b64e0db305cc22483e367",
+     "width": 90
+    },
+    "text-shadow": {
+     "height": 40,
+     "sha256": "8e1e02956d9f3a432bc4e3786b199f935a59b6863cb679412d002eb65d15d54b",
+     "width": 90
+    },
+    "tile": {
+     "height": 6,
+     "sha256": "5b6dedba174c604b254c84ae67f5c8e6e9b3fb4babe50aee8751c96cb60db9a1",
+     "width": 6
+    },
+    "url-chain": {
+     "height": 50,
+     "sha256": "954ea6c3a0a36680e73b4ac3c9ed348e9252674c9927800d9c2183bb6e2ab6f9",
+     "width": 60
+    },
+    "url-missing": {
+     "height": 50,
+     "sha256": "d7f1ac213437dec3df7329ad1b9fe52ea588e244a3624528fa220acc812d3f83",
+     "width": 60
+    }
+   },
+   "observations": [
+    {
+     "call": "createPattern",
+     "canvas": "tile",
+     "return": "CanvasPattern"
+    },
+    {
+     "call": "createLinearGradient",
+     "canvas": "gradient",
+     "return": "CanvasGradient"
+    },
+    {
+     "canvas": "url-missing",
+     "get": "filter",
+     "value": "url(#missing)"
+    },
+    {
+     "canvas": "url-chain",
+     "get": "filter",
+     "value": "url(#missing) blur(2px)"
+    }
+   ]
+  },
+  "filter-state": {
+   "canvases": {
+    "alpha": {
+     "height": 50,
+     "sha256": "a6c106c4135dede6e51d8b1bc5354143fe972caab5ab31c65198ae65c061a586",
+     "width": 60
+    },
+    "clear-and-put": {
+     "height": 50,
+     "sha256": "bc49f19a448d3990e9367aa1c7de4bc78061cc9ad12efb5b96b28dc78eb2b777",
+     "width": 60
+    },
+    "clip": {
+     "height": 50,
+     "sha256": "32893613f0b7a9a6905bad91ba638239b13dfc8cd41fa56caefe229d56fb0e8b",
+     "width": 60
+    },
+    "em": {
+     "height": 50,
+     "sha256": "954ea6c3a0a36680e73b4ac3c9ed348e9252674c9927800d9c2183bb6e2ab6f9",
+     "width": 60
+    },
+    "em-font-after": {
+     "height": 50,
+     "sha256": "be36106160e31646312e8a02a30120b721e619382b12b7666f7d7ab2a893e0ef",
+     "width": 60
+    },
+    "outside": {
+     "height": 50,
+     "sha256": "b9d52dcd8915afcc21ace367cc8d7f266466ab8bd2e6b550ffb3a3dc7907e93b",
+     "width": 60
+    },
+    "reset": {
+     "height": 50,
+     "sha256": "c81ebc6c29a8a92d5d494e7a432d0f607d5ca5dd3200b449c538eb75e75b6411",
+     "width": 60
+    },
+    "rotated": {
+     "height": 50,
+     "sha256": "b280a9877efafeabd1c1f4d0bd89c39fe2a09c44e0cb46a8e767f932bdbe3211",
+     "width": 60
+    },
+    "save-restore": {
+     "height": 50,
+     "sha256": "46bcc578e396fba64f4993ecb6e37b76ddf3cb8b764547e68ce2d14cdc97ec38",
+     "width": 60
+    },
+    "scaled": {
+     "height": 50,
+     "sha256": "c7045064083eb617e32212638d028d054c45d8ea52e473edca1aba75518d3c07",
+     "width": 60
+    },
+    "shadow": {
+     "height": 50,
+     "sha256": "d7e37a900efa07de65d4f3c3b3a4372e6a90dae0a0b549717a79be540f918cf8",
+     "width": 60
+    },
+    "shadow-alpha": {
+     "height": 50,
+     "sha256": "b9ee157d211360090517ca94333544691a962dc6df152f0ac6f7964c2452bb1c",
+     "width": 60
+    },
+    "shadow-blur": {
+     "height": 50,
+     "sha256": "94d3c6be8ce99f410af46a7c4a98ff3c76aac17e8033f62bad930732fa06b403",
+     "width": 60
+    }
+   },
+   "observations": [
+    {
+     "canvas": "reset",
+     "get": "fillStyle",
+     "value": "#000000"
+    }
+   ]
+  },
+  "filter-values": {
+   "canvases": {
+    "c": {
+     "height": 10,
+     "sha256": "7a12e561363385e9dfeeab326368731c030ed4b374e7f5897ac819159d2884c5",
+     "width": 10
+    }
+   },
+   "observations": [
+    {
+     "canvas": "c",
+     "get": "filter",
+     "value": "none"
+    },
+    {
+     "canvas": "c",
+     "get": "filter",
+     "value": "none"
+    },
+    {
+     "canvas": "c",
+     "get": "filter",
+     "value": "NONE"
+    },
+    {
+     "canvas": "c",
+     "get": "filter",
+     "value": "opacity(90%)"
+    },
+    {
+     "canvas": "c",
+     "get": "filter",
+     "value": "opacity(90%)"
+    },
+    {
+     "canvas": "c",
+     "get": "filter",
+     "value": "opacity(90%)"
+    },
+    {
+     "canvas": "c",
+     "get": "filter",
+     "value": "opacity(90%)"
+    },
+    {
+     "canvas": "c",
+     "get": "filter",
+     "value": "opacity(90%)"
+    },
+    {
+     "canvas": "c",
+     "get": "filter",
+     "value": "opacity(90%)"
+    },
+    {
+     "canvas": "c",
+     "get": "filter",
+     "value": "blur(5px)"
+    },
+    {
+     "canvas": "c",
+     "get": "filter",
+     "value": "BLUR(5PX)"
+    },
+    {
+     "canvas": "c",
+     "get": "filter",
+     "value": "  blur( 5px )  "
+    },
+    {
+     "canvas": "c",
+     "get": "filter",
+     "value": "blur()"
+    },
+    {
+     "canvas": "c",
+     "get": "filter",
+     "value": "opacity(90%)"
+    },
+    {
+     "canvas": "c",
+     "get": "filter",
+     "value": "opacity(90%)"
+    },
+    {
+     "canvas": "c",
+     "get": "filter",
+     "value": "blur(0)"
+    },
+    {
+     "canvas": "c",
+     "get": "filter",
+     "value": "opacity(90%)"
+    },
+    {
+     "canvas": "c",
+     "get": "filter",
+     "value": "blur(1em)"
+    },
+    {
+     "canvas": "c",
+     "get": "filter",
+     "value": "blur(0.1in)"
+    },
+    {
+     "canvas": "c",
+     "get": "filter",
+     "value": "blur(calc(1px + 2px))"
+    },
+    {
+     "canvas": "c",
+     "get": "filter",
+     "value": "opacity(90%)"
+    },
+    {
+     "canvas": "c",
+     "get": "filter",
+     "value": "brightness(50%)"
+    },
+    {
+     "canvas": "c",
+     "get": "filter",
+     "value": "brightness(1.5)"
+    },
+    {
+     "canvas": "c",
+     "get": "filter",
+     "value": "brightness()"
+    },
+    {
+     "canvas": "c",
+     "get": "filter",
+     "value": "opacity(90%)"
+    },
+    {
+     "canvas": "c",
+     "get": "filter",
+     "value": "opacity(90%)"
+    },
+    {
+     "canvas": "c",
+     "get": "filter",
+     "value": "contrast(200%) blur(2px)"
+    },
+    {
+     "canvas": "c",
+     "get": "filter",
+     "value": "opacity(90%)"
+    },
+    {
+     "canvas": "c",
+     "get": "filter",
+     "value": "opacity(90%)"
+    },
+    {
+     "canvas": "c",
+     "get": "filter",
+     "value": "opacity(90%)"
+    },
+    {
+     "canvas": "c",
+     "get": "filter",
+     "value": "blur(5px)blur(2px)"
+    },
+    {
+     "canvas": "c",
+     "get": "filter",
+     "value": "/**/blur(5px)"
+    },
+    {
+     "canvas": "c",
+     "get": "filter",
+     "value": "blur(/* a */5px)"
+    },
+    {
+     "canvas": "c",
+     "get": "filter",
+     "value": "opacity(90%)"
+    },
+    {
+     "canvas": "c",
+     "get": "filter",
+     "value": "opacity(90%)"
+    },
+    {
+     "canvas": "c",
+     "get": "filter",
+     "value": "drop-shadow(1px 2px)"
+    },
+    {
+     "canvas": "c",
+     "get": "filter",
+     "value": "drop-shadow(1px 2px 3px red)"
+    },
+    {
+     "canvas": "c",
+     "get": "filter",
+     "value": "drop-shadow(red 1px 2px 3px)"
+    },
+    {
+     "canvas": "c",
+     "get": "filter",
+     "value": "opacity(90%)"
+    },
+    {
+     "canvas": "c",
+     "get": "filter",
+     "value": "opacity(90%)"
+    },
+    {
+     "canvas": "c",
+     "get": "filter",
+     "value": "opacity(90%)"
+    },
+    {
+     "canvas": "c",
+     "get": "filter",
+     "value": "opacity(90%)"
+    },
+    {
+     "canvas": "c",
+     "get": "filter",
+     "value": "drop-shadow(1px 2px currentcolor)"
+    },
+    {
+     "canvas": "c",
+     "get": "filter",
+     "value": "opacity(90%)"
+    },
+    {
+     "canvas": "c",
+     "get": "filter",
+     "value": "drop-shadow(1px 2px rgba(0, 0, 0, 0.5))"
+    },
+    {
+     "canvas": "c",
+     "get": "filter",
+     "value": "opacity(90%)"
+    },
+    {
+     "canvas": "c",
+     "get": "filter",
+     "value": "hue-rotate(90deg)"
+    },
+    {
+     "canvas": "c",
+     "get": "filter",
+     "value": "opacity(90%)"
+    },
+    {
+     "canvas": "c",
+     "get": "filter",
+     "value": "hue-rotate(0)"
+    },
+    {
+     "canvas": "c",
+     "get": "filter",
+     "value": "hue-rotate(0.25turn)"
+    },
+    {
+     "canvas": "c",
+     "get": "filter",
+     "value": "hue-rotate(100grad)"
+    },
+    {
+     "canvas": "c",
+     "get": "filter",
+     "value": "hue-rotate(1rad)"
+    },
+    {
+     "canvas": "c",
+     "get": "filter",
+     "value": "hue-rotate()"
+    },
+    {
+     "canvas": "c",
+     "get": "filter",
+     "value": "hue-rotate(-90deg)"
+    },
+    {
+     "canvas": "c",
+     "get": "filter",
+     "value": "invert(2)"
+    },
+    {
+     "canvas": "c",
+     "get": "filter",
+     "value": "opacity(50%)"
+    },
+    {
+     "canvas": "c",
+     "get": "filter",
+     "value": "opacity(90%)"
+    },
+    {
+     "canvas": "c",
+     "get": "filter",
+     "value": "opacity(7)"
+    },
+    {
+     "canvas": "c",
+     "get": "filter",
+     "value": "saturate(3)"
+    },
+    {
+     "canvas": "c",
+     "get": "filter",
+     "value": "sepia(100%)"
+    },
+    {
+     "canvas": "c",
+     "get": "filter",
+     "value": "grayscale(1)"
+    },
+    {
+     "canvas": "c",
+     "get": "filter",
+     "value": "saturate(calc(1 + 1))"
+    },
+    {
+     "canvas": "c",
+     "get": "filter",
+     "value": "opacity(90%)"
+    },
+    {
+     "canvas": "c",
+     "get": "filter",
+     "value": "opacity(90%)"
+    },
+    {
+     "canvas": "c",
+     "get": "filter",
+     "value": "blur(5px"
+    },
+    {
+     "canvas": "c",
+     "get": "filter",
+     "value": "opacity(90%)"
+    },
+    {
+     "canvas": "c",
+     "get": "filter",
+     "value": "url(#f)"
+    },
+    {
+     "canvas": "c",
+     "get": "filter",
+     "value": "url(x.svg#f) blur(1px)"
+    },
+    {
+     "canvas": "c",
+     "get": "filter",
+     "value": "url("
+    },
+    {
+     "canvas": "c",
+     "get": "filter",
+     "value": "blur(1rem)"
+    },
+    {
+     "canvas": "c",
+     "get": "filter",
+     "value": "blur(1ex)"
+    },
+    {
+     "canvas": "c",
+     "get": "filter",
+     "value": "blur(2vw)"
+    },
+    {
+     "canvas": "c",
+     "get": "filter",
+     "value": "drop-shadow(1px 2px 3px currentColor)"
+    },
+    {
+     "canvas": "c",
+     "get": "filter",
+     "value": "Drop-Shadow(1PX 2px Red)"
+    },
+    {
+     "canvas": "c",
+     "get": "filter",
+     "value": "sepia(50%)sepia(2)"
+    },
+    {
+     "canvas": "c",
+     "get": "filter",
+     "value": "opacity(0)"
+    },
+    {
+     "canvas": "c",
+     "get": "filter",
+     "value": "contrast(0%)"
+    },
+    {
+     "canvas": "c",
+     "get": "filter",
+     "value": "blur(1e1px)"
+    },
+    {
+     "canvas": "c",
+     "get": "filter",
+     "value": "hue-rotate(-0.5turn) invert(.5)"
+    },
+    {
+     "canvas": "c",
+     "get": "filter",
+     "value": "none"
+    },
+    {
+     "canvas": "c",
+     "get": "filter",
+     "value": "blur(2px)"
+    },
+    {
+     "canvas": "c",
+     "get": "filter",
+     "value": "none"
+    }
+   ]
+  }
+ }
+}

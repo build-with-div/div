@@ -118,6 +118,7 @@ pub struct CanvasRenderingContext2D {
 
 #[cfg(test)]
 mod color_parse_tests;
+mod filter_methods;
 mod image_methods;
 mod path2d_methods;
 mod readback;
@@ -838,7 +839,9 @@ impl CanvasRenderingContext2D {
             draws_shadow && image_type == ImageType::NonOpaque && paint_type != PaintType::Image;
         let shadow_filter_image =
             image_type == ImageType::NonOpaque && paint_type == PaintType::Image;
-        if requires_composited_draw(composite, draws_shadow) || shadow_filter_layer {
+        if !state.filter.operations.is_empty() {
+            self.draw_filtered(&state, paint_type, &draw);
+        } else if requires_composited_draw(composite, draws_shadow) || shadow_filter_layer {
             // CompositedDraw: a layer with the composite mode, drawn into in
             // source-over. With a shadow, the shadow has a layer of its own
             // first, so each is composited with the mode in turn, as the
@@ -913,6 +916,51 @@ impl CanvasRenderingContext2D {
             }
             self.reset_alpha_if_needed(composite, Some(bounds));
         }
+    }
+
+    /// A draw through the `filter` attribute (HTML Standard, "Drawing
+    /// model"): the shape is drawn in source-over into a layer whose image
+    /// filter is the canvas filter, and the layer is composited with the
+    /// composite mode. A shadow is cast from the filtered drawing, in a layer
+    /// of its own composited first. The filter's lengths are canvas pixels,
+    /// unaffected by the transform.
+    fn draw_filtered(
+        &mut self,
+        state: &CanvasState,
+        paint_type: PaintType,
+        draw: &impl Fn(&Canvas, &Paint),
+    ) {
+        let composite = state.composite;
+        let filter = state.filter.image_filter();
+        let mut foreground = state.paint(paint_type);
+        foreground.set_blend_mode(BlendMode::SrcOver);
+        self.mark_drawn();
+        let canvas = self.canvas();
+        let ctm = canvas.local_to_device();
+        canvas.set_matrix(&M44::new_identity());
+        if state.shadow.should_draw() {
+            let shadow = state.shadow.image_filter(false);
+            let mut shadow_layer = Paint::default();
+            shadow_layer.set_image_filter(match (shadow, filter.clone()) {
+                (Some(shadow), Some(filter)) => skia_safe::image_filters::compose(shadow, filter),
+                (shadow, None) => shadow,
+                (None, filter) => filter,
+            });
+            shadow_layer.set_blend_mode(composite);
+            canvas.save_layer(&SaveLayerRec::default().paint(&shadow_layer));
+            canvas.set_matrix(&ctm);
+            draw(canvas, &foreground);
+            canvas.restore();
+        }
+        let mut layer = Paint::default();
+        layer.set_image_filter(filter);
+        layer.set_blend_mode(composite);
+        canvas.save_layer(&SaveLayerRec::default().paint(&layer));
+        canvas.set_matrix(&ctm);
+        draw(canvas, &foreground);
+        canvas.restore();
+        canvas.set_matrix(&ctm);
+        self.reset_alpha_if_needed(composite, None);
     }
 
     /// `InflateStrokeRect`.

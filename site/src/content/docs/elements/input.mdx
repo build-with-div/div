@@ -136,9 +136,9 @@ draw the control with styles.
 
 Roles by type are in the table above. Text inputs expose their value and
 placeholder; checkboxes and radios their checked state; ranges their value,
-minimum and maximum, with actions to change it. Name inputs with
-`aria-label` or `set_accessibility_label`: a nearby `<label>` is not
-associated.
+minimum and maximum, with actions to change it. An input is named by the
+`<label>` around it or the one whose `for` is its `id`, or by `aria-label`
+or `aria-labelledby`; a placeholder is the last resort.
 
 ## Differences from HTML
 

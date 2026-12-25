@@ -39,8 +39,10 @@ fn clamp_point(point: (f32, f32)) -> Point {
     Point::new(clamp_float_geometry(point.0), clamp_float_geometry(point.1))
 }
 
-/// `Color::ToGradientStopSkColor4f` for a legacy sRGB colour.
-fn stop_color(color: Color) -> Color4f {
+/// A stop's colour as the gradient interpolates it: unclamped sRGB floats,
+/// with a legacy `hsl()` or `hwb()` colour unrounded.
+fn stop_color(color: &SpacedColor) -> Color4f {
+    let color = color.gradient_stop_color();
     Color4f::new(color.r, color.g, color.b, color.a)
 }
 
@@ -123,13 +125,13 @@ impl Gradient {
             }
             Some(first) if first.stop > 0.0 => {
                 positions.push(0.0);
-                colors.push(stop_color(first.color.color()));
+                colors.push(stop_color(&first.color));
             }
             Some(_) => {}
         }
         for stop in &self.stops {
             positions.push(clamp_float_geometry(stop.stop as f32));
-            colors.push(stop_color(stop.color.color()));
+            colors.push(stop_color(&stop.color));
         }
         if positions.last().is_some_and(|&last| last < 1.0) {
             positions.push(1.0);
@@ -337,6 +339,22 @@ impl CanvasStyle {
 #[cfg(test)]
 mod tests {
     use crate::{CanvasError, CanvasRenderingContext2D, CanvasStyleValue};
+
+    /// Pinned Chromium paints `hsl(30 100% 50%)` and `color(srgb 1 0.5 0)`
+    /// stops identically (`gradient-conic-more`), so the legacy `hsl()` and
+    /// `hwb()` stops keep their unrounded channels, while `rgb()` keeps bytes.
+    #[test]
+    fn hsl_and_hwb_stops_keep_unrounded_channels() {
+        let stop = |text: &str| {
+            let color = crate::context::parse_canvas_color(text).expect("a colour");
+            let c = super::stop_color(&color);
+            [c.r, c.g, c.b, c.a]
+        };
+        assert_eq!(stop("hsl(30 100% 50%)"), [1.0, 0.5, 0.0, 1.0]);
+        assert_eq!(stop("hsl(30 100% 50%)"), stop("color(srgb 1 0.5 0)"));
+        assert_eq!(stop("hwb(120 10% 20%)"), stop("color(srgb 0.1 0.8 0.1)"));
+        assert_eq!(stop("rgb(255 128 0)")[1], 128.0 / 255.0);
+    }
 
     /// The factories' own finiteness checks. Script cannot reach them, because
     /// the bindings throw a `TypeError` first, so the traces cannot either.

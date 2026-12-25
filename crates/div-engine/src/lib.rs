@@ -1,11 +1,14 @@
 //! Retained, thread-affine Div document engine.
 
 mod accessibility;
+mod accessibility_tree;
+mod accessible_name;
 mod animation;
 mod animation_store;
 mod animation_timeline;
 mod authored_source;
 mod base_sheets;
+mod aria;
 mod blockify;
 mod browser_controls;
 mod canvas_element;
@@ -53,6 +56,7 @@ mod popover;
 mod progress_motion;
 mod select_keys;
 mod removed_nodes;
+mod rendered_text;
 mod resize_observation;
 mod rule_cascade;
 mod runtime_style;
@@ -67,6 +71,7 @@ mod table_spans;
 mod text_caret;
 mod text_entry;
 mod text_range;
+mod text_runs;
 mod textarea_value;
 mod top_layer;
 mod window_focus;

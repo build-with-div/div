@@ -623,8 +623,11 @@ mod tests {
             }
         }
         let (trigger, dialog_content) = (trigger.unwrap(), dialog_content.unwrap());
+        // Focus once the dialog's 200 ms zoom has ended: a tooltip placed
+        // during it would face the scaled trigger.
+        document.begin_frame(500.0).unwrap();
         with_document(&document, || trigger.focus().unwrap());
-        document.begin_frame(33.0).unwrap();
+        document.begin_frame(517.0).unwrap();
         let content = document
             .body()
             .first_child()

@@ -12,8 +12,9 @@
 //!
 //! The class lists are `dialog.tsx` of shadcn/ui at tag `shadcn@4.23.0`
 //! (commit 96da9cc, MIT), vendored in
-//! `tests/fidelity/components/reference/shadcn/ui/`. Not built: the
-//! `animate-in`/`animate-out` fade and zoom; the close button's `data-[state=open]:` colours, which never
+//! `tests/fidelity/components/reference/shadcn/ui/`. The open and close
+//! animations are tw-animate-css's, in [`crate::motion`]. Not built: the
+//! close button's `data-[state=open]:` colours, which never
 //! apply (Radix's close button has no `data-state`). The close button
 //! draws Lucide's `XIcon`.
 
@@ -255,13 +256,15 @@ pub fn DialogContent(
         &[
             // `fixed top-[50%] left-[50%] translate-x-[-50%]
             // translate-y-[-50%]`, over the UA's centring of a modal
-            // dialog (`inset: 0; margin: auto`).
+            // dialog (`inset: 0; margin: auto`). Tailwind 4's `translate-*`
+            // set the `translate` property, so the zoom's `transform`
+            // leaves the centring alone.
             ("position", "fixed"),
             ("top", "50%"),
             ("left", "50%"),
             ("right", "auto"),
             ("bottom", "auto"),
-            ("transform", "translate(-50%, -50%)"),
+            ("translate", "-50% -50%"),
             ("z-index", "50"),
             ("width", "100%"),
             // The UA's modal `max-height` and `overflow: auto` don't apply
@@ -288,6 +291,10 @@ pub fn DialogContent(
     });
     display_when_open(&content, "div-dialog-content", "grid");
     black_backdrop(&content);
+    // `data-[state=open]:animate-in fade-in-0 zoom-in-95 duration-200` and
+    // the closing ones; the overlay's `fade-in-0`/`fade-out-0`.
+    crate::motion::animate(&content, crate::motion::Motion::Dialog);
+    crate::motion::animate(&content, crate::motion::Motion::Overlay);
     for child in children {
         mount_view(&content, child);
     }
@@ -424,6 +431,7 @@ mod tests {
 
     use super::*;
     use crate::primitives::Key;
+    use crate::test_support::end_motion;
     use crate::{with_theme, Theme};
 
     fn page(width: i32, build: impl FnOnce() -> ViewNode) -> Document {
@@ -525,6 +533,8 @@ mod tests {
         assert!(content.backdrop_style().unwrap().is_none());
 
         click(&document, &trigger);
+
+        end_motion(&document);
         let style = content.computed_style().unwrap();
         assert_eq!(style.display, div::typed_style::Display::Grid);
         let backdrop = content.backdrop_style().unwrap().expect("in the top layer");
@@ -539,12 +549,67 @@ mod tests {
         assert_eq!(focused(&document).text_content().unwrap(), "Save");
     }
 
+    /// tw-animate's `zoom-in-95`/`fade-in-0` over 200 ms, and the reverse
+    /// on closing, the dialog staying in the top layer until it ends.
+    #[test]
+    fn it_zooms_in_and_out_and_stays_until_its_exit_ends() {
+        let document = page(800, example);
+        let Parts { trigger, content } = parts(&document);
+        click(&document, &trigger);
+        let start = content.bounding_rect().unwrap().unwrap();
+        assert!(
+            (start.width - 512.0 * 0.95).abs() < 0.01,
+            "zoom-in-95: {start:?}"
+        );
+        assert!(
+            (start.x + start.width / 2.0 - 400.0).abs() < 0.01,
+            "about its centre"
+        );
+        assert_eq!(content.computed_style().unwrap().opacity, 0.0, "fade-in-0");
+        end_motion(&document);
+        assert_eq!(content.bounding_rect().unwrap().unwrap().width, 512.0);
+        assert_eq!(content.computed_style().unwrap().opacity, 1.0);
+
+        press(&document, "Escape");
+        document.update_all().unwrap();
+        document.advance_time_by(100.0).unwrap();
+        document.update_all().unwrap();
+        assert!(content.backdrop_style().unwrap().is_some(), "still shown");
+        assert_eq!(
+            content.get_attribute("data-state").unwrap().as_deref(),
+            Some("closed")
+        );
+        let opacity = content.computed_style().unwrap().opacity;
+        assert!(opacity > 0.0 && opacity < 1.0, "fading: {opacity}");
+        document.advance_time_by(150.0).unwrap();
+        document.update_all().unwrap();
+        assert!(content.backdrop_style().unwrap().is_none(), "closed");
+        assert!(trigger.is_same_node(&focused(&document)).unwrap());
+    }
+
+    /// shadcn's overlay fades in over 150 ms: here the `::backdrop`, which
+    /// takes the animation's name but does not run it yet.
+    #[test]
+    #[ignore = "engine gap: CSS animations do not run on ::backdrop (the computed animation-name is set, the opacity stays 1)"]
+    fn the_overlay_fades_in() {
+        let document = page(800, example);
+        let Parts { trigger, content } = parts(&document);
+        click(&document, &trigger);
+        let backdrop = content.backdrop_style().unwrap().expect("a backdrop");
+        assert_eq!(backdrop.opacity, 0.0, "fade-in-0");
+        end_motion(&document);
+        let backdrop = content.backdrop_style().unwrap().expect("a backdrop");
+        assert_eq!(backdrop.opacity, 1.0);
+    }
+
     #[test]
     fn escape_closes_and_focus_returns_to_the_trigger() {
         let document = page(800, example);
         let Parts { trigger, content } = parts(&document);
         click(&document, &trigger);
+        end_motion(&document);
         press(&document, "Escape");
+        end_motion(&document);
         assert_eq!(
             content.computed_style().unwrap().display,
             div::typed_style::Display::None
@@ -561,13 +626,17 @@ mod tests {
         let document = page(800, example);
         let Parts { trigger, content } = parts(&document);
         click(&document, &trigger);
+        end_motion(&document);
         click_at(&document, 10.0, 10.0);
+        end_motion(&document);
         assert!(
             content.backdrop_style().unwrap().is_none(),
             "the backdrop press"
         );
 
         click(&document, &trigger);
+
+        end_motion(&document);
         let footer = content
             .first_child()
             .unwrap()
@@ -578,6 +647,7 @@ mod tests {
         let close = last_child(&footer);
         assert_eq!(close.text_content().unwrap(), "Close");
         click(&document, &close);
+        end_motion(&document);
         assert!(
             content.backdrop_style().unwrap().is_none(),
             "the footer's close"
@@ -594,6 +664,7 @@ mod tests {
         ] {
             let Parts { trigger, content } = parts(document);
             click(document, &trigger);
+            end_motion(document);
             let header = content.first_child().unwrap().unwrap();
             let footer = header.next_sibling().unwrap().unwrap();
             let text_align = format!("{:?}", header.computed_style().unwrap().text_align);
@@ -613,6 +684,7 @@ mod tests {
         let document = page(800, example);
         let Parts { trigger, content } = parts(&document);
         click(&document, &trigger);
+        end_motion(&document);
         let close = last_child(&content);
         assert_eq!(close.computed_style().unwrap().opacity, 0.7);
         assert!(close.computed_style().unwrap().box_shadow.is_empty());
@@ -623,6 +695,7 @@ mod tests {
         let rect = close.bounding_rect().unwrap().expect("a box");
         assert_eq!((rect.width, rect.height), (16.0, 16.0));
         press(&document, "Enter");
+        end_motion(&document);
         assert!(content.backdrop_style().unwrap().is_none());
     }
 
@@ -634,6 +707,7 @@ mod tests {
         let document = page(800, example);
         let Parts { trigger, content } = parts(&document);
         click(&document, &trigger);
+        end_motion(&document);
         let close = last_child(&content).bounding_rect().unwrap().unwrap();
         let rect = content.bounding_rect().unwrap().unwrap();
         assert_eq!(close.y, rect.y + 1.0 + 16.0, "top-4");

@@ -3661,7 +3661,9 @@ fn inside_list_marker_precedes_block_only_content_in_normal_flow() {
         style.update_derived(|computed| computed.list_style_type = ListStyleType::Disc);
         style.update_derived(|computed| computed.list_style_position = ListStylePosition::Inside);
         style.update_derived(|computed| computed.font_size = 16.0);
-        style.update_derived(|computed| computed.line_height = LineHeight::Normal);
+        // CSS Lists 3 §3.5: the inside marker is an inline box in the
+        // principal box, so its anonymous line uses this line-height.
+        style.update_derived(|computed| computed.line_height = LineHeight::Length(23.0));
     });
     doc.append_child(doc.root(), list_item);
     let block = doc.create_node(ElementTag::Div);
@@ -3674,8 +3676,8 @@ fn inside_list_marker_precedes_block_only_content_in_normal_flow() {
         &ConstraintSpace::for_block_child(lu(300), lu(100), lu(300), lu(100), false),
     );
     let child = find_node(&fragment, block).expect("block after inside marker");
-    assert_eq!(child.offset.top, lu(19));
-    assert_eq!(fragment.size.height, lu(19));
+    assert_eq!(child.offset.top, lu(23));
+    assert_eq!(fragment.size.height, lu(23));
 }
 
 #[test]

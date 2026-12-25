@@ -32,13 +32,11 @@ horizontal `padding` to clear the line around its text.
 
 ## Events and accessibility
 
-Events are those of any block. Both have the `GenericContainer` role, not
-group and legend; give the fieldset `AccessibilityRole::Group` and an
-`aria-label` if the grouping should be announced.
+Events are those of any block. A fieldset has the `Group` role and takes its
+name from its `<legend>`.
 
 ## Differences from HTML
 
 | HTML | Div |
 | --- | --- |
 | A default groove border, padding and margin | None |
-| Group role, named by the legend | `GenericContainer` |

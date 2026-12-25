@@ -4,9 +4,6 @@
 //! accessibility tree of pinned Chromium 147 for a `<dialog>` in each state.
 //! This test builds the same page and, for each case, compares which nodes
 //! are exposed and the dialog's role, name, description and `modal` flag.
-//!
-//! A field listed in [`PENDING`] must still differ, so the ledger can only
-//! shrink: when the owner's work lands, the case fails until its row goes.
 use accesskit::{Node, NodeId, Role};
 use div_dom::ElementTag;
 use div_engine::{Engine, NodeHandle};
@@ -17,21 +14,6 @@ use std::collections::{HashMap, HashSet};
 const ORACLE: &str = include_str!(
     "../../../tests/fidelity/fixtures/dialog-accessibility-v1/chromium-linux-x11.json"
 );
-
-const NAMES: &str = "engine: the `aria-labelledby`, `aria-describedby` and `title` attributes";
-const ROLES: &str = "engine: the `role` attribute";
-
-/// The dialog fields that do not match yet, with the work that closes them.
-const PENDING: &[(&str, &[&str], &str)] = &[
-    ("show_labelledby", &["name"], NAMES),
-    ("modal_title", &["name"], NAMES),
-    ("modal_labelledby_inside", &["name"], NAMES),
-    ("show_describedby", &["description"], NAMES),
-    ("modal_describedby_inside", &["description"], NAMES),
-    ("show_role_alertdialog", &["role"], ROLES),
-    ("modal_role_alertdialog", &["role"], ROLES),
-    ("modal_role_button", &["role", "name", "modal"], ROLES),
-];
 
 struct Page {
     engine: Engine,
@@ -68,7 +50,18 @@ fn page() -> Page {
     let second = dialog(&mut engine, body);
     element(&mut engine, second, ElementTag::Button, "two");
     let heading = element(&mut engine, body, ElementTag::Div, "Heading name");
-    element(&mut engine, body, ElementTag::Div, "Description text");
+    let described = element(&mut engine, body, ElementTag::Div, "Description text");
+    for (node, id) in [
+        (outside, "outside"),
+        (d, "d"),
+        (inside, "inside"),
+        (text, "text"),
+        (second, "second"),
+        (heading, "heading"),
+        (described, "desc"),
+    ] {
+        engine.set_attribute(node, "id", id).unwrap();
+    }
     let nodes = HashMap::from([
         ("d", d),
         ("inside", inside),
@@ -171,9 +164,6 @@ fn the_accessibility_tree_of_a_dialog_matches_chromium() {
     assert_eq!(oracle["chromium"], "147.0.7727.50");
     let cases = oracle["cases"].as_object().unwrap();
     assert_eq!(cases.len(), 35);
-    for (name, _, _) in PENDING {
-        assert!(cases.contains_key(*name), "{name} is not in the oracle");
-    }
     let mut failures = Vec::new();
     for (case, record) in cases {
         let mut page = page();
@@ -193,12 +183,7 @@ fn the_accessibility_tree_of_a_dialog_matches_chromium() {
                 ));
             }
         }
-        let pending = PENDING
-            .iter()
-            .find(|(name, _, _)| name == case)
-            .map_or(&[][..], |(_, fields, _)| *fields);
         if expected["d"]["ignored"].as_bool().unwrap() {
-            assert!(pending.is_empty(), "{case}: pending on an ignored dialog");
             continue;
         }
         let id = page.engine.accessibility_node_id(page.d).unwrap();
@@ -207,12 +192,7 @@ fn the_accessibility_tree_of_a_dialog_matches_chromium() {
             continue;
         };
         for (field, chromium, div) in dialog_fields(&expected["d"], node) {
-            let is_pending = pending.contains(&field);
-            if is_pending && chromium == div {
-                failures.push(format!(
-                    "{case}: {field} now matches ({div:?}); remove it from PENDING"
-                ));
-            } else if !is_pending && chromium != div {
+            if chromium != div {
                 failures.push(format!(
                     "{case}: {field}: Chromium {chromium:?}, Div {div:?}"
                 ));
