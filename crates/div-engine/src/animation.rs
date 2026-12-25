@@ -256,6 +256,8 @@ pub(crate) struct AnimationInstance {
     // automatic start is requested. Event elapsed history stays separate.
     previous_progress_time_seconds: Option<f64>,
     pub ended: bool,
+    /// Set for the effects of CSS transitions and CSS animations.
+    pub css: Option<crate::css_animations::CssEffect>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -264,7 +266,69 @@ pub(crate) struct EffectSample {
     before: bool,
 }
 
+impl EffectSample {
+    pub(crate) fn progress(self) -> f64 {
+        self.progress
+    }
+}
+
 impl AnimationInstance {
+    /// An effect on the document timeline whose time is zero at `now`.
+    pub(crate) fn on_document_timeline(
+        target: NodeHandle,
+        keyframes: PropertyKeyframes,
+        options: AnimationOptions,
+        now: f64,
+    ) -> Self {
+        Self {
+            target,
+            keyframes,
+            timing_options: options.clone(),
+            timing_seconds: AnimationTimingSeconds::from_options(&options),
+            normalized_boundary_alignment: (false, false),
+            normalized_timing_dirty: false,
+            timeline: RetainedAnimationTimeline::Legacy(AnimationTimeline::Document),
+            timeline_snapshot: None,
+            rebound_duration_seconds: None,
+            clock_scale: 1.0,
+            document_start_time_seconds: (options.play_state != PlayState::Paused).then_some(now),
+            auto_align_start_time: true,
+            pending_progress_seek: None,
+            progress_pause_pending: false,
+            progress_start_resolved: true,
+            start_time_seconds: now,
+            offset_seconds: 0.0,
+            hold_time_seconds: (options.play_state == PlayState::Paused).then_some(0.0),
+            last_sample: None,
+            last_phase: None,
+            last_iteration: 0,
+            last_current_time_seconds: 0.0,
+            previous_progress_time_seconds: None,
+            ended: false,
+            css: None,
+            options,
+        }
+    }
+
+    /// Change a document-timeline effect's options and keep its time: a
+    /// paused effect holds it, a resumed one goes on from it.
+    pub(crate) fn retime(&mut self, options: AnimationOptions, now: f64) {
+        let was_paused = self.options.play_state == PlayState::Paused;
+        let paused = options.play_state == PlayState::Paused;
+        if paused && !was_paused {
+            self.hold_time_seconds = Some(self.current_time(now));
+        } else if !paused {
+            if let (true, Some(held)) = (was_paused, self.hold_time_seconds) {
+                self.start_time_seconds = now - held;
+            }
+            self.hold_time_seconds = None;
+        }
+        self.timing_seconds = AnimationTimingSeconds::from_options(&options);
+        self.timing_options = options.clone();
+        self.options = options;
+        self.ended = false;
+    }
+
     pub(crate) fn sample_local_time_with_direction(
         &self,
         local_time_seconds: f64,
@@ -929,6 +993,7 @@ impl Engine {
                 last_current_time_seconds: initial_time,
                 previous_progress_time_seconds: None,
                 ended: false,
+                css: None,
             },
         );
         // RFC 0006 B: on the document timeline every other effect was already
@@ -1593,13 +1658,16 @@ impl Engine {
     }
 
     pub fn is_animating(&self) -> bool {
-        !self.reduced_motion
-            && (self.animations.values().any(|animation| {
-                animation.timeline.is_document()
+        self.css_animations.has_events()
+            || (!self.reduced_motion && !self.scroll_animations.is_empty())
+            || self.animations.values().any(|animation| {
+                // Reduced motion reaches CSS effects as a media query only.
+                (!self.reduced_motion || animation.css.is_some())
+                    && animation.timeline.is_document()
                     && animation.options.play_state == PlayState::Running
                     && animation.options.playback_rate != 0.0
                     && !animation.ended
-            }) || !self.scroll_animations.is_empty())
+            })
     }
 
     pub fn active_animation_count(&self) -> usize {
@@ -1614,6 +1682,7 @@ impl Engine {
     }
 
     pub(crate) fn cancel_animations_for_handles(&mut self, handles: &[NodeHandle]) {
+        self.forget_css_effects(handles);
         self.scroll_animations
             .retain(|_, animation| !handles.contains(&animation.target));
         let canceled = self
@@ -1677,7 +1746,7 @@ impl Engine {
 
     /// Sample `ids` and return the targets whose effect output changed, in
     /// animation order, without restyling them.
-    fn sample_animation_ids(
+    pub(crate) fn sample_animation_ids(
         &mut self,
         ids: Vec<AnimationId>,
         discontinuous: Option<AnimationId>,
@@ -1698,7 +1767,7 @@ impl Engine {
                     changed.push(next.target);
                 }
                 self.animations.insert(id, next);
-                self.animation_events.extend(events);
+                self.publish_effect_events(events);
                 continue;
             }
             let timeline_now = self.timeline_time(snapshot.timeline, &snapshot.options)?;
@@ -1720,7 +1789,7 @@ impl Engine {
                 changed.push(next.target);
             }
             self.animations.insert(id, next);
-            self.animation_events.extend(events);
+            self.publish_effect_events(events);
         }
         Ok(changed)
     }
@@ -1742,7 +1811,7 @@ impl Engine {
     /// root. A changed root element restyles every tree, because every
     /// element's `rem` resolves against it, detached ones included. With a
     /// restyle pending, every root is restyled (`restyle_pending`).
-    fn refresh_sampled_targets(&mut self, targets: &[NodeHandle]) -> Result<(), EngineError> {
+    pub(crate) fn refresh_sampled_targets(&mut self, targets: &[NodeHandle]) -> Result<(), EngineError> {
         if targets.is_empty() {
             return Ok(());
         }
@@ -1793,7 +1862,7 @@ impl Engine {
 
     /// The node a cascade inherits from: a scroll button's origin, otherwise
     /// the parent, as `prepare_native_cascade_roots` resolves it.
-    fn style_parent(&self, node: NodeId) -> NodeId {
+    pub(crate) fn style_parent(&self, node: NodeId) -> NodeId {
         self.node_slots
             .get(&node)
             .and_then(|index| {
@@ -1913,7 +1982,8 @@ impl Engine {
         let effective = self.effective_elapsed(&snapshot, current_time);
         let (sample, current_direction_is_reversed) =
             snapshot.sample_local_time_with_direction(effective);
-        let finished = self.reduced_motion || snapshot.reached_endpoint(current_time);
+        let reduced_motion = self.reduced_motion && snapshot.css.is_none();
+        let finished = reduced_motion || snapshot.reached_endpoint(current_time);
         let sampled = sample
             .eased_progress(&snapshot.options.easing, current_direction_is_reversed)
             .map(|progress| EffectSample {
@@ -2000,7 +2070,7 @@ impl Engine {
         {
             let instance = &mut snapshot;
             if instance.timeline.is_document() && finished {
-                if self.reduced_motion && effective.is_finite() {
+                if reduced_motion && effective.is_finite() {
                     instance.hold_time_seconds = Some(effective);
                 } else if instance.hold_time_seconds.is_none() {
                     instance.hold_time_seconds = Some(current_time);
@@ -2048,7 +2118,7 @@ impl Engine {
     }
 
     fn effective_elapsed(&self, instance: &AnimationInstance, current_time: f64) -> f64 {
-        if self.reduced_motion {
+        if self.reduced_motion && instance.css.is_none() {
             if instance.options.playback_rate < 0.0 {
                 0.0
             } else if instance
@@ -2067,7 +2137,7 @@ impl Engine {
         }
     }
 
-    fn cancel_elapsed_time(&self, instance: &AnimationInstance) -> f64 {
+    pub(crate) fn cancel_elapsed_time(&self, instance: &AnimationInstance) -> f64 {
         let current = if !instance.timeline.is_document() && instance.timeline_snapshot.is_none() {
             instance
                 .hold_time_seconds
@@ -2100,6 +2170,19 @@ impl Engine {
         viewport: (f32, f32),
         font_properties: bool,
     ) -> Vec<(StyleProperty, StyleValue)> {
+        if self.slots[index as usize].animation_base_style.is_none() {
+            return Vec::new();
+        }
+        // The effects in composite order; `rank` is the place in it.
+        let target = self.handle_for_slot(index);
+        let mut effects: Vec<_> = self
+            .animations
+            .iter()
+            .filter(|(_, instance)| instance.target == target)
+            .collect();
+        effects.sort_by_key(|(_, instance)| {
+            crate::css_animations::CssEffect::composite_order(instance.css)
+        });
         let mut values = std::collections::BTreeMap::new();
         // Radius shorthands and independent axes share scalar working stacks.
         // The separate legacy percentage override changes the lower numeric
@@ -2119,10 +2202,8 @@ impl Engine {
         // can publish its non-percent flag before the pair clears raw sources.
         // These already-composed values never feed back into the numeric fold.
         let mut legacy_lower_axes = Vec::new();
-        for (id, instance) in &self.animations {
-            if instance.target != self.handle_for_slot(index) {
-                continue;
-            }
+        for (rank, (_, instance)) in effects.iter().enumerate() {
+            let id = &AnimationId(rank as u64);
             let Some(sample) = instance.last_sample else {
                 continue;
             };

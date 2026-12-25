@@ -416,9 +416,11 @@ pub(crate) fn paint_text_shadows_tracked(
             // canvas transform so device scale and authored transforms apply
             // equally to the glyphs and their shadow kernel.
             let sigma = shadow.blur_radius / 2.0;
-            if let Some(filter) =
-                skia_safe::MaskFilter::blur(skia_safe::BlurStyle::Normal, sigma, true)
-            {
+            if let Some(filter) = crate::blur_mask_filters::blur_mask_filter(
+                skia_safe::BlurStyle::Normal,
+                sigma,
+                true,
+            ) {
                 paint.set_mask_filter(filter);
             }
         }

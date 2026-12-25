@@ -160,3 +160,55 @@ fn damage_spans_scenes_the_presenter_skipped() {
     assert!(changed > 0);
     assert_eq!(outside, 0);
 }
+
+/// A blurred box shadow is the same draw in the next recording, so a change
+/// beside it does not damage it; a change to the shadowed box damages its
+/// blurred spread, not the whole viewport (shadcn components put a shadow
+/// on every button and input).
+#[test]
+fn a_blurred_shadow_damages_only_its_spread() {
+    use div_style::BoxShadow;
+    let (mut engine, a, b) = setup();
+    let shadow = |color| {
+        RendererStyleValue::BoxShadow(vec![BoxShadow {
+            offset_x: 0.0,
+            offset_y: 1.0,
+            blur_radius: 2.0,
+            spread_radius: 0.0,
+            color,
+            inset: false,
+        }])
+    };
+    engine
+        .set_renderer_style(a, shadow(Color::from_rgba8(0, 0, 0, 128)))
+        .unwrap();
+    engine.scene().unwrap();
+    // A change beside the shadow damages that box only.
+    let before = engine.scene().unwrap();
+    engine
+        .set_renderer_style(b, RendererStyleValue::BackgroundColor(Color::BLACK))
+        .unwrap();
+    let after = engine.scene().unwrap();
+    let damage = after.physical_damage_since(&before);
+    assert!(!damage.is_empty());
+    for r in &damage {
+        assert!(
+            r.y >= 18 && r.x + r.width <= 42 && r.y + r.height <= 42,
+            "{r:?}"
+        );
+    }
+    // A change to the shadow damages its box and blur, and every changed
+    // pixel.
+    let before = after;
+    engine
+        .set_renderer_style(a, shadow(Color::from_rgba8(200, 0, 0, 255)))
+        .unwrap();
+    let after = engine.scene().unwrap();
+    let damage = after.physical_damage_since(&before);
+    let (changed, outside) = compare(&render(&before), &render(&after), &damage);
+    assert!(changed > 0);
+    assert_eq!(outside, 0);
+    for r in &damage {
+        assert!(r.x + r.width <= 60 && r.y + r.height <= 60, "{r:?}");
+    }
+}
