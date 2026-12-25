@@ -21,15 +21,12 @@ impl ComputedStyle {
     /// The clamp to use in layout. A prefixed count still computes even
     /// without the vertical legacy box that enables its layout effect.
     pub fn used_line_clamp(&self) -> crate::LineClamp {
-        use crate::{LineClamp, WebkitBoxOrient};
-        let vertical_legacy_box =
-            self.legacy_webkit_box && self.webkit_box_orient == WebkitBoxOrient::Vertical;
+        use crate::LineClamp;
         match self.line_clamp {
-            LineClamp::LegacyLines(lines) if vertical_legacy_box => LineClamp::Lines(lines),
-            LineClamp::LegacyLines(_) => LineClamp::None,
-            LineClamp::Lines(_) if self.legacy_webkit_line_clamp && !vertical_legacy_box => {
-                LineClamp::None
+            LineClamp::LegacyLines(lines) if self.legacy_webkit_line_clamp => {
+                LineClamp::Lines(lines)
             }
+            LineClamp::LegacyLines(_) => LineClamp::None,
             ref value => value.clone(),
         }
     }

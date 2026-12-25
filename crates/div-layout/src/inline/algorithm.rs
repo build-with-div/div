@@ -6339,14 +6339,19 @@ pub(crate) fn line_clamp_budget(
     style: &ComputedStyle,
     available_block_size: LayoutUnit,
 ) -> Option<usize> {
-    use div_style::LineClamp;
+    use div_style::{LineClamp, WebkitBoxOrient};
     if matches!(&style.block_ellipsis, div_style::BlockEllipsis::String(value) if value.is_empty())
     {
         return None;
     }
     match style.used_line_clamp() {
         LineClamp::None | LineClamp::LegacyLines(_) => None,
-        LineClamp::Lines(lines) => Some(lines as usize),
+        LineClamp::Lines(lines) => {
+            let legacy_inactive = style.legacy_webkit_line_clamp
+                && (!style.legacy_webkit_box
+                    || style.webkit_box_orient != WebkitBoxOrient::Vertical);
+            (!legacy_inactive).then_some(lines as usize)
+        }
         LineClamp::Auto => {
             line_clamp_auto_block_size(style, available_block_size)?;
             Some(usize::MAX)
