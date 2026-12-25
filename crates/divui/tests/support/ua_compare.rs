@@ -305,7 +305,7 @@ fn same(chromium: &str, div: &str) -> bool {
 }
 
 /// Hidden elements Div does not create yet; they draw nothing in Chromium.
-const REJECTED: [&str; 4] = ["area", "datalist", "noscript", "template"];
+const REJECTED: [&str; 3] = ["area", "noscript", "template"];
 
 /// Append Chromium's parsed `node`, and collect the elements with an `id`.
 fn build(document: &Document, parent: &Element, node: &Value, out: &mut Vec<(String, Element)>) {
