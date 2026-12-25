@@ -247,10 +247,7 @@ impl Document {
             && input.kind == PointerInputKind::Down
             && step.changed == Some(MouseButton::Secondary)
         {
-            let menu_target = self.surviving_target(&path)?;
-            let menu =
-                self.pointer_event(&step, "contextmenu", menu_target, step.changed, false)?;
-            self.dispatch_to(menu_target, &menu)?;
+            self.dispatch_contextmenu(&step)?;
         }
         if !prevented {
             if let Some((range, fraction)) = update.range_value {
@@ -497,6 +494,9 @@ impl Document {
                     self.dispatch_release_clicks(step, button, click_target)?;
                 }
             }
+            if step.changed == Some(MouseButton::Secondary) && !CONTEXTMENU_ON_PRESS {
+                self.dispatch_contextmenu(step)?;
+            }
         }
         if kind == PointerInputKind::Up && !touch && capture_ended {
             let update = self.with_engine_mut(|engine| {
@@ -562,9 +562,7 @@ impl Document {
         Ok(())
     }
 
-    /// `click` for the main button, `auxclick` for another, and
-    /// `contextmenu` after the secondary button's `auxclick`, as Windows
-    /// Chromium fires them on release.
+    /// `click` for the main button and `auxclick` for another, on release.
     fn dispatch_release_clicks(
         &self,
         step: &Step,
@@ -577,12 +575,23 @@ impl Document {
             return self.dispatch_double_click(step, target);
         }
         let auxclick = self.pointer_event(step, "auxclick", target, Some(button), false)?;
-        self.dispatch_to(target, &auxclick)?;
-        if button == MouseButton::Secondary && !CONTEXTMENU_ON_PRESS {
-            let menu = self.pointer_event(step, "contextmenu", target, Some(button), false)?;
-            self.dispatch_to(target, &menu)?;
-        }
-        Ok(())
+        self.dispatch_to(target, &auxclick)
+    }
+
+    /// `contextmenu` for the secondary button, sent to what is under the
+    /// pointer when it is sent: not the press target, nor the common
+    /// ancestor `auxclick` goes to. Pinned Windows Chromium 147 sends it on
+    /// release, after `auxclick`, to the element the release lands on
+    /// (`tests/fidelity/fixtures/contextmenu-v1/chromium-windows.json`);
+    /// elsewhere it follows the press, and Div hit-tests the same way then.
+    fn dispatch_contextmenu(&self, step: &Step) -> Result<(), Error> {
+        let target = self.with_engine_mut(|engine| {
+            Ok(engine
+                .hit_test(step.x, step.y)?
+                .unwrap_or_else(|| engine.root()))
+        })?;
+        let menu = self.pointer_event(step, "contextmenu", target, step.changed, false)?;
+        self.dispatch_to(target, &menu)
     }
 
     /// A tap's compatibility mouse events, sent through the mouse as
