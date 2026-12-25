@@ -29,7 +29,9 @@ use div::prelude::*;
 
 use div::typed_style::{CaptionSide, RendererStyleValue, StyleProperty};
 
-use crate::css::{COLORS, set, set_border, set_border_color, set_color, set_transition, set_typed, with_opacity};
+use crate::css::{
+    set, set_border, set_border_color, set_color, set_transition, set_typed, with_opacity, COLORS,
+};
 use crate::current_theme;
 use crate::states::{theme_name, StateRules, Target, When};
 

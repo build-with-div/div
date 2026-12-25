@@ -2,9 +2,9 @@
 //! them, when an app is asked for frames, and when an effect starts.
 //! Values are linear interpolations (CSS Values 4, section 3) at fixed times.
 
+use div::prelude::*;
 use div::typed_style::stylesheet::{CascadeOrigin, StyleSheet};
 use div::typed_style::KeyframesRule;
-use div::prelude::*;
 use div::{stylesheet, Modifiers, MouseButton, MouseEventType};
 
 fn page() -> (Document, Element) {
@@ -42,7 +42,13 @@ fn a_hover_transition_asks_for_frames_only_while_it_runs() {
     // The app was idle for ten seconds: the transition starts with the frame
     // that shows the hover, not at the last frame's time.
     document
-        .dispatch_mouse_event(MouseEventType::Move, 50.0, 50.0, MouseButton::Main, Modifiers::NONE)
+        .dispatch_mouse_event(
+            MouseEventType::Move,
+            50.0,
+            50.0,
+            MouseButton::Main,
+            Modifiers::NONE,
+        )
         .unwrap();
     document.begin_frame(10_000.0).unwrap();
     assert!(document.is_animating().unwrap());
@@ -150,7 +156,10 @@ fn custom_property_names_and_unknown_names_keep_their_place() {
     element.set_attribute("style", css).unwrap();
     document.begin_frame(0.0).unwrap();
     element
-        .set_attribute("style", &css.replace("width: 0px; height: 0px", "width: 10px; height: 10px"))
+        .set_attribute(
+            "style",
+            &css.replace("width: 0px; height: 0px", "width: 10px; height: 10px"),
+        )
         .unwrap();
     document.begin_frame(0.0).unwrap();
     document.begin_frame(50.0).unwrap();

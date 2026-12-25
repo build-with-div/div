@@ -33,7 +33,7 @@ fn axis(start: Length, end: Length, size: Length, available: f32) -> (f32, f32) 
         } else if length.is_percent() {
             Some(length.value() * available / 100.0)
         } else if length.is_calculated() {
-            Some(length.value() * available / 100.0 + length.calc_offset())
+            Some(length.calculated(available))
         } else {
             None
         }

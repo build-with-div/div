@@ -743,6 +743,22 @@ impl Fragment {
             })
     }
 
+    /// Whether this is a fixed box whose containing block is the viewport,
+    /// which doesn't move with the root scroller (CSS Position 3 §3.2,
+    /// "fixed positioning"). Under a transformed root it scrolls.
+    pub fn ignores_root_scroll(&self, doc: &div_dom::Document) -> bool {
+        if !self.owns_element_box() || self.node_id.is_none() {
+            return false;
+        }
+        let root = doc.root();
+        let style = self.layout_style(&doc.node(self.node_id).style);
+        self.is_fixed_to_viewport(
+            style,
+            root,
+            doc.node(root).style.has_transform_containing_block(),
+        )
+    }
+
     /// Whether a producer retained a visual contribution, including an
     /// applied zero or independent contributions whose sum cancels.
     pub(crate) fn has_recorded_fragmentation_visual_offset(&self) -> bool {
