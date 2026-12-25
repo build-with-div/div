@@ -19,87 +19,53 @@ mod page_samples;
 
 use page_samples::{is_part_of, names_in, pages, repository, rust_blocks};
 
+#[path = "../../../site/showcase/src/docs"]
 mod docs {
-    #[path = "../../../../site/showcase/src/docs/cc_events.rs"]
     pub mod cc_events;
-    #[path = "../../../../site/showcase/src/docs/cc_flex.rs"]
     pub mod cc_flex;
-    #[path = "../../../../site/showcase/src/docs/cc_fonts.rs"]
     pub mod cc_fonts;
-    #[path = "../../../../site/showcase/src/docs/cc_grid.rs"]
     pub mod cc_grid;
-    #[path = "../../../../site/showcase/src/docs/cc_styling.rs"]
     pub mod cc_styling;
-    #[path = "../../../../site/showcase/src/docs/cc_views.rs"]
     pub mod cc_views;
-    #[path = "../../../../site/showcase/src/docs/el_br.rs"]
     pub mod el_br;
-    #[path = "../../../../site/showcase/src/docs/el_browser_defaults.rs"]
     pub mod el_browser_defaults;
-    #[path = "../../../../site/showcase/src/docs/el_button.rs"]
     pub mod el_button;
-    #[path = "../../../../site/showcase/src/docs/el_details.rs"]
     pub mod el_details;
-    #[path = "../../../../site/showcase/src/docs/el_div.rs"]
     pub mod el_div;
-    #[path = "../../../../site/showcase/src/docs/el_embedded.rs"]
     pub mod el_embedded;
-    #[path = "../../../../site/showcase/src/docs/el_fieldset.rs"]
     pub mod el_fieldset;
-    #[path = "../../../../site/showcase/src/docs/el_form.rs"]
     pub mod el_form;
-    #[path = "../../../../site/showcase/src/docs/el_img.rs"]
     pub mod el_img;
-    #[path = "../../../../site/showcase/src/docs/el_input_choice.rs"]
     pub mod el_input_choice;
-    #[path = "../../../../site/showcase/src/docs/el_input_other.rs"]
     pub mod el_input_other;
-    #[path = "../../../../site/showcase/src/docs/el_input_text.rs"]
     pub mod el_input_text;
-    #[path = "../../../../site/showcase/src/docs/el_lists.rs"]
     pub mod el_lists;
-    #[path = "../../../../site/showcase/src/docs/el_meter_progress.rs"]
     pub mod el_meter_progress;
-    #[path = "../../../../site/showcase/src/docs/el_no_defaults.rs"]
     pub mod el_no_defaults;
-    #[path = "../../../../site/showcase/src/docs/el_ruby.rs"]
     pub mod el_ruby;
-    #[path = "../../../../site/showcase/src/docs/el_select.rs"]
     pub mod el_select;
-    #[path = "../../../../site/showcase/src/docs/el_span.rs"]
     pub mod el_span;
-    #[path = "../../../../site/showcase/src/docs/el_table.rs"]
     pub mod el_table;
-    #[path = "../../../../site/showcase/src/docs/el_textarea.rs"]
     pub mod el_textarea;
 }
 
+#[path = "../../../site/showcase/src/snippets"]
 mod snippets {
     #[cfg(feature = "desktop")]
-    #[path = "../../../../site/showcase/src/snippets/app_minimal.rs"]
     pub mod app_minimal;
-    #[path = "../../../../site/showcase/src/snippets/async_tasks.rs"]
     pub mod async_tasks;
-    #[path = "../../../../site/showcase/src/snippets/clipboard.rs"]
     pub mod clipboard;
     #[cfg(feature = "dialog")]
-    #[path = "../../../../site/showcase/src/snippets/dialogs.rs"]
     pub mod dialogs;
     #[cfg(feature = "menu")]
-    #[path = "../../../../site/showcase/src/snippets/fragments.rs"]
     pub mod fragments;
-    #[path = "../../../../site/showcase/src/snippets/headless.rs"]
     pub mod headless;
     #[cfg(feature = "http")]
-    #[path = "../../../../site/showcase/src/snippets/http.rs"]
     pub mod http;
     #[cfg(feature = "menu")]
-    #[path = "../../../../site/showcase/src/snippets/menus.rs"]
     pub mod menus;
-    #[path = "../../../../site/showcase/src/snippets/testing.rs"]
     pub mod testing;
     #[cfg(feature = "desktop")]
-    #[path = "../../../../site/showcase/src/snippets/windows.rs"]
     pub mod windows;
 }
 
