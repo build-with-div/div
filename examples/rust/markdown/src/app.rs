@@ -90,10 +90,12 @@ impl State {
     }
 
     pub fn name(&self) -> String {
-        self.path.with(|path| match path.as_ref().and_then(|path| path.file_name()) {
-            Some(name) => name.to_string_lossy().into_owned(),
-            None => "Untitled.md".to_owned(),
-        })
+        self.path.with(
+            |path| match path.as_ref().and_then(|path| path.file_name()) {
+                Some(name) => name.to_string_lossy().into_owned(),
+                None => "Untitled.md".to_owned(),
+            },
+        )
     }
 
     /// Says what went wrong instead of dropping it.
@@ -359,7 +361,12 @@ fn icon(path: &'static str) -> ViewNode {
     }
 }
 
-fn tool(name: &'static str, id: &'static str, face: ViewNode, run: impl Fn() + 'static) -> ViewNode {
+fn tool(
+    name: &'static str,
+    id: &'static str,
+    face: ViewNode,
+    run: impl Fn() + 'static,
+) -> ViewNode {
     view! {
         <button class="tool" id={id} title={name} aria-label={name} on:click={move |_| run()}>
             {face}
@@ -403,24 +410,72 @@ fn toolbar(state: State) -> ViewNode {
     let italic = view! { <i class="italic">"I"</i> };
     let strike = view! { <s class="strike">"S"</s> };
     let tools = vec![
-        tool("Heading", "heading", icon("M4 3v10M12 3v10M4 8h8"), edits(edit::heading)),
-        tool("Bold (Ctrl+B)", "bold", bold, edits(|s, at| edit::wrap(s, at, "**"))),
-        tool("Italic (Ctrl+I)", "italic", italic, edits(|s, at| edit::wrap(s, at, "*"))),
-        tool("Strikethrough", "strike", strike, edits(|s, at| edit::wrap(s, at, "~~"))),
-        tool("Code (Ctrl+E)", "code", icon("M5.5 4L1.5 8l4 4M10.5 4l4 4l-4 4"),
-            edits(|s, at| edit::wrap(s, at, "`"))),
-        tool("Link (Ctrl+K)", "link",
-            icon("M7 5H5a3 3 0 0 0 0 6h2M9 5h2a3 3 0 0 1 0 6H9M5.5 8h5"), edits(edit::link)),
-        tool("List", "list", icon("M2 4h1M2 8h1M2 12h1M6 4h8M6 8h8M6 12h8"),
-            edits(|s, at| edit::prefix(s, at, "- "))),
-        tool("Numbered list", "numbers", icon("M2 3l1-.5V6M1.8 10.5h1.8L2 13.5h1.8M7 4h7M7 8h7M7 12h7"),
-            edits(|s, at| edit::prefix(s, at, "1. "))),
-        tool("Task list", "task", icon("M2.5 2.5h11v11h-11zM5 8l2 2l4-4"),
-            edits(|s, at| edit::prefix(s, at, "- [ ] "))),
-        tool("Quote", "quote", icon("M2.5 3v10M6 4h8M6 8h8M6 12h5"),
-            edits(|s, at| edit::prefix(s, at, "> "))),
-        tool("Code block", "block", icon("M1.5 2.5h13v11h-13zM4 6l2 2l-2 2M8 10h4"),
-            edits(edit::code_block)),
+        tool(
+            "Heading",
+            "heading",
+            icon("M4 3v10M12 3v10M4 8h8"),
+            edits(edit::heading),
+        ),
+        tool(
+            "Bold (Ctrl+B)",
+            "bold",
+            bold,
+            edits(|s, at| edit::wrap(s, at, "**")),
+        ),
+        tool(
+            "Italic (Ctrl+I)",
+            "italic",
+            italic,
+            edits(|s, at| edit::wrap(s, at, "*")),
+        ),
+        tool(
+            "Strikethrough",
+            "strike",
+            strike,
+            edits(|s, at| edit::wrap(s, at, "~~")),
+        ),
+        tool(
+            "Code (Ctrl+E)",
+            "code",
+            icon("M5.5 4L1.5 8l4 4M10.5 4l4 4l-4 4"),
+            edits(|s, at| edit::wrap(s, at, "`")),
+        ),
+        tool(
+            "Link (Ctrl+K)",
+            "link",
+            icon("M7 5H5a3 3 0 0 0 0 6h2M9 5h2a3 3 0 0 1 0 6H9M5.5 8h5"),
+            edits(edit::link),
+        ),
+        tool(
+            "List",
+            "list",
+            icon("M2 4h1M2 8h1M2 12h1M6 4h8M6 8h8M6 12h8"),
+            edits(|s, at| edit::prefix(s, at, "- ")),
+        ),
+        tool(
+            "Numbered list",
+            "numbers",
+            icon("M2 3l1-.5V6M1.8 10.5h1.8L2 13.5h1.8M7 4h7M7 8h7M7 12h7"),
+            edits(|s, at| edit::prefix(s, at, "1. ")),
+        ),
+        tool(
+            "Task list",
+            "task",
+            icon("M2.5 2.5h11v11h-11zM5 8l2 2l4-4"),
+            edits(|s, at| edit::prefix(s, at, "- [ ] ")),
+        ),
+        tool(
+            "Quote",
+            "quote",
+            icon("M2.5 3v10M6 4h8M6 8h8M6 12h5"),
+            edits(|s, at| edit::prefix(s, at, "> ")),
+        ),
+        tool(
+            "Code block",
+            "block",
+            icon("M1.5 2.5h13v11h-13zM4 6l2 2l-2 2M8 10h4"),
+            edits(edit::code_block),
+        ),
     ];
     let panes = choice(state.panes, &panes);
     let themes = choice(state.theme, &themes);
@@ -445,25 +500,27 @@ fn question(state: State) -> ViewNode {
     Show(
         move || pending.get().is_some(),
         || None::<ViewNode>,
-        move || view! {
-            <div class="shade">
-                <div class="question" role="alertdialog" id="question">
-                    <h2 class="question-title">{format!("Save the changes to {}?", state.name())}</h2>
-                    <p class="question-text">"They are lost if you don't."</p>
-                    <div class="answers">
-                        <button class="answer" id="answer-cancel"
-                            on:click={move |_| pending.set(None)}>"Cancel"</button>
-                        <button class="answer" id="answer-discard" on:click={
-                            move |_| if let Some(next) = pending.get_untracked() {
-                                files::go_on(&state, next);
-                            }
-                        }>"Don't save"</button>
-                        <button class="answer first" id="answer-save" on:click={
-                            move |_| files::save(&state, false, pending.get_untracked())
-                        }>"Save"</button>
+        move || {
+            view! {
+                <div class="shade">
+                    <div class="question" role="alertdialog" id="question">
+                        <h2 class="question-title">{format!("Save the changes to {}?", state.name())}</h2>
+                        <p class="question-text">"They are lost if you don't."</p>
+                        <div class="answers">
+                            <button class="answer" id="answer-cancel"
+                                on:click={move |_| pending.set(None)}>"Cancel"</button>
+                            <button class="answer" id="answer-discard" on:click={
+                                move |_| if let Some(next) = pending.get_untracked() {
+                                    files::go_on(&state, next);
+                                }
+                            }>"Don't save"</button>
+                            <button class="answer first" id="answer-save" on:click={
+                                move |_| files::save(&state, false, pending.get_untracked())
+                            }>"Save"</button>
+                        </div>
                     </div>
                 </div>
-            </div>
+            }
         },
     )
 }
@@ -544,7 +601,9 @@ pub fn application_view(state: State) -> ViewNode {
         </main>
     };
     if let Some(page) = article.get() {
-        state.preview.set(Some(Rc::new(Preview::new(document, page))));
+        state
+            .preview
+            .set(Some(Rc::new(Preview::new(document, page))));
     }
     if let Some(editor) = state.editor.get() {
         state.report(

@@ -8,7 +8,7 @@ use std::ops::Range;
 use crate::highlight::highlight;
 use crate::html::Builder;
 use crate::markdown::{
-    parse, plain_text, Align, AlertKind, Block, BlockKind, Document, Footnote, Inline, ListItem,
+    parse, plain_text, AlertKind, Align, Block, BlockKind, Document, Footnote, Inline, ListItem,
     Task,
 };
 

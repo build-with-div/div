@@ -58,7 +58,9 @@ fn lines(source: &str, selected: &Range<usize>) -> Range<usize> {
         true => selected.end - 1,
         false => selected.end,
     };
-    let end = source[last..].find('\n').map_or(source.len(), |at| last + at);
+    let end = source[last..]
+        .find('\n')
+        .map_or(source.len(), |at| last + at);
     start..end
 }
 

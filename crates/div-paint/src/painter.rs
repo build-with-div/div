@@ -11745,7 +11745,7 @@ fn paint_list_marker(
         ListStyleType::Circle => {
             paint.set_style(PaintStyle::Stroke);
             paint.set_stroke_width(1.0);
-            canvas.draw_oval(bounds.with_inset((0.5, 0.5)), &paint);
+            canvas.draw_oval(bounds, &paint);
         }
         _ => {
             canvas.draw_oval(bounds, &paint);

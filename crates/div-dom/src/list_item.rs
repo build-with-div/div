@@ -59,27 +59,24 @@ impl Document {
             true => i32::try_from(self.count_items(owner)).unwrap_or(i32::MAX),
             false => 1,
         });
-        self.find_ordinal(owner, item, step, &mut next)
-            .unwrap_or(1)
+        self.find_ordinal(owner, item, step, &mut next).unwrap_or(1)
     }
 
     fn count_items(&self, owner: NodeId) -> usize {
         self.children(owner)
             .map(|child| {
                 usize::from(self.is_item(child))
-                    + if self.is_list(child) { 0 } else { self.count_items(child) }
+                    + if self.is_list(child) {
+                        0
+                    } else {
+                        self.count_items(child)
+                    }
             })
             .sum()
     }
 
     /// Numbers the items below `parent` that belong to its list, up to `item`.
-    fn find_ordinal(
-        &self,
-        parent: NodeId,
-        item: NodeId,
-        step: i32,
-        next: &mut i32,
-    ) -> Option<i32> {
+    fn find_ordinal(&self, parent: NodeId, item: NodeId, step: i32, next: &mut i32) -> Option<i32> {
         for child in self.children(parent) {
             let mut ordinal = *next;
             if self.is_item(child) {

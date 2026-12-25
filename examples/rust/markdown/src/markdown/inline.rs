@@ -403,9 +403,11 @@ impl<'a> Parser<'a> {
             .map_or(end, |at| scheme + at);
         let host = &rest[scheme..host_end];
         let labels: Vec<_> = host.trim_end_matches(is_trailing).split('.').collect();
-        let named = labels
-            .iter()
-            .all(|label| label.chars().all(|c| c.is_alphanumeric() || "-_".contains(c)));
+        let named = labels.iter().all(|label| {
+            label
+                .chars()
+                .all(|c| c.is_alphanumeric() || "-_".contains(c))
+        });
         if !named || labels.len() < 2 && scheme == 0 || labels[0].is_empty() {
             return None;
         }
@@ -426,9 +428,7 @@ impl<'a> Parser<'a> {
                 _ if escaped => escaped = false,
                 '\\' => escaped = true,
                 '[' => depth += 1,
-                ']' if depth == 0 => {
-                    return self.text[after + at + 1..].starts_with(['(', '['])
-                }
+                ']' if depth == 0 => return self.text[after + at + 1..].starts_with(['(', '[']),
                 ']' => depth -= 1,
                 _ => {}
             }
@@ -549,7 +549,11 @@ fn resolve(items: Vec<Item>) -> Vec<Inline> {
                 }
                 _ => false,
             };
-            let Some(opener) = done.iter().skip(floor).rposition(pairs).map(|at| at + floor)
+            let Some(opener) = done
+                .iter()
+                .skip(floor)
+                .rposition(pairs)
+                .map(|at| at + floor)
             else {
                 match floors.iter_mut().find(|(known, _)| *known == key) {
                     Some((_, floor)) => *floor = done.len(),

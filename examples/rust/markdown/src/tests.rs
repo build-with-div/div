@@ -60,7 +60,11 @@ fn typing_changes_the_page_and_keeps_what_did_not_change() {
 
     let input = children(&children(&children(&page)[2])[0])[0].clone();
     app.click(&input);
-    assert!(state.source.get().contains("- [x] é"), "{}", state.source.get());
+    assert!(
+        state.source.get().contains("- [x] é"),
+        "{}",
+        state.source.get()
+    );
     assert!(input.is_checked().unwrap());
     app.click(&input);
     assert!(state.source.get().contains("- [ ] é"));
@@ -123,7 +127,11 @@ fn links_scroll_and_the_page_follows_the_text() {
     app.advance_frame(16.0);
     app.advance_frame(16.0);
     // Line 40 is paragraph 19, at the top of both.
-    let middle = app.by_text("Paragraph 19").bounding_rect().unwrap().unwrap();
+    let middle = app
+        .by_text("Paragraph 19")
+        .bounding_rect()
+        .unwrap()
+        .unwrap();
     let top = pane.bounding_rect().unwrap().unwrap().y;
     assert!((middle.y - top).abs() < 60.0, "{} and {top}", middle.y);
 }

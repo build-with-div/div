@@ -17,9 +17,7 @@ fn first_baseline(fragment: &Fragment, doc: &Document, top: LayoutUnit) -> Optio
             }
         }
         let child_top = top + child.offset.top;
-        if child.node_id.is_none()
-            && child.kind == FragmentKind::Box
-            && child.baseline_offset > 0.0
+        if child.node_id.is_none() && child.kind == FragmentKind::Box && child.baseline_offset > 0.0
         {
             return Some(child_top.to_f32() + child.baseline_offset);
         }

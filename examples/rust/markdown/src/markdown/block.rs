@@ -6,7 +6,7 @@ use super::inline::{self, tag_length, Context};
 use super::line::Line;
 use super::reference::{label, normalized, take_definitions};
 use super::table::{cells, delimiter_row};
-use super::{Align, AlertKind, Block, BlockKind, Document, Footnote, ListItem, Task};
+use super::{AlertKind, Align, Block, BlockKind, Document, Footnote, ListItem, Task};
 
 /// Containers nest this deep; further markers are text.
 const DEEPEST: usize = 48;
@@ -147,7 +147,10 @@ impl Parser {
             Kind::Indented => {
                 let mut blank = 0;
                 while let Some(line) = node.text[..node.text.len() - 1].rfind('\n') {
-                    if !node.text[line + 1..].trim_matches([' ', '\t', '\n']).is_empty() {
+                    if !node.text[line + 1..]
+                        .trim_matches([' ', '\t', '\n'])
+                        .is_empty()
+                    {
                         break;
                     }
                     node.text.truncate(line + 1);

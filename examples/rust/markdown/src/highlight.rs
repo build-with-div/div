@@ -22,7 +22,8 @@ const LANGUAGES: &[Language] = &[
         line_comment: &["//"],
         block_comment: C_BLOCK,
         quotes: "\"",
-        keywords: " as async await break const continue crate dyn else enum extern false fn for if \
+        keywords:
+            " as async await break const continue crate dyn else enum extern false fn for if \
             impl in let loop match mod move mut pub ref return self Self static struct super trait \
             true type union unsafe use where while ",
         ignore_case: false,
@@ -32,7 +33,8 @@ const LANGUAGES: &[Language] = &[
         line_comment: &["//"],
         block_comment: C_BLOCK,
         quotes: "\"'`",
-        keywords: " abstract as async await break case catch class const continue debugger default \
+        keywords:
+            " abstract as async await break case catch class const continue debugger default \
             delete do else enum export extends false finally for from function get if implements \
             import in instanceof interface let new null of private protected public readonly \
             return set static super switch this throw true try type typeof undefined var void \

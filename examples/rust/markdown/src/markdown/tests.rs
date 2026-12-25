@@ -33,10 +33,16 @@ fn leaf_blocks() {
         ("    a\n\n      b\n", "<pre><code>a  b</code></pre>"),
         ("a\n    b", "<p>ab</p>"),
         // 4.5 fenced code
-        ("~~~~ x\n~~~\n<\n~~~~", "<pre><code class=\"language-x\">~~~&lt;</code></pre>"),
+        (
+            "~~~~ x\n~~~\n<\n~~~~",
+            "<pre><code class=\"language-x\">~~~&lt;</code></pre>",
+        ),
         ("```\na", "<pre><code>a</code></pre>"),
         // 4.7 definitions
-        ("[A b]: <u v> 't'\n\n[a  B]", "<p><a href=\"u v\" title=\"t\">a  B</a></p>"),
+        (
+            "[A b]: <u v> 't'\n\n[a  B]",
+            "<p><a href=\"u v\" title=\"t\">a  B</a></p>",
+        ),
         ("[x]: /1\n[x]: /2\n\n[y][x]", "<p><a href=\"/1\">y</a></p>"),
     ]);
 }
@@ -46,7 +52,10 @@ fn containers() {
     check(&[
         // 5.1 block quotes, with a lazy line
         ("> a\nb\n\nc", "<blockquote><p>ab</p></blockquote><p>c</p>"),
-        ("> - a\n> - b", "<blockquote><ul><li>a</li><li>b</li></ul></blockquote>"),
+        (
+            "> - a\n> - b",
+            "<blockquote><ul><li>a</li><li>b</li></ul></blockquote>",
+        ),
         // 5.2 list items: the content's column decides
         ("- a\n\n  b", "<ul><li><p>a</p><p>b</p></li></ul>"),
         ("- a\n\n b", "<ul><li>a</li></ul><p>b</p>"),
@@ -64,7 +73,10 @@ fn containers() {
 fn inlines() {
     check(&[
         // 2.4 and 2.5 escapes and references
-        ("\\*a\\* \\q &amp; &#65; &nope;", "<p>*a* \\q &amp; A &amp;nope;</p>"),
+        (
+            "\\*a\\* \\q &amp; &#65; &nope;",
+            "<p>*a* \\q &amp; A &amp;nope;</p>",
+        ),
         // 6.1 code spans
         ("`` a`b `` ` `", "<p><code>a`b</code> <code> </code></p>"),
         ("*a `*` b*", "<p><em>a <code>*</code> b</em></p>"),
@@ -76,12 +88,18 @@ fn inlines() {
         ("**a **b", "<p>**a **b</p>"),
         ("*a **b* c**", "<p><em>a <em><em>b</em> c</em></em></p>"),
         // 6.3 links and 6.4 images
-        ("[a](/b \"c\") [d](<e f>)", "<p><a href=\"/b\" title=\"c\">a</a> <a href=\"e f\">d</a></p>"),
+        (
+            "[a](/b \"c\") [d](<e f>)",
+            "<p><a href=\"/b\" title=\"c\">a</a> <a href=\"e f\">d</a></p>",
+        ),
         ("[a [b](c)](d)", "<p>[a <a href=\"c\">b</a>](d)</p>"),
         ("![a *b*](c)", "<p><img src=\"c\" alt=\"a b\"></p>"),
         ("[a](b(c)d)", "<p><a href=\"b(c)d\">a</a></p>"),
         // 6.5 autolinks
-        ("<https://a.b/?c&d>", "<p><a href=\"https://a.b/?c&amp;d\">https://a.b/?c&amp;d</a></p>"),
+        (
+            "<https://a.b/?c&d>",
+            "<p><a href=\"https://a.b/?c&amp;d\">https://a.b/?c&amp;d</a></p>",
+        ),
         ("<a@b.cd>", "<p><a href=\"mailto:a@b.cd\">a@b.cd</a></p>"),
         // 6.7 and 6.8 line breaks
         ("a  \nb\\\nc\nd", "<p>a<br>b<br>cd</p>"),
@@ -100,7 +118,10 @@ fn extensions() {
         ),
         ("a|b\n-", "<h2 id=\"ab\">a|b</h2>"),
         ("~~a~~ b", "<p><del>a</del> b</p>"),
-        ("see https://a.bc/d.", "<p>see <a href=\"https://a.bc/d\">https://a.bc/d</a>.</p>"),
+        (
+            "see https://a.bc/d.",
+            "<p>see <a href=\"https://a.bc/d\">https://a.bc/d</a>.</p>",
+        ),
         (
             "- [x] a",
             "<ul class=\"tasks\"><li class=\"task\"><input type=\"checkbox\" disabled=\"\" \
@@ -112,7 +133,10 @@ fn extensions() {
         ),
     ]);
     let notes = html("a[^n]\n\n[^n]: b");
-    assert!(notes.starts_with("<p>a<sup class=\"footnote\"><a href=\"#fn-1\""), "{notes}");
+    assert!(
+        notes.starts_with("<p>a<sup class=\"footnote\"><a href=\"#fn-1\""),
+        "{notes}"
+    );
     assert!(notes.contains("<li id=\"fn-1\"><p>b"), "{notes}");
 }
 
@@ -122,7 +146,10 @@ fn html_is_kept_to_a_safe_part() {
     check(&[
         ("a <kbd onclick=\"x\">b</kbd>", "<p>a <kbd>b</kbd></p>"),
         ("<script>\nalert(1)\n</script>\n\nb", "<p>b</p>"),
-        ("<div align=\"center\">\n\n*a*\n\n</div>", "<div align=\"center\"><p><em>a</em></p></div>"),
+        (
+            "<div align=\"center\">\n\n*a*\n\n</div>",
+            "<div align=\"center\"><p><em>a</em></p></div>",
+        ),
     ]);
 }
 

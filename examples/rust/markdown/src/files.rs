@@ -66,9 +66,11 @@ pub fn follow(state: &State, url: &str) {
         state.status.set(format!("Can't open {url}"));
         return;
     };
-    let is_text = file
-        .extension()
-        .is_some_and(|kind| ["md", "markdown", "txt"].iter().any(|text| kind.eq_ignore_ascii_case(text)));
+    let is_text = file.extension().is_some_and(|kind| {
+        ["md", "markdown", "txt"]
+            .iter()
+            .any(|text| kind.eq_ignore_ascii_case(text))
+    });
     if !is_text {
         state
             .status
@@ -188,7 +190,9 @@ mod dialogs {
 
     pub fn export(state: &State) {
         let name = state.name();
-        let title = name.rsplit_once('.').map_or(name.as_str(), |(stem, _)| stem);
+        let title = name
+            .rsplit_once('.')
+            .map_or(name.as_str(), |(stem, _)| stem);
         let html = crate::app::export(title, &state.source.get_untracked());
         let chosen = dialog::save_file()
             .title("Export as HTML")
