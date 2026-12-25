@@ -100,7 +100,11 @@ pub(super) fn layout_parallel_child(
         }
     }
     let subgridded = subgrid.is_some_and(|subgrid| subgrid.columns.is_some());
-    if from_ratio.is_none() && (stretch_inline || auto_inline_fit) && !subgridded && doc.node(child_id).tag != ElementTag::Text {
+    if from_ratio.is_none()
+        && (stretch_inline || auto_inline_fit)
+        && !subgridded
+        && doc.node(child_id).tag != ElementTag::Text
+    {
         available_inline = constrained_item_size(
             child_style,
             parent_space.writing_direction,

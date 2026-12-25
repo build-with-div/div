@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 use div_dom::NodeId;
 use div_geometry::{LayoutUnit, LengthType, WritingDirectionMode, INDEFINITE_SIZE};
-use div_style::{ComputedStyle, Overflow, ItemPosition};
+use div_style::{ComputedStyle, ItemPosition, Overflow};
 
 use crate::block::{resolve_border, resolve_margins, resolve_padding};
 use crate::constraint_space::ConstraintSpace;
@@ -141,16 +141,16 @@ impl<'a> Grid<'a> {
                 space.repeat,
             )
         };
-        let mut column_tracks = axis(inherited.and_then(|space| space.columns.as_ref()), columns, true);
+        let mut column_tracks = axis(
+            inherited.and_then(|space| space.columns.as_ref()),
+            columns,
+            true,
+        );
         let mut row_tracks = axis(inherited.and_then(|space| space.rows.as_ref()), rows, false);
         let mut children = Vec::new();
         collect_grid_children(doc, node_id, &mut children);
-        let (placements, before_columns, before_rows) = item_placements(
-            doc,
-            &children,
-            &column_tracks.lines,
-            &row_tracks.lines,
-        );
+        let (placements, before_columns, before_rows) =
+            item_placements(doc, &children, &column_tracks.lines, &row_tracks.lines);
         let mut items = place_items(
             doc,
             style,
@@ -170,7 +170,9 @@ impl<'a> Grid<'a> {
                 item.row_start = item.row_start.min(count - item.row_span.min(count));
             }
         }
-        let column_count = items.iter().map(|item| item.column_start + item.column_span);
+        let column_count = items
+            .iter()
+            .map(|item| item.column_start + item.column_span);
         add_implicit_tracks(
             &mut column_tracks,
             before_columns,
@@ -295,7 +297,11 @@ impl<'a> Grid<'a> {
             let (start, end) = range(item);
             let subgridded = subgridded_axes(self.doc, item.node_id);
             let own_columns = columns == self.is_parallel(item.node_id);
-            if if own_columns { subgridded.0 } else { subgridded.1 } {
+            if if own_columns {
+                subgridded.0
+            } else {
+                subgridded.1
+            } {
                 result.extend(self.subgrid_contributions(item, columns, other, measure));
                 continue;
             }
@@ -364,7 +370,11 @@ impl<'a> Grid<'a> {
         other: Option<SizedAxis<'_>>,
         measure: &Measure<'_>,
     ) -> Vec<Contribution> {
-        let sized = if columns { (None, other) } else { (other, None) };
+        let sized = if columns {
+            (None, other)
+        } else {
+            (other, None)
+        };
         if columns == self.is_parallel(item.node_id) {
             return self
                 .subgrid_space(item, sized.0, sized.1, None)
@@ -456,7 +466,11 @@ impl<'a> Grid<'a> {
             (margins.block_start, margins.block_end)
         };
         let margins = before + after;
-        let sized = if columns { (None, other) } else { (other, None) };
+        let sized = if columns {
+            (None, other)
+        } else {
+            (other, None)
+        };
         let subgrid = self.subgrid_space(item, sized.0, sized.1, None);
         let horizontal = self.doc.node(node).style.writing_mode.is_horizontal();
         let (base_content, min_content, max_content) = with_subgrid(node, subgrid.as_ref(), || {
@@ -545,9 +559,10 @@ impl<'a> Grid<'a> {
         } else if sizes.min_inline_size.is_auto() {
             // `overflow` counts by its computed value: a canvas clips.
             let (x, y) = crate::scroll_area::overflow_pair(&self.doc.node(node).style);
-            if [x, y].iter().any(|value| {
-                matches!(value, Overflow::Hidden | Overflow::Auto | Overflow::Scroll)
-            }) {
+            if [x, y]
+                .iter()
+                .any(|value| matches!(value, Overflow::Hidden | Overflow::Auto | Overflow::Scroll))
+            {
                 empty
             } else {
                 min_content
@@ -759,16 +774,16 @@ impl<'a> Grid<'a> {
         contribution.base_content = size;
         contribution.min_content = size;
         contribution.max_content = size;
-        contribution.baseline = self
-            .item_baseline(item, columns)
-            .map(|baseline| BaselinePosition {
-                kind: baseline.group,
-                distance: measured.baselines.distance(baseline)
-                    + match baseline.group {
-                        BaselineKind::First => before,
-                        BaselineKind::Last => after,
-                    },
-            });
+        contribution.baseline =
+            self.item_baseline(item, columns)
+                .map(|baseline| BaselinePosition {
+                    kind: baseline.group,
+                    distance: measured.baselines.distance(baseline)
+                        + match baseline.group {
+                            BaselineKind::First => before,
+                            BaselineKind::Last => after,
+                        },
+                });
         contribution
     }
 
@@ -781,7 +796,11 @@ impl<'a> Grid<'a> {
         flow_start: LayoutUnit,
         measure: &Measure<'_>,
     ) -> MeasuredBlock {
-        let sized = if columns { (None, other) } else { (other, None) };
+        let sized = if columns {
+            (None, other)
+        } else {
+            (other, None)
+        };
         let subgrid = self.subgrid_space(item, sized.0, sized.1, None);
         let mut child = self.layout_item(item, sized.0, sized.1, subgrid, measure);
         let horizontal = columns == self.direction.is_horizontal();
@@ -823,7 +842,11 @@ impl<'a> Grid<'a> {
         &self,
         measured: &TrackBaselines,
         columns: bool,
-        items: &[(&GridItem, crate::fragment::Fragment, div_geometry::LogicalBoxStrut)],
+        items: &[(
+            &GridItem,
+            crate::fragment::Fragment,
+            div_geometry::LogicalBoxStrut,
+        )],
     ) -> TrackBaselines {
         measured.with_items(items.iter().filter_map(|(item, child, margins)| {
             let baseline = self.item_baseline(item, columns)?;
@@ -863,7 +886,11 @@ impl<'a> Grid<'a> {
         let style = &self.doc.node(item.node_id).style;
         let own_columns = columns == self.is_parallel(item.node_id);
         let subgridded = subgridded_axes(self.doc, item.node_id);
-        if if own_columns { subgridded.0 } else { subgridded.1 } {
+        if if own_columns {
+            subgridded.0
+        } else {
+            subgridded.1
+        } {
             // A subgrid fills its area whatever its alignment.
             return None;
         }

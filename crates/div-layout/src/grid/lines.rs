@@ -209,13 +209,7 @@ impl AxisLines {
             return if forward { from + rest } else { from - rest };
         };
         let mut lines = self.named(name);
-        lines.retain(|line| {
-            if forward {
-                *line > from
-            } else {
-                *line < from
-            }
-        });
+        lines.retain(|line| if forward { *line > from } else { *line < from });
         if !forward {
             lines.reverse();
         }

@@ -262,7 +262,13 @@ pub(super) fn item_baselines(
     });
     let has_baselines = own.is_none_or(|own| own.is_horizontal() != horizontal);
     let from_right = own.is_some_and(|own| !own.is_horizontal() && own.is_flipped_blocks());
-    let physical = |baseline: LayoutUnit| if from_right { size - baseline } else { baseline };
+    let physical = |baseline: LayoutUnit| {
+        if from_right {
+            size - baseline
+        } else {
+            baseline
+        }
+    };
     let synthesized = synthesized_position(container, horizontal, size);
     let position = |baseline: Option<LayoutUnit>| {
         baseline
@@ -308,8 +314,17 @@ pub(super) fn container_baselines(
             .is_some_and(|baseline| baseline.group == kind)
     };
     let distance = |child: &Fragment, kind| {
-        item_baselines(doc, &doc.node(node).style, child, vertical, !vertical || !flipped)
-            .distance(ItemBaseline { line: kind, group: kind })
+        item_baselines(
+            doc,
+            &doc.node(node).style,
+            child,
+            vertical,
+            !vertical || !flipped,
+        )
+        .distance(ItemBaseline {
+            line: kind,
+            group: kind,
+        })
     };
     let first_row = items.iter().map(|(item, _)| item.row_start).min();
     let last_row = items
@@ -330,9 +345,7 @@ pub(super) fn container_baselines(
                 std::cmp::Reverse(item.column_start),
             )
         })
-        .map(|(_, child)| {
-            edges(child).1 - distance(child, BaselineKind::Last)
-        });
+        .map(|(_, child)| edges(child).1 - distance(child, BaselineKind::Last));
     // A scroll container's baselines are within its border box.
     if crate::scroll_area::is_scroll_container(doc, node) {
         let inside = |baseline: LayoutUnit| baseline.max_of(LayoutUnit::zero()).min_of(size);

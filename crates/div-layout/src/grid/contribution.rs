@@ -98,13 +98,15 @@ impl Contribution {
         fit_content: bool,
     ) -> Option<LayoutUnit> {
         let spanned = self.tracks(tracks);
-        spanned.iter().try_fold(gutters_size(spanned, gap), |sum, track| {
-            match max_sizing(*track, percentage_base) {
-                MaxSizing::Fixed(size) => Some(sum + size),
-                MaxSizing::FitContent(size) if fit_content => Some(sum + size?),
-                _ => None,
-            }
-        })
+        spanned
+            .iter()
+            .try_fold(gutters_size(spanned, gap), |sum, track| {
+                match max_sizing(*track, percentage_base) {
+                    MaxSizing::Fixed(size) => Some(sum + size),
+                    MaxSizing::FitContent(size) if fit_content => Some(sum + size?),
+                    _ => None,
+                }
+            })
     }
 
     /// The minimum contribution (section 6.6). The automatic minimum size is

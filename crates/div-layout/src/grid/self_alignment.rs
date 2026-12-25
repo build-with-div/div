@@ -17,7 +17,11 @@ pub(crate) fn item_alignment(
     normal_uses_start: bool,
 ) -> ItemPosition {
     let position = if columns {
-        resolved_self_alignment(item.justify_self, container.justify_items, normal_uses_start)
+        resolved_self_alignment(
+            item.justify_self,
+            container.justify_items,
+            normal_uses_start,
+        )
     } else {
         resolved_self_alignment(item.align_self, container.align_items, normal_uses_start)
     };

@@ -93,7 +93,10 @@ fn different(oracle: &str) -> Vec<String> {
     let only = std::env::var("GRID_CASE").ok();
     let mut different = Vec::new();
     for (name, case) in oracle["cases"].as_object().unwrap() {
-        if only.as_ref().is_some_and(|only| !name.starts_with(only.as_str())) {
+        if only
+            .as_ref()
+            .is_some_and(|only| !name.starts_with(only.as_str()))
+        {
             continue;
         }
         let expected: Vec<[f64; 4]> = serde_json::from_value(case["rects"].clone()).unwrap();

@@ -3,10 +3,10 @@
 //! SP9: block layout. SP10: flexbox layout. SP12: full block layout + floats.
 
 mod abspos_alignment;
+mod aspect_ratio_limits;
 mod authored_projection;
 pub mod bfc_resolution;
 pub mod block;
-mod aspect_ratio_limits;
 mod block_axis;
 pub mod browser_control;
 mod constraint_space;
@@ -48,10 +48,10 @@ pub mod ruby;
 mod scroll_area;
 mod scrollbars;
 pub mod size_constraints;
+pub mod spin_button;
 pub mod sticky;
 mod sticky_layout;
 pub mod table;
-pub mod spin_button;
 pub mod text_control;
 mod transform;
 mod vertical_out_of_flow;

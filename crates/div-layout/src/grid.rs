@@ -41,8 +41,8 @@ mod vertical_sizes;
 
 pub(crate) use self::self_alignment::item_alignment;
 pub(crate) use self::subgrid::runs_forward;
-pub(crate) use self::vertical_sizes::vertical_inline_sizes;
 pub use self::subgrid::SubgridSpace;
+pub(crate) use self::vertical_sizes::vertical_inline_sizes;
 
 use self::alignment::{
     align_tracks_in_container, item_alignment_offset, resolve_gap, tracks_used_size, TrackPositions,
@@ -54,7 +54,9 @@ use self::container::{
 };
 use self::fragmentation::{apply_row_fragmentation_breaks, fragment_inline_content};
 use self::item_layout::{auto_margins, layout_grid_child, ItemSpace};
-use self::placement::{cells_free, occupy, positioned_area, AxisRange, GridItem, ItemPlacement, Occupied};
+use self::placement::{
+    cells_free, occupy, positioned_area, AxisRange, GridItem, ItemPlacement, Occupied,
+};
 use self::self_alignment::content_position;
 use self::sizing::{Axis, SizingConstraint};
 use self::solver::{subgrid_edges, AxisSpace, Grid, Measure, SizedAxis};
@@ -422,7 +424,13 @@ pub(crate) fn grid_layout_contents(
             },
         )
     };
-    let own_gap = |columns: bool| if columns { style.column_gap } else { style.row_gap };
+    let own_gap = |columns: bool| {
+        if columns {
+            style.column_gap
+        } else {
+            style.row_gap
+        }
+    };
     let column_gap = inherited_columns.map_or(column_gap, |axis| {
         axis.gap(own_gap(true).is_some().then_some(column_gap))
     });
@@ -457,7 +465,9 @@ pub(crate) fn grid_layout_contents(
         subgrid,
     );
     let mut measure = Measure::new(Some(space));
-    let size_columns = |grid: &mut Grid<'_>, rows: Option<SizedAxis<'_>>, measure: &mut Measure<'_>| {
+    let size_columns = |grid: &mut Grid<'_>,
+                        rows: Option<SizedAxis<'_>>,
+                        measure: &mut Measure<'_>| {
         if let Some(axis) = inherited_columns.filter(|axis| axis.is_sized()) {
             let positions = axis.positions(&mut grid.columns.tracks, edges(true));
             return (positions, axis.baselines(edges(true)));
@@ -496,9 +506,9 @@ pub(crate) fn grid_layout_contents(
         }),
         &mut measure,
     );
-    if let Some((axis, report)) = subgrid.and_then(|subgrid| {
-        Some((subgrid.rows.as_ref()?, subgrid.report.as_ref()?))
-    }) {
+    if let Some((axis, report)) =
+        subgrid.and_then(|subgrid| Some((subgrid.rows.as_ref()?, subgrid.report.as_ref()?)))
+    {
         // The parent grid sizes these rows, and asks what the items need.
         let sized = SizedAxis {
             positions: &column_positions,
@@ -586,8 +596,12 @@ pub(crate) fn grid_layout_contents(
             positions: &column_positions,
             baselines: &column_baselines,
         };
-        (row_baselines, inflexible_sizes) =
-            size_rows(&mut grid, sized, settled_block.unwrap_or(preliminary_block), &mut measure);
+        (row_baselines, inflexible_sizes) = size_rows(
+            &mut grid,
+            sized,
+            settled_block.unwrap_or(preliminary_block),
+            &mut measure,
+        );
     }
     let sized_columns = SizedAxis {
         positions: &column_positions,
@@ -858,12 +872,7 @@ pub(crate) fn grid_layout_contents(
             child.size,
         );
         child.margin = crate::block::resolve_margins(child_style, area_inline);
-        crate::relative::apply_relative_offset(
-            &mut child,
-            child_style,
-            area_inline,
-            area_block,
-        );
+        crate::relative::apply_relative_offset(&mut child, child_style, area_inline, area_block);
         item_fragments.push((item.clone(), child));
     }
     let mut descendant_oof_candidates = Vec::new();
@@ -1106,7 +1115,9 @@ pub(crate) fn compute_grid_intrinsic_sizes_with_layout(
     };
     let column_gap = gap(
         &style.column_gap,
-        subgrid.as_ref().and_then(|subgrid| subgrid.columns.as_ref()),
+        subgrid
+            .as_ref()
+            .and_then(|subgrid| subgrid.columns.as_ref()),
     );
     let row_gap = gap(
         &style.row_gap,
@@ -1229,9 +1240,8 @@ fn subgrid_column_contributions(
         return Vec::new();
     };
     let style = &doc.node(node_id).style;
-    let own_gap = |gap: &Option<Length>| {
-        gap.is_some().then(|| resolve_gap(gap, LayoutUnit::zero()))
-    };
+    let own_gap =
+        |gap: &Option<Length>| gap.is_some().then(|| resolve_gap(gap, LayoutUnit::zero()));
     let unlimited = |gap| AxisSpace {
         repeat: RepeatSpace {
             available: INDEFINITE_SIZE,

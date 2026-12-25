@@ -5271,32 +5271,28 @@ fn flex_baseline_from_child(
     };
     let start = distance_from_block_start(style.writing_mode, fragment.size, child);
     if is_column {
-        child_baseline
-            .map(|baseline| start + baseline)
-            .or_else(|| {
-                if child.height() == LayoutUnit::zero() {
-                    Some(child.offset.top)
-                } else {
-                    None
-                }
-            })
+        child_baseline.map(|baseline| start + baseline).or_else(|| {
+            if child.height() == LayoutUnit::zero() {
+                Some(child.offset.top)
+            } else {
+                None
+            }
+        })
     } else {
-        child_baseline
-            .map(|baseline| start + baseline)
-            .or_else(|| {
-                // A horizontal flex item without a natural baseline
-                // synthesizes one from its cross-end margin edge. In an
-                // orthogonal vertical inline context this scalar represents
-                // the wrong physical axis, so the owning IFC must synthesize
-                // the atomic baseline from its border edge instead.
-                ((style.writing_mode == div_style::WritingMode::HorizontalTb
-                    && (matches!(
-                        style.align_items.position,
-                        ItemPosition::Baseline | ItemPosition::LastBaseline
-                    ) || child.children.is_empty()))
-                    || style.flex_wrap.is_wrap())
-                .then_some(child.offset.top + child.height())
-            })
+        child_baseline.map(|baseline| start + baseline).or_else(|| {
+            // A horizontal flex item without a natural baseline
+            // synthesizes one from its cross-end margin edge. In an
+            // orthogonal vertical inline context this scalar represents
+            // the wrong physical axis, so the owning IFC must synthesize
+            // the atomic baseline from its border edge instead.
+            ((style.writing_mode == div_style::WritingMode::HorizontalTb
+                && (matches!(
+                    style.align_items.position,
+                    ItemPosition::Baseline | ItemPosition::LastBaseline
+                ) || child.children.is_empty()))
+                || style.flex_wrap.is_wrap())
+            .then_some(child.offset.top + child.height())
+        })
     }
 }
 

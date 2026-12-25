@@ -124,7 +124,11 @@ impl<'a> RatioBox<'a> {
             inline_edges,
             block_edges,
             inline: limits(
-                [sizes.inline_size, sizes.min_inline_size, sizes.max_inline_size],
+                [
+                    sizes.inline_size,
+                    sizes.min_inline_size,
+                    sizes.max_inline_size,
+                ],
                 area.inline,
                 inline_edges,
             ),
@@ -265,7 +269,9 @@ fn definite_block_size(
         area.inline
     };
     let edges = resolve_border(style).to_logical(direction).block_sum()
-        + resolve_padding(style, base).to_logical(direction).block_sum();
+        + resolve_padding(style, base)
+            .to_logical(direction)
+            .block_sum();
     let sizes = crate::ResolvedLogicalBox::from_style(style).sizes;
     let block = definite_sizes(
         [sizes.block_size, sizes.min_block_size, sizes.max_block_size],
@@ -277,7 +283,9 @@ fn definite_block_size(
     let size = if !block.available.is_indefinite() {
         block.available
     } else {
-        let stretched = area.stretched_block.filter(|_| sizes.block_size.is_auto())?;
+        let stretched = area
+            .stretched_block
+            .filter(|_| sizes.block_size.is_auto())?;
         (stretched - edges).clamp_negative_to_zero()
     };
     Some(
@@ -313,11 +321,7 @@ pub(super) fn holder_sizes(
 
 /// The border-box inline size of a replaced item whose minimum or maximum
 /// block size is a percentage of its area.
-fn replaced_sizes(
-    doc: &dyn LayoutDocument,
-    node: NodeId,
-    area: OwnArea,
-) -> Option<LayoutUnit> {
+fn replaced_sizes(doc: &dyn LayoutDocument, node: NodeId, area: OwnArea) -> Option<LayoutUnit> {
     let style = &doc.node(node).style;
     let sizes = crate::ResolvedLogicalBox::from_style(style).sizes;
     if area.block.is_indefinite()
@@ -354,7 +358,9 @@ pub(super) fn inline_contribution(
     let Some(item) = RatioBox::new(doc, node, area) else {
         let style = &doc.node(node).style;
         let direction = own_direction(style);
-        let inline_size = crate::ResolvedLogicalBox::from_style(style).sizes.inline_size;
+        let inline_size = crate::ResolvedLogicalBox::from_style(style)
+            .sizes
+            .inline_size;
         if !follows_content(inline_size) {
             return None;
         }

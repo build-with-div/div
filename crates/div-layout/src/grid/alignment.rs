@@ -180,9 +180,14 @@ impl TrackPositions {
         let edges = self.edges.iter().skip(start).take(span);
         if reversed {
             let end = offset + size;
-            edges.rev().map(|edge| (end - edge.1, end - edge.0)).collect()
+            edges
+                .rev()
+                .map(|edge| (end - edge.1, end - edge.0))
+                .collect()
         } else {
-            edges.map(|edge| (edge.0 - offset, edge.1 - offset)).collect()
+            edges
+                .map(|edge| (edge.0 - offset, edge.1 - offset))
+                .collect()
         }
     }
 

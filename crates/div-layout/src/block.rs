@@ -366,8 +366,7 @@ fn replaced_layout(doc: &dyn LayoutDocument, node_id: NodeId, space: &Constraint
     } else if style.height.is_content_or_intrinsic() {
         Some(intrinsic_keyword_content_height)
     } else {
-        if style.height.is_auto()
-            && (stretch_height || (fixed_height && authored_width.is_none()))
+        if style.height.is_auto() && (stretch_height || (fixed_height && authored_width.is_none()))
         {
             Some((available_height - block_edges).clamp_negative_to_zero())
         } else {
@@ -396,8 +395,7 @@ fn replaced_layout(doc: &dyn LayoutDocument, node_id: NodeId, space: &Constraint
             height,
         ),
         (None, None) => match (has_natural_width, has_natural_height, intrinsic_ratio) {
-            (true, _, Some((rw, rh))) if has_authored_ratio =>
-            {
+            (true, _, Some((rw, rh))) if has_authored_ratio => {
                 (natural_width, height_from_width(natural_width, rw, rh))
             }
             (true, true, _) => (natural_width, natural_height),
@@ -553,8 +551,8 @@ fn replaced_layout(doc: &dyn LayoutDocument, node_id: NodeId, space: &Constraint
     // are compatible. Two independently authored dimensions instead clamp
     // independently, because the preferred ratio is not controlling them. One
     // authored dimension is clamped first, and the other one follows from it.
-    if let Some((ratio_width, ratio_height)) = intrinsic_ratio
-        .filter(|_| specified_width.is_some() != specified_height.is_some())
+    if let Some((ratio_width, ratio_height)) =
+        intrinsic_ratio.filter(|_| specified_width.is_some() != specified_height.is_some())
     {
         if specified_width.is_some() {
             content_width = content_width.clamp(min_width, max_width);
@@ -5641,8 +5639,7 @@ pub(crate) fn block_layout_contents(
                 if fragment.first_baseline.is_none() {
                     fragment.first_baseline = Some(start + child_first);
                 }
-                fragment.last_baseline =
-                    Some(start + child.last_baseline.unwrap_or(child_first));
+                fragment.last_baseline = Some(start + child.last_baseline.unwrap_or(child_first));
             }
         }
     }
@@ -8765,30 +8762,29 @@ pub(crate) fn resolve_block_size(
             } else {
                 let w_to_h = ratio.1 / ratio.0;
 
-                let transferred_min = if !style.min_width.is_auto()
-                    && !style.min_width.is_content_or_intrinsic()
-                {
-                    let min_w_raw = resolve_length(
-                        &style.min_width,
-                        space.percentage_resolution_inline_size,
-                        LayoutUnit::zero(),
-                        LayoutUnit::zero(),
-                    );
-                    if min_w_raw > LayoutUnit::zero() {
-                        let transferred = crate::aspect_ratio_limits::transferred_limit(
-                            style,
-                            min_w_raw,
-                            border_padding_inline,
-                            border_padding_block,
-                            true,
+                let transferred_min =
+                    if !style.min_width.is_auto() && !style.min_width.is_content_or_intrinsic() {
+                        let min_w_raw = resolve_length(
+                            &style.min_width,
+                            space.percentage_resolution_inline_size,
+                            LayoutUnit::zero(),
+                            LayoutUnit::zero(),
                         );
-                        min.max_of(transferred)
+                        if min_w_raw > LayoutUnit::zero() {
+                            let transferred = crate::aspect_ratio_limits::transferred_limit(
+                                style,
+                                min_w_raw,
+                                border_padding_inline,
+                                border_padding_block,
+                                true,
+                            );
+                            min.max_of(transferred)
+                        } else {
+                            min
+                        }
                     } else {
                         min
-                    }
-                } else {
-                    min
-                };
+                    };
 
                 let transferred_max = if max == LayoutUnit::max() {
                     let max_w_raw = resolve_length(

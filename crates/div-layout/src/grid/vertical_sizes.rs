@@ -17,8 +17,8 @@ type Sizes = (LayoutUnit, LayoutUnit);
 /// The border-box heights of `node`, a box with a vertical writing mode.
 pub(crate) fn vertical_inline_sizes(doc: &dyn LayoutDocument, node: NodeId) -> Sizes {
     let style = &doc.node(node).style;
-    let edges = resolve_border(style).block_sum()
-        + resolve_padding(style, LayoutUnit::zero()).block_sum();
+    let edges =
+        resolve_border(style).block_sum() + resolve_padding(style, LayoutUnit::zero()).block_sum();
     let border_box = |length: &Length| fixed_border_box(style, length, edges);
     let (mut min, mut max) = match border_box(&style.height) {
         Some(size) => (size, size),
@@ -40,7 +40,11 @@ pub(crate) fn vertical_inline_sizes(doc: &dyn LayoutDocument, node: NodeId) -> S
     (min, max)
 }
 
-fn fixed_border_box(style: &ComputedStyle, length: &Length, edges: LayoutUnit) -> Option<LayoutUnit> {
+fn fixed_border_box(
+    style: &ComputedStyle,
+    length: &Length,
+    edges: LayoutUnit,
+) -> Option<LayoutUnit> {
     length.is_fixed().then(|| {
         let size = LayoutUnit::from_f32(length.value());
         if style.box_sizing == BoxSizing::BorderBox {

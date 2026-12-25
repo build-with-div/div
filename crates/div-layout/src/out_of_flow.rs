@@ -630,7 +630,12 @@ fn layout_out_of_flow_child_with_gutter(
                 (cb_width - insets - margins).clamp_negative_to_zero()
             })
         } else {
-            let width = resolve_length(&style.width, cb_width, div_geometry::INDEFINITE_SIZE, div_geometry::INDEFINITE_SIZE);
+            let width = resolve_length(
+                &style.width,
+                cb_width,
+                div_geometry::INDEFINITE_SIZE,
+                div_geometry::INDEFINITE_SIZE,
+            );
             (!width.is_indefinite()).then(|| {
                 if style.box_sizing == div_style::BoxSizing::BorderBox {
                     width

@@ -6,7 +6,9 @@ use std::borrow::Cow;
 use div_geometry::{
     BoxStrut, LayoutUnit, Length, PhysicalOffset, PhysicalSize, WritingDirectionMode,
 };
-use div_style::{ComputedStyle, ComputedStyleBuilder, ItemAlignment, ItemPosition, OverflowAlignment};
+use div_style::{
+    ComputedStyle, ComputedStyleBuilder, ItemAlignment, ItemPosition, OverflowAlignment,
+};
 
 use crate::grid::{item_alignment, runs_forward};
 use crate::layout_context::LayoutDocument;
@@ -119,7 +121,11 @@ pub(crate) fn inset_alignment_shift(
             resolve_margin_or_padding(insets.0, space),
             resolve_margin_or_padding(insets.1, space),
         );
-        let (before, after) = if forward { insets } else { (insets.1, insets.0) };
+        let (before, after) = if forward {
+            insets
+        } else {
+            (insets.1, insets.0)
+        };
         let position = item_alignment(style, container, containing_block, columns, false);
         let shift = shift_in_axis(position, own.overflow, (before, after), space, used);
         let shift = if forward {
@@ -161,8 +167,5 @@ fn shift_in_axis(
     // containing block together, first of all at its start (CSS Align 3,
     // section 4.4).
     let limits = (before.min_of(zero), space.max_of(space - after));
-    (before + aligned)
-        .min_of(limits.1 - used)
-        .max_of(limits.0)
-        - before
+    (before + aligned).min_of(limits.1 - used).max_of(limits.0) - before
 }

@@ -7,9 +7,9 @@ use super::alignment::gutters_size;
 use super::contribution::Contribution;
 use super::template::Track;
 use super::track_sizing::{
-    distribute_flexible_tracks, distribute_space_to_growable_tracks, expand_flexible_tracks_to_content,
-    initial_growth_limits, resolve_intrinsic_growth_limits, max_sizing, grow_base_sizes_to_limits,
-    sort_by_growth_potential, MaxSizing,
+    distribute_flexible_tracks, distribute_space_to_growable_tracks,
+    expand_flexible_tracks_to_content, grow_base_sizes_to_limits, initial_growth_limits,
+    max_sizing, resolve_intrinsic_growth_limits, sort_by_growth_potential, MaxSizing,
 };
 
 /// What the grid is sized for in this axis.
@@ -159,7 +159,9 @@ fn raise_base_sizes(
             let spanned = item.tracks(tracks);
             let used = spanned
                 .iter()
-                .fold(gutters_size(spanned, axis.gap), |sum, track| sum + track.base);
+                .fold(gutters_size(spanned, axis.gap), |sum, track| {
+                    sum + track.base
+                });
             let extra = contribution - used;
             if extra <= LayoutUnit::zero() {
                 continue;
@@ -226,9 +228,10 @@ fn share_equally(
     }
     let follows_content = |index: &usize| match maximum(*index) {
         MaxSizing::Fixed(_) | MaxSizing::Flexible => false,
-        MaxSizing::MinContent => {
-            !matches!(step, BaseStep::LimitedMaxContent | BaseStep::MaxContentMinimum)
-        }
+        MaxSizing::MinContent => !matches!(
+            step,
+            BaseStep::LimitedMaxContent | BaseStep::MaxContentMinimum
+        ),
         MaxSizing::MaxContent | MaxSizing::FitContent(_) => true,
     };
     let mut beyond: Vec<usize> = raised.iter().copied().filter(follows_content).collect();
