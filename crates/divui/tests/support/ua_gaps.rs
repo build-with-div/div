@@ -128,12 +128,6 @@ pub const GAPS: &[Gap] = &[
         "display",
         "Div makes them `inline-block`",
     ),
-    gap(
-        "table-cells",
-        "table|tr|just",
-        "box",
-        "an automatic table ignores a column's percentage",
-    ),
 ];
 
 /// Longhands Chromium's defaults set that Div does not model or that are not
