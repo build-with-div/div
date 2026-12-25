@@ -7,7 +7,13 @@ pub const GAPS: &[Gap] = &[
         "date-buttons|dark-date-buttons",
         "time|big|rtl",
         "pixels",
-        "smoothed pixels of the clock's round lines differ by up to five levels",
+        "picker clock: Div draws a circular ring and perpendicular hands; Chromium differs in the ring edges and hand shape",
+    ),
+    gap(
+        "date-buttons|dark-date-buttons",
+        "plain|tall|bare|month",
+        "pixels",
+        "picker calendar: Div's rounded sheet, header and binding tabs differ from Chromium's glyph",
     ),
     gap(
         "date-fields",

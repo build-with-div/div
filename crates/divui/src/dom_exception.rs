@@ -21,6 +21,8 @@ impl DomException {
     pub const NOT_SUPPORTED: Self = Self::new("NotSupportedError");
     /// `SecurityError`.
     pub const SECURITY: Self = Self::new("SecurityError");
+    /// `UnknownError`.
+    pub const UNKNOWN: Self = Self::new("UnknownError");
     /// `SyntaxError`.
     pub const SYNTAX: Self = Self::new("SyntaxError");
     /// ECMAScript's `RangeError`.

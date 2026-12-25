@@ -830,9 +830,7 @@ fn control_edge_baseline(doc: &dyn LayoutDocument, fragment: &Fragment) -> Optio
     let node = doc.node(fragment.node_id);
     match node.form_control? {
         Checkbox | Radio if node.form_control_native_appearance => Some(fragment.size.height),
-        Button => {
-            Some(fragment.size.height - fragment.border.bottom - fragment.padding.bottom)
-        }
+        Button => Some(fragment.size.height - fragment.border.bottom - fragment.padding.bottom),
         _ => None,
     }
 }
@@ -965,7 +963,7 @@ fn layout_ruby_atomic(
             node_id,
             PhysicalSize::new(inline_size, base_height + annotation_height),
         );
-        fragment.children = children;
+        fragment.children = children.into();
         fragment.first_baseline = Some(exported_baseline);
         fragment.last_baseline = Some(exported_baseline);
         fragment.baseline_offset = exported_baseline.to_f32();
@@ -1037,7 +1035,7 @@ fn layout_ruby_atomic(
     };
 
     let mut fragment = Fragment::new_box(node_id, PhysicalSize::new(inline_size, ruby_height));
-    fragment.children = children;
+    fragment.children = children.into();
     fragment.first_baseline = Some(exported_baseline);
     fragment.last_baseline = Some(exported_baseline);
     fragment.baseline_offset = exported_baseline.to_f32();
@@ -1245,7 +1243,7 @@ fn materialize_inline_line_child(
             fragment.border = border;
             fragment.padding = padding;
             fragment.margin = margin;
-            fragment.children = children;
+            fragment.children = children.into();
             fragment.is_first_for_node = record.is_first;
             fragment.is_last_for_node = record.is_last;
             fragment.is_inline_box_fragment = true;
@@ -1282,7 +1280,7 @@ fn coalesce_trailing_empty_inline_end(line_fragments: &mut [Fragment]) {
                 retained.push(child);
             }
         }
-        fragment.children = retained;
+        fragment.children = retained.into();
     }
 
     fn last_inline_for_node_mut(fragment: &mut Fragment, node_id: NodeId) -> Option<&mut Fragment> {
@@ -1935,12 +1933,12 @@ pub(crate) fn inline_layout_from_items_with_layout(
         None
     } else {
         balanced_wrap_width(
-        working_items_data,
-        available_inline_size,
-        style,
-        space,
-        first_float_text_offset,
-        locale,
+            working_items_data,
+            available_inline_size,
+            style,
+            space,
+            first_float_text_offset,
+            locale,
         )
     };
     // Get block's font metrics for the strut.
@@ -2106,8 +2104,7 @@ pub(crate) fn inline_layout_from_items_with_layout(
             bidi_reorder_line(&mut line_info.items, line_items_data);
 
             // Apply text-overflow: ellipsis if configured on the block style.
-            if super::text_overflow::clips_inline_overflow(style)
-            {
+            if super::text_overflow::clips_inline_overflow(style) {
                 apply_text_overflow_ellipsis(
                     &mut line_info,
                     line_available,
@@ -2484,7 +2481,7 @@ pub(crate) fn inline_layout_from_items_with_layout(
     let border_box_size = PhysicalSize::new(border_box_inline, intrinsic_block_size);
 
     let mut fragment = Fragment::new_box(node_id, border_box_size);
-    fragment.children = line_fragments;
+    fragment.children = line_fragments.into();
     fragment.first_baseline = first_baseline;
     fragment.last_baseline = last_baseline;
 
@@ -3398,7 +3395,7 @@ pub fn resume_inline_from_break_token(
     };
 
     resumed_fragment.size.height = total_block;
-    resumed_fragment.children = adjusted_children;
+    resumed_fragment.children = adjusted_children.into();
     resumed_fragment.break_token = None;
 
     // Update baselines.
@@ -3544,8 +3541,7 @@ pub(crate) fn inline_layout_for_children_with_layout(
             ));
             bidi_reorder_line(&mut line_info.items, &items_data);
 
-            if super::text_overflow::clips_inline_overflow(style)
-            {
+            if super::text_overflow::clips_inline_overflow(style) {
                 apply_text_overflow_ellipsis(&mut line_info, line_available, &items_data, style);
             }
             let clamp_after_this_line = clamp_budget.is_some_and(|budget| {
@@ -3831,7 +3827,7 @@ pub(crate) fn inline_layout_for_children_with_layout(
     let border_box_size = PhysicalSize::new(border_box_inline, intrinsic_block_size);
 
     let mut fragment = Fragment::new_box(node_id, border_box_size);
-    fragment.children = line_fragments;
+    fragment.children = line_fragments.into();
     fragment.first_baseline = first_baseline;
     fragment.last_baseline = last_baseline;
 
@@ -3869,9 +3865,7 @@ fn snap_line_baseline(
 ) -> LayoutUnit {
     // Boxes on the line already have whole-pixel leading. Only a line thinner
     // than a pixel still has fractional face metrics to round here.
-    if *line_height == LineHeight::Normal
-        || !is_horizontal_writing_direction
-        || line_ascent >= 1.0
+    if *line_height == LineHeight::Normal || !is_horizontal_writing_direction || line_ascent >= 1.0
     {
         LayoutUnit::from_f32_ceil(line_ascent)
     } else {
@@ -4042,8 +4036,8 @@ fn create_line_box(
     let mut inline_shift_stack: Vec<f32> = Vec::new();
     for open_box in boxes_open_at_line_start {
         let style = &items_data.styles[open_box.style_index];
-        let metrics = collected_items::primary_font_metrics(doc, style)
-            .relative_to_baseline(ifc_baseline);
+        let metrics =
+            collected_items::primary_font_metrics(doc, style).relative_to_baseline(ifc_baseline);
         let item_lh = compute_line_height_metrics(&metrics, &style.line_height, style.font_size);
         let parent_metrics = inline_metrics_stack.last().unwrap_or(block_metrics);
         let shift = compute_baseline_shift(
@@ -4385,11 +4379,16 @@ fn create_line_box(
                                     None
                                 } else {
                                     result
-                                    .first_baseline
-                                    .or_else(|| control_edge_baseline(doc, result))
+                                        .first_baseline
+                                        .or_else(|| control_edge_baseline(doc, result))
                                 }
                                 .map(|baseline| {
-                                    super::line_sides::from_over(baseline, result, style, space.writing_direction)
+                                    super::line_sides::from_over(
+                                        baseline,
+                                        result,
+                                        style,
+                                        space.writing_direction,
+                                    )
                                 })
                             })
                             .map(|baseline| baseline.to_f32())
@@ -5300,7 +5299,12 @@ fn create_line_box(
                                     .or_else(|| control_edge_baseline(doc, result))
                             }
                             .map(|baseline| {
-                                super::line_sides::from_over(baseline, result, style, space.writing_direction)
+                                super::line_sides::from_over(
+                                    baseline,
+                                    result,
+                                    style,
+                                    space.writing_direction,
+                                )
                             })
                         });
 
@@ -5657,7 +5661,9 @@ fn create_line_box(
     line_fragment.baseline_offset = baseline.to_f32();
     line_fragment.children = children;
     line_fragment.oof_candidates = line_oof_candidates;
-    if !space.writing_direction.is_horizontal() && super::line_sides::is_mirrored(block_style.writing_mode) {
+    if !space.writing_direction.is_horizontal()
+        && super::line_sides::is_mirrored(block_style.writing_mode)
+    {
         super::line_sides::mirror(&mut line_fragment);
     }
     if normalize_vertical_rtl {
@@ -7156,8 +7162,7 @@ mod tests {
     #[test]
     fn inline_decoration_uses_rounded_font_content_bounds() {
         let metrics = test_metrics(9.296_875, 2.343_75, 0.0);
-        let (top, bottom) =
-            inline_decoration_content_bounds(LayoutUnit::from_i32(8), &metrics);
+        let (top, bottom) = inline_decoration_content_bounds(LayoutUnit::from_i32(8), &metrics);
         assert_eq!(top, LayoutUnit::from_i32(-1));
         assert_eq!(bottom, LayoutUnit::from_i32(10));
     }

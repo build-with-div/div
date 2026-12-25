@@ -161,6 +161,8 @@ fn enum_value(property: StyleProperty, value: i32) -> Result<StyleValue, ApiErro
             18 => Some(Display::TableColumnGroup),
             19 => Some(Display::TableColumn),
             20 => Some(Display::TableCaption),
+            21 => Some(Display::WebkitBox),
+            22 => Some(Display::WebkitInlineBox),
             _ => None,
         }
         .map(StyleValue::Display),

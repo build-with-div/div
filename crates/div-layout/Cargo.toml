@@ -10,6 +10,12 @@ categories.workspace = true
 keywords.workspace = true
 description = "Exact block, flex, grid, inline, table, and fragmentation layout for Div"
 
+[features]
+default = []
+# Compare every layout of a `LayoutCache` with a full one. For tests: turn it
+# on in `[dev-dependencies]` only.
+check-retained-layout = []
+
 [dependencies]
 div-style = { version = "=0.2.0", path = "../div-style" }
 div-geometry = { version = "=0.2.0", path = "../div-geometry" }
@@ -28,4 +34,8 @@ harness = false
 
 [[bench]]
 name = "text_views"
+harness = false
+
+[[bench]]
+name = "retained"
 harness = false
