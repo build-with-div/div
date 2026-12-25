@@ -9,6 +9,8 @@
 //! With the `linux` or `windows` feature it opens a window; without one it
 //! renders `components-gallery.png` headlessly.
 
+mod textarea;
+
 use div::prelude::*;
 use div_components::primitives::{
     CheckboxOptions, CheckboxState, CheckedState, SwitchOptions, SwitchState, TabsOptions,
@@ -68,6 +70,7 @@ fn panel(theme: Theme, name: &'static str) -> ViewNode {
                 {section("Switch", switches())}
                 {section("Tabs", tabs())}
                 {section("Card and Separator", card())}
+                {section("Textarea", textarea::section())}
             </div>
         }
     })
@@ -84,7 +87,7 @@ fn section(title: &'static str, content: ViewNode) -> ViewNode {
 }
 
 /// A row of examples that wraps.
-fn row(children: Vec<ViewNode>) -> ViewNode {
+pub(crate) fn row(children: Vec<ViewNode>) -> ViewNode {
     view! {
         <div
             style:display="flex"
@@ -163,7 +166,7 @@ fn badges() -> ViewNode {
 }
 
 /// A label above a field, as shadcn's examples lay them out.
-fn field(label: &'static str, input: ViewNode) -> ViewNode {
+pub(crate) fn field(label: &'static str, input: ViewNode) -> ViewNode {
     view! {
         <div style:display="flex" style:flex-direction="column" style:gap="6px" style:width="256px">
             <Label>{label}</Label>
@@ -206,7 +209,7 @@ fn inputs() -> ViewNode {
 }
 
 /// A control followed by its label text.
-fn labelled(control: ViewNode, text: &'static str) -> ViewNode {
+pub(crate) fn labelled(control: ViewNode, text: &'static str) -> ViewNode {
     view! {
         <div style:display="flex" style:align-items="center" style:gap="8px">
             {control}
@@ -364,6 +367,7 @@ mod tests {
             "card",
             "separator",
             "label",
+            "textarea",
         ] {
             assert!(
                 text_slots(&app.document().body()).contains(&slot.to_owned()),

@@ -89,6 +89,7 @@ pub struct TabsState {
 
 impl TabsState {
     /// New tabs in the current document.
+    #[track_caller]
     pub fn new(options: TabsOptions) -> Self {
         let value = match options.value {
             Some(signal) => Controllable::controlled(signal, options.on_value_change),

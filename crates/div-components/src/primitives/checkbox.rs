@@ -118,6 +118,7 @@ pub struct CheckboxState {
 
 impl CheckboxState {
     /// A new checkbox in the current document.
+    #[track_caller]
     pub fn new(options: CheckboxOptions) -> Self {
         let checked = match options.checked {
             Some(signal) => Controllable::controlled(signal, options.on_checked_change),
