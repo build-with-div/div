@@ -590,6 +590,20 @@ class ProvenanceTests(unittest.TestCase):
         code, output = self.check("--base", base)
         self.assertEqual(code, 0, output)
 
+    def test_base_refuses_uncommitted_changes_to_tracked_files(self):
+        base = self.commit()
+        write(self.root, {"crates/demo/src/b.rs": "fn changed() {}\n"})
+        code, output = self.check("--base", base)
+        self.assertEqual(code, 1)
+        self.assertIn("uncommitted changes: crates/demo/src/b.rs", output)
+        self.assertNotIn("fn changed", output)
+        self.assertEqual(self.check()[0], 0)  # without --base the working tree is what is checked
+        write(self.root, {"crates/demo/src/new.rs": "fn untracked() {}\n"})
+        self.commit()
+        write(self.root, {"crates/demo/src/scratch.rs": "fn untracked() {}\n"})
+        code, output = self.check("--base", base)
+        self.assertEqual(code, 0, output)  # untracked files are not part of the change
+
     def test_plain_listing_must_match(self):
         write(self.root, {"crates/plain/src/lib.rs": "// Ported from Blink's third_party/x/zz.cc\n"})
         self.commit()
