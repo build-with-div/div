@@ -34,9 +34,9 @@ use div_style::{
     BackgroundAttachment, BackgroundClip, BackgroundLayer, BackgroundPosition, BackgroundRepeat,
     BackgroundSize, BorderImage, BorderImageLength, BorderImageRepeat, BorderStyle, Color,
     ComputedStyle, ContentPosition, CssImage, Direction, Display, FontFamily, FontFamilyList,
-    GenericFontFamily, GradientColorSpace, GradientStopPosition, LineHeight, ListStylePosition,
-    ListStyleType, ObjectFit, Overflow, OverflowClipBox, Position, RadialGradientShape,
-    RadialGradientSize, StyleColor, Visibility,
+    GenericFontFamily, GradientColorSpace, GradientStopPosition, ListStylePosition, ListStyleType,
+    ObjectFit, Overflow, OverflowClipBox, Position, RadialGradientShape, RadialGradientSize,
+    StyleColor, Visibility,
 };
 use div_text::{FontMetrics, TextDirection, TextShaper};
 use skia_safe::canvas::{SaveLayerFlags, SrcRectConstraint};
@@ -4251,8 +4251,7 @@ fn paint_checkable_control(
     } else {
         browser_controls::edge_color(doc, fragment.node_id)
     };
-    let background =
-        browser_controls::box_color(doc, fragment.node_id, checked || indeterminate);
+    let background = browser_controls::box_color(doc, fragment.node_id, checked || indeterminate);
     let mark = browser_controls::mark_color(doc, fragment.node_id);
     let mut paint = Paint::default();
     paint.set_style(PaintStyle::Fill);
@@ -5446,11 +5445,7 @@ fn paint_meter_control(
             ClipOp::Intersect,
             false,
         );
-        set_paint_css_color_with_alpha(
-            &mut paint,
-            &meter_edge,
-            opacity_multiplier,
-        );
+        set_paint_css_color_with_alpha(&mut paint, &meter_edge, opacity_multiplier);
         canvas.draw_rrect(
             RRect::new_rect_xy(outer, outer_radius_x, outer_radius_y),
             &paint,
@@ -5464,11 +5459,7 @@ fn paint_meter_control(
         (width - 2.0 * line).max(0.0),
         (track_height - 2.0 * line).max(0.0),
     );
-    set_paint_css_color_with_alpha(
-        &mut paint,
-        &meter_track,
-        opacity_multiplier,
-    );
+    set_paint_css_color_with_alpha(&mut paint, &meter_track, opacity_multiplier);
     let inner_radius_x = if browser_meter {
         browser_radius - line
     } else if compact_native_meter {
@@ -5566,7 +5557,11 @@ fn paint_progress_control(
     let fraction = browser_controls::progress_fraction(doc, fragment.node_id).unwrap_or(0.0);
     canvas.save();
     canvas.clip_rrect(track_shape, ClipOp::Intersect, true);
-    set_paint_css_color_with_alpha(&mut paint, &browser_controls::accent_color(doc, fragment.node_id), opacity_multiplier);
+    set_paint_css_color_with_alpha(
+        &mut paint,
+        &browser_controls::accent_color(doc, fragment.node_id),
+        opacity_multiplier,
+    );
     canvas.draw_rect(
         browser_controls::started_part(
             doc,
@@ -5710,7 +5705,11 @@ fn paint_range_control(
             ClipOp::Intersect,
             true,
         );
-        set_paint_css_color_with_alpha(&mut paint, &browser_controls::accent_color(doc, fragment.node_id), opacity_multiplier);
+        set_paint_css_color_with_alpha(
+            &mut paint,
+            &browser_controls::accent_color(doc, fragment.node_id),
+            opacity_multiplier,
+        );
         canvas.draw_rrect(track_rrect, &paint);
         canvas.restore();
 
@@ -5741,7 +5740,11 @@ fn paint_range_control(
         px(15.0),
     );
     paint.set_style(PaintStyle::Fill);
-    set_paint_css_color_with_alpha(&mut paint, &browser_controls::accent_color(doc, fragment.node_id), opacity_multiplier);
+    set_paint_css_color_with_alpha(
+        &mut paint,
+        &browser_controls::accent_color(doc, fragment.node_id),
+        opacity_multiplier,
+    );
 
     // Use one analytic rounded-rectangle primitive at every size, phase, and
     // scale. Backend policy belongs to raster configuration, never to

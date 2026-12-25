@@ -1327,8 +1327,6 @@ fn css_break_grid_grid_item_oof_007(viewport: ViewportMetrics) -> Result<Engine,
     Ok(doc.into_engine())
 }
 
-const SCALES: [f64; 5] = [1.0, 1.25, 1.5, 1.75, 2.0];
-
 fn nodes(e: &Engine) -> (NodeHandle, Vec<NodeHandle>) {
     let body = e.children(e.root()).unwrap()[0];
     let outer = e.children(body).unwrap()[0];

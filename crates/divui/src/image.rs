@@ -295,7 +295,7 @@ impl Document {
     /// w / h`), so `height: auto` keeps its place while it loads.
     fn follow_image_ratio(&self, target: NodeHandle) -> Result<(), Error> {
         self.with_engine_mut(|engine| {
-            let mut side = |name| -> Result<_, div_engine::EngineError> {
+            let side = |name| -> Result<_, div_engine::EngineError> {
                 Ok(match engine.attribute(target, name)?.and_then(dimension) {
                     Some(size) if size.is_fixed() => Some(size.value()),
                     _ => None,

@@ -4935,7 +4935,7 @@ fn give_items_final_position(
             let child_style = &doc.node(item.node_id).style;
             let cross_space = line.line_cross_size - data.cross_margin_box;
 
-            let mut cross_item_offset = if data.has_cross_auto_margins {
+            let cross_item_offset = if data.has_cross_auto_margins {
                 let (start, _end) =
                     resolve_cross_auto_margins(cross_space, data.is_start_auto, data.is_end_auto);
                 start

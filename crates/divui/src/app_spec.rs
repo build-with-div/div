@@ -182,6 +182,14 @@ impl AppSpec {
 /// What a window takes from its app when its spec does not say.
 pub(crate) struct Defaults {
     pub(crate) title: String,
+    /// Read when a window opens.
+    #[cfg_attr(
+        not(any(
+            all(feature = "linux", target_os = "linux"),
+            all(feature = "windows", target_os = "windows")
+        )),
+        allow(dead_code)
+    )]
     pub(crate) id: Option<String>,
     pub(crate) icon: Option<crate::Image>,
     pub(crate) backend: BackendPreference,

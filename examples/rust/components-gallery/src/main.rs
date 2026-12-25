@@ -58,6 +58,7 @@ struct Entry {
     /// Its examples, built in the current theme.
     build: fn() -> ViewNode,
     /// `data-slot` names its examples show; the gallery's test checks them.
+    #[cfg_attr(not(test), allow(dead_code))]
     slots: &'static [&'static str],
 }
 
@@ -198,6 +199,7 @@ fn prepare_document() {
     }
 }
 
+#[cfg(any(test, feature = "linux", feature = "windows"))]
 fn application_view() -> ViewNode {
     gallery(0, Themes::Both)
 }

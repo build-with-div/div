@@ -23,9 +23,9 @@ use div_geometry::{
 };
 use div_style::{
     BoxDecorationBreak, BoxSizing, BreakInside, BreakValue, Clear, ColumnSpan, ComputedStyle,
-    ContentPosition, Direction, Display, Float, FontFamily, ItemPosition, LineHeight,
-    ListStylePosition, ListStyleType, MarginTrim, Overflow, Position, PositionArea, TextAlign,
-    TextEmphasisMark, VerticalAlign, WebkitBoxOrient, WhiteSpace,
+    ContentPosition, Direction, Display, Float, FontFamily, ItemPosition, ListStylePosition,
+    ListStyleType, MarginTrim, Overflow, Position, PositionArea, TextAlign, TextEmphasisMark,
+    VerticalAlign, WebkitBoxOrient, WhiteSpace,
 };
 
 use crate::constraint_space::ConstraintSpace;
@@ -5128,8 +5128,8 @@ pub(crate) fn block_layout_contents(
         && style.list_style_type != ListStyleType::None
         && height_is_effectively_auto
     {
-        intrinsic_block_size =
-            intrinsic_block_size.max_of(content_edge + crate::list_marker::line_height(doc.source_document(), style));
+        intrinsic_block_size = intrinsic_block_size
+            .max_of(content_edge + crate::list_marker::line_height(doc.source_document(), style));
     }
 
     // HTML editing hosts generate an empty line box even when they have no
@@ -5140,8 +5140,8 @@ pub(crate) fn block_layout_contents(
         && doc.children(node_id).next().is_none()
         && height_is_effectively_auto
     {
-        intrinsic_block_size =
-            intrinsic_block_size.max_of(content_edge + crate::list_marker::line_height(doc.source_document(), style));
+        intrinsic_block_size = intrinsic_block_size
+            .max_of(content_edge + crate::list_marker::line_height(doc.source_document(), style));
     }
 
     // Add bottom border + padding
@@ -6280,10 +6280,10 @@ fn subtree_has_visible_in_flow_content(doc: &dyn LayoutDocument, node_id: NodeId
             return false;
         }
         match child.tag {
-            ElementTag::Text => child
-                .text
-                .as_deref()
-                .is_some_and(|text| text.chars().any(|character| !crate::table::is_css_space(character))),
+            ElementTag::Text => child.text.as_deref().is_some_and(|text| {
+                text.chars()
+                    .any(|character| !crate::table::is_css_space(character))
+            }),
             ElementTag::Break | ElementTag::WordBreak => false,
             _ => subtree_has_visible_in_flow_content(doc, child_id),
         }
@@ -6314,10 +6314,10 @@ fn node_has_visible_in_flow_content(doc: &dyn LayoutDocument, node_id: NodeId) -
         return false;
     }
     if node.tag == ElementTag::Text {
-        return node
-            .text
-            .as_deref()
-            .is_some_and(|text| text.chars().any(|character| !crate::table::is_css_space(character)));
+        return node.text.as_deref().is_some_and(|text| {
+            text.chars()
+                .any(|character| !crate::table::is_css_space(character))
+        });
     }
     subtree_has_visible_in_flow_content(doc, node_id)
 }
@@ -6338,7 +6338,10 @@ fn inline_node_generates_line_box(doc: &dyn LayoutDocument, node_id: NodeId) -> 
     }
     match node.tag {
         ElementTag::Text => node.text.as_deref().is_some_and(|text| {
-            if text.chars().any(|character| !crate::table::is_css_space(character)) {
+            if text
+                .chars()
+                .any(|character| !crate::table::is_css_space(character))
+            {
                 return true;
             }
             match node.style.white_space {
@@ -6710,7 +6713,7 @@ fn layout_block_child(
         )
     });
 
-    let mut child_margin = resolve_margins_in_parent_axes(
+    let child_margin = resolve_margins_in_parent_axes(
         child_style,
         child_available_inline,
         space.writing_direction,
@@ -35715,7 +35718,9 @@ fn layout_multicol(
             let spanner_visual_offset = if spanner_frag.paint_zero_block_outline
                 && style.list_style_position == ListStylePosition::Inside
             {
-                (crate::list_marker::line_height(doc.source_document(), style) - LayoutUnit::from_i32(1)).clamp_negative_to_zero()
+                (crate::list_marker::line_height(doc.source_document(), style)
+                    - LayoutUnit::from_i32(1))
+                .clamp_negative_to_zero()
             } else {
                 LayoutUnit::zero()
             };
@@ -35851,8 +35856,10 @@ fn layout_multicol(
             && style.list_style_type != ListStyleType::None
             && style.list_style_position == ListStylePosition::Inside
         {
-            auto_block_size =
-                auto_block_size.max_of(crate::list_marker::line_height(doc.source_document(), style) + border_padding_block);
+            auto_block_size = auto_block_size.max_of(
+                crate::list_marker::line_height(doc.source_document(), style)
+                    + border_padding_block,
+            );
         }
         auto_block_size
     });

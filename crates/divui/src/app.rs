@@ -202,7 +202,14 @@ pub struct App {
     document: Document,
     options: WindowOptions,
     /// The engine options the app chose explicitly, which windows it opens
-    /// later get too.
+    /// later get too. Read when a window opens.
+    #[cfg_attr(
+        not(any(
+            all(feature = "linux", target_os = "linux"),
+            all(feature = "windows", target_os = "windows")
+        )),
+        allow(dead_code)
+    )]
     engine_options: Option<EngineOptions>,
     root_scope: Option<ScopeId>,
     exit_requested: AppExitHandle,

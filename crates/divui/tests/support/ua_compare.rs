@@ -450,7 +450,7 @@ fn case_document(suite: &Suite, case: &Value) -> (Document, Vec<(String, Element
             bounds.x + bounds.width / 2.0,
             bounds.y + bounds.height / 2.0,
         );
-        let mut input = |kind| document.dispatch_pointer_input(PointerInput::mouse(kind, x, y));
+        let input = |kind| document.dispatch_pointer_input(PointerInput::mouse(kind, x, y));
         input(PointerInputKind::Move).unwrap();
         if state[0] == "press" {
             input(PointerInputKind::Down).unwrap();

@@ -379,7 +379,6 @@ impl MenuState {
                 state.open_at(point, Entry::Content);
             }
         });
-        let state = self.clone();
         // As pinned Chrome 147 on Windows: Shift+F10 opens on its keydown,
         // the context menu key on its keyup.
         for kind in ["keydown", "keyup"] {
