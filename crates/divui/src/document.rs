@@ -641,12 +641,7 @@ impl Document {
         self.with_engine_mut(|engine| {
             engine.set_attribute(target, name.to_owned(), value.to_owned())
         })?;
-        // Engine mutation has ended before the shared focus/change callbacks.
-        // Reentrant callbacks may reenable or focus another live control.
-        if changes_focusability(name) {
-            self.settle_focus_eligibility()?;
-        }
-        Ok(())
+        self.settle_focus_after_attribute(name)
     }
 
     pub(crate) fn remove_element_attribute(
@@ -655,10 +650,20 @@ impl Document {
         name: &str,
     ) -> Result<bool, Error> {
         let removed = self.with_engine_mut(|engine| engine.remove_attribute(target, name))?;
-        if removed && changes_focusability(name) {
-            self.settle_focus_eligibility()?;
+        if removed {
+            self.settle_focus_after_attribute(name)?;
         }
         Ok(removed)
+    }
+
+    /// Settle focus after a change to the attribute `name`. Engine mutation
+    /// has ended before the shared focus/change callbacks. Reentrant
+    /// callbacks may reenable or focus another live control.
+    pub(crate) fn settle_focus_after_attribute(&self, name: &str) -> Result<(), Error> {
+        if changes_focusability(name) {
+            self.settle_focus_eligibility()?;
+        }
+        Ok(())
     }
 
     fn settle_focus_eligibility(&self) -> Result<(), Error> {

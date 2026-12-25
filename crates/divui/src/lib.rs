@@ -108,6 +108,7 @@ pub mod click_count;
 mod dialog_element;
 pub mod document;
 pub mod element;
+mod element_names;
 pub mod events;
 mod keyboard;
 pub mod pointer;
@@ -166,7 +167,7 @@ pub use signal::{create_memo, create_signal, Memo, Signal};
 // ─── Re-exports: DOM wrappers ───────────────────────────────
 
 pub use click_count::{ClickCountRule, ClickCounter, ClickInput, DoubleClickSettings, TapCounter};
-pub use div_dom::ElementTag;
+pub use div_dom::{AttributeNamespace, ElementTag, Namespace};
 pub use document::Document;
 pub use element::{Element, WeakElement};
 pub use events::{
