@@ -28,7 +28,6 @@ Branch `engine/root-and-dialog`, from `next`. Fast-mode record.
 - **Named gaps (follow-ups):**
   - non-modal backdrop computed style;
   - `::backdrop` in style sheets (only the API sets it);
-  - a top-layer element inside a transformed ancestor still uses that ancestor as its containing block;
   - top layer under a scrolled viewport is untested;
   - stacking order after removing `open` (d10/d11);
   - offsets when `html`/`body` are positioned;
@@ -45,3 +44,9 @@ Branch `engine/root-and-dialog`, from `next`. Fast-mode record.
 - **Subset `html_dialog`, base 4868b68, head 25ac6ba** (SUBSET CHECK, NOT A CENSUS RESULT): 67 better, 118 now exact, 12 worse, 1 lost exact, 4 new errors.
   - The errors are one page whose `::backdrop` sets `content`. The porter now lists it as uncarried.
   - Most of the worse cases are at scales other than 1, and come from the device-scale bug fixed here.
+- **Top-layer containing block:** `crates/div-layout/src/out_of_flow.rs::held_by`. A top-layer box is held only by the root, at every one of the 15 places where a flex, grid, fieldset or block container captures out-of-flow boxes.
+  - `divui --test top_layer_containing_block`: a modal dialog inside a transformed, clipped box is centred in the viewport and painted there. The test fails without the change.
+  - `div-layout --lib`: 763/763.
+- **Subset `html_dialog`, base 4868b68, head 1b95731** (SUBSET CHECK, NOT A CENSUS RESULT): 62 better, 131 now exact, 6 worse, 1 lost exact, no errors.
+  - Five of the six worse are the containing-block family that this change addresses.
+  - The sixth is `modal-dialog-backdrop-opacity-ref` at 2x (91736 → 92632), not yet explained.

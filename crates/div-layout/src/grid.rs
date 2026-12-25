@@ -2898,6 +2898,7 @@ pub(crate) fn grid_layout_contents(
         } else {
             establishes_cb
         };
+        let captures = captures && crate::out_of_flow::held_by(doc, node_id, candidate.node_id);
         if captures {
             let (static_position, horizontal_edge, vertical_edge, area_offset, area_size) =
                 grid_positioning_geometry(candidate.node_id);
@@ -2928,6 +2929,7 @@ pub(crate) fn grid_layout_contents(
         } else {
             establishes_cb
         };
+        let captures = captures && crate::out_of_flow::held_by(doc, node_id, child_id);
         candidates.push(OutOfFlowCandidate {
             node_id: child_id,
             style: child_style.clone(),
