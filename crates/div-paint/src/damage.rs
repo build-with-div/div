@@ -77,6 +77,33 @@ pub(crate) struct PaintChunk {
     /// Every pixel the chunk can change, in the recording's coordinates.
     pub(crate) bounds: Rect,
     pub(crate) fingerprint: u64,
+    /// For a chunk of a nested recording drawn through a translation (the
+    /// scrolling contents), what it draws apart from that translation.
+    pub(crate) moves: Option<Moves>,
+    /// A rect over which every pixel the chunk changes changes the same way
+    /// (solid fills that cover it), so moving other content under or over
+    /// it leaves its part of every pixel there the same.
+    pub(crate) uniform: Option<Rect>,
+}
+
+/// A spliced chunk's drawing without its translation: two chunks with the
+/// same `drawing` and `clip` draw the same pixels, moved by the difference
+/// of their `translation`s, inside `clip`.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct Moves {
+    pub(crate) drawing: u64,
+    pub(crate) clip: Rect,
+    pub(crate) translation: (f32, f32),
+}
+
+/// Content that moved as a whole between two recordings: inside `clip`,
+/// every pixel of the new recording that the damage beside it does not
+/// cover equals the old recording's pixel `delta` before it, where that
+/// lies inside `clip` too (a scroll).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct Shift {
+    pub(crate) clip: Rect,
+    pub(crate) delta: (f32, f32),
 }
 
 /// A recording's chunks, in paint order.
@@ -85,6 +112,14 @@ pub(crate) struct PaintChunks {
     chunks: Vec<PaintChunk>,
     /// Whether every draw went through the observed facade.
     complete: bool,
+    /// Whether some draw is dithered, anywhere.
+    pub(crate) dithered: bool,
+    /// Whether a raster clipped to part of a tile can give a pixel other
+    /// bytes than the whole tile does: a dithered draw inside a layer, or
+    /// a layer with an image filter. A layer's pixels start at the clip's
+    /// corner, so the clip moves its dither pattern, and a filter reads
+    /// the layer up to that clip.
+    pub(crate) clip_sensitive: bool,
     /// Effects whose identity is in a fingerprint stay alive while the
     /// chunks do, so no later effect can reuse their address.
     _retained: Vec<Retained>,
@@ -117,6 +152,8 @@ impl PaintChunks {
 
     fn append(&mut self, other: PaintChunks) {
         self.complete &= other.complete;
+        self.dithered |= other.dithered;
+        self.clip_sensitive |= other.clip_sensitive;
         self.chunks.extend(other.chunks);
         self.retained_mut().extend(other._retained);
     }
@@ -131,6 +168,161 @@ impl PaintChunks {
         if !self.complete || !previous.complete {
             return None;
         }
+        Some(self.plain_damage_since(previous))
+    }
+
+    /// The damage from `previous` to `self` beside one [`Shift`], when the
+    /// spliced chunks that changed all moved by one translation inside one
+    /// clip (a scroll); otherwise the damage alone, as [`Self::damage_since`]
+    /// gives it. `None` when only the whole viewport is safe.
+    ///
+    /// With a shift, a pixel inside the clip that no damage covers is drawn
+    /// by the same moved chunks, in the same order, as the pixel `delta`
+    /// before it was: a chunk that didn't move with them, or changed, or
+    /// came or went, damages where it is and where its old pixels were
+    /// moved to, and the strip the shift brings in from outside the clip is
+    /// damaged too.
+    pub(crate) fn damage_and_shift_since(
+        &self,
+        previous: &PaintChunks,
+    ) -> Option<(Vec<Rect>, Option<Shift>)> {
+        if !self.complete || !previous.complete {
+            return None;
+        }
+        let shift = self.shift_since(previous);
+        let Some(shift) = shift else {
+            return Some((self.plain_damage_since(previous), None));
+        };
+        let old: HashMap<(ChunkOwner, u32), usize> = previous
+            .chunks
+            .iter()
+            .enumerate()
+            .map(|(index, chunk)| ((chunk.owner, chunk.occurrence), index))
+            .collect();
+        let moved_old = |rect: Rect| -> Option<Rect> {
+            let mut rect = rect.with_offset(shift.delta);
+            rect.intersect(shift.clip).then_some(rect)
+        };
+        let mut damage = Vec::new();
+        let mut matched = vec![false; previous.chunks.len()];
+        let mut kept: Vec<(usize, usize)> = Vec::new();
+        for (new_index, chunk) in self.chunks.iter().enumerate() {
+            match old.get(&(chunk.owner, chunk.occurrence)) {
+                Some(&old_index) => {
+                    matched[old_index] = true;
+                    let before = &previous.chunks[old_index];
+                    if moved_by(before, chunk, &shift) {
+                        kept.push((old_index, new_index));
+                    } else if before.fingerprint == chunk.fingerprint
+                        && before.bounds == chunk.bounds
+                    {
+                        kept.push((old_index, new_index));
+                        // Unchanged, but the shift moved its old pixels,
+                        // unless they are the same all over the clip.
+                        let covers_clip = chunk
+                            .uniform
+                            .is_some_and(|cover| rect_contains(&cover, &shift.clip));
+                        if before.bounds.intersects(shift.clip) && !covers_clip {
+                            damage.extend(moved_old(before.bounds));
+                            damage.push(chunk.bounds);
+                        }
+                    } else {
+                        damage.push(before.bounds);
+                        damage.extend(moved_old(before.bounds));
+                        damage.push(chunk.bounds);
+                    }
+                }
+                None => damage.push(chunk.bounds),
+            }
+        }
+        for (index, chunk) in previous.chunks.iter().enumerate() {
+            if !matched[index] {
+                damage.push(chunk.bounds);
+                damage.extend(moved_old(chunk.bounds));
+            }
+        }
+        let in_order = longest_increasing(&kept);
+        for (position, &(_, new_index)) in kept.iter().enumerate() {
+            if !in_order[position] {
+                damage.push(self.chunks[new_index].bounds);
+            }
+        }
+        // What the shift brings in from outside the clip.
+        let (dx, dy) = shift.delta;
+        let clip = shift.clip;
+        if dy > 0.0 {
+            damage.push(Rect::new(clip.left, clip.top, clip.right, clip.top + dy));
+        } else if dy < 0.0 {
+            damage.push(Rect::new(
+                clip.left,
+                clip.bottom + dy,
+                clip.right,
+                clip.bottom,
+            ));
+        }
+        if dx > 0.0 {
+            damage.push(Rect::new(clip.left, clip.top, clip.left + dx, clip.bottom));
+        } else if dx < 0.0 {
+            damage.push(Rect::new(
+                clip.right + dx,
+                clip.top,
+                clip.right,
+                clip.bottom,
+            ));
+        }
+        damage.retain(|rect| !rect.is_empty());
+        Some((damage, Some(shift)))
+    }
+
+    /// The one translation by which every changed spliced chunk moved, in
+    /// one clip, if there is one.
+    fn shift_since(&self, previous: &PaintChunks) -> Option<Shift> {
+        let old: HashMap<(ChunkOwner, u32), &PaintChunk> = previous
+            .chunks
+            .iter()
+            .map(|chunk| ((chunk.owner, chunk.occurrence), chunk))
+            .collect();
+        let mut shift: Option<Shift> = None;
+        for chunk in &self.chunks {
+            let Some(before) = old.get(&(chunk.owner, chunk.occurrence)) else {
+                continue;
+            };
+            if before.fingerprint == chunk.fingerprint {
+                continue;
+            }
+            let (Some(a), Some(b)) = (before.moves, chunk.moves) else {
+                continue;
+            };
+            if a.drawing != b.drawing || a.clip != b.clip {
+                continue;
+            }
+            let delta = (
+                b.translation.0 - a.translation.0,
+                b.translation.1 - a.translation.1,
+            );
+            if delta == (0.0, 0.0) {
+                continue;
+            }
+            let candidate = Shift {
+                clip: b.clip,
+                delta,
+            };
+            match shift {
+                None => shift = Some(candidate),
+                Some(found) if found == candidate => {}
+                // Two scrolls at once: damage both instead.
+                Some(_) => return None,
+            }
+        }
+        shift.filter(|shift| {
+            shift.clip.is_finite()
+                && shift.clip != UNBOUNDED
+                && shift.delta.0.abs() < shift.clip.width()
+                && shift.delta.1.abs() < shift.clip.height()
+        })
+    }
+
+    fn plain_damage_since(&self, previous: &PaintChunks) -> Vec<Rect> {
         let old: HashMap<(ChunkOwner, u32), usize> = previous
             .chunks
             .iter()
@@ -168,8 +360,53 @@ impl PaintChunks {
             }
         }
         damage.retain(|rect| !rect.is_empty());
-        Some(damage)
+        damage
     }
+}
+
+/// The rect over which `draw` changes every pixel the same way: a solid
+/// fill without effects, mapped by a matrix that keeps rects rects, and
+/// clipped by a rectangular clip. Anti-aliased edges lie on its border.
+fn uniform_cover(draw: &OwnedDraw, matrix: &Matrix, clip: Rect) -> Option<Rect> {
+    let plain = |paint: &Paint| {
+        paint.style() == PaintStyle::Fill
+            && paint.shader().is_none()
+            && paint.color_filter().is_none()
+            && paint.image_filter().is_none()
+            && paint.mask_filter().is_none()
+            && paint.path_effect().is_none()
+            && paint.blender().is_none()
+            && !paint.is_dither()
+    };
+    let mut cover = match draw {
+        OwnedDraw::Clear(_) | OwnedDraw::Color(..) => clip,
+        OwnedDraw::Rect(rect, paint) if plain(paint) && matrix.rect_stays_rect() => {
+            matrix.map_rect(rect.sorted()).0
+        }
+        _ => return None,
+    };
+    (cover.intersect(clip) && !cover.is_empty()).then_some(cover)
+}
+
+fn rect_contains(outer: &Rect, inner: &Rect) -> bool {
+    outer.left <= inner.left
+        && outer.top <= inner.top
+        && outer.right >= inner.right
+        && outer.bottom >= inner.bottom
+}
+
+/// Whether `after` is `before` moved by `shift`.
+fn moved_by(before: &PaintChunk, after: &PaintChunk, shift: &Shift) -> bool {
+    let (Some(a), Some(b)) = (before.moves, after.moves) else {
+        return false;
+    };
+    a.drawing == b.drawing
+        && a.clip == shift.clip
+        && b.clip == shift.clip
+        && (
+            b.translation.0 - a.translation.0,
+            b.translation.1 - a.translation.1,
+        ) == shift.delta
 }
 
 /// Marks the members of one longest subsequence of `kept` whose old
@@ -314,6 +551,8 @@ impl<'a> ChunkScope<'a> {
                 chunks: PaintChunks {
                     chunks: Vec::new(),
                     complete: true,
+                    dithered: false,
+                    clip_sensitive: false,
                     _retained: Vec::new(),
                 },
             })
@@ -380,6 +619,11 @@ pub(crate) fn concatenate(mut content: PaintChunks, overlay: Option<PaintChunks>
 impl Observer {
     fn canvas_depth(&self, canvas: &Canvas) -> Option<usize> {
         canvas.save_count().checked_sub(self.base_save_count)
+    }
+
+    /// Whether a layer is open.
+    fn in_layer(&self) -> bool {
+        self.levels.iter().any(|level| level.layer.is_some())
     }
 
     fn top(&self) -> Level {
@@ -503,6 +747,8 @@ impl Observer {
             None => matrix,
         };
         self.chunks.complete &= nested.complete;
+        self.chunks.dithered |= nested.dithered;
+        self.chunks.clip_sensitive |= nested.clip_sensitive || nested.dithered && self.in_layer();
         self.chunks
             .retained_mut()
             .extend(nested._retained.iter().cloned());
@@ -527,6 +773,27 @@ impl Observer {
             }
             chunk.fingerprint.hash(&mut h);
             hash_rect(&chunk.bounds, &mut h);
+            // The same hash with the matrix's translation left out.
+            let moves = (!matrix.has_perspective()).then(|| {
+                let mut untranslated = matrix;
+                untranslated.set_translate((0.0, 0.0));
+                let mut d = DefaultHasher::new();
+                15u8.hash(&mut d);
+                top.state.hash(&mut d);
+                hash_matrix(&untranslated, &mut d);
+                hash_rect(&clip, &mut d);
+                if let Some(paint) = paint {
+                    hash_paint(paint, &mut d);
+                }
+                chunk.fingerprint.hash(&mut d);
+                hash_rect(&chunk.bounds, &mut d);
+                chunk.moves.map(|inner| inner.drawing).hash(&mut d);
+                Moves {
+                    drawing: d.finish(),
+                    clip,
+                    translation: (matrix.translate_x(), matrix.translate_y()),
+                }
+            });
             let owner = ChunkOwner {
                 overlay: self.overlay,
                 ..chunk.owner
@@ -537,6 +804,8 @@ impl Observer {
                 occurrence: *occurrence,
                 bounds,
                 fingerprint: h.finish(),
+                moves,
+                uniform: None,
             });
             *occurrence += 1;
         }
@@ -584,12 +853,36 @@ fn hash_paint(paint: &Paint, h: &mut impl Hasher) {
     (paint.stroke_join() as i32).hash(h);
     paint.is_anti_alias().hash(h);
     paint.is_dither().hash(h);
-    paint.shader().map(|s| identity(&s)).hash(h);
+    match paint.shader() {
+        Some(shader) => hash_shader(&shader, h),
+        None => 0u8.hash(h),
+    }
     paint.color_filter().map(|s| identity(&s)).hash(h);
     paint.image_filter().map(|s| identity(&s)).hash(h);
     paint.mask_filter().map(|s| identity(&s)).hash(h);
     paint.path_effect().map(|s| identity(&s)).hash(h);
     paint.blender().map(|s| identity(&s)).hash(h);
+}
+
+/// Serialized shaders up to this many bytes are fingerprinted by content.
+const HASHED_SHADER_BYTES: usize = 1 << 16;
+
+/// Fingerprints a shader. The painter makes its gradients again in every
+/// recording, so their identity always changes although they draw the same.
+/// A shader without an image is hashed by its serialized form, which
+/// describes all it draws; an image shader, or a large one, by its identity.
+fn hash_shader(shader: &Shader, h: &mut impl Hasher) {
+    use skia_safe::Flattenable;
+    if !shader.is_a_image() {
+        let data = shader.serialize();
+        if data.len() <= HASHED_SHADER_BYTES {
+            1u8.hash(h);
+            data.as_bytes().hash(h);
+            return;
+        }
+    }
+    2u8.hash(h);
+    identity(shader).hash(h);
 }
 
 /// Whether compositing a layer with `mode` leaves the backdrop unchanged
@@ -906,6 +1199,9 @@ pub(crate) fn observe_operation(canvas: &Canvas, operation: &ProgramOperation) {
                 hash_matrix(&matrix, &mut h);
                 let mut spread = top.spread;
                 if let Some(paint) = paint {
+                    if paint.image_filter().is_some() {
+                        observer.chunks.clip_sensitive = true;
+                    }
                     observer.retain_paint(paint, &mut h);
                     let spreads = paint.image_filter().is_some()
                         || !neutral_under_transparent(paint.as_blend_mode())
@@ -1034,6 +1330,31 @@ pub(crate) fn observe_draw(canvas: &Canvas, draw: &OwnedDraw) {
             observer.chunks.complete = false;
         }
         observer.note_draw();
+        let dithered = match draw {
+            OwnedDraw::Clear(_) | OwnedDraw::Color(..) => false,
+            OwnedDraw::Rect(_, paint)
+            | OwnedDraw::Line(_, _, paint)
+            | OwnedDraw::Oval(_, paint)
+            | OwnedDraw::Circle(_, _, paint)
+            | OwnedDraw::RRect(_, paint)
+            | OwnedDraw::RoundRect(_, _, _, paint)
+            | OwnedDraw::DRRect(_, _, paint)
+            | OwnedDraw::Path(_, paint)
+            | OwnedDraw::Image(_, _, _, _, paint)
+            | OwnedDraw::TextBlob(_, _, paint)
+            | OwnedDraw::String(_, _, _, paint) => paint.is_dither(),
+            OwnedDraw::ImageNine(_, _, _, _, paint) => paint.as_ref().is_some_and(Paint::is_dither),
+            OwnedDraw::Picture(picture, _, paint) => {
+                paint.as_ref().is_some_and(Paint::is_dither)
+                    || registered_picture(picture).is_none_or(|chunks| chunks.dithered)
+            }
+        };
+        if dithered {
+            observer.chunks.dithered = true;
+            if observer.in_layer() {
+                observer.chunks.clip_sensitive = true;
+            }
+        }
         let Some(clip) = clip_rect(canvas) else {
             // Fully clipped out: the draw changes no pixel.
             return;
@@ -1075,10 +1396,18 @@ pub(crate) fn observe_draw(canvas: &Canvas, draw: &OwnedDraw) {
         hash_rect(&clip, &mut h);
         hash_draw(observer, draw, &mut h);
         let fingerprint = h.finish();
+        // A rounded or path clip leaves pixels inside its bounds untouched.
+        let uniform = (top.spread.is_none() && canvas.is_clip_rect())
+            .then(|| uniform_cover(draw, &matrix, clip))
+            .flatten();
         let owner = observer.owner();
         match &mut observer.open {
             Some(chunk) if chunk.owner == owner => {
                 chunk.bounds.join(bounds);
+                chunk.uniform = match (chunk.uniform, uniform) {
+                    (Some(mut a), Some(b)) => a.intersect(b).then_some(a),
+                    _ => None,
+                };
                 let mut fold = DefaultHasher::new();
                 chunk.fingerprint.hash(&mut fold);
                 fingerprint.hash(&mut fold);
@@ -1092,6 +1421,8 @@ pub(crate) fn observe_draw(canvas: &Canvas, draw: &OwnedDraw) {
                     occurrence: *occurrence,
                     bounds,
                     fingerprint,
+                    moves: None,
+                    uniform,
                 });
                 *occurrence += 1;
             }
@@ -1114,6 +1445,8 @@ mod tests {
             occurrence: 0,
             bounds,
             fingerprint,
+            moves: None,
+            uniform: None,
         }
     }
 
@@ -1121,6 +1454,8 @@ mod tests {
         PaintChunks {
             chunks: list,
             complete: true,
+            dithered: false,
+            clip_sensitive: false,
             _retained: Vec::new(),
         }
     }

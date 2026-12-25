@@ -586,6 +586,12 @@ mod frame_times {
         }
         rows.push(("scroll 40px", frames));
         count("scroll 40px");
+        let damage = document.last_render_damage().unwrap_or_default();
+        println!(
+            "one scroll frame: {} damage rects: {:?}",
+            damage.len(),
+            &damage[..damage.len().min(40)]
+        );
         println!("work per frame | partial frames | tiles | pixels rastered again");
         for (name, partial, tiles, pixels) in &work {
             if *name == "focus" {
