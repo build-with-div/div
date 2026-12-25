@@ -304,6 +304,7 @@ class DialogPorterTests(unittest.TestCase):
             for css, expected in [
                 ("dialog:first-child::backdrop { background: red }", True),
                 ("dialog::backdrop { background: var(--x) }", True),
+                ("dialog::backdrop { content: 'x' }", True),
                 ("dialog::backdrop { background: red }", False),
                 ("", False),
             ]:
