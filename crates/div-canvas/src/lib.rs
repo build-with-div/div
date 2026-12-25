@@ -23,6 +23,7 @@
 mod affine;
 mod context;
 mod image;
+mod image_bitmap;
 mod image_data;
 mod math;
 mod path;
@@ -37,6 +38,10 @@ pub mod trace;
 pub use affine::AffineTransform;
 pub use context::{font_size_is_relative, CanvasRenderingContext2D, CanvasSnapshot, FillRule};
 pub use image::{CanvasImage, CanvasPattern, ImageSmoothingQuality, PatternRepetition};
+pub use image_bitmap::{
+    check_image_bitmap_arguments, create_image_bitmap, ColorSpaceConversion, CropRect,
+    ImageBitmapOptions, ImageBitmapPixels, ImageOrientation, PremultiplyAlpha, ResizeQuality,
+};
 pub use image_data::ImageData;
 pub use path::{CanvasPath, RoundRectRadius};
 pub use path2d::{DomMatrix2DInit, Path2D};
