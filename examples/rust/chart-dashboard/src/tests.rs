@@ -227,3 +227,48 @@ fn the_system_theme_changes_the_colors_of_the_marks() {
     settle(&mut app);
     assert_eq!(at(&app), LIGHT[0]);
 }
+
+/// Every picture of a page that is drawn again and again is the picture a
+/// new app draws of it once. Each new app has a thread of its own, so it
+/// shares no state of the painter's with the app that keeps drawing.
+#[test]
+fn every_frame_is_the_picture_of_a_fresh_drawing() {
+    let fresh = |theme: Theme, frames: usize| {
+        std::thread::spawn(move || {
+            let app = frame_app(theme);
+            app.advance_frames(frames, 16.0).unwrap();
+            app.document().render_to_bitmap().unwrap()
+        })
+        .join()
+        .unwrap()
+    };
+    for theme in [Theme::Light, Theme::Dark] {
+        let app = frame_app(theme);
+        for frame in 0..=45 {
+            let shown = app.document().render_to_bitmap().unwrap();
+            // The marks come in until about frame 38; then the page rests.
+            if frame % 9 == 0 {
+                let whole = fresh(theme, frame);
+                assert_eq!(shown.stride(), whole.stride());
+                let rows = shown.pixels().chunks(shown.stride());
+                let different: Vec<usize> = rows
+                    .zip(whole.pixels().chunks(whole.stride()))
+                    .enumerate()
+                    .filter_map(|(y, (shown, whole))| (shown != whole).then_some(y))
+                    .collect();
+                assert!(
+                    different.is_empty(),
+                    "frame {frame} differs from a fresh drawing in rows {different:?}"
+                );
+            }
+            app.advance_frame(16.0).unwrap();
+        }
+    }
+}
+
+fn frame_app(theme: Theme) -> HeadlessApp {
+    let viewport = ViewportMetrics::from_logical_size(SIZE.0, SIZE.1, 1.0).unwrap();
+    let mut app = HeadlessApp::new(viewport).unwrap();
+    app.mount(move || dashboard(theme)).unwrap();
+    app
+}
