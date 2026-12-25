@@ -15,6 +15,8 @@ on:
     branches: [main]
     paths:
       - "site/**"
+      - "examples/guides/**"
+      - "crates/divui/tests/guides.rs"
       - "brand/**"
       - ".github/workflows/site.yml"
       - "crates/divui/src/element.rs"
@@ -24,6 +26,8 @@ on:
   pull_request:
     paths:
       - "site/**"
+      - "examples/guides/**"
+      - "crates/divui/tests/guides.rs"
       - "brand/**"
       - ".github/workflows/site.yml"
       - "crates/divui/src/element.rs"
@@ -57,6 +61,8 @@ jobs:
         with:
           sparse-checkout: |
             site
+            examples/guides
+            crates/divui/tests/guides.rs
             tests/fidelity/components/assets/fonts/geist
             brand
             crates/divui/src
@@ -79,6 +85,10 @@ jobs:
       - name: Check the element table against the Rust source
         working-directory: site
         run: npm run check-reference
+
+      - name: Check the guide examples against the integration test
+        working-directory: site
+        run: node scripts/check-guide-examples.mjs
 
       - name: Build (copies and verifies the assets first)
         working-directory: site

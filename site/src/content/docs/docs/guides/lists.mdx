@@ -1,0 +1,14 @@
+---
+title: Guide: lists
+description: Keyed rows with For, and Show for an empty state.
+---
+
+import Guide from '../../../../components/Guide.astro';
+
+<Guide name="lists" />
+
+`For(items, key, row)` builds one row per key and keeps it while the key
+stays. A row is not rebuilt when its item changes: put a `Signal` in the item
+for the parts that change. `Show(when, fallback, children)` takes the
+condition, then what to show when it is false, then what to show when it is
+true.

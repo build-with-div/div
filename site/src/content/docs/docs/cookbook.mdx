@@ -1,0 +1,141 @@
+---
+title: Cookbook
+description: Short recipes for common tasks. Each is one file that the tests compile.
+---
+
+import Guide from '../../../components/Guide.astro';
+
+Each recipe is one file of `examples/guides/cookbook`, shown whole. Those that
+run headless carry their test. The native clipboard, file picker and second
+window recipes compile but do not open desktop UI in tests. In a checkout,
+run the guide and cookbook tests with:
+
+```bash
+cargo test -p divui --features async,http,testing,dialog --test guides
+```
+
+## Validate a field
+
+Check while the user types.
+
+<Guide name="cookbook/validated_field" />
+
+## Fetch over HTTP
+
+Loading, success and error. Needs the `http` feature.
+
+<Guide name="cookbook/fetch" />
+
+## Modal form
+
+A form in a dialog.
+
+<Guide name="cookbook/modal" />
+
+## Dark mode
+
+Start from the system, then let the user switch.
+
+<Guide name="cookbook/dark_mode" />
+
+## Keyboard shortcuts
+
+One listener for the whole window. Menus have their own accelerators.
+
+<Guide name="cookbook/shortcuts" />
+
+## Drag
+
+Pointer events with capture.
+
+<Guide name="cookbook/drag" />
+
+## Custom font
+
+Register a font from bytes.
+
+<Guide name="cookbook/custom_font" />
+
+## Second window
+
+Two windows over one signal.
+
+<Guide name="cookbook/second_window" />
+
+## Save to a file
+
+The system's save dialog. Needs the `dialog` feature.
+
+<Guide name="cookbook/save_dialog" />
+
+## Snapshot test
+
+Compare a view with an accepted picture.
+
+<Guide name="cookbook/snapshot_test" />
+
+## Tabs
+
+One signal, two panels.
+
+<Guide name="cookbook/tabs" />
+
+## Search a list
+
+Filter as you type.
+
+<Guide name="cookbook/search" />
+
+## Debounce
+
+Cancel a task by dropping it.
+
+<Guide name="cookbook/debounce" />
+
+## Stopwatch
+
+A timer that belongs to the view.
+
+<Guide name="cookbook/stopwatch" />
+
+## Clipboard
+
+Copy and paste text.
+
+<Guide name="cookbook/clipboard" />
+
+## Animation frames
+
+Change something on every frame.
+
+<Guide name="cookbook/animation_frame" />
+
+## Element size
+
+React to layout with ResizeObserver.
+
+<Guide name="cookbook/resize" />
+
+## Focus a new field
+
+Focus after the element is in the page.
+
+<Guide name="cookbook/focus_on_open" />
+
+## Keep state in a file
+
+Load at start, write on change.
+
+<Guide name="cookbook/save_state" />
+
+## Image from bytes
+
+Show a picture that is not a URL.
+
+<Guide name="cookbook/image_bytes" />
+
+## Open a link
+
+Send the user to their browser.
+
+<Guide name="cookbook/open_link" />

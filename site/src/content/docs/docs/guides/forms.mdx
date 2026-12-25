@@ -1,0 +1,17 @@
+---
+title: Guide: forms
+description: Labels, live values, checkboxes, validation and submit.
+---
+
+import Guide from '../../../../components/Guide.astro';
+
+<Guide name="forms" />
+
+- `prop:value={…}` sets the live value of a control; `value="…"` is only the
+  starting value.
+- Read a control with `control_value()` and `is_checked()`.
+- Enter in a field and a click on a submit button fire `submit` on the form.
+- Built-in constraints such as `required` and `pattern` can block submission
+  and fire `invalid`. Div does not draw a validation bubble; use
+  `validation_message()` to show feedback. Add your own rules in Rust, as in
+  the example.
