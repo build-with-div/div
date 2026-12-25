@@ -12,8 +12,8 @@ Branch `fix/layout`. All seven findings of the review held.
 - **Named gaps** (`div-gaps.json`, 6 cases):
   - `opacity` below 1 wrongly makes a containing block in block, table and inline multicol layout (3 cases);
   - an absolutely positioned child of a `table` is laid out in flow;
-  - a spanning item grows a row past its fixed maximum when the rows' maximums differ;
-  - in a grid with a definite height, a percentage-height item gives its auto row nothing.
+  - a spanning item grows a row past its fixed maximum when the rows' maximums differ (closed by the merge of grid-1x);
+  - in a grid with a definite height, a percentage-height item gives its auto row nothing (closed by the merge of grid-1x).
 - **Subset `css_grid` against `next`** (SUBSET CHECK, NOT A CENSUS RESULT): 8 better, 24 now exact, 4 worse, none lost. The four are `reference_replaced-element-015-ref`, already wrong before: an SVG image with only a ratio is measured 300px wide in a 100px grid item.
 - **Subset `css_multicol` and `css_position`:** no change in 3880 comparisons.
 - **Clean-up:** nested content-sized scrollers are still laid out twice per level; `block.rs` keeps its own copy of the held-children loop.
