@@ -689,6 +689,59 @@ mod tests {
     }
 
     #[test]
+    fn menu_flips_above_a_trigger_near_the_bottom_of_the_viewport() {
+        let document = Document::new(800, 600).unwrap();
+        with_document(&document, || {
+            let view = with_theme(Theme::LIGHT, || {
+                view! {
+                    <div style:padding="540px 200px 30px">
+                        <DropdownMenu>
+                            <DropdownMenuTrigger>"Open"</DropdownMenuTrigger>
+                            <DropdownMenuContent>
+                                <DropdownMenuItem>"One"</DropdownMenuItem>
+                                <DropdownMenuItem>"Two"</DropdownMenuItem>
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+                    </div>
+                }
+            });
+            mount_view(&document.body(), view);
+        });
+        document.update_all().unwrap();
+        let trigger = find(&document.body(), &|element| {
+            attr(element, "data-slot").as_deref() == Some("dropdown-menu-trigger")
+        })
+        .unwrap();
+        let anchor = trigger.bounding_rect().unwrap().unwrap();
+        assert_eq!(anchor.y, 540.0, "an unscrolled page");
+        trigger.focus().unwrap();
+        let key = Key::Enter;
+        let none = Modifiers::NONE;
+        document
+            .dispatch_key_input(KeyEventType::Down, key.code(), key.text(), key.text(), none)
+            .unwrap();
+        document.update_all().unwrap();
+        let content = find(&document.body(), &|element| {
+            attr(element, "role").as_deref() == Some("menu")
+        })
+        .expect("open");
+        let rect = content.bounding_rect().unwrap().unwrap();
+        assert_eq!(attr(&content, "data-side").as_deref(), Some("top"));
+        assert_eq!(rect.y + rect.height + 4.0, anchor.y, "{rect:?} {anchor:?}");
+        // The press lands where the item is drawn.
+        let one = find(&content, &|element| {
+            attr(element, "role").as_deref() == Some("menuitem")
+        })
+        .unwrap();
+        let item = one.bounding_rect().unwrap().unwrap();
+        let hit = document
+            .hit_test(item.x + 4.0, item.y + 4.0)
+            .unwrap()
+            .expect("a hit");
+        assert!(one.contains(&hit).unwrap());
+    }
+
+    #[test]
     fn menu_items_take_focus_and_its_style_from_the_pointer() {
         for theme in [Theme::LIGHT, Theme::DARK] {
             let menu = menu(theme);
