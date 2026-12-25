@@ -325,6 +325,19 @@ fn collect_group_rows(
     flush_anonymous(group_id, rows, &mut anonymous_cells);
 }
 
+fn html_column_span(node: &div_dom::NodeData) -> usize {
+    // HTML span belongs to col/colgroup. Either can generate a CSS column
+    // or column-group box; otherwise the span defaults to one.
+    if matches!(
+        node.tag,
+        ElementTag::TableColumn | ElementTag::TableColumnGroup
+    ) {
+        node.table_col_span.max(1) as usize
+    } else {
+        1
+    }
+}
+
 fn collect_columns(doc: &dyn LayoutDocument, node_id: NodeId, model: &mut TableModel) {
     let node = doc.node(node_id);
     if node.style.display == Display::None {
@@ -332,7 +345,7 @@ fn collect_columns(doc: &dyn LayoutDocument, node_id: NodeId, model: &mut TableM
     }
     let start = model.columns.len();
     if node.style.display == Display::TableColumn {
-        let span = node.table_col_span.max(1) as usize;
+        let span = html_column_span(node);
         model.columns.extend(std::iter::repeat_n(node_id, span));
         model.column_sources.push(ColumnSource {
             node_id,
@@ -346,7 +359,7 @@ fn collect_columns(doc: &dyn LayoutDocument, node_id: NodeId, model: &mut TableM
     }
     if node.style.display == Display::TableColumnGroup {
         if start == model.columns.len() {
-            let span = node.table_col_span.max(1) as usize;
+            let span = html_column_span(node);
             model.columns.extend(std::iter::repeat_n(node_id, span));
         }
         model.column_group_sources.push(ColumnSource {
@@ -551,13 +564,21 @@ fn place_cells(doc: &dyn LayoutDocument, rows: &[TableRow]) -> (Vec<CellSlot>, u
                 column += 1;
             }
             let cell = doc.node(cell_id);
-            let column_span = cell.table_col_span.max(1) as usize;
-            let row_span = if cell.table_row_span == 0 {
-                group_end(rows, row_index) - row_index
+            // HTML colspan and rowspan belong to td/th, not all table-cell boxes.
+            let (column_span, row_span) = if matches!(
+                cell.tag,
+                ElementTag::TableCell | ElementTag::TableHeaderCell
+            ) {
+                let remaining_rows = group_end(rows, row_index) - row_index;
+                let row_span = if cell.table_row_span == 0 {
+                    remaining_rows
+                } else {
+                    (cell.table_row_span as usize).min(remaining_rows)
+                };
+                (cell.table_col_span.max(1) as usize, row_span)
             } else {
-                (cell.table_row_span as usize).min(group_end(rows, row_index) - row_index)
-            }
-            .max(1);
+                (1, 1)
+            };
             if occupied_until.len() < column + column_span {
                 occupied_until.resize(column + column_span, 0);
             }
@@ -3153,6 +3174,45 @@ mod tests {
         assert_eq!(model.column_group_sources.len(), 1);
         assert_eq!(model.column_group_sources[0].node_id, group);
         assert_eq!(model.column_group_sources[0].span, 3);
+    }
+
+    #[test]
+    fn colgroup_displayed_as_cell_does_not_span() {
+        let mut doc = Document::new();
+        let table = doc.create_node(ElementTag::Table);
+        let group = doc.create_node(ElementTag::TableColumnGroup);
+        doc.append_child(doc.root(), table);
+        doc.append_child(table, group);
+        doc.update_resolved_style(table, |style| style.display = Display::Table);
+        doc.update_resolved_style(group, |style| style.display = Display::TableCell);
+        // The element supplies span="2"; colspan="2" cannot make it a td/th.
+        doc.node_mut(group).table_col_span = 2;
+
+        let model = collect_table_model(&doc, table);
+        let (slots, column_count) = place_cells(&doc, &model.rows);
+        assert_eq!(slots.len(), 1);
+        assert_eq!(slots[0].node_id, group);
+        assert_eq!(slots[0].column_span, 1);
+        assert_eq!(column_count, 1);
+    }
+
+    #[test]
+    fn column_span_is_specific_to_the_html_column_element() {
+        for display in [Display::TableColumn, Display::TableColumnGroup] {
+            for (tag, span) in [
+                (ElementTag::TableColumn, 2),
+                (ElementTag::TableColumnGroup, 2),
+                (ElementTag::TableCell, 1),
+            ] {
+                let mut doc = Document::new();
+                let node = doc.create_node(tag);
+                doc.update_resolved_style(node, |style| style.display = display);
+                doc.node_mut(node).table_col_span = 2;
+                let mut model = TableModel::default();
+                collect_columns(&doc, node, &mut model);
+                assert_eq!(model.columns, vec![node; span], "{tag:?} as {display:?}");
+            }
+        }
     }
 
     #[test]

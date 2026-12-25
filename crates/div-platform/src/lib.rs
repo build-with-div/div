@@ -9,16 +9,13 @@ mod desktop;
     all(feature = "linux", target_os = "linux"),
     all(feature = "windows", target_os = "windows")
 ))]
+mod native_window_icon;
 mod window_icon;
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
     all(feature = "windows", target_os = "windows")
 ))]
 mod window_recovery;
-#[cfg(any(
-    all(feature = "linux", target_os = "linux"),
-    all(feature = "windows", target_os = "windows")
-))]
 pub use window_icon::WindowIcon;
 
 #[cfg(all(feature = "windows", target_os = "windows"))]
@@ -36,6 +33,11 @@ pub use desktop::{run, run_windows};
 #[cfg(any(feature = "linux", feature = "windows"))]
 pub use accesskit::{ActionRequest, TreeUpdate};
 
+#[cfg(any(
+    all(feature = "linux", target_os = "linux"),
+    all(feature = "windows", target_os = "windows")
+))]
+mod local_clock;
 /// Calls to the user's desktop and account, outside any window.
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
@@ -47,11 +49,6 @@ pub mod paths;
     all(feature = "windows", target_os = "windows")
 ))]
 pub mod shell;
-#[cfg(any(
-    all(feature = "linux", target_os = "linux"),
-    all(feature = "windows", target_os = "windows")
-))]
-mod local_clock;
 mod time_zone;
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),

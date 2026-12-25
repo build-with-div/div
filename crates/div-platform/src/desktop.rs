@@ -562,7 +562,7 @@ fn initialize_presenter(
         Some((width, height)) => attributes.with_max_inner_size(LogicalSize::new(width, height)),
         None => attributes,
     };
-    let attributes = crate::window_icon::attributes(event_loop, options, attributes);
+    let attributes = crate::native_window_icon::attributes(event_loop, options, attributes);
     if options.backend != BackendPreference::Software {
         match OpenGlPresenter::new(event_loop, attributes.clone()) {
             Ok((window, presenter)) => {
@@ -1408,7 +1408,7 @@ impl<C: WindowController> Runtime<C> {
             }
             WindowCommand::SetIcon(id, icon) => {
                 if let Some(index) = self.index_of_id(id) {
-                    crate::window_icon::set(&self.windows[index].window, icon.as_ref());
+                    crate::native_window_icon::set(&self.windows[index].window, icon.as_ref());
                     self.windows[index].options.icon = icon;
                 }
             }
