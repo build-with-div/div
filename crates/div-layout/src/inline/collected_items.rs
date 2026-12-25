@@ -17,7 +17,7 @@ use std::collections::HashMap;
 use std::rc::Rc;
 use std::sync::Arc;
 
-use div_dom::{Document, NodeId};
+use div_dom::NodeId;
 use div_style::ComputedStyle;
 use div_text::FontMetrics;
 
@@ -59,9 +59,9 @@ impl CollectedItems {
     }
 }
 
-/// The document, the identity of the context it is seen through, the block,
-/// and the children collected when they are not all of the block's.
-type Key = (*const Document, u64, NodeId, Option<Box<[NodeId]>>);
+/// The identities of the document and of the context it is seen through, the
+/// block, and the children collected when they are not all of the block's.
+type Key = (u64, u64, NodeId, Option<Box<[NodeId]>>);
 
 /// How many items the memo keeps: enough for the measured boxes of a large
 /// table to be found again when they are laid out.
@@ -146,7 +146,7 @@ pub(crate) fn collect(
     children: Option<&[NodeId]>,
 ) -> Rc<CollectedItems> {
     let key: Key = (
-        doc.source_document(),
+        doc.source_document().identity(),
         doc.context_id(),
         block_node_id,
         children.map(Into::into),

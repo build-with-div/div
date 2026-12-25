@@ -941,8 +941,11 @@ fn compute_intrinsic_block_sizes_impl(
     node_id: NodeId,
     used_border: Option<BoxStrut>,
 ) -> IntrinsicSizes {
-    crate::pass_cache::intrinsic_block_sizes(doc, node_id, used_border, || {
-        compute_intrinsic_block_sizes_uncached(doc, node_id, used_border)
+    let key = crate::retained::IntrinsicKey::Block(used_border);
+    crate::retained::intrinsic_sizes(doc, node_id, key, || {
+        crate::pass_cache::intrinsic_block_sizes(doc, node_id, used_border, || {
+            compute_intrinsic_block_sizes_uncached(doc, node_id, used_border)
+        })
     })
 }
 
@@ -2887,6 +2890,21 @@ fn compute_logical_intrinsic_inline_sizes_impl(
     node_id: NodeId,
     definite_border_box_block_size: Option<LayoutUnit>,
 ) -> MinMaxSizes {
+    let key = crate::retained::IntrinsicKey::LogicalInline(definite_border_box_block_size);
+    crate::retained::min_max_sizes(doc, node_id, key, || {
+        compute_logical_intrinsic_inline_sizes_uncached(
+            doc,
+            node_id,
+            definite_border_box_block_size,
+        )
+    })
+}
+
+fn compute_logical_intrinsic_inline_sizes_uncached(
+    doc: &dyn LayoutDocument,
+    node_id: NodeId,
+    definite_border_box_block_size: Option<LayoutUnit>,
+) -> MinMaxSizes {
     let node = doc.node(node_id);
     let logical_contained_size = || {
         crate::containment::logical_inline_fallback(&node.style).map(|fallback| {
@@ -3074,6 +3092,26 @@ fn compute_logical_intrinsic_inline_sizes_impl(
 /// block-size. This lets percentage-height descendants with aspect-ratio
 /// contribute their transferred inline size to a min/max-content ancestor.
 pub(crate) fn compute_intrinsic_inline_sizes_with_block_size_with_layout(
+    doc: &dyn LayoutDocument,
+    node_id: NodeId,
+    border_box_block_size: LayoutUnit,
+    containing_inline_size: LayoutUnit,
+) -> MinMaxSizes {
+    let key = crate::retained::IntrinsicKey::InlineAtBlockSize(
+        border_box_block_size,
+        containing_inline_size,
+    );
+    crate::retained::min_max_sizes(doc, node_id, key, || {
+        compute_intrinsic_inline_sizes_with_block_size_uncached(
+            doc,
+            node_id,
+            border_box_block_size,
+            containing_inline_size,
+        )
+    })
+}
+
+fn compute_intrinsic_inline_sizes_with_block_size_uncached(
     doc: &dyn LayoutDocument,
     node_id: NodeId,
     border_box_block_size: LayoutUnit,

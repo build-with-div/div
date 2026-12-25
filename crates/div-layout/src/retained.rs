@@ -1,0 +1,363 @@
+//! Layout results kept from one layout to the next.
+//!
+//! Laying a box out is a function of the document below it, of a few values
+//! it reads from its ancestors, and of its constraint space. So a box whose
+//! subtree did not change and that is given a space it was laid out in
+//! before has the same result, and the kept one is returned. The same holds
+//! for its intrinsic sizes.
+//!
+//! Before a layout, [`LayoutCache`] asks the document which nodes differ
+//! from the last one ([`Document::take_layout_changes`]) and drops:
+//!
+//! - the results of a changed node and of every ancestor, whose subtree the
+//!   change is in;
+//! - the results of every descendant, unless only the node's own box changed
+//!   (its sizes, edges or colours, or its list of children). Then only the
+//!   children's results go: a child may read its parent's box, a deeper
+//!   descendant sees it in its space alone. Columns are the exception: their
+//!   descendants read the container's block size, so all of them go.
+//!
+//! Everything goes when fonts, the zoom or the raster context change, and
+//! when any box of the document is laid out from boxes elsewhere in the tree
+//! (scroll markers, anchors) while something changed.
+//!
+//! What is never kept: spaces with state shared between boxes (line clamping,
+//! first lines), fragmentation, and boxes seen through a context that gives
+//! them or their parent another style. The finished tree gets its scroll
+//! extents, sticky positions and transforms anew in every layout.
+//!
+//! The results are also used within one pass, where an algorithm measures a
+//! box and lays it out later. [`crate::block_layout`] keeps its own for that.
+
+use std::cell::RefCell;
+
+use div_dom::{Document, LayoutChange, NodeId};
+use div_geometry::{BfcOffset, BoxStrut, LayoutUnit, MinMaxSizes};
+
+use crate::intrinsic_sizing::IntrinsicSizes;
+use crate::layout_context::LayoutDocument;
+use crate::pass_cache::SpaceKey;
+use crate::{ConstraintSpace, Fragment};
+
+/// What an intrinsic size of a box was asked for with.
+#[derive(Clone, Copy, PartialEq)]
+pub(crate) enum IntrinsicKey {
+    /// Physical sizes, with the used border of a table cell.
+    Block(Option<BoxStrut>),
+    /// Logical inline sizes, at a definite block size.
+    LogicalInline(Option<LayoutUnit>),
+    /// Inline sizes at a definite block size and containing inline size.
+    InlineAtBlockSize(LayoutUnit, LayoutUnit),
+}
+
+#[derive(Clone, Copy)]
+enum IntrinsicValue {
+    Sizes(IntrinsicSizes),
+    MinMax(MinMaxSizes),
+}
+
+struct KeptLayout {
+    space: SpaceKey,
+    fragment: Fragment,
+    /// The last pass that used it.
+    used: u64,
+}
+
+/// The kept results of one box.
+#[derive(Default)]
+struct BoxResults {
+    layouts: Vec<KeptLayout>,
+    intrinsic: Vec<(IntrinsicKey, IntrinsicValue)>,
+    /// The last pass that laid the box out, and the one before it.
+    passes: [u64; 2],
+}
+
+/// How many boxes the last layout laid out and how many results it reused.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct LayoutCacheStats {
+    /// Times a box was laid out in a space.
+    pub laid_out: u64,
+    /// Times a kept result was returned instead, for a box with its subtree.
+    pub reused: u64,
+}
+
+/// The kept results of one document, by node.
+#[derive(Default)]
+struct Results {
+    boxes: Vec<Option<Box<BoxResults>>>,
+    /// The identity of the document they are of.
+    document: u64,
+    font_generation: u64,
+    pass: u64,
+    stats: LayoutCacheStats,
+}
+
+impl Results {
+    fn of(&mut self, node: NodeId) -> &mut BoxResults {
+        let index = node.index();
+        if self.boxes.len() <= index {
+            self.boxes.resize_with(index + 1, || None);
+        }
+        self.boxes[index].get_or_insert_default()
+    }
+
+    fn drop_box(&mut self, node: NodeId) {
+        if let Some(results) = self.boxes.get_mut(node.index()) {
+            *results = None;
+        }
+    }
+
+    /// Drops every result that the changes can alter.
+    fn drop_changed(&mut self, doc: &Document, changes: &[(NodeId, LayoutChange)]) {
+        let is_columns = |node: NodeId| {
+            crate::multicol::ColumnLayoutAlgorithm::from_style(&doc.node(node).style).is_some()
+        };
+        // Nodes whose ancestors, and whose descendants, are done.
+        let mut above = vec![false; doc.node_count()];
+        let mut below = vec![false; doc.node_count()];
+        for &(node, change) in changes {
+            let mut in_columns = false;
+            let mut ancestor = node;
+            while !ancestor.is_none() {
+                in_columns |= is_columns(ancestor);
+                if !std::mem::replace(&mut above[ancestor.index()], true) {
+                    self.drop_box(ancestor);
+                }
+                ancestor = doc.node(ancestor).parent;
+            }
+            if change == LayoutChange::Subtree || in_columns {
+                let mut pending = vec![node];
+                while let Some(node) = pending.pop() {
+                    if !std::mem::replace(&mut below[node.index()], true) {
+                        self.drop_box(node);
+                        pending.extend(doc.children(node));
+                    }
+                }
+            } else {
+                for child in doc.children(node) {
+                    self.drop_box(child);
+                }
+            }
+        }
+    }
+}
+
+struct Active {
+    /// The identity of the document.
+    document: u64,
+    results: Results,
+}
+
+thread_local! {
+    static ACTIVE: RefCell<Option<Active>> = const { RefCell::new(None) };
+}
+
+/// Keeps results while the outermost layout of a document runs.
+pub(crate) struct Scope {
+    owner: bool,
+}
+
+/// Starts keeping results for the pass, if no pass is running.
+pub(crate) fn enter(doc: &Document) -> Scope {
+    enter_with(doc, Results::default)
+}
+
+fn enter_with(doc: &Document, results: impl FnOnce() -> Results) -> Scope {
+    let owner = ACTIVE.with_borrow_mut(|active| {
+        let owner = active.is_none();
+        if owner {
+            *active = Some(Active {
+                document: doc.identity(),
+                results: results(),
+            });
+        }
+        owner
+    });
+    Scope { owner }
+}
+
+impl Drop for Scope {
+    fn drop(&mut self) {
+        if self.owner {
+            // Take the results out first: dropping them must not find them
+            // borrowed.
+            drop(ACTIVE.take());
+        }
+    }
+}
+
+/// Whether results are kept for `node` as `doc` shows it.
+pub(crate) fn keeps(doc: &dyn LayoutDocument, node: NodeId) -> bool {
+    let document = doc.source_document().identity();
+    ACTIVE.with_borrow(|active| {
+        active
+            .as_ref()
+            .is_some_and(|active| active.document == document)
+    }) && doc.lays_out_like_document(node)
+}
+
+fn with_results<T>(read: impl FnOnce(&mut Results) -> T) -> Option<T> {
+    ACTIVE.with_borrow_mut(|active| active.as_mut().map(|active| read(&mut active.results)))
+}
+
+/// Lays `node` out in `space`, or returns the result it has for it.
+pub(crate) fn layout(
+    doc: &dyn LayoutDocument,
+    node: NodeId,
+    space: &ConstraintSpace,
+    compute: impl FnOnce(&ConstraintSpace) -> Fragment,
+) -> Fragment {
+    // The root's fragment is finished in place, after its layout.
+    if node == doc.root() || !keeps(doc, node) {
+        return compute(space);
+    }
+    // Where a box is in its formatting context matters only beside floats.
+    let mut at_origin = None;
+    let space = if space.exclusion_space.is_none() && space.bfc_offset != BfcOffset::zero() {
+        let at_origin = at_origin.insert(space.clone());
+        at_origin.bfc_offset = BfcOffset::zero();
+        &*at_origin
+    } else {
+        space
+    };
+    let Some(key) = SpaceKey::new(space) else {
+        return compute(space);
+    };
+    let found = with_results(|results| {
+        let pass = results.pass;
+        let found = results.boxes.get_mut(node.index())?.as_mut()?;
+        let kept = found.layouts.iter_mut().find(|kept| kept.space == key)?;
+        kept.used = pass;
+        results.stats.reused += 1;
+        Some(kept.fragment.clone())
+    });
+    if let Some(fragment) = found.flatten() {
+        return fragment;
+    }
+    let fragment = compute(space);
+    with_results(|results| {
+        results.stats.laid_out += 1;
+        let pass = results.pass;
+        let kept = results.of(node);
+        if kept.passes[0] != pass {
+            kept.passes = [pass, kept.passes[0]];
+            // Spaces that neither this pass nor the last one here gave the
+            // box are of sizes gone by.
+            let last = kept.passes[1];
+            kept.layouts.retain(|kept| kept.used >= last);
+        }
+        kept.layouts.push(KeptLayout {
+            space: key,
+            fragment: fragment.clone(),
+            used: pass,
+        });
+    });
+    fragment
+}
+
+fn intrinsic(
+    doc: &dyn LayoutDocument,
+    node: NodeId,
+    key: IntrinsicKey,
+    compute: impl FnOnce() -> IntrinsicValue,
+) -> IntrinsicValue {
+    if !keeps(doc, node) {
+        return compute();
+    }
+    let found = with_results(|results| {
+        let found = results.boxes.get(node.index())?.as_ref()?;
+        let (_, value) = found.intrinsic.iter().find(|(kept, _)| *kept == key)?;
+        Some(*value)
+    });
+    if let Some(value) = found.flatten() {
+        return value;
+    }
+    let value = compute();
+    with_results(|results| {
+        let kept = results.of(node);
+        // Sizes at the block sizes of earlier layouts: a few are enough.
+        if kept.intrinsic.len() >= 16 {
+            kept.intrinsic.remove(0);
+        }
+        kept.intrinsic.push((key, value));
+    });
+    value
+}
+
+/// Computes intrinsic sizes of a box, or returns the ones it has.
+pub(crate) fn intrinsic_sizes(
+    doc: &dyn LayoutDocument,
+    node: NodeId,
+    key: IntrinsicKey,
+    compute: impl FnOnce() -> IntrinsicSizes,
+) -> IntrinsicSizes {
+    match intrinsic(doc, node, key, || IntrinsicValue::Sizes(compute())) {
+        IntrinsicValue::Sizes(sizes) => sizes,
+        IntrinsicValue::MinMax(_) => unreachable!("each key has one kind of value"),
+    }
+}
+
+/// Computes min- and max-content sizes of a box, or returns the ones it has.
+pub(crate) fn min_max_sizes(
+    doc: &dyn LayoutDocument,
+    node: NodeId,
+    key: IntrinsicKey,
+    compute: impl FnOnce() -> MinMaxSizes,
+) -> MinMaxSizes {
+    match intrinsic(doc, node, key, || IntrinsicValue::MinMax(compute())) {
+        IntrinsicValue::MinMax(sizes) => sizes,
+        IntrinsicValue::Sizes(_) => unreachable!("each key has one kind of value"),
+    }
+}
+
+/// The layout results of one retained document. Laying it out through the
+/// same cache each time repeats only the work its changes ask for, and gives
+/// the tree [`crate::block_layout`] gives.
+#[derive(Default)]
+pub struct LayoutCache {
+    results: Results,
+}
+
+impl LayoutCache {
+    /// Lays the document out from its root. Nothing is reused if it is not
+    /// the document of the last call.
+    pub fn layout(&mut self, doc: &mut Document, space: &ConstraintSpace) -> Fragment {
+        let changes = doc.take_layout_changes();
+        let doc = &*doc;
+        let font_generation = doc.font_collection().generation();
+        let results = &mut self.results;
+        match changes {
+            Some(changes)
+                if (results.document, results.font_generation)
+                    == (doc.identity(), font_generation)
+                    && (changes.is_empty() || !doc.layout_reads_across_tree()) =>
+            {
+                results.drop_changed(doc, &changes);
+            }
+            _ => results.boxes.clear(),
+        }
+        results.document = doc.identity();
+        results.font_generation = font_generation;
+        results.pass += 1;
+        results.stats = LayoutCacheStats::default();
+
+        let fragment = {
+            let _collected_items = crate::inline::collected_items::enter();
+            let scope = enter_with(doc, || std::mem::take(results));
+            assert!(scope.owner, "a layout does not start another");
+            let fragment = crate::block::block_layout_with_layout(doc, doc.root(), space);
+            if let Some(active) = ACTIVE.take() {
+                *results = active.results;
+            }
+            fragment
+        };
+        #[cfg(any(test, feature = "check-retained-layout"))]
+        crate::retained_check::assert_same_as_full_layout(doc, space, &fragment);
+        fragment
+    }
+
+    /// What the last layout did.
+    pub fn stats(&self) -> LayoutCacheStats {
+        self.results.stats
+    }
+}

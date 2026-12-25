@@ -414,7 +414,7 @@ pub struct Fragment {
     pub margin: BoxStrut,
 
     /// Child fragments, positioned relative to this fragment.
-    pub children: Vec<Fragment>,
+    pub children: crate::FragmentChildren,
 
     /// Shaped text result for text fragments (populated by inline layout).
     ///
@@ -905,7 +905,7 @@ impl Fragment {
             padding: BoxStrut::zero(),
             border: BoxStrut::zero(),
             margin: BoxStrut::zero(),
-            children: Vec::new(),
+            children: crate::FragmentChildren::new(),
             shape_result: None,
             text_content: None,
             text_run_orientation: TextRunOrientation::Horizontal,
@@ -988,7 +988,7 @@ impl Fragment {
             padding: BoxStrut::zero(),
             border: BoxStrut::zero(),
             margin: BoxStrut::zero(),
-            children: Vec::new(),
+            children: crate::FragmentChildren::new(),
             shape_result: Some(shape_result),
             text_content: Some(text_content),
             text_run_orientation: TextRunOrientation::Horizontal,

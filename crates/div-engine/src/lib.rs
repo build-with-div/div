@@ -442,6 +442,8 @@ pub struct Engine {
     dirty: DirtyState,
     dirty_generations: DirtyGenerations,
     latest_fragment: Option<Arc<Fragment>>,
+    /// The boxes' layout results, reused where nothing changed them.
+    layout_cache: div_layout::LayoutCache,
     latest_scene: Option<SceneSnapshot>,
     scene_registry: compositor_scene::SceneIdentityRegistry,
     layered_paint_capture_enabled: bool,
@@ -575,6 +577,7 @@ impl Engine {
             },
             dirty_generations: DirtyGenerations::default(),
             latest_fragment: None,
+            layout_cache: div_layout::LayoutCache::default(),
             latest_scene: None,
             scene_registry: compositor_scene::SceneIdentityRegistry::default(),
             layered_paint_capture_enabled: false,
@@ -3247,8 +3250,7 @@ impl Engine {
                 div_geometry::LayoutUnit::from_f64(height),
                 direction,
             );
-            let mut fragment =
-                div_layout::block_layout(&self.document, self.document.root(), &space);
+            let mut fragment = self.layout_cache.layout(&mut self.document, &space);
             fn collect_clamped_offsets(
                 fragment: &Fragment,
                 document: &NativeDocument,
@@ -3284,13 +3286,13 @@ impl Engine {
                     self.enqueue_scroll_notification(node);
                 }
                 // Sticky descendants also consume the retained offsets.
-                fragment = div_layout::block_layout(&self.document, self.document.root(), &space);
+                fragment = self.layout_cache.layout(&mut self.document, &space);
             }
             div_layout::finalize_fragment_transforms(&self.document, &mut fragment);
             if self.settle_native_snap_after_layout(&fragment) {
                 // Retained snap offsets and sticky descendants are recorded
                 // from the same final-state layout, without shifting fixtures.
-                fragment = div_layout::block_layout(&self.document, self.document.root(), &space);
+                fragment = self.layout_cache.layout(&mut self.document, &space);
             }
             div_layout::finalize_fragment_transforms(&self.document, &mut fragment);
             let fragment = Arc::new(fragment);

@@ -2520,7 +2520,7 @@ pub(crate) fn table_layout_contents(
                         - group_top
                 },
             );
-            row.children = std::mem::take(&mut row_cells[index]);
+            row.children = std::mem::take(&mut row_cells[index]).into();
             row.oof_candidates = adopt_child_oof_candidates(&mut row.children);
             row.first_baseline =
                 (row_baselines[index] > LayoutUnit::zero()).then_some(row_baselines[index]);
@@ -2571,7 +2571,7 @@ pub(crate) fn table_layout_contents(
                 writing_direction,
             );
             group.offset = PhysicalOffset::new(table_content_left, group_top);
-            group.children = row_fragments;
+            group.children = row_fragments.into();
             group.oof_candidates = adopt_child_oof_candidates(&mut group.children);
             crate::relative::apply_relative_offset(
                 &mut group,
@@ -2612,7 +2612,7 @@ pub(crate) fn table_layout_contents(
             section.collapsed_table_border_participant = true;
             section.collapsed_table_section = Some(section_data);
             section.offset = PhysicalOffset::new(table_content_left, group_top);
-            section.children = row_fragments;
+            section.children = row_fragments.into();
             section.oof_candidates = adopt_child_oof_candidates(&mut section.children);
             children.push(section);
         } else {
@@ -2664,7 +2664,7 @@ pub(crate) fn table_layout_contents(
     table.margin = margin;
     table.element_scrollbars = element_scrollbars;
     table.table_part = Some(FragmentTablePart::Table);
-    table.children = children;
+    table.children = children.into();
     table.skip_box_decoration = !model.captions.is_empty();
     table.collapsed_table_border_participant = resolved.is_some();
     if let Some(borders) = resolved {
@@ -3358,7 +3358,7 @@ mod tests {
         let mut replay = root.children[0].clone();
         replay.is_first_for_node = true;
         replay.is_last_for_node = true;
-        root.children = vec![replay.clone(), replay];
+        root.children = vec![replay.clone(), replay].into();
         populate_column_background_positioning(&doc, &mut root);
         for replay in &root.children {
             assert_eq!(

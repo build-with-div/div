@@ -891,7 +891,7 @@ fn layout_ruby_atomic(
             node_id,
             PhysicalSize::new(inline_size, base_height + annotation_height),
         );
-        fragment.children = children;
+        fragment.children = children.into();
         fragment.first_baseline = Some(exported_baseline);
         fragment.last_baseline = Some(exported_baseline);
         fragment.baseline_offset = exported_baseline.to_f32();
@@ -963,7 +963,7 @@ fn layout_ruby_atomic(
     };
 
     let mut fragment = Fragment::new_box(node_id, PhysicalSize::new(inline_size, ruby_height));
-    fragment.children = children;
+    fragment.children = children.into();
     fragment.first_baseline = Some(exported_baseline);
     fragment.last_baseline = Some(exported_baseline);
     fragment.baseline_offset = exported_baseline.to_f32();
@@ -1178,7 +1178,7 @@ fn materialize_inline_line_child(
             fragment.border = border;
             fragment.padding = padding;
             fragment.margin = margin;
-            fragment.children = children;
+            fragment.children = children.into();
             fragment.is_first_for_node = record.is_first;
             fragment.is_last_for_node = record.is_last;
             fragment.is_inline_box_fragment = true;
@@ -1215,7 +1215,7 @@ fn coalesce_trailing_empty_inline_end(line_fragments: &mut [Fragment]) {
                 retained.push(child);
             }
         }
-        fragment.children = retained;
+        fragment.children = retained.into();
     }
 
     fn last_inline_for_node_mut(fragment: &mut Fragment, node_id: NodeId) -> Option<&mut Fragment> {
@@ -2381,7 +2381,7 @@ pub(crate) fn inline_layout_from_items_with_layout(
     let border_box_size = PhysicalSize::new(border_box_inline, intrinsic_block_size);
 
     let mut fragment = Fragment::new_box(node_id, border_box_size);
-    fragment.children = line_fragments;
+    fragment.children = line_fragments.into();
     fragment.first_baseline = first_baseline;
     fragment.last_baseline = last_baseline;
 
@@ -3290,7 +3290,7 @@ pub fn resume_inline_from_break_token(
     };
 
     resumed_fragment.size.height = total_block;
-    resumed_fragment.children = adjusted_children;
+    resumed_fragment.children = adjusted_children.into();
     resumed_fragment.break_token = None;
 
     // Update baselines.
@@ -3721,7 +3721,7 @@ pub(crate) fn inline_layout_for_children_with_layout(
     let border_box_size = PhysicalSize::new(border_box_inline, intrinsic_block_size);
 
     let mut fragment = Fragment::new_box(node_id, border_box_size);
-    fragment.children = line_fragments;
+    fragment.children = line_fragments.into();
     fragment.first_baseline = first_baseline;
     fragment.last_baseline = last_baseline;
 

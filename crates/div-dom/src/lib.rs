@@ -9,11 +9,13 @@
 //! that the layout algorithm traverses.
 
 mod attributes;
+mod layout_changes;
 mod namespace;
 mod top_layer;
 mod tree;
 
 pub use attributes::{Attribute, Attributes};
+pub use layout_changes::LayoutChange;
 pub use namespace::{
     attribute_name_parts, element_name_parts, is_valid_element_name, AttributeNamespace, NameError,
     Namespace,

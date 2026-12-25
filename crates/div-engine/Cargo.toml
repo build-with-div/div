@@ -23,6 +23,7 @@ div-text = { version = "=0.2.0", path = "../div-text" }
 unicode-segmentation = "1.10"
 
 [dev-dependencies]
+div-layout = { version = "=0.2.0", path = "../div-layout", features = ["check-retained-layout"] }
 div-style = { version = "=0.2.0", path = "../div-style", features = ["constructor-tokens"] }
 png = "0.17"
 serde_json = "1.0"

@@ -17,6 +17,7 @@ use div_style::{
 };
 
 use crate::attributes::Attributes;
+use crate::layout_changes::NodeArena;
 use crate::namespace::{AttributeNamespace, Namespace};
 
 /// Encoded raster or static-SVG bytes owned by a document.
@@ -65,7 +66,7 @@ impl CanvasSlotId {
 /// (RFC 0008 §1).
 pub type CanvasFrame = std::sync::Arc<dyn std::any::Any + Send + Sync>;
 
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ReplacedContent {
     pub resource: ReplacedResourceKind,
     pub intrinsic_width: Option<f32>,
@@ -325,7 +326,7 @@ pub struct NodeData {
     pub style: ComputedStyle,
     /// The computed style in CSS pixels, kept only where it differs from
     /// `style`. Read it through [`NodeData::computed_style`].
-    computed: Option<Box<ComputedStyle>>,
+    pub(crate) computed: Option<Box<ComputedStyle>>,
 
     /// Identity and originating element for generated boxes. Pseudo boxes
     /// otherwise participate in layout and paint exactly like authored nodes.
@@ -353,7 +354,7 @@ pub struct NodeData {
     pub replaced: Option<ReplacedContent>,
     /// `replaced` with its natural size in CSS pixels, kept only where it
     /// differs.
-    natural: Option<ReplacedContent>,
+    pub(crate) natural: Option<ReplacedContent>,
     /// Original encoded HTML for a statically lowered embedded document.
     /// Its generated child viewport supplies layout and paint without a live
     /// browsing context or script runtime.
@@ -498,7 +499,7 @@ impl NodeData {
 /// without any parsing, events, or script execution. It's just a tree.
 #[derive(Clone)]
 pub struct Document {
-    nodes: Vec<NodeData>,
+    pub(crate) nodes: NodeArena,
     free_nodes: Vec<u32>,
     /// Whether each arena entry is in `free_nodes`, by index.
     released: Vec<bool>,
@@ -540,7 +541,7 @@ impl Document {
         device_scale_factor: f64,
     ) -> Self {
         let mut doc = Self {
-            nodes: Vec::new(),
+            nodes: NodeArena::new(),
             free_nodes: Vec::new(),
             released: Vec::new(),
             root: NodeId::NONE,
@@ -673,6 +674,7 @@ impl Document {
     #[doc(hidden)]
     pub fn set_zoom(&mut self, raster_configuration: RasterConfiguration, zoom: f64) {
         debug_assert!(zoom.is_finite() && zoom > 0.0);
+        self.nodes.everything_changed();
         let css_pixels = self.zoom == 1.0;
         self.raster_configuration = raster_configuration.at_display_scale(zoom);
         self.device_scale_factor = 1.0;
@@ -749,7 +751,7 @@ impl Document {
     ) {
         self.raster_configuration = raster_configuration;
         self.device_scale_factor = device_scale_factor;
-        for node in &mut self.nodes {
+        for node in self.nodes.iter_mut() {
             node.style
                 .set_raster_context(raster_configuration, device_scale_factor);
         }
@@ -787,6 +789,10 @@ impl Document {
     #[doc(hidden)]
     pub fn install_resolved_style(&mut self, node: NodeId, mut style: ComputedStyle) {
         style.set_raster_context(self.raster_configuration, self.device_scale_factor);
+        let current = &self.nodes[node.index()];
+        if current.computed.is_none() && current.style == style {
+            return;
+        }
         let node = &mut self.nodes[node.index()];
         node.style = style;
         node.computed = None;
@@ -869,6 +875,7 @@ impl Document {
         &mut self,
         font_collection: std::sync::Arc<div_text::FontCollection>,
     ) {
+        self.nodes.everything_changed();
         self.font_collection = font_collection;
     }
 
@@ -1184,7 +1191,7 @@ impl Document {
                 let generated = resolve_generated_items(
                     items,
                     origin,
-                    &self.nodes,
+                    self.nodes.as_slice(),
                     counters,
                     quote_depth,
                     &style.quotes,
@@ -1490,6 +1497,7 @@ impl Document {
             self.root,
             "legacy canvas body must be a direct child of the viewport"
         );
+        self.nodes.everything_changed();
         self.legacy_canvas_body = Some(body);
     }
 

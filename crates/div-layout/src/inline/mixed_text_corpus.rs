@@ -9,10 +9,10 @@ use div_geometry::Length;
 use div_style::*;
 
 /// A deterministic sequence of choices.
-struct Choices(u64);
+pub(crate) struct Choices(pub(crate) u64);
 
 impl Choices {
-    fn below(&mut self, limit: usize) -> usize {
+    pub(crate) fn below(&mut self, limit: usize) -> usize {
         // SplitMix64.
         self.0 = self.0.wrapping_add(0x9e37_79b9_7f4a_7c15);
         let mut z = self.0;
@@ -21,16 +21,16 @@ impl Choices {
         ((z ^ (z >> 31)) % limit as u64) as usize
     }
 
-    fn one_in(&mut self, odds: usize) -> bool {
+    pub(crate) fn one_in(&mut self, odds: usize) -> bool {
         self.below(odds) == 0
     }
 
-    fn of<T: Copy>(&mut self, options: &[T]) -> T {
+    pub(crate) fn of<T: Copy>(&mut self, options: &[T]) -> T {
         options[self.below(options.len())]
     }
 }
 
-const TEXTS: [&str; 20] = [
+pub(crate) const TEXTS: [&str; 20] = [
     "plain words that wrap over a line or two",
     " ",
     "  leading and   doubled spaces  ",
@@ -54,7 +54,7 @@ const TEXTS: [&str; 20] = [
 ];
 
 /// Take the parent's inherited text properties.
-fn inherit(style: &mut ComputedStyleFields, parent: &ComputedStyle) {
+pub(crate) fn inherit(style: &mut ComputedStyleFields, parent: &ComputedStyle) {
     style.font_family = parent.font_family.clone();
     style.font_size = parent.font_size;
     style.font_weight = parent.font_weight;
@@ -341,7 +341,7 @@ impl Corpus {
 }
 
 /// The document of `seed`, and its text nodes.
-pub(super) fn document(seed: u64) -> (Document, Vec<NodeId>) {
+pub(crate) fn document(seed: u64) -> (Document, Vec<NodeId>) {
     let doc = Document::new();
     let root = doc.root();
     let mut corpus = Corpus {
@@ -368,7 +368,7 @@ pub(super) fn document(seed: u64) -> (Document, Vec<NodeId>) {
 }
 
 /// Change one text of the document, as an edit does.
-pub(super) fn edit(doc: &mut Document, texts: &[NodeId], step: usize) {
+pub(crate) fn edit(doc: &mut Document, texts: &[NodeId], step: usize) {
     if let Some(&id) = texts.get(step * 7 % texts.len().max(1)) {
         doc.node_mut(id).text = Some(TEXTS[(step + 5) % TEXTS.len()].to_owned());
     }
