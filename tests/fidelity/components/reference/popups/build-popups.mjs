@@ -43,6 +43,7 @@ const GLOBALS_IMPORTS = [
 const ENTRY_IMPORTS = [
   '@import "tailwindcss" source(none);',
   '@source "./pages/*.html";',
+  '@source "./pages/classes.txt";',
   '@import "tw-animate-css";',
   '@import "./shadcn/tailwind.css";',
 ]
@@ -85,6 +86,15 @@ function compileCss(scratch, pages) {
   fs.copyFileSync(path.join(ROOT, "shadcn/tailwind.css"), path.join(dir, "shadcn/tailwind.css"))
   fs.mkdirSync(path.join(dir, "pages"))
   for (const [name, text] of pages) fs.writeFileSync(path.join(dir, "pages", name), text)
+  // The dumped markup escapes `&` in class names (`[&amp;_svg]:size-4`),
+  // which Tailwind's scanner can't read: give it the class lists unescaped.
+  const classes = new Set()
+  for (const [, text] of pages) {
+    for (const match of text.matchAll(/ class="([^"]*)"/g)) {
+      classes.add(match[1].replaceAll("&quot;", '"').replaceAll("&#39;", "'").replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&"))
+    }
+  }
+  fs.writeFileSync(path.join(dir, "pages", "classes.txt"), [...classes].join("\n") + "\n")
   const input = path.join(dir, "popups.input.css")
   const output = path.join(dir, "popups.css")
   fs.writeFileSync(
