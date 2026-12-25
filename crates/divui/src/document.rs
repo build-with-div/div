@@ -141,7 +141,7 @@ pub(crate) struct DocumentInner {
     /// the document is created.
     body: NodeHandle,
     pub listeners: RefCell<crate::listener_store::ListenerStore>,
-    pub resource_provider: RefCell<Option<Box<ResourceProvider>>>,
+    pub resource_provider: RefCell<Option<Rc<ResourceProvider>>>,
     pub clipboard: RefCell<String>,
     pub(crate) composition_target: Cell<Option<NodeHandle>>,
     pub(crate) keyboard_activation: Cell<Option<(NodeHandle, u64)>>,
@@ -2214,19 +2214,24 @@ impl Document {
         self.with_engine(|engine| engine.can_edit_text(target).unwrap_or(false))
     }
 
+    /// Supply in-memory resources by source name. With [`crate::PanicPolicy::Report`],
+    /// a provider panic is reported and that resource is treated as failed.
     pub fn set_resource_provider<F>(&self, callback: F) -> Result<(), Error>
     where
         F: Fn(&str) -> Option<Vec<u8>> + 'static,
     {
-        *self
-            .inner
-            .resource_provider
-            .try_borrow_mut()
-            .map_err(|_| Error::ReentrantMutation)? = Some(Box::new(callback));
         self.with_engine_mut(|engine| {
             engine.retry_css_images();
             Ok(())
-        })
+        })?;
+        let previous = self
+            .inner
+            .resource_provider
+            .try_borrow_mut()
+            .map_err(|_| Error::ReentrantMutation)?
+            .replace(Rc::new(callback));
+        drop(previous);
+        Ok(())
     }
 
     pub fn register_image_resource(
@@ -2251,17 +2256,12 @@ impl Document {
         mime_type: &str,
         sha256: &str,
     ) -> Result<Option<ImageResourceId>, Error> {
-        let bytes = {
-            let provider = self
-                .inner
-                .resource_provider
-                .try_borrow()
-                .map_err(|_| Error::ReentrantMutation)?;
-            provider.as_ref().and_then(|provider| provider(source))
-        };
-        bytes
-            .map(|bytes| self.register_image_resource(source, mime_type, sha256, bytes))
-            .transpose()
+        match self.lookup_resource(source)? {
+            crate::resource_provider::ResourceLookup::Provided(bytes) => self
+                .register_image_resource(source, mime_type, sha256, bytes)
+                .map(Some),
+            _ => Ok(None),
+        }
     }
 
     pub(crate) fn add_listener(
