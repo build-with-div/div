@@ -181,7 +181,11 @@ impl Engine {
                 let mut first = None;
                 for &option in &options {
                     if self.option_value(option)? == control.value {
-                        if self.controls.get(&option.index).is_some_and(|it| it.selected) {
+                        if self
+                            .controls
+                            .get(&option.index)
+                            .is_some_and(|it| it.selected)
+                        {
                             return Ok(vec![option]);
                         }
                         first = first.or(Some(option));
