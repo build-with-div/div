@@ -41,3 +41,24 @@ button {
     cursor: grab;
 }
 #spring-knob:active { cursor: grabbing; }
+#sequence-chip { display: inline-block; margin-left: 14px; }
+#sequence-mark { display: inline-block; color: #f7dc7b; }
+#layout-list { padding-left: 0; margin: 8px 0 0; list-style: none; }
+#layout-list li {
+    box-sizing: border-box;
+    width: 144px;
+    margin-top: 4px;
+    padding: 4px 8px;
+    background: #415676;
+    border-radius: 4px;
+    transform-origin: 0 0;
+}
+#layout-list.wide li { width: 240px; }
+@keyframes motion-title { from { opacity: 0.5; } to { opacity: 1; } }
+h1 { animation: motion-title 240ms linear; }
+button { transition: background-color 180ms linear; }
+button:hover { background: #a5f3fc; }
+@media (prefers-reduced-motion: reduce) {
+    h1 { animation: none; }
+    button { transition: none; }
+}

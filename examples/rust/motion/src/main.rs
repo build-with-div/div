@@ -2,6 +2,8 @@
 
 mod entrance;
 mod gesture;
+mod layout;
+mod sequence;
 mod spring;
 #[cfg(test)]
 mod tests;
@@ -16,7 +18,9 @@ fn view() -> ViewNode {
         <main>
             <h1>"Motion playground"</h1>
             <p>"Interrupt any animation and try it again."</p>
+            {sequence::panel()}
             {gesture::panel()}
+            {layout::panel()}
             {entrance::panel()}
         </main>
     }
