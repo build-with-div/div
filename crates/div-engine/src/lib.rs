@@ -18,6 +18,7 @@ mod element_dimensions;
 mod font_face_sheet;
 mod focus_navigation;
 mod foreign_elements;
+mod form_validation;
 mod forms;
 mod generated_boxes;
 mod hit_geometry;
@@ -31,6 +32,9 @@ mod keyboard_scroll;
 mod match_media;
 mod node_tree;
 mod offset_metrics;
+mod page_layout;
+mod page_selection;
+mod page_text;
 mod popover;
 mod removed_nodes;
 mod resize_observation;
@@ -40,6 +44,7 @@ mod scroll_button;
 mod scroll_into_view;
 mod scroll_notifications;
 mod scroll_overflow;
+mod selected_paint;
 mod selector_match;
 mod svg_presentation;
 mod table_spans;
@@ -56,6 +61,7 @@ pub use scroll_button::{
 
 pub use canvas_element::{CanvasContextSettings, CanvasSource};
 pub use focus_navigation::PressFocus;
+pub use form_validation::Validity;
 pub use forms::{ClickActivation, EnterKeyAction, ImplicitSubmission};
 pub use keyboard_scroll::ScrollGranularity;
 pub use match_media::MediaQueryListId;
@@ -90,6 +96,7 @@ pub use interaction::{
 };
 
 pub use text_caret::CaretMove;
+pub use page_selection::{PagePoint, PagePress, PageSelection, SelectionMove};
 pub use text_entry::{TextEdit, TextEntry};
 
 use authored_source::NativeStyleSource;
@@ -501,6 +508,7 @@ pub struct Engine {
     pointer_capture: HashMap<u64, NodeHandle>,
     pointers: interaction::PointerStates,
     text_entry: text_caret::TextPress,
+    page_selection: page_selection::PageSelectionState,
     hover_paths: HashMap<u64, Vec<NodeHandle>>,
     /// Each pressed pointer's press target, which a release activates.
     /// Removing it drops the entry, so that release clicks nothing.
@@ -643,6 +651,7 @@ impl Engine {
             pointer_capture: HashMap::new(),
             pointers: interaction::PointerStates::default(),
             text_entry: Default::default(),
+            page_selection: Default::default(),
             hover_paths: HashMap::new(),
             active_pointers: HashMap::new(),
             active_chains: HashMap::new(),
@@ -3508,6 +3517,7 @@ impl Engine {
             .as_ref()
             .expect("visual dirtiness always establishes a fragment")
             .clone();
+        self.sync_selected_text()?;
         let mut changes = self.paint_changes.take();
         if matches!(&changes, div_paint::RecordingChanges::Nodes(nodes) if nodes.is_empty()) {
             // Something asked for a frame without naming what changed.

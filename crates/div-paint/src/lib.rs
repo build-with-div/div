@@ -27,6 +27,7 @@ mod painter;
 mod partial_raster;
 mod recording_reuse;
 mod render;
+mod selection_painter;
 mod source_layer_program;
 mod surface_program;
 mod svg;

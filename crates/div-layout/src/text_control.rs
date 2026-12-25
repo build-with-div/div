@@ -152,6 +152,14 @@ fn shown_text(source: &str, base: usize, style: &ComputedStyle, masked: bool) ->
     Shown { text, offsets }
 }
 
+/// The width of a space in an element's font.
+pub fn space_width(doc: &Document, style: &ComputedStyle) -> f32 {
+    let font = doc.resolve_font(style_to_font_description(style));
+    TextShaper::new()
+        .shape(" ", &font, TextDirection::Ltr)
+        .width()
+}
+
 struct Breaker<'a> {
     style: &'a ComputedStyle,
     font: &'a Font,

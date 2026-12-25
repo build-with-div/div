@@ -13,9 +13,8 @@
 //! - Space checks the focused radio (a button's activation); a click does
 //!   too. Enter does nothing, as for a native radio button.
 //!
-//! The value is controlled or uncontrolled through [`Controllable`]. Div
-//! has no hidden native radio inputs here, so the group does not take part
-//! in form submission.
+//! The value is controlled or uncontrolled through [`Controllable`]. Each
+//! item has a hidden native radio for the form ([`RadioGroupState::form_input`]).
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -25,6 +24,7 @@ use div::prelude::{
 };
 
 use super::controllable::{Controllable, OnChange};
+use super::form_input::FormInput;
 use super::id::unique_id;
 use super::keys::{Held, Key};
 use super::roving_focus::{
@@ -47,6 +47,11 @@ pub struct RadioGroupOptions {
     pub disabled: bool,
     /// Sets `aria-required="true"` on the group.
     pub required: bool,
+    /// The name the form's data has the value under. Without one, and
+    /// outside a named field, nothing is sent.
+    pub name: Option<String>,
+    /// The id of the form that owns the control, when that isn't an ancestor.
+    pub form: Option<String>,
     /// The arrow keys that move between items, also given as
     /// `aria-orientation`; both axes when `None`, as the APG pattern has it.
     pub orientation: Option<Orientation>,
@@ -64,6 +69,8 @@ impl Default for RadioGroupOptions {
             on_value_change: None,
             disabled: false,
             required: false,
+            name: None,
+            form: None,
             orientation: None,
             dir: Direction::Ltr,
             looping: true,
@@ -82,6 +89,13 @@ struct RadioGroup {
     value: Controllable<Option<String>>,
     disabled: bool,
     required: bool,
+    name: Option<String>,
+    form: Option<String>,
+    /// The radios' name when the application gives none, so that they are
+    /// still one group. The form's data has it too.
+    group_name: String,
+    /// The value a reset of the form returns to.
+    initial: Option<String>,
     orientation: Option<Orientation>,
     dir: Direction,
     roving: RovingFocusGroup,
@@ -110,11 +124,16 @@ impl RadioGroupState {
             Some(signal) => Controllable::controlled(signal, on_change),
             None => Controllable::uncontrolled(options.default_value, on_change),
         };
+        let initial = value.get_untracked();
         Self {
             group: Rc::new(RadioGroup {
                 value,
                 disabled: options.disabled,
                 required: options.required,
+                name: options.name,
+                form: options.form,
+                group_name: unique_id("radio-group"),
+                initial,
                 orientation: options.orientation,
                 dir: options.dir,
                 roving: RovingFocusGroup::new(RovingFocusOptions {
@@ -280,6 +299,37 @@ impl RadioGroupState {
             }
         });
         item
+    }
+
+    /// The native radio that the form reads for `item`, the item `value`,
+    /// for right after it in the document ([`super::form_input`]). `name`
+    /// stands in for the option. `None` when the form has no use for one: no
+    /// name, and not required.
+    pub fn form_input(
+        &self,
+        item: &Element,
+        value: &str,
+        disabled: bool,
+        name: Option<&str>,
+    ) -> Option<Element> {
+        let own = &self.group;
+        let name = match own.name.as_deref().or(name) {
+            Some(name) => name,
+            None if own.required => &own.group_name,
+            None => return None,
+        };
+        let options = FormInput {
+            kind: "radio",
+            name: Some(name),
+            form: own.form.as_deref(),
+            required: own.required,
+            disabled: disabled || own.disabled,
+        };
+        let (state, own_value) = (self.clone(), value.to_owned());
+        let checked = move || state.is_checked(&own_value);
+        let state = self.clone();
+        let reset = move || state.group.value.restore(state.group.initial.clone());
+        Some(options.checkable(item, value, checked, reset))
     }
 
     /// The indicator of the item `value`: a `span` with the item's
