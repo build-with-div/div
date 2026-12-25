@@ -9,4 +9,13 @@ What changed, so that the branch `next` passes the cheap CI gates before one pul
 
 **Verify**: `python tools/style/generate_properties.py --check`, `python tools/licensing/check_provenance.py --base origin/main`, `python tools/release/generate_v02_contract.py --check`, `git diff --check origin/main...HEAD`.
 
-**Still open**: `generate_renderer_contract.py --check` (the new `inline-size` row moves six WPT script cases to pending; the frozen expanded-v35 manifest needs a successor) and provenance citations of WPT canvas files in `tests/wpt-script/tests/canvas/` (need a ledger row). Pre-existing warnings in files unchanged since main are left. Not run here: the full test suites, pixel-compare, and the WPT script and dialog coverage checks, whose WPT data is not on this machine.
+- **Restored**: `tools/qualification/native_collapsed_tables/pinned-source-receipt.json` and its provenance baseline lines, byte for byte from main; its removal was not approved.
+- **Expanded-v36 tool**: `tools/qualification/revise_expanded_manifest.py` writes the policy-only successor of expanded-v35 (audit v5 from the contract generator, the same 201 additions, a record of every pending candidate) and moves the v35 and audit v4 references. Its dry run at `next`'s current tip: pending 35 to 41 (six `inline-size` cases from 27d259bb), non-visual 157 to 151, exact 201. It runs once `next` is frozen.
+
+**Verify**: `python tools/style/generate_properties.py --check` and `python -m unittest tools.style.test_generate_properties`, `python tools/licensing/check_provenance.py --base origin/main`, `python tools/release/generate_v02_contract.py --check`, `git diff --check origin/main...HEAD`. Windows, through the build kit: `check --all-targets` of every workspace package but pixel-compare; the CI desktop feature set; divui with `async,http,testing`; div-platform alone; divui with Rust 1.85.
+
+**Still open** (named gaps):
+- `generate_renderer_contract.py --check` fails until expanded-v36 is made (`expanded manifest candidate audit hash changed`).
+- `check_provenance.py`: five WPT canvas citations in the generated `tests/wpt-script/tests/canvas/` need a ledger row from the licence guard.
+- Follow-up (hardening, after the census pair): a complete four-profile matrix run of v36, then `requalify_expanded_manifest.py` for a measured v37.
+- Pre-existing warnings in files unchanged since main are left. Not run here: the test suites, pixel-compare, and the WPT script and dialog coverage checks, whose WPT data is not on this machine.
