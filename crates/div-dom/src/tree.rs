@@ -17,6 +17,7 @@ use div_style::{
 };
 
 use crate::attributes::Attributes;
+use crate::identity::Identity;
 use crate::layout_changes::NodeArena;
 use crate::namespace::{AttributeNamespace, Namespace};
 
@@ -45,6 +46,8 @@ pub enum ReplacedResourceKind {
     PackagedDocument(ImageResourceId),
     /// A `<canvas>` element's slot in the document's frame table.
     Canvas(CanvasSlotId),
+    /// An outer `svg` element, painted from its own subtree.
+    InlineSvg,
 }
 
 /// A canvas element's slot in the document's frame table (RFC 0008 §1).
@@ -321,6 +324,10 @@ pub struct NodeData {
     pub namespace: Namespace,
     /// The namespace prefix the element was created with.
     pub prefix: Option<LocalName>,
+    /// Which of `div_style::SVG_INHERITED_PROPERTIES` an SVG element declares
+    /// itself, a bit for each.
+    #[doc(hidden)]
+    pub svg_declared: u32,
     /// The used style: layout, paint and hit testing read it. Its lengths are
     /// multiplied by [`Document::zoom`].
     pub style: ComputedStyle,
@@ -433,6 +440,7 @@ impl NodeData {
             created_name: None,
             namespace: Namespace::Html,
             prefix: None,
+            svg_declared: 0,
             style,
             computed: None,
             pseudo_kind: None,
@@ -497,8 +505,13 @@ impl NodeData {
 ///
 /// This is the native equivalent of Blink's `Document` + DOM tree, but
 /// without any parsing, events, or script execution. It's just a tree.
+///
+/// Layout keeps results between layouts. The arena records every change of
+/// a node; whatever sets another field that layout reads has to report it
+/// with `NodeArena::changed` or `NodeArena::everything_changed`.
 #[derive(Clone)]
 pub struct Document {
+    identity: Identity,
     pub(crate) nodes: NodeArena,
     free_nodes: Vec<u32>,
     /// Whether each arena entry is in `free_nodes`, by index.
@@ -541,6 +554,7 @@ impl Document {
         device_scale_factor: f64,
     ) -> Self {
         let mut doc = Self {
+            identity: Identity::new(),
             nodes: NodeArena::new(),
             free_nodes: Vec::new(),
             released: Vec::new(),
@@ -859,6 +873,12 @@ impl Document {
     #[doc(hidden)]
     pub fn apply_internal_style(&mut self, node: NodeId, value: RendererInternalStyleValue) {
         self.edit_computed_style(node, |style| value.apply_to(style));
+    }
+
+    /// A number no other document in this process has, a clone included.
+    /// Unlike its address, it is never used again after the document is gone.
+    pub fn identity(&self) -> u64 {
+        self.identity.get()
     }
 
     pub fn font_collection(&self) -> &std::sync::Arc<div_text::FontCollection> {

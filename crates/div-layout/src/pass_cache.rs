@@ -21,7 +21,7 @@ use crate::exclusions::ExclusionSpace;
 use crate::fragment::Fragment;
 use crate::intrinsic_sizing::IntrinsicSizes;
 use crate::layout_context::LayoutDocument;
-use div_dom::NodeId;
+use div_dom::{Document, NodeId};
 use div_geometry::{BfcOffset, BoxStrut, LayoutUnit, WritingDirectionMode};
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -113,7 +113,8 @@ impl SpaceKey {
     }
 }
 
-/// The identity of the document, and the box.
+/// The document's identity and the box. Not the document's address: a pass
+/// lays out short-lived documents too, one after another in the same place.
 type BoxId = (u64, NodeId);
 
 #[derive(Default)]
@@ -155,7 +156,12 @@ impl Drop for Scope {
 /// The box in the plain document, when `doc` is one. Wrapping contexts
 /// override styles or children, so their results are not the document's.
 fn plain_box(doc: &dyn LayoutDocument, node: NodeId) -> Option<BoxId> {
-    (doc.context_id() == 0).then(|| (doc.source_document().identity(), node))
+    let source = doc.source_document();
+    std::ptr::eq(
+        doc as *const dyn LayoutDocument as *const u8,
+        source as *const Document as *const u8,
+    )
+    .then(|| (source.identity(), node))
 }
 
 /// Lays a flex item out through the memo when one is active.

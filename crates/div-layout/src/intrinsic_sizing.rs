@@ -1101,6 +1101,10 @@ fn compute_intrinsic_block_sizes_uncached(
                 || (child.style.float == div_style::Float::None
                     && (is_inline_level(&child.style) || child.tag == ElementTag::Text))
         });
+    // Tests compare with a layout that measures every child.
+    #[cfg(test)]
+    let measured_as_inline_items =
+        measured_as_inline_items && crate::inline::collected_items::enabled();
     let children_measured_alone: &[NodeId] = if measured_as_inline_items {
         &[]
     } else {

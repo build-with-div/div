@@ -1,7 +1,7 @@
 //! Generated documents changed at random and laid out through a cache.
 //! [`LayoutCache::layout`] compares each layout with a full one in tests.
 
-use div_dom::{Document, ElementTag, NodeId, ReplacedContent, ReplacedResourceKind};
+use div_dom::{Document, ElementTag, NodeId, ReplacedContent, ReplacedResourceKind, TopLayerBox};
 use div_geometry::{LayoutUnit, Length};
 use div_style::*;
 
@@ -113,7 +113,7 @@ impl Page {
 
     /// Change one property of a box.
     fn change_style(&mut self, node: NodeId) {
-        let pick = self.choices.below(40);
+        let pick = self.choices.below(42);
         let (length, edge) = (self.length(), self.edge());
         let display = self.choices.of(&DISPLAYS);
         let position = self.choices.of(&[
@@ -173,13 +173,7 @@ impl Page {
             }
             29 => style.font_size = if flag { 11.0 } else { 19.0 },
             30 => style.line_height = LineHeight::Length(if flag { 14.0 } else { 27.0 }),
-            31 => {
-                style.direction = if flag {
-                    Direction::Rtl
-                } else {
-                    Direction::Ltr
-                }
-            }
+            31 => style.direction = if flag { Direction::Rtl } else { Direction::Ltr },
             32 => {
                 style.writing_mode = if flag {
                     WritingMode::VerticalRl
@@ -205,6 +199,10 @@ impl Page {
                 }
             }
             38 => style.row_gap = Some(edge),
+            39 | 40 => {
+                style.native_transform =
+                    flag.then(|| TransformList(vec![TransformOperation::Scale(1.0 + number, 2.0)]));
+            }
             _ => style.vertical_align = VerticalAlign::Middle,
         });
     }
@@ -271,6 +269,23 @@ impl Page {
                 self.width = self.choices.of(&[320, 420, 500]);
                 format!("viewport width {}", self.width)
             }
+            5 | 6 if is_plain => {
+                let mut boxes = self.doc.top_layer().to_vec();
+                if self.doc.is_in_top_layer(node) {
+                    boxes.retain(|entry| entry.node != node);
+                } else {
+                    boxes.push(TopLayerBox {
+                        node,
+                        backdrop: ComputedStyle::default(),
+                    });
+                    self.doc.update_resolved_style(node, |style| {
+                        style.display = Display::Block;
+                        style.position = Position::Absolute;
+                    });
+                }
+                self.doc.set_top_layer(boxes);
+                format!("top layer {node:?}")
+            }
             _ => {
                 self.change_style(node);
                 format!("style of {node:?}")
@@ -297,11 +312,38 @@ fn print_tree(doc: &Document, node: NodeId, depth: usize) {
         };
     }
     show!(
-        display, position, float, clear, width, height, min_width, min_height, max_width,
-        max_height, margin_top, margin_bottom, margin_left, padding_top, padding_left,
-        border_top_width, top, left, overflow_x, flex_grow, flex_basis, flex_direction, flex_wrap,
-        font_size, line_height, direction, writing_mode, column_count, box_sizing, text_align,
-        row_gap, vertical_align
+        display,
+        position,
+        float,
+        clear,
+        width,
+        height,
+        min_width,
+        min_height,
+        max_width,
+        max_height,
+        margin_top,
+        margin_bottom,
+        margin_left,
+        padding_top,
+        padding_left,
+        border_top_width,
+        top,
+        left,
+        overflow_x,
+        flex_grow,
+        flex_basis,
+        flex_direction,
+        flex_wrap,
+        font_size,
+        line_height,
+        direction,
+        writing_mode,
+        column_count,
+        box_sizing,
+        text_align,
+        row_gap,
+        vertical_align
     );
     let text = data.text.as_deref().unwrap_or_default();
     eprintln!("{:depth$}{node:?} {:?} {text:?}{set}", "", data.tag);

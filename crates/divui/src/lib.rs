@@ -92,7 +92,11 @@ pub mod signal;
 
 // ─── DOM wrapper modules ────────────────────────────────────
 
+#[doc(hidden)]
+#[path = "attribute.rs"]
+pub mod __attribute;
 mod animation_frame;
+pub use __attribute::{AttributeValue, ClassValue};
 pub use animation_frame::AnimationFrameHandle;
 mod reported_error;
 pub use reported_error::ReportedError;
@@ -115,9 +119,17 @@ pub mod document;
 pub mod element;
 mod element_names;
 pub mod events;
+mod image;
 mod keyboard;
 pub mod node;
+mod node_ref;
+mod sha256;
+#[doc(hidden)]
+pub use node_ref::{__call_ref, __forward_ref};
+pub use node_ref::{create_node_ref, ElementRef, NodeRef};
 pub mod pointer;
+mod runtime_style;
+mod scoped_style;
 pub mod scroll_button;
 pub mod style;
 mod style_preset;
@@ -148,13 +160,16 @@ pub mod http;
 pub mod menu;
 #[cfg(feature = "menu")]
 mod menu_bar;
+pub mod paths;
 #[cfg(feature = "async")]
 mod resource;
+pub mod shell;
 #[cfg(feature = "async")]
 pub mod task;
 #[cfg(feature = "testing")]
 pub mod testing;
 pub mod window;
+mod window_focus;
 
 /// Convenience prelude for common imports.
 pub mod prelude;
@@ -190,6 +205,7 @@ pub use node::{Node, NodeType};
 pub use pointer::{
     Buttons, MouseInfo, Point, PointerId, PointerInfo, PointerInput, PointerInputKind, PointerType,
 };
+pub use scoped_style::ScopedStyle;
 pub use scroll_button::{
     ScrollButton, ScrollButtonAvailability, ScrollButtonDirection, ScrollButtonState,
     ScrollSnapStrictness,
@@ -254,10 +270,12 @@ pub use div_engine::{StyleSheetError, StyleSheetId};
     all(feature = "windows", target_os = "windows")
 ))]
 pub use div_platform::{KeyboardInput, PlatformEvent};
+pub use image::Image;
+pub use shell::system_time_zone;
 
 // ─── Re-exports: proc macros ────────────────────────────────
 
-pub use div_macros::{component, style, stylesheet, view};
+pub use div_macros::{component, css, style, stylesheet, view};
 
 #[cfg(test)]
 mod dialog_oracle_tests;

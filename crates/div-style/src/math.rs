@@ -1222,6 +1222,35 @@ impl MathFunction {
         }
     }
 
+    /// The computed value of a length property: signed for the SVG
+    /// coordinates and `stroke-dashoffset`, else non-negative.
+    #[doc(hidden)]
+    pub fn length_for(
+        &self,
+        property: crate::StyleProperty,
+        resolver: &MathResolver,
+    ) -> Option<Length> {
+        if !property.is_signed_svg_length() {
+            return self.sizing_length(resolver);
+        }
+        match self.category() {
+            MathCategory::Length => Some(Length::px(clamp_double(compute_double(
+                &self.root, resolver,
+            )) as f32)),
+            MathCategory::Percent => Some(Length::percent(clamp_double(compute_double(
+                &self.root, resolver,
+            )) as f32)),
+            MathCategory::LengthPercent => {
+                let (pixels, percent) = to_pixels_and_percent(&self.root, resolver)?;
+                Some(Length::calc_percent_px(
+                    clamp_float(percent),
+                    clamp_float(pixels),
+                ))
+            }
+            MathCategory::Number | MathCategory::Intermediate => None,
+        }
+    }
+
     /// Blink's `StyleBuilderConverter::ConvertLineHeight` for a math
     /// function, whose range is non-negative.
     pub fn line_height(&self, resolver: &MathResolver) -> Option<LineHeight> {

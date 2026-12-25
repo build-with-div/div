@@ -347,7 +347,8 @@ impl LayoutCache {
         let doc = &*doc;
         let font_generation = doc.font_collection().generation();
         let results = &mut self.results;
-        let known = (results.document, results.font_generation) == (doc.identity(), font_generation);
+        let known =
+            (results.document, results.font_generation) == (doc.identity(), font_generation);
         results.stats = LayoutCacheStats::default();
         self.unchanged = false;
         let key = SpaceKey::new(space);

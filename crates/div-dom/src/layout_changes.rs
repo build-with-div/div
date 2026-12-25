@@ -7,7 +7,6 @@
 //! no caller has to report what it did.
 
 use std::ops::{Index, IndexMut};
-use std::sync::atomic::{AtomicU64, Ordering};
 
 use crate::{Attribute, Document, NodeData, NodeId};
 use div_style::ComputedStyle;
@@ -33,13 +32,6 @@ pub enum LayoutChange {
 pub(crate) struct NodeArena {
     nodes: Vec<NodeData>,
     journal: Option<Journal>,
-    /// See [`Document::identity`].
-    identity: u64,
-}
-
-fn next_identity() -> u64 {
-    static NEXT: AtomicU64 = AtomicU64::new(1);
-    NEXT.fetch_add(1, Ordering::Relaxed)
 }
 
 /// A copy is a document of its own, whose changes nobody has asked for yet.
@@ -60,6 +52,8 @@ struct Journal {
     touched: Vec<bool>,
     /// Touched nodes as they were; `None` for a node created since.
     before: Vec<(u32, Option<Box<NodeData>>)>,
+    /// Nodes with a change that their data does not show.
+    named: Vec<NodeId>,
 }
 
 impl NodeArena {
@@ -67,7 +61,6 @@ impl NodeArena {
         Self {
             nodes: Vec::new(),
             journal: None,
-            identity: next_identity(),
         }
     }
 
@@ -99,6 +92,13 @@ impl NodeArena {
     }
 
     /// Records a change that is not in one node's data.
+    /// Records a change of `node` that its data does not show.
+    pub(crate) fn changed(&mut self, node: NodeId) {
+        if let Some(journal) = &mut self.journal {
+            journal.named.push(node);
+        }
+    }
+
     pub(crate) fn everything_changed(&mut self) {
         if let Some(journal) = &mut self.journal {
             journal.everything = true;
@@ -137,6 +137,7 @@ fn layout_copy(node: &NodeData) -> NodeData {
         created_name: node.created_name.clone(),
         namespace: node.namespace,
         prefix: node.prefix.clone(),
+        svg_declared: 0,
         style: node.style.clone(),
         computed: None,
         pseudo_kind: node.pseudo_kind,
@@ -173,7 +174,10 @@ fn layout_copy(node: &NodeData) -> NodeData {
 /// it does. Layout checks in debug builds that it reads no other.
 #[doc(hidden)]
 pub fn is_layout_attribute(name: &str) -> bool {
-    matches!(name, "alt" | "contenteditable" | "lang" | "src" | "xml:lang")
+    matches!(
+        name,
+        "alt" | "contenteditable" | "lang" | "src" | "xml:lang"
+    )
 }
 
 fn same_attributes(before: &NodeData, now: &NodeData) -> bool {
@@ -246,6 +250,7 @@ fn compare(before: &NodeData, now: &NodeData) -> Option<LayoutChange> {
         created_name,
         namespace,
         prefix,
+        svg_declared: _,
         style,
         computed: _,
         pseudo_kind,
@@ -315,14 +320,6 @@ fn compare(before: &NodeData, now: &NodeData) -> Option<LayoutChange> {
 }
 
 impl Document {
-    /// A number that no other document of this process has or had, copies of
-    /// this one included. An address tells documents apart only while they
-    /// live: layout makes and drops some of its own.
-    #[doc(hidden)]
-    pub fn identity(&self) -> u64 {
-        self.nodes.identity
-    }
-
     /// Starts recording changes from the document's current state on.
     #[doc(hidden)]
     pub fn track_layout_changes(&mut self) {
@@ -358,6 +355,7 @@ impl Document {
                 parents.extend([old_parent, now.parent]);
             }
         }
+        changes.extend((journal.named.iter()).map(|node| (*node, LayoutChange::Subtree)));
         // A list of children changed, even if its first and last did not.
         changes.extend(
             parents
@@ -394,7 +392,7 @@ impl Document {
 #[cfg(test)]
 mod tests {
     use super::LayoutChange::{Box, Subtree};
-    use crate::{Document, ElementTag, NodeId};
+    use crate::{Document, ElementTag, NodeId, TopLayerBox};
     use div_geometry::Length;
     use div_style::{ComputedStyle, Display};
 
@@ -423,6 +421,29 @@ mod tests {
         assert_eq!(doc.take_layout_changes(), Some(vec![]));
         doc.update_resolved_style(node, |style| style.display = Display::None);
         assert_eq!(doc.take_layout_changes(), Some(vec![(node, Subtree)]));
+    }
+
+    #[test]
+    fn a_box_changes_when_it_enters_or_leaves_the_top_layer() {
+        let mut doc = Document::new();
+        let root = doc.root();
+        let [first, second] = [child(&mut doc, root), child(&mut doc, root)];
+        let boxes = |nodes: &[NodeId]| -> Vec<TopLayerBox> {
+            let entry = |node: &NodeId| TopLayerBox {
+                node: *node,
+                backdrop: ComputedStyle::default(),
+            };
+            nodes.iter().map(entry).collect()
+        };
+        doc.take_layout_changes();
+        doc.set_top_layer(boxes(&[first]));
+        assert_eq!(doc.take_layout_changes(), Some(vec![(first, Subtree)]));
+        doc.set_top_layer(boxes(&[first, second]));
+        assert_eq!(doc.take_layout_changes(), Some(vec![(second, Subtree)]));
+        doc.set_top_layer(boxes(&[second, first]));
+        assert_eq!(doc.take_layout_changes(), Some(vec![]));
+        doc.set_top_layer(boxes(&[second]));
+        assert_eq!(doc.take_layout_changes(), Some(vec![(first, Subtree)]));
     }
 
     #[test]
@@ -466,9 +487,9 @@ mod tests {
         for expected in [(nodes[1], Subtree), (from, Box), (to, Box)] {
             assert!(changes.contains(&expected), "{expected:?} in {changes:?}");
         }
-        assert!(changes.iter().all(|(node, _)| *node != nodes[0]
-            && *node != nodes[2]
-            && *node != last));
+        assert!(changes
+            .iter()
+            .all(|(node, _)| *node != nodes[0] && *node != nodes[2] && *node != last));
     }
 
     #[test]

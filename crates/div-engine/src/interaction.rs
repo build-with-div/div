@@ -193,6 +193,9 @@ pub struct ControlState {
     pub disabled: bool,
     pub checked: bool,
     checked_dirty: bool,
+    /// HTML's dirty value flag: the user or a program has set the live
+    /// value, so the `value` attribute is only its default.
+    pub(crate) value_dirty: bool,
     pub selected: bool,
     pub open: bool,
     pub indeterminate: bool,
@@ -240,6 +243,7 @@ impl ControlState {
             disabled: false,
             checked: false,
             checked_dirty: false,
+            value_dirty: false,
             selected: false,
             open: false,
             indeterminate: false,
@@ -291,6 +295,7 @@ impl ControlState {
 
     fn note_user_edit(&mut self, before: &str) {
         if before != self.value {
+            self.value_dirty = true;
             self.pending_user_edit = true;
         }
     }
@@ -546,6 +551,7 @@ impl Engine {
                 if let Some(target) = target {
                     self.active_pointers.insert(pointer_id, target);
                     self.active_chains.insert(pointer_id, target);
+                    self.window_focus.released = None;
                     // Set before `pointerdown` and `mousedown`, so it holds
                     // even when they are cancelled.
                     self.mouse_press_node = Some(target);
@@ -797,7 +803,11 @@ impl Engine {
                 // hidden after pointer focus.
                 FocusOrigin::Script => {}
             }
-            if let Ok(node) = self.resolve(handle) {
+            if let Some(node) = self
+                .resolve(handle)
+                .ok()
+                .filter(|_| self.has_window_focus())
+            {
                 self.write_engine_attribute(node, "data-divui-focused", Some(""));
             }
             self.dirty.paint = true;
@@ -996,6 +1006,7 @@ impl Engine {
             .controls
             .get_mut(&handle.index)
             .ok_or(EngineError::NotAControl)?;
+        control.value_dirty = true;
         if control.value == value {
             control.note_programmatic_value();
             return Ok(());
@@ -1034,6 +1045,7 @@ impl Engine {
         }
         control.last_committed_value = control.value.clone();
         control.pending_user_edit = false;
+        control.value_dirty = false;
         if default.is_none() {
             let node = self.resolve(handle)?;
             self.write_engine_attribute(node, "value", None);
@@ -1719,6 +1731,12 @@ impl Engine {
     /// control active too, even a disabled one.
     pub fn is_active(&self, handle: NodeHandle) -> Result<bool, EngineError> {
         self.resolve(handle)?;
+        if self.window_focus.released == Some(handle) {
+            return Ok(false);
+        }
+        if self.window_focus.key_pressed == Some(handle) {
+            return Ok(true);
+        }
         for active in self.active_chains.values() {
             let path = self.path_to_root(*active)?;
             if path.contains(&handle) || self.is_labeled_by_any(handle, &path)? {

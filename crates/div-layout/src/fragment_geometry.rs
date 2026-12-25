@@ -156,7 +156,9 @@ pub(crate) fn populate(root: &mut Fragment) {
         return;
     }
     let published = FragmentChanges::find(root, |fragment| {
-        let geometry = fragment.box_geometry.filter(|_| fragment.owns_layout_box())?;
+        let geometry = fragment
+            .box_geometry
+            .filter(|_| fragment.owns_layout_box())?;
         let size = sizes.get(&(fragment.node_id, fragment.anonymous_layout_box.is_some()))?;
         (geometry.stitched_size != *size).then_some(*size)
     });

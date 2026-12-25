@@ -296,8 +296,13 @@ impl Corpus {
             }
             2 => {
                 let table = self.add(parent, ElementTag::Table, Display::Table);
-                for _ in 0..2 {
+                for _ in 0..4 {
                     let row = self.add(table, ElementTag::TableRow, Display::TableRow);
+                    // Text directly in a row gets an anonymous cell.
+                    if self.choices.one_in(2) {
+                        self.text(row);
+                        continue;
+                    }
                     for _ in 0..3 {
                         let cell = self.add(row, ElementTag::TableCell, Display::TableCell);
                         self.inline_content(cell, 1);
@@ -340,7 +345,8 @@ impl Corpus {
     }
 }
 
-/// The document of `seed`, and its text nodes.
+/// The document of `seed`, and its text nodes. Each call makes a document
+/// with a font collection of its own.
 pub(crate) fn document(seed: u64) -> (Document, Vec<NodeId>) {
     let doc = Document::new();
     let root = doc.root();

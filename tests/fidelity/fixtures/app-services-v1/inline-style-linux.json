@@ -1,0 +1,688 @@
+{
+ "chromium": "147.0.7727.50",
+ "platform": "linux",
+ "method": "headless CDP, no layout",
+ "scenarios": {
+  "rewrite_keeps_place": {
+   "steps": [
+    [
+     "set",
+     "color",
+     "red"
+    ],
+    [
+     "set",
+     "width",
+     "1px"
+    ],
+    [
+     "set",
+     "color",
+     "blue"
+    ]
+   ],
+   "records": [
+    {
+     "result": null,
+     "cssText": "color: red;",
+     "attribute": "color: red;",
+     "properties": [
+      "color"
+     ],
+     "values": {
+      "color": "red"
+     },
+     "priorities": []
+    },
+    {
+     "result": null,
+     "cssText": "color: red; width: 1px;",
+     "attribute": "color: red; width: 1px;",
+     "properties": [
+      "color",
+      "width"
+     ],
+     "values": {
+      "color": "red",
+      "width": "1px"
+     },
+     "priorities": []
+    },
+    {
+     "result": null,
+     "cssText": "color: blue; width: 1px;",
+     "attribute": "color: blue; width: 1px;",
+     "properties": [
+      "color",
+      "width"
+     ],
+     "values": {
+      "color": "blue",
+      "width": "1px"
+     },
+     "priorities": []
+    }
+   ]
+  },
+  "remove_and_set_goes_last": {
+   "steps": [
+    [
+     "set",
+     "color",
+     "red"
+    ],
+    [
+     "set",
+     "width",
+     "1px"
+    ],
+    [
+     "remove",
+     "color"
+    ],
+    [
+     "set",
+     "color",
+     "blue"
+    ]
+   ],
+   "records": [
+    {
+     "result": null,
+     "cssText": "color: red;",
+     "attribute": "color: red;",
+     "properties": [
+      "color"
+     ],
+     "values": {
+      "color": "red"
+     },
+     "priorities": []
+    },
+    {
+     "result": null,
+     "cssText": "color: red; width: 1px;",
+     "attribute": "color: red; width: 1px;",
+     "properties": [
+      "color",
+      "width"
+     ],
+     "values": {
+      "color": "red",
+      "width": "1px"
+     },
+     "priorities": []
+    },
+    {
+     "result": "red",
+     "cssText": "width: 1px;",
+     "attribute": "width: 1px;",
+     "properties": [
+      "width"
+     ],
+     "values": {
+      "width": "1px"
+     },
+     "priorities": []
+    },
+    {
+     "result": null,
+     "cssText": "width: 1px; color: blue;",
+     "attribute": "width: 1px; color: blue;",
+     "properties": [
+      "width",
+      "color"
+     ],
+     "values": {
+      "color": "blue",
+      "width": "1px"
+     },
+     "priorities": []
+    }
+   ]
+  },
+  "custom_properties": {
+   "steps": [
+    [
+     "set",
+     "--A",
+     " 1px  2px "
+    ],
+    [
+     "set",
+     "--a",
+     "x"
+    ],
+    [
+     "set",
+     "--A",
+     "3"
+    ],
+    [
+     "remove",
+     "--a"
+    ],
+    [
+     "set",
+     "--b",
+     ""
+    ],
+    [
+     "set",
+     "width",
+     "var(--A)"
+    ]
+   ],
+   "records": [
+    {
+     "result": null,
+     "cssText": "--A: 1px  2px;",
+     "attribute": "--A: 1px  2px;",
+     "properties": [
+      "--A"
+     ],
+     "values": {
+      "--A": "1px  2px"
+     },
+     "priorities": []
+    },
+    {
+     "result": null,
+     "cssText": "--A: 1px  2px; --a: x;",
+     "attribute": "--A: 1px  2px; --a: x;",
+     "properties": [
+      "--A",
+      "--a"
+     ],
+     "values": {
+      "--A": "1px  2px",
+      "--a": "x"
+     },
+     "priorities": []
+    },
+    {
+     "result": null,
+     "cssText": "--A: 3; --a: x;",
+     "attribute": "--A: 3; --a: x;",
+     "properties": [
+      "--A",
+      "--a"
+     ],
+     "values": {
+      "--A": "3",
+      "--a": "x"
+     },
+     "priorities": []
+    },
+    {
+     "result": "x",
+     "cssText": "--A: 3;",
+     "attribute": "--A: 3;",
+     "properties": [
+      "--A"
+     ],
+     "values": {
+      "--A": "3"
+     },
+     "priorities": []
+    },
+    {
+     "result": null,
+     "cssText": "--A: 3;",
+     "attribute": "--A: 3;",
+     "properties": [
+      "--A"
+     ],
+     "values": {
+      "--A": "3"
+     },
+     "priorities": []
+    },
+    {
+     "result": null,
+     "cssText": "--A: 3; width: var(--A);",
+     "attribute": "--A: 3; width: var(--A);",
+     "properties": [
+      "--A",
+      "width"
+     ],
+     "values": {
+      "width": "var(--A)",
+      "--A": "3"
+     },
+     "priorities": []
+    }
+   ]
+  },
+  "invalid_is_ignored": {
+   "steps": [
+    [
+     "set",
+     "color",
+     "red"
+    ],
+    [
+     "set",
+     "color",
+     "nonsense"
+    ],
+    [
+     "set",
+     "colour",
+     "red"
+    ],
+    [
+     "set",
+     "width",
+     "1px; height: 2px"
+    ]
+   ],
+   "records": [
+    {
+     "result": null,
+     "cssText": "color: red;",
+     "attribute": "color: red;",
+     "properties": [
+      "color"
+     ],
+     "values": {
+      "color": "red"
+     },
+     "priorities": []
+    },
+    {
+     "result": null,
+     "cssText": "color: red;",
+     "attribute": "color: red;",
+     "properties": [
+      "color"
+     ],
+     "values": {
+      "color": "red"
+     },
+     "priorities": []
+    },
+    {
+     "result": null,
+     "cssText": "color: red;",
+     "attribute": "color: red;",
+     "properties": [
+      "color"
+     ],
+     "values": {
+      "color": "red"
+     },
+     "priorities": []
+    },
+    {
+     "result": null,
+     "cssText": "color: red;",
+     "attribute": "color: red;",
+     "properties": [
+      "color"
+     ],
+     "values": {
+      "color": "red"
+     },
+     "priorities": []
+    }
+   ]
+  },
+  "empty_removes": {
+   "steps": [
+    [
+     "set",
+     "color",
+     "red"
+    ],
+    [
+     "set",
+     "width",
+     "2px"
+    ],
+    [
+     "set",
+     "color",
+     ""
+    ]
+   ],
+   "records": [
+    {
+     "result": null,
+     "cssText": "color: red;",
+     "attribute": "color: red;",
+     "properties": [
+      "color"
+     ],
+     "values": {
+      "color": "red"
+     },
+     "priorities": []
+    },
+    {
+     "result": null,
+     "cssText": "color: red; width: 2px;",
+     "attribute": "color: red; width: 2px;",
+     "properties": [
+      "color",
+      "width"
+     ],
+     "values": {
+      "color": "red",
+      "width": "2px"
+     },
+     "priorities": []
+    },
+    {
+     "result": null,
+     "cssText": "width: 2px;",
+     "attribute": "width: 2px;",
+     "properties": [
+      "width"
+     ],
+     "values": {
+      "width": "2px"
+     },
+     "priorities": []
+    }
+   ]
+  },
+  "important": {
+   "steps": [
+    [
+     "set",
+     "color",
+     "red",
+     "important"
+    ],
+    [
+     "set",
+     "color",
+     "blue"
+    ],
+    [
+     "set",
+     "width",
+     "1px",
+     "IMPORTANT"
+    ],
+    [
+     "set",
+     "height",
+     "1px",
+     "nope"
+    ],
+    [
+     "set",
+     "top",
+     "1px !important"
+    ]
+   ],
+   "records": [
+    {
+     "result": null,
+     "cssText": "color: red !important;",
+     "attribute": "color: red !important;",
+     "properties": [
+      "color"
+     ],
+     "values": {
+      "color": "red"
+     },
+     "priorities": [
+      "color"
+     ]
+    },
+    {
+     "result": null,
+     "cssText": "color: blue;",
+     "attribute": "color: blue;",
+     "properties": [
+      "color"
+     ],
+     "values": {
+      "color": "blue"
+     },
+     "priorities": []
+    },
+    {
+     "result": null,
+     "cssText": "color: blue; width: 1px !important;",
+     "attribute": "color: blue; width: 1px !important;",
+     "properties": [
+      "color",
+      "width"
+     ],
+     "values": {
+      "color": "blue",
+      "width": "1px"
+     },
+     "priorities": [
+      "width"
+     ]
+    },
+    {
+     "result": null,
+     "cssText": "color: blue; width: 1px !important;",
+     "attribute": "color: blue; width: 1px !important;",
+     "properties": [
+      "color",
+      "width"
+     ],
+     "values": {
+      "color": "blue",
+      "width": "1px"
+     },
+     "priorities": [
+      "width"
+     ]
+    },
+    {
+     "result": null,
+     "cssText": "color: blue; width: 1px !important;",
+     "attribute": "color: blue; width: 1px !important;",
+     "properties": [
+      "color",
+      "width"
+     ],
+     "values": {
+      "color": "blue",
+      "width": "1px"
+     },
+     "priorities": [
+      "width"
+     ]
+    }
+   ]
+  },
+  "keywords": {
+   "steps": [
+    [
+     "set",
+     "color",
+     "INHERIT"
+    ],
+    [
+     "set",
+     "WIDTH",
+     "Auto"
+    ],
+    [
+     "set",
+     "display",
+     "revert"
+    ]
+   ],
+   "records": [
+    {
+     "result": null,
+     "cssText": "color: inherit;",
+     "attribute": "color: inherit;",
+     "properties": [
+      "color"
+     ],
+     "values": {
+      "color": "inherit"
+     },
+     "priorities": []
+    },
+    {
+     "result": null,
+     "cssText": "color: inherit; width: auto;",
+     "attribute": "color: inherit; width: auto;",
+     "properties": [
+      "color",
+      "width"
+     ],
+     "values": {
+      "color": "inherit",
+      "width": "auto"
+     },
+     "priorities": []
+    },
+    {
+     "result": null,
+     "cssText": "color: inherit; width: auto; display: revert;",
+     "attribute": "color: inherit; width: auto; display: revert;",
+     "properties": [
+      "color",
+      "width",
+      "display"
+     ],
+     "values": {
+      "color": "inherit",
+      "width": "auto",
+      "display": "revert"
+     },
+     "priorities": []
+    }
+   ]
+  },
+  "css_text": {
+   "steps": [
+    [
+     "text",
+     "color: red; bogus: 1; width: 2px !important;; --x:1"
+    ],
+    [
+     "set",
+     "color",
+     "blue"
+    ],
+    [
+     "text",
+     ""
+    ]
+   ],
+   "records": [
+    {
+     "result": null,
+     "cssText": "color: red; --x: 1; width: 2px !important;",
+     "attribute": "color: red; --x: 1; width: 2px !important;",
+     "properties": [
+      "color",
+      "--x",
+      "width"
+     ],
+     "values": {
+      "color": "red",
+      "width": "2px",
+      "--x": "1"
+     },
+     "priorities": [
+      "width"
+     ]
+    },
+    {
+     "result": null,
+     "cssText": "color: blue; --x: 1; width: 2px !important;",
+     "attribute": "color: blue; --x: 1; width: 2px !important;",
+     "properties": [
+      "color",
+      "--x",
+      "width"
+     ],
+     "values": {
+      "color": "blue",
+      "width": "2px",
+      "--x": "1"
+     },
+     "priorities": [
+      "width"
+     ]
+    },
+    {
+     "result": null,
+     "cssText": "",
+     "attribute": "",
+     "properties": [],
+     "values": {},
+     "priorities": []
+    }
+   ]
+  },
+  "attribute": {
+   "steps": [
+    [
+     "attribute",
+     "color:red;width:3px"
+    ],
+    [
+     "set",
+     "height",
+     "4px"
+    ],
+    [
+     "remove",
+     "color"
+    ]
+   ],
+   "records": [
+    {
+     "result": null,
+     "cssText": "color: red; width: 3px;",
+     "attribute": "color:red;width:3px",
+     "properties": [
+      "color",
+      "width"
+     ],
+     "values": {
+      "color": "red",
+      "width": "3px"
+     },
+     "priorities": []
+    },
+    {
+     "result": null,
+     "cssText": "color: red; width: 3px; height: 4px;",
+     "attribute": "color: red; width: 3px; height: 4px;",
+     "properties": [
+      "color",
+      "width",
+      "height"
+     ],
+     "values": {
+      "color": "red",
+      "width": "3px",
+      "height": "4px"
+     },
+     "priorities": []
+    },
+    {
+     "result": "red",
+     "cssText": "width: 3px; height: 4px;",
+     "attribute": "width: 3px; height: 4px;",
+     "properties": [
+      "width",
+      "height"
+     ],
+     "values": {
+      "width": "3px",
+      "height": "4px"
+     },
+     "priorities": []
+    }
+   ]
+  }
+ }
+}

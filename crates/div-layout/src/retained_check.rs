@@ -46,7 +46,11 @@ fn compare(
 ) {
     path.push(retained.node_id);
     let nodes = |fragment: &Fragment| -> Vec<NodeId> {
-        fragment.children.iter().map(|child| child.node_id).collect()
+        fragment
+            .children
+            .iter()
+            .map(|child| child.node_id)
+            .collect()
     };
     if nodes(retained) == nodes(full) {
         for (retained, full) in retained.children.iter().zip(full.children.iter()) {
@@ -167,5 +171,9 @@ fn difference(field: &str, retained: &dyn std::fmt::Debug, full: &dyn std::fmt::
     let short = |value: &dyn std::fmt::Debug| -> String {
         format!("{value:?}").chars().take(400).collect()
     };
-    format!("{field} {}, in a full layout {}", short(retained), short(full))
+    format!(
+        "{field} {}, in a full layout {}",
+        short(retained),
+        short(full)
+    )
 }

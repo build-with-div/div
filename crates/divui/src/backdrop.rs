@@ -11,9 +11,6 @@ impl Element {
     /// targets the element. A dialog's backdrop is `rgba(0, 0, 0, 0.1)`
     /// unless its background is set here.
     pub fn set_backdrop_style(&self, style: &Style) -> Result<(), Error> {
-        if let Some(limit) = div_style::runtime_style_limit(style) {
-            return Err(Error::Engine(div_engine::EngineError::InvalidInput(limit)));
-        }
         self.document
             .with_engine_mut(|engine| engine.set_backdrop_style(self.handle, style))
     }

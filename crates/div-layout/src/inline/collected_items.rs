@@ -9,8 +9,12 @@
 //! borrowed immutably for that whole time, and collection and shaping are
 //! functions of the document, the layout context it is seen through, the
 //! block and its children. The same holds for the font metrics of an item's
-//! style, which each line and each nested box asks for. Every context that overrides styles or children
-//! has an identity of its own, so its items are never taken for another's.
+//! style, which each line and each nested box asks for.
+//!
+//! A pass also makes documents of its own, for the anonymous cell around
+//! text directly in a table row, and contexts that override styles or
+//! children. Each has an identity of its own, so its items are never taken
+//! for another's.
 
 use std::cell::{OnceCell, RefCell};
 use std::collections::HashMap;
@@ -59,7 +63,7 @@ impl CollectedItems {
     }
 }
 
-/// The identities of the document and of the context it is seen through, the
+/// The identity of the document, that of the context it is seen through, the
 /// block, and the children collected when they are not all of the block's.
 type Key = (u64, u64, NodeId, Option<Box<[NodeId]>>);
 
@@ -110,6 +114,12 @@ thread_local! {
     pub(super) static COLLECTED: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
+/// Whether this thread lays out with the memo and the steps that rely on it.
+#[cfg(test)]
+pub(crate) fn enabled() -> bool {
+    ENABLED.get()
+}
+
 /// Keeps the memo alive while the outermost layout on this thread runs.
 pub(crate) struct Scope {
     owner: bool,
@@ -117,7 +127,7 @@ pub(crate) struct Scope {
 
 pub(crate) fn enter() -> Scope {
     #[cfg(test)]
-    if !ENABLED.get() {
+    if !enabled() {
         return Scope { owner: false };
     }
     MEMO.with_borrow_mut(|memo| {

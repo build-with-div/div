@@ -55,7 +55,12 @@ impl FragmentChildren {
     /// it has been over since the last change in it, and notes that for this
     /// one. A caller sets `keeps` only where the document gives each node
     /// the styles it had then.
-    pub(crate) fn settle(&mut self, stage: Stage, keeps: bool, mut each: impl FnMut(&mut Fragment)) {
+    pub(crate) fn settle(
+        &mut self,
+        stage: Stage,
+        keeps: bool,
+        mut each: impl FnMut(&mut Fragment),
+    ) {
         let stage = stage as u8;
         if self.is_empty() || keeps && self.0.settled & stage != 0 {
             return;

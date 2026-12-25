@@ -54,7 +54,8 @@ Build and run the app, then rebuild and restart it when a file changes.
 pub const BUILD_USAGE: &str = "\
 Usage: div build [options]
 
-Build a release binary and copy it with the assets to dist/.
+Build a release binary and copy it with the assets to dist/. The `icon` in
+[package.metadata.div], a square PNG or an ICO file, becomes the file's icon.
 
   --debug                  Use the dev profile
   --locked                 Require Cargo.lock to be up to date
@@ -118,7 +119,9 @@ pub fn parse(args: impl IntoIterator<Item = OsString>) -> Result<Command, String
         "build" => parse_build(args),
         "doctor" => match args.next() {
             None => Ok(Command::Doctor),
-            Some(help) if help == "-h" || help == "--help" => Ok(Command::CommandHelp(DOCTOR_USAGE)),
+            Some(help) if help == "-h" || help == "--help" => {
+                Ok(Command::CommandHelp(DOCTOR_USAGE))
+            }
             Some(extra) => Err(format!("unexpected argument {extra:?} for doctor")),
         },
         other => Err(format!("unknown command `{other}`")),
@@ -218,9 +221,18 @@ mod tests {
     fn no_arguments_and_help_flags_print_usage() {
         assert_eq!(parse_str(&[]), Ok(Command::Help));
         assert_eq!(parse_str(&["--help"]), Ok(Command::Help));
-        assert_eq!(parse_str(&["new", "-h"]), Ok(Command::CommandHelp(NEW_USAGE)));
-        assert_eq!(parse_str(&["build", "--help"]), Ok(Command::CommandHelp(BUILD_USAGE)));
-        assert_eq!(parse_str(&["doctor", "-h"]), Ok(Command::CommandHelp(DOCTOR_USAGE)));
+        assert_eq!(
+            parse_str(&["new", "-h"]),
+            Ok(Command::CommandHelp(NEW_USAGE))
+        );
+        assert_eq!(
+            parse_str(&["build", "--help"]),
+            Ok(Command::CommandHelp(BUILD_USAGE))
+        );
+        assert_eq!(
+            parse_str(&["doctor", "-h"]),
+            Ok(Command::CommandHelp(DOCTOR_USAGE))
+        );
         assert_eq!(parse_str(&["-V"]), Ok(Command::Version));
     }
 
