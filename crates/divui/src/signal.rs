@@ -44,7 +44,7 @@ fn unavailable(kind: &str, created_at: &Location<'_>, operation: &str, reason: U
         Unavailable::Gone => panic!(
             "{kind}::{operation}: the {kind} created at {created_at} is gone, because the scope \
              it was created in was disposed; create it in a scope that lives as long as its \
-             readers"
+             readers, or use try_get"
         ),
         Unavailable::Updating => panic!(
             "{kind}::{operation}: the {kind} created at {created_at} is being changed by \
@@ -52,7 +52,7 @@ fn unavailable(kind: &str, created_at: &Location<'_>, operation: &str, reason: U
         ),
         Unavailable::Reading => panic!(
             "{kind}::{operation}: the {kind} created at {created_at} is being read; it cannot be \
-             updated while its value is cloned"
+             updated inside its own `with` closure or while its value is cloned"
         ),
     }
 }
@@ -69,6 +69,32 @@ fn read<T: 'static, R>(
     match runtime::read_value(id) {
         Ok(value) => f(typed(&*value)),
         Err(reason) => unavailable(kind, created_at, operation, reason),
+    }
+}
+
+/// As [`read`], without subscribing the running effect. `f` itself runs as
+/// the caller does: what else it reads is tracked.
+#[track_caller]
+fn read_untracked<T: 'static, R>(
+    kind: &str,
+    id: SignalId,
+    created_at: &Location<'_>,
+    operation: &str,
+    f: impl FnOnce(&T) -> R,
+) -> R {
+    match runtime::untracked(|| runtime::read_value(id)) {
+        Ok(value) => f(typed(&*value)),
+        Err(reason) => unavailable(kind, created_at, operation, reason),
+    }
+}
+
+/// Clone a value, or `None` if it is gone.
+#[track_caller]
+fn try_read<T: Clone + 'static>(kind: &str, id: SignalId, created_at: &Location<'_>) -> Option<T> {
+    match runtime::read_value(id) {
+        Ok(value) => Some(typed::<T>(&*value).clone()),
+        Err(Unavailable::Gone) => None,
+        Err(reason) => unavailable(kind, created_at, "try_get", reason),
     }
 }
 
@@ -91,9 +117,50 @@ impl<T: Clone + 'static> Signal<T> {
     pub fn get(&self) -> T {
         read("Signal", self.id, self.created_at, "get", T::clone)
     }
+
+    /// As [`get`](Self::get), without subscribing the running effect.
+    #[track_caller]
+    pub fn get_untracked(&self) -> T {
+        let (id, created_at) = (self.id, self.created_at);
+        read_untracked("Signal", id, created_at, "get_untracked", T::clone)
+    }
+
+    /// As [`get`](Self::get), but `None` if the signal is gone.
+    #[track_caller]
+    pub fn try_get(&self) -> Option<T> {
+        try_read("Signal", self.id, self.created_at)
+    }
 }
 
 impl<T: 'static> Signal<T> {
+    /// Read the current value in place, without cloning it, and subscribe the
+    /// running effect as [`get`](Self::get) does.
+    ///
+    /// `f` may read any signal and set any, this one included: it keeps
+    /// seeing the value it was given. It cannot
+    /// [`update`](Self::update) this one.
+    ///
+    /// # Panics
+    ///
+    /// As [`get`](Self::get).
+    ///
+    /// # Example
+    /// ```
+    /// let names = div::create_signal(vec!["Ada", "Grace"]);
+    /// assert_eq!(names.with(|names| names.len()), 2);
+    /// ```
+    #[track_caller]
+    pub fn with<R>(&self, f: impl FnOnce(&T) -> R) -> R {
+        read("Signal", self.id, self.created_at, "with", f)
+    }
+
+    /// As [`with`](Self::with), without subscribing the running effect to
+    /// this signal. Other signals `f` reads are tracked as usual.
+    #[track_caller]
+    pub fn with_untracked<R>(&self, f: impl FnOnce(&T) -> R) -> R {
+        read_untracked("Signal", self.id, self.created_at, "with_untracked", f)
+    }
+
     /// Overwrite the value and notify all subscribers.
     ///
     /// # Panics
@@ -114,8 +181,8 @@ impl<T: 'static> Signal<T> {
     ///
     /// # Panics
     ///
-    /// Panics inside this signal's own `update` closure, and while its value
-    /// is cloned.
+    /// Panics inside this signal's own `update` or [`with`](Self::with)
+    /// closure.
     #[track_caller]
     pub fn update(&self, f: impl FnOnce(&mut T)) {
         if let Err(reason) = runtime::update_value(self.id, f) {
@@ -254,6 +321,36 @@ impl<T: Clone + 'static> Memo<T> {
             "get",
             T::clone,
         )
+    }
+
+    /// As [`get`](Self::get), without subscribing the running effect.
+    #[track_caller]
+    pub fn get_untracked(&self) -> T {
+        let Signal { id, created_at, .. } = self.signal;
+        read_untracked("Memo", id, created_at, "get_untracked", T::clone)
+    }
+
+    /// As [`get`](Self::get), but `None` if the memo is gone.
+    #[track_caller]
+    pub fn try_get(&self) -> Option<T> {
+        try_read("Memo", self.signal.id, self.signal.created_at)
+    }
+}
+
+impl<T: 'static> Memo<T> {
+    /// Read the current value in place, without cloning it, and subscribe the
+    /// running effect as [`get`](Self::get) does.
+    #[track_caller]
+    pub fn with<R>(&self, f: impl FnOnce(&T) -> R) -> R {
+        read("Memo", self.signal.id, self.signal.created_at, "with", f)
+    }
+
+    /// As [`with`](Self::with), without subscribing the running effect to
+    /// this memo. Other signals `f` reads are tracked as usual.
+    #[track_caller]
+    pub fn with_untracked<R>(&self, f: impl FnOnce(&T) -> R) -> R {
+        let Signal { id, created_at, .. } = self.signal;
+        read_untracked("Memo", id, created_at, "with_untracked", f)
     }
 }
 

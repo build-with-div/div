@@ -1,4 +1,4 @@
-//! Side-effect creation and batching.
+//! Side-effect creation, batching and untracked reads.
 
 #![forbid(unsafe_code)]
 
@@ -54,4 +54,22 @@ pub fn create_effect(f: impl Fn() + 'static) {
 /// ```
 pub fn batch(f: impl FnOnce()) {
     runtime::deferred(f);
+}
+
+/// Run `f` without subscribing the running effect or memo to the signals it
+/// reads, and return its result.
+///
+/// # Example
+/// ```
+/// use div::{create_effect, create_signal, untrack};
+///
+/// let query = create_signal(String::new());
+/// let page = create_signal(1);
+/// // Runs when `query` changes, not when `page` does.
+/// create_effect(move || {
+///     println!("search {} from page {}", query.get(), untrack(|| page.get()));
+/// });
+/// ```
+pub fn untrack<R>(f: impl FnOnce() -> R) -> R {
+    runtime::untracked(f)
 }

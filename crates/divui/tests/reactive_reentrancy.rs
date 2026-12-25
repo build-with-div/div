@@ -5,9 +5,19 @@
 //! (RFC 0003, "Reactive ownership and re-entrancy").
 
 use std::cell::{Cell, RefCell};
+use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::rc::Rc;
 
 use div::prelude::*;
+
+/// What a panicking closure said.
+fn panic_message(f: impl FnOnce()) -> String {
+    let panic = catch_unwind(AssertUnwindSafe(f)).expect_err("the closure panics");
+    match panic.downcast::<String>() {
+        Ok(message) => *message,
+        Err(panic) => panic.downcast_ref::<&str>().unwrap().to_string(),
+    }
+}
 
 fn log() -> (Rc<RefCell<Vec<String>>>, impl Fn(&str) + Clone + 'static) {
     let log = Rc::new(RefCell::new(Vec::new()));
@@ -15,6 +25,15 @@ fn log() -> (Rc<RefCell<Vec<String>>>, impl Fn(&str) + Clone + 'static) {
     (log, move |entry: &str| {
         sink.borrow_mut().push(entry.to_owned())
     })
+}
+
+/// Counts drops, and runs a closure on each.
+struct OnDrop<F: Fn()>(F);
+
+impl<F: Fn()> Drop for OnDrop<F> {
+    fn drop(&mut self) {
+        (self.0)();
+    }
 }
 
 // ── User code in every place the runtime calls it ──────────────────
@@ -97,6 +116,72 @@ fn an_update_closure_uses_other_signals() {
     assert_eq!(*seen.borrow(), [4, 7]);
 }
 
+#[test]
+fn a_signal_in_its_own_update_closure_is_reported_by_name() {
+    let signal = create_signal(1);
+    let line = line!() - 1;
+    for (operation, message) in [
+        (
+            "update",
+            panic_message(|| signal.update(|_| signal.update(|_| ()))),
+        ),
+        ("set", panic_message(|| signal.update(|_| signal.set(2)))),
+        (
+            "get",
+            panic_message(|| signal.update(|_| drop(signal.get()))),
+        ),
+        (
+            "try_get",
+            panic_message(|| signal.update(|_| drop(signal.try_get()))),
+        ),
+    ] {
+        assert!(
+            message.starts_with(&format!("Signal::{operation}:")),
+            "{message}"
+        );
+        assert!(
+            message.contains(&format!("reactive_reentrancy.rs:{line}:")),
+            "{message}"
+        );
+        assert!(
+            message.contains("being changed by Signal::update"),
+            "{message}"
+        );
+    }
+    let message = panic_message(|| signal.with(|_| signal.update(|_| ())));
+    assert!(message.contains("is being read"), "{message}");
+    // It still works.
+    signal.update(|value| *value += 1);
+    assert_eq!(signal.get(), 2);
+}
+
+#[test]
+fn a_value_may_be_replaced_while_it_is_read() {
+    let signal = create_signal(vec![1, 2]);
+    let old = signal.with(|value| {
+        signal.set(vec![3]);
+        value.clone()
+    });
+    assert_eq!((old, signal.get()), (vec![1, 2], vec![3]));
+}
+
+#[test]
+fn values_dropped_when_the_thread_ends_may_use_the_runtime() {
+    std::thread::spawn(|| {
+        let other = create_signal(1);
+        let value = OnDrop(move || {
+            other.set(2);
+            assert_eq!(other.try_get(), None);
+            let late = create_signal(3);
+            assert_eq!(late.try_get(), None);
+            dispose_scope(create_scope(|| ()));
+        });
+        create_signal(value);
+    })
+    .join()
+    .unwrap();
+}
+
 // ── Effects that end themselves ────────────────────────────────────
 
 #[test]
@@ -131,4 +216,56 @@ fn an_effect_hides_the_show_branch_it_is_in() {
     assert_eq!(ends.get(), 1);
     assert!(app.document().element_by_id("on").unwrap().is_none());
     assert!(app.document().element_by_id("off").unwrap().is_some());
+}
+
+// ── Reading without subscribing, or without cloning ────────────────
+
+#[test]
+fn untracked_reads_do_not_subscribe() {
+    let tracked = create_signal(1);
+    let other = create_signal(1);
+    let memo = create_memo(move || other.get() * 2);
+    let runs = Rc::new(Cell::new(0));
+    let count = runs.clone();
+    create_effect(move || {
+        count.set(count.get() + 1);
+        other.get_untracked();
+        other.with_untracked(|_| ());
+        memo.get_untracked();
+        memo.with_untracked(|_| ());
+        assert_eq!(
+            untrack(|| other.get() + memo.get()),
+            other.get_untracked() * 3
+        );
+        // The closure itself is tracked as usual.
+        other.with_untracked(|_| tracked.get());
+    });
+    other.set(2);
+    assert_eq!(runs.get(), 1);
+    tracked.set(2);
+    assert_eq!(runs.get(), 2);
+}
+
+#[test]
+fn with_and_try_get_subscribe() {
+    struct NotClone(i32);
+    let signal = create_signal(NotClone(1));
+    let number = create_signal(1);
+    let memo = create_memo(move || signal.with(|value| value.0));
+    let seen = Rc::new(RefCell::new(Vec::new()));
+    let sink = seen.clone();
+    create_effect(move || {
+        sink.borrow_mut()
+            .push((memo.with(|value| *value), number.try_get(), memo.try_get()));
+    });
+    signal.set(NotClone(2));
+    number.set(3);
+    assert_eq!(
+        *seen.borrow(),
+        [
+            (1, Some(1), Some(1)),
+            (2, Some(1), Some(2)),
+            (2, Some(3), Some(2))
+        ]
+    );
 }

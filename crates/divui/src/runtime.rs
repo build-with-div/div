@@ -100,7 +100,7 @@ pub(crate) enum Unavailable {
     Gone,
     /// `Signal::update` has it.
     Updating,
-    /// A clone is reading it, so it cannot be updated.
+    /// `Signal::with` or a clone is reading it, so it cannot be updated.
     Reading,
 }
 
