@@ -2467,7 +2467,9 @@ pub(crate) fn inline_layout_from_items_with_layout(
         });
         for mut candidate in std::mem::take(&mut block_fragment.oof_candidates) {
             candidate.static_position.top = candidate.static_position.top + static_block;
-            if let Some((cb_node_id, offset, size)) = inline_cb {
+            if let Some((cb_node_id, offset, size)) =
+                inline_cb.filter(|_| !crate::out_of_flow::is_in_top_layer(doc, candidate.node_id))
+            {
                 candidate.containing_block_offset = offset;
                 candidate.containing_block_size = size;
                 candidate.containing_block_border = div_geometry::BoxStrut::zero();
@@ -5271,7 +5273,9 @@ fn create_line_box(
                         candidate.static_position.left + atomic_fragment.offset.left;
                     candidate.static_position.top =
                         candidate.static_position.top + atomic_fragment.offset.top;
-                    if candidate.inline_containing_block_node.is_none() {
+                    if candidate.inline_containing_block_node.is_none()
+                        && !crate::out_of_flow::is_in_top_layer(doc, candidate.node_id)
+                    {
                         candidate.inline_containing_block_node = containing_inline;
                     }
                     line_oof_candidates.push(candidate);
