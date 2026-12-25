@@ -346,17 +346,7 @@ fn outer_boxes_match_chromium() {
             }
         }
     }
-    check(
-        "boxes",
-        total,
-        found,
-        &[
-            // An empty `svg` leaves the inline-block 0.34px high.
-            "inline-block percent-height",
-            "inline-block view-box",
-            "inline-block view-box-tall",
-        ],
-    );
+    check("boxes", total, found, &[]);
 }
 
 #[test]

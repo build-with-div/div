@@ -6,9 +6,9 @@ mod accessible_name;
 mod animation;
 mod animation_store;
 mod animation_timeline;
+mod aria;
 mod authored_source;
 mod base_sheets;
-mod aria;
 mod blockify;
 mod browser_controls;
 mod canvas_element;
@@ -31,6 +31,7 @@ mod form_validation;
 mod forms;
 mod generated_boxes;
 mod hit_geometry;
+mod hit_order;
 mod html_hints;
 mod image;
 mod image_fallback;
@@ -44,8 +45,8 @@ mod interaction;
 mod keyboard_scroll;
 mod native_pickers;
 pub use native_pickers::{day_date, day_number, week_of_year, RangeMove, SelectRow};
-mod links;
 mod cursor_auto;
+mod links;
 mod match_media;
 mod node_tree;
 mod offset_metrics;
@@ -452,6 +453,8 @@ struct HitEntry {
     /// may take one where it does not.
     takes_hits: bool,
     outer_svg: bool,
+    /// Entries with greater keys lie above.
+    key: Arc<[(i32, bool, usize)]>,
 }
 
 #[derive(Debug, Clone, Copy, Default)]
@@ -4041,6 +4044,8 @@ impl Engine {
             parent_paint_offset: div_geometry::PhysicalOffset,
             inherited_hittable: bool,
             inherited_clips: &Arc<Vec<HitClip>>,
+            parent_layer: &hit_order::Layer,
+            ranks: &hit_order::SourceRanks,
             out: &mut Vec<HitEntry>,
             rects: &mut HashMap<NodeId, Vec<SceneRect>>,
             box_worlds: &mut HashMap<NodeId, WorldTransform>,
@@ -4051,6 +4056,11 @@ impl Engine {
                 parent_paint_offset.left + fragment.offset.left,
                 parent_paint_offset.top + fragment.offset.top,
             );
+            let (layer, starts_layer) = if fragment.owns_element_box() {
+                parent_layer.of_box(fragment.node_id, document, ranks)
+            } else {
+                (parent_layer.clone(), false)
+            };
             let width = fragment.size.width.to_f32();
             let height = fragment.size.height.to_f32();
             let border_box = fragment.border_box_rect();
@@ -4196,6 +4206,7 @@ impl Engine {
                         clips: own_clips.clone(),
                         takes_hits,
                         outer_svg,
+                        key: layer.key(starts_layer),
                     });
                 }
                 // CSS overflow uses the final layout policy, including table,
@@ -4304,6 +4315,7 @@ impl Engine {
                     )
                 };
                 let start = out.len();
+                let scene_layer = keeps_depth.then(|| layer.in_scene(start));
                 walk(
                     document,
                     child,
@@ -4315,6 +4327,8 @@ impl Engine {
                     paint_offset,
                     subtree_hittable,
                     &own_clips,
+                    scene_layer.as_ref().unwrap_or(&layer),
+                    ranks,
                     out,
                     rects,
                     box_worlds,
@@ -4353,10 +4367,13 @@ impl Engine {
             div_geometry::PhysicalOffset::zero(),
             true,
             &Arc::default(),
+            &hit_order::Layer::root(),
+            &hit_order::SourceRanks::new(&self.document),
             &mut entries,
             &mut rects,
             &mut box_worlds,
         );
+        entries.sort_by(|a, b| a.key.cmp(&b.key));
         self.hit_test = self.order_top_layer_hits(entries);
         self.fragment_rects = rects;
         // Client quads use Chromium's source-box/container mapping, while
