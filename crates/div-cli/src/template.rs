@@ -35,6 +35,7 @@ pub const TEMPLATES: &[Template] = &[
         files: &[
             template_file!("minimal", "Cargo.toml", "Cargo.toml.tmpl"),
             template_file!("minimal", ".gitignore", "gitignore.tmpl"),
+            template_file!("minimal", "build.rs", "build.rs.tmpl"),
             template_file!("minimal", "src/main.rs", "src/main.rs.tmpl"),
         ],
     },
@@ -46,6 +47,7 @@ pub const TEMPLATES: &[Template] = &[
         files: &[
             template_file!("default", "Cargo.toml", "Cargo.toml.tmpl"),
             template_file!("default", ".gitignore", "gitignore.tmpl"),
+            template_file!("default", "build.rs", "build.rs.tmpl"),
             template_file!("default", "assets/README.md", "assets/README.md"),
             template_file!("default", "src/main.rs", "src/main.rs.tmpl"),
             template_file!("default", "src/lib.rs", "src/lib.rs.tmpl"),

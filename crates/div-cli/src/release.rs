@@ -9,6 +9,7 @@ use crate::Result;
 
 pub fn run(options: &BuildOptions) -> Result<()> {
     let app = cargo::app(options.manifest_path.as_deref())?;
+    crate::skia::adapt_config(app.directory(), std::env::consts::OS)?;
     let bin = app.bin(options.bin.as_deref())?;
     let executable = cargo::build(&Build {
         app: &app,
