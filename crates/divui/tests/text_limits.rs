@@ -351,3 +351,25 @@ fn line_clamp_shorthand_sets_and_resets_its_marker() {
         assert!(div.set_style("line-clamp", text).is_err(), "{text}");
     }
 }
+
+#[test]
+fn unfocused_input_ellipsizes_value_and_placeholder() {
+    let capture = oracle();
+    assert_layout(&capture, "dots-input");
+    // Placeholder glyph ink starts one column earlier in Div. Check the
+    // captured marker's inline-end edge independently of that glyph edge.
+    let document = ahem_document(&capture);
+    let case = &capture["layouts"]["dots-placeholder"];
+    for node in case["children"].as_array().unwrap() {
+        build(&document, &document.body(), node, &mut Ids::new());
+    }
+    let bitmap = document.render_to_bitmap().unwrap();
+    let row = &case["rows"][0];
+    let y = row[0].as_u64().unwrap() as usize;
+    let actual = spans(
+        |x| bitmap.pixels()[y * bitmap.stride() + x * 4] < 128,
+        bitmap.width() as usize,
+    );
+    let expected: Vec<[usize; 2]> = serde_json::from_value(row[1].clone()).unwrap();
+    assert_eq!(actual.last().unwrap()[1], expected.last().unwrap()[1]);
+}
