@@ -111,6 +111,10 @@ pub struct CanvasRenderingContext2D {
     /// (the root element's) resolve against in `font`; 10px each without a
     /// computed style.
     font_size_base: (f32, f32),
+    /// What `currentcolor` in `fillStyle`, `strokeStyle` and `shadowColor`
+    /// resolves to: the canvas element's computed `color`, black without
+    /// one. Set by the host just before such a value is assigned.
+    current_color: Color,
 }
 
 #[cfg(test)]
@@ -228,6 +232,7 @@ impl CanvasRenderingContext2D {
             raster,
             origin_clean: true,
             font_size_base: (10.0, 10.0),
+            current_color: Color::BLACK,
         })
     }
 
@@ -582,14 +587,31 @@ impl CanvasRenderingContext2D {
 
     // ---- Colour styles -------------------------------------------------
 
+    /// Sets what `currentcolor` resolves to in the colour styles assigned
+    /// next: the canvas element's computed `color` (HTML's "parsed relative
+    /// to the canvas element"). Black until set.
+    pub fn set_current_color(&mut self, color: Color) {
+        self.current_color = color;
+    }
+
+    /// A `fillStyle`, `strokeStyle` or `shadowColor` string: HTML whitespace
+    /// stripped, `currentcolor` resolving to [`Self::set_current_color`].
+    pub(crate) fn parse_style_color(&self, input: &str) -> Option<Color> {
+        let trimmed = input.trim_matches(|c| matches!(c, ' ' | '\t' | '\n' | '\x0c' | '\r'));
+        if trimmed.eq_ignore_ascii_case("currentcolor") {
+            return Some(self.current_color);
+        }
+        parse_canvas_color(trimmed)
+    }
+
     pub fn set_fill_style(&mut self, color: &str) {
-        if let Some(c) = parse_canvas_color(color) {
+        if let Some(c) = self.parse_style_color(color) {
             self.state_mut().fill_style = CanvasStyle::Color(c);
         }
     }
 
     pub fn set_stroke_style(&mut self, color: &str) {
-        if let Some(c) = parse_canvas_color(color) {
+        if let Some(c) = self.parse_style_color(color) {
             self.state_mut().stroke_style = CanvasStyle::Color(c);
         }
     }

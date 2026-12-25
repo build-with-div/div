@@ -28,19 +28,19 @@ fn page_2d_state_saverestore_bitmap() {
         let e8 = match rt.element("img", &[("src", "/images/green-100x50.png"), ("class", "output expected"), ("id", "expected"), ("alt", "")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         let e9 = match rt.element("ul", &[("id", "d")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t56028 = rt.global("async_test")?; let t56029 = vec![Value::str("save()/restore() does not affect the current bitmap")]; rt.call(&t56028, Value::Undefined, t56029)? });
-            let _ = { let t56030 = rt.global("_addTest")?; let t56031 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t56178 = rt.global("async_test")?; let t56179 = vec![Value::str("save()/restore() does not affect the current bitmap")]; rt.call(&t56178, Value::Undefined, t56179)? });
+            let _ = { let t56180 = rt.global("_addTest")?; let t56181 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
-                        let _ = { let t56032 = load(&v_ctx); let t56033 = "fillStyle".to_owned(); let t56034 = Value::str("#f00"); rt.set(&t56032, &t56033, t56034.clone())?; t56034 };
-                        let _ = { let t56035 = load(&v_ctx); let t56036 = "fillRect".to_owned(); let t56037 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t56035, &t56036, t56037)? };
-                        let _ = { let t56038 = load(&v_ctx); let t56039 = "save".to_owned(); let t56040 = vec![]; rt.call_method(&t56038, &t56039, t56040)? };
-                        let _ = { let t56041 = load(&v_ctx); let t56042 = "fillStyle".to_owned(); let t56043 = Value::str("#0f0"); rt.set(&t56041, &t56042, t56043.clone())?; t56043 };
-                        let _ = { let t56044 = load(&v_ctx); let t56045 = "fillRect".to_owned(); let t56046 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t56044, &t56045, t56046)? };
-                        let _ = { let t56047 = load(&v_ctx); let t56048 = "restore".to_owned(); let t56049 = vec![]; rt.call_method(&t56047, &t56048, t56049)? };
-                        let _ = { let t56050 = rt.global("_assertPixel")?; let t56051 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t56050, Value::Undefined, t56051)? };
+                        let _ = { let t56182 = load(&v_ctx); let t56183 = "fillStyle".to_owned(); let t56184 = Value::str("#f00"); rt.set(&t56182, &t56183, t56184.clone())?; t56184 };
+                        let _ = { let t56185 = load(&v_ctx); let t56186 = "fillRect".to_owned(); let t56187 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t56185, &t56186, t56187)? };
+                        let _ = { let t56188 = load(&v_ctx); let t56189 = "save".to_owned(); let t56190 = vec![]; rt.call_method(&t56188, &t56189, t56190)? };
+                        let _ = { let t56191 = load(&v_ctx); let t56192 = "fillStyle".to_owned(); let t56193 = Value::str("#0f0"); rt.set(&t56191, &t56192, t56193.clone())?; t56193 };
+                        let _ = { let t56194 = load(&v_ctx); let t56195 = "fillRect".to_owned(); let t56196 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t56194, &t56195, t56196)? };
+                        let _ = { let t56197 = load(&v_ctx); let t56198 = "restore".to_owned(); let t56199 = vec![]; rt.call_method(&t56197, &t56198, t56199)? };
+                        let _ = { let t56200 = rt.global("_assertPixel")?; let t56201 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t56200, Value::Undefined, t56201)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t56030, Value::Undefined, t56031)? };
+                    } })]; rt.call(&t56180, Value::Undefined, t56181)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -74,22 +74,22 @@ fn page_2d_state_saverestore_clip_2() {
         let e8 = match rt.element("img", &[("src", "/images/green-100x50.png"), ("class", "output expected"), ("id", "expected"), ("alt", "")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         let e9 = match rt.element("ul", &[("id", "d")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t56052 = rt.global("async_test")?; let t56053 = vec![Value::str("save()/restore() affects the clipping path")]; rt.call(&t56052, Value::Undefined, t56053)? });
-            let _ = { let t56054 = rt.global("_addTest")?; let t56055 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t56202 = rt.global("async_test")?; let t56203 = vec![Value::str("save()/restore() affects the clipping path")]; rt.call(&t56202, Value::Undefined, t56203)? });
+            let _ = { let t56204 = rt.global("_addTest")?; let t56205 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
-                        let _ = { let t56056 = load(&v_ctx); let t56057 = "fillStyle".to_owned(); let t56058 = Value::str("#f00"); rt.set(&t56056, &t56057, t56058.clone())?; t56058 };
-                        let _ = { let t56059 = load(&v_ctx); let t56060 = "fillRect".to_owned(); let t56061 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t56059, &t56060, t56061)? };
-                        let _ = { let t56062 = load(&v_ctx); let t56063 = "save".to_owned(); let t56064 = vec![]; rt.call_method(&t56062, &t56063, t56064)? };
-                        let _ = { let t56065 = load(&v_ctx); let t56066 = "rect".to_owned(); let t56067 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(1.0), Value::Number(1.0)]; rt.call_method(&t56065, &t56066, t56067)? };
-                        let _ = { let t56068 = load(&v_ctx); let t56069 = "clip".to_owned(); let t56070 = vec![]; rt.call_method(&t56068, &t56069, t56070)? };
-                        let _ = { let t56071 = load(&v_ctx); let t56072 = "clip".to_owned(); let t56073 = vec![]; rt.call_method(&t56071, &t56072, t56073)? };
-                        let _ = { let t56074 = load(&v_ctx); let t56075 = "restore".to_owned(); let t56076 = vec![]; rt.call_method(&t56074, &t56075, t56076)? };
-                        let _ = { let t56077 = load(&v_ctx); let t56078 = "fillStyle".to_owned(); let t56079 = Value::str("#0f0"); rt.set(&t56077, &t56078, t56079.clone())?; t56079 };
-                        let _ = { let t56080 = load(&v_ctx); let t56081 = "fillRect".to_owned(); let t56082 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t56080, &t56081, t56082)? };
-                        let _ = { let t56083 = rt.global("_assertPixel")?; let t56084 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t56083, Value::Undefined, t56084)? };
+                        let _ = { let t56206 = load(&v_ctx); let t56207 = "fillStyle".to_owned(); let t56208 = Value::str("#f00"); rt.set(&t56206, &t56207, t56208.clone())?; t56208 };
+                        let _ = { let t56209 = load(&v_ctx); let t56210 = "fillRect".to_owned(); let t56211 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t56209, &t56210, t56211)? };
+                        let _ = { let t56212 = load(&v_ctx); let t56213 = "save".to_owned(); let t56214 = vec![]; rt.call_method(&t56212, &t56213, t56214)? };
+                        let _ = { let t56215 = load(&v_ctx); let t56216 = "rect".to_owned(); let t56217 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(1.0), Value::Number(1.0)]; rt.call_method(&t56215, &t56216, t56217)? };
+                        let _ = { let t56218 = load(&v_ctx); let t56219 = "clip".to_owned(); let t56220 = vec![]; rt.call_method(&t56218, &t56219, t56220)? };
+                        let _ = { let t56221 = load(&v_ctx); let t56222 = "clip".to_owned(); let t56223 = vec![]; rt.call_method(&t56221, &t56222, t56223)? };
+                        let _ = { let t56224 = load(&v_ctx); let t56225 = "restore".to_owned(); let t56226 = vec![]; rt.call_method(&t56224, &t56225, t56226)? };
+                        let _ = { let t56227 = load(&v_ctx); let t56228 = "fillStyle".to_owned(); let t56229 = Value::str("#0f0"); rt.set(&t56227, &t56228, t56229.clone())?; t56229 };
+                        let _ = { let t56230 = load(&v_ctx); let t56231 = "fillRect".to_owned(); let t56232 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t56230, &t56231, t56232)? };
+                        let _ = { let t56233 = rt.global("_assertPixel")?; let t56234 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t56233, Value::Undefined, t56234)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t56054, Value::Undefined, t56055)? };
+                    } })]; rt.call(&t56204, Value::Undefined, t56205)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -123,21 +123,21 @@ fn page_2d_state_saverestore_clip() {
         let e8 = match rt.element("img", &[("src", "/images/green-100x50.png"), ("class", "output expected"), ("id", "expected"), ("alt", "")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         let e9 = match rt.element("ul", &[("id", "d")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t56085 = rt.global("async_test")?; let t56086 = vec![Value::str("save()/restore() affects the clipping path")]; rt.call(&t56085, Value::Undefined, t56086)? });
-            let _ = { let t56087 = rt.global("_addTest")?; let t56088 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t56235 = rt.global("async_test")?; let t56236 = vec![Value::str("save()/restore() affects the clipping path")]; rt.call(&t56235, Value::Undefined, t56236)? });
+            let _ = { let t56237 = rt.global("_addTest")?; let t56238 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
-                        let _ = { let t56089 = load(&v_ctx); let t56090 = "fillStyle".to_owned(); let t56091 = Value::str("#f00"); rt.set(&t56089, &t56090, t56091.clone())?; t56091 };
-                        let _ = { let t56092 = load(&v_ctx); let t56093 = "fillRect".to_owned(); let t56094 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t56092, &t56093, t56094)? };
-                        let _ = { let t56095 = load(&v_ctx); let t56096 = "save".to_owned(); let t56097 = vec![]; rt.call_method(&t56095, &t56096, t56097)? };
-                        let _ = { let t56098 = load(&v_ctx); let t56099 = "rect".to_owned(); let t56100 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(1.0), Value::Number(1.0)]; rt.call_method(&t56098, &t56099, t56100)? };
-                        let _ = { let t56101 = load(&v_ctx); let t56102 = "clip".to_owned(); let t56103 = vec![]; rt.call_method(&t56101, &t56102, t56103)? };
-                        let _ = { let t56104 = load(&v_ctx); let t56105 = "restore".to_owned(); let t56106 = vec![]; rt.call_method(&t56104, &t56105, t56106)? };
-                        let _ = { let t56107 = load(&v_ctx); let t56108 = "fillStyle".to_owned(); let t56109 = Value::str("#0f0"); rt.set(&t56107, &t56108, t56109.clone())?; t56109 };
-                        let _ = { let t56110 = load(&v_ctx); let t56111 = "fillRect".to_owned(); let t56112 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t56110, &t56111, t56112)? };
-                        let _ = { let t56113 = rt.global("_assertPixel")?; let t56114 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t56113, Value::Undefined, t56114)? };
+                        let _ = { let t56239 = load(&v_ctx); let t56240 = "fillStyle".to_owned(); let t56241 = Value::str("#f00"); rt.set(&t56239, &t56240, t56241.clone())?; t56241 };
+                        let _ = { let t56242 = load(&v_ctx); let t56243 = "fillRect".to_owned(); let t56244 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t56242, &t56243, t56244)? };
+                        let _ = { let t56245 = load(&v_ctx); let t56246 = "save".to_owned(); let t56247 = vec![]; rt.call_method(&t56245, &t56246, t56247)? };
+                        let _ = { let t56248 = load(&v_ctx); let t56249 = "rect".to_owned(); let t56250 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(1.0), Value::Number(1.0)]; rt.call_method(&t56248, &t56249, t56250)? };
+                        let _ = { let t56251 = load(&v_ctx); let t56252 = "clip".to_owned(); let t56253 = vec![]; rt.call_method(&t56251, &t56252, t56253)? };
+                        let _ = { let t56254 = load(&v_ctx); let t56255 = "restore".to_owned(); let t56256 = vec![]; rt.call_method(&t56254, &t56255, t56256)? };
+                        let _ = { let t56257 = load(&v_ctx); let t56258 = "fillStyle".to_owned(); let t56259 = Value::str("#0f0"); rt.set(&t56257, &t56258, t56259.clone())?; t56259 };
+                        let _ = { let t56260 = load(&v_ctx); let t56261 = "fillRect".to_owned(); let t56262 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t56260, &t56261, t56262)? };
+                        let _ = { let t56263 = rt.global("_assertPixel")?; let t56264 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t56263, Value::Undefined, t56264)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t56087, Value::Undefined, t56088)? };
+                    } })]; rt.call(&t56237, Value::Undefined, t56238)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -157,70 +157,70 @@ fn page_2d_state_saverestore_fillstyle() {
         let e1 = match rt.element("h1", &[], None) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(error) = rt.text("2d.state.saverestore.fillStyle", Some(&e1)) { rt.unsupported_page(&format!("{error:?}")); return; }
         if let Err(thrown) = (|| -> Res {
-            let _ = { let t56115 = rt.global("test")?; let t56116 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
+            let _ = { let t56265 = rt.global("test")?; let t56266 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
                         let v_t = cell(args.get(0).cloned().unwrap_or_default());
                         let v_canvas = binding();
                         let v_ctx = binding();
                         let v_old = binding();
-                        store(&v_canvas, { let t56117 = rt.global("document")?; let t56118 = "createElement".to_owned(); let t56119 = vec![Value::str("canvas")]; rt.call_method(&t56117, &t56118, t56119)? });
-                        let _ = { let t56120 = read(&v_canvas, "canvas")?; let t56121 = "width".to_owned(); let t56122 = Value::Number(300.0); rt.set(&t56120, &t56121, t56122.clone())?; t56122 };
-                        let _ = { let t56123 = read(&v_canvas, "canvas")?; let t56124 = "height".to_owned(); let t56125 = Value::Number(150.0); rt.set(&t56123, &t56124, t56125.clone())?; t56125 };
-                        store(&v_ctx, { let t56126 = read(&v_canvas, "canvas")?; let t56127 = "getContext".to_owned(); let t56128 = vec![Value::str("2d")]; rt.call_method(&t56126, &t56127, t56128)? });
-                        store(&v_old, { let t56129 = read(&v_ctx, "ctx")?; let t56130 = "fillStyle".to_owned(); rt.get(&t56129, &t56130)? });
-                        let _ = { let t56131 = read(&v_ctx, "ctx")?; let t56132 = "save".to_owned(); let t56133 = vec![]; rt.call_method(&t56131, &t56132, t56133)? };
-                        let _ = { let t56134 = read(&v_ctx, "ctx")?; let t56135 = "fillStyle".to_owned(); let t56136 = Value::str("#ff0000"); rt.set(&t56134, &t56135, t56136.clone())?; t56136 };
-                        let _ = { let t56137 = read(&v_ctx, "ctx")?; let t56138 = "restore".to_owned(); let t56139 = vec![]; rt.call_method(&t56137, &t56138, t56139)? };
-                        let _ = { let t56140 = rt.global("_assertSame")?; let t56141 = vec![{ let t56142 = read(&v_ctx, "ctx")?; let t56143 = "fillStyle".to_owned(); rt.get(&t56142, &t56143)? }, read(&v_old, "old")?, Value::str("ctx.fillStyle"), Value::str("old")]; rt.call(&t56140, Value::Undefined, t56141)? };
+                        store(&v_canvas, { let t56267 = rt.global("document")?; let t56268 = "createElement".to_owned(); let t56269 = vec![Value::str("canvas")]; rt.call_method(&t56267, &t56268, t56269)? });
+                        let _ = { let t56270 = read(&v_canvas, "canvas")?; let t56271 = "width".to_owned(); let t56272 = Value::Number(300.0); rt.set(&t56270, &t56271, t56272.clone())?; t56272 };
+                        let _ = { let t56273 = read(&v_canvas, "canvas")?; let t56274 = "height".to_owned(); let t56275 = Value::Number(150.0); rt.set(&t56273, &t56274, t56275.clone())?; t56275 };
+                        store(&v_ctx, { let t56276 = read(&v_canvas, "canvas")?; let t56277 = "getContext".to_owned(); let t56278 = vec![Value::str("2d")]; rt.call_method(&t56276, &t56277, t56278)? });
+                        store(&v_old, { let t56279 = read(&v_ctx, "ctx")?; let t56280 = "fillStyle".to_owned(); rt.get(&t56279, &t56280)? });
+                        let _ = { let t56281 = read(&v_ctx, "ctx")?; let t56282 = "save".to_owned(); let t56283 = vec![]; rt.call_method(&t56281, &t56282, t56283)? };
+                        let _ = { let t56284 = read(&v_ctx, "ctx")?; let t56285 = "fillStyle".to_owned(); let t56286 = Value::str("#ff0000"); rt.set(&t56284, &t56285, t56286.clone())?; t56286 };
+                        let _ = { let t56287 = read(&v_ctx, "ctx")?; let t56288 = "restore".to_owned(); let t56289 = vec![]; rt.call_method(&t56287, &t56288, t56289)? };
+                        let _ = { let t56290 = rt.global("_assertSame")?; let t56291 = vec![{ let t56292 = read(&v_ctx, "ctx")?; let t56293 = "fillStyle".to_owned(); rt.get(&t56292, &t56293)? }, read(&v_old, "old")?, Value::str("ctx.fillStyle"), Value::str("old")]; rt.call(&t56290, Value::Undefined, t56291)? };
                         Ok(Value::Undefined)
-                    } }), Value::str("save()/restore() restores fillStyle, for a canvas of size (300, 150).")]; rt.call(&t56115, Value::Undefined, t56116)? };
-            let _ = { let t56144 = rt.global("test")?; let t56145 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
+                    } }), Value::str("save()/restore() restores fillStyle, for a canvas of size (300, 150).")]; rt.call(&t56265, Value::Undefined, t56266)? };
+            let _ = { let t56294 = rt.global("test")?; let t56295 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
                         let v_t = cell(args.get(0).cloned().unwrap_or_default());
                         let v_canvas = binding();
                         let v_ctx = binding();
                         let v_old = binding();
-                        store(&v_canvas, { let t56146 = rt.global("document")?; let t56147 = "createElement".to_owned(); let t56148 = vec![Value::str("canvas")]; rt.call_method(&t56146, &t56147, t56148)? });
-                        let _ = { let t56149 = read(&v_canvas, "canvas")?; let t56150 = "width".to_owned(); let t56151 = Value::Number(300.0); rt.set(&t56149, &t56150, t56151.clone())?; t56151 };
-                        let _ = { let t56152 = read(&v_canvas, "canvas")?; let t56153 = "height".to_owned(); let t56154 = Value::Number(150.0); rt.set(&t56152, &t56153, t56154.clone())?; t56154 };
-                        store(&v_ctx, { let t56155 = read(&v_canvas, "canvas")?; let t56156 = "getContext".to_owned(); let t56157 = vec![Value::str("2d")]; rt.call_method(&t56155, &t56156, t56157)? });
-                        let _ = { let t56158 = read(&v_ctx, "ctx")?; let t56159 = "fillStyle".to_owned(); let t56160 = Value::str("#ff0000"); rt.set(&t56158, &t56159, t56160.clone())?; t56160 };
-                        store(&v_old, { let t56161 = read(&v_ctx, "ctx")?; let t56162 = "fillStyle".to_owned(); rt.get(&t56161, &t56162)? });
-                        let _ = { let t56163 = read(&v_ctx, "ctx")?; let t56164 = "save".to_owned(); let t56165 = vec![]; rt.call_method(&t56163, &t56164, t56165)? };
-                        let _ = { let t56166 = rt.global("_assertSame")?; let t56167 = vec![{ let t56168 = read(&v_ctx, "ctx")?; let t56169 = "fillStyle".to_owned(); rt.get(&t56168, &t56169)? }, read(&v_old, "old")?, Value::str("ctx.fillStyle"), Value::str("old")]; rt.call(&t56166, Value::Undefined, t56167)? };
-                        let _ = { let t56170 = read(&v_ctx, "ctx")?; let t56171 = "restore".to_owned(); let t56172 = vec![]; rt.call_method(&t56170, &t56171, t56172)? };
+                        store(&v_canvas, { let t56296 = rt.global("document")?; let t56297 = "createElement".to_owned(); let t56298 = vec![Value::str("canvas")]; rt.call_method(&t56296, &t56297, t56298)? });
+                        let _ = { let t56299 = read(&v_canvas, "canvas")?; let t56300 = "width".to_owned(); let t56301 = Value::Number(300.0); rt.set(&t56299, &t56300, t56301.clone())?; t56301 };
+                        let _ = { let t56302 = read(&v_canvas, "canvas")?; let t56303 = "height".to_owned(); let t56304 = Value::Number(150.0); rt.set(&t56302, &t56303, t56304.clone())?; t56304 };
+                        store(&v_ctx, { let t56305 = read(&v_canvas, "canvas")?; let t56306 = "getContext".to_owned(); let t56307 = vec![Value::str("2d")]; rt.call_method(&t56305, &t56306, t56307)? });
+                        let _ = { let t56308 = read(&v_ctx, "ctx")?; let t56309 = "fillStyle".to_owned(); let t56310 = Value::str("#ff0000"); rt.set(&t56308, &t56309, t56310.clone())?; t56310 };
+                        store(&v_old, { let t56311 = read(&v_ctx, "ctx")?; let t56312 = "fillStyle".to_owned(); rt.get(&t56311, &t56312)? });
+                        let _ = { let t56313 = read(&v_ctx, "ctx")?; let t56314 = "save".to_owned(); let t56315 = vec![]; rt.call_method(&t56313, &t56314, t56315)? };
+                        let _ = { let t56316 = rt.global("_assertSame")?; let t56317 = vec![{ let t56318 = read(&v_ctx, "ctx")?; let t56319 = "fillStyle".to_owned(); rt.get(&t56318, &t56319)? }, read(&v_old, "old")?, Value::str("ctx.fillStyle"), Value::str("old")]; rt.call(&t56316, Value::Undefined, t56317)? };
+                        let _ = { let t56320 = read(&v_ctx, "ctx")?; let t56321 = "restore".to_owned(); let t56322 = vec![]; rt.call_method(&t56320, &t56321, t56322)? };
                         Ok(Value::Undefined)
-                    } }), Value::str("save() does not modify fillStyle, for a canvas of size (300, 150).")]; rt.call(&t56144, Value::Undefined, t56145)? };
-            let _ = { let t56173 = rt.global("test")?; let t56174 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
+                    } }), Value::str("save() does not modify fillStyle, for a canvas of size (300, 150).")]; rt.call(&t56294, Value::Undefined, t56295)? };
+            let _ = { let t56323 = rt.global("test")?; let t56324 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
                         let v_t = cell(args.get(0).cloned().unwrap_or_default());
                         let v_canvas = binding();
                         let v_ctx = binding();
                         let v_old = binding();
-                        store(&v_canvas, { let t56175 = rt.global("document")?; let t56176 = "createElement".to_owned(); let t56177 = vec![Value::str("canvas")]; rt.call_method(&t56175, &t56176, t56177)? });
-                        let _ = { let t56178 = read(&v_canvas, "canvas")?; let t56179 = "width".to_owned(); let t56180 = Value::Number(0.0); rt.set(&t56178, &t56179, t56180.clone())?; t56180 };
-                        let _ = { let t56181 = read(&v_canvas, "canvas")?; let t56182 = "height".to_owned(); let t56183 = Value::Number(0.0); rt.set(&t56181, &t56182, t56183.clone())?; t56183 };
-                        store(&v_ctx, { let t56184 = read(&v_canvas, "canvas")?; let t56185 = "getContext".to_owned(); let t56186 = vec![Value::str("2d")]; rt.call_method(&t56184, &t56185, t56186)? });
-                        store(&v_old, { let t56187 = read(&v_ctx, "ctx")?; let t56188 = "fillStyle".to_owned(); rt.get(&t56187, &t56188)? });
-                        let _ = { let t56189 = read(&v_ctx, "ctx")?; let t56190 = "save".to_owned(); let t56191 = vec![]; rt.call_method(&t56189, &t56190, t56191)? };
-                        let _ = { let t56192 = read(&v_ctx, "ctx")?; let t56193 = "fillStyle".to_owned(); let t56194 = Value::str("#ff0000"); rt.set(&t56192, &t56193, t56194.clone())?; t56194 };
-                        let _ = { let t56195 = read(&v_ctx, "ctx")?; let t56196 = "restore".to_owned(); let t56197 = vec![]; rt.call_method(&t56195, &t56196, t56197)? };
-                        let _ = { let t56198 = rt.global("_assertSame")?; let t56199 = vec![{ let t56200 = read(&v_ctx, "ctx")?; let t56201 = "fillStyle".to_owned(); rt.get(&t56200, &t56201)? }, read(&v_old, "old")?, Value::str("ctx.fillStyle"), Value::str("old")]; rt.call(&t56198, Value::Undefined, t56199)? };
+                        store(&v_canvas, { let t56325 = rt.global("document")?; let t56326 = "createElement".to_owned(); let t56327 = vec![Value::str("canvas")]; rt.call_method(&t56325, &t56326, t56327)? });
+                        let _ = { let t56328 = read(&v_canvas, "canvas")?; let t56329 = "width".to_owned(); let t56330 = Value::Number(0.0); rt.set(&t56328, &t56329, t56330.clone())?; t56330 };
+                        let _ = { let t56331 = read(&v_canvas, "canvas")?; let t56332 = "height".to_owned(); let t56333 = Value::Number(0.0); rt.set(&t56331, &t56332, t56333.clone())?; t56333 };
+                        store(&v_ctx, { let t56334 = read(&v_canvas, "canvas")?; let t56335 = "getContext".to_owned(); let t56336 = vec![Value::str("2d")]; rt.call_method(&t56334, &t56335, t56336)? });
+                        store(&v_old, { let t56337 = read(&v_ctx, "ctx")?; let t56338 = "fillStyle".to_owned(); rt.get(&t56337, &t56338)? });
+                        let _ = { let t56339 = read(&v_ctx, "ctx")?; let t56340 = "save".to_owned(); let t56341 = vec![]; rt.call_method(&t56339, &t56340, t56341)? };
+                        let _ = { let t56342 = read(&v_ctx, "ctx")?; let t56343 = "fillStyle".to_owned(); let t56344 = Value::str("#ff0000"); rt.set(&t56342, &t56343, t56344.clone())?; t56344 };
+                        let _ = { let t56345 = read(&v_ctx, "ctx")?; let t56346 = "restore".to_owned(); let t56347 = vec![]; rt.call_method(&t56345, &t56346, t56347)? };
+                        let _ = { let t56348 = rt.global("_assertSame")?; let t56349 = vec![{ let t56350 = read(&v_ctx, "ctx")?; let t56351 = "fillStyle".to_owned(); rt.get(&t56350, &t56351)? }, read(&v_old, "old")?, Value::str("ctx.fillStyle"), Value::str("old")]; rt.call(&t56348, Value::Undefined, t56349)? };
                         Ok(Value::Undefined)
-                    } }), Value::str("save()/restore() restores fillStyle, for a canvas of size (0, 0).")]; rt.call(&t56173, Value::Undefined, t56174)? };
-            let _ = { let t56202 = rt.global("test")?; let t56203 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
+                    } }), Value::str("save()/restore() restores fillStyle, for a canvas of size (0, 0).")]; rt.call(&t56323, Value::Undefined, t56324)? };
+            let _ = { let t56352 = rt.global("test")?; let t56353 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
                         let v_t = cell(args.get(0).cloned().unwrap_or_default());
                         let v_canvas = binding();
                         let v_ctx = binding();
                         let v_old = binding();
-                        store(&v_canvas, { let t56204 = rt.global("document")?; let t56205 = "createElement".to_owned(); let t56206 = vec![Value::str("canvas")]; rt.call_method(&t56204, &t56205, t56206)? });
-                        let _ = { let t56207 = read(&v_canvas, "canvas")?; let t56208 = "width".to_owned(); let t56209 = Value::Number(0.0); rt.set(&t56207, &t56208, t56209.clone())?; t56209 };
-                        let _ = { let t56210 = read(&v_canvas, "canvas")?; let t56211 = "height".to_owned(); let t56212 = Value::Number(0.0); rt.set(&t56210, &t56211, t56212.clone())?; t56212 };
-                        store(&v_ctx, { let t56213 = read(&v_canvas, "canvas")?; let t56214 = "getContext".to_owned(); let t56215 = vec![Value::str("2d")]; rt.call_method(&t56213, &t56214, t56215)? });
-                        let _ = { let t56216 = read(&v_ctx, "ctx")?; let t56217 = "fillStyle".to_owned(); let t56218 = Value::str("#ff0000"); rt.set(&t56216, &t56217, t56218.clone())?; t56218 };
-                        store(&v_old, { let t56219 = read(&v_ctx, "ctx")?; let t56220 = "fillStyle".to_owned(); rt.get(&t56219, &t56220)? });
-                        let _ = { let t56221 = read(&v_ctx, "ctx")?; let t56222 = "save".to_owned(); let t56223 = vec![]; rt.call_method(&t56221, &t56222, t56223)? };
-                        let _ = { let t56224 = rt.global("_assertSame")?; let t56225 = vec![{ let t56226 = read(&v_ctx, "ctx")?; let t56227 = "fillStyle".to_owned(); rt.get(&t56226, &t56227)? }, read(&v_old, "old")?, Value::str("ctx.fillStyle"), Value::str("old")]; rt.call(&t56224, Value::Undefined, t56225)? };
-                        let _ = { let t56228 = read(&v_ctx, "ctx")?; let t56229 = "restore".to_owned(); let t56230 = vec![]; rt.call_method(&t56228, &t56229, t56230)? };
+                        store(&v_canvas, { let t56354 = rt.global("document")?; let t56355 = "createElement".to_owned(); let t56356 = vec![Value::str("canvas")]; rt.call_method(&t56354, &t56355, t56356)? });
+                        let _ = { let t56357 = read(&v_canvas, "canvas")?; let t56358 = "width".to_owned(); let t56359 = Value::Number(0.0); rt.set(&t56357, &t56358, t56359.clone())?; t56359 };
+                        let _ = { let t56360 = read(&v_canvas, "canvas")?; let t56361 = "height".to_owned(); let t56362 = Value::Number(0.0); rt.set(&t56360, &t56361, t56362.clone())?; t56362 };
+                        store(&v_ctx, { let t56363 = read(&v_canvas, "canvas")?; let t56364 = "getContext".to_owned(); let t56365 = vec![Value::str("2d")]; rt.call_method(&t56363, &t56364, t56365)? });
+                        let _ = { let t56366 = read(&v_ctx, "ctx")?; let t56367 = "fillStyle".to_owned(); let t56368 = Value::str("#ff0000"); rt.set(&t56366, &t56367, t56368.clone())?; t56368 };
+                        store(&v_old, { let t56369 = read(&v_ctx, "ctx")?; let t56370 = "fillStyle".to_owned(); rt.get(&t56369, &t56370)? });
+                        let _ = { let t56371 = read(&v_ctx, "ctx")?; let t56372 = "save".to_owned(); let t56373 = vec![]; rt.call_method(&t56371, &t56372, t56373)? };
+                        let _ = { let t56374 = rt.global("_assertSame")?; let t56375 = vec![{ let t56376 = read(&v_ctx, "ctx")?; let t56377 = "fillStyle".to_owned(); rt.get(&t56376, &t56377)? }, read(&v_old, "old")?, Value::str("ctx.fillStyle"), Value::str("old")]; rt.call(&t56374, Value::Undefined, t56375)? };
+                        let _ = { let t56378 = read(&v_ctx, "ctx")?; let t56379 = "restore".to_owned(); let t56380 = vec![]; rt.call_method(&t56378, &t56379, t56380)? };
                         Ok(Value::Undefined)
-                    } }), Value::str("save() does not modify fillStyle, for a canvas of size (0, 0).")]; rt.call(&t56202, Value::Undefined, t56203)? };
+                    } }), Value::str("save() does not modify fillStyle, for a canvas of size (0, 0).")]; rt.call(&t56352, Value::Undefined, t56353)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -240,70 +240,70 @@ fn page_2d_state_saverestore_font() {
         let e1 = match rt.element("h1", &[], None) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(error) = rt.text("2d.state.saverestore.font", Some(&e1)) { rt.unsupported_page(&format!("{error:?}")); return; }
         if let Err(thrown) = (|| -> Res {
-            let _ = { let t56231 = rt.global("test")?; let t56232 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
+            let _ = { let t56381 = rt.global("test")?; let t56382 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
                         let v_t = cell(args.get(0).cloned().unwrap_or_default());
                         let v_canvas = binding();
                         let v_ctx = binding();
                         let v_old = binding();
-                        store(&v_canvas, { let t56233 = rt.global("document")?; let t56234 = "createElement".to_owned(); let t56235 = vec![Value::str("canvas")]; rt.call_method(&t56233, &t56234, t56235)? });
-                        let _ = { let t56236 = read(&v_canvas, "canvas")?; let t56237 = "width".to_owned(); let t56238 = Value::Number(300.0); rt.set(&t56236, &t56237, t56238.clone())?; t56238 };
-                        let _ = { let t56239 = read(&v_canvas, "canvas")?; let t56240 = "height".to_owned(); let t56241 = Value::Number(150.0); rt.set(&t56239, &t56240, t56241.clone())?; t56241 };
-                        store(&v_ctx, { let t56242 = read(&v_canvas, "canvas")?; let t56243 = "getContext".to_owned(); let t56244 = vec![Value::str("2d")]; rt.call_method(&t56242, &t56243, t56244)? });
-                        store(&v_old, { let t56245 = read(&v_ctx, "ctx")?; let t56246 = "font".to_owned(); rt.get(&t56245, &t56246)? });
-                        let _ = { let t56247 = read(&v_ctx, "ctx")?; let t56248 = "save".to_owned(); let t56249 = vec![]; rt.call_method(&t56247, &t56248, t56249)? };
-                        let _ = { let t56250 = read(&v_ctx, "ctx")?; let t56251 = "font".to_owned(); let t56252 = Value::str("25px serif"); rt.set(&t56250, &t56251, t56252.clone())?; t56252 };
-                        let _ = { let t56253 = read(&v_ctx, "ctx")?; let t56254 = "restore".to_owned(); let t56255 = vec![]; rt.call_method(&t56253, &t56254, t56255)? };
-                        let _ = { let t56256 = rt.global("_assertSame")?; let t56257 = vec![{ let t56258 = read(&v_ctx, "ctx")?; let t56259 = "font".to_owned(); rt.get(&t56258, &t56259)? }, read(&v_old, "old")?, Value::str("ctx.font"), Value::str("old")]; rt.call(&t56256, Value::Undefined, t56257)? };
+                        store(&v_canvas, { let t56383 = rt.global("document")?; let t56384 = "createElement".to_owned(); let t56385 = vec![Value::str("canvas")]; rt.call_method(&t56383, &t56384, t56385)? });
+                        let _ = { let t56386 = read(&v_canvas, "canvas")?; let t56387 = "width".to_owned(); let t56388 = Value::Number(300.0); rt.set(&t56386, &t56387, t56388.clone())?; t56388 };
+                        let _ = { let t56389 = read(&v_canvas, "canvas")?; let t56390 = "height".to_owned(); let t56391 = Value::Number(150.0); rt.set(&t56389, &t56390, t56391.clone())?; t56391 };
+                        store(&v_ctx, { let t56392 = read(&v_canvas, "canvas")?; let t56393 = "getContext".to_owned(); let t56394 = vec![Value::str("2d")]; rt.call_method(&t56392, &t56393, t56394)? });
+                        store(&v_old, { let t56395 = read(&v_ctx, "ctx")?; let t56396 = "font".to_owned(); rt.get(&t56395, &t56396)? });
+                        let _ = { let t56397 = read(&v_ctx, "ctx")?; let t56398 = "save".to_owned(); let t56399 = vec![]; rt.call_method(&t56397, &t56398, t56399)? };
+                        let _ = { let t56400 = read(&v_ctx, "ctx")?; let t56401 = "font".to_owned(); let t56402 = Value::str("25px serif"); rt.set(&t56400, &t56401, t56402.clone())?; t56402 };
+                        let _ = { let t56403 = read(&v_ctx, "ctx")?; let t56404 = "restore".to_owned(); let t56405 = vec![]; rt.call_method(&t56403, &t56404, t56405)? };
+                        let _ = { let t56406 = rt.global("_assertSame")?; let t56407 = vec![{ let t56408 = read(&v_ctx, "ctx")?; let t56409 = "font".to_owned(); rt.get(&t56408, &t56409)? }, read(&v_old, "old")?, Value::str("ctx.font"), Value::str("old")]; rt.call(&t56406, Value::Undefined, t56407)? };
                         Ok(Value::Undefined)
-                    } }), Value::str("save()/restore() restores font, for a canvas of size (300, 150).")]; rt.call(&t56231, Value::Undefined, t56232)? };
-            let _ = { let t56260 = rt.global("test")?; let t56261 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
+                    } }), Value::str("save()/restore() restores font, for a canvas of size (300, 150).")]; rt.call(&t56381, Value::Undefined, t56382)? };
+            let _ = { let t56410 = rt.global("test")?; let t56411 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
                         let v_t = cell(args.get(0).cloned().unwrap_or_default());
                         let v_canvas = binding();
                         let v_ctx = binding();
                         let v_old = binding();
-                        store(&v_canvas, { let t56262 = rt.global("document")?; let t56263 = "createElement".to_owned(); let t56264 = vec![Value::str("canvas")]; rt.call_method(&t56262, &t56263, t56264)? });
-                        let _ = { let t56265 = read(&v_canvas, "canvas")?; let t56266 = "width".to_owned(); let t56267 = Value::Number(300.0); rt.set(&t56265, &t56266, t56267.clone())?; t56267 };
-                        let _ = { let t56268 = read(&v_canvas, "canvas")?; let t56269 = "height".to_owned(); let t56270 = Value::Number(150.0); rt.set(&t56268, &t56269, t56270.clone())?; t56270 };
-                        store(&v_ctx, { let t56271 = read(&v_canvas, "canvas")?; let t56272 = "getContext".to_owned(); let t56273 = vec![Value::str("2d")]; rt.call_method(&t56271, &t56272, t56273)? });
-                        let _ = { let t56274 = read(&v_ctx, "ctx")?; let t56275 = "font".to_owned(); let t56276 = Value::str("25px serif"); rt.set(&t56274, &t56275, t56276.clone())?; t56276 };
-                        store(&v_old, { let t56277 = read(&v_ctx, "ctx")?; let t56278 = "font".to_owned(); rt.get(&t56277, &t56278)? });
-                        let _ = { let t56279 = read(&v_ctx, "ctx")?; let t56280 = "save".to_owned(); let t56281 = vec![]; rt.call_method(&t56279, &t56280, t56281)? };
-                        let _ = { let t56282 = rt.global("_assertSame")?; let t56283 = vec![{ let t56284 = read(&v_ctx, "ctx")?; let t56285 = "font".to_owned(); rt.get(&t56284, &t56285)? }, read(&v_old, "old")?, Value::str("ctx.font"), Value::str("old")]; rt.call(&t56282, Value::Undefined, t56283)? };
-                        let _ = { let t56286 = read(&v_ctx, "ctx")?; let t56287 = "restore".to_owned(); let t56288 = vec![]; rt.call_method(&t56286, &t56287, t56288)? };
+                        store(&v_canvas, { let t56412 = rt.global("document")?; let t56413 = "createElement".to_owned(); let t56414 = vec![Value::str("canvas")]; rt.call_method(&t56412, &t56413, t56414)? });
+                        let _ = { let t56415 = read(&v_canvas, "canvas")?; let t56416 = "width".to_owned(); let t56417 = Value::Number(300.0); rt.set(&t56415, &t56416, t56417.clone())?; t56417 };
+                        let _ = { let t56418 = read(&v_canvas, "canvas")?; let t56419 = "height".to_owned(); let t56420 = Value::Number(150.0); rt.set(&t56418, &t56419, t56420.clone())?; t56420 };
+                        store(&v_ctx, { let t56421 = read(&v_canvas, "canvas")?; let t56422 = "getContext".to_owned(); let t56423 = vec![Value::str("2d")]; rt.call_method(&t56421, &t56422, t56423)? });
+                        let _ = { let t56424 = read(&v_ctx, "ctx")?; let t56425 = "font".to_owned(); let t56426 = Value::str("25px serif"); rt.set(&t56424, &t56425, t56426.clone())?; t56426 };
+                        store(&v_old, { let t56427 = read(&v_ctx, "ctx")?; let t56428 = "font".to_owned(); rt.get(&t56427, &t56428)? });
+                        let _ = { let t56429 = read(&v_ctx, "ctx")?; let t56430 = "save".to_owned(); let t56431 = vec![]; rt.call_method(&t56429, &t56430, t56431)? };
+                        let _ = { let t56432 = rt.global("_assertSame")?; let t56433 = vec![{ let t56434 = read(&v_ctx, "ctx")?; let t56435 = "font".to_owned(); rt.get(&t56434, &t56435)? }, read(&v_old, "old")?, Value::str("ctx.font"), Value::str("old")]; rt.call(&t56432, Value::Undefined, t56433)? };
+                        let _ = { let t56436 = read(&v_ctx, "ctx")?; let t56437 = "restore".to_owned(); let t56438 = vec![]; rt.call_method(&t56436, &t56437, t56438)? };
                         Ok(Value::Undefined)
-                    } }), Value::str("save() does not modify font, for a canvas of size (300, 150).")]; rt.call(&t56260, Value::Undefined, t56261)? };
-            let _ = { let t56289 = rt.global("test")?; let t56290 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
+                    } }), Value::str("save() does not modify font, for a canvas of size (300, 150).")]; rt.call(&t56410, Value::Undefined, t56411)? };
+            let _ = { let t56439 = rt.global("test")?; let t56440 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
                         let v_t = cell(args.get(0).cloned().unwrap_or_default());
                         let v_canvas = binding();
                         let v_ctx = binding();
                         let v_old = binding();
-                        store(&v_canvas, { let t56291 = rt.global("document")?; let t56292 = "createElement".to_owned(); let t56293 = vec![Value::str("canvas")]; rt.call_method(&t56291, &t56292, t56293)? });
-                        let _ = { let t56294 = read(&v_canvas, "canvas")?; let t56295 = "width".to_owned(); let t56296 = Value::Number(0.0); rt.set(&t56294, &t56295, t56296.clone())?; t56296 };
-                        let _ = { let t56297 = read(&v_canvas, "canvas")?; let t56298 = "height".to_owned(); let t56299 = Value::Number(0.0); rt.set(&t56297, &t56298, t56299.clone())?; t56299 };
-                        store(&v_ctx, { let t56300 = read(&v_canvas, "canvas")?; let t56301 = "getContext".to_owned(); let t56302 = vec![Value::str("2d")]; rt.call_method(&t56300, &t56301, t56302)? });
-                        store(&v_old, { let t56303 = read(&v_ctx, "ctx")?; let t56304 = "font".to_owned(); rt.get(&t56303, &t56304)? });
-                        let _ = { let t56305 = read(&v_ctx, "ctx")?; let t56306 = "save".to_owned(); let t56307 = vec![]; rt.call_method(&t56305, &t56306, t56307)? };
-                        let _ = { let t56308 = read(&v_ctx, "ctx")?; let t56309 = "font".to_owned(); let t56310 = Value::str("25px serif"); rt.set(&t56308, &t56309, t56310.clone())?; t56310 };
-                        let _ = { let t56311 = read(&v_ctx, "ctx")?; let t56312 = "restore".to_owned(); let t56313 = vec![]; rt.call_method(&t56311, &t56312, t56313)? };
-                        let _ = { let t56314 = rt.global("_assertSame")?; let t56315 = vec![{ let t56316 = read(&v_ctx, "ctx")?; let t56317 = "font".to_owned(); rt.get(&t56316, &t56317)? }, read(&v_old, "old")?, Value::str("ctx.font"), Value::str("old")]; rt.call(&t56314, Value::Undefined, t56315)? };
+                        store(&v_canvas, { let t56441 = rt.global("document")?; let t56442 = "createElement".to_owned(); let t56443 = vec![Value::str("canvas")]; rt.call_method(&t56441, &t56442, t56443)? });
+                        let _ = { let t56444 = read(&v_canvas, "canvas")?; let t56445 = "width".to_owned(); let t56446 = Value::Number(0.0); rt.set(&t56444, &t56445, t56446.clone())?; t56446 };
+                        let _ = { let t56447 = read(&v_canvas, "canvas")?; let t56448 = "height".to_owned(); let t56449 = Value::Number(0.0); rt.set(&t56447, &t56448, t56449.clone())?; t56449 };
+                        store(&v_ctx, { let t56450 = read(&v_canvas, "canvas")?; let t56451 = "getContext".to_owned(); let t56452 = vec![Value::str("2d")]; rt.call_method(&t56450, &t56451, t56452)? });
+                        store(&v_old, { let t56453 = read(&v_ctx, "ctx")?; let t56454 = "font".to_owned(); rt.get(&t56453, &t56454)? });
+                        let _ = { let t56455 = read(&v_ctx, "ctx")?; let t56456 = "save".to_owned(); let t56457 = vec![]; rt.call_method(&t56455, &t56456, t56457)? };
+                        let _ = { let t56458 = read(&v_ctx, "ctx")?; let t56459 = "font".to_owned(); let t56460 = Value::str("25px serif"); rt.set(&t56458, &t56459, t56460.clone())?; t56460 };
+                        let _ = { let t56461 = read(&v_ctx, "ctx")?; let t56462 = "restore".to_owned(); let t56463 = vec![]; rt.call_method(&t56461, &t56462, t56463)? };
+                        let _ = { let t56464 = rt.global("_assertSame")?; let t56465 = vec![{ let t56466 = read(&v_ctx, "ctx")?; let t56467 = "font".to_owned(); rt.get(&t56466, &t56467)? }, read(&v_old, "old")?, Value::str("ctx.font"), Value::str("old")]; rt.call(&t56464, Value::Undefined, t56465)? };
                         Ok(Value::Undefined)
-                    } }), Value::str("save()/restore() restores font, for a canvas of size (0, 0).")]; rt.call(&t56289, Value::Undefined, t56290)? };
-            let _ = { let t56318 = rt.global("test")?; let t56319 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
+                    } }), Value::str("save()/restore() restores font, for a canvas of size (0, 0).")]; rt.call(&t56439, Value::Undefined, t56440)? };
+            let _ = { let t56468 = rt.global("test")?; let t56469 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
                         let v_t = cell(args.get(0).cloned().unwrap_or_default());
                         let v_canvas = binding();
                         let v_ctx = binding();
                         let v_old = binding();
-                        store(&v_canvas, { let t56320 = rt.global("document")?; let t56321 = "createElement".to_owned(); let t56322 = vec![Value::str("canvas")]; rt.call_method(&t56320, &t56321, t56322)? });
-                        let _ = { let t56323 = read(&v_canvas, "canvas")?; let t56324 = "width".to_owned(); let t56325 = Value::Number(0.0); rt.set(&t56323, &t56324, t56325.clone())?; t56325 };
-                        let _ = { let t56326 = read(&v_canvas, "canvas")?; let t56327 = "height".to_owned(); let t56328 = Value::Number(0.0); rt.set(&t56326, &t56327, t56328.clone())?; t56328 };
-                        store(&v_ctx, { let t56329 = read(&v_canvas, "canvas")?; let t56330 = "getContext".to_owned(); let t56331 = vec![Value::str("2d")]; rt.call_method(&t56329, &t56330, t56331)? });
-                        let _ = { let t56332 = read(&v_ctx, "ctx")?; let t56333 = "font".to_owned(); let t56334 = Value::str("25px serif"); rt.set(&t56332, &t56333, t56334.clone())?; t56334 };
-                        store(&v_old, { let t56335 = read(&v_ctx, "ctx")?; let t56336 = "font".to_owned(); rt.get(&t56335, &t56336)? });
-                        let _ = { let t56337 = read(&v_ctx, "ctx")?; let t56338 = "save".to_owned(); let t56339 = vec![]; rt.call_method(&t56337, &t56338, t56339)? };
-                        let _ = { let t56340 = rt.global("_assertSame")?; let t56341 = vec![{ let t56342 = read(&v_ctx, "ctx")?; let t56343 = "font".to_owned(); rt.get(&t56342, &t56343)? }, read(&v_old, "old")?, Value::str("ctx.font"), Value::str("old")]; rt.call(&t56340, Value::Undefined, t56341)? };
-                        let _ = { let t56344 = read(&v_ctx, "ctx")?; let t56345 = "restore".to_owned(); let t56346 = vec![]; rt.call_method(&t56344, &t56345, t56346)? };
+                        store(&v_canvas, { let t56470 = rt.global("document")?; let t56471 = "createElement".to_owned(); let t56472 = vec![Value::str("canvas")]; rt.call_method(&t56470, &t56471, t56472)? });
+                        let _ = { let t56473 = read(&v_canvas, "canvas")?; let t56474 = "width".to_owned(); let t56475 = Value::Number(0.0); rt.set(&t56473, &t56474, t56475.clone())?; t56475 };
+                        let _ = { let t56476 = read(&v_canvas, "canvas")?; let t56477 = "height".to_owned(); let t56478 = Value::Number(0.0); rt.set(&t56476, &t56477, t56478.clone())?; t56478 };
+                        store(&v_ctx, { let t56479 = read(&v_canvas, "canvas")?; let t56480 = "getContext".to_owned(); let t56481 = vec![Value::str("2d")]; rt.call_method(&t56479, &t56480, t56481)? });
+                        let _ = { let t56482 = read(&v_ctx, "ctx")?; let t56483 = "font".to_owned(); let t56484 = Value::str("25px serif"); rt.set(&t56482, &t56483, t56484.clone())?; t56484 };
+                        store(&v_old, { let t56485 = read(&v_ctx, "ctx")?; let t56486 = "font".to_owned(); rt.get(&t56485, &t56486)? });
+                        let _ = { let t56487 = read(&v_ctx, "ctx")?; let t56488 = "save".to_owned(); let t56489 = vec![]; rt.call_method(&t56487, &t56488, t56489)? };
+                        let _ = { let t56490 = rt.global("_assertSame")?; let t56491 = vec![{ let t56492 = read(&v_ctx, "ctx")?; let t56493 = "font".to_owned(); rt.get(&t56492, &t56493)? }, read(&v_old, "old")?, Value::str("ctx.font"), Value::str("old")]; rt.call(&t56490, Value::Undefined, t56491)? };
+                        let _ = { let t56494 = read(&v_ctx, "ctx")?; let t56495 = "restore".to_owned(); let t56496 = vec![]; rt.call_method(&t56494, &t56495, t56496)? };
                         Ok(Value::Undefined)
-                    } }), Value::str("save() does not modify font, for a canvas of size (0, 0).")]; rt.call(&t56318, Value::Undefined, t56319)? };
+                    } }), Value::str("save() does not modify font, for a canvas of size (0, 0).")]; rt.call(&t56468, Value::Undefined, t56469)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -323,70 +323,70 @@ fn page_2d_state_saverestore_globalalpha() {
         let e1 = match rt.element("h1", &[], None) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(error) = rt.text("2d.state.saverestore.globalAlpha", Some(&e1)) { rt.unsupported_page(&format!("{error:?}")); return; }
         if let Err(thrown) = (|| -> Res {
-            let _ = { let t56347 = rt.global("test")?; let t56348 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
+            let _ = { let t56497 = rt.global("test")?; let t56498 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
                         let v_t = cell(args.get(0).cloned().unwrap_or_default());
                         let v_canvas = binding();
                         let v_ctx = binding();
                         let v_old = binding();
-                        store(&v_canvas, { let t56349 = rt.global("document")?; let t56350 = "createElement".to_owned(); let t56351 = vec![Value::str("canvas")]; rt.call_method(&t56349, &t56350, t56351)? });
-                        let _ = { let t56352 = read(&v_canvas, "canvas")?; let t56353 = "width".to_owned(); let t56354 = Value::Number(300.0); rt.set(&t56352, &t56353, t56354.clone())?; t56354 };
-                        let _ = { let t56355 = read(&v_canvas, "canvas")?; let t56356 = "height".to_owned(); let t56357 = Value::Number(150.0); rt.set(&t56355, &t56356, t56357.clone())?; t56357 };
-                        store(&v_ctx, { let t56358 = read(&v_canvas, "canvas")?; let t56359 = "getContext".to_owned(); let t56360 = vec![Value::str("2d")]; rt.call_method(&t56358, &t56359, t56360)? });
-                        store(&v_old, { let t56361 = read(&v_ctx, "ctx")?; let t56362 = "globalAlpha".to_owned(); rt.get(&t56361, &t56362)? });
-                        let _ = { let t56363 = read(&v_ctx, "ctx")?; let t56364 = "save".to_owned(); let t56365 = vec![]; rt.call_method(&t56363, &t56364, t56365)? };
-                        let _ = { let t56366 = read(&v_ctx, "ctx")?; let t56367 = "globalAlpha".to_owned(); let t56368 = Value::Number(0.5); rt.set(&t56366, &t56367, t56368.clone())?; t56368 };
-                        let _ = { let t56369 = read(&v_ctx, "ctx")?; let t56370 = "restore".to_owned(); let t56371 = vec![]; rt.call_method(&t56369, &t56370, t56371)? };
-                        let _ = { let t56372 = rt.global("_assertSame")?; let t56373 = vec![{ let t56374 = read(&v_ctx, "ctx")?; let t56375 = "globalAlpha".to_owned(); rt.get(&t56374, &t56375)? }, read(&v_old, "old")?, Value::str("ctx.globalAlpha"), Value::str("old")]; rt.call(&t56372, Value::Undefined, t56373)? };
+                        store(&v_canvas, { let t56499 = rt.global("document")?; let t56500 = "createElement".to_owned(); let t56501 = vec![Value::str("canvas")]; rt.call_method(&t56499, &t56500, t56501)? });
+                        let _ = { let t56502 = read(&v_canvas, "canvas")?; let t56503 = "width".to_owned(); let t56504 = Value::Number(300.0); rt.set(&t56502, &t56503, t56504.clone())?; t56504 };
+                        let _ = { let t56505 = read(&v_canvas, "canvas")?; let t56506 = "height".to_owned(); let t56507 = Value::Number(150.0); rt.set(&t56505, &t56506, t56507.clone())?; t56507 };
+                        store(&v_ctx, { let t56508 = read(&v_canvas, "canvas")?; let t56509 = "getContext".to_owned(); let t56510 = vec![Value::str("2d")]; rt.call_method(&t56508, &t56509, t56510)? });
+                        store(&v_old, { let t56511 = read(&v_ctx, "ctx")?; let t56512 = "globalAlpha".to_owned(); rt.get(&t56511, &t56512)? });
+                        let _ = { let t56513 = read(&v_ctx, "ctx")?; let t56514 = "save".to_owned(); let t56515 = vec![]; rt.call_method(&t56513, &t56514, t56515)? };
+                        let _ = { let t56516 = read(&v_ctx, "ctx")?; let t56517 = "globalAlpha".to_owned(); let t56518 = Value::Number(0.5); rt.set(&t56516, &t56517, t56518.clone())?; t56518 };
+                        let _ = { let t56519 = read(&v_ctx, "ctx")?; let t56520 = "restore".to_owned(); let t56521 = vec![]; rt.call_method(&t56519, &t56520, t56521)? };
+                        let _ = { let t56522 = rt.global("_assertSame")?; let t56523 = vec![{ let t56524 = read(&v_ctx, "ctx")?; let t56525 = "globalAlpha".to_owned(); rt.get(&t56524, &t56525)? }, read(&v_old, "old")?, Value::str("ctx.globalAlpha"), Value::str("old")]; rt.call(&t56522, Value::Undefined, t56523)? };
                         Ok(Value::Undefined)
-                    } }), Value::str("save()/restore() restores globalAlpha, for a canvas of size (300, 150).")]; rt.call(&t56347, Value::Undefined, t56348)? };
-            let _ = { let t56376 = rt.global("test")?; let t56377 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
+                    } }), Value::str("save()/restore() restores globalAlpha, for a canvas of size (300, 150).")]; rt.call(&t56497, Value::Undefined, t56498)? };
+            let _ = { let t56526 = rt.global("test")?; let t56527 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
                         let v_t = cell(args.get(0).cloned().unwrap_or_default());
                         let v_canvas = binding();
                         let v_ctx = binding();
                         let v_old = binding();
-                        store(&v_canvas, { let t56378 = rt.global("document")?; let t56379 = "createElement".to_owned(); let t56380 = vec![Value::str("canvas")]; rt.call_method(&t56378, &t56379, t56380)? });
-                        let _ = { let t56381 = read(&v_canvas, "canvas")?; let t56382 = "width".to_owned(); let t56383 = Value::Number(300.0); rt.set(&t56381, &t56382, t56383.clone())?; t56383 };
-                        let _ = { let t56384 = read(&v_canvas, "canvas")?; let t56385 = "height".to_owned(); let t56386 = Value::Number(150.0); rt.set(&t56384, &t56385, t56386.clone())?; t56386 };
-                        store(&v_ctx, { let t56387 = read(&v_canvas, "canvas")?; let t56388 = "getContext".to_owned(); let t56389 = vec![Value::str("2d")]; rt.call_method(&t56387, &t56388, t56389)? });
-                        let _ = { let t56390 = read(&v_ctx, "ctx")?; let t56391 = "globalAlpha".to_owned(); let t56392 = Value::Number(0.5); rt.set(&t56390, &t56391, t56392.clone())?; t56392 };
-                        store(&v_old, { let t56393 = read(&v_ctx, "ctx")?; let t56394 = "globalAlpha".to_owned(); rt.get(&t56393, &t56394)? });
-                        let _ = { let t56395 = read(&v_ctx, "ctx")?; let t56396 = "save".to_owned(); let t56397 = vec![]; rt.call_method(&t56395, &t56396, t56397)? };
-                        let _ = { let t56398 = rt.global("_assertSame")?; let t56399 = vec![{ let t56400 = read(&v_ctx, "ctx")?; let t56401 = "globalAlpha".to_owned(); rt.get(&t56400, &t56401)? }, read(&v_old, "old")?, Value::str("ctx.globalAlpha"), Value::str("old")]; rt.call(&t56398, Value::Undefined, t56399)? };
-                        let _ = { let t56402 = read(&v_ctx, "ctx")?; let t56403 = "restore".to_owned(); let t56404 = vec![]; rt.call_method(&t56402, &t56403, t56404)? };
+                        store(&v_canvas, { let t56528 = rt.global("document")?; let t56529 = "createElement".to_owned(); let t56530 = vec![Value::str("canvas")]; rt.call_method(&t56528, &t56529, t56530)? });
+                        let _ = { let t56531 = read(&v_canvas, "canvas")?; let t56532 = "width".to_owned(); let t56533 = Value::Number(300.0); rt.set(&t56531, &t56532, t56533.clone())?; t56533 };
+                        let _ = { let t56534 = read(&v_canvas, "canvas")?; let t56535 = "height".to_owned(); let t56536 = Value::Number(150.0); rt.set(&t56534, &t56535, t56536.clone())?; t56536 };
+                        store(&v_ctx, { let t56537 = read(&v_canvas, "canvas")?; let t56538 = "getContext".to_owned(); let t56539 = vec![Value::str("2d")]; rt.call_method(&t56537, &t56538, t56539)? });
+                        let _ = { let t56540 = read(&v_ctx, "ctx")?; let t56541 = "globalAlpha".to_owned(); let t56542 = Value::Number(0.5); rt.set(&t56540, &t56541, t56542.clone())?; t56542 };
+                        store(&v_old, { let t56543 = read(&v_ctx, "ctx")?; let t56544 = "globalAlpha".to_owned(); rt.get(&t56543, &t56544)? });
+                        let _ = { let t56545 = read(&v_ctx, "ctx")?; let t56546 = "save".to_owned(); let t56547 = vec![]; rt.call_method(&t56545, &t56546, t56547)? };
+                        let _ = { let t56548 = rt.global("_assertSame")?; let t56549 = vec![{ let t56550 = read(&v_ctx, "ctx")?; let t56551 = "globalAlpha".to_owned(); rt.get(&t56550, &t56551)? }, read(&v_old, "old")?, Value::str("ctx.globalAlpha"), Value::str("old")]; rt.call(&t56548, Value::Undefined, t56549)? };
+                        let _ = { let t56552 = read(&v_ctx, "ctx")?; let t56553 = "restore".to_owned(); let t56554 = vec![]; rt.call_method(&t56552, &t56553, t56554)? };
                         Ok(Value::Undefined)
-                    } }), Value::str("save() does not modify globalAlpha, for a canvas of size (300, 150).")]; rt.call(&t56376, Value::Undefined, t56377)? };
-            let _ = { let t56405 = rt.global("test")?; let t56406 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
+                    } }), Value::str("save() does not modify globalAlpha, for a canvas of size (300, 150).")]; rt.call(&t56526, Value::Undefined, t56527)? };
+            let _ = { let t56555 = rt.global("test")?; let t56556 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
                         let v_t = cell(args.get(0).cloned().unwrap_or_default());
                         let v_canvas = binding();
                         let v_ctx = binding();
                         let v_old = binding();
-                        store(&v_canvas, { let t56407 = rt.global("document")?; let t56408 = "createElement".to_owned(); let t56409 = vec![Value::str("canvas")]; rt.call_method(&t56407, &t56408, t56409)? });
-                        let _ = { let t56410 = read(&v_canvas, "canvas")?; let t56411 = "width".to_owned(); let t56412 = Value::Number(0.0); rt.set(&t56410, &t56411, t56412.clone())?; t56412 };
-                        let _ = { let t56413 = read(&v_canvas, "canvas")?; let t56414 = "height".to_owned(); let t56415 = Value::Number(0.0); rt.set(&t56413, &t56414, t56415.clone())?; t56415 };
-                        store(&v_ctx, { let t56416 = read(&v_canvas, "canvas")?; let t56417 = "getContext".to_owned(); let t56418 = vec![Value::str("2d")]; rt.call_method(&t56416, &t56417, t56418)? });
-                        store(&v_old, { let t56419 = read(&v_ctx, "ctx")?; let t56420 = "globalAlpha".to_owned(); rt.get(&t56419, &t56420)? });
-                        let _ = { let t56421 = read(&v_ctx, "ctx")?; let t56422 = "save".to_owned(); let t56423 = vec![]; rt.call_method(&t56421, &t56422, t56423)? };
-                        let _ = { let t56424 = read(&v_ctx, "ctx")?; let t56425 = "globalAlpha".to_owned(); let t56426 = Value::Number(0.5); rt.set(&t56424, &t56425, t56426.clone())?; t56426 };
-                        let _ = { let t56427 = read(&v_ctx, "ctx")?; let t56428 = "restore".to_owned(); let t56429 = vec![]; rt.call_method(&t56427, &t56428, t56429)? };
-                        let _ = { let t56430 = rt.global("_assertSame")?; let t56431 = vec![{ let t56432 = read(&v_ctx, "ctx")?; let t56433 = "globalAlpha".to_owned(); rt.get(&t56432, &t56433)? }, read(&v_old, "old")?, Value::str("ctx.globalAlpha"), Value::str("old")]; rt.call(&t56430, Value::Undefined, t56431)? };
+                        store(&v_canvas, { let t56557 = rt.global("document")?; let t56558 = "createElement".to_owned(); let t56559 = vec![Value::str("canvas")]; rt.call_method(&t56557, &t56558, t56559)? });
+                        let _ = { let t56560 = read(&v_canvas, "canvas")?; let t56561 = "width".to_owned(); let t56562 = Value::Number(0.0); rt.set(&t56560, &t56561, t56562.clone())?; t56562 };
+                        let _ = { let t56563 = read(&v_canvas, "canvas")?; let t56564 = "height".to_owned(); let t56565 = Value::Number(0.0); rt.set(&t56563, &t56564, t56565.clone())?; t56565 };
+                        store(&v_ctx, { let t56566 = read(&v_canvas, "canvas")?; let t56567 = "getContext".to_owned(); let t56568 = vec![Value::str("2d")]; rt.call_method(&t56566, &t56567, t56568)? });
+                        store(&v_old, { let t56569 = read(&v_ctx, "ctx")?; let t56570 = "globalAlpha".to_owned(); rt.get(&t56569, &t56570)? });
+                        let _ = { let t56571 = read(&v_ctx, "ctx")?; let t56572 = "save".to_owned(); let t56573 = vec![]; rt.call_method(&t56571, &t56572, t56573)? };
+                        let _ = { let t56574 = read(&v_ctx, "ctx")?; let t56575 = "globalAlpha".to_owned(); let t56576 = Value::Number(0.5); rt.set(&t56574, &t56575, t56576.clone())?; t56576 };
+                        let _ = { let t56577 = read(&v_ctx, "ctx")?; let t56578 = "restore".to_owned(); let t56579 = vec![]; rt.call_method(&t56577, &t56578, t56579)? };
+                        let _ = { let t56580 = rt.global("_assertSame")?; let t56581 = vec![{ let t56582 = read(&v_ctx, "ctx")?; let t56583 = "globalAlpha".to_owned(); rt.get(&t56582, &t56583)? }, read(&v_old, "old")?, Value::str("ctx.globalAlpha"), Value::str("old")]; rt.call(&t56580, Value::Undefined, t56581)? };
                         Ok(Value::Undefined)
-                    } }), Value::str("save()/restore() restores globalAlpha, for a canvas of size (0, 0).")]; rt.call(&t56405, Value::Undefined, t56406)? };
-            let _ = { let t56434 = rt.global("test")?; let t56435 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
+                    } }), Value::str("save()/restore() restores globalAlpha, for a canvas of size (0, 0).")]; rt.call(&t56555, Value::Undefined, t56556)? };
+            let _ = { let t56584 = rt.global("test")?; let t56585 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
                         let v_t = cell(args.get(0).cloned().unwrap_or_default());
                         let v_canvas = binding();
                         let v_ctx = binding();
                         let v_old = binding();
-                        store(&v_canvas, { let t56436 = rt.global("document")?; let t56437 = "createElement".to_owned(); let t56438 = vec![Value::str("canvas")]; rt.call_method(&t56436, &t56437, t56438)? });
-                        let _ = { let t56439 = read(&v_canvas, "canvas")?; let t56440 = "width".to_owned(); let t56441 = Value::Number(0.0); rt.set(&t56439, &t56440, t56441.clone())?; t56441 };
-                        let _ = { let t56442 = read(&v_canvas, "canvas")?; let t56443 = "height".to_owned(); let t56444 = Value::Number(0.0); rt.set(&t56442, &t56443, t56444.clone())?; t56444 };
-                        store(&v_ctx, { let t56445 = read(&v_canvas, "canvas")?; let t56446 = "getContext".to_owned(); let t56447 = vec![Value::str("2d")]; rt.call_method(&t56445, &t56446, t56447)? });
-                        let _ = { let t56448 = read(&v_ctx, "ctx")?; let t56449 = "globalAlpha".to_owned(); let t56450 = Value::Number(0.5); rt.set(&t56448, &t56449, t56450.clone())?; t56450 };
-                        store(&v_old, { let t56451 = read(&v_ctx, "ctx")?; let t56452 = "globalAlpha".to_owned(); rt.get(&t56451, &t56452)? });
-                        let _ = { let t56453 = read(&v_ctx, "ctx")?; let t56454 = "save".to_owned(); let t56455 = vec![]; rt.call_method(&t56453, &t56454, t56455)? };
-                        let _ = { let t56456 = rt.global("_assertSame")?; let t56457 = vec![{ let t56458 = read(&v_ctx, "ctx")?; let t56459 = "globalAlpha".to_owned(); rt.get(&t56458, &t56459)? }, read(&v_old, "old")?, Value::str("ctx.globalAlpha"), Value::str("old")]; rt.call(&t56456, Value::Undefined, t56457)? };
-                        let _ = { let t56460 = read(&v_ctx, "ctx")?; let t56461 = "restore".to_owned(); let t56462 = vec![]; rt.call_method(&t56460, &t56461, t56462)? };
+                        store(&v_canvas, { let t56586 = rt.global("document")?; let t56587 = "createElement".to_owned(); let t56588 = vec![Value::str("canvas")]; rt.call_method(&t56586, &t56587, t56588)? });
+                        let _ = { let t56589 = read(&v_canvas, "canvas")?; let t56590 = "width".to_owned(); let t56591 = Value::Number(0.0); rt.set(&t56589, &t56590, t56591.clone())?; t56591 };
+                        let _ = { let t56592 = read(&v_canvas, "canvas")?; let t56593 = "height".to_owned(); let t56594 = Value::Number(0.0); rt.set(&t56592, &t56593, t56594.clone())?; t56594 };
+                        store(&v_ctx, { let t56595 = read(&v_canvas, "canvas")?; let t56596 = "getContext".to_owned(); let t56597 = vec![Value::str("2d")]; rt.call_method(&t56595, &t56596, t56597)? });
+                        let _ = { let t56598 = read(&v_ctx, "ctx")?; let t56599 = "globalAlpha".to_owned(); let t56600 = Value::Number(0.5); rt.set(&t56598, &t56599, t56600.clone())?; t56600 };
+                        store(&v_old, { let t56601 = read(&v_ctx, "ctx")?; let t56602 = "globalAlpha".to_owned(); rt.get(&t56601, &t56602)? });
+                        let _ = { let t56603 = read(&v_ctx, "ctx")?; let t56604 = "save".to_owned(); let t56605 = vec![]; rt.call_method(&t56603, &t56604, t56605)? };
+                        let _ = { let t56606 = rt.global("_assertSame")?; let t56607 = vec![{ let t56608 = read(&v_ctx, "ctx")?; let t56609 = "globalAlpha".to_owned(); rt.get(&t56608, &t56609)? }, read(&v_old, "old")?, Value::str("ctx.globalAlpha"), Value::str("old")]; rt.call(&t56606, Value::Undefined, t56607)? };
+                        let _ = { let t56610 = read(&v_ctx, "ctx")?; let t56611 = "restore".to_owned(); let t56612 = vec![]; rt.call_method(&t56610, &t56611, t56612)? };
                         Ok(Value::Undefined)
-                    } }), Value::str("save() does not modify globalAlpha, for a canvas of size (0, 0).")]; rt.call(&t56434, Value::Undefined, t56435)? };
+                    } }), Value::str("save() does not modify globalAlpha, for a canvas of size (0, 0).")]; rt.call(&t56584, Value::Undefined, t56585)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -406,70 +406,70 @@ fn page_2d_state_saverestore_globalcompositeoperation() {
         let e1 = match rt.element("h1", &[], None) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(error) = rt.text("2d.state.saverestore.globalCompositeOperation", Some(&e1)) { rt.unsupported_page(&format!("{error:?}")); return; }
         if let Err(thrown) = (|| -> Res {
-            let _ = { let t56463 = rt.global("test")?; let t56464 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
+            let _ = { let t56613 = rt.global("test")?; let t56614 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
                         let v_t = cell(args.get(0).cloned().unwrap_or_default());
                         let v_canvas = binding();
                         let v_ctx = binding();
                         let v_old = binding();
-                        store(&v_canvas, { let t56465 = rt.global("document")?; let t56466 = "createElement".to_owned(); let t56467 = vec![Value::str("canvas")]; rt.call_method(&t56465, &t56466, t56467)? });
-                        let _ = { let t56468 = read(&v_canvas, "canvas")?; let t56469 = "width".to_owned(); let t56470 = Value::Number(300.0); rt.set(&t56468, &t56469, t56470.clone())?; t56470 };
-                        let _ = { let t56471 = read(&v_canvas, "canvas")?; let t56472 = "height".to_owned(); let t56473 = Value::Number(150.0); rt.set(&t56471, &t56472, t56473.clone())?; t56473 };
-                        store(&v_ctx, { let t56474 = read(&v_canvas, "canvas")?; let t56475 = "getContext".to_owned(); let t56476 = vec![Value::str("2d")]; rt.call_method(&t56474, &t56475, t56476)? });
-                        store(&v_old, { let t56477 = read(&v_ctx, "ctx")?; let t56478 = "globalCompositeOperation".to_owned(); rt.get(&t56477, &t56478)? });
-                        let _ = { let t56479 = read(&v_ctx, "ctx")?; let t56480 = "save".to_owned(); let t56481 = vec![]; rt.call_method(&t56479, &t56480, t56481)? };
-                        let _ = { let t56482 = read(&v_ctx, "ctx")?; let t56483 = "globalCompositeOperation".to_owned(); let t56484 = Value::str("copy"); rt.set(&t56482, &t56483, t56484.clone())?; t56484 };
-                        let _ = { let t56485 = read(&v_ctx, "ctx")?; let t56486 = "restore".to_owned(); let t56487 = vec![]; rt.call_method(&t56485, &t56486, t56487)? };
-                        let _ = { let t56488 = rt.global("_assertSame")?; let t56489 = vec![{ let t56490 = read(&v_ctx, "ctx")?; let t56491 = "globalCompositeOperation".to_owned(); rt.get(&t56490, &t56491)? }, read(&v_old, "old")?, Value::str("ctx.globalCompositeOperation"), Value::str("old")]; rt.call(&t56488, Value::Undefined, t56489)? };
+                        store(&v_canvas, { let t56615 = rt.global("document")?; let t56616 = "createElement".to_owned(); let t56617 = vec![Value::str("canvas")]; rt.call_method(&t56615, &t56616, t56617)? });
+                        let _ = { let t56618 = read(&v_canvas, "canvas")?; let t56619 = "width".to_owned(); let t56620 = Value::Number(300.0); rt.set(&t56618, &t56619, t56620.clone())?; t56620 };
+                        let _ = { let t56621 = read(&v_canvas, "canvas")?; let t56622 = "height".to_owned(); let t56623 = Value::Number(150.0); rt.set(&t56621, &t56622, t56623.clone())?; t56623 };
+                        store(&v_ctx, { let t56624 = read(&v_canvas, "canvas")?; let t56625 = "getContext".to_owned(); let t56626 = vec![Value::str("2d")]; rt.call_method(&t56624, &t56625, t56626)? });
+                        store(&v_old, { let t56627 = read(&v_ctx, "ctx")?; let t56628 = "globalCompositeOperation".to_owned(); rt.get(&t56627, &t56628)? });
+                        let _ = { let t56629 = read(&v_ctx, "ctx")?; let t56630 = "save".to_owned(); let t56631 = vec![]; rt.call_method(&t56629, &t56630, t56631)? };
+                        let _ = { let t56632 = read(&v_ctx, "ctx")?; let t56633 = "globalCompositeOperation".to_owned(); let t56634 = Value::str("copy"); rt.set(&t56632, &t56633, t56634.clone())?; t56634 };
+                        let _ = { let t56635 = read(&v_ctx, "ctx")?; let t56636 = "restore".to_owned(); let t56637 = vec![]; rt.call_method(&t56635, &t56636, t56637)? };
+                        let _ = { let t56638 = rt.global("_assertSame")?; let t56639 = vec![{ let t56640 = read(&v_ctx, "ctx")?; let t56641 = "globalCompositeOperation".to_owned(); rt.get(&t56640, &t56641)? }, read(&v_old, "old")?, Value::str("ctx.globalCompositeOperation"), Value::str("old")]; rt.call(&t56638, Value::Undefined, t56639)? };
                         Ok(Value::Undefined)
-                    } }), Value::str("save()/restore() restores globalCompositeOperation, for a canvas of size (300, 150).")]; rt.call(&t56463, Value::Undefined, t56464)? };
-            let _ = { let t56492 = rt.global("test")?; let t56493 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
+                    } }), Value::str("save()/restore() restores globalCompositeOperation, for a canvas of size (300, 150).")]; rt.call(&t56613, Value::Undefined, t56614)? };
+            let _ = { let t56642 = rt.global("test")?; let t56643 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
                         let v_t = cell(args.get(0).cloned().unwrap_or_default());
                         let v_canvas = binding();
                         let v_ctx = binding();
                         let v_old = binding();
-                        store(&v_canvas, { let t56494 = rt.global("document")?; let t56495 = "createElement".to_owned(); let t56496 = vec![Value::str("canvas")]; rt.call_method(&t56494, &t56495, t56496)? });
-                        let _ = { let t56497 = read(&v_canvas, "canvas")?; let t56498 = "width".to_owned(); let t56499 = Value::Number(300.0); rt.set(&t56497, &t56498, t56499.clone())?; t56499 };
-                        let _ = { let t56500 = read(&v_canvas, "canvas")?; let t56501 = "height".to_owned(); let t56502 = Value::Number(150.0); rt.set(&t56500, &t56501, t56502.clone())?; t56502 };
-                        store(&v_ctx, { let t56503 = read(&v_canvas, "canvas")?; let t56504 = "getContext".to_owned(); let t56505 = vec![Value::str("2d")]; rt.call_method(&t56503, &t56504, t56505)? });
-                        let _ = { let t56506 = read(&v_ctx, "ctx")?; let t56507 = "globalCompositeOperation".to_owned(); let t56508 = Value::str("copy"); rt.set(&t56506, &t56507, t56508.clone())?; t56508 };
-                        store(&v_old, { let t56509 = read(&v_ctx, "ctx")?; let t56510 = "globalCompositeOperation".to_owned(); rt.get(&t56509, &t56510)? });
-                        let _ = { let t56511 = read(&v_ctx, "ctx")?; let t56512 = "save".to_owned(); let t56513 = vec![]; rt.call_method(&t56511, &t56512, t56513)? };
-                        let _ = { let t56514 = rt.global("_assertSame")?; let t56515 = vec![{ let t56516 = read(&v_ctx, "ctx")?; let t56517 = "globalCompositeOperation".to_owned(); rt.get(&t56516, &t56517)? }, read(&v_old, "old")?, Value::str("ctx.globalCompositeOperation"), Value::str("old")]; rt.call(&t56514, Value::Undefined, t56515)? };
-                        let _ = { let t56518 = read(&v_ctx, "ctx")?; let t56519 = "restore".to_owned(); let t56520 = vec![]; rt.call_method(&t56518, &t56519, t56520)? };
+                        store(&v_canvas, { let t56644 = rt.global("document")?; let t56645 = "createElement".to_owned(); let t56646 = vec![Value::str("canvas")]; rt.call_method(&t56644, &t56645, t56646)? });
+                        let _ = { let t56647 = read(&v_canvas, "canvas")?; let t56648 = "width".to_owned(); let t56649 = Value::Number(300.0); rt.set(&t56647, &t56648, t56649.clone())?; t56649 };
+                        let _ = { let t56650 = read(&v_canvas, "canvas")?; let t56651 = "height".to_owned(); let t56652 = Value::Number(150.0); rt.set(&t56650, &t56651, t56652.clone())?; t56652 };
+                        store(&v_ctx, { let t56653 = read(&v_canvas, "canvas")?; let t56654 = "getContext".to_owned(); let t56655 = vec![Value::str("2d")]; rt.call_method(&t56653, &t56654, t56655)? });
+                        let _ = { let t56656 = read(&v_ctx, "ctx")?; let t56657 = "globalCompositeOperation".to_owned(); let t56658 = Value::str("copy"); rt.set(&t56656, &t56657, t56658.clone())?; t56658 };
+                        store(&v_old, { let t56659 = read(&v_ctx, "ctx")?; let t56660 = "globalCompositeOperation".to_owned(); rt.get(&t56659, &t56660)? });
+                        let _ = { let t56661 = read(&v_ctx, "ctx")?; let t56662 = "save".to_owned(); let t56663 = vec![]; rt.call_method(&t56661, &t56662, t56663)? };
+                        let _ = { let t56664 = rt.global("_assertSame")?; let t56665 = vec![{ let t56666 = read(&v_ctx, "ctx")?; let t56667 = "globalCompositeOperation".to_owned(); rt.get(&t56666, &t56667)? }, read(&v_old, "old")?, Value::str("ctx.globalCompositeOperation"), Value::str("old")]; rt.call(&t56664, Value::Undefined, t56665)? };
+                        let _ = { let t56668 = read(&v_ctx, "ctx")?; let t56669 = "restore".to_owned(); let t56670 = vec![]; rt.call_method(&t56668, &t56669, t56670)? };
                         Ok(Value::Undefined)
-                    } }), Value::str("save() does not modify globalCompositeOperation, for a canvas of size (300, 150).")]; rt.call(&t56492, Value::Undefined, t56493)? };
-            let _ = { let t56521 = rt.global("test")?; let t56522 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
+                    } }), Value::str("save() does not modify globalCompositeOperation, for a canvas of size (300, 150).")]; rt.call(&t56642, Value::Undefined, t56643)? };
+            let _ = { let t56671 = rt.global("test")?; let t56672 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
                         let v_t = cell(args.get(0).cloned().unwrap_or_default());
                         let v_canvas = binding();
                         let v_ctx = binding();
                         let v_old = binding();
-                        store(&v_canvas, { let t56523 = rt.global("document")?; let t56524 = "createElement".to_owned(); let t56525 = vec![Value::str("canvas")]; rt.call_method(&t56523, &t56524, t56525)? });
-                        let _ = { let t56526 = read(&v_canvas, "canvas")?; let t56527 = "width".to_owned(); let t56528 = Value::Number(0.0); rt.set(&t56526, &t56527, t56528.clone())?; t56528 };
-                        let _ = { let t56529 = read(&v_canvas, "canvas")?; let t56530 = "height".to_owned(); let t56531 = Value::Number(0.0); rt.set(&t56529, &t56530, t56531.clone())?; t56531 };
-                        store(&v_ctx, { let t56532 = read(&v_canvas, "canvas")?; let t56533 = "getContext".to_owned(); let t56534 = vec![Value::str("2d")]; rt.call_method(&t56532, &t56533, t56534)? });
-                        store(&v_old, { let t56535 = read(&v_ctx, "ctx")?; let t56536 = "globalCompositeOperation".to_owned(); rt.get(&t56535, &t56536)? });
-                        let _ = { let t56537 = read(&v_ctx, "ctx")?; let t56538 = "save".to_owned(); let t56539 = vec![]; rt.call_method(&t56537, &t56538, t56539)? };
-                        let _ = { let t56540 = read(&v_ctx, "ctx")?; let t56541 = "globalCompositeOperation".to_owned(); let t56542 = Value::str("copy"); rt.set(&t56540, &t56541, t56542.clone())?; t56542 };
-                        let _ = { let t56543 = read(&v_ctx, "ctx")?; let t56544 = "restore".to_owned(); let t56545 = vec![]; rt.call_method(&t56543, &t56544, t56545)? };
-                        let _ = { let t56546 = rt.global("_assertSame")?; let t56547 = vec![{ let t56548 = read(&v_ctx, "ctx")?; let t56549 = "globalCompositeOperation".to_owned(); rt.get(&t56548, &t56549)? }, read(&v_old, "old")?, Value::str("ctx.globalCompositeOperation"), Value::str("old")]; rt.call(&t56546, Value::Undefined, t56547)? };
+                        store(&v_canvas, { let t56673 = rt.global("document")?; let t56674 = "createElement".to_owned(); let t56675 = vec![Value::str("canvas")]; rt.call_method(&t56673, &t56674, t56675)? });
+                        let _ = { let t56676 = read(&v_canvas, "canvas")?; let t56677 = "width".to_owned(); let t56678 = Value::Number(0.0); rt.set(&t56676, &t56677, t56678.clone())?; t56678 };
+                        let _ = { let t56679 = read(&v_canvas, "canvas")?; let t56680 = "height".to_owned(); let t56681 = Value::Number(0.0); rt.set(&t56679, &t56680, t56681.clone())?; t56681 };
+                        store(&v_ctx, { let t56682 = read(&v_canvas, "canvas")?; let t56683 = "getContext".to_owned(); let t56684 = vec![Value::str("2d")]; rt.call_method(&t56682, &t56683, t56684)? });
+                        store(&v_old, { let t56685 = read(&v_ctx, "ctx")?; let t56686 = "globalCompositeOperation".to_owned(); rt.get(&t56685, &t56686)? });
+                        let _ = { let t56687 = read(&v_ctx, "ctx")?; let t56688 = "save".to_owned(); let t56689 = vec![]; rt.call_method(&t56687, &t56688, t56689)? };
+                        let _ = { let t56690 = read(&v_ctx, "ctx")?; let t56691 = "globalCompositeOperation".to_owned(); let t56692 = Value::str("copy"); rt.set(&t56690, &t56691, t56692.clone())?; t56692 };
+                        let _ = { let t56693 = read(&v_ctx, "ctx")?; let t56694 = "restore".to_owned(); let t56695 = vec![]; rt.call_method(&t56693, &t56694, t56695)? };
+                        let _ = { let t56696 = rt.global("_assertSame")?; let t56697 = vec![{ let t56698 = read(&v_ctx, "ctx")?; let t56699 = "globalCompositeOperation".to_owned(); rt.get(&t56698, &t56699)? }, read(&v_old, "old")?, Value::str("ctx.globalCompositeOperation"), Value::str("old")]; rt.call(&t56696, Value::Undefined, t56697)? };
                         Ok(Value::Undefined)
-                    } }), Value::str("save()/restore() restores globalCompositeOperation, for a canvas of size (0, 0).")]; rt.call(&t56521, Value::Undefined, t56522)? };
-            let _ = { let t56550 = rt.global("test")?; let t56551 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
+                    } }), Value::str("save()/restore() restores globalCompositeOperation, for a canvas of size (0, 0).")]; rt.call(&t56671, Value::Undefined, t56672)? };
+            let _ = { let t56700 = rt.global("test")?; let t56701 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
                         let v_t = cell(args.get(0).cloned().unwrap_or_default());
                         let v_canvas = binding();
                         let v_ctx = binding();
                         let v_old = binding();
-                        store(&v_canvas, { let t56552 = rt.global("document")?; let t56553 = "createElement".to_owned(); let t56554 = vec![Value::str("canvas")]; rt.call_method(&t56552, &t56553, t56554)? });
-                        let _ = { let t56555 = read(&v_canvas, "canvas")?; let t56556 = "width".to_owned(); let t56557 = Value::Number(0.0); rt.set(&t56555, &t56556, t56557.clone())?; t56557 };
-                        let _ = { let t56558 = read(&v_canvas, "canvas")?; let t56559 = "height".to_owned(); let t56560 = Value::Number(0.0); rt.set(&t56558, &t56559, t56560.clone())?; t56560 };
-                        store(&v_ctx, { let t56561 = read(&v_canvas, "canvas")?; let t56562 = "getContext".to_owned(); let t56563 = vec![Value::str("2d")]; rt.call_method(&t56561, &t56562, t56563)? });
-                        let _ = { let t56564 = read(&v_ctx, "ctx")?; let t56565 = "globalCompositeOperation".to_owned(); let t56566 = Value::str("copy"); rt.set(&t56564, &t56565, t56566.clone())?; t56566 };
-                        store(&v_old, { let t56567 = read(&v_ctx, "ctx")?; let t56568 = "globalCompositeOperation".to_owned(); rt.get(&t56567, &t56568)? });
-                        let _ = { let t56569 = read(&v_ctx, "ctx")?; let t56570 = "save".to_owned(); let t56571 = vec![]; rt.call_method(&t56569, &t56570, t56571)? };
-                        let _ = { let t56572 = rt.global("_assertSame")?; let t56573 = vec![{ let t56574 = read(&v_ctx, "ctx")?; let t56575 = "globalCompositeOperation".to_owned(); rt.get(&t56574, &t56575)? }, read(&v_old, "old")?, Value::str("ctx.globalCompositeOperation"), Value::str("old")]; rt.call(&t56572, Value::Undefined, t56573)? };
-                        let _ = { let t56576 = read(&v_ctx, "ctx")?; let t56577 = "restore".to_owned(); let t56578 = vec![]; rt.call_method(&t56576, &t56577, t56578)? };
+                        store(&v_canvas, { let t56702 = rt.global("document")?; let t56703 = "createElement".to_owned(); let t56704 = vec![Value::str("canvas")]; rt.call_method(&t56702, &t56703, t56704)? });
+                        let _ = { let t56705 = read(&v_canvas, "canvas")?; let t56706 = "width".to_owned(); let t56707 = Value::Number(0.0); rt.set(&t56705, &t56706, t56707.clone())?; t56707 };
+                        let _ = { let t56708 = read(&v_canvas, "canvas")?; let t56709 = "height".to_owned(); let t56710 = Value::Number(0.0); rt.set(&t56708, &t56709, t56710.clone())?; t56710 };
+                        store(&v_ctx, { let t56711 = read(&v_canvas, "canvas")?; let t56712 = "getContext".to_owned(); let t56713 = vec![Value::str("2d")]; rt.call_method(&t56711, &t56712, t56713)? });
+                        let _ = { let t56714 = read(&v_ctx, "ctx")?; let t56715 = "globalCompositeOperation".to_owned(); let t56716 = Value::str("copy"); rt.set(&t56714, &t56715, t56716.clone())?; t56716 };
+                        store(&v_old, { let t56717 = read(&v_ctx, "ctx")?; let t56718 = "globalCompositeOperation".to_owned(); rt.get(&t56717, &t56718)? });
+                        let _ = { let t56719 = read(&v_ctx, "ctx")?; let t56720 = "save".to_owned(); let t56721 = vec![]; rt.call_method(&t56719, &t56720, t56721)? };
+                        let _ = { let t56722 = rt.global("_assertSame")?; let t56723 = vec![{ let t56724 = read(&v_ctx, "ctx")?; let t56725 = "globalCompositeOperation".to_owned(); rt.get(&t56724, &t56725)? }, read(&v_old, "old")?, Value::str("ctx.globalCompositeOperation"), Value::str("old")]; rt.call(&t56722, Value::Undefined, t56723)? };
+                        let _ = { let t56726 = read(&v_ctx, "ctx")?; let t56727 = "restore".to_owned(); let t56728 = vec![]; rt.call_method(&t56726, &t56727, t56728)? };
                         Ok(Value::Undefined)
-                    } }), Value::str("save() does not modify globalCompositeOperation, for a canvas of size (0, 0).")]; rt.call(&t56550, Value::Undefined, t56551)? };
+                    } }), Value::str("save() does not modify globalCompositeOperation, for a canvas of size (0, 0).")]; rt.call(&t56700, Value::Undefined, t56701)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -489,70 +489,70 @@ fn page_2d_state_saverestore_linecap() {
         let e1 = match rt.element("h1", &[], None) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(error) = rt.text("2d.state.saverestore.lineCap", Some(&e1)) { rt.unsupported_page(&format!("{error:?}")); return; }
         if let Err(thrown) = (|| -> Res {
-            let _ = { let t56579 = rt.global("test")?; let t56580 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
+            let _ = { let t56729 = rt.global("test")?; let t56730 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
                         let v_t = cell(args.get(0).cloned().unwrap_or_default());
                         let v_canvas = binding();
                         let v_ctx = binding();
                         let v_old = binding();
-                        store(&v_canvas, { let t56581 = rt.global("document")?; let t56582 = "createElement".to_owned(); let t56583 = vec![Value::str("canvas")]; rt.call_method(&t56581, &t56582, t56583)? });
-                        let _ = { let t56584 = read(&v_canvas, "canvas")?; let t56585 = "width".to_owned(); let t56586 = Value::Number(300.0); rt.set(&t56584, &t56585, t56586.clone())?; t56586 };
-                        let _ = { let t56587 = read(&v_canvas, "canvas")?; let t56588 = "height".to_owned(); let t56589 = Value::Number(150.0); rt.set(&t56587, &t56588, t56589.clone())?; t56589 };
-                        store(&v_ctx, { let t56590 = read(&v_canvas, "canvas")?; let t56591 = "getContext".to_owned(); let t56592 = vec![Value::str("2d")]; rt.call_method(&t56590, &t56591, t56592)? });
-                        store(&v_old, { let t56593 = read(&v_ctx, "ctx")?; let t56594 = "lineCap".to_owned(); rt.get(&t56593, &t56594)? });
-                        let _ = { let t56595 = read(&v_ctx, "ctx")?; let t56596 = "save".to_owned(); let t56597 = vec![]; rt.call_method(&t56595, &t56596, t56597)? };
-                        let _ = { let t56598 = read(&v_ctx, "ctx")?; let t56599 = "lineCap".to_owned(); let t56600 = Value::str("round"); rt.set(&t56598, &t56599, t56600.clone())?; t56600 };
-                        let _ = { let t56601 = read(&v_ctx, "ctx")?; let t56602 = "restore".to_owned(); let t56603 = vec![]; rt.call_method(&t56601, &t56602, t56603)? };
-                        let _ = { let t56604 = rt.global("_assertSame")?; let t56605 = vec![{ let t56606 = read(&v_ctx, "ctx")?; let t56607 = "lineCap".to_owned(); rt.get(&t56606, &t56607)? }, read(&v_old, "old")?, Value::str("ctx.lineCap"), Value::str("old")]; rt.call(&t56604, Value::Undefined, t56605)? };
+                        store(&v_canvas, { let t56731 = rt.global("document")?; let t56732 = "createElement".to_owned(); let t56733 = vec![Value::str("canvas")]; rt.call_method(&t56731, &t56732, t56733)? });
+                        let _ = { let t56734 = read(&v_canvas, "canvas")?; let t56735 = "width".to_owned(); let t56736 = Value::Number(300.0); rt.set(&t56734, &t56735, t56736.clone())?; t56736 };
+                        let _ = { let t56737 = read(&v_canvas, "canvas")?; let t56738 = "height".to_owned(); let t56739 = Value::Number(150.0); rt.set(&t56737, &t56738, t56739.clone())?; t56739 };
+                        store(&v_ctx, { let t56740 = read(&v_canvas, "canvas")?; let t56741 = "getContext".to_owned(); let t56742 = vec![Value::str("2d")]; rt.call_method(&t56740, &t56741, t56742)? });
+                        store(&v_old, { let t56743 = read(&v_ctx, "ctx")?; let t56744 = "lineCap".to_owned(); rt.get(&t56743, &t56744)? });
+                        let _ = { let t56745 = read(&v_ctx, "ctx")?; let t56746 = "save".to_owned(); let t56747 = vec![]; rt.call_method(&t56745, &t56746, t56747)? };
+                        let _ = { let t56748 = read(&v_ctx, "ctx")?; let t56749 = "lineCap".to_owned(); let t56750 = Value::str("round"); rt.set(&t56748, &t56749, t56750.clone())?; t56750 };
+                        let _ = { let t56751 = read(&v_ctx, "ctx")?; let t56752 = "restore".to_owned(); let t56753 = vec![]; rt.call_method(&t56751, &t56752, t56753)? };
+                        let _ = { let t56754 = rt.global("_assertSame")?; let t56755 = vec![{ let t56756 = read(&v_ctx, "ctx")?; let t56757 = "lineCap".to_owned(); rt.get(&t56756, &t56757)? }, read(&v_old, "old")?, Value::str("ctx.lineCap"), Value::str("old")]; rt.call(&t56754, Value::Undefined, t56755)? };
                         Ok(Value::Undefined)
-                    } }), Value::str("save()/restore() restores lineCap, for a canvas of size (300, 150).")]; rt.call(&t56579, Value::Undefined, t56580)? };
-            let _ = { let t56608 = rt.global("test")?; let t56609 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
+                    } }), Value::str("save()/restore() restores lineCap, for a canvas of size (300, 150).")]; rt.call(&t56729, Value::Undefined, t56730)? };
+            let _ = { let t56758 = rt.global("test")?; let t56759 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
                         let v_t = cell(args.get(0).cloned().unwrap_or_default());
                         let v_canvas = binding();
                         let v_ctx = binding();
                         let v_old = binding();
-                        store(&v_canvas, { let t56610 = rt.global("document")?; let t56611 = "createElement".to_owned(); let t56612 = vec![Value::str("canvas")]; rt.call_method(&t56610, &t56611, t56612)? });
-                        let _ = { let t56613 = read(&v_canvas, "canvas")?; let t56614 = "width".to_owned(); let t56615 = Value::Number(300.0); rt.set(&t56613, &t56614, t56615.clone())?; t56615 };
-                        let _ = { let t56616 = read(&v_canvas, "canvas")?; let t56617 = "height".to_owned(); let t56618 = Value::Number(150.0); rt.set(&t56616, &t56617, t56618.clone())?; t56618 };
-                        store(&v_ctx, { let t56619 = read(&v_canvas, "canvas")?; let t56620 = "getContext".to_owned(); let t56621 = vec![Value::str("2d")]; rt.call_method(&t56619, &t56620, t56621)? });
-                        let _ = { let t56622 = read(&v_ctx, "ctx")?; let t56623 = "lineCap".to_owned(); let t56624 = Value::str("round"); rt.set(&t56622, &t56623, t56624.clone())?; t56624 };
-                        store(&v_old, { let t56625 = read(&v_ctx, "ctx")?; let t56626 = "lineCap".to_owned(); rt.get(&t56625, &t56626)? });
-                        let _ = { let t56627 = read(&v_ctx, "ctx")?; let t56628 = "save".to_owned(); let t56629 = vec![]; rt.call_method(&t56627, &t56628, t56629)? };
-                        let _ = { let t56630 = rt.global("_assertSame")?; let t56631 = vec![{ let t56632 = read(&v_ctx, "ctx")?; let t56633 = "lineCap".to_owned(); rt.get(&t56632, &t56633)? }, read(&v_old, "old")?, Value::str("ctx.lineCap"), Value::str("old")]; rt.call(&t56630, Value::Undefined, t56631)? };
-                        let _ = { let t56634 = read(&v_ctx, "ctx")?; let t56635 = "restore".to_owned(); let t56636 = vec![]; rt.call_method(&t56634, &t56635, t56636)? };
+                        store(&v_canvas, { let t56760 = rt.global("document")?; let t56761 = "createElement".to_owned(); let t56762 = vec![Value::str("canvas")]; rt.call_method(&t56760, &t56761, t56762)? });
+                        let _ = { let t56763 = read(&v_canvas, "canvas")?; let t56764 = "width".to_owned(); let t56765 = Value::Number(300.0); rt.set(&t56763, &t56764, t56765.clone())?; t56765 };
+                        let _ = { let t56766 = read(&v_canvas, "canvas")?; let t56767 = "height".to_owned(); let t56768 = Value::Number(150.0); rt.set(&t56766, &t56767, t56768.clone())?; t56768 };
+                        store(&v_ctx, { let t56769 = read(&v_canvas, "canvas")?; let t56770 = "getContext".to_owned(); let t56771 = vec![Value::str("2d")]; rt.call_method(&t56769, &t56770, t56771)? });
+                        let _ = { let t56772 = read(&v_ctx, "ctx")?; let t56773 = "lineCap".to_owned(); let t56774 = Value::str("round"); rt.set(&t56772, &t56773, t56774.clone())?; t56774 };
+                        store(&v_old, { let t56775 = read(&v_ctx, "ctx")?; let t56776 = "lineCap".to_owned(); rt.get(&t56775, &t56776)? });
+                        let _ = { let t56777 = read(&v_ctx, "ctx")?; let t56778 = "save".to_owned(); let t56779 = vec![]; rt.call_method(&t56777, &t56778, t56779)? };
+                        let _ = { let t56780 = rt.global("_assertSame")?; let t56781 = vec![{ let t56782 = read(&v_ctx, "ctx")?; let t56783 = "lineCap".to_owned(); rt.get(&t56782, &t56783)? }, read(&v_old, "old")?, Value::str("ctx.lineCap"), Value::str("old")]; rt.call(&t56780, Value::Undefined, t56781)? };
+                        let _ = { let t56784 = read(&v_ctx, "ctx")?; let t56785 = "restore".to_owned(); let t56786 = vec![]; rt.call_method(&t56784, &t56785, t56786)? };
                         Ok(Value::Undefined)
-                    } }), Value::str("save() does not modify lineCap, for a canvas of size (300, 150).")]; rt.call(&t56608, Value::Undefined, t56609)? };
-            let _ = { let t56637 = rt.global("test")?; let t56638 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
+                    } }), Value::str("save() does not modify lineCap, for a canvas of size (300, 150).")]; rt.call(&t56758, Value::Undefined, t56759)? };
+            let _ = { let t56787 = rt.global("test")?; let t56788 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
                         let v_t = cell(args.get(0).cloned().unwrap_or_default());
                         let v_canvas = binding();
                         let v_ctx = binding();
                         let v_old = binding();
-                        store(&v_canvas, { let t56639 = rt.global("document")?; let t56640 = "createElement".to_owned(); let t56641 = vec![Value::str("canvas")]; rt.call_method(&t56639, &t56640, t56641)? });
-                        let _ = { let t56642 = read(&v_canvas, "canvas")?; let t56643 = "width".to_owned(); let t56644 = Value::Number(0.0); rt.set(&t56642, &t56643, t56644.clone())?; t56644 };
-                        let _ = { let t56645 = read(&v_canvas, "canvas")?; let t56646 = "height".to_owned(); let t56647 = Value::Number(0.0); rt.set(&t56645, &t56646, t56647.clone())?; t56647 };
-                        store(&v_ctx, { let t56648 = read(&v_canvas, "canvas")?; let t56649 = "getContext".to_owned(); let t56650 = vec![Value::str("2d")]; rt.call_method(&t56648, &t56649, t56650)? });
-                        store(&v_old, { let t56651 = read(&v_ctx, "ctx")?; let t56652 = "lineCap".to_owned(); rt.get(&t56651, &t56652)? });
-                        let _ = { let t56653 = read(&v_ctx, "ctx")?; let t56654 = "save".to_owned(); let t56655 = vec![]; rt.call_method(&t56653, &t56654, t56655)? };
-                        let _ = { let t56656 = read(&v_ctx, "ctx")?; let t56657 = "lineCap".to_owned(); let t56658 = Value::str("round"); rt.set(&t56656, &t56657, t56658.clone())?; t56658 };
-                        let _ = { let t56659 = read(&v_ctx, "ctx")?; let t56660 = "restore".to_owned(); let t56661 = vec![]; rt.call_method(&t56659, &t56660, t56661)? };
-                        let _ = { let t56662 = rt.global("_assertSame")?; let t56663 = vec![{ let t56664 = read(&v_ctx, "ctx")?; let t56665 = "lineCap".to_owned(); rt.get(&t56664, &t56665)? }, read(&v_old, "old")?, Value::str("ctx.lineCap"), Value::str("old")]; rt.call(&t56662, Value::Undefined, t56663)? };
+                        store(&v_canvas, { let t56789 = rt.global("document")?; let t56790 = "createElement".to_owned(); let t56791 = vec![Value::str("canvas")]; rt.call_method(&t56789, &t56790, t56791)? });
+                        let _ = { let t56792 = read(&v_canvas, "canvas")?; let t56793 = "width".to_owned(); let t56794 = Value::Number(0.0); rt.set(&t56792, &t56793, t56794.clone())?; t56794 };
+                        let _ = { let t56795 = read(&v_canvas, "canvas")?; let t56796 = "height".to_owned(); let t56797 = Value::Number(0.0); rt.set(&t56795, &t56796, t56797.clone())?; t56797 };
+                        store(&v_ctx, { let t56798 = read(&v_canvas, "canvas")?; let t56799 = "getContext".to_owned(); let t56800 = vec![Value::str("2d")]; rt.call_method(&t56798, &t56799, t56800)? });
+                        store(&v_old, { let t56801 = read(&v_ctx, "ctx")?; let t56802 = "lineCap".to_owned(); rt.get(&t56801, &t56802)? });
+                        let _ = { let t56803 = read(&v_ctx, "ctx")?; let t56804 = "save".to_owned(); let t56805 = vec![]; rt.call_method(&t56803, &t56804, t56805)? };
+                        let _ = { let t56806 = read(&v_ctx, "ctx")?; let t56807 = "lineCap".to_owned(); let t56808 = Value::str("round"); rt.set(&t56806, &t56807, t56808.clone())?; t56808 };
+                        let _ = { let t56809 = read(&v_ctx, "ctx")?; let t56810 = "restore".to_owned(); let t56811 = vec![]; rt.call_method(&t56809, &t56810, t56811)? };
+                        let _ = { let t56812 = rt.global("_assertSame")?; let t56813 = vec![{ let t56814 = read(&v_ctx, "ctx")?; let t56815 = "lineCap".to_owned(); rt.get(&t56814, &t56815)? }, read(&v_old, "old")?, Value::str("ctx.lineCap"), Value::str("old")]; rt.call(&t56812, Value::Undefined, t56813)? };
                         Ok(Value::Undefined)
-                    } }), Value::str("save()/restore() restores lineCap, for a canvas of size (0, 0).")]; rt.call(&t56637, Value::Undefined, t56638)? };
-            let _ = { let t56666 = rt.global("test")?; let t56667 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
+                    } }), Value::str("save()/restore() restores lineCap, for a canvas of size (0, 0).")]; rt.call(&t56787, Value::Undefined, t56788)? };
+            let _ = { let t56816 = rt.global("test")?; let t56817 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
                         let v_t = cell(args.get(0).cloned().unwrap_or_default());
                         let v_canvas = binding();
                         let v_ctx = binding();
                         let v_old = binding();
-                        store(&v_canvas, { let t56668 = rt.global("document")?; let t56669 = "createElement".to_owned(); let t56670 = vec![Value::str("canvas")]; rt.call_method(&t56668, &t56669, t56670)? });
-                        let _ = { let t56671 = read(&v_canvas, "canvas")?; let t56672 = "width".to_owned(); let t56673 = Value::Number(0.0); rt.set(&t56671, &t56672, t56673.clone())?; t56673 };
-                        let _ = { let t56674 = read(&v_canvas, "canvas")?; let t56675 = "height".to_owned(); let t56676 = Value::Number(0.0); rt.set(&t56674, &t56675, t56676.clone())?; t56676 };
-                        store(&v_ctx, { let t56677 = read(&v_canvas, "canvas")?; let t56678 = "getContext".to_owned(); let t56679 = vec![Value::str("2d")]; rt.call_method(&t56677, &t56678, t56679)? });
-                        let _ = { let t56680 = read(&v_ctx, "ctx")?; let t56681 = "lineCap".to_owned(); let t56682 = Value::str("round"); rt.set(&t56680, &t56681, t56682.clone())?; t56682 };
-                        store(&v_old, { let t56683 = read(&v_ctx, "ctx")?; let t56684 = "lineCap".to_owned(); rt.get(&t56683, &t56684)? });
-                        let _ = { let t56685 = read(&v_ctx, "ctx")?; let t56686 = "save".to_owned(); let t56687 = vec![]; rt.call_method(&t56685, &t56686, t56687)? };
-                        let _ = { let t56688 = rt.global("_assertSame")?; let t56689 = vec![{ let t56690 = read(&v_ctx, "ctx")?; let t56691 = "lineCap".to_owned(); rt.get(&t56690, &t56691)? }, read(&v_old, "old")?, Value::str("ctx.lineCap"), Value::str("old")]; rt.call(&t56688, Value::Undefined, t56689)? };
-                        let _ = { let t56692 = read(&v_ctx, "ctx")?; let t56693 = "restore".to_owned(); let t56694 = vec![]; rt.call_method(&t56692, &t56693, t56694)? };
+                        store(&v_canvas, { let t56818 = rt.global("document")?; let t56819 = "createElement".to_owned(); let t56820 = vec![Value::str("canvas")]; rt.call_method(&t56818, &t56819, t56820)? });
+                        let _ = { let t56821 = read(&v_canvas, "canvas")?; let t56822 = "width".to_owned(); let t56823 = Value::Number(0.0); rt.set(&t56821, &t56822, t56823.clone())?; t56823 };
+                        let _ = { let t56824 = read(&v_canvas, "canvas")?; let t56825 = "height".to_owned(); let t56826 = Value::Number(0.0); rt.set(&t56824, &t56825, t56826.clone())?; t56826 };
+                        store(&v_ctx, { let t56827 = read(&v_canvas, "canvas")?; let t56828 = "getContext".to_owned(); let t56829 = vec![Value::str("2d")]; rt.call_method(&t56827, &t56828, t56829)? });
+                        let _ = { let t56830 = read(&v_ctx, "ctx")?; let t56831 = "lineCap".to_owned(); let t56832 = Value::str("round"); rt.set(&t56830, &t56831, t56832.clone())?; t56832 };
+                        store(&v_old, { let t56833 = read(&v_ctx, "ctx")?; let t56834 = "lineCap".to_owned(); rt.get(&t56833, &t56834)? });
+                        let _ = { let t56835 = read(&v_ctx, "ctx")?; let t56836 = "save".to_owned(); let t56837 = vec![]; rt.call_method(&t56835, &t56836, t56837)? };
+                        let _ = { let t56838 = rt.global("_assertSame")?; let t56839 = vec![{ let t56840 = read(&v_ctx, "ctx")?; let t56841 = "lineCap".to_owned(); rt.get(&t56840, &t56841)? }, read(&v_old, "old")?, Value::str("ctx.lineCap"), Value::str("old")]; rt.call(&t56838, Value::Undefined, t56839)? };
+                        let _ = { let t56842 = read(&v_ctx, "ctx")?; let t56843 = "restore".to_owned(); let t56844 = vec![]; rt.call_method(&t56842, &t56843, t56844)? };
                         Ok(Value::Undefined)
-                    } }), Value::str("save() does not modify lineCap, for a canvas of size (0, 0).")]; rt.call(&t56666, Value::Undefined, t56667)? };
+                    } }), Value::str("save() does not modify lineCap, for a canvas of size (0, 0).")]; rt.call(&t56816, Value::Undefined, t56817)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -572,70 +572,70 @@ fn page_2d_state_saverestore_linejoin() {
         let e1 = match rt.element("h1", &[], None) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(error) = rt.text("2d.state.saverestore.lineJoin", Some(&e1)) { rt.unsupported_page(&format!("{error:?}")); return; }
         if let Err(thrown) = (|| -> Res {
-            let _ = { let t56695 = rt.global("test")?; let t56696 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
+            let _ = { let t56845 = rt.global("test")?; let t56846 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
                         let v_t = cell(args.get(0).cloned().unwrap_or_default());
                         let v_canvas = binding();
                         let v_ctx = binding();
                         let v_old = binding();
-                        store(&v_canvas, { let t56697 = rt.global("document")?; let t56698 = "createElement".to_owned(); let t56699 = vec![Value::str("canvas")]; rt.call_method(&t56697, &t56698, t56699)? });
-                        let _ = { let t56700 = read(&v_canvas, "canvas")?; let t56701 = "width".to_owned(); let t56702 = Value::Number(300.0); rt.set(&t56700, &t56701, t56702.clone())?; t56702 };
-                        let _ = { let t56703 = read(&v_canvas, "canvas")?; let t56704 = "height".to_owned(); let t56705 = Value::Number(150.0); rt.set(&t56703, &t56704, t56705.clone())?; t56705 };
-                        store(&v_ctx, { let t56706 = read(&v_canvas, "canvas")?; let t56707 = "getContext".to_owned(); let t56708 = vec![Value::str("2d")]; rt.call_method(&t56706, &t56707, t56708)? });
-                        store(&v_old, { let t56709 = read(&v_ctx, "ctx")?; let t56710 = "lineJoin".to_owned(); rt.get(&t56709, &t56710)? });
-                        let _ = { let t56711 = read(&v_ctx, "ctx")?; let t56712 = "save".to_owned(); let t56713 = vec![]; rt.call_method(&t56711, &t56712, t56713)? };
-                        let _ = { let t56714 = read(&v_ctx, "ctx")?; let t56715 = "lineJoin".to_owned(); let t56716 = Value::str("round"); rt.set(&t56714, &t56715, t56716.clone())?; t56716 };
-                        let _ = { let t56717 = read(&v_ctx, "ctx")?; let t56718 = "restore".to_owned(); let t56719 = vec![]; rt.call_method(&t56717, &t56718, t56719)? };
-                        let _ = { let t56720 = rt.global("_assertSame")?; let t56721 = vec![{ let t56722 = read(&v_ctx, "ctx")?; let t56723 = "lineJoin".to_owned(); rt.get(&t56722, &t56723)? }, read(&v_old, "old")?, Value::str("ctx.lineJoin"), Value::str("old")]; rt.call(&t56720, Value::Undefined, t56721)? };
+                        store(&v_canvas, { let t56847 = rt.global("document")?; let t56848 = "createElement".to_owned(); let t56849 = vec![Value::str("canvas")]; rt.call_method(&t56847, &t56848, t56849)? });
+                        let _ = { let t56850 = read(&v_canvas, "canvas")?; let t56851 = "width".to_owned(); let t56852 = Value::Number(300.0); rt.set(&t56850, &t56851, t56852.clone())?; t56852 };
+                        let _ = { let t56853 = read(&v_canvas, "canvas")?; let t56854 = "height".to_owned(); let t56855 = Value::Number(150.0); rt.set(&t56853, &t56854, t56855.clone())?; t56855 };
+                        store(&v_ctx, { let t56856 = read(&v_canvas, "canvas")?; let t56857 = "getContext".to_owned(); let t56858 = vec![Value::str("2d")]; rt.call_method(&t56856, &t56857, t56858)? });
+                        store(&v_old, { let t56859 = read(&v_ctx, "ctx")?; let t56860 = "lineJoin".to_owned(); rt.get(&t56859, &t56860)? });
+                        let _ = { let t56861 = read(&v_ctx, "ctx")?; let t56862 = "save".to_owned(); let t56863 = vec![]; rt.call_method(&t56861, &t56862, t56863)? };
+                        let _ = { let t56864 = read(&v_ctx, "ctx")?; let t56865 = "lineJoin".to_owned(); let t56866 = Value::str("round"); rt.set(&t56864, &t56865, t56866.clone())?; t56866 };
+                        let _ = { let t56867 = read(&v_ctx, "ctx")?; let t56868 = "restore".to_owned(); let t56869 = vec![]; rt.call_method(&t56867, &t56868, t56869)? };
+                        let _ = { let t56870 = rt.global("_assertSame")?; let t56871 = vec![{ let t56872 = read(&v_ctx, "ctx")?; let t56873 = "lineJoin".to_owned(); rt.get(&t56872, &t56873)? }, read(&v_old, "old")?, Value::str("ctx.lineJoin"), Value::str("old")]; rt.call(&t56870, Value::Undefined, t56871)? };
                         Ok(Value::Undefined)
-                    } }), Value::str("save()/restore() restores lineJoin, for a canvas of size (300, 150).")]; rt.call(&t56695, Value::Undefined, t56696)? };
-            let _ = { let t56724 = rt.global("test")?; let t56725 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
+                    } }), Value::str("save()/restore() restores lineJoin, for a canvas of size (300, 150).")]; rt.call(&t56845, Value::Undefined, t56846)? };
+            let _ = { let t56874 = rt.global("test")?; let t56875 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
                         let v_t = cell(args.get(0).cloned().unwrap_or_default());
                         let v_canvas = binding();
                         let v_ctx = binding();
                         let v_old = binding();
-                        store(&v_canvas, { let t56726 = rt.global("document")?; let t56727 = "createElement".to_owned(); let t56728 = vec![Value::str("canvas")]; rt.call_method(&t56726, &t56727, t56728)? });
-                        let _ = { let t56729 = read(&v_canvas, "canvas")?; let t56730 = "width".to_owned(); let t56731 = Value::Number(300.0); rt.set(&t56729, &t56730, t56731.clone())?; t56731 };
-                        let _ = { let t56732 = read(&v_canvas, "canvas")?; let t56733 = "height".to_owned(); let t56734 = Value::Number(150.0); rt.set(&t56732, &t56733, t56734.clone())?; t56734 };
-                        store(&v_ctx, { let t56735 = read(&v_canvas, "canvas")?; let t56736 = "getContext".to_owned(); let t56737 = vec![Value::str("2d")]; rt.call_method(&t56735, &t56736, t56737)? });
-                        let _ = { let t56738 = read(&v_ctx, "ctx")?; let t56739 = "lineJoin".to_owned(); let t56740 = Value::str("round"); rt.set(&t56738, &t56739, t56740.clone())?; t56740 };
-                        store(&v_old, { let t56741 = read(&v_ctx, "ctx")?; let t56742 = "lineJoin".to_owned(); rt.get(&t56741, &t56742)? });
-                        let _ = { let t56743 = read(&v_ctx, "ctx")?; let t56744 = "save".to_owned(); let t56745 = vec![]; rt.call_method(&t56743, &t56744, t56745)? };
-                        let _ = { let t56746 = rt.global("_assertSame")?; let t56747 = vec![{ let t56748 = read(&v_ctx, "ctx")?; let t56749 = "lineJoin".to_owned(); rt.get(&t56748, &t56749)? }, read(&v_old, "old")?, Value::str("ctx.lineJoin"), Value::str("old")]; rt.call(&t56746, Value::Undefined, t56747)? };
-                        let _ = { let t56750 = read(&v_ctx, "ctx")?; let t56751 = "restore".to_owned(); let t56752 = vec![]; rt.call_method(&t56750, &t56751, t56752)? };
+                        store(&v_canvas, { let t56876 = rt.global("document")?; let t56877 = "createElement".to_owned(); let t56878 = vec![Value::str("canvas")]; rt.call_method(&t56876, &t56877, t56878)? });
+                        let _ = { let t56879 = read(&v_canvas, "canvas")?; let t56880 = "width".to_owned(); let t56881 = Value::Number(300.0); rt.set(&t56879, &t56880, t56881.clone())?; t56881 };
+                        let _ = { let t56882 = read(&v_canvas, "canvas")?; let t56883 = "height".to_owned(); let t56884 = Value::Number(150.0); rt.set(&t56882, &t56883, t56884.clone())?; t56884 };
+                        store(&v_ctx, { let t56885 = read(&v_canvas, "canvas")?; let t56886 = "getContext".to_owned(); let t56887 = vec![Value::str("2d")]; rt.call_method(&t56885, &t56886, t56887)? });
+                        let _ = { let t56888 = read(&v_ctx, "ctx")?; let t56889 = "lineJoin".to_owned(); let t56890 = Value::str("round"); rt.set(&t56888, &t56889, t56890.clone())?; t56890 };
+                        store(&v_old, { let t56891 = read(&v_ctx, "ctx")?; let t56892 = "lineJoin".to_owned(); rt.get(&t56891, &t56892)? });
+                        let _ = { let t56893 = read(&v_ctx, "ctx")?; let t56894 = "save".to_owned(); let t56895 = vec![]; rt.call_method(&t56893, &t56894, t56895)? };
+                        let _ = { let t56896 = rt.global("_assertSame")?; let t56897 = vec![{ let t56898 = read(&v_ctx, "ctx")?; let t56899 = "lineJoin".to_owned(); rt.get(&t56898, &t56899)? }, read(&v_old, "old")?, Value::str("ctx.lineJoin"), Value::str("old")]; rt.call(&t56896, Value::Undefined, t56897)? };
+                        let _ = { let t56900 = read(&v_ctx, "ctx")?; let t56901 = "restore".to_owned(); let t56902 = vec![]; rt.call_method(&t56900, &t56901, t56902)? };
                         Ok(Value::Undefined)
-                    } }), Value::str("save() does not modify lineJoin, for a canvas of size (300, 150).")]; rt.call(&t56724, Value::Undefined, t56725)? };
-            let _ = { let t56753 = rt.global("test")?; let t56754 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
+                    } }), Value::str("save() does not modify lineJoin, for a canvas of size (300, 150).")]; rt.call(&t56874, Value::Undefined, t56875)? };
+            let _ = { let t56903 = rt.global("test")?; let t56904 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
                         let v_t = cell(args.get(0).cloned().unwrap_or_default());
                         let v_canvas = binding();
                         let v_ctx = binding();
                         let v_old = binding();
-                        store(&v_canvas, { let t56755 = rt.global("document")?; let t56756 = "createElement".to_owned(); let t56757 = vec![Value::str("canvas")]; rt.call_method(&t56755, &t56756, t56757)? });
-                        let _ = { let t56758 = read(&v_canvas, "canvas")?; let t56759 = "width".to_owned(); let t56760 = Value::Number(0.0); rt.set(&t56758, &t56759, t56760.clone())?; t56760 };
-                        let _ = { let t56761 = read(&v_canvas, "canvas")?; let t56762 = "height".to_owned(); let t56763 = Value::Number(0.0); rt.set(&t56761, &t56762, t56763.clone())?; t56763 };
-                        store(&v_ctx, { let t56764 = read(&v_canvas, "canvas")?; let t56765 = "getContext".to_owned(); let t56766 = vec![Value::str("2d")]; rt.call_method(&t56764, &t56765, t56766)? });
-                        store(&v_old, { let t56767 = read(&v_ctx, "ctx")?; let t56768 = "lineJoin".to_owned(); rt.get(&t56767, &t56768)? });
-                        let _ = { let t56769 = read(&v_ctx, "ctx")?; let t56770 = "save".to_owned(); let t56771 = vec![]; rt.call_method(&t56769, &t56770, t56771)? };
-                        let _ = { let t56772 = read(&v_ctx, "ctx")?; let t56773 = "lineJoin".to_owned(); let t56774 = Value::str("round"); rt.set(&t56772, &t56773, t56774.clone())?; t56774 };
-                        let _ = { let t56775 = read(&v_ctx, "ctx")?; let t56776 = "restore".to_owned(); let t56777 = vec![]; rt.call_method(&t56775, &t56776, t56777)? };
-                        let _ = { let t56778 = rt.global("_assertSame")?; let t56779 = vec![{ let t56780 = read(&v_ctx, "ctx")?; let t56781 = "lineJoin".to_owned(); rt.get(&t56780, &t56781)? }, read(&v_old, "old")?, Value::str("ctx.lineJoin"), Value::str("old")]; rt.call(&t56778, Value::Undefined, t56779)? };
+                        store(&v_canvas, { let t56905 = rt.global("document")?; let t56906 = "createElement".to_owned(); let t56907 = vec![Value::str("canvas")]; rt.call_method(&t56905, &t56906, t56907)? });
+                        let _ = { let t56908 = read(&v_canvas, "canvas")?; let t56909 = "width".to_owned(); let t56910 = Value::Number(0.0); rt.set(&t56908, &t56909, t56910.clone())?; t56910 };
+                        let _ = { let t56911 = read(&v_canvas, "canvas")?; let t56912 = "height".to_owned(); let t56913 = Value::Number(0.0); rt.set(&t56911, &t56912, t56913.clone())?; t56913 };
+                        store(&v_ctx, { let t56914 = read(&v_canvas, "canvas")?; let t56915 = "getContext".to_owned(); let t56916 = vec![Value::str("2d")]; rt.call_method(&t56914, &t56915, t56916)? });
+                        store(&v_old, { let t56917 = read(&v_ctx, "ctx")?; let t56918 = "lineJoin".to_owned(); rt.get(&t56917, &t56918)? });
+                        let _ = { let t56919 = read(&v_ctx, "ctx")?; let t56920 = "save".to_owned(); let t56921 = vec![]; rt.call_method(&t56919, &t56920, t56921)? };
+                        let _ = { let t56922 = read(&v_ctx, "ctx")?; let t56923 = "lineJoin".to_owned(); let t56924 = Value::str("round"); rt.set(&t56922, &t56923, t56924.clone())?; t56924 };
+                        let _ = { let t56925 = read(&v_ctx, "ctx")?; let t56926 = "restore".to_owned(); let t56927 = vec![]; rt.call_method(&t56925, &t56926, t56927)? };
+                        let _ = { let t56928 = rt.global("_assertSame")?; let t56929 = vec![{ let t56930 = read(&v_ctx, "ctx")?; let t56931 = "lineJoin".to_owned(); rt.get(&t56930, &t56931)? }, read(&v_old, "old")?, Value::str("ctx.lineJoin"), Value::str("old")]; rt.call(&t56928, Value::Undefined, t56929)? };
                         Ok(Value::Undefined)
-                    } }), Value::str("save()/restore() restores lineJoin, for a canvas of size (0, 0).")]; rt.call(&t56753, Value::Undefined, t56754)? };
-            let _ = { let t56782 = rt.global("test")?; let t56783 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
+                    } }), Value::str("save()/restore() restores lineJoin, for a canvas of size (0, 0).")]; rt.call(&t56903, Value::Undefined, t56904)? };
+            let _ = { let t56932 = rt.global("test")?; let t56933 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
                         let v_t = cell(args.get(0).cloned().unwrap_or_default());
                         let v_canvas = binding();
                         let v_ctx = binding();
                         let v_old = binding();
-                        store(&v_canvas, { let t56784 = rt.global("document")?; let t56785 = "createElement".to_owned(); let t56786 = vec![Value::str("canvas")]; rt.call_method(&t56784, &t56785, t56786)? });
-                        let _ = { let t56787 = read(&v_canvas, "canvas")?; let t56788 = "width".to_owned(); let t56789 = Value::Number(0.0); rt.set(&t56787, &t56788, t56789.clone())?; t56789 };
-                        let _ = { let t56790 = read(&v_canvas, "canvas")?; let t56791 = "height".to_owned(); let t56792 = Value::Number(0.0); rt.set(&t56790, &t56791, t56792.clone())?; t56792 };
-                        store(&v_ctx, { let t56793 = read(&v_canvas, "canvas")?; let t56794 = "getContext".to_owned(); let t56795 = vec![Value::str("2d")]; rt.call_method(&t56793, &t56794, t56795)? });
-                        let _ = { let t56796 = read(&v_ctx, "ctx")?; let t56797 = "lineJoin".to_owned(); let t56798 = Value::str("round"); rt.set(&t56796, &t56797, t56798.clone())?; t56798 };
-                        store(&v_old, { let t56799 = read(&v_ctx, "ctx")?; let t56800 = "lineJoin".to_owned(); rt.get(&t56799, &t56800)? });
-                        let _ = { let t56801 = read(&v_ctx, "ctx")?; let t56802 = "save".to_owned(); let t56803 = vec![]; rt.call_method(&t56801, &t56802, t56803)? };
-                        let _ = { let t56804 = rt.global("_assertSame")?; let t56805 = vec![{ let t56806 = read(&v_ctx, "ctx")?; let t56807 = "lineJoin".to_owned(); rt.get(&t56806, &t56807)? }, read(&v_old, "old")?, Value::str("ctx.lineJoin"), Value::str("old")]; rt.call(&t56804, Value::Undefined, t56805)? };
-                        let _ = { let t56808 = read(&v_ctx, "ctx")?; let t56809 = "restore".to_owned(); let t56810 = vec![]; rt.call_method(&t56808, &t56809, t56810)? };
+                        store(&v_canvas, { let t56934 = rt.global("document")?; let t56935 = "createElement".to_owned(); let t56936 = vec![Value::str("canvas")]; rt.call_method(&t56934, &t56935, t56936)? });
+                        let _ = { let t56937 = read(&v_canvas, "canvas")?; let t56938 = "width".to_owned(); let t56939 = Value::Number(0.0); rt.set(&t56937, &t56938, t56939.clone())?; t56939 };
+                        let _ = { let t56940 = read(&v_canvas, "canvas")?; let t56941 = "height".to_owned(); let t56942 = Value::Number(0.0); rt.set(&t56940, &t56941, t56942.clone())?; t56942 };
+                        store(&v_ctx, { let t56943 = read(&v_canvas, "canvas")?; let t56944 = "getContext".to_owned(); let t56945 = vec![Value::str("2d")]; rt.call_method(&t56943, &t56944, t56945)? });
+                        let _ = { let t56946 = read(&v_ctx, "ctx")?; let t56947 = "lineJoin".to_owned(); let t56948 = Value::str("round"); rt.set(&t56946, &t56947, t56948.clone())?; t56948 };
+                        store(&v_old, { let t56949 = read(&v_ctx, "ctx")?; let t56950 = "lineJoin".to_owned(); rt.get(&t56949, &t56950)? });
+                        let _ = { let t56951 = read(&v_ctx, "ctx")?; let t56952 = "save".to_owned(); let t56953 = vec![]; rt.call_method(&t56951, &t56952, t56953)? };
+                        let _ = { let t56954 = rt.global("_assertSame")?; let t56955 = vec![{ let t56956 = read(&v_ctx, "ctx")?; let t56957 = "lineJoin".to_owned(); rt.get(&t56956, &t56957)? }, read(&v_old, "old")?, Value::str("ctx.lineJoin"), Value::str("old")]; rt.call(&t56954, Value::Undefined, t56955)? };
+                        let _ = { let t56958 = read(&v_ctx, "ctx")?; let t56959 = "restore".to_owned(); let t56960 = vec![]; rt.call_method(&t56958, &t56959, t56960)? };
                         Ok(Value::Undefined)
-                    } }), Value::str("save() does not modify lineJoin, for a canvas of size (0, 0).")]; rt.call(&t56782, Value::Undefined, t56783)? };
+                    } }), Value::str("save() does not modify lineJoin, for a canvas of size (0, 0).")]; rt.call(&t56932, Value::Undefined, t56933)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -655,70 +655,70 @@ fn page_2d_state_saverestore_linewidth() {
         let e1 = match rt.element("h1", &[], None) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(error) = rt.text("2d.state.saverestore.lineWidth", Some(&e1)) { rt.unsupported_page(&format!("{error:?}")); return; }
         if let Err(thrown) = (|| -> Res {
-            let _ = { let t56811 = rt.global("test")?; let t56812 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
+            let _ = { let t56961 = rt.global("test")?; let t56962 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
                         let v_t = cell(args.get(0).cloned().unwrap_or_default());
                         let v_canvas = binding();
                         let v_ctx = binding();
                         let v_old = binding();
-                        store(&v_canvas, { let t56813 = rt.global("document")?; let t56814 = "createElement".to_owned(); let t56815 = vec![Value::str("canvas")]; rt.call_method(&t56813, &t56814, t56815)? });
-                        let _ = { let t56816 = read(&v_canvas, "canvas")?; let t56817 = "width".to_owned(); let t56818 = Value::Number(300.0); rt.set(&t56816, &t56817, t56818.clone())?; t56818 };
-                        let _ = { let t56819 = read(&v_canvas, "canvas")?; let t56820 = "height".to_owned(); let t56821 = Value::Number(150.0); rt.set(&t56819, &t56820, t56821.clone())?; t56821 };
-                        store(&v_ctx, { let t56822 = read(&v_canvas, "canvas")?; let t56823 = "getContext".to_owned(); let t56824 = vec![Value::str("2d")]; rt.call_method(&t56822, &t56823, t56824)? });
-                        store(&v_old, { let t56825 = read(&v_ctx, "ctx")?; let t56826 = "lineWidth".to_owned(); rt.get(&t56825, &t56826)? });
-                        let _ = { let t56827 = read(&v_ctx, "ctx")?; let t56828 = "save".to_owned(); let t56829 = vec![]; rt.call_method(&t56827, &t56828, t56829)? };
-                        let _ = { let t56830 = read(&v_ctx, "ctx")?; let t56831 = "lineWidth".to_owned(); let t56832 = Value::Number(0.5); rt.set(&t56830, &t56831, t56832.clone())?; t56832 };
-                        let _ = { let t56833 = read(&v_ctx, "ctx")?; let t56834 = "restore".to_owned(); let t56835 = vec![]; rt.call_method(&t56833, &t56834, t56835)? };
-                        let _ = { let t56836 = rt.global("_assertSame")?; let t56837 = vec![{ let t56838 = read(&v_ctx, "ctx")?; let t56839 = "lineWidth".to_owned(); rt.get(&t56838, &t56839)? }, read(&v_old, "old")?, Value::str("ctx.lineWidth"), Value::str("old")]; rt.call(&t56836, Value::Undefined, t56837)? };
+                        store(&v_canvas, { let t56963 = rt.global("document")?; let t56964 = "createElement".to_owned(); let t56965 = vec![Value::str("canvas")]; rt.call_method(&t56963, &t56964, t56965)? });
+                        let _ = { let t56966 = read(&v_canvas, "canvas")?; let t56967 = "width".to_owned(); let t56968 = Value::Number(300.0); rt.set(&t56966, &t56967, t56968.clone())?; t56968 };
+                        let _ = { let t56969 = read(&v_canvas, "canvas")?; let t56970 = "height".to_owned(); let t56971 = Value::Number(150.0); rt.set(&t56969, &t56970, t56971.clone())?; t56971 };
+                        store(&v_ctx, { let t56972 = read(&v_canvas, "canvas")?; let t56973 = "getContext".to_owned(); let t56974 = vec![Value::str("2d")]; rt.call_method(&t56972, &t56973, t56974)? });
+                        store(&v_old, { let t56975 = read(&v_ctx, "ctx")?; let t56976 = "lineWidth".to_owned(); rt.get(&t56975, &t56976)? });
+                        let _ = { let t56977 = read(&v_ctx, "ctx")?; let t56978 = "save".to_owned(); let t56979 = vec![]; rt.call_method(&t56977, &t56978, t56979)? };
+                        let _ = { let t56980 = read(&v_ctx, "ctx")?; let t56981 = "lineWidth".to_owned(); let t56982 = Value::Number(0.5); rt.set(&t56980, &t56981, t56982.clone())?; t56982 };
+                        let _ = { let t56983 = read(&v_ctx, "ctx")?; let t56984 = "restore".to_owned(); let t56985 = vec![]; rt.call_method(&t56983, &t56984, t56985)? };
+                        let _ = { let t56986 = rt.global("_assertSame")?; let t56987 = vec![{ let t56988 = read(&v_ctx, "ctx")?; let t56989 = "lineWidth".to_owned(); rt.get(&t56988, &t56989)? }, read(&v_old, "old")?, Value::str("ctx.lineWidth"), Value::str("old")]; rt.call(&t56986, Value::Undefined, t56987)? };
                         Ok(Value::Undefined)
-                    } }), Value::str("save()/restore() restores lineWidth, for a canvas of size (300, 150).")]; rt.call(&t56811, Value::Undefined, t56812)? };
-            let _ = { let t56840 = rt.global("test")?; let t56841 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
+                    } }), Value::str("save()/restore() restores lineWidth, for a canvas of size (300, 150).")]; rt.call(&t56961, Value::Undefined, t56962)? };
+            let _ = { let t56990 = rt.global("test")?; let t56991 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
                         let v_t = cell(args.get(0).cloned().unwrap_or_default());
                         let v_canvas = binding();
                         let v_ctx = binding();
                         let v_old = binding();
-                        store(&v_canvas, { let t56842 = rt.global("document")?; let t56843 = "createElement".to_owned(); let t56844 = vec![Value::str("canvas")]; rt.call_method(&t56842, &t56843, t56844)? });
-                        let _ = { let t56845 = read(&v_canvas, "canvas")?; let t56846 = "width".to_owned(); let t56847 = Value::Number(300.0); rt.set(&t56845, &t56846, t56847.clone())?; t56847 };
-                        let _ = { let t56848 = read(&v_canvas, "canvas")?; let t56849 = "height".to_owned(); let t56850 = Value::Number(150.0); rt.set(&t56848, &t56849, t56850.clone())?; t56850 };
-                        store(&v_ctx, { let t56851 = read(&v_canvas, "canvas")?; let t56852 = "getContext".to_owned(); let t56853 = vec![Value::str("2d")]; rt.call_method(&t56851, &t56852, t56853)? });
-                        let _ = { let t56854 = read(&v_ctx, "ctx")?; let t56855 = "lineWidth".to_owned(); let t56856 = Value::Number(0.5); rt.set(&t56854, &t56855, t56856.clone())?; t56856 };
-                        store(&v_old, { let t56857 = read(&v_ctx, "ctx")?; let t56858 = "lineWidth".to_owned(); rt.get(&t56857, &t56858)? });
-                        let _ = { let t56859 = read(&v_ctx, "ctx")?; let t56860 = "save".to_owned(); let t56861 = vec![]; rt.call_method(&t56859, &t56860, t56861)? };
-                        let _ = { let t56862 = rt.global("_assertSame")?; let t56863 = vec![{ let t56864 = read(&v_ctx, "ctx")?; let t56865 = "lineWidth".to_owned(); rt.get(&t56864, &t56865)? }, read(&v_old, "old")?, Value::str("ctx.lineWidth"), Value::str("old")]; rt.call(&t56862, Value::Undefined, t56863)? };
-                        let _ = { let t56866 = read(&v_ctx, "ctx")?; let t56867 = "restore".to_owned(); let t56868 = vec![]; rt.call_method(&t56866, &t56867, t56868)? };
+                        store(&v_canvas, { let t56992 = rt.global("document")?; let t56993 = "createElement".to_owned(); let t56994 = vec![Value::str("canvas")]; rt.call_method(&t56992, &t56993, t56994)? });
+                        let _ = { let t56995 = read(&v_canvas, "canvas")?; let t56996 = "width".to_owned(); let t56997 = Value::Number(300.0); rt.set(&t56995, &t56996, t56997.clone())?; t56997 };
+                        let _ = { let t56998 = read(&v_canvas, "canvas")?; let t56999 = "height".to_owned(); let t57000 = Value::Number(150.0); rt.set(&t56998, &t56999, t57000.clone())?; t57000 };
+                        store(&v_ctx, { let t57001 = read(&v_canvas, "canvas")?; let t57002 = "getContext".to_owned(); let t57003 = vec![Value::str("2d")]; rt.call_method(&t57001, &t57002, t57003)? });
+                        let _ = { let t57004 = read(&v_ctx, "ctx")?; let t57005 = "lineWidth".to_owned(); let t57006 = Value::Number(0.5); rt.set(&t57004, &t57005, t57006.clone())?; t57006 };
+                        store(&v_old, { let t57007 = read(&v_ctx, "ctx")?; let t57008 = "lineWidth".to_owned(); rt.get(&t57007, &t57008)? });
+                        let _ = { let t57009 = read(&v_ctx, "ctx")?; let t57010 = "save".to_owned(); let t57011 = vec![]; rt.call_method(&t57009, &t57010, t57011)? };
+                        let _ = { let t57012 = rt.global("_assertSame")?; let t57013 = vec![{ let t57014 = read(&v_ctx, "ctx")?; let t57015 = "lineWidth".to_owned(); rt.get(&t57014, &t57015)? }, read(&v_old, "old")?, Value::str("ctx.lineWidth"), Value::str("old")]; rt.call(&t57012, Value::Undefined, t57013)? };
+                        let _ = { let t57016 = read(&v_ctx, "ctx")?; let t57017 = "restore".to_owned(); let t57018 = vec![]; rt.call_method(&t57016, &t57017, t57018)? };
                         Ok(Value::Undefined)
-                    } }), Value::str("save() does not modify lineWidth, for a canvas of size (300, 150).")]; rt.call(&t56840, Value::Undefined, t56841)? };
-            let _ = { let t56869 = rt.global("test")?; let t56870 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
+                    } }), Value::str("save() does not modify lineWidth, for a canvas of size (300, 150).")]; rt.call(&t56990, Value::Undefined, t56991)? };
+            let _ = { let t57019 = rt.global("test")?; let t57020 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
                         let v_t = cell(args.get(0).cloned().unwrap_or_default());
                         let v_canvas = binding();
                         let v_ctx = binding();
                         let v_old = binding();
-                        store(&v_canvas, { let t56871 = rt.global("document")?; let t56872 = "createElement".to_owned(); let t56873 = vec![Value::str("canvas")]; rt.call_method(&t56871, &t56872, t56873)? });
-                        let _ = { let t56874 = read(&v_canvas, "canvas")?; let t56875 = "width".to_owned(); let t56876 = Value::Number(0.0); rt.set(&t56874, &t56875, t56876.clone())?; t56876 };
-                        let _ = { let t56877 = read(&v_canvas, "canvas")?; let t56878 = "height".to_owned(); let t56879 = Value::Number(0.0); rt.set(&t56877, &t56878, t56879.clone())?; t56879 };
-                        store(&v_ctx, { let t56880 = read(&v_canvas, "canvas")?; let t56881 = "getContext".to_owned(); let t56882 = vec![Value::str("2d")]; rt.call_method(&t56880, &t56881, t56882)? });
-                        store(&v_old, { let t56883 = read(&v_ctx, "ctx")?; let t56884 = "lineWidth".to_owned(); rt.get(&t56883, &t56884)? });
-                        let _ = { let t56885 = read(&v_ctx, "ctx")?; let t56886 = "save".to_owned(); let t56887 = vec![]; rt.call_method(&t56885, &t56886, t56887)? };
-                        let _ = { let t56888 = read(&v_ctx, "ctx")?; let t56889 = "lineWidth".to_owned(); let t56890 = Value::Number(0.5); rt.set(&t56888, &t56889, t56890.clone())?; t56890 };
-                        let _ = { let t56891 = read(&v_ctx, "ctx")?; let t56892 = "restore".to_owned(); let t56893 = vec![]; rt.call_method(&t56891, &t56892, t56893)? };
-                        let _ = { let t56894 = rt.global("_assertSame")?; let t56895 = vec![{ let t56896 = read(&v_ctx, "ctx")?; let t56897 = "lineWidth".to_owned(); rt.get(&t56896, &t56897)? }, read(&v_old, "old")?, Value::str("ctx.lineWidth"), Value::str("old")]; rt.call(&t56894, Value::Undefined, t56895)? };
+                        store(&v_canvas, { let t57021 = rt.global("document")?; let t57022 = "createElement".to_owned(); let t57023 = vec![Value::str("canvas")]; rt.call_method(&t57021, &t57022, t57023)? });
+                        let _ = { let t57024 = read(&v_canvas, "canvas")?; let t57025 = "width".to_owned(); let t57026 = Value::Number(0.0); rt.set(&t57024, &t57025, t57026.clone())?; t57026 };
+                        let _ = { let t57027 = read(&v_canvas, "canvas")?; let t57028 = "height".to_owned(); let t57029 = Value::Number(0.0); rt.set(&t57027, &t57028, t57029.clone())?; t57029 };
+                        store(&v_ctx, { let t57030 = read(&v_canvas, "canvas")?; let t57031 = "getContext".to_owned(); let t57032 = vec![Value::str("2d")]; rt.call_method(&t57030, &t57031, t57032)? });
+                        store(&v_old, { let t57033 = read(&v_ctx, "ctx")?; let t57034 = "lineWidth".to_owned(); rt.get(&t57033, &t57034)? });
+                        let _ = { let t57035 = read(&v_ctx, "ctx")?; let t57036 = "save".to_owned(); let t57037 = vec![]; rt.call_method(&t57035, &t57036, t57037)? };
+                        let _ = { let t57038 = read(&v_ctx, "ctx")?; let t57039 = "lineWidth".to_owned(); let t57040 = Value::Number(0.5); rt.set(&t57038, &t57039, t57040.clone())?; t57040 };
+                        let _ = { let t57041 = read(&v_ctx, "ctx")?; let t57042 = "restore".to_owned(); let t57043 = vec![]; rt.call_method(&t57041, &t57042, t57043)? };
+                        let _ = { let t57044 = rt.global("_assertSame")?; let t57045 = vec![{ let t57046 = read(&v_ctx, "ctx")?; let t57047 = "lineWidth".to_owned(); rt.get(&t57046, &t57047)? }, read(&v_old, "old")?, Value::str("ctx.lineWidth"), Value::str("old")]; rt.call(&t57044, Value::Undefined, t57045)? };
                         Ok(Value::Undefined)
-                    } }), Value::str("save()/restore() restores lineWidth, for a canvas of size (0, 0).")]; rt.call(&t56869, Value::Undefined, t56870)? };
-            let _ = { let t56898 = rt.global("test")?; let t56899 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
+                    } }), Value::str("save()/restore() restores lineWidth, for a canvas of size (0, 0).")]; rt.call(&t57019, Value::Undefined, t57020)? };
+            let _ = { let t57048 = rt.global("test")?; let t57049 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
                         let v_t = cell(args.get(0).cloned().unwrap_or_default());
                         let v_canvas = binding();
                         let v_ctx = binding();
                         let v_old = binding();
-                        store(&v_canvas, { let t56900 = rt.global("document")?; let t56901 = "createElement".to_owned(); let t56902 = vec![Value::str("canvas")]; rt.call_method(&t56900, &t56901, t56902)? });
-                        let _ = { let t56903 = read(&v_canvas, "canvas")?; let t56904 = "width".to_owned(); let t56905 = Value::Number(0.0); rt.set(&t56903, &t56904, t56905.clone())?; t56905 };
-                        let _ = { let t56906 = read(&v_canvas, "canvas")?; let t56907 = "height".to_owned(); let t56908 = Value::Number(0.0); rt.set(&t56906, &t56907, t56908.clone())?; t56908 };
-                        store(&v_ctx, { let t56909 = read(&v_canvas, "canvas")?; let t56910 = "getContext".to_owned(); let t56911 = vec![Value::str("2d")]; rt.call_method(&t56909, &t56910, t56911)? });
-                        let _ = { let t56912 = read(&v_ctx, "ctx")?; let t56913 = "lineWidth".to_owned(); let t56914 = Value::Number(0.5); rt.set(&t56912, &t56913, t56914.clone())?; t56914 };
-                        store(&v_old, { let t56915 = read(&v_ctx, "ctx")?; let t56916 = "lineWidth".to_owned(); rt.get(&t56915, &t56916)? });
-                        let _ = { let t56917 = read(&v_ctx, "ctx")?; let t56918 = "save".to_owned(); let t56919 = vec![]; rt.call_method(&t56917, &t56918, t56919)? };
-                        let _ = { let t56920 = rt.global("_assertSame")?; let t56921 = vec![{ let t56922 = read(&v_ctx, "ctx")?; let t56923 = "lineWidth".to_owned(); rt.get(&t56922, &t56923)? }, read(&v_old, "old")?, Value::str("ctx.lineWidth"), Value::str("old")]; rt.call(&t56920, Value::Undefined, t56921)? };
-                        let _ = { let t56924 = read(&v_ctx, "ctx")?; let t56925 = "restore".to_owned(); let t56926 = vec![]; rt.call_method(&t56924, &t56925, t56926)? };
+                        store(&v_canvas, { let t57050 = rt.global("document")?; let t57051 = "createElement".to_owned(); let t57052 = vec![Value::str("canvas")]; rt.call_method(&t57050, &t57051, t57052)? });
+                        let _ = { let t57053 = read(&v_canvas, "canvas")?; let t57054 = "width".to_owned(); let t57055 = Value::Number(0.0); rt.set(&t57053, &t57054, t57055.clone())?; t57055 };
+                        let _ = { let t57056 = read(&v_canvas, "canvas")?; let t57057 = "height".to_owned(); let t57058 = Value::Number(0.0); rt.set(&t57056, &t57057, t57058.clone())?; t57058 };
+                        store(&v_ctx, { let t57059 = read(&v_canvas, "canvas")?; let t57060 = "getContext".to_owned(); let t57061 = vec![Value::str("2d")]; rt.call_method(&t57059, &t57060, t57061)? });
+                        let _ = { let t57062 = read(&v_ctx, "ctx")?; let t57063 = "lineWidth".to_owned(); let t57064 = Value::Number(0.5); rt.set(&t57062, &t57063, t57064.clone())?; t57064 };
+                        store(&v_old, { let t57065 = read(&v_ctx, "ctx")?; let t57066 = "lineWidth".to_owned(); rt.get(&t57065, &t57066)? });
+                        let _ = { let t57067 = read(&v_ctx, "ctx")?; let t57068 = "save".to_owned(); let t57069 = vec![]; rt.call_method(&t57067, &t57068, t57069)? };
+                        let _ = { let t57070 = rt.global("_assertSame")?; let t57071 = vec![{ let t57072 = read(&v_ctx, "ctx")?; let t57073 = "lineWidth".to_owned(); rt.get(&t57072, &t57073)? }, read(&v_old, "old")?, Value::str("ctx.lineWidth"), Value::str("old")]; rt.call(&t57070, Value::Undefined, t57071)? };
+                        let _ = { let t57074 = read(&v_ctx, "ctx")?; let t57075 = "restore".to_owned(); let t57076 = vec![]; rt.call_method(&t57074, &t57075, t57076)? };
                         Ok(Value::Undefined)
-                    } }), Value::str("save() does not modify lineWidth, for a canvas of size (0, 0).")]; rt.call(&t56898, Value::Undefined, t56899)? };
+                    } }), Value::str("save() does not modify lineWidth, for a canvas of size (0, 0).")]; rt.call(&t57048, Value::Undefined, t57049)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -738,70 +738,70 @@ fn page_2d_state_saverestore_miterlimit() {
         let e1 = match rt.element("h1", &[], None) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(error) = rt.text("2d.state.saverestore.miterLimit", Some(&e1)) { rt.unsupported_page(&format!("{error:?}")); return; }
         if let Err(thrown) = (|| -> Res {
-            let _ = { let t56927 = rt.global("test")?; let t56928 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
+            let _ = { let t57077 = rt.global("test")?; let t57078 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
                         let v_t = cell(args.get(0).cloned().unwrap_or_default());
                         let v_canvas = binding();
                         let v_ctx = binding();
                         let v_old = binding();
-                        store(&v_canvas, { let t56929 = rt.global("document")?; let t56930 = "createElement".to_owned(); let t56931 = vec![Value::str("canvas")]; rt.call_method(&t56929, &t56930, t56931)? });
-                        let _ = { let t56932 = read(&v_canvas, "canvas")?; let t56933 = "width".to_owned(); let t56934 = Value::Number(300.0); rt.set(&t56932, &t56933, t56934.clone())?; t56934 };
-                        let _ = { let t56935 = read(&v_canvas, "canvas")?; let t56936 = "height".to_owned(); let t56937 = Value::Number(150.0); rt.set(&t56935, &t56936, t56937.clone())?; t56937 };
-                        store(&v_ctx, { let t56938 = read(&v_canvas, "canvas")?; let t56939 = "getContext".to_owned(); let t56940 = vec![Value::str("2d")]; rt.call_method(&t56938, &t56939, t56940)? });
-                        store(&v_old, { let t56941 = read(&v_ctx, "ctx")?; let t56942 = "miterLimit".to_owned(); rt.get(&t56941, &t56942)? });
-                        let _ = { let t56943 = read(&v_ctx, "ctx")?; let t56944 = "save".to_owned(); let t56945 = vec![]; rt.call_method(&t56943, &t56944, t56945)? };
-                        let _ = { let t56946 = read(&v_ctx, "ctx")?; let t56947 = "miterLimit".to_owned(); let t56948 = Value::Number(0.5); rt.set(&t56946, &t56947, t56948.clone())?; t56948 };
-                        let _ = { let t56949 = read(&v_ctx, "ctx")?; let t56950 = "restore".to_owned(); let t56951 = vec![]; rt.call_method(&t56949, &t56950, t56951)? };
-                        let _ = { let t56952 = rt.global("_assertSame")?; let t56953 = vec![{ let t56954 = read(&v_ctx, "ctx")?; let t56955 = "miterLimit".to_owned(); rt.get(&t56954, &t56955)? }, read(&v_old, "old")?, Value::str("ctx.miterLimit"), Value::str("old")]; rt.call(&t56952, Value::Undefined, t56953)? };
+                        store(&v_canvas, { let t57079 = rt.global("document")?; let t57080 = "createElement".to_owned(); let t57081 = vec![Value::str("canvas")]; rt.call_method(&t57079, &t57080, t57081)? });
+                        let _ = { let t57082 = read(&v_canvas, "canvas")?; let t57083 = "width".to_owned(); let t57084 = Value::Number(300.0); rt.set(&t57082, &t57083, t57084.clone())?; t57084 };
+                        let _ = { let t57085 = read(&v_canvas, "canvas")?; let t57086 = "height".to_owned(); let t57087 = Value::Number(150.0); rt.set(&t57085, &t57086, t57087.clone())?; t57087 };
+                        store(&v_ctx, { let t57088 = read(&v_canvas, "canvas")?; let t57089 = "getContext".to_owned(); let t57090 = vec![Value::str("2d")]; rt.call_method(&t57088, &t57089, t57090)? });
+                        store(&v_old, { let t57091 = read(&v_ctx, "ctx")?; let t57092 = "miterLimit".to_owned(); rt.get(&t57091, &t57092)? });
+                        let _ = { let t57093 = read(&v_ctx, "ctx")?; let t57094 = "save".to_owned(); let t57095 = vec![]; rt.call_method(&t57093, &t57094, t57095)? };
+                        let _ = { let t57096 = read(&v_ctx, "ctx")?; let t57097 = "miterLimit".to_owned(); let t57098 = Value::Number(0.5); rt.set(&t57096, &t57097, t57098.clone())?; t57098 };
+                        let _ = { let t57099 = read(&v_ctx, "ctx")?; let t57100 = "restore".to_owned(); let t57101 = vec![]; rt.call_method(&t57099, &t57100, t57101)? };
+                        let _ = { let t57102 = rt.global("_assertSame")?; let t57103 = vec![{ let t57104 = read(&v_ctx, "ctx")?; let t57105 = "miterLimit".to_owned(); rt.get(&t57104, &t57105)? }, read(&v_old, "old")?, Value::str("ctx.miterLimit"), Value::str("old")]; rt.call(&t57102, Value::Undefined, t57103)? };
                         Ok(Value::Undefined)
-                    } }), Value::str("save()/restore() restores miterLimit, for a canvas of size (300, 150).")]; rt.call(&t56927, Value::Undefined, t56928)? };
-            let _ = { let t56956 = rt.global("test")?; let t56957 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
+                    } }), Value::str("save()/restore() restores miterLimit, for a canvas of size (300, 150).")]; rt.call(&t57077, Value::Undefined, t57078)? };
+            let _ = { let t57106 = rt.global("test")?; let t57107 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
                         let v_t = cell(args.get(0).cloned().unwrap_or_default());
                         let v_canvas = binding();
                         let v_ctx = binding();
                         let v_old = binding();
-                        store(&v_canvas, { let t56958 = rt.global("document")?; let t56959 = "createElement".to_owned(); let t56960 = vec![Value::str("canvas")]; rt.call_method(&t56958, &t56959, t56960)? });
-                        let _ = { let t56961 = read(&v_canvas, "canvas")?; let t56962 = "width".to_owned(); let t56963 = Value::Number(300.0); rt.set(&t56961, &t56962, t56963.clone())?; t56963 };
-                        let _ = { let t56964 = read(&v_canvas, "canvas")?; let t56965 = "height".to_owned(); let t56966 = Value::Number(150.0); rt.set(&t56964, &t56965, t56966.clone())?; t56966 };
-                        store(&v_ctx, { let t56967 = read(&v_canvas, "canvas")?; let t56968 = "getContext".to_owned(); let t56969 = vec![Value::str("2d")]; rt.call_method(&t56967, &t56968, t56969)? });
-                        let _ = { let t56970 = read(&v_ctx, "ctx")?; let t56971 = "miterLimit".to_owned(); let t56972 = Value::Number(0.5); rt.set(&t56970, &t56971, t56972.clone())?; t56972 };
-                        store(&v_old, { let t56973 = read(&v_ctx, "ctx")?; let t56974 = "miterLimit".to_owned(); rt.get(&t56973, &t56974)? });
-                        let _ = { let t56975 = read(&v_ctx, "ctx")?; let t56976 = "save".to_owned(); let t56977 = vec![]; rt.call_method(&t56975, &t56976, t56977)? };
-                        let _ = { let t56978 = rt.global("_assertSame")?; let t56979 = vec![{ let t56980 = read(&v_ctx, "ctx")?; let t56981 = "miterLimit".to_owned(); rt.get(&t56980, &t56981)? }, read(&v_old, "old")?, Value::str("ctx.miterLimit"), Value::str("old")]; rt.call(&t56978, Value::Undefined, t56979)? };
-                        let _ = { let t56982 = read(&v_ctx, "ctx")?; let t56983 = "restore".to_owned(); let t56984 = vec![]; rt.call_method(&t56982, &t56983, t56984)? };
+                        store(&v_canvas, { let t57108 = rt.global("document")?; let t57109 = "createElement".to_owned(); let t57110 = vec![Value::str("canvas")]; rt.call_method(&t57108, &t57109, t57110)? });
+                        let _ = { let t57111 = read(&v_canvas, "canvas")?; let t57112 = "width".to_owned(); let t57113 = Value::Number(300.0); rt.set(&t57111, &t57112, t57113.clone())?; t57113 };
+                        let _ = { let t57114 = read(&v_canvas, "canvas")?; let t57115 = "height".to_owned(); let t57116 = Value::Number(150.0); rt.set(&t57114, &t57115, t57116.clone())?; t57116 };
+                        store(&v_ctx, { let t57117 = read(&v_canvas, "canvas")?; let t57118 = "getContext".to_owned(); let t57119 = vec![Value::str("2d")]; rt.call_method(&t57117, &t57118, t57119)? });
+                        let _ = { let t57120 = read(&v_ctx, "ctx")?; let t57121 = "miterLimit".to_owned(); let t57122 = Value::Number(0.5); rt.set(&t57120, &t57121, t57122.clone())?; t57122 };
+                        store(&v_old, { let t57123 = read(&v_ctx, "ctx")?; let t57124 = "miterLimit".to_owned(); rt.get(&t57123, &t57124)? });
+                        let _ = { let t57125 = read(&v_ctx, "ctx")?; let t57126 = "save".to_owned(); let t57127 = vec![]; rt.call_method(&t57125, &t57126, t57127)? };
+                        let _ = { let t57128 = rt.global("_assertSame")?; let t57129 = vec![{ let t57130 = read(&v_ctx, "ctx")?; let t57131 = "miterLimit".to_owned(); rt.get(&t57130, &t57131)? }, read(&v_old, "old")?, Value::str("ctx.miterLimit"), Value::str("old")]; rt.call(&t57128, Value::Undefined, t57129)? };
+                        let _ = { let t57132 = read(&v_ctx, "ctx")?; let t57133 = "restore".to_owned(); let t57134 = vec![]; rt.call_method(&t57132, &t57133, t57134)? };
                         Ok(Value::Undefined)
-                    } }), Value::str("save() does not modify miterLimit, for a canvas of size (300, 150).")]; rt.call(&t56956, Value::Undefined, t56957)? };
-            let _ = { let t56985 = rt.global("test")?; let t56986 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
+                    } }), Value::str("save() does not modify miterLimit, for a canvas of size (300, 150).")]; rt.call(&t57106, Value::Undefined, t57107)? };
+            let _ = { let t57135 = rt.global("test")?; let t57136 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
                         let v_t = cell(args.get(0).cloned().unwrap_or_default());
                         let v_canvas = binding();
                         let v_ctx = binding();
                         let v_old = binding();
-                        store(&v_canvas, { let t56987 = rt.global("document")?; let t56988 = "createElement".to_owned(); let t56989 = vec![Value::str("canvas")]; rt.call_method(&t56987, &t56988, t56989)? });
-                        let _ = { let t56990 = read(&v_canvas, "canvas")?; let t56991 = "width".to_owned(); let t56992 = Value::Number(0.0); rt.set(&t56990, &t56991, t56992.clone())?; t56992 };
-                        let _ = { let t56993 = read(&v_canvas, "canvas")?; let t56994 = "height".to_owned(); let t56995 = Value::Number(0.0); rt.set(&t56993, &t56994, t56995.clone())?; t56995 };
-                        store(&v_ctx, { let t56996 = read(&v_canvas, "canvas")?; let t56997 = "getContext".to_owned(); let t56998 = vec![Value::str("2d")]; rt.call_method(&t56996, &t56997, t56998)? });
-                        store(&v_old, { let t56999 = read(&v_ctx, "ctx")?; let t57000 = "miterLimit".to_owned(); rt.get(&t56999, &t57000)? });
-                        let _ = { let t57001 = read(&v_ctx, "ctx")?; let t57002 = "save".to_owned(); let t57003 = vec![]; rt.call_method(&t57001, &t57002, t57003)? };
-                        let _ = { let t57004 = read(&v_ctx, "ctx")?; let t57005 = "miterLimit".to_owned(); let t57006 = Value::Number(0.5); rt.set(&t57004, &t57005, t57006.clone())?; t57006 };
-                        let _ = { let t57007 = read(&v_ctx, "ctx")?; let t57008 = "restore".to_owned(); let t57009 = vec![]; rt.call_method(&t57007, &t57008, t57009)? };
-                        let _ = { let t57010 = rt.global("_assertSame")?; let t57011 = vec![{ let t57012 = read(&v_ctx, "ctx")?; let t57013 = "miterLimit".to_owned(); rt.get(&t57012, &t57013)? }, read(&v_old, "old")?, Value::str("ctx.miterLimit"), Value::str("old")]; rt.call(&t57010, Value::Undefined, t57011)? };
+                        store(&v_canvas, { let t57137 = rt.global("document")?; let t57138 = "createElement".to_owned(); let t57139 = vec![Value::str("canvas")]; rt.call_method(&t57137, &t57138, t57139)? });
+                        let _ = { let t57140 = read(&v_canvas, "canvas")?; let t57141 = "width".to_owned(); let t57142 = Value::Number(0.0); rt.set(&t57140, &t57141, t57142.clone())?; t57142 };
+                        let _ = { let t57143 = read(&v_canvas, "canvas")?; let t57144 = "height".to_owned(); let t57145 = Value::Number(0.0); rt.set(&t57143, &t57144, t57145.clone())?; t57145 };
+                        store(&v_ctx, { let t57146 = read(&v_canvas, "canvas")?; let t57147 = "getContext".to_owned(); let t57148 = vec![Value::str("2d")]; rt.call_method(&t57146, &t57147, t57148)? });
+                        store(&v_old, { let t57149 = read(&v_ctx, "ctx")?; let t57150 = "miterLimit".to_owned(); rt.get(&t57149, &t57150)? });
+                        let _ = { let t57151 = read(&v_ctx, "ctx")?; let t57152 = "save".to_owned(); let t57153 = vec![]; rt.call_method(&t57151, &t57152, t57153)? };
+                        let _ = { let t57154 = read(&v_ctx, "ctx")?; let t57155 = "miterLimit".to_owned(); let t57156 = Value::Number(0.5); rt.set(&t57154, &t57155, t57156.clone())?; t57156 };
+                        let _ = { let t57157 = read(&v_ctx, "ctx")?; let t57158 = "restore".to_owned(); let t57159 = vec![]; rt.call_method(&t57157, &t57158, t57159)? };
+                        let _ = { let t57160 = rt.global("_assertSame")?; let t57161 = vec![{ let t57162 = read(&v_ctx, "ctx")?; let t57163 = "miterLimit".to_owned(); rt.get(&t57162, &t57163)? }, read(&v_old, "old")?, Value::str("ctx.miterLimit"), Value::str("old")]; rt.call(&t57160, Value::Undefined, t57161)? };
                         Ok(Value::Undefined)
-                    } }), Value::str("save()/restore() restores miterLimit, for a canvas of size (0, 0).")]; rt.call(&t56985, Value::Undefined, t56986)? };
-            let _ = { let t57014 = rt.global("test")?; let t57015 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
+                    } }), Value::str("save()/restore() restores miterLimit, for a canvas of size (0, 0).")]; rt.call(&t57135, Value::Undefined, t57136)? };
+            let _ = { let t57164 = rt.global("test")?; let t57165 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
                         let v_t = cell(args.get(0).cloned().unwrap_or_default());
                         let v_canvas = binding();
                         let v_ctx = binding();
                         let v_old = binding();
-                        store(&v_canvas, { let t57016 = rt.global("document")?; let t57017 = "createElement".to_owned(); let t57018 = vec![Value::str("canvas")]; rt.call_method(&t57016, &t57017, t57018)? });
-                        let _ = { let t57019 = read(&v_canvas, "canvas")?; let t57020 = "width".to_owned(); let t57021 = Value::Number(0.0); rt.set(&t57019, &t57020, t57021.clone())?; t57021 };
-                        let _ = { let t57022 = read(&v_canvas, "canvas")?; let t57023 = "height".to_owned(); let t57024 = Value::Number(0.0); rt.set(&t57022, &t57023, t57024.clone())?; t57024 };
-                        store(&v_ctx, { let t57025 = read(&v_canvas, "canvas")?; let t57026 = "getContext".to_owned(); let t57027 = vec![Value::str("2d")]; rt.call_method(&t57025, &t57026, t57027)? });
-                        let _ = { let t57028 = read(&v_ctx, "ctx")?; let t57029 = "miterLimit".to_owned(); let t57030 = Value::Number(0.5); rt.set(&t57028, &t57029, t57030.clone())?; t57030 };
-                        store(&v_old, { let t57031 = read(&v_ctx, "ctx")?; let t57032 = "miterLimit".to_owned(); rt.get(&t57031, &t57032)? });
-                        let _ = { let t57033 = read(&v_ctx, "ctx")?; let t57034 = "save".to_owned(); let t57035 = vec![]; rt.call_method(&t57033, &t57034, t57035)? };
-                        let _ = { let t57036 = rt.global("_assertSame")?; let t57037 = vec![{ let t57038 = read(&v_ctx, "ctx")?; let t57039 = "miterLimit".to_owned(); rt.get(&t57038, &t57039)? }, read(&v_old, "old")?, Value::str("ctx.miterLimit"), Value::str("old")]; rt.call(&t57036, Value::Undefined, t57037)? };
-                        let _ = { let t57040 = read(&v_ctx, "ctx")?; let t57041 = "restore".to_owned(); let t57042 = vec![]; rt.call_method(&t57040, &t57041, t57042)? };
+                        store(&v_canvas, { let t57166 = rt.global("document")?; let t57167 = "createElement".to_owned(); let t57168 = vec![Value::str("canvas")]; rt.call_method(&t57166, &t57167, t57168)? });
+                        let _ = { let t57169 = read(&v_canvas, "canvas")?; let t57170 = "width".to_owned(); let t57171 = Value::Number(0.0); rt.set(&t57169, &t57170, t57171.clone())?; t57171 };
+                        let _ = { let t57172 = read(&v_canvas, "canvas")?; let t57173 = "height".to_owned(); let t57174 = Value::Number(0.0); rt.set(&t57172, &t57173, t57174.clone())?; t57174 };
+                        store(&v_ctx, { let t57175 = read(&v_canvas, "canvas")?; let t57176 = "getContext".to_owned(); let t57177 = vec![Value::str("2d")]; rt.call_method(&t57175, &t57176, t57177)? });
+                        let _ = { let t57178 = read(&v_ctx, "ctx")?; let t57179 = "miterLimit".to_owned(); let t57180 = Value::Number(0.5); rt.set(&t57178, &t57179, t57180.clone())?; t57180 };
+                        store(&v_old, { let t57181 = read(&v_ctx, "ctx")?; let t57182 = "miterLimit".to_owned(); rt.get(&t57181, &t57182)? });
+                        let _ = { let t57183 = read(&v_ctx, "ctx")?; let t57184 = "save".to_owned(); let t57185 = vec![]; rt.call_method(&t57183, &t57184, t57185)? };
+                        let _ = { let t57186 = rt.global("_assertSame")?; let t57187 = vec![{ let t57188 = read(&v_ctx, "ctx")?; let t57189 = "miterLimit".to_owned(); rt.get(&t57188, &t57189)? }, read(&v_old, "old")?, Value::str("ctx.miterLimit"), Value::str("old")]; rt.call(&t57186, Value::Undefined, t57187)? };
+                        let _ = { let t57190 = read(&v_ctx, "ctx")?; let t57191 = "restore".to_owned(); let t57192 = vec![]; rt.call_method(&t57190, &t57191, t57192)? };
                         Ok(Value::Undefined)
-                    } }), Value::str("save() does not modify miterLimit, for a canvas of size (0, 0).")]; rt.call(&t57014, Value::Undefined, t57015)? };
+                    } }), Value::str("save() does not modify miterLimit, for a canvas of size (0, 0).")]; rt.call(&t57164, Value::Undefined, t57165)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -835,20 +835,20 @@ fn page_2d_state_saverestore_path() {
         let e8 = match rt.element("img", &[("src", "/images/green-100x50.png"), ("class", "output expected"), ("id", "expected"), ("alt", "")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         let e9 = match rt.element("ul", &[("id", "d")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t57043 = rt.global("async_test")?; let t57044 = vec![Value::str("save()/restore() does not affect the current path")]; rt.call(&t57043, Value::Undefined, t57044)? });
-            let _ = { let t57045 = rt.global("_addTest")?; let t57046 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t57193 = rt.global("async_test")?; let t57194 = vec![Value::str("save()/restore() does not affect the current path")]; rt.call(&t57193, Value::Undefined, t57194)? });
+            let _ = { let t57195 = rt.global("_addTest")?; let t57196 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
-                        let _ = { let t57047 = load(&v_ctx); let t57048 = "fillStyle".to_owned(); let t57049 = Value::str("#f00"); rt.set(&t57047, &t57048, t57049.clone())?; t57049 };
-                        let _ = { let t57050 = load(&v_ctx); let t57051 = "fillRect".to_owned(); let t57052 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t57050, &t57051, t57052)? };
-                        let _ = { let t57053 = load(&v_ctx); let t57054 = "save".to_owned(); let t57055 = vec![]; rt.call_method(&t57053, &t57054, t57055)? };
-                        let _ = { let t57056 = load(&v_ctx); let t57057 = "rect".to_owned(); let t57058 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t57056, &t57057, t57058)? };
-                        let _ = { let t57059 = load(&v_ctx); let t57060 = "restore".to_owned(); let t57061 = vec![]; rt.call_method(&t57059, &t57060, t57061)? };
-                        let _ = { let t57062 = load(&v_ctx); let t57063 = "fillStyle".to_owned(); let t57064 = Value::str("#0f0"); rt.set(&t57062, &t57063, t57064.clone())?; t57064 };
-                        let _ = { let t57065 = load(&v_ctx); let t57066 = "fill".to_owned(); let t57067 = vec![]; rt.call_method(&t57065, &t57066, t57067)? };
-                        let _ = { let t57068 = rt.global("_assertPixel")?; let t57069 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t57068, Value::Undefined, t57069)? };
+                        let _ = { let t57197 = load(&v_ctx); let t57198 = "fillStyle".to_owned(); let t57199 = Value::str("#f00"); rt.set(&t57197, &t57198, t57199.clone())?; t57199 };
+                        let _ = { let t57200 = load(&v_ctx); let t57201 = "fillRect".to_owned(); let t57202 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t57200, &t57201, t57202)? };
+                        let _ = { let t57203 = load(&v_ctx); let t57204 = "save".to_owned(); let t57205 = vec![]; rt.call_method(&t57203, &t57204, t57205)? };
+                        let _ = { let t57206 = load(&v_ctx); let t57207 = "rect".to_owned(); let t57208 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t57206, &t57207, t57208)? };
+                        let _ = { let t57209 = load(&v_ctx); let t57210 = "restore".to_owned(); let t57211 = vec![]; rt.call_method(&t57209, &t57210, t57211)? };
+                        let _ = { let t57212 = load(&v_ctx); let t57213 = "fillStyle".to_owned(); let t57214 = Value::str("#0f0"); rt.set(&t57212, &t57213, t57214.clone())?; t57214 };
+                        let _ = { let t57215 = load(&v_ctx); let t57216 = "fill".to_owned(); let t57217 = vec![]; rt.call_method(&t57215, &t57216, t57217)? };
+                        let _ = { let t57218 = rt.global("_assertPixel")?; let t57219 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t57218, Value::Undefined, t57219)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t57045, Value::Undefined, t57046)? };
+                    } })]; rt.call(&t57195, Value::Undefined, t57196)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -868,70 +868,70 @@ fn page_2d_state_saverestore_shadowblur() {
         let e1 = match rt.element("h1", &[], None) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(error) = rt.text("2d.state.saverestore.shadowBlur", Some(&e1)) { rt.unsupported_page(&format!("{error:?}")); return; }
         if let Err(thrown) = (|| -> Res {
-            let _ = { let t57070 = rt.global("test")?; let t57071 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
+            let _ = { let t57220 = rt.global("test")?; let t57221 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
                         let v_t = cell(args.get(0).cloned().unwrap_or_default());
                         let v_canvas = binding();
                         let v_ctx = binding();
                         let v_old = binding();
-                        store(&v_canvas, { let t57072 = rt.global("document")?; let t57073 = "createElement".to_owned(); let t57074 = vec![Value::str("canvas")]; rt.call_method(&t57072, &t57073, t57074)? });
-                        let _ = { let t57075 = read(&v_canvas, "canvas")?; let t57076 = "width".to_owned(); let t57077 = Value::Number(300.0); rt.set(&t57075, &t57076, t57077.clone())?; t57077 };
-                        let _ = { let t57078 = read(&v_canvas, "canvas")?; let t57079 = "height".to_owned(); let t57080 = Value::Number(150.0); rt.set(&t57078, &t57079, t57080.clone())?; t57080 };
-                        store(&v_ctx, { let t57081 = read(&v_canvas, "canvas")?; let t57082 = "getContext".to_owned(); let t57083 = vec![Value::str("2d")]; rt.call_method(&t57081, &t57082, t57083)? });
-                        store(&v_old, { let t57084 = read(&v_ctx, "ctx")?; let t57085 = "shadowBlur".to_owned(); rt.get(&t57084, &t57085)? });
-                        let _ = { let t57086 = read(&v_ctx, "ctx")?; let t57087 = "save".to_owned(); let t57088 = vec![]; rt.call_method(&t57086, &t57087, t57088)? };
-                        let _ = { let t57089 = read(&v_ctx, "ctx")?; let t57090 = "shadowBlur".to_owned(); let t57091 = Value::Number(5.0); rt.set(&t57089, &t57090, t57091.clone())?; t57091 };
-                        let _ = { let t57092 = read(&v_ctx, "ctx")?; let t57093 = "restore".to_owned(); let t57094 = vec![]; rt.call_method(&t57092, &t57093, t57094)? };
-                        let _ = { let t57095 = rt.global("_assertSame")?; let t57096 = vec![{ let t57097 = read(&v_ctx, "ctx")?; let t57098 = "shadowBlur".to_owned(); rt.get(&t57097, &t57098)? }, read(&v_old, "old")?, Value::str("ctx.shadowBlur"), Value::str("old")]; rt.call(&t57095, Value::Undefined, t57096)? };
+                        store(&v_canvas, { let t57222 = rt.global("document")?; let t57223 = "createElement".to_owned(); let t57224 = vec![Value::str("canvas")]; rt.call_method(&t57222, &t57223, t57224)? });
+                        let _ = { let t57225 = read(&v_canvas, "canvas")?; let t57226 = "width".to_owned(); let t57227 = Value::Number(300.0); rt.set(&t57225, &t57226, t57227.clone())?; t57227 };
+                        let _ = { let t57228 = read(&v_canvas, "canvas")?; let t57229 = "height".to_owned(); let t57230 = Value::Number(150.0); rt.set(&t57228, &t57229, t57230.clone())?; t57230 };
+                        store(&v_ctx, { let t57231 = read(&v_canvas, "canvas")?; let t57232 = "getContext".to_owned(); let t57233 = vec![Value::str("2d")]; rt.call_method(&t57231, &t57232, t57233)? });
+                        store(&v_old, { let t57234 = read(&v_ctx, "ctx")?; let t57235 = "shadowBlur".to_owned(); rt.get(&t57234, &t57235)? });
+                        let _ = { let t57236 = read(&v_ctx, "ctx")?; let t57237 = "save".to_owned(); let t57238 = vec![]; rt.call_method(&t57236, &t57237, t57238)? };
+                        let _ = { let t57239 = read(&v_ctx, "ctx")?; let t57240 = "shadowBlur".to_owned(); let t57241 = Value::Number(5.0); rt.set(&t57239, &t57240, t57241.clone())?; t57241 };
+                        let _ = { let t57242 = read(&v_ctx, "ctx")?; let t57243 = "restore".to_owned(); let t57244 = vec![]; rt.call_method(&t57242, &t57243, t57244)? };
+                        let _ = { let t57245 = rt.global("_assertSame")?; let t57246 = vec![{ let t57247 = read(&v_ctx, "ctx")?; let t57248 = "shadowBlur".to_owned(); rt.get(&t57247, &t57248)? }, read(&v_old, "old")?, Value::str("ctx.shadowBlur"), Value::str("old")]; rt.call(&t57245, Value::Undefined, t57246)? };
                         Ok(Value::Undefined)
-                    } }), Value::str("save()/restore() restores shadowBlur, for a canvas of size (300, 150).")]; rt.call(&t57070, Value::Undefined, t57071)? };
-            let _ = { let t57099 = rt.global("test")?; let t57100 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
+                    } }), Value::str("save()/restore() restores shadowBlur, for a canvas of size (300, 150).")]; rt.call(&t57220, Value::Undefined, t57221)? };
+            let _ = { let t57249 = rt.global("test")?; let t57250 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
                         let v_t = cell(args.get(0).cloned().unwrap_or_default());
                         let v_canvas = binding();
                         let v_ctx = binding();
                         let v_old = binding();
-                        store(&v_canvas, { let t57101 = rt.global("document")?; let t57102 = "createElement".to_owned(); let t57103 = vec![Value::str("canvas")]; rt.call_method(&t57101, &t57102, t57103)? });
-                        let _ = { let t57104 = read(&v_canvas, "canvas")?; let t57105 = "width".to_owned(); let t57106 = Value::Number(300.0); rt.set(&t57104, &t57105, t57106.clone())?; t57106 };
-                        let _ = { let t57107 = read(&v_canvas, "canvas")?; let t57108 = "height".to_owned(); let t57109 = Value::Number(150.0); rt.set(&t57107, &t57108, t57109.clone())?; t57109 };
-                        store(&v_ctx, { let t57110 = read(&v_canvas, "canvas")?; let t57111 = "getContext".to_owned(); let t57112 = vec![Value::str("2d")]; rt.call_method(&t57110, &t57111, t57112)? });
-                        let _ = { let t57113 = read(&v_ctx, "ctx")?; let t57114 = "shadowBlur".to_owned(); let t57115 = Value::Number(5.0); rt.set(&t57113, &t57114, t57115.clone())?; t57115 };
-                        store(&v_old, { let t57116 = read(&v_ctx, "ctx")?; let t57117 = "shadowBlur".to_owned(); rt.get(&t57116, &t57117)? });
-                        let _ = { let t57118 = read(&v_ctx, "ctx")?; let t57119 = "save".to_owned(); let t57120 = vec![]; rt.call_method(&t57118, &t57119, t57120)? };
-                        let _ = { let t57121 = rt.global("_assertSame")?; let t57122 = vec![{ let t57123 = read(&v_ctx, "ctx")?; let t57124 = "shadowBlur".to_owned(); rt.get(&t57123, &t57124)? }, read(&v_old, "old")?, Value::str("ctx.shadowBlur"), Value::str("old")]; rt.call(&t57121, Value::Undefined, t57122)? };
-                        let _ = { let t57125 = read(&v_ctx, "ctx")?; let t57126 = "restore".to_owned(); let t57127 = vec![]; rt.call_method(&t57125, &t57126, t57127)? };
+                        store(&v_canvas, { let t57251 = rt.global("document")?; let t57252 = "createElement".to_owned(); let t57253 = vec![Value::str("canvas")]; rt.call_method(&t57251, &t57252, t57253)? });
+                        let _ = { let t57254 = read(&v_canvas, "canvas")?; let t57255 = "width".to_owned(); let t57256 = Value::Number(300.0); rt.set(&t57254, &t57255, t57256.clone())?; t57256 };
+                        let _ = { let t57257 = read(&v_canvas, "canvas")?; let t57258 = "height".to_owned(); let t57259 = Value::Number(150.0); rt.set(&t57257, &t57258, t57259.clone())?; t57259 };
+                        store(&v_ctx, { let t57260 = read(&v_canvas, "canvas")?; let t57261 = "getContext".to_owned(); let t57262 = vec![Value::str("2d")]; rt.call_method(&t57260, &t57261, t57262)? });
+                        let _ = { let t57263 = read(&v_ctx, "ctx")?; let t57264 = "shadowBlur".to_owned(); let t57265 = Value::Number(5.0); rt.set(&t57263, &t57264, t57265.clone())?; t57265 };
+                        store(&v_old, { let t57266 = read(&v_ctx, "ctx")?; let t57267 = "shadowBlur".to_owned(); rt.get(&t57266, &t57267)? });
+                        let _ = { let t57268 = read(&v_ctx, "ctx")?; let t57269 = "save".to_owned(); let t57270 = vec![]; rt.call_method(&t57268, &t57269, t57270)? };
+                        let _ = { let t57271 = rt.global("_assertSame")?; let t57272 = vec![{ let t57273 = read(&v_ctx, "ctx")?; let t57274 = "shadowBlur".to_owned(); rt.get(&t57273, &t57274)? }, read(&v_old, "old")?, Value::str("ctx.shadowBlur"), Value::str("old")]; rt.call(&t57271, Value::Undefined, t57272)? };
+                        let _ = { let t57275 = read(&v_ctx, "ctx")?; let t57276 = "restore".to_owned(); let t57277 = vec![]; rt.call_method(&t57275, &t57276, t57277)? };
                         Ok(Value::Undefined)
-                    } }), Value::str("save() does not modify shadowBlur, for a canvas of size (300, 150).")]; rt.call(&t57099, Value::Undefined, t57100)? };
-            let _ = { let t57128 = rt.global("test")?; let t57129 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
+                    } }), Value::str("save() does not modify shadowBlur, for a canvas of size (300, 150).")]; rt.call(&t57249, Value::Undefined, t57250)? };
+            let _ = { let t57278 = rt.global("test")?; let t57279 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
                         let v_t = cell(args.get(0).cloned().unwrap_or_default());
                         let v_canvas = binding();
                         let v_ctx = binding();
                         let v_old = binding();
-                        store(&v_canvas, { let t57130 = rt.global("document")?; let t57131 = "createElement".to_owned(); let t57132 = vec![Value::str("canvas")]; rt.call_method(&t57130, &t57131, t57132)? });
-                        let _ = { let t57133 = read(&v_canvas, "canvas")?; let t57134 = "width".to_owned(); let t57135 = Value::Number(0.0); rt.set(&t57133, &t57134, t57135.clone())?; t57135 };
-                        let _ = { let t57136 = read(&v_canvas, "canvas")?; let t57137 = "height".to_owned(); let t57138 = Value::Number(0.0); rt.set(&t57136, &t57137, t57138.clone())?; t57138 };
-                        store(&v_ctx, { let t57139 = read(&v_canvas, "canvas")?; let t57140 = "getContext".to_owned(); let t57141 = vec![Value::str("2d")]; rt.call_method(&t57139, &t57140, t57141)? });
-                        store(&v_old, { let t57142 = read(&v_ctx, "ctx")?; let t57143 = "shadowBlur".to_owned(); rt.get(&t57142, &t57143)? });
-                        let _ = { let t57144 = read(&v_ctx, "ctx")?; let t57145 = "save".to_owned(); let t57146 = vec![]; rt.call_method(&t57144, &t57145, t57146)? };
-                        let _ = { let t57147 = read(&v_ctx, "ctx")?; let t57148 = "shadowBlur".to_owned(); let t57149 = Value::Number(5.0); rt.set(&t57147, &t57148, t57149.clone())?; t57149 };
-                        let _ = { let t57150 = read(&v_ctx, "ctx")?; let t57151 = "restore".to_owned(); let t57152 = vec![]; rt.call_method(&t57150, &t57151, t57152)? };
-                        let _ = { let t57153 = rt.global("_assertSame")?; let t57154 = vec![{ let t57155 = read(&v_ctx, "ctx")?; let t57156 = "shadowBlur".to_owned(); rt.get(&t57155, &t57156)? }, read(&v_old, "old")?, Value::str("ctx.shadowBlur"), Value::str("old")]; rt.call(&t57153, Value::Undefined, t57154)? };
+                        store(&v_canvas, { let t57280 = rt.global("document")?; let t57281 = "createElement".to_owned(); let t57282 = vec![Value::str("canvas")]; rt.call_method(&t57280, &t57281, t57282)? });
+                        let _ = { let t57283 = read(&v_canvas, "canvas")?; let t57284 = "width".to_owned(); let t57285 = Value::Number(0.0); rt.set(&t57283, &t57284, t57285.clone())?; t57285 };
+                        let _ = { let t57286 = read(&v_canvas, "canvas")?; let t57287 = "height".to_owned(); let t57288 = Value::Number(0.0); rt.set(&t57286, &t57287, t57288.clone())?; t57288 };
+                        store(&v_ctx, { let t57289 = read(&v_canvas, "canvas")?; let t57290 = "getContext".to_owned(); let t57291 = vec![Value::str("2d")]; rt.call_method(&t57289, &t57290, t57291)? });
+                        store(&v_old, { let t57292 = read(&v_ctx, "ctx")?; let t57293 = "shadowBlur".to_owned(); rt.get(&t57292, &t57293)? });
+                        let _ = { let t57294 = read(&v_ctx, "ctx")?; let t57295 = "save".to_owned(); let t57296 = vec![]; rt.call_method(&t57294, &t57295, t57296)? };
+                        let _ = { let t57297 = read(&v_ctx, "ctx")?; let t57298 = "shadowBlur".to_owned(); let t57299 = Value::Number(5.0); rt.set(&t57297, &t57298, t57299.clone())?; t57299 };
+                        let _ = { let t57300 = read(&v_ctx, "ctx")?; let t57301 = "restore".to_owned(); let t57302 = vec![]; rt.call_method(&t57300, &t57301, t57302)? };
+                        let _ = { let t57303 = rt.global("_assertSame")?; let t57304 = vec![{ let t57305 = read(&v_ctx, "ctx")?; let t57306 = "shadowBlur".to_owned(); rt.get(&t57305, &t57306)? }, read(&v_old, "old")?, Value::str("ctx.shadowBlur"), Value::str("old")]; rt.call(&t57303, Value::Undefined, t57304)? };
                         Ok(Value::Undefined)
-                    } }), Value::str("save()/restore() restores shadowBlur, for a canvas of size (0, 0).")]; rt.call(&t57128, Value::Undefined, t57129)? };
-            let _ = { let t57157 = rt.global("test")?; let t57158 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
+                    } }), Value::str("save()/restore() restores shadowBlur, for a canvas of size (0, 0).")]; rt.call(&t57278, Value::Undefined, t57279)? };
+            let _ = { let t57307 = rt.global("test")?; let t57308 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
                         let v_t = cell(args.get(0).cloned().unwrap_or_default());
                         let v_canvas = binding();
                         let v_ctx = binding();
                         let v_old = binding();
-                        store(&v_canvas, { let t57159 = rt.global("document")?; let t57160 = "createElement".to_owned(); let t57161 = vec![Value::str("canvas")]; rt.call_method(&t57159, &t57160, t57161)? });
-                        let _ = { let t57162 = read(&v_canvas, "canvas")?; let t57163 = "width".to_owned(); let t57164 = Value::Number(0.0); rt.set(&t57162, &t57163, t57164.clone())?; t57164 };
-                        let _ = { let t57165 = read(&v_canvas, "canvas")?; let t57166 = "height".to_owned(); let t57167 = Value::Number(0.0); rt.set(&t57165, &t57166, t57167.clone())?; t57167 };
-                        store(&v_ctx, { let t57168 = read(&v_canvas, "canvas")?; let t57169 = "getContext".to_owned(); let t57170 = vec![Value::str("2d")]; rt.call_method(&t57168, &t57169, t57170)? });
-                        let _ = { let t57171 = read(&v_ctx, "ctx")?; let t57172 = "shadowBlur".to_owned(); let t57173 = Value::Number(5.0); rt.set(&t57171, &t57172, t57173.clone())?; t57173 };
-                        store(&v_old, { let t57174 = read(&v_ctx, "ctx")?; let t57175 = "shadowBlur".to_owned(); rt.get(&t57174, &t57175)? });
-                        let _ = { let t57176 = read(&v_ctx, "ctx")?; let t57177 = "save".to_owned(); let t57178 = vec![]; rt.call_method(&t57176, &t57177, t57178)? };
-                        let _ = { let t57179 = rt.global("_assertSame")?; let t57180 = vec![{ let t57181 = read(&v_ctx, "ctx")?; let t57182 = "shadowBlur".to_owned(); rt.get(&t57181, &t57182)? }, read(&v_old, "old")?, Value::str("ctx.shadowBlur"), Value::str("old")]; rt.call(&t57179, Value::Undefined, t57180)? };
-                        let _ = { let t57183 = read(&v_ctx, "ctx")?; let t57184 = "restore".to_owned(); let t57185 = vec![]; rt.call_method(&t57183, &t57184, t57185)? };
+                        store(&v_canvas, { let t57309 = rt.global("document")?; let t57310 = "createElement".to_owned(); let t57311 = vec![Value::str("canvas")]; rt.call_method(&t57309, &t57310, t57311)? });
+                        let _ = { let t57312 = read(&v_canvas, "canvas")?; let t57313 = "width".to_owned(); let t57314 = Value::Number(0.0); rt.set(&t57312, &t57313, t57314.clone())?; t57314 };
+                        let _ = { let t57315 = read(&v_canvas, "canvas")?; let t57316 = "height".to_owned(); let t57317 = Value::Number(0.0); rt.set(&t57315, &t57316, t57317.clone())?; t57317 };
+                        store(&v_ctx, { let t57318 = read(&v_canvas, "canvas")?; let t57319 = "getContext".to_owned(); let t57320 = vec![Value::str("2d")]; rt.call_method(&t57318, &t57319, t57320)? });
+                        let _ = { let t57321 = read(&v_ctx, "ctx")?; let t57322 = "shadowBlur".to_owned(); let t57323 = Value::Number(5.0); rt.set(&t57321, &t57322, t57323.clone())?; t57323 };
+                        store(&v_old, { let t57324 = read(&v_ctx, "ctx")?; let t57325 = "shadowBlur".to_owned(); rt.get(&t57324, &t57325)? });
+                        let _ = { let t57326 = read(&v_ctx, "ctx")?; let t57327 = "save".to_owned(); let t57328 = vec![]; rt.call_method(&t57326, &t57327, t57328)? };
+                        let _ = { let t57329 = rt.global("_assertSame")?; let t57330 = vec![{ let t57331 = read(&v_ctx, "ctx")?; let t57332 = "shadowBlur".to_owned(); rt.get(&t57331, &t57332)? }, read(&v_old, "old")?, Value::str("ctx.shadowBlur"), Value::str("old")]; rt.call(&t57329, Value::Undefined, t57330)? };
+                        let _ = { let t57333 = read(&v_ctx, "ctx")?; let t57334 = "restore".to_owned(); let t57335 = vec![]; rt.call_method(&t57333, &t57334, t57335)? };
                         Ok(Value::Undefined)
-                    } }), Value::str("save() does not modify shadowBlur, for a canvas of size (0, 0).")]; rt.call(&t57157, Value::Undefined, t57158)? };
+                    } }), Value::str("save() does not modify shadowBlur, for a canvas of size (0, 0).")]; rt.call(&t57307, Value::Undefined, t57308)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -951,70 +951,70 @@ fn page_2d_state_saverestore_shadowcolor() {
         let e1 = match rt.element("h1", &[], None) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(error) = rt.text("2d.state.saverestore.shadowColor", Some(&e1)) { rt.unsupported_page(&format!("{error:?}")); return; }
         if let Err(thrown) = (|| -> Res {
-            let _ = { let t57186 = rt.global("test")?; let t57187 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
+            let _ = { let t57336 = rt.global("test")?; let t57337 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
                         let v_t = cell(args.get(0).cloned().unwrap_or_default());
                         let v_canvas = binding();
                         let v_ctx = binding();
                         let v_old = binding();
-                        store(&v_canvas, { let t57188 = rt.global("document")?; let t57189 = "createElement".to_owned(); let t57190 = vec![Value::str("canvas")]; rt.call_method(&t57188, &t57189, t57190)? });
-                        let _ = { let t57191 = read(&v_canvas, "canvas")?; let t57192 = "width".to_owned(); let t57193 = Value::Number(300.0); rt.set(&t57191, &t57192, t57193.clone())?; t57193 };
-                        let _ = { let t57194 = read(&v_canvas, "canvas")?; let t57195 = "height".to_owned(); let t57196 = Value::Number(150.0); rt.set(&t57194, &t57195, t57196.clone())?; t57196 };
-                        store(&v_ctx, { let t57197 = read(&v_canvas, "canvas")?; let t57198 = "getContext".to_owned(); let t57199 = vec![Value::str("2d")]; rt.call_method(&t57197, &t57198, t57199)? });
-                        store(&v_old, { let t57200 = read(&v_ctx, "ctx")?; let t57201 = "shadowColor".to_owned(); rt.get(&t57200, &t57201)? });
-                        let _ = { let t57202 = read(&v_ctx, "ctx")?; let t57203 = "save".to_owned(); let t57204 = vec![]; rt.call_method(&t57202, &t57203, t57204)? };
-                        let _ = { let t57205 = read(&v_ctx, "ctx")?; let t57206 = "shadowColor".to_owned(); let t57207 = Value::str("#ff0000"); rt.set(&t57205, &t57206, t57207.clone())?; t57207 };
-                        let _ = { let t57208 = read(&v_ctx, "ctx")?; let t57209 = "restore".to_owned(); let t57210 = vec![]; rt.call_method(&t57208, &t57209, t57210)? };
-                        let _ = { let t57211 = rt.global("_assertSame")?; let t57212 = vec![{ let t57213 = read(&v_ctx, "ctx")?; let t57214 = "shadowColor".to_owned(); rt.get(&t57213, &t57214)? }, read(&v_old, "old")?, Value::str("ctx.shadowColor"), Value::str("old")]; rt.call(&t57211, Value::Undefined, t57212)? };
+                        store(&v_canvas, { let t57338 = rt.global("document")?; let t57339 = "createElement".to_owned(); let t57340 = vec![Value::str("canvas")]; rt.call_method(&t57338, &t57339, t57340)? });
+                        let _ = { let t57341 = read(&v_canvas, "canvas")?; let t57342 = "width".to_owned(); let t57343 = Value::Number(300.0); rt.set(&t57341, &t57342, t57343.clone())?; t57343 };
+                        let _ = { let t57344 = read(&v_canvas, "canvas")?; let t57345 = "height".to_owned(); let t57346 = Value::Number(150.0); rt.set(&t57344, &t57345, t57346.clone())?; t57346 };
+                        store(&v_ctx, { let t57347 = read(&v_canvas, "canvas")?; let t57348 = "getContext".to_owned(); let t57349 = vec![Value::str("2d")]; rt.call_method(&t57347, &t57348, t57349)? });
+                        store(&v_old, { let t57350 = read(&v_ctx, "ctx")?; let t57351 = "shadowColor".to_owned(); rt.get(&t57350, &t57351)? });
+                        let _ = { let t57352 = read(&v_ctx, "ctx")?; let t57353 = "save".to_owned(); let t57354 = vec![]; rt.call_method(&t57352, &t57353, t57354)? };
+                        let _ = { let t57355 = read(&v_ctx, "ctx")?; let t57356 = "shadowColor".to_owned(); let t57357 = Value::str("#ff0000"); rt.set(&t57355, &t57356, t57357.clone())?; t57357 };
+                        let _ = { let t57358 = read(&v_ctx, "ctx")?; let t57359 = "restore".to_owned(); let t57360 = vec![]; rt.call_method(&t57358, &t57359, t57360)? };
+                        let _ = { let t57361 = rt.global("_assertSame")?; let t57362 = vec![{ let t57363 = read(&v_ctx, "ctx")?; let t57364 = "shadowColor".to_owned(); rt.get(&t57363, &t57364)? }, read(&v_old, "old")?, Value::str("ctx.shadowColor"), Value::str("old")]; rt.call(&t57361, Value::Undefined, t57362)? };
                         Ok(Value::Undefined)
-                    } }), Value::str("save()/restore() restores shadowColor, for a canvas of size (300, 150).")]; rt.call(&t57186, Value::Undefined, t57187)? };
-            let _ = { let t57215 = rt.global("test")?; let t57216 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
+                    } }), Value::str("save()/restore() restores shadowColor, for a canvas of size (300, 150).")]; rt.call(&t57336, Value::Undefined, t57337)? };
+            let _ = { let t57365 = rt.global("test")?; let t57366 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
                         let v_t = cell(args.get(0).cloned().unwrap_or_default());
                         let v_canvas = binding();
                         let v_ctx = binding();
                         let v_old = binding();
-                        store(&v_canvas, { let t57217 = rt.global("document")?; let t57218 = "createElement".to_owned(); let t57219 = vec![Value::str("canvas")]; rt.call_method(&t57217, &t57218, t57219)? });
-                        let _ = { let t57220 = read(&v_canvas, "canvas")?; let t57221 = "width".to_owned(); let t57222 = Value::Number(300.0); rt.set(&t57220, &t57221, t57222.clone())?; t57222 };
-                        let _ = { let t57223 = read(&v_canvas, "canvas")?; let t57224 = "height".to_owned(); let t57225 = Value::Number(150.0); rt.set(&t57223, &t57224, t57225.clone())?; t57225 };
-                        store(&v_ctx, { let t57226 = read(&v_canvas, "canvas")?; let t57227 = "getContext".to_owned(); let t57228 = vec![Value::str("2d")]; rt.call_method(&t57226, &t57227, t57228)? });
-                        let _ = { let t57229 = read(&v_ctx, "ctx")?; let t57230 = "shadowColor".to_owned(); let t57231 = Value::str("#ff0000"); rt.set(&t57229, &t57230, t57231.clone())?; t57231 };
-                        store(&v_old, { let t57232 = read(&v_ctx, "ctx")?; let t57233 = "shadowColor".to_owned(); rt.get(&t57232, &t57233)? });
-                        let _ = { let t57234 = read(&v_ctx, "ctx")?; let t57235 = "save".to_owned(); let t57236 = vec![]; rt.call_method(&t57234, &t57235, t57236)? };
-                        let _ = { let t57237 = rt.global("_assertSame")?; let t57238 = vec![{ let t57239 = read(&v_ctx, "ctx")?; let t57240 = "shadowColor".to_owned(); rt.get(&t57239, &t57240)? }, read(&v_old, "old")?, Value::str("ctx.shadowColor"), Value::str("old")]; rt.call(&t57237, Value::Undefined, t57238)? };
-                        let _ = { let t57241 = read(&v_ctx, "ctx")?; let t57242 = "restore".to_owned(); let t57243 = vec![]; rt.call_method(&t57241, &t57242, t57243)? };
+                        store(&v_canvas, { let t57367 = rt.global("document")?; let t57368 = "createElement".to_owned(); let t57369 = vec![Value::str("canvas")]; rt.call_method(&t57367, &t57368, t57369)? });
+                        let _ = { let t57370 = read(&v_canvas, "canvas")?; let t57371 = "width".to_owned(); let t57372 = Value::Number(300.0); rt.set(&t57370, &t57371, t57372.clone())?; t57372 };
+                        let _ = { let t57373 = read(&v_canvas, "canvas")?; let t57374 = "height".to_owned(); let t57375 = Value::Number(150.0); rt.set(&t57373, &t57374, t57375.clone())?; t57375 };
+                        store(&v_ctx, { let t57376 = read(&v_canvas, "canvas")?; let t57377 = "getContext".to_owned(); let t57378 = vec![Value::str("2d")]; rt.call_method(&t57376, &t57377, t57378)? });
+                        let _ = { let t57379 = read(&v_ctx, "ctx")?; let t57380 = "shadowColor".to_owned(); let t57381 = Value::str("#ff0000"); rt.set(&t57379, &t57380, t57381.clone())?; t57381 };
+                        store(&v_old, { let t57382 = read(&v_ctx, "ctx")?; let t57383 = "shadowColor".to_owned(); rt.get(&t57382, &t57383)? });
+                        let _ = { let t57384 = read(&v_ctx, "ctx")?; let t57385 = "save".to_owned(); let t57386 = vec![]; rt.call_method(&t57384, &t57385, t57386)? };
+                        let _ = { let t57387 = rt.global("_assertSame")?; let t57388 = vec![{ let t57389 = read(&v_ctx, "ctx")?; let t57390 = "shadowColor".to_owned(); rt.get(&t57389, &t57390)? }, read(&v_old, "old")?, Value::str("ctx.shadowColor"), Value::str("old")]; rt.call(&t57387, Value::Undefined, t57388)? };
+                        let _ = { let t57391 = read(&v_ctx, "ctx")?; let t57392 = "restore".to_owned(); let t57393 = vec![]; rt.call_method(&t57391, &t57392, t57393)? };
                         Ok(Value::Undefined)
-                    } }), Value::str("save() does not modify shadowColor, for a canvas of size (300, 150).")]; rt.call(&t57215, Value::Undefined, t57216)? };
-            let _ = { let t57244 = rt.global("test")?; let t57245 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
+                    } }), Value::str("save() does not modify shadowColor, for a canvas of size (300, 150).")]; rt.call(&t57365, Value::Undefined, t57366)? };
+            let _ = { let t57394 = rt.global("test")?; let t57395 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
                         let v_t = cell(args.get(0).cloned().unwrap_or_default());
                         let v_canvas = binding();
                         let v_ctx = binding();
                         let v_old = binding();
-                        store(&v_canvas, { let t57246 = rt.global("document")?; let t57247 = "createElement".to_owned(); let t57248 = vec![Value::str("canvas")]; rt.call_method(&t57246, &t57247, t57248)? });
-                        let _ = { let t57249 = read(&v_canvas, "canvas")?; let t57250 = "width".to_owned(); let t57251 = Value::Number(0.0); rt.set(&t57249, &t57250, t57251.clone())?; t57251 };
-                        let _ = { let t57252 = read(&v_canvas, "canvas")?; let t57253 = "height".to_owned(); let t57254 = Value::Number(0.0); rt.set(&t57252, &t57253, t57254.clone())?; t57254 };
-                        store(&v_ctx, { let t57255 = read(&v_canvas, "canvas")?; let t57256 = "getContext".to_owned(); let t57257 = vec![Value::str("2d")]; rt.call_method(&t57255, &t57256, t57257)? });
-                        store(&v_old, { let t57258 = read(&v_ctx, "ctx")?; let t57259 = "shadowColor".to_owned(); rt.get(&t57258, &t57259)? });
-                        let _ = { let t57260 = read(&v_ctx, "ctx")?; let t57261 = "save".to_owned(); let t57262 = vec![]; rt.call_method(&t57260, &t57261, t57262)? };
-                        let _ = { let t57263 = read(&v_ctx, "ctx")?; let t57264 = "shadowColor".to_owned(); let t57265 = Value::str("#ff0000"); rt.set(&t57263, &t57264, t57265.clone())?; t57265 };
-                        let _ = { let t57266 = read(&v_ctx, "ctx")?; let t57267 = "restore".to_owned(); let t57268 = vec![]; rt.call_method(&t57266, &t57267, t57268)? };
-                        let _ = { let t57269 = rt.global("_assertSame")?; let t57270 = vec![{ let t57271 = read(&v_ctx, "ctx")?; let t57272 = "shadowColor".to_owned(); rt.get(&t57271, &t57272)? }, read(&v_old, "old")?, Value::str("ctx.shadowColor"), Value::str("old")]; rt.call(&t57269, Value::Undefined, t57270)? };
+                        store(&v_canvas, { let t57396 = rt.global("document")?; let t57397 = "createElement".to_owned(); let t57398 = vec![Value::str("canvas")]; rt.call_method(&t57396, &t57397, t57398)? });
+                        let _ = { let t57399 = read(&v_canvas, "canvas")?; let t57400 = "width".to_owned(); let t57401 = Value::Number(0.0); rt.set(&t57399, &t57400, t57401.clone())?; t57401 };
+                        let _ = { let t57402 = read(&v_canvas, "canvas")?; let t57403 = "height".to_owned(); let t57404 = Value::Number(0.0); rt.set(&t57402, &t57403, t57404.clone())?; t57404 };
+                        store(&v_ctx, { let t57405 = read(&v_canvas, "canvas")?; let t57406 = "getContext".to_owned(); let t57407 = vec![Value::str("2d")]; rt.call_method(&t57405, &t57406, t57407)? });
+                        store(&v_old, { let t57408 = read(&v_ctx, "ctx")?; let t57409 = "shadowColor".to_owned(); rt.get(&t57408, &t57409)? });
+                        let _ = { let t57410 = read(&v_ctx, "ctx")?; let t57411 = "save".to_owned(); let t57412 = vec![]; rt.call_method(&t57410, &t57411, t57412)? };
+                        let _ = { let t57413 = read(&v_ctx, "ctx")?; let t57414 = "shadowColor".to_owned(); let t57415 = Value::str("#ff0000"); rt.set(&t57413, &t57414, t57415.clone())?; t57415 };
+                        let _ = { let t57416 = read(&v_ctx, "ctx")?; let t57417 = "restore".to_owned(); let t57418 = vec![]; rt.call_method(&t57416, &t57417, t57418)? };
+                        let _ = { let t57419 = rt.global("_assertSame")?; let t57420 = vec![{ let t57421 = read(&v_ctx, "ctx")?; let t57422 = "shadowColor".to_owned(); rt.get(&t57421, &t57422)? }, read(&v_old, "old")?, Value::str("ctx.shadowColor"), Value::str("old")]; rt.call(&t57419, Value::Undefined, t57420)? };
                         Ok(Value::Undefined)
-                    } }), Value::str("save()/restore() restores shadowColor, for a canvas of size (0, 0).")]; rt.call(&t57244, Value::Undefined, t57245)? };
-            let _ = { let t57273 = rt.global("test")?; let t57274 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
+                    } }), Value::str("save()/restore() restores shadowColor, for a canvas of size (0, 0).")]; rt.call(&t57394, Value::Undefined, t57395)? };
+            let _ = { let t57423 = rt.global("test")?; let t57424 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
                         let v_t = cell(args.get(0).cloned().unwrap_or_default());
                         let v_canvas = binding();
                         let v_ctx = binding();
                         let v_old = binding();
-                        store(&v_canvas, { let t57275 = rt.global("document")?; let t57276 = "createElement".to_owned(); let t57277 = vec![Value::str("canvas")]; rt.call_method(&t57275, &t57276, t57277)? });
-                        let _ = { let t57278 = read(&v_canvas, "canvas")?; let t57279 = "width".to_owned(); let t57280 = Value::Number(0.0); rt.set(&t57278, &t57279, t57280.clone())?; t57280 };
-                        let _ = { let t57281 = read(&v_canvas, "canvas")?; let t57282 = "height".to_owned(); let t57283 = Value::Number(0.0); rt.set(&t57281, &t57282, t57283.clone())?; t57283 };
-                        store(&v_ctx, { let t57284 = read(&v_canvas, "canvas")?; let t57285 = "getContext".to_owned(); let t57286 = vec![Value::str("2d")]; rt.call_method(&t57284, &t57285, t57286)? });
-                        let _ = { let t57287 = read(&v_ctx, "ctx")?; let t57288 = "shadowColor".to_owned(); let t57289 = Value::str("#ff0000"); rt.set(&t57287, &t57288, t57289.clone())?; t57289 };
-                        store(&v_old, { let t57290 = read(&v_ctx, "ctx")?; let t57291 = "shadowColor".to_owned(); rt.get(&t57290, &t57291)? });
-                        let _ = { let t57292 = read(&v_ctx, "ctx")?; let t57293 = "save".to_owned(); let t57294 = vec![]; rt.call_method(&t57292, &t57293, t57294)? };
-                        let _ = { let t57295 = rt.global("_assertSame")?; let t57296 = vec![{ let t57297 = read(&v_ctx, "ctx")?; let t57298 = "shadowColor".to_owned(); rt.get(&t57297, &t57298)? }, read(&v_old, "old")?, Value::str("ctx.shadowColor"), Value::str("old")]; rt.call(&t57295, Value::Undefined, t57296)? };
-                        let _ = { let t57299 = read(&v_ctx, "ctx")?; let t57300 = "restore".to_owned(); let t57301 = vec![]; rt.call_method(&t57299, &t57300, t57301)? };
+                        store(&v_canvas, { let t57425 = rt.global("document")?; let t57426 = "createElement".to_owned(); let t57427 = vec![Value::str("canvas")]; rt.call_method(&t57425, &t57426, t57427)? });
+                        let _ = { let t57428 = read(&v_canvas, "canvas")?; let t57429 = "width".to_owned(); let t57430 = Value::Number(0.0); rt.set(&t57428, &t57429, t57430.clone())?; t57430 };
+                        let _ = { let t57431 = read(&v_canvas, "canvas")?; let t57432 = "height".to_owned(); let t57433 = Value::Number(0.0); rt.set(&t57431, &t57432, t57433.clone())?; t57433 };
+                        store(&v_ctx, { let t57434 = read(&v_canvas, "canvas")?; let t57435 = "getContext".to_owned(); let t57436 = vec![Value::str("2d")]; rt.call_method(&t57434, &t57435, t57436)? });
+                        let _ = { let t57437 = read(&v_ctx, "ctx")?; let t57438 = "shadowColor".to_owned(); let t57439 = Value::str("#ff0000"); rt.set(&t57437, &t57438, t57439.clone())?; t57439 };
+                        store(&v_old, { let t57440 = read(&v_ctx, "ctx")?; let t57441 = "shadowColor".to_owned(); rt.get(&t57440, &t57441)? });
+                        let _ = { let t57442 = read(&v_ctx, "ctx")?; let t57443 = "save".to_owned(); let t57444 = vec![]; rt.call_method(&t57442, &t57443, t57444)? };
+                        let _ = { let t57445 = rt.global("_assertSame")?; let t57446 = vec![{ let t57447 = read(&v_ctx, "ctx")?; let t57448 = "shadowColor".to_owned(); rt.get(&t57447, &t57448)? }, read(&v_old, "old")?, Value::str("ctx.shadowColor"), Value::str("old")]; rt.call(&t57445, Value::Undefined, t57446)? };
+                        let _ = { let t57449 = read(&v_ctx, "ctx")?; let t57450 = "restore".to_owned(); let t57451 = vec![]; rt.call_method(&t57449, &t57450, t57451)? };
                         Ok(Value::Undefined)
-                    } }), Value::str("save() does not modify shadowColor, for a canvas of size (0, 0).")]; rt.call(&t57273, Value::Undefined, t57274)? };
+                    } }), Value::str("save() does not modify shadowColor, for a canvas of size (0, 0).")]; rt.call(&t57423, Value::Undefined, t57424)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -1034,70 +1034,70 @@ fn page_2d_state_saverestore_shadowoffsetx() {
         let e1 = match rt.element("h1", &[], None) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(error) = rt.text("2d.state.saverestore.shadowOffsetX", Some(&e1)) { rt.unsupported_page(&format!("{error:?}")); return; }
         if let Err(thrown) = (|| -> Res {
-            let _ = { let t57302 = rt.global("test")?; let t57303 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
+            let _ = { let t57452 = rt.global("test")?; let t57453 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
                         let v_t = cell(args.get(0).cloned().unwrap_or_default());
                         let v_canvas = binding();
                         let v_ctx = binding();
                         let v_old = binding();
-                        store(&v_canvas, { let t57304 = rt.global("document")?; let t57305 = "createElement".to_owned(); let t57306 = vec![Value::str("canvas")]; rt.call_method(&t57304, &t57305, t57306)? });
-                        let _ = { let t57307 = read(&v_canvas, "canvas")?; let t57308 = "width".to_owned(); let t57309 = Value::Number(300.0); rt.set(&t57307, &t57308, t57309.clone())?; t57309 };
-                        let _ = { let t57310 = read(&v_canvas, "canvas")?; let t57311 = "height".to_owned(); let t57312 = Value::Number(150.0); rt.set(&t57310, &t57311, t57312.clone())?; t57312 };
-                        store(&v_ctx, { let t57313 = read(&v_canvas, "canvas")?; let t57314 = "getContext".to_owned(); let t57315 = vec![Value::str("2d")]; rt.call_method(&t57313, &t57314, t57315)? });
-                        store(&v_old, { let t57316 = read(&v_ctx, "ctx")?; let t57317 = "shadowOffsetX".to_owned(); rt.get(&t57316, &t57317)? });
-                        let _ = { let t57318 = read(&v_ctx, "ctx")?; let t57319 = "save".to_owned(); let t57320 = vec![]; rt.call_method(&t57318, &t57319, t57320)? };
-                        let _ = { let t57321 = read(&v_ctx, "ctx")?; let t57322 = "shadowOffsetX".to_owned(); let t57323 = Value::Number(5.0); rt.set(&t57321, &t57322, t57323.clone())?; t57323 };
-                        let _ = { let t57324 = read(&v_ctx, "ctx")?; let t57325 = "restore".to_owned(); let t57326 = vec![]; rt.call_method(&t57324, &t57325, t57326)? };
-                        let _ = { let t57327 = rt.global("_assertSame")?; let t57328 = vec![{ let t57329 = read(&v_ctx, "ctx")?; let t57330 = "shadowOffsetX".to_owned(); rt.get(&t57329, &t57330)? }, read(&v_old, "old")?, Value::str("ctx.shadowOffsetX"), Value::str("old")]; rt.call(&t57327, Value::Undefined, t57328)? };
+                        store(&v_canvas, { let t57454 = rt.global("document")?; let t57455 = "createElement".to_owned(); let t57456 = vec![Value::str("canvas")]; rt.call_method(&t57454, &t57455, t57456)? });
+                        let _ = { let t57457 = read(&v_canvas, "canvas")?; let t57458 = "width".to_owned(); let t57459 = Value::Number(300.0); rt.set(&t57457, &t57458, t57459.clone())?; t57459 };
+                        let _ = { let t57460 = read(&v_canvas, "canvas")?; let t57461 = "height".to_owned(); let t57462 = Value::Number(150.0); rt.set(&t57460, &t57461, t57462.clone())?; t57462 };
+                        store(&v_ctx, { let t57463 = read(&v_canvas, "canvas")?; let t57464 = "getContext".to_owned(); let t57465 = vec![Value::str("2d")]; rt.call_method(&t57463, &t57464, t57465)? });
+                        store(&v_old, { let t57466 = read(&v_ctx, "ctx")?; let t57467 = "shadowOffsetX".to_owned(); rt.get(&t57466, &t57467)? });
+                        let _ = { let t57468 = read(&v_ctx, "ctx")?; let t57469 = "save".to_owned(); let t57470 = vec![]; rt.call_method(&t57468, &t57469, t57470)? };
+                        let _ = { let t57471 = read(&v_ctx, "ctx")?; let t57472 = "shadowOffsetX".to_owned(); let t57473 = Value::Number(5.0); rt.set(&t57471, &t57472, t57473.clone())?; t57473 };
+                        let _ = { let t57474 = read(&v_ctx, "ctx")?; let t57475 = "restore".to_owned(); let t57476 = vec![]; rt.call_method(&t57474, &t57475, t57476)? };
+                        let _ = { let t57477 = rt.global("_assertSame")?; let t57478 = vec![{ let t57479 = read(&v_ctx, "ctx")?; let t57480 = "shadowOffsetX".to_owned(); rt.get(&t57479, &t57480)? }, read(&v_old, "old")?, Value::str("ctx.shadowOffsetX"), Value::str("old")]; rt.call(&t57477, Value::Undefined, t57478)? };
                         Ok(Value::Undefined)
-                    } }), Value::str("save()/restore() restores shadowOffsetX, for a canvas of size (300, 150).")]; rt.call(&t57302, Value::Undefined, t57303)? };
-            let _ = { let t57331 = rt.global("test")?; let t57332 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
+                    } }), Value::str("save()/restore() restores shadowOffsetX, for a canvas of size (300, 150).")]; rt.call(&t57452, Value::Undefined, t57453)? };
+            let _ = { let t57481 = rt.global("test")?; let t57482 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
                         let v_t = cell(args.get(0).cloned().unwrap_or_default());
                         let v_canvas = binding();
                         let v_ctx = binding();
                         let v_old = binding();
-                        store(&v_canvas, { let t57333 = rt.global("document")?; let t57334 = "createElement".to_owned(); let t57335 = vec![Value::str("canvas")]; rt.call_method(&t57333, &t57334, t57335)? });
-                        let _ = { let t57336 = read(&v_canvas, "canvas")?; let t57337 = "width".to_owned(); let t57338 = Value::Number(300.0); rt.set(&t57336, &t57337, t57338.clone())?; t57338 };
-                        let _ = { let t57339 = read(&v_canvas, "canvas")?; let t57340 = "height".to_owned(); let t57341 = Value::Number(150.0); rt.set(&t57339, &t57340, t57341.clone())?; t57341 };
-                        store(&v_ctx, { let t57342 = read(&v_canvas, "canvas")?; let t57343 = "getContext".to_owned(); let t57344 = vec![Value::str("2d")]; rt.call_method(&t57342, &t57343, t57344)? });
-                        let _ = { let t57345 = read(&v_ctx, "ctx")?; let t57346 = "shadowOffsetX".to_owned(); let t57347 = Value::Number(5.0); rt.set(&t57345, &t57346, t57347.clone())?; t57347 };
-                        store(&v_old, { let t57348 = read(&v_ctx, "ctx")?; let t57349 = "shadowOffsetX".to_owned(); rt.get(&t57348, &t57349)? });
-                        let _ = { let t57350 = read(&v_ctx, "ctx")?; let t57351 = "save".to_owned(); let t57352 = vec![]; rt.call_method(&t57350, &t57351, t57352)? };
-                        let _ = { let t57353 = rt.global("_assertSame")?; let t57354 = vec![{ let t57355 = read(&v_ctx, "ctx")?; let t57356 = "shadowOffsetX".to_owned(); rt.get(&t57355, &t57356)? }, read(&v_old, "old")?, Value::str("ctx.shadowOffsetX"), Value::str("old")]; rt.call(&t57353, Value::Undefined, t57354)? };
-                        let _ = { let t57357 = read(&v_ctx, "ctx")?; let t57358 = "restore".to_owned(); let t57359 = vec![]; rt.call_method(&t57357, &t57358, t57359)? };
+                        store(&v_canvas, { let t57483 = rt.global("document")?; let t57484 = "createElement".to_owned(); let t57485 = vec![Value::str("canvas")]; rt.call_method(&t57483, &t57484, t57485)? });
+                        let _ = { let t57486 = read(&v_canvas, "canvas")?; let t57487 = "width".to_owned(); let t57488 = Value::Number(300.0); rt.set(&t57486, &t57487, t57488.clone())?; t57488 };
+                        let _ = { let t57489 = read(&v_canvas, "canvas")?; let t57490 = "height".to_owned(); let t57491 = Value::Number(150.0); rt.set(&t57489, &t57490, t57491.clone())?; t57491 };
+                        store(&v_ctx, { let t57492 = read(&v_canvas, "canvas")?; let t57493 = "getContext".to_owned(); let t57494 = vec![Value::str("2d")]; rt.call_method(&t57492, &t57493, t57494)? });
+                        let _ = { let t57495 = read(&v_ctx, "ctx")?; let t57496 = "shadowOffsetX".to_owned(); let t57497 = Value::Number(5.0); rt.set(&t57495, &t57496, t57497.clone())?; t57497 };
+                        store(&v_old, { let t57498 = read(&v_ctx, "ctx")?; let t57499 = "shadowOffsetX".to_owned(); rt.get(&t57498, &t57499)? });
+                        let _ = { let t57500 = read(&v_ctx, "ctx")?; let t57501 = "save".to_owned(); let t57502 = vec![]; rt.call_method(&t57500, &t57501, t57502)? };
+                        let _ = { let t57503 = rt.global("_assertSame")?; let t57504 = vec![{ let t57505 = read(&v_ctx, "ctx")?; let t57506 = "shadowOffsetX".to_owned(); rt.get(&t57505, &t57506)? }, read(&v_old, "old")?, Value::str("ctx.shadowOffsetX"), Value::str("old")]; rt.call(&t57503, Value::Undefined, t57504)? };
+                        let _ = { let t57507 = read(&v_ctx, "ctx")?; let t57508 = "restore".to_owned(); let t57509 = vec![]; rt.call_method(&t57507, &t57508, t57509)? };
                         Ok(Value::Undefined)
-                    } }), Value::str("save() does not modify shadowOffsetX, for a canvas of size (300, 150).")]; rt.call(&t57331, Value::Undefined, t57332)? };
-            let _ = { let t57360 = rt.global("test")?; let t57361 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
+                    } }), Value::str("save() does not modify shadowOffsetX, for a canvas of size (300, 150).")]; rt.call(&t57481, Value::Undefined, t57482)? };
+            let _ = { let t57510 = rt.global("test")?; let t57511 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
                         let v_t = cell(args.get(0).cloned().unwrap_or_default());
                         let v_canvas = binding();
                         let v_ctx = binding();
                         let v_old = binding();
-                        store(&v_canvas, { let t57362 = rt.global("document")?; let t57363 = "createElement".to_owned(); let t57364 = vec![Value::str("canvas")]; rt.call_method(&t57362, &t57363, t57364)? });
-                        let _ = { let t57365 = read(&v_canvas, "canvas")?; let t57366 = "width".to_owned(); let t57367 = Value::Number(0.0); rt.set(&t57365, &t57366, t57367.clone())?; t57367 };
-                        let _ = { let t57368 = read(&v_canvas, "canvas")?; let t57369 = "height".to_owned(); let t57370 = Value::Number(0.0); rt.set(&t57368, &t57369, t57370.clone())?; t57370 };
-                        store(&v_ctx, { let t57371 = read(&v_canvas, "canvas")?; let t57372 = "getContext".to_owned(); let t57373 = vec![Value::str("2d")]; rt.call_method(&t57371, &t57372, t57373)? });
-                        store(&v_old, { let t57374 = read(&v_ctx, "ctx")?; let t57375 = "shadowOffsetX".to_owned(); rt.get(&t57374, &t57375)? });
-                        let _ = { let t57376 = read(&v_ctx, "ctx")?; let t57377 = "save".to_owned(); let t57378 = vec![]; rt.call_method(&t57376, &t57377, t57378)? };
-                        let _ = { let t57379 = read(&v_ctx, "ctx")?; let t57380 = "shadowOffsetX".to_owned(); let t57381 = Value::Number(5.0); rt.set(&t57379, &t57380, t57381.clone())?; t57381 };
-                        let _ = { let t57382 = read(&v_ctx, "ctx")?; let t57383 = "restore".to_owned(); let t57384 = vec![]; rt.call_method(&t57382, &t57383, t57384)? };
-                        let _ = { let t57385 = rt.global("_assertSame")?; let t57386 = vec![{ let t57387 = read(&v_ctx, "ctx")?; let t57388 = "shadowOffsetX".to_owned(); rt.get(&t57387, &t57388)? }, read(&v_old, "old")?, Value::str("ctx.shadowOffsetX"), Value::str("old")]; rt.call(&t57385, Value::Undefined, t57386)? };
+                        store(&v_canvas, { let t57512 = rt.global("document")?; let t57513 = "createElement".to_owned(); let t57514 = vec![Value::str("canvas")]; rt.call_method(&t57512, &t57513, t57514)? });
+                        let _ = { let t57515 = read(&v_canvas, "canvas")?; let t57516 = "width".to_owned(); let t57517 = Value::Number(0.0); rt.set(&t57515, &t57516, t57517.clone())?; t57517 };
+                        let _ = { let t57518 = read(&v_canvas, "canvas")?; let t57519 = "height".to_owned(); let t57520 = Value::Number(0.0); rt.set(&t57518, &t57519, t57520.clone())?; t57520 };
+                        store(&v_ctx, { let t57521 = read(&v_canvas, "canvas")?; let t57522 = "getContext".to_owned(); let t57523 = vec![Value::str("2d")]; rt.call_method(&t57521, &t57522, t57523)? });
+                        store(&v_old, { let t57524 = read(&v_ctx, "ctx")?; let t57525 = "shadowOffsetX".to_owned(); rt.get(&t57524, &t57525)? });
+                        let _ = { let t57526 = read(&v_ctx, "ctx")?; let t57527 = "save".to_owned(); let t57528 = vec![]; rt.call_method(&t57526, &t57527, t57528)? };
+                        let _ = { let t57529 = read(&v_ctx, "ctx")?; let t57530 = "shadowOffsetX".to_owned(); let t57531 = Value::Number(5.0); rt.set(&t57529, &t57530, t57531.clone())?; t57531 };
+                        let _ = { let t57532 = read(&v_ctx, "ctx")?; let t57533 = "restore".to_owned(); let t57534 = vec![]; rt.call_method(&t57532, &t57533, t57534)? };
+                        let _ = { let t57535 = rt.global("_assertSame")?; let t57536 = vec![{ let t57537 = read(&v_ctx, "ctx")?; let t57538 = "shadowOffsetX".to_owned(); rt.get(&t57537, &t57538)? }, read(&v_old, "old")?, Value::str("ctx.shadowOffsetX"), Value::str("old")]; rt.call(&t57535, Value::Undefined, t57536)? };
                         Ok(Value::Undefined)
-                    } }), Value::str("save()/restore() restores shadowOffsetX, for a canvas of size (0, 0).")]; rt.call(&t57360, Value::Undefined, t57361)? };
-            let _ = { let t57389 = rt.global("test")?; let t57390 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
+                    } }), Value::str("save()/restore() restores shadowOffsetX, for a canvas of size (0, 0).")]; rt.call(&t57510, Value::Undefined, t57511)? };
+            let _ = { let t57539 = rt.global("test")?; let t57540 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
                         let v_t = cell(args.get(0).cloned().unwrap_or_default());
                         let v_canvas = binding();
                         let v_ctx = binding();
                         let v_old = binding();
-                        store(&v_canvas, { let t57391 = rt.global("document")?; let t57392 = "createElement".to_owned(); let t57393 = vec![Value::str("canvas")]; rt.call_method(&t57391, &t57392, t57393)? });
-                        let _ = { let t57394 = read(&v_canvas, "canvas")?; let t57395 = "width".to_owned(); let t57396 = Value::Number(0.0); rt.set(&t57394, &t57395, t57396.clone())?; t57396 };
-                        let _ = { let t57397 = read(&v_canvas, "canvas")?; let t57398 = "height".to_owned(); let t57399 = Value::Number(0.0); rt.set(&t57397, &t57398, t57399.clone())?; t57399 };
-                        store(&v_ctx, { let t57400 = read(&v_canvas, "canvas")?; let t57401 = "getContext".to_owned(); let t57402 = vec![Value::str("2d")]; rt.call_method(&t57400, &t57401, t57402)? });
-                        let _ = { let t57403 = read(&v_ctx, "ctx")?; let t57404 = "shadowOffsetX".to_owned(); let t57405 = Value::Number(5.0); rt.set(&t57403, &t57404, t57405.clone())?; t57405 };
-                        store(&v_old, { let t57406 = read(&v_ctx, "ctx")?; let t57407 = "shadowOffsetX".to_owned(); rt.get(&t57406, &t57407)? });
-                        let _ = { let t57408 = read(&v_ctx, "ctx")?; let t57409 = "save".to_owned(); let t57410 = vec![]; rt.call_method(&t57408, &t57409, t57410)? };
-                        let _ = { let t57411 = rt.global("_assertSame")?; let t57412 = vec![{ let t57413 = read(&v_ctx, "ctx")?; let t57414 = "shadowOffsetX".to_owned(); rt.get(&t57413, &t57414)? }, read(&v_old, "old")?, Value::str("ctx.shadowOffsetX"), Value::str("old")]; rt.call(&t57411, Value::Undefined, t57412)? };
-                        let _ = { let t57415 = read(&v_ctx, "ctx")?; let t57416 = "restore".to_owned(); let t57417 = vec![]; rt.call_method(&t57415, &t57416, t57417)? };
+                        store(&v_canvas, { let t57541 = rt.global("document")?; let t57542 = "createElement".to_owned(); let t57543 = vec![Value::str("canvas")]; rt.call_method(&t57541, &t57542, t57543)? });
+                        let _ = { let t57544 = read(&v_canvas, "canvas")?; let t57545 = "width".to_owned(); let t57546 = Value::Number(0.0); rt.set(&t57544, &t57545, t57546.clone())?; t57546 };
+                        let _ = { let t57547 = read(&v_canvas, "canvas")?; let t57548 = "height".to_owned(); let t57549 = Value::Number(0.0); rt.set(&t57547, &t57548, t57549.clone())?; t57549 };
+                        store(&v_ctx, { let t57550 = read(&v_canvas, "canvas")?; let t57551 = "getContext".to_owned(); let t57552 = vec![Value::str("2d")]; rt.call_method(&t57550, &t57551, t57552)? });
+                        let _ = { let t57553 = read(&v_ctx, "ctx")?; let t57554 = "shadowOffsetX".to_owned(); let t57555 = Value::Number(5.0); rt.set(&t57553, &t57554, t57555.clone())?; t57555 };
+                        store(&v_old, { let t57556 = read(&v_ctx, "ctx")?; let t57557 = "shadowOffsetX".to_owned(); rt.get(&t57556, &t57557)? });
+                        let _ = { let t57558 = read(&v_ctx, "ctx")?; let t57559 = "save".to_owned(); let t57560 = vec![]; rt.call_method(&t57558, &t57559, t57560)? };
+                        let _ = { let t57561 = rt.global("_assertSame")?; let t57562 = vec![{ let t57563 = read(&v_ctx, "ctx")?; let t57564 = "shadowOffsetX".to_owned(); rt.get(&t57563, &t57564)? }, read(&v_old, "old")?, Value::str("ctx.shadowOffsetX"), Value::str("old")]; rt.call(&t57561, Value::Undefined, t57562)? };
+                        let _ = { let t57565 = read(&v_ctx, "ctx")?; let t57566 = "restore".to_owned(); let t57567 = vec![]; rt.call_method(&t57565, &t57566, t57567)? };
                         Ok(Value::Undefined)
-                    } }), Value::str("save() does not modify shadowOffsetX, for a canvas of size (0, 0).")]; rt.call(&t57389, Value::Undefined, t57390)? };
+                    } }), Value::str("save() does not modify shadowOffsetX, for a canvas of size (0, 0).")]; rt.call(&t57539, Value::Undefined, t57540)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -1117,70 +1117,70 @@ fn page_2d_state_saverestore_shadowoffsety() {
         let e1 = match rt.element("h1", &[], None) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(error) = rt.text("2d.state.saverestore.shadowOffsetY", Some(&e1)) { rt.unsupported_page(&format!("{error:?}")); return; }
         if let Err(thrown) = (|| -> Res {
-            let _ = { let t57418 = rt.global("test")?; let t57419 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
+            let _ = { let t57568 = rt.global("test")?; let t57569 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
                         let v_t = cell(args.get(0).cloned().unwrap_or_default());
                         let v_canvas = binding();
                         let v_ctx = binding();
                         let v_old = binding();
-                        store(&v_canvas, { let t57420 = rt.global("document")?; let t57421 = "createElement".to_owned(); let t57422 = vec![Value::str("canvas")]; rt.call_method(&t57420, &t57421, t57422)? });
-                        let _ = { let t57423 = read(&v_canvas, "canvas")?; let t57424 = "width".to_owned(); let t57425 = Value::Number(300.0); rt.set(&t57423, &t57424, t57425.clone())?; t57425 };
-                        let _ = { let t57426 = read(&v_canvas, "canvas")?; let t57427 = "height".to_owned(); let t57428 = Value::Number(150.0); rt.set(&t57426, &t57427, t57428.clone())?; t57428 };
-                        store(&v_ctx, { let t57429 = read(&v_canvas, "canvas")?; let t57430 = "getContext".to_owned(); let t57431 = vec![Value::str("2d")]; rt.call_method(&t57429, &t57430, t57431)? });
-                        store(&v_old, { let t57432 = read(&v_ctx, "ctx")?; let t57433 = "shadowOffsetY".to_owned(); rt.get(&t57432, &t57433)? });
-                        let _ = { let t57434 = read(&v_ctx, "ctx")?; let t57435 = "save".to_owned(); let t57436 = vec![]; rt.call_method(&t57434, &t57435, t57436)? };
-                        let _ = { let t57437 = read(&v_ctx, "ctx")?; let t57438 = "shadowOffsetY".to_owned(); let t57439 = Value::Number(5.0); rt.set(&t57437, &t57438, t57439.clone())?; t57439 };
-                        let _ = { let t57440 = read(&v_ctx, "ctx")?; let t57441 = "restore".to_owned(); let t57442 = vec![]; rt.call_method(&t57440, &t57441, t57442)? };
-                        let _ = { let t57443 = rt.global("_assertSame")?; let t57444 = vec![{ let t57445 = read(&v_ctx, "ctx")?; let t57446 = "shadowOffsetY".to_owned(); rt.get(&t57445, &t57446)? }, read(&v_old, "old")?, Value::str("ctx.shadowOffsetY"), Value::str("old")]; rt.call(&t57443, Value::Undefined, t57444)? };
+                        store(&v_canvas, { let t57570 = rt.global("document")?; let t57571 = "createElement".to_owned(); let t57572 = vec![Value::str("canvas")]; rt.call_method(&t57570, &t57571, t57572)? });
+                        let _ = { let t57573 = read(&v_canvas, "canvas")?; let t57574 = "width".to_owned(); let t57575 = Value::Number(300.0); rt.set(&t57573, &t57574, t57575.clone())?; t57575 };
+                        let _ = { let t57576 = read(&v_canvas, "canvas")?; let t57577 = "height".to_owned(); let t57578 = Value::Number(150.0); rt.set(&t57576, &t57577, t57578.clone())?; t57578 };
+                        store(&v_ctx, { let t57579 = read(&v_canvas, "canvas")?; let t57580 = "getContext".to_owned(); let t57581 = vec![Value::str("2d")]; rt.call_method(&t57579, &t57580, t57581)? });
+                        store(&v_old, { let t57582 = read(&v_ctx, "ctx")?; let t57583 = "shadowOffsetY".to_owned(); rt.get(&t57582, &t57583)? });
+                        let _ = { let t57584 = read(&v_ctx, "ctx")?; let t57585 = "save".to_owned(); let t57586 = vec![]; rt.call_method(&t57584, &t57585, t57586)? };
+                        let _ = { let t57587 = read(&v_ctx, "ctx")?; let t57588 = "shadowOffsetY".to_owned(); let t57589 = Value::Number(5.0); rt.set(&t57587, &t57588, t57589.clone())?; t57589 };
+                        let _ = { let t57590 = read(&v_ctx, "ctx")?; let t57591 = "restore".to_owned(); let t57592 = vec![]; rt.call_method(&t57590, &t57591, t57592)? };
+                        let _ = { let t57593 = rt.global("_assertSame")?; let t57594 = vec![{ let t57595 = read(&v_ctx, "ctx")?; let t57596 = "shadowOffsetY".to_owned(); rt.get(&t57595, &t57596)? }, read(&v_old, "old")?, Value::str("ctx.shadowOffsetY"), Value::str("old")]; rt.call(&t57593, Value::Undefined, t57594)? };
                         Ok(Value::Undefined)
-                    } }), Value::str("save()/restore() restores shadowOffsetY, for a canvas of size (300, 150).")]; rt.call(&t57418, Value::Undefined, t57419)? };
-            let _ = { let t57447 = rt.global("test")?; let t57448 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
+                    } }), Value::str("save()/restore() restores shadowOffsetY, for a canvas of size (300, 150).")]; rt.call(&t57568, Value::Undefined, t57569)? };
+            let _ = { let t57597 = rt.global("test")?; let t57598 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
                         let v_t = cell(args.get(0).cloned().unwrap_or_default());
                         let v_canvas = binding();
                         let v_ctx = binding();
                         let v_old = binding();
-                        store(&v_canvas, { let t57449 = rt.global("document")?; let t57450 = "createElement".to_owned(); let t57451 = vec![Value::str("canvas")]; rt.call_method(&t57449, &t57450, t57451)? });
-                        let _ = { let t57452 = read(&v_canvas, "canvas")?; let t57453 = "width".to_owned(); let t57454 = Value::Number(300.0); rt.set(&t57452, &t57453, t57454.clone())?; t57454 };
-                        let _ = { let t57455 = read(&v_canvas, "canvas")?; let t57456 = "height".to_owned(); let t57457 = Value::Number(150.0); rt.set(&t57455, &t57456, t57457.clone())?; t57457 };
-                        store(&v_ctx, { let t57458 = read(&v_canvas, "canvas")?; let t57459 = "getContext".to_owned(); let t57460 = vec![Value::str("2d")]; rt.call_method(&t57458, &t57459, t57460)? });
-                        let _ = { let t57461 = read(&v_ctx, "ctx")?; let t57462 = "shadowOffsetY".to_owned(); let t57463 = Value::Number(5.0); rt.set(&t57461, &t57462, t57463.clone())?; t57463 };
-                        store(&v_old, { let t57464 = read(&v_ctx, "ctx")?; let t57465 = "shadowOffsetY".to_owned(); rt.get(&t57464, &t57465)? });
-                        let _ = { let t57466 = read(&v_ctx, "ctx")?; let t57467 = "save".to_owned(); let t57468 = vec![]; rt.call_method(&t57466, &t57467, t57468)? };
-                        let _ = { let t57469 = rt.global("_assertSame")?; let t57470 = vec![{ let t57471 = read(&v_ctx, "ctx")?; let t57472 = "shadowOffsetY".to_owned(); rt.get(&t57471, &t57472)? }, read(&v_old, "old")?, Value::str("ctx.shadowOffsetY"), Value::str("old")]; rt.call(&t57469, Value::Undefined, t57470)? };
-                        let _ = { let t57473 = read(&v_ctx, "ctx")?; let t57474 = "restore".to_owned(); let t57475 = vec![]; rt.call_method(&t57473, &t57474, t57475)? };
+                        store(&v_canvas, { let t57599 = rt.global("document")?; let t57600 = "createElement".to_owned(); let t57601 = vec![Value::str("canvas")]; rt.call_method(&t57599, &t57600, t57601)? });
+                        let _ = { let t57602 = read(&v_canvas, "canvas")?; let t57603 = "width".to_owned(); let t57604 = Value::Number(300.0); rt.set(&t57602, &t57603, t57604.clone())?; t57604 };
+                        let _ = { let t57605 = read(&v_canvas, "canvas")?; let t57606 = "height".to_owned(); let t57607 = Value::Number(150.0); rt.set(&t57605, &t57606, t57607.clone())?; t57607 };
+                        store(&v_ctx, { let t57608 = read(&v_canvas, "canvas")?; let t57609 = "getContext".to_owned(); let t57610 = vec![Value::str("2d")]; rt.call_method(&t57608, &t57609, t57610)? });
+                        let _ = { let t57611 = read(&v_ctx, "ctx")?; let t57612 = "shadowOffsetY".to_owned(); let t57613 = Value::Number(5.0); rt.set(&t57611, &t57612, t57613.clone())?; t57613 };
+                        store(&v_old, { let t57614 = read(&v_ctx, "ctx")?; let t57615 = "shadowOffsetY".to_owned(); rt.get(&t57614, &t57615)? });
+                        let _ = { let t57616 = read(&v_ctx, "ctx")?; let t57617 = "save".to_owned(); let t57618 = vec![]; rt.call_method(&t57616, &t57617, t57618)? };
+                        let _ = { let t57619 = rt.global("_assertSame")?; let t57620 = vec![{ let t57621 = read(&v_ctx, "ctx")?; let t57622 = "shadowOffsetY".to_owned(); rt.get(&t57621, &t57622)? }, read(&v_old, "old")?, Value::str("ctx.shadowOffsetY"), Value::str("old")]; rt.call(&t57619, Value::Undefined, t57620)? };
+                        let _ = { let t57623 = read(&v_ctx, "ctx")?; let t57624 = "restore".to_owned(); let t57625 = vec![]; rt.call_method(&t57623, &t57624, t57625)? };
                         Ok(Value::Undefined)
-                    } }), Value::str("save() does not modify shadowOffsetY, for a canvas of size (300, 150).")]; rt.call(&t57447, Value::Undefined, t57448)? };
-            let _ = { let t57476 = rt.global("test")?; let t57477 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
+                    } }), Value::str("save() does not modify shadowOffsetY, for a canvas of size (300, 150).")]; rt.call(&t57597, Value::Undefined, t57598)? };
+            let _ = { let t57626 = rt.global("test")?; let t57627 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
                         let v_t = cell(args.get(0).cloned().unwrap_or_default());
                         let v_canvas = binding();
                         let v_ctx = binding();
                         let v_old = binding();
-                        store(&v_canvas, { let t57478 = rt.global("document")?; let t57479 = "createElement".to_owned(); let t57480 = vec![Value::str("canvas")]; rt.call_method(&t57478, &t57479, t57480)? });
-                        let _ = { let t57481 = read(&v_canvas, "canvas")?; let t57482 = "width".to_owned(); let t57483 = Value::Number(0.0); rt.set(&t57481, &t57482, t57483.clone())?; t57483 };
-                        let _ = { let t57484 = read(&v_canvas, "canvas")?; let t57485 = "height".to_owned(); let t57486 = Value::Number(0.0); rt.set(&t57484, &t57485, t57486.clone())?; t57486 };
-                        store(&v_ctx, { let t57487 = read(&v_canvas, "canvas")?; let t57488 = "getContext".to_owned(); let t57489 = vec![Value::str("2d")]; rt.call_method(&t57487, &t57488, t57489)? });
-                        store(&v_old, { let t57490 = read(&v_ctx, "ctx")?; let t57491 = "shadowOffsetY".to_owned(); rt.get(&t57490, &t57491)? });
-                        let _ = { let t57492 = read(&v_ctx, "ctx")?; let t57493 = "save".to_owned(); let t57494 = vec![]; rt.call_method(&t57492, &t57493, t57494)? };
-                        let _ = { let t57495 = read(&v_ctx, "ctx")?; let t57496 = "shadowOffsetY".to_owned(); let t57497 = Value::Number(5.0); rt.set(&t57495, &t57496, t57497.clone())?; t57497 };
-                        let _ = { let t57498 = read(&v_ctx, "ctx")?; let t57499 = "restore".to_owned(); let t57500 = vec![]; rt.call_method(&t57498, &t57499, t57500)? };
-                        let _ = { let t57501 = rt.global("_assertSame")?; let t57502 = vec![{ let t57503 = read(&v_ctx, "ctx")?; let t57504 = "shadowOffsetY".to_owned(); rt.get(&t57503, &t57504)? }, read(&v_old, "old")?, Value::str("ctx.shadowOffsetY"), Value::str("old")]; rt.call(&t57501, Value::Undefined, t57502)? };
+                        store(&v_canvas, { let t57628 = rt.global("document")?; let t57629 = "createElement".to_owned(); let t57630 = vec![Value::str("canvas")]; rt.call_method(&t57628, &t57629, t57630)? });
+                        let _ = { let t57631 = read(&v_canvas, "canvas")?; let t57632 = "width".to_owned(); let t57633 = Value::Number(0.0); rt.set(&t57631, &t57632, t57633.clone())?; t57633 };
+                        let _ = { let t57634 = read(&v_canvas, "canvas")?; let t57635 = "height".to_owned(); let t57636 = Value::Number(0.0); rt.set(&t57634, &t57635, t57636.clone())?; t57636 };
+                        store(&v_ctx, { let t57637 = read(&v_canvas, "canvas")?; let t57638 = "getContext".to_owned(); let t57639 = vec![Value::str("2d")]; rt.call_method(&t57637, &t57638, t57639)? });
+                        store(&v_old, { let t57640 = read(&v_ctx, "ctx")?; let t57641 = "shadowOffsetY".to_owned(); rt.get(&t57640, &t57641)? });
+                        let _ = { let t57642 = read(&v_ctx, "ctx")?; let t57643 = "save".to_owned(); let t57644 = vec![]; rt.call_method(&t57642, &t57643, t57644)? };
+                        let _ = { let t57645 = read(&v_ctx, "ctx")?; let t57646 = "shadowOffsetY".to_owned(); let t57647 = Value::Number(5.0); rt.set(&t57645, &t57646, t57647.clone())?; t57647 };
+                        let _ = { let t57648 = read(&v_ctx, "ctx")?; let t57649 = "restore".to_owned(); let t57650 = vec![]; rt.call_method(&t57648, &t57649, t57650)? };
+                        let _ = { let t57651 = rt.global("_assertSame")?; let t57652 = vec![{ let t57653 = read(&v_ctx, "ctx")?; let t57654 = "shadowOffsetY".to_owned(); rt.get(&t57653, &t57654)? }, read(&v_old, "old")?, Value::str("ctx.shadowOffsetY"), Value::str("old")]; rt.call(&t57651, Value::Undefined, t57652)? };
                         Ok(Value::Undefined)
-                    } }), Value::str("save()/restore() restores shadowOffsetY, for a canvas of size (0, 0).")]; rt.call(&t57476, Value::Undefined, t57477)? };
-            let _ = { let t57505 = rt.global("test")?; let t57506 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
+                    } }), Value::str("save()/restore() restores shadowOffsetY, for a canvas of size (0, 0).")]; rt.call(&t57626, Value::Undefined, t57627)? };
+            let _ = { let t57655 = rt.global("test")?; let t57656 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
                         let v_t = cell(args.get(0).cloned().unwrap_or_default());
                         let v_canvas = binding();
                         let v_ctx = binding();
                         let v_old = binding();
-                        store(&v_canvas, { let t57507 = rt.global("document")?; let t57508 = "createElement".to_owned(); let t57509 = vec![Value::str("canvas")]; rt.call_method(&t57507, &t57508, t57509)? });
-                        let _ = { let t57510 = read(&v_canvas, "canvas")?; let t57511 = "width".to_owned(); let t57512 = Value::Number(0.0); rt.set(&t57510, &t57511, t57512.clone())?; t57512 };
-                        let _ = { let t57513 = read(&v_canvas, "canvas")?; let t57514 = "height".to_owned(); let t57515 = Value::Number(0.0); rt.set(&t57513, &t57514, t57515.clone())?; t57515 };
-                        store(&v_ctx, { let t57516 = read(&v_canvas, "canvas")?; let t57517 = "getContext".to_owned(); let t57518 = vec![Value::str("2d")]; rt.call_method(&t57516, &t57517, t57518)? });
-                        let _ = { let t57519 = read(&v_ctx, "ctx")?; let t57520 = "shadowOffsetY".to_owned(); let t57521 = Value::Number(5.0); rt.set(&t57519, &t57520, t57521.clone())?; t57521 };
-                        store(&v_old, { let t57522 = read(&v_ctx, "ctx")?; let t57523 = "shadowOffsetY".to_owned(); rt.get(&t57522, &t57523)? });
-                        let _ = { let t57524 = read(&v_ctx, "ctx")?; let t57525 = "save".to_owned(); let t57526 = vec![]; rt.call_method(&t57524, &t57525, t57526)? };
-                        let _ = { let t57527 = rt.global("_assertSame")?; let t57528 = vec![{ let t57529 = read(&v_ctx, "ctx")?; let t57530 = "shadowOffsetY".to_owned(); rt.get(&t57529, &t57530)? }, read(&v_old, "old")?, Value::str("ctx.shadowOffsetY"), Value::str("old")]; rt.call(&t57527, Value::Undefined, t57528)? };
-                        let _ = { let t57531 = read(&v_ctx, "ctx")?; let t57532 = "restore".to_owned(); let t57533 = vec![]; rt.call_method(&t57531, &t57532, t57533)? };
+                        store(&v_canvas, { let t57657 = rt.global("document")?; let t57658 = "createElement".to_owned(); let t57659 = vec![Value::str("canvas")]; rt.call_method(&t57657, &t57658, t57659)? });
+                        let _ = { let t57660 = read(&v_canvas, "canvas")?; let t57661 = "width".to_owned(); let t57662 = Value::Number(0.0); rt.set(&t57660, &t57661, t57662.clone())?; t57662 };
+                        let _ = { let t57663 = read(&v_canvas, "canvas")?; let t57664 = "height".to_owned(); let t57665 = Value::Number(0.0); rt.set(&t57663, &t57664, t57665.clone())?; t57665 };
+                        store(&v_ctx, { let t57666 = read(&v_canvas, "canvas")?; let t57667 = "getContext".to_owned(); let t57668 = vec![Value::str("2d")]; rt.call_method(&t57666, &t57667, t57668)? });
+                        let _ = { let t57669 = read(&v_ctx, "ctx")?; let t57670 = "shadowOffsetY".to_owned(); let t57671 = Value::Number(5.0); rt.set(&t57669, &t57670, t57671.clone())?; t57671 };
+                        store(&v_old, { let t57672 = read(&v_ctx, "ctx")?; let t57673 = "shadowOffsetY".to_owned(); rt.get(&t57672, &t57673)? });
+                        let _ = { let t57674 = read(&v_ctx, "ctx")?; let t57675 = "save".to_owned(); let t57676 = vec![]; rt.call_method(&t57674, &t57675, t57676)? };
+                        let _ = { let t57677 = rt.global("_assertSame")?; let t57678 = vec![{ let t57679 = read(&v_ctx, "ctx")?; let t57680 = "shadowOffsetY".to_owned(); rt.get(&t57679, &t57680)? }, read(&v_old, "old")?, Value::str("ctx.shadowOffsetY"), Value::str("old")]; rt.call(&t57677, Value::Undefined, t57678)? };
+                        let _ = { let t57681 = read(&v_ctx, "ctx")?; let t57682 = "restore".to_owned(); let t57683 = vec![]; rt.call_method(&t57681, &t57682, t57683)? };
                         Ok(Value::Undefined)
-                    } }), Value::str("save() does not modify shadowOffsetY, for a canvas of size (0, 0).")]; rt.call(&t57505, Value::Undefined, t57506)? };
+                    } }), Value::str("save() does not modify shadowOffsetY, for a canvas of size (0, 0).")]; rt.call(&t57655, Value::Undefined, t57656)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -1210,22 +1210,22 @@ fn page_2d_state_saverestore_stack() {
         if let Err(error) = rt.text("FAIL (fallback content)", Some(&e5)) { rt.unsupported_page(&format!("{error:?}")); return; }
         let e6 = match rt.element("ul", &[("id", "d")], None) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t57534 = rt.global("async_test")?; let t57535 = vec![Value::str("save()/restore() can be nested as a stack")]; rt.call(&t57534, Value::Undefined, t57535)? });
-            let _ = { let t57536 = rt.global("_addTest")?; let t57537 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t57684 = rt.global("async_test")?; let t57685 = vec![Value::str("save()/restore() can be nested as a stack")]; rt.call(&t57684, Value::Undefined, t57685)? });
+            let _ = { let t57686 = rt.global("_addTest")?; let t57687 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
-                        let _ = { let t57538 = load(&v_ctx); let t57539 = "lineWidth".to_owned(); let t57540 = Value::Number(1.0); rt.set(&t57538, &t57539, t57540.clone())?; t57540 };
-                        let _ = { let t57541 = load(&v_ctx); let t57542 = "save".to_owned(); let t57543 = vec![]; rt.call_method(&t57541, &t57542, t57543)? };
-                        let _ = { let t57544 = load(&v_ctx); let t57545 = "lineWidth".to_owned(); let t57546 = Value::Number(2.0); rt.set(&t57544, &t57545, t57546.clone())?; t57546 };
-                        let _ = { let t57547 = load(&v_ctx); let t57548 = "save".to_owned(); let t57549 = vec![]; rt.call_method(&t57547, &t57548, t57549)? };
-                        let _ = { let t57550 = load(&v_ctx); let t57551 = "lineWidth".to_owned(); let t57552 = Value::Number(3.0); rt.set(&t57550, &t57551, t57552.clone())?; t57552 };
-                        let _ = { let t57553 = rt.global("_assertSame")?; let t57554 = vec![{ let t57555 = load(&v_ctx); let t57556 = "lineWidth".to_owned(); rt.get(&t57555, &t57556)? }, Value::Number(3.0), Value::str("ctx.lineWidth"), Value::str("3")]; rt.call(&t57553, Value::Undefined, t57554)? };
-                        let _ = { let t57557 = load(&v_ctx); let t57558 = "restore".to_owned(); let t57559 = vec![]; rt.call_method(&t57557, &t57558, t57559)? };
-                        let _ = { let t57560 = rt.global("_assertSame")?; let t57561 = vec![{ let t57562 = load(&v_ctx); let t57563 = "lineWidth".to_owned(); rt.get(&t57562, &t57563)? }, Value::Number(2.0), Value::str("ctx.lineWidth"), Value::str("2")]; rt.call(&t57560, Value::Undefined, t57561)? };
-                        let _ = { let t57564 = load(&v_ctx); let t57565 = "restore".to_owned(); let t57566 = vec![]; rt.call_method(&t57564, &t57565, t57566)? };
-                        let _ = { let t57567 = rt.global("_assertSame")?; let t57568 = vec![{ let t57569 = load(&v_ctx); let t57570 = "lineWidth".to_owned(); rt.get(&t57569, &t57570)? }, Value::Number(1.0), Value::str("ctx.lineWidth"), Value::str("1")]; rt.call(&t57567, Value::Undefined, t57568)? };
+                        let _ = { let t57688 = load(&v_ctx); let t57689 = "lineWidth".to_owned(); let t57690 = Value::Number(1.0); rt.set(&t57688, &t57689, t57690.clone())?; t57690 };
+                        let _ = { let t57691 = load(&v_ctx); let t57692 = "save".to_owned(); let t57693 = vec![]; rt.call_method(&t57691, &t57692, t57693)? };
+                        let _ = { let t57694 = load(&v_ctx); let t57695 = "lineWidth".to_owned(); let t57696 = Value::Number(2.0); rt.set(&t57694, &t57695, t57696.clone())?; t57696 };
+                        let _ = { let t57697 = load(&v_ctx); let t57698 = "save".to_owned(); let t57699 = vec![]; rt.call_method(&t57697, &t57698, t57699)? };
+                        let _ = { let t57700 = load(&v_ctx); let t57701 = "lineWidth".to_owned(); let t57702 = Value::Number(3.0); rt.set(&t57700, &t57701, t57702.clone())?; t57702 };
+                        let _ = { let t57703 = rt.global("_assertSame")?; let t57704 = vec![{ let t57705 = load(&v_ctx); let t57706 = "lineWidth".to_owned(); rt.get(&t57705, &t57706)? }, Value::Number(3.0), Value::str("ctx.lineWidth"), Value::str("3")]; rt.call(&t57703, Value::Undefined, t57704)? };
+                        let _ = { let t57707 = load(&v_ctx); let t57708 = "restore".to_owned(); let t57709 = vec![]; rt.call_method(&t57707, &t57708, t57709)? };
+                        let _ = { let t57710 = rt.global("_assertSame")?; let t57711 = vec![{ let t57712 = load(&v_ctx); let t57713 = "lineWidth".to_owned(); rt.get(&t57712, &t57713)? }, Value::Number(2.0), Value::str("ctx.lineWidth"), Value::str("2")]; rt.call(&t57710, Value::Undefined, t57711)? };
+                        let _ = { let t57714 = load(&v_ctx); let t57715 = "restore".to_owned(); let t57716 = vec![]; rt.call_method(&t57714, &t57715, t57716)? };
+                        let _ = { let t57717 = rt.global("_assertSame")?; let t57718 = vec![{ let t57719 = load(&v_ctx); let t57720 = "lineWidth".to_owned(); rt.get(&t57719, &t57720)? }, Value::Number(1.0), Value::str("ctx.lineWidth"), Value::str("1")]; rt.call(&t57717, Value::Undefined, t57718)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t57536, Value::Undefined, t57537)? };
+                    } })]; rt.call(&t57686, Value::Undefined, t57687)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -1255,8 +1255,8 @@ fn page_2d_state_saverestore_stackdepth() {
         if let Err(error) = rt.text("FAIL (fallback content)", Some(&e5)) { rt.unsupported_page(&format!("{error:?}")); return; }
         let e6 = match rt.element("ul", &[("id", "d")], None) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t57571 = rt.global("async_test")?; let t57572 = vec![Value::str("save()/restore() stack depth is not unreasonably limited")]; rt.call(&t57571, Value::Undefined, t57572)? });
-            let _ = { let t57573 = rt.global("_addTest")?; let t57574 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t57721 = rt.global("async_test")?; let t57722 = vec![Value::str("save()/restore() stack depth is not unreasonably limited")]; rt.call(&t57721, Value::Undefined, t57722)? });
+            let _ = { let t57723 = rt.global("_addTest")?; let t57724 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
                         let v_limit = cell(Value::Undefined);
@@ -1265,31 +1265,31 @@ fn page_2d_state_saverestore_stackdepth() {
                         {
                             store(&v_i, Value::Number(1.0));
                             'l172: loop {
-                                if !rt.truthy(&{ let t57575 = load(&v_i); let t57576 = load(&v_limit); rt.binary("<", &t57575, &t57576)? }) { break 'l172; }
+                                if !rt.truthy(&{ let t57725 = load(&v_i); let t57726 = load(&v_limit); rt.binary("<", &t57725, &t57726)? }) { break 'l172; }
                                 'c172: {
                                     {
-                                        let _ = { let t57577 = load(&v_ctx); let t57578 = "save".to_owned(); let t57579 = vec![]; rt.call_method(&t57577, &t57578, t57579)? };
-                                        let _ = { let t57580 = load(&v_ctx); let t57581 = "lineWidth".to_owned(); let t57582 = load(&v_i); rt.set(&t57580, &t57581, t57582.clone())?; t57582 };
+                                        let _ = { let t57727 = load(&v_ctx); let t57728 = "save".to_owned(); let t57729 = vec![]; rt.call_method(&t57727, &t57728, t57729)? };
+                                        let _ = { let t57730 = load(&v_ctx); let t57731 = "lineWidth".to_owned(); let t57732 = load(&v_i); rt.set(&t57730, &t57731, t57732.clone())?; t57732 };
                                     }
                                 }
-                                let _ = { let t57583 = rt.to_number(&load(&v_i))?; let t57584 = Value::Number(t57583 + 1.0); store(&v_i, t57584.clone()); t57584 };
+                                let _ = { let t57733 = rt.to_number(&load(&v_i))?; let t57734 = Value::Number(t57733 + 1.0); store(&v_i, t57734.clone()); t57734 };
                             }
                         }
                         {
-                            store(&v_i, { let t57585 = load(&v_limit); let t57586 = Value::Number(1.0); rt.binary("-", &t57585, &t57586)? });
+                            store(&v_i, { let t57735 = load(&v_limit); let t57736 = Value::Number(1.0); rt.binary("-", &t57735, &t57736)? });
                             'l173: loop {
-                                if !rt.truthy(&{ let t57587 = load(&v_i); let t57588 = Value::Number(0.0); rt.binary(">", &t57587, &t57588)? }) { break 'l173; }
+                                if !rt.truthy(&{ let t57737 = load(&v_i); let t57738 = Value::Number(0.0); rt.binary(">", &t57737, &t57738)? }) { break 'l173; }
                                 'c173: {
                                     {
-                                        let _ = { let t57589 = rt.global("_assertSame")?; let t57590 = vec![{ let t57591 = load(&v_ctx); let t57592 = "lineWidth".to_owned(); rt.get(&t57591, &t57592)? }, load(&v_i), Value::str("ctx.lineWidth"), Value::str("i")]; rt.call(&t57589, Value::Undefined, t57590)? };
-                                        let _ = { let t57593 = load(&v_ctx); let t57594 = "restore".to_owned(); let t57595 = vec![]; rt.call_method(&t57593, &t57594, t57595)? };
+                                        let _ = { let t57739 = rt.global("_assertSame")?; let t57740 = vec![{ let t57741 = load(&v_ctx); let t57742 = "lineWidth".to_owned(); rt.get(&t57741, &t57742)? }, load(&v_i), Value::str("ctx.lineWidth"), Value::str("i")]; rt.call(&t57739, Value::Undefined, t57740)? };
+                                        let _ = { let t57743 = load(&v_ctx); let t57744 = "restore".to_owned(); let t57745 = vec![]; rt.call_method(&t57743, &t57744, t57745)? };
                                     }
                                 }
-                                let _ = { let t57596 = rt.to_number(&load(&v_i))?; let t57597 = Value::Number(t57596 + -1.0); store(&v_i, t57597.clone()); t57597 };
+                                let _ = { let t57746 = rt.to_number(&load(&v_i))?; let t57747 = Value::Number(t57746 + -1.0); store(&v_i, t57747.clone()); t57747 };
                             }
                         }
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t57573, Value::Undefined, t57574)? };
+                    } })]; rt.call(&t57723, Value::Undefined, t57724)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -1309,70 +1309,70 @@ fn page_2d_state_saverestore_strokestyle() {
         let e1 = match rt.element("h1", &[], None) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(error) = rt.text("2d.state.saverestore.strokeStyle", Some(&e1)) { rt.unsupported_page(&format!("{error:?}")); return; }
         if let Err(thrown) = (|| -> Res {
-            let _ = { let t57598 = rt.global("test")?; let t57599 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
+            let _ = { let t57748 = rt.global("test")?; let t57749 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
                         let v_t = cell(args.get(0).cloned().unwrap_or_default());
                         let v_canvas = binding();
                         let v_ctx = binding();
                         let v_old = binding();
-                        store(&v_canvas, { let t57600 = rt.global("document")?; let t57601 = "createElement".to_owned(); let t57602 = vec![Value::str("canvas")]; rt.call_method(&t57600, &t57601, t57602)? });
-                        let _ = { let t57603 = read(&v_canvas, "canvas")?; let t57604 = "width".to_owned(); let t57605 = Value::Number(300.0); rt.set(&t57603, &t57604, t57605.clone())?; t57605 };
-                        let _ = { let t57606 = read(&v_canvas, "canvas")?; let t57607 = "height".to_owned(); let t57608 = Value::Number(150.0); rt.set(&t57606, &t57607, t57608.clone())?; t57608 };
-                        store(&v_ctx, { let t57609 = read(&v_canvas, "canvas")?; let t57610 = "getContext".to_owned(); let t57611 = vec![Value::str("2d")]; rt.call_method(&t57609, &t57610, t57611)? });
-                        store(&v_old, { let t57612 = read(&v_ctx, "ctx")?; let t57613 = "strokeStyle".to_owned(); rt.get(&t57612, &t57613)? });
-                        let _ = { let t57614 = read(&v_ctx, "ctx")?; let t57615 = "save".to_owned(); let t57616 = vec![]; rt.call_method(&t57614, &t57615, t57616)? };
-                        let _ = { let t57617 = read(&v_ctx, "ctx")?; let t57618 = "strokeStyle".to_owned(); let t57619 = Value::str("#ff0000"); rt.set(&t57617, &t57618, t57619.clone())?; t57619 };
-                        let _ = { let t57620 = read(&v_ctx, "ctx")?; let t57621 = "restore".to_owned(); let t57622 = vec![]; rt.call_method(&t57620, &t57621, t57622)? };
-                        let _ = { let t57623 = rt.global("_assertSame")?; let t57624 = vec![{ let t57625 = read(&v_ctx, "ctx")?; let t57626 = "strokeStyle".to_owned(); rt.get(&t57625, &t57626)? }, read(&v_old, "old")?, Value::str("ctx.strokeStyle"), Value::str("old")]; rt.call(&t57623, Value::Undefined, t57624)? };
+                        store(&v_canvas, { let t57750 = rt.global("document")?; let t57751 = "createElement".to_owned(); let t57752 = vec![Value::str("canvas")]; rt.call_method(&t57750, &t57751, t57752)? });
+                        let _ = { let t57753 = read(&v_canvas, "canvas")?; let t57754 = "width".to_owned(); let t57755 = Value::Number(300.0); rt.set(&t57753, &t57754, t57755.clone())?; t57755 };
+                        let _ = { let t57756 = read(&v_canvas, "canvas")?; let t57757 = "height".to_owned(); let t57758 = Value::Number(150.0); rt.set(&t57756, &t57757, t57758.clone())?; t57758 };
+                        store(&v_ctx, { let t57759 = read(&v_canvas, "canvas")?; let t57760 = "getContext".to_owned(); let t57761 = vec![Value::str("2d")]; rt.call_method(&t57759, &t57760, t57761)? });
+                        store(&v_old, { let t57762 = read(&v_ctx, "ctx")?; let t57763 = "strokeStyle".to_owned(); rt.get(&t57762, &t57763)? });
+                        let _ = { let t57764 = read(&v_ctx, "ctx")?; let t57765 = "save".to_owned(); let t57766 = vec![]; rt.call_method(&t57764, &t57765, t57766)? };
+                        let _ = { let t57767 = read(&v_ctx, "ctx")?; let t57768 = "strokeStyle".to_owned(); let t57769 = Value::str("#ff0000"); rt.set(&t57767, &t57768, t57769.clone())?; t57769 };
+                        let _ = { let t57770 = read(&v_ctx, "ctx")?; let t57771 = "restore".to_owned(); let t57772 = vec![]; rt.call_method(&t57770, &t57771, t57772)? };
+                        let _ = { let t57773 = rt.global("_assertSame")?; let t57774 = vec![{ let t57775 = read(&v_ctx, "ctx")?; let t57776 = "strokeStyle".to_owned(); rt.get(&t57775, &t57776)? }, read(&v_old, "old")?, Value::str("ctx.strokeStyle"), Value::str("old")]; rt.call(&t57773, Value::Undefined, t57774)? };
                         Ok(Value::Undefined)
-                    } }), Value::str("save()/restore() restores strokeStyle, for a canvas of size (300, 150).")]; rt.call(&t57598, Value::Undefined, t57599)? };
-            let _ = { let t57627 = rt.global("test")?; let t57628 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
+                    } }), Value::str("save()/restore() restores strokeStyle, for a canvas of size (300, 150).")]; rt.call(&t57748, Value::Undefined, t57749)? };
+            let _ = { let t57777 = rt.global("test")?; let t57778 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
                         let v_t = cell(args.get(0).cloned().unwrap_or_default());
                         let v_canvas = binding();
                         let v_ctx = binding();
                         let v_old = binding();
-                        store(&v_canvas, { let t57629 = rt.global("document")?; let t57630 = "createElement".to_owned(); let t57631 = vec![Value::str("canvas")]; rt.call_method(&t57629, &t57630, t57631)? });
-                        let _ = { let t57632 = read(&v_canvas, "canvas")?; let t57633 = "width".to_owned(); let t57634 = Value::Number(300.0); rt.set(&t57632, &t57633, t57634.clone())?; t57634 };
-                        let _ = { let t57635 = read(&v_canvas, "canvas")?; let t57636 = "height".to_owned(); let t57637 = Value::Number(150.0); rt.set(&t57635, &t57636, t57637.clone())?; t57637 };
-                        store(&v_ctx, { let t57638 = read(&v_canvas, "canvas")?; let t57639 = "getContext".to_owned(); let t57640 = vec![Value::str("2d")]; rt.call_method(&t57638, &t57639, t57640)? });
-                        let _ = { let t57641 = read(&v_ctx, "ctx")?; let t57642 = "strokeStyle".to_owned(); let t57643 = Value::str("#ff0000"); rt.set(&t57641, &t57642, t57643.clone())?; t57643 };
-                        store(&v_old, { let t57644 = read(&v_ctx, "ctx")?; let t57645 = "strokeStyle".to_owned(); rt.get(&t57644, &t57645)? });
-                        let _ = { let t57646 = read(&v_ctx, "ctx")?; let t57647 = "save".to_owned(); let t57648 = vec![]; rt.call_method(&t57646, &t57647, t57648)? };
-                        let _ = { let t57649 = rt.global("_assertSame")?; let t57650 = vec![{ let t57651 = read(&v_ctx, "ctx")?; let t57652 = "strokeStyle".to_owned(); rt.get(&t57651, &t57652)? }, read(&v_old, "old")?, Value::str("ctx.strokeStyle"), Value::str("old")]; rt.call(&t57649, Value::Undefined, t57650)? };
-                        let _ = { let t57653 = read(&v_ctx, "ctx")?; let t57654 = "restore".to_owned(); let t57655 = vec![]; rt.call_method(&t57653, &t57654, t57655)? };
+                        store(&v_canvas, { let t57779 = rt.global("document")?; let t57780 = "createElement".to_owned(); let t57781 = vec![Value::str("canvas")]; rt.call_method(&t57779, &t57780, t57781)? });
+                        let _ = { let t57782 = read(&v_canvas, "canvas")?; let t57783 = "width".to_owned(); let t57784 = Value::Number(300.0); rt.set(&t57782, &t57783, t57784.clone())?; t57784 };
+                        let _ = { let t57785 = read(&v_canvas, "canvas")?; let t57786 = "height".to_owned(); let t57787 = Value::Number(150.0); rt.set(&t57785, &t57786, t57787.clone())?; t57787 };
+                        store(&v_ctx, { let t57788 = read(&v_canvas, "canvas")?; let t57789 = "getContext".to_owned(); let t57790 = vec![Value::str("2d")]; rt.call_method(&t57788, &t57789, t57790)? });
+                        let _ = { let t57791 = read(&v_ctx, "ctx")?; let t57792 = "strokeStyle".to_owned(); let t57793 = Value::str("#ff0000"); rt.set(&t57791, &t57792, t57793.clone())?; t57793 };
+                        store(&v_old, { let t57794 = read(&v_ctx, "ctx")?; let t57795 = "strokeStyle".to_owned(); rt.get(&t57794, &t57795)? });
+                        let _ = { let t57796 = read(&v_ctx, "ctx")?; let t57797 = "save".to_owned(); let t57798 = vec![]; rt.call_method(&t57796, &t57797, t57798)? };
+                        let _ = { let t57799 = rt.global("_assertSame")?; let t57800 = vec![{ let t57801 = read(&v_ctx, "ctx")?; let t57802 = "strokeStyle".to_owned(); rt.get(&t57801, &t57802)? }, read(&v_old, "old")?, Value::str("ctx.strokeStyle"), Value::str("old")]; rt.call(&t57799, Value::Undefined, t57800)? };
+                        let _ = { let t57803 = read(&v_ctx, "ctx")?; let t57804 = "restore".to_owned(); let t57805 = vec![]; rt.call_method(&t57803, &t57804, t57805)? };
                         Ok(Value::Undefined)
-                    } }), Value::str("save() does not modify strokeStyle, for a canvas of size (300, 150).")]; rt.call(&t57627, Value::Undefined, t57628)? };
-            let _ = { let t57656 = rt.global("test")?; let t57657 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
+                    } }), Value::str("save() does not modify strokeStyle, for a canvas of size (300, 150).")]; rt.call(&t57777, Value::Undefined, t57778)? };
+            let _ = { let t57806 = rt.global("test")?; let t57807 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
                         let v_t = cell(args.get(0).cloned().unwrap_or_default());
                         let v_canvas = binding();
                         let v_ctx = binding();
                         let v_old = binding();
-                        store(&v_canvas, { let t57658 = rt.global("document")?; let t57659 = "createElement".to_owned(); let t57660 = vec![Value::str("canvas")]; rt.call_method(&t57658, &t57659, t57660)? });
-                        let _ = { let t57661 = read(&v_canvas, "canvas")?; let t57662 = "width".to_owned(); let t57663 = Value::Number(0.0); rt.set(&t57661, &t57662, t57663.clone())?; t57663 };
-                        let _ = { let t57664 = read(&v_canvas, "canvas")?; let t57665 = "height".to_owned(); let t57666 = Value::Number(0.0); rt.set(&t57664, &t57665, t57666.clone())?; t57666 };
-                        store(&v_ctx, { let t57667 = read(&v_canvas, "canvas")?; let t57668 = "getContext".to_owned(); let t57669 = vec![Value::str("2d")]; rt.call_method(&t57667, &t57668, t57669)? });
-                        store(&v_old, { let t57670 = read(&v_ctx, "ctx")?; let t57671 = "strokeStyle".to_owned(); rt.get(&t57670, &t57671)? });
-                        let _ = { let t57672 = read(&v_ctx, "ctx")?; let t57673 = "save".to_owned(); let t57674 = vec![]; rt.call_method(&t57672, &t57673, t57674)? };
-                        let _ = { let t57675 = read(&v_ctx, "ctx")?; let t57676 = "strokeStyle".to_owned(); let t57677 = Value::str("#ff0000"); rt.set(&t57675, &t57676, t57677.clone())?; t57677 };
-                        let _ = { let t57678 = read(&v_ctx, "ctx")?; let t57679 = "restore".to_owned(); let t57680 = vec![]; rt.call_method(&t57678, &t57679, t57680)? };
-                        let _ = { let t57681 = rt.global("_assertSame")?; let t57682 = vec![{ let t57683 = read(&v_ctx, "ctx")?; let t57684 = "strokeStyle".to_owned(); rt.get(&t57683, &t57684)? }, read(&v_old, "old")?, Value::str("ctx.strokeStyle"), Value::str("old")]; rt.call(&t57681, Value::Undefined, t57682)? };
+                        store(&v_canvas, { let t57808 = rt.global("document")?; let t57809 = "createElement".to_owned(); let t57810 = vec![Value::str("canvas")]; rt.call_method(&t57808, &t57809, t57810)? });
+                        let _ = { let t57811 = read(&v_canvas, "canvas")?; let t57812 = "width".to_owned(); let t57813 = Value::Number(0.0); rt.set(&t57811, &t57812, t57813.clone())?; t57813 };
+                        let _ = { let t57814 = read(&v_canvas, "canvas")?; let t57815 = "height".to_owned(); let t57816 = Value::Number(0.0); rt.set(&t57814, &t57815, t57816.clone())?; t57816 };
+                        store(&v_ctx, { let t57817 = read(&v_canvas, "canvas")?; let t57818 = "getContext".to_owned(); let t57819 = vec![Value::str("2d")]; rt.call_method(&t57817, &t57818, t57819)? });
+                        store(&v_old, { let t57820 = read(&v_ctx, "ctx")?; let t57821 = "strokeStyle".to_owned(); rt.get(&t57820, &t57821)? });
+                        let _ = { let t57822 = read(&v_ctx, "ctx")?; let t57823 = "save".to_owned(); let t57824 = vec![]; rt.call_method(&t57822, &t57823, t57824)? };
+                        let _ = { let t57825 = read(&v_ctx, "ctx")?; let t57826 = "strokeStyle".to_owned(); let t57827 = Value::str("#ff0000"); rt.set(&t57825, &t57826, t57827.clone())?; t57827 };
+                        let _ = { let t57828 = read(&v_ctx, "ctx")?; let t57829 = "restore".to_owned(); let t57830 = vec![]; rt.call_method(&t57828, &t57829, t57830)? };
+                        let _ = { let t57831 = rt.global("_assertSame")?; let t57832 = vec![{ let t57833 = read(&v_ctx, "ctx")?; let t57834 = "strokeStyle".to_owned(); rt.get(&t57833, &t57834)? }, read(&v_old, "old")?, Value::str("ctx.strokeStyle"), Value::str("old")]; rt.call(&t57831, Value::Undefined, t57832)? };
                         Ok(Value::Undefined)
-                    } }), Value::str("save()/restore() restores strokeStyle, for a canvas of size (0, 0).")]; rt.call(&t57656, Value::Undefined, t57657)? };
-            let _ = { let t57685 = rt.global("test")?; let t57686 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
+                    } }), Value::str("save()/restore() restores strokeStyle, for a canvas of size (0, 0).")]; rt.call(&t57806, Value::Undefined, t57807)? };
+            let _ = { let t57835 = rt.global("test")?; let t57836 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
                         let v_t = cell(args.get(0).cloned().unwrap_or_default());
                         let v_canvas = binding();
                         let v_ctx = binding();
                         let v_old = binding();
-                        store(&v_canvas, { let t57687 = rt.global("document")?; let t57688 = "createElement".to_owned(); let t57689 = vec![Value::str("canvas")]; rt.call_method(&t57687, &t57688, t57689)? });
-                        let _ = { let t57690 = read(&v_canvas, "canvas")?; let t57691 = "width".to_owned(); let t57692 = Value::Number(0.0); rt.set(&t57690, &t57691, t57692.clone())?; t57692 };
-                        let _ = { let t57693 = read(&v_canvas, "canvas")?; let t57694 = "height".to_owned(); let t57695 = Value::Number(0.0); rt.set(&t57693, &t57694, t57695.clone())?; t57695 };
-                        store(&v_ctx, { let t57696 = read(&v_canvas, "canvas")?; let t57697 = "getContext".to_owned(); let t57698 = vec![Value::str("2d")]; rt.call_method(&t57696, &t57697, t57698)? });
-                        let _ = { let t57699 = read(&v_ctx, "ctx")?; let t57700 = "strokeStyle".to_owned(); let t57701 = Value::str("#ff0000"); rt.set(&t57699, &t57700, t57701.clone())?; t57701 };
-                        store(&v_old, { let t57702 = read(&v_ctx, "ctx")?; let t57703 = "strokeStyle".to_owned(); rt.get(&t57702, &t57703)? });
-                        let _ = { let t57704 = read(&v_ctx, "ctx")?; let t57705 = "save".to_owned(); let t57706 = vec![]; rt.call_method(&t57704, &t57705, t57706)? };
-                        let _ = { let t57707 = rt.global("_assertSame")?; let t57708 = vec![{ let t57709 = read(&v_ctx, "ctx")?; let t57710 = "strokeStyle".to_owned(); rt.get(&t57709, &t57710)? }, read(&v_old, "old")?, Value::str("ctx.strokeStyle"), Value::str("old")]; rt.call(&t57707, Value::Undefined, t57708)? };
-                        let _ = { let t57711 = read(&v_ctx, "ctx")?; let t57712 = "restore".to_owned(); let t57713 = vec![]; rt.call_method(&t57711, &t57712, t57713)? };
+                        store(&v_canvas, { let t57837 = rt.global("document")?; let t57838 = "createElement".to_owned(); let t57839 = vec![Value::str("canvas")]; rt.call_method(&t57837, &t57838, t57839)? });
+                        let _ = { let t57840 = read(&v_canvas, "canvas")?; let t57841 = "width".to_owned(); let t57842 = Value::Number(0.0); rt.set(&t57840, &t57841, t57842.clone())?; t57842 };
+                        let _ = { let t57843 = read(&v_canvas, "canvas")?; let t57844 = "height".to_owned(); let t57845 = Value::Number(0.0); rt.set(&t57843, &t57844, t57845.clone())?; t57845 };
+                        store(&v_ctx, { let t57846 = read(&v_canvas, "canvas")?; let t57847 = "getContext".to_owned(); let t57848 = vec![Value::str("2d")]; rt.call_method(&t57846, &t57847, t57848)? });
+                        let _ = { let t57849 = read(&v_ctx, "ctx")?; let t57850 = "strokeStyle".to_owned(); let t57851 = Value::str("#ff0000"); rt.set(&t57849, &t57850, t57851.clone())?; t57851 };
+                        store(&v_old, { let t57852 = read(&v_ctx, "ctx")?; let t57853 = "strokeStyle".to_owned(); rt.get(&t57852, &t57853)? });
+                        let _ = { let t57854 = read(&v_ctx, "ctx")?; let t57855 = "save".to_owned(); let t57856 = vec![]; rt.call_method(&t57854, &t57855, t57856)? };
+                        let _ = { let t57857 = rt.global("_assertSame")?; let t57858 = vec![{ let t57859 = read(&v_ctx, "ctx")?; let t57860 = "strokeStyle".to_owned(); rt.get(&t57859, &t57860)? }, read(&v_old, "old")?, Value::str("ctx.strokeStyle"), Value::str("old")]; rt.call(&t57857, Value::Undefined, t57858)? };
+                        let _ = { let t57861 = read(&v_ctx, "ctx")?; let t57862 = "restore".to_owned(); let t57863 = vec![]; rt.call_method(&t57861, &t57862, t57863)? };
                         Ok(Value::Undefined)
-                    } }), Value::str("save() does not modify strokeStyle, for a canvas of size (0, 0).")]; rt.call(&t57685, Value::Undefined, t57686)? };
+                    } }), Value::str("save() does not modify strokeStyle, for a canvas of size (0, 0).")]; rt.call(&t57835, Value::Undefined, t57836)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -1392,70 +1392,70 @@ fn page_2d_state_saverestore_textalign() {
         let e1 = match rt.element("h1", &[], None) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(error) = rt.text("2d.state.saverestore.textAlign", Some(&e1)) { rt.unsupported_page(&format!("{error:?}")); return; }
         if let Err(thrown) = (|| -> Res {
-            let _ = { let t57714 = rt.global("test")?; let t57715 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
+            let _ = { let t57864 = rt.global("test")?; let t57865 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
                         let v_t = cell(args.get(0).cloned().unwrap_or_default());
                         let v_canvas = binding();
                         let v_ctx = binding();
                         let v_old = binding();
-                        store(&v_canvas, { let t57716 = rt.global("document")?; let t57717 = "createElement".to_owned(); let t57718 = vec![Value::str("canvas")]; rt.call_method(&t57716, &t57717, t57718)? });
-                        let _ = { let t57719 = read(&v_canvas, "canvas")?; let t57720 = "width".to_owned(); let t57721 = Value::Number(300.0); rt.set(&t57719, &t57720, t57721.clone())?; t57721 };
-                        let _ = { let t57722 = read(&v_canvas, "canvas")?; let t57723 = "height".to_owned(); let t57724 = Value::Number(150.0); rt.set(&t57722, &t57723, t57724.clone())?; t57724 };
-                        store(&v_ctx, { let t57725 = read(&v_canvas, "canvas")?; let t57726 = "getContext".to_owned(); let t57727 = vec![Value::str("2d")]; rt.call_method(&t57725, &t57726, t57727)? });
-                        store(&v_old, { let t57728 = read(&v_ctx, "ctx")?; let t57729 = "textAlign".to_owned(); rt.get(&t57728, &t57729)? });
-                        let _ = { let t57730 = read(&v_ctx, "ctx")?; let t57731 = "save".to_owned(); let t57732 = vec![]; rt.call_method(&t57730, &t57731, t57732)? };
-                        let _ = { let t57733 = read(&v_ctx, "ctx")?; let t57734 = "textAlign".to_owned(); let t57735 = Value::str("center"); rt.set(&t57733, &t57734, t57735.clone())?; t57735 };
-                        let _ = { let t57736 = read(&v_ctx, "ctx")?; let t57737 = "restore".to_owned(); let t57738 = vec![]; rt.call_method(&t57736, &t57737, t57738)? };
-                        let _ = { let t57739 = rt.global("_assertSame")?; let t57740 = vec![{ let t57741 = read(&v_ctx, "ctx")?; let t57742 = "textAlign".to_owned(); rt.get(&t57741, &t57742)? }, read(&v_old, "old")?, Value::str("ctx.textAlign"), Value::str("old")]; rt.call(&t57739, Value::Undefined, t57740)? };
+                        store(&v_canvas, { let t57866 = rt.global("document")?; let t57867 = "createElement".to_owned(); let t57868 = vec![Value::str("canvas")]; rt.call_method(&t57866, &t57867, t57868)? });
+                        let _ = { let t57869 = read(&v_canvas, "canvas")?; let t57870 = "width".to_owned(); let t57871 = Value::Number(300.0); rt.set(&t57869, &t57870, t57871.clone())?; t57871 };
+                        let _ = { let t57872 = read(&v_canvas, "canvas")?; let t57873 = "height".to_owned(); let t57874 = Value::Number(150.0); rt.set(&t57872, &t57873, t57874.clone())?; t57874 };
+                        store(&v_ctx, { let t57875 = read(&v_canvas, "canvas")?; let t57876 = "getContext".to_owned(); let t57877 = vec![Value::str("2d")]; rt.call_method(&t57875, &t57876, t57877)? });
+                        store(&v_old, { let t57878 = read(&v_ctx, "ctx")?; let t57879 = "textAlign".to_owned(); rt.get(&t57878, &t57879)? });
+                        let _ = { let t57880 = read(&v_ctx, "ctx")?; let t57881 = "save".to_owned(); let t57882 = vec![]; rt.call_method(&t57880, &t57881, t57882)? };
+                        let _ = { let t57883 = read(&v_ctx, "ctx")?; let t57884 = "textAlign".to_owned(); let t57885 = Value::str("center"); rt.set(&t57883, &t57884, t57885.clone())?; t57885 };
+                        let _ = { let t57886 = read(&v_ctx, "ctx")?; let t57887 = "restore".to_owned(); let t57888 = vec![]; rt.call_method(&t57886, &t57887, t57888)? };
+                        let _ = { let t57889 = rt.global("_assertSame")?; let t57890 = vec![{ let t57891 = read(&v_ctx, "ctx")?; let t57892 = "textAlign".to_owned(); rt.get(&t57891, &t57892)? }, read(&v_old, "old")?, Value::str("ctx.textAlign"), Value::str("old")]; rt.call(&t57889, Value::Undefined, t57890)? };
                         Ok(Value::Undefined)
-                    } }), Value::str("save()/restore() restores textAlign, for a canvas of size (300, 150).")]; rt.call(&t57714, Value::Undefined, t57715)? };
-            let _ = { let t57743 = rt.global("test")?; let t57744 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
+                    } }), Value::str("save()/restore() restores textAlign, for a canvas of size (300, 150).")]; rt.call(&t57864, Value::Undefined, t57865)? };
+            let _ = { let t57893 = rt.global("test")?; let t57894 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
                         let v_t = cell(args.get(0).cloned().unwrap_or_default());
                         let v_canvas = binding();
                         let v_ctx = binding();
                         let v_old = binding();
-                        store(&v_canvas, { let t57745 = rt.global("document")?; let t57746 = "createElement".to_owned(); let t57747 = vec![Value::str("canvas")]; rt.call_method(&t57745, &t57746, t57747)? });
-                        let _ = { let t57748 = read(&v_canvas, "canvas")?; let t57749 = "width".to_owned(); let t57750 = Value::Number(300.0); rt.set(&t57748, &t57749, t57750.clone())?; t57750 };
-                        let _ = { let t57751 = read(&v_canvas, "canvas")?; let t57752 = "height".to_owned(); let t57753 = Value::Number(150.0); rt.set(&t57751, &t57752, t57753.clone())?; t57753 };
-                        store(&v_ctx, { let t57754 = read(&v_canvas, "canvas")?; let t57755 = "getContext".to_owned(); let t57756 = vec![Value::str("2d")]; rt.call_method(&t57754, &t57755, t57756)? });
-                        let _ = { let t57757 = read(&v_ctx, "ctx")?; let t57758 = "textAlign".to_owned(); let t57759 = Value::str("center"); rt.set(&t57757, &t57758, t57759.clone())?; t57759 };
-                        store(&v_old, { let t57760 = read(&v_ctx, "ctx")?; let t57761 = "textAlign".to_owned(); rt.get(&t57760, &t57761)? });
-                        let _ = { let t57762 = read(&v_ctx, "ctx")?; let t57763 = "save".to_owned(); let t57764 = vec![]; rt.call_method(&t57762, &t57763, t57764)? };
-                        let _ = { let t57765 = rt.global("_assertSame")?; let t57766 = vec![{ let t57767 = read(&v_ctx, "ctx")?; let t57768 = "textAlign".to_owned(); rt.get(&t57767, &t57768)? }, read(&v_old, "old")?, Value::str("ctx.textAlign"), Value::str("old")]; rt.call(&t57765, Value::Undefined, t57766)? };
-                        let _ = { let t57769 = read(&v_ctx, "ctx")?; let t57770 = "restore".to_owned(); let t57771 = vec![]; rt.call_method(&t57769, &t57770, t57771)? };
+                        store(&v_canvas, { let t57895 = rt.global("document")?; let t57896 = "createElement".to_owned(); let t57897 = vec![Value::str("canvas")]; rt.call_method(&t57895, &t57896, t57897)? });
+                        let _ = { let t57898 = read(&v_canvas, "canvas")?; let t57899 = "width".to_owned(); let t57900 = Value::Number(300.0); rt.set(&t57898, &t57899, t57900.clone())?; t57900 };
+                        let _ = { let t57901 = read(&v_canvas, "canvas")?; let t57902 = "height".to_owned(); let t57903 = Value::Number(150.0); rt.set(&t57901, &t57902, t57903.clone())?; t57903 };
+                        store(&v_ctx, { let t57904 = read(&v_canvas, "canvas")?; let t57905 = "getContext".to_owned(); let t57906 = vec![Value::str("2d")]; rt.call_method(&t57904, &t57905, t57906)? });
+                        let _ = { let t57907 = read(&v_ctx, "ctx")?; let t57908 = "textAlign".to_owned(); let t57909 = Value::str("center"); rt.set(&t57907, &t57908, t57909.clone())?; t57909 };
+                        store(&v_old, { let t57910 = read(&v_ctx, "ctx")?; let t57911 = "textAlign".to_owned(); rt.get(&t57910, &t57911)? });
+                        let _ = { let t57912 = read(&v_ctx, "ctx")?; let t57913 = "save".to_owned(); let t57914 = vec![]; rt.call_method(&t57912, &t57913, t57914)? };
+                        let _ = { let t57915 = rt.global("_assertSame")?; let t57916 = vec![{ let t57917 = read(&v_ctx, "ctx")?; let t57918 = "textAlign".to_owned(); rt.get(&t57917, &t57918)? }, read(&v_old, "old")?, Value::str("ctx.textAlign"), Value::str("old")]; rt.call(&t57915, Value::Undefined, t57916)? };
+                        let _ = { let t57919 = read(&v_ctx, "ctx")?; let t57920 = "restore".to_owned(); let t57921 = vec![]; rt.call_method(&t57919, &t57920, t57921)? };
                         Ok(Value::Undefined)
-                    } }), Value::str("save() does not modify textAlign, for a canvas of size (300, 150).")]; rt.call(&t57743, Value::Undefined, t57744)? };
-            let _ = { let t57772 = rt.global("test")?; let t57773 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
+                    } }), Value::str("save() does not modify textAlign, for a canvas of size (300, 150).")]; rt.call(&t57893, Value::Undefined, t57894)? };
+            let _ = { let t57922 = rt.global("test")?; let t57923 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
                         let v_t = cell(args.get(0).cloned().unwrap_or_default());
                         let v_canvas = binding();
                         let v_ctx = binding();
                         let v_old = binding();
-                        store(&v_canvas, { let t57774 = rt.global("document")?; let t57775 = "createElement".to_owned(); let t57776 = vec![Value::str("canvas")]; rt.call_method(&t57774, &t57775, t57776)? });
-                        let _ = { let t57777 = read(&v_canvas, "canvas")?; let t57778 = "width".to_owned(); let t57779 = Value::Number(0.0); rt.set(&t57777, &t57778, t57779.clone())?; t57779 };
-                        let _ = { let t57780 = read(&v_canvas, "canvas")?; let t57781 = "height".to_owned(); let t57782 = Value::Number(0.0); rt.set(&t57780, &t57781, t57782.clone())?; t57782 };
-                        store(&v_ctx, { let t57783 = read(&v_canvas, "canvas")?; let t57784 = "getContext".to_owned(); let t57785 = vec![Value::str("2d")]; rt.call_method(&t57783, &t57784, t57785)? });
-                        store(&v_old, { let t57786 = read(&v_ctx, "ctx")?; let t57787 = "textAlign".to_owned(); rt.get(&t57786, &t57787)? });
-                        let _ = { let t57788 = read(&v_ctx, "ctx")?; let t57789 = "save".to_owned(); let t57790 = vec![]; rt.call_method(&t57788, &t57789, t57790)? };
-                        let _ = { let t57791 = read(&v_ctx, "ctx")?; let t57792 = "textAlign".to_owned(); let t57793 = Value::str("center"); rt.set(&t57791, &t57792, t57793.clone())?; t57793 };
-                        let _ = { let t57794 = read(&v_ctx, "ctx")?; let t57795 = "restore".to_owned(); let t57796 = vec![]; rt.call_method(&t57794, &t57795, t57796)? };
-                        let _ = { let t57797 = rt.global("_assertSame")?; let t57798 = vec![{ let t57799 = read(&v_ctx, "ctx")?; let t57800 = "textAlign".to_owned(); rt.get(&t57799, &t57800)? }, read(&v_old, "old")?, Value::str("ctx.textAlign"), Value::str("old")]; rt.call(&t57797, Value::Undefined, t57798)? };
+                        store(&v_canvas, { let t57924 = rt.global("document")?; let t57925 = "createElement".to_owned(); let t57926 = vec![Value::str("canvas")]; rt.call_method(&t57924, &t57925, t57926)? });
+                        let _ = { let t57927 = read(&v_canvas, "canvas")?; let t57928 = "width".to_owned(); let t57929 = Value::Number(0.0); rt.set(&t57927, &t57928, t57929.clone())?; t57929 };
+                        let _ = { let t57930 = read(&v_canvas, "canvas")?; let t57931 = "height".to_owned(); let t57932 = Value::Number(0.0); rt.set(&t57930, &t57931, t57932.clone())?; t57932 };
+                        store(&v_ctx, { let t57933 = read(&v_canvas, "canvas")?; let t57934 = "getContext".to_owned(); let t57935 = vec![Value::str("2d")]; rt.call_method(&t57933, &t57934, t57935)? });
+                        store(&v_old, { let t57936 = read(&v_ctx, "ctx")?; let t57937 = "textAlign".to_owned(); rt.get(&t57936, &t57937)? });
+                        let _ = { let t57938 = read(&v_ctx, "ctx")?; let t57939 = "save".to_owned(); let t57940 = vec![]; rt.call_method(&t57938, &t57939, t57940)? };
+                        let _ = { let t57941 = read(&v_ctx, "ctx")?; let t57942 = "textAlign".to_owned(); let t57943 = Value::str("center"); rt.set(&t57941, &t57942, t57943.clone())?; t57943 };
+                        let _ = { let t57944 = read(&v_ctx, "ctx")?; let t57945 = "restore".to_owned(); let t57946 = vec![]; rt.call_method(&t57944, &t57945, t57946)? };
+                        let _ = { let t57947 = rt.global("_assertSame")?; let t57948 = vec![{ let t57949 = read(&v_ctx, "ctx")?; let t57950 = "textAlign".to_owned(); rt.get(&t57949, &t57950)? }, read(&v_old, "old")?, Value::str("ctx.textAlign"), Value::str("old")]; rt.call(&t57947, Value::Undefined, t57948)? };
                         Ok(Value::Undefined)
-                    } }), Value::str("save()/restore() restores textAlign, for a canvas of size (0, 0).")]; rt.call(&t57772, Value::Undefined, t57773)? };
-            let _ = { let t57801 = rt.global("test")?; let t57802 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
+                    } }), Value::str("save()/restore() restores textAlign, for a canvas of size (0, 0).")]; rt.call(&t57922, Value::Undefined, t57923)? };
+            let _ = { let t57951 = rt.global("test")?; let t57952 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
                         let v_t = cell(args.get(0).cloned().unwrap_or_default());
                         let v_canvas = binding();
                         let v_ctx = binding();
                         let v_old = binding();
-                        store(&v_canvas, { let t57803 = rt.global("document")?; let t57804 = "createElement".to_owned(); let t57805 = vec![Value::str("canvas")]; rt.call_method(&t57803, &t57804, t57805)? });
-                        let _ = { let t57806 = read(&v_canvas, "canvas")?; let t57807 = "width".to_owned(); let t57808 = Value::Number(0.0); rt.set(&t57806, &t57807, t57808.clone())?; t57808 };
-                        let _ = { let t57809 = read(&v_canvas, "canvas")?; let t57810 = "height".to_owned(); let t57811 = Value::Number(0.0); rt.set(&t57809, &t57810, t57811.clone())?; t57811 };
-                        store(&v_ctx, { let t57812 = read(&v_canvas, "canvas")?; let t57813 = "getContext".to_owned(); let t57814 = vec![Value::str("2d")]; rt.call_method(&t57812, &t57813, t57814)? });
-                        let _ = { let t57815 = read(&v_ctx, "ctx")?; let t57816 = "textAlign".to_owned(); let t57817 = Value::str("center"); rt.set(&t57815, &t57816, t57817.clone())?; t57817 };
-                        store(&v_old, { let t57818 = read(&v_ctx, "ctx")?; let t57819 = "textAlign".to_owned(); rt.get(&t57818, &t57819)? });
-                        let _ = { let t57820 = read(&v_ctx, "ctx")?; let t57821 = "save".to_owned(); let t57822 = vec![]; rt.call_method(&t57820, &t57821, t57822)? };
-                        let _ = { let t57823 = rt.global("_assertSame")?; let t57824 = vec![{ let t57825 = read(&v_ctx, "ctx")?; let t57826 = "textAlign".to_owned(); rt.get(&t57825, &t57826)? }, read(&v_old, "old")?, Value::str("ctx.textAlign"), Value::str("old")]; rt.call(&t57823, Value::Undefined, t57824)? };
-                        let _ = { let t57827 = read(&v_ctx, "ctx")?; let t57828 = "restore".to_owned(); let t57829 = vec![]; rt.call_method(&t57827, &t57828, t57829)? };
+                        store(&v_canvas, { let t57953 = rt.global("document")?; let t57954 = "createElement".to_owned(); let t57955 = vec![Value::str("canvas")]; rt.call_method(&t57953, &t57954, t57955)? });
+                        let _ = { let t57956 = read(&v_canvas, "canvas")?; let t57957 = "width".to_owned(); let t57958 = Value::Number(0.0); rt.set(&t57956, &t57957, t57958.clone())?; t57958 };
+                        let _ = { let t57959 = read(&v_canvas, "canvas")?; let t57960 = "height".to_owned(); let t57961 = Value::Number(0.0); rt.set(&t57959, &t57960, t57961.clone())?; t57961 };
+                        store(&v_ctx, { let t57962 = read(&v_canvas, "canvas")?; let t57963 = "getContext".to_owned(); let t57964 = vec![Value::str("2d")]; rt.call_method(&t57962, &t57963, t57964)? });
+                        let _ = { let t57965 = read(&v_ctx, "ctx")?; let t57966 = "textAlign".to_owned(); let t57967 = Value::str("center"); rt.set(&t57965, &t57966, t57967.clone())?; t57967 };
+                        store(&v_old, { let t57968 = read(&v_ctx, "ctx")?; let t57969 = "textAlign".to_owned(); rt.get(&t57968, &t57969)? });
+                        let _ = { let t57970 = read(&v_ctx, "ctx")?; let t57971 = "save".to_owned(); let t57972 = vec![]; rt.call_method(&t57970, &t57971, t57972)? };
+                        let _ = { let t57973 = rt.global("_assertSame")?; let t57974 = vec![{ let t57975 = read(&v_ctx, "ctx")?; let t57976 = "textAlign".to_owned(); rt.get(&t57975, &t57976)? }, read(&v_old, "old")?, Value::str("ctx.textAlign"), Value::str("old")]; rt.call(&t57973, Value::Undefined, t57974)? };
+                        let _ = { let t57977 = read(&v_ctx, "ctx")?; let t57978 = "restore".to_owned(); let t57979 = vec![]; rt.call_method(&t57977, &t57978, t57979)? };
                         Ok(Value::Undefined)
-                    } }), Value::str("save() does not modify textAlign, for a canvas of size (0, 0).")]; rt.call(&t57801, Value::Undefined, t57802)? };
+                    } }), Value::str("save() does not modify textAlign, for a canvas of size (0, 0).")]; rt.call(&t57951, Value::Undefined, t57952)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -1475,70 +1475,70 @@ fn page_2d_state_saverestore_textbaseline() {
         let e1 = match rt.element("h1", &[], None) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(error) = rt.text("2d.state.saverestore.textBaseline", Some(&e1)) { rt.unsupported_page(&format!("{error:?}")); return; }
         if let Err(thrown) = (|| -> Res {
-            let _ = { let t57830 = rt.global("test")?; let t57831 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
+            let _ = { let t57980 = rt.global("test")?; let t57981 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
                         let v_t = cell(args.get(0).cloned().unwrap_or_default());
                         let v_canvas = binding();
                         let v_ctx = binding();
                         let v_old = binding();
-                        store(&v_canvas, { let t57832 = rt.global("document")?; let t57833 = "createElement".to_owned(); let t57834 = vec![Value::str("canvas")]; rt.call_method(&t57832, &t57833, t57834)? });
-                        let _ = { let t57835 = read(&v_canvas, "canvas")?; let t57836 = "width".to_owned(); let t57837 = Value::Number(300.0); rt.set(&t57835, &t57836, t57837.clone())?; t57837 };
-                        let _ = { let t57838 = read(&v_canvas, "canvas")?; let t57839 = "height".to_owned(); let t57840 = Value::Number(150.0); rt.set(&t57838, &t57839, t57840.clone())?; t57840 };
-                        store(&v_ctx, { let t57841 = read(&v_canvas, "canvas")?; let t57842 = "getContext".to_owned(); let t57843 = vec![Value::str("2d")]; rt.call_method(&t57841, &t57842, t57843)? });
-                        store(&v_old, { let t57844 = read(&v_ctx, "ctx")?; let t57845 = "textBaseline".to_owned(); rt.get(&t57844, &t57845)? });
-                        let _ = { let t57846 = read(&v_ctx, "ctx")?; let t57847 = "save".to_owned(); let t57848 = vec![]; rt.call_method(&t57846, &t57847, t57848)? };
-                        let _ = { let t57849 = read(&v_ctx, "ctx")?; let t57850 = "textBaseline".to_owned(); let t57851 = Value::str("bottom"); rt.set(&t57849, &t57850, t57851.clone())?; t57851 };
-                        let _ = { let t57852 = read(&v_ctx, "ctx")?; let t57853 = "restore".to_owned(); let t57854 = vec![]; rt.call_method(&t57852, &t57853, t57854)? };
-                        let _ = { let t57855 = rt.global("_assertSame")?; let t57856 = vec![{ let t57857 = read(&v_ctx, "ctx")?; let t57858 = "textBaseline".to_owned(); rt.get(&t57857, &t57858)? }, read(&v_old, "old")?, Value::str("ctx.textBaseline"), Value::str("old")]; rt.call(&t57855, Value::Undefined, t57856)? };
+                        store(&v_canvas, { let t57982 = rt.global("document")?; let t57983 = "createElement".to_owned(); let t57984 = vec![Value::str("canvas")]; rt.call_method(&t57982, &t57983, t57984)? });
+                        let _ = { let t57985 = read(&v_canvas, "canvas")?; let t57986 = "width".to_owned(); let t57987 = Value::Number(300.0); rt.set(&t57985, &t57986, t57987.clone())?; t57987 };
+                        let _ = { let t57988 = read(&v_canvas, "canvas")?; let t57989 = "height".to_owned(); let t57990 = Value::Number(150.0); rt.set(&t57988, &t57989, t57990.clone())?; t57990 };
+                        store(&v_ctx, { let t57991 = read(&v_canvas, "canvas")?; let t57992 = "getContext".to_owned(); let t57993 = vec![Value::str("2d")]; rt.call_method(&t57991, &t57992, t57993)? });
+                        store(&v_old, { let t57994 = read(&v_ctx, "ctx")?; let t57995 = "textBaseline".to_owned(); rt.get(&t57994, &t57995)? });
+                        let _ = { let t57996 = read(&v_ctx, "ctx")?; let t57997 = "save".to_owned(); let t57998 = vec![]; rt.call_method(&t57996, &t57997, t57998)? };
+                        let _ = { let t57999 = read(&v_ctx, "ctx")?; let t58000 = "textBaseline".to_owned(); let t58001 = Value::str("bottom"); rt.set(&t57999, &t58000, t58001.clone())?; t58001 };
+                        let _ = { let t58002 = read(&v_ctx, "ctx")?; let t58003 = "restore".to_owned(); let t58004 = vec![]; rt.call_method(&t58002, &t58003, t58004)? };
+                        let _ = { let t58005 = rt.global("_assertSame")?; let t58006 = vec![{ let t58007 = read(&v_ctx, "ctx")?; let t58008 = "textBaseline".to_owned(); rt.get(&t58007, &t58008)? }, read(&v_old, "old")?, Value::str("ctx.textBaseline"), Value::str("old")]; rt.call(&t58005, Value::Undefined, t58006)? };
                         Ok(Value::Undefined)
-                    } }), Value::str("save()/restore() restores textBaseline, for a canvas of size (300, 150).")]; rt.call(&t57830, Value::Undefined, t57831)? };
-            let _ = { let t57859 = rt.global("test")?; let t57860 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
+                    } }), Value::str("save()/restore() restores textBaseline, for a canvas of size (300, 150).")]; rt.call(&t57980, Value::Undefined, t57981)? };
+            let _ = { let t58009 = rt.global("test")?; let t58010 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
                         let v_t = cell(args.get(0).cloned().unwrap_or_default());
                         let v_canvas = binding();
                         let v_ctx = binding();
                         let v_old = binding();
-                        store(&v_canvas, { let t57861 = rt.global("document")?; let t57862 = "createElement".to_owned(); let t57863 = vec![Value::str("canvas")]; rt.call_method(&t57861, &t57862, t57863)? });
-                        let _ = { let t57864 = read(&v_canvas, "canvas")?; let t57865 = "width".to_owned(); let t57866 = Value::Number(300.0); rt.set(&t57864, &t57865, t57866.clone())?; t57866 };
-                        let _ = { let t57867 = read(&v_canvas, "canvas")?; let t57868 = "height".to_owned(); let t57869 = Value::Number(150.0); rt.set(&t57867, &t57868, t57869.clone())?; t57869 };
-                        store(&v_ctx, { let t57870 = read(&v_canvas, "canvas")?; let t57871 = "getContext".to_owned(); let t57872 = vec![Value::str("2d")]; rt.call_method(&t57870, &t57871, t57872)? });
-                        let _ = { let t57873 = read(&v_ctx, "ctx")?; let t57874 = "textBaseline".to_owned(); let t57875 = Value::str("bottom"); rt.set(&t57873, &t57874, t57875.clone())?; t57875 };
-                        store(&v_old, { let t57876 = read(&v_ctx, "ctx")?; let t57877 = "textBaseline".to_owned(); rt.get(&t57876, &t57877)? });
-                        let _ = { let t57878 = read(&v_ctx, "ctx")?; let t57879 = "save".to_owned(); let t57880 = vec![]; rt.call_method(&t57878, &t57879, t57880)? };
-                        let _ = { let t57881 = rt.global("_assertSame")?; let t57882 = vec![{ let t57883 = read(&v_ctx, "ctx")?; let t57884 = "textBaseline".to_owned(); rt.get(&t57883, &t57884)? }, read(&v_old, "old")?, Value::str("ctx.textBaseline"), Value::str("old")]; rt.call(&t57881, Value::Undefined, t57882)? };
-                        let _ = { let t57885 = read(&v_ctx, "ctx")?; let t57886 = "restore".to_owned(); let t57887 = vec![]; rt.call_method(&t57885, &t57886, t57887)? };
+                        store(&v_canvas, { let t58011 = rt.global("document")?; let t58012 = "createElement".to_owned(); let t58013 = vec![Value::str("canvas")]; rt.call_method(&t58011, &t58012, t58013)? });
+                        let _ = { let t58014 = read(&v_canvas, "canvas")?; let t58015 = "width".to_owned(); let t58016 = Value::Number(300.0); rt.set(&t58014, &t58015, t58016.clone())?; t58016 };
+                        let _ = { let t58017 = read(&v_canvas, "canvas")?; let t58018 = "height".to_owned(); let t58019 = Value::Number(150.0); rt.set(&t58017, &t58018, t58019.clone())?; t58019 };
+                        store(&v_ctx, { let t58020 = read(&v_canvas, "canvas")?; let t58021 = "getContext".to_owned(); let t58022 = vec![Value::str("2d")]; rt.call_method(&t58020, &t58021, t58022)? });
+                        let _ = { let t58023 = read(&v_ctx, "ctx")?; let t58024 = "textBaseline".to_owned(); let t58025 = Value::str("bottom"); rt.set(&t58023, &t58024, t58025.clone())?; t58025 };
+                        store(&v_old, { let t58026 = read(&v_ctx, "ctx")?; let t58027 = "textBaseline".to_owned(); rt.get(&t58026, &t58027)? });
+                        let _ = { let t58028 = read(&v_ctx, "ctx")?; let t58029 = "save".to_owned(); let t58030 = vec![]; rt.call_method(&t58028, &t58029, t58030)? };
+                        let _ = { let t58031 = rt.global("_assertSame")?; let t58032 = vec![{ let t58033 = read(&v_ctx, "ctx")?; let t58034 = "textBaseline".to_owned(); rt.get(&t58033, &t58034)? }, read(&v_old, "old")?, Value::str("ctx.textBaseline"), Value::str("old")]; rt.call(&t58031, Value::Undefined, t58032)? };
+                        let _ = { let t58035 = read(&v_ctx, "ctx")?; let t58036 = "restore".to_owned(); let t58037 = vec![]; rt.call_method(&t58035, &t58036, t58037)? };
                         Ok(Value::Undefined)
-                    } }), Value::str("save() does not modify textBaseline, for a canvas of size (300, 150).")]; rt.call(&t57859, Value::Undefined, t57860)? };
-            let _ = { let t57888 = rt.global("test")?; let t57889 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
+                    } }), Value::str("save() does not modify textBaseline, for a canvas of size (300, 150).")]; rt.call(&t58009, Value::Undefined, t58010)? };
+            let _ = { let t58038 = rt.global("test")?; let t58039 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
                         let v_t = cell(args.get(0).cloned().unwrap_or_default());
                         let v_canvas = binding();
                         let v_ctx = binding();
                         let v_old = binding();
-                        store(&v_canvas, { let t57890 = rt.global("document")?; let t57891 = "createElement".to_owned(); let t57892 = vec![Value::str("canvas")]; rt.call_method(&t57890, &t57891, t57892)? });
-                        let _ = { let t57893 = read(&v_canvas, "canvas")?; let t57894 = "width".to_owned(); let t57895 = Value::Number(0.0); rt.set(&t57893, &t57894, t57895.clone())?; t57895 };
-                        let _ = { let t57896 = read(&v_canvas, "canvas")?; let t57897 = "height".to_owned(); let t57898 = Value::Number(0.0); rt.set(&t57896, &t57897, t57898.clone())?; t57898 };
-                        store(&v_ctx, { let t57899 = read(&v_canvas, "canvas")?; let t57900 = "getContext".to_owned(); let t57901 = vec![Value::str("2d")]; rt.call_method(&t57899, &t57900, t57901)? });
-                        store(&v_old, { let t57902 = read(&v_ctx, "ctx")?; let t57903 = "textBaseline".to_owned(); rt.get(&t57902, &t57903)? });
-                        let _ = { let t57904 = read(&v_ctx, "ctx")?; let t57905 = "save".to_owned(); let t57906 = vec![]; rt.call_method(&t57904, &t57905, t57906)? };
-                        let _ = { let t57907 = read(&v_ctx, "ctx")?; let t57908 = "textBaseline".to_owned(); let t57909 = Value::str("bottom"); rt.set(&t57907, &t57908, t57909.clone())?; t57909 };
-                        let _ = { let t57910 = read(&v_ctx, "ctx")?; let t57911 = "restore".to_owned(); let t57912 = vec![]; rt.call_method(&t57910, &t57911, t57912)? };
-                        let _ = { let t57913 = rt.global("_assertSame")?; let t57914 = vec![{ let t57915 = read(&v_ctx, "ctx")?; let t57916 = "textBaseline".to_owned(); rt.get(&t57915, &t57916)? }, read(&v_old, "old")?, Value::str("ctx.textBaseline"), Value::str("old")]; rt.call(&t57913, Value::Undefined, t57914)? };
+                        store(&v_canvas, { let t58040 = rt.global("document")?; let t58041 = "createElement".to_owned(); let t58042 = vec![Value::str("canvas")]; rt.call_method(&t58040, &t58041, t58042)? });
+                        let _ = { let t58043 = read(&v_canvas, "canvas")?; let t58044 = "width".to_owned(); let t58045 = Value::Number(0.0); rt.set(&t58043, &t58044, t58045.clone())?; t58045 };
+                        let _ = { let t58046 = read(&v_canvas, "canvas")?; let t58047 = "height".to_owned(); let t58048 = Value::Number(0.0); rt.set(&t58046, &t58047, t58048.clone())?; t58048 };
+                        store(&v_ctx, { let t58049 = read(&v_canvas, "canvas")?; let t58050 = "getContext".to_owned(); let t58051 = vec![Value::str("2d")]; rt.call_method(&t58049, &t58050, t58051)? });
+                        store(&v_old, { let t58052 = read(&v_ctx, "ctx")?; let t58053 = "textBaseline".to_owned(); rt.get(&t58052, &t58053)? });
+                        let _ = { let t58054 = read(&v_ctx, "ctx")?; let t58055 = "save".to_owned(); let t58056 = vec![]; rt.call_method(&t58054, &t58055, t58056)? };
+                        let _ = { let t58057 = read(&v_ctx, "ctx")?; let t58058 = "textBaseline".to_owned(); let t58059 = Value::str("bottom"); rt.set(&t58057, &t58058, t58059.clone())?; t58059 };
+                        let _ = { let t58060 = read(&v_ctx, "ctx")?; let t58061 = "restore".to_owned(); let t58062 = vec![]; rt.call_method(&t58060, &t58061, t58062)? };
+                        let _ = { let t58063 = rt.global("_assertSame")?; let t58064 = vec![{ let t58065 = read(&v_ctx, "ctx")?; let t58066 = "textBaseline".to_owned(); rt.get(&t58065, &t58066)? }, read(&v_old, "old")?, Value::str("ctx.textBaseline"), Value::str("old")]; rt.call(&t58063, Value::Undefined, t58064)? };
                         Ok(Value::Undefined)
-                    } }), Value::str("save()/restore() restores textBaseline, for a canvas of size (0, 0).")]; rt.call(&t57888, Value::Undefined, t57889)? };
-            let _ = { let t57917 = rt.global("test")?; let t57918 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
+                    } }), Value::str("save()/restore() restores textBaseline, for a canvas of size (0, 0).")]; rt.call(&t58038, Value::Undefined, t58039)? };
+            let _ = { let t58067 = rt.global("test")?; let t58068 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
                         let v_t = cell(args.get(0).cloned().unwrap_or_default());
                         let v_canvas = binding();
                         let v_ctx = binding();
                         let v_old = binding();
-                        store(&v_canvas, { let t57919 = rt.global("document")?; let t57920 = "createElement".to_owned(); let t57921 = vec![Value::str("canvas")]; rt.call_method(&t57919, &t57920, t57921)? });
-                        let _ = { let t57922 = read(&v_canvas, "canvas")?; let t57923 = "width".to_owned(); let t57924 = Value::Number(0.0); rt.set(&t57922, &t57923, t57924.clone())?; t57924 };
-                        let _ = { let t57925 = read(&v_canvas, "canvas")?; let t57926 = "height".to_owned(); let t57927 = Value::Number(0.0); rt.set(&t57925, &t57926, t57927.clone())?; t57927 };
-                        store(&v_ctx, { let t57928 = read(&v_canvas, "canvas")?; let t57929 = "getContext".to_owned(); let t57930 = vec![Value::str("2d")]; rt.call_method(&t57928, &t57929, t57930)? });
-                        let _ = { let t57931 = read(&v_ctx, "ctx")?; let t57932 = "textBaseline".to_owned(); let t57933 = Value::str("bottom"); rt.set(&t57931, &t57932, t57933.clone())?; t57933 };
-                        store(&v_old, { let t57934 = read(&v_ctx, "ctx")?; let t57935 = "textBaseline".to_owned(); rt.get(&t57934, &t57935)? });
-                        let _ = { let t57936 = read(&v_ctx, "ctx")?; let t57937 = "save".to_owned(); let t57938 = vec![]; rt.call_method(&t57936, &t57937, t57938)? };
-                        let _ = { let t57939 = rt.global("_assertSame")?; let t57940 = vec![{ let t57941 = read(&v_ctx, "ctx")?; let t57942 = "textBaseline".to_owned(); rt.get(&t57941, &t57942)? }, read(&v_old, "old")?, Value::str("ctx.textBaseline"), Value::str("old")]; rt.call(&t57939, Value::Undefined, t57940)? };
-                        let _ = { let t57943 = read(&v_ctx, "ctx")?; let t57944 = "restore".to_owned(); let t57945 = vec![]; rt.call_method(&t57943, &t57944, t57945)? };
+                        store(&v_canvas, { let t58069 = rt.global("document")?; let t58070 = "createElement".to_owned(); let t58071 = vec![Value::str("canvas")]; rt.call_method(&t58069, &t58070, t58071)? });
+                        let _ = { let t58072 = read(&v_canvas, "canvas")?; let t58073 = "width".to_owned(); let t58074 = Value::Number(0.0); rt.set(&t58072, &t58073, t58074.clone())?; t58074 };
+                        let _ = { let t58075 = read(&v_canvas, "canvas")?; let t58076 = "height".to_owned(); let t58077 = Value::Number(0.0); rt.set(&t58075, &t58076, t58077.clone())?; t58077 };
+                        store(&v_ctx, { let t58078 = read(&v_canvas, "canvas")?; let t58079 = "getContext".to_owned(); let t58080 = vec![Value::str("2d")]; rt.call_method(&t58078, &t58079, t58080)? });
+                        let _ = { let t58081 = read(&v_ctx, "ctx")?; let t58082 = "textBaseline".to_owned(); let t58083 = Value::str("bottom"); rt.set(&t58081, &t58082, t58083.clone())?; t58083 };
+                        store(&v_old, { let t58084 = read(&v_ctx, "ctx")?; let t58085 = "textBaseline".to_owned(); rt.get(&t58084, &t58085)? });
+                        let _ = { let t58086 = read(&v_ctx, "ctx")?; let t58087 = "save".to_owned(); let t58088 = vec![]; rt.call_method(&t58086, &t58087, t58088)? };
+                        let _ = { let t58089 = rt.global("_assertSame")?; let t58090 = vec![{ let t58091 = read(&v_ctx, "ctx")?; let t58092 = "textBaseline".to_owned(); rt.get(&t58091, &t58092)? }, read(&v_old, "old")?, Value::str("ctx.textBaseline"), Value::str("old")]; rt.call(&t58089, Value::Undefined, t58090)? };
+                        let _ = { let t58093 = read(&v_ctx, "ctx")?; let t58094 = "restore".to_owned(); let t58095 = vec![]; rt.call_method(&t58093, &t58094, t58095)? };
                         Ok(Value::Undefined)
-                    } }), Value::str("save() does not modify textBaseline, for a canvas of size (0, 0).")]; rt.call(&t57917, Value::Undefined, t57918)? };
+                    } }), Value::str("save() does not modify textBaseline, for a canvas of size (0, 0).")]; rt.call(&t58067, Value::Undefined, t58068)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -1572,20 +1572,20 @@ fn page_2d_state_saverestore_transformation() {
         let e8 = match rt.element("img", &[("src", "/images/green-100x50.png"), ("class", "output expected"), ("id", "expected"), ("alt", "")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         let e9 = match rt.element("ul", &[("id", "d")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t57946 = rt.global("async_test")?; let t57947 = vec![Value::str("save()/restore() affects the current transformation matrix")]; rt.call(&t57946, Value::Undefined, t57947)? });
-            let _ = { let t57948 = rt.global("_addTest")?; let t57949 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t58096 = rt.global("async_test")?; let t58097 = vec![Value::str("save()/restore() affects the current transformation matrix")]; rt.call(&t58096, Value::Undefined, t58097)? });
+            let _ = { let t58098 = rt.global("_addTest")?; let t58099 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
-                        let _ = { let t57950 = load(&v_ctx); let t57951 = "fillStyle".to_owned(); let t57952 = Value::str("#0f0"); rt.set(&t57950, &t57951, t57952.clone())?; t57952 };
-                        let _ = { let t57953 = load(&v_ctx); let t57954 = "fillRect".to_owned(); let t57955 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t57953, &t57954, t57955)? };
-                        let _ = { let t57956 = load(&v_ctx); let t57957 = "save".to_owned(); let t57958 = vec![]; rt.call_method(&t57956, &t57957, t57958)? };
-                        let _ = { let t57959 = load(&v_ctx); let t57960 = "translate".to_owned(); let t57961 = vec![Value::Number(200.0), Value::Number(0.0)]; rt.call_method(&t57959, &t57960, t57961)? };
-                        let _ = { let t57962 = load(&v_ctx); let t57963 = "restore".to_owned(); let t57964 = vec![]; rt.call_method(&t57962, &t57963, t57964)? };
-                        let _ = { let t57965 = load(&v_ctx); let t57966 = "fillStyle".to_owned(); let t57967 = Value::str("#f00"); rt.set(&t57965, &t57966, t57967.clone())?; t57967 };
-                        let _ = { let t57968 = load(&v_ctx); let t57969 = "fillRect".to_owned(); let t57970 = vec![rt.negate(&Value::Number(200.0))?, Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t57968, &t57969, t57970)? };
-                        let _ = { let t57971 = rt.global("_assertPixel")?; let t57972 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t57971, Value::Undefined, t57972)? };
+                        let _ = { let t58100 = load(&v_ctx); let t58101 = "fillStyle".to_owned(); let t58102 = Value::str("#0f0"); rt.set(&t58100, &t58101, t58102.clone())?; t58102 };
+                        let _ = { let t58103 = load(&v_ctx); let t58104 = "fillRect".to_owned(); let t58105 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t58103, &t58104, t58105)? };
+                        let _ = { let t58106 = load(&v_ctx); let t58107 = "save".to_owned(); let t58108 = vec![]; rt.call_method(&t58106, &t58107, t58108)? };
+                        let _ = { let t58109 = load(&v_ctx); let t58110 = "translate".to_owned(); let t58111 = vec![Value::Number(200.0), Value::Number(0.0)]; rt.call_method(&t58109, &t58110, t58111)? };
+                        let _ = { let t58112 = load(&v_ctx); let t58113 = "restore".to_owned(); let t58114 = vec![]; rt.call_method(&t58112, &t58113, t58114)? };
+                        let _ = { let t58115 = load(&v_ctx); let t58116 = "fillStyle".to_owned(); let t58117 = Value::str("#f00"); rt.set(&t58115, &t58116, t58117.clone())?; t58117 };
+                        let _ = { let t58118 = load(&v_ctx); let t58119 = "fillRect".to_owned(); let t58120 = vec![rt.negate(&Value::Number(200.0))?, Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t58118, &t58119, t58120)? };
+                        let _ = { let t58121 = rt.global("_assertPixel")?; let t58122 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t58121, Value::Undefined, t58122)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t57948, Value::Undefined, t57949)? };
+                    } })]; rt.call(&t58098, Value::Undefined, t58099)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -1615,26 +1615,26 @@ fn page_2d_state_saverestore_underflow() {
         if let Err(error) = rt.text("FAIL (fallback content)", Some(&e5)) { rt.unsupported_page(&format!("{error:?}")); return; }
         let e6 = match rt.element("ul", &[("id", "d")], None) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t57973 = rt.global("async_test")?; let t57974 = vec![Value::str("restore() with an empty stack has no effect")]; rt.call(&t57973, Value::Undefined, t57974)? });
-            let _ = { let t57975 = rt.global("_addTest")?; let t57976 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t58123 = rt.global("async_test")?; let t58124 = vec![Value::str("restore() with an empty stack has no effect")]; rt.call(&t58123, Value::Undefined, t58124)? });
+            let _ = { let t58125 = rt.global("_addTest")?; let t58126 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
                         let v_i = cell(Value::Undefined);
                         {
                             store(&v_i, Value::Number(0.0));
                             'l174: loop {
-                                if !rt.truthy(&{ let t57977 = load(&v_i); let t57978 = Value::Number(16.0); rt.binary("<", &t57977, &t57978)? }) { break 'l174; }
+                                if !rt.truthy(&{ let t58127 = load(&v_i); let t58128 = Value::Number(16.0); rt.binary("<", &t58127, &t58128)? }) { break 'l174; }
                                 'c174: {
-                                    let _ = { let t57979 = load(&v_ctx); let t57980 = "restore".to_owned(); let t57981 = vec![]; rt.call_method(&t57979, &t57980, t57981)? };
+                                    let _ = { let t58129 = load(&v_ctx); let t58130 = "restore".to_owned(); let t58131 = vec![]; rt.call_method(&t58129, &t58130, t58131)? };
                                 }
-                                let _ = { let t57982 = rt.to_number(&load(&v_i))?; let t57983 = Value::Number(t57982 + 1.0); store(&v_i, t57983.clone()); t57983 };
+                                let _ = { let t58132 = rt.to_number(&load(&v_i))?; let t58133 = Value::Number(t58132 + 1.0); store(&v_i, t58133.clone()); t58133 };
                             }
                         }
-                        let _ = { let t57984 = load(&v_ctx); let t57985 = "lineWidth".to_owned(); let t57986 = Value::Number(0.5); rt.set(&t57984, &t57985, t57986.clone())?; t57986 };
-                        let _ = { let t57987 = load(&v_ctx); let t57988 = "restore".to_owned(); let t57989 = vec![]; rt.call_method(&t57987, &t57988, t57989)? };
-                        let _ = { let t57990 = rt.global("_assertSame")?; let t57991 = vec![{ let t57992 = load(&v_ctx); let t57993 = "lineWidth".to_owned(); rt.get(&t57992, &t57993)? }, Value::Number(0.5), Value::str("ctx.lineWidth"), Value::str("0.5")]; rt.call(&t57990, Value::Undefined, t57991)? };
+                        let _ = { let t58134 = load(&v_ctx); let t58135 = "lineWidth".to_owned(); let t58136 = Value::Number(0.5); rt.set(&t58134, &t58135, t58136.clone())?; t58136 };
+                        let _ = { let t58137 = load(&v_ctx); let t58138 = "restore".to_owned(); let t58139 = vec![]; rt.call_method(&t58137, &t58138, t58139)? };
+                        let _ = { let t58140 = rt.global("_assertSame")?; let t58141 = vec![{ let t58142 = load(&v_ctx); let t58143 = "lineWidth".to_owned(); rt.get(&t58142, &t58143)? }, Value::Number(0.5), Value::str("ctx.lineWidth"), Value::str("0.5")]; rt.call(&t58140, Value::Undefined, t58141)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t57975, Value::Undefined, t57976)? };
+                    } })]; rt.call(&t58125, Value::Undefined, t58126)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);

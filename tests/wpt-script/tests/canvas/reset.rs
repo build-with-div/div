@@ -24,22 +24,22 @@ fn page_2d_reset_basic() {
         if let Err(error) = rt.text("FAIL (fallback content)", Some(&e5)) { rt.unsupported_page(&format!("{error:?}")); return; }
         let e6 = match rt.element("ul", &[("id", "d")], None) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t33540 = rt.global("async_test")?; let t33541 = vec![Value::str("reset clears to transparent black")]; rt.call(&t33540, Value::Undefined, t33541)? });
-            let _ = { let t33542 = rt.global("_addTest")?; let t33543 = vec![Value::function("", { let v_t = v_t.clone(); move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t33690 = rt.global("async_test")?; let t33691 = vec![Value::str("reset clears to transparent black")]; rt.call(&t33690, Value::Undefined, t33691)? });
+            let _ = { let t33692 = rt.global("_addTest")?; let t33693 = vec![Value::function("", { let v_t = v_t.clone(); move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
-                        let _ = { let t33544 = load(&v_ctx); let t33545 = "fillStyle".to_owned(); let t33546 = Value::str("#f00"); rt.set(&t33544, &t33545, t33546.clone())?; t33546 };
-                        let _ = { let t33547 = load(&v_ctx); let t33548 = "fillRect".to_owned(); let t33557 = vec![Value::Number(0.0), Value::Number(0.0), { let t33549 = { let t33551 = load(&v_ctx); let t33552 = "canvas".to_owned(); rt.get(&t33551, &t33552)? }; let t33550 = "width".to_owned(); rt.get(&t33549, &t33550)? }, { let t33553 = { let t33555 = load(&v_ctx); let t33556 = "canvas".to_owned(); rt.get(&t33555, &t33556)? }; let t33554 = "height".to_owned(); rt.get(&t33553, &t33554)? }]; rt.call_method(&t33547, &t33548, t33557)? };
-                        let _ = { let t33558 = load(&v_ctx); let t33559 = "reset".to_owned(); let t33560 = vec![]; rt.call_method(&t33558, &t33559, t33560)? };
-                        let _ = { let t33561 = rt.global("_assertPixel")?; let t33562 = vec![load(&v_canvas), Value::Number(0.0), Value::Number(0.0), Value::Number(0.0), Value::Number(0.0), Value::Number(0.0), Value::Number(0.0)]; rt.call(&t33561, Value::Undefined, t33562)? };
-                        let _ = { let t33563 = rt.global("_assertPixel")?; let t33564 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(0.0), Value::Number(0.0), Value::Number(0.0), Value::Number(0.0)]; rt.call(&t33563, Value::Undefined, t33564)? };
-                        let _ = { let t33565 = rt.global("_assertPixel")?; let t33566 = vec![load(&v_canvas), Value::Number(25.0), Value::Number(50.0), Value::Number(0.0), Value::Number(0.0), Value::Number(0.0), Value::Number(0.0)]; rt.call(&t33565, Value::Undefined, t33566)? };
-                        let _ = { let t33567 = rt.global("_assertPixel")?; let t33568 = vec![load(&v_canvas), Value::Number(100.0), Value::Number(50.0), Value::Number(0.0), Value::Number(0.0), Value::Number(0.0), Value::Number(0.0)]; rt.call(&t33567, Value::Undefined, t33568)? };
-                        let _ = { let t33569 = rt.global("_assertPixel")?; let t33570 = vec![load(&v_canvas), Value::Number(0.0), Value::Number(50.0), Value::Number(0.0), Value::Number(0.0), Value::Number(0.0), Value::Number(0.0)]; rt.call(&t33569, Value::Undefined, t33570)? };
-                        let _ = { let t33571 = rt.global("_assertPixel")?; let t33572 = vec![load(&v_canvas), Value::Number(100.0), Value::Number(0.0), Value::Number(0.0), Value::Number(0.0), Value::Number(0.0), Value::Number(0.0)]; rt.call(&t33571, Value::Undefined, t33572)? };
-                        let _ = { let t33573 = load(&v_t); let t33574 = "done".to_owned(); let t33575 = vec![]; rt.call_method(&t33573, &t33574, t33575)? };
+                        let _ = { let t33694 = load(&v_ctx); let t33695 = "fillStyle".to_owned(); let t33696 = Value::str("#f00"); rt.set(&t33694, &t33695, t33696.clone())?; t33696 };
+                        let _ = { let t33697 = load(&v_ctx); let t33698 = "fillRect".to_owned(); let t33707 = vec![Value::Number(0.0), Value::Number(0.0), { let t33699 = { let t33701 = load(&v_ctx); let t33702 = "canvas".to_owned(); rt.get(&t33701, &t33702)? }; let t33700 = "width".to_owned(); rt.get(&t33699, &t33700)? }, { let t33703 = { let t33705 = load(&v_ctx); let t33706 = "canvas".to_owned(); rt.get(&t33705, &t33706)? }; let t33704 = "height".to_owned(); rt.get(&t33703, &t33704)? }]; rt.call_method(&t33697, &t33698, t33707)? };
+                        let _ = { let t33708 = load(&v_ctx); let t33709 = "reset".to_owned(); let t33710 = vec![]; rt.call_method(&t33708, &t33709, t33710)? };
+                        let _ = { let t33711 = rt.global("_assertPixel")?; let t33712 = vec![load(&v_canvas), Value::Number(0.0), Value::Number(0.0), Value::Number(0.0), Value::Number(0.0), Value::Number(0.0), Value::Number(0.0)]; rt.call(&t33711, Value::Undefined, t33712)? };
+                        let _ = { let t33713 = rt.global("_assertPixel")?; let t33714 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(0.0), Value::Number(0.0), Value::Number(0.0), Value::Number(0.0)]; rt.call(&t33713, Value::Undefined, t33714)? };
+                        let _ = { let t33715 = rt.global("_assertPixel")?; let t33716 = vec![load(&v_canvas), Value::Number(25.0), Value::Number(50.0), Value::Number(0.0), Value::Number(0.0), Value::Number(0.0), Value::Number(0.0)]; rt.call(&t33715, Value::Undefined, t33716)? };
+                        let _ = { let t33717 = rt.global("_assertPixel")?; let t33718 = vec![load(&v_canvas), Value::Number(100.0), Value::Number(50.0), Value::Number(0.0), Value::Number(0.0), Value::Number(0.0), Value::Number(0.0)]; rt.call(&t33717, Value::Undefined, t33718)? };
+                        let _ = { let t33719 = rt.global("_assertPixel")?; let t33720 = vec![load(&v_canvas), Value::Number(0.0), Value::Number(50.0), Value::Number(0.0), Value::Number(0.0), Value::Number(0.0), Value::Number(0.0)]; rt.call(&t33719, Value::Undefined, t33720)? };
+                        let _ = { let t33721 = rt.global("_assertPixel")?; let t33722 = vec![load(&v_canvas), Value::Number(100.0), Value::Number(0.0), Value::Number(0.0), Value::Number(0.0), Value::Number(0.0), Value::Number(0.0)]; rt.call(&t33721, Value::Undefined, t33722)? };
+                        let _ = { let t33723 = load(&v_t); let t33724 = "done".to_owned(); let t33725 = vec![]; rt.call_method(&t33723, &t33724, t33725)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t33542, Value::Undefined, t33543)? };
+                    } })]; rt.call(&t33692, Value::Undefined, t33693)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -69,18 +69,18 @@ fn page_2d_reset_state_direction() {
         if let Err(error) = rt.text("FAIL (fallback content)", Some(&e5)) { rt.unsupported_page(&format!("{error:?}")); return; }
         let e6 = match rt.element("ul", &[("id", "d")], None) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t33576 = rt.global("async_test")?; let t33577 = vec![Value::str("check that the state is reset")]; rt.call(&t33576, Value::Undefined, t33577)? });
-            let _ = { let t33578 = rt.global("_addTest")?; let t33579 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t33726 = rt.global("async_test")?; let t33727 = vec![Value::str("check that the state is reset")]; rt.call(&t33726, Value::Undefined, t33727)? });
+            let _ = { let t33728 = rt.global("_addTest")?; let t33729 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
                         let v_default_value = binding();
-                        store(&v_default_value, { let t33580 = load(&v_ctx); let t33581 = "direction".to_owned(); rt.get(&t33580, &t33581)? });
-                        let _ = { let t33582 = load(&v_ctx); let t33583 = "direction".to_owned(); let t33584 = Value::str("rtl"); rt.set(&t33582, &t33583, t33584.clone())?; t33584 };
-                        let _ = { let t33585 = rt.global("_assert")?; let t33586 = vec![{ let t33587 = { let t33589 = load(&v_ctx); let t33590 = "direction".to_owned(); rt.get(&t33589, &t33590)? }; let t33588 = Value::str("rtl"); rt.binary("==", &t33587, &t33588)? }, Value::str("ctx.direction == 'rtl'")]; rt.call(&t33585, Value::Undefined, t33586)? };
-                        let _ = { let t33591 = load(&v_ctx); let t33592 = "reset".to_owned(); let t33593 = vec![]; rt.call_method(&t33591, &t33592, t33593)? };
-                        let _ = { let t33594 = rt.global("_assert")?; let t33595 = vec![{ let t33596 = { let t33598 = load(&v_ctx); let t33599 = "direction".to_owned(); rt.get(&t33598, &t33599)? }; let t33597 = read(&v_default_value, "default_value")?; rt.binary("==", &t33596, &t33597)? }, Value::str("ctx.direction == default_value")]; rt.call(&t33594, Value::Undefined, t33595)? };
+                        store(&v_default_value, { let t33730 = load(&v_ctx); let t33731 = "direction".to_owned(); rt.get(&t33730, &t33731)? });
+                        let _ = { let t33732 = load(&v_ctx); let t33733 = "direction".to_owned(); let t33734 = Value::str("rtl"); rt.set(&t33732, &t33733, t33734.clone())?; t33734 };
+                        let _ = { let t33735 = rt.global("_assert")?; let t33736 = vec![{ let t33737 = { let t33739 = load(&v_ctx); let t33740 = "direction".to_owned(); rt.get(&t33739, &t33740)? }; let t33738 = Value::str("rtl"); rt.binary("==", &t33737, &t33738)? }, Value::str("ctx.direction == 'rtl'")]; rt.call(&t33735, Value::Undefined, t33736)? };
+                        let _ = { let t33741 = load(&v_ctx); let t33742 = "reset".to_owned(); let t33743 = vec![]; rt.call_method(&t33741, &t33742, t33743)? };
+                        let _ = { let t33744 = rt.global("_assert")?; let t33745 = vec![{ let t33746 = { let t33748 = load(&v_ctx); let t33749 = "direction".to_owned(); rt.get(&t33748, &t33749)? }; let t33747 = read(&v_default_value, "default_value")?; rt.binary("==", &t33746, &t33747)? }, Value::str("ctx.direction == default_value")]; rt.call(&t33744, Value::Undefined, t33745)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t33578, Value::Undefined, t33579)? };
+                    } })]; rt.call(&t33728, Value::Undefined, t33729)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -110,18 +110,18 @@ fn page_2d_reset_state_fill_style() {
         if let Err(error) = rt.text("FAIL (fallback content)", Some(&e5)) { rt.unsupported_page(&format!("{error:?}")); return; }
         let e6 = match rt.element("ul", &[("id", "d")], None) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t33600 = rt.global("async_test")?; let t33601 = vec![Value::str("check that the state is reset")]; rt.call(&t33600, Value::Undefined, t33601)? });
-            let _ = { let t33602 = rt.global("_addTest")?; let t33603 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t33750 = rt.global("async_test")?; let t33751 = vec![Value::str("check that the state is reset")]; rt.call(&t33750, Value::Undefined, t33751)? });
+            let _ = { let t33752 = rt.global("_addTest")?; let t33753 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
                         let v_default_value = binding();
-                        store(&v_default_value, { let t33604 = load(&v_ctx); let t33605 = "fillStyle".to_owned(); rt.get(&t33604, &t33605)? });
-                        let _ = { let t33606 = load(&v_ctx); let t33607 = "fillStyle".to_owned(); let t33608 = Value::str("#ffffff"); rt.set(&t33606, &t33607, t33608.clone())?; t33608 };
-                        let _ = { let t33609 = rt.global("_assert")?; let t33610 = vec![{ let t33611 = { let t33613 = load(&v_ctx); let t33614 = "fillStyle".to_owned(); rt.get(&t33613, &t33614)? }; let t33612 = Value::str("#ffffff"); rt.binary("==", &t33611, &t33612)? }, Value::str("ctx.fillStyle == '#ffffff'")]; rt.call(&t33609, Value::Undefined, t33610)? };
-                        let _ = { let t33615 = load(&v_ctx); let t33616 = "reset".to_owned(); let t33617 = vec![]; rt.call_method(&t33615, &t33616, t33617)? };
-                        let _ = { let t33618 = rt.global("_assert")?; let t33619 = vec![{ let t33620 = { let t33622 = load(&v_ctx); let t33623 = "fillStyle".to_owned(); rt.get(&t33622, &t33623)? }; let t33621 = read(&v_default_value, "default_value")?; rt.binary("==", &t33620, &t33621)? }, Value::str("ctx.fillStyle == default_value")]; rt.call(&t33618, Value::Undefined, t33619)? };
+                        store(&v_default_value, { let t33754 = load(&v_ctx); let t33755 = "fillStyle".to_owned(); rt.get(&t33754, &t33755)? });
+                        let _ = { let t33756 = load(&v_ctx); let t33757 = "fillStyle".to_owned(); let t33758 = Value::str("#ffffff"); rt.set(&t33756, &t33757, t33758.clone())?; t33758 };
+                        let _ = { let t33759 = rt.global("_assert")?; let t33760 = vec![{ let t33761 = { let t33763 = load(&v_ctx); let t33764 = "fillStyle".to_owned(); rt.get(&t33763, &t33764)? }; let t33762 = Value::str("#ffffff"); rt.binary("==", &t33761, &t33762)? }, Value::str("ctx.fillStyle == '#ffffff'")]; rt.call(&t33759, Value::Undefined, t33760)? };
+                        let _ = { let t33765 = load(&v_ctx); let t33766 = "reset".to_owned(); let t33767 = vec![]; rt.call_method(&t33765, &t33766, t33767)? };
+                        let _ = { let t33768 = rt.global("_assert")?; let t33769 = vec![{ let t33770 = { let t33772 = load(&v_ctx); let t33773 = "fillStyle".to_owned(); rt.get(&t33772, &t33773)? }; let t33771 = read(&v_default_value, "default_value")?; rt.binary("==", &t33770, &t33771)? }, Value::str("ctx.fillStyle == default_value")]; rt.call(&t33768, Value::Undefined, t33769)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t33602, Value::Undefined, t33603)? };
+                    } })]; rt.call(&t33752, Value::Undefined, t33753)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -151,18 +151,18 @@ fn page_2d_reset_state_filter() {
         if let Err(error) = rt.text("FAIL (fallback content)", Some(&e5)) { rt.unsupported_page(&format!("{error:?}")); return; }
         let e6 = match rt.element("ul", &[("id", "d")], None) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t33624 = rt.global("async_test")?; let t33625 = vec![Value::str("check that the state is reset")]; rt.call(&t33624, Value::Undefined, t33625)? });
-            let _ = { let t33626 = rt.global("_addTest")?; let t33627 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t33774 = rt.global("async_test")?; let t33775 = vec![Value::str("check that the state is reset")]; rt.call(&t33774, Value::Undefined, t33775)? });
+            let _ = { let t33776 = rt.global("_addTest")?; let t33777 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
                         let v_default_value = binding();
-                        store(&v_default_value, { let t33628 = load(&v_ctx); let t33629 = "filter".to_owned(); rt.get(&t33628, &t33629)? });
-                        let _ = { let t33630 = load(&v_ctx); let t33631 = "filter".to_owned(); let t33632 = Value::str("blur(10px)"); rt.set(&t33630, &t33631, t33632.clone())?; t33632 };
-                        let _ = { let t33633 = rt.global("_assert")?; let t33634 = vec![{ let t33635 = { let t33637 = load(&v_ctx); let t33638 = "filter".to_owned(); rt.get(&t33637, &t33638)? }; let t33636 = Value::str("blur(10px)"); rt.binary("==", &t33635, &t33636)? }, Value::str("ctx.filter == 'blur(10px)'")]; rt.call(&t33633, Value::Undefined, t33634)? };
-                        let _ = { let t33639 = load(&v_ctx); let t33640 = "reset".to_owned(); let t33641 = vec![]; rt.call_method(&t33639, &t33640, t33641)? };
-                        let _ = { let t33642 = rt.global("_assert")?; let t33643 = vec![{ let t33644 = { let t33646 = load(&v_ctx); let t33647 = "filter".to_owned(); rt.get(&t33646, &t33647)? }; let t33645 = read(&v_default_value, "default_value")?; rt.binary("==", &t33644, &t33645)? }, Value::str("ctx.filter == default_value")]; rt.call(&t33642, Value::Undefined, t33643)? };
+                        store(&v_default_value, { let t33778 = load(&v_ctx); let t33779 = "filter".to_owned(); rt.get(&t33778, &t33779)? });
+                        let _ = { let t33780 = load(&v_ctx); let t33781 = "filter".to_owned(); let t33782 = Value::str("blur(10px)"); rt.set(&t33780, &t33781, t33782.clone())?; t33782 };
+                        let _ = { let t33783 = rt.global("_assert")?; let t33784 = vec![{ let t33785 = { let t33787 = load(&v_ctx); let t33788 = "filter".to_owned(); rt.get(&t33787, &t33788)? }; let t33786 = Value::str("blur(10px)"); rt.binary("==", &t33785, &t33786)? }, Value::str("ctx.filter == 'blur(10px)'")]; rt.call(&t33783, Value::Undefined, t33784)? };
+                        let _ = { let t33789 = load(&v_ctx); let t33790 = "reset".to_owned(); let t33791 = vec![]; rt.call_method(&t33789, &t33790, t33791)? };
+                        let _ = { let t33792 = rt.global("_assert")?; let t33793 = vec![{ let t33794 = { let t33796 = load(&v_ctx); let t33797 = "filter".to_owned(); rt.get(&t33796, &t33797)? }; let t33795 = read(&v_default_value, "default_value")?; rt.binary("==", &t33794, &t33795)? }, Value::str("ctx.filter == default_value")]; rt.call(&t33792, Value::Undefined, t33793)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t33626, Value::Undefined, t33627)? };
+                    } })]; rt.call(&t33776, Value::Undefined, t33777)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -192,18 +192,18 @@ fn page_2d_reset_state_font() {
         if let Err(error) = rt.text("FAIL (fallback content)", Some(&e5)) { rt.unsupported_page(&format!("{error:?}")); return; }
         let e6 = match rt.element("ul", &[("id", "d")], None) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t33648 = rt.global("async_test")?; let t33649 = vec![Value::str("check that the state is reset")]; rt.call(&t33648, Value::Undefined, t33649)? });
-            let _ = { let t33650 = rt.global("_addTest")?; let t33651 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t33798 = rt.global("async_test")?; let t33799 = vec![Value::str("check that the state is reset")]; rt.call(&t33798, Value::Undefined, t33799)? });
+            let _ = { let t33800 = rt.global("_addTest")?; let t33801 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
                         let v_default_value = binding();
-                        store(&v_default_value, { let t33652 = load(&v_ctx); let t33653 = "font".to_owned(); rt.get(&t33652, &t33653)? });
-                        let _ = { let t33654 = load(&v_ctx); let t33655 = "font".to_owned(); let t33656 = Value::str("16px sans-serif"); rt.set(&t33654, &t33655, t33656.clone())?; t33656 };
-                        let _ = { let t33657 = rt.global("_assert")?; let t33658 = vec![{ let t33659 = { let t33661 = load(&v_ctx); let t33662 = "font".to_owned(); rt.get(&t33661, &t33662)? }; let t33660 = Value::str("16px sans-serif"); rt.binary("==", &t33659, &t33660)? }, Value::str("ctx.font == '16px sans-serif'")]; rt.call(&t33657, Value::Undefined, t33658)? };
-                        let _ = { let t33663 = load(&v_ctx); let t33664 = "reset".to_owned(); let t33665 = vec![]; rt.call_method(&t33663, &t33664, t33665)? };
-                        let _ = { let t33666 = rt.global("_assert")?; let t33667 = vec![{ let t33668 = { let t33670 = load(&v_ctx); let t33671 = "font".to_owned(); rt.get(&t33670, &t33671)? }; let t33669 = read(&v_default_value, "default_value")?; rt.binary("==", &t33668, &t33669)? }, Value::str("ctx.font == default_value")]; rt.call(&t33666, Value::Undefined, t33667)? };
+                        store(&v_default_value, { let t33802 = load(&v_ctx); let t33803 = "font".to_owned(); rt.get(&t33802, &t33803)? });
+                        let _ = { let t33804 = load(&v_ctx); let t33805 = "font".to_owned(); let t33806 = Value::str("16px sans-serif"); rt.set(&t33804, &t33805, t33806.clone())?; t33806 };
+                        let _ = { let t33807 = rt.global("_assert")?; let t33808 = vec![{ let t33809 = { let t33811 = load(&v_ctx); let t33812 = "font".to_owned(); rt.get(&t33811, &t33812)? }; let t33810 = Value::str("16px sans-serif"); rt.binary("==", &t33809, &t33810)? }, Value::str("ctx.font == '16px sans-serif'")]; rt.call(&t33807, Value::Undefined, t33808)? };
+                        let _ = { let t33813 = load(&v_ctx); let t33814 = "reset".to_owned(); let t33815 = vec![]; rt.call_method(&t33813, &t33814, t33815)? };
+                        let _ = { let t33816 = rt.global("_assert")?; let t33817 = vec![{ let t33818 = { let t33820 = load(&v_ctx); let t33821 = "font".to_owned(); rt.get(&t33820, &t33821)? }; let t33819 = read(&v_default_value, "default_value")?; rt.binary("==", &t33818, &t33819)? }, Value::str("ctx.font == default_value")]; rt.call(&t33816, Value::Undefined, t33817)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t33650, Value::Undefined, t33651)? };
+                    } })]; rt.call(&t33800, Value::Undefined, t33801)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -233,18 +233,18 @@ fn page_2d_reset_state_font_kerning() {
         if let Err(error) = rt.text("FAIL (fallback content)", Some(&e5)) { rt.unsupported_page(&format!("{error:?}")); return; }
         let e6 = match rt.element("ul", &[("id", "d")], None) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t33672 = rt.global("async_test")?; let t33673 = vec![Value::str("check that the state is reset")]; rt.call(&t33672, Value::Undefined, t33673)? });
-            let _ = { let t33674 = rt.global("_addTest")?; let t33675 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t33822 = rt.global("async_test")?; let t33823 = vec![Value::str("check that the state is reset")]; rt.call(&t33822, Value::Undefined, t33823)? });
+            let _ = { let t33824 = rt.global("_addTest")?; let t33825 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
                         let v_default_value = binding();
-                        store(&v_default_value, { let t33676 = load(&v_ctx); let t33677 = "fontKerning".to_owned(); rt.get(&t33676, &t33677)? });
-                        let _ = { let t33678 = load(&v_ctx); let t33679 = "fontKerning".to_owned(); let t33680 = Value::str("normal"); rt.set(&t33678, &t33679, t33680.clone())?; t33680 };
-                        let _ = { let t33681 = rt.global("_assert")?; let t33682 = vec![{ let t33683 = { let t33685 = load(&v_ctx); let t33686 = "fontKerning".to_owned(); rt.get(&t33685, &t33686)? }; let t33684 = Value::str("normal"); rt.binary("==", &t33683, &t33684)? }, Value::str("ctx.fontKerning == 'normal'")]; rt.call(&t33681, Value::Undefined, t33682)? };
-                        let _ = { let t33687 = load(&v_ctx); let t33688 = "reset".to_owned(); let t33689 = vec![]; rt.call_method(&t33687, &t33688, t33689)? };
-                        let _ = { let t33690 = rt.global("_assert")?; let t33691 = vec![{ let t33692 = { let t33694 = load(&v_ctx); let t33695 = "fontKerning".to_owned(); rt.get(&t33694, &t33695)? }; let t33693 = read(&v_default_value, "default_value")?; rt.binary("==", &t33692, &t33693)? }, Value::str("ctx.fontKerning == default_value")]; rt.call(&t33690, Value::Undefined, t33691)? };
+                        store(&v_default_value, { let t33826 = load(&v_ctx); let t33827 = "fontKerning".to_owned(); rt.get(&t33826, &t33827)? });
+                        let _ = { let t33828 = load(&v_ctx); let t33829 = "fontKerning".to_owned(); let t33830 = Value::str("normal"); rt.set(&t33828, &t33829, t33830.clone())?; t33830 };
+                        let _ = { let t33831 = rt.global("_assert")?; let t33832 = vec![{ let t33833 = { let t33835 = load(&v_ctx); let t33836 = "fontKerning".to_owned(); rt.get(&t33835, &t33836)? }; let t33834 = Value::str("normal"); rt.binary("==", &t33833, &t33834)? }, Value::str("ctx.fontKerning == 'normal'")]; rt.call(&t33831, Value::Undefined, t33832)? };
+                        let _ = { let t33837 = load(&v_ctx); let t33838 = "reset".to_owned(); let t33839 = vec![]; rt.call_method(&t33837, &t33838, t33839)? };
+                        let _ = { let t33840 = rt.global("_assert")?; let t33841 = vec![{ let t33842 = { let t33844 = load(&v_ctx); let t33845 = "fontKerning".to_owned(); rt.get(&t33844, &t33845)? }; let t33843 = read(&v_default_value, "default_value")?; rt.binary("==", &t33842, &t33843)? }, Value::str("ctx.fontKerning == default_value")]; rt.call(&t33840, Value::Undefined, t33841)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t33674, Value::Undefined, t33675)? };
+                    } })]; rt.call(&t33824, Value::Undefined, t33825)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -274,18 +274,18 @@ fn page_2d_reset_state_font_stretch() {
         if let Err(error) = rt.text("FAIL (fallback content)", Some(&e5)) { rt.unsupported_page(&format!("{error:?}")); return; }
         let e6 = match rt.element("ul", &[("id", "d")], None) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t33696 = rt.global("async_test")?; let t33697 = vec![Value::str("check that the state is reset")]; rt.call(&t33696, Value::Undefined, t33697)? });
-            let _ = { let t33698 = rt.global("_addTest")?; let t33699 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t33846 = rt.global("async_test")?; let t33847 = vec![Value::str("check that the state is reset")]; rt.call(&t33846, Value::Undefined, t33847)? });
+            let _ = { let t33848 = rt.global("_addTest")?; let t33849 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
                         let v_default_value = binding();
-                        store(&v_default_value, { let t33700 = load(&v_ctx); let t33701 = "fontStretch".to_owned(); rt.get(&t33700, &t33701)? });
-                        let _ = { let t33702 = load(&v_ctx); let t33703 = "fontStretch".to_owned(); let t33704 = Value::str("ultra-condensed"); rt.set(&t33702, &t33703, t33704.clone())?; t33704 };
-                        let _ = { let t33705 = rt.global("_assert")?; let t33706 = vec![{ let t33707 = { let t33709 = load(&v_ctx); let t33710 = "fontStretch".to_owned(); rt.get(&t33709, &t33710)? }; let t33708 = Value::str("ultra-condensed"); rt.binary("==", &t33707, &t33708)? }, Value::str("ctx.fontStretch == 'ultra-condensed'")]; rt.call(&t33705, Value::Undefined, t33706)? };
-                        let _ = { let t33711 = load(&v_ctx); let t33712 = "reset".to_owned(); let t33713 = vec![]; rt.call_method(&t33711, &t33712, t33713)? };
-                        let _ = { let t33714 = rt.global("_assert")?; let t33715 = vec![{ let t33716 = { let t33718 = load(&v_ctx); let t33719 = "fontStretch".to_owned(); rt.get(&t33718, &t33719)? }; let t33717 = read(&v_default_value, "default_value")?; rt.binary("==", &t33716, &t33717)? }, Value::str("ctx.fontStretch == default_value")]; rt.call(&t33714, Value::Undefined, t33715)? };
+                        store(&v_default_value, { let t33850 = load(&v_ctx); let t33851 = "fontStretch".to_owned(); rt.get(&t33850, &t33851)? });
+                        let _ = { let t33852 = load(&v_ctx); let t33853 = "fontStretch".to_owned(); let t33854 = Value::str("ultra-condensed"); rt.set(&t33852, &t33853, t33854.clone())?; t33854 };
+                        let _ = { let t33855 = rt.global("_assert")?; let t33856 = vec![{ let t33857 = { let t33859 = load(&v_ctx); let t33860 = "fontStretch".to_owned(); rt.get(&t33859, &t33860)? }; let t33858 = Value::str("ultra-condensed"); rt.binary("==", &t33857, &t33858)? }, Value::str("ctx.fontStretch == 'ultra-condensed'")]; rt.call(&t33855, Value::Undefined, t33856)? };
+                        let _ = { let t33861 = load(&v_ctx); let t33862 = "reset".to_owned(); let t33863 = vec![]; rt.call_method(&t33861, &t33862, t33863)? };
+                        let _ = { let t33864 = rt.global("_assert")?; let t33865 = vec![{ let t33866 = { let t33868 = load(&v_ctx); let t33869 = "fontStretch".to_owned(); rt.get(&t33868, &t33869)? }; let t33867 = read(&v_default_value, "default_value")?; rt.binary("==", &t33866, &t33867)? }, Value::str("ctx.fontStretch == default_value")]; rt.call(&t33864, Value::Undefined, t33865)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t33698, Value::Undefined, t33699)? };
+                    } })]; rt.call(&t33848, Value::Undefined, t33849)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -315,18 +315,18 @@ fn page_2d_reset_state_font_variant_caps() {
         if let Err(error) = rt.text("FAIL (fallback content)", Some(&e5)) { rt.unsupported_page(&format!("{error:?}")); return; }
         let e6 = match rt.element("ul", &[("id", "d")], None) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t33720 = rt.global("async_test")?; let t33721 = vec![Value::str("check that the state is reset")]; rt.call(&t33720, Value::Undefined, t33721)? });
-            let _ = { let t33722 = rt.global("_addTest")?; let t33723 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t33870 = rt.global("async_test")?; let t33871 = vec![Value::str("check that the state is reset")]; rt.call(&t33870, Value::Undefined, t33871)? });
+            let _ = { let t33872 = rt.global("_addTest")?; let t33873 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
                         let v_default_value = binding();
-                        store(&v_default_value, { let t33724 = load(&v_ctx); let t33725 = "fontVariantCaps".to_owned(); rt.get(&t33724, &t33725)? });
-                        let _ = { let t33726 = load(&v_ctx); let t33727 = "fontVariantCaps".to_owned(); let t33728 = Value::str("unicase"); rt.set(&t33726, &t33727, t33728.clone())?; t33728 };
-                        let _ = { let t33729 = rt.global("_assert")?; let t33730 = vec![{ let t33731 = { let t33733 = load(&v_ctx); let t33734 = "fontVariantCaps".to_owned(); rt.get(&t33733, &t33734)? }; let t33732 = Value::str("unicase"); rt.binary("==", &t33731, &t33732)? }, Value::str("ctx.fontVariantCaps == 'unicase'")]; rt.call(&t33729, Value::Undefined, t33730)? };
-                        let _ = { let t33735 = load(&v_ctx); let t33736 = "reset".to_owned(); let t33737 = vec![]; rt.call_method(&t33735, &t33736, t33737)? };
-                        let _ = { let t33738 = rt.global("_assert")?; let t33739 = vec![{ let t33740 = { let t33742 = load(&v_ctx); let t33743 = "fontVariantCaps".to_owned(); rt.get(&t33742, &t33743)? }; let t33741 = read(&v_default_value, "default_value")?; rt.binary("==", &t33740, &t33741)? }, Value::str("ctx.fontVariantCaps == default_value")]; rt.call(&t33738, Value::Undefined, t33739)? };
+                        store(&v_default_value, { let t33874 = load(&v_ctx); let t33875 = "fontVariantCaps".to_owned(); rt.get(&t33874, &t33875)? });
+                        let _ = { let t33876 = load(&v_ctx); let t33877 = "fontVariantCaps".to_owned(); let t33878 = Value::str("unicase"); rt.set(&t33876, &t33877, t33878.clone())?; t33878 };
+                        let _ = { let t33879 = rt.global("_assert")?; let t33880 = vec![{ let t33881 = { let t33883 = load(&v_ctx); let t33884 = "fontVariantCaps".to_owned(); rt.get(&t33883, &t33884)? }; let t33882 = Value::str("unicase"); rt.binary("==", &t33881, &t33882)? }, Value::str("ctx.fontVariantCaps == 'unicase'")]; rt.call(&t33879, Value::Undefined, t33880)? };
+                        let _ = { let t33885 = load(&v_ctx); let t33886 = "reset".to_owned(); let t33887 = vec![]; rt.call_method(&t33885, &t33886, t33887)? };
+                        let _ = { let t33888 = rt.global("_assert")?; let t33889 = vec![{ let t33890 = { let t33892 = load(&v_ctx); let t33893 = "fontVariantCaps".to_owned(); rt.get(&t33892, &t33893)? }; let t33891 = read(&v_default_value, "default_value")?; rt.binary("==", &t33890, &t33891)? }, Value::str("ctx.fontVariantCaps == default_value")]; rt.call(&t33888, Value::Undefined, t33889)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t33722, Value::Undefined, t33723)? };
+                    } })]; rt.call(&t33872, Value::Undefined, t33873)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -356,18 +356,18 @@ fn page_2d_reset_state_global_alpha() {
         if let Err(error) = rt.text("FAIL (fallback content)", Some(&e5)) { rt.unsupported_page(&format!("{error:?}")); return; }
         let e6 = match rt.element("ul", &[("id", "d")], None) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t33744 = rt.global("async_test")?; let t33745 = vec![Value::str("check that the state is reset")]; rt.call(&t33744, Value::Undefined, t33745)? });
-            let _ = { let t33746 = rt.global("_addTest")?; let t33747 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t33894 = rt.global("async_test")?; let t33895 = vec![Value::str("check that the state is reset")]; rt.call(&t33894, Value::Undefined, t33895)? });
+            let _ = { let t33896 = rt.global("_addTest")?; let t33897 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
                         let v_default_value = binding();
-                        store(&v_default_value, { let t33748 = load(&v_ctx); let t33749 = "globalAlpha".to_owned(); rt.get(&t33748, &t33749)? });
-                        let _ = { let t33750 = load(&v_ctx); let t33751 = "globalAlpha".to_owned(); let t33752 = Value::Number(0.5); rt.set(&t33750, &t33751, t33752.clone())?; t33752 };
-                        let _ = { let t33753 = rt.global("_assert")?; let t33754 = vec![{ let t33755 = { let t33757 = load(&v_ctx); let t33758 = "globalAlpha".to_owned(); rt.get(&t33757, &t33758)? }; let t33756 = Value::Number(0.5); rt.binary("==", &t33755, &t33756)? }, Value::str("ctx.globalAlpha == 0.5")]; rt.call(&t33753, Value::Undefined, t33754)? };
-                        let _ = { let t33759 = load(&v_ctx); let t33760 = "reset".to_owned(); let t33761 = vec![]; rt.call_method(&t33759, &t33760, t33761)? };
-                        let _ = { let t33762 = rt.global("_assert")?; let t33763 = vec![{ let t33764 = { let t33766 = load(&v_ctx); let t33767 = "globalAlpha".to_owned(); rt.get(&t33766, &t33767)? }; let t33765 = read(&v_default_value, "default_value")?; rt.binary("==", &t33764, &t33765)? }, Value::str("ctx.globalAlpha == default_value")]; rt.call(&t33762, Value::Undefined, t33763)? };
+                        store(&v_default_value, { let t33898 = load(&v_ctx); let t33899 = "globalAlpha".to_owned(); rt.get(&t33898, &t33899)? });
+                        let _ = { let t33900 = load(&v_ctx); let t33901 = "globalAlpha".to_owned(); let t33902 = Value::Number(0.5); rt.set(&t33900, &t33901, t33902.clone())?; t33902 };
+                        let _ = { let t33903 = rt.global("_assert")?; let t33904 = vec![{ let t33905 = { let t33907 = load(&v_ctx); let t33908 = "globalAlpha".to_owned(); rt.get(&t33907, &t33908)? }; let t33906 = Value::Number(0.5); rt.binary("==", &t33905, &t33906)? }, Value::str("ctx.globalAlpha == 0.5")]; rt.call(&t33903, Value::Undefined, t33904)? };
+                        let _ = { let t33909 = load(&v_ctx); let t33910 = "reset".to_owned(); let t33911 = vec![]; rt.call_method(&t33909, &t33910, t33911)? };
+                        let _ = { let t33912 = rt.global("_assert")?; let t33913 = vec![{ let t33914 = { let t33916 = load(&v_ctx); let t33917 = "globalAlpha".to_owned(); rt.get(&t33916, &t33917)? }; let t33915 = read(&v_default_value, "default_value")?; rt.binary("==", &t33914, &t33915)? }, Value::str("ctx.globalAlpha == default_value")]; rt.call(&t33912, Value::Undefined, t33913)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t33746, Value::Undefined, t33747)? };
+                    } })]; rt.call(&t33896, Value::Undefined, t33897)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -397,18 +397,18 @@ fn page_2d_reset_state_global_composite_operation() {
         if let Err(error) = rt.text("FAIL (fallback content)", Some(&e5)) { rt.unsupported_page(&format!("{error:?}")); return; }
         let e6 = match rt.element("ul", &[("id", "d")], None) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t33768 = rt.global("async_test")?; let t33769 = vec![Value::str("check that the state is reset")]; rt.call(&t33768, Value::Undefined, t33769)? });
-            let _ = { let t33770 = rt.global("_addTest")?; let t33771 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t33918 = rt.global("async_test")?; let t33919 = vec![Value::str("check that the state is reset")]; rt.call(&t33918, Value::Undefined, t33919)? });
+            let _ = { let t33920 = rt.global("_addTest")?; let t33921 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
                         let v_default_value = binding();
-                        store(&v_default_value, { let t33772 = load(&v_ctx); let t33773 = "globalCompositeOperation".to_owned(); rt.get(&t33772, &t33773)? });
-                        let _ = { let t33774 = load(&v_ctx); let t33775 = "globalCompositeOperation".to_owned(); let t33776 = Value::str("destination-over"); rt.set(&t33774, &t33775, t33776.clone())?; t33776 };
-                        let _ = { let t33777 = rt.global("_assert")?; let t33778 = vec![{ let t33779 = { let t33781 = load(&v_ctx); let t33782 = "globalCompositeOperation".to_owned(); rt.get(&t33781, &t33782)? }; let t33780 = Value::str("destination-over"); rt.binary("==", &t33779, &t33780)? }, Value::str("ctx.globalCompositeOperation == 'destination-over'")]; rt.call(&t33777, Value::Undefined, t33778)? };
-                        let _ = { let t33783 = load(&v_ctx); let t33784 = "reset".to_owned(); let t33785 = vec![]; rt.call_method(&t33783, &t33784, t33785)? };
-                        let _ = { let t33786 = rt.global("_assert")?; let t33787 = vec![{ let t33788 = { let t33790 = load(&v_ctx); let t33791 = "globalCompositeOperation".to_owned(); rt.get(&t33790, &t33791)? }; let t33789 = read(&v_default_value, "default_value")?; rt.binary("==", &t33788, &t33789)? }, Value::str("ctx.globalCompositeOperation == default_value")]; rt.call(&t33786, Value::Undefined, t33787)? };
+                        store(&v_default_value, { let t33922 = load(&v_ctx); let t33923 = "globalCompositeOperation".to_owned(); rt.get(&t33922, &t33923)? });
+                        let _ = { let t33924 = load(&v_ctx); let t33925 = "globalCompositeOperation".to_owned(); let t33926 = Value::str("destination-over"); rt.set(&t33924, &t33925, t33926.clone())?; t33926 };
+                        let _ = { let t33927 = rt.global("_assert")?; let t33928 = vec![{ let t33929 = { let t33931 = load(&v_ctx); let t33932 = "globalCompositeOperation".to_owned(); rt.get(&t33931, &t33932)? }; let t33930 = Value::str("destination-over"); rt.binary("==", &t33929, &t33930)? }, Value::str("ctx.globalCompositeOperation == 'destination-over'")]; rt.call(&t33927, Value::Undefined, t33928)? };
+                        let _ = { let t33933 = load(&v_ctx); let t33934 = "reset".to_owned(); let t33935 = vec![]; rt.call_method(&t33933, &t33934, t33935)? };
+                        let _ = { let t33936 = rt.global("_assert")?; let t33937 = vec![{ let t33938 = { let t33940 = load(&v_ctx); let t33941 = "globalCompositeOperation".to_owned(); rt.get(&t33940, &t33941)? }; let t33939 = read(&v_default_value, "default_value")?; rt.binary("==", &t33938, &t33939)? }, Value::str("ctx.globalCompositeOperation == default_value")]; rt.call(&t33936, Value::Undefined, t33937)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t33770, Value::Undefined, t33771)? };
+                    } })]; rt.call(&t33920, Value::Undefined, t33921)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -438,18 +438,18 @@ fn page_2d_reset_state_image_smoothing_enabled() {
         if let Err(error) = rt.text("FAIL (fallback content)", Some(&e5)) { rt.unsupported_page(&format!("{error:?}")); return; }
         let e6 = match rt.element("ul", &[("id", "d")], None) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t33792 = rt.global("async_test")?; let t33793 = vec![Value::str("check that the state is reset")]; rt.call(&t33792, Value::Undefined, t33793)? });
-            let _ = { let t33794 = rt.global("_addTest")?; let t33795 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t33942 = rt.global("async_test")?; let t33943 = vec![Value::str("check that the state is reset")]; rt.call(&t33942, Value::Undefined, t33943)? });
+            let _ = { let t33944 = rt.global("_addTest")?; let t33945 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
                         let v_default_value = binding();
-                        store(&v_default_value, { let t33796 = load(&v_ctx); let t33797 = "imageSmoothingEnabled".to_owned(); rt.get(&t33796, &t33797)? });
-                        let _ = { let t33798 = load(&v_ctx); let t33799 = "imageSmoothingEnabled".to_owned(); let t33800 = Value::Bool(false); rt.set(&t33798, &t33799, t33800.clone())?; t33800 };
-                        let _ = { let t33801 = rt.global("_assert")?; let t33802 = vec![{ let t33803 = { let t33805 = load(&v_ctx); let t33806 = "imageSmoothingEnabled".to_owned(); rt.get(&t33805, &t33806)? }; let t33804 = Value::Bool(false); rt.binary("==", &t33803, &t33804)? }, Value::str("ctx.imageSmoothingEnabled == false")]; rt.call(&t33801, Value::Undefined, t33802)? };
-                        let _ = { let t33807 = load(&v_ctx); let t33808 = "reset".to_owned(); let t33809 = vec![]; rt.call_method(&t33807, &t33808, t33809)? };
-                        let _ = { let t33810 = rt.global("_assert")?; let t33811 = vec![{ let t33812 = { let t33814 = load(&v_ctx); let t33815 = "imageSmoothingEnabled".to_owned(); rt.get(&t33814, &t33815)? }; let t33813 = read(&v_default_value, "default_value")?; rt.binary("==", &t33812, &t33813)? }, Value::str("ctx.imageSmoothingEnabled == default_value")]; rt.call(&t33810, Value::Undefined, t33811)? };
+                        store(&v_default_value, { let t33946 = load(&v_ctx); let t33947 = "imageSmoothingEnabled".to_owned(); rt.get(&t33946, &t33947)? });
+                        let _ = { let t33948 = load(&v_ctx); let t33949 = "imageSmoothingEnabled".to_owned(); let t33950 = Value::Bool(false); rt.set(&t33948, &t33949, t33950.clone())?; t33950 };
+                        let _ = { let t33951 = rt.global("_assert")?; let t33952 = vec![{ let t33953 = { let t33955 = load(&v_ctx); let t33956 = "imageSmoothingEnabled".to_owned(); rt.get(&t33955, &t33956)? }; let t33954 = Value::Bool(false); rt.binary("==", &t33953, &t33954)? }, Value::str("ctx.imageSmoothingEnabled == false")]; rt.call(&t33951, Value::Undefined, t33952)? };
+                        let _ = { let t33957 = load(&v_ctx); let t33958 = "reset".to_owned(); let t33959 = vec![]; rt.call_method(&t33957, &t33958, t33959)? };
+                        let _ = { let t33960 = rt.global("_assert")?; let t33961 = vec![{ let t33962 = { let t33964 = load(&v_ctx); let t33965 = "imageSmoothingEnabled".to_owned(); rt.get(&t33964, &t33965)? }; let t33963 = read(&v_default_value, "default_value")?; rt.binary("==", &t33962, &t33963)? }, Value::str("ctx.imageSmoothingEnabled == default_value")]; rt.call(&t33960, Value::Undefined, t33961)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t33794, Value::Undefined, t33795)? };
+                    } })]; rt.call(&t33944, Value::Undefined, t33945)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -479,18 +479,18 @@ fn page_2d_reset_state_image_smoothing_quality() {
         if let Err(error) = rt.text("FAIL (fallback content)", Some(&e5)) { rt.unsupported_page(&format!("{error:?}")); return; }
         let e6 = match rt.element("ul", &[("id", "d")], None) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t33816 = rt.global("async_test")?; let t33817 = vec![Value::str("check that the state is reset")]; rt.call(&t33816, Value::Undefined, t33817)? });
-            let _ = { let t33818 = rt.global("_addTest")?; let t33819 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t33966 = rt.global("async_test")?; let t33967 = vec![Value::str("check that the state is reset")]; rt.call(&t33966, Value::Undefined, t33967)? });
+            let _ = { let t33968 = rt.global("_addTest")?; let t33969 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
                         let v_default_value = binding();
-                        store(&v_default_value, { let t33820 = load(&v_ctx); let t33821 = "imageSmoothingQuality".to_owned(); rt.get(&t33820, &t33821)? });
-                        let _ = { let t33822 = load(&v_ctx); let t33823 = "imageSmoothingQuality".to_owned(); let t33824 = Value::str("high"); rt.set(&t33822, &t33823, t33824.clone())?; t33824 };
-                        let _ = { let t33825 = rt.global("_assert")?; let t33826 = vec![{ let t33827 = { let t33829 = load(&v_ctx); let t33830 = "imageSmoothingQuality".to_owned(); rt.get(&t33829, &t33830)? }; let t33828 = Value::str("high"); rt.binary("==", &t33827, &t33828)? }, Value::str("ctx.imageSmoothingQuality == 'high'")]; rt.call(&t33825, Value::Undefined, t33826)? };
-                        let _ = { let t33831 = load(&v_ctx); let t33832 = "reset".to_owned(); let t33833 = vec![]; rt.call_method(&t33831, &t33832, t33833)? };
-                        let _ = { let t33834 = rt.global("_assert")?; let t33835 = vec![{ let t33836 = { let t33838 = load(&v_ctx); let t33839 = "imageSmoothingQuality".to_owned(); rt.get(&t33838, &t33839)? }; let t33837 = read(&v_default_value, "default_value")?; rt.binary("==", &t33836, &t33837)? }, Value::str("ctx.imageSmoothingQuality == default_value")]; rt.call(&t33834, Value::Undefined, t33835)? };
+                        store(&v_default_value, { let t33970 = load(&v_ctx); let t33971 = "imageSmoothingQuality".to_owned(); rt.get(&t33970, &t33971)? });
+                        let _ = { let t33972 = load(&v_ctx); let t33973 = "imageSmoothingQuality".to_owned(); let t33974 = Value::str("high"); rt.set(&t33972, &t33973, t33974.clone())?; t33974 };
+                        let _ = { let t33975 = rt.global("_assert")?; let t33976 = vec![{ let t33977 = { let t33979 = load(&v_ctx); let t33980 = "imageSmoothingQuality".to_owned(); rt.get(&t33979, &t33980)? }; let t33978 = Value::str("high"); rt.binary("==", &t33977, &t33978)? }, Value::str("ctx.imageSmoothingQuality == 'high'")]; rt.call(&t33975, Value::Undefined, t33976)? };
+                        let _ = { let t33981 = load(&v_ctx); let t33982 = "reset".to_owned(); let t33983 = vec![]; rt.call_method(&t33981, &t33982, t33983)? };
+                        let _ = { let t33984 = rt.global("_assert")?; let t33985 = vec![{ let t33986 = { let t33988 = load(&v_ctx); let t33989 = "imageSmoothingQuality".to_owned(); rt.get(&t33988, &t33989)? }; let t33987 = read(&v_default_value, "default_value")?; rt.binary("==", &t33986, &t33987)? }, Value::str("ctx.imageSmoothingQuality == default_value")]; rt.call(&t33984, Value::Undefined, t33985)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t33818, Value::Undefined, t33819)? };
+                    } })]; rt.call(&t33968, Value::Undefined, t33969)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -520,18 +520,18 @@ fn page_2d_reset_state_letter_spacing() {
         if let Err(error) = rt.text("FAIL (fallback content)", Some(&e5)) { rt.unsupported_page(&format!("{error:?}")); return; }
         let e6 = match rt.element("ul", &[("id", "d")], None) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t33840 = rt.global("async_test")?; let t33841 = vec![Value::str("check that the state is reset")]; rt.call(&t33840, Value::Undefined, t33841)? });
-            let _ = { let t33842 = rt.global("_addTest")?; let t33843 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t33990 = rt.global("async_test")?; let t33991 = vec![Value::str("check that the state is reset")]; rt.call(&t33990, Value::Undefined, t33991)? });
+            let _ = { let t33992 = rt.global("_addTest")?; let t33993 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
                         let v_default_value = binding();
-                        store(&v_default_value, { let t33844 = load(&v_ctx); let t33845 = "letterSpacing".to_owned(); rt.get(&t33844, &t33845)? });
-                        let _ = { let t33846 = load(&v_ctx); let t33847 = "letterSpacing".to_owned(); let t33848 = Value::str("12px"); rt.set(&t33846, &t33847, t33848.clone())?; t33848 };
-                        let _ = { let t33849 = rt.global("_assert")?; let t33850 = vec![{ let t33851 = { let t33853 = load(&v_ctx); let t33854 = "letterSpacing".to_owned(); rt.get(&t33853, &t33854)? }; let t33852 = Value::str("12px"); rt.binary("==", &t33851, &t33852)? }, Value::str("ctx.letterSpacing == '12px'")]; rt.call(&t33849, Value::Undefined, t33850)? };
-                        let _ = { let t33855 = load(&v_ctx); let t33856 = "reset".to_owned(); let t33857 = vec![]; rt.call_method(&t33855, &t33856, t33857)? };
-                        let _ = { let t33858 = rt.global("_assert")?; let t33859 = vec![{ let t33860 = { let t33862 = load(&v_ctx); let t33863 = "letterSpacing".to_owned(); rt.get(&t33862, &t33863)? }; let t33861 = read(&v_default_value, "default_value")?; rt.binary("==", &t33860, &t33861)? }, Value::str("ctx.letterSpacing == default_value")]; rt.call(&t33858, Value::Undefined, t33859)? };
+                        store(&v_default_value, { let t33994 = load(&v_ctx); let t33995 = "letterSpacing".to_owned(); rt.get(&t33994, &t33995)? });
+                        let _ = { let t33996 = load(&v_ctx); let t33997 = "letterSpacing".to_owned(); let t33998 = Value::str("12px"); rt.set(&t33996, &t33997, t33998.clone())?; t33998 };
+                        let _ = { let t33999 = rt.global("_assert")?; let t34000 = vec![{ let t34001 = { let t34003 = load(&v_ctx); let t34004 = "letterSpacing".to_owned(); rt.get(&t34003, &t34004)? }; let t34002 = Value::str("12px"); rt.binary("==", &t34001, &t34002)? }, Value::str("ctx.letterSpacing == '12px'")]; rt.call(&t33999, Value::Undefined, t34000)? };
+                        let _ = { let t34005 = load(&v_ctx); let t34006 = "reset".to_owned(); let t34007 = vec![]; rt.call_method(&t34005, &t34006, t34007)? };
+                        let _ = { let t34008 = rt.global("_assert")?; let t34009 = vec![{ let t34010 = { let t34012 = load(&v_ctx); let t34013 = "letterSpacing".to_owned(); rt.get(&t34012, &t34013)? }; let t34011 = read(&v_default_value, "default_value")?; rt.binary("==", &t34010, &t34011)? }, Value::str("ctx.letterSpacing == default_value")]; rt.call(&t34008, Value::Undefined, t34009)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t33842, Value::Undefined, t33843)? };
+                    } })]; rt.call(&t33992, Value::Undefined, t33993)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -561,18 +561,18 @@ fn page_2d_reset_state_line_cap() {
         if let Err(error) = rt.text("FAIL (fallback content)", Some(&e5)) { rt.unsupported_page(&format!("{error:?}")); return; }
         let e6 = match rt.element("ul", &[("id", "d")], None) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t33864 = rt.global("async_test")?; let t33865 = vec![Value::str("check that the state is reset")]; rt.call(&t33864, Value::Undefined, t33865)? });
-            let _ = { let t33866 = rt.global("_addTest")?; let t33867 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t34014 = rt.global("async_test")?; let t34015 = vec![Value::str("check that the state is reset")]; rt.call(&t34014, Value::Undefined, t34015)? });
+            let _ = { let t34016 = rt.global("_addTest")?; let t34017 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
                         let v_default_value = binding();
-                        store(&v_default_value, { let t33868 = load(&v_ctx); let t33869 = "lineCap".to_owned(); rt.get(&t33868, &t33869)? });
-                        let _ = { let t33870 = load(&v_ctx); let t33871 = "lineCap".to_owned(); let t33872 = Value::str("square"); rt.set(&t33870, &t33871, t33872.clone())?; t33872 };
-                        let _ = { let t33873 = rt.global("_assert")?; let t33874 = vec![{ let t33875 = { let t33877 = load(&v_ctx); let t33878 = "lineCap".to_owned(); rt.get(&t33877, &t33878)? }; let t33876 = Value::str("square"); rt.binary("==", &t33875, &t33876)? }, Value::str("ctx.lineCap == 'square'")]; rt.call(&t33873, Value::Undefined, t33874)? };
-                        let _ = { let t33879 = load(&v_ctx); let t33880 = "reset".to_owned(); let t33881 = vec![]; rt.call_method(&t33879, &t33880, t33881)? };
-                        let _ = { let t33882 = rt.global("_assert")?; let t33883 = vec![{ let t33884 = { let t33886 = load(&v_ctx); let t33887 = "lineCap".to_owned(); rt.get(&t33886, &t33887)? }; let t33885 = read(&v_default_value, "default_value")?; rt.binary("==", &t33884, &t33885)? }, Value::str("ctx.lineCap == default_value")]; rt.call(&t33882, Value::Undefined, t33883)? };
+                        store(&v_default_value, { let t34018 = load(&v_ctx); let t34019 = "lineCap".to_owned(); rt.get(&t34018, &t34019)? });
+                        let _ = { let t34020 = load(&v_ctx); let t34021 = "lineCap".to_owned(); let t34022 = Value::str("square"); rt.set(&t34020, &t34021, t34022.clone())?; t34022 };
+                        let _ = { let t34023 = rt.global("_assert")?; let t34024 = vec![{ let t34025 = { let t34027 = load(&v_ctx); let t34028 = "lineCap".to_owned(); rt.get(&t34027, &t34028)? }; let t34026 = Value::str("square"); rt.binary("==", &t34025, &t34026)? }, Value::str("ctx.lineCap == 'square'")]; rt.call(&t34023, Value::Undefined, t34024)? };
+                        let _ = { let t34029 = load(&v_ctx); let t34030 = "reset".to_owned(); let t34031 = vec![]; rt.call_method(&t34029, &t34030, t34031)? };
+                        let _ = { let t34032 = rt.global("_assert")?; let t34033 = vec![{ let t34034 = { let t34036 = load(&v_ctx); let t34037 = "lineCap".to_owned(); rt.get(&t34036, &t34037)? }; let t34035 = read(&v_default_value, "default_value")?; rt.binary("==", &t34034, &t34035)? }, Value::str("ctx.lineCap == default_value")]; rt.call(&t34032, Value::Undefined, t34033)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t33866, Value::Undefined, t33867)? };
+                    } })]; rt.call(&t34016, Value::Undefined, t34017)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -602,15 +602,15 @@ fn page_2d_reset_state_line_dash() {
         if let Err(error) = rt.text("FAIL (fallback content)", Some(&e5)) { rt.unsupported_page(&format!("{error:?}")); return; }
         let e6 = match rt.element("ul", &[("id", "d")], None) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t33888 = rt.global("async_test")?; let t33889 = vec![Value::str("check that the line dash is reset")]; rt.call(&t33888, Value::Undefined, t33889)? });
-            let _ = { let t33890 = rt.global("_addTest")?; let t33891 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t34038 = rt.global("async_test")?; let t34039 = vec![Value::str("check that the line dash is reset")]; rt.call(&t34038, Value::Undefined, t34039)? });
+            let _ = { let t34040 = rt.global("_addTest")?; let t34041 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
-                        let _ = { let t33892 = load(&v_ctx); let t33893 = "setLineDash".to_owned(); let t33894 = vec![Value::array(vec![Value::Number(1.0), Value::Number(2.0)])]; rt.call_method(&t33892, &t33893, t33894)? };
-                        let _ = { let t33895 = load(&v_ctx); let t33896 = "reset".to_owned(); let t33897 = vec![]; rt.call_method(&t33895, &t33896, t33897)? };
-                        let _ = { let t33898 = rt.global("_assert")?; let t33899 = vec![{ let t33900 = { let t33902 = { let t33904 = load(&v_ctx); let t33905 = "getLineDash".to_owned(); let t33906 = vec![]; rt.call_method(&t33904, &t33905, t33906)? }; let t33903 = "length".to_owned(); rt.get(&t33902, &t33903)? }; let t33901 = Value::Number(0.0); rt.binary("==", &t33900, &t33901)? }, Value::str("ctx.getLineDash().length == 0")]; rt.call(&t33898, Value::Undefined, t33899)? };
+                        let _ = { let t34042 = load(&v_ctx); let t34043 = "setLineDash".to_owned(); let t34044 = vec![Value::array(vec![Value::Number(1.0), Value::Number(2.0)])]; rt.call_method(&t34042, &t34043, t34044)? };
+                        let _ = { let t34045 = load(&v_ctx); let t34046 = "reset".to_owned(); let t34047 = vec![]; rt.call_method(&t34045, &t34046, t34047)? };
+                        let _ = { let t34048 = rt.global("_assert")?; let t34049 = vec![{ let t34050 = { let t34052 = { let t34054 = load(&v_ctx); let t34055 = "getLineDash".to_owned(); let t34056 = vec![]; rt.call_method(&t34054, &t34055, t34056)? }; let t34053 = "length".to_owned(); rt.get(&t34052, &t34053)? }; let t34051 = Value::Number(0.0); rt.binary("==", &t34050, &t34051)? }, Value::str("ctx.getLineDash().length == 0")]; rt.call(&t34048, Value::Undefined, t34049)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t33890, Value::Undefined, t33891)? };
+                    } })]; rt.call(&t34040, Value::Undefined, t34041)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -640,18 +640,18 @@ fn page_2d_reset_state_line_dash_offset() {
         if let Err(error) = rt.text("FAIL (fallback content)", Some(&e5)) { rt.unsupported_page(&format!("{error:?}")); return; }
         let e6 = match rt.element("ul", &[("id", "d")], None) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t33907 = rt.global("async_test")?; let t33908 = vec![Value::str("check that the state is reset")]; rt.call(&t33907, Value::Undefined, t33908)? });
-            let _ = { let t33909 = rt.global("_addTest")?; let t33910 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t34057 = rt.global("async_test")?; let t34058 = vec![Value::str("check that the state is reset")]; rt.call(&t34057, Value::Undefined, t34058)? });
+            let _ = { let t34059 = rt.global("_addTest")?; let t34060 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
                         let v_default_value = binding();
-                        store(&v_default_value, { let t33911 = load(&v_ctx); let t33912 = "lineDashOffset".to_owned(); rt.get(&t33911, &t33912)? });
-                        let _ = { let t33913 = load(&v_ctx); let t33914 = "lineDashOffset".to_owned(); let t33915 = Value::Number(1.0); rt.set(&t33913, &t33914, t33915.clone())?; t33915 };
-                        let _ = { let t33916 = rt.global("_assert")?; let t33917 = vec![{ let t33918 = { let t33920 = load(&v_ctx); let t33921 = "lineDashOffset".to_owned(); rt.get(&t33920, &t33921)? }; let t33919 = Value::Number(1.0); rt.binary("==", &t33918, &t33919)? }, Value::str("ctx.lineDashOffset == 1.0")]; rt.call(&t33916, Value::Undefined, t33917)? };
-                        let _ = { let t33922 = load(&v_ctx); let t33923 = "reset".to_owned(); let t33924 = vec![]; rt.call_method(&t33922, &t33923, t33924)? };
-                        let _ = { let t33925 = rt.global("_assert")?; let t33926 = vec![{ let t33927 = { let t33929 = load(&v_ctx); let t33930 = "lineDashOffset".to_owned(); rt.get(&t33929, &t33930)? }; let t33928 = read(&v_default_value, "default_value")?; rt.binary("==", &t33927, &t33928)? }, Value::str("ctx.lineDashOffset == default_value")]; rt.call(&t33925, Value::Undefined, t33926)? };
+                        store(&v_default_value, { let t34061 = load(&v_ctx); let t34062 = "lineDashOffset".to_owned(); rt.get(&t34061, &t34062)? });
+                        let _ = { let t34063 = load(&v_ctx); let t34064 = "lineDashOffset".to_owned(); let t34065 = Value::Number(1.0); rt.set(&t34063, &t34064, t34065.clone())?; t34065 };
+                        let _ = { let t34066 = rt.global("_assert")?; let t34067 = vec![{ let t34068 = { let t34070 = load(&v_ctx); let t34071 = "lineDashOffset".to_owned(); rt.get(&t34070, &t34071)? }; let t34069 = Value::Number(1.0); rt.binary("==", &t34068, &t34069)? }, Value::str("ctx.lineDashOffset == 1.0")]; rt.call(&t34066, Value::Undefined, t34067)? };
+                        let _ = { let t34072 = load(&v_ctx); let t34073 = "reset".to_owned(); let t34074 = vec![]; rt.call_method(&t34072, &t34073, t34074)? };
+                        let _ = { let t34075 = rt.global("_assert")?; let t34076 = vec![{ let t34077 = { let t34079 = load(&v_ctx); let t34080 = "lineDashOffset".to_owned(); rt.get(&t34079, &t34080)? }; let t34078 = read(&v_default_value, "default_value")?; rt.binary("==", &t34077, &t34078)? }, Value::str("ctx.lineDashOffset == default_value")]; rt.call(&t34075, Value::Undefined, t34076)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t33909, Value::Undefined, t33910)? };
+                    } })]; rt.call(&t34059, Value::Undefined, t34060)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -681,18 +681,18 @@ fn page_2d_reset_state_line_join() {
         if let Err(error) = rt.text("FAIL (fallback content)", Some(&e5)) { rt.unsupported_page(&format!("{error:?}")); return; }
         let e6 = match rt.element("ul", &[("id", "d")], None) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t33931 = rt.global("async_test")?; let t33932 = vec![Value::str("check that the state is reset")]; rt.call(&t33931, Value::Undefined, t33932)? });
-            let _ = { let t33933 = rt.global("_addTest")?; let t33934 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t34081 = rt.global("async_test")?; let t34082 = vec![Value::str("check that the state is reset")]; rt.call(&t34081, Value::Undefined, t34082)? });
+            let _ = { let t34083 = rt.global("_addTest")?; let t34084 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
                         let v_default_value = binding();
-                        store(&v_default_value, { let t33935 = load(&v_ctx); let t33936 = "lineJoin".to_owned(); rt.get(&t33935, &t33936)? });
-                        let _ = { let t33937 = load(&v_ctx); let t33938 = "lineJoin".to_owned(); let t33939 = Value::str("bevel"); rt.set(&t33937, &t33938, t33939.clone())?; t33939 };
-                        let _ = { let t33940 = rt.global("_assert")?; let t33941 = vec![{ let t33942 = { let t33944 = load(&v_ctx); let t33945 = "lineJoin".to_owned(); rt.get(&t33944, &t33945)? }; let t33943 = Value::str("bevel"); rt.binary("==", &t33942, &t33943)? }, Value::str("ctx.lineJoin == 'bevel'")]; rt.call(&t33940, Value::Undefined, t33941)? };
-                        let _ = { let t33946 = load(&v_ctx); let t33947 = "reset".to_owned(); let t33948 = vec![]; rt.call_method(&t33946, &t33947, t33948)? };
-                        let _ = { let t33949 = rt.global("_assert")?; let t33950 = vec![{ let t33951 = { let t33953 = load(&v_ctx); let t33954 = "lineJoin".to_owned(); rt.get(&t33953, &t33954)? }; let t33952 = read(&v_default_value, "default_value")?; rt.binary("==", &t33951, &t33952)? }, Value::str("ctx.lineJoin == default_value")]; rt.call(&t33949, Value::Undefined, t33950)? };
+                        store(&v_default_value, { let t34085 = load(&v_ctx); let t34086 = "lineJoin".to_owned(); rt.get(&t34085, &t34086)? });
+                        let _ = { let t34087 = load(&v_ctx); let t34088 = "lineJoin".to_owned(); let t34089 = Value::str("bevel"); rt.set(&t34087, &t34088, t34089.clone())?; t34089 };
+                        let _ = { let t34090 = rt.global("_assert")?; let t34091 = vec![{ let t34092 = { let t34094 = load(&v_ctx); let t34095 = "lineJoin".to_owned(); rt.get(&t34094, &t34095)? }; let t34093 = Value::str("bevel"); rt.binary("==", &t34092, &t34093)? }, Value::str("ctx.lineJoin == 'bevel'")]; rt.call(&t34090, Value::Undefined, t34091)? };
+                        let _ = { let t34096 = load(&v_ctx); let t34097 = "reset".to_owned(); let t34098 = vec![]; rt.call_method(&t34096, &t34097, t34098)? };
+                        let _ = { let t34099 = rt.global("_assert")?; let t34100 = vec![{ let t34101 = { let t34103 = load(&v_ctx); let t34104 = "lineJoin".to_owned(); rt.get(&t34103, &t34104)? }; let t34102 = read(&v_default_value, "default_value")?; rt.binary("==", &t34101, &t34102)? }, Value::str("ctx.lineJoin == default_value")]; rt.call(&t34099, Value::Undefined, t34100)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t33933, Value::Undefined, t33934)? };
+                    } })]; rt.call(&t34083, Value::Undefined, t34084)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -722,18 +722,18 @@ fn page_2d_reset_state_line_width() {
         if let Err(error) = rt.text("FAIL (fallback content)", Some(&e5)) { rt.unsupported_page(&format!("{error:?}")); return; }
         let e6 = match rt.element("ul", &[("id", "d")], None) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t33955 = rt.global("async_test")?; let t33956 = vec![Value::str("check that the state is reset")]; rt.call(&t33955, Value::Undefined, t33956)? });
-            let _ = { let t33957 = rt.global("_addTest")?; let t33958 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t34105 = rt.global("async_test")?; let t34106 = vec![Value::str("check that the state is reset")]; rt.call(&t34105, Value::Undefined, t34106)? });
+            let _ = { let t34107 = rt.global("_addTest")?; let t34108 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
                         let v_default_value = binding();
-                        store(&v_default_value, { let t33959 = load(&v_ctx); let t33960 = "lineWidth".to_owned(); rt.get(&t33959, &t33960)? });
-                        let _ = { let t33961 = load(&v_ctx); let t33962 = "lineWidth".to_owned(); let t33963 = Value::Number(1.0); rt.set(&t33961, &t33962, t33963.clone())?; t33963 };
-                        let _ = { let t33964 = rt.global("_assert")?; let t33965 = vec![{ let t33966 = { let t33968 = load(&v_ctx); let t33969 = "lineWidth".to_owned(); rt.get(&t33968, &t33969)? }; let t33967 = Value::Number(1.0); rt.binary("==", &t33966, &t33967)? }, Value::str("ctx.lineWidth == 1")]; rt.call(&t33964, Value::Undefined, t33965)? };
-                        let _ = { let t33970 = load(&v_ctx); let t33971 = "reset".to_owned(); let t33972 = vec![]; rt.call_method(&t33970, &t33971, t33972)? };
-                        let _ = { let t33973 = rt.global("_assert")?; let t33974 = vec![{ let t33975 = { let t33977 = load(&v_ctx); let t33978 = "lineWidth".to_owned(); rt.get(&t33977, &t33978)? }; let t33976 = read(&v_default_value, "default_value")?; rt.binary("==", &t33975, &t33976)? }, Value::str("ctx.lineWidth == default_value")]; rt.call(&t33973, Value::Undefined, t33974)? };
+                        store(&v_default_value, { let t34109 = load(&v_ctx); let t34110 = "lineWidth".to_owned(); rt.get(&t34109, &t34110)? });
+                        let _ = { let t34111 = load(&v_ctx); let t34112 = "lineWidth".to_owned(); let t34113 = Value::Number(1.0); rt.set(&t34111, &t34112, t34113.clone())?; t34113 };
+                        let _ = { let t34114 = rt.global("_assert")?; let t34115 = vec![{ let t34116 = { let t34118 = load(&v_ctx); let t34119 = "lineWidth".to_owned(); rt.get(&t34118, &t34119)? }; let t34117 = Value::Number(1.0); rt.binary("==", &t34116, &t34117)? }, Value::str("ctx.lineWidth == 1")]; rt.call(&t34114, Value::Undefined, t34115)? };
+                        let _ = { let t34120 = load(&v_ctx); let t34121 = "reset".to_owned(); let t34122 = vec![]; rt.call_method(&t34120, &t34121, t34122)? };
+                        let _ = { let t34123 = rt.global("_assert")?; let t34124 = vec![{ let t34125 = { let t34127 = load(&v_ctx); let t34128 = "lineWidth".to_owned(); rt.get(&t34127, &t34128)? }; let t34126 = read(&v_default_value, "default_value")?; rt.binary("==", &t34125, &t34126)? }, Value::str("ctx.lineWidth == default_value")]; rt.call(&t34123, Value::Undefined, t34124)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t33957, Value::Undefined, t33958)? };
+                    } })]; rt.call(&t34107, Value::Undefined, t34108)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -763,18 +763,18 @@ fn page_2d_reset_state_miter_limit() {
         if let Err(error) = rt.text("FAIL (fallback content)", Some(&e5)) { rt.unsupported_page(&format!("{error:?}")); return; }
         let e6 = match rt.element("ul", &[("id", "d")], None) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t33979 = rt.global("async_test")?; let t33980 = vec![Value::str("check that the state is reset")]; rt.call(&t33979, Value::Undefined, t33980)? });
-            let _ = { let t33981 = rt.global("_addTest")?; let t33982 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t34129 = rt.global("async_test")?; let t34130 = vec![Value::str("check that the state is reset")]; rt.call(&t34129, Value::Undefined, t34130)? });
+            let _ = { let t34131 = rt.global("_addTest")?; let t34132 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
                         let v_default_value = binding();
-                        store(&v_default_value, { let t33983 = load(&v_ctx); let t33984 = "miterLimit".to_owned(); rt.get(&t33983, &t33984)? });
-                        let _ = { let t33985 = load(&v_ctx); let t33986 = "miterLimit".to_owned(); let t33987 = Value::Number(1.0); rt.set(&t33985, &t33986, t33987.clone())?; t33987 };
-                        let _ = { let t33988 = rt.global("_assert")?; let t33989 = vec![{ let t33990 = { let t33992 = load(&v_ctx); let t33993 = "miterLimit".to_owned(); rt.get(&t33992, &t33993)? }; let t33991 = Value::Number(1.0); rt.binary("==", &t33990, &t33991)? }, Value::str("ctx.miterLimit == 1.0")]; rt.call(&t33988, Value::Undefined, t33989)? };
-                        let _ = { let t33994 = load(&v_ctx); let t33995 = "reset".to_owned(); let t33996 = vec![]; rt.call_method(&t33994, &t33995, t33996)? };
-                        let _ = { let t33997 = rt.global("_assert")?; let t33998 = vec![{ let t33999 = { let t34001 = load(&v_ctx); let t34002 = "miterLimit".to_owned(); rt.get(&t34001, &t34002)? }; let t34000 = read(&v_default_value, "default_value")?; rt.binary("==", &t33999, &t34000)? }, Value::str("ctx.miterLimit == default_value")]; rt.call(&t33997, Value::Undefined, t33998)? };
+                        store(&v_default_value, { let t34133 = load(&v_ctx); let t34134 = "miterLimit".to_owned(); rt.get(&t34133, &t34134)? });
+                        let _ = { let t34135 = load(&v_ctx); let t34136 = "miterLimit".to_owned(); let t34137 = Value::Number(1.0); rt.set(&t34135, &t34136, t34137.clone())?; t34137 };
+                        let _ = { let t34138 = rt.global("_assert")?; let t34139 = vec![{ let t34140 = { let t34142 = load(&v_ctx); let t34143 = "miterLimit".to_owned(); rt.get(&t34142, &t34143)? }; let t34141 = Value::Number(1.0); rt.binary("==", &t34140, &t34141)? }, Value::str("ctx.miterLimit == 1.0")]; rt.call(&t34138, Value::Undefined, t34139)? };
+                        let _ = { let t34144 = load(&v_ctx); let t34145 = "reset".to_owned(); let t34146 = vec![]; rt.call_method(&t34144, &t34145, t34146)? };
+                        let _ = { let t34147 = rt.global("_assert")?; let t34148 = vec![{ let t34149 = { let t34151 = load(&v_ctx); let t34152 = "miterLimit".to_owned(); rt.get(&t34151, &t34152)? }; let t34150 = read(&v_default_value, "default_value")?; rt.binary("==", &t34149, &t34150)? }, Value::str("ctx.miterLimit == default_value")]; rt.call(&t34147, Value::Undefined, t34148)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t33981, Value::Undefined, t33982)? };
+                    } })]; rt.call(&t34131, Value::Undefined, t34132)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -804,18 +804,18 @@ fn page_2d_reset_state_shadow_blur() {
         if let Err(error) = rt.text("FAIL (fallback content)", Some(&e5)) { rt.unsupported_page(&format!("{error:?}")); return; }
         let e6 = match rt.element("ul", &[("id", "d")], None) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t34003 = rt.global("async_test")?; let t34004 = vec![Value::str("check that the state is reset")]; rt.call(&t34003, Value::Undefined, t34004)? });
-            let _ = { let t34005 = rt.global("_addTest")?; let t34006 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t34153 = rt.global("async_test")?; let t34154 = vec![Value::str("check that the state is reset")]; rt.call(&t34153, Value::Undefined, t34154)? });
+            let _ = { let t34155 = rt.global("_addTest")?; let t34156 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
                         let v_default_value = binding();
-                        store(&v_default_value, { let t34007 = load(&v_ctx); let t34008 = "shadowBlur".to_owned(); rt.get(&t34007, &t34008)? });
-                        let _ = { let t34009 = load(&v_ctx); let t34010 = "shadowBlur".to_owned(); let t34011 = Value::Number(10.0); rt.set(&t34009, &t34010, t34011.clone())?; t34011 };
-                        let _ = { let t34012 = rt.global("_assert")?; let t34013 = vec![{ let t34014 = { let t34016 = load(&v_ctx); let t34017 = "shadowBlur".to_owned(); rt.get(&t34016, &t34017)? }; let t34015 = Value::Number(10.0); rt.binary("==", &t34014, &t34015)? }, Value::str("ctx.shadowBlur == 10.0")]; rt.call(&t34012, Value::Undefined, t34013)? };
-                        let _ = { let t34018 = load(&v_ctx); let t34019 = "reset".to_owned(); let t34020 = vec![]; rt.call_method(&t34018, &t34019, t34020)? };
-                        let _ = { let t34021 = rt.global("_assert")?; let t34022 = vec![{ let t34023 = { let t34025 = load(&v_ctx); let t34026 = "shadowBlur".to_owned(); rt.get(&t34025, &t34026)? }; let t34024 = read(&v_default_value, "default_value")?; rt.binary("==", &t34023, &t34024)? }, Value::str("ctx.shadowBlur == default_value")]; rt.call(&t34021, Value::Undefined, t34022)? };
+                        store(&v_default_value, { let t34157 = load(&v_ctx); let t34158 = "shadowBlur".to_owned(); rt.get(&t34157, &t34158)? });
+                        let _ = { let t34159 = load(&v_ctx); let t34160 = "shadowBlur".to_owned(); let t34161 = Value::Number(10.0); rt.set(&t34159, &t34160, t34161.clone())?; t34161 };
+                        let _ = { let t34162 = rt.global("_assert")?; let t34163 = vec![{ let t34164 = { let t34166 = load(&v_ctx); let t34167 = "shadowBlur".to_owned(); rt.get(&t34166, &t34167)? }; let t34165 = Value::Number(10.0); rt.binary("==", &t34164, &t34165)? }, Value::str("ctx.shadowBlur == 10.0")]; rt.call(&t34162, Value::Undefined, t34163)? };
+                        let _ = { let t34168 = load(&v_ctx); let t34169 = "reset".to_owned(); let t34170 = vec![]; rt.call_method(&t34168, &t34169, t34170)? };
+                        let _ = { let t34171 = rt.global("_assert")?; let t34172 = vec![{ let t34173 = { let t34175 = load(&v_ctx); let t34176 = "shadowBlur".to_owned(); rt.get(&t34175, &t34176)? }; let t34174 = read(&v_default_value, "default_value")?; rt.binary("==", &t34173, &t34174)? }, Value::str("ctx.shadowBlur == default_value")]; rt.call(&t34171, Value::Undefined, t34172)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t34005, Value::Undefined, t34006)? };
+                    } })]; rt.call(&t34155, Value::Undefined, t34156)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -845,18 +845,18 @@ fn page_2d_reset_state_shadow_color() {
         if let Err(error) = rt.text("FAIL (fallback content)", Some(&e5)) { rt.unsupported_page(&format!("{error:?}")); return; }
         let e6 = match rt.element("ul", &[("id", "d")], None) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t34027 = rt.global("async_test")?; let t34028 = vec![Value::str("check that the state is reset")]; rt.call(&t34027, Value::Undefined, t34028)? });
-            let _ = { let t34029 = rt.global("_addTest")?; let t34030 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t34177 = rt.global("async_test")?; let t34178 = vec![Value::str("check that the state is reset")]; rt.call(&t34177, Value::Undefined, t34178)? });
+            let _ = { let t34179 = rt.global("_addTest")?; let t34180 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
                         let v_default_value = binding();
-                        store(&v_default_value, { let t34031 = load(&v_ctx); let t34032 = "shadowColor".to_owned(); rt.get(&t34031, &t34032)? });
-                        let _ = { let t34033 = load(&v_ctx); let t34034 = "shadowColor".to_owned(); let t34035 = Value::str("#ff0000"); rt.set(&t34033, &t34034, t34035.clone())?; t34035 };
-                        let _ = { let t34036 = rt.global("_assert")?; let t34037 = vec![{ let t34038 = { let t34040 = load(&v_ctx); let t34041 = "shadowColor".to_owned(); rt.get(&t34040, &t34041)? }; let t34039 = Value::str("#ff0000"); rt.binary("==", &t34038, &t34039)? }, Value::str("ctx.shadowColor == '#ff0000'")]; rt.call(&t34036, Value::Undefined, t34037)? };
-                        let _ = { let t34042 = load(&v_ctx); let t34043 = "reset".to_owned(); let t34044 = vec![]; rt.call_method(&t34042, &t34043, t34044)? };
-                        let _ = { let t34045 = rt.global("_assert")?; let t34046 = vec![{ let t34047 = { let t34049 = load(&v_ctx); let t34050 = "shadowColor".to_owned(); rt.get(&t34049, &t34050)? }; let t34048 = read(&v_default_value, "default_value")?; rt.binary("==", &t34047, &t34048)? }, Value::str("ctx.shadowColor == default_value")]; rt.call(&t34045, Value::Undefined, t34046)? };
+                        store(&v_default_value, { let t34181 = load(&v_ctx); let t34182 = "shadowColor".to_owned(); rt.get(&t34181, &t34182)? });
+                        let _ = { let t34183 = load(&v_ctx); let t34184 = "shadowColor".to_owned(); let t34185 = Value::str("#ff0000"); rt.set(&t34183, &t34184, t34185.clone())?; t34185 };
+                        let _ = { let t34186 = rt.global("_assert")?; let t34187 = vec![{ let t34188 = { let t34190 = load(&v_ctx); let t34191 = "shadowColor".to_owned(); rt.get(&t34190, &t34191)? }; let t34189 = Value::str("#ff0000"); rt.binary("==", &t34188, &t34189)? }, Value::str("ctx.shadowColor == '#ff0000'")]; rt.call(&t34186, Value::Undefined, t34187)? };
+                        let _ = { let t34192 = load(&v_ctx); let t34193 = "reset".to_owned(); let t34194 = vec![]; rt.call_method(&t34192, &t34193, t34194)? };
+                        let _ = { let t34195 = rt.global("_assert")?; let t34196 = vec![{ let t34197 = { let t34199 = load(&v_ctx); let t34200 = "shadowColor".to_owned(); rt.get(&t34199, &t34200)? }; let t34198 = read(&v_default_value, "default_value")?; rt.binary("==", &t34197, &t34198)? }, Value::str("ctx.shadowColor == default_value")]; rt.call(&t34195, Value::Undefined, t34196)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t34029, Value::Undefined, t34030)? };
+                    } })]; rt.call(&t34179, Value::Undefined, t34180)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -886,18 +886,18 @@ fn page_2d_reset_state_shadow_offset_x() {
         if let Err(error) = rt.text("FAIL (fallback content)", Some(&e5)) { rt.unsupported_page(&format!("{error:?}")); return; }
         let e6 = match rt.element("ul", &[("id", "d")], None) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t34051 = rt.global("async_test")?; let t34052 = vec![Value::str("check that the state is reset")]; rt.call(&t34051, Value::Undefined, t34052)? });
-            let _ = { let t34053 = rt.global("_addTest")?; let t34054 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t34201 = rt.global("async_test")?; let t34202 = vec![Value::str("check that the state is reset")]; rt.call(&t34201, Value::Undefined, t34202)? });
+            let _ = { let t34203 = rt.global("_addTest")?; let t34204 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
                         let v_default_value = binding();
-                        store(&v_default_value, { let t34055 = load(&v_ctx); let t34056 = "shadowOffsetX".to_owned(); rt.get(&t34055, &t34056)? });
-                        let _ = { let t34057 = load(&v_ctx); let t34058 = "shadowOffsetX".to_owned(); let t34059 = Value::Number(10.0); rt.set(&t34057, &t34058, t34059.clone())?; t34059 };
-                        let _ = { let t34060 = rt.global("_assert")?; let t34061 = vec![{ let t34062 = { let t34064 = load(&v_ctx); let t34065 = "shadowOffsetX".to_owned(); rt.get(&t34064, &t34065)? }; let t34063 = Value::Number(10.0); rt.binary("==", &t34062, &t34063)? }, Value::str("ctx.shadowOffsetX == 10.0")]; rt.call(&t34060, Value::Undefined, t34061)? };
-                        let _ = { let t34066 = load(&v_ctx); let t34067 = "reset".to_owned(); let t34068 = vec![]; rt.call_method(&t34066, &t34067, t34068)? };
-                        let _ = { let t34069 = rt.global("_assert")?; let t34070 = vec![{ let t34071 = { let t34073 = load(&v_ctx); let t34074 = "shadowOffsetX".to_owned(); rt.get(&t34073, &t34074)? }; let t34072 = read(&v_default_value, "default_value")?; rt.binary("==", &t34071, &t34072)? }, Value::str("ctx.shadowOffsetX == default_value")]; rt.call(&t34069, Value::Undefined, t34070)? };
+                        store(&v_default_value, { let t34205 = load(&v_ctx); let t34206 = "shadowOffsetX".to_owned(); rt.get(&t34205, &t34206)? });
+                        let _ = { let t34207 = load(&v_ctx); let t34208 = "shadowOffsetX".to_owned(); let t34209 = Value::Number(10.0); rt.set(&t34207, &t34208, t34209.clone())?; t34209 };
+                        let _ = { let t34210 = rt.global("_assert")?; let t34211 = vec![{ let t34212 = { let t34214 = load(&v_ctx); let t34215 = "shadowOffsetX".to_owned(); rt.get(&t34214, &t34215)? }; let t34213 = Value::Number(10.0); rt.binary("==", &t34212, &t34213)? }, Value::str("ctx.shadowOffsetX == 10.0")]; rt.call(&t34210, Value::Undefined, t34211)? };
+                        let _ = { let t34216 = load(&v_ctx); let t34217 = "reset".to_owned(); let t34218 = vec![]; rt.call_method(&t34216, &t34217, t34218)? };
+                        let _ = { let t34219 = rt.global("_assert")?; let t34220 = vec![{ let t34221 = { let t34223 = load(&v_ctx); let t34224 = "shadowOffsetX".to_owned(); rt.get(&t34223, &t34224)? }; let t34222 = read(&v_default_value, "default_value")?; rt.binary("==", &t34221, &t34222)? }, Value::str("ctx.shadowOffsetX == default_value")]; rt.call(&t34219, Value::Undefined, t34220)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t34053, Value::Undefined, t34054)? };
+                    } })]; rt.call(&t34203, Value::Undefined, t34204)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -927,18 +927,18 @@ fn page_2d_reset_state_shadow_offset_y() {
         if let Err(error) = rt.text("FAIL (fallback content)", Some(&e5)) { rt.unsupported_page(&format!("{error:?}")); return; }
         let e6 = match rt.element("ul", &[("id", "d")], None) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t34075 = rt.global("async_test")?; let t34076 = vec![Value::str("check that the state is reset")]; rt.call(&t34075, Value::Undefined, t34076)? });
-            let _ = { let t34077 = rt.global("_addTest")?; let t34078 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t34225 = rt.global("async_test")?; let t34226 = vec![Value::str("check that the state is reset")]; rt.call(&t34225, Value::Undefined, t34226)? });
+            let _ = { let t34227 = rt.global("_addTest")?; let t34228 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
                         let v_default_value = binding();
-                        store(&v_default_value, { let t34079 = load(&v_ctx); let t34080 = "shadowOffsetY".to_owned(); rt.get(&t34079, &t34080)? });
-                        let _ = { let t34081 = load(&v_ctx); let t34082 = "shadowOffsetY".to_owned(); let t34083 = Value::Number(10.0); rt.set(&t34081, &t34082, t34083.clone())?; t34083 };
-                        let _ = { let t34084 = rt.global("_assert")?; let t34085 = vec![{ let t34086 = { let t34088 = load(&v_ctx); let t34089 = "shadowOffsetY".to_owned(); rt.get(&t34088, &t34089)? }; let t34087 = Value::Number(10.0); rt.binary("==", &t34086, &t34087)? }, Value::str("ctx.shadowOffsetY == 10.0")]; rt.call(&t34084, Value::Undefined, t34085)? };
-                        let _ = { let t34090 = load(&v_ctx); let t34091 = "reset".to_owned(); let t34092 = vec![]; rt.call_method(&t34090, &t34091, t34092)? };
-                        let _ = { let t34093 = rt.global("_assert")?; let t34094 = vec![{ let t34095 = { let t34097 = load(&v_ctx); let t34098 = "shadowOffsetY".to_owned(); rt.get(&t34097, &t34098)? }; let t34096 = read(&v_default_value, "default_value")?; rt.binary("==", &t34095, &t34096)? }, Value::str("ctx.shadowOffsetY == default_value")]; rt.call(&t34093, Value::Undefined, t34094)? };
+                        store(&v_default_value, { let t34229 = load(&v_ctx); let t34230 = "shadowOffsetY".to_owned(); rt.get(&t34229, &t34230)? });
+                        let _ = { let t34231 = load(&v_ctx); let t34232 = "shadowOffsetY".to_owned(); let t34233 = Value::Number(10.0); rt.set(&t34231, &t34232, t34233.clone())?; t34233 };
+                        let _ = { let t34234 = rt.global("_assert")?; let t34235 = vec![{ let t34236 = { let t34238 = load(&v_ctx); let t34239 = "shadowOffsetY".to_owned(); rt.get(&t34238, &t34239)? }; let t34237 = Value::Number(10.0); rt.binary("==", &t34236, &t34237)? }, Value::str("ctx.shadowOffsetY == 10.0")]; rt.call(&t34234, Value::Undefined, t34235)? };
+                        let _ = { let t34240 = load(&v_ctx); let t34241 = "reset".to_owned(); let t34242 = vec![]; rt.call_method(&t34240, &t34241, t34242)? };
+                        let _ = { let t34243 = rt.global("_assert")?; let t34244 = vec![{ let t34245 = { let t34247 = load(&v_ctx); let t34248 = "shadowOffsetY".to_owned(); rt.get(&t34247, &t34248)? }; let t34246 = read(&v_default_value, "default_value")?; rt.binary("==", &t34245, &t34246)? }, Value::str("ctx.shadowOffsetY == default_value")]; rt.call(&t34243, Value::Undefined, t34244)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t34077, Value::Undefined, t34078)? };
+                    } })]; rt.call(&t34227, Value::Undefined, t34228)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -968,18 +968,18 @@ fn page_2d_reset_state_stroke_style() {
         if let Err(error) = rt.text("FAIL (fallback content)", Some(&e5)) { rt.unsupported_page(&format!("{error:?}")); return; }
         let e6 = match rt.element("ul", &[("id", "d")], None) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t34099 = rt.global("async_test")?; let t34100 = vec![Value::str("check that the state is reset")]; rt.call(&t34099, Value::Undefined, t34100)? });
-            let _ = { let t34101 = rt.global("_addTest")?; let t34102 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t34249 = rt.global("async_test")?; let t34250 = vec![Value::str("check that the state is reset")]; rt.call(&t34249, Value::Undefined, t34250)? });
+            let _ = { let t34251 = rt.global("_addTest")?; let t34252 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
                         let v_default_value = binding();
-                        store(&v_default_value, { let t34103 = load(&v_ctx); let t34104 = "strokeStyle".to_owned(); rt.get(&t34103, &t34104)? });
-                        let _ = { let t34105 = load(&v_ctx); let t34106 = "strokeStyle".to_owned(); let t34107 = Value::str("#ffffff"); rt.set(&t34105, &t34106, t34107.clone())?; t34107 };
-                        let _ = { let t34108 = rt.global("_assert")?; let t34109 = vec![{ let t34110 = { let t34112 = load(&v_ctx); let t34113 = "strokeStyle".to_owned(); rt.get(&t34112, &t34113)? }; let t34111 = Value::str("#ffffff"); rt.binary("==", &t34110, &t34111)? }, Value::str("ctx.strokeStyle == '#ffffff'")]; rt.call(&t34108, Value::Undefined, t34109)? };
-                        let _ = { let t34114 = load(&v_ctx); let t34115 = "reset".to_owned(); let t34116 = vec![]; rt.call_method(&t34114, &t34115, t34116)? };
-                        let _ = { let t34117 = rt.global("_assert")?; let t34118 = vec![{ let t34119 = { let t34121 = load(&v_ctx); let t34122 = "strokeStyle".to_owned(); rt.get(&t34121, &t34122)? }; let t34120 = read(&v_default_value, "default_value")?; rt.binary("==", &t34119, &t34120)? }, Value::str("ctx.strokeStyle == default_value")]; rt.call(&t34117, Value::Undefined, t34118)? };
+                        store(&v_default_value, { let t34253 = load(&v_ctx); let t34254 = "strokeStyle".to_owned(); rt.get(&t34253, &t34254)? });
+                        let _ = { let t34255 = load(&v_ctx); let t34256 = "strokeStyle".to_owned(); let t34257 = Value::str("#ffffff"); rt.set(&t34255, &t34256, t34257.clone())?; t34257 };
+                        let _ = { let t34258 = rt.global("_assert")?; let t34259 = vec![{ let t34260 = { let t34262 = load(&v_ctx); let t34263 = "strokeStyle".to_owned(); rt.get(&t34262, &t34263)? }; let t34261 = Value::str("#ffffff"); rt.binary("==", &t34260, &t34261)? }, Value::str("ctx.strokeStyle == '#ffffff'")]; rt.call(&t34258, Value::Undefined, t34259)? };
+                        let _ = { let t34264 = load(&v_ctx); let t34265 = "reset".to_owned(); let t34266 = vec![]; rt.call_method(&t34264, &t34265, t34266)? };
+                        let _ = { let t34267 = rt.global("_assert")?; let t34268 = vec![{ let t34269 = { let t34271 = load(&v_ctx); let t34272 = "strokeStyle".to_owned(); rt.get(&t34271, &t34272)? }; let t34270 = read(&v_default_value, "default_value")?; rt.binary("==", &t34269, &t34270)? }, Value::str("ctx.strokeStyle == default_value")]; rt.call(&t34267, Value::Undefined, t34268)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t34101, Value::Undefined, t34102)? };
+                    } })]; rt.call(&t34251, Value::Undefined, t34252)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -1009,18 +1009,18 @@ fn page_2d_reset_state_text_align() {
         if let Err(error) = rt.text("FAIL (fallback content)", Some(&e5)) { rt.unsupported_page(&format!("{error:?}")); return; }
         let e6 = match rt.element("ul", &[("id", "d")], None) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t34123 = rt.global("async_test")?; let t34124 = vec![Value::str("check that the state is reset")]; rt.call(&t34123, Value::Undefined, t34124)? });
-            let _ = { let t34125 = rt.global("_addTest")?; let t34126 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t34273 = rt.global("async_test")?; let t34274 = vec![Value::str("check that the state is reset")]; rt.call(&t34273, Value::Undefined, t34274)? });
+            let _ = { let t34275 = rt.global("_addTest")?; let t34276 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
                         let v_default_value = binding();
-                        store(&v_default_value, { let t34127 = load(&v_ctx); let t34128 = "textAlign".to_owned(); rt.get(&t34127, &t34128)? });
-                        let _ = { let t34129 = load(&v_ctx); let t34130 = "textAlign".to_owned(); let t34131 = Value::str("end"); rt.set(&t34129, &t34130, t34131.clone())?; t34131 };
-                        let _ = { let t34132 = rt.global("_assert")?; let t34133 = vec![{ let t34134 = { let t34136 = load(&v_ctx); let t34137 = "textAlign".to_owned(); rt.get(&t34136, &t34137)? }; let t34135 = Value::str("end"); rt.binary("==", &t34134, &t34135)? }, Value::str("ctx.textAlign == 'end'")]; rt.call(&t34132, Value::Undefined, t34133)? };
-                        let _ = { let t34138 = load(&v_ctx); let t34139 = "reset".to_owned(); let t34140 = vec![]; rt.call_method(&t34138, &t34139, t34140)? };
-                        let _ = { let t34141 = rt.global("_assert")?; let t34142 = vec![{ let t34143 = { let t34145 = load(&v_ctx); let t34146 = "textAlign".to_owned(); rt.get(&t34145, &t34146)? }; let t34144 = read(&v_default_value, "default_value")?; rt.binary("==", &t34143, &t34144)? }, Value::str("ctx.textAlign == default_value")]; rt.call(&t34141, Value::Undefined, t34142)? };
+                        store(&v_default_value, { let t34277 = load(&v_ctx); let t34278 = "textAlign".to_owned(); rt.get(&t34277, &t34278)? });
+                        let _ = { let t34279 = load(&v_ctx); let t34280 = "textAlign".to_owned(); let t34281 = Value::str("end"); rt.set(&t34279, &t34280, t34281.clone())?; t34281 };
+                        let _ = { let t34282 = rt.global("_assert")?; let t34283 = vec![{ let t34284 = { let t34286 = load(&v_ctx); let t34287 = "textAlign".to_owned(); rt.get(&t34286, &t34287)? }; let t34285 = Value::str("end"); rt.binary("==", &t34284, &t34285)? }, Value::str("ctx.textAlign == 'end'")]; rt.call(&t34282, Value::Undefined, t34283)? };
+                        let _ = { let t34288 = load(&v_ctx); let t34289 = "reset".to_owned(); let t34290 = vec![]; rt.call_method(&t34288, &t34289, t34290)? };
+                        let _ = { let t34291 = rt.global("_assert")?; let t34292 = vec![{ let t34293 = { let t34295 = load(&v_ctx); let t34296 = "textAlign".to_owned(); rt.get(&t34295, &t34296)? }; let t34294 = read(&v_default_value, "default_value")?; rt.binary("==", &t34293, &t34294)? }, Value::str("ctx.textAlign == default_value")]; rt.call(&t34291, Value::Undefined, t34292)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t34125, Value::Undefined, t34126)? };
+                    } })]; rt.call(&t34275, Value::Undefined, t34276)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -1050,18 +1050,18 @@ fn page_2d_reset_state_text_baseline() {
         if let Err(error) = rt.text("FAIL (fallback content)", Some(&e5)) { rt.unsupported_page(&format!("{error:?}")); return; }
         let e6 = match rt.element("ul", &[("id", "d")], None) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t34147 = rt.global("async_test")?; let t34148 = vec![Value::str("check that the state is reset")]; rt.call(&t34147, Value::Undefined, t34148)? });
-            let _ = { let t34149 = rt.global("_addTest")?; let t34150 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t34297 = rt.global("async_test")?; let t34298 = vec![Value::str("check that the state is reset")]; rt.call(&t34297, Value::Undefined, t34298)? });
+            let _ = { let t34299 = rt.global("_addTest")?; let t34300 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
                         let v_default_value = binding();
-                        store(&v_default_value, { let t34151 = load(&v_ctx); let t34152 = "textBaseline".to_owned(); rt.get(&t34151, &t34152)? });
-                        let _ = { let t34153 = load(&v_ctx); let t34154 = "textBaseline".to_owned(); let t34155 = Value::str("middle"); rt.set(&t34153, &t34154, t34155.clone())?; t34155 };
-                        let _ = { let t34156 = rt.global("_assert")?; let t34157 = vec![{ let t34158 = { let t34160 = load(&v_ctx); let t34161 = "textBaseline".to_owned(); rt.get(&t34160, &t34161)? }; let t34159 = Value::str("middle"); rt.binary("==", &t34158, &t34159)? }, Value::str("ctx.textBaseline == 'middle'")]; rt.call(&t34156, Value::Undefined, t34157)? };
-                        let _ = { let t34162 = load(&v_ctx); let t34163 = "reset".to_owned(); let t34164 = vec![]; rt.call_method(&t34162, &t34163, t34164)? };
-                        let _ = { let t34165 = rt.global("_assert")?; let t34166 = vec![{ let t34167 = { let t34169 = load(&v_ctx); let t34170 = "textBaseline".to_owned(); rt.get(&t34169, &t34170)? }; let t34168 = read(&v_default_value, "default_value")?; rt.binary("==", &t34167, &t34168)? }, Value::str("ctx.textBaseline == default_value")]; rt.call(&t34165, Value::Undefined, t34166)? };
+                        store(&v_default_value, { let t34301 = load(&v_ctx); let t34302 = "textBaseline".to_owned(); rt.get(&t34301, &t34302)? });
+                        let _ = { let t34303 = load(&v_ctx); let t34304 = "textBaseline".to_owned(); let t34305 = Value::str("middle"); rt.set(&t34303, &t34304, t34305.clone())?; t34305 };
+                        let _ = { let t34306 = rt.global("_assert")?; let t34307 = vec![{ let t34308 = { let t34310 = load(&v_ctx); let t34311 = "textBaseline".to_owned(); rt.get(&t34310, &t34311)? }; let t34309 = Value::str("middle"); rt.binary("==", &t34308, &t34309)? }, Value::str("ctx.textBaseline == 'middle'")]; rt.call(&t34306, Value::Undefined, t34307)? };
+                        let _ = { let t34312 = load(&v_ctx); let t34313 = "reset".to_owned(); let t34314 = vec![]; rt.call_method(&t34312, &t34313, t34314)? };
+                        let _ = { let t34315 = rt.global("_assert")?; let t34316 = vec![{ let t34317 = { let t34319 = load(&v_ctx); let t34320 = "textBaseline".to_owned(); rt.get(&t34319, &t34320)? }; let t34318 = read(&v_default_value, "default_value")?; rt.binary("==", &t34317, &t34318)? }, Value::str("ctx.textBaseline == default_value")]; rt.call(&t34315, Value::Undefined, t34316)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t34149, Value::Undefined, t34150)? };
+                    } })]; rt.call(&t34299, Value::Undefined, t34300)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -1091,18 +1091,18 @@ fn page_2d_reset_state_text_rendering() {
         if let Err(error) = rt.text("FAIL (fallback content)", Some(&e5)) { rt.unsupported_page(&format!("{error:?}")); return; }
         let e6 = match rt.element("ul", &[("id", "d")], None) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t34171 = rt.global("async_test")?; let t34172 = vec![Value::str("check that the state is reset")]; rt.call(&t34171, Value::Undefined, t34172)? });
-            let _ = { let t34173 = rt.global("_addTest")?; let t34174 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t34321 = rt.global("async_test")?; let t34322 = vec![Value::str("check that the state is reset")]; rt.call(&t34321, Value::Undefined, t34322)? });
+            let _ = { let t34323 = rt.global("_addTest")?; let t34324 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
                         let v_default_value = binding();
-                        store(&v_default_value, { let t34175 = load(&v_ctx); let t34176 = "textRendering".to_owned(); rt.get(&t34175, &t34176)? });
-                        let _ = { let t34177 = load(&v_ctx); let t34178 = "textRendering".to_owned(); let t34179 = Value::str("geometricPrecision"); rt.set(&t34177, &t34178, t34179.clone())?; t34179 };
-                        let _ = { let t34180 = rt.global("_assert")?; let t34181 = vec![{ let t34182 = { let t34184 = load(&v_ctx); let t34185 = "textRendering".to_owned(); rt.get(&t34184, &t34185)? }; let t34183 = Value::str("geometricPrecision"); rt.binary("==", &t34182, &t34183)? }, Value::str("ctx.textRendering == 'geometricPrecision'")]; rt.call(&t34180, Value::Undefined, t34181)? };
-                        let _ = { let t34186 = load(&v_ctx); let t34187 = "reset".to_owned(); let t34188 = vec![]; rt.call_method(&t34186, &t34187, t34188)? };
-                        let _ = { let t34189 = rt.global("_assert")?; let t34190 = vec![{ let t34191 = { let t34193 = load(&v_ctx); let t34194 = "textRendering".to_owned(); rt.get(&t34193, &t34194)? }; let t34192 = read(&v_default_value, "default_value")?; rt.binary("==", &t34191, &t34192)? }, Value::str("ctx.textRendering == default_value")]; rt.call(&t34189, Value::Undefined, t34190)? };
+                        store(&v_default_value, { let t34325 = load(&v_ctx); let t34326 = "textRendering".to_owned(); rt.get(&t34325, &t34326)? });
+                        let _ = { let t34327 = load(&v_ctx); let t34328 = "textRendering".to_owned(); let t34329 = Value::str("geometricPrecision"); rt.set(&t34327, &t34328, t34329.clone())?; t34329 };
+                        let _ = { let t34330 = rt.global("_assert")?; let t34331 = vec![{ let t34332 = { let t34334 = load(&v_ctx); let t34335 = "textRendering".to_owned(); rt.get(&t34334, &t34335)? }; let t34333 = Value::str("geometricPrecision"); rt.binary("==", &t34332, &t34333)? }, Value::str("ctx.textRendering == 'geometricPrecision'")]; rt.call(&t34330, Value::Undefined, t34331)? };
+                        let _ = { let t34336 = load(&v_ctx); let t34337 = "reset".to_owned(); let t34338 = vec![]; rt.call_method(&t34336, &t34337, t34338)? };
+                        let _ = { let t34339 = rt.global("_assert")?; let t34340 = vec![{ let t34341 = { let t34343 = load(&v_ctx); let t34344 = "textRendering".to_owned(); rt.get(&t34343, &t34344)? }; let t34342 = read(&v_default_value, "default_value")?; rt.binary("==", &t34341, &t34342)? }, Value::str("ctx.textRendering == default_value")]; rt.call(&t34339, Value::Undefined, t34340)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t34173, Value::Undefined, t34174)? };
+                    } })]; rt.call(&t34323, Value::Undefined, t34324)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -1132,15 +1132,15 @@ fn page_2d_reset_state_transformation_matrix() {
         if let Err(error) = rt.text("FAIL (fallback content)", Some(&e5)) { rt.unsupported_page(&format!("{error:?}")); return; }
         let e6 = match rt.element("ul", &[("id", "d")], None) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t34195 = rt.global("async_test")?; let t34196 = vec![Value::str("check that the state is reset")]; rt.call(&t34195, Value::Undefined, t34196)? });
-            let _ = { let t34197 = rt.global("_addTest")?; let t34198 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t34345 = rt.global("async_test")?; let t34346 = vec![Value::str("check that the state is reset")]; rt.call(&t34345, Value::Undefined, t34346)? });
+            let _ = { let t34347 = rt.global("_addTest")?; let t34348 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
-                        let _ = { let t34199 = load(&v_ctx); let t34200 = "scale".to_owned(); let t34201 = vec![Value::Number(2.0), Value::Number(2.0)]; rt.call_method(&t34199, &t34200, t34201)? };
-                        let _ = { let t34202 = load(&v_ctx); let t34203 = "reset".to_owned(); let t34204 = vec![]; rt.call_method(&t34202, &t34203, t34204)? };
-                        let _ = { let t34205 = rt.global("_assert")?; let t34206 = vec![{ let t34207 = { let t34209 = load(&v_ctx); let t34210 = "getTransform".to_owned(); let t34211 = vec![]; rt.call_method(&t34209, &t34210, t34211)? }; let t34208 = "isIdentity".to_owned(); rt.get(&t34207, &t34208)? }, Value::str("ctx.getTransform().isIdentity")]; rt.call(&t34205, Value::Undefined, t34206)? };
+                        let _ = { let t34349 = load(&v_ctx); let t34350 = "scale".to_owned(); let t34351 = vec![Value::Number(2.0), Value::Number(2.0)]; rt.call_method(&t34349, &t34350, t34351)? };
+                        let _ = { let t34352 = load(&v_ctx); let t34353 = "reset".to_owned(); let t34354 = vec![]; rt.call_method(&t34352, &t34353, t34354)? };
+                        let _ = { let t34355 = rt.global("_assert")?; let t34356 = vec![{ let t34357 = { let t34359 = load(&v_ctx); let t34360 = "getTransform".to_owned(); let t34361 = vec![]; rt.call_method(&t34359, &t34360, t34361)? }; let t34358 = "isIdentity".to_owned(); rt.get(&t34357, &t34358)? }, Value::str("ctx.getTransform().isIdentity")]; rt.call(&t34355, Value::Undefined, t34356)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t34197, Value::Undefined, t34198)? };
+                    } })]; rt.call(&t34347, Value::Undefined, t34348)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -1170,18 +1170,18 @@ fn page_2d_reset_state_word_spacing() {
         if let Err(error) = rt.text("FAIL (fallback content)", Some(&e5)) { rt.unsupported_page(&format!("{error:?}")); return; }
         let e6 = match rt.element("ul", &[("id", "d")], None) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t34212 = rt.global("async_test")?; let t34213 = vec![Value::str("check that the state is reset")]; rt.call(&t34212, Value::Undefined, t34213)? });
-            let _ = { let t34214 = rt.global("_addTest")?; let t34215 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t34362 = rt.global("async_test")?; let t34363 = vec![Value::str("check that the state is reset")]; rt.call(&t34362, Value::Undefined, t34363)? });
+            let _ = { let t34364 = rt.global("_addTest")?; let t34365 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
                         let v_default_value = binding();
-                        store(&v_default_value, { let t34216 = load(&v_ctx); let t34217 = "wordSpacing".to_owned(); rt.get(&t34216, &t34217)? });
-                        let _ = { let t34218 = load(&v_ctx); let t34219 = "wordSpacing".to_owned(); let t34220 = Value::str("12px"); rt.set(&t34218, &t34219, t34220.clone())?; t34220 };
-                        let _ = { let t34221 = rt.global("_assert")?; let t34222 = vec![{ let t34223 = { let t34225 = load(&v_ctx); let t34226 = "wordSpacing".to_owned(); rt.get(&t34225, &t34226)? }; let t34224 = Value::str("12px"); rt.binary("==", &t34223, &t34224)? }, Value::str("ctx.wordSpacing == '12px'")]; rt.call(&t34221, Value::Undefined, t34222)? };
-                        let _ = { let t34227 = load(&v_ctx); let t34228 = "reset".to_owned(); let t34229 = vec![]; rt.call_method(&t34227, &t34228, t34229)? };
-                        let _ = { let t34230 = rt.global("_assert")?; let t34231 = vec![{ let t34232 = { let t34234 = load(&v_ctx); let t34235 = "wordSpacing".to_owned(); rt.get(&t34234, &t34235)? }; let t34233 = read(&v_default_value, "default_value")?; rt.binary("==", &t34232, &t34233)? }, Value::str("ctx.wordSpacing == default_value")]; rt.call(&t34230, Value::Undefined, t34231)? };
+                        store(&v_default_value, { let t34366 = load(&v_ctx); let t34367 = "wordSpacing".to_owned(); rt.get(&t34366, &t34367)? });
+                        let _ = { let t34368 = load(&v_ctx); let t34369 = "wordSpacing".to_owned(); let t34370 = Value::str("12px"); rt.set(&t34368, &t34369, t34370.clone())?; t34370 };
+                        let _ = { let t34371 = rt.global("_assert")?; let t34372 = vec![{ let t34373 = { let t34375 = load(&v_ctx); let t34376 = "wordSpacing".to_owned(); rt.get(&t34375, &t34376)? }; let t34374 = Value::str("12px"); rt.binary("==", &t34373, &t34374)? }, Value::str("ctx.wordSpacing == '12px'")]; rt.call(&t34371, Value::Undefined, t34372)? };
+                        let _ = { let t34377 = load(&v_ctx); let t34378 = "reset".to_owned(); let t34379 = vec![]; rt.call_method(&t34377, &t34378, t34379)? };
+                        let _ = { let t34380 = rt.global("_assert")?; let t34381 = vec![{ let t34382 = { let t34384 = load(&v_ctx); let t34385 = "wordSpacing".to_owned(); rt.get(&t34384, &t34385)? }; let t34383 = read(&v_default_value, "default_value")?; rt.binary("==", &t34382, &t34383)? }, Value::str("ctx.wordSpacing == default_value")]; rt.call(&t34380, Value::Undefined, t34381)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t34214, Value::Undefined, t34215)? };
+                    } })]; rt.call(&t34364, Value::Undefined, t34365)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);

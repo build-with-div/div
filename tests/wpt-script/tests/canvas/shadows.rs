@@ -28,18 +28,18 @@ fn page_2d_shadow_alpha_1() {
         let e8 = match rt.element("img", &[("src", "/images/green-100x50.png"), ("class", "output expected"), ("id", "expected"), ("alt", "")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         let e9 = match rt.element("ul", &[("id", "d")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t34236 = rt.global("async_test")?; let t34237 = vec![Value::str("Shadow color alpha components are used")]; rt.call(&t34236, Value::Undefined, t34237)? });
-            let _ = { let t34238 = rt.global("_addTest")?; let t34239 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t34386 = rt.global("async_test")?; let t34387 = vec![Value::str("Shadow color alpha components are used")]; rt.call(&t34386, Value::Undefined, t34387)? });
+            let _ = { let t34388 = rt.global("_addTest")?; let t34389 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
-                        let _ = { let t34240 = load(&v_ctx); let t34241 = "fillStyle".to_owned(); let t34242 = Value::str("#0f0"); rt.set(&t34240, &t34241, t34242.clone())?; t34242 };
-                        let _ = { let t34243 = load(&v_ctx); let t34244 = "fillRect".to_owned(); let t34245 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t34243, &t34244, t34245)? };
-                        let _ = { let t34246 = load(&v_ctx); let t34247 = "shadowColor".to_owned(); let t34248 = Value::str("rgba(255, 0, 0, 0.01)"); rt.set(&t34246, &t34247, t34248.clone())?; t34248 };
-                        let _ = { let t34249 = load(&v_ctx); let t34250 = "shadowOffsetY".to_owned(); let t34251 = Value::Number(50.0); rt.set(&t34249, &t34250, t34251.clone())?; t34251 };
-                        let _ = { let t34252 = load(&v_ctx); let t34253 = "fillRect".to_owned(); let t34254 = vec![Value::Number(0.0), rt.negate(&Value::Number(50.0))?, Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t34252, &t34253, t34254)? };
-                        let _ = { let t34255 = rt.global("_assertPixelApprox")?; let t34256 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0), Value::Number(4.0)]; rt.call(&t34255, Value::Undefined, t34256)? };
+                        let _ = { let t34390 = load(&v_ctx); let t34391 = "fillStyle".to_owned(); let t34392 = Value::str("#0f0"); rt.set(&t34390, &t34391, t34392.clone())?; t34392 };
+                        let _ = { let t34393 = load(&v_ctx); let t34394 = "fillRect".to_owned(); let t34395 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t34393, &t34394, t34395)? };
+                        let _ = { let t34396 = load(&v_ctx); let t34397 = "shadowColor".to_owned(); let t34398 = Value::str("rgba(255, 0, 0, 0.01)"); rt.set(&t34396, &t34397, t34398.clone())?; t34398 };
+                        let _ = { let t34399 = load(&v_ctx); let t34400 = "shadowOffsetY".to_owned(); let t34401 = Value::Number(50.0); rt.set(&t34399, &t34400, t34401.clone())?; t34401 };
+                        let _ = { let t34402 = load(&v_ctx); let t34403 = "fillRect".to_owned(); let t34404 = vec![Value::Number(0.0), rt.negate(&Value::Number(50.0))?, Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t34402, &t34403, t34404)? };
+                        let _ = { let t34405 = rt.global("_assertPixelApprox")?; let t34406 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0), Value::Number(4.0)]; rt.call(&t34405, Value::Undefined, t34406)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t34238, Value::Undefined, t34239)? };
+                    } })]; rt.call(&t34388, Value::Undefined, t34389)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -73,18 +73,18 @@ fn page_2d_shadow_alpha_2() {
         let e8 = match rt.element("img", &[("src", "2d.shadow.alpha.2.png"), ("class", "output expected"), ("id", "expected"), ("alt", "")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         let e9 = match rt.element("ul", &[("id", "d")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t34257 = rt.global("async_test")?; let t34258 = vec![Value::str("Shadow color alpha components are used")]; rt.call(&t34257, Value::Undefined, t34258)? });
-            let _ = { let t34259 = rt.global("_addTest")?; let t34260 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t34407 = rt.global("async_test")?; let t34408 = vec![Value::str("Shadow color alpha components are used")]; rt.call(&t34407, Value::Undefined, t34408)? });
+            let _ = { let t34409 = rt.global("_addTest")?; let t34410 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
-                        let _ = { let t34261 = load(&v_ctx); let t34262 = "fillStyle".to_owned(); let t34263 = Value::str("#f00"); rt.set(&t34261, &t34262, t34263.clone())?; t34263 };
-                        let _ = { let t34264 = load(&v_ctx); let t34265 = "fillRect".to_owned(); let t34266 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t34264, &t34265, t34266)? };
-                        let _ = { let t34267 = load(&v_ctx); let t34268 = "shadowColor".to_owned(); let t34269 = Value::str("rgba(0, 0, 255, 0.5)"); rt.set(&t34267, &t34268, t34269.clone())?; t34269 };
-                        let _ = { let t34270 = load(&v_ctx); let t34271 = "shadowOffsetY".to_owned(); let t34272 = Value::Number(50.0); rt.set(&t34270, &t34271, t34272.clone())?; t34272 };
-                        let _ = { let t34273 = load(&v_ctx); let t34274 = "fillRect".to_owned(); let t34275 = vec![Value::Number(0.0), rt.negate(&Value::Number(50.0))?, Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t34273, &t34274, t34275)? };
-                        let _ = { let t34276 = rt.global("_assertPixelApprox")?; let t34277 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(127.0), Value::Number(0.0), Value::Number(127.0), Value::Number(255.0), Value::Number(2.0)]; rt.call(&t34276, Value::Undefined, t34277)? };
+                        let _ = { let t34411 = load(&v_ctx); let t34412 = "fillStyle".to_owned(); let t34413 = Value::str("#f00"); rt.set(&t34411, &t34412, t34413.clone())?; t34413 };
+                        let _ = { let t34414 = load(&v_ctx); let t34415 = "fillRect".to_owned(); let t34416 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t34414, &t34415, t34416)? };
+                        let _ = { let t34417 = load(&v_ctx); let t34418 = "shadowColor".to_owned(); let t34419 = Value::str("rgba(0, 0, 255, 0.5)"); rt.set(&t34417, &t34418, t34419.clone())?; t34419 };
+                        let _ = { let t34420 = load(&v_ctx); let t34421 = "shadowOffsetY".to_owned(); let t34422 = Value::Number(50.0); rt.set(&t34420, &t34421, t34422.clone())?; t34422 };
+                        let _ = { let t34423 = load(&v_ctx); let t34424 = "fillRect".to_owned(); let t34425 = vec![Value::Number(0.0), rt.negate(&Value::Number(50.0))?, Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t34423, &t34424, t34425)? };
+                        let _ = { let t34426 = rt.global("_assertPixelApprox")?; let t34427 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(127.0), Value::Number(0.0), Value::Number(127.0), Value::Number(255.0), Value::Number(2.0)]; rt.call(&t34426, Value::Undefined, t34427)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t34259, Value::Undefined, t34260)? };
+                    } })]; rt.call(&t34409, Value::Undefined, t34410)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -118,20 +118,20 @@ fn page_2d_shadow_alpha_3() {
         let e8 = match rt.element("img", &[("src", "2d.shadow.alpha.3.png"), ("class", "output expected"), ("id", "expected"), ("alt", "")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         let e9 = match rt.element("ul", &[("id", "d")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t34278 = rt.global("async_test")?; let t34279 = vec![Value::str("Shadows are affected by globalAlpha")]; rt.call(&t34278, Value::Undefined, t34279)? });
-            let _ = { let t34280 = rt.global("_addTest")?; let t34281 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t34428 = rt.global("async_test")?; let t34429 = vec![Value::str("Shadows are affected by globalAlpha")]; rt.call(&t34428, Value::Undefined, t34429)? });
+            let _ = { let t34430 = rt.global("_addTest")?; let t34431 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
-                        let _ = { let t34282 = load(&v_ctx); let t34283 = "fillStyle".to_owned(); let t34284 = Value::str("#f00"); rt.set(&t34282, &t34283, t34284.clone())?; t34284 };
-                        let _ = { let t34285 = load(&v_ctx); let t34286 = "fillRect".to_owned(); let t34287 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t34285, &t34286, t34287)? };
-                        let _ = { let t34288 = load(&v_ctx); let t34289 = "fillStyle".to_owned(); let t34290 = Value::str("#f00"); rt.set(&t34288, &t34289, t34290.clone())?; t34290 };
-                        let _ = { let t34291 = load(&v_ctx); let t34292 = "shadowColor".to_owned(); let t34293 = Value::str("#00f"); rt.set(&t34291, &t34292, t34293.clone())?; t34293 };
-                        let _ = { let t34294 = load(&v_ctx); let t34295 = "shadowOffsetY".to_owned(); let t34296 = Value::Number(50.0); rt.set(&t34294, &t34295, t34296.clone())?; t34296 };
-                        let _ = { let t34297 = load(&v_ctx); let t34298 = "globalAlpha".to_owned(); let t34299 = Value::Number(0.5); rt.set(&t34297, &t34298, t34299.clone())?; t34299 };
-                        let _ = { let t34300 = load(&v_ctx); let t34301 = "fillRect".to_owned(); let t34302 = vec![Value::Number(0.0), rt.negate(&Value::Number(50.0))?, Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t34300, &t34301, t34302)? };
-                        let _ = { let t34303 = rt.global("_assertPixelApprox")?; let t34304 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(127.0), Value::Number(0.0), Value::Number(127.0), Value::Number(255.0), Value::Number(2.0)]; rt.call(&t34303, Value::Undefined, t34304)? };
+                        let _ = { let t34432 = load(&v_ctx); let t34433 = "fillStyle".to_owned(); let t34434 = Value::str("#f00"); rt.set(&t34432, &t34433, t34434.clone())?; t34434 };
+                        let _ = { let t34435 = load(&v_ctx); let t34436 = "fillRect".to_owned(); let t34437 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t34435, &t34436, t34437)? };
+                        let _ = { let t34438 = load(&v_ctx); let t34439 = "fillStyle".to_owned(); let t34440 = Value::str("#f00"); rt.set(&t34438, &t34439, t34440.clone())?; t34440 };
+                        let _ = { let t34441 = load(&v_ctx); let t34442 = "shadowColor".to_owned(); let t34443 = Value::str("#00f"); rt.set(&t34441, &t34442, t34443.clone())?; t34443 };
+                        let _ = { let t34444 = load(&v_ctx); let t34445 = "shadowOffsetY".to_owned(); let t34446 = Value::Number(50.0); rt.set(&t34444, &t34445, t34446.clone())?; t34446 };
+                        let _ = { let t34447 = load(&v_ctx); let t34448 = "globalAlpha".to_owned(); let t34449 = Value::Number(0.5); rt.set(&t34447, &t34448, t34449.clone())?; t34449 };
+                        let _ = { let t34450 = load(&v_ctx); let t34451 = "fillRect".to_owned(); let t34452 = vec![Value::Number(0.0), rt.negate(&Value::Number(50.0))?, Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t34450, &t34451, t34452)? };
+                        let _ = { let t34453 = rt.global("_assertPixelApprox")?; let t34454 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(127.0), Value::Number(0.0), Value::Number(127.0), Value::Number(255.0), Value::Number(2.0)]; rt.call(&t34453, Value::Undefined, t34454)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t34280, Value::Undefined, t34281)? };
+                    } })]; rt.call(&t34430, Value::Undefined, t34431)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -165,20 +165,20 @@ fn page_2d_shadow_alpha_4() {
         let e8 = match rt.element("img", &[("src", "2d.shadow.alpha.4.png"), ("class", "output expected"), ("id", "expected"), ("alt", "")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         let e9 = match rt.element("ul", &[("id", "d")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t34305 = rt.global("async_test")?; let t34306 = vec![Value::str("Shadows with alpha components are correctly affected by globalAlpha")]; rt.call(&t34305, Value::Undefined, t34306)? });
-            let _ = { let t34307 = rt.global("_addTest")?; let t34308 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t34455 = rt.global("async_test")?; let t34456 = vec![Value::str("Shadows with alpha components are correctly affected by globalAlpha")]; rt.call(&t34455, Value::Undefined, t34456)? });
+            let _ = { let t34457 = rt.global("_addTest")?; let t34458 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
-                        let _ = { let t34309 = load(&v_ctx); let t34310 = "fillStyle".to_owned(); let t34311 = Value::str("#f00"); rt.set(&t34309, &t34310, t34311.clone())?; t34311 };
-                        let _ = { let t34312 = load(&v_ctx); let t34313 = "fillRect".to_owned(); let t34314 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t34312, &t34313, t34314)? };
-                        let _ = { let t34315 = load(&v_ctx); let t34316 = "fillStyle".to_owned(); let t34317 = Value::str("#f00"); rt.set(&t34315, &t34316, t34317.clone())?; t34317 };
-                        let _ = { let t34318 = load(&v_ctx); let t34319 = "shadowColor".to_owned(); let t34320 = Value::str("rgba(0, 0, 255, 0.707)"); rt.set(&t34318, &t34319, t34320.clone())?; t34320 };
-                        let _ = { let t34321 = load(&v_ctx); let t34322 = "shadowOffsetY".to_owned(); let t34323 = Value::Number(50.0); rt.set(&t34321, &t34322, t34323.clone())?; t34323 };
-                        let _ = { let t34324 = load(&v_ctx); let t34325 = "globalAlpha".to_owned(); let t34326 = Value::Number(0.707); rt.set(&t34324, &t34325, t34326.clone())?; t34326 };
-                        let _ = { let t34327 = load(&v_ctx); let t34328 = "fillRect".to_owned(); let t34329 = vec![Value::Number(0.0), rt.negate(&Value::Number(50.0))?, Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t34327, &t34328, t34329)? };
-                        let _ = { let t34330 = rt.global("_assertPixelApprox")?; let t34331 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(127.0), Value::Number(0.0), Value::Number(127.0), Value::Number(255.0), Value::Number(2.0)]; rt.call(&t34330, Value::Undefined, t34331)? };
+                        let _ = { let t34459 = load(&v_ctx); let t34460 = "fillStyle".to_owned(); let t34461 = Value::str("#f00"); rt.set(&t34459, &t34460, t34461.clone())?; t34461 };
+                        let _ = { let t34462 = load(&v_ctx); let t34463 = "fillRect".to_owned(); let t34464 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t34462, &t34463, t34464)? };
+                        let _ = { let t34465 = load(&v_ctx); let t34466 = "fillStyle".to_owned(); let t34467 = Value::str("#f00"); rt.set(&t34465, &t34466, t34467.clone())?; t34467 };
+                        let _ = { let t34468 = load(&v_ctx); let t34469 = "shadowColor".to_owned(); let t34470 = Value::str("rgba(0, 0, 255, 0.707)"); rt.set(&t34468, &t34469, t34470.clone())?; t34470 };
+                        let _ = { let t34471 = load(&v_ctx); let t34472 = "shadowOffsetY".to_owned(); let t34473 = Value::Number(50.0); rt.set(&t34471, &t34472, t34473.clone())?; t34473 };
+                        let _ = { let t34474 = load(&v_ctx); let t34475 = "globalAlpha".to_owned(); let t34476 = Value::Number(0.707); rt.set(&t34474, &t34475, t34476.clone())?; t34476 };
+                        let _ = { let t34477 = load(&v_ctx); let t34478 = "fillRect".to_owned(); let t34479 = vec![Value::Number(0.0), rt.negate(&Value::Number(50.0))?, Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t34477, &t34478, t34479)? };
+                        let _ = { let t34480 = rt.global("_assertPixelApprox")?; let t34481 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(127.0), Value::Number(0.0), Value::Number(127.0), Value::Number(255.0), Value::Number(2.0)]; rt.call(&t34480, Value::Undefined, t34481)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t34307, Value::Undefined, t34308)? };
+                    } })]; rt.call(&t34457, Value::Undefined, t34458)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -212,19 +212,19 @@ fn page_2d_shadow_alpha_5() {
         let e8 = match rt.element("img", &[("src", "2d.shadow.alpha.5.png"), ("class", "output expected"), ("id", "expected"), ("alt", "")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         let e9 = match rt.element("ul", &[("id", "d")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t34332 = rt.global("async_test")?; let t34333 = vec![Value::str("Shadows of shapes with alpha components are drawn correctly")]; rt.call(&t34332, Value::Undefined, t34333)? });
-            let _ = { let t34334 = rt.global("_addTest")?; let t34335 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t34482 = rt.global("async_test")?; let t34483 = vec![Value::str("Shadows of shapes with alpha components are drawn correctly")]; rt.call(&t34482, Value::Undefined, t34483)? });
+            let _ = { let t34484 = rt.global("_addTest")?; let t34485 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
-                        let _ = { let t34336 = load(&v_ctx); let t34337 = "fillStyle".to_owned(); let t34338 = Value::str("#f00"); rt.set(&t34336, &t34337, t34338.clone())?; t34338 };
-                        let _ = { let t34339 = load(&v_ctx); let t34340 = "fillRect".to_owned(); let t34341 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t34339, &t34340, t34341)? };
-                        let _ = { let t34342 = load(&v_ctx); let t34343 = "fillStyle".to_owned(); let t34344 = Value::str("rgba(64, 0, 0, 0.5)"); rt.set(&t34342, &t34343, t34344.clone())?; t34344 };
-                        let _ = { let t34345 = load(&v_ctx); let t34346 = "shadowColor".to_owned(); let t34347 = Value::str("#00f"); rt.set(&t34345, &t34346, t34347.clone())?; t34347 };
-                        let _ = { let t34348 = load(&v_ctx); let t34349 = "shadowOffsetY".to_owned(); let t34350 = Value::Number(50.0); rt.set(&t34348, &t34349, t34350.clone())?; t34350 };
-                        let _ = { let t34351 = load(&v_ctx); let t34352 = "fillRect".to_owned(); let t34353 = vec![Value::Number(0.0), rt.negate(&Value::Number(50.0))?, Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t34351, &t34352, t34353)? };
-                        let _ = { let t34354 = rt.global("_assertPixelApprox")?; let t34355 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(127.0), Value::Number(0.0), Value::Number(127.0), Value::Number(255.0), Value::Number(2.0)]; rt.call(&t34354, Value::Undefined, t34355)? };
+                        let _ = { let t34486 = load(&v_ctx); let t34487 = "fillStyle".to_owned(); let t34488 = Value::str("#f00"); rt.set(&t34486, &t34487, t34488.clone())?; t34488 };
+                        let _ = { let t34489 = load(&v_ctx); let t34490 = "fillRect".to_owned(); let t34491 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t34489, &t34490, t34491)? };
+                        let _ = { let t34492 = load(&v_ctx); let t34493 = "fillStyle".to_owned(); let t34494 = Value::str("rgba(64, 0, 0, 0.5)"); rt.set(&t34492, &t34493, t34494.clone())?; t34494 };
+                        let _ = { let t34495 = load(&v_ctx); let t34496 = "shadowColor".to_owned(); let t34497 = Value::str("#00f"); rt.set(&t34495, &t34496, t34497.clone())?; t34497 };
+                        let _ = { let t34498 = load(&v_ctx); let t34499 = "shadowOffsetY".to_owned(); let t34500 = Value::Number(50.0); rt.set(&t34498, &t34499, t34500.clone())?; t34500 };
+                        let _ = { let t34501 = load(&v_ctx); let t34502 = "fillRect".to_owned(); let t34503 = vec![Value::Number(0.0), rt.negate(&Value::Number(50.0))?, Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t34501, &t34502, t34503)? };
+                        let _ = { let t34504 = rt.global("_assertPixelApprox")?; let t34505 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(127.0), Value::Number(0.0), Value::Number(127.0), Value::Number(255.0), Value::Number(2.0)]; rt.call(&t34504, Value::Undefined, t34505)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t34334, Value::Undefined, t34335)? };
+                    } })]; rt.call(&t34484, Value::Undefined, t34485)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -253,13 +253,13 @@ fn page_2d_shadow_attributes_shadowblur_initial() {
         if let Err(error) = rt.text("FAIL (fallback content)", Some(&e5)) { rt.unsupported_page(&format!("{error:?}")); return; }
         let e6 = match rt.element("ul", &[("id", "d")], None) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t34356 = rt.global("async_test")?; let t34357 = vec![Value::str("")]; rt.call(&t34356, Value::Undefined, t34357)? });
-            let _ = { let t34358 = rt.global("_addTest")?; let t34359 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t34506 = rt.global("async_test")?; let t34507 = vec![Value::str("")]; rt.call(&t34506, Value::Undefined, t34507)? });
+            let _ = { let t34508 = rt.global("_addTest")?; let t34509 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
-                        let _ = { let t34360 = rt.global("_assertSame")?; let t34361 = vec![{ let t34362 = load(&v_ctx); let t34363 = "shadowBlur".to_owned(); rt.get(&t34362, &t34363)? }, Value::Number(0.0), Value::str("ctx.shadowBlur"), Value::str("0")]; rt.call(&t34360, Value::Undefined, t34361)? };
+                        let _ = { let t34510 = rt.global("_assertSame")?; let t34511 = vec![{ let t34512 = load(&v_ctx); let t34513 = "shadowBlur".to_owned(); rt.get(&t34512, &t34513)? }, Value::Number(0.0), Value::str("ctx.shadowBlur"), Value::str("0")]; rt.call(&t34510, Value::Undefined, t34511)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t34358, Value::Undefined, t34359)? };
+                    } })]; rt.call(&t34508, Value::Undefined, t34509)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -288,33 +288,33 @@ fn page_2d_shadow_attributes_shadowblur_invalid() {
         if let Err(error) = rt.text("FAIL (fallback content)", Some(&e5)) { rt.unsupported_page(&format!("{error:?}")); return; }
         let e6 = match rt.element("ul", &[("id", "d")], None) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t34364 = rt.global("async_test")?; let t34365 = vec![Value::str("")]; rt.call(&t34364, Value::Undefined, t34365)? });
-            let _ = { let t34366 = rt.global("_addTest")?; let t34367 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t34514 = rt.global("async_test")?; let t34515 = vec![Value::str("")]; rt.call(&t34514, Value::Undefined, t34515)? });
+            let _ = { let t34516 = rt.global("_addTest")?; let t34517 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
-                        let _ = { let t34368 = load(&v_ctx); let t34369 = "shadowBlur".to_owned(); let t34370 = Value::Number(1.0); rt.set(&t34368, &t34369, t34370.clone())?; t34370 };
-                        let _ = { let t34371 = load(&v_ctx); let t34372 = "shadowBlur".to_owned(); let t34373 = rt.negate(&Value::Number(2.0))?; rt.set(&t34371, &t34372, t34373.clone())?; t34373 };
-                        let _ = { let t34374 = rt.global("_assertSame")?; let t34375 = vec![{ let t34376 = load(&v_ctx); let t34377 = "shadowBlur".to_owned(); rt.get(&t34376, &t34377)? }, Value::Number(1.0), Value::str("ctx.shadowBlur"), Value::str("1")]; rt.call(&t34374, Value::Undefined, t34375)? };
-                        let _ = { let t34378 = load(&v_ctx); let t34379 = "shadowBlur".to_owned(); let t34380 = Value::Number(1.0); rt.set(&t34378, &t34379, t34380.clone())?; t34380 };
-                        let _ = { let t34381 = load(&v_ctx); let t34382 = "shadowBlur".to_owned(); let t34383 = rt.global("Infinity")?; rt.set(&t34381, &t34382, t34383.clone())?; t34383 };
-                        let _ = { let t34384 = rt.global("_assertSame")?; let t34385 = vec![{ let t34386 = load(&v_ctx); let t34387 = "shadowBlur".to_owned(); rt.get(&t34386, &t34387)? }, Value::Number(1.0), Value::str("ctx.shadowBlur"), Value::str("1")]; rt.call(&t34384, Value::Undefined, t34385)? };
-                        let _ = { let t34388 = load(&v_ctx); let t34389 = "shadowBlur".to_owned(); let t34390 = Value::Number(1.0); rt.set(&t34388, &t34389, t34390.clone())?; t34390 };
-                        let _ = { let t34391 = load(&v_ctx); let t34392 = "shadowBlur".to_owned(); let t34393 = rt.negate(&rt.global("Infinity")?)?; rt.set(&t34391, &t34392, t34393.clone())?; t34393 };
-                        let _ = { let t34394 = rt.global("_assertSame")?; let t34395 = vec![{ let t34396 = load(&v_ctx); let t34397 = "shadowBlur".to_owned(); rt.get(&t34396, &t34397)? }, Value::Number(1.0), Value::str("ctx.shadowBlur"), Value::str("1")]; rt.call(&t34394, Value::Undefined, t34395)? };
-                        let _ = { let t34398 = load(&v_ctx); let t34399 = "shadowBlur".to_owned(); let t34400 = Value::Number(1.0); rt.set(&t34398, &t34399, t34400.clone())?; t34400 };
-                        let _ = { let t34401 = load(&v_ctx); let t34402 = "shadowBlur".to_owned(); let t34403 = rt.global("NaN")?; rt.set(&t34401, &t34402, t34403.clone())?; t34403 };
-                        let _ = { let t34404 = rt.global("_assertSame")?; let t34405 = vec![{ let t34406 = load(&v_ctx); let t34407 = "shadowBlur".to_owned(); rt.get(&t34406, &t34407)? }, Value::Number(1.0), Value::str("ctx.shadowBlur"), Value::str("1")]; rt.call(&t34404, Value::Undefined, t34405)? };
-                        let _ = { let t34408 = load(&v_ctx); let t34409 = "shadowBlur".to_owned(); let t34410 = Value::Number(1.0); rt.set(&t34408, &t34409, t34410.clone())?; t34410 };
-                        let _ = { let t34411 = load(&v_ctx); let t34412 = "shadowBlur".to_owned(); let t34413 = Value::str("string"); rt.set(&t34411, &t34412, t34413.clone())?; t34413 };
-                        let _ = { let t34414 = rt.global("_assertSame")?; let t34415 = vec![{ let t34416 = load(&v_ctx); let t34417 = "shadowBlur".to_owned(); rt.get(&t34416, &t34417)? }, Value::Number(1.0), Value::str("ctx.shadowBlur"), Value::str("1")]; rt.call(&t34414, Value::Undefined, t34415)? };
-                        let _ = { let t34418 = load(&v_ctx); let t34419 = "shadowBlur".to_owned(); let t34420 = Value::Number(1.0); rt.set(&t34418, &t34419, t34420.clone())?; t34420 };
-                        let _ = { let t34421 = load(&v_ctx); let t34422 = "shadowBlur".to_owned(); let t34423 = Value::Bool(true); rt.set(&t34421, &t34422, t34423.clone())?; t34423 };
-                        let _ = { let t34424 = rt.global("_assertSame")?; let t34425 = vec![{ let t34426 = load(&v_ctx); let t34427 = "shadowBlur".to_owned(); rt.get(&t34426, &t34427)? }, Value::Number(1.0), Value::str("ctx.shadowBlur"), Value::str("1")]; rt.call(&t34424, Value::Undefined, t34425)? };
-                        let _ = { let t34428 = load(&v_ctx); let t34429 = "shadowBlur".to_owned(); let t34430 = Value::Number(1.0); rt.set(&t34428, &t34429, t34430.clone())?; t34430 };
-                        let _ = { let t34431 = load(&v_ctx); let t34432 = "shadowBlur".to_owned(); let t34433 = Value::Bool(false); rt.set(&t34431, &t34432, t34433.clone())?; t34433 };
-                        let _ = { let t34434 = rt.global("_assertSame")?; let t34435 = vec![{ let t34436 = load(&v_ctx); let t34437 = "shadowBlur".to_owned(); rt.get(&t34436, &t34437)? }, Value::Number(0.0), Value::str("ctx.shadowBlur"), Value::str("0")]; rt.call(&t34434, Value::Undefined, t34435)? };
+                        let _ = { let t34518 = load(&v_ctx); let t34519 = "shadowBlur".to_owned(); let t34520 = Value::Number(1.0); rt.set(&t34518, &t34519, t34520.clone())?; t34520 };
+                        let _ = { let t34521 = load(&v_ctx); let t34522 = "shadowBlur".to_owned(); let t34523 = rt.negate(&Value::Number(2.0))?; rt.set(&t34521, &t34522, t34523.clone())?; t34523 };
+                        let _ = { let t34524 = rt.global("_assertSame")?; let t34525 = vec![{ let t34526 = load(&v_ctx); let t34527 = "shadowBlur".to_owned(); rt.get(&t34526, &t34527)? }, Value::Number(1.0), Value::str("ctx.shadowBlur"), Value::str("1")]; rt.call(&t34524, Value::Undefined, t34525)? };
+                        let _ = { let t34528 = load(&v_ctx); let t34529 = "shadowBlur".to_owned(); let t34530 = Value::Number(1.0); rt.set(&t34528, &t34529, t34530.clone())?; t34530 };
+                        let _ = { let t34531 = load(&v_ctx); let t34532 = "shadowBlur".to_owned(); let t34533 = rt.global("Infinity")?; rt.set(&t34531, &t34532, t34533.clone())?; t34533 };
+                        let _ = { let t34534 = rt.global("_assertSame")?; let t34535 = vec![{ let t34536 = load(&v_ctx); let t34537 = "shadowBlur".to_owned(); rt.get(&t34536, &t34537)? }, Value::Number(1.0), Value::str("ctx.shadowBlur"), Value::str("1")]; rt.call(&t34534, Value::Undefined, t34535)? };
+                        let _ = { let t34538 = load(&v_ctx); let t34539 = "shadowBlur".to_owned(); let t34540 = Value::Number(1.0); rt.set(&t34538, &t34539, t34540.clone())?; t34540 };
+                        let _ = { let t34541 = load(&v_ctx); let t34542 = "shadowBlur".to_owned(); let t34543 = rt.negate(&rt.global("Infinity")?)?; rt.set(&t34541, &t34542, t34543.clone())?; t34543 };
+                        let _ = { let t34544 = rt.global("_assertSame")?; let t34545 = vec![{ let t34546 = load(&v_ctx); let t34547 = "shadowBlur".to_owned(); rt.get(&t34546, &t34547)? }, Value::Number(1.0), Value::str("ctx.shadowBlur"), Value::str("1")]; rt.call(&t34544, Value::Undefined, t34545)? };
+                        let _ = { let t34548 = load(&v_ctx); let t34549 = "shadowBlur".to_owned(); let t34550 = Value::Number(1.0); rt.set(&t34548, &t34549, t34550.clone())?; t34550 };
+                        let _ = { let t34551 = load(&v_ctx); let t34552 = "shadowBlur".to_owned(); let t34553 = rt.global("NaN")?; rt.set(&t34551, &t34552, t34553.clone())?; t34553 };
+                        let _ = { let t34554 = rt.global("_assertSame")?; let t34555 = vec![{ let t34556 = load(&v_ctx); let t34557 = "shadowBlur".to_owned(); rt.get(&t34556, &t34557)? }, Value::Number(1.0), Value::str("ctx.shadowBlur"), Value::str("1")]; rt.call(&t34554, Value::Undefined, t34555)? };
+                        let _ = { let t34558 = load(&v_ctx); let t34559 = "shadowBlur".to_owned(); let t34560 = Value::Number(1.0); rt.set(&t34558, &t34559, t34560.clone())?; t34560 };
+                        let _ = { let t34561 = load(&v_ctx); let t34562 = "shadowBlur".to_owned(); let t34563 = Value::str("string"); rt.set(&t34561, &t34562, t34563.clone())?; t34563 };
+                        let _ = { let t34564 = rt.global("_assertSame")?; let t34565 = vec![{ let t34566 = load(&v_ctx); let t34567 = "shadowBlur".to_owned(); rt.get(&t34566, &t34567)? }, Value::Number(1.0), Value::str("ctx.shadowBlur"), Value::str("1")]; rt.call(&t34564, Value::Undefined, t34565)? };
+                        let _ = { let t34568 = load(&v_ctx); let t34569 = "shadowBlur".to_owned(); let t34570 = Value::Number(1.0); rt.set(&t34568, &t34569, t34570.clone())?; t34570 };
+                        let _ = { let t34571 = load(&v_ctx); let t34572 = "shadowBlur".to_owned(); let t34573 = Value::Bool(true); rt.set(&t34571, &t34572, t34573.clone())?; t34573 };
+                        let _ = { let t34574 = rt.global("_assertSame")?; let t34575 = vec![{ let t34576 = load(&v_ctx); let t34577 = "shadowBlur".to_owned(); rt.get(&t34576, &t34577)? }, Value::Number(1.0), Value::str("ctx.shadowBlur"), Value::str("1")]; rt.call(&t34574, Value::Undefined, t34575)? };
+                        let _ = { let t34578 = load(&v_ctx); let t34579 = "shadowBlur".to_owned(); let t34580 = Value::Number(1.0); rt.set(&t34578, &t34579, t34580.clone())?; t34580 };
+                        let _ = { let t34581 = load(&v_ctx); let t34582 = "shadowBlur".to_owned(); let t34583 = Value::Bool(false); rt.set(&t34581, &t34582, t34583.clone())?; t34583 };
+                        let _ = { let t34584 = rt.global("_assertSame")?; let t34585 = vec![{ let t34586 = load(&v_ctx); let t34587 = "shadowBlur".to_owned(); rt.get(&t34586, &t34587)? }, Value::Number(0.0), Value::str("ctx.shadowBlur"), Value::str("0")]; rt.call(&t34584, Value::Undefined, t34585)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t34366, Value::Undefined, t34367)? };
+                    } })]; rt.call(&t34516, Value::Undefined, t34517)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -343,20 +343,20 @@ fn page_2d_shadow_attributes_shadowblur_valid() {
         if let Err(error) = rt.text("FAIL (fallback content)", Some(&e5)) { rt.unsupported_page(&format!("{error:?}")); return; }
         let e6 = match rt.element("ul", &[("id", "d")], None) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t34438 = rt.global("async_test")?; let t34439 = vec![Value::str("")]; rt.call(&t34438, Value::Undefined, t34439)? });
-            let _ = { let t34440 = rt.global("_addTest")?; let t34441 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t34588 = rt.global("async_test")?; let t34589 = vec![Value::str("")]; rt.call(&t34588, Value::Undefined, t34589)? });
+            let _ = { let t34590 = rt.global("_addTest")?; let t34591 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
-                        let _ = { let t34442 = load(&v_ctx); let t34443 = "shadowBlur".to_owned(); let t34444 = Value::Number(1.0); rt.set(&t34442, &t34443, t34444.clone())?; t34444 };
-                        let _ = { let t34445 = rt.global("_assertSame")?; let t34446 = vec![{ let t34447 = load(&v_ctx); let t34448 = "shadowBlur".to_owned(); rt.get(&t34447, &t34448)? }, Value::Number(1.0), Value::str("ctx.shadowBlur"), Value::str("1")]; rt.call(&t34445, Value::Undefined, t34446)? };
-                        let _ = { let t34449 = load(&v_ctx); let t34450 = "shadowBlur".to_owned(); let t34451 = Value::Number(0.5); rt.set(&t34449, &t34450, t34451.clone())?; t34451 };
-                        let _ = { let t34452 = rt.global("_assertSame")?; let t34453 = vec![{ let t34454 = load(&v_ctx); let t34455 = "shadowBlur".to_owned(); rt.get(&t34454, &t34455)? }, Value::Number(0.5), Value::str("ctx.shadowBlur"), Value::str("0.5")]; rt.call(&t34452, Value::Undefined, t34453)? };
-                        let _ = { let t34456 = load(&v_ctx); let t34457 = "shadowBlur".to_owned(); let t34458 = Value::Number(1000000.0); rt.set(&t34456, &t34457, t34458.clone())?; t34458 };
-                        let _ = { let t34459 = rt.global("_assertSame")?; let t34460 = vec![{ let t34461 = load(&v_ctx); let t34462 = "shadowBlur".to_owned(); rt.get(&t34461, &t34462)? }, Value::Number(1000000.0), Value::str("ctx.shadowBlur"), Value::str("1e6")]; rt.call(&t34459, Value::Undefined, t34460)? };
-                        let _ = { let t34463 = load(&v_ctx); let t34464 = "shadowBlur".to_owned(); let t34465 = Value::Number(0.0); rt.set(&t34463, &t34464, t34465.clone())?; t34465 };
-                        let _ = { let t34466 = rt.global("_assertSame")?; let t34467 = vec![{ let t34468 = load(&v_ctx); let t34469 = "shadowBlur".to_owned(); rt.get(&t34468, &t34469)? }, Value::Number(0.0), Value::str("ctx.shadowBlur"), Value::str("0")]; rt.call(&t34466, Value::Undefined, t34467)? };
+                        let _ = { let t34592 = load(&v_ctx); let t34593 = "shadowBlur".to_owned(); let t34594 = Value::Number(1.0); rt.set(&t34592, &t34593, t34594.clone())?; t34594 };
+                        let _ = { let t34595 = rt.global("_assertSame")?; let t34596 = vec![{ let t34597 = load(&v_ctx); let t34598 = "shadowBlur".to_owned(); rt.get(&t34597, &t34598)? }, Value::Number(1.0), Value::str("ctx.shadowBlur"), Value::str("1")]; rt.call(&t34595, Value::Undefined, t34596)? };
+                        let _ = { let t34599 = load(&v_ctx); let t34600 = "shadowBlur".to_owned(); let t34601 = Value::Number(0.5); rt.set(&t34599, &t34600, t34601.clone())?; t34601 };
+                        let _ = { let t34602 = rt.global("_assertSame")?; let t34603 = vec![{ let t34604 = load(&v_ctx); let t34605 = "shadowBlur".to_owned(); rt.get(&t34604, &t34605)? }, Value::Number(0.5), Value::str("ctx.shadowBlur"), Value::str("0.5")]; rt.call(&t34602, Value::Undefined, t34603)? };
+                        let _ = { let t34606 = load(&v_ctx); let t34607 = "shadowBlur".to_owned(); let t34608 = Value::Number(1000000.0); rt.set(&t34606, &t34607, t34608.clone())?; t34608 };
+                        let _ = { let t34609 = rt.global("_assertSame")?; let t34610 = vec![{ let t34611 = load(&v_ctx); let t34612 = "shadowBlur".to_owned(); rt.get(&t34611, &t34612)? }, Value::Number(1000000.0), Value::str("ctx.shadowBlur"), Value::str("1e6")]; rt.call(&t34609, Value::Undefined, t34610)? };
+                        let _ = { let t34613 = load(&v_ctx); let t34614 = "shadowBlur".to_owned(); let t34615 = Value::Number(0.0); rt.set(&t34613, &t34614, t34615.clone())?; t34615 };
+                        let _ = { let t34616 = rt.global("_assertSame")?; let t34617 = vec![{ let t34618 = load(&v_ctx); let t34619 = "shadowBlur".to_owned(); rt.get(&t34618, &t34619)? }, Value::Number(0.0), Value::str("ctx.shadowBlur"), Value::str("0")]; rt.call(&t34616, Value::Undefined, t34617)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t34440, Value::Undefined, t34441)? };
+                    } })]; rt.call(&t34590, Value::Undefined, t34591)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -386,15 +386,15 @@ fn page_2d_shadow_attributes_shadowcolor_current_basic() {
         if let Err(error) = rt.text("FAIL (fallback content)", Some(&e5)) { rt.unsupported_page(&format!("{error:?}")); return; }
         let e6 = match rt.element("ul", &[("id", "d")], None) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t34470 = rt.global("async_test")?; let t34471 = vec![Value::str("currentColor is computed from the canvas element")]; rt.call(&t34470, Value::Undefined, t34471)? });
-            let _ = { let t34472 = rt.global("_addTest")?; let t34473 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t34620 = rt.global("async_test")?; let t34621 = vec![Value::str("currentColor is computed from the canvas element")]; rt.call(&t34620, Value::Undefined, t34621)? });
+            let _ = { let t34622 = rt.global("_addTest")?; let t34623 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
-                        let _ = { let t34474 = { let t34476 = load(&v_canvas); let t34477 = "style".to_owned(); rt.get(&t34476, &t34477)? }; let t34475 = "color".to_owned(); let t34478 = Value::str("#0f0"); rt.set(&t34474, &t34475, t34478.clone())?; t34478 };
-                        let _ = { let t34479 = load(&v_ctx); let t34480 = "shadowColor".to_owned(); let t34481 = Value::str("currentColor"); rt.set(&t34479, &t34480, t34481.clone())?; t34481 };
-                        let _ = { let t34482 = rt.global("_assertSame")?; let t34483 = vec![{ let t34484 = load(&v_ctx); let t34485 = "shadowColor".to_owned(); rt.get(&t34484, &t34485)? }, Value::str("#00ff00"), Value::str("ctx.shadowColor"), Value::str("'#00ff00'")]; rt.call(&t34482, Value::Undefined, t34483)? };
+                        let _ = { let t34624 = { let t34626 = load(&v_canvas); let t34627 = "style".to_owned(); rt.get(&t34626, &t34627)? }; let t34625 = "color".to_owned(); let t34628 = Value::str("#0f0"); rt.set(&t34624, &t34625, t34628.clone())?; t34628 };
+                        let _ = { let t34629 = load(&v_ctx); let t34630 = "shadowColor".to_owned(); let t34631 = Value::str("currentColor"); rt.set(&t34629, &t34630, t34631.clone())?; t34631 };
+                        let _ = { let t34632 = rt.global("_assertSame")?; let t34633 = vec![{ let t34634 = load(&v_ctx); let t34635 = "shadowColor".to_owned(); rt.get(&t34634, &t34635)? }, Value::str("#00ff00"), Value::str("ctx.shadowColor"), Value::str("'#00ff00'")]; rt.call(&t34632, Value::Undefined, t34633)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t34472, Value::Undefined, t34473)? };
+                    } })]; rt.call(&t34622, Value::Undefined, t34623)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -424,16 +424,16 @@ fn page_2d_shadow_attributes_shadowcolor_current_changed() {
         if let Err(error) = rt.text("FAIL (fallback content)", Some(&e5)) { rt.unsupported_page(&format!("{error:?}")); return; }
         let e6 = match rt.element("ul", &[("id", "d")], None) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t34486 = rt.global("async_test")?; let t34487 = vec![Value::str("currentColor is computed when the attribute is set, not when it is painted")]; rt.call(&t34486, Value::Undefined, t34487)? });
-            let _ = { let t34488 = rt.global("_addTest")?; let t34489 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t34636 = rt.global("async_test")?; let t34637 = vec![Value::str("currentColor is computed when the attribute is set, not when it is painted")]; rt.call(&t34636, Value::Undefined, t34637)? });
+            let _ = { let t34638 = rt.global("_addTest")?; let t34639 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
-                        let _ = { let t34490 = { let t34492 = load(&v_canvas); let t34493 = "style".to_owned(); rt.get(&t34492, &t34493)? }; let t34491 = "color".to_owned(); let t34494 = Value::str("#0f0"); rt.set(&t34490, &t34491, t34494.clone())?; t34494 };
-                        let _ = { let t34495 = load(&v_ctx); let t34496 = "shadowColor".to_owned(); let t34497 = Value::str("currentColor"); rt.set(&t34495, &t34496, t34497.clone())?; t34497 };
-                        let _ = { let t34498 = { let t34500 = load(&v_canvas); let t34501 = "style".to_owned(); rt.get(&t34500, &t34501)? }; let t34499 = "color".to_owned(); let t34502 = Value::str("#f00"); rt.set(&t34498, &t34499, t34502.clone())?; t34502 };
-                        let _ = { let t34503 = rt.global("_assertSame")?; let t34504 = vec![{ let t34505 = load(&v_ctx); let t34506 = "shadowColor".to_owned(); rt.get(&t34505, &t34506)? }, Value::str("#00ff00"), Value::str("ctx.shadowColor"), Value::str("'#00ff00'")]; rt.call(&t34503, Value::Undefined, t34504)? };
+                        let _ = { let t34640 = { let t34642 = load(&v_canvas); let t34643 = "style".to_owned(); rt.get(&t34642, &t34643)? }; let t34641 = "color".to_owned(); let t34644 = Value::str("#0f0"); rt.set(&t34640, &t34641, t34644.clone())?; t34644 };
+                        let _ = { let t34645 = load(&v_ctx); let t34646 = "shadowColor".to_owned(); let t34647 = Value::str("currentColor"); rt.set(&t34645, &t34646, t34647.clone())?; t34647 };
+                        let _ = { let t34648 = { let t34650 = load(&v_canvas); let t34651 = "style".to_owned(); rt.get(&t34650, &t34651)? }; let t34649 = "color".to_owned(); let t34652 = Value::str("#f00"); rt.set(&t34648, &t34649, t34652.clone())?; t34652 };
+                        let _ = { let t34653 = rt.global("_assertSame")?; let t34654 = vec![{ let t34655 = load(&v_ctx); let t34656 = "shadowColor".to_owned(); rt.get(&t34655, &t34656)? }, Value::str("#00ff00"), Value::str("ctx.shadowColor"), Value::str("'#00ff00'")]; rt.call(&t34653, Value::Undefined, t34654)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t34488, Value::Undefined, t34489)? };
+                    } })]; rt.call(&t34638, Value::Undefined, t34639)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -463,18 +463,18 @@ fn page_2d_shadow_attributes_shadowcolor_current_removed() {
         if let Err(error) = rt.text("FAIL (fallback content)", Some(&e5)) { rt.unsupported_page(&format!("{error:?}")); return; }
         let e6 = match rt.element("ul", &[("id", "d")], None) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t34507 = rt.global("async_test")?; let t34508 = vec![Value::str("currentColor is solid black when the canvas element is not in a document")]; rt.call(&t34507, Value::Undefined, t34508)? });
-            let _ = { let t34509 = rt.global("_addTest")?; let t34510 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t34657 = rt.global("async_test")?; let t34658 = vec![Value::str("currentColor is solid black when the canvas element is not in a document")]; rt.call(&t34657, Value::Undefined, t34658)? });
+            let _ = { let t34659 = rt.global("_addTest")?; let t34660 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
-                        let _ = { let t34511 = { let t34513 = { let t34515 = rt.global("document")?; let t34516 = "documentElement".to_owned(); rt.get(&t34515, &t34516)? }; let t34514 = "style".to_owned(); rt.get(&t34513, &t34514)? }; let t34512 = "color".to_owned(); let t34517 = Value::str("#f00"); rt.set(&t34511, &t34512, t34517.clone())?; t34517 };
-                        let _ = { let t34518 = { let t34520 = { let t34522 = rt.global("document")?; let t34523 = "body".to_owned(); rt.get(&t34522, &t34523)? }; let t34521 = "style".to_owned(); rt.get(&t34520, &t34521)? }; let t34519 = "color".to_owned(); let t34524 = Value::str("#f00"); rt.set(&t34518, &t34519, t34524.clone())?; t34524 };
-                        let _ = { let t34525 = { let t34527 = load(&v_canvas); let t34528 = "style".to_owned(); rt.get(&t34527, &t34528)? }; let t34526 = "color".to_owned(); let t34529 = Value::str("#f00"); rt.set(&t34525, &t34526, t34529.clone())?; t34529 };
-                        let _ = { let t34530 = load(&v_canvas); let t34531 = "remove".to_owned(); let t34532 = vec![]; rt.call_method(&t34530, &t34531, t34532)? };
-                        let _ = { let t34533 = load(&v_ctx); let t34534 = "shadowColor".to_owned(); let t34535 = Value::str("currentColor"); rt.set(&t34533, &t34534, t34535.clone())?; t34535 };
-                        let _ = { let t34536 = rt.global("_assertSame")?; let t34537 = vec![{ let t34538 = load(&v_ctx); let t34539 = "shadowColor".to_owned(); rt.get(&t34538, &t34539)? }, Value::str("#000000"), Value::str("ctx.shadowColor"), Value::str("'#000000'")]; rt.call(&t34536, Value::Undefined, t34537)? };
+                        let _ = { let t34661 = { let t34663 = { let t34665 = rt.global("document")?; let t34666 = "documentElement".to_owned(); rt.get(&t34665, &t34666)? }; let t34664 = "style".to_owned(); rt.get(&t34663, &t34664)? }; let t34662 = "color".to_owned(); let t34667 = Value::str("#f00"); rt.set(&t34661, &t34662, t34667.clone())?; t34667 };
+                        let _ = { let t34668 = { let t34670 = { let t34672 = rt.global("document")?; let t34673 = "body".to_owned(); rt.get(&t34672, &t34673)? }; let t34671 = "style".to_owned(); rt.get(&t34670, &t34671)? }; let t34669 = "color".to_owned(); let t34674 = Value::str("#f00"); rt.set(&t34668, &t34669, t34674.clone())?; t34674 };
+                        let _ = { let t34675 = { let t34677 = load(&v_canvas); let t34678 = "style".to_owned(); rt.get(&t34677, &t34678)? }; let t34676 = "color".to_owned(); let t34679 = Value::str("#f00"); rt.set(&t34675, &t34676, t34679.clone())?; t34679 };
+                        let _ = { let t34680 = load(&v_canvas); let t34681 = "remove".to_owned(); let t34682 = vec![]; rt.call_method(&t34680, &t34681, t34682)? };
+                        let _ = { let t34683 = load(&v_ctx); let t34684 = "shadowColor".to_owned(); let t34685 = Value::str("currentColor"); rt.set(&t34683, &t34684, t34685.clone())?; t34685 };
+                        let _ = { let t34686 = rt.global("_assertSame")?; let t34687 = vec![{ let t34688 = load(&v_ctx); let t34689 = "shadowColor".to_owned(); rt.get(&t34688, &t34689)? }, Value::str("#000000"), Value::str("ctx.shadowColor"), Value::str("'#000000'")]; rt.call(&t34686, Value::Undefined, t34687)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t34509, Value::Undefined, t34510)? };
+                    } })]; rt.call(&t34659, Value::Undefined, t34660)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -503,13 +503,13 @@ fn page_2d_shadow_attributes_shadowcolor_initial() {
         if let Err(error) = rt.text("FAIL (fallback content)", Some(&e5)) { rt.unsupported_page(&format!("{error:?}")); return; }
         let e6 = match rt.element("ul", &[("id", "d")], None) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t34540 = rt.global("async_test")?; let t34541 = vec![Value::str("")]; rt.call(&t34540, Value::Undefined, t34541)? });
-            let _ = { let t34542 = rt.global("_addTest")?; let t34543 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t34690 = rt.global("async_test")?; let t34691 = vec![Value::str("")]; rt.call(&t34690, Value::Undefined, t34691)? });
+            let _ = { let t34692 = rt.global("_addTest")?; let t34693 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
-                        let _ = { let t34544 = rt.global("_assertSame")?; let t34545 = vec![{ let t34546 = load(&v_ctx); let t34547 = "shadowColor".to_owned(); rt.get(&t34546, &t34547)? }, Value::str("rgba(0, 0, 0, 0)"), Value::str("ctx.shadowColor"), Value::str("'rgba(0, 0, 0, 0)'")]; rt.call(&t34544, Value::Undefined, t34545)? };
+                        let _ = { let t34694 = rt.global("_assertSame")?; let t34695 = vec![{ let t34696 = load(&v_ctx); let t34697 = "shadowColor".to_owned(); rt.get(&t34696, &t34697)? }, Value::str("rgba(0, 0, 0, 0)"), Value::str("ctx.shadowColor"), Value::str("'rgba(0, 0, 0, 0)'")]; rt.call(&t34694, Value::Undefined, t34695)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t34542, Value::Undefined, t34543)? };
+                    } })]; rt.call(&t34692, Value::Undefined, t34693)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -538,24 +538,24 @@ fn page_2d_shadow_attributes_shadowcolor_invalid() {
         if let Err(error) = rt.text("FAIL (fallback content)", Some(&e5)) { rt.unsupported_page(&format!("{error:?}")); return; }
         let e6 = match rt.element("ul", &[("id", "d")], None) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t34548 = rt.global("async_test")?; let t34549 = vec![Value::str("")]; rt.call(&t34548, Value::Undefined, t34549)? });
-            let _ = { let t34550 = rt.global("_addTest")?; let t34551 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t34698 = rt.global("async_test")?; let t34699 = vec![Value::str("")]; rt.call(&t34698, Value::Undefined, t34699)? });
+            let _ = { let t34700 = rt.global("_addTest")?; let t34701 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
-                        let _ = { let t34552 = load(&v_ctx); let t34553 = "shadowColor".to_owned(); let t34554 = Value::str("#00ff00"); rt.set(&t34552, &t34553, t34554.clone())?; t34554 };
-                        let _ = { let t34555 = load(&v_ctx); let t34556 = "shadowColor".to_owned(); let t34557 = Value::str("bogus"); rt.set(&t34555, &t34556, t34557.clone())?; t34557 };
-                        let _ = { let t34558 = rt.global("_assertSame")?; let t34559 = vec![{ let t34560 = load(&v_ctx); let t34561 = "shadowColor".to_owned(); rt.get(&t34560, &t34561)? }, Value::str("#00ff00"), Value::str("ctx.shadowColor"), Value::str("'#00ff00'")]; rt.call(&t34558, Value::Undefined, t34559)? };
-                        let _ = { let t34562 = load(&v_ctx); let t34563 = "shadowColor".to_owned(); let t34564 = Value::str("#00ff00"); rt.set(&t34562, &t34563, t34564.clone())?; t34564 };
-                        let _ = { let t34565 = load(&v_ctx); let t34566 = "shadowColor".to_owned(); let t34567 = Value::str("red bogus"); rt.set(&t34565, &t34566, t34567.clone())?; t34567 };
-                        let _ = { let t34568 = rt.global("_assertSame")?; let t34569 = vec![{ let t34570 = load(&v_ctx); let t34571 = "shadowColor".to_owned(); rt.get(&t34570, &t34571)? }, Value::str("#00ff00"), Value::str("ctx.shadowColor"), Value::str("'#00ff00'")]; rt.call(&t34568, Value::Undefined, t34569)? };
-                        let _ = { let t34572 = load(&v_ctx); let t34573 = "shadowColor".to_owned(); let t34574 = Value::str("#00ff00"); rt.set(&t34572, &t34573, t34574.clone())?; t34574 };
-                        let _ = { let t34575 = load(&v_ctx); let t34576 = "shadowColor".to_owned(); let t34577 = load(&v_ctx); rt.set(&t34575, &t34576, t34577.clone())?; t34577 };
-                        let _ = { let t34578 = rt.global("_assertSame")?; let t34579 = vec![{ let t34580 = load(&v_ctx); let t34581 = "shadowColor".to_owned(); rt.get(&t34580, &t34581)? }, Value::str("#00ff00"), Value::str("ctx.shadowColor"), Value::str("'#00ff00'")]; rt.call(&t34578, Value::Undefined, t34579)? };
-                        let _ = { let t34582 = load(&v_ctx); let t34583 = "shadowColor".to_owned(); let t34584 = Value::str("#00ff00"); rt.set(&t34582, &t34583, t34584.clone())?; t34584 };
-                        let _ = { let t34585 = load(&v_ctx); let t34586 = "shadowColor".to_owned(); let t34587 = rt.global("undefined")?; rt.set(&t34585, &t34586, t34587.clone())?; t34587 };
-                        let _ = { let t34588 = rt.global("_assertSame")?; let t34589 = vec![{ let t34590 = load(&v_ctx); let t34591 = "shadowColor".to_owned(); rt.get(&t34590, &t34591)? }, Value::str("#00ff00"), Value::str("ctx.shadowColor"), Value::str("'#00ff00'")]; rt.call(&t34588, Value::Undefined, t34589)? };
+                        let _ = { let t34702 = load(&v_ctx); let t34703 = "shadowColor".to_owned(); let t34704 = Value::str("#00ff00"); rt.set(&t34702, &t34703, t34704.clone())?; t34704 };
+                        let _ = { let t34705 = load(&v_ctx); let t34706 = "shadowColor".to_owned(); let t34707 = Value::str("bogus"); rt.set(&t34705, &t34706, t34707.clone())?; t34707 };
+                        let _ = { let t34708 = rt.global("_assertSame")?; let t34709 = vec![{ let t34710 = load(&v_ctx); let t34711 = "shadowColor".to_owned(); rt.get(&t34710, &t34711)? }, Value::str("#00ff00"), Value::str("ctx.shadowColor"), Value::str("'#00ff00'")]; rt.call(&t34708, Value::Undefined, t34709)? };
+                        let _ = { let t34712 = load(&v_ctx); let t34713 = "shadowColor".to_owned(); let t34714 = Value::str("#00ff00"); rt.set(&t34712, &t34713, t34714.clone())?; t34714 };
+                        let _ = { let t34715 = load(&v_ctx); let t34716 = "shadowColor".to_owned(); let t34717 = Value::str("red bogus"); rt.set(&t34715, &t34716, t34717.clone())?; t34717 };
+                        let _ = { let t34718 = rt.global("_assertSame")?; let t34719 = vec![{ let t34720 = load(&v_ctx); let t34721 = "shadowColor".to_owned(); rt.get(&t34720, &t34721)? }, Value::str("#00ff00"), Value::str("ctx.shadowColor"), Value::str("'#00ff00'")]; rt.call(&t34718, Value::Undefined, t34719)? };
+                        let _ = { let t34722 = load(&v_ctx); let t34723 = "shadowColor".to_owned(); let t34724 = Value::str("#00ff00"); rt.set(&t34722, &t34723, t34724.clone())?; t34724 };
+                        let _ = { let t34725 = load(&v_ctx); let t34726 = "shadowColor".to_owned(); let t34727 = load(&v_ctx); rt.set(&t34725, &t34726, t34727.clone())?; t34727 };
+                        let _ = { let t34728 = rt.global("_assertSame")?; let t34729 = vec![{ let t34730 = load(&v_ctx); let t34731 = "shadowColor".to_owned(); rt.get(&t34730, &t34731)? }, Value::str("#00ff00"), Value::str("ctx.shadowColor"), Value::str("'#00ff00'")]; rt.call(&t34728, Value::Undefined, t34729)? };
+                        let _ = { let t34732 = load(&v_ctx); let t34733 = "shadowColor".to_owned(); let t34734 = Value::str("#00ff00"); rt.set(&t34732, &t34733, t34734.clone())?; t34734 };
+                        let _ = { let t34735 = load(&v_ctx); let t34736 = "shadowColor".to_owned(); let t34737 = rt.global("undefined")?; rt.set(&t34735, &t34736, t34737.clone())?; t34737 };
+                        let _ = { let t34738 = rt.global("_assertSame")?; let t34739 = vec![{ let t34740 = load(&v_ctx); let t34741 = "shadowColor".to_owned(); rt.get(&t34740, &t34741)? }, Value::str("#00ff00"), Value::str("ctx.shadowColor"), Value::str("'#00ff00'")]; rt.call(&t34738, Value::Undefined, t34739)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t34550, Value::Undefined, t34551)? };
+                    } })]; rt.call(&t34700, Value::Undefined, t34701)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -584,16 +584,16 @@ fn page_2d_shadow_attributes_shadowcolor_valid() {
         if let Err(error) = rt.text("FAIL (fallback content)", Some(&e5)) { rt.unsupported_page(&format!("{error:?}")); return; }
         let e6 = match rt.element("ul", &[("id", "d")], None) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t34592 = rt.global("async_test")?; let t34593 = vec![Value::str("")]; rt.call(&t34592, Value::Undefined, t34593)? });
-            let _ = { let t34594 = rt.global("_addTest")?; let t34595 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t34742 = rt.global("async_test")?; let t34743 = vec![Value::str("")]; rt.call(&t34742, Value::Undefined, t34743)? });
+            let _ = { let t34744 = rt.global("_addTest")?; let t34745 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
-                        let _ = { let t34596 = load(&v_ctx); let t34597 = "shadowColor".to_owned(); let t34598 = Value::str("lime"); rt.set(&t34596, &t34597, t34598.clone())?; t34598 };
-                        let _ = { let t34599 = rt.global("_assertSame")?; let t34600 = vec![{ let t34601 = load(&v_ctx); let t34602 = "shadowColor".to_owned(); rt.get(&t34601, &t34602)? }, Value::str("#00ff00"), Value::str("ctx.shadowColor"), Value::str("'#00ff00'")]; rt.call(&t34599, Value::Undefined, t34600)? };
-                        let _ = { let t34603 = load(&v_ctx); let t34604 = "shadowColor".to_owned(); let t34605 = Value::str("RGBA(0,255, 0,0)"); rt.set(&t34603, &t34604, t34605.clone())?; t34605 };
-                        let _ = { let t34606 = rt.global("_assertSame")?; let t34607 = vec![{ let t34608 = load(&v_ctx); let t34609 = "shadowColor".to_owned(); rt.get(&t34608, &t34609)? }, Value::str("rgba(0, 255, 0, 0)"), Value::str("ctx.shadowColor"), Value::str("'rgba(0, 255, 0, 0)'")]; rt.call(&t34606, Value::Undefined, t34607)? };
+                        let _ = { let t34746 = load(&v_ctx); let t34747 = "shadowColor".to_owned(); let t34748 = Value::str("lime"); rt.set(&t34746, &t34747, t34748.clone())?; t34748 };
+                        let _ = { let t34749 = rt.global("_assertSame")?; let t34750 = vec![{ let t34751 = load(&v_ctx); let t34752 = "shadowColor".to_owned(); rt.get(&t34751, &t34752)? }, Value::str("#00ff00"), Value::str("ctx.shadowColor"), Value::str("'#00ff00'")]; rt.call(&t34749, Value::Undefined, t34750)? };
+                        let _ = { let t34753 = load(&v_ctx); let t34754 = "shadowColor".to_owned(); let t34755 = Value::str("RGBA(0,255, 0,0)"); rt.set(&t34753, &t34754, t34755.clone())?; t34755 };
+                        let _ = { let t34756 = rt.global("_assertSame")?; let t34757 = vec![{ let t34758 = load(&v_ctx); let t34759 = "shadowColor".to_owned(); rt.get(&t34758, &t34759)? }, Value::str("rgba(0, 255, 0, 0)"), Value::str("ctx.shadowColor"), Value::str("'rgba(0, 255, 0, 0)'")]; rt.call(&t34756, Value::Undefined, t34757)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t34594, Value::Undefined, t34595)? };
+                    } })]; rt.call(&t34744, Value::Undefined, t34745)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -622,14 +622,14 @@ fn page_2d_shadow_attributes_shadowoffset_initial() {
         if let Err(error) = rt.text("FAIL (fallback content)", Some(&e5)) { rt.unsupported_page(&format!("{error:?}")); return; }
         let e6 = match rt.element("ul", &[("id", "d")], None) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t34610 = rt.global("async_test")?; let t34611 = vec![Value::str("")]; rt.call(&t34610, Value::Undefined, t34611)? });
-            let _ = { let t34612 = rt.global("_addTest")?; let t34613 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t34760 = rt.global("async_test")?; let t34761 = vec![Value::str("")]; rt.call(&t34760, Value::Undefined, t34761)? });
+            let _ = { let t34762 = rt.global("_addTest")?; let t34763 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
-                        let _ = { let t34614 = rt.global("_assertSame")?; let t34615 = vec![{ let t34616 = load(&v_ctx); let t34617 = "shadowOffsetX".to_owned(); rt.get(&t34616, &t34617)? }, Value::Number(0.0), Value::str("ctx.shadowOffsetX"), Value::str("0")]; rt.call(&t34614, Value::Undefined, t34615)? };
-                        let _ = { let t34618 = rt.global("_assertSame")?; let t34619 = vec![{ let t34620 = load(&v_ctx); let t34621 = "shadowOffsetY".to_owned(); rt.get(&t34620, &t34621)? }, Value::Number(0.0), Value::str("ctx.shadowOffsetY"), Value::str("0")]; rt.call(&t34618, Value::Undefined, t34619)? };
+                        let _ = { let t34764 = rt.global("_assertSame")?; let t34765 = vec![{ let t34766 = load(&v_ctx); let t34767 = "shadowOffsetX".to_owned(); rt.get(&t34766, &t34767)? }, Value::Number(0.0), Value::str("ctx.shadowOffsetX"), Value::str("0")]; rt.call(&t34764, Value::Undefined, t34765)? };
+                        let _ = { let t34768 = rt.global("_assertSame")?; let t34769 = vec![{ let t34770 = load(&v_ctx); let t34771 = "shadowOffsetY".to_owned(); rt.get(&t34770, &t34771)? }, Value::Number(0.0), Value::str("ctx.shadowOffsetY"), Value::str("0")]; rt.call(&t34768, Value::Undefined, t34769)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t34612, Value::Undefined, t34613)? };
+                    } })]; rt.call(&t34762, Value::Undefined, t34763)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -658,48 +658,48 @@ fn page_2d_shadow_attributes_shadowoffset_invalid() {
         if let Err(error) = rt.text("FAIL (fallback content)", Some(&e5)) { rt.unsupported_page(&format!("{error:?}")); return; }
         let e6 = match rt.element("ul", &[("id", "d")], None) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t34622 = rt.global("async_test")?; let t34623 = vec![Value::str("")]; rt.call(&t34622, Value::Undefined, t34623)? });
-            let _ = { let t34624 = rt.global("_addTest")?; let t34625 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t34772 = rt.global("async_test")?; let t34773 = vec![Value::str("")]; rt.call(&t34772, Value::Undefined, t34773)? });
+            let _ = { let t34774 = rt.global("_addTest")?; let t34775 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
-                        let _ = { let t34626 = load(&v_ctx); let t34627 = "shadowOffsetX".to_owned(); let t34628 = Value::Number(1.0); rt.set(&t34626, &t34627, t34628.clone())?; t34628 };
-                        let _ = { let t34629 = load(&v_ctx); let t34630 = "shadowOffsetY".to_owned(); let t34631 = Value::Number(2.0); rt.set(&t34629, &t34630, t34631.clone())?; t34631 };
-                        let _ = { let t34632 = load(&v_ctx); let t34633 = "shadowOffsetX".to_owned(); let t34634 = rt.global("Infinity")?; rt.set(&t34632, &t34633, t34634.clone())?; t34634 };
-                        let _ = { let t34635 = load(&v_ctx); let t34636 = "shadowOffsetY".to_owned(); let t34637 = rt.global("Infinity")?; rt.set(&t34635, &t34636, t34637.clone())?; t34637 };
-                        let _ = { let t34638 = rt.global("_assertSame")?; let t34639 = vec![{ let t34640 = load(&v_ctx); let t34641 = "shadowOffsetX".to_owned(); rt.get(&t34640, &t34641)? }, Value::Number(1.0), Value::str("ctx.shadowOffsetX"), Value::str("1")]; rt.call(&t34638, Value::Undefined, t34639)? };
-                        let _ = { let t34642 = rt.global("_assertSame")?; let t34643 = vec![{ let t34644 = load(&v_ctx); let t34645 = "shadowOffsetY".to_owned(); rt.get(&t34644, &t34645)? }, Value::Number(2.0), Value::str("ctx.shadowOffsetY"), Value::str("2")]; rt.call(&t34642, Value::Undefined, t34643)? };
-                        let _ = { let t34646 = load(&v_ctx); let t34647 = "shadowOffsetX".to_owned(); let t34648 = Value::Number(1.0); rt.set(&t34646, &t34647, t34648.clone())?; t34648 };
-                        let _ = { let t34649 = load(&v_ctx); let t34650 = "shadowOffsetY".to_owned(); let t34651 = Value::Number(2.0); rt.set(&t34649, &t34650, t34651.clone())?; t34651 };
-                        let _ = { let t34652 = load(&v_ctx); let t34653 = "shadowOffsetX".to_owned(); let t34654 = rt.negate(&rt.global("Infinity")?)?; rt.set(&t34652, &t34653, t34654.clone())?; t34654 };
-                        let _ = { let t34655 = load(&v_ctx); let t34656 = "shadowOffsetY".to_owned(); let t34657 = rt.negate(&rt.global("Infinity")?)?; rt.set(&t34655, &t34656, t34657.clone())?; t34657 };
-                        let _ = { let t34658 = rt.global("_assertSame")?; let t34659 = vec![{ let t34660 = load(&v_ctx); let t34661 = "shadowOffsetX".to_owned(); rt.get(&t34660, &t34661)? }, Value::Number(1.0), Value::str("ctx.shadowOffsetX"), Value::str("1")]; rt.call(&t34658, Value::Undefined, t34659)? };
-                        let _ = { let t34662 = rt.global("_assertSame")?; let t34663 = vec![{ let t34664 = load(&v_ctx); let t34665 = "shadowOffsetY".to_owned(); rt.get(&t34664, &t34665)? }, Value::Number(2.0), Value::str("ctx.shadowOffsetY"), Value::str("2")]; rt.call(&t34662, Value::Undefined, t34663)? };
-                        let _ = { let t34666 = load(&v_ctx); let t34667 = "shadowOffsetX".to_owned(); let t34668 = Value::Number(1.0); rt.set(&t34666, &t34667, t34668.clone())?; t34668 };
-                        let _ = { let t34669 = load(&v_ctx); let t34670 = "shadowOffsetY".to_owned(); let t34671 = Value::Number(2.0); rt.set(&t34669, &t34670, t34671.clone())?; t34671 };
-                        let _ = { let t34672 = load(&v_ctx); let t34673 = "shadowOffsetX".to_owned(); let t34674 = rt.global("NaN")?; rt.set(&t34672, &t34673, t34674.clone())?; t34674 };
-                        let _ = { let t34675 = load(&v_ctx); let t34676 = "shadowOffsetY".to_owned(); let t34677 = rt.global("NaN")?; rt.set(&t34675, &t34676, t34677.clone())?; t34677 };
-                        let _ = { let t34678 = rt.global("_assertSame")?; let t34679 = vec![{ let t34680 = load(&v_ctx); let t34681 = "shadowOffsetX".to_owned(); rt.get(&t34680, &t34681)? }, Value::Number(1.0), Value::str("ctx.shadowOffsetX"), Value::str("1")]; rt.call(&t34678, Value::Undefined, t34679)? };
-                        let _ = { let t34682 = rt.global("_assertSame")?; let t34683 = vec![{ let t34684 = load(&v_ctx); let t34685 = "shadowOffsetY".to_owned(); rt.get(&t34684, &t34685)? }, Value::Number(2.0), Value::str("ctx.shadowOffsetY"), Value::str("2")]; rt.call(&t34682, Value::Undefined, t34683)? };
-                        let _ = { let t34686 = load(&v_ctx); let t34687 = "shadowOffsetX".to_owned(); let t34688 = Value::Number(1.0); rt.set(&t34686, &t34687, t34688.clone())?; t34688 };
-                        let _ = { let t34689 = load(&v_ctx); let t34690 = "shadowOffsetY".to_owned(); let t34691 = Value::Number(2.0); rt.set(&t34689, &t34690, t34691.clone())?; t34691 };
-                        let _ = { let t34692 = load(&v_ctx); let t34693 = "shadowOffsetX".to_owned(); let t34694 = Value::str("string"); rt.set(&t34692, &t34693, t34694.clone())?; t34694 };
-                        let _ = { let t34695 = load(&v_ctx); let t34696 = "shadowOffsetY".to_owned(); let t34697 = Value::str("string"); rt.set(&t34695, &t34696, t34697.clone())?; t34697 };
-                        let _ = { let t34698 = rt.global("_assertSame")?; let t34699 = vec![{ let t34700 = load(&v_ctx); let t34701 = "shadowOffsetX".to_owned(); rt.get(&t34700, &t34701)? }, Value::Number(1.0), Value::str("ctx.shadowOffsetX"), Value::str("1")]; rt.call(&t34698, Value::Undefined, t34699)? };
-                        let _ = { let t34702 = rt.global("_assertSame")?; let t34703 = vec![{ let t34704 = load(&v_ctx); let t34705 = "shadowOffsetY".to_owned(); rt.get(&t34704, &t34705)? }, Value::Number(2.0), Value::str("ctx.shadowOffsetY"), Value::str("2")]; rt.call(&t34702, Value::Undefined, t34703)? };
-                        let _ = { let t34706 = load(&v_ctx); let t34707 = "shadowOffsetX".to_owned(); let t34708 = Value::Number(1.0); rt.set(&t34706, &t34707, t34708.clone())?; t34708 };
-                        let _ = { let t34709 = load(&v_ctx); let t34710 = "shadowOffsetY".to_owned(); let t34711 = Value::Number(2.0); rt.set(&t34709, &t34710, t34711.clone())?; t34711 };
-                        let _ = { let t34712 = load(&v_ctx); let t34713 = "shadowOffsetX".to_owned(); let t34714 = Value::Bool(true); rt.set(&t34712, &t34713, t34714.clone())?; t34714 };
-                        let _ = { let t34715 = load(&v_ctx); let t34716 = "shadowOffsetY".to_owned(); let t34717 = Value::Bool(true); rt.set(&t34715, &t34716, t34717.clone())?; t34717 };
-                        let _ = { let t34718 = rt.global("_assertSame")?; let t34719 = vec![{ let t34720 = load(&v_ctx); let t34721 = "shadowOffsetX".to_owned(); rt.get(&t34720, &t34721)? }, Value::Number(1.0), Value::str("ctx.shadowOffsetX"), Value::str("1")]; rt.call(&t34718, Value::Undefined, t34719)? };
-                        let _ = { let t34722 = rt.global("_assertSame")?; let t34723 = vec![{ let t34724 = load(&v_ctx); let t34725 = "shadowOffsetY".to_owned(); rt.get(&t34724, &t34725)? }, Value::Number(1.0), Value::str("ctx.shadowOffsetY"), Value::str("1")]; rt.call(&t34722, Value::Undefined, t34723)? };
-                        let _ = { let t34726 = load(&v_ctx); let t34727 = "shadowOffsetX".to_owned(); let t34728 = Value::Number(1.0); rt.set(&t34726, &t34727, t34728.clone())?; t34728 };
-                        let _ = { let t34729 = load(&v_ctx); let t34730 = "shadowOffsetY".to_owned(); let t34731 = Value::Number(2.0); rt.set(&t34729, &t34730, t34731.clone())?; t34731 };
-                        let _ = { let t34732 = load(&v_ctx); let t34733 = "shadowOffsetX".to_owned(); let t34734 = Value::Bool(false); rt.set(&t34732, &t34733, t34734.clone())?; t34734 };
-                        let _ = { let t34735 = load(&v_ctx); let t34736 = "shadowOffsetY".to_owned(); let t34737 = Value::Bool(false); rt.set(&t34735, &t34736, t34737.clone())?; t34737 };
-                        let _ = { let t34738 = rt.global("_assertSame")?; let t34739 = vec![{ let t34740 = load(&v_ctx); let t34741 = "shadowOffsetX".to_owned(); rt.get(&t34740, &t34741)? }, Value::Number(0.0), Value::str("ctx.shadowOffsetX"), Value::str("0")]; rt.call(&t34738, Value::Undefined, t34739)? };
-                        let _ = { let t34742 = rt.global("_assertSame")?; let t34743 = vec![{ let t34744 = load(&v_ctx); let t34745 = "shadowOffsetY".to_owned(); rt.get(&t34744, &t34745)? }, Value::Number(0.0), Value::str("ctx.shadowOffsetY"), Value::str("0")]; rt.call(&t34742, Value::Undefined, t34743)? };
+                        let _ = { let t34776 = load(&v_ctx); let t34777 = "shadowOffsetX".to_owned(); let t34778 = Value::Number(1.0); rt.set(&t34776, &t34777, t34778.clone())?; t34778 };
+                        let _ = { let t34779 = load(&v_ctx); let t34780 = "shadowOffsetY".to_owned(); let t34781 = Value::Number(2.0); rt.set(&t34779, &t34780, t34781.clone())?; t34781 };
+                        let _ = { let t34782 = load(&v_ctx); let t34783 = "shadowOffsetX".to_owned(); let t34784 = rt.global("Infinity")?; rt.set(&t34782, &t34783, t34784.clone())?; t34784 };
+                        let _ = { let t34785 = load(&v_ctx); let t34786 = "shadowOffsetY".to_owned(); let t34787 = rt.global("Infinity")?; rt.set(&t34785, &t34786, t34787.clone())?; t34787 };
+                        let _ = { let t34788 = rt.global("_assertSame")?; let t34789 = vec![{ let t34790 = load(&v_ctx); let t34791 = "shadowOffsetX".to_owned(); rt.get(&t34790, &t34791)? }, Value::Number(1.0), Value::str("ctx.shadowOffsetX"), Value::str("1")]; rt.call(&t34788, Value::Undefined, t34789)? };
+                        let _ = { let t34792 = rt.global("_assertSame")?; let t34793 = vec![{ let t34794 = load(&v_ctx); let t34795 = "shadowOffsetY".to_owned(); rt.get(&t34794, &t34795)? }, Value::Number(2.0), Value::str("ctx.shadowOffsetY"), Value::str("2")]; rt.call(&t34792, Value::Undefined, t34793)? };
+                        let _ = { let t34796 = load(&v_ctx); let t34797 = "shadowOffsetX".to_owned(); let t34798 = Value::Number(1.0); rt.set(&t34796, &t34797, t34798.clone())?; t34798 };
+                        let _ = { let t34799 = load(&v_ctx); let t34800 = "shadowOffsetY".to_owned(); let t34801 = Value::Number(2.0); rt.set(&t34799, &t34800, t34801.clone())?; t34801 };
+                        let _ = { let t34802 = load(&v_ctx); let t34803 = "shadowOffsetX".to_owned(); let t34804 = rt.negate(&rt.global("Infinity")?)?; rt.set(&t34802, &t34803, t34804.clone())?; t34804 };
+                        let _ = { let t34805 = load(&v_ctx); let t34806 = "shadowOffsetY".to_owned(); let t34807 = rt.negate(&rt.global("Infinity")?)?; rt.set(&t34805, &t34806, t34807.clone())?; t34807 };
+                        let _ = { let t34808 = rt.global("_assertSame")?; let t34809 = vec![{ let t34810 = load(&v_ctx); let t34811 = "shadowOffsetX".to_owned(); rt.get(&t34810, &t34811)? }, Value::Number(1.0), Value::str("ctx.shadowOffsetX"), Value::str("1")]; rt.call(&t34808, Value::Undefined, t34809)? };
+                        let _ = { let t34812 = rt.global("_assertSame")?; let t34813 = vec![{ let t34814 = load(&v_ctx); let t34815 = "shadowOffsetY".to_owned(); rt.get(&t34814, &t34815)? }, Value::Number(2.0), Value::str("ctx.shadowOffsetY"), Value::str("2")]; rt.call(&t34812, Value::Undefined, t34813)? };
+                        let _ = { let t34816 = load(&v_ctx); let t34817 = "shadowOffsetX".to_owned(); let t34818 = Value::Number(1.0); rt.set(&t34816, &t34817, t34818.clone())?; t34818 };
+                        let _ = { let t34819 = load(&v_ctx); let t34820 = "shadowOffsetY".to_owned(); let t34821 = Value::Number(2.0); rt.set(&t34819, &t34820, t34821.clone())?; t34821 };
+                        let _ = { let t34822 = load(&v_ctx); let t34823 = "shadowOffsetX".to_owned(); let t34824 = rt.global("NaN")?; rt.set(&t34822, &t34823, t34824.clone())?; t34824 };
+                        let _ = { let t34825 = load(&v_ctx); let t34826 = "shadowOffsetY".to_owned(); let t34827 = rt.global("NaN")?; rt.set(&t34825, &t34826, t34827.clone())?; t34827 };
+                        let _ = { let t34828 = rt.global("_assertSame")?; let t34829 = vec![{ let t34830 = load(&v_ctx); let t34831 = "shadowOffsetX".to_owned(); rt.get(&t34830, &t34831)? }, Value::Number(1.0), Value::str("ctx.shadowOffsetX"), Value::str("1")]; rt.call(&t34828, Value::Undefined, t34829)? };
+                        let _ = { let t34832 = rt.global("_assertSame")?; let t34833 = vec![{ let t34834 = load(&v_ctx); let t34835 = "shadowOffsetY".to_owned(); rt.get(&t34834, &t34835)? }, Value::Number(2.0), Value::str("ctx.shadowOffsetY"), Value::str("2")]; rt.call(&t34832, Value::Undefined, t34833)? };
+                        let _ = { let t34836 = load(&v_ctx); let t34837 = "shadowOffsetX".to_owned(); let t34838 = Value::Number(1.0); rt.set(&t34836, &t34837, t34838.clone())?; t34838 };
+                        let _ = { let t34839 = load(&v_ctx); let t34840 = "shadowOffsetY".to_owned(); let t34841 = Value::Number(2.0); rt.set(&t34839, &t34840, t34841.clone())?; t34841 };
+                        let _ = { let t34842 = load(&v_ctx); let t34843 = "shadowOffsetX".to_owned(); let t34844 = Value::str("string"); rt.set(&t34842, &t34843, t34844.clone())?; t34844 };
+                        let _ = { let t34845 = load(&v_ctx); let t34846 = "shadowOffsetY".to_owned(); let t34847 = Value::str("string"); rt.set(&t34845, &t34846, t34847.clone())?; t34847 };
+                        let _ = { let t34848 = rt.global("_assertSame")?; let t34849 = vec![{ let t34850 = load(&v_ctx); let t34851 = "shadowOffsetX".to_owned(); rt.get(&t34850, &t34851)? }, Value::Number(1.0), Value::str("ctx.shadowOffsetX"), Value::str("1")]; rt.call(&t34848, Value::Undefined, t34849)? };
+                        let _ = { let t34852 = rt.global("_assertSame")?; let t34853 = vec![{ let t34854 = load(&v_ctx); let t34855 = "shadowOffsetY".to_owned(); rt.get(&t34854, &t34855)? }, Value::Number(2.0), Value::str("ctx.shadowOffsetY"), Value::str("2")]; rt.call(&t34852, Value::Undefined, t34853)? };
+                        let _ = { let t34856 = load(&v_ctx); let t34857 = "shadowOffsetX".to_owned(); let t34858 = Value::Number(1.0); rt.set(&t34856, &t34857, t34858.clone())?; t34858 };
+                        let _ = { let t34859 = load(&v_ctx); let t34860 = "shadowOffsetY".to_owned(); let t34861 = Value::Number(2.0); rt.set(&t34859, &t34860, t34861.clone())?; t34861 };
+                        let _ = { let t34862 = load(&v_ctx); let t34863 = "shadowOffsetX".to_owned(); let t34864 = Value::Bool(true); rt.set(&t34862, &t34863, t34864.clone())?; t34864 };
+                        let _ = { let t34865 = load(&v_ctx); let t34866 = "shadowOffsetY".to_owned(); let t34867 = Value::Bool(true); rt.set(&t34865, &t34866, t34867.clone())?; t34867 };
+                        let _ = { let t34868 = rt.global("_assertSame")?; let t34869 = vec![{ let t34870 = load(&v_ctx); let t34871 = "shadowOffsetX".to_owned(); rt.get(&t34870, &t34871)? }, Value::Number(1.0), Value::str("ctx.shadowOffsetX"), Value::str("1")]; rt.call(&t34868, Value::Undefined, t34869)? };
+                        let _ = { let t34872 = rt.global("_assertSame")?; let t34873 = vec![{ let t34874 = load(&v_ctx); let t34875 = "shadowOffsetY".to_owned(); rt.get(&t34874, &t34875)? }, Value::Number(1.0), Value::str("ctx.shadowOffsetY"), Value::str("1")]; rt.call(&t34872, Value::Undefined, t34873)? };
+                        let _ = { let t34876 = load(&v_ctx); let t34877 = "shadowOffsetX".to_owned(); let t34878 = Value::Number(1.0); rt.set(&t34876, &t34877, t34878.clone())?; t34878 };
+                        let _ = { let t34879 = load(&v_ctx); let t34880 = "shadowOffsetY".to_owned(); let t34881 = Value::Number(2.0); rt.set(&t34879, &t34880, t34881.clone())?; t34881 };
+                        let _ = { let t34882 = load(&v_ctx); let t34883 = "shadowOffsetX".to_owned(); let t34884 = Value::Bool(false); rt.set(&t34882, &t34883, t34884.clone())?; t34884 };
+                        let _ = { let t34885 = load(&v_ctx); let t34886 = "shadowOffsetY".to_owned(); let t34887 = Value::Bool(false); rt.set(&t34885, &t34886, t34887.clone())?; t34887 };
+                        let _ = { let t34888 = rt.global("_assertSame")?; let t34889 = vec![{ let t34890 = load(&v_ctx); let t34891 = "shadowOffsetX".to_owned(); rt.get(&t34890, &t34891)? }, Value::Number(0.0), Value::str("ctx.shadowOffsetX"), Value::str("0")]; rt.call(&t34888, Value::Undefined, t34889)? };
+                        let _ = { let t34892 = rt.global("_assertSame")?; let t34893 = vec![{ let t34894 = load(&v_ctx); let t34895 = "shadowOffsetY".to_owned(); rt.get(&t34894, &t34895)? }, Value::Number(0.0), Value::str("ctx.shadowOffsetY"), Value::str("0")]; rt.call(&t34892, Value::Undefined, t34893)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t34624, Value::Undefined, t34625)? };
+                    } })]; rt.call(&t34774, Value::Undefined, t34775)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -728,32 +728,32 @@ fn page_2d_shadow_attributes_shadowoffset_valid() {
         if let Err(error) = rt.text("FAIL (fallback content)", Some(&e5)) { rt.unsupported_page(&format!("{error:?}")); return; }
         let e6 = match rt.element("ul", &[("id", "d")], None) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t34746 = rt.global("async_test")?; let t34747 = vec![Value::str("")]; rt.call(&t34746, Value::Undefined, t34747)? });
-            let _ = { let t34748 = rt.global("_addTest")?; let t34749 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t34896 = rt.global("async_test")?; let t34897 = vec![Value::str("")]; rt.call(&t34896, Value::Undefined, t34897)? });
+            let _ = { let t34898 = rt.global("_addTest")?; let t34899 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
-                        let _ = { let t34750 = load(&v_ctx); let t34751 = "shadowOffsetX".to_owned(); let t34752 = Value::Number(1.0); rt.set(&t34750, &t34751, t34752.clone())?; t34752 };
-                        let _ = { let t34753 = load(&v_ctx); let t34754 = "shadowOffsetY".to_owned(); let t34755 = Value::Number(2.0); rt.set(&t34753, &t34754, t34755.clone())?; t34755 };
-                        let _ = { let t34756 = rt.global("_assertSame")?; let t34757 = vec![{ let t34758 = load(&v_ctx); let t34759 = "shadowOffsetX".to_owned(); rt.get(&t34758, &t34759)? }, Value::Number(1.0), Value::str("ctx.shadowOffsetX"), Value::str("1")]; rt.call(&t34756, Value::Undefined, t34757)? };
-                        let _ = { let t34760 = rt.global("_assertSame")?; let t34761 = vec![{ let t34762 = load(&v_ctx); let t34763 = "shadowOffsetY".to_owned(); rt.get(&t34762, &t34763)? }, Value::Number(2.0), Value::str("ctx.shadowOffsetY"), Value::str("2")]; rt.call(&t34760, Value::Undefined, t34761)? };
-                        let _ = { let t34764 = load(&v_ctx); let t34765 = "shadowOffsetX".to_owned(); let t34766 = Value::Number(0.5); rt.set(&t34764, &t34765, t34766.clone())?; t34766 };
-                        let _ = { let t34767 = load(&v_ctx); let t34768 = "shadowOffsetY".to_owned(); let t34769 = Value::Number(0.25); rt.set(&t34767, &t34768, t34769.clone())?; t34769 };
-                        let _ = { let t34770 = rt.global("_assertSame")?; let t34771 = vec![{ let t34772 = load(&v_ctx); let t34773 = "shadowOffsetX".to_owned(); rt.get(&t34772, &t34773)? }, Value::Number(0.5), Value::str("ctx.shadowOffsetX"), Value::str("0.5")]; rt.call(&t34770, Value::Undefined, t34771)? };
-                        let _ = { let t34774 = rt.global("_assertSame")?; let t34775 = vec![{ let t34776 = load(&v_ctx); let t34777 = "shadowOffsetY".to_owned(); rt.get(&t34776, &t34777)? }, Value::Number(0.25), Value::str("ctx.shadowOffsetY"), Value::str("0.25")]; rt.call(&t34774, Value::Undefined, t34775)? };
-                        let _ = { let t34778 = load(&v_ctx); let t34779 = "shadowOffsetX".to_owned(); let t34780 = rt.negate(&Value::Number(0.5))?; rt.set(&t34778, &t34779, t34780.clone())?; t34780 };
-                        let _ = { let t34781 = load(&v_ctx); let t34782 = "shadowOffsetY".to_owned(); let t34783 = rt.negate(&Value::Number(0.25))?; rt.set(&t34781, &t34782, t34783.clone())?; t34783 };
-                        let _ = { let t34784 = rt.global("_assertSame")?; let t34785 = vec![{ let t34786 = load(&v_ctx); let t34787 = "shadowOffsetX".to_owned(); rt.get(&t34786, &t34787)? }, rt.negate(&Value::Number(0.5))?, Value::str("ctx.shadowOffsetX"), Value::str("-0.5")]; rt.call(&t34784, Value::Undefined, t34785)? };
-                        let _ = { let t34788 = rt.global("_assertSame")?; let t34789 = vec![{ let t34790 = load(&v_ctx); let t34791 = "shadowOffsetY".to_owned(); rt.get(&t34790, &t34791)? }, rt.negate(&Value::Number(0.25))?, Value::str("ctx.shadowOffsetY"), Value::str("-0.25")]; rt.call(&t34788, Value::Undefined, t34789)? };
-                        let _ = { let t34792 = load(&v_ctx); let t34793 = "shadowOffsetX".to_owned(); let t34794 = Value::Number(0.0); rt.set(&t34792, &t34793, t34794.clone())?; t34794 };
-                        let _ = { let t34795 = load(&v_ctx); let t34796 = "shadowOffsetY".to_owned(); let t34797 = Value::Number(0.0); rt.set(&t34795, &t34796, t34797.clone())?; t34797 };
-                        let _ = { let t34798 = rt.global("_assertSame")?; let t34799 = vec![{ let t34800 = load(&v_ctx); let t34801 = "shadowOffsetX".to_owned(); rt.get(&t34800, &t34801)? }, Value::Number(0.0), Value::str("ctx.shadowOffsetX"), Value::str("0")]; rt.call(&t34798, Value::Undefined, t34799)? };
-                        let _ = { let t34802 = rt.global("_assertSame")?; let t34803 = vec![{ let t34804 = load(&v_ctx); let t34805 = "shadowOffsetY".to_owned(); rt.get(&t34804, &t34805)? }, Value::Number(0.0), Value::str("ctx.shadowOffsetY"), Value::str("0")]; rt.call(&t34802, Value::Undefined, t34803)? };
-                        let _ = { let t34806 = load(&v_ctx); let t34807 = "shadowOffsetX".to_owned(); let t34808 = Value::Number(1000000.0); rt.set(&t34806, &t34807, t34808.clone())?; t34808 };
-                        let _ = { let t34809 = load(&v_ctx); let t34810 = "shadowOffsetY".to_owned(); let t34811 = Value::Number(1000000.0); rt.set(&t34809, &t34810, t34811.clone())?; t34811 };
-                        let _ = { let t34812 = rt.global("_assertSame")?; let t34813 = vec![{ let t34814 = load(&v_ctx); let t34815 = "shadowOffsetX".to_owned(); rt.get(&t34814, &t34815)? }, Value::Number(1000000.0), Value::str("ctx.shadowOffsetX"), Value::str("1e6")]; rt.call(&t34812, Value::Undefined, t34813)? };
-                        let _ = { let t34816 = rt.global("_assertSame")?; let t34817 = vec![{ let t34818 = load(&v_ctx); let t34819 = "shadowOffsetY".to_owned(); rt.get(&t34818, &t34819)? }, Value::Number(1000000.0), Value::str("ctx.shadowOffsetY"), Value::str("1e6")]; rt.call(&t34816, Value::Undefined, t34817)? };
+                        let _ = { let t34900 = load(&v_ctx); let t34901 = "shadowOffsetX".to_owned(); let t34902 = Value::Number(1.0); rt.set(&t34900, &t34901, t34902.clone())?; t34902 };
+                        let _ = { let t34903 = load(&v_ctx); let t34904 = "shadowOffsetY".to_owned(); let t34905 = Value::Number(2.0); rt.set(&t34903, &t34904, t34905.clone())?; t34905 };
+                        let _ = { let t34906 = rt.global("_assertSame")?; let t34907 = vec![{ let t34908 = load(&v_ctx); let t34909 = "shadowOffsetX".to_owned(); rt.get(&t34908, &t34909)? }, Value::Number(1.0), Value::str("ctx.shadowOffsetX"), Value::str("1")]; rt.call(&t34906, Value::Undefined, t34907)? };
+                        let _ = { let t34910 = rt.global("_assertSame")?; let t34911 = vec![{ let t34912 = load(&v_ctx); let t34913 = "shadowOffsetY".to_owned(); rt.get(&t34912, &t34913)? }, Value::Number(2.0), Value::str("ctx.shadowOffsetY"), Value::str("2")]; rt.call(&t34910, Value::Undefined, t34911)? };
+                        let _ = { let t34914 = load(&v_ctx); let t34915 = "shadowOffsetX".to_owned(); let t34916 = Value::Number(0.5); rt.set(&t34914, &t34915, t34916.clone())?; t34916 };
+                        let _ = { let t34917 = load(&v_ctx); let t34918 = "shadowOffsetY".to_owned(); let t34919 = Value::Number(0.25); rt.set(&t34917, &t34918, t34919.clone())?; t34919 };
+                        let _ = { let t34920 = rt.global("_assertSame")?; let t34921 = vec![{ let t34922 = load(&v_ctx); let t34923 = "shadowOffsetX".to_owned(); rt.get(&t34922, &t34923)? }, Value::Number(0.5), Value::str("ctx.shadowOffsetX"), Value::str("0.5")]; rt.call(&t34920, Value::Undefined, t34921)? };
+                        let _ = { let t34924 = rt.global("_assertSame")?; let t34925 = vec![{ let t34926 = load(&v_ctx); let t34927 = "shadowOffsetY".to_owned(); rt.get(&t34926, &t34927)? }, Value::Number(0.25), Value::str("ctx.shadowOffsetY"), Value::str("0.25")]; rt.call(&t34924, Value::Undefined, t34925)? };
+                        let _ = { let t34928 = load(&v_ctx); let t34929 = "shadowOffsetX".to_owned(); let t34930 = rt.negate(&Value::Number(0.5))?; rt.set(&t34928, &t34929, t34930.clone())?; t34930 };
+                        let _ = { let t34931 = load(&v_ctx); let t34932 = "shadowOffsetY".to_owned(); let t34933 = rt.negate(&Value::Number(0.25))?; rt.set(&t34931, &t34932, t34933.clone())?; t34933 };
+                        let _ = { let t34934 = rt.global("_assertSame")?; let t34935 = vec![{ let t34936 = load(&v_ctx); let t34937 = "shadowOffsetX".to_owned(); rt.get(&t34936, &t34937)? }, rt.negate(&Value::Number(0.5))?, Value::str("ctx.shadowOffsetX"), Value::str("-0.5")]; rt.call(&t34934, Value::Undefined, t34935)? };
+                        let _ = { let t34938 = rt.global("_assertSame")?; let t34939 = vec![{ let t34940 = load(&v_ctx); let t34941 = "shadowOffsetY".to_owned(); rt.get(&t34940, &t34941)? }, rt.negate(&Value::Number(0.25))?, Value::str("ctx.shadowOffsetY"), Value::str("-0.25")]; rt.call(&t34938, Value::Undefined, t34939)? };
+                        let _ = { let t34942 = load(&v_ctx); let t34943 = "shadowOffsetX".to_owned(); let t34944 = Value::Number(0.0); rt.set(&t34942, &t34943, t34944.clone())?; t34944 };
+                        let _ = { let t34945 = load(&v_ctx); let t34946 = "shadowOffsetY".to_owned(); let t34947 = Value::Number(0.0); rt.set(&t34945, &t34946, t34947.clone())?; t34947 };
+                        let _ = { let t34948 = rt.global("_assertSame")?; let t34949 = vec![{ let t34950 = load(&v_ctx); let t34951 = "shadowOffsetX".to_owned(); rt.get(&t34950, &t34951)? }, Value::Number(0.0), Value::str("ctx.shadowOffsetX"), Value::str("0")]; rt.call(&t34948, Value::Undefined, t34949)? };
+                        let _ = { let t34952 = rt.global("_assertSame")?; let t34953 = vec![{ let t34954 = load(&v_ctx); let t34955 = "shadowOffsetY".to_owned(); rt.get(&t34954, &t34955)? }, Value::Number(0.0), Value::str("ctx.shadowOffsetY"), Value::str("0")]; rt.call(&t34952, Value::Undefined, t34953)? };
+                        let _ = { let t34956 = load(&v_ctx); let t34957 = "shadowOffsetX".to_owned(); let t34958 = Value::Number(1000000.0); rt.set(&t34956, &t34957, t34958.clone())?; t34958 };
+                        let _ = { let t34959 = load(&v_ctx); let t34960 = "shadowOffsetY".to_owned(); let t34961 = Value::Number(1000000.0); rt.set(&t34959, &t34960, t34961.clone())?; t34961 };
+                        let _ = { let t34962 = rt.global("_assertSame")?; let t34963 = vec![{ let t34964 = load(&v_ctx); let t34965 = "shadowOffsetX".to_owned(); rt.get(&t34964, &t34965)? }, Value::Number(1000000.0), Value::str("ctx.shadowOffsetX"), Value::str("1e6")]; rt.call(&t34962, Value::Undefined, t34963)? };
+                        let _ = { let t34966 = rt.global("_assertSame")?; let t34967 = vec![{ let t34968 = load(&v_ctx); let t34969 = "shadowOffsetY".to_owned(); rt.get(&t34968, &t34969)? }, Value::Number(1000000.0), Value::str("ctx.shadowOffsetY"), Value::str("1e6")]; rt.call(&t34966, Value::Undefined, t34967)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t34748, Value::Undefined, t34749)? };
+                    } })]; rt.call(&t34898, Value::Undefined, t34899)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -787,26 +787,26 @@ fn page_2d_shadow_canvas_alpha() {
         let e8 = match rt.element("img", &[("src", "2d.shadow.canvas.alpha.png"), ("class", "output expected"), ("id", "expected"), ("alt", "")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         let e9 = match rt.element("ul", &[("id", "d")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t34820 = rt.global("async_test")?; let t34821 = vec![Value::str("Shadows are drawn correctly for partially-transparent canvases")]; rt.call(&t34820, Value::Undefined, t34821)? });
-            let _ = { let t34822 = rt.global("_addTest")?; let t34823 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t34970 = rt.global("async_test")?; let t34971 = vec![Value::str("Shadows are drawn correctly for partially-transparent canvases")]; rt.call(&t34970, Value::Undefined, t34971)? });
+            let _ = { let t34972 = rt.global("_addTest")?; let t34973 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
                         let v_canvas2 = cell(Value::Undefined);
                         let v_ctx2 = cell(Value::Undefined);
-                        store(&v_canvas2, { let t34824 = rt.global("document")?; let t34825 = "createElement".to_owned(); let t34826 = vec![Value::str("canvas")]; rt.call_method(&t34824, &t34825, t34826)? });
-                        let _ = { let t34827 = load(&v_canvas2); let t34828 = "width".to_owned(); let t34829 = Value::Number(100.0); rt.set(&t34827, &t34828, t34829.clone())?; t34829 };
-                        let _ = { let t34830 = load(&v_canvas2); let t34831 = "height".to_owned(); let t34832 = Value::Number(50.0); rt.set(&t34830, &t34831, t34832.clone())?; t34832 };
-                        store(&v_ctx2, { let t34833 = load(&v_canvas2); let t34834 = "getContext".to_owned(); let t34835 = vec![Value::str("2d")]; rt.call_method(&t34833, &t34834, t34835)? });
-                        let _ = { let t34836 = load(&v_ctx2); let t34837 = "fillStyle".to_owned(); let t34838 = Value::str("rgba(255, 0, 0, 0.5)"); rt.set(&t34836, &t34837, t34838.clone())?; t34838 };
-                        let _ = { let t34839 = load(&v_ctx2); let t34840 = "fillRect".to_owned(); let t34841 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t34839, &t34840, t34841)? };
-                        let _ = { let t34842 = load(&v_ctx); let t34843 = "fillStyle".to_owned(); let t34844 = Value::str("#f00"); rt.set(&t34842, &t34843, t34844.clone())?; t34844 };
-                        let _ = { let t34845 = load(&v_ctx); let t34846 = "fillRect".to_owned(); let t34847 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t34845, &t34846, t34847)? };
-                        let _ = { let t34848 = load(&v_ctx); let t34849 = "shadowOffsetY".to_owned(); let t34850 = Value::Number(50.0); rt.set(&t34848, &t34849, t34850.clone())?; t34850 };
-                        let _ = { let t34851 = load(&v_ctx); let t34852 = "shadowColor".to_owned(); let t34853 = Value::str("#00f"); rt.set(&t34851, &t34852, t34853.clone())?; t34853 };
-                        let _ = { let t34854 = load(&v_ctx); let t34855 = "drawImage".to_owned(); let t34856 = vec![load(&v_canvas2), Value::Number(0.0), rt.negate(&Value::Number(50.0))?]; rt.call_method(&t34854, &t34855, t34856)? };
-                        let _ = { let t34857 = rt.global("_assertPixelApprox")?; let t34858 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(127.0), Value::Number(0.0), Value::Number(127.0), Value::Number(255.0), Value::Number(2.0)]; rt.call(&t34857, Value::Undefined, t34858)? };
+                        store(&v_canvas2, { let t34974 = rt.global("document")?; let t34975 = "createElement".to_owned(); let t34976 = vec![Value::str("canvas")]; rt.call_method(&t34974, &t34975, t34976)? });
+                        let _ = { let t34977 = load(&v_canvas2); let t34978 = "width".to_owned(); let t34979 = Value::Number(100.0); rt.set(&t34977, &t34978, t34979.clone())?; t34979 };
+                        let _ = { let t34980 = load(&v_canvas2); let t34981 = "height".to_owned(); let t34982 = Value::Number(50.0); rt.set(&t34980, &t34981, t34982.clone())?; t34982 };
+                        store(&v_ctx2, { let t34983 = load(&v_canvas2); let t34984 = "getContext".to_owned(); let t34985 = vec![Value::str("2d")]; rt.call_method(&t34983, &t34984, t34985)? });
+                        let _ = { let t34986 = load(&v_ctx2); let t34987 = "fillStyle".to_owned(); let t34988 = Value::str("rgba(255, 0, 0, 0.5)"); rt.set(&t34986, &t34987, t34988.clone())?; t34988 };
+                        let _ = { let t34989 = load(&v_ctx2); let t34990 = "fillRect".to_owned(); let t34991 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t34989, &t34990, t34991)? };
+                        let _ = { let t34992 = load(&v_ctx); let t34993 = "fillStyle".to_owned(); let t34994 = Value::str("#f00"); rt.set(&t34992, &t34993, t34994.clone())?; t34994 };
+                        let _ = { let t34995 = load(&v_ctx); let t34996 = "fillRect".to_owned(); let t34997 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t34995, &t34996, t34997)? };
+                        let _ = { let t34998 = load(&v_ctx); let t34999 = "shadowOffsetY".to_owned(); let t35000 = Value::Number(50.0); rt.set(&t34998, &t34999, t35000.clone())?; t35000 };
+                        let _ = { let t35001 = load(&v_ctx); let t35002 = "shadowColor".to_owned(); let t35003 = Value::str("#00f"); rt.set(&t35001, &t35002, t35003.clone())?; t35003 };
+                        let _ = { let t35004 = load(&v_ctx); let t35005 = "drawImage".to_owned(); let t35006 = vec![load(&v_canvas2), Value::Number(0.0), rt.negate(&Value::Number(50.0))?]; rt.call_method(&t35004, &t35005, t35006)? };
+                        let _ = { let t35007 = rt.global("_assertPixelApprox")?; let t35008 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(127.0), Value::Number(0.0), Value::Number(127.0), Value::Number(255.0), Value::Number(2.0)]; rt.call(&t35007, Value::Undefined, t35008)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t34822, Value::Undefined, t34823)? };
+                    } })]; rt.call(&t34972, Value::Undefined, t34973)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -840,26 +840,26 @@ fn page_2d_shadow_canvas_basic() {
         let e8 = match rt.element("img", &[("src", "/images/green-100x50.png"), ("class", "output expected"), ("id", "expected"), ("alt", "")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         let e9 = match rt.element("ul", &[("id", "d")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t34859 = rt.global("async_test")?; let t34860 = vec![Value::str("Shadows are drawn for canvases")]; rt.call(&t34859, Value::Undefined, t34860)? });
-            let _ = { let t34861 = rt.global("_addTest")?; let t34862 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t35009 = rt.global("async_test")?; let t35010 = vec![Value::str("Shadows are drawn for canvases")]; rt.call(&t35009, Value::Undefined, t35010)? });
+            let _ = { let t35011 = rt.global("_addTest")?; let t35012 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
                         let v_canvas2 = cell(Value::Undefined);
                         let v_ctx2 = cell(Value::Undefined);
-                        store(&v_canvas2, { let t34863 = rt.global("document")?; let t34864 = "createElement".to_owned(); let t34865 = vec![Value::str("canvas")]; rt.call_method(&t34863, &t34864, t34865)? });
-                        let _ = { let t34866 = load(&v_canvas2); let t34867 = "width".to_owned(); let t34868 = Value::Number(100.0); rt.set(&t34866, &t34867, t34868.clone())?; t34868 };
-                        let _ = { let t34869 = load(&v_canvas2); let t34870 = "height".to_owned(); let t34871 = Value::Number(50.0); rt.set(&t34869, &t34870, t34871.clone())?; t34871 };
-                        store(&v_ctx2, { let t34872 = load(&v_canvas2); let t34873 = "getContext".to_owned(); let t34874 = vec![Value::str("2d")]; rt.call_method(&t34872, &t34873, t34874)? });
-                        let _ = { let t34875 = load(&v_ctx2); let t34876 = "fillStyle".to_owned(); let t34877 = Value::str("#f00"); rt.set(&t34875, &t34876, t34877.clone())?; t34877 };
-                        let _ = { let t34878 = load(&v_ctx2); let t34879 = "fillRect".to_owned(); let t34880 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t34878, &t34879, t34880)? };
-                        let _ = { let t34881 = load(&v_ctx); let t34882 = "fillStyle".to_owned(); let t34883 = Value::str("#f00"); rt.set(&t34881, &t34882, t34883.clone())?; t34883 };
-                        let _ = { let t34884 = load(&v_ctx); let t34885 = "fillRect".to_owned(); let t34886 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t34884, &t34885, t34886)? };
-                        let _ = { let t34887 = load(&v_ctx); let t34888 = "shadowColor".to_owned(); let t34889 = Value::str("#0f0"); rt.set(&t34887, &t34888, t34889.clone())?; t34889 };
-                        let _ = { let t34890 = load(&v_ctx); let t34891 = "shadowOffsetY".to_owned(); let t34892 = Value::Number(50.0); rt.set(&t34890, &t34891, t34892.clone())?; t34892 };
-                        let _ = { let t34893 = load(&v_ctx); let t34894 = "drawImage".to_owned(); let t34895 = vec![load(&v_canvas2), Value::Number(0.0), rt.negate(&Value::Number(50.0))?]; rt.call_method(&t34893, &t34894, t34895)? };
-                        let _ = { let t34896 = rt.global("_assertPixel")?; let t34897 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t34896, Value::Undefined, t34897)? };
+                        store(&v_canvas2, { let t35013 = rt.global("document")?; let t35014 = "createElement".to_owned(); let t35015 = vec![Value::str("canvas")]; rt.call_method(&t35013, &t35014, t35015)? });
+                        let _ = { let t35016 = load(&v_canvas2); let t35017 = "width".to_owned(); let t35018 = Value::Number(100.0); rt.set(&t35016, &t35017, t35018.clone())?; t35018 };
+                        let _ = { let t35019 = load(&v_canvas2); let t35020 = "height".to_owned(); let t35021 = Value::Number(50.0); rt.set(&t35019, &t35020, t35021.clone())?; t35021 };
+                        store(&v_ctx2, { let t35022 = load(&v_canvas2); let t35023 = "getContext".to_owned(); let t35024 = vec![Value::str("2d")]; rt.call_method(&t35022, &t35023, t35024)? });
+                        let _ = { let t35025 = load(&v_ctx2); let t35026 = "fillStyle".to_owned(); let t35027 = Value::str("#f00"); rt.set(&t35025, &t35026, t35027.clone())?; t35027 };
+                        let _ = { let t35028 = load(&v_ctx2); let t35029 = "fillRect".to_owned(); let t35030 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t35028, &t35029, t35030)? };
+                        let _ = { let t35031 = load(&v_ctx); let t35032 = "fillStyle".to_owned(); let t35033 = Value::str("#f00"); rt.set(&t35031, &t35032, t35033.clone())?; t35033 };
+                        let _ = { let t35034 = load(&v_ctx); let t35035 = "fillRect".to_owned(); let t35036 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t35034, &t35035, t35036)? };
+                        let _ = { let t35037 = load(&v_ctx); let t35038 = "shadowColor".to_owned(); let t35039 = Value::str("#0f0"); rt.set(&t35037, &t35038, t35039.clone())?; t35039 };
+                        let _ = { let t35040 = load(&v_ctx); let t35041 = "shadowOffsetY".to_owned(); let t35042 = Value::Number(50.0); rt.set(&t35040, &t35041, t35042.clone())?; t35042 };
+                        let _ = { let t35043 = load(&v_ctx); let t35044 = "drawImage".to_owned(); let t35045 = vec![load(&v_canvas2), Value::Number(0.0), rt.negate(&Value::Number(50.0))?]; rt.call_method(&t35043, &t35044, t35045)? };
+                        let _ = { let t35046 = rt.global("_assertPixel")?; let t35047 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t35046, Value::Undefined, t35047)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t34861, Value::Undefined, t34862)? };
+                    } })]; rt.call(&t35011, Value::Undefined, t35012)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -893,24 +893,24 @@ fn page_2d_shadow_canvas_transparent_1() {
         let e8 = match rt.element("img", &[("src", "/images/green-100x50.png"), ("class", "output expected"), ("id", "expected"), ("alt", "")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         let e9 = match rt.element("ul", &[("id", "d")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t34898 = rt.global("async_test")?; let t34899 = vec![Value::str("Shadows are not drawn for transparent canvases")]; rt.call(&t34898, Value::Undefined, t34899)? });
-            let _ = { let t34900 = rt.global("_addTest")?; let t34901 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t35048 = rt.global("async_test")?; let t35049 = vec![Value::str("Shadows are not drawn for transparent canvases")]; rt.call(&t35048, Value::Undefined, t35049)? });
+            let _ = { let t35050 = rt.global("_addTest")?; let t35051 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
                         let v_canvas2 = cell(Value::Undefined);
                         let v_ctx2 = cell(Value::Undefined);
-                        store(&v_canvas2, { let t34902 = rt.global("document")?; let t34903 = "createElement".to_owned(); let t34904 = vec![Value::str("canvas")]; rt.call_method(&t34902, &t34903, t34904)? });
-                        let _ = { let t34905 = load(&v_canvas2); let t34906 = "width".to_owned(); let t34907 = Value::Number(100.0); rt.set(&t34905, &t34906, t34907.clone())?; t34907 };
-                        let _ = { let t34908 = load(&v_canvas2); let t34909 = "height".to_owned(); let t34910 = Value::Number(50.0); rt.set(&t34908, &t34909, t34910.clone())?; t34910 };
-                        store(&v_ctx2, { let t34911 = load(&v_canvas2); let t34912 = "getContext".to_owned(); let t34913 = vec![Value::str("2d")]; rt.call_method(&t34911, &t34912, t34913)? });
-                        let _ = { let t34914 = load(&v_ctx); let t34915 = "fillStyle".to_owned(); let t34916 = Value::str("#0f0"); rt.set(&t34914, &t34915, t34916.clone())?; t34916 };
-                        let _ = { let t34917 = load(&v_ctx); let t34918 = "fillRect".to_owned(); let t34919 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t34917, &t34918, t34919)? };
-                        let _ = { let t34920 = load(&v_ctx); let t34921 = "shadowColor".to_owned(); let t34922 = Value::str("#f00"); rt.set(&t34920, &t34921, t34922.clone())?; t34922 };
-                        let _ = { let t34923 = load(&v_ctx); let t34924 = "shadowOffsetY".to_owned(); let t34925 = Value::Number(50.0); rt.set(&t34923, &t34924, t34925.clone())?; t34925 };
-                        let _ = { let t34926 = load(&v_ctx); let t34927 = "drawImage".to_owned(); let t34928 = vec![load(&v_canvas2), Value::Number(0.0), rt.negate(&Value::Number(50.0))?]; rt.call_method(&t34926, &t34927, t34928)? };
-                        let _ = { let t34929 = rt.global("_assertPixel")?; let t34930 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t34929, Value::Undefined, t34930)? };
+                        store(&v_canvas2, { let t35052 = rt.global("document")?; let t35053 = "createElement".to_owned(); let t35054 = vec![Value::str("canvas")]; rt.call_method(&t35052, &t35053, t35054)? });
+                        let _ = { let t35055 = load(&v_canvas2); let t35056 = "width".to_owned(); let t35057 = Value::Number(100.0); rt.set(&t35055, &t35056, t35057.clone())?; t35057 };
+                        let _ = { let t35058 = load(&v_canvas2); let t35059 = "height".to_owned(); let t35060 = Value::Number(50.0); rt.set(&t35058, &t35059, t35060.clone())?; t35060 };
+                        store(&v_ctx2, { let t35061 = load(&v_canvas2); let t35062 = "getContext".to_owned(); let t35063 = vec![Value::str("2d")]; rt.call_method(&t35061, &t35062, t35063)? });
+                        let _ = { let t35064 = load(&v_ctx); let t35065 = "fillStyle".to_owned(); let t35066 = Value::str("#0f0"); rt.set(&t35064, &t35065, t35066.clone())?; t35066 };
+                        let _ = { let t35067 = load(&v_ctx); let t35068 = "fillRect".to_owned(); let t35069 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t35067, &t35068, t35069)? };
+                        let _ = { let t35070 = load(&v_ctx); let t35071 = "shadowColor".to_owned(); let t35072 = Value::str("#f00"); rt.set(&t35070, &t35071, t35072.clone())?; t35072 };
+                        let _ = { let t35073 = load(&v_ctx); let t35074 = "shadowOffsetY".to_owned(); let t35075 = Value::Number(50.0); rt.set(&t35073, &t35074, t35075.clone())?; t35075 };
+                        let _ = { let t35076 = load(&v_ctx); let t35077 = "drawImage".to_owned(); let t35078 = vec![load(&v_canvas2), Value::Number(0.0), rt.negate(&Value::Number(50.0))?]; rt.call_method(&t35076, &t35077, t35078)? };
+                        let _ = { let t35079 = rt.global("_assertPixel")?; let t35080 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t35079, Value::Undefined, t35080)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t34900, Value::Undefined, t34901)? };
+                    } })]; rt.call(&t35050, Value::Undefined, t35051)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -944,32 +944,32 @@ fn page_2d_shadow_canvas_transparent_2() {
         let e8 = match rt.element("img", &[("src", "/images/green-100x50.png"), ("class", "output expected"), ("id", "expected"), ("alt", "")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         let e9 = match rt.element("ul", &[("id", "d")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t34931 = rt.global("async_test")?; let t34932 = vec![Value::str("Shadows are not drawn for transparent parts of canvases")]; rt.call(&t34931, Value::Undefined, t34932)? });
-            let _ = { let t34933 = rt.global("_addTest")?; let t34934 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t35081 = rt.global("async_test")?; let t35082 = vec![Value::str("Shadows are not drawn for transparent parts of canvases")]; rt.call(&t35081, Value::Undefined, t35082)? });
+            let _ = { let t35083 = rt.global("_addTest")?; let t35084 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
                         let v_canvas2 = cell(Value::Undefined);
                         let v_ctx2 = cell(Value::Undefined);
-                        store(&v_canvas2, { let t34935 = rt.global("document")?; let t34936 = "createElement".to_owned(); let t34937 = vec![Value::str("canvas")]; rt.call_method(&t34935, &t34936, t34937)? });
-                        let _ = { let t34938 = load(&v_canvas2); let t34939 = "width".to_owned(); let t34940 = Value::Number(100.0); rt.set(&t34938, &t34939, t34940.clone())?; t34940 };
-                        let _ = { let t34941 = load(&v_canvas2); let t34942 = "height".to_owned(); let t34943 = Value::Number(50.0); rt.set(&t34941, &t34942, t34943.clone())?; t34943 };
-                        store(&v_ctx2, { let t34944 = load(&v_canvas2); let t34945 = "getContext".to_owned(); let t34946 = vec![Value::str("2d")]; rt.call_method(&t34944, &t34945, t34946)? });
-                        let _ = { let t34947 = load(&v_ctx2); let t34948 = "fillStyle".to_owned(); let t34949 = Value::str("#f00"); rt.set(&t34947, &t34948, t34949.clone())?; t34949 };
-                        let _ = { let t34950 = load(&v_ctx2); let t34951 = "fillRect".to_owned(); let t34952 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(50.0), Value::Number(50.0)]; rt.call_method(&t34950, &t34951, t34952)? };
-                        let _ = { let t34953 = load(&v_ctx); let t34954 = "fillStyle".to_owned(); let t34955 = Value::str("#0f0"); rt.set(&t34953, &t34954, t34955.clone())?; t34955 };
-                        let _ = { let t34956 = load(&v_ctx); let t34957 = "fillRect".to_owned(); let t34958 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(50.0), Value::Number(50.0)]; rt.call_method(&t34956, &t34957, t34958)? };
-                        let _ = { let t34959 = load(&v_ctx); let t34960 = "fillStyle".to_owned(); let t34961 = Value::str("#f00"); rt.set(&t34959, &t34960, t34961.clone())?; t34961 };
-                        let _ = { let t34962 = load(&v_ctx); let t34963 = "fillRect".to_owned(); let t34964 = vec![Value::Number(50.0), Value::Number(0.0), Value::Number(50.0), Value::Number(50.0)]; rt.call_method(&t34962, &t34963, t34964)? };
-                        let _ = { let t34965 = load(&v_ctx); let t34966 = "shadowOffsetY".to_owned(); let t34967 = Value::Number(50.0); rt.set(&t34965, &t34966, t34967.clone())?; t34967 };
-                        let _ = { let t34968 = load(&v_ctx); let t34969 = "shadowColor".to_owned(); let t34970 = Value::str("#0f0"); rt.set(&t34968, &t34969, t34970.clone())?; t34970 };
-                        let _ = { let t34971 = load(&v_ctx); let t34972 = "drawImage".to_owned(); let t34973 = vec![load(&v_canvas2), Value::Number(50.0), rt.negate(&Value::Number(50.0))?]; rt.call_method(&t34971, &t34972, t34973)? };
-                        let _ = { let t34974 = load(&v_ctx); let t34975 = "shadowColor".to_owned(); let t34976 = Value::str("#f00"); rt.set(&t34974, &t34975, t34976.clone())?; t34976 };
-                        let _ = { let t34977 = load(&v_ctx); let t34978 = "drawImage".to_owned(); let t34979 = vec![load(&v_canvas2), rt.negate(&Value::Number(50.0))?, rt.negate(&Value::Number(50.0))?]; rt.call_method(&t34977, &t34978, t34979)? };
-                        let _ = { let t34980 = rt.global("_assertPixel")?; let t34981 = vec![load(&v_canvas), Value::Number(25.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t34980, Value::Undefined, t34981)? };
-                        let _ = { let t34982 = rt.global("_assertPixel")?; let t34983 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t34982, Value::Undefined, t34983)? };
-                        let _ = { let t34984 = rt.global("_assertPixel")?; let t34985 = vec![load(&v_canvas), Value::Number(75.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t34984, Value::Undefined, t34985)? };
+                        store(&v_canvas2, { let t35085 = rt.global("document")?; let t35086 = "createElement".to_owned(); let t35087 = vec![Value::str("canvas")]; rt.call_method(&t35085, &t35086, t35087)? });
+                        let _ = { let t35088 = load(&v_canvas2); let t35089 = "width".to_owned(); let t35090 = Value::Number(100.0); rt.set(&t35088, &t35089, t35090.clone())?; t35090 };
+                        let _ = { let t35091 = load(&v_canvas2); let t35092 = "height".to_owned(); let t35093 = Value::Number(50.0); rt.set(&t35091, &t35092, t35093.clone())?; t35093 };
+                        store(&v_ctx2, { let t35094 = load(&v_canvas2); let t35095 = "getContext".to_owned(); let t35096 = vec![Value::str("2d")]; rt.call_method(&t35094, &t35095, t35096)? });
+                        let _ = { let t35097 = load(&v_ctx2); let t35098 = "fillStyle".to_owned(); let t35099 = Value::str("#f00"); rt.set(&t35097, &t35098, t35099.clone())?; t35099 };
+                        let _ = { let t35100 = load(&v_ctx2); let t35101 = "fillRect".to_owned(); let t35102 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(50.0), Value::Number(50.0)]; rt.call_method(&t35100, &t35101, t35102)? };
+                        let _ = { let t35103 = load(&v_ctx); let t35104 = "fillStyle".to_owned(); let t35105 = Value::str("#0f0"); rt.set(&t35103, &t35104, t35105.clone())?; t35105 };
+                        let _ = { let t35106 = load(&v_ctx); let t35107 = "fillRect".to_owned(); let t35108 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(50.0), Value::Number(50.0)]; rt.call_method(&t35106, &t35107, t35108)? };
+                        let _ = { let t35109 = load(&v_ctx); let t35110 = "fillStyle".to_owned(); let t35111 = Value::str("#f00"); rt.set(&t35109, &t35110, t35111.clone())?; t35111 };
+                        let _ = { let t35112 = load(&v_ctx); let t35113 = "fillRect".to_owned(); let t35114 = vec![Value::Number(50.0), Value::Number(0.0), Value::Number(50.0), Value::Number(50.0)]; rt.call_method(&t35112, &t35113, t35114)? };
+                        let _ = { let t35115 = load(&v_ctx); let t35116 = "shadowOffsetY".to_owned(); let t35117 = Value::Number(50.0); rt.set(&t35115, &t35116, t35117.clone())?; t35117 };
+                        let _ = { let t35118 = load(&v_ctx); let t35119 = "shadowColor".to_owned(); let t35120 = Value::str("#0f0"); rt.set(&t35118, &t35119, t35120.clone())?; t35120 };
+                        let _ = { let t35121 = load(&v_ctx); let t35122 = "drawImage".to_owned(); let t35123 = vec![load(&v_canvas2), Value::Number(50.0), rt.negate(&Value::Number(50.0))?]; rt.call_method(&t35121, &t35122, t35123)? };
+                        let _ = { let t35124 = load(&v_ctx); let t35125 = "shadowColor".to_owned(); let t35126 = Value::str("#f00"); rt.set(&t35124, &t35125, t35126.clone())?; t35126 };
+                        let _ = { let t35127 = load(&v_ctx); let t35128 = "drawImage".to_owned(); let t35129 = vec![load(&v_canvas2), rt.negate(&Value::Number(50.0))?, rt.negate(&Value::Number(50.0))?]; rt.call_method(&t35127, &t35128, t35129)? };
+                        let _ = { let t35130 = rt.global("_assertPixel")?; let t35131 = vec![load(&v_canvas), Value::Number(25.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t35130, Value::Undefined, t35131)? };
+                        let _ = { let t35132 = rt.global("_assertPixel")?; let t35133 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t35132, Value::Undefined, t35133)? };
+                        let _ = { let t35134 = rt.global("_assertPixel")?; let t35135 = vec![load(&v_canvas), Value::Number(75.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t35134, Value::Undefined, t35135)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t34933, Value::Undefined, t34934)? };
+                    } })]; rt.call(&t35083, Value::Undefined, t35084)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -1003,26 +1003,26 @@ fn page_2d_shadow_clip_1() {
         let e8 = match rt.element("img", &[("src", "/images/green-100x50.png"), ("class", "output expected"), ("id", "expected"), ("alt", "")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         let e9 = match rt.element("ul", &[("id", "d")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t34986 = rt.global("async_test")?; let t34987 = vec![Value::str("Shadows of clipped shapes are still drawn within the clipping region")]; rt.call(&t34986, Value::Undefined, t34987)? });
-            let _ = { let t34988 = rt.global("_addTest")?; let t34989 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t35136 = rt.global("async_test")?; let t35137 = vec![Value::str("Shadows of clipped shapes are still drawn within the clipping region")]; rt.call(&t35136, Value::Undefined, t35137)? });
+            let _ = { let t35138 = rt.global("_addTest")?; let t35139 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
-                        let _ = { let t34990 = load(&v_ctx); let t34991 = "fillStyle".to_owned(); let t34992 = Value::str("#0f0"); rt.set(&t34990, &t34991, t34992.clone())?; t34992 };
-                        let _ = { let t34993 = load(&v_ctx); let t34994 = "fillRect".to_owned(); let t34995 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(50.0), Value::Number(50.0)]; rt.call_method(&t34993, &t34994, t34995)? };
-                        let _ = { let t34996 = load(&v_ctx); let t34997 = "fillStyle".to_owned(); let t34998 = Value::str("#f00"); rt.set(&t34996, &t34997, t34998.clone())?; t34998 };
-                        let _ = { let t34999 = load(&v_ctx); let t35000 = "fillRect".to_owned(); let t35001 = vec![Value::Number(50.0), Value::Number(0.0), Value::Number(50.0), Value::Number(50.0)]; rt.call_method(&t34999, &t35000, t35001)? };
-                        let _ = { let t35002 = load(&v_ctx); let t35003 = "save".to_owned(); let t35004 = vec![]; rt.call_method(&t35002, &t35003, t35004)? };
-                        let _ = { let t35005 = load(&v_ctx); let t35006 = "beginPath".to_owned(); let t35007 = vec![]; rt.call_method(&t35005, &t35006, t35007)? };
-                        let _ = { let t35008 = load(&v_ctx); let t35009 = "rect".to_owned(); let t35010 = vec![Value::Number(50.0), Value::Number(0.0), Value::Number(50.0), Value::Number(50.0)]; rt.call_method(&t35008, &t35009, t35010)? };
-                        let _ = { let t35011 = load(&v_ctx); let t35012 = "clip".to_owned(); let t35013 = vec![]; rt.call_method(&t35011, &t35012, t35013)? };
-                        let _ = { let t35014 = load(&v_ctx); let t35015 = "shadowColor".to_owned(); let t35016 = Value::str("#0f0"); rt.set(&t35014, &t35015, t35016.clone())?; t35016 };
-                        let _ = { let t35017 = load(&v_ctx); let t35018 = "shadowOffsetX".to_owned(); let t35019 = Value::Number(50.0); rt.set(&t35017, &t35018, t35019.clone())?; t35019 };
-                        let _ = { let t35020 = load(&v_ctx); let t35021 = "fillRect".to_owned(); let t35022 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(50.0), Value::Number(50.0)]; rt.call_method(&t35020, &t35021, t35022)? };
-                        let _ = { let t35023 = load(&v_ctx); let t35024 = "restore".to_owned(); let t35025 = vec![]; rt.call_method(&t35023, &t35024, t35025)? };
-                        let _ = { let t35026 = rt.global("_assertPixel")?; let t35027 = vec![load(&v_canvas), Value::Number(25.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t35026, Value::Undefined, t35027)? };
-                        let _ = { let t35028 = rt.global("_assertPixel")?; let t35029 = vec![load(&v_canvas), Value::Number(75.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t35028, Value::Undefined, t35029)? };
+                        let _ = { let t35140 = load(&v_ctx); let t35141 = "fillStyle".to_owned(); let t35142 = Value::str("#0f0"); rt.set(&t35140, &t35141, t35142.clone())?; t35142 };
+                        let _ = { let t35143 = load(&v_ctx); let t35144 = "fillRect".to_owned(); let t35145 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(50.0), Value::Number(50.0)]; rt.call_method(&t35143, &t35144, t35145)? };
+                        let _ = { let t35146 = load(&v_ctx); let t35147 = "fillStyle".to_owned(); let t35148 = Value::str("#f00"); rt.set(&t35146, &t35147, t35148.clone())?; t35148 };
+                        let _ = { let t35149 = load(&v_ctx); let t35150 = "fillRect".to_owned(); let t35151 = vec![Value::Number(50.0), Value::Number(0.0), Value::Number(50.0), Value::Number(50.0)]; rt.call_method(&t35149, &t35150, t35151)? };
+                        let _ = { let t35152 = load(&v_ctx); let t35153 = "save".to_owned(); let t35154 = vec![]; rt.call_method(&t35152, &t35153, t35154)? };
+                        let _ = { let t35155 = load(&v_ctx); let t35156 = "beginPath".to_owned(); let t35157 = vec![]; rt.call_method(&t35155, &t35156, t35157)? };
+                        let _ = { let t35158 = load(&v_ctx); let t35159 = "rect".to_owned(); let t35160 = vec![Value::Number(50.0), Value::Number(0.0), Value::Number(50.0), Value::Number(50.0)]; rt.call_method(&t35158, &t35159, t35160)? };
+                        let _ = { let t35161 = load(&v_ctx); let t35162 = "clip".to_owned(); let t35163 = vec![]; rt.call_method(&t35161, &t35162, t35163)? };
+                        let _ = { let t35164 = load(&v_ctx); let t35165 = "shadowColor".to_owned(); let t35166 = Value::str("#0f0"); rt.set(&t35164, &t35165, t35166.clone())?; t35166 };
+                        let _ = { let t35167 = load(&v_ctx); let t35168 = "shadowOffsetX".to_owned(); let t35169 = Value::Number(50.0); rt.set(&t35167, &t35168, t35169.clone())?; t35169 };
+                        let _ = { let t35170 = load(&v_ctx); let t35171 = "fillRect".to_owned(); let t35172 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(50.0), Value::Number(50.0)]; rt.call_method(&t35170, &t35171, t35172)? };
+                        let _ = { let t35173 = load(&v_ctx); let t35174 = "restore".to_owned(); let t35175 = vec![]; rt.call_method(&t35173, &t35174, t35175)? };
+                        let _ = { let t35176 = rt.global("_assertPixel")?; let t35177 = vec![load(&v_canvas), Value::Number(25.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t35176, Value::Undefined, t35177)? };
+                        let _ = { let t35178 = rt.global("_assertPixel")?; let t35179 = vec![load(&v_canvas), Value::Number(75.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t35178, Value::Undefined, t35179)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t34988, Value::Undefined, t34989)? };
+                    } })]; rt.call(&t35138, Value::Undefined, t35139)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -1056,26 +1056,26 @@ fn page_2d_shadow_clip_2() {
         let e8 = match rt.element("img", &[("src", "/images/green-100x50.png"), ("class", "output expected"), ("id", "expected"), ("alt", "")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         let e9 = match rt.element("ul", &[("id", "d")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t35030 = rt.global("async_test")?; let t35031 = vec![Value::str("Shadows are not drawn outside the clipping region")]; rt.call(&t35030, Value::Undefined, t35031)? });
-            let _ = { let t35032 = rt.global("_addTest")?; let t35033 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t35180 = rt.global("async_test")?; let t35181 = vec![Value::str("Shadows are not drawn outside the clipping region")]; rt.call(&t35180, Value::Undefined, t35181)? });
+            let _ = { let t35182 = rt.global("_addTest")?; let t35183 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
-                        let _ = { let t35034 = load(&v_ctx); let t35035 = "fillStyle".to_owned(); let t35036 = Value::str("#f00"); rt.set(&t35034, &t35035, t35036.clone())?; t35036 };
-                        let _ = { let t35037 = load(&v_ctx); let t35038 = "fillRect".to_owned(); let t35039 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(50.0), Value::Number(50.0)]; rt.call_method(&t35037, &t35038, t35039)? };
-                        let _ = { let t35040 = load(&v_ctx); let t35041 = "fillStyle".to_owned(); let t35042 = Value::str("#0f0"); rt.set(&t35040, &t35041, t35042.clone())?; t35042 };
-                        let _ = { let t35043 = load(&v_ctx); let t35044 = "fillRect".to_owned(); let t35045 = vec![Value::Number(50.0), Value::Number(0.0), Value::Number(50.0), Value::Number(50.0)]; rt.call_method(&t35043, &t35044, t35045)? };
-                        let _ = { let t35046 = load(&v_ctx); let t35047 = "save".to_owned(); let t35048 = vec![]; rt.call_method(&t35046, &t35047, t35048)? };
-                        let _ = { let t35049 = load(&v_ctx); let t35050 = "beginPath".to_owned(); let t35051 = vec![]; rt.call_method(&t35049, &t35050, t35051)? };
-                        let _ = { let t35052 = load(&v_ctx); let t35053 = "rect".to_owned(); let t35054 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(50.0), Value::Number(50.0)]; rt.call_method(&t35052, &t35053, t35054)? };
-                        let _ = { let t35055 = load(&v_ctx); let t35056 = "clip".to_owned(); let t35057 = vec![]; rt.call_method(&t35055, &t35056, t35057)? };
-                        let _ = { let t35058 = load(&v_ctx); let t35059 = "shadowColor".to_owned(); let t35060 = Value::str("#f00"); rt.set(&t35058, &t35059, t35060.clone())?; t35060 };
-                        let _ = { let t35061 = load(&v_ctx); let t35062 = "shadowOffsetX".to_owned(); let t35063 = Value::Number(50.0); rt.set(&t35061, &t35062, t35063.clone())?; t35063 };
-                        let _ = { let t35064 = load(&v_ctx); let t35065 = "fillRect".to_owned(); let t35066 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(50.0), Value::Number(50.0)]; rt.call_method(&t35064, &t35065, t35066)? };
-                        let _ = { let t35067 = load(&v_ctx); let t35068 = "restore".to_owned(); let t35069 = vec![]; rt.call_method(&t35067, &t35068, t35069)? };
-                        let _ = { let t35070 = rt.global("_assertPixel")?; let t35071 = vec![load(&v_canvas), Value::Number(25.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t35070, Value::Undefined, t35071)? };
-                        let _ = { let t35072 = rt.global("_assertPixel")?; let t35073 = vec![load(&v_canvas), Value::Number(75.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t35072, Value::Undefined, t35073)? };
+                        let _ = { let t35184 = load(&v_ctx); let t35185 = "fillStyle".to_owned(); let t35186 = Value::str("#f00"); rt.set(&t35184, &t35185, t35186.clone())?; t35186 };
+                        let _ = { let t35187 = load(&v_ctx); let t35188 = "fillRect".to_owned(); let t35189 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(50.0), Value::Number(50.0)]; rt.call_method(&t35187, &t35188, t35189)? };
+                        let _ = { let t35190 = load(&v_ctx); let t35191 = "fillStyle".to_owned(); let t35192 = Value::str("#0f0"); rt.set(&t35190, &t35191, t35192.clone())?; t35192 };
+                        let _ = { let t35193 = load(&v_ctx); let t35194 = "fillRect".to_owned(); let t35195 = vec![Value::Number(50.0), Value::Number(0.0), Value::Number(50.0), Value::Number(50.0)]; rt.call_method(&t35193, &t35194, t35195)? };
+                        let _ = { let t35196 = load(&v_ctx); let t35197 = "save".to_owned(); let t35198 = vec![]; rt.call_method(&t35196, &t35197, t35198)? };
+                        let _ = { let t35199 = load(&v_ctx); let t35200 = "beginPath".to_owned(); let t35201 = vec![]; rt.call_method(&t35199, &t35200, t35201)? };
+                        let _ = { let t35202 = load(&v_ctx); let t35203 = "rect".to_owned(); let t35204 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(50.0), Value::Number(50.0)]; rt.call_method(&t35202, &t35203, t35204)? };
+                        let _ = { let t35205 = load(&v_ctx); let t35206 = "clip".to_owned(); let t35207 = vec![]; rt.call_method(&t35205, &t35206, t35207)? };
+                        let _ = { let t35208 = load(&v_ctx); let t35209 = "shadowColor".to_owned(); let t35210 = Value::str("#f00"); rt.set(&t35208, &t35209, t35210.clone())?; t35210 };
+                        let _ = { let t35211 = load(&v_ctx); let t35212 = "shadowOffsetX".to_owned(); let t35213 = Value::Number(50.0); rt.set(&t35211, &t35212, t35213.clone())?; t35213 };
+                        let _ = { let t35214 = load(&v_ctx); let t35215 = "fillRect".to_owned(); let t35216 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(50.0), Value::Number(50.0)]; rt.call_method(&t35214, &t35215, t35216)? };
+                        let _ = { let t35217 = load(&v_ctx); let t35218 = "restore".to_owned(); let t35219 = vec![]; rt.call_method(&t35217, &t35218, t35219)? };
+                        let _ = { let t35220 = rt.global("_assertPixel")?; let t35221 = vec![load(&v_canvas), Value::Number(25.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t35220, Value::Undefined, t35221)? };
+                        let _ = { let t35222 = rt.global("_assertPixel")?; let t35223 = vec![load(&v_canvas), Value::Number(75.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t35222, Value::Undefined, t35223)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t35032, Value::Undefined, t35033)? };
+                    } })]; rt.call(&t35182, Value::Undefined, t35183)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -1109,27 +1109,27 @@ fn page_2d_shadow_clip_3() {
         let e8 = match rt.element("img", &[("src", "/images/green-100x50.png"), ("class", "output expected"), ("id", "expected"), ("alt", "")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         let e9 = match rt.element("ul", &[("id", "d")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t35074 = rt.global("async_test")?; let t35075 = vec![Value::str("Shadows of clipped shapes are still drawn within the clipping region")]; rt.call(&t35074, Value::Undefined, t35075)? });
-            let _ = { let t35076 = rt.global("_addTest")?; let t35077 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t35224 = rt.global("async_test")?; let t35225 = vec![Value::str("Shadows of clipped shapes are still drawn within the clipping region")]; rt.call(&t35224, Value::Undefined, t35225)? });
+            let _ = { let t35226 = rt.global("_addTest")?; let t35227 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
-                        let _ = { let t35078 = load(&v_ctx); let t35079 = "fillStyle".to_owned(); let t35080 = Value::str("#f00"); rt.set(&t35078, &t35079, t35080.clone())?; t35080 };
-                        let _ = { let t35081 = load(&v_ctx); let t35082 = "fillRect".to_owned(); let t35083 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(50.0), Value::Number(50.0)]; rt.call_method(&t35081, &t35082, t35083)? };
-                        let _ = { let t35084 = load(&v_ctx); let t35085 = "fillStyle".to_owned(); let t35086 = Value::str("#0f0"); rt.set(&t35084, &t35085, t35086.clone())?; t35086 };
-                        let _ = { let t35087 = load(&v_ctx); let t35088 = "fillRect".to_owned(); let t35089 = vec![Value::Number(50.0), Value::Number(0.0), Value::Number(50.0), Value::Number(50.0)]; rt.call_method(&t35087, &t35088, t35089)? };
-                        let _ = { let t35090 = load(&v_ctx); let t35091 = "save".to_owned(); let t35092 = vec![]; rt.call_method(&t35090, &t35091, t35092)? };
-                        let _ = { let t35093 = load(&v_ctx); let t35094 = "beginPath".to_owned(); let t35095 = vec![]; rt.call_method(&t35093, &t35094, t35095)? };
-                        let _ = { let t35096 = load(&v_ctx); let t35097 = "rect".to_owned(); let t35098 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(50.0), Value::Number(50.0)]; rt.call_method(&t35096, &t35097, t35098)? };
-                        let _ = { let t35099 = load(&v_ctx); let t35100 = "clip".to_owned(); let t35101 = vec![]; rt.call_method(&t35099, &t35100, t35101)? };
-                        let _ = { let t35102 = load(&v_ctx); let t35103 = "fillStyle".to_owned(); let t35104 = Value::str("#f00"); rt.set(&t35102, &t35103, t35104.clone())?; t35104 };
-                        let _ = { let t35105 = load(&v_ctx); let t35106 = "shadowColor".to_owned(); let t35107 = Value::str("#0f0"); rt.set(&t35105, &t35106, t35107.clone())?; t35107 };
-                        let _ = { let t35108 = load(&v_ctx); let t35109 = "shadowOffsetX".to_owned(); let t35110 = Value::Number(50.0); rt.set(&t35108, &t35109, t35110.clone())?; t35110 };
-                        let _ = { let t35111 = load(&v_ctx); let t35112 = "fillRect".to_owned(); let t35113 = vec![rt.negate(&Value::Number(50.0))?, Value::Number(0.0), Value::Number(50.0), Value::Number(50.0)]; rt.call_method(&t35111, &t35112, t35113)? };
-                        let _ = { let t35114 = load(&v_ctx); let t35115 = "restore".to_owned(); let t35116 = vec![]; rt.call_method(&t35114, &t35115, t35116)? };
-                        let _ = { let t35117 = rt.global("_assertPixel")?; let t35118 = vec![load(&v_canvas), Value::Number(25.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t35117, Value::Undefined, t35118)? };
-                        let _ = { let t35119 = rt.global("_assertPixel")?; let t35120 = vec![load(&v_canvas), Value::Number(75.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t35119, Value::Undefined, t35120)? };
+                        let _ = { let t35228 = load(&v_ctx); let t35229 = "fillStyle".to_owned(); let t35230 = Value::str("#f00"); rt.set(&t35228, &t35229, t35230.clone())?; t35230 };
+                        let _ = { let t35231 = load(&v_ctx); let t35232 = "fillRect".to_owned(); let t35233 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(50.0), Value::Number(50.0)]; rt.call_method(&t35231, &t35232, t35233)? };
+                        let _ = { let t35234 = load(&v_ctx); let t35235 = "fillStyle".to_owned(); let t35236 = Value::str("#0f0"); rt.set(&t35234, &t35235, t35236.clone())?; t35236 };
+                        let _ = { let t35237 = load(&v_ctx); let t35238 = "fillRect".to_owned(); let t35239 = vec![Value::Number(50.0), Value::Number(0.0), Value::Number(50.0), Value::Number(50.0)]; rt.call_method(&t35237, &t35238, t35239)? };
+                        let _ = { let t35240 = load(&v_ctx); let t35241 = "save".to_owned(); let t35242 = vec![]; rt.call_method(&t35240, &t35241, t35242)? };
+                        let _ = { let t35243 = load(&v_ctx); let t35244 = "beginPath".to_owned(); let t35245 = vec![]; rt.call_method(&t35243, &t35244, t35245)? };
+                        let _ = { let t35246 = load(&v_ctx); let t35247 = "rect".to_owned(); let t35248 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(50.0), Value::Number(50.0)]; rt.call_method(&t35246, &t35247, t35248)? };
+                        let _ = { let t35249 = load(&v_ctx); let t35250 = "clip".to_owned(); let t35251 = vec![]; rt.call_method(&t35249, &t35250, t35251)? };
+                        let _ = { let t35252 = load(&v_ctx); let t35253 = "fillStyle".to_owned(); let t35254 = Value::str("#f00"); rt.set(&t35252, &t35253, t35254.clone())?; t35254 };
+                        let _ = { let t35255 = load(&v_ctx); let t35256 = "shadowColor".to_owned(); let t35257 = Value::str("#0f0"); rt.set(&t35255, &t35256, t35257.clone())?; t35257 };
+                        let _ = { let t35258 = load(&v_ctx); let t35259 = "shadowOffsetX".to_owned(); let t35260 = Value::Number(50.0); rt.set(&t35258, &t35259, t35260.clone())?; t35260 };
+                        let _ = { let t35261 = load(&v_ctx); let t35262 = "fillRect".to_owned(); let t35263 = vec![rt.negate(&Value::Number(50.0))?, Value::Number(0.0), Value::Number(50.0), Value::Number(50.0)]; rt.call_method(&t35261, &t35262, t35263)? };
+                        let _ = { let t35264 = load(&v_ctx); let t35265 = "restore".to_owned(); let t35266 = vec![]; rt.call_method(&t35264, &t35265, t35266)? };
+                        let _ = { let t35267 = rt.global("_assertPixel")?; let t35268 = vec![load(&v_canvas), Value::Number(25.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t35267, Value::Undefined, t35268)? };
+                        let _ = { let t35269 = rt.global("_assertPixel")?; let t35270 = vec![load(&v_canvas), Value::Number(75.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t35269, Value::Undefined, t35270)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t35076, Value::Undefined, t35077)? };
+                    } })]; rt.call(&t35226, Value::Undefined, t35227)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -1163,20 +1163,20 @@ fn page_2d_shadow_composite_1() {
         let e8 = match rt.element("img", &[("src", "/images/green-100x50.png"), ("class", "output expected"), ("id", "expected"), ("alt", "")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         let e9 = match rt.element("ul", &[("id", "d")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t35121 = rt.global("async_test")?; let t35122 = vec![Value::str("Shadows are drawn using globalCompositeOperation")]; rt.call(&t35121, Value::Undefined, t35122)? });
-            let _ = { let t35123 = rt.global("_addTest")?; let t35124 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t35271 = rt.global("async_test")?; let t35272 = vec![Value::str("Shadows are drawn using globalCompositeOperation")]; rt.call(&t35271, Value::Undefined, t35272)? });
+            let _ = { let t35273 = rt.global("_addTest")?; let t35274 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
-                        let _ = { let t35125 = load(&v_ctx); let t35126 = "fillStyle".to_owned(); let t35127 = Value::str("#f00"); rt.set(&t35125, &t35126, t35127.clone())?; t35127 };
-                        let _ = { let t35128 = load(&v_ctx); let t35129 = "fillRect".to_owned(); let t35130 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t35128, &t35129, t35130)? };
-                        let _ = { let t35131 = load(&v_ctx); let t35132 = "globalCompositeOperation".to_owned(); let t35133 = Value::str("xor"); rt.set(&t35131, &t35132, t35133.clone())?; t35133 };
-                        let _ = { let t35134 = load(&v_ctx); let t35135 = "shadowColor".to_owned(); let t35136 = Value::str("#f00"); rt.set(&t35134, &t35135, t35136.clone())?; t35136 };
-                        let _ = { let t35137 = load(&v_ctx); let t35138 = "shadowOffsetX".to_owned(); let t35139 = Value::Number(100.0); rt.set(&t35137, &t35138, t35139.clone())?; t35139 };
-                        let _ = { let t35140 = load(&v_ctx); let t35141 = "fillStyle".to_owned(); let t35142 = Value::str("#0f0"); rt.set(&t35140, &t35141, t35142.clone())?; t35142 };
-                        let _ = { let t35143 = load(&v_ctx); let t35144 = "fillRect".to_owned(); let t35145 = vec![rt.negate(&Value::Number(100.0))?, Value::Number(0.0), Value::Number(200.0), Value::Number(50.0)]; rt.call_method(&t35143, &t35144, t35145)? };
-                        let _ = { let t35146 = rt.global("_assertPixelApprox")?; let t35147 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0), Value::Number(2.0)]; rt.call(&t35146, Value::Undefined, t35147)? };
+                        let _ = { let t35275 = load(&v_ctx); let t35276 = "fillStyle".to_owned(); let t35277 = Value::str("#f00"); rt.set(&t35275, &t35276, t35277.clone())?; t35277 };
+                        let _ = { let t35278 = load(&v_ctx); let t35279 = "fillRect".to_owned(); let t35280 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t35278, &t35279, t35280)? };
+                        let _ = { let t35281 = load(&v_ctx); let t35282 = "globalCompositeOperation".to_owned(); let t35283 = Value::str("xor"); rt.set(&t35281, &t35282, t35283.clone())?; t35283 };
+                        let _ = { let t35284 = load(&v_ctx); let t35285 = "shadowColor".to_owned(); let t35286 = Value::str("#f00"); rt.set(&t35284, &t35285, t35286.clone())?; t35286 };
+                        let _ = { let t35287 = load(&v_ctx); let t35288 = "shadowOffsetX".to_owned(); let t35289 = Value::Number(100.0); rt.set(&t35287, &t35288, t35289.clone())?; t35289 };
+                        let _ = { let t35290 = load(&v_ctx); let t35291 = "fillStyle".to_owned(); let t35292 = Value::str("#0f0"); rt.set(&t35290, &t35291, t35292.clone())?; t35292 };
+                        let _ = { let t35293 = load(&v_ctx); let t35294 = "fillRect".to_owned(); let t35295 = vec![rt.negate(&Value::Number(100.0))?, Value::Number(0.0), Value::Number(200.0), Value::Number(50.0)]; rt.call_method(&t35293, &t35294, t35295)? };
+                        let _ = { let t35296 = rt.global("_assertPixelApprox")?; let t35297 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0), Value::Number(2.0)]; rt.call(&t35296, Value::Undefined, t35297)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t35123, Value::Undefined, t35124)? };
+                    } })]; rt.call(&t35273, Value::Undefined, t35274)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -1210,20 +1210,20 @@ fn page_2d_shadow_composite_2() {
         let e8 = match rt.element("img", &[("src", "/images/green-100x50.png"), ("class", "output expected"), ("id", "expected"), ("alt", "")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         let e9 = match rt.element("ul", &[("id", "d")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t35148 = rt.global("async_test")?; let t35149 = vec![Value::str("Shadows are drawn using globalCompositeOperation")]; rt.call(&t35148, Value::Undefined, t35149)? });
-            let _ = { let t35150 = rt.global("_addTest")?; let t35151 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t35298 = rt.global("async_test")?; let t35299 = vec![Value::str("Shadows are drawn using globalCompositeOperation")]; rt.call(&t35298, Value::Undefined, t35299)? });
+            let _ = { let t35300 = rt.global("_addTest")?; let t35301 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
-                        let _ = { let t35152 = load(&v_ctx); let t35153 = "fillStyle".to_owned(); let t35154 = Value::str("#f00"); rt.set(&t35152, &t35153, t35154.clone())?; t35154 };
-                        let _ = { let t35155 = load(&v_ctx); let t35156 = "fillRect".to_owned(); let t35157 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t35155, &t35156, t35157)? };
-                        let _ = { let t35158 = load(&v_ctx); let t35159 = "globalCompositeOperation".to_owned(); let t35160 = Value::str("xor"); rt.set(&t35158, &t35159, t35160.clone())?; t35160 };
-                        let _ = { let t35161 = load(&v_ctx); let t35162 = "shadowColor".to_owned(); let t35163 = Value::str("#f00"); rt.set(&t35161, &t35162, t35163.clone())?; t35163 };
-                        let _ = { let t35164 = load(&v_ctx); let t35165 = "shadowBlur".to_owned(); let t35166 = Value::Number(1.0); rt.set(&t35164, &t35165, t35166.clone())?; t35166 };
-                        let _ = { let t35167 = load(&v_ctx); let t35168 = "fillStyle".to_owned(); let t35169 = Value::str("#0f0"); rt.set(&t35167, &t35168, t35169.clone())?; t35169 };
-                        let _ = { let t35170 = load(&v_ctx); let t35171 = "fillRect".to_owned(); let t35172 = vec![rt.negate(&Value::Number(10.0))?, rt.negate(&Value::Number(10.0))?, Value::Number(120.0), Value::Number(70.0)]; rt.call_method(&t35170, &t35171, t35172)? };
-                        let _ = { let t35173 = rt.global("_assertPixelApprox")?; let t35174 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0), Value::Number(2.0)]; rt.call(&t35173, Value::Undefined, t35174)? };
+                        let _ = { let t35302 = load(&v_ctx); let t35303 = "fillStyle".to_owned(); let t35304 = Value::str("#f00"); rt.set(&t35302, &t35303, t35304.clone())?; t35304 };
+                        let _ = { let t35305 = load(&v_ctx); let t35306 = "fillRect".to_owned(); let t35307 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t35305, &t35306, t35307)? };
+                        let _ = { let t35308 = load(&v_ctx); let t35309 = "globalCompositeOperation".to_owned(); let t35310 = Value::str("xor"); rt.set(&t35308, &t35309, t35310.clone())?; t35310 };
+                        let _ = { let t35311 = load(&v_ctx); let t35312 = "shadowColor".to_owned(); let t35313 = Value::str("#f00"); rt.set(&t35311, &t35312, t35313.clone())?; t35313 };
+                        let _ = { let t35314 = load(&v_ctx); let t35315 = "shadowBlur".to_owned(); let t35316 = Value::Number(1.0); rt.set(&t35314, &t35315, t35316.clone())?; t35316 };
+                        let _ = { let t35317 = load(&v_ctx); let t35318 = "fillStyle".to_owned(); let t35319 = Value::str("#0f0"); rt.set(&t35317, &t35318, t35319.clone())?; t35319 };
+                        let _ = { let t35320 = load(&v_ctx); let t35321 = "fillRect".to_owned(); let t35322 = vec![rt.negate(&Value::Number(10.0))?, rt.negate(&Value::Number(10.0))?, Value::Number(120.0), Value::Number(70.0)]; rt.call_method(&t35320, &t35321, t35322)? };
+                        let _ = { let t35323 = rt.global("_assertPixelApprox")?; let t35324 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0), Value::Number(2.0)]; rt.call(&t35323, Value::Undefined, t35324)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t35150, Value::Undefined, t35151)? };
+                    } })]; rt.call(&t35300, Value::Undefined, t35301)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -1257,21 +1257,21 @@ fn page_2d_shadow_composite_3() {
         let e8 = match rt.element("img", &[("src", "/images/green-100x50.png"), ("class", "output expected"), ("id", "expected"), ("alt", "")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         let e9 = match rt.element("ul", &[("id", "d")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t35175 = rt.global("async_test")?; let t35176 = vec![Value::str("Areas outside shadows are drawn correctly with destination-out")]; rt.call(&t35175, Value::Undefined, t35176)? });
-            let _ = { let t35177 = rt.global("_addTest")?; let t35178 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t35325 = rt.global("async_test")?; let t35326 = vec![Value::str("Areas outside shadows are drawn correctly with destination-out")]; rt.call(&t35325, Value::Undefined, t35326)? });
+            let _ = { let t35327 = rt.global("_addTest")?; let t35328 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
-                        let _ = { let t35179 = load(&v_ctx); let t35180 = "fillStyle".to_owned(); let t35181 = Value::str("#0f0"); rt.set(&t35179, &t35180, t35181.clone())?; t35181 };
-                        let _ = { let t35182 = load(&v_ctx); let t35183 = "fillRect".to_owned(); let t35184 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t35182, &t35183, t35184)? };
-                        let _ = { let t35185 = load(&v_ctx); let t35186 = "globalCompositeOperation".to_owned(); let t35187 = Value::str("destination-out"); rt.set(&t35185, &t35186, t35187.clone())?; t35187 };
-                        let _ = { let t35188 = load(&v_ctx); let t35189 = "shadowColor".to_owned(); let t35190 = Value::str("#f00"); rt.set(&t35188, &t35189, t35190.clone())?; t35190 };
-                        let _ = { let t35191 = load(&v_ctx); let t35192 = "shadowBlur".to_owned(); let t35193 = Value::Number(10.0); rt.set(&t35191, &t35192, t35193.clone())?; t35193 };
-                        let _ = { let t35194 = load(&v_ctx); let t35195 = "fillStyle".to_owned(); let t35196 = Value::str("#f00"); rt.set(&t35194, &t35195, t35196.clone())?; t35196 };
-                        let _ = { let t35197 = load(&v_ctx); let t35198 = "fillRect".to_owned(); let t35199 = vec![Value::Number(200.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t35197, &t35198, t35199)? };
-                        let _ = { let t35200 = rt.global("_assertPixelApprox")?; let t35201 = vec![load(&v_canvas), Value::Number(5.0), Value::Number(5.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0), Value::Number(2.0)]; rt.call(&t35200, Value::Undefined, t35201)? };
-                        let _ = { let t35202 = rt.global("_assertPixelApprox")?; let t35203 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0), Value::Number(2.0)]; rt.call(&t35202, Value::Undefined, t35203)? };
+                        let _ = { let t35329 = load(&v_ctx); let t35330 = "fillStyle".to_owned(); let t35331 = Value::str("#0f0"); rt.set(&t35329, &t35330, t35331.clone())?; t35331 };
+                        let _ = { let t35332 = load(&v_ctx); let t35333 = "fillRect".to_owned(); let t35334 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t35332, &t35333, t35334)? };
+                        let _ = { let t35335 = load(&v_ctx); let t35336 = "globalCompositeOperation".to_owned(); let t35337 = Value::str("destination-out"); rt.set(&t35335, &t35336, t35337.clone())?; t35337 };
+                        let _ = { let t35338 = load(&v_ctx); let t35339 = "shadowColor".to_owned(); let t35340 = Value::str("#f00"); rt.set(&t35338, &t35339, t35340.clone())?; t35340 };
+                        let _ = { let t35341 = load(&v_ctx); let t35342 = "shadowBlur".to_owned(); let t35343 = Value::Number(10.0); rt.set(&t35341, &t35342, t35343.clone())?; t35343 };
+                        let _ = { let t35344 = load(&v_ctx); let t35345 = "fillStyle".to_owned(); let t35346 = Value::str("#f00"); rt.set(&t35344, &t35345, t35346.clone())?; t35346 };
+                        let _ = { let t35347 = load(&v_ctx); let t35348 = "fillRect".to_owned(); let t35349 = vec![Value::Number(200.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t35347, &t35348, t35349)? };
+                        let _ = { let t35350 = rt.global("_assertPixelApprox")?; let t35351 = vec![load(&v_canvas), Value::Number(5.0), Value::Number(5.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0), Value::Number(2.0)]; rt.call(&t35350, Value::Undefined, t35351)? };
+                        let _ = { let t35352 = rt.global("_assertPixelApprox")?; let t35353 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0), Value::Number(2.0)]; rt.call(&t35352, Value::Undefined, t35353)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t35177, Value::Undefined, t35178)? };
+                    } })]; rt.call(&t35327, Value::Undefined, t35328)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -1305,18 +1305,18 @@ fn page_2d_shadow_enable_blur() {
         let e8 = match rt.element("img", &[("src", "/images/green-100x50.png"), ("class", "output expected"), ("id", "expected"), ("alt", "")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         let e9 = match rt.element("ul", &[("id", "d")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t35204 = rt.global("async_test")?; let t35205 = vec![Value::str("Shadows are drawn if shadowBlur is set")]; rt.call(&t35204, Value::Undefined, t35205)? });
-            let _ = { let t35206 = rt.global("_addTest")?; let t35207 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t35354 = rt.global("async_test")?; let t35355 = vec![Value::str("Shadows are drawn if shadowBlur is set")]; rt.call(&t35354, Value::Undefined, t35355)? });
+            let _ = { let t35356 = rt.global("_addTest")?; let t35357 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
-                        let _ = { let t35208 = load(&v_ctx); let t35209 = "globalCompositeOperation".to_owned(); let t35210 = Value::str("destination-atop"); rt.set(&t35208, &t35209, t35210.clone())?; t35210 };
-                        let _ = { let t35211 = load(&v_ctx); let t35212 = "shadowColor".to_owned(); let t35213 = Value::str("#0f0"); rt.set(&t35211, &t35212, t35213.clone())?; t35213 };
-                        let _ = { let t35214 = load(&v_ctx); let t35215 = "shadowBlur".to_owned(); let t35216 = Value::Number(0.1); rt.set(&t35214, &t35215, t35216.clone())?; t35216 };
-                        let _ = { let t35217 = load(&v_ctx); let t35218 = "fillStyle".to_owned(); let t35219 = Value::str("#f00"); rt.set(&t35217, &t35218, t35219.clone())?; t35219 };
-                        let _ = { let t35220 = load(&v_ctx); let t35221 = "fillRect".to_owned(); let t35222 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t35220, &t35221, t35222)? };
-                        let _ = { let t35223 = rt.global("_assertPixel")?; let t35224 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t35223, Value::Undefined, t35224)? };
+                        let _ = { let t35358 = load(&v_ctx); let t35359 = "globalCompositeOperation".to_owned(); let t35360 = Value::str("destination-atop"); rt.set(&t35358, &t35359, t35360.clone())?; t35360 };
+                        let _ = { let t35361 = load(&v_ctx); let t35362 = "shadowColor".to_owned(); let t35363 = Value::str("#0f0"); rt.set(&t35361, &t35362, t35363.clone())?; t35363 };
+                        let _ = { let t35364 = load(&v_ctx); let t35365 = "shadowBlur".to_owned(); let t35366 = Value::Number(0.1); rt.set(&t35364, &t35365, t35366.clone())?; t35366 };
+                        let _ = { let t35367 = load(&v_ctx); let t35368 = "fillStyle".to_owned(); let t35369 = Value::str("#f00"); rt.set(&t35367, &t35368, t35369.clone())?; t35369 };
+                        let _ = { let t35370 = load(&v_ctx); let t35371 = "fillRect".to_owned(); let t35372 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t35370, &t35371, t35372)? };
+                        let _ = { let t35373 = rt.global("_assertPixel")?; let t35374 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t35373, Value::Undefined, t35374)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t35206, Value::Undefined, t35207)? };
+                    } })]; rt.call(&t35356, Value::Undefined, t35357)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -1350,16 +1350,16 @@ fn page_2d_shadow_enable_off_1() {
         let e8 = match rt.element("img", &[("src", "/images/green-100x50.png"), ("class", "output expected"), ("id", "expected"), ("alt", "")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         let e9 = match rt.element("ul", &[("id", "d")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t35225 = rt.global("async_test")?; let t35226 = vec![Value::str("Shadows are not drawn when only shadowColor is set")]; rt.call(&t35225, Value::Undefined, t35226)? });
-            let _ = { let t35227 = rt.global("_addTest")?; let t35228 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t35375 = rt.global("async_test")?; let t35376 = vec![Value::str("Shadows are not drawn when only shadowColor is set")]; rt.call(&t35375, Value::Undefined, t35376)? });
+            let _ = { let t35377 = rt.global("_addTest")?; let t35378 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
-                        let _ = { let t35229 = load(&v_ctx); let t35230 = "shadowColor".to_owned(); let t35231 = Value::str("#f00"); rt.set(&t35229, &t35230, t35231.clone())?; t35231 };
-                        let _ = { let t35232 = load(&v_ctx); let t35233 = "fillStyle".to_owned(); let t35234 = Value::str("#0f0"); rt.set(&t35232, &t35233, t35234.clone())?; t35234 };
-                        let _ = { let t35235 = load(&v_ctx); let t35236 = "fillRect".to_owned(); let t35237 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t35235, &t35236, t35237)? };
-                        let _ = { let t35238 = rt.global("_assertPixel")?; let t35239 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t35238, Value::Undefined, t35239)? };
+                        let _ = { let t35379 = load(&v_ctx); let t35380 = "shadowColor".to_owned(); let t35381 = Value::str("#f00"); rt.set(&t35379, &t35380, t35381.clone())?; t35381 };
+                        let _ = { let t35382 = load(&v_ctx); let t35383 = "fillStyle".to_owned(); let t35384 = Value::str("#0f0"); rt.set(&t35382, &t35383, t35384.clone())?; t35384 };
+                        let _ = { let t35385 = load(&v_ctx); let t35386 = "fillRect".to_owned(); let t35387 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t35385, &t35386, t35387)? };
+                        let _ = { let t35388 = rt.global("_assertPixel")?; let t35389 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t35388, Value::Undefined, t35389)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t35227, Value::Undefined, t35228)? };
+                    } })]; rt.call(&t35377, Value::Undefined, t35378)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -1393,17 +1393,17 @@ fn page_2d_shadow_enable_off_2() {
         let e8 = match rt.element("img", &[("src", "/images/green-100x50.png"), ("class", "output expected"), ("id", "expected"), ("alt", "")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         let e9 = match rt.element("ul", &[("id", "d")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t35240 = rt.global("async_test")?; let t35241 = vec![Value::str("Shadows are not drawn when only shadowColor is set")]; rt.call(&t35240, Value::Undefined, t35241)? });
-            let _ = { let t35242 = rt.global("_addTest")?; let t35243 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t35390 = rt.global("async_test")?; let t35391 = vec![Value::str("Shadows are not drawn when only shadowColor is set")]; rt.call(&t35390, Value::Undefined, t35391)? });
+            let _ = { let t35392 = rt.global("_addTest")?; let t35393 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
-                        let _ = { let t35244 = load(&v_ctx); let t35245 = "globalCompositeOperation".to_owned(); let t35246 = Value::str("destination-atop"); rt.set(&t35244, &t35245, t35246.clone())?; t35246 };
-                        let _ = { let t35247 = load(&v_ctx); let t35248 = "shadowColor".to_owned(); let t35249 = Value::str("#f00"); rt.set(&t35247, &t35248, t35249.clone())?; t35249 };
-                        let _ = { let t35250 = load(&v_ctx); let t35251 = "fillStyle".to_owned(); let t35252 = Value::str("#0f0"); rt.set(&t35250, &t35251, t35252.clone())?; t35252 };
-                        let _ = { let t35253 = load(&v_ctx); let t35254 = "fillRect".to_owned(); let t35255 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t35253, &t35254, t35255)? };
-                        let _ = { let t35256 = rt.global("_assertPixel")?; let t35257 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t35256, Value::Undefined, t35257)? };
+                        let _ = { let t35394 = load(&v_ctx); let t35395 = "globalCompositeOperation".to_owned(); let t35396 = Value::str("destination-atop"); rt.set(&t35394, &t35395, t35396.clone())?; t35396 };
+                        let _ = { let t35397 = load(&v_ctx); let t35398 = "shadowColor".to_owned(); let t35399 = Value::str("#f00"); rt.set(&t35397, &t35398, t35399.clone())?; t35399 };
+                        let _ = { let t35400 = load(&v_ctx); let t35401 = "fillStyle".to_owned(); let t35402 = Value::str("#0f0"); rt.set(&t35400, &t35401, t35402.clone())?; t35402 };
+                        let _ = { let t35403 = load(&v_ctx); let t35404 = "fillRect".to_owned(); let t35405 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t35403, &t35404, t35405)? };
+                        let _ = { let t35406 = rt.global("_assertPixel")?; let t35407 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t35406, Value::Undefined, t35407)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t35242, Value::Undefined, t35243)? };
+                    } })]; rt.call(&t35392, Value::Undefined, t35393)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -1437,18 +1437,18 @@ fn page_2d_shadow_enable_x() {
         let e8 = match rt.element("img", &[("src", "/images/green-100x50.png"), ("class", "output expected"), ("id", "expected"), ("alt", "")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         let e9 = match rt.element("ul", &[("id", "d")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t35258 = rt.global("async_test")?; let t35259 = vec![Value::str("Shadows are drawn if shadowOffsetX is set")]; rt.call(&t35258, Value::Undefined, t35259)? });
-            let _ = { let t35260 = rt.global("_addTest")?; let t35261 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t35408 = rt.global("async_test")?; let t35409 = vec![Value::str("Shadows are drawn if shadowOffsetX is set")]; rt.call(&t35408, Value::Undefined, t35409)? });
+            let _ = { let t35410 = rt.global("_addTest")?; let t35411 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
-                        let _ = { let t35262 = load(&v_ctx); let t35263 = "globalCompositeOperation".to_owned(); let t35264 = Value::str("destination-atop"); rt.set(&t35262, &t35263, t35264.clone())?; t35264 };
-                        let _ = { let t35265 = load(&v_ctx); let t35266 = "shadowColor".to_owned(); let t35267 = Value::str("#0f0"); rt.set(&t35265, &t35266, t35267.clone())?; t35267 };
-                        let _ = { let t35268 = load(&v_ctx); let t35269 = "shadowOffsetX".to_owned(); let t35270 = Value::Number(0.1); rt.set(&t35268, &t35269, t35270.clone())?; t35270 };
-                        let _ = { let t35271 = load(&v_ctx); let t35272 = "fillStyle".to_owned(); let t35273 = Value::str("#f00"); rt.set(&t35271, &t35272, t35273.clone())?; t35273 };
-                        let _ = { let t35274 = load(&v_ctx); let t35275 = "fillRect".to_owned(); let t35276 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t35274, &t35275, t35276)? };
-                        let _ = { let t35277 = rt.global("_assertPixel")?; let t35278 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t35277, Value::Undefined, t35278)? };
+                        let _ = { let t35412 = load(&v_ctx); let t35413 = "globalCompositeOperation".to_owned(); let t35414 = Value::str("destination-atop"); rt.set(&t35412, &t35413, t35414.clone())?; t35414 };
+                        let _ = { let t35415 = load(&v_ctx); let t35416 = "shadowColor".to_owned(); let t35417 = Value::str("#0f0"); rt.set(&t35415, &t35416, t35417.clone())?; t35417 };
+                        let _ = { let t35418 = load(&v_ctx); let t35419 = "shadowOffsetX".to_owned(); let t35420 = Value::Number(0.1); rt.set(&t35418, &t35419, t35420.clone())?; t35420 };
+                        let _ = { let t35421 = load(&v_ctx); let t35422 = "fillStyle".to_owned(); let t35423 = Value::str("#f00"); rt.set(&t35421, &t35422, t35423.clone())?; t35423 };
+                        let _ = { let t35424 = load(&v_ctx); let t35425 = "fillRect".to_owned(); let t35426 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t35424, &t35425, t35426)? };
+                        let _ = { let t35427 = rt.global("_assertPixel")?; let t35428 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t35427, Value::Undefined, t35428)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t35260, Value::Undefined, t35261)? };
+                    } })]; rt.call(&t35410, Value::Undefined, t35411)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -1482,18 +1482,18 @@ fn page_2d_shadow_enable_y() {
         let e8 = match rt.element("img", &[("src", "/images/green-100x50.png"), ("class", "output expected"), ("id", "expected"), ("alt", "")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         let e9 = match rt.element("ul", &[("id", "d")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t35279 = rt.global("async_test")?; let t35280 = vec![Value::str("Shadows are drawn if shadowOffsetY is set")]; rt.call(&t35279, Value::Undefined, t35280)? });
-            let _ = { let t35281 = rt.global("_addTest")?; let t35282 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t35429 = rt.global("async_test")?; let t35430 = vec![Value::str("Shadows are drawn if shadowOffsetY is set")]; rt.call(&t35429, Value::Undefined, t35430)? });
+            let _ = { let t35431 = rt.global("_addTest")?; let t35432 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
-                        let _ = { let t35283 = load(&v_ctx); let t35284 = "globalCompositeOperation".to_owned(); let t35285 = Value::str("destination-atop"); rt.set(&t35283, &t35284, t35285.clone())?; t35285 };
-                        let _ = { let t35286 = load(&v_ctx); let t35287 = "shadowColor".to_owned(); let t35288 = Value::str("#0f0"); rt.set(&t35286, &t35287, t35288.clone())?; t35288 };
-                        let _ = { let t35289 = load(&v_ctx); let t35290 = "shadowOffsetY".to_owned(); let t35291 = Value::Number(0.1); rt.set(&t35289, &t35290, t35291.clone())?; t35291 };
-                        let _ = { let t35292 = load(&v_ctx); let t35293 = "fillStyle".to_owned(); let t35294 = Value::str("#f00"); rt.set(&t35292, &t35293, t35294.clone())?; t35294 };
-                        let _ = { let t35295 = load(&v_ctx); let t35296 = "fillRect".to_owned(); let t35297 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t35295, &t35296, t35297)? };
-                        let _ = { let t35298 = rt.global("_assertPixel")?; let t35299 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t35298, Value::Undefined, t35299)? };
+                        let _ = { let t35433 = load(&v_ctx); let t35434 = "globalCompositeOperation".to_owned(); let t35435 = Value::str("destination-atop"); rt.set(&t35433, &t35434, t35435.clone())?; t35435 };
+                        let _ = { let t35436 = load(&v_ctx); let t35437 = "shadowColor".to_owned(); let t35438 = Value::str("#0f0"); rt.set(&t35436, &t35437, t35438.clone())?; t35438 };
+                        let _ = { let t35439 = load(&v_ctx); let t35440 = "shadowOffsetY".to_owned(); let t35441 = Value::Number(0.1); rt.set(&t35439, &t35440, t35441.clone())?; t35441 };
+                        let _ = { let t35442 = load(&v_ctx); let t35443 = "fillStyle".to_owned(); let t35444 = Value::str("#f00"); rt.set(&t35442, &t35443, t35444.clone())?; t35444 };
+                        let _ = { let t35445 = load(&v_ctx); let t35446 = "fillRect".to_owned(); let t35447 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t35445, &t35446, t35447)? };
+                        let _ = { let t35448 = rt.global("_assertPixel")?; let t35449 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t35448, Value::Undefined, t35449)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t35281, Value::Undefined, t35282)? };
+                    } })]; rt.call(&t35431, Value::Undefined, t35432)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -1527,23 +1527,23 @@ fn page_2d_shadow_gradient_alpha() {
         let e8 = match rt.element("img", &[("src", "2d.shadow.gradient.alpha.png"), ("class", "output expected"), ("id", "expected"), ("alt", "")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         let e9 = match rt.element("ul", &[("id", "d")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t35300 = rt.global("async_test")?; let t35301 = vec![Value::str("Shadows are drawn correctly for partially-transparent gradient fills")]; rt.call(&t35300, Value::Undefined, t35301)? });
-            let _ = { let t35302 = rt.global("_addTest")?; let t35303 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t35450 = rt.global("async_test")?; let t35451 = vec![Value::str("Shadows are drawn correctly for partially-transparent gradient fills")]; rt.call(&t35450, Value::Undefined, t35451)? });
+            let _ = { let t35452 = rt.global("_addTest")?; let t35453 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
                         let v_gradient = cell(Value::Undefined);
-                        store(&v_gradient, { let t35304 = load(&v_ctx); let t35305 = "createLinearGradient".to_owned(); let t35306 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(0.0)]; rt.call_method(&t35304, &t35305, t35306)? });
-                        let _ = { let t35307 = load(&v_gradient); let t35308 = "addColorStop".to_owned(); let t35309 = vec![Value::Number(0.0), Value::str("rgba(255,0,0,0.5)")]; rt.call_method(&t35307, &t35308, t35309)? };
-                        let _ = { let t35310 = load(&v_gradient); let t35311 = "addColorStop".to_owned(); let t35312 = vec![Value::Number(1.0), Value::str("rgba(255,0,0,0.5)")]; rt.call_method(&t35310, &t35311, t35312)? };
-                        let _ = { let t35313 = load(&v_ctx); let t35314 = "fillStyle".to_owned(); let t35315 = Value::str("#f00"); rt.set(&t35313, &t35314, t35315.clone())?; t35315 };
-                        let _ = { let t35316 = load(&v_ctx); let t35317 = "fillRect".to_owned(); let t35318 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t35316, &t35317, t35318)? };
-                        let _ = { let t35319 = load(&v_ctx); let t35320 = "shadowOffsetY".to_owned(); let t35321 = Value::Number(50.0); rt.set(&t35319, &t35320, t35321.clone())?; t35321 };
-                        let _ = { let t35322 = load(&v_ctx); let t35323 = "shadowColor".to_owned(); let t35324 = Value::str("#00f"); rt.set(&t35322, &t35323, t35324.clone())?; t35324 };
-                        let _ = { let t35325 = load(&v_ctx); let t35326 = "fillStyle".to_owned(); let t35327 = load(&v_gradient); rt.set(&t35325, &t35326, t35327.clone())?; t35327 };
-                        let _ = { let t35328 = load(&v_ctx); let t35329 = "fillRect".to_owned(); let t35330 = vec![Value::Number(0.0), rt.negate(&Value::Number(50.0))?, Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t35328, &t35329, t35330)? };
-                        let _ = { let t35331 = rt.global("_assertPixelApprox")?; let t35332 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(127.0), Value::Number(0.0), Value::Number(127.0), Value::Number(255.0), Value::Number(2.0)]; rt.call(&t35331, Value::Undefined, t35332)? };
+                        store(&v_gradient, { let t35454 = load(&v_ctx); let t35455 = "createLinearGradient".to_owned(); let t35456 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(0.0)]; rt.call_method(&t35454, &t35455, t35456)? });
+                        let _ = { let t35457 = load(&v_gradient); let t35458 = "addColorStop".to_owned(); let t35459 = vec![Value::Number(0.0), Value::str("rgba(255,0,0,0.5)")]; rt.call_method(&t35457, &t35458, t35459)? };
+                        let _ = { let t35460 = load(&v_gradient); let t35461 = "addColorStop".to_owned(); let t35462 = vec![Value::Number(1.0), Value::str("rgba(255,0,0,0.5)")]; rt.call_method(&t35460, &t35461, t35462)? };
+                        let _ = { let t35463 = load(&v_ctx); let t35464 = "fillStyle".to_owned(); let t35465 = Value::str("#f00"); rt.set(&t35463, &t35464, t35465.clone())?; t35465 };
+                        let _ = { let t35466 = load(&v_ctx); let t35467 = "fillRect".to_owned(); let t35468 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t35466, &t35467, t35468)? };
+                        let _ = { let t35469 = load(&v_ctx); let t35470 = "shadowOffsetY".to_owned(); let t35471 = Value::Number(50.0); rt.set(&t35469, &t35470, t35471.clone())?; t35471 };
+                        let _ = { let t35472 = load(&v_ctx); let t35473 = "shadowColor".to_owned(); let t35474 = Value::str("#00f"); rt.set(&t35472, &t35473, t35474.clone())?; t35474 };
+                        let _ = { let t35475 = load(&v_ctx); let t35476 = "fillStyle".to_owned(); let t35477 = load(&v_gradient); rt.set(&t35475, &t35476, t35477.clone())?; t35477 };
+                        let _ = { let t35478 = load(&v_ctx); let t35479 = "fillRect".to_owned(); let t35480 = vec![Value::Number(0.0), rt.negate(&Value::Number(50.0))?, Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t35478, &t35479, t35480)? };
+                        let _ = { let t35481 = rt.global("_assertPixelApprox")?; let t35482 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(127.0), Value::Number(0.0), Value::Number(127.0), Value::Number(255.0), Value::Number(2.0)]; rt.call(&t35481, Value::Undefined, t35482)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t35302, Value::Undefined, t35303)? };
+                    } })]; rt.call(&t35452, Value::Undefined, t35453)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -1577,23 +1577,23 @@ fn page_2d_shadow_gradient_basic() {
         let e8 = match rt.element("img", &[("src", "/images/green-100x50.png"), ("class", "output expected"), ("id", "expected"), ("alt", "")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         let e9 = match rt.element("ul", &[("id", "d")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t35333 = rt.global("async_test")?; let t35334 = vec![Value::str("Shadows are drawn for gradient fills")]; rt.call(&t35333, Value::Undefined, t35334)? });
-            let _ = { let t35335 = rt.global("_addTest")?; let t35336 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t35483 = rt.global("async_test")?; let t35484 = vec![Value::str("Shadows are drawn for gradient fills")]; rt.call(&t35483, Value::Undefined, t35484)? });
+            let _ = { let t35485 = rt.global("_addTest")?; let t35486 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
                         let v_gradient = cell(Value::Undefined);
-                        store(&v_gradient, { let t35337 = load(&v_ctx); let t35338 = "createLinearGradient".to_owned(); let t35339 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(0.0)]; rt.call_method(&t35337, &t35338, t35339)? });
-                        let _ = { let t35340 = load(&v_gradient); let t35341 = "addColorStop".to_owned(); let t35342 = vec![Value::Number(0.0), Value::str("#f00")]; rt.call_method(&t35340, &t35341, t35342)? };
-                        let _ = { let t35343 = load(&v_gradient); let t35344 = "addColorStop".to_owned(); let t35345 = vec![Value::Number(1.0), Value::str("#f00")]; rt.call_method(&t35343, &t35344, t35345)? };
-                        let _ = { let t35346 = load(&v_ctx); let t35347 = "fillStyle".to_owned(); let t35348 = Value::str("#f00"); rt.set(&t35346, &t35347, t35348.clone())?; t35348 };
-                        let _ = { let t35349 = load(&v_ctx); let t35350 = "fillRect".to_owned(); let t35351 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t35349, &t35350, t35351)? };
-                        let _ = { let t35352 = load(&v_ctx); let t35353 = "shadowColor".to_owned(); let t35354 = Value::str("#0f0"); rt.set(&t35352, &t35353, t35354.clone())?; t35354 };
-                        let _ = { let t35355 = load(&v_ctx); let t35356 = "shadowOffsetY".to_owned(); let t35357 = Value::Number(50.0); rt.set(&t35355, &t35356, t35357.clone())?; t35357 };
-                        let _ = { let t35358 = load(&v_ctx); let t35359 = "fillStyle".to_owned(); let t35360 = load(&v_gradient); rt.set(&t35358, &t35359, t35360.clone())?; t35360 };
-                        let _ = { let t35361 = load(&v_ctx); let t35362 = "fillRect".to_owned(); let t35363 = vec![Value::Number(0.0), rt.negate(&Value::Number(50.0))?, Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t35361, &t35362, t35363)? };
-                        let _ = { let t35364 = rt.global("_assertPixel")?; let t35365 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t35364, Value::Undefined, t35365)? };
+                        store(&v_gradient, { let t35487 = load(&v_ctx); let t35488 = "createLinearGradient".to_owned(); let t35489 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(0.0)]; rt.call_method(&t35487, &t35488, t35489)? });
+                        let _ = { let t35490 = load(&v_gradient); let t35491 = "addColorStop".to_owned(); let t35492 = vec![Value::Number(0.0), Value::str("#f00")]; rt.call_method(&t35490, &t35491, t35492)? };
+                        let _ = { let t35493 = load(&v_gradient); let t35494 = "addColorStop".to_owned(); let t35495 = vec![Value::Number(1.0), Value::str("#f00")]; rt.call_method(&t35493, &t35494, t35495)? };
+                        let _ = { let t35496 = load(&v_ctx); let t35497 = "fillStyle".to_owned(); let t35498 = Value::str("#f00"); rt.set(&t35496, &t35497, t35498.clone())?; t35498 };
+                        let _ = { let t35499 = load(&v_ctx); let t35500 = "fillRect".to_owned(); let t35501 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t35499, &t35500, t35501)? };
+                        let _ = { let t35502 = load(&v_ctx); let t35503 = "shadowColor".to_owned(); let t35504 = Value::str("#0f0"); rt.set(&t35502, &t35503, t35504.clone())?; t35504 };
+                        let _ = { let t35505 = load(&v_ctx); let t35506 = "shadowOffsetY".to_owned(); let t35507 = Value::Number(50.0); rt.set(&t35505, &t35506, t35507.clone())?; t35507 };
+                        let _ = { let t35508 = load(&v_ctx); let t35509 = "fillStyle".to_owned(); let t35510 = load(&v_gradient); rt.set(&t35508, &t35509, t35510.clone())?; t35510 };
+                        let _ = { let t35511 = load(&v_ctx); let t35512 = "fillRect".to_owned(); let t35513 = vec![Value::Number(0.0), rt.negate(&Value::Number(50.0))?, Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t35511, &t35512, t35513)? };
+                        let _ = { let t35514 = rt.global("_assertPixel")?; let t35515 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t35514, Value::Undefined, t35515)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t35335, Value::Undefined, t35336)? };
+                    } })]; rt.call(&t35485, Value::Undefined, t35486)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -1627,23 +1627,23 @@ fn page_2d_shadow_gradient_transparent_1() {
         let e8 = match rt.element("img", &[("src", "/images/green-100x50.png"), ("class", "output expected"), ("id", "expected"), ("alt", "")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         let e9 = match rt.element("ul", &[("id", "d")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t35366 = rt.global("async_test")?; let t35367 = vec![Value::str("Shadows are not drawn for transparent gradient fills")]; rt.call(&t35366, Value::Undefined, t35367)? });
-            let _ = { let t35368 = rt.global("_addTest")?; let t35369 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t35516 = rt.global("async_test")?; let t35517 = vec![Value::str("Shadows are not drawn for transparent gradient fills")]; rt.call(&t35516, Value::Undefined, t35517)? });
+            let _ = { let t35518 = rt.global("_addTest")?; let t35519 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
                         let v_gradient = cell(Value::Undefined);
-                        store(&v_gradient, { let t35370 = load(&v_ctx); let t35371 = "createLinearGradient".to_owned(); let t35372 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(0.0)]; rt.call_method(&t35370, &t35371, t35372)? });
-                        let _ = { let t35373 = load(&v_gradient); let t35374 = "addColorStop".to_owned(); let t35375 = vec![Value::Number(0.0), Value::str("rgba(0,0,0,0)")]; rt.call_method(&t35373, &t35374, t35375)? };
-                        let _ = { let t35376 = load(&v_gradient); let t35377 = "addColorStop".to_owned(); let t35378 = vec![Value::Number(1.0), Value::str("rgba(0,0,0,0)")]; rt.call_method(&t35376, &t35377, t35378)? };
-                        let _ = { let t35379 = load(&v_ctx); let t35380 = "fillStyle".to_owned(); let t35381 = Value::str("#0f0"); rt.set(&t35379, &t35380, t35381.clone())?; t35381 };
-                        let _ = { let t35382 = load(&v_ctx); let t35383 = "fillRect".to_owned(); let t35384 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t35382, &t35383, t35384)? };
-                        let _ = { let t35385 = load(&v_ctx); let t35386 = "shadowColor".to_owned(); let t35387 = Value::str("#f00"); rt.set(&t35385, &t35386, t35387.clone())?; t35387 };
-                        let _ = { let t35388 = load(&v_ctx); let t35389 = "shadowOffsetY".to_owned(); let t35390 = Value::Number(50.0); rt.set(&t35388, &t35389, t35390.clone())?; t35390 };
-                        let _ = { let t35391 = load(&v_ctx); let t35392 = "fillStyle".to_owned(); let t35393 = load(&v_gradient); rt.set(&t35391, &t35392, t35393.clone())?; t35393 };
-                        let _ = { let t35394 = load(&v_ctx); let t35395 = "fillRect".to_owned(); let t35396 = vec![Value::Number(0.0), rt.negate(&Value::Number(50.0))?, Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t35394, &t35395, t35396)? };
-                        let _ = { let t35397 = rt.global("_assertPixel")?; let t35398 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t35397, Value::Undefined, t35398)? };
+                        store(&v_gradient, { let t35520 = load(&v_ctx); let t35521 = "createLinearGradient".to_owned(); let t35522 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(0.0)]; rt.call_method(&t35520, &t35521, t35522)? });
+                        let _ = { let t35523 = load(&v_gradient); let t35524 = "addColorStop".to_owned(); let t35525 = vec![Value::Number(0.0), Value::str("rgba(0,0,0,0)")]; rt.call_method(&t35523, &t35524, t35525)? };
+                        let _ = { let t35526 = load(&v_gradient); let t35527 = "addColorStop".to_owned(); let t35528 = vec![Value::Number(1.0), Value::str("rgba(0,0,0,0)")]; rt.call_method(&t35526, &t35527, t35528)? };
+                        let _ = { let t35529 = load(&v_ctx); let t35530 = "fillStyle".to_owned(); let t35531 = Value::str("#0f0"); rt.set(&t35529, &t35530, t35531.clone())?; t35531 };
+                        let _ = { let t35532 = load(&v_ctx); let t35533 = "fillRect".to_owned(); let t35534 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t35532, &t35533, t35534)? };
+                        let _ = { let t35535 = load(&v_ctx); let t35536 = "shadowColor".to_owned(); let t35537 = Value::str("#f00"); rt.set(&t35535, &t35536, t35537.clone())?; t35537 };
+                        let _ = { let t35538 = load(&v_ctx); let t35539 = "shadowOffsetY".to_owned(); let t35540 = Value::Number(50.0); rt.set(&t35538, &t35539, t35540.clone())?; t35540 };
+                        let _ = { let t35541 = load(&v_ctx); let t35542 = "fillStyle".to_owned(); let t35543 = load(&v_gradient); rt.set(&t35541, &t35542, t35543.clone())?; t35543 };
+                        let _ = { let t35544 = load(&v_ctx); let t35545 = "fillRect".to_owned(); let t35546 = vec![Value::Number(0.0), rt.negate(&Value::Number(50.0))?, Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t35544, &t35545, t35546)? };
+                        let _ = { let t35547 = rt.global("_assertPixel")?; let t35548 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t35547, Value::Undefined, t35548)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t35368, Value::Undefined, t35369)? };
+                    } })]; rt.call(&t35518, Value::Undefined, t35519)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -1677,29 +1677,29 @@ fn page_2d_shadow_gradient_transparent_2() {
         let e8 = match rt.element("img", &[("src", "/images/green-100x50.png"), ("class", "output expected"), ("id", "expected"), ("alt", "")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         let e9 = match rt.element("ul", &[("id", "d")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t35399 = rt.global("async_test")?; let t35400 = vec![Value::str("Shadows are not drawn for transparent parts of gradient fills")]; rt.call(&t35399, Value::Undefined, t35400)? });
-            let _ = { let t35401 = rt.global("_addTest")?; let t35402 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t35549 = rt.global("async_test")?; let t35550 = vec![Value::str("Shadows are not drawn for transparent parts of gradient fills")]; rt.call(&t35549, Value::Undefined, t35550)? });
+            let _ = { let t35551 = rt.global("_addTest")?; let t35552 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
                         let v_gradient = cell(Value::Undefined);
-                        store(&v_gradient, { let t35403 = load(&v_ctx); let t35404 = "createLinearGradient".to_owned(); let t35405 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(0.0)]; rt.call_method(&t35403, &t35404, t35405)? });
-                        let _ = { let t35406 = load(&v_gradient); let t35407 = "addColorStop".to_owned(); let t35408 = vec![Value::Number(0.0), Value::str("#f00")]; rt.call_method(&t35406, &t35407, t35408)? };
-                        let _ = { let t35409 = load(&v_gradient); let t35410 = "addColorStop".to_owned(); let t35411 = vec![Value::Number(0.499), Value::str("#f00")]; rt.call_method(&t35409, &t35410, t35411)? };
-                        let _ = { let t35412 = load(&v_gradient); let t35413 = "addColorStop".to_owned(); let t35414 = vec![Value::Number(0.5), Value::str("rgba(0,0,0,0)")]; rt.call_method(&t35412, &t35413, t35414)? };
-                        let _ = { let t35415 = load(&v_gradient); let t35416 = "addColorStop".to_owned(); let t35417 = vec![Value::Number(1.0), Value::str("rgba(0,0,0,0)")]; rt.call_method(&t35415, &t35416, t35417)? };
-                        let _ = { let t35418 = load(&v_ctx); let t35419 = "fillStyle".to_owned(); let t35420 = Value::str("#f00"); rt.set(&t35418, &t35419, t35420.clone())?; t35420 };
-                        let _ = { let t35421 = load(&v_ctx); let t35422 = "fillRect".to_owned(); let t35423 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(50.0), Value::Number(50.0)]; rt.call_method(&t35421, &t35422, t35423)? };
-                        let _ = { let t35424 = load(&v_ctx); let t35425 = "fillStyle".to_owned(); let t35426 = Value::str("#0f0"); rt.set(&t35424, &t35425, t35426.clone())?; t35426 };
-                        let _ = { let t35427 = load(&v_ctx); let t35428 = "fillRect".to_owned(); let t35429 = vec![Value::Number(50.0), Value::Number(0.0), Value::Number(50.0), Value::Number(50.0)]; rt.call_method(&t35427, &t35428, t35429)? };
-                        let _ = { let t35430 = load(&v_ctx); let t35431 = "shadowOffsetY".to_owned(); let t35432 = Value::Number(50.0); rt.set(&t35430, &t35431, t35432.clone())?; t35432 };
-                        let _ = { let t35433 = load(&v_ctx); let t35434 = "shadowColor".to_owned(); let t35435 = Value::str("#0f0"); rt.set(&t35433, &t35434, t35435.clone())?; t35435 };
-                        let _ = { let t35436 = load(&v_ctx); let t35437 = "fillStyle".to_owned(); let t35438 = load(&v_gradient); rt.set(&t35436, &t35437, t35438.clone())?; t35438 };
-                        let _ = { let t35439 = load(&v_ctx); let t35440 = "fillRect".to_owned(); let t35441 = vec![Value::Number(0.0), rt.negate(&Value::Number(50.0))?, Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t35439, &t35440, t35441)? };
-                        let _ = { let t35442 = rt.global("_assertPixel")?; let t35443 = vec![load(&v_canvas), Value::Number(25.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t35442, Value::Undefined, t35443)? };
-                        let _ = { let t35444 = rt.global("_assertPixel")?; let t35445 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t35444, Value::Undefined, t35445)? };
-                        let _ = { let t35446 = rt.global("_assertPixel")?; let t35447 = vec![load(&v_canvas), Value::Number(75.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t35446, Value::Undefined, t35447)? };
+                        store(&v_gradient, { let t35553 = load(&v_ctx); let t35554 = "createLinearGradient".to_owned(); let t35555 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(0.0)]; rt.call_method(&t35553, &t35554, t35555)? });
+                        let _ = { let t35556 = load(&v_gradient); let t35557 = "addColorStop".to_owned(); let t35558 = vec![Value::Number(0.0), Value::str("#f00")]; rt.call_method(&t35556, &t35557, t35558)? };
+                        let _ = { let t35559 = load(&v_gradient); let t35560 = "addColorStop".to_owned(); let t35561 = vec![Value::Number(0.499), Value::str("#f00")]; rt.call_method(&t35559, &t35560, t35561)? };
+                        let _ = { let t35562 = load(&v_gradient); let t35563 = "addColorStop".to_owned(); let t35564 = vec![Value::Number(0.5), Value::str("rgba(0,0,0,0)")]; rt.call_method(&t35562, &t35563, t35564)? };
+                        let _ = { let t35565 = load(&v_gradient); let t35566 = "addColorStop".to_owned(); let t35567 = vec![Value::Number(1.0), Value::str("rgba(0,0,0,0)")]; rt.call_method(&t35565, &t35566, t35567)? };
+                        let _ = { let t35568 = load(&v_ctx); let t35569 = "fillStyle".to_owned(); let t35570 = Value::str("#f00"); rt.set(&t35568, &t35569, t35570.clone())?; t35570 };
+                        let _ = { let t35571 = load(&v_ctx); let t35572 = "fillRect".to_owned(); let t35573 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(50.0), Value::Number(50.0)]; rt.call_method(&t35571, &t35572, t35573)? };
+                        let _ = { let t35574 = load(&v_ctx); let t35575 = "fillStyle".to_owned(); let t35576 = Value::str("#0f0"); rt.set(&t35574, &t35575, t35576.clone())?; t35576 };
+                        let _ = { let t35577 = load(&v_ctx); let t35578 = "fillRect".to_owned(); let t35579 = vec![Value::Number(50.0), Value::Number(0.0), Value::Number(50.0), Value::Number(50.0)]; rt.call_method(&t35577, &t35578, t35579)? };
+                        let _ = { let t35580 = load(&v_ctx); let t35581 = "shadowOffsetY".to_owned(); let t35582 = Value::Number(50.0); rt.set(&t35580, &t35581, t35582.clone())?; t35582 };
+                        let _ = { let t35583 = load(&v_ctx); let t35584 = "shadowColor".to_owned(); let t35585 = Value::str("#0f0"); rt.set(&t35583, &t35584, t35585.clone())?; t35585 };
+                        let _ = { let t35586 = load(&v_ctx); let t35587 = "fillStyle".to_owned(); let t35588 = load(&v_gradient); rt.set(&t35586, &t35587, t35588.clone())?; t35588 };
+                        let _ = { let t35589 = load(&v_ctx); let t35590 = "fillRect".to_owned(); let t35591 = vec![Value::Number(0.0), rt.negate(&Value::Number(50.0))?, Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t35589, &t35590, t35591)? };
+                        let _ = { let t35592 = rt.global("_assertPixel")?; let t35593 = vec![load(&v_canvas), Value::Number(25.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t35592, Value::Undefined, t35593)? };
+                        let _ = { let t35594 = rt.global("_assertPixel")?; let t35595 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t35594, Value::Undefined, t35595)? };
+                        let _ = { let t35596 = rt.global("_assertPixel")?; let t35597 = vec![load(&v_canvas), Value::Number(75.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t35596, Value::Undefined, t35597)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t35401, Value::Undefined, t35402)? };
+                    } })]; rt.call(&t35551, Value::Undefined, t35552)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -1733,20 +1733,20 @@ fn page_2d_shadow_image_alpha() {
         let e8 = match rt.element("img", &[("src", "2d.shadow.image.alpha.png"), ("class", "output expected"), ("id", "expected"), ("alt", "")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         let e9 = match rt.element("ul", &[("id", "d")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t35448 = rt.global("async_test")?; let t35449 = vec![Value::str("Shadows are drawn correctly for partially-transparent images")]; rt.call(&t35448, Value::Undefined, t35449)? });
-            let _ = { let t35450 = rt.global("_addTest")?; let t35451 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t35598 = rt.global("async_test")?; let t35599 = vec![Value::str("Shadows are drawn correctly for partially-transparent images")]; rt.call(&t35598, Value::Undefined, t35599)? });
+            let _ = { let t35600 = rt.global("_addTest")?; let t35601 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
                         let v_img = cell(Value::Undefined);
-                        let _ = { let t35452 = load(&v_ctx); let t35453 = "fillStyle".to_owned(); let t35454 = Value::str("#f00"); rt.set(&t35452, &t35453, t35454.clone())?; t35454 };
-                        let _ = { let t35455 = load(&v_ctx); let t35456 = "fillRect".to_owned(); let t35457 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t35455, &t35456, t35457)? };
-                        let _ = { let t35458 = load(&v_ctx); let t35459 = "shadowOffsetY".to_owned(); let t35460 = Value::Number(50.0); rt.set(&t35458, &t35459, t35460.clone())?; t35460 };
-                        let _ = { let t35461 = load(&v_ctx); let t35462 = "shadowColor".to_owned(); let t35463 = Value::str("#00f"); rt.set(&t35461, &t35462, t35463.clone())?; t35463 };
-                        store(&v_img, { let t35464 = rt.global("document")?; let t35465 = "getElementById".to_owned(); let t35466 = vec![Value::str("transparent50.png")]; rt.call_method(&t35464, &t35465, t35466)? });
-                        let _ = { let t35467 = load(&v_ctx); let t35468 = "drawImage".to_owned(); let t35469 = vec![load(&v_img), Value::Number(0.0), rt.negate(&Value::Number(50.0))?]; rt.call_method(&t35467, &t35468, t35469)? };
-                        let _ = { let t35470 = rt.global("_assertPixelApprox")?; let t35471 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(127.0), Value::Number(0.0), Value::Number(127.0), Value::Number(255.0), Value::Number(2.0)]; rt.call(&t35470, Value::Undefined, t35471)? };
+                        let _ = { let t35602 = load(&v_ctx); let t35603 = "fillStyle".to_owned(); let t35604 = Value::str("#f00"); rt.set(&t35602, &t35603, t35604.clone())?; t35604 };
+                        let _ = { let t35605 = load(&v_ctx); let t35606 = "fillRect".to_owned(); let t35607 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t35605, &t35606, t35607)? };
+                        let _ = { let t35608 = load(&v_ctx); let t35609 = "shadowOffsetY".to_owned(); let t35610 = Value::Number(50.0); rt.set(&t35608, &t35609, t35610.clone())?; t35610 };
+                        let _ = { let t35611 = load(&v_ctx); let t35612 = "shadowColor".to_owned(); let t35613 = Value::str("#00f"); rt.set(&t35611, &t35612, t35613.clone())?; t35613 };
+                        store(&v_img, { let t35614 = rt.global("document")?; let t35615 = "getElementById".to_owned(); let t35616 = vec![Value::str("transparent50.png")]; rt.call_method(&t35614, &t35615, t35616)? });
+                        let _ = { let t35617 = load(&v_ctx); let t35618 = "drawImage".to_owned(); let t35619 = vec![load(&v_img), Value::Number(0.0), rt.negate(&Value::Number(50.0))?]; rt.call_method(&t35617, &t35618, t35619)? };
+                        let _ = { let t35620 = rt.global("_assertPixelApprox")?; let t35621 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(127.0), Value::Number(0.0), Value::Number(127.0), Value::Number(255.0), Value::Number(2.0)]; rt.call(&t35620, Value::Undefined, t35621)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t35450, Value::Undefined, t35451)? };
+                    } })]; rt.call(&t35600, Value::Undefined, t35601)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -1781,20 +1781,20 @@ fn page_2d_shadow_image_basic() {
         let e8 = match rt.element("img", &[("src", "/images/green-100x50.png"), ("class", "output expected"), ("id", "expected"), ("alt", "")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         let e9 = match rt.element("ul", &[("id", "d")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t35472 = rt.global("async_test")?; let t35473 = vec![Value::str("Shadows are drawn for images")]; rt.call(&t35472, Value::Undefined, t35473)? });
-            let _ = { let t35474 = rt.global("_addTest")?; let t35475 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t35622 = rt.global("async_test")?; let t35623 = vec![Value::str("Shadows are drawn for images")]; rt.call(&t35622, Value::Undefined, t35623)? });
+            let _ = { let t35624 = rt.global("_addTest")?; let t35625 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
                         let v_img = cell(Value::Undefined);
-                        let _ = { let t35476 = load(&v_ctx); let t35477 = "fillStyle".to_owned(); let t35478 = Value::str("#f00"); rt.set(&t35476, &t35477, t35478.clone())?; t35478 };
-                        let _ = { let t35479 = load(&v_ctx); let t35480 = "fillRect".to_owned(); let t35481 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t35479, &t35480, t35481)? };
-                        let _ = { let t35482 = load(&v_ctx); let t35483 = "shadowColor".to_owned(); let t35484 = Value::str("#0f0"); rt.set(&t35482, &t35483, t35484.clone())?; t35484 };
-                        let _ = { let t35485 = load(&v_ctx); let t35486 = "shadowOffsetY".to_owned(); let t35487 = Value::Number(50.0); rt.set(&t35485, &t35486, t35487.clone())?; t35487 };
-                        store(&v_img, { let t35488 = rt.global("document")?; let t35489 = "getElementById".to_owned(); let t35490 = vec![Value::str("red.png")]; rt.call_method(&t35488, &t35489, t35490)? });
-                        let _ = { let t35491 = load(&v_ctx); let t35492 = "drawImage".to_owned(); let t35493 = vec![load(&v_img), Value::Number(0.0), rt.negate(&Value::Number(50.0))?]; rt.call_method(&t35491, &t35492, t35493)? };
-                        let _ = { let t35494 = rt.global("_assertPixel")?; let t35495 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t35494, Value::Undefined, t35495)? };
+                        let _ = { let t35626 = load(&v_ctx); let t35627 = "fillStyle".to_owned(); let t35628 = Value::str("#f00"); rt.set(&t35626, &t35627, t35628.clone())?; t35628 };
+                        let _ = { let t35629 = load(&v_ctx); let t35630 = "fillRect".to_owned(); let t35631 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t35629, &t35630, t35631)? };
+                        let _ = { let t35632 = load(&v_ctx); let t35633 = "shadowColor".to_owned(); let t35634 = Value::str("#0f0"); rt.set(&t35632, &t35633, t35634.clone())?; t35634 };
+                        let _ = { let t35635 = load(&v_ctx); let t35636 = "shadowOffsetY".to_owned(); let t35637 = Value::Number(50.0); rt.set(&t35635, &t35636, t35637.clone())?; t35637 };
+                        store(&v_img, { let t35638 = rt.global("document")?; let t35639 = "getElementById".to_owned(); let t35640 = vec![Value::str("red.png")]; rt.call_method(&t35638, &t35639, t35640)? });
+                        let _ = { let t35641 = load(&v_ctx); let t35642 = "drawImage".to_owned(); let t35643 = vec![load(&v_img), Value::Number(0.0), rt.negate(&Value::Number(50.0))?]; rt.call_method(&t35641, &t35642, t35643)? };
+                        let _ = { let t35644 = rt.global("_assertPixel")?; let t35645 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t35644, Value::Undefined, t35645)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t35474, Value::Undefined, t35475)? };
+                    } })]; rt.call(&t35624, Value::Undefined, t35625)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -1829,22 +1829,22 @@ fn page_2d_shadow_image_scale() {
         let e8 = match rt.element("img", &[("src", "/images/green-100x50.png"), ("class", "output expected"), ("id", "expected"), ("alt", "")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         let e9 = match rt.element("ul", &[("id", "d")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t35496 = rt.global("async_test")?; let t35497 = vec![Value::str("Shadows are drawn correctly for scaled images")]; rt.call(&t35496, Value::Undefined, t35497)? });
-            let _ = { let t35498 = rt.global("_addTest")?; let t35499 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t35646 = rt.global("async_test")?; let t35647 = vec![Value::str("Shadows are drawn correctly for scaled images")]; rt.call(&t35646, Value::Undefined, t35647)? });
+            let _ = { let t35648 = rt.global("_addTest")?; let t35649 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
                         let v_img = cell(Value::Undefined);
-                        let _ = { let t35500 = load(&v_ctx); let t35501 = "fillStyle".to_owned(); let t35502 = Value::str("#f00"); rt.set(&t35500, &t35501, t35502.clone())?; t35502 };
-                        let _ = { let t35503 = load(&v_ctx); let t35504 = "fillRect".to_owned(); let t35505 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t35503, &t35504, t35505)? };
-                        let _ = { let t35506 = load(&v_ctx); let t35507 = "shadowOffsetY".to_owned(); let t35508 = Value::Number(50.0); rt.set(&t35506, &t35507, t35508.clone())?; t35508 };
-                        let _ = { let t35509 = load(&v_ctx); let t35510 = "shadowColor".to_owned(); let t35511 = Value::str("#0f0"); rt.set(&t35509, &t35510, t35511.clone())?; t35511 };
-                        store(&v_img, { let t35512 = rt.global("document")?; let t35513 = "getElementById".to_owned(); let t35514 = vec![Value::str("redtransparent.png")]; rt.call_method(&t35512, &t35513, t35514)? });
-                        let _ = { let t35515 = load(&v_ctx); let t35516 = "drawImage".to_owned(); let t35517 = vec![load(&v_img), Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0), rt.negate(&Value::Number(10.0))?, rt.negate(&Value::Number(50.0))?, Value::Number(240.0), Value::Number(50.0)]; rt.call_method(&t35515, &t35516, t35517)? };
-                        let _ = { let t35518 = rt.global("_assertPixelApprox")?; let t35519 = vec![load(&v_canvas), Value::Number(25.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0), Value::Number(2.0)]; rt.call(&t35518, Value::Undefined, t35519)? };
-                        let _ = { let t35520 = rt.global("_assertPixelApprox")?; let t35521 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0), Value::Number(2.0)]; rt.call(&t35520, Value::Undefined, t35521)? };
-                        let _ = { let t35522 = rt.global("_assertPixelApprox")?; let t35523 = vec![load(&v_canvas), Value::Number(75.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0), Value::Number(2.0)]; rt.call(&t35522, Value::Undefined, t35523)? };
+                        let _ = { let t35650 = load(&v_ctx); let t35651 = "fillStyle".to_owned(); let t35652 = Value::str("#f00"); rt.set(&t35650, &t35651, t35652.clone())?; t35652 };
+                        let _ = { let t35653 = load(&v_ctx); let t35654 = "fillRect".to_owned(); let t35655 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t35653, &t35654, t35655)? };
+                        let _ = { let t35656 = load(&v_ctx); let t35657 = "shadowOffsetY".to_owned(); let t35658 = Value::Number(50.0); rt.set(&t35656, &t35657, t35658.clone())?; t35658 };
+                        let _ = { let t35659 = load(&v_ctx); let t35660 = "shadowColor".to_owned(); let t35661 = Value::str("#0f0"); rt.set(&t35659, &t35660, t35661.clone())?; t35661 };
+                        store(&v_img, { let t35662 = rt.global("document")?; let t35663 = "getElementById".to_owned(); let t35664 = vec![Value::str("redtransparent.png")]; rt.call_method(&t35662, &t35663, t35664)? });
+                        let _ = { let t35665 = load(&v_ctx); let t35666 = "drawImage".to_owned(); let t35667 = vec![load(&v_img), Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0), rt.negate(&Value::Number(10.0))?, rt.negate(&Value::Number(50.0))?, Value::Number(240.0), Value::Number(50.0)]; rt.call_method(&t35665, &t35666, t35667)? };
+                        let _ = { let t35668 = rt.global("_assertPixelApprox")?; let t35669 = vec![load(&v_canvas), Value::Number(25.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0), Value::Number(2.0)]; rt.call(&t35668, Value::Undefined, t35669)? };
+                        let _ = { let t35670 = rt.global("_assertPixelApprox")?; let t35671 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0), Value::Number(2.0)]; rt.call(&t35670, Value::Undefined, t35671)? };
+                        let _ = { let t35672 = rt.global("_assertPixelApprox")?; let t35673 = vec![load(&v_canvas), Value::Number(75.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0), Value::Number(2.0)]; rt.call(&t35672, Value::Undefined, t35673)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t35498, Value::Undefined, t35499)? };
+                    } })]; rt.call(&t35648, Value::Undefined, t35649)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -1879,22 +1879,22 @@ fn page_2d_shadow_image_section() {
         let e8 = match rt.element("img", &[("src", "/images/green-100x50.png"), ("class", "output expected"), ("id", "expected"), ("alt", "")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         let e9 = match rt.element("ul", &[("id", "d")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t35524 = rt.global("async_test")?; let t35525 = vec![Value::str("Shadows are not drawn for areas outside image source rectangles")]; rt.call(&t35524, Value::Undefined, t35525)? });
-            let _ = { let t35526 = rt.global("_addTest")?; let t35527 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t35674 = rt.global("async_test")?; let t35675 = vec![Value::str("Shadows are not drawn for areas outside image source rectangles")]; rt.call(&t35674, Value::Undefined, t35675)? });
+            let _ = { let t35676 = rt.global("_addTest")?; let t35677 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
                         let v_img = cell(Value::Undefined);
-                        let _ = { let t35528 = load(&v_ctx); let t35529 = "fillStyle".to_owned(); let t35530 = Value::str("#0f0"); rt.set(&t35528, &t35529, t35530.clone())?; t35530 };
-                        let _ = { let t35531 = load(&v_ctx); let t35532 = "fillRect".to_owned(); let t35533 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t35531, &t35532, t35533)? };
-                        let _ = { let t35534 = load(&v_ctx); let t35535 = "shadowOffsetY".to_owned(); let t35536 = Value::Number(50.0); rt.set(&t35534, &t35535, t35536.clone())?; t35536 };
-                        let _ = { let t35537 = load(&v_ctx); let t35538 = "shadowColor".to_owned(); let t35539 = Value::str("#f00"); rt.set(&t35537, &t35538, t35539.clone())?; t35539 };
-                        store(&v_img, { let t35540 = rt.global("document")?; let t35541 = "getElementById".to_owned(); let t35542 = vec![Value::str("redtransparent.png")]; rt.call_method(&t35540, &t35541, t35542)? });
-                        let _ = { let t35543 = load(&v_ctx); let t35544 = "drawImage".to_owned(); let t35545 = vec![load(&v_img), Value::Number(50.0), Value::Number(0.0), Value::Number(50.0), Value::Number(50.0), Value::Number(0.0), rt.negate(&Value::Number(50.0))?, Value::Number(50.0), Value::Number(50.0)]; rt.call_method(&t35543, &t35544, t35545)? };
-                        let _ = { let t35546 = rt.global("_assertPixelApprox")?; let t35547 = vec![load(&v_canvas), Value::Number(25.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0), Value::Number(2.0)]; rt.call(&t35546, Value::Undefined, t35547)? };
-                        let _ = { let t35548 = rt.global("_assertPixelApprox")?; let t35549 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0), Value::Number(2.0)]; rt.call(&t35548, Value::Undefined, t35549)? };
-                        let _ = { let t35550 = rt.global("_assertPixelApprox")?; let t35551 = vec![load(&v_canvas), Value::Number(75.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0), Value::Number(2.0)]; rt.call(&t35550, Value::Undefined, t35551)? };
+                        let _ = { let t35678 = load(&v_ctx); let t35679 = "fillStyle".to_owned(); let t35680 = Value::str("#0f0"); rt.set(&t35678, &t35679, t35680.clone())?; t35680 };
+                        let _ = { let t35681 = load(&v_ctx); let t35682 = "fillRect".to_owned(); let t35683 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t35681, &t35682, t35683)? };
+                        let _ = { let t35684 = load(&v_ctx); let t35685 = "shadowOffsetY".to_owned(); let t35686 = Value::Number(50.0); rt.set(&t35684, &t35685, t35686.clone())?; t35686 };
+                        let _ = { let t35687 = load(&v_ctx); let t35688 = "shadowColor".to_owned(); let t35689 = Value::str("#f00"); rt.set(&t35687, &t35688, t35689.clone())?; t35689 };
+                        store(&v_img, { let t35690 = rt.global("document")?; let t35691 = "getElementById".to_owned(); let t35692 = vec![Value::str("redtransparent.png")]; rt.call_method(&t35690, &t35691, t35692)? });
+                        let _ = { let t35693 = load(&v_ctx); let t35694 = "drawImage".to_owned(); let t35695 = vec![load(&v_img), Value::Number(50.0), Value::Number(0.0), Value::Number(50.0), Value::Number(50.0), Value::Number(0.0), rt.negate(&Value::Number(50.0))?, Value::Number(50.0), Value::Number(50.0)]; rt.call_method(&t35693, &t35694, t35695)? };
+                        let _ = { let t35696 = rt.global("_assertPixelApprox")?; let t35697 = vec![load(&v_canvas), Value::Number(25.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0), Value::Number(2.0)]; rt.call(&t35696, Value::Undefined, t35697)? };
+                        let _ = { let t35698 = rt.global("_assertPixelApprox")?; let t35699 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0), Value::Number(2.0)]; rt.call(&t35698, Value::Undefined, t35699)? };
+                        let _ = { let t35700 = rt.global("_assertPixelApprox")?; let t35701 = vec![load(&v_canvas), Value::Number(75.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0), Value::Number(2.0)]; rt.call(&t35700, Value::Undefined, t35701)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t35526, Value::Undefined, t35527)? };
+                    } })]; rt.call(&t35676, Value::Undefined, t35677)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -1929,20 +1929,20 @@ fn page_2d_shadow_image_transparent_1() {
         let e8 = match rt.element("img", &[("src", "/images/green-100x50.png"), ("class", "output expected"), ("id", "expected"), ("alt", "")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         let e9 = match rt.element("ul", &[("id", "d")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t35552 = rt.global("async_test")?; let t35553 = vec![Value::str("Shadows are not drawn for transparent images")]; rt.call(&t35552, Value::Undefined, t35553)? });
-            let _ = { let t35554 = rt.global("_addTest")?; let t35555 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t35702 = rt.global("async_test")?; let t35703 = vec![Value::str("Shadows are not drawn for transparent images")]; rt.call(&t35702, Value::Undefined, t35703)? });
+            let _ = { let t35704 = rt.global("_addTest")?; let t35705 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
                         let v_img = cell(Value::Undefined);
-                        let _ = { let t35556 = load(&v_ctx); let t35557 = "fillStyle".to_owned(); let t35558 = Value::str("#0f0"); rt.set(&t35556, &t35557, t35558.clone())?; t35558 };
-                        let _ = { let t35559 = load(&v_ctx); let t35560 = "fillRect".to_owned(); let t35561 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t35559, &t35560, t35561)? };
-                        let _ = { let t35562 = load(&v_ctx); let t35563 = "shadowColor".to_owned(); let t35564 = Value::str("#f00"); rt.set(&t35562, &t35563, t35564.clone())?; t35564 };
-                        let _ = { let t35565 = load(&v_ctx); let t35566 = "shadowOffsetY".to_owned(); let t35567 = Value::Number(50.0); rt.set(&t35565, &t35566, t35567.clone())?; t35567 };
-                        store(&v_img, { let t35568 = rt.global("document")?; let t35569 = "getElementById".to_owned(); let t35570 = vec![Value::str("transparent.png")]; rt.call_method(&t35568, &t35569, t35570)? });
-                        let _ = { let t35571 = load(&v_ctx); let t35572 = "drawImage".to_owned(); let t35573 = vec![load(&v_img), Value::Number(0.0), rt.negate(&Value::Number(50.0))?]; rt.call_method(&t35571, &t35572, t35573)? };
-                        let _ = { let t35574 = rt.global("_assertPixel")?; let t35575 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t35574, Value::Undefined, t35575)? };
+                        let _ = { let t35706 = load(&v_ctx); let t35707 = "fillStyle".to_owned(); let t35708 = Value::str("#0f0"); rt.set(&t35706, &t35707, t35708.clone())?; t35708 };
+                        let _ = { let t35709 = load(&v_ctx); let t35710 = "fillRect".to_owned(); let t35711 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t35709, &t35710, t35711)? };
+                        let _ = { let t35712 = load(&v_ctx); let t35713 = "shadowColor".to_owned(); let t35714 = Value::str("#f00"); rt.set(&t35712, &t35713, t35714.clone())?; t35714 };
+                        let _ = { let t35715 = load(&v_ctx); let t35716 = "shadowOffsetY".to_owned(); let t35717 = Value::Number(50.0); rt.set(&t35715, &t35716, t35717.clone())?; t35717 };
+                        store(&v_img, { let t35718 = rt.global("document")?; let t35719 = "getElementById".to_owned(); let t35720 = vec![Value::str("transparent.png")]; rt.call_method(&t35718, &t35719, t35720)? });
+                        let _ = { let t35721 = load(&v_ctx); let t35722 = "drawImage".to_owned(); let t35723 = vec![load(&v_img), Value::Number(0.0), rt.negate(&Value::Number(50.0))?]; rt.call_method(&t35721, &t35722, t35723)? };
+                        let _ = { let t35724 = rt.global("_assertPixel")?; let t35725 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t35724, Value::Undefined, t35725)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t35554, Value::Undefined, t35555)? };
+                    } })]; rt.call(&t35704, Value::Undefined, t35705)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -1977,26 +1977,26 @@ fn page_2d_shadow_image_transparent_2() {
         let e8 = match rt.element("img", &[("src", "/images/green-100x50.png"), ("class", "output expected"), ("id", "expected"), ("alt", "")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         let e9 = match rt.element("ul", &[("id", "d")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t35576 = rt.global("async_test")?; let t35577 = vec![Value::str("Shadows are not drawn for transparent parts of images")]; rt.call(&t35576, Value::Undefined, t35577)? });
-            let _ = { let t35578 = rt.global("_addTest")?; let t35579 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t35726 = rt.global("async_test")?; let t35727 = vec![Value::str("Shadows are not drawn for transparent parts of images")]; rt.call(&t35726, Value::Undefined, t35727)? });
+            let _ = { let t35728 = rt.global("_addTest")?; let t35729 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
                         let v_img = cell(Value::Undefined);
-                        let _ = { let t35580 = load(&v_ctx); let t35581 = "fillStyle".to_owned(); let t35582 = Value::str("#0f0"); rt.set(&t35580, &t35581, t35582.clone())?; t35582 };
-                        let _ = { let t35583 = load(&v_ctx); let t35584 = "fillRect".to_owned(); let t35585 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(50.0), Value::Number(50.0)]; rt.call_method(&t35583, &t35584, t35585)? };
-                        let _ = { let t35586 = load(&v_ctx); let t35587 = "fillStyle".to_owned(); let t35588 = Value::str("#f00"); rt.set(&t35586, &t35587, t35588.clone())?; t35588 };
-                        let _ = { let t35589 = load(&v_ctx); let t35590 = "fillRect".to_owned(); let t35591 = vec![Value::Number(50.0), Value::Number(0.0), Value::Number(50.0), Value::Number(50.0)]; rt.call_method(&t35589, &t35590, t35591)? };
-                        let _ = { let t35592 = load(&v_ctx); let t35593 = "shadowOffsetY".to_owned(); let t35594 = Value::Number(50.0); rt.set(&t35592, &t35593, t35594.clone())?; t35594 };
-                        let _ = { let t35595 = load(&v_ctx); let t35596 = "shadowColor".to_owned(); let t35597 = Value::str("#0f0"); rt.set(&t35595, &t35596, t35597.clone())?; t35597 };
-                        store(&v_img, { let t35598 = rt.global("document")?; let t35599 = "getElementById".to_owned(); let t35600 = vec![Value::str("redtransparent.png")]; rt.call_method(&t35598, &t35599, t35600)? });
-                        let _ = { let t35601 = load(&v_ctx); let t35602 = "drawImage".to_owned(); let t35603 = vec![load(&v_img), Value::Number(50.0), rt.negate(&Value::Number(50.0))?]; rt.call_method(&t35601, &t35602, t35603)? };
-                        let _ = { let t35604 = load(&v_ctx); let t35605 = "shadowColor".to_owned(); let t35606 = Value::str("#f00"); rt.set(&t35604, &t35605, t35606.clone())?; t35606 };
-                        let _ = { let t35607 = load(&v_ctx); let t35608 = "drawImage".to_owned(); let t35609 = vec![load(&v_img), rt.negate(&Value::Number(50.0))?, rt.negate(&Value::Number(50.0))?]; rt.call_method(&t35607, &t35608, t35609)? };
-                        let _ = { let t35610 = rt.global("_assertPixel")?; let t35611 = vec![load(&v_canvas), Value::Number(25.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t35610, Value::Undefined, t35611)? };
-                        let _ = { let t35612 = rt.global("_assertPixel")?; let t35613 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t35612, Value::Undefined, t35613)? };
-                        let _ = { let t35614 = rt.global("_assertPixel")?; let t35615 = vec![load(&v_canvas), Value::Number(75.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t35614, Value::Undefined, t35615)? };
+                        let _ = { let t35730 = load(&v_ctx); let t35731 = "fillStyle".to_owned(); let t35732 = Value::str("#0f0"); rt.set(&t35730, &t35731, t35732.clone())?; t35732 };
+                        let _ = { let t35733 = load(&v_ctx); let t35734 = "fillRect".to_owned(); let t35735 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(50.0), Value::Number(50.0)]; rt.call_method(&t35733, &t35734, t35735)? };
+                        let _ = { let t35736 = load(&v_ctx); let t35737 = "fillStyle".to_owned(); let t35738 = Value::str("#f00"); rt.set(&t35736, &t35737, t35738.clone())?; t35738 };
+                        let _ = { let t35739 = load(&v_ctx); let t35740 = "fillRect".to_owned(); let t35741 = vec![Value::Number(50.0), Value::Number(0.0), Value::Number(50.0), Value::Number(50.0)]; rt.call_method(&t35739, &t35740, t35741)? };
+                        let _ = { let t35742 = load(&v_ctx); let t35743 = "shadowOffsetY".to_owned(); let t35744 = Value::Number(50.0); rt.set(&t35742, &t35743, t35744.clone())?; t35744 };
+                        let _ = { let t35745 = load(&v_ctx); let t35746 = "shadowColor".to_owned(); let t35747 = Value::str("#0f0"); rt.set(&t35745, &t35746, t35747.clone())?; t35747 };
+                        store(&v_img, { let t35748 = rt.global("document")?; let t35749 = "getElementById".to_owned(); let t35750 = vec![Value::str("redtransparent.png")]; rt.call_method(&t35748, &t35749, t35750)? });
+                        let _ = { let t35751 = load(&v_ctx); let t35752 = "drawImage".to_owned(); let t35753 = vec![load(&v_img), Value::Number(50.0), rt.negate(&Value::Number(50.0))?]; rt.call_method(&t35751, &t35752, t35753)? };
+                        let _ = { let t35754 = load(&v_ctx); let t35755 = "shadowColor".to_owned(); let t35756 = Value::str("#f00"); rt.set(&t35754, &t35755, t35756.clone())?; t35756 };
+                        let _ = { let t35757 = load(&v_ctx); let t35758 = "drawImage".to_owned(); let t35759 = vec![load(&v_img), rt.negate(&Value::Number(50.0))?, rt.negate(&Value::Number(50.0))?]; rt.call_method(&t35757, &t35758, t35759)? };
+                        let _ = { let t35760 = rt.global("_assertPixel")?; let t35761 = vec![load(&v_canvas), Value::Number(25.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t35760, Value::Undefined, t35761)? };
+                        let _ = { let t35762 = rt.global("_assertPixel")?; let t35763 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t35762, Value::Undefined, t35763)? };
+                        let _ = { let t35764 = rt.global("_assertPixel")?; let t35765 = vec![load(&v_canvas), Value::Number(75.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t35764, Value::Undefined, t35765)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t35578, Value::Undefined, t35579)? };
+                    } })]; rt.call(&t35728, Value::Undefined, t35729)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -2031,20 +2031,20 @@ fn page_2d_shadow_offset_negativex() {
         let e8 = match rt.element("img", &[("src", "/images/green-100x50.png"), ("class", "output expected"), ("id", "expected"), ("alt", "")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         let e9 = match rt.element("ul", &[("id", "d")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t35616 = rt.global("async_test")?; let t35617 = vec![Value::str("Shadows can be offset with negative x")]; rt.call(&t35616, Value::Undefined, t35617)? });
-            let _ = { let t35618 = rt.global("_addTest")?; let t35619 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t35766 = rt.global("async_test")?; let t35767 = vec![Value::str("Shadows can be offset with negative x")]; rt.call(&t35766, Value::Undefined, t35767)? });
+            let _ = { let t35768 = rt.global("_addTest")?; let t35769 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
-                        let _ = { let t35620 = load(&v_ctx); let t35621 = "fillStyle".to_owned(); let t35622 = Value::str("#f00"); rt.set(&t35620, &t35621, t35622.clone())?; t35622 };
-                        let _ = { let t35623 = load(&v_ctx); let t35624 = "fillRect".to_owned(); let t35625 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t35623, &t35624, t35625)? };
-                        let _ = { let t35626 = load(&v_ctx); let t35627 = "fillStyle".to_owned(); let t35628 = Value::str("#0f0"); rt.set(&t35626, &t35627, t35628.clone())?; t35628 };
-                        let _ = { let t35629 = load(&v_ctx); let t35630 = "shadowColor".to_owned(); let t35631 = Value::str("#0f0"); rt.set(&t35629, &t35630, t35631.clone())?; t35631 };
-                        let _ = { let t35632 = load(&v_ctx); let t35633 = "shadowOffsetX".to_owned(); let t35634 = rt.negate(&Value::Number(50.0))?; rt.set(&t35632, &t35633, t35634.clone())?; t35634 };
-                        let _ = { let t35635 = load(&v_ctx); let t35636 = "fillRect".to_owned(); let t35637 = vec![Value::Number(50.0), Value::Number(0.0), Value::Number(50.0), Value::Number(50.0)]; rt.call_method(&t35635, &t35636, t35637)? };
-                        let _ = { let t35638 = rt.global("_assertPixel")?; let t35639 = vec![load(&v_canvas), Value::Number(25.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t35638, Value::Undefined, t35639)? };
-                        let _ = { let t35640 = rt.global("_assertPixel")?; let t35641 = vec![load(&v_canvas), Value::Number(75.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t35640, Value::Undefined, t35641)? };
+                        let _ = { let t35770 = load(&v_ctx); let t35771 = "fillStyle".to_owned(); let t35772 = Value::str("#f00"); rt.set(&t35770, &t35771, t35772.clone())?; t35772 };
+                        let _ = { let t35773 = load(&v_ctx); let t35774 = "fillRect".to_owned(); let t35775 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t35773, &t35774, t35775)? };
+                        let _ = { let t35776 = load(&v_ctx); let t35777 = "fillStyle".to_owned(); let t35778 = Value::str("#0f0"); rt.set(&t35776, &t35777, t35778.clone())?; t35778 };
+                        let _ = { let t35779 = load(&v_ctx); let t35780 = "shadowColor".to_owned(); let t35781 = Value::str("#0f0"); rt.set(&t35779, &t35780, t35781.clone())?; t35781 };
+                        let _ = { let t35782 = load(&v_ctx); let t35783 = "shadowOffsetX".to_owned(); let t35784 = rt.negate(&Value::Number(50.0))?; rt.set(&t35782, &t35783, t35784.clone())?; t35784 };
+                        let _ = { let t35785 = load(&v_ctx); let t35786 = "fillRect".to_owned(); let t35787 = vec![Value::Number(50.0), Value::Number(0.0), Value::Number(50.0), Value::Number(50.0)]; rt.call_method(&t35785, &t35786, t35787)? };
+                        let _ = { let t35788 = rt.global("_assertPixel")?; let t35789 = vec![load(&v_canvas), Value::Number(25.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t35788, Value::Undefined, t35789)? };
+                        let _ = { let t35790 = rt.global("_assertPixel")?; let t35791 = vec![load(&v_canvas), Value::Number(75.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t35790, Value::Undefined, t35791)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t35618, Value::Undefined, t35619)? };
+                    } })]; rt.call(&t35768, Value::Undefined, t35769)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -2078,20 +2078,20 @@ fn page_2d_shadow_offset_negativey() {
         let e8 = match rt.element("img", &[("src", "/images/green-100x50.png"), ("class", "output expected"), ("id", "expected"), ("alt", "")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         let e9 = match rt.element("ul", &[("id", "d")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t35642 = rt.global("async_test")?; let t35643 = vec![Value::str("Shadows can be offset with negative y")]; rt.call(&t35642, Value::Undefined, t35643)? });
-            let _ = { let t35644 = rt.global("_addTest")?; let t35645 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t35792 = rt.global("async_test")?; let t35793 = vec![Value::str("Shadows can be offset with negative y")]; rt.call(&t35792, Value::Undefined, t35793)? });
+            let _ = { let t35794 = rt.global("_addTest")?; let t35795 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
-                        let _ = { let t35646 = load(&v_ctx); let t35647 = "fillStyle".to_owned(); let t35648 = Value::str("#f00"); rt.set(&t35646, &t35647, t35648.clone())?; t35648 };
-                        let _ = { let t35649 = load(&v_ctx); let t35650 = "fillRect".to_owned(); let t35651 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t35649, &t35650, t35651)? };
-                        let _ = { let t35652 = load(&v_ctx); let t35653 = "fillStyle".to_owned(); let t35654 = Value::str("#0f0"); rt.set(&t35652, &t35653, t35654.clone())?; t35654 };
-                        let _ = { let t35655 = load(&v_ctx); let t35656 = "shadowColor".to_owned(); let t35657 = Value::str("#0f0"); rt.set(&t35655, &t35656, t35657.clone())?; t35657 };
-                        let _ = { let t35658 = load(&v_ctx); let t35659 = "shadowOffsetY".to_owned(); let t35660 = rt.negate(&Value::Number(25.0))?; rt.set(&t35658, &t35659, t35660.clone())?; t35660 };
-                        let _ = { let t35661 = load(&v_ctx); let t35662 = "fillRect".to_owned(); let t35663 = vec![Value::Number(0.0), Value::Number(25.0), Value::Number(100.0), Value::Number(25.0)]; rt.call_method(&t35661, &t35662, t35663)? };
-                        let _ = { let t35664 = rt.global("_assertPixel")?; let t35665 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(12.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t35664, Value::Undefined, t35665)? };
-                        let _ = { let t35666 = rt.global("_assertPixel")?; let t35667 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(37.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t35666, Value::Undefined, t35667)? };
+                        let _ = { let t35796 = load(&v_ctx); let t35797 = "fillStyle".to_owned(); let t35798 = Value::str("#f00"); rt.set(&t35796, &t35797, t35798.clone())?; t35798 };
+                        let _ = { let t35799 = load(&v_ctx); let t35800 = "fillRect".to_owned(); let t35801 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t35799, &t35800, t35801)? };
+                        let _ = { let t35802 = load(&v_ctx); let t35803 = "fillStyle".to_owned(); let t35804 = Value::str("#0f0"); rt.set(&t35802, &t35803, t35804.clone())?; t35804 };
+                        let _ = { let t35805 = load(&v_ctx); let t35806 = "shadowColor".to_owned(); let t35807 = Value::str("#0f0"); rt.set(&t35805, &t35806, t35807.clone())?; t35807 };
+                        let _ = { let t35808 = load(&v_ctx); let t35809 = "shadowOffsetY".to_owned(); let t35810 = rt.negate(&Value::Number(25.0))?; rt.set(&t35808, &t35809, t35810.clone())?; t35810 };
+                        let _ = { let t35811 = load(&v_ctx); let t35812 = "fillRect".to_owned(); let t35813 = vec![Value::Number(0.0), Value::Number(25.0), Value::Number(100.0), Value::Number(25.0)]; rt.call_method(&t35811, &t35812, t35813)? };
+                        let _ = { let t35814 = rt.global("_assertPixel")?; let t35815 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(12.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t35814, Value::Undefined, t35815)? };
+                        let _ = { let t35816 = rt.global("_assertPixel")?; let t35817 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(37.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t35816, Value::Undefined, t35817)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t35644, Value::Undefined, t35645)? };
+                    } })]; rt.call(&t35794, Value::Undefined, t35795)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -2125,20 +2125,20 @@ fn page_2d_shadow_offset_positivex() {
         let e8 = match rt.element("img", &[("src", "/images/green-100x50.png"), ("class", "output expected"), ("id", "expected"), ("alt", "")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         let e9 = match rt.element("ul", &[("id", "d")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t35668 = rt.global("async_test")?; let t35669 = vec![Value::str("Shadows can be offset with positive x")]; rt.call(&t35668, Value::Undefined, t35669)? });
-            let _ = { let t35670 = rt.global("_addTest")?; let t35671 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t35818 = rt.global("async_test")?; let t35819 = vec![Value::str("Shadows can be offset with positive x")]; rt.call(&t35818, Value::Undefined, t35819)? });
+            let _ = { let t35820 = rt.global("_addTest")?; let t35821 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
-                        let _ = { let t35672 = load(&v_ctx); let t35673 = "fillStyle".to_owned(); let t35674 = Value::str("#f00"); rt.set(&t35672, &t35673, t35674.clone())?; t35674 };
-                        let _ = { let t35675 = load(&v_ctx); let t35676 = "fillRect".to_owned(); let t35677 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t35675, &t35676, t35677)? };
-                        let _ = { let t35678 = load(&v_ctx); let t35679 = "fillStyle".to_owned(); let t35680 = Value::str("#0f0"); rt.set(&t35678, &t35679, t35680.clone())?; t35680 };
-                        let _ = { let t35681 = load(&v_ctx); let t35682 = "shadowColor".to_owned(); let t35683 = Value::str("#0f0"); rt.set(&t35681, &t35682, t35683.clone())?; t35683 };
-                        let _ = { let t35684 = load(&v_ctx); let t35685 = "shadowOffsetX".to_owned(); let t35686 = Value::Number(50.0); rt.set(&t35684, &t35685, t35686.clone())?; t35686 };
-                        let _ = { let t35687 = load(&v_ctx); let t35688 = "fillRect".to_owned(); let t35689 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(50.0), Value::Number(50.0)]; rt.call_method(&t35687, &t35688, t35689)? };
-                        let _ = { let t35690 = rt.global("_assertPixel")?; let t35691 = vec![load(&v_canvas), Value::Number(25.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t35690, Value::Undefined, t35691)? };
-                        let _ = { let t35692 = rt.global("_assertPixel")?; let t35693 = vec![load(&v_canvas), Value::Number(75.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t35692, Value::Undefined, t35693)? };
+                        let _ = { let t35822 = load(&v_ctx); let t35823 = "fillStyle".to_owned(); let t35824 = Value::str("#f00"); rt.set(&t35822, &t35823, t35824.clone())?; t35824 };
+                        let _ = { let t35825 = load(&v_ctx); let t35826 = "fillRect".to_owned(); let t35827 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t35825, &t35826, t35827)? };
+                        let _ = { let t35828 = load(&v_ctx); let t35829 = "fillStyle".to_owned(); let t35830 = Value::str("#0f0"); rt.set(&t35828, &t35829, t35830.clone())?; t35830 };
+                        let _ = { let t35831 = load(&v_ctx); let t35832 = "shadowColor".to_owned(); let t35833 = Value::str("#0f0"); rt.set(&t35831, &t35832, t35833.clone())?; t35833 };
+                        let _ = { let t35834 = load(&v_ctx); let t35835 = "shadowOffsetX".to_owned(); let t35836 = Value::Number(50.0); rt.set(&t35834, &t35835, t35836.clone())?; t35836 };
+                        let _ = { let t35837 = load(&v_ctx); let t35838 = "fillRect".to_owned(); let t35839 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(50.0), Value::Number(50.0)]; rt.call_method(&t35837, &t35838, t35839)? };
+                        let _ = { let t35840 = rt.global("_assertPixel")?; let t35841 = vec![load(&v_canvas), Value::Number(25.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t35840, Value::Undefined, t35841)? };
+                        let _ = { let t35842 = rt.global("_assertPixel")?; let t35843 = vec![load(&v_canvas), Value::Number(75.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t35842, Value::Undefined, t35843)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t35670, Value::Undefined, t35671)? };
+                    } })]; rt.call(&t35820, Value::Undefined, t35821)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -2172,20 +2172,20 @@ fn page_2d_shadow_offset_positivey() {
         let e8 = match rt.element("img", &[("src", "/images/green-100x50.png"), ("class", "output expected"), ("id", "expected"), ("alt", "")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         let e9 = match rt.element("ul", &[("id", "d")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t35694 = rt.global("async_test")?; let t35695 = vec![Value::str("Shadows can be offset with positive y")]; rt.call(&t35694, Value::Undefined, t35695)? });
-            let _ = { let t35696 = rt.global("_addTest")?; let t35697 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t35844 = rt.global("async_test")?; let t35845 = vec![Value::str("Shadows can be offset with positive y")]; rt.call(&t35844, Value::Undefined, t35845)? });
+            let _ = { let t35846 = rt.global("_addTest")?; let t35847 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
-                        let _ = { let t35698 = load(&v_ctx); let t35699 = "fillStyle".to_owned(); let t35700 = Value::str("#f00"); rt.set(&t35698, &t35699, t35700.clone())?; t35700 };
-                        let _ = { let t35701 = load(&v_ctx); let t35702 = "fillRect".to_owned(); let t35703 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t35701, &t35702, t35703)? };
-                        let _ = { let t35704 = load(&v_ctx); let t35705 = "fillStyle".to_owned(); let t35706 = Value::str("#0f0"); rt.set(&t35704, &t35705, t35706.clone())?; t35706 };
-                        let _ = { let t35707 = load(&v_ctx); let t35708 = "shadowColor".to_owned(); let t35709 = Value::str("#0f0"); rt.set(&t35707, &t35708, t35709.clone())?; t35709 };
-                        let _ = { let t35710 = load(&v_ctx); let t35711 = "shadowOffsetY".to_owned(); let t35712 = Value::Number(25.0); rt.set(&t35710, &t35711, t35712.clone())?; t35712 };
-                        let _ = { let t35713 = load(&v_ctx); let t35714 = "fillRect".to_owned(); let t35715 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(25.0)]; rt.call_method(&t35713, &t35714, t35715)? };
-                        let _ = { let t35716 = rt.global("_assertPixel")?; let t35717 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(12.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t35716, Value::Undefined, t35717)? };
-                        let _ = { let t35718 = rt.global("_assertPixel")?; let t35719 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(37.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t35718, Value::Undefined, t35719)? };
+                        let _ = { let t35848 = load(&v_ctx); let t35849 = "fillStyle".to_owned(); let t35850 = Value::str("#f00"); rt.set(&t35848, &t35849, t35850.clone())?; t35850 };
+                        let _ = { let t35851 = load(&v_ctx); let t35852 = "fillRect".to_owned(); let t35853 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t35851, &t35852, t35853)? };
+                        let _ = { let t35854 = load(&v_ctx); let t35855 = "fillStyle".to_owned(); let t35856 = Value::str("#0f0"); rt.set(&t35854, &t35855, t35856.clone())?; t35856 };
+                        let _ = { let t35857 = load(&v_ctx); let t35858 = "shadowColor".to_owned(); let t35859 = Value::str("#0f0"); rt.set(&t35857, &t35858, t35859.clone())?; t35859 };
+                        let _ = { let t35860 = load(&v_ctx); let t35861 = "shadowOffsetY".to_owned(); let t35862 = Value::Number(25.0); rt.set(&t35860, &t35861, t35862.clone())?; t35862 };
+                        let _ = { let t35863 = load(&v_ctx); let t35864 = "fillRect".to_owned(); let t35865 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(25.0)]; rt.call_method(&t35863, &t35864, t35865)? };
+                        let _ = { let t35866 = rt.global("_assertPixel")?; let t35867 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(12.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t35866, Value::Undefined, t35867)? };
+                        let _ = { let t35868 = rt.global("_assertPixel")?; let t35869 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(37.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t35868, Value::Undefined, t35869)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t35696, Value::Undefined, t35697)? };
+                    } })]; rt.call(&t35846, Value::Undefined, t35847)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -2219,28 +2219,28 @@ fn page_2d_shadow_outside() {
         let e8 = match rt.element("img", &[("src", "/images/green-100x50.png"), ("class", "output expected"), ("id", "expected"), ("alt", "")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         let e9 = match rt.element("ul", &[("id", "d")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t35720 = rt.global("async_test")?; let t35721 = vec![Value::str("Shadows of shapes outside the visible area can be offset onto the visible area")]; rt.call(&t35720, Value::Undefined, t35721)? });
-            let _ = { let t35722 = rt.global("_addTest")?; let t35723 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t35870 = rt.global("async_test")?; let t35871 = vec![Value::str("Shadows of shapes outside the visible area can be offset onto the visible area")]; rt.call(&t35870, Value::Undefined, t35871)? });
+            let _ = { let t35872 = rt.global("_addTest")?; let t35873 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
-                        let _ = { let t35724 = load(&v_ctx); let t35725 = "fillStyle".to_owned(); let t35726 = Value::str("#f00"); rt.set(&t35724, &t35725, t35726.clone())?; t35726 };
-                        let _ = { let t35727 = load(&v_ctx); let t35728 = "fillRect".to_owned(); let t35729 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t35727, &t35728, t35729)? };
-                        let _ = { let t35730 = load(&v_ctx); let t35731 = "shadowColor".to_owned(); let t35732 = Value::str("#0f0"); rt.set(&t35730, &t35731, t35732.clone())?; t35732 };
-                        let _ = { let t35733 = load(&v_ctx); let t35734 = "shadowOffsetX".to_owned(); let t35735 = Value::Number(100.0); rt.set(&t35733, &t35734, t35735.clone())?; t35735 };
-                        let _ = { let t35736 = load(&v_ctx); let t35737 = "fillRect".to_owned(); let t35738 = vec![rt.negate(&Value::Number(100.0))?, Value::Number(0.0), Value::Number(25.0), Value::Number(50.0)]; rt.call_method(&t35736, &t35737, t35738)? };
-                        let _ = { let t35739 = load(&v_ctx); let t35740 = "shadowOffsetX".to_owned(); let t35741 = rt.negate(&Value::Number(100.0))?; rt.set(&t35739, &t35740, t35741.clone())?; t35741 };
-                        let _ = { let t35742 = load(&v_ctx); let t35743 = "fillRect".to_owned(); let t35744 = vec![Value::Number(175.0), Value::Number(0.0), Value::Number(25.0), Value::Number(50.0)]; rt.call_method(&t35742, &t35743, t35744)? };
-                        let _ = { let t35745 = load(&v_ctx); let t35746 = "shadowOffsetX".to_owned(); let t35747 = Value::Number(0.0); rt.set(&t35745, &t35746, t35747.clone())?; t35747 };
-                        let _ = { let t35748 = load(&v_ctx); let t35749 = "shadowOffsetY".to_owned(); let t35750 = Value::Number(100.0); rt.set(&t35748, &t35749, t35750.clone())?; t35750 };
-                        let _ = { let t35751 = load(&v_ctx); let t35752 = "fillRect".to_owned(); let t35753 = vec![Value::Number(25.0), rt.negate(&Value::Number(100.0))?, Value::Number(50.0), Value::Number(25.0)]; rt.call_method(&t35751, &t35752, t35753)? };
-                        let _ = { let t35754 = load(&v_ctx); let t35755 = "shadowOffsetY".to_owned(); let t35756 = rt.negate(&Value::Number(100.0))?; rt.set(&t35754, &t35755, t35756.clone())?; t35756 };
-                        let _ = { let t35757 = load(&v_ctx); let t35758 = "fillRect".to_owned(); let t35759 = vec![Value::Number(25.0), Value::Number(125.0), Value::Number(50.0), Value::Number(25.0)]; rt.call_method(&t35757, &t35758, t35759)? };
-                        let _ = { let t35760 = rt.global("_assertPixel")?; let t35761 = vec![load(&v_canvas), Value::Number(12.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t35760, Value::Undefined, t35761)? };
-                        let _ = { let t35762 = rt.global("_assertPixel")?; let t35763 = vec![load(&v_canvas), Value::Number(87.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t35762, Value::Undefined, t35763)? };
-                        let _ = { let t35764 = rt.global("_assertPixel")?; let t35765 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(12.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t35764, Value::Undefined, t35765)? };
-                        let _ = { let t35766 = rt.global("_assertPixel")?; let t35767 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(37.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t35766, Value::Undefined, t35767)? };
+                        let _ = { let t35874 = load(&v_ctx); let t35875 = "fillStyle".to_owned(); let t35876 = Value::str("#f00"); rt.set(&t35874, &t35875, t35876.clone())?; t35876 };
+                        let _ = { let t35877 = load(&v_ctx); let t35878 = "fillRect".to_owned(); let t35879 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t35877, &t35878, t35879)? };
+                        let _ = { let t35880 = load(&v_ctx); let t35881 = "shadowColor".to_owned(); let t35882 = Value::str("#0f0"); rt.set(&t35880, &t35881, t35882.clone())?; t35882 };
+                        let _ = { let t35883 = load(&v_ctx); let t35884 = "shadowOffsetX".to_owned(); let t35885 = Value::Number(100.0); rt.set(&t35883, &t35884, t35885.clone())?; t35885 };
+                        let _ = { let t35886 = load(&v_ctx); let t35887 = "fillRect".to_owned(); let t35888 = vec![rt.negate(&Value::Number(100.0))?, Value::Number(0.0), Value::Number(25.0), Value::Number(50.0)]; rt.call_method(&t35886, &t35887, t35888)? };
+                        let _ = { let t35889 = load(&v_ctx); let t35890 = "shadowOffsetX".to_owned(); let t35891 = rt.negate(&Value::Number(100.0))?; rt.set(&t35889, &t35890, t35891.clone())?; t35891 };
+                        let _ = { let t35892 = load(&v_ctx); let t35893 = "fillRect".to_owned(); let t35894 = vec![Value::Number(175.0), Value::Number(0.0), Value::Number(25.0), Value::Number(50.0)]; rt.call_method(&t35892, &t35893, t35894)? };
+                        let _ = { let t35895 = load(&v_ctx); let t35896 = "shadowOffsetX".to_owned(); let t35897 = Value::Number(0.0); rt.set(&t35895, &t35896, t35897.clone())?; t35897 };
+                        let _ = { let t35898 = load(&v_ctx); let t35899 = "shadowOffsetY".to_owned(); let t35900 = Value::Number(100.0); rt.set(&t35898, &t35899, t35900.clone())?; t35900 };
+                        let _ = { let t35901 = load(&v_ctx); let t35902 = "fillRect".to_owned(); let t35903 = vec![Value::Number(25.0), rt.negate(&Value::Number(100.0))?, Value::Number(50.0), Value::Number(25.0)]; rt.call_method(&t35901, &t35902, t35903)? };
+                        let _ = { let t35904 = load(&v_ctx); let t35905 = "shadowOffsetY".to_owned(); let t35906 = rt.negate(&Value::Number(100.0))?; rt.set(&t35904, &t35905, t35906.clone())?; t35906 };
+                        let _ = { let t35907 = load(&v_ctx); let t35908 = "fillRect".to_owned(); let t35909 = vec![Value::Number(25.0), Value::Number(125.0), Value::Number(50.0), Value::Number(25.0)]; rt.call_method(&t35907, &t35908, t35909)? };
+                        let _ = { let t35910 = rt.global("_assertPixel")?; let t35911 = vec![load(&v_canvas), Value::Number(12.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t35910, Value::Undefined, t35911)? };
+                        let _ = { let t35912 = rt.global("_assertPixel")?; let t35913 = vec![load(&v_canvas), Value::Number(87.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t35912, Value::Undefined, t35913)? };
+                        let _ = { let t35914 = rt.global("_assertPixel")?; let t35915 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(12.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t35914, Value::Undefined, t35915)? };
+                        let _ = { let t35916 = rt.global("_assertPixel")?; let t35917 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(37.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t35916, Value::Undefined, t35917)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t35722, Value::Undefined, t35723)? };
+                    } })]; rt.call(&t35872, Value::Undefined, t35873)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -2274,23 +2274,23 @@ fn page_2d_shadow_pattern_alpha() {
         let e8 = match rt.element("img", &[("src", "2d.shadow.pattern.alpha.png"), ("class", "output expected"), ("id", "expected"), ("alt", "")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         let e9 = match rt.element("ul", &[("id", "d")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t35768 = rt.global("async_test")?; let t35769 = vec![Value::str("Shadows are drawn correctly for partially-transparent fill patterns")]; rt.call(&t35768, Value::Undefined, t35769)? });
-            let _ = { let t35770 = rt.global("_addTest")?; let t35771 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t35918 = rt.global("async_test")?; let t35919 = vec![Value::str("Shadows are drawn correctly for partially-transparent fill patterns")]; rt.call(&t35918, Value::Undefined, t35919)? });
+            let _ = { let t35920 = rt.global("_addTest")?; let t35921 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
                         let v_img = cell(Value::Undefined);
                         let v_pattern = cell(Value::Undefined);
-                        store(&v_img, { let t35772 = rt.global("document")?; let t35773 = "getElementById".to_owned(); let t35774 = vec![Value::str("transparent50.png")]; rt.call_method(&t35772, &t35773, t35774)? });
-                        store(&v_pattern, { let t35775 = load(&v_ctx); let t35776 = "createPattern".to_owned(); let t35777 = vec![load(&v_img), Value::str("repeat")]; rt.call_method(&t35775, &t35776, t35777)? });
-                        let _ = { let t35778 = load(&v_ctx); let t35779 = "fillStyle".to_owned(); let t35780 = Value::str("#f00"); rt.set(&t35778, &t35779, t35780.clone())?; t35780 };
-                        let _ = { let t35781 = load(&v_ctx); let t35782 = "fillRect".to_owned(); let t35783 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t35781, &t35782, t35783)? };
-                        let _ = { let t35784 = load(&v_ctx); let t35785 = "shadowOffsetY".to_owned(); let t35786 = Value::Number(50.0); rt.set(&t35784, &t35785, t35786.clone())?; t35786 };
-                        let _ = { let t35787 = load(&v_ctx); let t35788 = "shadowColor".to_owned(); let t35789 = Value::str("#00f"); rt.set(&t35787, &t35788, t35789.clone())?; t35789 };
-                        let _ = { let t35790 = load(&v_ctx); let t35791 = "fillStyle".to_owned(); let t35792 = load(&v_pattern); rt.set(&t35790, &t35791, t35792.clone())?; t35792 };
-                        let _ = { let t35793 = load(&v_ctx); let t35794 = "fillRect".to_owned(); let t35795 = vec![Value::Number(0.0), rt.negate(&Value::Number(50.0))?, Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t35793, &t35794, t35795)? };
-                        let _ = { let t35796 = rt.global("_assertPixelApprox")?; let t35797 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(127.0), Value::Number(0.0), Value::Number(127.0), Value::Number(255.0), Value::Number(2.0)]; rt.call(&t35796, Value::Undefined, t35797)? };
+                        store(&v_img, { let t35922 = rt.global("document")?; let t35923 = "getElementById".to_owned(); let t35924 = vec![Value::str("transparent50.png")]; rt.call_method(&t35922, &t35923, t35924)? });
+                        store(&v_pattern, { let t35925 = load(&v_ctx); let t35926 = "createPattern".to_owned(); let t35927 = vec![load(&v_img), Value::str("repeat")]; rt.call_method(&t35925, &t35926, t35927)? });
+                        let _ = { let t35928 = load(&v_ctx); let t35929 = "fillStyle".to_owned(); let t35930 = Value::str("#f00"); rt.set(&t35928, &t35929, t35930.clone())?; t35930 };
+                        let _ = { let t35931 = load(&v_ctx); let t35932 = "fillRect".to_owned(); let t35933 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t35931, &t35932, t35933)? };
+                        let _ = { let t35934 = load(&v_ctx); let t35935 = "shadowOffsetY".to_owned(); let t35936 = Value::Number(50.0); rt.set(&t35934, &t35935, t35936.clone())?; t35936 };
+                        let _ = { let t35937 = load(&v_ctx); let t35938 = "shadowColor".to_owned(); let t35939 = Value::str("#00f"); rt.set(&t35937, &t35938, t35939.clone())?; t35939 };
+                        let _ = { let t35940 = load(&v_ctx); let t35941 = "fillStyle".to_owned(); let t35942 = load(&v_pattern); rt.set(&t35940, &t35941, t35942.clone())?; t35942 };
+                        let _ = { let t35943 = load(&v_ctx); let t35944 = "fillRect".to_owned(); let t35945 = vec![Value::Number(0.0), rt.negate(&Value::Number(50.0))?, Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t35943, &t35944, t35945)? };
+                        let _ = { let t35946 = rt.global("_assertPixelApprox")?; let t35947 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(127.0), Value::Number(0.0), Value::Number(127.0), Value::Number(255.0), Value::Number(2.0)]; rt.call(&t35946, Value::Undefined, t35947)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t35770, Value::Undefined, t35771)? };
+                    } })]; rt.call(&t35920, Value::Undefined, t35921)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -2325,23 +2325,23 @@ fn page_2d_shadow_pattern_basic() {
         let e8 = match rt.element("img", &[("src", "/images/green-100x50.png"), ("class", "output expected"), ("id", "expected"), ("alt", "")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         let e9 = match rt.element("ul", &[("id", "d")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t35798 = rt.global("async_test")?; let t35799 = vec![Value::str("Shadows are drawn for fill patterns")]; rt.call(&t35798, Value::Undefined, t35799)? });
-            let _ = { let t35800 = rt.global("_addTest")?; let t35801 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t35948 = rt.global("async_test")?; let t35949 = vec![Value::str("Shadows are drawn for fill patterns")]; rt.call(&t35948, Value::Undefined, t35949)? });
+            let _ = { let t35950 = rt.global("_addTest")?; let t35951 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
                         let v_img = cell(Value::Undefined);
                         let v_pattern = cell(Value::Undefined);
-                        store(&v_img, { let t35802 = rt.global("document")?; let t35803 = "getElementById".to_owned(); let t35804 = vec![Value::str("red.png")]; rt.call_method(&t35802, &t35803, t35804)? });
-                        store(&v_pattern, { let t35805 = load(&v_ctx); let t35806 = "createPattern".to_owned(); let t35807 = vec![load(&v_img), Value::str("repeat")]; rt.call_method(&t35805, &t35806, t35807)? });
-                        let _ = { let t35808 = load(&v_ctx); let t35809 = "fillStyle".to_owned(); let t35810 = Value::str("#f00"); rt.set(&t35808, &t35809, t35810.clone())?; t35810 };
-                        let _ = { let t35811 = load(&v_ctx); let t35812 = "fillRect".to_owned(); let t35813 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t35811, &t35812, t35813)? };
-                        let _ = { let t35814 = load(&v_ctx); let t35815 = "shadowColor".to_owned(); let t35816 = Value::str("#0f0"); rt.set(&t35814, &t35815, t35816.clone())?; t35816 };
-                        let _ = { let t35817 = load(&v_ctx); let t35818 = "shadowOffsetY".to_owned(); let t35819 = Value::Number(50.0); rt.set(&t35817, &t35818, t35819.clone())?; t35819 };
-                        let _ = { let t35820 = load(&v_ctx); let t35821 = "fillStyle".to_owned(); let t35822 = load(&v_pattern); rt.set(&t35820, &t35821, t35822.clone())?; t35822 };
-                        let _ = { let t35823 = load(&v_ctx); let t35824 = "fillRect".to_owned(); let t35825 = vec![Value::Number(0.0), rt.negate(&Value::Number(50.0))?, Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t35823, &t35824, t35825)? };
-                        let _ = { let t35826 = rt.global("_assertPixel")?; let t35827 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t35826, Value::Undefined, t35827)? };
+                        store(&v_img, { let t35952 = rt.global("document")?; let t35953 = "getElementById".to_owned(); let t35954 = vec![Value::str("red.png")]; rt.call_method(&t35952, &t35953, t35954)? });
+                        store(&v_pattern, { let t35955 = load(&v_ctx); let t35956 = "createPattern".to_owned(); let t35957 = vec![load(&v_img), Value::str("repeat")]; rt.call_method(&t35955, &t35956, t35957)? });
+                        let _ = { let t35958 = load(&v_ctx); let t35959 = "fillStyle".to_owned(); let t35960 = Value::str("#f00"); rt.set(&t35958, &t35959, t35960.clone())?; t35960 };
+                        let _ = { let t35961 = load(&v_ctx); let t35962 = "fillRect".to_owned(); let t35963 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t35961, &t35962, t35963)? };
+                        let _ = { let t35964 = load(&v_ctx); let t35965 = "shadowColor".to_owned(); let t35966 = Value::str("#0f0"); rt.set(&t35964, &t35965, t35966.clone())?; t35966 };
+                        let _ = { let t35967 = load(&v_ctx); let t35968 = "shadowOffsetY".to_owned(); let t35969 = Value::Number(50.0); rt.set(&t35967, &t35968, t35969.clone())?; t35969 };
+                        let _ = { let t35970 = load(&v_ctx); let t35971 = "fillStyle".to_owned(); let t35972 = load(&v_pattern); rt.set(&t35970, &t35971, t35972.clone())?; t35972 };
+                        let _ = { let t35973 = load(&v_ctx); let t35974 = "fillRect".to_owned(); let t35975 = vec![Value::Number(0.0), rt.negate(&Value::Number(50.0))?, Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t35973, &t35974, t35975)? };
+                        let _ = { let t35976 = rt.global("_assertPixel")?; let t35977 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t35976, Value::Undefined, t35977)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t35800, Value::Undefined, t35801)? };
+                    } })]; rt.call(&t35950, Value::Undefined, t35951)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -2376,23 +2376,23 @@ fn page_2d_shadow_pattern_transparent_1() {
         let e8 = match rt.element("img", &[("src", "/images/green-100x50.png"), ("class", "output expected"), ("id", "expected"), ("alt", "")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         let e9 = match rt.element("ul", &[("id", "d")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t35828 = rt.global("async_test")?; let t35829 = vec![Value::str("Shadows are not drawn for transparent fill patterns")]; rt.call(&t35828, Value::Undefined, t35829)? });
-            let _ = { let t35830 = rt.global("_addTest")?; let t35831 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t35978 = rt.global("async_test")?; let t35979 = vec![Value::str("Shadows are not drawn for transparent fill patterns")]; rt.call(&t35978, Value::Undefined, t35979)? });
+            let _ = { let t35980 = rt.global("_addTest")?; let t35981 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
                         let v_img = cell(Value::Undefined);
                         let v_pattern = cell(Value::Undefined);
-                        store(&v_img, { let t35832 = rt.global("document")?; let t35833 = "getElementById".to_owned(); let t35834 = vec![Value::str("transparent.png")]; rt.call_method(&t35832, &t35833, t35834)? });
-                        store(&v_pattern, { let t35835 = load(&v_ctx); let t35836 = "createPattern".to_owned(); let t35837 = vec![load(&v_img), Value::str("repeat")]; rt.call_method(&t35835, &t35836, t35837)? });
-                        let _ = { let t35838 = load(&v_ctx); let t35839 = "fillStyle".to_owned(); let t35840 = Value::str("#0f0"); rt.set(&t35838, &t35839, t35840.clone())?; t35840 };
-                        let _ = { let t35841 = load(&v_ctx); let t35842 = "fillRect".to_owned(); let t35843 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t35841, &t35842, t35843)? };
-                        let _ = { let t35844 = load(&v_ctx); let t35845 = "shadowColor".to_owned(); let t35846 = Value::str("#f00"); rt.set(&t35844, &t35845, t35846.clone())?; t35846 };
-                        let _ = { let t35847 = load(&v_ctx); let t35848 = "shadowOffsetY".to_owned(); let t35849 = Value::Number(50.0); rt.set(&t35847, &t35848, t35849.clone())?; t35849 };
-                        let _ = { let t35850 = load(&v_ctx); let t35851 = "fillStyle".to_owned(); let t35852 = load(&v_pattern); rt.set(&t35850, &t35851, t35852.clone())?; t35852 };
-                        let _ = { let t35853 = load(&v_ctx); let t35854 = "fillRect".to_owned(); let t35855 = vec![Value::Number(0.0), rt.negate(&Value::Number(50.0))?, Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t35853, &t35854, t35855)? };
-                        let _ = { let t35856 = rt.global("_assertPixel")?; let t35857 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t35856, Value::Undefined, t35857)? };
+                        store(&v_img, { let t35982 = rt.global("document")?; let t35983 = "getElementById".to_owned(); let t35984 = vec![Value::str("transparent.png")]; rt.call_method(&t35982, &t35983, t35984)? });
+                        store(&v_pattern, { let t35985 = load(&v_ctx); let t35986 = "createPattern".to_owned(); let t35987 = vec![load(&v_img), Value::str("repeat")]; rt.call_method(&t35985, &t35986, t35987)? });
+                        let _ = { let t35988 = load(&v_ctx); let t35989 = "fillStyle".to_owned(); let t35990 = Value::str("#0f0"); rt.set(&t35988, &t35989, t35990.clone())?; t35990 };
+                        let _ = { let t35991 = load(&v_ctx); let t35992 = "fillRect".to_owned(); let t35993 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t35991, &t35992, t35993)? };
+                        let _ = { let t35994 = load(&v_ctx); let t35995 = "shadowColor".to_owned(); let t35996 = Value::str("#f00"); rt.set(&t35994, &t35995, t35996.clone())?; t35996 };
+                        let _ = { let t35997 = load(&v_ctx); let t35998 = "shadowOffsetY".to_owned(); let t35999 = Value::Number(50.0); rt.set(&t35997, &t35998, t35999.clone())?; t35999 };
+                        let _ = { let t36000 = load(&v_ctx); let t36001 = "fillStyle".to_owned(); let t36002 = load(&v_pattern); rt.set(&t36000, &t36001, t36002.clone())?; t36002 };
+                        let _ = { let t36003 = load(&v_ctx); let t36004 = "fillRect".to_owned(); let t36005 = vec![Value::Number(0.0), rt.negate(&Value::Number(50.0))?, Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t36003, &t36004, t36005)? };
+                        let _ = { let t36006 = rt.global("_assertPixel")?; let t36007 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t36006, Value::Undefined, t36007)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t35830, Value::Undefined, t35831)? };
+                    } })]; rt.call(&t35980, Value::Undefined, t35981)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -2427,27 +2427,27 @@ fn page_2d_shadow_pattern_transparent_2() {
         let e8 = match rt.element("img", &[("src", "/images/green-100x50.png"), ("class", "output expected"), ("id", "expected"), ("alt", "")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         let e9 = match rt.element("ul", &[("id", "d")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t35858 = rt.global("async_test")?; let t35859 = vec![Value::str("Shadows are not drawn for transparent parts of fill patterns")]; rt.call(&t35858, Value::Undefined, t35859)? });
-            let _ = { let t35860 = rt.global("_addTest")?; let t35861 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t36008 = rt.global("async_test")?; let t36009 = vec![Value::str("Shadows are not drawn for transparent parts of fill patterns")]; rt.call(&t36008, Value::Undefined, t36009)? });
+            let _ = { let t36010 = rt.global("_addTest")?; let t36011 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
                         let v_img = cell(Value::Undefined);
                         let v_pattern = cell(Value::Undefined);
-                        store(&v_img, { let t35862 = rt.global("document")?; let t35863 = "getElementById".to_owned(); let t35864 = vec![Value::str("redtransparent.png")]; rt.call_method(&t35862, &t35863, t35864)? });
-                        store(&v_pattern, { let t35865 = load(&v_ctx); let t35866 = "createPattern".to_owned(); let t35867 = vec![load(&v_img), Value::str("repeat")]; rt.call_method(&t35865, &t35866, t35867)? });
-                        let _ = { let t35868 = load(&v_ctx); let t35869 = "fillStyle".to_owned(); let t35870 = Value::str("#f00"); rt.set(&t35868, &t35869, t35870.clone())?; t35870 };
-                        let _ = { let t35871 = load(&v_ctx); let t35872 = "fillRect".to_owned(); let t35873 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(50.0), Value::Number(50.0)]; rt.call_method(&t35871, &t35872, t35873)? };
-                        let _ = { let t35874 = load(&v_ctx); let t35875 = "fillStyle".to_owned(); let t35876 = Value::str("#0f0"); rt.set(&t35874, &t35875, t35876.clone())?; t35876 };
-                        let _ = { let t35877 = load(&v_ctx); let t35878 = "fillRect".to_owned(); let t35879 = vec![Value::Number(50.0), Value::Number(0.0), Value::Number(50.0), Value::Number(50.0)]; rt.call_method(&t35877, &t35878, t35879)? };
-                        let _ = { let t35880 = load(&v_ctx); let t35881 = "shadowOffsetY".to_owned(); let t35882 = Value::Number(50.0); rt.set(&t35880, &t35881, t35882.clone())?; t35882 };
-                        let _ = { let t35883 = load(&v_ctx); let t35884 = "shadowColor".to_owned(); let t35885 = Value::str("#0f0"); rt.set(&t35883, &t35884, t35885.clone())?; t35885 };
-                        let _ = { let t35886 = load(&v_ctx); let t35887 = "fillStyle".to_owned(); let t35888 = load(&v_pattern); rt.set(&t35886, &t35887, t35888.clone())?; t35888 };
-                        let _ = { let t35889 = load(&v_ctx); let t35890 = "fillRect".to_owned(); let t35891 = vec![Value::Number(0.0), rt.negate(&Value::Number(50.0))?, Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t35889, &t35890, t35891)? };
-                        let _ = { let t35892 = rt.global("_assertPixel")?; let t35893 = vec![load(&v_canvas), Value::Number(25.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t35892, Value::Undefined, t35893)? };
-                        let _ = { let t35894 = rt.global("_assertPixel")?; let t35895 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t35894, Value::Undefined, t35895)? };
-                        let _ = { let t35896 = rt.global("_assertPixel")?; let t35897 = vec![load(&v_canvas), Value::Number(75.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t35896, Value::Undefined, t35897)? };
+                        store(&v_img, { let t36012 = rt.global("document")?; let t36013 = "getElementById".to_owned(); let t36014 = vec![Value::str("redtransparent.png")]; rt.call_method(&t36012, &t36013, t36014)? });
+                        store(&v_pattern, { let t36015 = load(&v_ctx); let t36016 = "createPattern".to_owned(); let t36017 = vec![load(&v_img), Value::str("repeat")]; rt.call_method(&t36015, &t36016, t36017)? });
+                        let _ = { let t36018 = load(&v_ctx); let t36019 = "fillStyle".to_owned(); let t36020 = Value::str("#f00"); rt.set(&t36018, &t36019, t36020.clone())?; t36020 };
+                        let _ = { let t36021 = load(&v_ctx); let t36022 = "fillRect".to_owned(); let t36023 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(50.0), Value::Number(50.0)]; rt.call_method(&t36021, &t36022, t36023)? };
+                        let _ = { let t36024 = load(&v_ctx); let t36025 = "fillStyle".to_owned(); let t36026 = Value::str("#0f0"); rt.set(&t36024, &t36025, t36026.clone())?; t36026 };
+                        let _ = { let t36027 = load(&v_ctx); let t36028 = "fillRect".to_owned(); let t36029 = vec![Value::Number(50.0), Value::Number(0.0), Value::Number(50.0), Value::Number(50.0)]; rt.call_method(&t36027, &t36028, t36029)? };
+                        let _ = { let t36030 = load(&v_ctx); let t36031 = "shadowOffsetY".to_owned(); let t36032 = Value::Number(50.0); rt.set(&t36030, &t36031, t36032.clone())?; t36032 };
+                        let _ = { let t36033 = load(&v_ctx); let t36034 = "shadowColor".to_owned(); let t36035 = Value::str("#0f0"); rt.set(&t36033, &t36034, t36035.clone())?; t36035 };
+                        let _ = { let t36036 = load(&v_ctx); let t36037 = "fillStyle".to_owned(); let t36038 = load(&v_pattern); rt.set(&t36036, &t36037, t36038.clone())?; t36038 };
+                        let _ = { let t36039 = load(&v_ctx); let t36040 = "fillRect".to_owned(); let t36041 = vec![Value::Number(0.0), rt.negate(&Value::Number(50.0))?, Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t36039, &t36040, t36041)? };
+                        let _ = { let t36042 = rt.global("_assertPixel")?; let t36043 = vec![load(&v_canvas), Value::Number(25.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t36042, Value::Undefined, t36043)? };
+                        let _ = { let t36044 = rt.global("_assertPixel")?; let t36045 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t36044, Value::Undefined, t36045)? };
+                        let _ = { let t36046 = rt.global("_assertPixel")?; let t36047 = vec![load(&v_canvas), Value::Number(75.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t36046, Value::Undefined, t36047)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t35860, Value::Undefined, t35861)? };
+                    } })]; rt.call(&t36010, Value::Undefined, t36011)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -2482,25 +2482,25 @@ fn page_2d_shadow_stroke_basic() {
         let e8 = match rt.element("img", &[("src", "/images/green-100x50.png"), ("class", "output expected"), ("id", "expected"), ("alt", "")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         let e9 = match rt.element("ul", &[("id", "d")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t35898 = rt.global("async_test")?; let t35899 = vec![Value::str("Shadows are drawn for strokes")]; rt.call(&t35898, Value::Undefined, t35899)? });
-            let _ = { let t35900 = rt.global("_addTest")?; let t35901 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t36048 = rt.global("async_test")?; let t36049 = vec![Value::str("Shadows are drawn for strokes")]; rt.call(&t36048, Value::Undefined, t36049)? });
+            let _ = { let t36050 = rt.global("_addTest")?; let t36051 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
-                        let _ = { let t35902 = load(&v_ctx); let t35903 = "fillStyle".to_owned(); let t35904 = Value::str("#f00"); rt.set(&t35902, &t35903, t35904.clone())?; t35904 };
-                        let _ = { let t35905 = load(&v_ctx); let t35906 = "fillRect".to_owned(); let t35907 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t35905, &t35906, t35907)? };
-                        let _ = { let t35908 = load(&v_ctx); let t35909 = "strokeStyle".to_owned(); let t35910 = Value::str("#f00"); rt.set(&t35908, &t35909, t35910.clone())?; t35910 };
-                        let _ = { let t35911 = load(&v_ctx); let t35912 = "shadowColor".to_owned(); let t35913 = Value::str("#0f0"); rt.set(&t35911, &t35912, t35913.clone())?; t35913 };
-                        let _ = { let t35914 = load(&v_ctx); let t35915 = "shadowOffsetY".to_owned(); let t35916 = Value::Number(50.0); rt.set(&t35914, &t35915, t35916.clone())?; t35916 };
-                        let _ = { let t35917 = load(&v_ctx); let t35918 = "beginPath".to_owned(); let t35919 = vec![]; rt.call_method(&t35917, &t35918, t35919)? };
-                        let _ = { let t35920 = load(&v_ctx); let t35921 = "lineWidth".to_owned(); let t35922 = Value::Number(50.0); rt.set(&t35920, &t35921, t35922.clone())?; t35922 };
-                        let _ = { let t35923 = load(&v_ctx); let t35924 = "moveTo".to_owned(); let t35925 = vec![Value::Number(0.0), rt.negate(&Value::Number(25.0))?]; rt.call_method(&t35923, &t35924, t35925)? };
-                        let _ = { let t35926 = load(&v_ctx); let t35927 = "lineTo".to_owned(); let t35928 = vec![Value::Number(100.0), rt.negate(&Value::Number(25.0))?]; rt.call_method(&t35926, &t35927, t35928)? };
-                        let _ = { let t35929 = load(&v_ctx); let t35930 = "stroke".to_owned(); let t35931 = vec![]; rt.call_method(&t35929, &t35930, t35931)? };
-                        let _ = { let t35932 = rt.global("_assertPixel")?; let t35933 = vec![load(&v_canvas), Value::Number(1.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t35932, Value::Undefined, t35933)? };
-                        let _ = { let t35934 = rt.global("_assertPixel")?; let t35935 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t35934, Value::Undefined, t35935)? };
-                        let _ = { let t35936 = rt.global("_assertPixel")?; let t35937 = vec![load(&v_canvas), Value::Number(98.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t35936, Value::Undefined, t35937)? };
+                        let _ = { let t36052 = load(&v_ctx); let t36053 = "fillStyle".to_owned(); let t36054 = Value::str("#f00"); rt.set(&t36052, &t36053, t36054.clone())?; t36054 };
+                        let _ = { let t36055 = load(&v_ctx); let t36056 = "fillRect".to_owned(); let t36057 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t36055, &t36056, t36057)? };
+                        let _ = { let t36058 = load(&v_ctx); let t36059 = "strokeStyle".to_owned(); let t36060 = Value::str("#f00"); rt.set(&t36058, &t36059, t36060.clone())?; t36060 };
+                        let _ = { let t36061 = load(&v_ctx); let t36062 = "shadowColor".to_owned(); let t36063 = Value::str("#0f0"); rt.set(&t36061, &t36062, t36063.clone())?; t36063 };
+                        let _ = { let t36064 = load(&v_ctx); let t36065 = "shadowOffsetY".to_owned(); let t36066 = Value::Number(50.0); rt.set(&t36064, &t36065, t36066.clone())?; t36066 };
+                        let _ = { let t36067 = load(&v_ctx); let t36068 = "beginPath".to_owned(); let t36069 = vec![]; rt.call_method(&t36067, &t36068, t36069)? };
+                        let _ = { let t36070 = load(&v_ctx); let t36071 = "lineWidth".to_owned(); let t36072 = Value::Number(50.0); rt.set(&t36070, &t36071, t36072.clone())?; t36072 };
+                        let _ = { let t36073 = load(&v_ctx); let t36074 = "moveTo".to_owned(); let t36075 = vec![Value::Number(0.0), rt.negate(&Value::Number(25.0))?]; rt.call_method(&t36073, &t36074, t36075)? };
+                        let _ = { let t36076 = load(&v_ctx); let t36077 = "lineTo".to_owned(); let t36078 = vec![Value::Number(100.0), rt.negate(&Value::Number(25.0))?]; rt.call_method(&t36076, &t36077, t36078)? };
+                        let _ = { let t36079 = load(&v_ctx); let t36080 = "stroke".to_owned(); let t36081 = vec![]; rt.call_method(&t36079, &t36080, t36081)? };
+                        let _ = { let t36082 = rt.global("_assertPixel")?; let t36083 = vec![load(&v_canvas), Value::Number(1.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t36082, Value::Undefined, t36083)? };
+                        let _ = { let t36084 = rt.global("_assertPixel")?; let t36085 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t36084, Value::Undefined, t36085)? };
+                        let _ = { let t36086 = rt.global("_assertPixel")?; let t36087 = vec![load(&v_canvas), Value::Number(98.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t36086, Value::Undefined, t36087)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t35900, Value::Undefined, t35901)? };
+                    } })]; rt.call(&t36050, Value::Undefined, t36051)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -2534,28 +2534,28 @@ fn page_2d_shadow_stroke_cap_1() {
         let e8 = match rt.element("img", &[("src", "/images/green-100x50.png"), ("class", "output expected"), ("id", "expected"), ("alt", "")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         let e9 = match rt.element("ul", &[("id", "d")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t35938 = rt.global("async_test")?; let t35939 = vec![Value::str("Shadows are not drawn for areas outside stroke caps")]; rt.call(&t35938, Value::Undefined, t35939)? });
-            let _ = { let t35940 = rt.global("_addTest")?; let t35941 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t36088 = rt.global("async_test")?; let t36089 = vec![Value::str("Shadows are not drawn for areas outside stroke caps")]; rt.call(&t36088, Value::Undefined, t36089)? });
+            let _ = { let t36090 = rt.global("_addTest")?; let t36091 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
-                        let _ = { let t35942 = load(&v_ctx); let t35943 = "fillStyle".to_owned(); let t35944 = Value::str("#0f0"); rt.set(&t35942, &t35943, t35944.clone())?; t35944 };
-                        let _ = { let t35945 = load(&v_ctx); let t35946 = "fillRect".to_owned(); let t35947 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t35945, &t35946, t35947)? };
-                        let _ = { let t35948 = load(&v_ctx); let t35949 = "strokeStyle".to_owned(); let t35950 = Value::str("#f00"); rt.set(&t35948, &t35949, t35950.clone())?; t35950 };
-                        let _ = { let t35951 = load(&v_ctx); let t35952 = "shadowColor".to_owned(); let t35953 = Value::str("#f00"); rt.set(&t35951, &t35952, t35953.clone())?; t35953 };
-                        let _ = { let t35954 = load(&v_ctx); let t35955 = "shadowOffsetY".to_owned(); let t35956 = Value::Number(50.0); rt.set(&t35954, &t35955, t35956.clone())?; t35956 };
-                        let _ = { let t35957 = load(&v_ctx); let t35958 = "beginPath".to_owned(); let t35959 = vec![]; rt.call_method(&t35957, &t35958, t35959)? };
-                        let _ = { let t35960 = load(&v_ctx); let t35961 = "lineWidth".to_owned(); let t35962 = Value::Number(50.0); rt.set(&t35960, &t35961, t35962.clone())?; t35962 };
-                        let _ = { let t35963 = load(&v_ctx); let t35964 = "lineCap".to_owned(); let t35965 = Value::str("butt"); rt.set(&t35963, &t35964, t35965.clone())?; t35965 };
-                        let _ = { let t35966 = load(&v_ctx); let t35967 = "moveTo".to_owned(); let t35968 = vec![rt.negate(&Value::Number(50.0))?, rt.negate(&Value::Number(25.0))?]; rt.call_method(&t35966, &t35967, t35968)? };
-                        let _ = { let t35969 = load(&v_ctx); let t35970 = "lineTo".to_owned(); let t35971 = vec![Value::Number(0.0), rt.negate(&Value::Number(25.0))?]; rt.call_method(&t35969, &t35970, t35971)? };
-                        let _ = { let t35972 = load(&v_ctx); let t35973 = "moveTo".to_owned(); let t35974 = vec![Value::Number(100.0), rt.negate(&Value::Number(25.0))?]; rt.call_method(&t35972, &t35973, t35974)? };
-                        let _ = { let t35975 = load(&v_ctx); let t35976 = "lineTo".to_owned(); let t35977 = vec![Value::Number(150.0), rt.negate(&Value::Number(25.0))?]; rt.call_method(&t35975, &t35976, t35977)? };
-                        let _ = { let t35978 = load(&v_ctx); let t35979 = "stroke".to_owned(); let t35980 = vec![]; rt.call_method(&t35978, &t35979, t35980)? };
-                        let _ = { let t35981 = rt.global("_assertPixel")?; let t35982 = vec![load(&v_canvas), Value::Number(1.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t35981, Value::Undefined, t35982)? };
-                        let _ = { let t35983 = rt.global("_assertPixel")?; let t35984 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t35983, Value::Undefined, t35984)? };
-                        let _ = { let t35985 = rt.global("_assertPixel")?; let t35986 = vec![load(&v_canvas), Value::Number(98.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t35985, Value::Undefined, t35986)? };
+                        let _ = { let t36092 = load(&v_ctx); let t36093 = "fillStyle".to_owned(); let t36094 = Value::str("#0f0"); rt.set(&t36092, &t36093, t36094.clone())?; t36094 };
+                        let _ = { let t36095 = load(&v_ctx); let t36096 = "fillRect".to_owned(); let t36097 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t36095, &t36096, t36097)? };
+                        let _ = { let t36098 = load(&v_ctx); let t36099 = "strokeStyle".to_owned(); let t36100 = Value::str("#f00"); rt.set(&t36098, &t36099, t36100.clone())?; t36100 };
+                        let _ = { let t36101 = load(&v_ctx); let t36102 = "shadowColor".to_owned(); let t36103 = Value::str("#f00"); rt.set(&t36101, &t36102, t36103.clone())?; t36103 };
+                        let _ = { let t36104 = load(&v_ctx); let t36105 = "shadowOffsetY".to_owned(); let t36106 = Value::Number(50.0); rt.set(&t36104, &t36105, t36106.clone())?; t36106 };
+                        let _ = { let t36107 = load(&v_ctx); let t36108 = "beginPath".to_owned(); let t36109 = vec![]; rt.call_method(&t36107, &t36108, t36109)? };
+                        let _ = { let t36110 = load(&v_ctx); let t36111 = "lineWidth".to_owned(); let t36112 = Value::Number(50.0); rt.set(&t36110, &t36111, t36112.clone())?; t36112 };
+                        let _ = { let t36113 = load(&v_ctx); let t36114 = "lineCap".to_owned(); let t36115 = Value::str("butt"); rt.set(&t36113, &t36114, t36115.clone())?; t36115 };
+                        let _ = { let t36116 = load(&v_ctx); let t36117 = "moveTo".to_owned(); let t36118 = vec![rt.negate(&Value::Number(50.0))?, rt.negate(&Value::Number(25.0))?]; rt.call_method(&t36116, &t36117, t36118)? };
+                        let _ = { let t36119 = load(&v_ctx); let t36120 = "lineTo".to_owned(); let t36121 = vec![Value::Number(0.0), rt.negate(&Value::Number(25.0))?]; rt.call_method(&t36119, &t36120, t36121)? };
+                        let _ = { let t36122 = load(&v_ctx); let t36123 = "moveTo".to_owned(); let t36124 = vec![Value::Number(100.0), rt.negate(&Value::Number(25.0))?]; rt.call_method(&t36122, &t36123, t36124)? };
+                        let _ = { let t36125 = load(&v_ctx); let t36126 = "lineTo".to_owned(); let t36127 = vec![Value::Number(150.0), rt.negate(&Value::Number(25.0))?]; rt.call_method(&t36125, &t36126, t36127)? };
+                        let _ = { let t36128 = load(&v_ctx); let t36129 = "stroke".to_owned(); let t36130 = vec![]; rt.call_method(&t36128, &t36129, t36130)? };
+                        let _ = { let t36131 = rt.global("_assertPixel")?; let t36132 = vec![load(&v_canvas), Value::Number(1.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t36131, Value::Undefined, t36132)? };
+                        let _ = { let t36133 = rt.global("_assertPixel")?; let t36134 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t36133, Value::Undefined, t36134)? };
+                        let _ = { let t36135 = rt.global("_assertPixel")?; let t36136 = vec![load(&v_canvas), Value::Number(98.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t36135, Value::Undefined, t36136)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t35940, Value::Undefined, t35941)? };
+                    } })]; rt.call(&t36090, Value::Undefined, t36091)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -2589,26 +2589,26 @@ fn page_2d_shadow_stroke_cap_2() {
         let e8 = match rt.element("img", &[("src", "/images/green-100x50.png"), ("class", "output expected"), ("id", "expected"), ("alt", "")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         let e9 = match rt.element("ul", &[("id", "d")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t35987 = rt.global("async_test")?; let t35988 = vec![Value::str("Shadows are drawn for stroke caps")]; rt.call(&t35987, Value::Undefined, t35988)? });
-            let _ = { let t35989 = rt.global("_addTest")?; let t35990 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t36137 = rt.global("async_test")?; let t36138 = vec![Value::str("Shadows are drawn for stroke caps")]; rt.call(&t36137, Value::Undefined, t36138)? });
+            let _ = { let t36139 = rt.global("_addTest")?; let t36140 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
-                        let _ = { let t35991 = load(&v_ctx); let t35992 = "fillStyle".to_owned(); let t35993 = Value::str("#f00"); rt.set(&t35991, &t35992, t35993.clone())?; t35993 };
-                        let _ = { let t35994 = load(&v_ctx); let t35995 = "fillRect".to_owned(); let t35996 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t35994, &t35995, t35996)? };
-                        let _ = { let t35997 = load(&v_ctx); let t35998 = "strokeStyle".to_owned(); let t35999 = Value::str("#f00"); rt.set(&t35997, &t35998, t35999.clone())?; t35999 };
-                        let _ = { let t36000 = load(&v_ctx); let t36001 = "shadowColor".to_owned(); let t36002 = Value::str("#0f0"); rt.set(&t36000, &t36001, t36002.clone())?; t36002 };
-                        let _ = { let t36003 = load(&v_ctx); let t36004 = "shadowOffsetY".to_owned(); let t36005 = Value::Number(50.0); rt.set(&t36003, &t36004, t36005.clone())?; t36005 };
-                        let _ = { let t36006 = load(&v_ctx); let t36007 = "beginPath".to_owned(); let t36008 = vec![]; rt.call_method(&t36006, &t36007, t36008)? };
-                        let _ = { let t36009 = load(&v_ctx); let t36010 = "lineWidth".to_owned(); let t36011 = Value::Number(50.0); rt.set(&t36009, &t36010, t36011.clone())?; t36011 };
-                        let _ = { let t36012 = load(&v_ctx); let t36013 = "lineCap".to_owned(); let t36014 = Value::str("square"); rt.set(&t36012, &t36013, t36014.clone())?; t36014 };
-                        let _ = { let t36015 = load(&v_ctx); let t36016 = "moveTo".to_owned(); let t36017 = vec![Value::Number(25.0), rt.negate(&Value::Number(25.0))?]; rt.call_method(&t36015, &t36016, t36017)? };
-                        let _ = { let t36018 = load(&v_ctx); let t36019 = "lineTo".to_owned(); let t36020 = vec![Value::Number(75.0), rt.negate(&Value::Number(25.0))?]; rt.call_method(&t36018, &t36019, t36020)? };
-                        let _ = { let t36021 = load(&v_ctx); let t36022 = "stroke".to_owned(); let t36023 = vec![]; rt.call_method(&t36021, &t36022, t36023)? };
-                        let _ = { let t36024 = rt.global("_assertPixel")?; let t36025 = vec![load(&v_canvas), Value::Number(1.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t36024, Value::Undefined, t36025)? };
-                        let _ = { let t36026 = rt.global("_assertPixel")?; let t36027 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t36026, Value::Undefined, t36027)? };
-                        let _ = { let t36028 = rt.global("_assertPixel")?; let t36029 = vec![load(&v_canvas), Value::Number(98.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t36028, Value::Undefined, t36029)? };
+                        let _ = { let t36141 = load(&v_ctx); let t36142 = "fillStyle".to_owned(); let t36143 = Value::str("#f00"); rt.set(&t36141, &t36142, t36143.clone())?; t36143 };
+                        let _ = { let t36144 = load(&v_ctx); let t36145 = "fillRect".to_owned(); let t36146 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t36144, &t36145, t36146)? };
+                        let _ = { let t36147 = load(&v_ctx); let t36148 = "strokeStyle".to_owned(); let t36149 = Value::str("#f00"); rt.set(&t36147, &t36148, t36149.clone())?; t36149 };
+                        let _ = { let t36150 = load(&v_ctx); let t36151 = "shadowColor".to_owned(); let t36152 = Value::str("#0f0"); rt.set(&t36150, &t36151, t36152.clone())?; t36152 };
+                        let _ = { let t36153 = load(&v_ctx); let t36154 = "shadowOffsetY".to_owned(); let t36155 = Value::Number(50.0); rt.set(&t36153, &t36154, t36155.clone())?; t36155 };
+                        let _ = { let t36156 = load(&v_ctx); let t36157 = "beginPath".to_owned(); let t36158 = vec![]; rt.call_method(&t36156, &t36157, t36158)? };
+                        let _ = { let t36159 = load(&v_ctx); let t36160 = "lineWidth".to_owned(); let t36161 = Value::Number(50.0); rt.set(&t36159, &t36160, t36161.clone())?; t36161 };
+                        let _ = { let t36162 = load(&v_ctx); let t36163 = "lineCap".to_owned(); let t36164 = Value::str("square"); rt.set(&t36162, &t36163, t36164.clone())?; t36164 };
+                        let _ = { let t36165 = load(&v_ctx); let t36166 = "moveTo".to_owned(); let t36167 = vec![Value::Number(25.0), rt.negate(&Value::Number(25.0))?]; rt.call_method(&t36165, &t36166, t36167)? };
+                        let _ = { let t36168 = load(&v_ctx); let t36169 = "lineTo".to_owned(); let t36170 = vec![Value::Number(75.0), rt.negate(&Value::Number(25.0))?]; rt.call_method(&t36168, &t36169, t36170)? };
+                        let _ = { let t36171 = load(&v_ctx); let t36172 = "stroke".to_owned(); let t36173 = vec![]; rt.call_method(&t36171, &t36172, t36173)? };
+                        let _ = { let t36174 = rt.global("_assertPixel")?; let t36175 = vec![load(&v_canvas), Value::Number(1.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t36174, Value::Undefined, t36175)? };
+                        let _ = { let t36176 = rt.global("_assertPixel")?; let t36177 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t36176, Value::Undefined, t36177)? };
+                        let _ = { let t36178 = rt.global("_assertPixel")?; let t36179 = vec![load(&v_canvas), Value::Number(98.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t36178, Value::Undefined, t36179)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t35989, Value::Undefined, t35990)? };
+                    } })]; rt.call(&t36139, Value::Undefined, t36140)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -2642,28 +2642,28 @@ fn page_2d_shadow_stroke_join_1() {
         let e8 = match rt.element("img", &[("src", "/images/green-100x50.png"), ("class", "output expected"), ("id", "expected"), ("alt", "")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         let e9 = match rt.element("ul", &[("id", "d")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t36030 = rt.global("async_test")?; let t36031 = vec![Value::str("Shadows are not drawn for areas outside stroke joins")]; rt.call(&t36030, Value::Undefined, t36031)? });
-            let _ = { let t36032 = rt.global("_addTest")?; let t36033 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t36180 = rt.global("async_test")?; let t36181 = vec![Value::str("Shadows are not drawn for areas outside stroke joins")]; rt.call(&t36180, Value::Undefined, t36181)? });
+            let _ = { let t36182 = rt.global("_addTest")?; let t36183 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
-                        let _ = { let t36034 = load(&v_ctx); let t36035 = "fillStyle".to_owned(); let t36036 = Value::str("#0f0"); rt.set(&t36034, &t36035, t36036.clone())?; t36036 };
-                        let _ = { let t36037 = load(&v_ctx); let t36038 = "fillRect".to_owned(); let t36039 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t36037, &t36038, t36039)? };
-                        let _ = { let t36040 = load(&v_ctx); let t36041 = "strokeStyle".to_owned(); let t36042 = Value::str("#f00"); rt.set(&t36040, &t36041, t36042.clone())?; t36042 };
-                        let _ = { let t36043 = load(&v_ctx); let t36044 = "shadowColor".to_owned(); let t36045 = Value::str("#f00"); rt.set(&t36043, &t36044, t36045.clone())?; t36045 };
-                        let _ = { let t36046 = load(&v_ctx); let t36047 = "shadowOffsetX".to_owned(); let t36048 = Value::Number(100.0); rt.set(&t36046, &t36047, t36048.clone())?; t36048 };
-                        let _ = { let t36049 = load(&v_ctx); let t36050 = "lineWidth".to_owned(); let t36051 = Value::Number(200.0); rt.set(&t36049, &t36050, t36051.clone())?; t36051 };
-                        let _ = { let t36052 = load(&v_ctx); let t36053 = "lineJoin".to_owned(); let t36054 = Value::str("bevel"); rt.set(&t36052, &t36053, t36054.clone())?; t36054 };
-                        let _ = { let t36055 = load(&v_ctx); let t36056 = "beginPath".to_owned(); let t36057 = vec![]; rt.call_method(&t36055, &t36056, t36057)? };
-                        let _ = { let t36058 = load(&v_ctx); let t36059 = "moveTo".to_owned(); let t36060 = vec![rt.negate(&Value::Number(200.0))?, rt.negate(&Value::Number(50.0))?]; rt.call_method(&t36058, &t36059, t36060)? };
-                        let _ = { let t36061 = load(&v_ctx); let t36062 = "lineTo".to_owned(); let t36063 = vec![rt.negate(&Value::Number(150.0))?, rt.negate(&Value::Number(50.0))?]; rt.call_method(&t36061, &t36062, t36063)? };
-                        let _ = { let t36064 = load(&v_ctx); let t36065 = "lineTo".to_owned(); let t36066 = vec![rt.negate(&Value::Number(151.0))?, rt.negate(&Value::Number(100.0))?]; rt.call_method(&t36064, &t36065, t36066)? };
-                        let _ = { let t36067 = load(&v_ctx); let t36068 = "stroke".to_owned(); let t36069 = vec![]; rt.call_method(&t36067, &t36068, t36069)? };
-                        let _ = { let t36070 = rt.global("_assertPixel")?; let t36071 = vec![load(&v_canvas), Value::Number(1.0), Value::Number(1.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t36070, Value::Undefined, t36071)? };
-                        let _ = { let t36072 = rt.global("_assertPixel")?; let t36073 = vec![load(&v_canvas), Value::Number(48.0), Value::Number(48.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t36072, Value::Undefined, t36073)? };
-                        let _ = { let t36074 = rt.global("_assertPixel")?; let t36075 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t36074, Value::Undefined, t36075)? };
-                        let _ = { let t36076 = rt.global("_assertPixel")?; let t36077 = vec![load(&v_canvas), Value::Number(98.0), Value::Number(48.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t36076, Value::Undefined, t36077)? };
+                        let _ = { let t36184 = load(&v_ctx); let t36185 = "fillStyle".to_owned(); let t36186 = Value::str("#0f0"); rt.set(&t36184, &t36185, t36186.clone())?; t36186 };
+                        let _ = { let t36187 = load(&v_ctx); let t36188 = "fillRect".to_owned(); let t36189 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t36187, &t36188, t36189)? };
+                        let _ = { let t36190 = load(&v_ctx); let t36191 = "strokeStyle".to_owned(); let t36192 = Value::str("#f00"); rt.set(&t36190, &t36191, t36192.clone())?; t36192 };
+                        let _ = { let t36193 = load(&v_ctx); let t36194 = "shadowColor".to_owned(); let t36195 = Value::str("#f00"); rt.set(&t36193, &t36194, t36195.clone())?; t36195 };
+                        let _ = { let t36196 = load(&v_ctx); let t36197 = "shadowOffsetX".to_owned(); let t36198 = Value::Number(100.0); rt.set(&t36196, &t36197, t36198.clone())?; t36198 };
+                        let _ = { let t36199 = load(&v_ctx); let t36200 = "lineWidth".to_owned(); let t36201 = Value::Number(200.0); rt.set(&t36199, &t36200, t36201.clone())?; t36201 };
+                        let _ = { let t36202 = load(&v_ctx); let t36203 = "lineJoin".to_owned(); let t36204 = Value::str("bevel"); rt.set(&t36202, &t36203, t36204.clone())?; t36204 };
+                        let _ = { let t36205 = load(&v_ctx); let t36206 = "beginPath".to_owned(); let t36207 = vec![]; rt.call_method(&t36205, &t36206, t36207)? };
+                        let _ = { let t36208 = load(&v_ctx); let t36209 = "moveTo".to_owned(); let t36210 = vec![rt.negate(&Value::Number(200.0))?, rt.negate(&Value::Number(50.0))?]; rt.call_method(&t36208, &t36209, t36210)? };
+                        let _ = { let t36211 = load(&v_ctx); let t36212 = "lineTo".to_owned(); let t36213 = vec![rt.negate(&Value::Number(150.0))?, rt.negate(&Value::Number(50.0))?]; rt.call_method(&t36211, &t36212, t36213)? };
+                        let _ = { let t36214 = load(&v_ctx); let t36215 = "lineTo".to_owned(); let t36216 = vec![rt.negate(&Value::Number(151.0))?, rt.negate(&Value::Number(100.0))?]; rt.call_method(&t36214, &t36215, t36216)? };
+                        let _ = { let t36217 = load(&v_ctx); let t36218 = "stroke".to_owned(); let t36219 = vec![]; rt.call_method(&t36217, &t36218, t36219)? };
+                        let _ = { let t36220 = rt.global("_assertPixel")?; let t36221 = vec![load(&v_canvas), Value::Number(1.0), Value::Number(1.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t36220, Value::Undefined, t36221)? };
+                        let _ = { let t36222 = rt.global("_assertPixel")?; let t36223 = vec![load(&v_canvas), Value::Number(48.0), Value::Number(48.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t36222, Value::Undefined, t36223)? };
+                        let _ = { let t36224 = rt.global("_assertPixel")?; let t36225 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t36224, Value::Undefined, t36225)? };
+                        let _ = { let t36226 = rt.global("_assertPixel")?; let t36227 = vec![load(&v_canvas), Value::Number(98.0), Value::Number(48.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t36226, Value::Undefined, t36227)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t36032, Value::Undefined, t36033)? };
+                    } })]; rt.call(&t36182, Value::Undefined, t36183)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -2697,30 +2697,30 @@ fn page_2d_shadow_stroke_join_2() {
         let e8 = match rt.element("img", &[("src", "/images/green-100x50.png"), ("class", "output expected"), ("id", "expected"), ("alt", "")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         let e9 = match rt.element("ul", &[("id", "d")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t36078 = rt.global("async_test")?; let t36079 = vec![Value::str("Shadows are drawn for stroke joins")]; rt.call(&t36078, Value::Undefined, t36079)? });
-            let _ = { let t36080 = rt.global("_addTest")?; let t36081 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t36228 = rt.global("async_test")?; let t36229 = vec![Value::str("Shadows are drawn for stroke joins")]; rt.call(&t36228, Value::Undefined, t36229)? });
+            let _ = { let t36230 = rt.global("_addTest")?; let t36231 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
-                        let _ = { let t36082 = load(&v_ctx); let t36083 = "fillStyle".to_owned(); let t36084 = Value::str("#f00"); rt.set(&t36082, &t36083, t36084.clone())?; t36084 };
-                        let _ = { let t36085 = load(&v_ctx); let t36086 = "fillRect".to_owned(); let t36087 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(50.0), Value::Number(50.0)]; rt.call_method(&t36085, &t36086, t36087)? };
-                        let _ = { let t36088 = load(&v_ctx); let t36089 = "fillStyle".to_owned(); let t36090 = Value::str("#0f0"); rt.set(&t36088, &t36089, t36090.clone())?; t36090 };
-                        let _ = { let t36091 = load(&v_ctx); let t36092 = "fillRect".to_owned(); let t36093 = vec![Value::Number(50.0), Value::Number(0.0), Value::Number(50.0), Value::Number(50.0)]; rt.call_method(&t36091, &t36092, t36093)? };
-                        let _ = { let t36094 = load(&v_ctx); let t36095 = "strokeStyle".to_owned(); let t36096 = Value::str("#f00"); rt.set(&t36094, &t36095, t36096.clone())?; t36096 };
-                        let _ = { let t36097 = load(&v_ctx); let t36098 = "shadowColor".to_owned(); let t36099 = Value::str("#0f0"); rt.set(&t36097, &t36098, t36099.clone())?; t36099 };
-                        let _ = { let t36100 = load(&v_ctx); let t36101 = "shadowOffsetX".to_owned(); let t36102 = Value::Number(100.0); rt.set(&t36100, &t36101, t36102.clone())?; t36102 };
-                        let _ = { let t36103 = load(&v_ctx); let t36104 = "lineWidth".to_owned(); let t36105 = Value::Number(200.0); rt.set(&t36103, &t36104, t36105.clone())?; t36105 };
-                        let _ = { let t36106 = load(&v_ctx); let t36107 = "lineJoin".to_owned(); let t36108 = Value::str("miter"); rt.set(&t36106, &t36107, t36108.clone())?; t36108 };
-                        let _ = { let t36109 = load(&v_ctx); let t36110 = "beginPath".to_owned(); let t36111 = vec![]; rt.call_method(&t36109, &t36110, t36111)? };
-                        let _ = { let t36112 = load(&v_ctx); let t36113 = "moveTo".to_owned(); let t36114 = vec![rt.negate(&Value::Number(200.0))?, rt.negate(&Value::Number(50.0))?]; rt.call_method(&t36112, &t36113, t36114)? };
-                        let _ = { let t36115 = load(&v_ctx); let t36116 = "lineTo".to_owned(); let t36117 = vec![rt.negate(&Value::Number(150.0))?, rt.negate(&Value::Number(50.0))?]; rt.call_method(&t36115, &t36116, t36117)? };
-                        let _ = { let t36118 = load(&v_ctx); let t36119 = "lineTo".to_owned(); let t36120 = vec![rt.negate(&Value::Number(151.0))?, rt.negate(&Value::Number(100.0))?]; rt.call_method(&t36118, &t36119, t36120)? };
-                        let _ = { let t36121 = load(&v_ctx); let t36122 = "stroke".to_owned(); let t36123 = vec![]; rt.call_method(&t36121, &t36122, t36123)? };
-                        let _ = { let t36124 = rt.global("_assertPixel")?; let t36125 = vec![load(&v_canvas), Value::Number(1.0), Value::Number(1.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t36124, Value::Undefined, t36125)? };
-                        let _ = { let t36126 = rt.global("_assertPixel")?; let t36127 = vec![load(&v_canvas), Value::Number(48.0), Value::Number(48.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t36126, Value::Undefined, t36127)? };
-                        let _ = { let t36128 = rt.global("_assertPixel")?; let t36129 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t36128, Value::Undefined, t36129)? };
-                        let _ = { let t36130 = rt.global("_assertPixel")?; let t36131 = vec![load(&v_canvas), Value::Number(98.0), Value::Number(48.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t36130, Value::Undefined, t36131)? };
+                        let _ = { let t36232 = load(&v_ctx); let t36233 = "fillStyle".to_owned(); let t36234 = Value::str("#f00"); rt.set(&t36232, &t36233, t36234.clone())?; t36234 };
+                        let _ = { let t36235 = load(&v_ctx); let t36236 = "fillRect".to_owned(); let t36237 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(50.0), Value::Number(50.0)]; rt.call_method(&t36235, &t36236, t36237)? };
+                        let _ = { let t36238 = load(&v_ctx); let t36239 = "fillStyle".to_owned(); let t36240 = Value::str("#0f0"); rt.set(&t36238, &t36239, t36240.clone())?; t36240 };
+                        let _ = { let t36241 = load(&v_ctx); let t36242 = "fillRect".to_owned(); let t36243 = vec![Value::Number(50.0), Value::Number(0.0), Value::Number(50.0), Value::Number(50.0)]; rt.call_method(&t36241, &t36242, t36243)? };
+                        let _ = { let t36244 = load(&v_ctx); let t36245 = "strokeStyle".to_owned(); let t36246 = Value::str("#f00"); rt.set(&t36244, &t36245, t36246.clone())?; t36246 };
+                        let _ = { let t36247 = load(&v_ctx); let t36248 = "shadowColor".to_owned(); let t36249 = Value::str("#0f0"); rt.set(&t36247, &t36248, t36249.clone())?; t36249 };
+                        let _ = { let t36250 = load(&v_ctx); let t36251 = "shadowOffsetX".to_owned(); let t36252 = Value::Number(100.0); rt.set(&t36250, &t36251, t36252.clone())?; t36252 };
+                        let _ = { let t36253 = load(&v_ctx); let t36254 = "lineWidth".to_owned(); let t36255 = Value::Number(200.0); rt.set(&t36253, &t36254, t36255.clone())?; t36255 };
+                        let _ = { let t36256 = load(&v_ctx); let t36257 = "lineJoin".to_owned(); let t36258 = Value::str("miter"); rt.set(&t36256, &t36257, t36258.clone())?; t36258 };
+                        let _ = { let t36259 = load(&v_ctx); let t36260 = "beginPath".to_owned(); let t36261 = vec![]; rt.call_method(&t36259, &t36260, t36261)? };
+                        let _ = { let t36262 = load(&v_ctx); let t36263 = "moveTo".to_owned(); let t36264 = vec![rt.negate(&Value::Number(200.0))?, rt.negate(&Value::Number(50.0))?]; rt.call_method(&t36262, &t36263, t36264)? };
+                        let _ = { let t36265 = load(&v_ctx); let t36266 = "lineTo".to_owned(); let t36267 = vec![rt.negate(&Value::Number(150.0))?, rt.negate(&Value::Number(50.0))?]; rt.call_method(&t36265, &t36266, t36267)? };
+                        let _ = { let t36268 = load(&v_ctx); let t36269 = "lineTo".to_owned(); let t36270 = vec![rt.negate(&Value::Number(151.0))?, rt.negate(&Value::Number(100.0))?]; rt.call_method(&t36268, &t36269, t36270)? };
+                        let _ = { let t36271 = load(&v_ctx); let t36272 = "stroke".to_owned(); let t36273 = vec![]; rt.call_method(&t36271, &t36272, t36273)? };
+                        let _ = { let t36274 = rt.global("_assertPixel")?; let t36275 = vec![load(&v_canvas), Value::Number(1.0), Value::Number(1.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t36274, Value::Undefined, t36275)? };
+                        let _ = { let t36276 = rt.global("_assertPixel")?; let t36277 = vec![load(&v_canvas), Value::Number(48.0), Value::Number(48.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t36276, Value::Undefined, t36277)? };
+                        let _ = { let t36278 = rt.global("_assertPixel")?; let t36279 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t36278, Value::Undefined, t36279)? };
+                        let _ = { let t36280 = rt.global("_assertPixel")?; let t36281 = vec![load(&v_canvas), Value::Number(98.0), Value::Number(48.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t36280, Value::Undefined, t36281)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t36080, Value::Undefined, t36081)? };
+                    } })]; rt.call(&t36230, Value::Undefined, t36231)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -2754,29 +2754,29 @@ fn page_2d_shadow_stroke_join_3() {
         let e8 = match rt.element("img", &[("src", "/images/green-100x50.png"), ("class", "output expected"), ("id", "expected"), ("alt", "")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         let e9 = match rt.element("ul", &[("id", "d")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t36132 = rt.global("async_test")?; let t36133 = vec![Value::str("Shadows are drawn for stroke joins respecting miter limit")]; rt.call(&t36132, Value::Undefined, t36133)? });
-            let _ = { let t36134 = rt.global("_addTest")?; let t36135 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t36282 = rt.global("async_test")?; let t36283 = vec![Value::str("Shadows are drawn for stroke joins respecting miter limit")]; rt.call(&t36282, Value::Undefined, t36283)? });
+            let _ = { let t36284 = rt.global("_addTest")?; let t36285 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
-                        let _ = { let t36136 = load(&v_ctx); let t36137 = "fillStyle".to_owned(); let t36138 = Value::str("#0f0"); rt.set(&t36136, &t36137, t36138.clone())?; t36138 };
-                        let _ = { let t36139 = load(&v_ctx); let t36140 = "fillRect".to_owned(); let t36141 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t36139, &t36140, t36141)? };
-                        let _ = { let t36142 = load(&v_ctx); let t36143 = "strokeStyle".to_owned(); let t36144 = Value::str("#f00"); rt.set(&t36142, &t36143, t36144.clone())?; t36144 };
-                        let _ = { let t36145 = load(&v_ctx); let t36146 = "shadowColor".to_owned(); let t36147 = Value::str("#f00"); rt.set(&t36145, &t36146, t36147.clone())?; t36147 };
-                        let _ = { let t36148 = load(&v_ctx); let t36149 = "shadowOffsetX".to_owned(); let t36150 = Value::Number(100.0); rt.set(&t36148, &t36149, t36150.clone())?; t36150 };
-                        let _ = { let t36151 = load(&v_ctx); let t36152 = "lineWidth".to_owned(); let t36153 = Value::Number(200.0); rt.set(&t36151, &t36152, t36153.clone())?; t36153 };
-                        let _ = { let t36154 = load(&v_ctx); let t36155 = "lineJoin".to_owned(); let t36156 = Value::str("miter"); rt.set(&t36154, &t36155, t36156.clone())?; t36156 };
-                        let _ = { let t36157 = load(&v_ctx); let t36158 = "miterLimit".to_owned(); let t36159 = Value::Number(0.1); rt.set(&t36157, &t36158, t36159.clone())?; t36159 };
-                        let _ = { let t36160 = load(&v_ctx); let t36161 = "beginPath".to_owned(); let t36162 = vec![]; rt.call_method(&t36160, &t36161, t36162)? };
-                        let _ = { let t36163 = load(&v_ctx); let t36164 = "moveTo".to_owned(); let t36165 = vec![rt.negate(&Value::Number(200.0))?, rt.negate(&Value::Number(50.0))?]; rt.call_method(&t36163, &t36164, t36165)? };
-                        let _ = { let t36166 = load(&v_ctx); let t36167 = "lineTo".to_owned(); let t36168 = vec![rt.negate(&Value::Number(150.0))?, rt.negate(&Value::Number(50.0))?]; rt.call_method(&t36166, &t36167, t36168)? };
-                        let _ = { let t36169 = load(&v_ctx); let t36170 = "lineTo".to_owned(); let t36171 = vec![rt.negate(&Value::Number(151.0))?, rt.negate(&Value::Number(100.0))?]; rt.call_method(&t36169, &t36170, t36171)? };
-                        let _ = { let t36172 = load(&v_ctx); let t36173 = "stroke".to_owned(); let t36174 = vec![]; rt.call_method(&t36172, &t36173, t36174)? };
-                        let _ = { let t36175 = rt.global("_assertPixel")?; let t36176 = vec![load(&v_canvas), Value::Number(1.0), Value::Number(1.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t36175, Value::Undefined, t36176)? };
-                        let _ = { let t36177 = rt.global("_assertPixel")?; let t36178 = vec![load(&v_canvas), Value::Number(48.0), Value::Number(48.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t36177, Value::Undefined, t36178)? };
-                        let _ = { let t36179 = rt.global("_assertPixel")?; let t36180 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t36179, Value::Undefined, t36180)? };
-                        let _ = { let t36181 = rt.global("_assertPixel")?; let t36182 = vec![load(&v_canvas), Value::Number(98.0), Value::Number(48.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t36181, Value::Undefined, t36182)? };
+                        let _ = { let t36286 = load(&v_ctx); let t36287 = "fillStyle".to_owned(); let t36288 = Value::str("#0f0"); rt.set(&t36286, &t36287, t36288.clone())?; t36288 };
+                        let _ = { let t36289 = load(&v_ctx); let t36290 = "fillRect".to_owned(); let t36291 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t36289, &t36290, t36291)? };
+                        let _ = { let t36292 = load(&v_ctx); let t36293 = "strokeStyle".to_owned(); let t36294 = Value::str("#f00"); rt.set(&t36292, &t36293, t36294.clone())?; t36294 };
+                        let _ = { let t36295 = load(&v_ctx); let t36296 = "shadowColor".to_owned(); let t36297 = Value::str("#f00"); rt.set(&t36295, &t36296, t36297.clone())?; t36297 };
+                        let _ = { let t36298 = load(&v_ctx); let t36299 = "shadowOffsetX".to_owned(); let t36300 = Value::Number(100.0); rt.set(&t36298, &t36299, t36300.clone())?; t36300 };
+                        let _ = { let t36301 = load(&v_ctx); let t36302 = "lineWidth".to_owned(); let t36303 = Value::Number(200.0); rt.set(&t36301, &t36302, t36303.clone())?; t36303 };
+                        let _ = { let t36304 = load(&v_ctx); let t36305 = "lineJoin".to_owned(); let t36306 = Value::str("miter"); rt.set(&t36304, &t36305, t36306.clone())?; t36306 };
+                        let _ = { let t36307 = load(&v_ctx); let t36308 = "miterLimit".to_owned(); let t36309 = Value::Number(0.1); rt.set(&t36307, &t36308, t36309.clone())?; t36309 };
+                        let _ = { let t36310 = load(&v_ctx); let t36311 = "beginPath".to_owned(); let t36312 = vec![]; rt.call_method(&t36310, &t36311, t36312)? };
+                        let _ = { let t36313 = load(&v_ctx); let t36314 = "moveTo".to_owned(); let t36315 = vec![rt.negate(&Value::Number(200.0))?, rt.negate(&Value::Number(50.0))?]; rt.call_method(&t36313, &t36314, t36315)? };
+                        let _ = { let t36316 = load(&v_ctx); let t36317 = "lineTo".to_owned(); let t36318 = vec![rt.negate(&Value::Number(150.0))?, rt.negate(&Value::Number(50.0))?]; rt.call_method(&t36316, &t36317, t36318)? };
+                        let _ = { let t36319 = load(&v_ctx); let t36320 = "lineTo".to_owned(); let t36321 = vec![rt.negate(&Value::Number(151.0))?, rt.negate(&Value::Number(100.0))?]; rt.call_method(&t36319, &t36320, t36321)? };
+                        let _ = { let t36322 = load(&v_ctx); let t36323 = "stroke".to_owned(); let t36324 = vec![]; rt.call_method(&t36322, &t36323, t36324)? };
+                        let _ = { let t36325 = rt.global("_assertPixel")?; let t36326 = vec![load(&v_canvas), Value::Number(1.0), Value::Number(1.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t36325, Value::Undefined, t36326)? };
+                        let _ = { let t36327 = rt.global("_assertPixel")?; let t36328 = vec![load(&v_canvas), Value::Number(48.0), Value::Number(48.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t36327, Value::Undefined, t36328)? };
+                        let _ = { let t36329 = rt.global("_assertPixel")?; let t36330 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t36329, Value::Undefined, t36330)? };
+                        let _ = { let t36331 = rt.global("_assertPixel")?; let t36332 = vec![load(&v_canvas), Value::Number(98.0), Value::Number(48.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t36331, Value::Undefined, t36332)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t36134, Value::Undefined, t36135)? };
+                    } })]; rt.call(&t36284, Value::Undefined, t36285)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -2810,19 +2810,19 @@ fn page_2d_shadow_transform_1() {
         let e8 = match rt.element("img", &[("src", "/images/green-100x50.png"), ("class", "output expected"), ("id", "expected"), ("alt", "")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         let e9 = match rt.element("ul", &[("id", "d")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t36183 = rt.global("async_test")?; let t36184 = vec![Value::str("Shadows take account of transformations")]; rt.call(&t36183, Value::Undefined, t36184)? });
-            let _ = { let t36185 = rt.global("_addTest")?; let t36186 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t36333 = rt.global("async_test")?; let t36334 = vec![Value::str("Shadows take account of transformations")]; rt.call(&t36333, Value::Undefined, t36334)? });
+            let _ = { let t36335 = rt.global("_addTest")?; let t36336 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
-                        let _ = { let t36187 = load(&v_ctx); let t36188 = "fillStyle".to_owned(); let t36189 = Value::str("#f00"); rt.set(&t36187, &t36188, t36189.clone())?; t36189 };
-                        let _ = { let t36190 = load(&v_ctx); let t36191 = "fillRect".to_owned(); let t36192 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t36190, &t36191, t36192)? };
-                        let _ = { let t36193 = load(&v_ctx); let t36194 = "shadowOffsetY".to_owned(); let t36195 = Value::Number(50.0); rt.set(&t36193, &t36194, t36195.clone())?; t36195 };
-                        let _ = { let t36196 = load(&v_ctx); let t36197 = "shadowColor".to_owned(); let t36198 = Value::str("#0f0"); rt.set(&t36196, &t36197, t36198.clone())?; t36198 };
-                        let _ = { let t36199 = load(&v_ctx); let t36200 = "translate".to_owned(); let t36201 = vec![Value::Number(100.0), Value::Number(100.0)]; rt.call_method(&t36199, &t36200, t36201)? };
-                        let _ = { let t36202 = load(&v_ctx); let t36203 = "fillRect".to_owned(); let t36204 = vec![rt.negate(&Value::Number(100.0))?, rt.negate(&Value::Number(150.0))?, Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t36202, &t36203, t36204)? };
-                        let _ = { let t36205 = rt.global("_assertPixel")?; let t36206 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t36205, Value::Undefined, t36206)? };
+                        let _ = { let t36337 = load(&v_ctx); let t36338 = "fillStyle".to_owned(); let t36339 = Value::str("#f00"); rt.set(&t36337, &t36338, t36339.clone())?; t36339 };
+                        let _ = { let t36340 = load(&v_ctx); let t36341 = "fillRect".to_owned(); let t36342 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t36340, &t36341, t36342)? };
+                        let _ = { let t36343 = load(&v_ctx); let t36344 = "shadowOffsetY".to_owned(); let t36345 = Value::Number(50.0); rt.set(&t36343, &t36344, t36345.clone())?; t36345 };
+                        let _ = { let t36346 = load(&v_ctx); let t36347 = "shadowColor".to_owned(); let t36348 = Value::str("#0f0"); rt.set(&t36346, &t36347, t36348.clone())?; t36348 };
+                        let _ = { let t36349 = load(&v_ctx); let t36350 = "translate".to_owned(); let t36351 = vec![Value::Number(100.0), Value::Number(100.0)]; rt.call_method(&t36349, &t36350, t36351)? };
+                        let _ = { let t36352 = load(&v_ctx); let t36353 = "fillRect".to_owned(); let t36354 = vec![rt.negate(&Value::Number(100.0))?, rt.negate(&Value::Number(150.0))?, Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t36352, &t36353, t36354)? };
+                        let _ = { let t36355 = rt.global("_assertPixel")?; let t36356 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t36355, Value::Undefined, t36356)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t36185, Value::Undefined, t36186)? };
+                    } })]; rt.call(&t36335, Value::Undefined, t36336)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -2856,19 +2856,19 @@ fn page_2d_shadow_transform_2() {
         let e8 = match rt.element("img", &[("src", "/images/green-100x50.png"), ("class", "output expected"), ("id", "expected"), ("alt", "")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         let e9 = match rt.element("ul", &[("id", "d")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t36207 = rt.global("async_test")?; let t36208 = vec![Value::str("Shadow offsets are not affected by transformations")]; rt.call(&t36207, Value::Undefined, t36208)? });
-            let _ = { let t36209 = rt.global("_addTest")?; let t36210 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t36357 = rt.global("async_test")?; let t36358 = vec![Value::str("Shadow offsets are not affected by transformations")]; rt.call(&t36357, Value::Undefined, t36358)? });
+            let _ = { let t36359 = rt.global("_addTest")?; let t36360 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
-                        let _ = { let t36211 = load(&v_ctx); let t36212 = "fillStyle".to_owned(); let t36213 = Value::str("#f00"); rt.set(&t36211, &t36212, t36213.clone())?; t36213 };
-                        let _ = { let t36214 = load(&v_ctx); let t36215 = "fillRect".to_owned(); let t36216 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t36214, &t36215, t36216)? };
-                        let _ = { let t36217 = load(&v_ctx); let t36218 = "shadowOffsetY".to_owned(); let t36219 = Value::Number(50.0); rt.set(&t36217, &t36218, t36219.clone())?; t36219 };
-                        let _ = { let t36220 = load(&v_ctx); let t36221 = "shadowColor".to_owned(); let t36222 = Value::str("#0f0"); rt.set(&t36220, &t36221, t36222.clone())?; t36222 };
-                        let _ = { let t36223 = load(&v_ctx); let t36224 = "rotate".to_owned(); let t36227 = vec![{ let t36225 = rt.global("Math")?; let t36226 = "PI".to_owned(); rt.get(&t36225, &t36226)? }]; rt.call_method(&t36223, &t36224, t36227)? };
-                        let _ = { let t36228 = load(&v_ctx); let t36229 = "fillRect".to_owned(); let t36230 = vec![rt.negate(&Value::Number(100.0))?, Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t36228, &t36229, t36230)? };
-                        let _ = { let t36231 = rt.global("_assertPixel")?; let t36232 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t36231, Value::Undefined, t36232)? };
+                        let _ = { let t36361 = load(&v_ctx); let t36362 = "fillStyle".to_owned(); let t36363 = Value::str("#f00"); rt.set(&t36361, &t36362, t36363.clone())?; t36363 };
+                        let _ = { let t36364 = load(&v_ctx); let t36365 = "fillRect".to_owned(); let t36366 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t36364, &t36365, t36366)? };
+                        let _ = { let t36367 = load(&v_ctx); let t36368 = "shadowOffsetY".to_owned(); let t36369 = Value::Number(50.0); rt.set(&t36367, &t36368, t36369.clone())?; t36369 };
+                        let _ = { let t36370 = load(&v_ctx); let t36371 = "shadowColor".to_owned(); let t36372 = Value::str("#0f0"); rt.set(&t36370, &t36371, t36372.clone())?; t36372 };
+                        let _ = { let t36373 = load(&v_ctx); let t36374 = "rotate".to_owned(); let t36377 = vec![{ let t36375 = rt.global("Math")?; let t36376 = "PI".to_owned(); rt.get(&t36375, &t36376)? }]; rt.call_method(&t36373, &t36374, t36377)? };
+                        let _ = { let t36378 = load(&v_ctx); let t36379 = "fillRect".to_owned(); let t36380 = vec![rt.negate(&Value::Number(100.0))?, Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t36378, &t36379, t36380)? };
+                        let _ = { let t36381 = rt.global("_assertPixel")?; let t36382 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t36381, Value::Undefined, t36382)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t36209, Value::Undefined, t36210)? };
+                    } })]; rt.call(&t36359, Value::Undefined, t36360)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);

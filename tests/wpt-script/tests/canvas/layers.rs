@@ -22,64 +22,64 @@ fn page_2d_layer_beginlayer_options_tentative() {
         if let Err(error) = rt.text("FAIL (fallback content)", Some(&e5)) { rt.unsupported_page(&format!("{error:?}")); return; }
         let e6 = match rt.element("ul", &[("id", "d")], None) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            let _ = { let t17537 = rt.global("test")?; let t17538 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
+            let _ = { let t17687 = rt.global("test")?; let t17688 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
                         let v_t = cell(args.get(0).cloned().unwrap_or_default());
                         let v_canvas = cell(Value::Undefined);
                         let v_ctx = cell(Value::Undefined);
-                        store(&v_canvas, { let t17539 = rt.global("document")?; let t17540 = "getElementById".to_owned(); let t17541 = vec![Value::str("c")]; rt.call_method(&t17539, &t17540, t17541)? });
-                        store(&v_ctx, { let t17542 = load(&v_canvas); let t17543 = "getContext".to_owned(); let t17544 = vec![Value::str("2d")]; rt.call_method(&t17542, &t17543, t17544)? });
-                        let _ = { let t17545 = load(&v_ctx); let t17546 = "beginLayer".to_owned(); let t17547 = vec![]; rt.call_method(&t17545, &t17546, t17547)? };
-                        let _ = { let t17548 = load(&v_ctx); let t17549 = "endLayer".to_owned(); let t17550 = vec![]; rt.call_method(&t17548, &t17549, t17550)? };
-                        let _ = { let t17551 = load(&v_ctx); let t17552 = "beginLayer".to_owned(); let t17553 = vec![Value::Null]; rt.call_method(&t17551, &t17552, t17553)? };
-                        let _ = { let t17554 = load(&v_ctx); let t17555 = "endLayer".to_owned(); let t17556 = vec![]; rt.call_method(&t17554, &t17555, t17556)? };
-                        let _ = { let t17557 = load(&v_ctx); let t17558 = "beginLayer".to_owned(); let t17559 = vec![rt.global("undefined")?]; rt.call_method(&t17557, &t17558, t17559)? };
-                        let _ = { let t17560 = load(&v_ctx); let t17561 = "endLayer".to_owned(); let t17562 = vec![]; rt.call_method(&t17560, &t17561, t17562)? };
-                        let _ = { let t17563 = load(&v_ctx); let t17564 = "beginLayer".to_owned(); let t17565 = vec![Value::array(vec![])]; rt.call_method(&t17563, &t17564, t17565)? };
-                        let _ = { let t17566 = load(&v_ctx); let t17567 = "endLayer".to_owned(); let t17568 = vec![]; rt.call_method(&t17566, &t17567, t17568)? };
-                        let _ = { let t17569 = load(&v_ctx); let t17570 = "beginLayer".to_owned(); let t17571 = vec![Value::object(vec![])]; rt.call_method(&t17569, &t17570, t17571)? };
-                        let _ = { let t17572 = load(&v_ctx); let t17573 = "endLayer".to_owned(); let t17574 = vec![]; rt.call_method(&t17572, &t17573, t17574)? };
-                        let _ = { let t17575 = rt.global("assert_throws_js")?; let t17576 = vec![rt.global("TypeError")?, Value::function("", { let v_ctx = v_ctx.clone(); move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
-                                    let _ = { let t17577 = load(&v_ctx); let t17578 = "beginLayer".to_owned(); let t17579 = vec![Value::str("")]; rt.call_method(&t17577, &t17578, t17579)? };
+                        store(&v_canvas, { let t17689 = rt.global("document")?; let t17690 = "getElementById".to_owned(); let t17691 = vec![Value::str("c")]; rt.call_method(&t17689, &t17690, t17691)? });
+                        store(&v_ctx, { let t17692 = load(&v_canvas); let t17693 = "getContext".to_owned(); let t17694 = vec![Value::str("2d")]; rt.call_method(&t17692, &t17693, t17694)? });
+                        let _ = { let t17695 = load(&v_ctx); let t17696 = "beginLayer".to_owned(); let t17697 = vec![]; rt.call_method(&t17695, &t17696, t17697)? };
+                        let _ = { let t17698 = load(&v_ctx); let t17699 = "endLayer".to_owned(); let t17700 = vec![]; rt.call_method(&t17698, &t17699, t17700)? };
+                        let _ = { let t17701 = load(&v_ctx); let t17702 = "beginLayer".to_owned(); let t17703 = vec![Value::Null]; rt.call_method(&t17701, &t17702, t17703)? };
+                        let _ = { let t17704 = load(&v_ctx); let t17705 = "endLayer".to_owned(); let t17706 = vec![]; rt.call_method(&t17704, &t17705, t17706)? };
+                        let _ = { let t17707 = load(&v_ctx); let t17708 = "beginLayer".to_owned(); let t17709 = vec![rt.global("undefined")?]; rt.call_method(&t17707, &t17708, t17709)? };
+                        let _ = { let t17710 = load(&v_ctx); let t17711 = "endLayer".to_owned(); let t17712 = vec![]; rt.call_method(&t17710, &t17711, t17712)? };
+                        let _ = { let t17713 = load(&v_ctx); let t17714 = "beginLayer".to_owned(); let t17715 = vec![Value::array(vec![])]; rt.call_method(&t17713, &t17714, t17715)? };
+                        let _ = { let t17716 = load(&v_ctx); let t17717 = "endLayer".to_owned(); let t17718 = vec![]; rt.call_method(&t17716, &t17717, t17718)? };
+                        let _ = { let t17719 = load(&v_ctx); let t17720 = "beginLayer".to_owned(); let t17721 = vec![Value::object(vec![])]; rt.call_method(&t17719, &t17720, t17721)? };
+                        let _ = { let t17722 = load(&v_ctx); let t17723 = "endLayer".to_owned(); let t17724 = vec![]; rt.call_method(&t17722, &t17723, t17724)? };
+                        let _ = { let t17725 = rt.global("assert_throws_js")?; let t17726 = vec![rt.global("TypeError")?, Value::function("", { let v_ctx = v_ctx.clone(); move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+                                    let _ = { let t17727 = load(&v_ctx); let t17728 = "beginLayer".to_owned(); let t17729 = vec![Value::str("")]; rt.call_method(&t17727, &t17728, t17729)? };
                                     Ok(Value::Undefined)
-                                } })]; rt.call(&t17575, Value::Undefined, t17576)? };
-                        let _ = { let t17580 = rt.global("assert_throws_js")?; let t17581 = vec![rt.global("TypeError")?, Value::function("", { let v_ctx = v_ctx.clone(); move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
-                                    let _ = { let t17582 = load(&v_ctx); let t17583 = "beginLayer".to_owned(); let t17584 = vec![Value::Number(0.0)]; rt.call_method(&t17582, &t17583, t17584)? };
+                                } })]; rt.call(&t17725, Value::Undefined, t17726)? };
+                        let _ = { let t17730 = rt.global("assert_throws_js")?; let t17731 = vec![rt.global("TypeError")?, Value::function("", { let v_ctx = v_ctx.clone(); move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+                                    let _ = { let t17732 = load(&v_ctx); let t17733 = "beginLayer".to_owned(); let t17734 = vec![Value::Number(0.0)]; rt.call_method(&t17732, &t17733, t17734)? };
                                     Ok(Value::Undefined)
-                                } })]; rt.call(&t17580, Value::Undefined, t17581)? };
-                        let _ = { let t17585 = rt.global("assert_throws_js")?; let t17586 = vec![rt.global("TypeError")?, Value::function("", { let v_ctx = v_ctx.clone(); move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
-                                    let _ = { let t17587 = load(&v_ctx); let t17588 = "beginLayer".to_owned(); let t17589 = vec![Value::Number(1.0)]; rt.call_method(&t17587, &t17588, t17589)? };
+                                } })]; rt.call(&t17730, Value::Undefined, t17731)? };
+                        let _ = { let t17735 = rt.global("assert_throws_js")?; let t17736 = vec![rt.global("TypeError")?, Value::function("", { let v_ctx = v_ctx.clone(); move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+                                    let _ = { let t17737 = load(&v_ctx); let t17738 = "beginLayer".to_owned(); let t17739 = vec![Value::Number(1.0)]; rt.call_method(&t17737, &t17738, t17739)? };
                                     Ok(Value::Undefined)
-                                } })]; rt.call(&t17585, Value::Undefined, t17586)? };
-                        let _ = { let t17590 = rt.global("assert_throws_js")?; let t17591 = vec![rt.global("TypeError")?, Value::function("", { let v_ctx = v_ctx.clone(); move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
-                                    let _ = { let t17592 = load(&v_ctx); let t17593 = "beginLayer".to_owned(); let t17594 = vec![Value::Bool(true)]; rt.call_method(&t17592, &t17593, t17594)? };
+                                } })]; rt.call(&t17735, Value::Undefined, t17736)? };
+                        let _ = { let t17740 = rt.global("assert_throws_js")?; let t17741 = vec![rt.global("TypeError")?, Value::function("", { let v_ctx = v_ctx.clone(); move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+                                    let _ = { let t17742 = load(&v_ctx); let t17743 = "beginLayer".to_owned(); let t17744 = vec![Value::Bool(true)]; rt.call_method(&t17742, &t17743, t17744)? };
                                     Ok(Value::Undefined)
-                                } })]; rt.call(&t17590, Value::Undefined, t17591)? };
-                        let _ = { let t17595 = rt.global("assert_throws_js")?; let t17596 = vec![rt.global("TypeError")?, Value::function("", { let v_ctx = v_ctx.clone(); move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
-                                    let _ = { let t17597 = load(&v_ctx); let t17598 = "beginLayer".to_owned(); let t17599 = vec![Value::Bool(false)]; rt.call_method(&t17597, &t17598, t17599)? };
+                                } })]; rt.call(&t17740, Value::Undefined, t17741)? };
+                        let _ = { let t17745 = rt.global("assert_throws_js")?; let t17746 = vec![rt.global("TypeError")?, Value::function("", { let v_ctx = v_ctx.clone(); move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+                                    let _ = { let t17747 = load(&v_ctx); let t17748 = "beginLayer".to_owned(); let t17749 = vec![Value::Bool(false)]; rt.call_method(&t17747, &t17748, t17749)? };
                                     Ok(Value::Undefined)
-                                } })]; rt.call(&t17595, Value::Undefined, t17596)? };
-                        let _ = { let t17600 = load(&v_ctx); let t17601 = "beginLayer".to_owned(); let t17602 = vec![Value::object(vec![("filter", Value::Null)])]; rt.call_method(&t17600, &t17601, t17602)? };
-                        let _ = { let t17603 = load(&v_ctx); let t17604 = "endLayer".to_owned(); let t17605 = vec![]; rt.call_method(&t17603, &t17604, t17605)? };
-                        let _ = { let t17606 = load(&v_ctx); let t17607 = "beginLayer".to_owned(); let t17608 = vec![Value::object(vec![("filter", rt.global("undefined")?)])]; rt.call_method(&t17606, &t17607, t17608)? };
-                        let _ = { let t17609 = load(&v_ctx); let t17610 = "endLayer".to_owned(); let t17611 = vec![]; rt.call_method(&t17609, &t17610, t17611)? };
-                        let _ = { let t17612 = load(&v_ctx); let t17613 = "beginLayer".to_owned(); let t17614 = vec![Value::object(vec![("filter", Value::array(vec![]))])]; rt.call_method(&t17612, &t17613, t17614)? };
-                        let _ = { let t17615 = load(&v_ctx); let t17616 = "endLayer".to_owned(); let t17617 = vec![]; rt.call_method(&t17615, &t17616, t17617)? };
-                        let _ = { let t17618 = load(&v_ctx); let t17619 = "beginLayer".to_owned(); let t17620 = vec![Value::object(vec![("filter", Value::object(vec![]))])]; rt.call_method(&t17618, &t17619, t17620)? };
-                        let _ = { let t17621 = load(&v_ctx); let t17622 = "endLayer".to_owned(); let t17623 = vec![]; rt.call_method(&t17621, &t17622, t17623)? };
-                        let _ = { let t17624 = load(&v_ctx); let t17625 = "beginLayer".to_owned(); let t17626 = vec![Value::object(vec![("filter", Value::object(vec![("name", Value::str("unknown"))]))])]; rt.call_method(&t17624, &t17625, t17626)? };
-                        let _ = { let t17627 = load(&v_ctx); let t17628 = "endLayer".to_owned(); let t17629 = vec![]; rt.call_method(&t17627, &t17628, t17629)? };
-                        let _ = { let t17630 = load(&v_ctx); let t17631 = "beginLayer".to_owned(); let t17632 = vec![Value::object(vec![("filter", Value::str(""))])]; rt.call_method(&t17630, &t17631, t17632)? };
-                        let _ = { let t17633 = load(&v_ctx); let t17634 = "endLayer".to_owned(); let t17635 = vec![]; rt.call_method(&t17633, &t17634, t17635)? };
-                        let _ = { let t17636 = load(&v_ctx); let t17637 = "beginLayer".to_owned(); let t17638 = vec![Value::object(vec![("filter", Value::Number(0.0))])]; rt.call_method(&t17636, &t17637, t17638)? };
-                        let _ = { let t17639 = load(&v_ctx); let t17640 = "endLayer".to_owned(); let t17641 = vec![]; rt.call_method(&t17639, &t17640, t17641)? };
-                        let _ = { let t17642 = load(&v_ctx); let t17643 = "beginLayer".to_owned(); let t17644 = vec![Value::object(vec![("filter", Value::Number(1.0))])]; rt.call_method(&t17642, &t17643, t17644)? };
-                        let _ = { let t17645 = load(&v_ctx); let t17646 = "endLayer".to_owned(); let t17647 = vec![]; rt.call_method(&t17645, &t17646, t17647)? };
-                        let _ = { let t17648 = load(&v_ctx); let t17649 = "beginLayer".to_owned(); let t17650 = vec![Value::object(vec![("filter", Value::Bool(true))])]; rt.call_method(&t17648, &t17649, t17650)? };
-                        let _ = { let t17651 = load(&v_ctx); let t17652 = "endLayer".to_owned(); let t17653 = vec![]; rt.call_method(&t17651, &t17652, t17653)? };
-                        let _ = { let t17654 = load(&v_ctx); let t17655 = "beginLayer".to_owned(); let t17656 = vec![Value::object(vec![("filter", Value::Bool(false))])]; rt.call_method(&t17654, &t17655, t17656)? };
-                        let _ = { let t17657 = load(&v_ctx); let t17658 = "endLayer".to_owned(); let t17659 = vec![]; rt.call_method(&t17657, &t17658, t17659)? };
+                                } })]; rt.call(&t17745, Value::Undefined, t17746)? };
+                        let _ = { let t17750 = load(&v_ctx); let t17751 = "beginLayer".to_owned(); let t17752 = vec![Value::object(vec![("filter", Value::Null)])]; rt.call_method(&t17750, &t17751, t17752)? };
+                        let _ = { let t17753 = load(&v_ctx); let t17754 = "endLayer".to_owned(); let t17755 = vec![]; rt.call_method(&t17753, &t17754, t17755)? };
+                        let _ = { let t17756 = load(&v_ctx); let t17757 = "beginLayer".to_owned(); let t17758 = vec![Value::object(vec![("filter", rt.global("undefined")?)])]; rt.call_method(&t17756, &t17757, t17758)? };
+                        let _ = { let t17759 = load(&v_ctx); let t17760 = "endLayer".to_owned(); let t17761 = vec![]; rt.call_method(&t17759, &t17760, t17761)? };
+                        let _ = { let t17762 = load(&v_ctx); let t17763 = "beginLayer".to_owned(); let t17764 = vec![Value::object(vec![("filter", Value::array(vec![]))])]; rt.call_method(&t17762, &t17763, t17764)? };
+                        let _ = { let t17765 = load(&v_ctx); let t17766 = "endLayer".to_owned(); let t17767 = vec![]; rt.call_method(&t17765, &t17766, t17767)? };
+                        let _ = { let t17768 = load(&v_ctx); let t17769 = "beginLayer".to_owned(); let t17770 = vec![Value::object(vec![("filter", Value::object(vec![]))])]; rt.call_method(&t17768, &t17769, t17770)? };
+                        let _ = { let t17771 = load(&v_ctx); let t17772 = "endLayer".to_owned(); let t17773 = vec![]; rt.call_method(&t17771, &t17772, t17773)? };
+                        let _ = { let t17774 = load(&v_ctx); let t17775 = "beginLayer".to_owned(); let t17776 = vec![Value::object(vec![("filter", Value::object(vec![("name", Value::str("unknown"))]))])]; rt.call_method(&t17774, &t17775, t17776)? };
+                        let _ = { let t17777 = load(&v_ctx); let t17778 = "endLayer".to_owned(); let t17779 = vec![]; rt.call_method(&t17777, &t17778, t17779)? };
+                        let _ = { let t17780 = load(&v_ctx); let t17781 = "beginLayer".to_owned(); let t17782 = vec![Value::object(vec![("filter", Value::str(""))])]; rt.call_method(&t17780, &t17781, t17782)? };
+                        let _ = { let t17783 = load(&v_ctx); let t17784 = "endLayer".to_owned(); let t17785 = vec![]; rt.call_method(&t17783, &t17784, t17785)? };
+                        let _ = { let t17786 = load(&v_ctx); let t17787 = "beginLayer".to_owned(); let t17788 = vec![Value::object(vec![("filter", Value::Number(0.0))])]; rt.call_method(&t17786, &t17787, t17788)? };
+                        let _ = { let t17789 = load(&v_ctx); let t17790 = "endLayer".to_owned(); let t17791 = vec![]; rt.call_method(&t17789, &t17790, t17791)? };
+                        let _ = { let t17792 = load(&v_ctx); let t17793 = "beginLayer".to_owned(); let t17794 = vec![Value::object(vec![("filter", Value::Number(1.0))])]; rt.call_method(&t17792, &t17793, t17794)? };
+                        let _ = { let t17795 = load(&v_ctx); let t17796 = "endLayer".to_owned(); let t17797 = vec![]; rt.call_method(&t17795, &t17796, t17797)? };
+                        let _ = { let t17798 = load(&v_ctx); let t17799 = "beginLayer".to_owned(); let t17800 = vec![Value::object(vec![("filter", Value::Bool(true))])]; rt.call_method(&t17798, &t17799, t17800)? };
+                        let _ = { let t17801 = load(&v_ctx); let t17802 = "endLayer".to_owned(); let t17803 = vec![]; rt.call_method(&t17801, &t17802, t17803)? };
+                        let _ = { let t17804 = load(&v_ctx); let t17805 = "beginLayer".to_owned(); let t17806 = vec![Value::object(vec![("filter", Value::Bool(false))])]; rt.call_method(&t17804, &t17805, t17806)? };
+                        let _ = { let t17807 = load(&v_ctx); let t17808 = "endLayer".to_owned(); let t17809 = vec![]; rt.call_method(&t17807, &t17808, t17809)? };
                         Ok(Value::Undefined)
-                    } }), Value::str("Checks beginLayer works for different option parameter values")]; rt.call(&t17537, Value::Undefined, t17538)? };
+                    } }), Value::str("Checks beginLayer works for different option parameter values")]; rt.call(&t17687, Value::Undefined, t17688)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -107,21 +107,21 @@ fn page_2d_layer_ctm_gettransform() {
         if let Err(error) = rt.text("FAIL (fallback content)", Some(&e5)) { rt.unsupported_page(&format!("{error:?}")); return; }
         let e6 = match rt.element("ul", &[("id", "d")], None) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            let _ = { let t17660 = rt.global("test")?; let t17661 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
+            let _ = { let t17810 = rt.global("test")?; let t17811 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
                         let v_t = cell(args.get(0).cloned().unwrap_or_default());
                         let v_canvas = cell(Value::Undefined);
                         let v_ctx = cell(Value::Undefined);
                         let v_m = binding();
-                        store(&v_canvas, { let t17662 = rt.global("document")?; let t17663 = "getElementById".to_owned(); let t17664 = vec![Value::str("c")]; rt.call_method(&t17662, &t17663, t17664)? });
-                        store(&v_ctx, { let t17665 = load(&v_canvas); let t17666 = "getContext".to_owned(); let t17667 = vec![Value::str("2d")]; rt.call_method(&t17665, &t17666, t17667)? });
-                        let _ = { let t17668 = load(&v_ctx); let t17669 = "translate".to_owned(); let t17670 = vec![Value::Number(10.0), Value::Number(20.0)]; rt.call_method(&t17668, &t17669, t17670)? };
-                        let _ = { let t17671 = load(&v_ctx); let t17672 = "beginLayer".to_owned(); let t17673 = vec![]; rt.call_method(&t17671, &t17672, t17673)? };
-                        let _ = { let t17674 = load(&v_ctx); let t17675 = "scale".to_owned(); let t17676 = vec![Value::Number(2.0), Value::Number(3.0)]; rt.call_method(&t17674, &t17675, t17676)? };
-                        store(&v_m, { let t17677 = load(&v_ctx); let t17678 = "getTransform".to_owned(); let t17679 = vec![]; rt.call_method(&t17677, &t17678, t17679)? });
-                        let _ = { let t17680 = rt.global("assert_array_equals")?; let t17681 = vec![Value::array(vec![{ let t17682 = read(&v_m, "m")?; let t17683 = "a".to_owned(); rt.get(&t17682, &t17683)? }, { let t17684 = read(&v_m, "m")?; let t17685 = "b".to_owned(); rt.get(&t17684, &t17685)? }, { let t17686 = read(&v_m, "m")?; let t17687 = "c".to_owned(); rt.get(&t17686, &t17687)? }, { let t17688 = read(&v_m, "m")?; let t17689 = "d".to_owned(); rt.get(&t17688, &t17689)? }, { let t17690 = read(&v_m, "m")?; let t17691 = "e".to_owned(); rt.get(&t17690, &t17691)? }, { let t17692 = read(&v_m, "m")?; let t17693 = "f".to_owned(); rt.get(&t17692, &t17693)? }]), Value::array(vec![Value::Number(2.0), Value::Number(0.0), Value::Number(0.0), Value::Number(3.0), Value::Number(10.0), Value::Number(20.0)])]; rt.call(&t17680, Value::Undefined, t17681)? };
-                        let _ = { let t17694 = load(&v_ctx); let t17695 = "endLayer".to_owned(); let t17696 = vec![]; rt.call_method(&t17694, &t17695, t17696)? };
+                        store(&v_canvas, { let t17812 = rt.global("document")?; let t17813 = "getElementById".to_owned(); let t17814 = vec![Value::str("c")]; rt.call_method(&t17812, &t17813, t17814)? });
+                        store(&v_ctx, { let t17815 = load(&v_canvas); let t17816 = "getContext".to_owned(); let t17817 = vec![Value::str("2d")]; rt.call_method(&t17815, &t17816, t17817)? });
+                        let _ = { let t17818 = load(&v_ctx); let t17819 = "translate".to_owned(); let t17820 = vec![Value::Number(10.0), Value::Number(20.0)]; rt.call_method(&t17818, &t17819, t17820)? };
+                        let _ = { let t17821 = load(&v_ctx); let t17822 = "beginLayer".to_owned(); let t17823 = vec![]; rt.call_method(&t17821, &t17822, t17823)? };
+                        let _ = { let t17824 = load(&v_ctx); let t17825 = "scale".to_owned(); let t17826 = vec![Value::Number(2.0), Value::Number(3.0)]; rt.call_method(&t17824, &t17825, t17826)? };
+                        store(&v_m, { let t17827 = load(&v_ctx); let t17828 = "getTransform".to_owned(); let t17829 = vec![]; rt.call_method(&t17827, &t17828, t17829)? });
+                        let _ = { let t17830 = rt.global("assert_array_equals")?; let t17831 = vec![Value::array(vec![{ let t17832 = read(&v_m, "m")?; let t17833 = "a".to_owned(); rt.get(&t17832, &t17833)? }, { let t17834 = read(&v_m, "m")?; let t17835 = "b".to_owned(); rt.get(&t17834, &t17835)? }, { let t17836 = read(&v_m, "m")?; let t17837 = "c".to_owned(); rt.get(&t17836, &t17837)? }, { let t17838 = read(&v_m, "m")?; let t17839 = "d".to_owned(); rt.get(&t17838, &t17839)? }, { let t17840 = read(&v_m, "m")?; let t17841 = "e".to_owned(); rt.get(&t17840, &t17841)? }, { let t17842 = read(&v_m, "m")?; let t17843 = "f".to_owned(); rt.get(&t17842, &t17843)? }]), Value::array(vec![Value::Number(2.0), Value::Number(0.0), Value::Number(0.0), Value::Number(3.0), Value::Number(10.0), Value::Number(20.0)])]; rt.call(&t17830, Value::Undefined, t17831)? };
+                        let _ = { let t17844 = load(&v_ctx); let t17845 = "endLayer".to_owned(); let t17846 = vec![]; rt.call_method(&t17844, &t17845, t17846)? };
                         Ok(Value::Undefined)
-                    } }), Value::str("Tests getTransform inside layers.")]; rt.call(&t17660, Value::Undefined, t17661)? };
+                    } }), Value::str("Tests getTransform inside layers.")]; rt.call(&t17810, Value::Undefined, t17811)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -149,20 +149,20 @@ fn page_2d_layer_exceptions_are_no_op_tentative() {
         if let Err(error) = rt.text("FAIL (fallback content)", Some(&e5)) { rt.unsupported_page(&format!("{error:?}")); return; }
         let e6 = match rt.element("ul", &[("id", "d")], None) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            let _ = { let t17697 = rt.global("test")?; let t17698 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
+            let _ = { let t17847 = rt.global("test")?; let t17848 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
                         let v_t = cell(args.get(0).cloned().unwrap_or_default());
                         let v_canvas = cell(Value::Undefined);
                         let v_ctx = cell(Value::Undefined);
-                        store(&v_canvas, { let t17699 = rt.global("document")?; let t17700 = "getElementById".to_owned(); let t17701 = vec![Value::str("c")]; rt.call_method(&t17699, &t17700, t17701)? });
-                        store(&v_ctx, { let t17702 = load(&v_canvas); let t17703 = "getContext".to_owned(); let t17704 = vec![Value::str("2d")]; rt.call_method(&t17702, &t17703, t17704)? });
-                        let _ = { let t17705 = rt.global("assert_throws_js")?; let t17706 = vec![rt.global("TypeError")?, Value::function("", { let v_ctx = v_ctx.clone(); let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
-                                    Ok({ let t17707 = load(&v_ctx); let t17708 = "beginLayer".to_owned(); let t17709 = vec![Value::object(vec![("filter", Value::object(vec![("name", Value::str("colorMatrix")), ("values", Value::str("foo"))]))])]; rt.call_method(&t17707, &t17708, t17709)? })
-                                } })]; rt.call(&t17705, Value::Undefined, t17706)? };
-                        let _ = { let t17710 = rt.global("assert_throws_dom")?; let t17711 = vec![Value::str("InvalidStateError"), Value::function("", { let v_ctx = v_ctx.clone(); let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
-                                    Ok({ let t17712 = load(&v_ctx); let t17713 = "endLayer".to_owned(); let t17714 = vec![]; rt.call_method(&t17712, &t17713, t17714)? })
-                                } })]; rt.call(&t17710, Value::Undefined, t17711)? };
+                        store(&v_canvas, { let t17849 = rt.global("document")?; let t17850 = "getElementById".to_owned(); let t17851 = vec![Value::str("c")]; rt.call_method(&t17849, &t17850, t17851)? });
+                        store(&v_ctx, { let t17852 = load(&v_canvas); let t17853 = "getContext".to_owned(); let t17854 = vec![Value::str("2d")]; rt.call_method(&t17852, &t17853, t17854)? });
+                        let _ = { let t17855 = rt.global("assert_throws_js")?; let t17856 = vec![rt.global("TypeError")?, Value::function("", { let v_ctx = v_ctx.clone(); let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
+                                    Ok({ let t17857 = load(&v_ctx); let t17858 = "beginLayer".to_owned(); let t17859 = vec![Value::object(vec![("filter", Value::object(vec![("name", Value::str("colorMatrix")), ("values", Value::str("foo"))]))])]; rt.call_method(&t17857, &t17858, t17859)? })
+                                } })]; rt.call(&t17855, Value::Undefined, t17856)? };
+                        let _ = { let t17860 = rt.global("assert_throws_dom")?; let t17861 = vec![Value::str("InvalidStateError"), Value::function("", { let v_ctx = v_ctx.clone(); let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
+                                    Ok({ let t17862 = load(&v_ctx); let t17863 = "endLayer".to_owned(); let t17864 = vec![]; rt.call_method(&t17862, &t17863, t17864)? })
+                                } })]; rt.call(&t17860, Value::Undefined, t17861)? };
                         Ok(Value::Undefined)
-                    } }), Value::str("Checks that the context state is left unchanged if beginLayer throws.")]; rt.call(&t17697, Value::Undefined, t17698)? };
+                    } }), Value::str("Checks that the context state is left unchanged if beginLayer throws.")]; rt.call(&t17847, Value::Undefined, t17848)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -190,20 +190,20 @@ fn page_2d_layer_invalid_calls_beginlayer_reset_endlayer() {
         if let Err(error) = rt.text("FAIL (fallback content)", Some(&e5)) { rt.unsupported_page(&format!("{error:?}")); return; }
         let e6 = match rt.element("ul", &[("id", "d")], None) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            let _ = { let t17715 = rt.global("test")?; let t17716 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
+            let _ = { let t17865 = rt.global("test")?; let t17866 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
                         let v_t = cell(args.get(0).cloned().unwrap_or_default());
                         let v_canvas = cell(Value::Undefined);
                         let v_ctx = cell(Value::Undefined);
-                        store(&v_canvas, { let t17717 = rt.global("document")?; let t17718 = "getElementById".to_owned(); let t17719 = vec![Value::str("c")]; rt.call_method(&t17717, &t17718, t17719)? });
-                        store(&v_ctx, { let t17720 = load(&v_canvas); let t17721 = "getContext".to_owned(); let t17722 = vec![Value::str("2d")]; rt.call_method(&t17720, &t17721, t17722)? });
-                        let _ = { let t17723 = rt.global("assert_throws_dom")?; let t17724 = vec![Value::str("INVALID_STATE_ERR"), Value::function("", { let v_ctx = v_ctx.clone(); move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
-                                    let _ = { let t17725 = load(&v_ctx); let t17726 = "beginLayer".to_owned(); let t17727 = vec![]; rt.call_method(&t17725, &t17726, t17727)? };
-                                    let _ = { let t17728 = load(&v_ctx); let t17729 = "reset".to_owned(); let t17730 = vec![]; rt.call_method(&t17728, &t17729, t17730)? };
-                                    let _ = { let t17731 = load(&v_ctx); let t17732 = "endLayer".to_owned(); let t17733 = vec![]; rt.call_method(&t17731, &t17732, t17733)? };
+                        store(&v_canvas, { let t17867 = rt.global("document")?; let t17868 = "getElementById".to_owned(); let t17869 = vec![Value::str("c")]; rt.call_method(&t17867, &t17868, t17869)? });
+                        store(&v_ctx, { let t17870 = load(&v_canvas); let t17871 = "getContext".to_owned(); let t17872 = vec![Value::str("2d")]; rt.call_method(&t17870, &t17871, t17872)? });
+                        let _ = { let t17873 = rt.global("assert_throws_dom")?; let t17874 = vec![Value::str("INVALID_STATE_ERR"), Value::function("", { let v_ctx = v_ctx.clone(); move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+                                    let _ = { let t17875 = load(&v_ctx); let t17876 = "beginLayer".to_owned(); let t17877 = vec![]; rt.call_method(&t17875, &t17876, t17877)? };
+                                    let _ = { let t17878 = load(&v_ctx); let t17879 = "reset".to_owned(); let t17880 = vec![]; rt.call_method(&t17878, &t17879, t17880)? };
+                                    let _ = { let t17881 = load(&v_ctx); let t17882 = "endLayer".to_owned(); let t17883 = vec![]; rt.call_method(&t17881, &t17882, t17883)? };
                                     Ok(Value::Undefined)
-                                } })]; rt.call(&t17723, Value::Undefined, t17724)? };
+                                } })]; rt.call(&t17873, Value::Undefined, t17874)? };
                         Ok(Value::Undefined)
-                    } }), Value::str("Raises exception on beginLayer() + reset() + endLayer().")]; rt.call(&t17715, Value::Undefined, t17716)? };
+                    } }), Value::str("Raises exception on beginLayer() + reset() + endLayer().")]; rt.call(&t17865, Value::Undefined, t17866)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -231,19 +231,19 @@ fn page_2d_layer_invalid_calls_beginlayer_restore() {
         if let Err(error) = rt.text("FAIL (fallback content)", Some(&e5)) { rt.unsupported_page(&format!("{error:?}")); return; }
         let e6 = match rt.element("ul", &[("id", "d")], None) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            let _ = { let t17734 = rt.global("test")?; let t17735 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
+            let _ = { let t17884 = rt.global("test")?; let t17885 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
                         let v_t = cell(args.get(0).cloned().unwrap_or_default());
                         let v_canvas = cell(Value::Undefined);
                         let v_ctx = cell(Value::Undefined);
-                        store(&v_canvas, { let t17736 = rt.global("document")?; let t17737 = "getElementById".to_owned(); let t17738 = vec![Value::str("c")]; rt.call_method(&t17736, &t17737, t17738)? });
-                        store(&v_ctx, { let t17739 = load(&v_canvas); let t17740 = "getContext".to_owned(); let t17741 = vec![Value::str("2d")]; rt.call_method(&t17739, &t17740, t17741)? });
-                        let _ = { let t17742 = rt.global("assert_throws_dom")?; let t17743 = vec![Value::str("INVALID_STATE_ERR"), Value::function("", { let v_ctx = v_ctx.clone(); move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
-                                    let _ = { let t17744 = load(&v_ctx); let t17745 = "beginLayer".to_owned(); let t17746 = vec![]; rt.call_method(&t17744, &t17745, t17746)? };
-                                    let _ = { let t17747 = load(&v_ctx); let t17748 = "restore".to_owned(); let t17749 = vec![]; rt.call_method(&t17747, &t17748, t17749)? };
+                        store(&v_canvas, { let t17886 = rt.global("document")?; let t17887 = "getElementById".to_owned(); let t17888 = vec![Value::str("c")]; rt.call_method(&t17886, &t17887, t17888)? });
+                        store(&v_ctx, { let t17889 = load(&v_canvas); let t17890 = "getContext".to_owned(); let t17891 = vec![Value::str("2d")]; rt.call_method(&t17889, &t17890, t17891)? });
+                        let _ = { let t17892 = rt.global("assert_throws_dom")?; let t17893 = vec![Value::str("INVALID_STATE_ERR"), Value::function("", { let v_ctx = v_ctx.clone(); move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+                                    let _ = { let t17894 = load(&v_ctx); let t17895 = "beginLayer".to_owned(); let t17896 = vec![]; rt.call_method(&t17894, &t17895, t17896)? };
+                                    let _ = { let t17897 = load(&v_ctx); let t17898 = "restore".to_owned(); let t17899 = vec![]; rt.call_method(&t17897, &t17898, t17899)? };
                                     Ok(Value::Undefined)
-                                } })]; rt.call(&t17742, Value::Undefined, t17743)? };
+                                } })]; rt.call(&t17892, Value::Undefined, t17893)? };
                         Ok(Value::Undefined)
-                    } }), Value::str("Raises exception on beginLayer() + restore().")]; rt.call(&t17734, Value::Undefined, t17735)? };
+                    } }), Value::str("Raises exception on beginLayer() + restore().")]; rt.call(&t17884, Value::Undefined, t17885)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -271,20 +271,20 @@ fn page_2d_layer_invalid_calls_beginlayer_save_endlayer() {
         if let Err(error) = rt.text("FAIL (fallback content)", Some(&e5)) { rt.unsupported_page(&format!("{error:?}")); return; }
         let e6 = match rt.element("ul", &[("id", "d")], None) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            let _ = { let t17750 = rt.global("test")?; let t17751 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
+            let _ = { let t17900 = rt.global("test")?; let t17901 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
                         let v_t = cell(args.get(0).cloned().unwrap_or_default());
                         let v_canvas = cell(Value::Undefined);
                         let v_ctx = cell(Value::Undefined);
-                        store(&v_canvas, { let t17752 = rt.global("document")?; let t17753 = "getElementById".to_owned(); let t17754 = vec![Value::str("c")]; rt.call_method(&t17752, &t17753, t17754)? });
-                        store(&v_ctx, { let t17755 = load(&v_canvas); let t17756 = "getContext".to_owned(); let t17757 = vec![Value::str("2d")]; rt.call_method(&t17755, &t17756, t17757)? });
-                        let _ = { let t17758 = rt.global("assert_throws_dom")?; let t17759 = vec![Value::str("INVALID_STATE_ERR"), Value::function("", { let v_ctx = v_ctx.clone(); move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
-                                    let _ = { let t17760 = load(&v_ctx); let t17761 = "beginLayer".to_owned(); let t17762 = vec![]; rt.call_method(&t17760, &t17761, t17762)? };
-                                    let _ = { let t17763 = load(&v_ctx); let t17764 = "save".to_owned(); let t17765 = vec![]; rt.call_method(&t17763, &t17764, t17765)? };
-                                    let _ = { let t17766 = load(&v_ctx); let t17767 = "endLayer".to_owned(); let t17768 = vec![]; rt.call_method(&t17766, &t17767, t17768)? };
+                        store(&v_canvas, { let t17902 = rt.global("document")?; let t17903 = "getElementById".to_owned(); let t17904 = vec![Value::str("c")]; rt.call_method(&t17902, &t17903, t17904)? });
+                        store(&v_ctx, { let t17905 = load(&v_canvas); let t17906 = "getContext".to_owned(); let t17907 = vec![Value::str("2d")]; rt.call_method(&t17905, &t17906, t17907)? });
+                        let _ = { let t17908 = rt.global("assert_throws_dom")?; let t17909 = vec![Value::str("INVALID_STATE_ERR"), Value::function("", { let v_ctx = v_ctx.clone(); move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+                                    let _ = { let t17910 = load(&v_ctx); let t17911 = "beginLayer".to_owned(); let t17912 = vec![]; rt.call_method(&t17910, &t17911, t17912)? };
+                                    let _ = { let t17913 = load(&v_ctx); let t17914 = "save".to_owned(); let t17915 = vec![]; rt.call_method(&t17913, &t17914, t17915)? };
+                                    let _ = { let t17916 = load(&v_ctx); let t17917 = "endLayer".to_owned(); let t17918 = vec![]; rt.call_method(&t17916, &t17917, t17918)? };
                                     Ok(Value::Undefined)
-                                } })]; rt.call(&t17758, Value::Undefined, t17759)? };
+                                } })]; rt.call(&t17908, Value::Undefined, t17909)? };
                         Ok(Value::Undefined)
-                    } }), Value::str("Raises exception on beginLayer() + save() + endLayer().")]; rt.call(&t17750, Value::Undefined, t17751)? };
+                    } }), Value::str("Raises exception on beginLayer() + save() + endLayer().")]; rt.call(&t17900, Value::Undefined, t17901)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -312,18 +312,18 @@ fn page_2d_layer_invalid_calls_endlayer() {
         if let Err(error) = rt.text("FAIL (fallback content)", Some(&e5)) { rt.unsupported_page(&format!("{error:?}")); return; }
         let e6 = match rt.element("ul", &[("id", "d")], None) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            let _ = { let t17769 = rt.global("test")?; let t17770 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
+            let _ = { let t17919 = rt.global("test")?; let t17920 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
                         let v_t = cell(args.get(0).cloned().unwrap_or_default());
                         let v_canvas = cell(Value::Undefined);
                         let v_ctx = cell(Value::Undefined);
-                        store(&v_canvas, { let t17771 = rt.global("document")?; let t17772 = "getElementById".to_owned(); let t17773 = vec![Value::str("c")]; rt.call_method(&t17771, &t17772, t17773)? });
-                        store(&v_ctx, { let t17774 = load(&v_canvas); let t17775 = "getContext".to_owned(); let t17776 = vec![Value::str("2d")]; rt.call_method(&t17774, &t17775, t17776)? });
-                        let _ = { let t17777 = rt.global("assert_throws_dom")?; let t17778 = vec![Value::str("INVALID_STATE_ERR"), Value::function("", { let v_ctx = v_ctx.clone(); move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
-                                    let _ = { let t17779 = load(&v_ctx); let t17780 = "endLayer".to_owned(); let t17781 = vec![]; rt.call_method(&t17779, &t17780, t17781)? };
+                        store(&v_canvas, { let t17921 = rt.global("document")?; let t17922 = "getElementById".to_owned(); let t17923 = vec![Value::str("c")]; rt.call_method(&t17921, &t17922, t17923)? });
+                        store(&v_ctx, { let t17924 = load(&v_canvas); let t17925 = "getContext".to_owned(); let t17926 = vec![Value::str("2d")]; rt.call_method(&t17924, &t17925, t17926)? });
+                        let _ = { let t17927 = rt.global("assert_throws_dom")?; let t17928 = vec![Value::str("INVALID_STATE_ERR"), Value::function("", { let v_ctx = v_ctx.clone(); move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+                                    let _ = { let t17929 = load(&v_ctx); let t17930 = "endLayer".to_owned(); let t17931 = vec![]; rt.call_method(&t17929, &t17930, t17931)? };
                                     Ok(Value::Undefined)
-                                } })]; rt.call(&t17777, Value::Undefined, t17778)? };
+                                } })]; rt.call(&t17927, Value::Undefined, t17928)? };
                         Ok(Value::Undefined)
-                    } }), Value::str("Raises exception on lone endLayer calls.")]; rt.call(&t17769, Value::Undefined, t17770)? };
+                    } }), Value::str("Raises exception on lone endLayer calls.")]; rt.call(&t17919, Value::Undefined, t17920)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -351,20 +351,20 @@ fn page_2d_layer_invalid_calls_save_beginlayer_restore() {
         if let Err(error) = rt.text("FAIL (fallback content)", Some(&e5)) { rt.unsupported_page(&format!("{error:?}")); return; }
         let e6 = match rt.element("ul", &[("id", "d")], None) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            let _ = { let t17782 = rt.global("test")?; let t17783 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
+            let _ = { let t17932 = rt.global("test")?; let t17933 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
                         let v_t = cell(args.get(0).cloned().unwrap_or_default());
                         let v_canvas = cell(Value::Undefined);
                         let v_ctx = cell(Value::Undefined);
-                        store(&v_canvas, { let t17784 = rt.global("document")?; let t17785 = "getElementById".to_owned(); let t17786 = vec![Value::str("c")]; rt.call_method(&t17784, &t17785, t17786)? });
-                        store(&v_ctx, { let t17787 = load(&v_canvas); let t17788 = "getContext".to_owned(); let t17789 = vec![Value::str("2d")]; rt.call_method(&t17787, &t17788, t17789)? });
-                        let _ = { let t17790 = rt.global("assert_throws_dom")?; let t17791 = vec![Value::str("INVALID_STATE_ERR"), Value::function("", { let v_ctx = v_ctx.clone(); move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
-                                    let _ = { let t17792 = load(&v_ctx); let t17793 = "save".to_owned(); let t17794 = vec![]; rt.call_method(&t17792, &t17793, t17794)? };
-                                    let _ = { let t17795 = load(&v_ctx); let t17796 = "beginLayer".to_owned(); let t17797 = vec![]; rt.call_method(&t17795, &t17796, t17797)? };
-                                    let _ = { let t17798 = load(&v_ctx); let t17799 = "restore".to_owned(); let t17800 = vec![]; rt.call_method(&t17798, &t17799, t17800)? };
+                        store(&v_canvas, { let t17934 = rt.global("document")?; let t17935 = "getElementById".to_owned(); let t17936 = vec![Value::str("c")]; rt.call_method(&t17934, &t17935, t17936)? });
+                        store(&v_ctx, { let t17937 = load(&v_canvas); let t17938 = "getContext".to_owned(); let t17939 = vec![Value::str("2d")]; rt.call_method(&t17937, &t17938, t17939)? });
+                        let _ = { let t17940 = rt.global("assert_throws_dom")?; let t17941 = vec![Value::str("INVALID_STATE_ERR"), Value::function("", { let v_ctx = v_ctx.clone(); move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+                                    let _ = { let t17942 = load(&v_ctx); let t17943 = "save".to_owned(); let t17944 = vec![]; rt.call_method(&t17942, &t17943, t17944)? };
+                                    let _ = { let t17945 = load(&v_ctx); let t17946 = "beginLayer".to_owned(); let t17947 = vec![]; rt.call_method(&t17945, &t17946, t17947)? };
+                                    let _ = { let t17948 = load(&v_ctx); let t17949 = "restore".to_owned(); let t17950 = vec![]; rt.call_method(&t17948, &t17949, t17950)? };
                                     Ok(Value::Undefined)
-                                } })]; rt.call(&t17790, Value::Undefined, t17791)? };
+                                } })]; rt.call(&t17940, Value::Undefined, t17941)? };
                         Ok(Value::Undefined)
-                    } }), Value::str("Raises exception on save() + beginLayer() + restore().")]; rt.call(&t17782, Value::Undefined, t17783)? };
+                    } }), Value::str("Raises exception on save() + beginLayer() + restore().")]; rt.call(&t17932, Value::Undefined, t17933)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -392,19 +392,19 @@ fn page_2d_layer_invalid_calls_save_endlayer() {
         if let Err(error) = rt.text("FAIL (fallback content)", Some(&e5)) { rt.unsupported_page(&format!("{error:?}")); return; }
         let e6 = match rt.element("ul", &[("id", "d")], None) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            let _ = { let t17801 = rt.global("test")?; let t17802 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
+            let _ = { let t17951 = rt.global("test")?; let t17952 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
                         let v_t = cell(args.get(0).cloned().unwrap_or_default());
                         let v_canvas = cell(Value::Undefined);
                         let v_ctx = cell(Value::Undefined);
-                        store(&v_canvas, { let t17803 = rt.global("document")?; let t17804 = "getElementById".to_owned(); let t17805 = vec![Value::str("c")]; rt.call_method(&t17803, &t17804, t17805)? });
-                        store(&v_ctx, { let t17806 = load(&v_canvas); let t17807 = "getContext".to_owned(); let t17808 = vec![Value::str("2d")]; rt.call_method(&t17806, &t17807, t17808)? });
-                        let _ = { let t17809 = rt.global("assert_throws_dom")?; let t17810 = vec![Value::str("INVALID_STATE_ERR"), Value::function("", { let v_ctx = v_ctx.clone(); move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
-                                    let _ = { let t17811 = load(&v_ctx); let t17812 = "save".to_owned(); let t17813 = vec![]; rt.call_method(&t17811, &t17812, t17813)? };
-                                    let _ = { let t17814 = load(&v_ctx); let t17815 = "endLayer".to_owned(); let t17816 = vec![]; rt.call_method(&t17814, &t17815, t17816)? };
+                        store(&v_canvas, { let t17953 = rt.global("document")?; let t17954 = "getElementById".to_owned(); let t17955 = vec![Value::str("c")]; rt.call_method(&t17953, &t17954, t17955)? });
+                        store(&v_ctx, { let t17956 = load(&v_canvas); let t17957 = "getContext".to_owned(); let t17958 = vec![Value::str("2d")]; rt.call_method(&t17956, &t17957, t17958)? });
+                        let _ = { let t17959 = rt.global("assert_throws_dom")?; let t17960 = vec![Value::str("INVALID_STATE_ERR"), Value::function("", { let v_ctx = v_ctx.clone(); move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+                                    let _ = { let t17961 = load(&v_ctx); let t17962 = "save".to_owned(); let t17963 = vec![]; rt.call_method(&t17961, &t17962, t17963)? };
+                                    let _ = { let t17964 = load(&v_ctx); let t17965 = "endLayer".to_owned(); let t17966 = vec![]; rt.call_method(&t17964, &t17965, t17966)? };
                                     Ok(Value::Undefined)
-                                } })]; rt.call(&t17809, Value::Undefined, t17810)? };
+                                } })]; rt.call(&t17959, Value::Undefined, t17960)? };
                         Ok(Value::Undefined)
-                    } }), Value::str("Raises exception on save() + endLayer().")]; rt.call(&t17801, Value::Undefined, t17802)? };
+                    } }), Value::str("Raises exception on save() + endLayer().")]; rt.call(&t17951, Value::Undefined, t17952)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -432,44 +432,44 @@ fn page_2d_layer_layer_rendering_state_reset_in_layer() {
         if let Err(error) = rt.text("FAIL (fallback content)", Some(&e5)) { rt.unsupported_page(&format!("{error:?}")); return; }
         let e6 = match rt.element("ul", &[("id", "d")], None) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            let _ = { let t17817 = rt.global("test")?; let t17818 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
+            let _ = { let t17967 = rt.global("test")?; let t17968 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
                         let v_t = cell(args.get(0).cloned().unwrap_or_default());
                         let v_canvas = cell(Value::Undefined);
                         let v_ctx = cell(Value::Undefined);
-                        store(&v_canvas, { let t17819 = rt.global("document")?; let t17820 = "getElementById".to_owned(); let t17821 = vec![Value::str("c")]; rt.call_method(&t17819, &t17820, t17821)? });
-                        store(&v_ctx, { let t17822 = load(&v_canvas); let t17823 = "getContext".to_owned(); let t17824 = vec![Value::str("2d")]; rt.call_method(&t17822, &t17823, t17824)? });
-                        let _ = { let t17825 = load(&v_ctx); let t17826 = "globalAlpha".to_owned(); let t17827 = Value::Number(0.5); rt.set(&t17825, &t17826, t17827.clone())?; t17827 };
-                        let _ = { let t17828 = load(&v_ctx); let t17829 = "globalCompositeOperation".to_owned(); let t17830 = Value::str("xor"); rt.set(&t17828, &t17829, t17830.clone())?; t17830 };
-                        let _ = { let t17831 = load(&v_ctx); let t17832 = "shadowColor".to_owned(); let t17833 = Value::str("#0000ff"); rt.set(&t17831, &t17832, t17833.clone())?; t17833 };
-                        let _ = { let t17834 = load(&v_ctx); let t17835 = "shadowOffsetX".to_owned(); let t17836 = Value::Number(10.0); rt.set(&t17834, &t17835, t17836.clone())?; t17836 };
-                        let _ = { let t17837 = load(&v_ctx); let t17838 = "shadowOffsetY".to_owned(); let t17839 = Value::Number(20.0); rt.set(&t17837, &t17838, t17839.clone())?; t17839 };
-                        let _ = { let t17840 = load(&v_ctx); let t17841 = "shadowBlur".to_owned(); let t17842 = Value::Number(30.0); rt.set(&t17840, &t17841, t17842.clone())?; t17842 };
-                        let _ = { let t17843 = load(&v_ctx); let t17844 = "filter".to_owned(); let t17845 = Value::str("blur(5px)"); rt.set(&t17843, &t17844, t17845.clone())?; t17845 };
-                        let _ = { let t17846 = rt.global("_assertSame")?; let t17847 = vec![{ let t17848 = load(&v_ctx); let t17849 = "globalAlpha".to_owned(); rt.get(&t17848, &t17849)? }, Value::Number(0.5), Value::str("ctx.globalAlpha"), Value::str("0.5")]; rt.call(&t17846, Value::Undefined, t17847)? };
-                        let _ = { let t17850 = rt.global("_assertSame")?; let t17851 = vec![{ let t17852 = load(&v_ctx); let t17853 = "globalCompositeOperation".to_owned(); rt.get(&t17852, &t17853)? }, Value::str("xor"), Value::str("ctx.globalCompositeOperation"), Value::str("'xor'")]; rt.call(&t17850, Value::Undefined, t17851)? };
-                        let _ = { let t17854 = rt.global("_assertSame")?; let t17855 = vec![{ let t17856 = load(&v_ctx); let t17857 = "shadowColor".to_owned(); rt.get(&t17856, &t17857)? }, Value::str("#0000ff"), Value::str("ctx.shadowColor"), Value::str("'#0000ff'")]; rt.call(&t17854, Value::Undefined, t17855)? };
-                        let _ = { let t17858 = rt.global("_assertSame")?; let t17859 = vec![{ let t17860 = load(&v_ctx); let t17861 = "shadowOffsetX".to_owned(); rt.get(&t17860, &t17861)? }, Value::Number(10.0), Value::str("ctx.shadowOffsetX"), Value::str("10")]; rt.call(&t17858, Value::Undefined, t17859)? };
-                        let _ = { let t17862 = rt.global("_assertSame")?; let t17863 = vec![{ let t17864 = load(&v_ctx); let t17865 = "shadowOffsetY".to_owned(); rt.get(&t17864, &t17865)? }, Value::Number(20.0), Value::str("ctx.shadowOffsetY"), Value::str("20")]; rt.call(&t17862, Value::Undefined, t17863)? };
-                        let _ = { let t17866 = rt.global("_assertSame")?; let t17867 = vec![{ let t17868 = load(&v_ctx); let t17869 = "shadowBlur".to_owned(); rt.get(&t17868, &t17869)? }, Value::Number(30.0), Value::str("ctx.shadowBlur"), Value::str("30")]; rt.call(&t17866, Value::Undefined, t17867)? };
-                        let _ = { let t17870 = rt.global("_assertSame")?; let t17871 = vec![{ let t17872 = load(&v_ctx); let t17873 = "filter".to_owned(); rt.get(&t17872, &t17873)? }, Value::str("blur(5px)"), Value::str("ctx.filter"), Value::str("'blur(5px)'")]; rt.call(&t17870, Value::Undefined, t17871)? };
-                        let _ = { let t17874 = load(&v_ctx); let t17875 = "beginLayer".to_owned(); let t17876 = vec![]; rt.call_method(&t17874, &t17875, t17876)? };
-                        let _ = { let t17877 = rt.global("_assertSame")?; let t17878 = vec![{ let t17879 = load(&v_ctx); let t17880 = "globalAlpha".to_owned(); rt.get(&t17879, &t17880)? }, Value::Number(1.0), Value::str("ctx.globalAlpha"), Value::str("1.0")]; rt.call(&t17877, Value::Undefined, t17878)? };
-                        let _ = { let t17881 = rt.global("_assertSame")?; let t17882 = vec![{ let t17883 = load(&v_ctx); let t17884 = "globalCompositeOperation".to_owned(); rt.get(&t17883, &t17884)? }, Value::str("source-over"), Value::str("ctx.globalCompositeOperation"), Value::str("'source-over'")]; rt.call(&t17881, Value::Undefined, t17882)? };
-                        let _ = { let t17885 = rt.global("_assertSame")?; let t17886 = vec![{ let t17887 = load(&v_ctx); let t17888 = "shadowColor".to_owned(); rt.get(&t17887, &t17888)? }, Value::str("rgba(0, 0, 0, 0)"), Value::str("ctx.shadowColor"), Value::str("'rgba(0, 0, 0, 0)'")]; rt.call(&t17885, Value::Undefined, t17886)? };
-                        let _ = { let t17889 = rt.global("_assertSame")?; let t17890 = vec![{ let t17891 = load(&v_ctx); let t17892 = "shadowOffsetX".to_owned(); rt.get(&t17891, &t17892)? }, Value::Number(0.0), Value::str("ctx.shadowOffsetX"), Value::str("0")]; rt.call(&t17889, Value::Undefined, t17890)? };
-                        let _ = { let t17893 = rt.global("_assertSame")?; let t17894 = vec![{ let t17895 = load(&v_ctx); let t17896 = "shadowOffsetY".to_owned(); rt.get(&t17895, &t17896)? }, Value::Number(0.0), Value::str("ctx.shadowOffsetY"), Value::str("0")]; rt.call(&t17893, Value::Undefined, t17894)? };
-                        let _ = { let t17897 = rt.global("_assertSame")?; let t17898 = vec![{ let t17899 = load(&v_ctx); let t17900 = "shadowBlur".to_owned(); rt.get(&t17899, &t17900)? }, Value::Number(0.0), Value::str("ctx.shadowBlur"), Value::str("0")]; rt.call(&t17897, Value::Undefined, t17898)? };
-                        let _ = { let t17901 = rt.global("_assertSame")?; let t17902 = vec![{ let t17903 = load(&v_ctx); let t17904 = "filter".to_owned(); rt.get(&t17903, &t17904)? }, Value::str("none"), Value::str("ctx.filter"), Value::str("'none'")]; rt.call(&t17901, Value::Undefined, t17902)? };
-                        let _ = { let t17905 = load(&v_ctx); let t17906 = "endLayer".to_owned(); let t17907 = vec![]; rt.call_method(&t17905, &t17906, t17907)? };
-                        let _ = { let t17908 = rt.global("_assertSame")?; let t17909 = vec![{ let t17910 = load(&v_ctx); let t17911 = "globalAlpha".to_owned(); rt.get(&t17910, &t17911)? }, Value::Number(0.5), Value::str("ctx.globalAlpha"), Value::str("0.5")]; rt.call(&t17908, Value::Undefined, t17909)? };
-                        let _ = { let t17912 = rt.global("_assertSame")?; let t17913 = vec![{ let t17914 = load(&v_ctx); let t17915 = "globalCompositeOperation".to_owned(); rt.get(&t17914, &t17915)? }, Value::str("xor"), Value::str("ctx.globalCompositeOperation"), Value::str("'xor'")]; rt.call(&t17912, Value::Undefined, t17913)? };
-                        let _ = { let t17916 = rt.global("_assertSame")?; let t17917 = vec![{ let t17918 = load(&v_ctx); let t17919 = "shadowColor".to_owned(); rt.get(&t17918, &t17919)? }, Value::str("#0000ff"), Value::str("ctx.shadowColor"), Value::str("'#0000ff'")]; rt.call(&t17916, Value::Undefined, t17917)? };
-                        let _ = { let t17920 = rt.global("_assertSame")?; let t17921 = vec![{ let t17922 = load(&v_ctx); let t17923 = "shadowOffsetX".to_owned(); rt.get(&t17922, &t17923)? }, Value::Number(10.0), Value::str("ctx.shadowOffsetX"), Value::str("10")]; rt.call(&t17920, Value::Undefined, t17921)? };
-                        let _ = { let t17924 = rt.global("_assertSame")?; let t17925 = vec![{ let t17926 = load(&v_ctx); let t17927 = "shadowOffsetY".to_owned(); rt.get(&t17926, &t17927)? }, Value::Number(20.0), Value::str("ctx.shadowOffsetY"), Value::str("20")]; rt.call(&t17924, Value::Undefined, t17925)? };
-                        let _ = { let t17928 = rt.global("_assertSame")?; let t17929 = vec![{ let t17930 = load(&v_ctx); let t17931 = "shadowBlur".to_owned(); rt.get(&t17930, &t17931)? }, Value::Number(30.0), Value::str("ctx.shadowBlur"), Value::str("30")]; rt.call(&t17928, Value::Undefined, t17929)? };
-                        let _ = { let t17932 = rt.global("_assertSame")?; let t17933 = vec![{ let t17934 = load(&v_ctx); let t17935 = "filter".to_owned(); rt.get(&t17934, &t17935)? }, Value::str("blur(5px)"), Value::str("ctx.filter"), Value::str("'blur(5px)'")]; rt.call(&t17932, Value::Undefined, t17933)? };
+                        store(&v_canvas, { let t17969 = rt.global("document")?; let t17970 = "getElementById".to_owned(); let t17971 = vec![Value::str("c")]; rt.call_method(&t17969, &t17970, t17971)? });
+                        store(&v_ctx, { let t17972 = load(&v_canvas); let t17973 = "getContext".to_owned(); let t17974 = vec![Value::str("2d")]; rt.call_method(&t17972, &t17973, t17974)? });
+                        let _ = { let t17975 = load(&v_ctx); let t17976 = "globalAlpha".to_owned(); let t17977 = Value::Number(0.5); rt.set(&t17975, &t17976, t17977.clone())?; t17977 };
+                        let _ = { let t17978 = load(&v_ctx); let t17979 = "globalCompositeOperation".to_owned(); let t17980 = Value::str("xor"); rt.set(&t17978, &t17979, t17980.clone())?; t17980 };
+                        let _ = { let t17981 = load(&v_ctx); let t17982 = "shadowColor".to_owned(); let t17983 = Value::str("#0000ff"); rt.set(&t17981, &t17982, t17983.clone())?; t17983 };
+                        let _ = { let t17984 = load(&v_ctx); let t17985 = "shadowOffsetX".to_owned(); let t17986 = Value::Number(10.0); rt.set(&t17984, &t17985, t17986.clone())?; t17986 };
+                        let _ = { let t17987 = load(&v_ctx); let t17988 = "shadowOffsetY".to_owned(); let t17989 = Value::Number(20.0); rt.set(&t17987, &t17988, t17989.clone())?; t17989 };
+                        let _ = { let t17990 = load(&v_ctx); let t17991 = "shadowBlur".to_owned(); let t17992 = Value::Number(30.0); rt.set(&t17990, &t17991, t17992.clone())?; t17992 };
+                        let _ = { let t17993 = load(&v_ctx); let t17994 = "filter".to_owned(); let t17995 = Value::str("blur(5px)"); rt.set(&t17993, &t17994, t17995.clone())?; t17995 };
+                        let _ = { let t17996 = rt.global("_assertSame")?; let t17997 = vec![{ let t17998 = load(&v_ctx); let t17999 = "globalAlpha".to_owned(); rt.get(&t17998, &t17999)? }, Value::Number(0.5), Value::str("ctx.globalAlpha"), Value::str("0.5")]; rt.call(&t17996, Value::Undefined, t17997)? };
+                        let _ = { let t18000 = rt.global("_assertSame")?; let t18001 = vec![{ let t18002 = load(&v_ctx); let t18003 = "globalCompositeOperation".to_owned(); rt.get(&t18002, &t18003)? }, Value::str("xor"), Value::str("ctx.globalCompositeOperation"), Value::str("'xor'")]; rt.call(&t18000, Value::Undefined, t18001)? };
+                        let _ = { let t18004 = rt.global("_assertSame")?; let t18005 = vec![{ let t18006 = load(&v_ctx); let t18007 = "shadowColor".to_owned(); rt.get(&t18006, &t18007)? }, Value::str("#0000ff"), Value::str("ctx.shadowColor"), Value::str("'#0000ff'")]; rt.call(&t18004, Value::Undefined, t18005)? };
+                        let _ = { let t18008 = rt.global("_assertSame")?; let t18009 = vec![{ let t18010 = load(&v_ctx); let t18011 = "shadowOffsetX".to_owned(); rt.get(&t18010, &t18011)? }, Value::Number(10.0), Value::str("ctx.shadowOffsetX"), Value::str("10")]; rt.call(&t18008, Value::Undefined, t18009)? };
+                        let _ = { let t18012 = rt.global("_assertSame")?; let t18013 = vec![{ let t18014 = load(&v_ctx); let t18015 = "shadowOffsetY".to_owned(); rt.get(&t18014, &t18015)? }, Value::Number(20.0), Value::str("ctx.shadowOffsetY"), Value::str("20")]; rt.call(&t18012, Value::Undefined, t18013)? };
+                        let _ = { let t18016 = rt.global("_assertSame")?; let t18017 = vec![{ let t18018 = load(&v_ctx); let t18019 = "shadowBlur".to_owned(); rt.get(&t18018, &t18019)? }, Value::Number(30.0), Value::str("ctx.shadowBlur"), Value::str("30")]; rt.call(&t18016, Value::Undefined, t18017)? };
+                        let _ = { let t18020 = rt.global("_assertSame")?; let t18021 = vec![{ let t18022 = load(&v_ctx); let t18023 = "filter".to_owned(); rt.get(&t18022, &t18023)? }, Value::str("blur(5px)"), Value::str("ctx.filter"), Value::str("'blur(5px)'")]; rt.call(&t18020, Value::Undefined, t18021)? };
+                        let _ = { let t18024 = load(&v_ctx); let t18025 = "beginLayer".to_owned(); let t18026 = vec![]; rt.call_method(&t18024, &t18025, t18026)? };
+                        let _ = { let t18027 = rt.global("_assertSame")?; let t18028 = vec![{ let t18029 = load(&v_ctx); let t18030 = "globalAlpha".to_owned(); rt.get(&t18029, &t18030)? }, Value::Number(1.0), Value::str("ctx.globalAlpha"), Value::str("1.0")]; rt.call(&t18027, Value::Undefined, t18028)? };
+                        let _ = { let t18031 = rt.global("_assertSame")?; let t18032 = vec![{ let t18033 = load(&v_ctx); let t18034 = "globalCompositeOperation".to_owned(); rt.get(&t18033, &t18034)? }, Value::str("source-over"), Value::str("ctx.globalCompositeOperation"), Value::str("'source-over'")]; rt.call(&t18031, Value::Undefined, t18032)? };
+                        let _ = { let t18035 = rt.global("_assertSame")?; let t18036 = vec![{ let t18037 = load(&v_ctx); let t18038 = "shadowColor".to_owned(); rt.get(&t18037, &t18038)? }, Value::str("rgba(0, 0, 0, 0)"), Value::str("ctx.shadowColor"), Value::str("'rgba(0, 0, 0, 0)'")]; rt.call(&t18035, Value::Undefined, t18036)? };
+                        let _ = { let t18039 = rt.global("_assertSame")?; let t18040 = vec![{ let t18041 = load(&v_ctx); let t18042 = "shadowOffsetX".to_owned(); rt.get(&t18041, &t18042)? }, Value::Number(0.0), Value::str("ctx.shadowOffsetX"), Value::str("0")]; rt.call(&t18039, Value::Undefined, t18040)? };
+                        let _ = { let t18043 = rt.global("_assertSame")?; let t18044 = vec![{ let t18045 = load(&v_ctx); let t18046 = "shadowOffsetY".to_owned(); rt.get(&t18045, &t18046)? }, Value::Number(0.0), Value::str("ctx.shadowOffsetY"), Value::str("0")]; rt.call(&t18043, Value::Undefined, t18044)? };
+                        let _ = { let t18047 = rt.global("_assertSame")?; let t18048 = vec![{ let t18049 = load(&v_ctx); let t18050 = "shadowBlur".to_owned(); rt.get(&t18049, &t18050)? }, Value::Number(0.0), Value::str("ctx.shadowBlur"), Value::str("0")]; rt.call(&t18047, Value::Undefined, t18048)? };
+                        let _ = { let t18051 = rt.global("_assertSame")?; let t18052 = vec![{ let t18053 = load(&v_ctx); let t18054 = "filter".to_owned(); rt.get(&t18053, &t18054)? }, Value::str("none"), Value::str("ctx.filter"), Value::str("'none'")]; rt.call(&t18051, Value::Undefined, t18052)? };
+                        let _ = { let t18055 = load(&v_ctx); let t18056 = "endLayer".to_owned(); let t18057 = vec![]; rt.call_method(&t18055, &t18056, t18057)? };
+                        let _ = { let t18058 = rt.global("_assertSame")?; let t18059 = vec![{ let t18060 = load(&v_ctx); let t18061 = "globalAlpha".to_owned(); rt.get(&t18060, &t18061)? }, Value::Number(0.5), Value::str("ctx.globalAlpha"), Value::str("0.5")]; rt.call(&t18058, Value::Undefined, t18059)? };
+                        let _ = { let t18062 = rt.global("_assertSame")?; let t18063 = vec![{ let t18064 = load(&v_ctx); let t18065 = "globalCompositeOperation".to_owned(); rt.get(&t18064, &t18065)? }, Value::str("xor"), Value::str("ctx.globalCompositeOperation"), Value::str("'xor'")]; rt.call(&t18062, Value::Undefined, t18063)? };
+                        let _ = { let t18066 = rt.global("_assertSame")?; let t18067 = vec![{ let t18068 = load(&v_ctx); let t18069 = "shadowColor".to_owned(); rt.get(&t18068, &t18069)? }, Value::str("#0000ff"), Value::str("ctx.shadowColor"), Value::str("'#0000ff'")]; rt.call(&t18066, Value::Undefined, t18067)? };
+                        let _ = { let t18070 = rt.global("_assertSame")?; let t18071 = vec![{ let t18072 = load(&v_ctx); let t18073 = "shadowOffsetX".to_owned(); rt.get(&t18072, &t18073)? }, Value::Number(10.0), Value::str("ctx.shadowOffsetX"), Value::str("10")]; rt.call(&t18070, Value::Undefined, t18071)? };
+                        let _ = { let t18074 = rt.global("_assertSame")?; let t18075 = vec![{ let t18076 = load(&v_ctx); let t18077 = "shadowOffsetY".to_owned(); rt.get(&t18076, &t18077)? }, Value::Number(20.0), Value::str("ctx.shadowOffsetY"), Value::str("20")]; rt.call(&t18074, Value::Undefined, t18075)? };
+                        let _ = { let t18078 = rt.global("_assertSame")?; let t18079 = vec![{ let t18080 = load(&v_ctx); let t18081 = "shadowBlur".to_owned(); rt.get(&t18080, &t18081)? }, Value::Number(30.0), Value::str("ctx.shadowBlur"), Value::str("30")]; rt.call(&t18078, Value::Undefined, t18079)? };
+                        let _ = { let t18082 = rt.global("_assertSame")?; let t18083 = vec![{ let t18084 = load(&v_ctx); let t18085 = "filter".to_owned(); rt.get(&t18084, &t18085)? }, Value::str("blur(5px)"), Value::str("ctx.filter"), Value::str("'blur(5px)'")]; rt.call(&t18082, Value::Undefined, t18083)? };
                         Ok(Value::Undefined)
-                    } }), Value::str("Tests that rendering states are reset in layers and restored after.")]; rt.call(&t17817, Value::Undefined, t17818)? };
+                    } }), Value::str("Tests that rendering states are reset in layers and restored after.")]; rt.call(&t17967, Value::Undefined, t17968)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -489,7 +489,7 @@ fn page_2d_layer_malformed_operations_with_promises() {
         let e1 = match rt.element("h1", &[], None) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(error) = rt.text("2d.layer.malformed-operations-with-promises", Some(&e1)) { rt.unsupported_page(&format!("{error:?}")); return; }
         if let Err(thrown) = (|| -> Res {
-            let _ = { let t17936 = rt.global("promise_test")?; let t17937 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
+            let _ = { let t18086 = rt.global("promise_test")?; let t18087 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
                         let this_ = this_.clone();
                         let owned_rt = rt.clone();
                         rt.spawn_async(async move {
@@ -497,18 +497,18 @@ fn page_2d_layer_malformed_operations_with_promises() {
                             let v_t = cell(args.get(0).cloned().unwrap_or_default());
                             let v_canvas = binding();
                             let v_ctx = binding();
-                            store(&v_canvas, { let t17938 = rt.global("document")?; let t17939 = "createElement".to_owned(); let t17940 = vec![Value::str("canvas")]; rt.call_method(&t17938, &t17939, t17940)? });
-                            let _ = { let t17941 = read(&v_canvas, "canvas")?; let t17942 = "width".to_owned(); let t17943 = Value::Number(200.0); rt.set(&t17941, &t17942, t17943.clone())?; t17943 };
-                            let _ = { let t17944 = read(&v_canvas, "canvas")?; let t17945 = "height".to_owned(); let t17946 = Value::Number(200.0); rt.set(&t17944, &t17945, t17946.clone())?; t17946 };
-                            store(&v_ctx, { let t17947 = read(&v_canvas, "canvas")?; let t17948 = "getContext".to_owned(); let t17949 = vec![Value::str("2d")]; rt.call_method(&t17947, &t17948, t17949)? });
-                            let _ = rt.await_value({ let t17950 = rt.global("createImageBitmap")?; let t17951 = vec![read(&v_canvas, "canvas")?]; rt.call(&t17950, Value::Undefined, t17951)? }).await?;
-                            let _ = rt.await_value({ let t17952 = rt.global("createImageBitmap")?; let t17953 = vec![read(&v_canvas, "canvas")?]; rt.call(&t17952, Value::Undefined, t17953)? }).await?;
-                            let _ = { let t17954 = read(&v_ctx, "ctx")?; let t17955 = "beginLayer".to_owned(); let t17956 = vec![]; rt.call_method(&t17954, &t17955, t17956)? };
-                            let _ = rt.await_value({ let t17957 = rt.global("promise_rejects_dom")?; let t17958 = vec![load(&v_t), Value::str("InvalidStateError"), { let t17959 = rt.global("createImageBitmap")?; let t17960 = vec![read(&v_canvas, "canvas")?]; rt.call(&t17959, Value::Undefined, t17960)? }]; rt.call(&t17957, Value::Undefined, t17958)? }).await?;
+                            store(&v_canvas, { let t18088 = rt.global("document")?; let t18089 = "createElement".to_owned(); let t18090 = vec![Value::str("canvas")]; rt.call_method(&t18088, &t18089, t18090)? });
+                            let _ = { let t18091 = read(&v_canvas, "canvas")?; let t18092 = "width".to_owned(); let t18093 = Value::Number(200.0); rt.set(&t18091, &t18092, t18093.clone())?; t18093 };
+                            let _ = { let t18094 = read(&v_canvas, "canvas")?; let t18095 = "height".to_owned(); let t18096 = Value::Number(200.0); rt.set(&t18094, &t18095, t18096.clone())?; t18096 };
+                            store(&v_ctx, { let t18097 = read(&v_canvas, "canvas")?; let t18098 = "getContext".to_owned(); let t18099 = vec![Value::str("2d")]; rt.call_method(&t18097, &t18098, t18099)? });
+                            let _ = rt.await_value({ let t18100 = rt.global("createImageBitmap")?; let t18101 = vec![read(&v_canvas, "canvas")?]; rt.call(&t18100, Value::Undefined, t18101)? }).await?;
+                            let _ = rt.await_value({ let t18102 = rt.global("createImageBitmap")?; let t18103 = vec![read(&v_canvas, "canvas")?]; rt.call(&t18102, Value::Undefined, t18103)? }).await?;
+                            let _ = { let t18104 = read(&v_ctx, "ctx")?; let t18105 = "beginLayer".to_owned(); let t18106 = vec![]; rt.call_method(&t18104, &t18105, t18106)? };
+                            let _ = rt.await_value({ let t18107 = rt.global("promise_rejects_dom")?; let t18108 = vec![load(&v_t), Value::str("InvalidStateError"), { let t18109 = rt.global("createImageBitmap")?; let t18110 = vec![read(&v_canvas, "canvas")?]; rt.call(&t18109, Value::Undefined, t18110)? }]; rt.call(&t18107, Value::Undefined, t18108)? }).await?;
                             Ok(Value::Undefined)
                         })
-                    } }), Value::str("Throws if createImageBitmap is called while layers are open.")]; rt.call(&t17936, Value::Undefined, t17937)? };
-            let _ = { let t17961 = rt.global("promise_test")?; let t17962 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
+                    } }), Value::str("Throws if createImageBitmap is called while layers are open.")]; rt.call(&t18086, Value::Undefined, t18087)? };
+            let _ = { let t18111 = rt.global("promise_test")?; let t18112 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
                         let this_ = this_.clone();
                         let owned_rt = rt.clone();
                         rt.spawn_async(async move {
@@ -516,26 +516,26 @@ fn page_2d_layer_malformed_operations_with_promises() {
                             let v_t = cell(args.get(0).cloned().unwrap_or_default());
                             let v_canvas = binding();
                             let v_ctx = binding();
-                            store(&v_canvas, { let t17963 = rt.global("document")?; let t17964 = "createElement".to_owned(); let t17965 = vec![Value::str("canvas")]; rt.call_method(&t17963, &t17964, t17965)? });
-                            let _ = { let t17966 = read(&v_canvas, "canvas")?; let t17967 = "width".to_owned(); let t17968 = Value::Number(200.0); rt.set(&t17966, &t17967, t17968.clone())?; t17968 };
-                            let _ = { let t17969 = read(&v_canvas, "canvas")?; let t17970 = "height".to_owned(); let t17971 = Value::Number(200.0); rt.set(&t17969, &t17970, t17971.clone())?; t17971 };
-                            store(&v_ctx, { let t17972 = read(&v_canvas, "canvas")?; let t17973 = "getContext".to_owned(); let t17974 = vec![Value::str("2d")]; rt.call_method(&t17972, &t17973, t17974)? });
-                            let _ = rt.await_value({ let t17975 = rt.global("Promise")?; let t17976 = vec![Value::function("", { let v_canvas = v_canvas.clone(); let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
+                            store(&v_canvas, { let t18113 = rt.global("document")?; let t18114 = "createElement".to_owned(); let t18115 = vec![Value::str("canvas")]; rt.call_method(&t18113, &t18114, t18115)? });
+                            let _ = { let t18116 = read(&v_canvas, "canvas")?; let t18117 = "width".to_owned(); let t18118 = Value::Number(200.0); rt.set(&t18116, &t18117, t18118.clone())?; t18118 };
+                            let _ = { let t18119 = read(&v_canvas, "canvas")?; let t18120 = "height".to_owned(); let t18121 = Value::Number(200.0); rt.set(&t18119, &t18120, t18121.clone())?; t18121 };
+                            store(&v_ctx, { let t18122 = read(&v_canvas, "canvas")?; let t18123 = "getContext".to_owned(); let t18124 = vec![Value::str("2d")]; rt.call_method(&t18122, &t18123, t18124)? });
+                            let _ = rt.await_value({ let t18125 = rt.global("Promise")?; let t18126 = vec![Value::function("", { let v_canvas = v_canvas.clone(); let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
                                         let v_resolve = cell(args.get(0).cloned().unwrap_or_default());
-                                        Ok({ let t17977 = read(&v_canvas, "canvas")?; let t17978 = "toBlob".to_owned(); let t17979 = vec![load(&v_resolve)]; rt.call_method(&t17977, &t17978, t17979)? })
-                                    } })]; rt.construct(&t17975, t17976)? }).await?;
-                            let _ = rt.await_value({ let t17980 = rt.global("Promise")?; let t17981 = vec![Value::function("", { let v_canvas = v_canvas.clone(); let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
+                                        Ok({ let t18127 = read(&v_canvas, "canvas")?; let t18128 = "toBlob".to_owned(); let t18129 = vec![load(&v_resolve)]; rt.call_method(&t18127, &t18128, t18129)? })
+                                    } })]; rt.construct(&t18125, t18126)? }).await?;
+                            let _ = rt.await_value({ let t18130 = rt.global("Promise")?; let t18131 = vec![Value::function("", { let v_canvas = v_canvas.clone(); let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
                                         let v_resolve = cell(args.get(0).cloned().unwrap_or_default());
-                                        Ok({ let t17982 = read(&v_canvas, "canvas")?; let t17983 = "toBlob".to_owned(); let t17984 = vec![load(&v_resolve)]; rt.call_method(&t17982, &t17983, t17984)? })
-                                    } })]; rt.construct(&t17980, t17981)? }).await?;
-                            let _ = { let t17985 = read(&v_ctx, "ctx")?; let t17986 = "beginLayer".to_owned(); let t17987 = vec![]; rt.call_method(&t17985, &t17986, t17987)? };
-                            let _ = rt.await_value({ let t17988 = rt.global("promise_rejects_dom")?; let t17989 = vec![load(&v_t), Value::str("InvalidStateError"), { let t17990 = rt.global("Promise")?; let t17991 = vec![Value::function("", { let v_canvas = v_canvas.clone(); let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
+                                        Ok({ let t18132 = read(&v_canvas, "canvas")?; let t18133 = "toBlob".to_owned(); let t18134 = vec![load(&v_resolve)]; rt.call_method(&t18132, &t18133, t18134)? })
+                                    } })]; rt.construct(&t18130, t18131)? }).await?;
+                            let _ = { let t18135 = read(&v_ctx, "ctx")?; let t18136 = "beginLayer".to_owned(); let t18137 = vec![]; rt.call_method(&t18135, &t18136, t18137)? };
+                            let _ = rt.await_value({ let t18138 = rt.global("promise_rejects_dom")?; let t18139 = vec![load(&v_t), Value::str("InvalidStateError"), { let t18140 = rt.global("Promise")?; let t18141 = vec![Value::function("", { let v_canvas = v_canvas.clone(); let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
                                             let v_resolve = cell(args.get(0).cloned().unwrap_or_default());
-                                            Ok({ let t17992 = read(&v_canvas, "canvas")?; let t17993 = "toBlob".to_owned(); let t17994 = vec![load(&v_resolve)]; rt.call_method(&t17992, &t17993, t17994)? })
-                                        } })]; rt.construct(&t17990, t17991)? }]; rt.call(&t17988, Value::Undefined, t17989)? }).await?;
+                                            Ok({ let t18142 = read(&v_canvas, "canvas")?; let t18143 = "toBlob".to_owned(); let t18144 = vec![load(&v_resolve)]; rt.call_method(&t18142, &t18143, t18144)? })
+                                        } })]; rt.construct(&t18140, t18141)? }]; rt.call(&t18138, Value::Undefined, t18139)? }).await?;
                             Ok(Value::Undefined)
                         })
-                    } }), Value::str("Throws if toBlob is called while layers are open.")]; rt.call(&t17961, Value::Undefined, t17962)? };
+                    } }), Value::str("Throws if toBlob is called while layers are open.")]; rt.call(&t18111, Value::Undefined, t18112)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -555,96 +555,96 @@ fn page_2d_layer_malformed_operations() {
         let e1 = match rt.element("h1", &[], None) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(error) = rt.text("2d.layer.malformed-operations", Some(&e1)) { rt.unsupported_page(&format!("{error:?}")); return; }
         if let Err(thrown) = (|| -> Res {
-            let _ = { let t17995 = rt.global("test")?; let t17996 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
+            let _ = { let t18145 = rt.global("test")?; let t18146 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
                         let v_t = cell(args.get(0).cloned().unwrap_or_default());
                         let v_canvas = binding();
                         let v_ctx = binding();
-                        store(&v_canvas, { let t17997 = rt.global("document")?; let t17998 = "createElement".to_owned(); let t17999 = vec![Value::str("canvas")]; rt.call_method(&t17997, &t17998, t17999)? });
-                        let _ = { let t18000 = read(&v_canvas, "canvas")?; let t18001 = "width".to_owned(); let t18002 = Value::Number(200.0); rt.set(&t18000, &t18001, t18002.clone())?; t18002 };
-                        let _ = { let t18003 = read(&v_canvas, "canvas")?; let t18004 = "height".to_owned(); let t18005 = Value::Number(200.0); rt.set(&t18003, &t18004, t18005.clone())?; t18005 };
-                        store(&v_ctx, { let t18006 = read(&v_canvas, "canvas")?; let t18007 = "getContext".to_owned(); let t18008 = vec![Value::str("2d")]; rt.call_method(&t18006, &t18007, t18008)? });
-                        let _ = { let t18009 = read(&v_ctx, "ctx")?; let t18010 = "createPattern".to_owned(); let t18011 = vec![read(&v_canvas, "canvas")?, Value::str("repeat")]; rt.call_method(&t18009, &t18010, t18011)? };
-                        let _ = { let t18012 = read(&v_ctx, "ctx")?; let t18013 = "createPattern".to_owned(); let t18014 = vec![read(&v_canvas, "canvas")?, Value::str("repeat")]; rt.call_method(&t18012, &t18013, t18014)? };
-                        let _ = { let t18015 = read(&v_ctx, "ctx")?; let t18016 = "beginLayer".to_owned(); let t18017 = vec![]; rt.call_method(&t18015, &t18016, t18017)? };
-                        let _ = { let t18018 = rt.global("assert_throws_dom")?; let t18019 = vec![Value::str("InvalidStateError"), Value::function("", { let v_canvas = v_canvas.clone(); let v_ctx = v_ctx.clone(); let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
-                                    Ok({ let t18020 = read(&v_ctx, "ctx")?; let t18021 = "createPattern".to_owned(); let t18022 = vec![read(&v_canvas, "canvas")?, Value::str("repeat")]; rt.call_method(&t18020, &t18021, t18022)? })
-                                } })]; rt.call(&t18018, Value::Undefined, t18019)? };
+                        store(&v_canvas, { let t18147 = rt.global("document")?; let t18148 = "createElement".to_owned(); let t18149 = vec![Value::str("canvas")]; rt.call_method(&t18147, &t18148, t18149)? });
+                        let _ = { let t18150 = read(&v_canvas, "canvas")?; let t18151 = "width".to_owned(); let t18152 = Value::Number(200.0); rt.set(&t18150, &t18151, t18152.clone())?; t18152 };
+                        let _ = { let t18153 = read(&v_canvas, "canvas")?; let t18154 = "height".to_owned(); let t18155 = Value::Number(200.0); rt.set(&t18153, &t18154, t18155.clone())?; t18155 };
+                        store(&v_ctx, { let t18156 = read(&v_canvas, "canvas")?; let t18157 = "getContext".to_owned(); let t18158 = vec![Value::str("2d")]; rt.call_method(&t18156, &t18157, t18158)? });
+                        let _ = { let t18159 = read(&v_ctx, "ctx")?; let t18160 = "createPattern".to_owned(); let t18161 = vec![read(&v_canvas, "canvas")?, Value::str("repeat")]; rt.call_method(&t18159, &t18160, t18161)? };
+                        let _ = { let t18162 = read(&v_ctx, "ctx")?; let t18163 = "createPattern".to_owned(); let t18164 = vec![read(&v_canvas, "canvas")?, Value::str("repeat")]; rt.call_method(&t18162, &t18163, t18164)? };
+                        let _ = { let t18165 = read(&v_ctx, "ctx")?; let t18166 = "beginLayer".to_owned(); let t18167 = vec![]; rt.call_method(&t18165, &t18166, t18167)? };
+                        let _ = { let t18168 = rt.global("assert_throws_dom")?; let t18169 = vec![Value::str("InvalidStateError"), Value::function("", { let v_canvas = v_canvas.clone(); let v_ctx = v_ctx.clone(); let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
+                                    Ok({ let t18170 = read(&v_ctx, "ctx")?; let t18171 = "createPattern".to_owned(); let t18172 = vec![read(&v_canvas, "canvas")?, Value::str("repeat")]; rt.call_method(&t18170, &t18171, t18172)? })
+                                } })]; rt.call(&t18168, Value::Undefined, t18169)? };
                         Ok(Value::Undefined)
-                    } }), Value::str("Throws if createPattern is called while layers are open.")]; rt.call(&t17995, Value::Undefined, t17996)? };
-            let _ = { let t18023 = rt.global("test")?; let t18024 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
+                    } }), Value::str("Throws if createPattern is called while layers are open.")]; rt.call(&t18145, Value::Undefined, t18146)? };
+            let _ = { let t18173 = rt.global("test")?; let t18174 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
                         let v_t = cell(args.get(0).cloned().unwrap_or_default());
                         let v_canvas = binding();
                         let v_ctx = binding();
                         let v_canvas2 = binding();
                         let v_ctx2 = binding();
-                        store(&v_canvas, { let t18025 = rt.global("document")?; let t18026 = "createElement".to_owned(); let t18027 = vec![Value::str("canvas")]; rt.call_method(&t18025, &t18026, t18027)? });
-                        let _ = { let t18028 = read(&v_canvas, "canvas")?; let t18029 = "width".to_owned(); let t18030 = Value::Number(200.0); rt.set(&t18028, &t18029, t18030.clone())?; t18030 };
-                        let _ = { let t18031 = read(&v_canvas, "canvas")?; let t18032 = "height".to_owned(); let t18033 = Value::Number(200.0); rt.set(&t18031, &t18032, t18033.clone())?; t18033 };
-                        store(&v_ctx, { let t18034 = read(&v_canvas, "canvas")?; let t18035 = "getContext".to_owned(); let t18036 = vec![Value::str("2d")]; rt.call_method(&t18034, &t18035, t18036)? });
-                        store(&v_canvas2, { let t18037 = rt.global("OffscreenCanvas")?; let t18038 = vec![Value::Number(200.0), Value::Number(200.0)]; rt.construct(&t18037, t18038)? });
-                        store(&v_ctx2, { let t18039 = read(&v_canvas2, "canvas2")?; let t18040 = "getContext".to_owned(); let t18041 = vec![Value::str("2d")]; rt.call_method(&t18039, &t18040, t18041)? });
-                        let _ = { let t18042 = read(&v_ctx2, "ctx2")?; let t18043 = "drawImage".to_owned(); let t18044 = vec![read(&v_canvas, "canvas")?, Value::Number(0.0), Value::Number(0.0)]; rt.call_method(&t18042, &t18043, t18044)? };
-                        let _ = { let t18045 = read(&v_ctx2, "ctx2")?; let t18046 = "drawImage".to_owned(); let t18047 = vec![read(&v_canvas, "canvas")?, Value::Number(0.0), Value::Number(0.0)]; rt.call_method(&t18045, &t18046, t18047)? };
-                        let _ = { let t18048 = read(&v_ctx, "ctx")?; let t18049 = "beginLayer".to_owned(); let t18050 = vec![]; rt.call_method(&t18048, &t18049, t18050)? };
-                        let _ = { let t18051 = rt.global("assert_throws_dom")?; let t18052 = vec![Value::str("InvalidStateError"), Value::function("", { let v_canvas = v_canvas.clone(); let v_ctx2 = v_ctx2.clone(); let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
-                                    Ok({ let t18053 = read(&v_ctx2, "ctx2")?; let t18054 = "drawImage".to_owned(); let t18055 = vec![read(&v_canvas, "canvas")?, Value::Number(0.0), Value::Number(0.0)]; rt.call_method(&t18053, &t18054, t18055)? })
-                                } })]; rt.call(&t18051, Value::Undefined, t18052)? };
+                        store(&v_canvas, { let t18175 = rt.global("document")?; let t18176 = "createElement".to_owned(); let t18177 = vec![Value::str("canvas")]; rt.call_method(&t18175, &t18176, t18177)? });
+                        let _ = { let t18178 = read(&v_canvas, "canvas")?; let t18179 = "width".to_owned(); let t18180 = Value::Number(200.0); rt.set(&t18178, &t18179, t18180.clone())?; t18180 };
+                        let _ = { let t18181 = read(&v_canvas, "canvas")?; let t18182 = "height".to_owned(); let t18183 = Value::Number(200.0); rt.set(&t18181, &t18182, t18183.clone())?; t18183 };
+                        store(&v_ctx, { let t18184 = read(&v_canvas, "canvas")?; let t18185 = "getContext".to_owned(); let t18186 = vec![Value::str("2d")]; rt.call_method(&t18184, &t18185, t18186)? });
+                        store(&v_canvas2, { let t18187 = rt.global("OffscreenCanvas")?; let t18188 = vec![Value::Number(200.0), Value::Number(200.0)]; rt.construct(&t18187, t18188)? });
+                        store(&v_ctx2, { let t18189 = read(&v_canvas2, "canvas2")?; let t18190 = "getContext".to_owned(); let t18191 = vec![Value::str("2d")]; rt.call_method(&t18189, &t18190, t18191)? });
+                        let _ = { let t18192 = read(&v_ctx2, "ctx2")?; let t18193 = "drawImage".to_owned(); let t18194 = vec![read(&v_canvas, "canvas")?, Value::Number(0.0), Value::Number(0.0)]; rt.call_method(&t18192, &t18193, t18194)? };
+                        let _ = { let t18195 = read(&v_ctx2, "ctx2")?; let t18196 = "drawImage".to_owned(); let t18197 = vec![read(&v_canvas, "canvas")?, Value::Number(0.0), Value::Number(0.0)]; rt.call_method(&t18195, &t18196, t18197)? };
+                        let _ = { let t18198 = read(&v_ctx, "ctx")?; let t18199 = "beginLayer".to_owned(); let t18200 = vec![]; rt.call_method(&t18198, &t18199, t18200)? };
+                        let _ = { let t18201 = rt.global("assert_throws_dom")?; let t18202 = vec![Value::str("InvalidStateError"), Value::function("", { let v_canvas = v_canvas.clone(); let v_ctx2 = v_ctx2.clone(); let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
+                                    Ok({ let t18203 = read(&v_ctx2, "ctx2")?; let t18204 = "drawImage".to_owned(); let t18205 = vec![read(&v_canvas, "canvas")?, Value::Number(0.0), Value::Number(0.0)]; rt.call_method(&t18203, &t18204, t18205)? })
+                                } })]; rt.call(&t18201, Value::Undefined, t18202)? };
                         Ok(Value::Undefined)
-                    } }), Value::str("Throws if drawImage is called while layers are open.")]; rt.call(&t18023, Value::Undefined, t18024)? };
-            let _ = { let t18056 = rt.global("test")?; let t18057 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
+                    } }), Value::str("Throws if drawImage is called while layers are open.")]; rt.call(&t18173, Value::Undefined, t18174)? };
+            let _ = { let t18206 = rt.global("test")?; let t18207 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
                         let v_t = cell(args.get(0).cloned().unwrap_or_default());
                         let v_canvas = binding();
                         let v_ctx = binding();
-                        store(&v_canvas, { let t18058 = rt.global("document")?; let t18059 = "createElement".to_owned(); let t18060 = vec![Value::str("canvas")]; rt.call_method(&t18058, &t18059, t18060)? });
-                        let _ = { let t18061 = read(&v_canvas, "canvas")?; let t18062 = "width".to_owned(); let t18063 = Value::Number(200.0); rt.set(&t18061, &t18062, t18063.clone())?; t18063 };
-                        let _ = { let t18064 = read(&v_canvas, "canvas")?; let t18065 = "height".to_owned(); let t18066 = Value::Number(200.0); rt.set(&t18064, &t18065, t18066.clone())?; t18066 };
-                        store(&v_ctx, { let t18067 = read(&v_canvas, "canvas")?; let t18068 = "getContext".to_owned(); let t18069 = vec![Value::str("2d")]; rt.call_method(&t18067, &t18068, t18069)? });
-                        let _ = { let t18070 = read(&v_ctx, "ctx")?; let t18071 = "getImageData".to_owned(); let t18072 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(200.0), Value::Number(200.0)]; rt.call_method(&t18070, &t18071, t18072)? };
-                        let _ = { let t18073 = read(&v_ctx, "ctx")?; let t18074 = "getImageData".to_owned(); let t18075 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(200.0), Value::Number(200.0)]; rt.call_method(&t18073, &t18074, t18075)? };
-                        let _ = { let t18076 = read(&v_ctx, "ctx")?; let t18077 = "beginLayer".to_owned(); let t18078 = vec![]; rt.call_method(&t18076, &t18077, t18078)? };
-                        let _ = { let t18079 = rt.global("assert_throws_dom")?; let t18080 = vec![Value::str("InvalidStateError"), Value::function("", { let v_ctx = v_ctx.clone(); let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
-                                    Ok({ let t18081 = read(&v_ctx, "ctx")?; let t18082 = "getImageData".to_owned(); let t18083 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(200.0), Value::Number(200.0)]; rt.call_method(&t18081, &t18082, t18083)? })
-                                } })]; rt.call(&t18079, Value::Undefined, t18080)? };
+                        store(&v_canvas, { let t18208 = rt.global("document")?; let t18209 = "createElement".to_owned(); let t18210 = vec![Value::str("canvas")]; rt.call_method(&t18208, &t18209, t18210)? });
+                        let _ = { let t18211 = read(&v_canvas, "canvas")?; let t18212 = "width".to_owned(); let t18213 = Value::Number(200.0); rt.set(&t18211, &t18212, t18213.clone())?; t18213 };
+                        let _ = { let t18214 = read(&v_canvas, "canvas")?; let t18215 = "height".to_owned(); let t18216 = Value::Number(200.0); rt.set(&t18214, &t18215, t18216.clone())?; t18216 };
+                        store(&v_ctx, { let t18217 = read(&v_canvas, "canvas")?; let t18218 = "getContext".to_owned(); let t18219 = vec![Value::str("2d")]; rt.call_method(&t18217, &t18218, t18219)? });
+                        let _ = { let t18220 = read(&v_ctx, "ctx")?; let t18221 = "getImageData".to_owned(); let t18222 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(200.0), Value::Number(200.0)]; rt.call_method(&t18220, &t18221, t18222)? };
+                        let _ = { let t18223 = read(&v_ctx, "ctx")?; let t18224 = "getImageData".to_owned(); let t18225 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(200.0), Value::Number(200.0)]; rt.call_method(&t18223, &t18224, t18225)? };
+                        let _ = { let t18226 = read(&v_ctx, "ctx")?; let t18227 = "beginLayer".to_owned(); let t18228 = vec![]; rt.call_method(&t18226, &t18227, t18228)? };
+                        let _ = { let t18229 = rt.global("assert_throws_dom")?; let t18230 = vec![Value::str("InvalidStateError"), Value::function("", { let v_ctx = v_ctx.clone(); let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
+                                    Ok({ let t18231 = read(&v_ctx, "ctx")?; let t18232 = "getImageData".to_owned(); let t18233 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(200.0), Value::Number(200.0)]; rt.call_method(&t18231, &t18232, t18233)? })
+                                } })]; rt.call(&t18229, Value::Undefined, t18230)? };
                         Ok(Value::Undefined)
-                    } }), Value::str("Throws if getImageData is called while layers are open.")]; rt.call(&t18056, Value::Undefined, t18057)? };
-            let _ = { let t18084 = rt.global("test")?; let t18085 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
+                    } }), Value::str("Throws if getImageData is called while layers are open.")]; rt.call(&t18206, Value::Undefined, t18207)? };
+            let _ = { let t18234 = rt.global("test")?; let t18235 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
                         let v_t = cell(args.get(0).cloned().unwrap_or_default());
                         let v_canvas = binding();
                         let v_ctx = binding();
                         let v_canvas2 = binding();
                         let v_ctx2 = binding();
                         let v_data = binding();
-                        store(&v_canvas, { let t18086 = rt.global("document")?; let t18087 = "createElement".to_owned(); let t18088 = vec![Value::str("canvas")]; rt.call_method(&t18086, &t18087, t18088)? });
-                        let _ = { let t18089 = read(&v_canvas, "canvas")?; let t18090 = "width".to_owned(); let t18091 = Value::Number(200.0); rt.set(&t18089, &t18090, t18091.clone())?; t18091 };
-                        let _ = { let t18092 = read(&v_canvas, "canvas")?; let t18093 = "height".to_owned(); let t18094 = Value::Number(200.0); rt.set(&t18092, &t18093, t18094.clone())?; t18094 };
-                        store(&v_ctx, { let t18095 = read(&v_canvas, "canvas")?; let t18096 = "getContext".to_owned(); let t18097 = vec![Value::str("2d")]; rt.call_method(&t18095, &t18096, t18097)? });
-                        store(&v_canvas2, { let t18098 = rt.global("OffscreenCanvas")?; let t18099 = vec![Value::Number(200.0), Value::Number(200.0)]; rt.construct(&t18098, t18099)? });
-                        store(&v_ctx2, { let t18100 = read(&v_canvas2, "canvas2")?; let t18101 = "getContext".to_owned(); let t18102 = vec![Value::str("2d")]; rt.call_method(&t18100, &t18101, t18102)? });
-                        store(&v_data, { let t18103 = read(&v_ctx2, "ctx2")?; let t18104 = "getImageData".to_owned(); let t18105 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(1.0), Value::Number(1.0)]; rt.call_method(&t18103, &t18104, t18105)? });
-                        let _ = { let t18106 = read(&v_ctx, "ctx")?; let t18107 = "putImageData".to_owned(); let t18108 = vec![read(&v_data, "data")?, Value::Number(0.0), Value::Number(0.0)]; rt.call_method(&t18106, &t18107, t18108)? };
-                        let _ = { let t18109 = read(&v_ctx, "ctx")?; let t18110 = "putImageData".to_owned(); let t18111 = vec![read(&v_data, "data")?, Value::Number(0.0), Value::Number(0.0)]; rt.call_method(&t18109, &t18110, t18111)? };
-                        let _ = { let t18112 = read(&v_ctx, "ctx")?; let t18113 = "beginLayer".to_owned(); let t18114 = vec![]; rt.call_method(&t18112, &t18113, t18114)? };
-                        let _ = { let t18115 = rt.global("assert_throws_dom")?; let t18116 = vec![Value::str("InvalidStateError"), Value::function("", { let v_ctx = v_ctx.clone(); let v_data = v_data.clone(); let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
-                                    Ok({ let t18117 = read(&v_ctx, "ctx")?; let t18118 = "putImageData".to_owned(); let t18119 = vec![read(&v_data, "data")?, Value::Number(0.0), Value::Number(0.0)]; rt.call_method(&t18117, &t18118, t18119)? })
-                                } })]; rt.call(&t18115, Value::Undefined, t18116)? };
+                        store(&v_canvas, { let t18236 = rt.global("document")?; let t18237 = "createElement".to_owned(); let t18238 = vec![Value::str("canvas")]; rt.call_method(&t18236, &t18237, t18238)? });
+                        let _ = { let t18239 = read(&v_canvas, "canvas")?; let t18240 = "width".to_owned(); let t18241 = Value::Number(200.0); rt.set(&t18239, &t18240, t18241.clone())?; t18241 };
+                        let _ = { let t18242 = read(&v_canvas, "canvas")?; let t18243 = "height".to_owned(); let t18244 = Value::Number(200.0); rt.set(&t18242, &t18243, t18244.clone())?; t18244 };
+                        store(&v_ctx, { let t18245 = read(&v_canvas, "canvas")?; let t18246 = "getContext".to_owned(); let t18247 = vec![Value::str("2d")]; rt.call_method(&t18245, &t18246, t18247)? });
+                        store(&v_canvas2, { let t18248 = rt.global("OffscreenCanvas")?; let t18249 = vec![Value::Number(200.0), Value::Number(200.0)]; rt.construct(&t18248, t18249)? });
+                        store(&v_ctx2, { let t18250 = read(&v_canvas2, "canvas2")?; let t18251 = "getContext".to_owned(); let t18252 = vec![Value::str("2d")]; rt.call_method(&t18250, &t18251, t18252)? });
+                        store(&v_data, { let t18253 = read(&v_ctx2, "ctx2")?; let t18254 = "getImageData".to_owned(); let t18255 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(1.0), Value::Number(1.0)]; rt.call_method(&t18253, &t18254, t18255)? });
+                        let _ = { let t18256 = read(&v_ctx, "ctx")?; let t18257 = "putImageData".to_owned(); let t18258 = vec![read(&v_data, "data")?, Value::Number(0.0), Value::Number(0.0)]; rt.call_method(&t18256, &t18257, t18258)? };
+                        let _ = { let t18259 = read(&v_ctx, "ctx")?; let t18260 = "putImageData".to_owned(); let t18261 = vec![read(&v_data, "data")?, Value::Number(0.0), Value::Number(0.0)]; rt.call_method(&t18259, &t18260, t18261)? };
+                        let _ = { let t18262 = read(&v_ctx, "ctx")?; let t18263 = "beginLayer".to_owned(); let t18264 = vec![]; rt.call_method(&t18262, &t18263, t18264)? };
+                        let _ = { let t18265 = rt.global("assert_throws_dom")?; let t18266 = vec![Value::str("InvalidStateError"), Value::function("", { let v_ctx = v_ctx.clone(); let v_data = v_data.clone(); let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
+                                    Ok({ let t18267 = read(&v_ctx, "ctx")?; let t18268 = "putImageData".to_owned(); let t18269 = vec![read(&v_data, "data")?, Value::Number(0.0), Value::Number(0.0)]; rt.call_method(&t18267, &t18268, t18269)? })
+                                } })]; rt.call(&t18265, Value::Undefined, t18266)? };
                         Ok(Value::Undefined)
-                    } }), Value::str("Throws if putImageData is called while layers are open.")]; rt.call(&t18084, Value::Undefined, t18085)? };
-            let _ = { let t18120 = rt.global("test")?; let t18121 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
+                    } }), Value::str("Throws if putImageData is called while layers are open.")]; rt.call(&t18234, Value::Undefined, t18235)? };
+            let _ = { let t18270 = rt.global("test")?; let t18271 = vec![Value::function("", { let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
                         let v_t = cell(args.get(0).cloned().unwrap_or_default());
                         let v_canvas = binding();
                         let v_ctx = binding();
-                        store(&v_canvas, { let t18122 = rt.global("document")?; let t18123 = "createElement".to_owned(); let t18124 = vec![Value::str("canvas")]; rt.call_method(&t18122, &t18123, t18124)? });
-                        let _ = { let t18125 = read(&v_canvas, "canvas")?; let t18126 = "width".to_owned(); let t18127 = Value::Number(200.0); rt.set(&t18125, &t18126, t18127.clone())?; t18127 };
-                        let _ = { let t18128 = read(&v_canvas, "canvas")?; let t18129 = "height".to_owned(); let t18130 = Value::Number(200.0); rt.set(&t18128, &t18129, t18130.clone())?; t18130 };
-                        store(&v_ctx, { let t18131 = read(&v_canvas, "canvas")?; let t18132 = "getContext".to_owned(); let t18133 = vec![Value::str("2d")]; rt.call_method(&t18131, &t18132, t18133)? });
-                        let _ = { let t18134 = read(&v_canvas, "canvas")?; let t18135 = "toDataURL".to_owned(); let t18136 = vec![]; rt.call_method(&t18134, &t18135, t18136)? };
-                        let _ = { let t18137 = read(&v_canvas, "canvas")?; let t18138 = "toDataURL".to_owned(); let t18139 = vec![]; rt.call_method(&t18137, &t18138, t18139)? };
-                        let _ = { let t18140 = read(&v_ctx, "ctx")?; let t18141 = "beginLayer".to_owned(); let t18142 = vec![]; rt.call_method(&t18140, &t18141, t18142)? };
-                        let _ = { let t18143 = rt.global("assert_throws_dom")?; let t18144 = vec![Value::str("InvalidStateError"), Value::function("", { let v_canvas = v_canvas.clone(); let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
-                                    Ok({ let t18145 = read(&v_canvas, "canvas")?; let t18146 = "toDataURL".to_owned(); let t18147 = vec![]; rt.call_method(&t18145, &t18146, t18147)? })
-                                } })]; rt.call(&t18143, Value::Undefined, t18144)? };
+                        store(&v_canvas, { let t18272 = rt.global("document")?; let t18273 = "createElement".to_owned(); let t18274 = vec![Value::str("canvas")]; rt.call_method(&t18272, &t18273, t18274)? });
+                        let _ = { let t18275 = read(&v_canvas, "canvas")?; let t18276 = "width".to_owned(); let t18277 = Value::Number(200.0); rt.set(&t18275, &t18276, t18277.clone())?; t18277 };
+                        let _ = { let t18278 = read(&v_canvas, "canvas")?; let t18279 = "height".to_owned(); let t18280 = Value::Number(200.0); rt.set(&t18278, &t18279, t18280.clone())?; t18280 };
+                        store(&v_ctx, { let t18281 = read(&v_canvas, "canvas")?; let t18282 = "getContext".to_owned(); let t18283 = vec![Value::str("2d")]; rt.call_method(&t18281, &t18282, t18283)? });
+                        let _ = { let t18284 = read(&v_canvas, "canvas")?; let t18285 = "toDataURL".to_owned(); let t18286 = vec![]; rt.call_method(&t18284, &t18285, t18286)? };
+                        let _ = { let t18287 = read(&v_canvas, "canvas")?; let t18288 = "toDataURL".to_owned(); let t18289 = vec![]; rt.call_method(&t18287, &t18288, t18289)? };
+                        let _ = { let t18290 = read(&v_ctx, "ctx")?; let t18291 = "beginLayer".to_owned(); let t18292 = vec![]; rt.call_method(&t18290, &t18291, t18292)? };
+                        let _ = { let t18293 = rt.global("assert_throws_dom")?; let t18294 = vec![Value::str("InvalidStateError"), Value::function("", { let v_canvas = v_canvas.clone(); let this_ = this_.clone(); move |rt: &Rt, _this: Value, args: Vec<Value>| -> Res {
+                                    Ok({ let t18295 = read(&v_canvas, "canvas")?; let t18296 = "toDataURL".to_owned(); let t18297 = vec![]; rt.call_method(&t18295, &t18296, t18297)? })
+                                } })]; rt.call(&t18293, Value::Undefined, t18294)? };
                         Ok(Value::Undefined)
-                    } }), Value::str("Throws if toDataURL is called while layers are open.")]; rt.call(&t18120, Value::Undefined, t18121)? };
+                    } }), Value::str("Throws if toDataURL is called while layers are open.")]; rt.call(&t18270, Value::Undefined, t18271)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -674,14 +674,14 @@ fn page_2d_layer_valid_calls_beginlayer_endlayer() {
         if let Err(error) = rt.text("FAIL (fallback content)", Some(&e5)) { rt.unsupported_page(&format!("{error:?}")); return; }
         let e6 = match rt.element("ul", &[("id", "d")], None) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t18148 = rt.global("async_test")?; let t18149 = vec![Value::str("No exception raised on beginLayer() + endLayer().")]; rt.call(&t18148, Value::Undefined, t18149)? });
-            let _ = { let t18150 = rt.global("_addTest")?; let t18151 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t18298 = rt.global("async_test")?; let t18299 = vec![Value::str("No exception raised on beginLayer() + endLayer().")]; rt.call(&t18298, Value::Undefined, t18299)? });
+            let _ = { let t18300 = rt.global("_addTest")?; let t18301 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
-                        let _ = { let t18152 = load(&v_ctx); let t18153 = "beginLayer".to_owned(); let t18154 = vec![]; rt.call_method(&t18152, &t18153, t18154)? };
-                        let _ = { let t18155 = load(&v_ctx); let t18156 = "save".to_owned(); let t18157 = vec![]; rt.call_method(&t18155, &t18156, t18157)? };
+                        let _ = { let t18302 = load(&v_ctx); let t18303 = "beginLayer".to_owned(); let t18304 = vec![]; rt.call_method(&t18302, &t18303, t18304)? };
+                        let _ = { let t18305 = load(&v_ctx); let t18306 = "save".to_owned(); let t18307 = vec![]; rt.call_method(&t18305, &t18306, t18307)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t18150, Value::Undefined, t18151)? };
+                    } })]; rt.call(&t18300, Value::Undefined, t18301)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -711,14 +711,14 @@ fn page_2d_layer_valid_calls_beginlayer_save() {
         if let Err(error) = rt.text("FAIL (fallback content)", Some(&e5)) { rt.unsupported_page(&format!("{error:?}")); return; }
         let e6 = match rt.element("ul", &[("id", "d")], None) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t18158 = rt.global("async_test")?; let t18159 = vec![Value::str("No exception raised on beginLayer() + save().")]; rt.call(&t18158, Value::Undefined, t18159)? });
-            let _ = { let t18160 = rt.global("_addTest")?; let t18161 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t18308 = rt.global("async_test")?; let t18309 = vec![Value::str("No exception raised on beginLayer() + save().")]; rt.call(&t18308, Value::Undefined, t18309)? });
+            let _ = { let t18310 = rt.global("_addTest")?; let t18311 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
-                        let _ = { let t18162 = load(&v_ctx); let t18163 = "beginLayer".to_owned(); let t18164 = vec![]; rt.call_method(&t18162, &t18163, t18164)? };
-                        let _ = { let t18165 = load(&v_ctx); let t18166 = "save".to_owned(); let t18167 = vec![]; rt.call_method(&t18165, &t18166, t18167)? };
+                        let _ = { let t18312 = load(&v_ctx); let t18313 = "beginLayer".to_owned(); let t18314 = vec![]; rt.call_method(&t18312, &t18313, t18314)? };
+                        let _ = { let t18315 = load(&v_ctx); let t18316 = "save".to_owned(); let t18317 = vec![]; rt.call_method(&t18315, &t18316, t18317)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t18160, Value::Undefined, t18161)? };
+                    } })]; rt.call(&t18310, Value::Undefined, t18311)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -748,13 +748,13 @@ fn page_2d_layer_valid_calls_beginlayer() {
         if let Err(error) = rt.text("FAIL (fallback content)", Some(&e5)) { rt.unsupported_page(&format!("{error:?}")); return; }
         let e6 = match rt.element("ul", &[("id", "d")], None) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t18168 = rt.global("async_test")?; let t18169 = vec![Value::str("No exception raised on lone beginLayer() calls.")]; rt.call(&t18168, Value::Undefined, t18169)? });
-            let _ = { let t18170 = rt.global("_addTest")?; let t18171 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t18318 = rt.global("async_test")?; let t18319 = vec![Value::str("No exception raised on lone beginLayer() calls.")]; rt.call(&t18318, Value::Undefined, t18319)? });
+            let _ = { let t18320 = rt.global("_addTest")?; let t18321 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
-                        let _ = { let t18172 = load(&v_ctx); let t18173 = "beginLayer".to_owned(); let t18174 = vec![]; rt.call_method(&t18172, &t18173, t18174)? };
+                        let _ = { let t18322 = load(&v_ctx); let t18323 = "beginLayer".to_owned(); let t18324 = vec![]; rt.call_method(&t18322, &t18323, t18324)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t18170, Value::Undefined, t18171)? };
+                    } })]; rt.call(&t18320, Value::Undefined, t18321)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -784,13 +784,13 @@ fn page_2d_layer_valid_calls_restore() {
         if let Err(error) = rt.text("FAIL (fallback content)", Some(&e5)) { rt.unsupported_page(&format!("{error:?}")); return; }
         let e6 = match rt.element("ul", &[("id", "d")], None) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t18175 = rt.global("async_test")?; let t18176 = vec![Value::str("No exception raised on lone restore() calls.")]; rt.call(&t18175, Value::Undefined, t18176)? });
-            let _ = { let t18177 = rt.global("_addTest")?; let t18178 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t18325 = rt.global("async_test")?; let t18326 = vec![Value::str("No exception raised on lone restore() calls.")]; rt.call(&t18325, Value::Undefined, t18326)? });
+            let _ = { let t18327 = rt.global("_addTest")?; let t18328 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
-                        let _ = { let t18179 = load(&v_ctx); let t18180 = "restore".to_owned(); let t18181 = vec![]; rt.call_method(&t18179, &t18180, t18181)? };
+                        let _ = { let t18329 = load(&v_ctx); let t18330 = "restore".to_owned(); let t18331 = vec![]; rt.call_method(&t18329, &t18330, t18331)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t18177, Value::Undefined, t18178)? };
+                    } })]; rt.call(&t18327, Value::Undefined, t18328)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -820,14 +820,14 @@ fn page_2d_layer_valid_calls_save_beginlayer() {
         if let Err(error) = rt.text("FAIL (fallback content)", Some(&e5)) { rt.unsupported_page(&format!("{error:?}")); return; }
         let e6 = match rt.element("ul", &[("id", "d")], None) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t18182 = rt.global("async_test")?; let t18183 = vec![Value::str("No exception raised on save() + beginLayer().")]; rt.call(&t18182, Value::Undefined, t18183)? });
-            let _ = { let t18184 = rt.global("_addTest")?; let t18185 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t18332 = rt.global("async_test")?; let t18333 = vec![Value::str("No exception raised on save() + beginLayer().")]; rt.call(&t18332, Value::Undefined, t18333)? });
+            let _ = { let t18334 = rt.global("_addTest")?; let t18335 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
-                        let _ = { let t18186 = load(&v_ctx); let t18187 = "save".to_owned(); let t18188 = vec![]; rt.call_method(&t18186, &t18187, t18188)? };
-                        let _ = { let t18189 = load(&v_ctx); let t18190 = "beginLayer".to_owned(); let t18191 = vec![]; rt.call_method(&t18189, &t18190, t18191)? };
+                        let _ = { let t18336 = load(&v_ctx); let t18337 = "save".to_owned(); let t18338 = vec![]; rt.call_method(&t18336, &t18337, t18338)? };
+                        let _ = { let t18339 = load(&v_ctx); let t18340 = "beginLayer".to_owned(); let t18341 = vec![]; rt.call_method(&t18339, &t18340, t18341)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t18184, Value::Undefined, t18185)? };
+                    } })]; rt.call(&t18334, Value::Undefined, t18335)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -857,13 +857,13 @@ fn page_2d_layer_valid_calls_save() {
         if let Err(error) = rt.text("FAIL (fallback content)", Some(&e5)) { rt.unsupported_page(&format!("{error:?}")); return; }
         let e6 = match rt.element("ul", &[("id", "d")], None) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t18192 = rt.global("async_test")?; let t18193 = vec![Value::str("No exception raised on lone save() calls.")]; rt.call(&t18192, Value::Undefined, t18193)? });
-            let _ = { let t18194 = rt.global("_addTest")?; let t18195 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t18342 = rt.global("async_test")?; let t18343 = vec![Value::str("No exception raised on lone save() calls.")]; rt.call(&t18342, Value::Undefined, t18343)? });
+            let _ = { let t18344 = rt.global("_addTest")?; let t18345 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
-                        let _ = { let t18196 = load(&v_ctx); let t18197 = "save".to_owned(); let t18198 = vec![]; rt.call_method(&t18196, &t18197, t18198)? };
+                        let _ = { let t18346 = load(&v_ctx); let t18347 = "save".to_owned(); let t18348 = vec![]; rt.call_method(&t18346, &t18347, t18348)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t18194, Value::Undefined, t18195)? };
+                    } })]; rt.call(&t18344, Value::Undefined, t18345)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -893,15 +893,15 @@ fn page_2d_layer_valid_calls_save_reset_restore() {
         if let Err(error) = rt.text("FAIL (fallback content)", Some(&e5)) { rt.unsupported_page(&format!("{error:?}")); return; }
         let e6 = match rt.element("ul", &[("id", "d")], None) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t18199 = rt.global("async_test")?; let t18200 = vec![Value::str("No exception raised on save() + reset() + restore().")]; rt.call(&t18199, Value::Undefined, t18200)? });
-            let _ = { let t18201 = rt.global("_addTest")?; let t18202 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t18349 = rt.global("async_test")?; let t18350 = vec![Value::str("No exception raised on save() + reset() + restore().")]; rt.call(&t18349, Value::Undefined, t18350)? });
+            let _ = { let t18351 = rt.global("_addTest")?; let t18352 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
-                        let _ = { let t18203 = load(&v_ctx); let t18204 = "save".to_owned(); let t18205 = vec![]; rt.call_method(&t18203, &t18204, t18205)? };
-                        let _ = { let t18206 = load(&v_ctx); let t18207 = "reset".to_owned(); let t18208 = vec![]; rt.call_method(&t18206, &t18207, t18208)? };
-                        let _ = { let t18209 = load(&v_ctx); let t18210 = "restore".to_owned(); let t18211 = vec![]; rt.call_method(&t18209, &t18210, t18211)? };
+                        let _ = { let t18353 = load(&v_ctx); let t18354 = "save".to_owned(); let t18355 = vec![]; rt.call_method(&t18353, &t18354, t18355)? };
+                        let _ = { let t18356 = load(&v_ctx); let t18357 = "reset".to_owned(); let t18358 = vec![]; rt.call_method(&t18356, &t18357, t18358)? };
+                        let _ = { let t18359 = load(&v_ctx); let t18360 = "restore".to_owned(); let t18361 = vec![]; rt.call_method(&t18359, &t18360, t18361)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t18201, Value::Undefined, t18202)? };
+                    } })]; rt.call(&t18351, Value::Undefined, t18352)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -931,14 +931,14 @@ fn page_2d_layer_valid_calls_save_restore() {
         if let Err(error) = rt.text("FAIL (fallback content)", Some(&e5)) { rt.unsupported_page(&format!("{error:?}")); return; }
         let e6 = match rt.element("ul", &[("id", "d")], None) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t18212 = rt.global("async_test")?; let t18213 = vec![Value::str("No exception raised on save() + restore().")]; rt.call(&t18212, Value::Undefined, t18213)? });
-            let _ = { let t18214 = rt.global("_addTest")?; let t18215 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t18362 = rt.global("async_test")?; let t18363 = vec![Value::str("No exception raised on save() + restore().")]; rt.call(&t18362, Value::Undefined, t18363)? });
+            let _ = { let t18364 = rt.global("_addTest")?; let t18365 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
-                        let _ = { let t18216 = load(&v_ctx); let t18217 = "save".to_owned(); let t18218 = vec![]; rt.call_method(&t18216, &t18217, t18218)? };
-                        let _ = { let t18219 = load(&v_ctx); let t18220 = "restore".to_owned(); let t18221 = vec![]; rt.call_method(&t18219, &t18220, t18221)? };
+                        let _ = { let t18366 = load(&v_ctx); let t18367 = "save".to_owned(); let t18368 = vec![]; rt.call_method(&t18366, &t18367, t18368)? };
+                        let _ = { let t18369 = load(&v_ctx); let t18370 = "restore".to_owned(); let t18371 = vec![]; rt.call_method(&t18369, &t18370, t18371)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t18214, Value::Undefined, t18215)? };
+                    } })]; rt.call(&t18364, Value::Undefined, t18365)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);

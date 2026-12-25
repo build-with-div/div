@@ -48,3 +48,17 @@ fn hsl_stroke_style_paints_green() {
     let image = ctx.get_image_data(50, 25, 1, 1).expect("getImageData");
     assert_eq!(image.data(), [0, 255, 0, 255]);
 }
+
+#[test]
+fn currentcolor_is_the_color_set_when_the_style_is_assigned() {
+    let mut ctx = CanvasRenderingContext2D::new(100, 50).expect("canvas");
+    ctx.set_current_color(div_style::Color::from_rgba8(0, 255, 0, 255));
+    ctx.set_fill_style(" currentColor ");
+    // A later change does not affect the style already set.
+    ctx.set_current_color(div_style::Color::BLACK);
+    ctx.fill_rect(0.0, 0.0, 100.0, 50.0);
+    let image = ctx.get_image_data(50, 25, 1, 1).expect("getImageData");
+    assert_eq!(image.data(), [0, 255, 0, 255]);
+    ctx.set_shadow_color("CURRENTCOLOR");
+    assert_eq!(ctx.shadow_color(), "#000000");
+}

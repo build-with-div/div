@@ -28,42 +28,42 @@ fn page_2d_line_cap_butt() {
         let e8 = match rt.element("img", &[("src", "/images/green-100x50.png"), ("class", "output expected"), ("id", "expected"), ("alt", "")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         let e9 = match rt.element("ul", &[("id", "d")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t18222 = rt.global("async_test")?; let t18223 = vec![Value::str("lineCap 'butt' is rendered correctly")]; rt.call(&t18222, Value::Undefined, t18223)? });
-            let _ = { let t18224 = rt.global("_addTest")?; let t18225 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t18372 = rt.global("async_test")?; let t18373 = vec![Value::str("lineCap 'butt' is rendered correctly")]; rt.call(&t18372, Value::Undefined, t18373)? });
+            let _ = { let t18374 = rt.global("_addTest")?; let t18375 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
-                        let _ = { let t18226 = load(&v_ctx); let t18227 = "fillStyle".to_owned(); let t18228 = Value::str("#0f0"); rt.set(&t18226, &t18227, t18228.clone())?; t18228 };
-                        let _ = { let t18229 = load(&v_ctx); let t18230 = "fillRect".to_owned(); let t18231 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t18229, &t18230, t18231)? };
-                        let _ = { let t18232 = load(&v_ctx); let t18233 = "lineCap".to_owned(); let t18234 = Value::str("butt"); rt.set(&t18232, &t18233, t18234.clone())?; t18234 };
-                        let _ = { let t18235 = load(&v_ctx); let t18236 = "lineWidth".to_owned(); let t18237 = Value::Number(20.0); rt.set(&t18235, &t18236, t18237.clone())?; t18237 };
-                        let _ = { let t18238 = load(&v_ctx); let t18239 = "fillStyle".to_owned(); let t18240 = Value::str("#f00"); rt.set(&t18238, &t18239, t18240.clone())?; t18240 };
-                        let _ = { let t18241 = load(&v_ctx); let t18242 = "strokeStyle".to_owned(); let t18243 = Value::str("#0f0"); rt.set(&t18241, &t18242, t18243.clone())?; t18243 };
-                        let _ = { let t18244 = load(&v_ctx); let t18245 = "fillRect".to_owned(); let t18246 = vec![Value::Number(15.0), Value::Number(15.0), Value::Number(20.0), Value::Number(20.0)]; rt.call_method(&t18244, &t18245, t18246)? };
-                        let _ = { let t18247 = load(&v_ctx); let t18248 = "beginPath".to_owned(); let t18249 = vec![]; rt.call_method(&t18247, &t18248, t18249)? };
-                        let _ = { let t18250 = load(&v_ctx); let t18251 = "moveTo".to_owned(); let t18252 = vec![Value::Number(25.0), Value::Number(15.0)]; rt.call_method(&t18250, &t18251, t18252)? };
-                        let _ = { let t18253 = load(&v_ctx); let t18254 = "lineTo".to_owned(); let t18255 = vec![Value::Number(25.0), Value::Number(35.0)]; rt.call_method(&t18253, &t18254, t18255)? };
-                        let _ = { let t18256 = load(&v_ctx); let t18257 = "stroke".to_owned(); let t18258 = vec![]; rt.call_method(&t18256, &t18257, t18258)? };
-                        let _ = { let t18259 = load(&v_ctx); let t18260 = "fillStyle".to_owned(); let t18261 = Value::str("#0f0"); rt.set(&t18259, &t18260, t18261.clone())?; t18261 };
-                        let _ = { let t18262 = load(&v_ctx); let t18263 = "strokeStyle".to_owned(); let t18264 = Value::str("#f00"); rt.set(&t18262, &t18263, t18264.clone())?; t18264 };
-                        let _ = { let t18265 = load(&v_ctx); let t18266 = "beginPath".to_owned(); let t18267 = vec![]; rt.call_method(&t18265, &t18266, t18267)? };
-                        let _ = { let t18268 = load(&v_ctx); let t18269 = "moveTo".to_owned(); let t18270 = vec![Value::Number(75.0), Value::Number(15.0)]; rt.call_method(&t18268, &t18269, t18270)? };
-                        let _ = { let t18271 = load(&v_ctx); let t18272 = "lineTo".to_owned(); let t18273 = vec![Value::Number(75.0), Value::Number(35.0)]; rt.call_method(&t18271, &t18272, t18273)? };
-                        let _ = { let t18274 = load(&v_ctx); let t18275 = "stroke".to_owned(); let t18276 = vec![]; rt.call_method(&t18274, &t18275, t18276)? };
-                        let _ = { let t18277 = load(&v_ctx); let t18278 = "fillRect".to_owned(); let t18279 = vec![Value::Number(65.0), Value::Number(15.0), Value::Number(20.0), Value::Number(20.0)]; rt.call_method(&t18277, &t18278, t18279)? };
-                        let _ = { let t18280 = rt.global("_assertPixel")?; let t18281 = vec![load(&v_canvas), Value::Number(25.0), Value::Number(14.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18280, Value::Undefined, t18281)? };
-                        let _ = { let t18282 = rt.global("_assertPixel")?; let t18283 = vec![load(&v_canvas), Value::Number(25.0), Value::Number(15.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18282, Value::Undefined, t18283)? };
-                        let _ = { let t18284 = rt.global("_assertPixel")?; let t18285 = vec![load(&v_canvas), Value::Number(25.0), Value::Number(16.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18284, Value::Undefined, t18285)? };
-                        let _ = { let t18286 = rt.global("_assertPixel")?; let t18287 = vec![load(&v_canvas), Value::Number(25.0), Value::Number(34.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18286, Value::Undefined, t18287)? };
-                        let _ = { let t18288 = rt.global("_assertPixel")?; let t18289 = vec![load(&v_canvas), Value::Number(25.0), Value::Number(35.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18288, Value::Undefined, t18289)? };
-                        let _ = { let t18290 = rt.global("_assertPixel")?; let t18291 = vec![load(&v_canvas), Value::Number(25.0), Value::Number(36.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18290, Value::Undefined, t18291)? };
-                        let _ = { let t18292 = rt.global("_assertPixel")?; let t18293 = vec![load(&v_canvas), Value::Number(75.0), Value::Number(14.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18292, Value::Undefined, t18293)? };
-                        let _ = { let t18294 = rt.global("_assertPixel")?; let t18295 = vec![load(&v_canvas), Value::Number(75.0), Value::Number(15.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18294, Value::Undefined, t18295)? };
-                        let _ = { let t18296 = rt.global("_assertPixel")?; let t18297 = vec![load(&v_canvas), Value::Number(75.0), Value::Number(16.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18296, Value::Undefined, t18297)? };
-                        let _ = { let t18298 = rt.global("_assertPixel")?; let t18299 = vec![load(&v_canvas), Value::Number(75.0), Value::Number(34.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18298, Value::Undefined, t18299)? };
-                        let _ = { let t18300 = rt.global("_assertPixel")?; let t18301 = vec![load(&v_canvas), Value::Number(75.0), Value::Number(35.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18300, Value::Undefined, t18301)? };
-                        let _ = { let t18302 = rt.global("_assertPixel")?; let t18303 = vec![load(&v_canvas), Value::Number(75.0), Value::Number(36.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18302, Value::Undefined, t18303)? };
+                        let _ = { let t18376 = load(&v_ctx); let t18377 = "fillStyle".to_owned(); let t18378 = Value::str("#0f0"); rt.set(&t18376, &t18377, t18378.clone())?; t18378 };
+                        let _ = { let t18379 = load(&v_ctx); let t18380 = "fillRect".to_owned(); let t18381 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t18379, &t18380, t18381)? };
+                        let _ = { let t18382 = load(&v_ctx); let t18383 = "lineCap".to_owned(); let t18384 = Value::str("butt"); rt.set(&t18382, &t18383, t18384.clone())?; t18384 };
+                        let _ = { let t18385 = load(&v_ctx); let t18386 = "lineWidth".to_owned(); let t18387 = Value::Number(20.0); rt.set(&t18385, &t18386, t18387.clone())?; t18387 };
+                        let _ = { let t18388 = load(&v_ctx); let t18389 = "fillStyle".to_owned(); let t18390 = Value::str("#f00"); rt.set(&t18388, &t18389, t18390.clone())?; t18390 };
+                        let _ = { let t18391 = load(&v_ctx); let t18392 = "strokeStyle".to_owned(); let t18393 = Value::str("#0f0"); rt.set(&t18391, &t18392, t18393.clone())?; t18393 };
+                        let _ = { let t18394 = load(&v_ctx); let t18395 = "fillRect".to_owned(); let t18396 = vec![Value::Number(15.0), Value::Number(15.0), Value::Number(20.0), Value::Number(20.0)]; rt.call_method(&t18394, &t18395, t18396)? };
+                        let _ = { let t18397 = load(&v_ctx); let t18398 = "beginPath".to_owned(); let t18399 = vec![]; rt.call_method(&t18397, &t18398, t18399)? };
+                        let _ = { let t18400 = load(&v_ctx); let t18401 = "moveTo".to_owned(); let t18402 = vec![Value::Number(25.0), Value::Number(15.0)]; rt.call_method(&t18400, &t18401, t18402)? };
+                        let _ = { let t18403 = load(&v_ctx); let t18404 = "lineTo".to_owned(); let t18405 = vec![Value::Number(25.0), Value::Number(35.0)]; rt.call_method(&t18403, &t18404, t18405)? };
+                        let _ = { let t18406 = load(&v_ctx); let t18407 = "stroke".to_owned(); let t18408 = vec![]; rt.call_method(&t18406, &t18407, t18408)? };
+                        let _ = { let t18409 = load(&v_ctx); let t18410 = "fillStyle".to_owned(); let t18411 = Value::str("#0f0"); rt.set(&t18409, &t18410, t18411.clone())?; t18411 };
+                        let _ = { let t18412 = load(&v_ctx); let t18413 = "strokeStyle".to_owned(); let t18414 = Value::str("#f00"); rt.set(&t18412, &t18413, t18414.clone())?; t18414 };
+                        let _ = { let t18415 = load(&v_ctx); let t18416 = "beginPath".to_owned(); let t18417 = vec![]; rt.call_method(&t18415, &t18416, t18417)? };
+                        let _ = { let t18418 = load(&v_ctx); let t18419 = "moveTo".to_owned(); let t18420 = vec![Value::Number(75.0), Value::Number(15.0)]; rt.call_method(&t18418, &t18419, t18420)? };
+                        let _ = { let t18421 = load(&v_ctx); let t18422 = "lineTo".to_owned(); let t18423 = vec![Value::Number(75.0), Value::Number(35.0)]; rt.call_method(&t18421, &t18422, t18423)? };
+                        let _ = { let t18424 = load(&v_ctx); let t18425 = "stroke".to_owned(); let t18426 = vec![]; rt.call_method(&t18424, &t18425, t18426)? };
+                        let _ = { let t18427 = load(&v_ctx); let t18428 = "fillRect".to_owned(); let t18429 = vec![Value::Number(65.0), Value::Number(15.0), Value::Number(20.0), Value::Number(20.0)]; rt.call_method(&t18427, &t18428, t18429)? };
+                        let _ = { let t18430 = rt.global("_assertPixel")?; let t18431 = vec![load(&v_canvas), Value::Number(25.0), Value::Number(14.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18430, Value::Undefined, t18431)? };
+                        let _ = { let t18432 = rt.global("_assertPixel")?; let t18433 = vec![load(&v_canvas), Value::Number(25.0), Value::Number(15.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18432, Value::Undefined, t18433)? };
+                        let _ = { let t18434 = rt.global("_assertPixel")?; let t18435 = vec![load(&v_canvas), Value::Number(25.0), Value::Number(16.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18434, Value::Undefined, t18435)? };
+                        let _ = { let t18436 = rt.global("_assertPixel")?; let t18437 = vec![load(&v_canvas), Value::Number(25.0), Value::Number(34.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18436, Value::Undefined, t18437)? };
+                        let _ = { let t18438 = rt.global("_assertPixel")?; let t18439 = vec![load(&v_canvas), Value::Number(25.0), Value::Number(35.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18438, Value::Undefined, t18439)? };
+                        let _ = { let t18440 = rt.global("_assertPixel")?; let t18441 = vec![load(&v_canvas), Value::Number(25.0), Value::Number(36.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18440, Value::Undefined, t18441)? };
+                        let _ = { let t18442 = rt.global("_assertPixel")?; let t18443 = vec![load(&v_canvas), Value::Number(75.0), Value::Number(14.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18442, Value::Undefined, t18443)? };
+                        let _ = { let t18444 = rt.global("_assertPixel")?; let t18445 = vec![load(&v_canvas), Value::Number(75.0), Value::Number(15.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18444, Value::Undefined, t18445)? };
+                        let _ = { let t18446 = rt.global("_assertPixel")?; let t18447 = vec![load(&v_canvas), Value::Number(75.0), Value::Number(16.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18446, Value::Undefined, t18447)? };
+                        let _ = { let t18448 = rt.global("_assertPixel")?; let t18449 = vec![load(&v_canvas), Value::Number(75.0), Value::Number(34.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18448, Value::Undefined, t18449)? };
+                        let _ = { let t18450 = rt.global("_assertPixel")?; let t18451 = vec![load(&v_canvas), Value::Number(75.0), Value::Number(35.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18450, Value::Undefined, t18451)? };
+                        let _ = { let t18452 = rt.global("_assertPixel")?; let t18453 = vec![load(&v_canvas), Value::Number(75.0), Value::Number(36.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18452, Value::Undefined, t18453)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t18224, Value::Undefined, t18225)? };
+                    } })]; rt.call(&t18374, Value::Undefined, t18375)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -97,29 +97,29 @@ fn page_2d_line_cap_closed() {
         let e8 = match rt.element("img", &[("src", "/images/green-100x50.png"), ("class", "output expected"), ("id", "expected"), ("alt", "")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         let e9 = match rt.element("ul", &[("id", "d")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t18304 = rt.global("async_test")?; let t18305 = vec![Value::str("Line caps are not drawn at the corners of an unclosed rectangle")]; rt.call(&t18304, Value::Undefined, t18305)? });
-            let _ = { let t18306 = rt.global("_addTest")?; let t18307 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t18454 = rt.global("async_test")?; let t18455 = vec![Value::str("Line caps are not drawn at the corners of an unclosed rectangle")]; rt.call(&t18454, Value::Undefined, t18455)? });
+            let _ = { let t18456 = rt.global("_addTest")?; let t18457 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
-                        let _ = { let t18308 = load(&v_ctx); let t18309 = "fillStyle".to_owned(); let t18310 = Value::str("#0f0"); rt.set(&t18308, &t18309, t18310.clone())?; t18310 };
-                        let _ = { let t18311 = load(&v_ctx); let t18312 = "strokeStyle".to_owned(); let t18313 = Value::str("#f00"); rt.set(&t18311, &t18312, t18313.clone())?; t18313 };
-                        let _ = { let t18314 = load(&v_ctx); let t18315 = "fillRect".to_owned(); let t18316 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t18314, &t18315, t18316)? };
-                        let _ = { let t18317 = load(&v_ctx); let t18318 = "lineJoin".to_owned(); let t18319 = Value::str("bevel"); rt.set(&t18317, &t18318, t18319.clone())?; t18319 };
-                        let _ = { let t18320 = load(&v_ctx); let t18321 = "lineCap".to_owned(); let t18322 = Value::str("square"); rt.set(&t18320, &t18321, t18322.clone())?; t18322 };
-                        let _ = { let t18323 = load(&v_ctx); let t18324 = "lineWidth".to_owned(); let t18325 = Value::Number(400.0); rt.set(&t18323, &t18324, t18325.clone())?; t18325 };
-                        let _ = { let t18326 = load(&v_ctx); let t18327 = "beginPath".to_owned(); let t18328 = vec![]; rt.call_method(&t18326, &t18327, t18328)? };
-                        let _ = { let t18329 = load(&v_ctx); let t18330 = "moveTo".to_owned(); let t18331 = vec![Value::Number(200.0), Value::Number(200.0)]; rt.call_method(&t18329, &t18330, t18331)? };
-                        let _ = { let t18332 = load(&v_ctx); let t18333 = "lineTo".to_owned(); let t18334 = vec![Value::Number(200.0), Value::Number(1000.0)]; rt.call_method(&t18332, &t18333, t18334)? };
-                        let _ = { let t18335 = load(&v_ctx); let t18336 = "lineTo".to_owned(); let t18337 = vec![Value::Number(1000.0), Value::Number(1000.0)]; rt.call_method(&t18335, &t18336, t18337)? };
-                        let _ = { let t18338 = load(&v_ctx); let t18339 = "lineTo".to_owned(); let t18340 = vec![Value::Number(1000.0), Value::Number(200.0)]; rt.call_method(&t18338, &t18339, t18340)? };
-                        let _ = { let t18341 = load(&v_ctx); let t18342 = "closePath".to_owned(); let t18343 = vec![]; rt.call_method(&t18341, &t18342, t18343)? };
-                        let _ = { let t18344 = load(&v_ctx); let t18345 = "stroke".to_owned(); let t18346 = vec![]; rt.call_method(&t18344, &t18345, t18346)? };
-                        let _ = { let t18347 = rt.global("_assertPixel")?; let t18348 = vec![load(&v_canvas), Value::Number(1.0), Value::Number(1.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18347, Value::Undefined, t18348)? };
-                        let _ = { let t18349 = rt.global("_assertPixel")?; let t18350 = vec![load(&v_canvas), Value::Number(48.0), Value::Number(1.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18349, Value::Undefined, t18350)? };
-                        let _ = { let t18351 = rt.global("_assertPixel")?; let t18352 = vec![load(&v_canvas), Value::Number(48.0), Value::Number(48.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18351, Value::Undefined, t18352)? };
-                        let _ = { let t18353 = rt.global("_assertPixel")?; let t18354 = vec![load(&v_canvas), Value::Number(1.0), Value::Number(48.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18353, Value::Undefined, t18354)? };
+                        let _ = { let t18458 = load(&v_ctx); let t18459 = "fillStyle".to_owned(); let t18460 = Value::str("#0f0"); rt.set(&t18458, &t18459, t18460.clone())?; t18460 };
+                        let _ = { let t18461 = load(&v_ctx); let t18462 = "strokeStyle".to_owned(); let t18463 = Value::str("#f00"); rt.set(&t18461, &t18462, t18463.clone())?; t18463 };
+                        let _ = { let t18464 = load(&v_ctx); let t18465 = "fillRect".to_owned(); let t18466 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t18464, &t18465, t18466)? };
+                        let _ = { let t18467 = load(&v_ctx); let t18468 = "lineJoin".to_owned(); let t18469 = Value::str("bevel"); rt.set(&t18467, &t18468, t18469.clone())?; t18469 };
+                        let _ = { let t18470 = load(&v_ctx); let t18471 = "lineCap".to_owned(); let t18472 = Value::str("square"); rt.set(&t18470, &t18471, t18472.clone())?; t18472 };
+                        let _ = { let t18473 = load(&v_ctx); let t18474 = "lineWidth".to_owned(); let t18475 = Value::Number(400.0); rt.set(&t18473, &t18474, t18475.clone())?; t18475 };
+                        let _ = { let t18476 = load(&v_ctx); let t18477 = "beginPath".to_owned(); let t18478 = vec![]; rt.call_method(&t18476, &t18477, t18478)? };
+                        let _ = { let t18479 = load(&v_ctx); let t18480 = "moveTo".to_owned(); let t18481 = vec![Value::Number(200.0), Value::Number(200.0)]; rt.call_method(&t18479, &t18480, t18481)? };
+                        let _ = { let t18482 = load(&v_ctx); let t18483 = "lineTo".to_owned(); let t18484 = vec![Value::Number(200.0), Value::Number(1000.0)]; rt.call_method(&t18482, &t18483, t18484)? };
+                        let _ = { let t18485 = load(&v_ctx); let t18486 = "lineTo".to_owned(); let t18487 = vec![Value::Number(1000.0), Value::Number(1000.0)]; rt.call_method(&t18485, &t18486, t18487)? };
+                        let _ = { let t18488 = load(&v_ctx); let t18489 = "lineTo".to_owned(); let t18490 = vec![Value::Number(1000.0), Value::Number(200.0)]; rt.call_method(&t18488, &t18489, t18490)? };
+                        let _ = { let t18491 = load(&v_ctx); let t18492 = "closePath".to_owned(); let t18493 = vec![]; rt.call_method(&t18491, &t18492, t18493)? };
+                        let _ = { let t18494 = load(&v_ctx); let t18495 = "stroke".to_owned(); let t18496 = vec![]; rt.call_method(&t18494, &t18495, t18496)? };
+                        let _ = { let t18497 = rt.global("_assertPixel")?; let t18498 = vec![load(&v_canvas), Value::Number(1.0), Value::Number(1.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18497, Value::Undefined, t18498)? };
+                        let _ = { let t18499 = rt.global("_assertPixel")?; let t18500 = vec![load(&v_canvas), Value::Number(48.0), Value::Number(1.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18499, Value::Undefined, t18500)? };
+                        let _ = { let t18501 = rt.global("_assertPixel")?; let t18502 = vec![load(&v_canvas), Value::Number(48.0), Value::Number(48.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18501, Value::Undefined, t18502)? };
+                        let _ = { let t18503 = rt.global("_assertPixel")?; let t18504 = vec![load(&v_canvas), Value::Number(1.0), Value::Number(48.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18503, Value::Undefined, t18504)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t18306, Value::Undefined, t18307)? };
+                    } })]; rt.call(&t18456, Value::Undefined, t18457)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -149,32 +149,32 @@ fn page_2d_line_cap_invalid() {
         if let Err(error) = rt.text("FAIL (fallback content)", Some(&e5)) { rt.unsupported_page(&format!("{error:?}")); return; }
         let e6 = match rt.element("ul", &[("id", "d")], None) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t18355 = rt.global("async_test")?; let t18356 = vec![Value::str("Setting lineCap to invalid values is ignored")]; rt.call(&t18355, Value::Undefined, t18356)? });
-            let _ = { let t18357 = rt.global("_addTest")?; let t18358 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t18505 = rt.global("async_test")?; let t18506 = vec![Value::str("Setting lineCap to invalid values is ignored")]; rt.call(&t18505, Value::Undefined, t18506)? });
+            let _ = { let t18507 = rt.global("_addTest")?; let t18508 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
-                        let _ = { let t18359 = load(&v_ctx); let t18360 = "lineCap".to_owned(); let t18361 = Value::str("butt"); rt.set(&t18359, &t18360, t18361.clone())?; t18361 };
-                        let _ = { let t18362 = rt.global("_assertSame")?; let t18363 = vec![{ let t18364 = load(&v_ctx); let t18365 = "lineCap".to_owned(); rt.get(&t18364, &t18365)? }, Value::str("butt"), Value::str("ctx.lineCap"), Value::str("'butt'")]; rt.call(&t18362, Value::Undefined, t18363)? };
-                        let _ = { let t18366 = load(&v_ctx); let t18367 = "lineCap".to_owned(); let t18368 = Value::str("butt"); rt.set(&t18366, &t18367, t18368.clone())?; t18368 };
-                        let _ = { let t18369 = load(&v_ctx); let t18370 = "lineCap".to_owned(); let t18371 = Value::str("invalid"); rt.set(&t18369, &t18370, t18371.clone())?; t18371 };
-                        let _ = { let t18372 = rt.global("_assertSame")?; let t18373 = vec![{ let t18374 = load(&v_ctx); let t18375 = "lineCap".to_owned(); rt.get(&t18374, &t18375)? }, Value::str("butt"), Value::str("ctx.lineCap"), Value::str("'butt'")]; rt.call(&t18372, Value::Undefined, t18373)? };
-                        let _ = { let t18376 = load(&v_ctx); let t18377 = "lineCap".to_owned(); let t18378 = Value::str("butt"); rt.set(&t18376, &t18377, t18378.clone())?; t18378 };
-                        let _ = { let t18379 = load(&v_ctx); let t18380 = "lineCap".to_owned(); let t18381 = Value::str("ROUND"); rt.set(&t18379, &t18380, t18381.clone())?; t18381 };
-                        let _ = { let t18382 = rt.global("_assertSame")?; let t18383 = vec![{ let t18384 = load(&v_ctx); let t18385 = "lineCap".to_owned(); rt.get(&t18384, &t18385)? }, Value::str("butt"), Value::str("ctx.lineCap"), Value::str("'butt'")]; rt.call(&t18382, Value::Undefined, t18383)? };
-                        let _ = { let t18386 = load(&v_ctx); let t18387 = "lineCap".to_owned(); let t18388 = Value::str("butt"); rt.set(&t18386, &t18387, t18388.clone())?; t18388 };
-                        let _ = { let t18389 = load(&v_ctx); let t18390 = "lineCap".to_owned(); let t18391 = Value::str("round\u{0}"); rt.set(&t18389, &t18390, t18391.clone())?; t18391 };
-                        let _ = { let t18392 = rt.global("_assertSame")?; let t18393 = vec![{ let t18394 = load(&v_ctx); let t18395 = "lineCap".to_owned(); rt.get(&t18394, &t18395)? }, Value::str("butt"), Value::str("ctx.lineCap"), Value::str("'butt'")]; rt.call(&t18392, Value::Undefined, t18393)? };
-                        let _ = { let t18396 = load(&v_ctx); let t18397 = "lineCap".to_owned(); let t18398 = Value::str("butt"); rt.set(&t18396, &t18397, t18398.clone())?; t18398 };
-                        let _ = { let t18399 = load(&v_ctx); let t18400 = "lineCap".to_owned(); let t18401 = Value::str("round "); rt.set(&t18399, &t18400, t18401.clone())?; t18401 };
-                        let _ = { let t18402 = rt.global("_assertSame")?; let t18403 = vec![{ let t18404 = load(&v_ctx); let t18405 = "lineCap".to_owned(); rt.get(&t18404, &t18405)? }, Value::str("butt"), Value::str("ctx.lineCap"), Value::str("'butt'")]; rt.call(&t18402, Value::Undefined, t18403)? };
-                        let _ = { let t18406 = load(&v_ctx); let t18407 = "lineCap".to_owned(); let t18408 = Value::str("butt"); rt.set(&t18406, &t18407, t18408.clone())?; t18408 };
-                        let _ = { let t18409 = load(&v_ctx); let t18410 = "lineCap".to_owned(); let t18411 = Value::str(""); rt.set(&t18409, &t18410, t18411.clone())?; t18411 };
-                        let _ = { let t18412 = rt.global("_assertSame")?; let t18413 = vec![{ let t18414 = load(&v_ctx); let t18415 = "lineCap".to_owned(); rt.get(&t18414, &t18415)? }, Value::str("butt"), Value::str("ctx.lineCap"), Value::str("'butt'")]; rt.call(&t18412, Value::Undefined, t18413)? };
-                        let _ = { let t18416 = load(&v_ctx); let t18417 = "lineCap".to_owned(); let t18418 = Value::str("butt"); rt.set(&t18416, &t18417, t18418.clone())?; t18418 };
-                        let _ = { let t18419 = load(&v_ctx); let t18420 = "lineCap".to_owned(); let t18421 = Value::str("bevel"); rt.set(&t18419, &t18420, t18421.clone())?; t18421 };
-                        let _ = { let t18422 = rt.global("_assertSame")?; let t18423 = vec![{ let t18424 = load(&v_ctx); let t18425 = "lineCap".to_owned(); rt.get(&t18424, &t18425)? }, Value::str("butt"), Value::str("ctx.lineCap"), Value::str("'butt'")]; rt.call(&t18422, Value::Undefined, t18423)? };
+                        let _ = { let t18509 = load(&v_ctx); let t18510 = "lineCap".to_owned(); let t18511 = Value::str("butt"); rt.set(&t18509, &t18510, t18511.clone())?; t18511 };
+                        let _ = { let t18512 = rt.global("_assertSame")?; let t18513 = vec![{ let t18514 = load(&v_ctx); let t18515 = "lineCap".to_owned(); rt.get(&t18514, &t18515)? }, Value::str("butt"), Value::str("ctx.lineCap"), Value::str("'butt'")]; rt.call(&t18512, Value::Undefined, t18513)? };
+                        let _ = { let t18516 = load(&v_ctx); let t18517 = "lineCap".to_owned(); let t18518 = Value::str("butt"); rt.set(&t18516, &t18517, t18518.clone())?; t18518 };
+                        let _ = { let t18519 = load(&v_ctx); let t18520 = "lineCap".to_owned(); let t18521 = Value::str("invalid"); rt.set(&t18519, &t18520, t18521.clone())?; t18521 };
+                        let _ = { let t18522 = rt.global("_assertSame")?; let t18523 = vec![{ let t18524 = load(&v_ctx); let t18525 = "lineCap".to_owned(); rt.get(&t18524, &t18525)? }, Value::str("butt"), Value::str("ctx.lineCap"), Value::str("'butt'")]; rt.call(&t18522, Value::Undefined, t18523)? };
+                        let _ = { let t18526 = load(&v_ctx); let t18527 = "lineCap".to_owned(); let t18528 = Value::str("butt"); rt.set(&t18526, &t18527, t18528.clone())?; t18528 };
+                        let _ = { let t18529 = load(&v_ctx); let t18530 = "lineCap".to_owned(); let t18531 = Value::str("ROUND"); rt.set(&t18529, &t18530, t18531.clone())?; t18531 };
+                        let _ = { let t18532 = rt.global("_assertSame")?; let t18533 = vec![{ let t18534 = load(&v_ctx); let t18535 = "lineCap".to_owned(); rt.get(&t18534, &t18535)? }, Value::str("butt"), Value::str("ctx.lineCap"), Value::str("'butt'")]; rt.call(&t18532, Value::Undefined, t18533)? };
+                        let _ = { let t18536 = load(&v_ctx); let t18537 = "lineCap".to_owned(); let t18538 = Value::str("butt"); rt.set(&t18536, &t18537, t18538.clone())?; t18538 };
+                        let _ = { let t18539 = load(&v_ctx); let t18540 = "lineCap".to_owned(); let t18541 = Value::str("round\u{0}"); rt.set(&t18539, &t18540, t18541.clone())?; t18541 };
+                        let _ = { let t18542 = rt.global("_assertSame")?; let t18543 = vec![{ let t18544 = load(&v_ctx); let t18545 = "lineCap".to_owned(); rt.get(&t18544, &t18545)? }, Value::str("butt"), Value::str("ctx.lineCap"), Value::str("'butt'")]; rt.call(&t18542, Value::Undefined, t18543)? };
+                        let _ = { let t18546 = load(&v_ctx); let t18547 = "lineCap".to_owned(); let t18548 = Value::str("butt"); rt.set(&t18546, &t18547, t18548.clone())?; t18548 };
+                        let _ = { let t18549 = load(&v_ctx); let t18550 = "lineCap".to_owned(); let t18551 = Value::str("round "); rt.set(&t18549, &t18550, t18551.clone())?; t18551 };
+                        let _ = { let t18552 = rt.global("_assertSame")?; let t18553 = vec![{ let t18554 = load(&v_ctx); let t18555 = "lineCap".to_owned(); rt.get(&t18554, &t18555)? }, Value::str("butt"), Value::str("ctx.lineCap"), Value::str("'butt'")]; rt.call(&t18552, Value::Undefined, t18553)? };
+                        let _ = { let t18556 = load(&v_ctx); let t18557 = "lineCap".to_owned(); let t18558 = Value::str("butt"); rt.set(&t18556, &t18557, t18558.clone())?; t18558 };
+                        let _ = { let t18559 = load(&v_ctx); let t18560 = "lineCap".to_owned(); let t18561 = Value::str(""); rt.set(&t18559, &t18560, t18561.clone())?; t18561 };
+                        let _ = { let t18562 = rt.global("_assertSame")?; let t18563 = vec![{ let t18564 = load(&v_ctx); let t18565 = "lineCap".to_owned(); rt.get(&t18564, &t18565)? }, Value::str("butt"), Value::str("ctx.lineCap"), Value::str("'butt'")]; rt.call(&t18562, Value::Undefined, t18563)? };
+                        let _ = { let t18566 = load(&v_ctx); let t18567 = "lineCap".to_owned(); let t18568 = Value::str("butt"); rt.set(&t18566, &t18567, t18568.clone())?; t18568 };
+                        let _ = { let t18569 = load(&v_ctx); let t18570 = "lineCap".to_owned(); let t18571 = Value::str("bevel"); rt.set(&t18569, &t18570, t18571.clone())?; t18571 };
+                        let _ = { let t18572 = rt.global("_assertSame")?; let t18573 = vec![{ let t18574 = load(&v_ctx); let t18575 = "lineCap".to_owned(); rt.get(&t18574, &t18575)? }, Value::str("butt"), Value::str("ctx.lineCap"), Value::str("'butt'")]; rt.call(&t18572, Value::Undefined, t18573)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t18357, Value::Undefined, t18358)? };
+                    } })]; rt.call(&t18507, Value::Undefined, t18508)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -208,29 +208,29 @@ fn page_2d_line_cap_open() {
         let e8 = match rt.element("img", &[("src", "/images/green-100x50.png"), ("class", "output expected"), ("id", "expected"), ("alt", "")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         let e9 = match rt.element("ul", &[("id", "d")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t18426 = rt.global("async_test")?; let t18427 = vec![Value::str("Line caps are drawn at the corners of an unclosed rectangle")]; rt.call(&t18426, Value::Undefined, t18427)? });
-            let _ = { let t18428 = rt.global("_addTest")?; let t18429 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t18576 = rt.global("async_test")?; let t18577 = vec![Value::str("Line caps are drawn at the corners of an unclosed rectangle")]; rt.call(&t18576, Value::Undefined, t18577)? });
+            let _ = { let t18578 = rt.global("_addTest")?; let t18579 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
-                        let _ = { let t18430 = load(&v_ctx); let t18431 = "fillStyle".to_owned(); let t18432 = Value::str("#f00"); rt.set(&t18430, &t18431, t18432.clone())?; t18432 };
-                        let _ = { let t18433 = load(&v_ctx); let t18434 = "strokeStyle".to_owned(); let t18435 = Value::str("#0f0"); rt.set(&t18433, &t18434, t18435.clone())?; t18435 };
-                        let _ = { let t18436 = load(&v_ctx); let t18437 = "fillRect".to_owned(); let t18438 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t18436, &t18437, t18438)? };
-                        let _ = { let t18439 = load(&v_ctx); let t18440 = "lineJoin".to_owned(); let t18441 = Value::str("bevel"); rt.set(&t18439, &t18440, t18441.clone())?; t18441 };
-                        let _ = { let t18442 = load(&v_ctx); let t18443 = "lineCap".to_owned(); let t18444 = Value::str("square"); rt.set(&t18442, &t18443, t18444.clone())?; t18444 };
-                        let _ = { let t18445 = load(&v_ctx); let t18446 = "lineWidth".to_owned(); let t18447 = Value::Number(400.0); rt.set(&t18445, &t18446, t18447.clone())?; t18447 };
-                        let _ = { let t18448 = load(&v_ctx); let t18449 = "beginPath".to_owned(); let t18450 = vec![]; rt.call_method(&t18448, &t18449, t18450)? };
-                        let _ = { let t18451 = load(&v_ctx); let t18452 = "moveTo".to_owned(); let t18453 = vec![Value::Number(200.0), Value::Number(200.0)]; rt.call_method(&t18451, &t18452, t18453)? };
-                        let _ = { let t18454 = load(&v_ctx); let t18455 = "lineTo".to_owned(); let t18456 = vec![Value::Number(200.0), Value::Number(1000.0)]; rt.call_method(&t18454, &t18455, t18456)? };
-                        let _ = { let t18457 = load(&v_ctx); let t18458 = "lineTo".to_owned(); let t18459 = vec![Value::Number(1000.0), Value::Number(1000.0)]; rt.call_method(&t18457, &t18458, t18459)? };
-                        let _ = { let t18460 = load(&v_ctx); let t18461 = "lineTo".to_owned(); let t18462 = vec![Value::Number(1000.0), Value::Number(200.0)]; rt.call_method(&t18460, &t18461, t18462)? };
-                        let _ = { let t18463 = load(&v_ctx); let t18464 = "lineTo".to_owned(); let t18465 = vec![Value::Number(200.0), Value::Number(200.0)]; rt.call_method(&t18463, &t18464, t18465)? };
-                        let _ = { let t18466 = load(&v_ctx); let t18467 = "stroke".to_owned(); let t18468 = vec![]; rt.call_method(&t18466, &t18467, t18468)? };
-                        let _ = { let t18469 = rt.global("_assertPixel")?; let t18470 = vec![load(&v_canvas), Value::Number(1.0), Value::Number(1.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18469, Value::Undefined, t18470)? };
-                        let _ = { let t18471 = rt.global("_assertPixel")?; let t18472 = vec![load(&v_canvas), Value::Number(48.0), Value::Number(1.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18471, Value::Undefined, t18472)? };
-                        let _ = { let t18473 = rt.global("_assertPixel")?; let t18474 = vec![load(&v_canvas), Value::Number(48.0), Value::Number(48.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18473, Value::Undefined, t18474)? };
-                        let _ = { let t18475 = rt.global("_assertPixel")?; let t18476 = vec![load(&v_canvas), Value::Number(1.0), Value::Number(48.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18475, Value::Undefined, t18476)? };
+                        let _ = { let t18580 = load(&v_ctx); let t18581 = "fillStyle".to_owned(); let t18582 = Value::str("#f00"); rt.set(&t18580, &t18581, t18582.clone())?; t18582 };
+                        let _ = { let t18583 = load(&v_ctx); let t18584 = "strokeStyle".to_owned(); let t18585 = Value::str("#0f0"); rt.set(&t18583, &t18584, t18585.clone())?; t18585 };
+                        let _ = { let t18586 = load(&v_ctx); let t18587 = "fillRect".to_owned(); let t18588 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t18586, &t18587, t18588)? };
+                        let _ = { let t18589 = load(&v_ctx); let t18590 = "lineJoin".to_owned(); let t18591 = Value::str("bevel"); rt.set(&t18589, &t18590, t18591.clone())?; t18591 };
+                        let _ = { let t18592 = load(&v_ctx); let t18593 = "lineCap".to_owned(); let t18594 = Value::str("square"); rt.set(&t18592, &t18593, t18594.clone())?; t18594 };
+                        let _ = { let t18595 = load(&v_ctx); let t18596 = "lineWidth".to_owned(); let t18597 = Value::Number(400.0); rt.set(&t18595, &t18596, t18597.clone())?; t18597 };
+                        let _ = { let t18598 = load(&v_ctx); let t18599 = "beginPath".to_owned(); let t18600 = vec![]; rt.call_method(&t18598, &t18599, t18600)? };
+                        let _ = { let t18601 = load(&v_ctx); let t18602 = "moveTo".to_owned(); let t18603 = vec![Value::Number(200.0), Value::Number(200.0)]; rt.call_method(&t18601, &t18602, t18603)? };
+                        let _ = { let t18604 = load(&v_ctx); let t18605 = "lineTo".to_owned(); let t18606 = vec![Value::Number(200.0), Value::Number(1000.0)]; rt.call_method(&t18604, &t18605, t18606)? };
+                        let _ = { let t18607 = load(&v_ctx); let t18608 = "lineTo".to_owned(); let t18609 = vec![Value::Number(1000.0), Value::Number(1000.0)]; rt.call_method(&t18607, &t18608, t18609)? };
+                        let _ = { let t18610 = load(&v_ctx); let t18611 = "lineTo".to_owned(); let t18612 = vec![Value::Number(1000.0), Value::Number(200.0)]; rt.call_method(&t18610, &t18611, t18612)? };
+                        let _ = { let t18613 = load(&v_ctx); let t18614 = "lineTo".to_owned(); let t18615 = vec![Value::Number(200.0), Value::Number(200.0)]; rt.call_method(&t18613, &t18614, t18615)? };
+                        let _ = { let t18616 = load(&v_ctx); let t18617 = "stroke".to_owned(); let t18618 = vec![]; rt.call_method(&t18616, &t18617, t18618)? };
+                        let _ = { let t18619 = rt.global("_assertPixel")?; let t18620 = vec![load(&v_canvas), Value::Number(1.0), Value::Number(1.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18619, Value::Undefined, t18620)? };
+                        let _ = { let t18621 = rt.global("_assertPixel")?; let t18622 = vec![load(&v_canvas), Value::Number(48.0), Value::Number(1.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18621, Value::Undefined, t18622)? };
+                        let _ = { let t18623 = rt.global("_assertPixel")?; let t18624 = vec![load(&v_canvas), Value::Number(48.0), Value::Number(48.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18623, Value::Undefined, t18624)? };
+                        let _ = { let t18625 = rt.global("_assertPixel")?; let t18626 = vec![load(&v_canvas), Value::Number(1.0), Value::Number(48.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18625, Value::Undefined, t18626)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t18428, Value::Undefined, t18429)? };
+                    } })]; rt.call(&t18578, Value::Undefined, t18579)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -264,52 +264,52 @@ fn page_2d_line_cap_round() {
         let e8 = match rt.element("img", &[("src", "/images/green-100x50.png"), ("class", "output expected"), ("id", "expected"), ("alt", "")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         let e9 = match rt.element("ul", &[("id", "d")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t18477 = rt.global("async_test")?; let t18478 = vec![Value::str("lineCap 'round' is rendered correctly")]; rt.call(&t18477, Value::Undefined, t18478)? });
-            let _ = { let t18479 = rt.global("_addTest")?; let t18480 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t18627 = rt.global("async_test")?; let t18628 = vec![Value::str("lineCap 'round' is rendered correctly")]; rt.call(&t18627, Value::Undefined, t18628)? });
+            let _ = { let t18629 = rt.global("_addTest")?; let t18630 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
                         let v_tol = cell(Value::Undefined);
-                        let _ = { let t18481 = load(&v_ctx); let t18482 = "fillStyle".to_owned(); let t18483 = Value::str("#0f0"); rt.set(&t18481, &t18482, t18483.clone())?; t18483 };
-                        let _ = { let t18484 = load(&v_ctx); let t18485 = "fillRect".to_owned(); let t18486 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t18484, &t18485, t18486)? };
+                        let _ = { let t18631 = load(&v_ctx); let t18632 = "fillStyle".to_owned(); let t18633 = Value::str("#0f0"); rt.set(&t18631, &t18632, t18633.clone())?; t18633 };
+                        let _ = { let t18634 = load(&v_ctx); let t18635 = "fillRect".to_owned(); let t18636 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t18634, &t18635, t18636)? };
                         store(&v_tol, Value::Number(1.0));
-                        let _ = { let t18487 = load(&v_ctx); let t18488 = "lineCap".to_owned(); let t18489 = Value::str("round"); rt.set(&t18487, &t18488, t18489.clone())?; t18489 };
-                        let _ = { let t18490 = load(&v_ctx); let t18491 = "lineWidth".to_owned(); let t18492 = Value::Number(20.0); rt.set(&t18490, &t18491, t18492.clone())?; t18492 };
-                        let _ = { let t18493 = load(&v_ctx); let t18494 = "fillStyle".to_owned(); let t18495 = Value::str("#f00"); rt.set(&t18493, &t18494, t18495.clone())?; t18495 };
-                        let _ = { let t18496 = load(&v_ctx); let t18497 = "strokeStyle".to_owned(); let t18498 = Value::str("#0f0"); rt.set(&t18496, &t18497, t18498.clone())?; t18498 };
-                        let _ = { let t18499 = load(&v_ctx); let t18500 = "beginPath".to_owned(); let t18501 = vec![]; rt.call_method(&t18499, &t18500, t18501)? };
-                        let _ = { let t18502 = load(&v_ctx); let t18503 = "moveTo".to_owned(); let t18506 = vec![{ let t18504 = Value::Number(35.0); let t18505 = load(&v_tol); rt.binary("-", &t18504, &t18505)? }, Value::Number(15.0)]; rt.call_method(&t18502, &t18503, t18506)? };
-                        let _ = { let t18507 = load(&v_ctx); let t18508 = "arc".to_owned(); let t18513 = vec![Value::Number(25.0), Value::Number(15.0), { let t18509 = Value::Number(10.0); let t18510 = load(&v_tol); rt.binary("-", &t18509, &t18510)? }, Value::Number(0.0), { let t18511 = rt.global("Math")?; let t18512 = "PI".to_owned(); rt.get(&t18511, &t18512)? }, Value::Bool(true)]; rt.call_method(&t18507, &t18508, t18513)? };
-                        let _ = { let t18514 = load(&v_ctx); let t18515 = "arc".to_owned(); let t18520 = vec![Value::Number(25.0), Value::Number(35.0), { let t18516 = Value::Number(10.0); let t18517 = load(&v_tol); rt.binary("-", &t18516, &t18517)? }, { let t18518 = rt.global("Math")?; let t18519 = "PI".to_owned(); rt.get(&t18518, &t18519)? }, Value::Number(0.0), Value::Bool(true)]; rt.call_method(&t18514, &t18515, t18520)? };
-                        let _ = { let t18521 = load(&v_ctx); let t18522 = "fill".to_owned(); let t18523 = vec![]; rt.call_method(&t18521, &t18522, t18523)? };
-                        let _ = { let t18524 = load(&v_ctx); let t18525 = "beginPath".to_owned(); let t18526 = vec![]; rt.call_method(&t18524, &t18525, t18526)? };
-                        let _ = { let t18527 = load(&v_ctx); let t18528 = "moveTo".to_owned(); let t18529 = vec![Value::Number(25.0), Value::Number(15.0)]; rt.call_method(&t18527, &t18528, t18529)? };
-                        let _ = { let t18530 = load(&v_ctx); let t18531 = "lineTo".to_owned(); let t18532 = vec![Value::Number(25.0), Value::Number(35.0)]; rt.call_method(&t18530, &t18531, t18532)? };
-                        let _ = { let t18533 = load(&v_ctx); let t18534 = "stroke".to_owned(); let t18535 = vec![]; rt.call_method(&t18533, &t18534, t18535)? };
-                        let _ = { let t18536 = load(&v_ctx); let t18537 = "fillStyle".to_owned(); let t18538 = Value::str("#0f0"); rt.set(&t18536, &t18537, t18538.clone())?; t18538 };
-                        let _ = { let t18539 = load(&v_ctx); let t18540 = "strokeStyle".to_owned(); let t18541 = Value::str("#f00"); rt.set(&t18539, &t18540, t18541.clone())?; t18541 };
-                        let _ = { let t18542 = load(&v_ctx); let t18543 = "beginPath".to_owned(); let t18544 = vec![]; rt.call_method(&t18542, &t18543, t18544)? };
-                        let _ = { let t18545 = load(&v_ctx); let t18546 = "moveTo".to_owned(); let t18547 = vec![Value::Number(75.0), Value::Number(15.0)]; rt.call_method(&t18545, &t18546, t18547)? };
-                        let _ = { let t18548 = load(&v_ctx); let t18549 = "lineTo".to_owned(); let t18550 = vec![Value::Number(75.0), Value::Number(35.0)]; rt.call_method(&t18548, &t18549, t18550)? };
-                        let _ = { let t18551 = load(&v_ctx); let t18552 = "stroke".to_owned(); let t18553 = vec![]; rt.call_method(&t18551, &t18552, t18553)? };
-                        let _ = { let t18554 = load(&v_ctx); let t18555 = "beginPath".to_owned(); let t18556 = vec![]; rt.call_method(&t18554, &t18555, t18556)? };
-                        let _ = { let t18557 = load(&v_ctx); let t18558 = "moveTo".to_owned(); let t18561 = vec![{ let t18559 = Value::Number(85.0); let t18560 = load(&v_tol); rt.binary("+", &t18559, &t18560)? }, Value::Number(15.0)]; rt.call_method(&t18557, &t18558, t18561)? };
-                        let _ = { let t18562 = load(&v_ctx); let t18563 = "arc".to_owned(); let t18568 = vec![Value::Number(75.0), Value::Number(15.0), { let t18564 = Value::Number(10.0); let t18565 = load(&v_tol); rt.binary("+", &t18564, &t18565)? }, Value::Number(0.0), { let t18566 = rt.global("Math")?; let t18567 = "PI".to_owned(); rt.get(&t18566, &t18567)? }, Value::Bool(true)]; rt.call_method(&t18562, &t18563, t18568)? };
-                        let _ = { let t18569 = load(&v_ctx); let t18570 = "arc".to_owned(); let t18575 = vec![Value::Number(75.0), Value::Number(35.0), { let t18571 = Value::Number(10.0); let t18572 = load(&v_tol); rt.binary("+", &t18571, &t18572)? }, { let t18573 = rt.global("Math")?; let t18574 = "PI".to_owned(); rt.get(&t18573, &t18574)? }, Value::Number(0.0), Value::Bool(true)]; rt.call_method(&t18569, &t18570, t18575)? };
-                        let _ = { let t18576 = load(&v_ctx); let t18577 = "fill".to_owned(); let t18578 = vec![]; rt.call_method(&t18576, &t18577, t18578)? };
-                        let _ = { let t18579 = rt.global("_assertPixel")?; let t18580 = vec![load(&v_canvas), Value::Number(17.0), Value::Number(6.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18579, Value::Undefined, t18580)? };
-                        let _ = { let t18581 = rt.global("_assertPixel")?; let t18582 = vec![load(&v_canvas), Value::Number(25.0), Value::Number(6.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18581, Value::Undefined, t18582)? };
-                        let _ = { let t18583 = rt.global("_assertPixel")?; let t18584 = vec![load(&v_canvas), Value::Number(32.0), Value::Number(6.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18583, Value::Undefined, t18584)? };
-                        let _ = { let t18585 = rt.global("_assertPixel")?; let t18586 = vec![load(&v_canvas), Value::Number(17.0), Value::Number(43.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18585, Value::Undefined, t18586)? };
-                        let _ = { let t18587 = rt.global("_assertPixel")?; let t18588 = vec![load(&v_canvas), Value::Number(25.0), Value::Number(43.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18587, Value::Undefined, t18588)? };
-                        let _ = { let t18589 = rt.global("_assertPixel")?; let t18590 = vec![load(&v_canvas), Value::Number(32.0), Value::Number(43.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18589, Value::Undefined, t18590)? };
-                        let _ = { let t18591 = rt.global("_assertPixel")?; let t18592 = vec![load(&v_canvas), Value::Number(67.0), Value::Number(6.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18591, Value::Undefined, t18592)? };
-                        let _ = { let t18593 = rt.global("_assertPixel")?; let t18594 = vec![load(&v_canvas), Value::Number(75.0), Value::Number(6.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18593, Value::Undefined, t18594)? };
-                        let _ = { let t18595 = rt.global("_assertPixel")?; let t18596 = vec![load(&v_canvas), Value::Number(82.0), Value::Number(6.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18595, Value::Undefined, t18596)? };
-                        let _ = { let t18597 = rt.global("_assertPixel")?; let t18598 = vec![load(&v_canvas), Value::Number(67.0), Value::Number(43.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18597, Value::Undefined, t18598)? };
-                        let _ = { let t18599 = rt.global("_assertPixel")?; let t18600 = vec![load(&v_canvas), Value::Number(75.0), Value::Number(43.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18599, Value::Undefined, t18600)? };
-                        let _ = { let t18601 = rt.global("_assertPixel")?; let t18602 = vec![load(&v_canvas), Value::Number(82.0), Value::Number(43.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18601, Value::Undefined, t18602)? };
+                        let _ = { let t18637 = load(&v_ctx); let t18638 = "lineCap".to_owned(); let t18639 = Value::str("round"); rt.set(&t18637, &t18638, t18639.clone())?; t18639 };
+                        let _ = { let t18640 = load(&v_ctx); let t18641 = "lineWidth".to_owned(); let t18642 = Value::Number(20.0); rt.set(&t18640, &t18641, t18642.clone())?; t18642 };
+                        let _ = { let t18643 = load(&v_ctx); let t18644 = "fillStyle".to_owned(); let t18645 = Value::str("#f00"); rt.set(&t18643, &t18644, t18645.clone())?; t18645 };
+                        let _ = { let t18646 = load(&v_ctx); let t18647 = "strokeStyle".to_owned(); let t18648 = Value::str("#0f0"); rt.set(&t18646, &t18647, t18648.clone())?; t18648 };
+                        let _ = { let t18649 = load(&v_ctx); let t18650 = "beginPath".to_owned(); let t18651 = vec![]; rt.call_method(&t18649, &t18650, t18651)? };
+                        let _ = { let t18652 = load(&v_ctx); let t18653 = "moveTo".to_owned(); let t18656 = vec![{ let t18654 = Value::Number(35.0); let t18655 = load(&v_tol); rt.binary("-", &t18654, &t18655)? }, Value::Number(15.0)]; rt.call_method(&t18652, &t18653, t18656)? };
+                        let _ = { let t18657 = load(&v_ctx); let t18658 = "arc".to_owned(); let t18663 = vec![Value::Number(25.0), Value::Number(15.0), { let t18659 = Value::Number(10.0); let t18660 = load(&v_tol); rt.binary("-", &t18659, &t18660)? }, Value::Number(0.0), { let t18661 = rt.global("Math")?; let t18662 = "PI".to_owned(); rt.get(&t18661, &t18662)? }, Value::Bool(true)]; rt.call_method(&t18657, &t18658, t18663)? };
+                        let _ = { let t18664 = load(&v_ctx); let t18665 = "arc".to_owned(); let t18670 = vec![Value::Number(25.0), Value::Number(35.0), { let t18666 = Value::Number(10.0); let t18667 = load(&v_tol); rt.binary("-", &t18666, &t18667)? }, { let t18668 = rt.global("Math")?; let t18669 = "PI".to_owned(); rt.get(&t18668, &t18669)? }, Value::Number(0.0), Value::Bool(true)]; rt.call_method(&t18664, &t18665, t18670)? };
+                        let _ = { let t18671 = load(&v_ctx); let t18672 = "fill".to_owned(); let t18673 = vec![]; rt.call_method(&t18671, &t18672, t18673)? };
+                        let _ = { let t18674 = load(&v_ctx); let t18675 = "beginPath".to_owned(); let t18676 = vec![]; rt.call_method(&t18674, &t18675, t18676)? };
+                        let _ = { let t18677 = load(&v_ctx); let t18678 = "moveTo".to_owned(); let t18679 = vec![Value::Number(25.0), Value::Number(15.0)]; rt.call_method(&t18677, &t18678, t18679)? };
+                        let _ = { let t18680 = load(&v_ctx); let t18681 = "lineTo".to_owned(); let t18682 = vec![Value::Number(25.0), Value::Number(35.0)]; rt.call_method(&t18680, &t18681, t18682)? };
+                        let _ = { let t18683 = load(&v_ctx); let t18684 = "stroke".to_owned(); let t18685 = vec![]; rt.call_method(&t18683, &t18684, t18685)? };
+                        let _ = { let t18686 = load(&v_ctx); let t18687 = "fillStyle".to_owned(); let t18688 = Value::str("#0f0"); rt.set(&t18686, &t18687, t18688.clone())?; t18688 };
+                        let _ = { let t18689 = load(&v_ctx); let t18690 = "strokeStyle".to_owned(); let t18691 = Value::str("#f00"); rt.set(&t18689, &t18690, t18691.clone())?; t18691 };
+                        let _ = { let t18692 = load(&v_ctx); let t18693 = "beginPath".to_owned(); let t18694 = vec![]; rt.call_method(&t18692, &t18693, t18694)? };
+                        let _ = { let t18695 = load(&v_ctx); let t18696 = "moveTo".to_owned(); let t18697 = vec![Value::Number(75.0), Value::Number(15.0)]; rt.call_method(&t18695, &t18696, t18697)? };
+                        let _ = { let t18698 = load(&v_ctx); let t18699 = "lineTo".to_owned(); let t18700 = vec![Value::Number(75.0), Value::Number(35.0)]; rt.call_method(&t18698, &t18699, t18700)? };
+                        let _ = { let t18701 = load(&v_ctx); let t18702 = "stroke".to_owned(); let t18703 = vec![]; rt.call_method(&t18701, &t18702, t18703)? };
+                        let _ = { let t18704 = load(&v_ctx); let t18705 = "beginPath".to_owned(); let t18706 = vec![]; rt.call_method(&t18704, &t18705, t18706)? };
+                        let _ = { let t18707 = load(&v_ctx); let t18708 = "moveTo".to_owned(); let t18711 = vec![{ let t18709 = Value::Number(85.0); let t18710 = load(&v_tol); rt.binary("+", &t18709, &t18710)? }, Value::Number(15.0)]; rt.call_method(&t18707, &t18708, t18711)? };
+                        let _ = { let t18712 = load(&v_ctx); let t18713 = "arc".to_owned(); let t18718 = vec![Value::Number(75.0), Value::Number(15.0), { let t18714 = Value::Number(10.0); let t18715 = load(&v_tol); rt.binary("+", &t18714, &t18715)? }, Value::Number(0.0), { let t18716 = rt.global("Math")?; let t18717 = "PI".to_owned(); rt.get(&t18716, &t18717)? }, Value::Bool(true)]; rt.call_method(&t18712, &t18713, t18718)? };
+                        let _ = { let t18719 = load(&v_ctx); let t18720 = "arc".to_owned(); let t18725 = vec![Value::Number(75.0), Value::Number(35.0), { let t18721 = Value::Number(10.0); let t18722 = load(&v_tol); rt.binary("+", &t18721, &t18722)? }, { let t18723 = rt.global("Math")?; let t18724 = "PI".to_owned(); rt.get(&t18723, &t18724)? }, Value::Number(0.0), Value::Bool(true)]; rt.call_method(&t18719, &t18720, t18725)? };
+                        let _ = { let t18726 = load(&v_ctx); let t18727 = "fill".to_owned(); let t18728 = vec![]; rt.call_method(&t18726, &t18727, t18728)? };
+                        let _ = { let t18729 = rt.global("_assertPixel")?; let t18730 = vec![load(&v_canvas), Value::Number(17.0), Value::Number(6.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18729, Value::Undefined, t18730)? };
+                        let _ = { let t18731 = rt.global("_assertPixel")?; let t18732 = vec![load(&v_canvas), Value::Number(25.0), Value::Number(6.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18731, Value::Undefined, t18732)? };
+                        let _ = { let t18733 = rt.global("_assertPixel")?; let t18734 = vec![load(&v_canvas), Value::Number(32.0), Value::Number(6.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18733, Value::Undefined, t18734)? };
+                        let _ = { let t18735 = rt.global("_assertPixel")?; let t18736 = vec![load(&v_canvas), Value::Number(17.0), Value::Number(43.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18735, Value::Undefined, t18736)? };
+                        let _ = { let t18737 = rt.global("_assertPixel")?; let t18738 = vec![load(&v_canvas), Value::Number(25.0), Value::Number(43.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18737, Value::Undefined, t18738)? };
+                        let _ = { let t18739 = rt.global("_assertPixel")?; let t18740 = vec![load(&v_canvas), Value::Number(32.0), Value::Number(43.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18739, Value::Undefined, t18740)? };
+                        let _ = { let t18741 = rt.global("_assertPixel")?; let t18742 = vec![load(&v_canvas), Value::Number(67.0), Value::Number(6.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18741, Value::Undefined, t18742)? };
+                        let _ = { let t18743 = rt.global("_assertPixel")?; let t18744 = vec![load(&v_canvas), Value::Number(75.0), Value::Number(6.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18743, Value::Undefined, t18744)? };
+                        let _ = { let t18745 = rt.global("_assertPixel")?; let t18746 = vec![load(&v_canvas), Value::Number(82.0), Value::Number(6.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18745, Value::Undefined, t18746)? };
+                        let _ = { let t18747 = rt.global("_assertPixel")?; let t18748 = vec![load(&v_canvas), Value::Number(67.0), Value::Number(43.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18747, Value::Undefined, t18748)? };
+                        let _ = { let t18749 = rt.global("_assertPixel")?; let t18750 = vec![load(&v_canvas), Value::Number(75.0), Value::Number(43.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18749, Value::Undefined, t18750)? };
+                        let _ = { let t18751 = rt.global("_assertPixel")?; let t18752 = vec![load(&v_canvas), Value::Number(82.0), Value::Number(43.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18751, Value::Undefined, t18752)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t18479, Value::Undefined, t18480)? };
+                    } })]; rt.call(&t18629, Value::Undefined, t18630)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -343,42 +343,42 @@ fn page_2d_line_cap_square() {
         let e8 = match rt.element("img", &[("src", "/images/green-100x50.png"), ("class", "output expected"), ("id", "expected"), ("alt", "")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         let e9 = match rt.element("ul", &[("id", "d")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t18603 = rt.global("async_test")?; let t18604 = vec![Value::str("lineCap 'square' is rendered correctly")]; rt.call(&t18603, Value::Undefined, t18604)? });
-            let _ = { let t18605 = rt.global("_addTest")?; let t18606 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t18753 = rt.global("async_test")?; let t18754 = vec![Value::str("lineCap 'square' is rendered correctly")]; rt.call(&t18753, Value::Undefined, t18754)? });
+            let _ = { let t18755 = rt.global("_addTest")?; let t18756 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
-                        let _ = { let t18607 = load(&v_ctx); let t18608 = "fillStyle".to_owned(); let t18609 = Value::str("#0f0"); rt.set(&t18607, &t18608, t18609.clone())?; t18609 };
-                        let _ = { let t18610 = load(&v_ctx); let t18611 = "fillRect".to_owned(); let t18612 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t18610, &t18611, t18612)? };
-                        let _ = { let t18613 = load(&v_ctx); let t18614 = "lineCap".to_owned(); let t18615 = Value::str("square"); rt.set(&t18613, &t18614, t18615.clone())?; t18615 };
-                        let _ = { let t18616 = load(&v_ctx); let t18617 = "lineWidth".to_owned(); let t18618 = Value::Number(20.0); rt.set(&t18616, &t18617, t18618.clone())?; t18618 };
-                        let _ = { let t18619 = load(&v_ctx); let t18620 = "fillStyle".to_owned(); let t18621 = Value::str("#f00"); rt.set(&t18619, &t18620, t18621.clone())?; t18621 };
-                        let _ = { let t18622 = load(&v_ctx); let t18623 = "strokeStyle".to_owned(); let t18624 = Value::str("#0f0"); rt.set(&t18622, &t18623, t18624.clone())?; t18624 };
-                        let _ = { let t18625 = load(&v_ctx); let t18626 = "fillRect".to_owned(); let t18627 = vec![Value::Number(15.0), Value::Number(5.0), Value::Number(20.0), Value::Number(40.0)]; rt.call_method(&t18625, &t18626, t18627)? };
-                        let _ = { let t18628 = load(&v_ctx); let t18629 = "beginPath".to_owned(); let t18630 = vec![]; rt.call_method(&t18628, &t18629, t18630)? };
-                        let _ = { let t18631 = load(&v_ctx); let t18632 = "moveTo".to_owned(); let t18633 = vec![Value::Number(25.0), Value::Number(15.0)]; rt.call_method(&t18631, &t18632, t18633)? };
-                        let _ = { let t18634 = load(&v_ctx); let t18635 = "lineTo".to_owned(); let t18636 = vec![Value::Number(25.0), Value::Number(35.0)]; rt.call_method(&t18634, &t18635, t18636)? };
-                        let _ = { let t18637 = load(&v_ctx); let t18638 = "stroke".to_owned(); let t18639 = vec![]; rt.call_method(&t18637, &t18638, t18639)? };
-                        let _ = { let t18640 = load(&v_ctx); let t18641 = "fillStyle".to_owned(); let t18642 = Value::str("#0f0"); rt.set(&t18640, &t18641, t18642.clone())?; t18642 };
-                        let _ = { let t18643 = load(&v_ctx); let t18644 = "strokeStyle".to_owned(); let t18645 = Value::str("#f00"); rt.set(&t18643, &t18644, t18645.clone())?; t18645 };
-                        let _ = { let t18646 = load(&v_ctx); let t18647 = "beginPath".to_owned(); let t18648 = vec![]; rt.call_method(&t18646, &t18647, t18648)? };
-                        let _ = { let t18649 = load(&v_ctx); let t18650 = "moveTo".to_owned(); let t18651 = vec![Value::Number(75.0), Value::Number(15.0)]; rt.call_method(&t18649, &t18650, t18651)? };
-                        let _ = { let t18652 = load(&v_ctx); let t18653 = "lineTo".to_owned(); let t18654 = vec![Value::Number(75.0), Value::Number(35.0)]; rt.call_method(&t18652, &t18653, t18654)? };
-                        let _ = { let t18655 = load(&v_ctx); let t18656 = "stroke".to_owned(); let t18657 = vec![]; rt.call_method(&t18655, &t18656, t18657)? };
-                        let _ = { let t18658 = load(&v_ctx); let t18659 = "fillRect".to_owned(); let t18660 = vec![Value::Number(65.0), Value::Number(5.0), Value::Number(20.0), Value::Number(40.0)]; rt.call_method(&t18658, &t18659, t18660)? };
-                        let _ = { let t18661 = rt.global("_assertPixel")?; let t18662 = vec![load(&v_canvas), Value::Number(25.0), Value::Number(4.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18661, Value::Undefined, t18662)? };
-                        let _ = { let t18663 = rt.global("_assertPixel")?; let t18664 = vec![load(&v_canvas), Value::Number(25.0), Value::Number(5.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18663, Value::Undefined, t18664)? };
-                        let _ = { let t18665 = rt.global("_assertPixel")?; let t18666 = vec![load(&v_canvas), Value::Number(25.0), Value::Number(6.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18665, Value::Undefined, t18666)? };
-                        let _ = { let t18667 = rt.global("_assertPixel")?; let t18668 = vec![load(&v_canvas), Value::Number(25.0), Value::Number(44.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18667, Value::Undefined, t18668)? };
-                        let _ = { let t18669 = rt.global("_assertPixel")?; let t18670 = vec![load(&v_canvas), Value::Number(25.0), Value::Number(45.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18669, Value::Undefined, t18670)? };
-                        let _ = { let t18671 = rt.global("_assertPixel")?; let t18672 = vec![load(&v_canvas), Value::Number(25.0), Value::Number(46.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18671, Value::Undefined, t18672)? };
-                        let _ = { let t18673 = rt.global("_assertPixel")?; let t18674 = vec![load(&v_canvas), Value::Number(75.0), Value::Number(4.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18673, Value::Undefined, t18674)? };
-                        let _ = { let t18675 = rt.global("_assertPixel")?; let t18676 = vec![load(&v_canvas), Value::Number(75.0), Value::Number(5.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18675, Value::Undefined, t18676)? };
-                        let _ = { let t18677 = rt.global("_assertPixel")?; let t18678 = vec![load(&v_canvas), Value::Number(75.0), Value::Number(6.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18677, Value::Undefined, t18678)? };
-                        let _ = { let t18679 = rt.global("_assertPixel")?; let t18680 = vec![load(&v_canvas), Value::Number(75.0), Value::Number(44.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18679, Value::Undefined, t18680)? };
-                        let _ = { let t18681 = rt.global("_assertPixel")?; let t18682 = vec![load(&v_canvas), Value::Number(75.0), Value::Number(45.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18681, Value::Undefined, t18682)? };
-                        let _ = { let t18683 = rt.global("_assertPixel")?; let t18684 = vec![load(&v_canvas), Value::Number(75.0), Value::Number(46.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18683, Value::Undefined, t18684)? };
+                        let _ = { let t18757 = load(&v_ctx); let t18758 = "fillStyle".to_owned(); let t18759 = Value::str("#0f0"); rt.set(&t18757, &t18758, t18759.clone())?; t18759 };
+                        let _ = { let t18760 = load(&v_ctx); let t18761 = "fillRect".to_owned(); let t18762 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t18760, &t18761, t18762)? };
+                        let _ = { let t18763 = load(&v_ctx); let t18764 = "lineCap".to_owned(); let t18765 = Value::str("square"); rt.set(&t18763, &t18764, t18765.clone())?; t18765 };
+                        let _ = { let t18766 = load(&v_ctx); let t18767 = "lineWidth".to_owned(); let t18768 = Value::Number(20.0); rt.set(&t18766, &t18767, t18768.clone())?; t18768 };
+                        let _ = { let t18769 = load(&v_ctx); let t18770 = "fillStyle".to_owned(); let t18771 = Value::str("#f00"); rt.set(&t18769, &t18770, t18771.clone())?; t18771 };
+                        let _ = { let t18772 = load(&v_ctx); let t18773 = "strokeStyle".to_owned(); let t18774 = Value::str("#0f0"); rt.set(&t18772, &t18773, t18774.clone())?; t18774 };
+                        let _ = { let t18775 = load(&v_ctx); let t18776 = "fillRect".to_owned(); let t18777 = vec![Value::Number(15.0), Value::Number(5.0), Value::Number(20.0), Value::Number(40.0)]; rt.call_method(&t18775, &t18776, t18777)? };
+                        let _ = { let t18778 = load(&v_ctx); let t18779 = "beginPath".to_owned(); let t18780 = vec![]; rt.call_method(&t18778, &t18779, t18780)? };
+                        let _ = { let t18781 = load(&v_ctx); let t18782 = "moveTo".to_owned(); let t18783 = vec![Value::Number(25.0), Value::Number(15.0)]; rt.call_method(&t18781, &t18782, t18783)? };
+                        let _ = { let t18784 = load(&v_ctx); let t18785 = "lineTo".to_owned(); let t18786 = vec![Value::Number(25.0), Value::Number(35.0)]; rt.call_method(&t18784, &t18785, t18786)? };
+                        let _ = { let t18787 = load(&v_ctx); let t18788 = "stroke".to_owned(); let t18789 = vec![]; rt.call_method(&t18787, &t18788, t18789)? };
+                        let _ = { let t18790 = load(&v_ctx); let t18791 = "fillStyle".to_owned(); let t18792 = Value::str("#0f0"); rt.set(&t18790, &t18791, t18792.clone())?; t18792 };
+                        let _ = { let t18793 = load(&v_ctx); let t18794 = "strokeStyle".to_owned(); let t18795 = Value::str("#f00"); rt.set(&t18793, &t18794, t18795.clone())?; t18795 };
+                        let _ = { let t18796 = load(&v_ctx); let t18797 = "beginPath".to_owned(); let t18798 = vec![]; rt.call_method(&t18796, &t18797, t18798)? };
+                        let _ = { let t18799 = load(&v_ctx); let t18800 = "moveTo".to_owned(); let t18801 = vec![Value::Number(75.0), Value::Number(15.0)]; rt.call_method(&t18799, &t18800, t18801)? };
+                        let _ = { let t18802 = load(&v_ctx); let t18803 = "lineTo".to_owned(); let t18804 = vec![Value::Number(75.0), Value::Number(35.0)]; rt.call_method(&t18802, &t18803, t18804)? };
+                        let _ = { let t18805 = load(&v_ctx); let t18806 = "stroke".to_owned(); let t18807 = vec![]; rt.call_method(&t18805, &t18806, t18807)? };
+                        let _ = { let t18808 = load(&v_ctx); let t18809 = "fillRect".to_owned(); let t18810 = vec![Value::Number(65.0), Value::Number(5.0), Value::Number(20.0), Value::Number(40.0)]; rt.call_method(&t18808, &t18809, t18810)? };
+                        let _ = { let t18811 = rt.global("_assertPixel")?; let t18812 = vec![load(&v_canvas), Value::Number(25.0), Value::Number(4.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18811, Value::Undefined, t18812)? };
+                        let _ = { let t18813 = rt.global("_assertPixel")?; let t18814 = vec![load(&v_canvas), Value::Number(25.0), Value::Number(5.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18813, Value::Undefined, t18814)? };
+                        let _ = { let t18815 = rt.global("_assertPixel")?; let t18816 = vec![load(&v_canvas), Value::Number(25.0), Value::Number(6.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18815, Value::Undefined, t18816)? };
+                        let _ = { let t18817 = rt.global("_assertPixel")?; let t18818 = vec![load(&v_canvas), Value::Number(25.0), Value::Number(44.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18817, Value::Undefined, t18818)? };
+                        let _ = { let t18819 = rt.global("_assertPixel")?; let t18820 = vec![load(&v_canvas), Value::Number(25.0), Value::Number(45.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18819, Value::Undefined, t18820)? };
+                        let _ = { let t18821 = rt.global("_assertPixel")?; let t18822 = vec![load(&v_canvas), Value::Number(25.0), Value::Number(46.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18821, Value::Undefined, t18822)? };
+                        let _ = { let t18823 = rt.global("_assertPixel")?; let t18824 = vec![load(&v_canvas), Value::Number(75.0), Value::Number(4.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18823, Value::Undefined, t18824)? };
+                        let _ = { let t18825 = rt.global("_assertPixel")?; let t18826 = vec![load(&v_canvas), Value::Number(75.0), Value::Number(5.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18825, Value::Undefined, t18826)? };
+                        let _ = { let t18827 = rt.global("_assertPixel")?; let t18828 = vec![load(&v_canvas), Value::Number(75.0), Value::Number(6.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18827, Value::Undefined, t18828)? };
+                        let _ = { let t18829 = rt.global("_assertPixel")?; let t18830 = vec![load(&v_canvas), Value::Number(75.0), Value::Number(44.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18829, Value::Undefined, t18830)? };
+                        let _ = { let t18831 = rt.global("_assertPixel")?; let t18832 = vec![load(&v_canvas), Value::Number(75.0), Value::Number(45.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18831, Value::Undefined, t18832)? };
+                        let _ = { let t18833 = rt.global("_assertPixel")?; let t18834 = vec![load(&v_canvas), Value::Number(75.0), Value::Number(46.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18833, Value::Undefined, t18834)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t18605, Value::Undefined, t18606)? };
+                    } })]; rt.call(&t18755, Value::Undefined, t18756)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -408,18 +408,18 @@ fn page_2d_line_cap_valid() {
         if let Err(error) = rt.text("FAIL (fallback content)", Some(&e5)) { rt.unsupported_page(&format!("{error:?}")); return; }
         let e6 = match rt.element("ul", &[("id", "d")], None) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t18685 = rt.global("async_test")?; let t18686 = vec![Value::str("Setting lineCap to valid values works")]; rt.call(&t18685, Value::Undefined, t18686)? });
-            let _ = { let t18687 = rt.global("_addTest")?; let t18688 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t18835 = rt.global("async_test")?; let t18836 = vec![Value::str("Setting lineCap to valid values works")]; rt.call(&t18835, Value::Undefined, t18836)? });
+            let _ = { let t18837 = rt.global("_addTest")?; let t18838 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
-                        let _ = { let t18689 = load(&v_ctx); let t18690 = "lineCap".to_owned(); let t18691 = Value::str("butt"); rt.set(&t18689, &t18690, t18691.clone())?; t18691 };
-                        let _ = { let t18692 = rt.global("_assertSame")?; let t18693 = vec![{ let t18694 = load(&v_ctx); let t18695 = "lineCap".to_owned(); rt.get(&t18694, &t18695)? }, Value::str("butt"), Value::str("ctx.lineCap"), Value::str("'butt'")]; rt.call(&t18692, Value::Undefined, t18693)? };
-                        let _ = { let t18696 = load(&v_ctx); let t18697 = "lineCap".to_owned(); let t18698 = Value::str("round"); rt.set(&t18696, &t18697, t18698.clone())?; t18698 };
-                        let _ = { let t18699 = rt.global("_assertSame")?; let t18700 = vec![{ let t18701 = load(&v_ctx); let t18702 = "lineCap".to_owned(); rt.get(&t18701, &t18702)? }, Value::str("round"), Value::str("ctx.lineCap"), Value::str("'round'")]; rt.call(&t18699, Value::Undefined, t18700)? };
-                        let _ = { let t18703 = load(&v_ctx); let t18704 = "lineCap".to_owned(); let t18705 = Value::str("square"); rt.set(&t18703, &t18704, t18705.clone())?; t18705 };
-                        let _ = { let t18706 = rt.global("_assertSame")?; let t18707 = vec![{ let t18708 = load(&v_ctx); let t18709 = "lineCap".to_owned(); rt.get(&t18708, &t18709)? }, Value::str("square"), Value::str("ctx.lineCap"), Value::str("'square'")]; rt.call(&t18706, Value::Undefined, t18707)? };
+                        let _ = { let t18839 = load(&v_ctx); let t18840 = "lineCap".to_owned(); let t18841 = Value::str("butt"); rt.set(&t18839, &t18840, t18841.clone())?; t18841 };
+                        let _ = { let t18842 = rt.global("_assertSame")?; let t18843 = vec![{ let t18844 = load(&v_ctx); let t18845 = "lineCap".to_owned(); rt.get(&t18844, &t18845)? }, Value::str("butt"), Value::str("ctx.lineCap"), Value::str("'butt'")]; rt.call(&t18842, Value::Undefined, t18843)? };
+                        let _ = { let t18846 = load(&v_ctx); let t18847 = "lineCap".to_owned(); let t18848 = Value::str("round"); rt.set(&t18846, &t18847, t18848.clone())?; t18848 };
+                        let _ = { let t18849 = rt.global("_assertSame")?; let t18850 = vec![{ let t18851 = load(&v_ctx); let t18852 = "lineCap".to_owned(); rt.get(&t18851, &t18852)? }, Value::str("round"), Value::str("ctx.lineCap"), Value::str("'round'")]; rt.call(&t18849, Value::Undefined, t18850)? };
+                        let _ = { let t18853 = load(&v_ctx); let t18854 = "lineCap".to_owned(); let t18855 = Value::str("square"); rt.set(&t18853, &t18854, t18855.clone())?; t18855 };
+                        let _ = { let t18856 = rt.global("_assertSame")?; let t18857 = vec![{ let t18858 = load(&v_ctx); let t18859 = "lineCap".to_owned(); rt.get(&t18858, &t18859)? }, Value::str("square"), Value::str("ctx.lineCap"), Value::str("'square'")]; rt.call(&t18856, Value::Undefined, t18857)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t18687, Value::Undefined, t18688)? };
+                    } })]; rt.call(&t18837, Value::Undefined, t18838)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -452,26 +452,26 @@ fn page_2d_line_cross() {
         let e8 = match rt.element("img", &[("src", "/images/green-100x50.png"), ("class", "output expected"), ("id", "expected"), ("alt", "")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         let e9 = match rt.element("ul", &[("id", "d")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t18710 = rt.global("async_test")?; let t18711 = vec![Value::str("")]; rt.call(&t18710, Value::Undefined, t18711)? });
-            let _ = { let t18712 = rt.global("_addTest")?; let t18713 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t18860 = rt.global("async_test")?; let t18861 = vec![Value::str("")]; rt.call(&t18860, Value::Undefined, t18861)? });
+            let _ = { let t18862 = rt.global("_addTest")?; let t18863 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
-                        let _ = { let t18714 = load(&v_ctx); let t18715 = "fillStyle".to_owned(); let t18716 = Value::str("#0f0"); rt.set(&t18714, &t18715, t18716.clone())?; t18716 };
-                        let _ = { let t18717 = load(&v_ctx); let t18718 = "fillRect".to_owned(); let t18719 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t18717, &t18718, t18719)? };
-                        let _ = { let t18720 = load(&v_ctx); let t18721 = "lineWidth".to_owned(); let t18722 = Value::Number(200.0); rt.set(&t18720, &t18721, t18722.clone())?; t18722 };
-                        let _ = { let t18723 = load(&v_ctx); let t18724 = "lineJoin".to_owned(); let t18725 = Value::str("bevel"); rt.set(&t18723, &t18724, t18725.clone())?; t18725 };
-                        let _ = { let t18726 = load(&v_ctx); let t18727 = "strokeStyle".to_owned(); let t18728 = Value::str("#f00"); rt.set(&t18726, &t18727, t18728.clone())?; t18728 };
-                        let _ = { let t18729 = load(&v_ctx); let t18730 = "beginPath".to_owned(); let t18731 = vec![]; rt.call_method(&t18729, &t18730, t18731)? };
-                        let _ = { let t18732 = load(&v_ctx); let t18733 = "moveTo".to_owned(); let t18734 = vec![Value::Number(110.0), Value::Number(50.0)]; rt.call_method(&t18732, &t18733, t18734)? };
-                        let _ = { let t18735 = load(&v_ctx); let t18736 = "lineTo".to_owned(); let t18737 = vec![Value::Number(110.0), Value::Number(60.0)]; rt.call_method(&t18735, &t18736, t18737)? };
-                        let _ = { let t18738 = load(&v_ctx); let t18739 = "lineTo".to_owned(); let t18740 = vec![Value::Number(100.0), Value::Number(60.0)]; rt.call_method(&t18738, &t18739, t18740)? };
-                        let _ = { let t18741 = load(&v_ctx); let t18742 = "stroke".to_owned(); let t18743 = vec![]; rt.call_method(&t18741, &t18742, t18743)? };
-                        let _ = { let t18744 = rt.global("_assertPixel")?; let t18745 = vec![load(&v_canvas), Value::Number(1.0), Value::Number(1.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18744, Value::Undefined, t18745)? };
-                        let _ = { let t18746 = rt.global("_assertPixel")?; let t18747 = vec![load(&v_canvas), Value::Number(48.0), Value::Number(1.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18746, Value::Undefined, t18747)? };
-                        let _ = { let t18748 = rt.global("_assertPixel")?; let t18749 = vec![load(&v_canvas), Value::Number(48.0), Value::Number(48.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18748, Value::Undefined, t18749)? };
-                        let _ = { let t18750 = rt.global("_assertPixel")?; let t18751 = vec![load(&v_canvas), Value::Number(1.0), Value::Number(48.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18750, Value::Undefined, t18751)? };
+                        let _ = { let t18864 = load(&v_ctx); let t18865 = "fillStyle".to_owned(); let t18866 = Value::str("#0f0"); rt.set(&t18864, &t18865, t18866.clone())?; t18866 };
+                        let _ = { let t18867 = load(&v_ctx); let t18868 = "fillRect".to_owned(); let t18869 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t18867, &t18868, t18869)? };
+                        let _ = { let t18870 = load(&v_ctx); let t18871 = "lineWidth".to_owned(); let t18872 = Value::Number(200.0); rt.set(&t18870, &t18871, t18872.clone())?; t18872 };
+                        let _ = { let t18873 = load(&v_ctx); let t18874 = "lineJoin".to_owned(); let t18875 = Value::str("bevel"); rt.set(&t18873, &t18874, t18875.clone())?; t18875 };
+                        let _ = { let t18876 = load(&v_ctx); let t18877 = "strokeStyle".to_owned(); let t18878 = Value::str("#f00"); rt.set(&t18876, &t18877, t18878.clone())?; t18878 };
+                        let _ = { let t18879 = load(&v_ctx); let t18880 = "beginPath".to_owned(); let t18881 = vec![]; rt.call_method(&t18879, &t18880, t18881)? };
+                        let _ = { let t18882 = load(&v_ctx); let t18883 = "moveTo".to_owned(); let t18884 = vec![Value::Number(110.0), Value::Number(50.0)]; rt.call_method(&t18882, &t18883, t18884)? };
+                        let _ = { let t18885 = load(&v_ctx); let t18886 = "lineTo".to_owned(); let t18887 = vec![Value::Number(110.0), Value::Number(60.0)]; rt.call_method(&t18885, &t18886, t18887)? };
+                        let _ = { let t18888 = load(&v_ctx); let t18889 = "lineTo".to_owned(); let t18890 = vec![Value::Number(100.0), Value::Number(60.0)]; rt.call_method(&t18888, &t18889, t18890)? };
+                        let _ = { let t18891 = load(&v_ctx); let t18892 = "stroke".to_owned(); let t18893 = vec![]; rt.call_method(&t18891, &t18892, t18893)? };
+                        let _ = { let t18894 = rt.global("_assertPixel")?; let t18895 = vec![load(&v_canvas), Value::Number(1.0), Value::Number(1.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18894, Value::Undefined, t18895)? };
+                        let _ = { let t18896 = rt.global("_assertPixel")?; let t18897 = vec![load(&v_canvas), Value::Number(48.0), Value::Number(1.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18896, Value::Undefined, t18897)? };
+                        let _ = { let t18898 = rt.global("_assertPixel")?; let t18899 = vec![load(&v_canvas), Value::Number(48.0), Value::Number(48.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18898, Value::Undefined, t18899)? };
+                        let _ = { let t18900 = rt.global("_assertPixel")?; let t18901 = vec![load(&v_canvas), Value::Number(1.0), Value::Number(48.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18900, Value::Undefined, t18901)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t18712, Value::Undefined, t18713)? };
+                    } })]; rt.call(&t18862, Value::Undefined, t18863)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -500,16 +500,16 @@ fn page_2d_line_defaults() {
         if let Err(error) = rt.text("FAIL (fallback content)", Some(&e5)) { rt.unsupported_page(&format!("{error:?}")); return; }
         let e6 = match rt.element("ul", &[("id", "d")], None) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t18752 = rt.global("async_test")?; let t18753 = vec![Value::str("")]; rt.call(&t18752, Value::Undefined, t18753)? });
-            let _ = { let t18754 = rt.global("_addTest")?; let t18755 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t18902 = rt.global("async_test")?; let t18903 = vec![Value::str("")]; rt.call(&t18902, Value::Undefined, t18903)? });
+            let _ = { let t18904 = rt.global("_addTest")?; let t18905 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
-                        let _ = { let t18756 = rt.global("_assertSame")?; let t18757 = vec![{ let t18758 = load(&v_ctx); let t18759 = "lineWidth".to_owned(); rt.get(&t18758, &t18759)? }, Value::Number(1.0), Value::str("ctx.lineWidth"), Value::str("1")]; rt.call(&t18756, Value::Undefined, t18757)? };
-                        let _ = { let t18760 = rt.global("_assertSame")?; let t18761 = vec![{ let t18762 = load(&v_ctx); let t18763 = "lineCap".to_owned(); rt.get(&t18762, &t18763)? }, Value::str("butt"), Value::str("ctx.lineCap"), Value::str("'butt'")]; rt.call(&t18760, Value::Undefined, t18761)? };
-                        let _ = { let t18764 = rt.global("_assertSame")?; let t18765 = vec![{ let t18766 = load(&v_ctx); let t18767 = "lineJoin".to_owned(); rt.get(&t18766, &t18767)? }, Value::str("miter"), Value::str("ctx.lineJoin"), Value::str("'miter'")]; rt.call(&t18764, Value::Undefined, t18765)? };
-                        let _ = { let t18768 = rt.global("_assertSame")?; let t18769 = vec![{ let t18770 = load(&v_ctx); let t18771 = "miterLimit".to_owned(); rt.get(&t18770, &t18771)? }, Value::Number(10.0), Value::str("ctx.miterLimit"), Value::str("10")]; rt.call(&t18768, Value::Undefined, t18769)? };
+                        let _ = { let t18906 = rt.global("_assertSame")?; let t18907 = vec![{ let t18908 = load(&v_ctx); let t18909 = "lineWidth".to_owned(); rt.get(&t18908, &t18909)? }, Value::Number(1.0), Value::str("ctx.lineWidth"), Value::str("1")]; rt.call(&t18906, Value::Undefined, t18907)? };
+                        let _ = { let t18910 = rt.global("_assertSame")?; let t18911 = vec![{ let t18912 = load(&v_ctx); let t18913 = "lineCap".to_owned(); rt.get(&t18912, &t18913)? }, Value::str("butt"), Value::str("ctx.lineCap"), Value::str("'butt'")]; rt.call(&t18910, Value::Undefined, t18911)? };
+                        let _ = { let t18914 = rt.global("_assertSame")?; let t18915 = vec![{ let t18916 = load(&v_ctx); let t18917 = "lineJoin".to_owned(); rt.get(&t18916, &t18917)? }, Value::str("miter"), Value::str("ctx.lineJoin"), Value::str("'miter'")]; rt.call(&t18914, Value::Undefined, t18915)? };
+                        let _ = { let t18918 = rt.global("_assertSame")?; let t18919 = vec![{ let t18920 = load(&v_ctx); let t18921 = "miterLimit".to_owned(); rt.get(&t18920, &t18921)? }, Value::Number(10.0), Value::str("ctx.miterLimit"), Value::str("10")]; rt.call(&t18918, Value::Undefined, t18919)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t18754, Value::Undefined, t18755)? };
+                    } })]; rt.call(&t18904, Value::Undefined, t18905)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -539,23 +539,23 @@ fn page_2d_line_fill_noop() {
         if let Err(error) = rt.text("FAIL (fallback content)", Some(&e5)) { rt.unsupported_page(&format!("{error:?}")); return; }
         let e6 = match rt.element("ul", &[("id", "d")], None) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t18772 = rt.global("async_test")?; let t18773 = vec![Value::str("Filling a line draws nothing")]; rt.call(&t18772, Value::Undefined, t18773)? });
-            let _ = { let t18774 = rt.global("_addTest")?; let t18775 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t18922 = rt.global("async_test")?; let t18923 = vec![Value::str("Filling a line draws nothing")]; rt.call(&t18922, Value::Undefined, t18923)? });
+            let _ = { let t18924 = rt.global("_addTest")?; let t18925 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
-                        let _ = { let t18776 = load(&v_ctx); let t18777 = "fillStyle".to_owned(); let t18778 = Value::str("#0f0"); rt.set(&t18776, &t18777, t18778.clone())?; t18778 };
-                        let _ = { let t18779 = load(&v_ctx); let t18780 = "fillRect".to_owned(); let t18781 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t18779, &t18780, t18781)? };
-                        let _ = { let t18782 = load(&v_ctx); let t18783 = "fillStyle".to_owned(); let t18784 = Value::str("#f00"); rt.set(&t18782, &t18783, t18784.clone())?; t18784 };
-                        let _ = { let t18785 = load(&v_ctx); let t18786 = "lineWidth".to_owned(); let t18787 = Value::Number(20.0); rt.set(&t18785, &t18786, t18787.clone())?; t18787 };
-                        let _ = { let t18788 = load(&v_ctx); let t18789 = "beginPath".to_owned(); let t18790 = vec![]; rt.call_method(&t18788, &t18789, t18790)? };
-                        let _ = { let t18791 = load(&v_ctx); let t18792 = "moveTo".to_owned(); let t18793 = vec![Value::Number(10.0), Value::Number(20.0)]; rt.call_method(&t18791, &t18792, t18793)? };
-                        let _ = { let t18794 = load(&v_ctx); let t18795 = "lineTo".to_owned(); let t18796 = vec![Value::Number(90.0), Value::Number(30.0)]; rt.call_method(&t18794, &t18795, t18796)? };
-                        let _ = { let t18797 = load(&v_ctx); let t18798 = "fill".to_owned(); let t18799 = vec![]; rt.call_method(&t18797, &t18798, t18799)? };
-                        let _ = { let t18800 = rt.global("_assertPixel")?; let t18801 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(24.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18800, Value::Undefined, t18801)? };
-                        let _ = { let t18802 = rt.global("_assertPixel")?; let t18803 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18802, Value::Undefined, t18803)? };
-                        let _ = { let t18804 = rt.global("_assertPixel")?; let t18805 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(26.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18804, Value::Undefined, t18805)? };
+                        let _ = { let t18926 = load(&v_ctx); let t18927 = "fillStyle".to_owned(); let t18928 = Value::str("#0f0"); rt.set(&t18926, &t18927, t18928.clone())?; t18928 };
+                        let _ = { let t18929 = load(&v_ctx); let t18930 = "fillRect".to_owned(); let t18931 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t18929, &t18930, t18931)? };
+                        let _ = { let t18932 = load(&v_ctx); let t18933 = "fillStyle".to_owned(); let t18934 = Value::str("#f00"); rt.set(&t18932, &t18933, t18934.clone())?; t18934 };
+                        let _ = { let t18935 = load(&v_ctx); let t18936 = "lineWidth".to_owned(); let t18937 = Value::Number(20.0); rt.set(&t18935, &t18936, t18937.clone())?; t18937 };
+                        let _ = { let t18938 = load(&v_ctx); let t18939 = "beginPath".to_owned(); let t18940 = vec![]; rt.call_method(&t18938, &t18939, t18940)? };
+                        let _ = { let t18941 = load(&v_ctx); let t18942 = "moveTo".to_owned(); let t18943 = vec![Value::Number(10.0), Value::Number(20.0)]; rt.call_method(&t18941, &t18942, t18943)? };
+                        let _ = { let t18944 = load(&v_ctx); let t18945 = "lineTo".to_owned(); let t18946 = vec![Value::Number(90.0), Value::Number(30.0)]; rt.call_method(&t18944, &t18945, t18946)? };
+                        let _ = { let t18947 = load(&v_ctx); let t18948 = "fill".to_owned(); let t18949 = vec![]; rt.call_method(&t18947, &t18948, t18949)? };
+                        let _ = { let t18950 = rt.global("_assertPixel")?; let t18951 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(24.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18950, Value::Undefined, t18951)? };
+                        let _ = { let t18952 = rt.global("_assertPixel")?; let t18953 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18952, Value::Undefined, t18953)? };
+                        let _ = { let t18954 = rt.global("_assertPixel")?; let t18955 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(26.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18954, Value::Undefined, t18955)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t18774, Value::Undefined, t18775)? };
+                    } })]; rt.call(&t18924, Value::Undefined, t18925)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -585,25 +585,25 @@ fn page_2d_line_invalid_strokestyle() {
         if let Err(error) = rt.text("FAIL (fallback content)", Some(&e5)) { rt.unsupported_page(&format!("{error:?}")); return; }
         let e6 = match rt.element("ul", &[("id", "d")], None) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t18806 = rt.global("async_test")?; let t18807 = vec![Value::str("Verify correct behavior of canvas on an invalid strokeStyle()")]; rt.call(&t18806, Value::Undefined, t18807)? });
-            let _ = { let t18808 = rt.global("_addTest")?; let t18809 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t18956 = rt.global("async_test")?; let t18957 = vec![Value::str("Verify correct behavior of canvas on an invalid strokeStyle()")]; rt.call(&t18956, Value::Undefined, t18957)? });
+            let _ = { let t18958 = rt.global("_addTest")?; let t18959 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
                         let v_imageData = cell(Value::Undefined);
                         let v_imgdata = cell(Value::Undefined);
-                        let _ = { let t18810 = load(&v_ctx); let t18811 = "strokeStyle".to_owned(); let t18812 = Value::str("rgb(0, 255, 0)"); rt.set(&t18810, &t18811, t18812.clone())?; t18812 };
-                        let _ = { let t18813 = load(&v_ctx); let t18814 = "strokeStyle".to_owned(); let t18815 = Value::str("nonsense"); rt.set(&t18813, &t18814, t18815.clone())?; t18815 };
-                        let _ = { let t18816 = load(&v_ctx); let t18817 = "lineWidth".to_owned(); let t18818 = Value::Number(200.0); rt.set(&t18816, &t18817, t18818.clone())?; t18818 };
-                        let _ = { let t18819 = load(&v_ctx); let t18820 = "moveTo".to_owned(); let t18821 = vec![Value::Number(0.0), Value::Number(100.0)]; rt.call_method(&t18819, &t18820, t18821)? };
-                        let _ = { let t18822 = load(&v_ctx); let t18823 = "lineTo".to_owned(); let t18824 = vec![Value::Number(200.0), Value::Number(100.0)]; rt.call_method(&t18822, &t18823, t18824)? };
-                        let _ = { let t18825 = load(&v_ctx); let t18826 = "stroke".to_owned(); let t18827 = vec![]; rt.call_method(&t18825, &t18826, t18827)? };
-                        store(&v_imageData, { let t18828 = load(&v_ctx); let t18829 = "getImageData".to_owned(); let t18830 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(200.0), Value::Number(200.0)]; rt.call_method(&t18828, &t18829, t18830)? });
-                        store(&v_imgdata, { let t18831 = load(&v_imageData); let t18832 = "data".to_owned(); rt.get(&t18831, &t18832)? });
-                        let _ = { let t18833 = rt.global("_assert")?; let t18834 = vec![{ let t18835 = { let t18837 = load(&v_imgdata); let t18838 = rt.key(&Value::Number(4.0))?; rt.get(&t18837, &t18838)? }; let t18836 = Value::Number(0.0); rt.binary("==", &t18835, &t18836)? }, { let t18839 = { let t18841 = Value::str("imgdata[\""); let t18842 = Value::Number(4.0); rt.binary("+", &t18841, &t18842)? }; let t18840 = Value::str("\"] == 0"); rt.binary("+", &t18839, &t18840)? }]; rt.call(&t18833, Value::Undefined, t18834)? };
-                        let _ = { let t18843 = rt.global("_assert")?; let t18844 = vec![{ let t18845 = { let t18847 = load(&v_imgdata); let t18848 = rt.key(&Value::Number(5.0))?; rt.get(&t18847, &t18848)? }; let t18846 = Value::Number(255.0); rt.binary("==", &t18845, &t18846)? }, { let t18849 = { let t18851 = Value::str("imgdata[\""); let t18852 = Value::Number(5.0); rt.binary("+", &t18851, &t18852)? }; let t18850 = Value::str("\"] == 255"); rt.binary("+", &t18849, &t18850)? }]; rt.call(&t18843, Value::Undefined, t18844)? };
-                        let _ = { let t18853 = rt.global("_assert")?; let t18854 = vec![{ let t18855 = { let t18857 = load(&v_imgdata); let t18858 = rt.key(&Value::Number(6.0))?; rt.get(&t18857, &t18858)? }; let t18856 = Value::Number(0.0); rt.binary("==", &t18855, &t18856)? }, { let t18859 = { let t18861 = Value::str("imgdata[\""); let t18862 = Value::Number(6.0); rt.binary("+", &t18861, &t18862)? }; let t18860 = Value::str("\"] == 0"); rt.binary("+", &t18859, &t18860)? }]; rt.call(&t18853, Value::Undefined, t18854)? };
+                        let _ = { let t18960 = load(&v_ctx); let t18961 = "strokeStyle".to_owned(); let t18962 = Value::str("rgb(0, 255, 0)"); rt.set(&t18960, &t18961, t18962.clone())?; t18962 };
+                        let _ = { let t18963 = load(&v_ctx); let t18964 = "strokeStyle".to_owned(); let t18965 = Value::str("nonsense"); rt.set(&t18963, &t18964, t18965.clone())?; t18965 };
+                        let _ = { let t18966 = load(&v_ctx); let t18967 = "lineWidth".to_owned(); let t18968 = Value::Number(200.0); rt.set(&t18966, &t18967, t18968.clone())?; t18968 };
+                        let _ = { let t18969 = load(&v_ctx); let t18970 = "moveTo".to_owned(); let t18971 = vec![Value::Number(0.0), Value::Number(100.0)]; rt.call_method(&t18969, &t18970, t18971)? };
+                        let _ = { let t18972 = load(&v_ctx); let t18973 = "lineTo".to_owned(); let t18974 = vec![Value::Number(200.0), Value::Number(100.0)]; rt.call_method(&t18972, &t18973, t18974)? };
+                        let _ = { let t18975 = load(&v_ctx); let t18976 = "stroke".to_owned(); let t18977 = vec![]; rt.call_method(&t18975, &t18976, t18977)? };
+                        store(&v_imageData, { let t18978 = load(&v_ctx); let t18979 = "getImageData".to_owned(); let t18980 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(200.0), Value::Number(200.0)]; rt.call_method(&t18978, &t18979, t18980)? });
+                        store(&v_imgdata, { let t18981 = load(&v_imageData); let t18982 = "data".to_owned(); rt.get(&t18981, &t18982)? });
+                        let _ = { let t18983 = rt.global("_assert")?; let t18984 = vec![{ let t18985 = { let t18987 = load(&v_imgdata); let t18988 = rt.key(&Value::Number(4.0))?; rt.get(&t18987, &t18988)? }; let t18986 = Value::Number(0.0); rt.binary("==", &t18985, &t18986)? }, { let t18989 = { let t18991 = Value::str("imgdata[\""); let t18992 = Value::Number(4.0); rt.binary("+", &t18991, &t18992)? }; let t18990 = Value::str("\"] == 0"); rt.binary("+", &t18989, &t18990)? }]; rt.call(&t18983, Value::Undefined, t18984)? };
+                        let _ = { let t18993 = rt.global("_assert")?; let t18994 = vec![{ let t18995 = { let t18997 = load(&v_imgdata); let t18998 = rt.key(&Value::Number(5.0))?; rt.get(&t18997, &t18998)? }; let t18996 = Value::Number(255.0); rt.binary("==", &t18995, &t18996)? }, { let t18999 = { let t19001 = Value::str("imgdata[\""); let t19002 = Value::Number(5.0); rt.binary("+", &t19001, &t19002)? }; let t19000 = Value::str("\"] == 255"); rt.binary("+", &t18999, &t19000)? }]; rt.call(&t18993, Value::Undefined, t18994)? };
+                        let _ = { let t19003 = rt.global("_assert")?; let t19004 = vec![{ let t19005 = { let t19007 = load(&v_imgdata); let t19008 = rt.key(&Value::Number(6.0))?; rt.get(&t19007, &t19008)? }; let t19006 = Value::Number(0.0); rt.binary("==", &t19005, &t19006)? }, { let t19009 = { let t19011 = Value::str("imgdata[\""); let t19012 = Value::Number(6.0); rt.binary("+", &t19011, &t19012)? }; let t19010 = Value::str("\"] == 0"); rt.binary("+", &t19009, &t19010)? }]; rt.call(&t19003, Value::Undefined, t19004)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t18808, Value::Undefined, t18809)? };
+                    } })]; rt.call(&t18958, Value::Undefined, t18959)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -637,56 +637,56 @@ fn page_2d_line_join_bevel() {
         let e8 = match rt.element("img", &[("src", "/images/green-100x50.png"), ("class", "output expected"), ("id", "expected"), ("alt", "")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         let e9 = match rt.element("ul", &[("id", "d")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t18863 = rt.global("async_test")?; let t18864 = vec![Value::str("lineJoin 'bevel' is rendered correctly")]; rt.call(&t18863, Value::Undefined, t18864)? });
-            let _ = { let t18865 = rt.global("_addTest")?; let t18866 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t19013 = rt.global("async_test")?; let t19014 = vec![Value::str("lineJoin 'bevel' is rendered correctly")]; rt.call(&t19013, Value::Undefined, t19014)? });
+            let _ = { let t19015 = rt.global("_addTest")?; let t19016 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
                         let v_tol = cell(Value::Undefined);
-                        let _ = { let t18867 = load(&v_ctx); let t18868 = "fillStyle".to_owned(); let t18869 = Value::str("#0f0"); rt.set(&t18867, &t18868, t18869.clone())?; t18869 };
-                        let _ = { let t18870 = load(&v_ctx); let t18871 = "fillRect".to_owned(); let t18872 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t18870, &t18871, t18872)? };
+                        let _ = { let t19017 = load(&v_ctx); let t19018 = "fillStyle".to_owned(); let t19019 = Value::str("#0f0"); rt.set(&t19017, &t19018, t19019.clone())?; t19019 };
+                        let _ = { let t19020 = load(&v_ctx); let t19021 = "fillRect".to_owned(); let t19022 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t19020, &t19021, t19022)? };
                         store(&v_tol, Value::Number(1.0));
-                        let _ = { let t18873 = load(&v_ctx); let t18874 = "lineJoin".to_owned(); let t18875 = Value::str("bevel"); rt.set(&t18873, &t18874, t18875.clone())?; t18875 };
-                        let _ = { let t18876 = load(&v_ctx); let t18877 = "lineWidth".to_owned(); let t18878 = Value::Number(20.0); rt.set(&t18876, &t18877, t18878.clone())?; t18878 };
-                        let _ = { let t18879 = load(&v_ctx); let t18880 = "fillStyle".to_owned(); let t18881 = Value::str("#f00"); rt.set(&t18879, &t18880, t18881.clone())?; t18881 };
-                        let _ = { let t18882 = load(&v_ctx); let t18883 = "strokeStyle".to_owned(); let t18884 = Value::str("#0f0"); rt.set(&t18882, &t18883, t18884.clone())?; t18884 };
-                        let _ = { let t18885 = load(&v_ctx); let t18886 = "fillRect".to_owned(); let t18887 = vec![Value::Number(10.0), Value::Number(10.0), Value::Number(20.0), Value::Number(20.0)]; rt.call_method(&t18885, &t18886, t18887)? };
-                        let _ = { let t18888 = load(&v_ctx); let t18889 = "fillRect".to_owned(); let t18890 = vec![Value::Number(20.0), Value::Number(20.0), Value::Number(20.0), Value::Number(20.0)]; rt.call_method(&t18888, &t18889, t18890)? };
-                        let _ = { let t18891 = load(&v_ctx); let t18892 = "beginPath".to_owned(); let t18893 = vec![]; rt.call_method(&t18891, &t18892, t18893)? };
-                        let _ = { let t18894 = load(&v_ctx); let t18895 = "moveTo".to_owned(); let t18896 = vec![Value::Number(30.0), Value::Number(20.0)]; rt.call_method(&t18894, &t18895, t18896)? };
-                        let _ = { let t18897 = load(&v_ctx); let t18898 = "lineTo".to_owned(); let t18901 = vec![{ let t18899 = Value::Number(40.0); let t18900 = load(&v_tol); rt.binary("-", &t18899, &t18900)? }, Value::Number(20.0)]; rt.call_method(&t18897, &t18898, t18901)? };
-                        let _ = { let t18902 = load(&v_ctx); let t18903 = "lineTo".to_owned(); let t18906 = vec![Value::Number(30.0), { let t18904 = Value::Number(10.0); let t18905 = load(&v_tol); rt.binary("+", &t18904, &t18905)? }]; rt.call_method(&t18902, &t18903, t18906)? };
-                        let _ = { let t18907 = load(&v_ctx); let t18908 = "fill".to_owned(); let t18909 = vec![]; rt.call_method(&t18907, &t18908, t18909)? };
-                        let _ = { let t18910 = load(&v_ctx); let t18911 = "beginPath".to_owned(); let t18912 = vec![]; rt.call_method(&t18910, &t18911, t18912)? };
-                        let _ = { let t18913 = load(&v_ctx); let t18914 = "moveTo".to_owned(); let t18915 = vec![Value::Number(10.0), Value::Number(20.0)]; rt.call_method(&t18913, &t18914, t18915)? };
-                        let _ = { let t18916 = load(&v_ctx); let t18917 = "lineTo".to_owned(); let t18918 = vec![Value::Number(30.0), Value::Number(20.0)]; rt.call_method(&t18916, &t18917, t18918)? };
-                        let _ = { let t18919 = load(&v_ctx); let t18920 = "lineTo".to_owned(); let t18921 = vec![Value::Number(30.0), Value::Number(40.0)]; rt.call_method(&t18919, &t18920, t18921)? };
-                        let _ = { let t18922 = load(&v_ctx); let t18923 = "stroke".to_owned(); let t18924 = vec![]; rt.call_method(&t18922, &t18923, t18924)? };
-                        let _ = { let t18925 = load(&v_ctx); let t18926 = "fillStyle".to_owned(); let t18927 = Value::str("#0f0"); rt.set(&t18925, &t18926, t18927.clone())?; t18927 };
-                        let _ = { let t18928 = load(&v_ctx); let t18929 = "strokeStyle".to_owned(); let t18930 = Value::str("#f00"); rt.set(&t18928, &t18929, t18930.clone())?; t18930 };
-                        let _ = { let t18931 = load(&v_ctx); let t18932 = "beginPath".to_owned(); let t18933 = vec![]; rt.call_method(&t18931, &t18932, t18933)? };
-                        let _ = { let t18934 = load(&v_ctx); let t18935 = "moveTo".to_owned(); let t18936 = vec![Value::Number(60.0), Value::Number(20.0)]; rt.call_method(&t18934, &t18935, t18936)? };
-                        let _ = { let t18937 = load(&v_ctx); let t18938 = "lineTo".to_owned(); let t18939 = vec![Value::Number(80.0), Value::Number(20.0)]; rt.call_method(&t18937, &t18938, t18939)? };
-                        let _ = { let t18940 = load(&v_ctx); let t18941 = "lineTo".to_owned(); let t18942 = vec![Value::Number(80.0), Value::Number(40.0)]; rt.call_method(&t18940, &t18941, t18942)? };
-                        let _ = { let t18943 = load(&v_ctx); let t18944 = "stroke".to_owned(); let t18945 = vec![]; rt.call_method(&t18943, &t18944, t18945)? };
-                        let _ = { let t18946 = load(&v_ctx); let t18947 = "fillRect".to_owned(); let t18948 = vec![Value::Number(60.0), Value::Number(10.0), Value::Number(20.0), Value::Number(20.0)]; rt.call_method(&t18946, &t18947, t18948)? };
-                        let _ = { let t18949 = load(&v_ctx); let t18950 = "fillRect".to_owned(); let t18951 = vec![Value::Number(70.0), Value::Number(20.0), Value::Number(20.0), Value::Number(20.0)]; rt.call_method(&t18949, &t18950, t18951)? };
-                        let _ = { let t18952 = load(&v_ctx); let t18953 = "beginPath".to_owned(); let t18954 = vec![]; rt.call_method(&t18952, &t18953, t18954)? };
-                        let _ = { let t18955 = load(&v_ctx); let t18956 = "moveTo".to_owned(); let t18957 = vec![Value::Number(80.0), Value::Number(20.0)]; rt.call_method(&t18955, &t18956, t18957)? };
-                        let _ = { let t18958 = load(&v_ctx); let t18959 = "lineTo".to_owned(); let t18962 = vec![{ let t18960 = Value::Number(90.0); let t18961 = load(&v_tol); rt.binary("+", &t18960, &t18961)? }, Value::Number(20.0)]; rt.call_method(&t18958, &t18959, t18962)? };
-                        let _ = { let t18963 = load(&v_ctx); let t18964 = "lineTo".to_owned(); let t18967 = vec![Value::Number(80.0), { let t18965 = Value::Number(10.0); let t18966 = load(&v_tol); rt.binary("-", &t18965, &t18966)? }]; rt.call_method(&t18963, &t18964, t18967)? };
-                        let _ = { let t18968 = load(&v_ctx); let t18969 = "fill".to_owned(); let t18970 = vec![]; rt.call_method(&t18968, &t18969, t18970)? };
-                        let _ = { let t18971 = rt.global("_assertPixel")?; let t18972 = vec![load(&v_canvas), Value::Number(34.0), Value::Number(16.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18971, Value::Undefined, t18972)? };
-                        let _ = { let t18973 = rt.global("_assertPixel")?; let t18974 = vec![load(&v_canvas), Value::Number(34.0), Value::Number(15.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18973, Value::Undefined, t18974)? };
-                        let _ = { let t18975 = rt.global("_assertPixel")?; let t18976 = vec![load(&v_canvas), Value::Number(35.0), Value::Number(15.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18975, Value::Undefined, t18976)? };
-                        let _ = { let t18977 = rt.global("_assertPixel")?; let t18978 = vec![load(&v_canvas), Value::Number(36.0), Value::Number(15.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18977, Value::Undefined, t18978)? };
-                        let _ = { let t18979 = rt.global("_assertPixel")?; let t18980 = vec![load(&v_canvas), Value::Number(36.0), Value::Number(14.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18979, Value::Undefined, t18980)? };
-                        let _ = { let t18981 = rt.global("_assertPixel")?; let t18982 = vec![load(&v_canvas), Value::Number(84.0), Value::Number(16.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18981, Value::Undefined, t18982)? };
-                        let _ = { let t18983 = rt.global("_assertPixel")?; let t18984 = vec![load(&v_canvas), Value::Number(84.0), Value::Number(15.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18983, Value::Undefined, t18984)? };
-                        let _ = { let t18985 = rt.global("_assertPixel")?; let t18986 = vec![load(&v_canvas), Value::Number(85.0), Value::Number(15.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18985, Value::Undefined, t18986)? };
-                        let _ = { let t18987 = rt.global("_assertPixel")?; let t18988 = vec![load(&v_canvas), Value::Number(86.0), Value::Number(15.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18987, Value::Undefined, t18988)? };
-                        let _ = { let t18989 = rt.global("_assertPixel")?; let t18990 = vec![load(&v_canvas), Value::Number(86.0), Value::Number(14.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t18989, Value::Undefined, t18990)? };
+                        let _ = { let t19023 = load(&v_ctx); let t19024 = "lineJoin".to_owned(); let t19025 = Value::str("bevel"); rt.set(&t19023, &t19024, t19025.clone())?; t19025 };
+                        let _ = { let t19026 = load(&v_ctx); let t19027 = "lineWidth".to_owned(); let t19028 = Value::Number(20.0); rt.set(&t19026, &t19027, t19028.clone())?; t19028 };
+                        let _ = { let t19029 = load(&v_ctx); let t19030 = "fillStyle".to_owned(); let t19031 = Value::str("#f00"); rt.set(&t19029, &t19030, t19031.clone())?; t19031 };
+                        let _ = { let t19032 = load(&v_ctx); let t19033 = "strokeStyle".to_owned(); let t19034 = Value::str("#0f0"); rt.set(&t19032, &t19033, t19034.clone())?; t19034 };
+                        let _ = { let t19035 = load(&v_ctx); let t19036 = "fillRect".to_owned(); let t19037 = vec![Value::Number(10.0), Value::Number(10.0), Value::Number(20.0), Value::Number(20.0)]; rt.call_method(&t19035, &t19036, t19037)? };
+                        let _ = { let t19038 = load(&v_ctx); let t19039 = "fillRect".to_owned(); let t19040 = vec![Value::Number(20.0), Value::Number(20.0), Value::Number(20.0), Value::Number(20.0)]; rt.call_method(&t19038, &t19039, t19040)? };
+                        let _ = { let t19041 = load(&v_ctx); let t19042 = "beginPath".to_owned(); let t19043 = vec![]; rt.call_method(&t19041, &t19042, t19043)? };
+                        let _ = { let t19044 = load(&v_ctx); let t19045 = "moveTo".to_owned(); let t19046 = vec![Value::Number(30.0), Value::Number(20.0)]; rt.call_method(&t19044, &t19045, t19046)? };
+                        let _ = { let t19047 = load(&v_ctx); let t19048 = "lineTo".to_owned(); let t19051 = vec![{ let t19049 = Value::Number(40.0); let t19050 = load(&v_tol); rt.binary("-", &t19049, &t19050)? }, Value::Number(20.0)]; rt.call_method(&t19047, &t19048, t19051)? };
+                        let _ = { let t19052 = load(&v_ctx); let t19053 = "lineTo".to_owned(); let t19056 = vec![Value::Number(30.0), { let t19054 = Value::Number(10.0); let t19055 = load(&v_tol); rt.binary("+", &t19054, &t19055)? }]; rt.call_method(&t19052, &t19053, t19056)? };
+                        let _ = { let t19057 = load(&v_ctx); let t19058 = "fill".to_owned(); let t19059 = vec![]; rt.call_method(&t19057, &t19058, t19059)? };
+                        let _ = { let t19060 = load(&v_ctx); let t19061 = "beginPath".to_owned(); let t19062 = vec![]; rt.call_method(&t19060, &t19061, t19062)? };
+                        let _ = { let t19063 = load(&v_ctx); let t19064 = "moveTo".to_owned(); let t19065 = vec![Value::Number(10.0), Value::Number(20.0)]; rt.call_method(&t19063, &t19064, t19065)? };
+                        let _ = { let t19066 = load(&v_ctx); let t19067 = "lineTo".to_owned(); let t19068 = vec![Value::Number(30.0), Value::Number(20.0)]; rt.call_method(&t19066, &t19067, t19068)? };
+                        let _ = { let t19069 = load(&v_ctx); let t19070 = "lineTo".to_owned(); let t19071 = vec![Value::Number(30.0), Value::Number(40.0)]; rt.call_method(&t19069, &t19070, t19071)? };
+                        let _ = { let t19072 = load(&v_ctx); let t19073 = "stroke".to_owned(); let t19074 = vec![]; rt.call_method(&t19072, &t19073, t19074)? };
+                        let _ = { let t19075 = load(&v_ctx); let t19076 = "fillStyle".to_owned(); let t19077 = Value::str("#0f0"); rt.set(&t19075, &t19076, t19077.clone())?; t19077 };
+                        let _ = { let t19078 = load(&v_ctx); let t19079 = "strokeStyle".to_owned(); let t19080 = Value::str("#f00"); rt.set(&t19078, &t19079, t19080.clone())?; t19080 };
+                        let _ = { let t19081 = load(&v_ctx); let t19082 = "beginPath".to_owned(); let t19083 = vec![]; rt.call_method(&t19081, &t19082, t19083)? };
+                        let _ = { let t19084 = load(&v_ctx); let t19085 = "moveTo".to_owned(); let t19086 = vec![Value::Number(60.0), Value::Number(20.0)]; rt.call_method(&t19084, &t19085, t19086)? };
+                        let _ = { let t19087 = load(&v_ctx); let t19088 = "lineTo".to_owned(); let t19089 = vec![Value::Number(80.0), Value::Number(20.0)]; rt.call_method(&t19087, &t19088, t19089)? };
+                        let _ = { let t19090 = load(&v_ctx); let t19091 = "lineTo".to_owned(); let t19092 = vec![Value::Number(80.0), Value::Number(40.0)]; rt.call_method(&t19090, &t19091, t19092)? };
+                        let _ = { let t19093 = load(&v_ctx); let t19094 = "stroke".to_owned(); let t19095 = vec![]; rt.call_method(&t19093, &t19094, t19095)? };
+                        let _ = { let t19096 = load(&v_ctx); let t19097 = "fillRect".to_owned(); let t19098 = vec![Value::Number(60.0), Value::Number(10.0), Value::Number(20.0), Value::Number(20.0)]; rt.call_method(&t19096, &t19097, t19098)? };
+                        let _ = { let t19099 = load(&v_ctx); let t19100 = "fillRect".to_owned(); let t19101 = vec![Value::Number(70.0), Value::Number(20.0), Value::Number(20.0), Value::Number(20.0)]; rt.call_method(&t19099, &t19100, t19101)? };
+                        let _ = { let t19102 = load(&v_ctx); let t19103 = "beginPath".to_owned(); let t19104 = vec![]; rt.call_method(&t19102, &t19103, t19104)? };
+                        let _ = { let t19105 = load(&v_ctx); let t19106 = "moveTo".to_owned(); let t19107 = vec![Value::Number(80.0), Value::Number(20.0)]; rt.call_method(&t19105, &t19106, t19107)? };
+                        let _ = { let t19108 = load(&v_ctx); let t19109 = "lineTo".to_owned(); let t19112 = vec![{ let t19110 = Value::Number(90.0); let t19111 = load(&v_tol); rt.binary("+", &t19110, &t19111)? }, Value::Number(20.0)]; rt.call_method(&t19108, &t19109, t19112)? };
+                        let _ = { let t19113 = load(&v_ctx); let t19114 = "lineTo".to_owned(); let t19117 = vec![Value::Number(80.0), { let t19115 = Value::Number(10.0); let t19116 = load(&v_tol); rt.binary("-", &t19115, &t19116)? }]; rt.call_method(&t19113, &t19114, t19117)? };
+                        let _ = { let t19118 = load(&v_ctx); let t19119 = "fill".to_owned(); let t19120 = vec![]; rt.call_method(&t19118, &t19119, t19120)? };
+                        let _ = { let t19121 = rt.global("_assertPixel")?; let t19122 = vec![load(&v_canvas), Value::Number(34.0), Value::Number(16.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19121, Value::Undefined, t19122)? };
+                        let _ = { let t19123 = rt.global("_assertPixel")?; let t19124 = vec![load(&v_canvas), Value::Number(34.0), Value::Number(15.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19123, Value::Undefined, t19124)? };
+                        let _ = { let t19125 = rt.global("_assertPixel")?; let t19126 = vec![load(&v_canvas), Value::Number(35.0), Value::Number(15.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19125, Value::Undefined, t19126)? };
+                        let _ = { let t19127 = rt.global("_assertPixel")?; let t19128 = vec![load(&v_canvas), Value::Number(36.0), Value::Number(15.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19127, Value::Undefined, t19128)? };
+                        let _ = { let t19129 = rt.global("_assertPixel")?; let t19130 = vec![load(&v_canvas), Value::Number(36.0), Value::Number(14.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19129, Value::Undefined, t19130)? };
+                        let _ = { let t19131 = rt.global("_assertPixel")?; let t19132 = vec![load(&v_canvas), Value::Number(84.0), Value::Number(16.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19131, Value::Undefined, t19132)? };
+                        let _ = { let t19133 = rt.global("_assertPixel")?; let t19134 = vec![load(&v_canvas), Value::Number(84.0), Value::Number(15.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19133, Value::Undefined, t19134)? };
+                        let _ = { let t19135 = rt.global("_assertPixel")?; let t19136 = vec![load(&v_canvas), Value::Number(85.0), Value::Number(15.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19135, Value::Undefined, t19136)? };
+                        let _ = { let t19137 = rt.global("_assertPixel")?; let t19138 = vec![load(&v_canvas), Value::Number(86.0), Value::Number(15.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19137, Value::Undefined, t19138)? };
+                        let _ = { let t19139 = rt.global("_assertPixel")?; let t19140 = vec![load(&v_canvas), Value::Number(86.0), Value::Number(14.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19139, Value::Undefined, t19140)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t18865, Value::Undefined, t18866)? };
+                    } })]; rt.call(&t19015, Value::Undefined, t19016)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -720,28 +720,28 @@ fn page_2d_line_join_closed() {
         let e8 = match rt.element("img", &[("src", "/images/green-100x50.png"), ("class", "output expected"), ("id", "expected"), ("alt", "")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         let e9 = match rt.element("ul", &[("id", "d")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t18991 = rt.global("async_test")?; let t18992 = vec![Value::str("Line joins are drawn at the corner of a closed rectangle")]; rt.call(&t18991, Value::Undefined, t18992)? });
-            let _ = { let t18993 = rt.global("_addTest")?; let t18994 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t19141 = rt.global("async_test")?; let t19142 = vec![Value::str("Line joins are drawn at the corner of a closed rectangle")]; rt.call(&t19141, Value::Undefined, t19142)? });
+            let _ = { let t19143 = rt.global("_addTest")?; let t19144 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
-                        let _ = { let t18995 = load(&v_ctx); let t18996 = "fillStyle".to_owned(); let t18997 = Value::str("#f00"); rt.set(&t18995, &t18996, t18997.clone())?; t18997 };
-                        let _ = { let t18998 = load(&v_ctx); let t18999 = "strokeStyle".to_owned(); let t19000 = Value::str("#0f0"); rt.set(&t18998, &t18999, t19000.clone())?; t19000 };
-                        let _ = { let t19001 = load(&v_ctx); let t19002 = "fillRect".to_owned(); let t19003 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t19001, &t19002, t19003)? };
-                        let _ = { let t19004 = load(&v_ctx); let t19005 = "lineJoin".to_owned(); let t19006 = Value::str("miter"); rt.set(&t19004, &t19005, t19006.clone())?; t19006 };
-                        let _ = { let t19007 = load(&v_ctx); let t19008 = "lineWidth".to_owned(); let t19009 = Value::Number(200.0); rt.set(&t19007, &t19008, t19009.clone())?; t19009 };
-                        let _ = { let t19010 = load(&v_ctx); let t19011 = "beginPath".to_owned(); let t19012 = vec![]; rt.call_method(&t19010, &t19011, t19012)? };
-                        let _ = { let t19013 = load(&v_ctx); let t19014 = "moveTo".to_owned(); let t19015 = vec![Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t19013, &t19014, t19015)? };
-                        let _ = { let t19016 = load(&v_ctx); let t19017 = "lineTo".to_owned(); let t19018 = vec![Value::Number(100.0), Value::Number(1000.0)]; rt.call_method(&t19016, &t19017, t19018)? };
-                        let _ = { let t19019 = load(&v_ctx); let t19020 = "lineTo".to_owned(); let t19021 = vec![Value::Number(1000.0), Value::Number(1000.0)]; rt.call_method(&t19019, &t19020, t19021)? };
-                        let _ = { let t19022 = load(&v_ctx); let t19023 = "lineTo".to_owned(); let t19024 = vec![Value::Number(1000.0), Value::Number(50.0)]; rt.call_method(&t19022, &t19023, t19024)? };
-                        let _ = { let t19025 = load(&v_ctx); let t19026 = "closePath".to_owned(); let t19027 = vec![]; rt.call_method(&t19025, &t19026, t19027)? };
-                        let _ = { let t19028 = load(&v_ctx); let t19029 = "stroke".to_owned(); let t19030 = vec![]; rt.call_method(&t19028, &t19029, t19030)? };
-                        let _ = { let t19031 = rt.global("_assertPixel")?; let t19032 = vec![load(&v_canvas), Value::Number(1.0), Value::Number(1.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19031, Value::Undefined, t19032)? };
-                        let _ = { let t19033 = rt.global("_assertPixel")?; let t19034 = vec![load(&v_canvas), Value::Number(48.0), Value::Number(1.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19033, Value::Undefined, t19034)? };
-                        let _ = { let t19035 = rt.global("_assertPixel")?; let t19036 = vec![load(&v_canvas), Value::Number(48.0), Value::Number(48.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19035, Value::Undefined, t19036)? };
-                        let _ = { let t19037 = rt.global("_assertPixel")?; let t19038 = vec![load(&v_canvas), Value::Number(1.0), Value::Number(48.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19037, Value::Undefined, t19038)? };
+                        let _ = { let t19145 = load(&v_ctx); let t19146 = "fillStyle".to_owned(); let t19147 = Value::str("#f00"); rt.set(&t19145, &t19146, t19147.clone())?; t19147 };
+                        let _ = { let t19148 = load(&v_ctx); let t19149 = "strokeStyle".to_owned(); let t19150 = Value::str("#0f0"); rt.set(&t19148, &t19149, t19150.clone())?; t19150 };
+                        let _ = { let t19151 = load(&v_ctx); let t19152 = "fillRect".to_owned(); let t19153 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t19151, &t19152, t19153)? };
+                        let _ = { let t19154 = load(&v_ctx); let t19155 = "lineJoin".to_owned(); let t19156 = Value::str("miter"); rt.set(&t19154, &t19155, t19156.clone())?; t19156 };
+                        let _ = { let t19157 = load(&v_ctx); let t19158 = "lineWidth".to_owned(); let t19159 = Value::Number(200.0); rt.set(&t19157, &t19158, t19159.clone())?; t19159 };
+                        let _ = { let t19160 = load(&v_ctx); let t19161 = "beginPath".to_owned(); let t19162 = vec![]; rt.call_method(&t19160, &t19161, t19162)? };
+                        let _ = { let t19163 = load(&v_ctx); let t19164 = "moveTo".to_owned(); let t19165 = vec![Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t19163, &t19164, t19165)? };
+                        let _ = { let t19166 = load(&v_ctx); let t19167 = "lineTo".to_owned(); let t19168 = vec![Value::Number(100.0), Value::Number(1000.0)]; rt.call_method(&t19166, &t19167, t19168)? };
+                        let _ = { let t19169 = load(&v_ctx); let t19170 = "lineTo".to_owned(); let t19171 = vec![Value::Number(1000.0), Value::Number(1000.0)]; rt.call_method(&t19169, &t19170, t19171)? };
+                        let _ = { let t19172 = load(&v_ctx); let t19173 = "lineTo".to_owned(); let t19174 = vec![Value::Number(1000.0), Value::Number(50.0)]; rt.call_method(&t19172, &t19173, t19174)? };
+                        let _ = { let t19175 = load(&v_ctx); let t19176 = "closePath".to_owned(); let t19177 = vec![]; rt.call_method(&t19175, &t19176, t19177)? };
+                        let _ = { let t19178 = load(&v_ctx); let t19179 = "stroke".to_owned(); let t19180 = vec![]; rt.call_method(&t19178, &t19179, t19180)? };
+                        let _ = { let t19181 = rt.global("_assertPixel")?; let t19182 = vec![load(&v_canvas), Value::Number(1.0), Value::Number(1.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19181, Value::Undefined, t19182)? };
+                        let _ = { let t19183 = rt.global("_assertPixel")?; let t19184 = vec![load(&v_canvas), Value::Number(48.0), Value::Number(1.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19183, Value::Undefined, t19184)? };
+                        let _ = { let t19185 = rt.global("_assertPixel")?; let t19186 = vec![load(&v_canvas), Value::Number(48.0), Value::Number(48.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19185, Value::Undefined, t19186)? };
+                        let _ = { let t19187 = rt.global("_assertPixel")?; let t19188 = vec![load(&v_canvas), Value::Number(1.0), Value::Number(48.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19187, Value::Undefined, t19188)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t18993, Value::Undefined, t18994)? };
+                    } })]; rt.call(&t19143, Value::Undefined, t19144)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -771,32 +771,32 @@ fn page_2d_line_join_invalid() {
         if let Err(error) = rt.text("FAIL (fallback content)", Some(&e5)) { rt.unsupported_page(&format!("{error:?}")); return; }
         let e6 = match rt.element("ul", &[("id", "d")], None) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t19039 = rt.global("async_test")?; let t19040 = vec![Value::str("Setting lineJoin to invalid values is ignored")]; rt.call(&t19039, Value::Undefined, t19040)? });
-            let _ = { let t19041 = rt.global("_addTest")?; let t19042 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t19189 = rt.global("async_test")?; let t19190 = vec![Value::str("Setting lineJoin to invalid values is ignored")]; rt.call(&t19189, Value::Undefined, t19190)? });
+            let _ = { let t19191 = rt.global("_addTest")?; let t19192 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
-                        let _ = { let t19043 = load(&v_ctx); let t19044 = "lineJoin".to_owned(); let t19045 = Value::str("bevel"); rt.set(&t19043, &t19044, t19045.clone())?; t19045 };
-                        let _ = { let t19046 = rt.global("_assertSame")?; let t19047 = vec![{ let t19048 = load(&v_ctx); let t19049 = "lineJoin".to_owned(); rt.get(&t19048, &t19049)? }, Value::str("bevel"), Value::str("ctx.lineJoin"), Value::str("'bevel'")]; rt.call(&t19046, Value::Undefined, t19047)? };
-                        let _ = { let t19050 = load(&v_ctx); let t19051 = "lineJoin".to_owned(); let t19052 = Value::str("bevel"); rt.set(&t19050, &t19051, t19052.clone())?; t19052 };
-                        let _ = { let t19053 = load(&v_ctx); let t19054 = "lineJoin".to_owned(); let t19055 = Value::str("invalid"); rt.set(&t19053, &t19054, t19055.clone())?; t19055 };
-                        let _ = { let t19056 = rt.global("_assertSame")?; let t19057 = vec![{ let t19058 = load(&v_ctx); let t19059 = "lineJoin".to_owned(); rt.get(&t19058, &t19059)? }, Value::str("bevel"), Value::str("ctx.lineJoin"), Value::str("'bevel'")]; rt.call(&t19056, Value::Undefined, t19057)? };
-                        let _ = { let t19060 = load(&v_ctx); let t19061 = "lineJoin".to_owned(); let t19062 = Value::str("bevel"); rt.set(&t19060, &t19061, t19062.clone())?; t19062 };
-                        let _ = { let t19063 = load(&v_ctx); let t19064 = "lineJoin".to_owned(); let t19065 = Value::str("ROUND"); rt.set(&t19063, &t19064, t19065.clone())?; t19065 };
-                        let _ = { let t19066 = rt.global("_assertSame")?; let t19067 = vec![{ let t19068 = load(&v_ctx); let t19069 = "lineJoin".to_owned(); rt.get(&t19068, &t19069)? }, Value::str("bevel"), Value::str("ctx.lineJoin"), Value::str("'bevel'")]; rt.call(&t19066, Value::Undefined, t19067)? };
-                        let _ = { let t19070 = load(&v_ctx); let t19071 = "lineJoin".to_owned(); let t19072 = Value::str("bevel"); rt.set(&t19070, &t19071, t19072.clone())?; t19072 };
-                        let _ = { let t19073 = load(&v_ctx); let t19074 = "lineJoin".to_owned(); let t19075 = Value::str("round\u{0}"); rt.set(&t19073, &t19074, t19075.clone())?; t19075 };
-                        let _ = { let t19076 = rt.global("_assertSame")?; let t19077 = vec![{ let t19078 = load(&v_ctx); let t19079 = "lineJoin".to_owned(); rt.get(&t19078, &t19079)? }, Value::str("bevel"), Value::str("ctx.lineJoin"), Value::str("'bevel'")]; rt.call(&t19076, Value::Undefined, t19077)? };
-                        let _ = { let t19080 = load(&v_ctx); let t19081 = "lineJoin".to_owned(); let t19082 = Value::str("bevel"); rt.set(&t19080, &t19081, t19082.clone())?; t19082 };
-                        let _ = { let t19083 = load(&v_ctx); let t19084 = "lineJoin".to_owned(); let t19085 = Value::str("round "); rt.set(&t19083, &t19084, t19085.clone())?; t19085 };
-                        let _ = { let t19086 = rt.global("_assertSame")?; let t19087 = vec![{ let t19088 = load(&v_ctx); let t19089 = "lineJoin".to_owned(); rt.get(&t19088, &t19089)? }, Value::str("bevel"), Value::str("ctx.lineJoin"), Value::str("'bevel'")]; rt.call(&t19086, Value::Undefined, t19087)? };
-                        let _ = { let t19090 = load(&v_ctx); let t19091 = "lineJoin".to_owned(); let t19092 = Value::str("bevel"); rt.set(&t19090, &t19091, t19092.clone())?; t19092 };
-                        let _ = { let t19093 = load(&v_ctx); let t19094 = "lineJoin".to_owned(); let t19095 = Value::str(""); rt.set(&t19093, &t19094, t19095.clone())?; t19095 };
-                        let _ = { let t19096 = rt.global("_assertSame")?; let t19097 = vec![{ let t19098 = load(&v_ctx); let t19099 = "lineJoin".to_owned(); rt.get(&t19098, &t19099)? }, Value::str("bevel"), Value::str("ctx.lineJoin"), Value::str("'bevel'")]; rt.call(&t19096, Value::Undefined, t19097)? };
-                        let _ = { let t19100 = load(&v_ctx); let t19101 = "lineJoin".to_owned(); let t19102 = Value::str("bevel"); rt.set(&t19100, &t19101, t19102.clone())?; t19102 };
-                        let _ = { let t19103 = load(&v_ctx); let t19104 = "lineJoin".to_owned(); let t19105 = Value::str("butt"); rt.set(&t19103, &t19104, t19105.clone())?; t19105 };
-                        let _ = { let t19106 = rt.global("_assertSame")?; let t19107 = vec![{ let t19108 = load(&v_ctx); let t19109 = "lineJoin".to_owned(); rt.get(&t19108, &t19109)? }, Value::str("bevel"), Value::str("ctx.lineJoin"), Value::str("'bevel'")]; rt.call(&t19106, Value::Undefined, t19107)? };
+                        let _ = { let t19193 = load(&v_ctx); let t19194 = "lineJoin".to_owned(); let t19195 = Value::str("bevel"); rt.set(&t19193, &t19194, t19195.clone())?; t19195 };
+                        let _ = { let t19196 = rt.global("_assertSame")?; let t19197 = vec![{ let t19198 = load(&v_ctx); let t19199 = "lineJoin".to_owned(); rt.get(&t19198, &t19199)? }, Value::str("bevel"), Value::str("ctx.lineJoin"), Value::str("'bevel'")]; rt.call(&t19196, Value::Undefined, t19197)? };
+                        let _ = { let t19200 = load(&v_ctx); let t19201 = "lineJoin".to_owned(); let t19202 = Value::str("bevel"); rt.set(&t19200, &t19201, t19202.clone())?; t19202 };
+                        let _ = { let t19203 = load(&v_ctx); let t19204 = "lineJoin".to_owned(); let t19205 = Value::str("invalid"); rt.set(&t19203, &t19204, t19205.clone())?; t19205 };
+                        let _ = { let t19206 = rt.global("_assertSame")?; let t19207 = vec![{ let t19208 = load(&v_ctx); let t19209 = "lineJoin".to_owned(); rt.get(&t19208, &t19209)? }, Value::str("bevel"), Value::str("ctx.lineJoin"), Value::str("'bevel'")]; rt.call(&t19206, Value::Undefined, t19207)? };
+                        let _ = { let t19210 = load(&v_ctx); let t19211 = "lineJoin".to_owned(); let t19212 = Value::str("bevel"); rt.set(&t19210, &t19211, t19212.clone())?; t19212 };
+                        let _ = { let t19213 = load(&v_ctx); let t19214 = "lineJoin".to_owned(); let t19215 = Value::str("ROUND"); rt.set(&t19213, &t19214, t19215.clone())?; t19215 };
+                        let _ = { let t19216 = rt.global("_assertSame")?; let t19217 = vec![{ let t19218 = load(&v_ctx); let t19219 = "lineJoin".to_owned(); rt.get(&t19218, &t19219)? }, Value::str("bevel"), Value::str("ctx.lineJoin"), Value::str("'bevel'")]; rt.call(&t19216, Value::Undefined, t19217)? };
+                        let _ = { let t19220 = load(&v_ctx); let t19221 = "lineJoin".to_owned(); let t19222 = Value::str("bevel"); rt.set(&t19220, &t19221, t19222.clone())?; t19222 };
+                        let _ = { let t19223 = load(&v_ctx); let t19224 = "lineJoin".to_owned(); let t19225 = Value::str("round\u{0}"); rt.set(&t19223, &t19224, t19225.clone())?; t19225 };
+                        let _ = { let t19226 = rt.global("_assertSame")?; let t19227 = vec![{ let t19228 = load(&v_ctx); let t19229 = "lineJoin".to_owned(); rt.get(&t19228, &t19229)? }, Value::str("bevel"), Value::str("ctx.lineJoin"), Value::str("'bevel'")]; rt.call(&t19226, Value::Undefined, t19227)? };
+                        let _ = { let t19230 = load(&v_ctx); let t19231 = "lineJoin".to_owned(); let t19232 = Value::str("bevel"); rt.set(&t19230, &t19231, t19232.clone())?; t19232 };
+                        let _ = { let t19233 = load(&v_ctx); let t19234 = "lineJoin".to_owned(); let t19235 = Value::str("round "); rt.set(&t19233, &t19234, t19235.clone())?; t19235 };
+                        let _ = { let t19236 = rt.global("_assertSame")?; let t19237 = vec![{ let t19238 = load(&v_ctx); let t19239 = "lineJoin".to_owned(); rt.get(&t19238, &t19239)? }, Value::str("bevel"), Value::str("ctx.lineJoin"), Value::str("'bevel'")]; rt.call(&t19236, Value::Undefined, t19237)? };
+                        let _ = { let t19240 = load(&v_ctx); let t19241 = "lineJoin".to_owned(); let t19242 = Value::str("bevel"); rt.set(&t19240, &t19241, t19242.clone())?; t19242 };
+                        let _ = { let t19243 = load(&v_ctx); let t19244 = "lineJoin".to_owned(); let t19245 = Value::str(""); rt.set(&t19243, &t19244, t19245.clone())?; t19245 };
+                        let _ = { let t19246 = rt.global("_assertSame")?; let t19247 = vec![{ let t19248 = load(&v_ctx); let t19249 = "lineJoin".to_owned(); rt.get(&t19248, &t19249)? }, Value::str("bevel"), Value::str("ctx.lineJoin"), Value::str("'bevel'")]; rt.call(&t19246, Value::Undefined, t19247)? };
+                        let _ = { let t19250 = load(&v_ctx); let t19251 = "lineJoin".to_owned(); let t19252 = Value::str("bevel"); rt.set(&t19250, &t19251, t19252.clone())?; t19252 };
+                        let _ = { let t19253 = load(&v_ctx); let t19254 = "lineJoin".to_owned(); let t19255 = Value::str("butt"); rt.set(&t19253, &t19254, t19255.clone())?; t19255 };
+                        let _ = { let t19256 = rt.global("_assertSame")?; let t19257 = vec![{ let t19258 = load(&v_ctx); let t19259 = "lineJoin".to_owned(); rt.get(&t19258, &t19259)? }, Value::str("bevel"), Value::str("ctx.lineJoin"), Value::str("'bevel'")]; rt.call(&t19256, Value::Undefined, t19257)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t19041, Value::Undefined, t19042)? };
+                    } })]; rt.call(&t19191, Value::Undefined, t19192)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -830,46 +830,46 @@ fn page_2d_line_join_miter() {
         let e8 = match rt.element("img", &[("src", "/images/green-100x50.png"), ("class", "output expected"), ("id", "expected"), ("alt", "")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         let e9 = match rt.element("ul", &[("id", "d")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t19110 = rt.global("async_test")?; let t19111 = vec![Value::str("lineJoin 'miter' is rendered correctly")]; rt.call(&t19110, Value::Undefined, t19111)? });
-            let _ = { let t19112 = rt.global("_addTest")?; let t19113 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t19260 = rt.global("async_test")?; let t19261 = vec![Value::str("lineJoin 'miter' is rendered correctly")]; rt.call(&t19260, Value::Undefined, t19261)? });
+            let _ = { let t19262 = rt.global("_addTest")?; let t19263 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
-                        let _ = { let t19114 = load(&v_ctx); let t19115 = "fillStyle".to_owned(); let t19116 = Value::str("#0f0"); rt.set(&t19114, &t19115, t19116.clone())?; t19116 };
-                        let _ = { let t19117 = load(&v_ctx); let t19118 = "fillRect".to_owned(); let t19119 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t19117, &t19118, t19119)? };
-                        let _ = { let t19120 = load(&v_ctx); let t19121 = "lineJoin".to_owned(); let t19122 = Value::str("miter"); rt.set(&t19120, &t19121, t19122.clone())?; t19122 };
-                        let _ = { let t19123 = load(&v_ctx); let t19124 = "lineWidth".to_owned(); let t19125 = Value::Number(20.0); rt.set(&t19123, &t19124, t19125.clone())?; t19125 };
-                        let _ = { let t19126 = load(&v_ctx); let t19127 = "fillStyle".to_owned(); let t19128 = Value::str("#f00"); rt.set(&t19126, &t19127, t19128.clone())?; t19128 };
-                        let _ = { let t19129 = load(&v_ctx); let t19130 = "strokeStyle".to_owned(); let t19131 = Value::str("#0f0"); rt.set(&t19129, &t19130, t19131.clone())?; t19131 };
-                        let _ = { let t19132 = load(&v_ctx); let t19133 = "fillStyle".to_owned(); let t19134 = Value::str("#f00"); rt.set(&t19132, &t19133, t19134.clone())?; t19134 };
-                        let _ = { let t19135 = load(&v_ctx); let t19136 = "strokeStyle".to_owned(); let t19137 = Value::str("#0f0"); rt.set(&t19135, &t19136, t19137.clone())?; t19137 };
-                        let _ = { let t19138 = load(&v_ctx); let t19139 = "fillRect".to_owned(); let t19140 = vec![Value::Number(10.0), Value::Number(10.0), Value::Number(30.0), Value::Number(20.0)]; rt.call_method(&t19138, &t19139, t19140)? };
-                        let _ = { let t19141 = load(&v_ctx); let t19142 = "fillRect".to_owned(); let t19143 = vec![Value::Number(20.0), Value::Number(10.0), Value::Number(20.0), Value::Number(30.0)]; rt.call_method(&t19141, &t19142, t19143)? };
-                        let _ = { let t19144 = load(&v_ctx); let t19145 = "beginPath".to_owned(); let t19146 = vec![]; rt.call_method(&t19144, &t19145, t19146)? };
-                        let _ = { let t19147 = load(&v_ctx); let t19148 = "moveTo".to_owned(); let t19149 = vec![Value::Number(10.0), Value::Number(20.0)]; rt.call_method(&t19147, &t19148, t19149)? };
-                        let _ = { let t19150 = load(&v_ctx); let t19151 = "lineTo".to_owned(); let t19152 = vec![Value::Number(30.0), Value::Number(20.0)]; rt.call_method(&t19150, &t19151, t19152)? };
-                        let _ = { let t19153 = load(&v_ctx); let t19154 = "lineTo".to_owned(); let t19155 = vec![Value::Number(30.0), Value::Number(40.0)]; rt.call_method(&t19153, &t19154, t19155)? };
-                        let _ = { let t19156 = load(&v_ctx); let t19157 = "stroke".to_owned(); let t19158 = vec![]; rt.call_method(&t19156, &t19157, t19158)? };
-                        let _ = { let t19159 = load(&v_ctx); let t19160 = "fillStyle".to_owned(); let t19161 = Value::str("#0f0"); rt.set(&t19159, &t19160, t19161.clone())?; t19161 };
-                        let _ = { let t19162 = load(&v_ctx); let t19163 = "strokeStyle".to_owned(); let t19164 = Value::str("#f00"); rt.set(&t19162, &t19163, t19164.clone())?; t19164 };
-                        let _ = { let t19165 = load(&v_ctx); let t19166 = "beginPath".to_owned(); let t19167 = vec![]; rt.call_method(&t19165, &t19166, t19167)? };
-                        let _ = { let t19168 = load(&v_ctx); let t19169 = "moveTo".to_owned(); let t19170 = vec![Value::Number(60.0), Value::Number(20.0)]; rt.call_method(&t19168, &t19169, t19170)? };
-                        let _ = { let t19171 = load(&v_ctx); let t19172 = "lineTo".to_owned(); let t19173 = vec![Value::Number(80.0), Value::Number(20.0)]; rt.call_method(&t19171, &t19172, t19173)? };
-                        let _ = { let t19174 = load(&v_ctx); let t19175 = "lineTo".to_owned(); let t19176 = vec![Value::Number(80.0), Value::Number(40.0)]; rt.call_method(&t19174, &t19175, t19176)? };
-                        let _ = { let t19177 = load(&v_ctx); let t19178 = "stroke".to_owned(); let t19179 = vec![]; rt.call_method(&t19177, &t19178, t19179)? };
-                        let _ = { let t19180 = load(&v_ctx); let t19181 = "fillRect".to_owned(); let t19182 = vec![Value::Number(60.0), Value::Number(10.0), Value::Number(30.0), Value::Number(20.0)]; rt.call_method(&t19180, &t19181, t19182)? };
-                        let _ = { let t19183 = load(&v_ctx); let t19184 = "fillRect".to_owned(); let t19185 = vec![Value::Number(70.0), Value::Number(10.0), Value::Number(20.0), Value::Number(30.0)]; rt.call_method(&t19183, &t19184, t19185)? };
-                        let _ = { let t19186 = rt.global("_assertPixel")?; let t19187 = vec![load(&v_canvas), Value::Number(38.0), Value::Number(12.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19186, Value::Undefined, t19187)? };
-                        let _ = { let t19188 = rt.global("_assertPixel")?; let t19189 = vec![load(&v_canvas), Value::Number(39.0), Value::Number(11.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19188, Value::Undefined, t19189)? };
-                        let _ = { let t19190 = rt.global("_assertPixel")?; let t19191 = vec![load(&v_canvas), Value::Number(40.0), Value::Number(10.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19190, Value::Undefined, t19191)? };
-                        let _ = { let t19192 = rt.global("_assertPixel")?; let t19193 = vec![load(&v_canvas), Value::Number(41.0), Value::Number(9.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19192, Value::Undefined, t19193)? };
-                        let _ = { let t19194 = rt.global("_assertPixel")?; let t19195 = vec![load(&v_canvas), Value::Number(42.0), Value::Number(8.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19194, Value::Undefined, t19195)? };
-                        let _ = { let t19196 = rt.global("_assertPixel")?; let t19197 = vec![load(&v_canvas), Value::Number(88.0), Value::Number(12.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19196, Value::Undefined, t19197)? };
-                        let _ = { let t19198 = rt.global("_assertPixel")?; let t19199 = vec![load(&v_canvas), Value::Number(89.0), Value::Number(11.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19198, Value::Undefined, t19199)? };
-                        let _ = { let t19200 = rt.global("_assertPixel")?; let t19201 = vec![load(&v_canvas), Value::Number(90.0), Value::Number(10.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19200, Value::Undefined, t19201)? };
-                        let _ = { let t19202 = rt.global("_assertPixel")?; let t19203 = vec![load(&v_canvas), Value::Number(91.0), Value::Number(9.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19202, Value::Undefined, t19203)? };
-                        let _ = { let t19204 = rt.global("_assertPixel")?; let t19205 = vec![load(&v_canvas), Value::Number(92.0), Value::Number(8.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19204, Value::Undefined, t19205)? };
+                        let _ = { let t19264 = load(&v_ctx); let t19265 = "fillStyle".to_owned(); let t19266 = Value::str("#0f0"); rt.set(&t19264, &t19265, t19266.clone())?; t19266 };
+                        let _ = { let t19267 = load(&v_ctx); let t19268 = "fillRect".to_owned(); let t19269 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t19267, &t19268, t19269)? };
+                        let _ = { let t19270 = load(&v_ctx); let t19271 = "lineJoin".to_owned(); let t19272 = Value::str("miter"); rt.set(&t19270, &t19271, t19272.clone())?; t19272 };
+                        let _ = { let t19273 = load(&v_ctx); let t19274 = "lineWidth".to_owned(); let t19275 = Value::Number(20.0); rt.set(&t19273, &t19274, t19275.clone())?; t19275 };
+                        let _ = { let t19276 = load(&v_ctx); let t19277 = "fillStyle".to_owned(); let t19278 = Value::str("#f00"); rt.set(&t19276, &t19277, t19278.clone())?; t19278 };
+                        let _ = { let t19279 = load(&v_ctx); let t19280 = "strokeStyle".to_owned(); let t19281 = Value::str("#0f0"); rt.set(&t19279, &t19280, t19281.clone())?; t19281 };
+                        let _ = { let t19282 = load(&v_ctx); let t19283 = "fillStyle".to_owned(); let t19284 = Value::str("#f00"); rt.set(&t19282, &t19283, t19284.clone())?; t19284 };
+                        let _ = { let t19285 = load(&v_ctx); let t19286 = "strokeStyle".to_owned(); let t19287 = Value::str("#0f0"); rt.set(&t19285, &t19286, t19287.clone())?; t19287 };
+                        let _ = { let t19288 = load(&v_ctx); let t19289 = "fillRect".to_owned(); let t19290 = vec![Value::Number(10.0), Value::Number(10.0), Value::Number(30.0), Value::Number(20.0)]; rt.call_method(&t19288, &t19289, t19290)? };
+                        let _ = { let t19291 = load(&v_ctx); let t19292 = "fillRect".to_owned(); let t19293 = vec![Value::Number(20.0), Value::Number(10.0), Value::Number(20.0), Value::Number(30.0)]; rt.call_method(&t19291, &t19292, t19293)? };
+                        let _ = { let t19294 = load(&v_ctx); let t19295 = "beginPath".to_owned(); let t19296 = vec![]; rt.call_method(&t19294, &t19295, t19296)? };
+                        let _ = { let t19297 = load(&v_ctx); let t19298 = "moveTo".to_owned(); let t19299 = vec![Value::Number(10.0), Value::Number(20.0)]; rt.call_method(&t19297, &t19298, t19299)? };
+                        let _ = { let t19300 = load(&v_ctx); let t19301 = "lineTo".to_owned(); let t19302 = vec![Value::Number(30.0), Value::Number(20.0)]; rt.call_method(&t19300, &t19301, t19302)? };
+                        let _ = { let t19303 = load(&v_ctx); let t19304 = "lineTo".to_owned(); let t19305 = vec![Value::Number(30.0), Value::Number(40.0)]; rt.call_method(&t19303, &t19304, t19305)? };
+                        let _ = { let t19306 = load(&v_ctx); let t19307 = "stroke".to_owned(); let t19308 = vec![]; rt.call_method(&t19306, &t19307, t19308)? };
+                        let _ = { let t19309 = load(&v_ctx); let t19310 = "fillStyle".to_owned(); let t19311 = Value::str("#0f0"); rt.set(&t19309, &t19310, t19311.clone())?; t19311 };
+                        let _ = { let t19312 = load(&v_ctx); let t19313 = "strokeStyle".to_owned(); let t19314 = Value::str("#f00"); rt.set(&t19312, &t19313, t19314.clone())?; t19314 };
+                        let _ = { let t19315 = load(&v_ctx); let t19316 = "beginPath".to_owned(); let t19317 = vec![]; rt.call_method(&t19315, &t19316, t19317)? };
+                        let _ = { let t19318 = load(&v_ctx); let t19319 = "moveTo".to_owned(); let t19320 = vec![Value::Number(60.0), Value::Number(20.0)]; rt.call_method(&t19318, &t19319, t19320)? };
+                        let _ = { let t19321 = load(&v_ctx); let t19322 = "lineTo".to_owned(); let t19323 = vec![Value::Number(80.0), Value::Number(20.0)]; rt.call_method(&t19321, &t19322, t19323)? };
+                        let _ = { let t19324 = load(&v_ctx); let t19325 = "lineTo".to_owned(); let t19326 = vec![Value::Number(80.0), Value::Number(40.0)]; rt.call_method(&t19324, &t19325, t19326)? };
+                        let _ = { let t19327 = load(&v_ctx); let t19328 = "stroke".to_owned(); let t19329 = vec![]; rt.call_method(&t19327, &t19328, t19329)? };
+                        let _ = { let t19330 = load(&v_ctx); let t19331 = "fillRect".to_owned(); let t19332 = vec![Value::Number(60.0), Value::Number(10.0), Value::Number(30.0), Value::Number(20.0)]; rt.call_method(&t19330, &t19331, t19332)? };
+                        let _ = { let t19333 = load(&v_ctx); let t19334 = "fillRect".to_owned(); let t19335 = vec![Value::Number(70.0), Value::Number(10.0), Value::Number(20.0), Value::Number(30.0)]; rt.call_method(&t19333, &t19334, t19335)? };
+                        let _ = { let t19336 = rt.global("_assertPixel")?; let t19337 = vec![load(&v_canvas), Value::Number(38.0), Value::Number(12.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19336, Value::Undefined, t19337)? };
+                        let _ = { let t19338 = rt.global("_assertPixel")?; let t19339 = vec![load(&v_canvas), Value::Number(39.0), Value::Number(11.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19338, Value::Undefined, t19339)? };
+                        let _ = { let t19340 = rt.global("_assertPixel")?; let t19341 = vec![load(&v_canvas), Value::Number(40.0), Value::Number(10.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19340, Value::Undefined, t19341)? };
+                        let _ = { let t19342 = rt.global("_assertPixel")?; let t19343 = vec![load(&v_canvas), Value::Number(41.0), Value::Number(9.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19342, Value::Undefined, t19343)? };
+                        let _ = { let t19344 = rt.global("_assertPixel")?; let t19345 = vec![load(&v_canvas), Value::Number(42.0), Value::Number(8.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19344, Value::Undefined, t19345)? };
+                        let _ = { let t19346 = rt.global("_assertPixel")?; let t19347 = vec![load(&v_canvas), Value::Number(88.0), Value::Number(12.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19346, Value::Undefined, t19347)? };
+                        let _ = { let t19348 = rt.global("_assertPixel")?; let t19349 = vec![load(&v_canvas), Value::Number(89.0), Value::Number(11.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19348, Value::Undefined, t19349)? };
+                        let _ = { let t19350 = rt.global("_assertPixel")?; let t19351 = vec![load(&v_canvas), Value::Number(90.0), Value::Number(10.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19350, Value::Undefined, t19351)? };
+                        let _ = { let t19352 = rt.global("_assertPixel")?; let t19353 = vec![load(&v_canvas), Value::Number(91.0), Value::Number(9.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19352, Value::Undefined, t19353)? };
+                        let _ = { let t19354 = rt.global("_assertPixel")?; let t19355 = vec![load(&v_canvas), Value::Number(92.0), Value::Number(8.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19354, Value::Undefined, t19355)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t19112, Value::Undefined, t19113)? };
+                    } })]; rt.call(&t19262, Value::Undefined, t19263)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -903,28 +903,28 @@ fn page_2d_line_join_open() {
         let e8 = match rt.element("img", &[("src", "/images/green-100x50.png"), ("class", "output expected"), ("id", "expected"), ("alt", "")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         let e9 = match rt.element("ul", &[("id", "d")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t19206 = rt.global("async_test")?; let t19207 = vec![Value::str("Line joins are not drawn at the corner of an unclosed rectangle")]; rt.call(&t19206, Value::Undefined, t19207)? });
-            let _ = { let t19208 = rt.global("_addTest")?; let t19209 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t19356 = rt.global("async_test")?; let t19357 = vec![Value::str("Line joins are not drawn at the corner of an unclosed rectangle")]; rt.call(&t19356, Value::Undefined, t19357)? });
+            let _ = { let t19358 = rt.global("_addTest")?; let t19359 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
-                        let _ = { let t19210 = load(&v_ctx); let t19211 = "fillStyle".to_owned(); let t19212 = Value::str("#0f0"); rt.set(&t19210, &t19211, t19212.clone())?; t19212 };
-                        let _ = { let t19213 = load(&v_ctx); let t19214 = "strokeStyle".to_owned(); let t19215 = Value::str("#f00"); rt.set(&t19213, &t19214, t19215.clone())?; t19215 };
-                        let _ = { let t19216 = load(&v_ctx); let t19217 = "fillRect".to_owned(); let t19218 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t19216, &t19217, t19218)? };
-                        let _ = { let t19219 = load(&v_ctx); let t19220 = "lineJoin".to_owned(); let t19221 = Value::str("miter"); rt.set(&t19219, &t19220, t19221.clone())?; t19221 };
-                        let _ = { let t19222 = load(&v_ctx); let t19223 = "lineWidth".to_owned(); let t19224 = Value::Number(200.0); rt.set(&t19222, &t19223, t19224.clone())?; t19224 };
-                        let _ = { let t19225 = load(&v_ctx); let t19226 = "beginPath".to_owned(); let t19227 = vec![]; rt.call_method(&t19225, &t19226, t19227)? };
-                        let _ = { let t19228 = load(&v_ctx); let t19229 = "moveTo".to_owned(); let t19230 = vec![Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t19228, &t19229, t19230)? };
-                        let _ = { let t19231 = load(&v_ctx); let t19232 = "lineTo".to_owned(); let t19233 = vec![Value::Number(100.0), Value::Number(1000.0)]; rt.call_method(&t19231, &t19232, t19233)? };
-                        let _ = { let t19234 = load(&v_ctx); let t19235 = "lineTo".to_owned(); let t19236 = vec![Value::Number(1000.0), Value::Number(1000.0)]; rt.call_method(&t19234, &t19235, t19236)? };
-                        let _ = { let t19237 = load(&v_ctx); let t19238 = "lineTo".to_owned(); let t19239 = vec![Value::Number(1000.0), Value::Number(50.0)]; rt.call_method(&t19237, &t19238, t19239)? };
-                        let _ = { let t19240 = load(&v_ctx); let t19241 = "lineTo".to_owned(); let t19242 = vec![Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t19240, &t19241, t19242)? };
-                        let _ = { let t19243 = load(&v_ctx); let t19244 = "stroke".to_owned(); let t19245 = vec![]; rt.call_method(&t19243, &t19244, t19245)? };
-                        let _ = { let t19246 = rt.global("_assertPixel")?; let t19247 = vec![load(&v_canvas), Value::Number(1.0), Value::Number(1.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19246, Value::Undefined, t19247)? };
-                        let _ = { let t19248 = rt.global("_assertPixel")?; let t19249 = vec![load(&v_canvas), Value::Number(48.0), Value::Number(1.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19248, Value::Undefined, t19249)? };
-                        let _ = { let t19250 = rt.global("_assertPixel")?; let t19251 = vec![load(&v_canvas), Value::Number(48.0), Value::Number(48.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19250, Value::Undefined, t19251)? };
-                        let _ = { let t19252 = rt.global("_assertPixel")?; let t19253 = vec![load(&v_canvas), Value::Number(1.0), Value::Number(48.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19252, Value::Undefined, t19253)? };
+                        let _ = { let t19360 = load(&v_ctx); let t19361 = "fillStyle".to_owned(); let t19362 = Value::str("#0f0"); rt.set(&t19360, &t19361, t19362.clone())?; t19362 };
+                        let _ = { let t19363 = load(&v_ctx); let t19364 = "strokeStyle".to_owned(); let t19365 = Value::str("#f00"); rt.set(&t19363, &t19364, t19365.clone())?; t19365 };
+                        let _ = { let t19366 = load(&v_ctx); let t19367 = "fillRect".to_owned(); let t19368 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t19366, &t19367, t19368)? };
+                        let _ = { let t19369 = load(&v_ctx); let t19370 = "lineJoin".to_owned(); let t19371 = Value::str("miter"); rt.set(&t19369, &t19370, t19371.clone())?; t19371 };
+                        let _ = { let t19372 = load(&v_ctx); let t19373 = "lineWidth".to_owned(); let t19374 = Value::Number(200.0); rt.set(&t19372, &t19373, t19374.clone())?; t19374 };
+                        let _ = { let t19375 = load(&v_ctx); let t19376 = "beginPath".to_owned(); let t19377 = vec![]; rt.call_method(&t19375, &t19376, t19377)? };
+                        let _ = { let t19378 = load(&v_ctx); let t19379 = "moveTo".to_owned(); let t19380 = vec![Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t19378, &t19379, t19380)? };
+                        let _ = { let t19381 = load(&v_ctx); let t19382 = "lineTo".to_owned(); let t19383 = vec![Value::Number(100.0), Value::Number(1000.0)]; rt.call_method(&t19381, &t19382, t19383)? };
+                        let _ = { let t19384 = load(&v_ctx); let t19385 = "lineTo".to_owned(); let t19386 = vec![Value::Number(1000.0), Value::Number(1000.0)]; rt.call_method(&t19384, &t19385, t19386)? };
+                        let _ = { let t19387 = load(&v_ctx); let t19388 = "lineTo".to_owned(); let t19389 = vec![Value::Number(1000.0), Value::Number(50.0)]; rt.call_method(&t19387, &t19388, t19389)? };
+                        let _ = { let t19390 = load(&v_ctx); let t19391 = "lineTo".to_owned(); let t19392 = vec![Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t19390, &t19391, t19392)? };
+                        let _ = { let t19393 = load(&v_ctx); let t19394 = "stroke".to_owned(); let t19395 = vec![]; rt.call_method(&t19393, &t19394, t19395)? };
+                        let _ = { let t19396 = rt.global("_assertPixel")?; let t19397 = vec![load(&v_canvas), Value::Number(1.0), Value::Number(1.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19396, Value::Undefined, t19397)? };
+                        let _ = { let t19398 = rt.global("_assertPixel")?; let t19399 = vec![load(&v_canvas), Value::Number(48.0), Value::Number(1.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19398, Value::Undefined, t19399)? };
+                        let _ = { let t19400 = rt.global("_assertPixel")?; let t19401 = vec![load(&v_canvas), Value::Number(48.0), Value::Number(48.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19400, Value::Undefined, t19401)? };
+                        let _ = { let t19402 = rt.global("_assertPixel")?; let t19403 = vec![load(&v_canvas), Value::Number(1.0), Value::Number(48.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19402, Value::Undefined, t19403)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t19208, Value::Undefined, t19209)? };
+                    } })]; rt.call(&t19358, Value::Undefined, t19359)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -958,26 +958,26 @@ fn page_2d_line_join_parallel() {
         let e8 = match rt.element("img", &[("src", "/images/green-100x50.png"), ("class", "output expected"), ("id", "expected"), ("alt", "")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         let e9 = match rt.element("ul", &[("id", "d")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t19254 = rt.global("async_test")?; let t19255 = vec![Value::str("Line joins are drawn at 180-degree joins")]; rt.call(&t19254, Value::Undefined, t19255)? });
-            let _ = { let t19256 = rt.global("_addTest")?; let t19257 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t19404 = rt.global("async_test")?; let t19405 = vec![Value::str("Line joins are drawn at 180-degree joins")]; rt.call(&t19404, Value::Undefined, t19405)? });
+            let _ = { let t19406 = rt.global("_addTest")?; let t19407 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
-                        let _ = { let t19258 = load(&v_ctx); let t19259 = "fillStyle".to_owned(); let t19260 = Value::str("#f00"); rt.set(&t19258, &t19259, t19260.clone())?; t19260 };
-                        let _ = { let t19261 = load(&v_ctx); let t19262 = "fillRect".to_owned(); let t19263 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t19261, &t19262, t19263)? };
-                        let _ = { let t19264 = load(&v_ctx); let t19265 = "strokeStyle".to_owned(); let t19266 = Value::str("#0f0"); rt.set(&t19264, &t19265, t19266.clone())?; t19266 };
-                        let _ = { let t19267 = load(&v_ctx); let t19268 = "lineWidth".to_owned(); let t19269 = Value::Number(300.0); rt.set(&t19267, &t19268, t19269.clone())?; t19269 };
-                        let _ = { let t19270 = load(&v_ctx); let t19271 = "lineJoin".to_owned(); let t19272 = Value::str("round"); rt.set(&t19270, &t19271, t19272.clone())?; t19272 };
-                        let _ = { let t19273 = load(&v_ctx); let t19274 = "beginPath".to_owned(); let t19275 = vec![]; rt.call_method(&t19273, &t19274, t19275)? };
-                        let _ = { let t19276 = load(&v_ctx); let t19277 = "moveTo".to_owned(); let t19278 = vec![rt.negate(&Value::Number(100.0))?, Value::Number(25.0)]; rt.call_method(&t19276, &t19277, t19278)? };
-                        let _ = { let t19279 = load(&v_ctx); let t19280 = "lineTo".to_owned(); let t19281 = vec![Value::Number(0.0), Value::Number(25.0)]; rt.call_method(&t19279, &t19280, t19281)? };
-                        let _ = { let t19282 = load(&v_ctx); let t19283 = "lineTo".to_owned(); let t19284 = vec![rt.negate(&Value::Number(100.0))?, Value::Number(25.0)]; rt.call_method(&t19282, &t19283, t19284)? };
-                        let _ = { let t19285 = load(&v_ctx); let t19286 = "stroke".to_owned(); let t19287 = vec![]; rt.call_method(&t19285, &t19286, t19287)? };
-                        let _ = { let t19288 = rt.global("_assertPixel")?; let t19289 = vec![load(&v_canvas), Value::Number(1.0), Value::Number(1.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19288, Value::Undefined, t19289)? };
-                        let _ = { let t19290 = rt.global("_assertPixel")?; let t19291 = vec![load(&v_canvas), Value::Number(48.0), Value::Number(1.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19290, Value::Undefined, t19291)? };
-                        let _ = { let t19292 = rt.global("_assertPixel")?; let t19293 = vec![load(&v_canvas), Value::Number(48.0), Value::Number(48.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19292, Value::Undefined, t19293)? };
-                        let _ = { let t19294 = rt.global("_assertPixel")?; let t19295 = vec![load(&v_canvas), Value::Number(1.0), Value::Number(48.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19294, Value::Undefined, t19295)? };
+                        let _ = { let t19408 = load(&v_ctx); let t19409 = "fillStyle".to_owned(); let t19410 = Value::str("#f00"); rt.set(&t19408, &t19409, t19410.clone())?; t19410 };
+                        let _ = { let t19411 = load(&v_ctx); let t19412 = "fillRect".to_owned(); let t19413 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t19411, &t19412, t19413)? };
+                        let _ = { let t19414 = load(&v_ctx); let t19415 = "strokeStyle".to_owned(); let t19416 = Value::str("#0f0"); rt.set(&t19414, &t19415, t19416.clone())?; t19416 };
+                        let _ = { let t19417 = load(&v_ctx); let t19418 = "lineWidth".to_owned(); let t19419 = Value::Number(300.0); rt.set(&t19417, &t19418, t19419.clone())?; t19419 };
+                        let _ = { let t19420 = load(&v_ctx); let t19421 = "lineJoin".to_owned(); let t19422 = Value::str("round"); rt.set(&t19420, &t19421, t19422.clone())?; t19422 };
+                        let _ = { let t19423 = load(&v_ctx); let t19424 = "beginPath".to_owned(); let t19425 = vec![]; rt.call_method(&t19423, &t19424, t19425)? };
+                        let _ = { let t19426 = load(&v_ctx); let t19427 = "moveTo".to_owned(); let t19428 = vec![rt.negate(&Value::Number(100.0))?, Value::Number(25.0)]; rt.call_method(&t19426, &t19427, t19428)? };
+                        let _ = { let t19429 = load(&v_ctx); let t19430 = "lineTo".to_owned(); let t19431 = vec![Value::Number(0.0), Value::Number(25.0)]; rt.call_method(&t19429, &t19430, t19431)? };
+                        let _ = { let t19432 = load(&v_ctx); let t19433 = "lineTo".to_owned(); let t19434 = vec![rt.negate(&Value::Number(100.0))?, Value::Number(25.0)]; rt.call_method(&t19432, &t19433, t19434)? };
+                        let _ = { let t19435 = load(&v_ctx); let t19436 = "stroke".to_owned(); let t19437 = vec![]; rt.call_method(&t19435, &t19436, t19437)? };
+                        let _ = { let t19438 = rt.global("_assertPixel")?; let t19439 = vec![load(&v_canvas), Value::Number(1.0), Value::Number(1.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19438, Value::Undefined, t19439)? };
+                        let _ = { let t19440 = rt.global("_assertPixel")?; let t19441 = vec![load(&v_canvas), Value::Number(48.0), Value::Number(1.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19440, Value::Undefined, t19441)? };
+                        let _ = { let t19442 = rt.global("_assertPixel")?; let t19443 = vec![load(&v_canvas), Value::Number(48.0), Value::Number(48.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19442, Value::Undefined, t19443)? };
+                        let _ = { let t19444 = rt.global("_assertPixel")?; let t19445 = vec![load(&v_canvas), Value::Number(1.0), Value::Number(48.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19444, Value::Undefined, t19445)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t19256, Value::Undefined, t19257)? };
+                    } })]; rt.call(&t19406, Value::Undefined, t19407)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -1011,54 +1011,54 @@ fn page_2d_line_join_round() {
         let e8 = match rt.element("img", &[("src", "/images/green-100x50.png"), ("class", "output expected"), ("id", "expected"), ("alt", "")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         let e9 = match rt.element("ul", &[("id", "d")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t19296 = rt.global("async_test")?; let t19297 = vec![Value::str("lineJoin 'round' is rendered correctly")]; rt.call(&t19296, Value::Undefined, t19297)? });
-            let _ = { let t19298 = rt.global("_addTest")?; let t19299 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t19446 = rt.global("async_test")?; let t19447 = vec![Value::str("lineJoin 'round' is rendered correctly")]; rt.call(&t19446, Value::Undefined, t19447)? });
+            let _ = { let t19448 = rt.global("_addTest")?; let t19449 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
                         let v_tol = cell(Value::Undefined);
-                        let _ = { let t19300 = load(&v_ctx); let t19301 = "fillStyle".to_owned(); let t19302 = Value::str("#0f0"); rt.set(&t19300, &t19301, t19302.clone())?; t19302 };
-                        let _ = { let t19303 = load(&v_ctx); let t19304 = "fillRect".to_owned(); let t19305 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t19303, &t19304, t19305)? };
+                        let _ = { let t19450 = load(&v_ctx); let t19451 = "fillStyle".to_owned(); let t19452 = Value::str("#0f0"); rt.set(&t19450, &t19451, t19452.clone())?; t19452 };
+                        let _ = { let t19453 = load(&v_ctx); let t19454 = "fillRect".to_owned(); let t19455 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t19453, &t19454, t19455)? };
                         store(&v_tol, Value::Number(1.0));
-                        let _ = { let t19306 = load(&v_ctx); let t19307 = "lineJoin".to_owned(); let t19308 = Value::str("round"); rt.set(&t19306, &t19307, t19308.clone())?; t19308 };
-                        let _ = { let t19309 = load(&v_ctx); let t19310 = "lineWidth".to_owned(); let t19311 = Value::Number(20.0); rt.set(&t19309, &t19310, t19311.clone())?; t19311 };
-                        let _ = { let t19312 = load(&v_ctx); let t19313 = "fillStyle".to_owned(); let t19314 = Value::str("#f00"); rt.set(&t19312, &t19313, t19314.clone())?; t19314 };
-                        let _ = { let t19315 = load(&v_ctx); let t19316 = "strokeStyle".to_owned(); let t19317 = Value::str("#0f0"); rt.set(&t19315, &t19316, t19317.clone())?; t19317 };
-                        let _ = { let t19318 = load(&v_ctx); let t19319 = "fillRect".to_owned(); let t19320 = vec![Value::Number(10.0), Value::Number(10.0), Value::Number(20.0), Value::Number(20.0)]; rt.call_method(&t19318, &t19319, t19320)? };
-                        let _ = { let t19321 = load(&v_ctx); let t19322 = "fillRect".to_owned(); let t19323 = vec![Value::Number(20.0), Value::Number(20.0), Value::Number(20.0), Value::Number(20.0)]; rt.call_method(&t19321, &t19322, t19323)? };
-                        let _ = { let t19324 = load(&v_ctx); let t19325 = "beginPath".to_owned(); let t19326 = vec![]; rt.call_method(&t19324, &t19325, t19326)? };
-                        let _ = { let t19327 = load(&v_ctx); let t19328 = "moveTo".to_owned(); let t19329 = vec![Value::Number(30.0), Value::Number(20.0)]; rt.call_method(&t19327, &t19328, t19329)? };
-                        let _ = { let t19330 = load(&v_ctx); let t19331 = "arc".to_owned(); let t19338 = vec![Value::Number(30.0), Value::Number(20.0), { let t19332 = Value::Number(10.0); let t19333 = load(&v_tol); rt.binary("-", &t19332, &t19333)? }, Value::Number(0.0), { let t19334 = Value::Number(2.0); let t19335 = { let t19336 = rt.global("Math")?; let t19337 = "PI".to_owned(); rt.get(&t19336, &t19337)? }; rt.binary("*", &t19334, &t19335)? }, Value::Bool(true)]; rt.call_method(&t19330, &t19331, t19338)? };
-                        let _ = { let t19339 = load(&v_ctx); let t19340 = "fill".to_owned(); let t19341 = vec![]; rt.call_method(&t19339, &t19340, t19341)? };
-                        let _ = { let t19342 = load(&v_ctx); let t19343 = "beginPath".to_owned(); let t19344 = vec![]; rt.call_method(&t19342, &t19343, t19344)? };
-                        let _ = { let t19345 = load(&v_ctx); let t19346 = "moveTo".to_owned(); let t19347 = vec![Value::Number(10.0), Value::Number(20.0)]; rt.call_method(&t19345, &t19346, t19347)? };
-                        let _ = { let t19348 = load(&v_ctx); let t19349 = "lineTo".to_owned(); let t19350 = vec![Value::Number(30.0), Value::Number(20.0)]; rt.call_method(&t19348, &t19349, t19350)? };
-                        let _ = { let t19351 = load(&v_ctx); let t19352 = "lineTo".to_owned(); let t19353 = vec![Value::Number(30.0), Value::Number(40.0)]; rt.call_method(&t19351, &t19352, t19353)? };
-                        let _ = { let t19354 = load(&v_ctx); let t19355 = "stroke".to_owned(); let t19356 = vec![]; rt.call_method(&t19354, &t19355, t19356)? };
-                        let _ = { let t19357 = load(&v_ctx); let t19358 = "fillStyle".to_owned(); let t19359 = Value::str("#0f0"); rt.set(&t19357, &t19358, t19359.clone())?; t19359 };
-                        let _ = { let t19360 = load(&v_ctx); let t19361 = "strokeStyle".to_owned(); let t19362 = Value::str("#f00"); rt.set(&t19360, &t19361, t19362.clone())?; t19362 };
-                        let _ = { let t19363 = load(&v_ctx); let t19364 = "beginPath".to_owned(); let t19365 = vec![]; rt.call_method(&t19363, &t19364, t19365)? };
-                        let _ = { let t19366 = load(&v_ctx); let t19367 = "moveTo".to_owned(); let t19368 = vec![Value::Number(60.0), Value::Number(20.0)]; rt.call_method(&t19366, &t19367, t19368)? };
-                        let _ = { let t19369 = load(&v_ctx); let t19370 = "lineTo".to_owned(); let t19371 = vec![Value::Number(80.0), Value::Number(20.0)]; rt.call_method(&t19369, &t19370, t19371)? };
-                        let _ = { let t19372 = load(&v_ctx); let t19373 = "lineTo".to_owned(); let t19374 = vec![Value::Number(80.0), Value::Number(40.0)]; rt.call_method(&t19372, &t19373, t19374)? };
-                        let _ = { let t19375 = load(&v_ctx); let t19376 = "stroke".to_owned(); let t19377 = vec![]; rt.call_method(&t19375, &t19376, t19377)? };
-                        let _ = { let t19378 = load(&v_ctx); let t19379 = "fillRect".to_owned(); let t19380 = vec![Value::Number(60.0), Value::Number(10.0), Value::Number(20.0), Value::Number(20.0)]; rt.call_method(&t19378, &t19379, t19380)? };
-                        let _ = { let t19381 = load(&v_ctx); let t19382 = "fillRect".to_owned(); let t19383 = vec![Value::Number(70.0), Value::Number(20.0), Value::Number(20.0), Value::Number(20.0)]; rt.call_method(&t19381, &t19382, t19383)? };
-                        let _ = { let t19384 = load(&v_ctx); let t19385 = "beginPath".to_owned(); let t19386 = vec![]; rt.call_method(&t19384, &t19385, t19386)? };
-                        let _ = { let t19387 = load(&v_ctx); let t19388 = "moveTo".to_owned(); let t19389 = vec![Value::Number(80.0), Value::Number(20.0)]; rt.call_method(&t19387, &t19388, t19389)? };
-                        let _ = { let t19390 = load(&v_ctx); let t19391 = "arc".to_owned(); let t19398 = vec![Value::Number(80.0), Value::Number(20.0), { let t19392 = Value::Number(10.0); let t19393 = load(&v_tol); rt.binary("+", &t19392, &t19393)? }, Value::Number(0.0), { let t19394 = Value::Number(2.0); let t19395 = { let t19396 = rt.global("Math")?; let t19397 = "PI".to_owned(); rt.get(&t19396, &t19397)? }; rt.binary("*", &t19394, &t19395)? }, Value::Bool(true)]; rt.call_method(&t19390, &t19391, t19398)? };
-                        let _ = { let t19399 = load(&v_ctx); let t19400 = "fill".to_owned(); let t19401 = vec![]; rt.call_method(&t19399, &t19400, t19401)? };
-                        let _ = { let t19402 = rt.global("_assertPixel")?; let t19403 = vec![load(&v_canvas), Value::Number(36.0), Value::Number(14.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19402, Value::Undefined, t19403)? };
-                        let _ = { let t19404 = rt.global("_assertPixel")?; let t19405 = vec![load(&v_canvas), Value::Number(36.0), Value::Number(13.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19404, Value::Undefined, t19405)? };
-                        let _ = { let t19406 = rt.global("_assertPixel")?; let t19407 = vec![load(&v_canvas), Value::Number(37.0), Value::Number(13.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19406, Value::Undefined, t19407)? };
-                        let _ = { let t19408 = rt.global("_assertPixel")?; let t19409 = vec![load(&v_canvas), Value::Number(38.0), Value::Number(13.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19408, Value::Undefined, t19409)? };
-                        let _ = { let t19410 = rt.global("_assertPixel")?; let t19411 = vec![load(&v_canvas), Value::Number(38.0), Value::Number(12.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19410, Value::Undefined, t19411)? };
-                        let _ = { let t19412 = rt.global("_assertPixel")?; let t19413 = vec![load(&v_canvas), Value::Number(86.0), Value::Number(14.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19412, Value::Undefined, t19413)? };
-                        let _ = { let t19414 = rt.global("_assertPixel")?; let t19415 = vec![load(&v_canvas), Value::Number(86.0), Value::Number(13.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19414, Value::Undefined, t19415)? };
-                        let _ = { let t19416 = rt.global("_assertPixel")?; let t19417 = vec![load(&v_canvas), Value::Number(87.0), Value::Number(13.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19416, Value::Undefined, t19417)? };
-                        let _ = { let t19418 = rt.global("_assertPixel")?; let t19419 = vec![load(&v_canvas), Value::Number(88.0), Value::Number(13.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19418, Value::Undefined, t19419)? };
-                        let _ = { let t19420 = rt.global("_assertPixel")?; let t19421 = vec![load(&v_canvas), Value::Number(88.0), Value::Number(12.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19420, Value::Undefined, t19421)? };
+                        let _ = { let t19456 = load(&v_ctx); let t19457 = "lineJoin".to_owned(); let t19458 = Value::str("round"); rt.set(&t19456, &t19457, t19458.clone())?; t19458 };
+                        let _ = { let t19459 = load(&v_ctx); let t19460 = "lineWidth".to_owned(); let t19461 = Value::Number(20.0); rt.set(&t19459, &t19460, t19461.clone())?; t19461 };
+                        let _ = { let t19462 = load(&v_ctx); let t19463 = "fillStyle".to_owned(); let t19464 = Value::str("#f00"); rt.set(&t19462, &t19463, t19464.clone())?; t19464 };
+                        let _ = { let t19465 = load(&v_ctx); let t19466 = "strokeStyle".to_owned(); let t19467 = Value::str("#0f0"); rt.set(&t19465, &t19466, t19467.clone())?; t19467 };
+                        let _ = { let t19468 = load(&v_ctx); let t19469 = "fillRect".to_owned(); let t19470 = vec![Value::Number(10.0), Value::Number(10.0), Value::Number(20.0), Value::Number(20.0)]; rt.call_method(&t19468, &t19469, t19470)? };
+                        let _ = { let t19471 = load(&v_ctx); let t19472 = "fillRect".to_owned(); let t19473 = vec![Value::Number(20.0), Value::Number(20.0), Value::Number(20.0), Value::Number(20.0)]; rt.call_method(&t19471, &t19472, t19473)? };
+                        let _ = { let t19474 = load(&v_ctx); let t19475 = "beginPath".to_owned(); let t19476 = vec![]; rt.call_method(&t19474, &t19475, t19476)? };
+                        let _ = { let t19477 = load(&v_ctx); let t19478 = "moveTo".to_owned(); let t19479 = vec![Value::Number(30.0), Value::Number(20.0)]; rt.call_method(&t19477, &t19478, t19479)? };
+                        let _ = { let t19480 = load(&v_ctx); let t19481 = "arc".to_owned(); let t19488 = vec![Value::Number(30.0), Value::Number(20.0), { let t19482 = Value::Number(10.0); let t19483 = load(&v_tol); rt.binary("-", &t19482, &t19483)? }, Value::Number(0.0), { let t19484 = Value::Number(2.0); let t19485 = { let t19486 = rt.global("Math")?; let t19487 = "PI".to_owned(); rt.get(&t19486, &t19487)? }; rt.binary("*", &t19484, &t19485)? }, Value::Bool(true)]; rt.call_method(&t19480, &t19481, t19488)? };
+                        let _ = { let t19489 = load(&v_ctx); let t19490 = "fill".to_owned(); let t19491 = vec![]; rt.call_method(&t19489, &t19490, t19491)? };
+                        let _ = { let t19492 = load(&v_ctx); let t19493 = "beginPath".to_owned(); let t19494 = vec![]; rt.call_method(&t19492, &t19493, t19494)? };
+                        let _ = { let t19495 = load(&v_ctx); let t19496 = "moveTo".to_owned(); let t19497 = vec![Value::Number(10.0), Value::Number(20.0)]; rt.call_method(&t19495, &t19496, t19497)? };
+                        let _ = { let t19498 = load(&v_ctx); let t19499 = "lineTo".to_owned(); let t19500 = vec![Value::Number(30.0), Value::Number(20.0)]; rt.call_method(&t19498, &t19499, t19500)? };
+                        let _ = { let t19501 = load(&v_ctx); let t19502 = "lineTo".to_owned(); let t19503 = vec![Value::Number(30.0), Value::Number(40.0)]; rt.call_method(&t19501, &t19502, t19503)? };
+                        let _ = { let t19504 = load(&v_ctx); let t19505 = "stroke".to_owned(); let t19506 = vec![]; rt.call_method(&t19504, &t19505, t19506)? };
+                        let _ = { let t19507 = load(&v_ctx); let t19508 = "fillStyle".to_owned(); let t19509 = Value::str("#0f0"); rt.set(&t19507, &t19508, t19509.clone())?; t19509 };
+                        let _ = { let t19510 = load(&v_ctx); let t19511 = "strokeStyle".to_owned(); let t19512 = Value::str("#f00"); rt.set(&t19510, &t19511, t19512.clone())?; t19512 };
+                        let _ = { let t19513 = load(&v_ctx); let t19514 = "beginPath".to_owned(); let t19515 = vec![]; rt.call_method(&t19513, &t19514, t19515)? };
+                        let _ = { let t19516 = load(&v_ctx); let t19517 = "moveTo".to_owned(); let t19518 = vec![Value::Number(60.0), Value::Number(20.0)]; rt.call_method(&t19516, &t19517, t19518)? };
+                        let _ = { let t19519 = load(&v_ctx); let t19520 = "lineTo".to_owned(); let t19521 = vec![Value::Number(80.0), Value::Number(20.0)]; rt.call_method(&t19519, &t19520, t19521)? };
+                        let _ = { let t19522 = load(&v_ctx); let t19523 = "lineTo".to_owned(); let t19524 = vec![Value::Number(80.0), Value::Number(40.0)]; rt.call_method(&t19522, &t19523, t19524)? };
+                        let _ = { let t19525 = load(&v_ctx); let t19526 = "stroke".to_owned(); let t19527 = vec![]; rt.call_method(&t19525, &t19526, t19527)? };
+                        let _ = { let t19528 = load(&v_ctx); let t19529 = "fillRect".to_owned(); let t19530 = vec![Value::Number(60.0), Value::Number(10.0), Value::Number(20.0), Value::Number(20.0)]; rt.call_method(&t19528, &t19529, t19530)? };
+                        let _ = { let t19531 = load(&v_ctx); let t19532 = "fillRect".to_owned(); let t19533 = vec![Value::Number(70.0), Value::Number(20.0), Value::Number(20.0), Value::Number(20.0)]; rt.call_method(&t19531, &t19532, t19533)? };
+                        let _ = { let t19534 = load(&v_ctx); let t19535 = "beginPath".to_owned(); let t19536 = vec![]; rt.call_method(&t19534, &t19535, t19536)? };
+                        let _ = { let t19537 = load(&v_ctx); let t19538 = "moveTo".to_owned(); let t19539 = vec![Value::Number(80.0), Value::Number(20.0)]; rt.call_method(&t19537, &t19538, t19539)? };
+                        let _ = { let t19540 = load(&v_ctx); let t19541 = "arc".to_owned(); let t19548 = vec![Value::Number(80.0), Value::Number(20.0), { let t19542 = Value::Number(10.0); let t19543 = load(&v_tol); rt.binary("+", &t19542, &t19543)? }, Value::Number(0.0), { let t19544 = Value::Number(2.0); let t19545 = { let t19546 = rt.global("Math")?; let t19547 = "PI".to_owned(); rt.get(&t19546, &t19547)? }; rt.binary("*", &t19544, &t19545)? }, Value::Bool(true)]; rt.call_method(&t19540, &t19541, t19548)? };
+                        let _ = { let t19549 = load(&v_ctx); let t19550 = "fill".to_owned(); let t19551 = vec![]; rt.call_method(&t19549, &t19550, t19551)? };
+                        let _ = { let t19552 = rt.global("_assertPixel")?; let t19553 = vec![load(&v_canvas), Value::Number(36.0), Value::Number(14.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19552, Value::Undefined, t19553)? };
+                        let _ = { let t19554 = rt.global("_assertPixel")?; let t19555 = vec![load(&v_canvas), Value::Number(36.0), Value::Number(13.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19554, Value::Undefined, t19555)? };
+                        let _ = { let t19556 = rt.global("_assertPixel")?; let t19557 = vec![load(&v_canvas), Value::Number(37.0), Value::Number(13.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19556, Value::Undefined, t19557)? };
+                        let _ = { let t19558 = rt.global("_assertPixel")?; let t19559 = vec![load(&v_canvas), Value::Number(38.0), Value::Number(13.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19558, Value::Undefined, t19559)? };
+                        let _ = { let t19560 = rt.global("_assertPixel")?; let t19561 = vec![load(&v_canvas), Value::Number(38.0), Value::Number(12.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19560, Value::Undefined, t19561)? };
+                        let _ = { let t19562 = rt.global("_assertPixel")?; let t19563 = vec![load(&v_canvas), Value::Number(86.0), Value::Number(14.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19562, Value::Undefined, t19563)? };
+                        let _ = { let t19564 = rt.global("_assertPixel")?; let t19565 = vec![load(&v_canvas), Value::Number(86.0), Value::Number(13.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19564, Value::Undefined, t19565)? };
+                        let _ = { let t19566 = rt.global("_assertPixel")?; let t19567 = vec![load(&v_canvas), Value::Number(87.0), Value::Number(13.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19566, Value::Undefined, t19567)? };
+                        let _ = { let t19568 = rt.global("_assertPixel")?; let t19569 = vec![load(&v_canvas), Value::Number(88.0), Value::Number(13.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19568, Value::Undefined, t19569)? };
+                        let _ = { let t19570 = rt.global("_assertPixel")?; let t19571 = vec![load(&v_canvas), Value::Number(88.0), Value::Number(12.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19570, Value::Undefined, t19571)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t19298, Value::Undefined, t19299)? };
+                    } })]; rt.call(&t19448, Value::Undefined, t19449)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -1088,18 +1088,18 @@ fn page_2d_line_join_valid() {
         if let Err(error) = rt.text("FAIL (fallback content)", Some(&e5)) { rt.unsupported_page(&format!("{error:?}")); return; }
         let e6 = match rt.element("ul", &[("id", "d")], None) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t19422 = rt.global("async_test")?; let t19423 = vec![Value::str("Setting lineJoin to valid values works")]; rt.call(&t19422, Value::Undefined, t19423)? });
-            let _ = { let t19424 = rt.global("_addTest")?; let t19425 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t19572 = rt.global("async_test")?; let t19573 = vec![Value::str("Setting lineJoin to valid values works")]; rt.call(&t19572, Value::Undefined, t19573)? });
+            let _ = { let t19574 = rt.global("_addTest")?; let t19575 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
-                        let _ = { let t19426 = load(&v_ctx); let t19427 = "lineJoin".to_owned(); let t19428 = Value::str("bevel"); rt.set(&t19426, &t19427, t19428.clone())?; t19428 };
-                        let _ = { let t19429 = rt.global("_assertSame")?; let t19430 = vec![{ let t19431 = load(&v_ctx); let t19432 = "lineJoin".to_owned(); rt.get(&t19431, &t19432)? }, Value::str("bevel"), Value::str("ctx.lineJoin"), Value::str("'bevel'")]; rt.call(&t19429, Value::Undefined, t19430)? };
-                        let _ = { let t19433 = load(&v_ctx); let t19434 = "lineJoin".to_owned(); let t19435 = Value::str("round"); rt.set(&t19433, &t19434, t19435.clone())?; t19435 };
-                        let _ = { let t19436 = rt.global("_assertSame")?; let t19437 = vec![{ let t19438 = load(&v_ctx); let t19439 = "lineJoin".to_owned(); rt.get(&t19438, &t19439)? }, Value::str("round"), Value::str("ctx.lineJoin"), Value::str("'round'")]; rt.call(&t19436, Value::Undefined, t19437)? };
-                        let _ = { let t19440 = load(&v_ctx); let t19441 = "lineJoin".to_owned(); let t19442 = Value::str("miter"); rt.set(&t19440, &t19441, t19442.clone())?; t19442 };
-                        let _ = { let t19443 = rt.global("_assertSame")?; let t19444 = vec![{ let t19445 = load(&v_ctx); let t19446 = "lineJoin".to_owned(); rt.get(&t19445, &t19446)? }, Value::str("miter"), Value::str("ctx.lineJoin"), Value::str("'miter'")]; rt.call(&t19443, Value::Undefined, t19444)? };
+                        let _ = { let t19576 = load(&v_ctx); let t19577 = "lineJoin".to_owned(); let t19578 = Value::str("bevel"); rt.set(&t19576, &t19577, t19578.clone())?; t19578 };
+                        let _ = { let t19579 = rt.global("_assertSame")?; let t19580 = vec![{ let t19581 = load(&v_ctx); let t19582 = "lineJoin".to_owned(); rt.get(&t19581, &t19582)? }, Value::str("bevel"), Value::str("ctx.lineJoin"), Value::str("'bevel'")]; rt.call(&t19579, Value::Undefined, t19580)? };
+                        let _ = { let t19583 = load(&v_ctx); let t19584 = "lineJoin".to_owned(); let t19585 = Value::str("round"); rt.set(&t19583, &t19584, t19585.clone())?; t19585 };
+                        let _ = { let t19586 = rt.global("_assertSame")?; let t19587 = vec![{ let t19588 = load(&v_ctx); let t19589 = "lineJoin".to_owned(); rt.get(&t19588, &t19589)? }, Value::str("round"), Value::str("ctx.lineJoin"), Value::str("'round'")]; rt.call(&t19586, Value::Undefined, t19587)? };
+                        let _ = { let t19590 = load(&v_ctx); let t19591 = "lineJoin".to_owned(); let t19592 = Value::str("miter"); rt.set(&t19590, &t19591, t19592.clone())?; t19592 };
+                        let _ = { let t19593 = rt.global("_assertSame")?; let t19594 = vec![{ let t19595 = load(&v_ctx); let t19596 = "lineJoin".to_owned(); rt.get(&t19595, &t19596)? }, Value::str("miter"), Value::str("ctx.lineJoin"), Value::str("'miter'")]; rt.call(&t19593, Value::Undefined, t19594)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t19424, Value::Undefined, t19425)? };
+                    } })]; rt.call(&t19574, Value::Undefined, t19575)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -1133,34 +1133,34 @@ fn page_2d_line_miter_acute() {
         let e8 = match rt.element("img", &[("src", "/images/green-100x50.png"), ("class", "output expected"), ("id", "expected"), ("alt", "")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         let e9 = match rt.element("ul", &[("id", "d")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t19447 = rt.global("async_test")?; let t19448 = vec![Value::str("Miter joins are drawn correctly with acute angles")]; rt.call(&t19447, Value::Undefined, t19448)? });
-            let _ = { let t19449 = rt.global("_addTest")?; let t19450 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t19597 = rt.global("async_test")?; let t19598 = vec![Value::str("Miter joins are drawn correctly with acute angles")]; rt.call(&t19597, Value::Undefined, t19598)? });
+            let _ = { let t19599 = rt.global("_addTest")?; let t19600 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
-                        let _ = { let t19451 = load(&v_ctx); let t19452 = "fillStyle".to_owned(); let t19453 = Value::str("#f00"); rt.set(&t19451, &t19452, t19453.clone())?; t19453 };
-                        let _ = { let t19454 = load(&v_ctx); let t19455 = "fillRect".to_owned(); let t19456 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t19454, &t19455, t19456)? };
-                        let _ = { let t19457 = load(&v_ctx); let t19458 = "lineWidth".to_owned(); let t19459 = Value::Number(200.0); rt.set(&t19457, &t19458, t19459.clone())?; t19459 };
-                        let _ = { let t19460 = load(&v_ctx); let t19461 = "lineJoin".to_owned(); let t19462 = Value::str("miter"); rt.set(&t19460, &t19461, t19462.clone())?; t19462 };
-                        let _ = { let t19463 = load(&v_ctx); let t19464 = "strokeStyle".to_owned(); let t19465 = Value::str("#0f0"); rt.set(&t19463, &t19464, t19465.clone())?; t19465 };
-                        let _ = { let t19466 = load(&v_ctx); let t19467 = "miterLimit".to_owned(); let t19468 = Value::Number(2.614); rt.set(&t19466, &t19467, t19468.clone())?; t19468 };
-                        let _ = { let t19469 = load(&v_ctx); let t19470 = "beginPath".to_owned(); let t19471 = vec![]; rt.call_method(&t19469, &t19470, t19471)? };
-                        let _ = { let t19472 = load(&v_ctx); let t19473 = "moveTo".to_owned(); let t19474 = vec![Value::Number(100.0), Value::Number(1000.0)]; rt.call_method(&t19472, &t19473, t19474)? };
-                        let _ = { let t19475 = load(&v_ctx); let t19476 = "lineTo".to_owned(); let t19477 = vec![Value::Number(100.0), Value::Number(100.0)]; rt.call_method(&t19475, &t19476, t19477)? };
-                        let _ = { let t19478 = load(&v_ctx); let t19479 = "lineTo".to_owned(); let t19480 = vec![Value::Number(1000.0), Value::Number(1000.0)]; rt.call_method(&t19478, &t19479, t19480)? };
-                        let _ = { let t19481 = load(&v_ctx); let t19482 = "stroke".to_owned(); let t19483 = vec![]; rt.call_method(&t19481, &t19482, t19483)? };
-                        let _ = { let t19484 = load(&v_ctx); let t19485 = "strokeStyle".to_owned(); let t19486 = Value::str("#f00"); rt.set(&t19484, &t19485, t19486.clone())?; t19486 };
-                        let _ = { let t19487 = load(&v_ctx); let t19488 = "miterLimit".to_owned(); let t19489 = Value::Number(2.613); rt.set(&t19487, &t19488, t19489.clone())?; t19489 };
-                        let _ = { let t19490 = load(&v_ctx); let t19491 = "beginPath".to_owned(); let t19492 = vec![]; rt.call_method(&t19490, &t19491, t19492)? };
-                        let _ = { let t19493 = load(&v_ctx); let t19494 = "moveTo".to_owned(); let t19495 = vec![Value::Number(100.0), Value::Number(1000.0)]; rt.call_method(&t19493, &t19494, t19495)? };
-                        let _ = { let t19496 = load(&v_ctx); let t19497 = "lineTo".to_owned(); let t19498 = vec![Value::Number(100.0), Value::Number(100.0)]; rt.call_method(&t19496, &t19497, t19498)? };
-                        let _ = { let t19499 = load(&v_ctx); let t19500 = "lineTo".to_owned(); let t19501 = vec![Value::Number(1000.0), Value::Number(1000.0)]; rt.call_method(&t19499, &t19500, t19501)? };
-                        let _ = { let t19502 = load(&v_ctx); let t19503 = "stroke".to_owned(); let t19504 = vec![]; rt.call_method(&t19502, &t19503, t19504)? };
-                        let _ = { let t19505 = rt.global("_assertPixel")?; let t19506 = vec![load(&v_canvas), Value::Number(1.0), Value::Number(1.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19505, Value::Undefined, t19506)? };
-                        let _ = { let t19507 = rt.global("_assertPixel")?; let t19508 = vec![load(&v_canvas), Value::Number(48.0), Value::Number(1.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19507, Value::Undefined, t19508)? };
-                        let _ = { let t19509 = rt.global("_assertPixel")?; let t19510 = vec![load(&v_canvas), Value::Number(48.0), Value::Number(48.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19509, Value::Undefined, t19510)? };
-                        let _ = { let t19511 = rt.global("_assertPixel")?; let t19512 = vec![load(&v_canvas), Value::Number(1.0), Value::Number(48.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19511, Value::Undefined, t19512)? };
+                        let _ = { let t19601 = load(&v_ctx); let t19602 = "fillStyle".to_owned(); let t19603 = Value::str("#f00"); rt.set(&t19601, &t19602, t19603.clone())?; t19603 };
+                        let _ = { let t19604 = load(&v_ctx); let t19605 = "fillRect".to_owned(); let t19606 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t19604, &t19605, t19606)? };
+                        let _ = { let t19607 = load(&v_ctx); let t19608 = "lineWidth".to_owned(); let t19609 = Value::Number(200.0); rt.set(&t19607, &t19608, t19609.clone())?; t19609 };
+                        let _ = { let t19610 = load(&v_ctx); let t19611 = "lineJoin".to_owned(); let t19612 = Value::str("miter"); rt.set(&t19610, &t19611, t19612.clone())?; t19612 };
+                        let _ = { let t19613 = load(&v_ctx); let t19614 = "strokeStyle".to_owned(); let t19615 = Value::str("#0f0"); rt.set(&t19613, &t19614, t19615.clone())?; t19615 };
+                        let _ = { let t19616 = load(&v_ctx); let t19617 = "miterLimit".to_owned(); let t19618 = Value::Number(2.614); rt.set(&t19616, &t19617, t19618.clone())?; t19618 };
+                        let _ = { let t19619 = load(&v_ctx); let t19620 = "beginPath".to_owned(); let t19621 = vec![]; rt.call_method(&t19619, &t19620, t19621)? };
+                        let _ = { let t19622 = load(&v_ctx); let t19623 = "moveTo".to_owned(); let t19624 = vec![Value::Number(100.0), Value::Number(1000.0)]; rt.call_method(&t19622, &t19623, t19624)? };
+                        let _ = { let t19625 = load(&v_ctx); let t19626 = "lineTo".to_owned(); let t19627 = vec![Value::Number(100.0), Value::Number(100.0)]; rt.call_method(&t19625, &t19626, t19627)? };
+                        let _ = { let t19628 = load(&v_ctx); let t19629 = "lineTo".to_owned(); let t19630 = vec![Value::Number(1000.0), Value::Number(1000.0)]; rt.call_method(&t19628, &t19629, t19630)? };
+                        let _ = { let t19631 = load(&v_ctx); let t19632 = "stroke".to_owned(); let t19633 = vec![]; rt.call_method(&t19631, &t19632, t19633)? };
+                        let _ = { let t19634 = load(&v_ctx); let t19635 = "strokeStyle".to_owned(); let t19636 = Value::str("#f00"); rt.set(&t19634, &t19635, t19636.clone())?; t19636 };
+                        let _ = { let t19637 = load(&v_ctx); let t19638 = "miterLimit".to_owned(); let t19639 = Value::Number(2.613); rt.set(&t19637, &t19638, t19639.clone())?; t19639 };
+                        let _ = { let t19640 = load(&v_ctx); let t19641 = "beginPath".to_owned(); let t19642 = vec![]; rt.call_method(&t19640, &t19641, t19642)? };
+                        let _ = { let t19643 = load(&v_ctx); let t19644 = "moveTo".to_owned(); let t19645 = vec![Value::Number(100.0), Value::Number(1000.0)]; rt.call_method(&t19643, &t19644, t19645)? };
+                        let _ = { let t19646 = load(&v_ctx); let t19647 = "lineTo".to_owned(); let t19648 = vec![Value::Number(100.0), Value::Number(100.0)]; rt.call_method(&t19646, &t19647, t19648)? };
+                        let _ = { let t19649 = load(&v_ctx); let t19650 = "lineTo".to_owned(); let t19651 = vec![Value::Number(1000.0), Value::Number(1000.0)]; rt.call_method(&t19649, &t19650, t19651)? };
+                        let _ = { let t19652 = load(&v_ctx); let t19653 = "stroke".to_owned(); let t19654 = vec![]; rt.call_method(&t19652, &t19653, t19654)? };
+                        let _ = { let t19655 = rt.global("_assertPixel")?; let t19656 = vec![load(&v_canvas), Value::Number(1.0), Value::Number(1.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19655, Value::Undefined, t19656)? };
+                        let _ = { let t19657 = rt.global("_assertPixel")?; let t19658 = vec![load(&v_canvas), Value::Number(48.0), Value::Number(1.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19657, Value::Undefined, t19658)? };
+                        let _ = { let t19659 = rt.global("_assertPixel")?; let t19660 = vec![load(&v_canvas), Value::Number(48.0), Value::Number(48.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19659, Value::Undefined, t19660)? };
+                        let _ = { let t19661 = rt.global("_assertPixel")?; let t19662 = vec![load(&v_canvas), Value::Number(1.0), Value::Number(48.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19661, Value::Undefined, t19662)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t19449, Value::Undefined, t19450)? };
+                    } })]; rt.call(&t19599, Value::Undefined, t19600)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -1194,27 +1194,27 @@ fn page_2d_line_miter_exceeded() {
         let e8 = match rt.element("img", &[("src", "/images/green-100x50.png"), ("class", "output expected"), ("id", "expected"), ("alt", "")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         let e9 = match rt.element("ul", &[("id", "d")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t19513 = rt.global("async_test")?; let t19514 = vec![Value::str("Miter joins are not drawn when the miter limit is exceeded")]; rt.call(&t19513, Value::Undefined, t19514)? });
-            let _ = { let t19515 = rt.global("_addTest")?; let t19516 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t19663 = rt.global("async_test")?; let t19664 = vec![Value::str("Miter joins are not drawn when the miter limit is exceeded")]; rt.call(&t19663, Value::Undefined, t19664)? });
+            let _ = { let t19665 = rt.global("_addTest")?; let t19666 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
-                        let _ = { let t19517 = load(&v_ctx); let t19518 = "fillStyle".to_owned(); let t19519 = Value::str("#0f0"); rt.set(&t19517, &t19518, t19519.clone())?; t19519 };
-                        let _ = { let t19520 = load(&v_ctx); let t19521 = "fillRect".to_owned(); let t19522 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t19520, &t19521, t19522)? };
-                        let _ = { let t19523 = load(&v_ctx); let t19524 = "lineWidth".to_owned(); let t19525 = Value::Number(400.0); rt.set(&t19523, &t19524, t19525.clone())?; t19525 };
-                        let _ = { let t19526 = load(&v_ctx); let t19527 = "lineJoin".to_owned(); let t19528 = Value::str("miter"); rt.set(&t19526, &t19527, t19528.clone())?; t19528 };
-                        let _ = { let t19529 = load(&v_ctx); let t19530 = "strokeStyle".to_owned(); let t19531 = Value::str("#f00"); rt.set(&t19529, &t19530, t19531.clone())?; t19531 };
-                        let _ = { let t19532 = load(&v_ctx); let t19533 = "miterLimit".to_owned(); let t19534 = Value::Number(1.414); rt.set(&t19532, &t19533, t19534.clone())?; t19534 };
-                        let _ = { let t19535 = load(&v_ctx); let t19536 = "beginPath".to_owned(); let t19537 = vec![]; rt.call_method(&t19535, &t19536, t19537)? };
-                        let _ = { let t19538 = load(&v_ctx); let t19539 = "moveTo".to_owned(); let t19540 = vec![Value::Number(200.0), Value::Number(1000.0)]; rt.call_method(&t19538, &t19539, t19540)? };
-                        let _ = { let t19541 = load(&v_ctx); let t19542 = "lineTo".to_owned(); let t19543 = vec![Value::Number(200.0), Value::Number(200.0)]; rt.call_method(&t19541, &t19542, t19543)? };
-                        let _ = { let t19544 = load(&v_ctx); let t19545 = "lineTo".to_owned(); let t19546 = vec![Value::Number(1000.0), Value::Number(201.0)]; rt.call_method(&t19544, &t19545, t19546)? };
-                        let _ = { let t19547 = load(&v_ctx); let t19548 = "stroke".to_owned(); let t19549 = vec![]; rt.call_method(&t19547, &t19548, t19549)? };
-                        let _ = { let t19550 = rt.global("_assertPixel")?; let t19551 = vec![load(&v_canvas), Value::Number(1.0), Value::Number(1.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19550, Value::Undefined, t19551)? };
-                        let _ = { let t19552 = rt.global("_assertPixel")?; let t19553 = vec![load(&v_canvas), Value::Number(48.0), Value::Number(1.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19552, Value::Undefined, t19553)? };
-                        let _ = { let t19554 = rt.global("_assertPixel")?; let t19555 = vec![load(&v_canvas), Value::Number(48.0), Value::Number(48.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19554, Value::Undefined, t19555)? };
-                        let _ = { let t19556 = rt.global("_assertPixel")?; let t19557 = vec![load(&v_canvas), Value::Number(1.0), Value::Number(48.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19556, Value::Undefined, t19557)? };
+                        let _ = { let t19667 = load(&v_ctx); let t19668 = "fillStyle".to_owned(); let t19669 = Value::str("#0f0"); rt.set(&t19667, &t19668, t19669.clone())?; t19669 };
+                        let _ = { let t19670 = load(&v_ctx); let t19671 = "fillRect".to_owned(); let t19672 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t19670, &t19671, t19672)? };
+                        let _ = { let t19673 = load(&v_ctx); let t19674 = "lineWidth".to_owned(); let t19675 = Value::Number(400.0); rt.set(&t19673, &t19674, t19675.clone())?; t19675 };
+                        let _ = { let t19676 = load(&v_ctx); let t19677 = "lineJoin".to_owned(); let t19678 = Value::str("miter"); rt.set(&t19676, &t19677, t19678.clone())?; t19678 };
+                        let _ = { let t19679 = load(&v_ctx); let t19680 = "strokeStyle".to_owned(); let t19681 = Value::str("#f00"); rt.set(&t19679, &t19680, t19681.clone())?; t19681 };
+                        let _ = { let t19682 = load(&v_ctx); let t19683 = "miterLimit".to_owned(); let t19684 = Value::Number(1.414); rt.set(&t19682, &t19683, t19684.clone())?; t19684 };
+                        let _ = { let t19685 = load(&v_ctx); let t19686 = "beginPath".to_owned(); let t19687 = vec![]; rt.call_method(&t19685, &t19686, t19687)? };
+                        let _ = { let t19688 = load(&v_ctx); let t19689 = "moveTo".to_owned(); let t19690 = vec![Value::Number(200.0), Value::Number(1000.0)]; rt.call_method(&t19688, &t19689, t19690)? };
+                        let _ = { let t19691 = load(&v_ctx); let t19692 = "lineTo".to_owned(); let t19693 = vec![Value::Number(200.0), Value::Number(200.0)]; rt.call_method(&t19691, &t19692, t19693)? };
+                        let _ = { let t19694 = load(&v_ctx); let t19695 = "lineTo".to_owned(); let t19696 = vec![Value::Number(1000.0), Value::Number(201.0)]; rt.call_method(&t19694, &t19695, t19696)? };
+                        let _ = { let t19697 = load(&v_ctx); let t19698 = "stroke".to_owned(); let t19699 = vec![]; rt.call_method(&t19697, &t19698, t19699)? };
+                        let _ = { let t19700 = rt.global("_assertPixel")?; let t19701 = vec![load(&v_canvas), Value::Number(1.0), Value::Number(1.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19700, Value::Undefined, t19701)? };
+                        let _ = { let t19702 = rt.global("_assertPixel")?; let t19703 = vec![load(&v_canvas), Value::Number(48.0), Value::Number(1.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19702, Value::Undefined, t19703)? };
+                        let _ = { let t19704 = rt.global("_assertPixel")?; let t19705 = vec![load(&v_canvas), Value::Number(48.0), Value::Number(48.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19704, Value::Undefined, t19705)? };
+                        let _ = { let t19706 = rt.global("_assertPixel")?; let t19707 = vec![load(&v_canvas), Value::Number(1.0), Value::Number(48.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19706, Value::Undefined, t19707)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t19515, Value::Undefined, t19516)? };
+                    } })]; rt.call(&t19665, Value::Undefined, t19666)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -1244,38 +1244,38 @@ fn page_2d_line_miter_invalid() {
         if let Err(error) = rt.text("FAIL (fallback content)", Some(&e5)) { rt.unsupported_page(&format!("{error:?}")); return; }
         let e6 = match rt.element("ul", &[("id", "d")], None) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t19558 = rt.global("async_test")?; let t19559 = vec![Value::str("Setting miterLimit to invalid values is ignored")]; rt.call(&t19558, Value::Undefined, t19559)? });
-            let _ = { let t19560 = rt.global("_addTest")?; let t19561 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t19708 = rt.global("async_test")?; let t19709 = vec![Value::str("Setting miterLimit to invalid values is ignored")]; rt.call(&t19708, Value::Undefined, t19709)? });
+            let _ = { let t19710 = rt.global("_addTest")?; let t19711 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
-                        let _ = { let t19562 = load(&v_ctx); let t19563 = "miterLimit".to_owned(); let t19564 = Value::Number(1.5); rt.set(&t19562, &t19563, t19564.clone())?; t19564 };
-                        let _ = { let t19565 = rt.global("_assertSame")?; let t19566 = vec![{ let t19567 = load(&v_ctx); let t19568 = "miterLimit".to_owned(); rt.get(&t19567, &t19568)? }, Value::Number(1.5), Value::str("ctx.miterLimit"), Value::str("1.5")]; rt.call(&t19565, Value::Undefined, t19566)? };
-                        let _ = { let t19569 = load(&v_ctx); let t19570 = "miterLimit".to_owned(); let t19571 = Value::Number(1.5); rt.set(&t19569, &t19570, t19571.clone())?; t19571 };
-                        let _ = { let t19572 = load(&v_ctx); let t19573 = "miterLimit".to_owned(); let t19574 = Value::Number(0.0); rt.set(&t19572, &t19573, t19574.clone())?; t19574 };
-                        let _ = { let t19575 = rt.global("_assertSame")?; let t19576 = vec![{ let t19577 = load(&v_ctx); let t19578 = "miterLimit".to_owned(); rt.get(&t19577, &t19578)? }, Value::Number(1.5), Value::str("ctx.miterLimit"), Value::str("1.5")]; rt.call(&t19575, Value::Undefined, t19576)? };
-                        let _ = { let t19579 = load(&v_ctx); let t19580 = "miterLimit".to_owned(); let t19581 = Value::Number(1.5); rt.set(&t19579, &t19580, t19581.clone())?; t19581 };
-                        let _ = { let t19582 = load(&v_ctx); let t19583 = "miterLimit".to_owned(); let t19584 = rt.negate(&Value::Number(1.0))?; rt.set(&t19582, &t19583, t19584.clone())?; t19584 };
-                        let _ = { let t19585 = rt.global("_assertSame")?; let t19586 = vec![{ let t19587 = load(&v_ctx); let t19588 = "miterLimit".to_owned(); rt.get(&t19587, &t19588)? }, Value::Number(1.5), Value::str("ctx.miterLimit"), Value::str("1.5")]; rt.call(&t19585, Value::Undefined, t19586)? };
-                        let _ = { let t19589 = load(&v_ctx); let t19590 = "miterLimit".to_owned(); let t19591 = Value::Number(1.5); rt.set(&t19589, &t19590, t19591.clone())?; t19591 };
-                        let _ = { let t19592 = load(&v_ctx); let t19593 = "miterLimit".to_owned(); let t19594 = rt.global("Infinity")?; rt.set(&t19592, &t19593, t19594.clone())?; t19594 };
-                        let _ = { let t19595 = rt.global("_assertSame")?; let t19596 = vec![{ let t19597 = load(&v_ctx); let t19598 = "miterLimit".to_owned(); rt.get(&t19597, &t19598)? }, Value::Number(1.5), Value::str("ctx.miterLimit"), Value::str("1.5")]; rt.call(&t19595, Value::Undefined, t19596)? };
-                        let _ = { let t19599 = load(&v_ctx); let t19600 = "miterLimit".to_owned(); let t19601 = Value::Number(1.5); rt.set(&t19599, &t19600, t19601.clone())?; t19601 };
-                        let _ = { let t19602 = load(&v_ctx); let t19603 = "miterLimit".to_owned(); let t19604 = rt.negate(&rt.global("Infinity")?)?; rt.set(&t19602, &t19603, t19604.clone())?; t19604 };
-                        let _ = { let t19605 = rt.global("_assertSame")?; let t19606 = vec![{ let t19607 = load(&v_ctx); let t19608 = "miterLimit".to_owned(); rt.get(&t19607, &t19608)? }, Value::Number(1.5), Value::str("ctx.miterLimit"), Value::str("1.5")]; rt.call(&t19605, Value::Undefined, t19606)? };
-                        let _ = { let t19609 = load(&v_ctx); let t19610 = "miterLimit".to_owned(); let t19611 = Value::Number(1.5); rt.set(&t19609, &t19610, t19611.clone())?; t19611 };
-                        let _ = { let t19612 = load(&v_ctx); let t19613 = "miterLimit".to_owned(); let t19614 = rt.global("NaN")?; rt.set(&t19612, &t19613, t19614.clone())?; t19614 };
-                        let _ = { let t19615 = rt.global("_assertSame")?; let t19616 = vec![{ let t19617 = load(&v_ctx); let t19618 = "miterLimit".to_owned(); rt.get(&t19617, &t19618)? }, Value::Number(1.5), Value::str("ctx.miterLimit"), Value::str("1.5")]; rt.call(&t19615, Value::Undefined, t19616)? };
-                        let _ = { let t19619 = load(&v_ctx); let t19620 = "miterLimit".to_owned(); let t19621 = Value::Number(1.5); rt.set(&t19619, &t19620, t19621.clone())?; t19621 };
-                        let _ = { let t19622 = load(&v_ctx); let t19623 = "miterLimit".to_owned(); let t19624 = Value::str("string"); rt.set(&t19622, &t19623, t19624.clone())?; t19624 };
-                        let _ = { let t19625 = rt.global("_assertSame")?; let t19626 = vec![{ let t19627 = load(&v_ctx); let t19628 = "miterLimit".to_owned(); rt.get(&t19627, &t19628)? }, Value::Number(1.5), Value::str("ctx.miterLimit"), Value::str("1.5")]; rt.call(&t19625, Value::Undefined, t19626)? };
-                        let _ = { let t19629 = load(&v_ctx); let t19630 = "miterLimit".to_owned(); let t19631 = Value::Number(1.5); rt.set(&t19629, &t19630, t19631.clone())?; t19631 };
-                        let _ = { let t19632 = load(&v_ctx); let t19633 = "miterLimit".to_owned(); let t19634 = Value::Bool(true); rt.set(&t19632, &t19633, t19634.clone())?; t19634 };
-                        let _ = { let t19635 = rt.global("_assertSame")?; let t19636 = vec![{ let t19637 = load(&v_ctx); let t19638 = "miterLimit".to_owned(); rt.get(&t19637, &t19638)? }, Value::Number(1.0), Value::str("ctx.miterLimit"), Value::str("1")]; rt.call(&t19635, Value::Undefined, t19636)? };
-                        let _ = { let t19639 = load(&v_ctx); let t19640 = "miterLimit".to_owned(); let t19641 = Value::Number(1.5); rt.set(&t19639, &t19640, t19641.clone())?; t19641 };
-                        let _ = { let t19642 = load(&v_ctx); let t19643 = "miterLimit".to_owned(); let t19644 = Value::Bool(false); rt.set(&t19642, &t19643, t19644.clone())?; t19644 };
-                        let _ = { let t19645 = rt.global("_assertSame")?; let t19646 = vec![{ let t19647 = load(&v_ctx); let t19648 = "miterLimit".to_owned(); rt.get(&t19647, &t19648)? }, Value::Number(1.5), Value::str("ctx.miterLimit"), Value::str("1.5")]; rt.call(&t19645, Value::Undefined, t19646)? };
+                        let _ = { let t19712 = load(&v_ctx); let t19713 = "miterLimit".to_owned(); let t19714 = Value::Number(1.5); rt.set(&t19712, &t19713, t19714.clone())?; t19714 };
+                        let _ = { let t19715 = rt.global("_assertSame")?; let t19716 = vec![{ let t19717 = load(&v_ctx); let t19718 = "miterLimit".to_owned(); rt.get(&t19717, &t19718)? }, Value::Number(1.5), Value::str("ctx.miterLimit"), Value::str("1.5")]; rt.call(&t19715, Value::Undefined, t19716)? };
+                        let _ = { let t19719 = load(&v_ctx); let t19720 = "miterLimit".to_owned(); let t19721 = Value::Number(1.5); rt.set(&t19719, &t19720, t19721.clone())?; t19721 };
+                        let _ = { let t19722 = load(&v_ctx); let t19723 = "miterLimit".to_owned(); let t19724 = Value::Number(0.0); rt.set(&t19722, &t19723, t19724.clone())?; t19724 };
+                        let _ = { let t19725 = rt.global("_assertSame")?; let t19726 = vec![{ let t19727 = load(&v_ctx); let t19728 = "miterLimit".to_owned(); rt.get(&t19727, &t19728)? }, Value::Number(1.5), Value::str("ctx.miterLimit"), Value::str("1.5")]; rt.call(&t19725, Value::Undefined, t19726)? };
+                        let _ = { let t19729 = load(&v_ctx); let t19730 = "miterLimit".to_owned(); let t19731 = Value::Number(1.5); rt.set(&t19729, &t19730, t19731.clone())?; t19731 };
+                        let _ = { let t19732 = load(&v_ctx); let t19733 = "miterLimit".to_owned(); let t19734 = rt.negate(&Value::Number(1.0))?; rt.set(&t19732, &t19733, t19734.clone())?; t19734 };
+                        let _ = { let t19735 = rt.global("_assertSame")?; let t19736 = vec![{ let t19737 = load(&v_ctx); let t19738 = "miterLimit".to_owned(); rt.get(&t19737, &t19738)? }, Value::Number(1.5), Value::str("ctx.miterLimit"), Value::str("1.5")]; rt.call(&t19735, Value::Undefined, t19736)? };
+                        let _ = { let t19739 = load(&v_ctx); let t19740 = "miterLimit".to_owned(); let t19741 = Value::Number(1.5); rt.set(&t19739, &t19740, t19741.clone())?; t19741 };
+                        let _ = { let t19742 = load(&v_ctx); let t19743 = "miterLimit".to_owned(); let t19744 = rt.global("Infinity")?; rt.set(&t19742, &t19743, t19744.clone())?; t19744 };
+                        let _ = { let t19745 = rt.global("_assertSame")?; let t19746 = vec![{ let t19747 = load(&v_ctx); let t19748 = "miterLimit".to_owned(); rt.get(&t19747, &t19748)? }, Value::Number(1.5), Value::str("ctx.miterLimit"), Value::str("1.5")]; rt.call(&t19745, Value::Undefined, t19746)? };
+                        let _ = { let t19749 = load(&v_ctx); let t19750 = "miterLimit".to_owned(); let t19751 = Value::Number(1.5); rt.set(&t19749, &t19750, t19751.clone())?; t19751 };
+                        let _ = { let t19752 = load(&v_ctx); let t19753 = "miterLimit".to_owned(); let t19754 = rt.negate(&rt.global("Infinity")?)?; rt.set(&t19752, &t19753, t19754.clone())?; t19754 };
+                        let _ = { let t19755 = rt.global("_assertSame")?; let t19756 = vec![{ let t19757 = load(&v_ctx); let t19758 = "miterLimit".to_owned(); rt.get(&t19757, &t19758)? }, Value::Number(1.5), Value::str("ctx.miterLimit"), Value::str("1.5")]; rt.call(&t19755, Value::Undefined, t19756)? };
+                        let _ = { let t19759 = load(&v_ctx); let t19760 = "miterLimit".to_owned(); let t19761 = Value::Number(1.5); rt.set(&t19759, &t19760, t19761.clone())?; t19761 };
+                        let _ = { let t19762 = load(&v_ctx); let t19763 = "miterLimit".to_owned(); let t19764 = rt.global("NaN")?; rt.set(&t19762, &t19763, t19764.clone())?; t19764 };
+                        let _ = { let t19765 = rt.global("_assertSame")?; let t19766 = vec![{ let t19767 = load(&v_ctx); let t19768 = "miterLimit".to_owned(); rt.get(&t19767, &t19768)? }, Value::Number(1.5), Value::str("ctx.miterLimit"), Value::str("1.5")]; rt.call(&t19765, Value::Undefined, t19766)? };
+                        let _ = { let t19769 = load(&v_ctx); let t19770 = "miterLimit".to_owned(); let t19771 = Value::Number(1.5); rt.set(&t19769, &t19770, t19771.clone())?; t19771 };
+                        let _ = { let t19772 = load(&v_ctx); let t19773 = "miterLimit".to_owned(); let t19774 = Value::str("string"); rt.set(&t19772, &t19773, t19774.clone())?; t19774 };
+                        let _ = { let t19775 = rt.global("_assertSame")?; let t19776 = vec![{ let t19777 = load(&v_ctx); let t19778 = "miterLimit".to_owned(); rt.get(&t19777, &t19778)? }, Value::Number(1.5), Value::str("ctx.miterLimit"), Value::str("1.5")]; rt.call(&t19775, Value::Undefined, t19776)? };
+                        let _ = { let t19779 = load(&v_ctx); let t19780 = "miterLimit".to_owned(); let t19781 = Value::Number(1.5); rt.set(&t19779, &t19780, t19781.clone())?; t19781 };
+                        let _ = { let t19782 = load(&v_ctx); let t19783 = "miterLimit".to_owned(); let t19784 = Value::Bool(true); rt.set(&t19782, &t19783, t19784.clone())?; t19784 };
+                        let _ = { let t19785 = rt.global("_assertSame")?; let t19786 = vec![{ let t19787 = load(&v_ctx); let t19788 = "miterLimit".to_owned(); rt.get(&t19787, &t19788)? }, Value::Number(1.0), Value::str("ctx.miterLimit"), Value::str("1")]; rt.call(&t19785, Value::Undefined, t19786)? };
+                        let _ = { let t19789 = load(&v_ctx); let t19790 = "miterLimit".to_owned(); let t19791 = Value::Number(1.5); rt.set(&t19789, &t19790, t19791.clone())?; t19791 };
+                        let _ = { let t19792 = load(&v_ctx); let t19793 = "miterLimit".to_owned(); let t19794 = Value::Bool(false); rt.set(&t19792, &t19793, t19794.clone())?; t19794 };
+                        let _ = { let t19795 = rt.global("_assertSame")?; let t19796 = vec![{ let t19797 = load(&v_ctx); let t19798 = "miterLimit".to_owned(); rt.get(&t19797, &t19798)? }, Value::Number(1.5), Value::str("ctx.miterLimit"), Value::str("1.5")]; rt.call(&t19795, Value::Undefined, t19796)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t19560, Value::Undefined, t19561)? };
+                    } })]; rt.call(&t19710, Value::Undefined, t19711)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -1309,24 +1309,24 @@ fn page_2d_line_miter_lineedge() {
         let e8 = match rt.element("img", &[("src", "/images/green-100x50.png"), ("class", "output expected"), ("id", "expected"), ("alt", "")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         let e9 = match rt.element("ul", &[("id", "d")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t19649 = rt.global("async_test")?; let t19650 = vec![Value::str("Miter joins are not drawn when the miter limit is exceeded at the corners of a zero-height rectangle")]; rt.call(&t19649, Value::Undefined, t19650)? });
-            let _ = { let t19651 = rt.global("_addTest")?; let t19652 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t19799 = rt.global("async_test")?; let t19800 = vec![Value::str("Miter joins are not drawn when the miter limit is exceeded at the corners of a zero-height rectangle")]; rt.call(&t19799, Value::Undefined, t19800)? });
+            let _ = { let t19801 = rt.global("_addTest")?; let t19802 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
-                        let _ = { let t19653 = load(&v_ctx); let t19654 = "fillStyle".to_owned(); let t19655 = Value::str("#0f0"); rt.set(&t19653, &t19654, t19655.clone())?; t19655 };
-                        let _ = { let t19656 = load(&v_ctx); let t19657 = "fillRect".to_owned(); let t19658 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t19656, &t19657, t19658)? };
-                        let _ = { let t19659 = load(&v_ctx); let t19660 = "lineWidth".to_owned(); let t19661 = Value::Number(200.0); rt.set(&t19659, &t19660, t19661.clone())?; t19661 };
-                        let _ = { let t19662 = load(&v_ctx); let t19663 = "lineJoin".to_owned(); let t19664 = Value::str("miter"); rt.set(&t19662, &t19663, t19664.clone())?; t19664 };
-                        let _ = { let t19665 = load(&v_ctx); let t19666 = "strokeStyle".to_owned(); let t19667 = Value::str("#f00"); rt.set(&t19665, &t19666, t19667.clone())?; t19667 };
-                        let _ = { let t19668 = load(&v_ctx); let t19669 = "miterLimit".to_owned(); let t19670 = Value::Number(1.414); rt.set(&t19668, &t19669, t19670.clone())?; t19670 };
-                        let _ = { let t19671 = load(&v_ctx); let t19672 = "beginPath".to_owned(); let t19673 = vec![]; rt.call_method(&t19671, &t19672, t19673)? };
-                        let _ = { let t19674 = load(&v_ctx); let t19675 = "strokeRect".to_owned(); let t19676 = vec![Value::Number(100.0), Value::Number(25.0), Value::Number(200.0), Value::Number(0.0)]; rt.call_method(&t19674, &t19675, t19676)? };
-                        let _ = { let t19677 = rt.global("_assertPixel")?; let t19678 = vec![load(&v_canvas), Value::Number(1.0), Value::Number(1.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19677, Value::Undefined, t19678)? };
-                        let _ = { let t19679 = rt.global("_assertPixel")?; let t19680 = vec![load(&v_canvas), Value::Number(48.0), Value::Number(1.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19679, Value::Undefined, t19680)? };
-                        let _ = { let t19681 = rt.global("_assertPixel")?; let t19682 = vec![load(&v_canvas), Value::Number(48.0), Value::Number(48.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19681, Value::Undefined, t19682)? };
-                        let _ = { let t19683 = rt.global("_assertPixel")?; let t19684 = vec![load(&v_canvas), Value::Number(1.0), Value::Number(48.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19683, Value::Undefined, t19684)? };
+                        let _ = { let t19803 = load(&v_ctx); let t19804 = "fillStyle".to_owned(); let t19805 = Value::str("#0f0"); rt.set(&t19803, &t19804, t19805.clone())?; t19805 };
+                        let _ = { let t19806 = load(&v_ctx); let t19807 = "fillRect".to_owned(); let t19808 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t19806, &t19807, t19808)? };
+                        let _ = { let t19809 = load(&v_ctx); let t19810 = "lineWidth".to_owned(); let t19811 = Value::Number(200.0); rt.set(&t19809, &t19810, t19811.clone())?; t19811 };
+                        let _ = { let t19812 = load(&v_ctx); let t19813 = "lineJoin".to_owned(); let t19814 = Value::str("miter"); rt.set(&t19812, &t19813, t19814.clone())?; t19814 };
+                        let _ = { let t19815 = load(&v_ctx); let t19816 = "strokeStyle".to_owned(); let t19817 = Value::str("#f00"); rt.set(&t19815, &t19816, t19817.clone())?; t19817 };
+                        let _ = { let t19818 = load(&v_ctx); let t19819 = "miterLimit".to_owned(); let t19820 = Value::Number(1.414); rt.set(&t19818, &t19819, t19820.clone())?; t19820 };
+                        let _ = { let t19821 = load(&v_ctx); let t19822 = "beginPath".to_owned(); let t19823 = vec![]; rt.call_method(&t19821, &t19822, t19823)? };
+                        let _ = { let t19824 = load(&v_ctx); let t19825 = "strokeRect".to_owned(); let t19826 = vec![Value::Number(100.0), Value::Number(25.0), Value::Number(200.0), Value::Number(0.0)]; rt.call_method(&t19824, &t19825, t19826)? };
+                        let _ = { let t19827 = rt.global("_assertPixel")?; let t19828 = vec![load(&v_canvas), Value::Number(1.0), Value::Number(1.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19827, Value::Undefined, t19828)? };
+                        let _ = { let t19829 = rt.global("_assertPixel")?; let t19830 = vec![load(&v_canvas), Value::Number(48.0), Value::Number(1.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19829, Value::Undefined, t19830)? };
+                        let _ = { let t19831 = rt.global("_assertPixel")?; let t19832 = vec![load(&v_canvas), Value::Number(48.0), Value::Number(48.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19831, Value::Undefined, t19832)? };
+                        let _ = { let t19833 = rt.global("_assertPixel")?; let t19834 = vec![load(&v_canvas), Value::Number(1.0), Value::Number(48.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19833, Value::Undefined, t19834)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t19651, Value::Undefined, t19652)? };
+                    } })]; rt.call(&t19801, Value::Undefined, t19802)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -1360,34 +1360,34 @@ fn page_2d_line_miter_obtuse() {
         let e8 = match rt.element("img", &[("src", "/images/green-100x50.png"), ("class", "output expected"), ("id", "expected"), ("alt", "")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         let e9 = match rt.element("ul", &[("id", "d")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t19685 = rt.global("async_test")?; let t19686 = vec![Value::str("Miter joins are drawn correctly with obtuse angles")]; rt.call(&t19685, Value::Undefined, t19686)? });
-            let _ = { let t19687 = rt.global("_addTest")?; let t19688 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t19835 = rt.global("async_test")?; let t19836 = vec![Value::str("Miter joins are drawn correctly with obtuse angles")]; rt.call(&t19835, Value::Undefined, t19836)? });
+            let _ = { let t19837 = rt.global("_addTest")?; let t19838 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
-                        let _ = { let t19689 = load(&v_ctx); let t19690 = "fillStyle".to_owned(); let t19691 = Value::str("#f00"); rt.set(&t19689, &t19690, t19691.clone())?; t19691 };
-                        let _ = { let t19692 = load(&v_ctx); let t19693 = "fillRect".to_owned(); let t19694 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t19692, &t19693, t19694)? };
-                        let _ = { let t19695 = load(&v_ctx); let t19696 = "lineWidth".to_owned(); let t19697 = Value::Number(1600.0); rt.set(&t19695, &t19696, t19697.clone())?; t19697 };
-                        let _ = { let t19698 = load(&v_ctx); let t19699 = "lineJoin".to_owned(); let t19700 = Value::str("miter"); rt.set(&t19698, &t19699, t19700.clone())?; t19700 };
-                        let _ = { let t19701 = load(&v_ctx); let t19702 = "strokeStyle".to_owned(); let t19703 = Value::str("#0f0"); rt.set(&t19701, &t19702, t19703.clone())?; t19703 };
-                        let _ = { let t19704 = load(&v_ctx); let t19705 = "miterLimit".to_owned(); let t19706 = Value::Number(1.083); rt.set(&t19704, &t19705, t19706.clone())?; t19706 };
-                        let _ = { let t19707 = load(&v_ctx); let t19708 = "beginPath".to_owned(); let t19709 = vec![]; rt.call_method(&t19707, &t19708, t19709)? };
-                        let _ = { let t19710 = load(&v_ctx); let t19711 = "moveTo".to_owned(); let t19712 = vec![Value::Number(800.0), Value::Number(10000.0)]; rt.call_method(&t19710, &t19711, t19712)? };
-                        let _ = { let t19713 = load(&v_ctx); let t19714 = "lineTo".to_owned(); let t19715 = vec![Value::Number(800.0), Value::Number(300.0)]; rt.call_method(&t19713, &t19714, t19715)? };
-                        let _ = { let t19716 = load(&v_ctx); let t19717 = "lineTo".to_owned(); let t19718 = vec![Value::Number(10000.0), rt.negate(&Value::Number(8900.0))?]; rt.call_method(&t19716, &t19717, t19718)? };
-                        let _ = { let t19719 = load(&v_ctx); let t19720 = "stroke".to_owned(); let t19721 = vec![]; rt.call_method(&t19719, &t19720, t19721)? };
-                        let _ = { let t19722 = load(&v_ctx); let t19723 = "strokeStyle".to_owned(); let t19724 = Value::str("#f00"); rt.set(&t19722, &t19723, t19724.clone())?; t19724 };
-                        let _ = { let t19725 = load(&v_ctx); let t19726 = "miterLimit".to_owned(); let t19727 = Value::Number(1.082); rt.set(&t19725, &t19726, t19727.clone())?; t19727 };
-                        let _ = { let t19728 = load(&v_ctx); let t19729 = "beginPath".to_owned(); let t19730 = vec![]; rt.call_method(&t19728, &t19729, t19730)? };
-                        let _ = { let t19731 = load(&v_ctx); let t19732 = "moveTo".to_owned(); let t19733 = vec![Value::Number(800.0), Value::Number(10000.0)]; rt.call_method(&t19731, &t19732, t19733)? };
-                        let _ = { let t19734 = load(&v_ctx); let t19735 = "lineTo".to_owned(); let t19736 = vec![Value::Number(800.0), Value::Number(300.0)]; rt.call_method(&t19734, &t19735, t19736)? };
-                        let _ = { let t19737 = load(&v_ctx); let t19738 = "lineTo".to_owned(); let t19739 = vec![Value::Number(10000.0), rt.negate(&Value::Number(8900.0))?]; rt.call_method(&t19737, &t19738, t19739)? };
-                        let _ = { let t19740 = load(&v_ctx); let t19741 = "stroke".to_owned(); let t19742 = vec![]; rt.call_method(&t19740, &t19741, t19742)? };
-                        let _ = { let t19743 = rt.global("_assertPixel")?; let t19744 = vec![load(&v_canvas), Value::Number(1.0), Value::Number(1.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19743, Value::Undefined, t19744)? };
-                        let _ = { let t19745 = rt.global("_assertPixel")?; let t19746 = vec![load(&v_canvas), Value::Number(48.0), Value::Number(1.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19745, Value::Undefined, t19746)? };
-                        let _ = { let t19747 = rt.global("_assertPixel")?; let t19748 = vec![load(&v_canvas), Value::Number(48.0), Value::Number(48.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19747, Value::Undefined, t19748)? };
-                        let _ = { let t19749 = rt.global("_assertPixel")?; let t19750 = vec![load(&v_canvas), Value::Number(1.0), Value::Number(48.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19749, Value::Undefined, t19750)? };
+                        let _ = { let t19839 = load(&v_ctx); let t19840 = "fillStyle".to_owned(); let t19841 = Value::str("#f00"); rt.set(&t19839, &t19840, t19841.clone())?; t19841 };
+                        let _ = { let t19842 = load(&v_ctx); let t19843 = "fillRect".to_owned(); let t19844 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t19842, &t19843, t19844)? };
+                        let _ = { let t19845 = load(&v_ctx); let t19846 = "lineWidth".to_owned(); let t19847 = Value::Number(1600.0); rt.set(&t19845, &t19846, t19847.clone())?; t19847 };
+                        let _ = { let t19848 = load(&v_ctx); let t19849 = "lineJoin".to_owned(); let t19850 = Value::str("miter"); rt.set(&t19848, &t19849, t19850.clone())?; t19850 };
+                        let _ = { let t19851 = load(&v_ctx); let t19852 = "strokeStyle".to_owned(); let t19853 = Value::str("#0f0"); rt.set(&t19851, &t19852, t19853.clone())?; t19853 };
+                        let _ = { let t19854 = load(&v_ctx); let t19855 = "miterLimit".to_owned(); let t19856 = Value::Number(1.083); rt.set(&t19854, &t19855, t19856.clone())?; t19856 };
+                        let _ = { let t19857 = load(&v_ctx); let t19858 = "beginPath".to_owned(); let t19859 = vec![]; rt.call_method(&t19857, &t19858, t19859)? };
+                        let _ = { let t19860 = load(&v_ctx); let t19861 = "moveTo".to_owned(); let t19862 = vec![Value::Number(800.0), Value::Number(10000.0)]; rt.call_method(&t19860, &t19861, t19862)? };
+                        let _ = { let t19863 = load(&v_ctx); let t19864 = "lineTo".to_owned(); let t19865 = vec![Value::Number(800.0), Value::Number(300.0)]; rt.call_method(&t19863, &t19864, t19865)? };
+                        let _ = { let t19866 = load(&v_ctx); let t19867 = "lineTo".to_owned(); let t19868 = vec![Value::Number(10000.0), rt.negate(&Value::Number(8900.0))?]; rt.call_method(&t19866, &t19867, t19868)? };
+                        let _ = { let t19869 = load(&v_ctx); let t19870 = "stroke".to_owned(); let t19871 = vec![]; rt.call_method(&t19869, &t19870, t19871)? };
+                        let _ = { let t19872 = load(&v_ctx); let t19873 = "strokeStyle".to_owned(); let t19874 = Value::str("#f00"); rt.set(&t19872, &t19873, t19874.clone())?; t19874 };
+                        let _ = { let t19875 = load(&v_ctx); let t19876 = "miterLimit".to_owned(); let t19877 = Value::Number(1.082); rt.set(&t19875, &t19876, t19877.clone())?; t19877 };
+                        let _ = { let t19878 = load(&v_ctx); let t19879 = "beginPath".to_owned(); let t19880 = vec![]; rt.call_method(&t19878, &t19879, t19880)? };
+                        let _ = { let t19881 = load(&v_ctx); let t19882 = "moveTo".to_owned(); let t19883 = vec![Value::Number(800.0), Value::Number(10000.0)]; rt.call_method(&t19881, &t19882, t19883)? };
+                        let _ = { let t19884 = load(&v_ctx); let t19885 = "lineTo".to_owned(); let t19886 = vec![Value::Number(800.0), Value::Number(300.0)]; rt.call_method(&t19884, &t19885, t19886)? };
+                        let _ = { let t19887 = load(&v_ctx); let t19888 = "lineTo".to_owned(); let t19889 = vec![Value::Number(10000.0), rt.negate(&Value::Number(8900.0))?]; rt.call_method(&t19887, &t19888, t19889)? };
+                        let _ = { let t19890 = load(&v_ctx); let t19891 = "stroke".to_owned(); let t19892 = vec![]; rt.call_method(&t19890, &t19891, t19892)? };
+                        let _ = { let t19893 = rt.global("_assertPixel")?; let t19894 = vec![load(&v_canvas), Value::Number(1.0), Value::Number(1.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19893, Value::Undefined, t19894)? };
+                        let _ = { let t19895 = rt.global("_assertPixel")?; let t19896 = vec![load(&v_canvas), Value::Number(48.0), Value::Number(1.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19895, Value::Undefined, t19896)? };
+                        let _ = { let t19897 = rt.global("_assertPixel")?; let t19898 = vec![load(&v_canvas), Value::Number(48.0), Value::Number(48.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19897, Value::Undefined, t19898)? };
+                        let _ = { let t19899 = rt.global("_assertPixel")?; let t19900 = vec![load(&v_canvas), Value::Number(1.0), Value::Number(48.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19899, Value::Undefined, t19900)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t19687, Value::Undefined, t19688)? };
+                    } })]; rt.call(&t19837, Value::Undefined, t19838)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -1421,27 +1421,27 @@ fn page_2d_line_miter_rightangle() {
         let e8 = match rt.element("img", &[("src", "/images/green-100x50.png"), ("class", "output expected"), ("id", "expected"), ("alt", "")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         let e9 = match rt.element("ul", &[("id", "d")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t19751 = rt.global("async_test")?; let t19752 = vec![Value::str("Miter joins are not drawn when the miter limit is exceeded, on exact right angles")]; rt.call(&t19751, Value::Undefined, t19752)? });
-            let _ = { let t19753 = rt.global("_addTest")?; let t19754 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t19901 = rt.global("async_test")?; let t19902 = vec![Value::str("Miter joins are not drawn when the miter limit is exceeded, on exact right angles")]; rt.call(&t19901, Value::Undefined, t19902)? });
+            let _ = { let t19903 = rt.global("_addTest")?; let t19904 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
-                        let _ = { let t19755 = load(&v_ctx); let t19756 = "fillStyle".to_owned(); let t19757 = Value::str("#0f0"); rt.set(&t19755, &t19756, t19757.clone())?; t19757 };
-                        let _ = { let t19758 = load(&v_ctx); let t19759 = "fillRect".to_owned(); let t19760 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t19758, &t19759, t19760)? };
-                        let _ = { let t19761 = load(&v_ctx); let t19762 = "lineWidth".to_owned(); let t19763 = Value::Number(400.0); rt.set(&t19761, &t19762, t19763.clone())?; t19763 };
-                        let _ = { let t19764 = load(&v_ctx); let t19765 = "lineJoin".to_owned(); let t19766 = Value::str("miter"); rt.set(&t19764, &t19765, t19766.clone())?; t19766 };
-                        let _ = { let t19767 = load(&v_ctx); let t19768 = "strokeStyle".to_owned(); let t19769 = Value::str("#f00"); rt.set(&t19767, &t19768, t19769.clone())?; t19769 };
-                        let _ = { let t19770 = load(&v_ctx); let t19771 = "miterLimit".to_owned(); let t19772 = Value::Number(1.414); rt.set(&t19770, &t19771, t19772.clone())?; t19772 };
-                        let _ = { let t19773 = load(&v_ctx); let t19774 = "beginPath".to_owned(); let t19775 = vec![]; rt.call_method(&t19773, &t19774, t19775)? };
-                        let _ = { let t19776 = load(&v_ctx); let t19777 = "moveTo".to_owned(); let t19778 = vec![Value::Number(200.0), Value::Number(1000.0)]; rt.call_method(&t19776, &t19777, t19778)? };
-                        let _ = { let t19779 = load(&v_ctx); let t19780 = "lineTo".to_owned(); let t19781 = vec![Value::Number(200.0), Value::Number(200.0)]; rt.call_method(&t19779, &t19780, t19781)? };
-                        let _ = { let t19782 = load(&v_ctx); let t19783 = "lineTo".to_owned(); let t19784 = vec![Value::Number(1000.0), Value::Number(200.0)]; rt.call_method(&t19782, &t19783, t19784)? };
-                        let _ = { let t19785 = load(&v_ctx); let t19786 = "stroke".to_owned(); let t19787 = vec![]; rt.call_method(&t19785, &t19786, t19787)? };
-                        let _ = { let t19788 = rt.global("_assertPixel")?; let t19789 = vec![load(&v_canvas), Value::Number(1.0), Value::Number(1.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19788, Value::Undefined, t19789)? };
-                        let _ = { let t19790 = rt.global("_assertPixel")?; let t19791 = vec![load(&v_canvas), Value::Number(48.0), Value::Number(1.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19790, Value::Undefined, t19791)? };
-                        let _ = { let t19792 = rt.global("_assertPixel")?; let t19793 = vec![load(&v_canvas), Value::Number(48.0), Value::Number(48.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19792, Value::Undefined, t19793)? };
-                        let _ = { let t19794 = rt.global("_assertPixel")?; let t19795 = vec![load(&v_canvas), Value::Number(1.0), Value::Number(48.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19794, Value::Undefined, t19795)? };
+                        let _ = { let t19905 = load(&v_ctx); let t19906 = "fillStyle".to_owned(); let t19907 = Value::str("#0f0"); rt.set(&t19905, &t19906, t19907.clone())?; t19907 };
+                        let _ = { let t19908 = load(&v_ctx); let t19909 = "fillRect".to_owned(); let t19910 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t19908, &t19909, t19910)? };
+                        let _ = { let t19911 = load(&v_ctx); let t19912 = "lineWidth".to_owned(); let t19913 = Value::Number(400.0); rt.set(&t19911, &t19912, t19913.clone())?; t19913 };
+                        let _ = { let t19914 = load(&v_ctx); let t19915 = "lineJoin".to_owned(); let t19916 = Value::str("miter"); rt.set(&t19914, &t19915, t19916.clone())?; t19916 };
+                        let _ = { let t19917 = load(&v_ctx); let t19918 = "strokeStyle".to_owned(); let t19919 = Value::str("#f00"); rt.set(&t19917, &t19918, t19919.clone())?; t19919 };
+                        let _ = { let t19920 = load(&v_ctx); let t19921 = "miterLimit".to_owned(); let t19922 = Value::Number(1.414); rt.set(&t19920, &t19921, t19922.clone())?; t19922 };
+                        let _ = { let t19923 = load(&v_ctx); let t19924 = "beginPath".to_owned(); let t19925 = vec![]; rt.call_method(&t19923, &t19924, t19925)? };
+                        let _ = { let t19926 = load(&v_ctx); let t19927 = "moveTo".to_owned(); let t19928 = vec![Value::Number(200.0), Value::Number(1000.0)]; rt.call_method(&t19926, &t19927, t19928)? };
+                        let _ = { let t19929 = load(&v_ctx); let t19930 = "lineTo".to_owned(); let t19931 = vec![Value::Number(200.0), Value::Number(200.0)]; rt.call_method(&t19929, &t19930, t19931)? };
+                        let _ = { let t19932 = load(&v_ctx); let t19933 = "lineTo".to_owned(); let t19934 = vec![Value::Number(1000.0), Value::Number(200.0)]; rt.call_method(&t19932, &t19933, t19934)? };
+                        let _ = { let t19935 = load(&v_ctx); let t19936 = "stroke".to_owned(); let t19937 = vec![]; rt.call_method(&t19935, &t19936, t19937)? };
+                        let _ = { let t19938 = rt.global("_assertPixel")?; let t19939 = vec![load(&v_canvas), Value::Number(1.0), Value::Number(1.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19938, Value::Undefined, t19939)? };
+                        let _ = { let t19940 = rt.global("_assertPixel")?; let t19941 = vec![load(&v_canvas), Value::Number(48.0), Value::Number(1.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19940, Value::Undefined, t19941)? };
+                        let _ = { let t19942 = rt.global("_assertPixel")?; let t19943 = vec![load(&v_canvas), Value::Number(48.0), Value::Number(48.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19942, Value::Undefined, t19943)? };
+                        let _ = { let t19944 = rt.global("_assertPixel")?; let t19945 = vec![load(&v_canvas), Value::Number(1.0), Value::Number(48.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19944, Value::Undefined, t19945)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t19753, Value::Undefined, t19754)? };
+                    } })]; rt.call(&t19903, Value::Undefined, t19904)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -1471,20 +1471,20 @@ fn page_2d_line_miter_valid() {
         if let Err(error) = rt.text("FAIL (fallback content)", Some(&e5)) { rt.unsupported_page(&format!("{error:?}")); return; }
         let e6 = match rt.element("ul", &[("id", "d")], None) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t19796 = rt.global("async_test")?; let t19797 = vec![Value::str("Setting miterLimit to valid values works")]; rt.call(&t19796, Value::Undefined, t19797)? });
-            let _ = { let t19798 = rt.global("_addTest")?; let t19799 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t19946 = rt.global("async_test")?; let t19947 = vec![Value::str("Setting miterLimit to valid values works")]; rt.call(&t19946, Value::Undefined, t19947)? });
+            let _ = { let t19948 = rt.global("_addTest")?; let t19949 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
-                        let _ = { let t19800 = load(&v_ctx); let t19801 = "miterLimit".to_owned(); let t19802 = Value::Number(1.5); rt.set(&t19800, &t19801, t19802.clone())?; t19802 };
-                        let _ = { let t19803 = rt.global("_assertSame")?; let t19804 = vec![{ let t19805 = load(&v_ctx); let t19806 = "miterLimit".to_owned(); rt.get(&t19805, &t19806)? }, Value::Number(1.5), Value::str("ctx.miterLimit"), Value::str("1.5")]; rt.call(&t19803, Value::Undefined, t19804)? };
-                        let _ = { let t19807 = load(&v_ctx); let t19808 = "miterLimit".to_owned(); let t19809 = Value::str("1e1"); rt.set(&t19807, &t19808, t19809.clone())?; t19809 };
-                        let _ = { let t19810 = rt.global("_assertSame")?; let t19811 = vec![{ let t19812 = load(&v_ctx); let t19813 = "miterLimit".to_owned(); rt.get(&t19812, &t19813)? }, Value::Number(10.0), Value::str("ctx.miterLimit"), Value::str("10")]; rt.call(&t19810, Value::Undefined, t19811)? };
-                        let _ = { let t19814 = load(&v_ctx); let t19815 = "miterLimit".to_owned(); let t19816 = { let t19817 = Value::Number(1.0); let t19818 = Value::Number(1024.0); rt.binary("/", &t19817, &t19818)? }; rt.set(&t19814, &t19815, t19816.clone())?; t19816 };
-                        let _ = { let t19819 = rt.global("_assertSame")?; let t19820 = vec![{ let t19821 = load(&v_ctx); let t19822 = "miterLimit".to_owned(); rt.get(&t19821, &t19822)? }, { let t19823 = Value::Number(1.0); let t19824 = Value::Number(1024.0); rt.binary("/", &t19823, &t19824)? }, Value::str("ctx.miterLimit"), Value::str("1/1024")]; rt.call(&t19819, Value::Undefined, t19820)? };
-                        let _ = { let t19825 = load(&v_ctx); let t19826 = "miterLimit".to_owned(); let t19827 = Value::Number(1000.0); rt.set(&t19825, &t19826, t19827.clone())?; t19827 };
-                        let _ = { let t19828 = rt.global("_assertSame")?; let t19829 = vec![{ let t19830 = load(&v_ctx); let t19831 = "miterLimit".to_owned(); rt.get(&t19830, &t19831)? }, Value::Number(1000.0), Value::str("ctx.miterLimit"), Value::str("1000")]; rt.call(&t19828, Value::Undefined, t19829)? };
+                        let _ = { let t19950 = load(&v_ctx); let t19951 = "miterLimit".to_owned(); let t19952 = Value::Number(1.5); rt.set(&t19950, &t19951, t19952.clone())?; t19952 };
+                        let _ = { let t19953 = rt.global("_assertSame")?; let t19954 = vec![{ let t19955 = load(&v_ctx); let t19956 = "miterLimit".to_owned(); rt.get(&t19955, &t19956)? }, Value::Number(1.5), Value::str("ctx.miterLimit"), Value::str("1.5")]; rt.call(&t19953, Value::Undefined, t19954)? };
+                        let _ = { let t19957 = load(&v_ctx); let t19958 = "miterLimit".to_owned(); let t19959 = Value::str("1e1"); rt.set(&t19957, &t19958, t19959.clone())?; t19959 };
+                        let _ = { let t19960 = rt.global("_assertSame")?; let t19961 = vec![{ let t19962 = load(&v_ctx); let t19963 = "miterLimit".to_owned(); rt.get(&t19962, &t19963)? }, Value::Number(10.0), Value::str("ctx.miterLimit"), Value::str("10")]; rt.call(&t19960, Value::Undefined, t19961)? };
+                        let _ = { let t19964 = load(&v_ctx); let t19965 = "miterLimit".to_owned(); let t19966 = { let t19967 = Value::Number(1.0); let t19968 = Value::Number(1024.0); rt.binary("/", &t19967, &t19968)? }; rt.set(&t19964, &t19965, t19966.clone())?; t19966 };
+                        let _ = { let t19969 = rt.global("_assertSame")?; let t19970 = vec![{ let t19971 = load(&v_ctx); let t19972 = "miterLimit".to_owned(); rt.get(&t19971, &t19972)? }, { let t19973 = Value::Number(1.0); let t19974 = Value::Number(1024.0); rt.binary("/", &t19973, &t19974)? }, Value::str("ctx.miterLimit"), Value::str("1/1024")]; rt.call(&t19969, Value::Undefined, t19970)? };
+                        let _ = { let t19975 = load(&v_ctx); let t19976 = "miterLimit".to_owned(); let t19977 = Value::Number(1000.0); rt.set(&t19975, &t19976, t19977.clone())?; t19977 };
+                        let _ = { let t19978 = rt.global("_assertSame")?; let t19979 = vec![{ let t19980 = load(&v_ctx); let t19981 = "miterLimit".to_owned(); rt.get(&t19980, &t19981)? }, Value::Number(1000.0), Value::str("ctx.miterLimit"), Value::str("1000")]; rt.call(&t19978, Value::Undefined, t19979)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t19798, Value::Undefined, t19799)? };
+                    } })]; rt.call(&t19948, Value::Undefined, t19949)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -1518,27 +1518,27 @@ fn page_2d_line_miter_within() {
         let e8 = match rt.element("img", &[("src", "/images/green-100x50.png"), ("class", "output expected"), ("id", "expected"), ("alt", "")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         let e9 = match rt.element("ul", &[("id", "d")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t19832 = rt.global("async_test")?; let t19833 = vec![Value::str("Miter joins are drawn when the miter limit is not quite exceeded")]; rt.call(&t19832, Value::Undefined, t19833)? });
-            let _ = { let t19834 = rt.global("_addTest")?; let t19835 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t19982 = rt.global("async_test")?; let t19983 = vec![Value::str("Miter joins are drawn when the miter limit is not quite exceeded")]; rt.call(&t19982, Value::Undefined, t19983)? });
+            let _ = { let t19984 = rt.global("_addTest")?; let t19985 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
-                        let _ = { let t19836 = load(&v_ctx); let t19837 = "fillStyle".to_owned(); let t19838 = Value::str("#f00"); rt.set(&t19836, &t19837, t19838.clone())?; t19838 };
-                        let _ = { let t19839 = load(&v_ctx); let t19840 = "fillRect".to_owned(); let t19841 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t19839, &t19840, t19841)? };
-                        let _ = { let t19842 = load(&v_ctx); let t19843 = "lineWidth".to_owned(); let t19844 = Value::Number(400.0); rt.set(&t19842, &t19843, t19844.clone())?; t19844 };
-                        let _ = { let t19845 = load(&v_ctx); let t19846 = "lineJoin".to_owned(); let t19847 = Value::str("miter"); rt.set(&t19845, &t19846, t19847.clone())?; t19847 };
-                        let _ = { let t19848 = load(&v_ctx); let t19849 = "strokeStyle".to_owned(); let t19850 = Value::str("#0f0"); rt.set(&t19848, &t19849, t19850.clone())?; t19850 };
-                        let _ = { let t19851 = load(&v_ctx); let t19852 = "miterLimit".to_owned(); let t19853 = Value::Number(1.416); rt.set(&t19851, &t19852, t19853.clone())?; t19853 };
-                        let _ = { let t19854 = load(&v_ctx); let t19855 = "beginPath".to_owned(); let t19856 = vec![]; rt.call_method(&t19854, &t19855, t19856)? };
-                        let _ = { let t19857 = load(&v_ctx); let t19858 = "moveTo".to_owned(); let t19859 = vec![Value::Number(200.0), Value::Number(1000.0)]; rt.call_method(&t19857, &t19858, t19859)? };
-                        let _ = { let t19860 = load(&v_ctx); let t19861 = "lineTo".to_owned(); let t19862 = vec![Value::Number(200.0), Value::Number(200.0)]; rt.call_method(&t19860, &t19861, t19862)? };
-                        let _ = { let t19863 = load(&v_ctx); let t19864 = "lineTo".to_owned(); let t19865 = vec![Value::Number(1000.0), Value::Number(201.0)]; rt.call_method(&t19863, &t19864, t19865)? };
-                        let _ = { let t19866 = load(&v_ctx); let t19867 = "stroke".to_owned(); let t19868 = vec![]; rt.call_method(&t19866, &t19867, t19868)? };
-                        let _ = { let t19869 = rt.global("_assertPixel")?; let t19870 = vec![load(&v_canvas), Value::Number(1.0), Value::Number(1.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19869, Value::Undefined, t19870)? };
-                        let _ = { let t19871 = rt.global("_assertPixel")?; let t19872 = vec![load(&v_canvas), Value::Number(48.0), Value::Number(1.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19871, Value::Undefined, t19872)? };
-                        let _ = { let t19873 = rt.global("_assertPixel")?; let t19874 = vec![load(&v_canvas), Value::Number(48.0), Value::Number(48.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19873, Value::Undefined, t19874)? };
-                        let _ = { let t19875 = rt.global("_assertPixel")?; let t19876 = vec![load(&v_canvas), Value::Number(1.0), Value::Number(48.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19875, Value::Undefined, t19876)? };
+                        let _ = { let t19986 = load(&v_ctx); let t19987 = "fillStyle".to_owned(); let t19988 = Value::str("#f00"); rt.set(&t19986, &t19987, t19988.clone())?; t19988 };
+                        let _ = { let t19989 = load(&v_ctx); let t19990 = "fillRect".to_owned(); let t19991 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t19989, &t19990, t19991)? };
+                        let _ = { let t19992 = load(&v_ctx); let t19993 = "lineWidth".to_owned(); let t19994 = Value::Number(400.0); rt.set(&t19992, &t19993, t19994.clone())?; t19994 };
+                        let _ = { let t19995 = load(&v_ctx); let t19996 = "lineJoin".to_owned(); let t19997 = Value::str("miter"); rt.set(&t19995, &t19996, t19997.clone())?; t19997 };
+                        let _ = { let t19998 = load(&v_ctx); let t19999 = "strokeStyle".to_owned(); let t20000 = Value::str("#0f0"); rt.set(&t19998, &t19999, t20000.clone())?; t20000 };
+                        let _ = { let t20001 = load(&v_ctx); let t20002 = "miterLimit".to_owned(); let t20003 = Value::Number(1.416); rt.set(&t20001, &t20002, t20003.clone())?; t20003 };
+                        let _ = { let t20004 = load(&v_ctx); let t20005 = "beginPath".to_owned(); let t20006 = vec![]; rt.call_method(&t20004, &t20005, t20006)? };
+                        let _ = { let t20007 = load(&v_ctx); let t20008 = "moveTo".to_owned(); let t20009 = vec![Value::Number(200.0), Value::Number(1000.0)]; rt.call_method(&t20007, &t20008, t20009)? };
+                        let _ = { let t20010 = load(&v_ctx); let t20011 = "lineTo".to_owned(); let t20012 = vec![Value::Number(200.0), Value::Number(200.0)]; rt.call_method(&t20010, &t20011, t20012)? };
+                        let _ = { let t20013 = load(&v_ctx); let t20014 = "lineTo".to_owned(); let t20015 = vec![Value::Number(1000.0), Value::Number(201.0)]; rt.call_method(&t20013, &t20014, t20015)? };
+                        let _ = { let t20016 = load(&v_ctx); let t20017 = "stroke".to_owned(); let t20018 = vec![]; rt.call_method(&t20016, &t20017, t20018)? };
+                        let _ = { let t20019 = rt.global("_assertPixel")?; let t20020 = vec![load(&v_canvas), Value::Number(1.0), Value::Number(1.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t20019, Value::Undefined, t20020)? };
+                        let _ = { let t20021 = rt.global("_assertPixel")?; let t20022 = vec![load(&v_canvas), Value::Number(48.0), Value::Number(1.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t20021, Value::Undefined, t20022)? };
+                        let _ = { let t20023 = rt.global("_assertPixel")?; let t20024 = vec![load(&v_canvas), Value::Number(48.0), Value::Number(48.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t20023, Value::Undefined, t20024)? };
+                        let _ = { let t20025 = rt.global("_assertPixel")?; let t20026 = vec![load(&v_canvas), Value::Number(1.0), Value::Number(48.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t20025, Value::Undefined, t20026)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t19834, Value::Undefined, t19835)? };
+                    } })]; rt.call(&t19984, Value::Undefined, t19985)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -1571,29 +1571,29 @@ fn page_2d_line_union() {
         let e8 = match rt.element("img", &[("src", "/images/green-100x50.png"), ("class", "output expected"), ("id", "expected"), ("alt", "")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         let e9 = match rt.element("ul", &[("id", "d")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t19877 = rt.global("async_test")?; let t19878 = vec![Value::str("")]; rt.call(&t19877, Value::Undefined, t19878)? });
-            let _ = { let t19879 = rt.global("_addTest")?; let t19880 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t20027 = rt.global("async_test")?; let t20028 = vec![Value::str("")]; rt.call(&t20027, Value::Undefined, t20028)? });
+            let _ = { let t20029 = rt.global("_addTest")?; let t20030 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
-                        let _ = { let t19881 = load(&v_ctx); let t19882 = "fillStyle".to_owned(); let t19883 = Value::str("#f00"); rt.set(&t19881, &t19882, t19883.clone())?; t19883 };
-                        let _ = { let t19884 = load(&v_ctx); let t19885 = "fillRect".to_owned(); let t19886 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t19884, &t19885, t19886)? };
-                        let _ = { let t19887 = load(&v_ctx); let t19888 = "lineWidth".to_owned(); let t19889 = Value::Number(100.0); rt.set(&t19887, &t19888, t19889.clone())?; t19889 };
-                        let _ = { let t19890 = load(&v_ctx); let t19891 = "lineCap".to_owned(); let t19892 = Value::str("round"); rt.set(&t19890, &t19891, t19892.clone())?; t19892 };
-                        let _ = { let t19893 = load(&v_ctx); let t19894 = "strokeStyle".to_owned(); let t19895 = Value::str("#0f0"); rt.set(&t19893, &t19894, t19895.clone())?; t19895 };
-                        let _ = { let t19896 = load(&v_ctx); let t19897 = "beginPath".to_owned(); let t19898 = vec![]; rt.call_method(&t19896, &t19897, t19898)? };
-                        let _ = { let t19899 = load(&v_ctx); let t19900 = "moveTo".to_owned(); let t19901 = vec![Value::Number(0.0), Value::Number(24.0)]; rt.call_method(&t19899, &t19900, t19901)? };
-                        let _ = { let t19902 = load(&v_ctx); let t19903 = "lineTo".to_owned(); let t19904 = vec![Value::Number(100.0), Value::Number(25.0)]; rt.call_method(&t19902, &t19903, t19904)? };
-                        let _ = { let t19905 = load(&v_ctx); let t19906 = "lineTo".to_owned(); let t19907 = vec![Value::Number(0.0), Value::Number(26.0)]; rt.call_method(&t19905, &t19906, t19907)? };
-                        let _ = { let t19908 = load(&v_ctx); let t19909 = "closePath".to_owned(); let t19910 = vec![]; rt.call_method(&t19908, &t19909, t19910)? };
-                        let _ = { let t19911 = load(&v_ctx); let t19912 = "stroke".to_owned(); let t19913 = vec![]; rt.call_method(&t19911, &t19912, t19913)? };
-                        let _ = { let t19914 = rt.global("_assertPixel")?; let t19915 = vec![load(&v_canvas), Value::Number(1.0), Value::Number(1.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19914, Value::Undefined, t19915)? };
-                        let _ = { let t19916 = rt.global("_assertPixel")?; let t19917 = vec![load(&v_canvas), Value::Number(25.0), Value::Number(1.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19916, Value::Undefined, t19917)? };
-                        let _ = { let t19918 = rt.global("_assertPixel")?; let t19919 = vec![load(&v_canvas), Value::Number(48.0), Value::Number(1.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19918, Value::Undefined, t19919)? };
-                        let _ = { let t19920 = rt.global("_assertPixel")?; let t19921 = vec![load(&v_canvas), Value::Number(1.0), Value::Number(48.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19920, Value::Undefined, t19921)? };
-                        let _ = { let t19922 = rt.global("_assertPixel")?; let t19923 = vec![load(&v_canvas), Value::Number(25.0), Value::Number(1.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19922, Value::Undefined, t19923)? };
-                        let _ = { let t19924 = rt.global("_assertPixel")?; let t19925 = vec![load(&v_canvas), Value::Number(48.0), Value::Number(48.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19924, Value::Undefined, t19925)? };
+                        let _ = { let t20031 = load(&v_ctx); let t20032 = "fillStyle".to_owned(); let t20033 = Value::str("#f00"); rt.set(&t20031, &t20032, t20033.clone())?; t20033 };
+                        let _ = { let t20034 = load(&v_ctx); let t20035 = "fillRect".to_owned(); let t20036 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t20034, &t20035, t20036)? };
+                        let _ = { let t20037 = load(&v_ctx); let t20038 = "lineWidth".to_owned(); let t20039 = Value::Number(100.0); rt.set(&t20037, &t20038, t20039.clone())?; t20039 };
+                        let _ = { let t20040 = load(&v_ctx); let t20041 = "lineCap".to_owned(); let t20042 = Value::str("round"); rt.set(&t20040, &t20041, t20042.clone())?; t20042 };
+                        let _ = { let t20043 = load(&v_ctx); let t20044 = "strokeStyle".to_owned(); let t20045 = Value::str("#0f0"); rt.set(&t20043, &t20044, t20045.clone())?; t20045 };
+                        let _ = { let t20046 = load(&v_ctx); let t20047 = "beginPath".to_owned(); let t20048 = vec![]; rt.call_method(&t20046, &t20047, t20048)? };
+                        let _ = { let t20049 = load(&v_ctx); let t20050 = "moveTo".to_owned(); let t20051 = vec![Value::Number(0.0), Value::Number(24.0)]; rt.call_method(&t20049, &t20050, t20051)? };
+                        let _ = { let t20052 = load(&v_ctx); let t20053 = "lineTo".to_owned(); let t20054 = vec![Value::Number(100.0), Value::Number(25.0)]; rt.call_method(&t20052, &t20053, t20054)? };
+                        let _ = { let t20055 = load(&v_ctx); let t20056 = "lineTo".to_owned(); let t20057 = vec![Value::Number(0.0), Value::Number(26.0)]; rt.call_method(&t20055, &t20056, t20057)? };
+                        let _ = { let t20058 = load(&v_ctx); let t20059 = "closePath".to_owned(); let t20060 = vec![]; rt.call_method(&t20058, &t20059, t20060)? };
+                        let _ = { let t20061 = load(&v_ctx); let t20062 = "stroke".to_owned(); let t20063 = vec![]; rt.call_method(&t20061, &t20062, t20063)? };
+                        let _ = { let t20064 = rt.global("_assertPixel")?; let t20065 = vec![load(&v_canvas), Value::Number(1.0), Value::Number(1.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t20064, Value::Undefined, t20065)? };
+                        let _ = { let t20066 = rt.global("_assertPixel")?; let t20067 = vec![load(&v_canvas), Value::Number(25.0), Value::Number(1.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t20066, Value::Undefined, t20067)? };
+                        let _ = { let t20068 = rt.global("_assertPixel")?; let t20069 = vec![load(&v_canvas), Value::Number(48.0), Value::Number(1.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t20068, Value::Undefined, t20069)? };
+                        let _ = { let t20070 = rt.global("_assertPixel")?; let t20071 = vec![load(&v_canvas), Value::Number(1.0), Value::Number(48.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t20070, Value::Undefined, t20071)? };
+                        let _ = { let t20072 = rt.global("_assertPixel")?; let t20073 = vec![load(&v_canvas), Value::Number(25.0), Value::Number(1.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t20072, Value::Undefined, t20073)? };
+                        let _ = { let t20074 = rt.global("_assertPixel")?; let t20075 = vec![load(&v_canvas), Value::Number(48.0), Value::Number(48.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t20074, Value::Undefined, t20075)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t19879, Value::Undefined, t19880)? };
+                    } })]; rt.call(&t20029, Value::Undefined, t20030)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -1627,43 +1627,43 @@ fn page_2d_line_width_basic() {
         let e8 = match rt.element("img", &[("src", "/images/green-100x50.png"), ("class", "output expected"), ("id", "expected"), ("alt", "")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         let e9 = match rt.element("ul", &[("id", "d")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t19926 = rt.global("async_test")?; let t19927 = vec![Value::str("lineWidth determines the width of line strokes")]; rt.call(&t19926, Value::Undefined, t19927)? });
-            let _ = { let t19928 = rt.global("_addTest")?; let t19929 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t20076 = rt.global("async_test")?; let t20077 = vec![Value::str("lineWidth determines the width of line strokes")]; rt.call(&t20076, Value::Undefined, t20077)? });
+            let _ = { let t20078 = rt.global("_addTest")?; let t20079 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
-                        let _ = { let t19930 = load(&v_ctx); let t19931 = "fillStyle".to_owned(); let t19932 = Value::str("#0f0"); rt.set(&t19930, &t19931, t19932.clone())?; t19932 };
-                        let _ = { let t19933 = load(&v_ctx); let t19934 = "fillRect".to_owned(); let t19935 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t19933, &t19934, t19935)? };
-                        let _ = { let t19936 = load(&v_ctx); let t19937 = "lineWidth".to_owned(); let t19938 = Value::Number(20.0); rt.set(&t19936, &t19937, t19938.clone())?; t19938 };
-                        let _ = { let t19939 = load(&v_ctx); let t19940 = "fillStyle".to_owned(); let t19941 = Value::str("#f00"); rt.set(&t19939, &t19940, t19941.clone())?; t19941 };
-                        let _ = { let t19942 = load(&v_ctx); let t19943 = "strokeStyle".to_owned(); let t19944 = Value::str("#0f0"); rt.set(&t19942, &t19943, t19944.clone())?; t19944 };
-                        let _ = { let t19945 = load(&v_ctx); let t19946 = "fillRect".to_owned(); let t19947 = vec![Value::Number(15.0), Value::Number(15.0), Value::Number(20.0), Value::Number(20.0)]; rt.call_method(&t19945, &t19946, t19947)? };
-                        let _ = { let t19948 = load(&v_ctx); let t19949 = "beginPath".to_owned(); let t19950 = vec![]; rt.call_method(&t19948, &t19949, t19950)? };
-                        let _ = { let t19951 = load(&v_ctx); let t19952 = "moveTo".to_owned(); let t19953 = vec![Value::Number(25.0), Value::Number(15.0)]; rt.call_method(&t19951, &t19952, t19953)? };
-                        let _ = { let t19954 = load(&v_ctx); let t19955 = "lineTo".to_owned(); let t19956 = vec![Value::Number(25.0), Value::Number(35.0)]; rt.call_method(&t19954, &t19955, t19956)? };
-                        let _ = { let t19957 = load(&v_ctx); let t19958 = "stroke".to_owned(); let t19959 = vec![]; rt.call_method(&t19957, &t19958, t19959)? };
-                        let _ = { let t19960 = load(&v_ctx); let t19961 = "fillStyle".to_owned(); let t19962 = Value::str("#0f0"); rt.set(&t19960, &t19961, t19962.clone())?; t19962 };
-                        let _ = { let t19963 = load(&v_ctx); let t19964 = "strokeStyle".to_owned(); let t19965 = Value::str("#f00"); rt.set(&t19963, &t19964, t19965.clone())?; t19965 };
-                        let _ = { let t19966 = load(&v_ctx); let t19967 = "beginPath".to_owned(); let t19968 = vec![]; rt.call_method(&t19966, &t19967, t19968)? };
-                        let _ = { let t19969 = load(&v_ctx); let t19970 = "moveTo".to_owned(); let t19971 = vec![Value::Number(75.0), Value::Number(15.0)]; rt.call_method(&t19969, &t19970, t19971)? };
-                        let _ = { let t19972 = load(&v_ctx); let t19973 = "lineTo".to_owned(); let t19974 = vec![Value::Number(75.0), Value::Number(35.0)]; rt.call_method(&t19972, &t19973, t19974)? };
-                        let _ = { let t19975 = load(&v_ctx); let t19976 = "stroke".to_owned(); let t19977 = vec![]; rt.call_method(&t19975, &t19976, t19977)? };
-                        let _ = { let t19978 = load(&v_ctx); let t19979 = "fillRect".to_owned(); let t19980 = vec![Value::Number(65.0), Value::Number(15.0), Value::Number(20.0), Value::Number(20.0)]; rt.call_method(&t19978, &t19979, t19980)? };
-                        let _ = { let t19981 = rt.global("_assertPixel")?; let t19982 = vec![load(&v_canvas), Value::Number(14.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19981, Value::Undefined, t19982)? };
-                        let _ = { let t19983 = rt.global("_assertPixel")?; let t19984 = vec![load(&v_canvas), Value::Number(15.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19983, Value::Undefined, t19984)? };
-                        let _ = { let t19985 = rt.global("_assertPixel")?; let t19986 = vec![load(&v_canvas), Value::Number(16.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19985, Value::Undefined, t19986)? };
-                        let _ = { let t19987 = rt.global("_assertPixel")?; let t19988 = vec![load(&v_canvas), Value::Number(25.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19987, Value::Undefined, t19988)? };
-                        let _ = { let t19989 = rt.global("_assertPixel")?; let t19990 = vec![load(&v_canvas), Value::Number(34.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19989, Value::Undefined, t19990)? };
-                        let _ = { let t19991 = rt.global("_assertPixel")?; let t19992 = vec![load(&v_canvas), Value::Number(35.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19991, Value::Undefined, t19992)? };
-                        let _ = { let t19993 = rt.global("_assertPixel")?; let t19994 = vec![load(&v_canvas), Value::Number(36.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19993, Value::Undefined, t19994)? };
-                        let _ = { let t19995 = rt.global("_assertPixel")?; let t19996 = vec![load(&v_canvas), Value::Number(64.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19995, Value::Undefined, t19996)? };
-                        let _ = { let t19997 = rt.global("_assertPixel")?; let t19998 = vec![load(&v_canvas), Value::Number(65.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19997, Value::Undefined, t19998)? };
-                        let _ = { let t19999 = rt.global("_assertPixel")?; let t20000 = vec![load(&v_canvas), Value::Number(66.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t19999, Value::Undefined, t20000)? };
-                        let _ = { let t20001 = rt.global("_assertPixel")?; let t20002 = vec![load(&v_canvas), Value::Number(75.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t20001, Value::Undefined, t20002)? };
-                        let _ = { let t20003 = rt.global("_assertPixel")?; let t20004 = vec![load(&v_canvas), Value::Number(84.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t20003, Value::Undefined, t20004)? };
-                        let _ = { let t20005 = rt.global("_assertPixel")?; let t20006 = vec![load(&v_canvas), Value::Number(85.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t20005, Value::Undefined, t20006)? };
-                        let _ = { let t20007 = rt.global("_assertPixel")?; let t20008 = vec![load(&v_canvas), Value::Number(86.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t20007, Value::Undefined, t20008)? };
+                        let _ = { let t20080 = load(&v_ctx); let t20081 = "fillStyle".to_owned(); let t20082 = Value::str("#0f0"); rt.set(&t20080, &t20081, t20082.clone())?; t20082 };
+                        let _ = { let t20083 = load(&v_ctx); let t20084 = "fillRect".to_owned(); let t20085 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t20083, &t20084, t20085)? };
+                        let _ = { let t20086 = load(&v_ctx); let t20087 = "lineWidth".to_owned(); let t20088 = Value::Number(20.0); rt.set(&t20086, &t20087, t20088.clone())?; t20088 };
+                        let _ = { let t20089 = load(&v_ctx); let t20090 = "fillStyle".to_owned(); let t20091 = Value::str("#f00"); rt.set(&t20089, &t20090, t20091.clone())?; t20091 };
+                        let _ = { let t20092 = load(&v_ctx); let t20093 = "strokeStyle".to_owned(); let t20094 = Value::str("#0f0"); rt.set(&t20092, &t20093, t20094.clone())?; t20094 };
+                        let _ = { let t20095 = load(&v_ctx); let t20096 = "fillRect".to_owned(); let t20097 = vec![Value::Number(15.0), Value::Number(15.0), Value::Number(20.0), Value::Number(20.0)]; rt.call_method(&t20095, &t20096, t20097)? };
+                        let _ = { let t20098 = load(&v_ctx); let t20099 = "beginPath".to_owned(); let t20100 = vec![]; rt.call_method(&t20098, &t20099, t20100)? };
+                        let _ = { let t20101 = load(&v_ctx); let t20102 = "moveTo".to_owned(); let t20103 = vec![Value::Number(25.0), Value::Number(15.0)]; rt.call_method(&t20101, &t20102, t20103)? };
+                        let _ = { let t20104 = load(&v_ctx); let t20105 = "lineTo".to_owned(); let t20106 = vec![Value::Number(25.0), Value::Number(35.0)]; rt.call_method(&t20104, &t20105, t20106)? };
+                        let _ = { let t20107 = load(&v_ctx); let t20108 = "stroke".to_owned(); let t20109 = vec![]; rt.call_method(&t20107, &t20108, t20109)? };
+                        let _ = { let t20110 = load(&v_ctx); let t20111 = "fillStyle".to_owned(); let t20112 = Value::str("#0f0"); rt.set(&t20110, &t20111, t20112.clone())?; t20112 };
+                        let _ = { let t20113 = load(&v_ctx); let t20114 = "strokeStyle".to_owned(); let t20115 = Value::str("#f00"); rt.set(&t20113, &t20114, t20115.clone())?; t20115 };
+                        let _ = { let t20116 = load(&v_ctx); let t20117 = "beginPath".to_owned(); let t20118 = vec![]; rt.call_method(&t20116, &t20117, t20118)? };
+                        let _ = { let t20119 = load(&v_ctx); let t20120 = "moveTo".to_owned(); let t20121 = vec![Value::Number(75.0), Value::Number(15.0)]; rt.call_method(&t20119, &t20120, t20121)? };
+                        let _ = { let t20122 = load(&v_ctx); let t20123 = "lineTo".to_owned(); let t20124 = vec![Value::Number(75.0), Value::Number(35.0)]; rt.call_method(&t20122, &t20123, t20124)? };
+                        let _ = { let t20125 = load(&v_ctx); let t20126 = "stroke".to_owned(); let t20127 = vec![]; rt.call_method(&t20125, &t20126, t20127)? };
+                        let _ = { let t20128 = load(&v_ctx); let t20129 = "fillRect".to_owned(); let t20130 = vec![Value::Number(65.0), Value::Number(15.0), Value::Number(20.0), Value::Number(20.0)]; rt.call_method(&t20128, &t20129, t20130)? };
+                        let _ = { let t20131 = rt.global("_assertPixel")?; let t20132 = vec![load(&v_canvas), Value::Number(14.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t20131, Value::Undefined, t20132)? };
+                        let _ = { let t20133 = rt.global("_assertPixel")?; let t20134 = vec![load(&v_canvas), Value::Number(15.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t20133, Value::Undefined, t20134)? };
+                        let _ = { let t20135 = rt.global("_assertPixel")?; let t20136 = vec![load(&v_canvas), Value::Number(16.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t20135, Value::Undefined, t20136)? };
+                        let _ = { let t20137 = rt.global("_assertPixel")?; let t20138 = vec![load(&v_canvas), Value::Number(25.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t20137, Value::Undefined, t20138)? };
+                        let _ = { let t20139 = rt.global("_assertPixel")?; let t20140 = vec![load(&v_canvas), Value::Number(34.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t20139, Value::Undefined, t20140)? };
+                        let _ = { let t20141 = rt.global("_assertPixel")?; let t20142 = vec![load(&v_canvas), Value::Number(35.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t20141, Value::Undefined, t20142)? };
+                        let _ = { let t20143 = rt.global("_assertPixel")?; let t20144 = vec![load(&v_canvas), Value::Number(36.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t20143, Value::Undefined, t20144)? };
+                        let _ = { let t20145 = rt.global("_assertPixel")?; let t20146 = vec![load(&v_canvas), Value::Number(64.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t20145, Value::Undefined, t20146)? };
+                        let _ = { let t20147 = rt.global("_assertPixel")?; let t20148 = vec![load(&v_canvas), Value::Number(65.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t20147, Value::Undefined, t20148)? };
+                        let _ = { let t20149 = rt.global("_assertPixel")?; let t20150 = vec![load(&v_canvas), Value::Number(66.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t20149, Value::Undefined, t20150)? };
+                        let _ = { let t20151 = rt.global("_assertPixel")?; let t20152 = vec![load(&v_canvas), Value::Number(75.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t20151, Value::Undefined, t20152)? };
+                        let _ = { let t20153 = rt.global("_assertPixel")?; let t20154 = vec![load(&v_canvas), Value::Number(84.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t20153, Value::Undefined, t20154)? };
+                        let _ = { let t20155 = rt.global("_assertPixel")?; let t20156 = vec![load(&v_canvas), Value::Number(85.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t20155, Value::Undefined, t20156)? };
+                        let _ = { let t20157 = rt.global("_assertPixel")?; let t20158 = vec![load(&v_canvas), Value::Number(86.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t20157, Value::Undefined, t20158)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t19928, Value::Undefined, t19929)? };
+                    } })]; rt.call(&t20078, Value::Undefined, t20079)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -1693,38 +1693,38 @@ fn page_2d_line_width_invalid() {
         if let Err(error) = rt.text("FAIL (fallback content)", Some(&e5)) { rt.unsupported_page(&format!("{error:?}")); return; }
         let e6 = match rt.element("ul", &[("id", "d")], None) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t20009 = rt.global("async_test")?; let t20010 = vec![Value::str("Setting lineWidth to invalid values is ignored")]; rt.call(&t20009, Value::Undefined, t20010)? });
-            let _ = { let t20011 = rt.global("_addTest")?; let t20012 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t20159 = rt.global("async_test")?; let t20160 = vec![Value::str("Setting lineWidth to invalid values is ignored")]; rt.call(&t20159, Value::Undefined, t20160)? });
+            let _ = { let t20161 = rt.global("_addTest")?; let t20162 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
-                        let _ = { let t20013 = load(&v_ctx); let t20014 = "lineWidth".to_owned(); let t20015 = Value::Number(1.5); rt.set(&t20013, &t20014, t20015.clone())?; t20015 };
-                        let _ = { let t20016 = rt.global("_assertSame")?; let t20017 = vec![{ let t20018 = load(&v_ctx); let t20019 = "lineWidth".to_owned(); rt.get(&t20018, &t20019)? }, Value::Number(1.5), Value::str("ctx.lineWidth"), Value::str("1.5")]; rt.call(&t20016, Value::Undefined, t20017)? };
-                        let _ = { let t20020 = load(&v_ctx); let t20021 = "lineWidth".to_owned(); let t20022 = Value::Number(1.5); rt.set(&t20020, &t20021, t20022.clone())?; t20022 };
-                        let _ = { let t20023 = load(&v_ctx); let t20024 = "lineWidth".to_owned(); let t20025 = Value::Number(0.0); rt.set(&t20023, &t20024, t20025.clone())?; t20025 };
-                        let _ = { let t20026 = rt.global("_assertSame")?; let t20027 = vec![{ let t20028 = load(&v_ctx); let t20029 = "lineWidth".to_owned(); rt.get(&t20028, &t20029)? }, Value::Number(1.5), Value::str("ctx.lineWidth"), Value::str("1.5")]; rt.call(&t20026, Value::Undefined, t20027)? };
-                        let _ = { let t20030 = load(&v_ctx); let t20031 = "lineWidth".to_owned(); let t20032 = Value::Number(1.5); rt.set(&t20030, &t20031, t20032.clone())?; t20032 };
-                        let _ = { let t20033 = load(&v_ctx); let t20034 = "lineWidth".to_owned(); let t20035 = rt.negate(&Value::Number(1.0))?; rt.set(&t20033, &t20034, t20035.clone())?; t20035 };
-                        let _ = { let t20036 = rt.global("_assertSame")?; let t20037 = vec![{ let t20038 = load(&v_ctx); let t20039 = "lineWidth".to_owned(); rt.get(&t20038, &t20039)? }, Value::Number(1.5), Value::str("ctx.lineWidth"), Value::str("1.5")]; rt.call(&t20036, Value::Undefined, t20037)? };
-                        let _ = { let t20040 = load(&v_ctx); let t20041 = "lineWidth".to_owned(); let t20042 = Value::Number(1.5); rt.set(&t20040, &t20041, t20042.clone())?; t20042 };
-                        let _ = { let t20043 = load(&v_ctx); let t20044 = "lineWidth".to_owned(); let t20045 = rt.global("Infinity")?; rt.set(&t20043, &t20044, t20045.clone())?; t20045 };
-                        let _ = { let t20046 = rt.global("_assertSame")?; let t20047 = vec![{ let t20048 = load(&v_ctx); let t20049 = "lineWidth".to_owned(); rt.get(&t20048, &t20049)? }, Value::Number(1.5), Value::str("ctx.lineWidth"), Value::str("1.5")]; rt.call(&t20046, Value::Undefined, t20047)? };
-                        let _ = { let t20050 = load(&v_ctx); let t20051 = "lineWidth".to_owned(); let t20052 = Value::Number(1.5); rt.set(&t20050, &t20051, t20052.clone())?; t20052 };
-                        let _ = { let t20053 = load(&v_ctx); let t20054 = "lineWidth".to_owned(); let t20055 = rt.negate(&rt.global("Infinity")?)?; rt.set(&t20053, &t20054, t20055.clone())?; t20055 };
-                        let _ = { let t20056 = rt.global("_assertSame")?; let t20057 = vec![{ let t20058 = load(&v_ctx); let t20059 = "lineWidth".to_owned(); rt.get(&t20058, &t20059)? }, Value::Number(1.5), Value::str("ctx.lineWidth"), Value::str("1.5")]; rt.call(&t20056, Value::Undefined, t20057)? };
-                        let _ = { let t20060 = load(&v_ctx); let t20061 = "lineWidth".to_owned(); let t20062 = Value::Number(1.5); rt.set(&t20060, &t20061, t20062.clone())?; t20062 };
-                        let _ = { let t20063 = load(&v_ctx); let t20064 = "lineWidth".to_owned(); let t20065 = rt.global("NaN")?; rt.set(&t20063, &t20064, t20065.clone())?; t20065 };
-                        let _ = { let t20066 = rt.global("_assertSame")?; let t20067 = vec![{ let t20068 = load(&v_ctx); let t20069 = "lineWidth".to_owned(); rt.get(&t20068, &t20069)? }, Value::Number(1.5), Value::str("ctx.lineWidth"), Value::str("1.5")]; rt.call(&t20066, Value::Undefined, t20067)? };
-                        let _ = { let t20070 = load(&v_ctx); let t20071 = "lineWidth".to_owned(); let t20072 = Value::Number(1.5); rt.set(&t20070, &t20071, t20072.clone())?; t20072 };
-                        let _ = { let t20073 = load(&v_ctx); let t20074 = "lineWidth".to_owned(); let t20075 = Value::str("string"); rt.set(&t20073, &t20074, t20075.clone())?; t20075 };
-                        let _ = { let t20076 = rt.global("_assertSame")?; let t20077 = vec![{ let t20078 = load(&v_ctx); let t20079 = "lineWidth".to_owned(); rt.get(&t20078, &t20079)? }, Value::Number(1.5), Value::str("ctx.lineWidth"), Value::str("1.5")]; rt.call(&t20076, Value::Undefined, t20077)? };
-                        let _ = { let t20080 = load(&v_ctx); let t20081 = "lineWidth".to_owned(); let t20082 = Value::Number(1.5); rt.set(&t20080, &t20081, t20082.clone())?; t20082 };
-                        let _ = { let t20083 = load(&v_ctx); let t20084 = "lineWidth".to_owned(); let t20085 = Value::Bool(true); rt.set(&t20083, &t20084, t20085.clone())?; t20085 };
-                        let _ = { let t20086 = rt.global("_assertSame")?; let t20087 = vec![{ let t20088 = load(&v_ctx); let t20089 = "lineWidth".to_owned(); rt.get(&t20088, &t20089)? }, Value::Number(1.0), Value::str("ctx.lineWidth"), Value::str("1")]; rt.call(&t20086, Value::Undefined, t20087)? };
-                        let _ = { let t20090 = load(&v_ctx); let t20091 = "lineWidth".to_owned(); let t20092 = Value::Number(1.5); rt.set(&t20090, &t20091, t20092.clone())?; t20092 };
-                        let _ = { let t20093 = load(&v_ctx); let t20094 = "lineWidth".to_owned(); let t20095 = Value::Bool(false); rt.set(&t20093, &t20094, t20095.clone())?; t20095 };
-                        let _ = { let t20096 = rt.global("_assertSame")?; let t20097 = vec![{ let t20098 = load(&v_ctx); let t20099 = "lineWidth".to_owned(); rt.get(&t20098, &t20099)? }, Value::Number(1.5), Value::str("ctx.lineWidth"), Value::str("1.5")]; rt.call(&t20096, Value::Undefined, t20097)? };
+                        let _ = { let t20163 = load(&v_ctx); let t20164 = "lineWidth".to_owned(); let t20165 = Value::Number(1.5); rt.set(&t20163, &t20164, t20165.clone())?; t20165 };
+                        let _ = { let t20166 = rt.global("_assertSame")?; let t20167 = vec![{ let t20168 = load(&v_ctx); let t20169 = "lineWidth".to_owned(); rt.get(&t20168, &t20169)? }, Value::Number(1.5), Value::str("ctx.lineWidth"), Value::str("1.5")]; rt.call(&t20166, Value::Undefined, t20167)? };
+                        let _ = { let t20170 = load(&v_ctx); let t20171 = "lineWidth".to_owned(); let t20172 = Value::Number(1.5); rt.set(&t20170, &t20171, t20172.clone())?; t20172 };
+                        let _ = { let t20173 = load(&v_ctx); let t20174 = "lineWidth".to_owned(); let t20175 = Value::Number(0.0); rt.set(&t20173, &t20174, t20175.clone())?; t20175 };
+                        let _ = { let t20176 = rt.global("_assertSame")?; let t20177 = vec![{ let t20178 = load(&v_ctx); let t20179 = "lineWidth".to_owned(); rt.get(&t20178, &t20179)? }, Value::Number(1.5), Value::str("ctx.lineWidth"), Value::str("1.5")]; rt.call(&t20176, Value::Undefined, t20177)? };
+                        let _ = { let t20180 = load(&v_ctx); let t20181 = "lineWidth".to_owned(); let t20182 = Value::Number(1.5); rt.set(&t20180, &t20181, t20182.clone())?; t20182 };
+                        let _ = { let t20183 = load(&v_ctx); let t20184 = "lineWidth".to_owned(); let t20185 = rt.negate(&Value::Number(1.0))?; rt.set(&t20183, &t20184, t20185.clone())?; t20185 };
+                        let _ = { let t20186 = rt.global("_assertSame")?; let t20187 = vec![{ let t20188 = load(&v_ctx); let t20189 = "lineWidth".to_owned(); rt.get(&t20188, &t20189)? }, Value::Number(1.5), Value::str("ctx.lineWidth"), Value::str("1.5")]; rt.call(&t20186, Value::Undefined, t20187)? };
+                        let _ = { let t20190 = load(&v_ctx); let t20191 = "lineWidth".to_owned(); let t20192 = Value::Number(1.5); rt.set(&t20190, &t20191, t20192.clone())?; t20192 };
+                        let _ = { let t20193 = load(&v_ctx); let t20194 = "lineWidth".to_owned(); let t20195 = rt.global("Infinity")?; rt.set(&t20193, &t20194, t20195.clone())?; t20195 };
+                        let _ = { let t20196 = rt.global("_assertSame")?; let t20197 = vec![{ let t20198 = load(&v_ctx); let t20199 = "lineWidth".to_owned(); rt.get(&t20198, &t20199)? }, Value::Number(1.5), Value::str("ctx.lineWidth"), Value::str("1.5")]; rt.call(&t20196, Value::Undefined, t20197)? };
+                        let _ = { let t20200 = load(&v_ctx); let t20201 = "lineWidth".to_owned(); let t20202 = Value::Number(1.5); rt.set(&t20200, &t20201, t20202.clone())?; t20202 };
+                        let _ = { let t20203 = load(&v_ctx); let t20204 = "lineWidth".to_owned(); let t20205 = rt.negate(&rt.global("Infinity")?)?; rt.set(&t20203, &t20204, t20205.clone())?; t20205 };
+                        let _ = { let t20206 = rt.global("_assertSame")?; let t20207 = vec![{ let t20208 = load(&v_ctx); let t20209 = "lineWidth".to_owned(); rt.get(&t20208, &t20209)? }, Value::Number(1.5), Value::str("ctx.lineWidth"), Value::str("1.5")]; rt.call(&t20206, Value::Undefined, t20207)? };
+                        let _ = { let t20210 = load(&v_ctx); let t20211 = "lineWidth".to_owned(); let t20212 = Value::Number(1.5); rt.set(&t20210, &t20211, t20212.clone())?; t20212 };
+                        let _ = { let t20213 = load(&v_ctx); let t20214 = "lineWidth".to_owned(); let t20215 = rt.global("NaN")?; rt.set(&t20213, &t20214, t20215.clone())?; t20215 };
+                        let _ = { let t20216 = rt.global("_assertSame")?; let t20217 = vec![{ let t20218 = load(&v_ctx); let t20219 = "lineWidth".to_owned(); rt.get(&t20218, &t20219)? }, Value::Number(1.5), Value::str("ctx.lineWidth"), Value::str("1.5")]; rt.call(&t20216, Value::Undefined, t20217)? };
+                        let _ = { let t20220 = load(&v_ctx); let t20221 = "lineWidth".to_owned(); let t20222 = Value::Number(1.5); rt.set(&t20220, &t20221, t20222.clone())?; t20222 };
+                        let _ = { let t20223 = load(&v_ctx); let t20224 = "lineWidth".to_owned(); let t20225 = Value::str("string"); rt.set(&t20223, &t20224, t20225.clone())?; t20225 };
+                        let _ = { let t20226 = rt.global("_assertSame")?; let t20227 = vec![{ let t20228 = load(&v_ctx); let t20229 = "lineWidth".to_owned(); rt.get(&t20228, &t20229)? }, Value::Number(1.5), Value::str("ctx.lineWidth"), Value::str("1.5")]; rt.call(&t20226, Value::Undefined, t20227)? };
+                        let _ = { let t20230 = load(&v_ctx); let t20231 = "lineWidth".to_owned(); let t20232 = Value::Number(1.5); rt.set(&t20230, &t20231, t20232.clone())?; t20232 };
+                        let _ = { let t20233 = load(&v_ctx); let t20234 = "lineWidth".to_owned(); let t20235 = Value::Bool(true); rt.set(&t20233, &t20234, t20235.clone())?; t20235 };
+                        let _ = { let t20236 = rt.global("_assertSame")?; let t20237 = vec![{ let t20238 = load(&v_ctx); let t20239 = "lineWidth".to_owned(); rt.get(&t20238, &t20239)? }, Value::Number(1.0), Value::str("ctx.lineWidth"), Value::str("1")]; rt.call(&t20236, Value::Undefined, t20237)? };
+                        let _ = { let t20240 = load(&v_ctx); let t20241 = "lineWidth".to_owned(); let t20242 = Value::Number(1.5); rt.set(&t20240, &t20241, t20242.clone())?; t20242 };
+                        let _ = { let t20243 = load(&v_ctx); let t20244 = "lineWidth".to_owned(); let t20245 = Value::Bool(false); rt.set(&t20243, &t20244, t20245.clone())?; t20245 };
+                        let _ = { let t20246 = rt.global("_assertSame")?; let t20247 = vec![{ let t20248 = load(&v_ctx); let t20249 = "lineWidth".to_owned(); rt.get(&t20248, &t20249)? }, Value::Number(1.5), Value::str("ctx.lineWidth"), Value::str("1.5")]; rt.call(&t20246, Value::Undefined, t20247)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t20011, Value::Undefined, t20012)? };
+                    } })]; rt.call(&t20161, Value::Undefined, t20162)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -1758,24 +1758,24 @@ fn page_2d_line_width_scaledefault() {
         let e8 = match rt.element("img", &[("src", "/images/green-100x50.png"), ("class", "output expected"), ("id", "expected"), ("alt", "")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         let e9 = match rt.element("ul", &[("id", "d")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t20100 = rt.global("async_test")?; let t20101 = vec![Value::str("Default lineWidth strokes are affected by scale transformations")]; rt.call(&t20100, Value::Undefined, t20101)? });
-            let _ = { let t20102 = rt.global("_addTest")?; let t20103 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t20250 = rt.global("async_test")?; let t20251 = vec![Value::str("Default lineWidth strokes are affected by scale transformations")]; rt.call(&t20250, Value::Undefined, t20251)? });
+            let _ = { let t20252 = rt.global("_addTest")?; let t20253 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
-                        let _ = { let t20104 = load(&v_ctx); let t20105 = "fillStyle".to_owned(); let t20106 = Value::str("#f00"); rt.set(&t20104, &t20105, t20106.clone())?; t20106 };
-                        let _ = { let t20107 = load(&v_ctx); let t20108 = "fillRect".to_owned(); let t20109 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t20107, &t20108, t20109)? };
-                        let _ = { let t20110 = load(&v_ctx); let t20111 = "scale".to_owned(); let t20112 = vec![Value::Number(50.0), Value::Number(50.0)]; rt.call_method(&t20110, &t20111, t20112)? };
-                        let _ = { let t20113 = load(&v_ctx); let t20114 = "strokeStyle".to_owned(); let t20115 = Value::str("#0f0"); rt.set(&t20113, &t20114, t20115.clone())?; t20115 };
-                        let _ = { let t20116 = load(&v_ctx); let t20117 = "moveTo".to_owned(); let t20118 = vec![Value::Number(0.0), Value::Number(0.5)]; rt.call_method(&t20116, &t20117, t20118)? };
-                        let _ = { let t20119 = load(&v_ctx); let t20120 = "lineTo".to_owned(); let t20121 = vec![Value::Number(2.0), Value::Number(0.5)]; rt.call_method(&t20119, &t20120, t20121)? };
-                        let _ = { let t20122 = load(&v_ctx); let t20123 = "stroke".to_owned(); let t20124 = vec![]; rt.call_method(&t20122, &t20123, t20124)? };
-                        let _ = { let t20125 = rt.global("_assertPixel")?; let t20126 = vec![load(&v_canvas), Value::Number(25.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t20125, Value::Undefined, t20126)? };
-                        let _ = { let t20127 = rt.global("_assertPixel")?; let t20128 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t20127, Value::Undefined, t20128)? };
-                        let _ = { let t20129 = rt.global("_assertPixel")?; let t20130 = vec![load(&v_canvas), Value::Number(75.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t20129, Value::Undefined, t20130)? };
-                        let _ = { let t20131 = rt.global("_assertPixel")?; let t20132 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(5.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t20131, Value::Undefined, t20132)? };
-                        let _ = { let t20133 = rt.global("_assertPixel")?; let t20134 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(45.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t20133, Value::Undefined, t20134)? };
+                        let _ = { let t20254 = load(&v_ctx); let t20255 = "fillStyle".to_owned(); let t20256 = Value::str("#f00"); rt.set(&t20254, &t20255, t20256.clone())?; t20256 };
+                        let _ = { let t20257 = load(&v_ctx); let t20258 = "fillRect".to_owned(); let t20259 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t20257, &t20258, t20259)? };
+                        let _ = { let t20260 = load(&v_ctx); let t20261 = "scale".to_owned(); let t20262 = vec![Value::Number(50.0), Value::Number(50.0)]; rt.call_method(&t20260, &t20261, t20262)? };
+                        let _ = { let t20263 = load(&v_ctx); let t20264 = "strokeStyle".to_owned(); let t20265 = Value::str("#0f0"); rt.set(&t20263, &t20264, t20265.clone())?; t20265 };
+                        let _ = { let t20266 = load(&v_ctx); let t20267 = "moveTo".to_owned(); let t20268 = vec![Value::Number(0.0), Value::Number(0.5)]; rt.call_method(&t20266, &t20267, t20268)? };
+                        let _ = { let t20269 = load(&v_ctx); let t20270 = "lineTo".to_owned(); let t20271 = vec![Value::Number(2.0), Value::Number(0.5)]; rt.call_method(&t20269, &t20270, t20271)? };
+                        let _ = { let t20272 = load(&v_ctx); let t20273 = "stroke".to_owned(); let t20274 = vec![]; rt.call_method(&t20272, &t20273, t20274)? };
+                        let _ = { let t20275 = rt.global("_assertPixel")?; let t20276 = vec![load(&v_canvas), Value::Number(25.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t20275, Value::Undefined, t20276)? };
+                        let _ = { let t20277 = rt.global("_assertPixel")?; let t20278 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t20277, Value::Undefined, t20278)? };
+                        let _ = { let t20279 = rt.global("_assertPixel")?; let t20280 = vec![load(&v_canvas), Value::Number(75.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t20279, Value::Undefined, t20280)? };
+                        let _ = { let t20281 = rt.global("_assertPixel")?; let t20282 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(5.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t20281, Value::Undefined, t20282)? };
+                        let _ = { let t20283 = rt.global("_assertPixel")?; let t20284 = vec![load(&v_canvas), Value::Number(50.0), Value::Number(45.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t20283, Value::Undefined, t20284)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t20102, Value::Undefined, t20103)? };
+                    } })]; rt.call(&t20252, Value::Undefined, t20253)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -1809,49 +1809,49 @@ fn page_2d_line_width_transformed() {
         let e8 = match rt.element("img", &[("src", "/images/green-100x50.png"), ("class", "output expected"), ("id", "expected"), ("alt", "")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         let e9 = match rt.element("ul", &[("id", "d")], Some(&e7)) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t20135 = rt.global("async_test")?; let t20136 = vec![Value::str("Line stroke widths are affected by scale transformations")]; rt.call(&t20135, Value::Undefined, t20136)? });
-            let _ = { let t20137 = rt.global("_addTest")?; let t20138 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t20285 = rt.global("async_test")?; let t20286 = vec![Value::str("Line stroke widths are affected by scale transformations")]; rt.call(&t20285, Value::Undefined, t20286)? });
+            let _ = { let t20287 = rt.global("_addTest")?; let t20288 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
-                        let _ = { let t20139 = load(&v_ctx); let t20140 = "fillStyle".to_owned(); let t20141 = Value::str("#0f0"); rt.set(&t20139, &t20140, t20141.clone())?; t20141 };
-                        let _ = { let t20142 = load(&v_ctx); let t20143 = "fillRect".to_owned(); let t20144 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t20142, &t20143, t20144)? };
-                        let _ = { let t20145 = load(&v_ctx); let t20146 = "lineWidth".to_owned(); let t20147 = Value::Number(4.0); rt.set(&t20145, &t20146, t20147.clone())?; t20147 };
-                        let _ = { let t20148 = load(&v_ctx); let t20149 = "fillStyle".to_owned(); let t20150 = Value::str("#f00"); rt.set(&t20148, &t20149, t20150.clone())?; t20150 };
-                        let _ = { let t20151 = load(&v_ctx); let t20152 = "strokeStyle".to_owned(); let t20153 = Value::str("#0f0"); rt.set(&t20151, &t20152, t20153.clone())?; t20153 };
-                        let _ = { let t20154 = load(&v_ctx); let t20155 = "fillRect".to_owned(); let t20156 = vec![Value::Number(15.0), Value::Number(15.0), Value::Number(20.0), Value::Number(20.0)]; rt.call_method(&t20154, &t20155, t20156)? };
-                        let _ = { let t20157 = load(&v_ctx); let t20158 = "save".to_owned(); let t20159 = vec![]; rt.call_method(&t20157, &t20158, t20159)? };
-                        let _ = { let t20160 = load(&v_ctx); let t20161 = "scale".to_owned(); let t20162 = vec![Value::Number(5.0), Value::Number(1.0)]; rt.call_method(&t20160, &t20161, t20162)? };
-                        let _ = { let t20163 = load(&v_ctx); let t20164 = "beginPath".to_owned(); let t20165 = vec![]; rt.call_method(&t20163, &t20164, t20165)? };
-                        let _ = { let t20166 = load(&v_ctx); let t20167 = "moveTo".to_owned(); let t20168 = vec![Value::Number(5.0), Value::Number(15.0)]; rt.call_method(&t20166, &t20167, t20168)? };
-                        let _ = { let t20169 = load(&v_ctx); let t20170 = "lineTo".to_owned(); let t20171 = vec![Value::Number(5.0), Value::Number(35.0)]; rt.call_method(&t20169, &t20170, t20171)? };
-                        let _ = { let t20172 = load(&v_ctx); let t20173 = "stroke".to_owned(); let t20174 = vec![]; rt.call_method(&t20172, &t20173, t20174)? };
-                        let _ = { let t20175 = load(&v_ctx); let t20176 = "restore".to_owned(); let t20177 = vec![]; rt.call_method(&t20175, &t20176, t20177)? };
-                        let _ = { let t20178 = load(&v_ctx); let t20179 = "fillStyle".to_owned(); let t20180 = Value::str("#0f0"); rt.set(&t20178, &t20179, t20180.clone())?; t20180 };
-                        let _ = { let t20181 = load(&v_ctx); let t20182 = "strokeStyle".to_owned(); let t20183 = Value::str("#f00"); rt.set(&t20181, &t20182, t20183.clone())?; t20183 };
-                        let _ = { let t20184 = load(&v_ctx); let t20185 = "save".to_owned(); let t20186 = vec![]; rt.call_method(&t20184, &t20185, t20186)? };
-                        let _ = { let t20187 = load(&v_ctx); let t20188 = "scale".to_owned(); let t20189 = vec![rt.negate(&Value::Number(5.0))?, Value::Number(1.0)]; rt.call_method(&t20187, &t20188, t20189)? };
-                        let _ = { let t20190 = load(&v_ctx); let t20191 = "beginPath".to_owned(); let t20192 = vec![]; rt.call_method(&t20190, &t20191, t20192)? };
-                        let _ = { let t20193 = load(&v_ctx); let t20194 = "moveTo".to_owned(); let t20195 = vec![rt.negate(&Value::Number(15.0))?, Value::Number(15.0)]; rt.call_method(&t20193, &t20194, t20195)? };
-                        let _ = { let t20196 = load(&v_ctx); let t20197 = "lineTo".to_owned(); let t20198 = vec![rt.negate(&Value::Number(15.0))?, Value::Number(35.0)]; rt.call_method(&t20196, &t20197, t20198)? };
-                        let _ = { let t20199 = load(&v_ctx); let t20200 = "stroke".to_owned(); let t20201 = vec![]; rt.call_method(&t20199, &t20200, t20201)? };
-                        let _ = { let t20202 = load(&v_ctx); let t20203 = "restore".to_owned(); let t20204 = vec![]; rt.call_method(&t20202, &t20203, t20204)? };
-                        let _ = { let t20205 = load(&v_ctx); let t20206 = "fillRect".to_owned(); let t20207 = vec![Value::Number(65.0), Value::Number(15.0), Value::Number(20.0), Value::Number(20.0)]; rt.call_method(&t20205, &t20206, t20207)? };
-                        let _ = { let t20208 = rt.global("_assertPixel")?; let t20209 = vec![load(&v_canvas), Value::Number(14.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t20208, Value::Undefined, t20209)? };
-                        let _ = { let t20210 = rt.global("_assertPixel")?; let t20211 = vec![load(&v_canvas), Value::Number(15.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t20210, Value::Undefined, t20211)? };
-                        let _ = { let t20212 = rt.global("_assertPixel")?; let t20213 = vec![load(&v_canvas), Value::Number(16.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t20212, Value::Undefined, t20213)? };
-                        let _ = { let t20214 = rt.global("_assertPixel")?; let t20215 = vec![load(&v_canvas), Value::Number(25.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t20214, Value::Undefined, t20215)? };
-                        let _ = { let t20216 = rt.global("_assertPixel")?; let t20217 = vec![load(&v_canvas), Value::Number(34.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t20216, Value::Undefined, t20217)? };
-                        let _ = { let t20218 = rt.global("_assertPixel")?; let t20219 = vec![load(&v_canvas), Value::Number(35.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t20218, Value::Undefined, t20219)? };
-                        let _ = { let t20220 = rt.global("_assertPixel")?; let t20221 = vec![load(&v_canvas), Value::Number(36.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t20220, Value::Undefined, t20221)? };
-                        let _ = { let t20222 = rt.global("_assertPixel")?; let t20223 = vec![load(&v_canvas), Value::Number(64.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t20222, Value::Undefined, t20223)? };
-                        let _ = { let t20224 = rt.global("_assertPixel")?; let t20225 = vec![load(&v_canvas), Value::Number(65.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t20224, Value::Undefined, t20225)? };
-                        let _ = { let t20226 = rt.global("_assertPixel")?; let t20227 = vec![load(&v_canvas), Value::Number(66.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t20226, Value::Undefined, t20227)? };
-                        let _ = { let t20228 = rt.global("_assertPixel")?; let t20229 = vec![load(&v_canvas), Value::Number(75.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t20228, Value::Undefined, t20229)? };
-                        let _ = { let t20230 = rt.global("_assertPixel")?; let t20231 = vec![load(&v_canvas), Value::Number(84.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t20230, Value::Undefined, t20231)? };
-                        let _ = { let t20232 = rt.global("_assertPixel")?; let t20233 = vec![load(&v_canvas), Value::Number(85.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t20232, Value::Undefined, t20233)? };
-                        let _ = { let t20234 = rt.global("_assertPixel")?; let t20235 = vec![load(&v_canvas), Value::Number(86.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t20234, Value::Undefined, t20235)? };
+                        let _ = { let t20289 = load(&v_ctx); let t20290 = "fillStyle".to_owned(); let t20291 = Value::str("#0f0"); rt.set(&t20289, &t20290, t20291.clone())?; t20291 };
+                        let _ = { let t20292 = load(&v_ctx); let t20293 = "fillRect".to_owned(); let t20294 = vec![Value::Number(0.0), Value::Number(0.0), Value::Number(100.0), Value::Number(50.0)]; rt.call_method(&t20292, &t20293, t20294)? };
+                        let _ = { let t20295 = load(&v_ctx); let t20296 = "lineWidth".to_owned(); let t20297 = Value::Number(4.0); rt.set(&t20295, &t20296, t20297.clone())?; t20297 };
+                        let _ = { let t20298 = load(&v_ctx); let t20299 = "fillStyle".to_owned(); let t20300 = Value::str("#f00"); rt.set(&t20298, &t20299, t20300.clone())?; t20300 };
+                        let _ = { let t20301 = load(&v_ctx); let t20302 = "strokeStyle".to_owned(); let t20303 = Value::str("#0f0"); rt.set(&t20301, &t20302, t20303.clone())?; t20303 };
+                        let _ = { let t20304 = load(&v_ctx); let t20305 = "fillRect".to_owned(); let t20306 = vec![Value::Number(15.0), Value::Number(15.0), Value::Number(20.0), Value::Number(20.0)]; rt.call_method(&t20304, &t20305, t20306)? };
+                        let _ = { let t20307 = load(&v_ctx); let t20308 = "save".to_owned(); let t20309 = vec![]; rt.call_method(&t20307, &t20308, t20309)? };
+                        let _ = { let t20310 = load(&v_ctx); let t20311 = "scale".to_owned(); let t20312 = vec![Value::Number(5.0), Value::Number(1.0)]; rt.call_method(&t20310, &t20311, t20312)? };
+                        let _ = { let t20313 = load(&v_ctx); let t20314 = "beginPath".to_owned(); let t20315 = vec![]; rt.call_method(&t20313, &t20314, t20315)? };
+                        let _ = { let t20316 = load(&v_ctx); let t20317 = "moveTo".to_owned(); let t20318 = vec![Value::Number(5.0), Value::Number(15.0)]; rt.call_method(&t20316, &t20317, t20318)? };
+                        let _ = { let t20319 = load(&v_ctx); let t20320 = "lineTo".to_owned(); let t20321 = vec![Value::Number(5.0), Value::Number(35.0)]; rt.call_method(&t20319, &t20320, t20321)? };
+                        let _ = { let t20322 = load(&v_ctx); let t20323 = "stroke".to_owned(); let t20324 = vec![]; rt.call_method(&t20322, &t20323, t20324)? };
+                        let _ = { let t20325 = load(&v_ctx); let t20326 = "restore".to_owned(); let t20327 = vec![]; rt.call_method(&t20325, &t20326, t20327)? };
+                        let _ = { let t20328 = load(&v_ctx); let t20329 = "fillStyle".to_owned(); let t20330 = Value::str("#0f0"); rt.set(&t20328, &t20329, t20330.clone())?; t20330 };
+                        let _ = { let t20331 = load(&v_ctx); let t20332 = "strokeStyle".to_owned(); let t20333 = Value::str("#f00"); rt.set(&t20331, &t20332, t20333.clone())?; t20333 };
+                        let _ = { let t20334 = load(&v_ctx); let t20335 = "save".to_owned(); let t20336 = vec![]; rt.call_method(&t20334, &t20335, t20336)? };
+                        let _ = { let t20337 = load(&v_ctx); let t20338 = "scale".to_owned(); let t20339 = vec![rt.negate(&Value::Number(5.0))?, Value::Number(1.0)]; rt.call_method(&t20337, &t20338, t20339)? };
+                        let _ = { let t20340 = load(&v_ctx); let t20341 = "beginPath".to_owned(); let t20342 = vec![]; rt.call_method(&t20340, &t20341, t20342)? };
+                        let _ = { let t20343 = load(&v_ctx); let t20344 = "moveTo".to_owned(); let t20345 = vec![rt.negate(&Value::Number(15.0))?, Value::Number(15.0)]; rt.call_method(&t20343, &t20344, t20345)? };
+                        let _ = { let t20346 = load(&v_ctx); let t20347 = "lineTo".to_owned(); let t20348 = vec![rt.negate(&Value::Number(15.0))?, Value::Number(35.0)]; rt.call_method(&t20346, &t20347, t20348)? };
+                        let _ = { let t20349 = load(&v_ctx); let t20350 = "stroke".to_owned(); let t20351 = vec![]; rt.call_method(&t20349, &t20350, t20351)? };
+                        let _ = { let t20352 = load(&v_ctx); let t20353 = "restore".to_owned(); let t20354 = vec![]; rt.call_method(&t20352, &t20353, t20354)? };
+                        let _ = { let t20355 = load(&v_ctx); let t20356 = "fillRect".to_owned(); let t20357 = vec![Value::Number(65.0), Value::Number(15.0), Value::Number(20.0), Value::Number(20.0)]; rt.call_method(&t20355, &t20356, t20357)? };
+                        let _ = { let t20358 = rt.global("_assertPixel")?; let t20359 = vec![load(&v_canvas), Value::Number(14.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t20358, Value::Undefined, t20359)? };
+                        let _ = { let t20360 = rt.global("_assertPixel")?; let t20361 = vec![load(&v_canvas), Value::Number(15.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t20360, Value::Undefined, t20361)? };
+                        let _ = { let t20362 = rt.global("_assertPixel")?; let t20363 = vec![load(&v_canvas), Value::Number(16.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t20362, Value::Undefined, t20363)? };
+                        let _ = { let t20364 = rt.global("_assertPixel")?; let t20365 = vec![load(&v_canvas), Value::Number(25.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t20364, Value::Undefined, t20365)? };
+                        let _ = { let t20366 = rt.global("_assertPixel")?; let t20367 = vec![load(&v_canvas), Value::Number(34.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t20366, Value::Undefined, t20367)? };
+                        let _ = { let t20368 = rt.global("_assertPixel")?; let t20369 = vec![load(&v_canvas), Value::Number(35.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t20368, Value::Undefined, t20369)? };
+                        let _ = { let t20370 = rt.global("_assertPixel")?; let t20371 = vec![load(&v_canvas), Value::Number(36.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t20370, Value::Undefined, t20371)? };
+                        let _ = { let t20372 = rt.global("_assertPixel")?; let t20373 = vec![load(&v_canvas), Value::Number(64.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t20372, Value::Undefined, t20373)? };
+                        let _ = { let t20374 = rt.global("_assertPixel")?; let t20375 = vec![load(&v_canvas), Value::Number(65.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t20374, Value::Undefined, t20375)? };
+                        let _ = { let t20376 = rt.global("_assertPixel")?; let t20377 = vec![load(&v_canvas), Value::Number(66.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t20376, Value::Undefined, t20377)? };
+                        let _ = { let t20378 = rt.global("_assertPixel")?; let t20379 = vec![load(&v_canvas), Value::Number(75.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t20378, Value::Undefined, t20379)? };
+                        let _ = { let t20380 = rt.global("_assertPixel")?; let t20381 = vec![load(&v_canvas), Value::Number(84.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t20380, Value::Undefined, t20381)? };
+                        let _ = { let t20382 = rt.global("_assertPixel")?; let t20383 = vec![load(&v_canvas), Value::Number(85.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t20382, Value::Undefined, t20383)? };
+                        let _ = { let t20384 = rt.global("_assertPixel")?; let t20385 = vec![load(&v_canvas), Value::Number(86.0), Value::Number(25.0), Value::Number(0.0), Value::Number(255.0), Value::Number(0.0), Value::Number(255.0)]; rt.call(&t20384, Value::Undefined, t20385)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t20137, Value::Undefined, t20138)? };
+                    } })]; rt.call(&t20287, Value::Undefined, t20288)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);
@@ -1881,20 +1881,20 @@ fn page_2d_line_width_valid() {
         if let Err(error) = rt.text("FAIL (fallback content)", Some(&e5)) { rt.unsupported_page(&format!("{error:?}")); return; }
         let e6 = match rt.element("ul", &[("id", "d")], None) { Ok(e) => e, Err(error) => { rt.unsupported_page(&format!("{error:?}")); return; } };
         if let Err(thrown) = (|| -> Res {
-            store(&v_t, { let t20236 = rt.global("async_test")?; let t20237 = vec![Value::str("Setting lineWidth to valid values works")]; rt.call(&t20236, Value::Undefined, t20237)? });
-            let _ = { let t20238 = rt.global("_addTest")?; let t20239 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
+            store(&v_t, { let t20386 = rt.global("async_test")?; let t20387 = vec![Value::str("Setting lineWidth to valid values works")]; rt.call(&t20386, Value::Undefined, t20387)? });
+            let _ = { let t20388 = rt.global("_addTest")?; let t20389 = vec![Value::function("", {  move |rt: &Rt, this_: Value, args: Vec<Value>| -> Res {
                         let v_canvas = cell(args.get(0).cloned().unwrap_or_default());
                         let v_ctx = cell(args.get(1).cloned().unwrap_or_default());
-                        let _ = { let t20240 = load(&v_ctx); let t20241 = "lineWidth".to_owned(); let t20242 = Value::Number(1.5); rt.set(&t20240, &t20241, t20242.clone())?; t20242 };
-                        let _ = { let t20243 = rt.global("_assertSame")?; let t20244 = vec![{ let t20245 = load(&v_ctx); let t20246 = "lineWidth".to_owned(); rt.get(&t20245, &t20246)? }, Value::Number(1.5), Value::str("ctx.lineWidth"), Value::str("1.5")]; rt.call(&t20243, Value::Undefined, t20244)? };
-                        let _ = { let t20247 = load(&v_ctx); let t20248 = "lineWidth".to_owned(); let t20249 = Value::str("1e1"); rt.set(&t20247, &t20248, t20249.clone())?; t20249 };
-                        let _ = { let t20250 = rt.global("_assertSame")?; let t20251 = vec![{ let t20252 = load(&v_ctx); let t20253 = "lineWidth".to_owned(); rt.get(&t20252, &t20253)? }, Value::Number(10.0), Value::str("ctx.lineWidth"), Value::str("10")]; rt.call(&t20250, Value::Undefined, t20251)? };
-                        let _ = { let t20254 = load(&v_ctx); let t20255 = "lineWidth".to_owned(); let t20256 = { let t20257 = Value::Number(1.0); let t20258 = Value::Number(1024.0); rt.binary("/", &t20257, &t20258)? }; rt.set(&t20254, &t20255, t20256.clone())?; t20256 };
-                        let _ = { let t20259 = rt.global("_assertSame")?; let t20260 = vec![{ let t20261 = load(&v_ctx); let t20262 = "lineWidth".to_owned(); rt.get(&t20261, &t20262)? }, { let t20263 = Value::Number(1.0); let t20264 = Value::Number(1024.0); rt.binary("/", &t20263, &t20264)? }, Value::str("ctx.lineWidth"), Value::str("1/1024")]; rt.call(&t20259, Value::Undefined, t20260)? };
-                        let _ = { let t20265 = load(&v_ctx); let t20266 = "lineWidth".to_owned(); let t20267 = Value::Number(1000.0); rt.set(&t20265, &t20266, t20267.clone())?; t20267 };
-                        let _ = { let t20268 = rt.global("_assertSame")?; let t20269 = vec![{ let t20270 = load(&v_ctx); let t20271 = "lineWidth".to_owned(); rt.get(&t20270, &t20271)? }, Value::Number(1000.0), Value::str("ctx.lineWidth"), Value::str("1000")]; rt.call(&t20268, Value::Undefined, t20269)? };
+                        let _ = { let t20390 = load(&v_ctx); let t20391 = "lineWidth".to_owned(); let t20392 = Value::Number(1.5); rt.set(&t20390, &t20391, t20392.clone())?; t20392 };
+                        let _ = { let t20393 = rt.global("_assertSame")?; let t20394 = vec![{ let t20395 = load(&v_ctx); let t20396 = "lineWidth".to_owned(); rt.get(&t20395, &t20396)? }, Value::Number(1.5), Value::str("ctx.lineWidth"), Value::str("1.5")]; rt.call(&t20393, Value::Undefined, t20394)? };
+                        let _ = { let t20397 = load(&v_ctx); let t20398 = "lineWidth".to_owned(); let t20399 = Value::str("1e1"); rt.set(&t20397, &t20398, t20399.clone())?; t20399 };
+                        let _ = { let t20400 = rt.global("_assertSame")?; let t20401 = vec![{ let t20402 = load(&v_ctx); let t20403 = "lineWidth".to_owned(); rt.get(&t20402, &t20403)? }, Value::Number(10.0), Value::str("ctx.lineWidth"), Value::str("10")]; rt.call(&t20400, Value::Undefined, t20401)? };
+                        let _ = { let t20404 = load(&v_ctx); let t20405 = "lineWidth".to_owned(); let t20406 = { let t20407 = Value::Number(1.0); let t20408 = Value::Number(1024.0); rt.binary("/", &t20407, &t20408)? }; rt.set(&t20404, &t20405, t20406.clone())?; t20406 };
+                        let _ = { let t20409 = rt.global("_assertSame")?; let t20410 = vec![{ let t20411 = load(&v_ctx); let t20412 = "lineWidth".to_owned(); rt.get(&t20411, &t20412)? }, { let t20413 = Value::Number(1.0); let t20414 = Value::Number(1024.0); rt.binary("/", &t20413, &t20414)? }, Value::str("ctx.lineWidth"), Value::str("1/1024")]; rt.call(&t20409, Value::Undefined, t20410)? };
+                        let _ = { let t20415 = load(&v_ctx); let t20416 = "lineWidth".to_owned(); let t20417 = Value::Number(1000.0); rt.set(&t20415, &t20416, t20417.clone())?; t20417 };
+                        let _ = { let t20418 = rt.global("_assertSame")?; let t20419 = vec![{ let t20420 = load(&v_ctx); let t20421 = "lineWidth".to_owned(); rt.get(&t20420, &t20421)? }, Value::Number(1000.0), Value::str("ctx.lineWidth"), Value::str("1000")]; rt.call(&t20418, Value::Undefined, t20419)? };
                         Ok(Value::Undefined)
-                    } })]; rt.call(&t20238, Value::Undefined, t20239)? };
+                    } })]; rt.call(&t20388, Value::Undefined, t20389)? };
             Ok(Value::Undefined)
         })() {
             rt.uncaught(thrown);

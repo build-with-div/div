@@ -750,6 +750,9 @@ impl Rt {
 
     fn new_test(&self, name: Option<&Value>) -> Result<usize, Throw> {
         let name = match name {
+            // An empty name is falsy, so testharness.js names the test as if
+            // none were given (Chromium's baselines name such canvas pages
+            // after their title).
             None | Some(Value::Undefined) => match &self.0.title {
                 // testharness.js's `next_default_test_name`.
                 Some(title) => {
@@ -762,6 +765,9 @@ impl Rt {
                 }
                 None => return Err(Throw::unsupported("default-test-name")),
             },
+            Some(Value::Str(text)) if text.is_empty() => {
+                return self.new_test(None);
+            }
             Some(Value::Str(text)) => text.to_string(),
             Some(other) => self.to_string(other)?,
         };
@@ -1032,7 +1038,7 @@ impl Rt {
             "ImageData" => Value::Host(Host::Constructor("ImageData")),
             "Path2D" => Value::Host(Host::Constructor("Path2D")),
             "DOMPoint" => Value::Host(Host::Constructor("DOMPoint")),
-            "CanvasFilter" => return Err(Throw::unsupported("chromium-experimental:CanvasFilter")),
+            "CanvasFilter" => return Err(Throw::unsupported("not-in-chrome:CanvasFilter")),
             "TypeError" => Value::Host(Host::Constructor("TypeError")),
             "RangeError" => Value::Host(Host::Constructor("RangeError")),
             "on_event" => Value::function("on_event", |rt, _, args| {
@@ -1177,6 +1183,13 @@ impl Rt {
         match object {
             Value::Object(object) => match object.own(key) {
                 Some(value) => Ok(value),
+                None if object.record == Some("TextMetrics")
+                    && canvas::NOT_IN_CHROME_TEXT_METRICS.contains(&key) =>
+                {
+                    Err(Throw::unsupported(format!(
+                        "not-in-chrome:TextMetrics.{key}"
+                    )))
+                }
                 None if object.record.is_some() => Err(Throw::unsupported(format!(
                     "surface:{}.{key}",
                     object.record.unwrap_or_default()
@@ -1214,7 +1227,9 @@ impl Rt {
             Value::Host(Host::Math) => canvas::math_member(key),
             Value::Str(text) if key == "toString" || key == "valueOf" => {
                 let text = text.clone();
-                Ok(Value::function(key, move |_, _, _| Ok(Value::Str(text.clone()))))
+                Ok(Value::function(key, move |_, _, _| {
+                    Ok(Value::Str(text.clone()))
+                }))
             }
             Value::Bool(value) if key == "toString" => {
                 let value = *value;
@@ -1228,7 +1243,11 @@ impl Rt {
                     match args.first() {
                         None | Some(Value::Undefined) => {}
                         Some(radix) if rt.to_number(radix)? == 10.0 => {}
-                        Some(_) => return Err(Throw::unsupported("builtin:Number.prototype.toString(radix)")),
+                        Some(_) => {
+                            return Err(Throw::unsupported(
+                                "builtin:Number.prototype.toString(radix)",
+                            ))
+                        }
                     }
                     Ok(Value::str(&number_to_string(value)))
                 }))
@@ -1336,6 +1355,10 @@ impl Rt {
             Value::Number(value) => Ok(*value),
             Value::Str(text) => string_to_number(text),
             Value::Host(Host::FrameHandle(_)) => Err(Throw::unsupported("numeric-frame-handle")),
+            Value::Object(_) => {
+                let primitive = self.to_primitive(value, "number")?;
+                self.to_number(&primitive)
+            }
             other => Err(Throw::unsupported(format!("to-number:{}", other.kind()))),
         }
     }
@@ -1347,10 +1370,49 @@ impl Rt {
             Value::Bool(value) => Ok(value.to_string()),
             Value::Number(value) => Ok(number_to_string(*value)),
             Value::Str(text) => Ok(text.to_string()),
-            // ToPrimitive (an array's join, an object's own toString) is
-            // not translated.
+            Value::Object(_) => {
+                let primitive = self.to_primitive(value, "string")?;
+                self.to_string(&primitive)
+            }
+            // ToPrimitive of other values (functions, host objects) is not
+            // translated.
             other => Err(Throw::unsupported(format!("to-string:{}", other.kind()))),
         }
+    }
+
+    /// ECMAScript's OrdinaryToPrimitive for a plain object (not an array or
+    /// a host record) whose `toString` and `valueOf` are its own functions or
+    /// absent. Absent ones are `Object.prototype`'s: `toString` gives
+    /// `"[object Object]"` and `valueOf` the object itself.
+    fn to_primitive(&self, value: &Value, hint: &str) -> Res {
+        let Value::Object(object) = value else {
+            return Ok(value.clone());
+        };
+        if object.array || object.record.is_some() {
+            return Err(Throw::unsupported(format!("to-{hint}:{}", value.kind())));
+        }
+        let order = if hint == "string" {
+            ["toString", "valueOf"]
+        } else {
+            ["valueOf", "toString"]
+        };
+        for method in order {
+            match object.own(method) {
+                Some(function @ Value::Function(_)) => {
+                    let result = self.call(&function, value.clone(), Vec::new())?;
+                    if !matches!(result, Value::Object(_) | Value::Function(_)) {
+                        return Ok(result);
+                    }
+                }
+                // Not callable: skipped.
+                Some(_) => {}
+                None if method == "toString" => return Ok(Value::str("[object Object]")),
+                None => {}
+            }
+        }
+        Err(Throw::error(
+            "TypeError: Cannot convert object to primitive value",
+        ))
     }
 
     pub fn negate(&self, value: &Value) -> Res {

@@ -391,7 +391,9 @@ impl Rt {
             "height" => Value::Number(data.borrow().height() as f64),
             "data" => Value::Host(Host::Pixels(data.clone())),
             "colorSpace" => Value::str("srgb"),
-            "toString" => Value::function("toString", |_, _, _| Ok(Value::str("[object ImageData]"))),
+            "toString" => {
+                Value::function("toString", |_, _, _| Ok(Value::str("[object ImageData]")))
+            }
             other => return Err(Throw::unsupported(format!("surface:ImageData.{other}"))),
         })
     }
@@ -603,6 +605,18 @@ fn style_value(value: CanvasStyleValue) -> Res {
         other => return Err(Throw::unsupported(format!("surface:style value {other:?}"))),
     })
 }
+
+/// TextMetrics members the WPT pages call that the pinned Chrome 147 does
+/// not expose with default flags: probed in that browser on 25 December 2026
+/// (`'getIndexFromOffset' in ctx.measureText('abc')` and the like are all
+/// false, as are `'beginLayer' in ctx`, `'endLayer' in ctx` and
+/// `typeof CanvasFilter != 'undefined'`). Their tests are reported as needing
+/// something Chrome leaves out rather than as Div failures.
+pub(super) const NOT_IN_CHROME_TEXT_METRICS: [&str; 3] = [
+    "getIndexFromOffset",
+    "getSelectionRects",
+    "getActualBoundingBox",
+];
 
 fn text_metrics(metrics: TextMetrics) -> Value {
     Value::record(
@@ -839,10 +853,10 @@ fn context_method(c: CanvasRenderingContext2d, key: &str) -> Res {
                 Ok(Value::str("[object CanvasRenderingContext2D]"))
             }))
         }
-        // Behind Chromium's experimental web platform features, off in the
-        // shipping browser.
+        // Members the pinned Chrome 147 does not expose with default flags
+        // (see `NOT_IN_CHROME_TEXT_METRICS`).
         "beginLayer" | "endLayer" => {
-            return Err(Throw::unsupported(format!("chromium-experimental:{key}")))
+            return Err(Throw::unsupported(format!("not-in-chrome:{CONTEXT}.{key}")))
         }
         other => return Err(Throw::unsupported(format!("surface:{CONTEXT}.{other}"))),
     };

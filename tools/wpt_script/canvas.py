@@ -473,15 +473,34 @@ def clean(text: str) -> str:
     return re.sub(r"[\t\r\n]+", " ", text)
 
 
+def chromium_failures() -> set[tuple[str, str]]:
+    """(page, subtest) pairs the pinned Chromium also fails: its
+    `-expected.txt` baselines and failing `TestExpectations` lines, as the
+    ledger records them. Not a recording of Chrome."""
+    failing = set()
+    data = json.loads(LEDGER.read_text(encoding="utf-8"))
+    for page in data["pages"]:
+        for name, status in (page.get("baseline") or {}).items():
+            if status != "PASS":
+                failing.add((page["file"], name))
+        for line in page.get("test_expectations") or []:
+            if "Failure" in line and "[ Mac ]" not in line and "[ Win ]" not in line:
+                failing.add((page["file"], "*"))
+    return failing
+
+
 def summary(lines: list[str]) -> str:
     pages: dict[str, list[str]] = collections.defaultdict(list)
     subtests = collections.Counter()
     reasons = collections.Counter()
+    chromium = chromium_failures()
     for line in lines:
         page, name, status, reason = line.split("\t")
+        if status == "FAIL" and ((page, name) in chromium or (page, "*") in chromium):
+            status = "FAIL(chromium-too)"
         pages[page].append(status)
         subtests[status] += 1
-        if status in ("UNSUPPORTED", "FAIL", "NOSUBTEST"):
+        if status in ("UNSUPPORTED", "FAIL", "FAIL(chromium-too)", "NOSUBTEST"):
             key = reason.split(":", 2)[:2] if status == "UNSUPPORTED" else [reason[:60]]
             reasons[(status, ":".join(key))] += 1
     passing = sum(1 for s in pages.values() if all(x == "PASS" for x in s))

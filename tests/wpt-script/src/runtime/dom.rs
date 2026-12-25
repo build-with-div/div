@@ -60,6 +60,13 @@ impl Rt {
                     .map_err(|error| dom_error("element.remove", error))?;
                 Ok(Value::Undefined)
             })),
+            "getAttribute" => Ok(Value::function("getAttribute", move |rt, _, args| {
+                let name = rt.to_string(&args.first().cloned().unwrap_or_default())?;
+                Ok(element
+                    .get_attribute(&name.to_ascii_lowercase())
+                    .map_err(|error| dom_error("element.getAttribute", error))?
+                    .map_or(Value::Null, |value| Value::str(&value)))
+            })),
             "setAttribute" => Ok(Value::function("setAttribute", move |rt, _, args| {
                 let name = rt.to_string(&args.first().cloned().unwrap_or_default())?;
                 let value = rt.to_string(&args.get(1).cloned().unwrap_or_default())?;
