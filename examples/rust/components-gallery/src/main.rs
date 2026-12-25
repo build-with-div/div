@@ -10,22 +10,19 @@
 //! renders `components-gallery.png` headlessly.
 
 mod alert;
+mod alert_dialog;
 mod avatar;
+mod dialog;
 mod dropdown_menu;
-mod select;
-mod skeleton;
 mod progress;
+mod radio_group;
+mod select;
+mod sheet;
+mod skeleton;
 mod table;
 mod textarea;
 mod toast;
 mod tooltip;
-mod radio_group;
-mod tooltip;
-mod alert_dialog;
-mod avatar;
-mod dialog;
-mod sheet;
-mod textarea;
 
 use div::prelude::*;
 use div_components::primitives::{
@@ -94,18 +91,17 @@ fn panel(theme: Theme, name: &'static str) -> ViewNode {
                 {section("Switch", switches())}
                 {section("Tabs", tabs())}
                 {section("Card and Separator", card())}
-                {section("Alert", alert::section())}
-                {section("Skeleton", skeleton::section())}
-                {section("Progress", progress::section())}
                 {section("Textarea", textarea::section())}
                 {section("Avatar", avatar::section())}
                 {section("Table", table::section())}
+                {section("Alert", alert::section())}
                 {section("Dropdown Menu", dropdown_menu::section())}
                 {section("Select", select::section())}
+                {section("Skeleton", skeleton::section())}
                 {section("Tooltip", tooltip::section())}
                 {section("Toast", toast::section())}
+                {section("Progress", progress::section())}
                 {section("Radio Group", radio_group::section())}
-                {section("Tooltip", tooltip::section())}
                 {section("Dialog", dialog::section())}
                 {section("Alert Dialog", alert_dialog::section())}
                 {section("Sheet", sheet::section())}
@@ -396,6 +392,8 @@ mod tests {
             assert!(text.contains(expected), "{expected:?} in {text:?}");
         }
         for slot in [
+            "Light",
+            "Dark",
             "button",
             "badge",
             "input",
@@ -405,14 +403,14 @@ mod tests {
             "card",
             "separator",
             "label",
-            "alert",
-            "alert-title",
-            "alert-description",
             "textarea",
             "avatar",
             "avatar-image",
             "avatar-group-count",
             "table",
+            "alert",
+            "alert-title",
+            "alert-description",
             "skeleton",
             "progress",
             "radio-group",
@@ -455,19 +453,39 @@ mod tests {
         }
     }
 
+    fn first_slot(element: &Element, slot: &str) -> Option<Element> {
+        if element.get_attribute("data-slot").unwrap().as_deref() == Some(slot) {
+            return Some(element.clone());
+        }
+        let mut child = element.first_child().unwrap();
+        while let Some(node) = child {
+            if let Some(found) = first_slot(&node, slot) {
+                return Some(found);
+            }
+            child = node.next_sibling().unwrap();
+        }
+        None
+    }
+
+    fn text_slots(element: &Element) -> Vec<String> {
+        let mut slots = Vec::new();
+        if let Some(slot) = element.get_attribute("data-slot").unwrap() {
+            slots.push(slot);
+        }
+        let mut child = element.first_child().unwrap();
+        while let Some(node) = child {
+            slots.extend(text_slots(&node));
+            child = node.next_sibling().unwrap();
+        }
+        slots
+    }
+
     /// The dropdown menu's trigger opens the menu over the page from the
     /// keyboard, and choosing an item closes it and runs the item's action.
     /// (The keyboard, because Div places fixed boxes wrongly on a scrolled
     /// page, and the menus are below the first screen.)
     #[test]
     fn the_dropdown_menu_opens_and_chooses() {
-    /// Hovering the tooltip demo's trigger shows "Add to library".
-    #[test]
-    fn hovering_shows_the_tooltip() {
-    /// The profile dialog opens from its trigger over a backdrop, and its
-    /// cancel button closes it.
-    #[test]
-    fn the_profile_dialog_opens_and_cancels() {
         let mut app =
             HeadlessApp::new(ViewportMetrics::from_logical_size(SIZE.0, SIZE.1, 1.0).unwrap())
                 .unwrap();
@@ -500,6 +518,40 @@ mod tests {
     /// Enter chooses it and shows it in the trigger.
     #[test]
     fn the_select_opens_and_chooses() {
+        let mut app =
+            HeadlessApp::new(ViewportMetrics::from_logical_size(SIZE.0, SIZE.1, 1.0).unwrap())
+                .unwrap();
+        app.mount(application_view).unwrap();
+        let document = app.document().clone();
+        document.update_all().unwrap();
+        let enter = || {
+            for kind in [KeyEventType::Down, KeyEventType::Up] {
+                document
+                    .dispatch_key(kind, div::Key::Enter, Modifiers::NONE, false)
+                    .unwrap();
+            }
+            document.update_all().unwrap();
+        };
+        let trigger = first_slot(&document.body(), "select-trigger").expect("a select");
+        assert_eq!(trigger.text_content().unwrap(), "Theme");
+        trigger.focus().unwrap();
+        enter();
+        let item = first_slot(&document.body(), "select-item").expect("an open list");
+        assert!(item.has_focus().unwrap(), "the first option takes focus");
+        enter();
+        assert!(first_slot(&document.body(), "select-content").is_none());
+        assert_eq!(trigger.text_content().unwrap(), "Light");
+    }
+
+    /// Hovering the tooltip demo's trigger shows "Add to library".
+    #[test]
+    fn hovering_shows_the_tooltip() {
+        let mut app =
+            HeadlessApp::new(ViewportMetrics::from_logical_size(SIZE.0, SIZE.1, 1.0).unwrap())
+                .unwrap();
+        app.mount(application_view).unwrap();
+        let document = app.document().clone();
+        document.update_all().unwrap();
         let trigger = slot_with_text(&document.body(), "button", "Hover").expect("the trigger");
         // The section is below the fold.
         trigger
@@ -556,35 +608,6 @@ mod tests {
         app.mount(application_view).unwrap();
         let document = app.document().clone();
         document.update_all().unwrap();
-        let enter = || {
-            for kind in [KeyEventType::Down, KeyEventType::Up] {
-                document
-                    .dispatch_key(kind, div::Key::Enter, Modifiers::NONE, false)
-        let trigger = first_slot(&document.body(), "dialog-trigger").expect("a trigger");
-        let content = first_slot(&document.body(), "dialog-content").expect("a dialog");
-        // Pressed from the keyboard: Div reports and hit-tests a fixed box
-        // in a scrolled page off by the scroll distance (an engine gap), and
-        // these buttons sit below the fold.
-        let press = |element: &Element| {
-            element.focus().unwrap();
-            let enter = Some("\r");
-            document
-                .dispatch_key_input(KeyEventType::Down, 13, enter, enter, Modifiers::NONE)
-                .unwrap();
-            document
-                .dispatch_key_input(KeyEventType::Up, 13, enter, None, Modifiers::NONE)
-                .unwrap();
-            document.update_all().unwrap();
-        };
-        let trigger = first_slot(&document.body(), "select-trigger").expect("a select");
-        assert_eq!(trigger.text_content().unwrap(), "Theme");
-        trigger.focus().unwrap();
-        enter();
-        let item = first_slot(&document.body(), "select-item").expect("an open list");
-        assert!(item.has_focus().unwrap(), "the first option takes focus");
-        enter();
-        assert!(first_slot(&document.body(), "select-content").is_none());
-        assert_eq!(trigger.text_content().unwrap(), "Light");
         let mut buttons = Vec::new();
         all_with_text(&document.body(), "button", "Default", &mut buttons);
         // The button section has a "Default" variant and a "Default" size;
@@ -624,6 +647,39 @@ mod tests {
         while let Some(node) = child {
             all_with_text(&node, slot, text, found);
             child = node.next_sibling().unwrap();
+        }
+    }
+
+    /// The profile dialog opens from its trigger over a backdrop, and its
+    /// cancel button closes it.
+    #[test]
+    fn the_profile_dialog_opens_and_cancels() {
+        let mut app =
+            HeadlessApp::new(ViewportMetrics::from_logical_size(SIZE.0, SIZE.1, 1.0).unwrap())
+                .unwrap();
+        app.mount(application_view).unwrap();
+        let document = app.document().clone();
+        document.update_all().unwrap();
+        let trigger = first_slot(&document.body(), "dialog-trigger").expect("a trigger");
+        let content = first_slot(&document.body(), "dialog-content").expect("a dialog");
+        let press = |element: &Element| {
+            element
+                .scroll_into_view(div::ScrollIntoViewOptions::default())
+                .unwrap();
+            document.update_all().unwrap();
+            let rect = element.bounding_rect().unwrap().expect("a box");
+            let (x, y) = (rect.x + rect.width / 2.0, rect.y + rect.height / 2.0);
+            for kind in [
+                MouseEventType::Move,
+                MouseEventType::Down,
+                MouseEventType::Up,
+            ] {
+                document
+                    .dispatch_mouse_event(kind, x, y, MouseButton::Main, Modifiers::NONE)
+                    .unwrap();
+            }
+            document.update_all().unwrap();
+        };
         press(&trigger);
         assert!(content.backdrop_style().unwrap().is_some(), "open");
         let cancel = first_slot(&content, "dialog-close").expect("a cancel button");
@@ -690,32 +746,5 @@ mod tests {
                 escape();
             }
         }
-    }
-
-    fn first_slot(element: &Element, slot: &str) -> Option<Element> {
-        if element.get_attribute("data-slot").unwrap().as_deref() == Some(slot) {
-            return Some(element.clone());
-        }
-        let mut child = element.first_child().unwrap();
-        while let Some(node) = child {
-            if let Some(found) = first_slot(&node, slot) {
-                return Some(found);
-            }
-            child = node.next_sibling().unwrap();
-        }
-        None
-    }
-
-    fn text_slots(element: &Element) -> Vec<String> {
-        let mut slots = Vec::new();
-        if let Some(slot) = element.get_attribute("data-slot").unwrap() {
-            slots.push(slot);
-        }
-        let mut child = element.first_child().unwrap();
-        while let Some(node) = child {
-            slots.extend(text_slots(&node));
-            child = node.next_sibling().unwrap();
-        }
-        slots
     }
 }

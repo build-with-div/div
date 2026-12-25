@@ -14,18 +14,18 @@ mod button;
 mod card;
 mod checkbox;
 mod css;
-mod dropdown_menu;
 mod dialog;
+mod dropdown_menu;
 pub mod fonts;
 mod input;
 mod label;
 pub mod primitives;
-mod select;
 mod progress;
 mod radio_group;
+mod select;
 mod separator;
-mod skeleton;
 mod sheet;
+mod skeleton;
 mod states;
 mod switch;
 mod table;
@@ -40,6 +40,7 @@ mod tooltip;
 pub use alert::{
     Alert, AlertDescription, AlertDescriptionProps, AlertProps, AlertTitle, AlertTitleProps,
     AlertVariant,
+};
 pub use alert_dialog::{
     AlertDialog, AlertDialogAction, AlertDialogActionProps, AlertDialogCancel,
     AlertDialogCancelProps, AlertDialogContent, AlertDialogContentProps, AlertDialogDescription,
@@ -60,6 +61,11 @@ pub use card::{
     CardTitle, CardTitleProps,
 };
 pub use checkbox::{Checkbox, CheckboxProps};
+pub use dialog::{
+    Dialog, DialogClose, DialogCloseProps, DialogContent, DialogContentProps, DialogDescription,
+    DialogDescriptionProps, DialogFooter, DialogFooterProps, DialogHeader, DialogHeaderProps,
+    DialogProps, DialogTitle, DialogTitleProps, DialogTrigger, DialogTriggerProps,
+};
 pub use dropdown_menu::{
     DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuCheckboxItemProps, DropdownMenuContent,
     DropdownMenuContentProps, DropdownMenuGroup, DropdownMenuGroupProps, DropdownMenuItem,
@@ -67,29 +73,25 @@ pub use dropdown_menu::{
     DropdownMenuProps, DropdownMenuRadioGroup, DropdownMenuRadioGroupProps, DropdownMenuRadioItem,
     DropdownMenuRadioItemProps, DropdownMenuSeparator, DropdownMenuSeparatorProps,
     DropdownMenuShortcut, DropdownMenuShortcutProps, DropdownMenuTrigger, DropdownMenuTriggerProps,
-pub use dialog::{
-    Dialog, DialogClose, DialogCloseProps, DialogContent, DialogContentProps, DialogDescription,
-    DialogDescriptionProps, DialogFooter, DialogFooterProps, DialogHeader, DialogHeaderProps,
-    DialogProps, DialogTitle, DialogTitleProps, DialogTrigger, DialogTriggerProps,
 };
 pub use fonts::register_fonts;
 pub use input::{Input, InputProps};
 pub use label::{Label, LabelProps};
+pub use progress::{Progress, ProgressProps};
+pub use radio_group::{RadioGroup, RadioGroupItem, RadioGroupItemProps, RadioGroupProps};
 pub use select::{
     Select, SelectContent, SelectContentProps, SelectGroup, SelectGroupProps, SelectItem,
     SelectItemProps, SelectLabel, SelectLabelProps, SelectProps, SelectSeparator,
     SelectSeparatorProps, SelectSize, SelectTrigger, SelectTriggerProps, SelectValue,
     SelectValueProps,
 };
-pub use progress::{Progress, ProgressProps};
-pub use radio_group::{RadioGroup, RadioGroupItem, RadioGroupItemProps, RadioGroupProps};
 pub use separator::{Orientation, Separator, SeparatorProps};
-pub use skeleton::{Skeleton, SkeletonProps};
 pub use sheet::{
     Sheet, SheetClose, SheetCloseProps, SheetContent, SheetContentProps, SheetDescription,
     SheetDescriptionProps, SheetFooter, SheetFooterProps, SheetHeader, SheetHeaderProps,
     SheetProps, SheetSide, SheetTitle, SheetTitleProps, SheetTrigger, SheetTriggerProps,
 };
+pub use skeleton::{Skeleton, SkeletonProps};
 pub use switch::{Switch, SwitchProps, SwitchSize};
 pub use table::{
     Table, TableBody, TableBodyProps, TableCaption, TableCaptionProps, TableCell, TableCellProps,
