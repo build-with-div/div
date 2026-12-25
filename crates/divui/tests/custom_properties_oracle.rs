@@ -7,7 +7,7 @@
 //! Chromium's `getComputedStyle` for every element with an `id`: the
 //! standard probes and every custom property the case names. This test
 //! compiles the sheet with `stylesheet!`, builds the same tree and requires
-//! the same values, outside the named gaps.
+//! the same values.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -75,32 +75,6 @@ fn sheets() -> Vec<(&'static str, &'static StyleSheet)> {
         ("wide-keywords", &*wide_keywords::SHEET),
     ]
 }
-
-/// Values where Div differs from Chromium: (case, element, probe, reason).
-/// Each must still differ, so a fix removes its entry. None comes from
-/// custom properties or `var()`: each substituted value is the text
-/// Chromium substitutes, and Div's grammar for the property rejects it, as
-/// it rejects the same text written directly.
-const GAPS: &[(&str, &str, &str, &str)] = &[
-    (
-        "shorthands",
-        "s5",
-        "margin-top",
-        "`calc()` over lengths in margins waits for calc() PR 2",
-    ),
-    (
-        "shorthands",
-        "s5",
-        "padding-left",
-        "`calc()` over lengths in padding waits for calc() PR 2",
-    ),
-    (
-        "token-merging",
-        "m2",
-        "margin-left",
-        "`calc()` over lengths in margins waits for calc() PR 2",
-    ),
-];
 
 fn fixtures() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fidelity/fixtures/custom-properties-v1")
@@ -300,38 +274,22 @@ fn custom_properties_compute_as_chromium_computes_them() {
                 compared += 1;
                 let (same, div) = probe(&style, probe_name, value);
                 if !same {
-                    differences.push((
-                        name,
-                        id.clone(),
-                        probe_name.clone(),
-                        format!("Chromium {value:?}, Div {div}"),
+                    differences.push(format!(
+                        "{name} #{id} {probe_name}: Chromium {value:?}, Div {div}"
                     ));
                 }
             }
         }
     }
-    let unexpected: Vec<_> = differences
-        .iter()
-        .filter(|(case, id, probe, _)| {
-            !GAPS
-                .iter()
-                .any(|gap| gap.0 == *case && gap.1 == id && gap.2 == probe)
-        })
-        .map(|(case, id, probe, what)| format!("{case} #{id} {probe}: {what}"))
-        .collect();
     assert!(
-        unexpected.is_empty(),
-        "{} differences outside the named gaps:\n{}",
-        unexpected.len(),
-        unexpected.join("\n")
+        differences.is_empty(),
+        "{} differences from Chromium:
+{}",
+        differences.len(),
+        differences.join(
+            "
+"
+        )
     );
-    for (case, id, probe, reason) in GAPS {
-        assert!(
-            differences.iter().any(|difference| difference.0 == *case
-                && difference.1 == *id
-                && difference.2 == *probe),
-            "{case} #{id} {probe} is a named gap ({reason}) but now agrees with Chromium"
-        );
-    }
     assert!(compared > 0);
 }
