@@ -1,7 +1,7 @@
 {
  "chromium": "147.0.7727.50",
  "chromeSha256": "0ba87684df0afc11faaea40ac57bd2f1d68b67191443b38215a36b90e6f08848",
- "casesSha256": "337a03011e2c7d0301c184819977cb6bf49e0ad7f8aba00e1ef89ec46a27416f",
+ "casesSha256": "f61ad63be354df0dfda82efd2d5fb79ff4413e3433a18b2a7af2185e4a88f7e4",
  "trees": {
   "headings": [
    {
@@ -6546,7 +6546,7 @@
     "id": "src",
     "name": "",
     "properties": {
-     "url": "file:///tmp/tmpazr2xy4s/missing.png"
+     "url": "file:///tmp/tmp82x9qu51/missing.png"
     }
    },
    {
@@ -10309,6 +10309,93 @@
      {
       "role": "StaticText",
       "name": "Save "
+     }
+    ]
+   }
+  ],
+  "canvas_fallback": [
+   {
+    "role": "Canvas",
+    "id": "board",
+    "name": "Board",
+    "children": [
+     {
+      "role": "button",
+      "id": "play",
+      "name": "Play",
+      "properties": {
+       "focusable": true,
+       "focused": true,
+       "invalid": "false"
+      },
+      "children": [
+       {
+        "role": "StaticText",
+        "name": "Play"
+       }
+      ]
+     },
+     {
+      "role": "link",
+      "id": "rules",
+      "name": "Rules",
+      "properties": {
+       "focusable": true,
+       "url": "PAGE#rules"
+      },
+      "children": [
+       {
+        "role": "StaticText",
+        "name": "Rules"
+       }
+      ]
+     },
+     {
+      "role": "paragraph",
+      "name": "",
+      "children": [
+       {
+        "role": "StaticText",
+        "name": "Three in a row wins."
+       }
+      ]
+     },
+     {
+      "role": "checkbox",
+      "id": "sound",
+      "name": "Sound",
+      "properties": {
+       "checked": "false",
+       "focusable": true,
+       "invalid": "false"
+      }
+     },
+     {
+      "role": "gridcell",
+      "id": "cell",
+      "name": "X",
+      "properties": {
+       "focusable": true,
+       "readonly": false,
+       "required": false
+      },
+      "children": [
+       {
+        "role": "StaticText",
+        "name": "X"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "role": "Canvas",
+    "id": "plain",
+    "name": "",
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "Your browser has no canvas."
      }
     ]
    }

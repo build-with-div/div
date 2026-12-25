@@ -350,9 +350,19 @@ fn gallery(first: usize, themes: Themes) -> ViewNode {
     }
 }
 
-/// The component list, and the theme switch above it, in the light theme.
+/// The sidebar's theme: dark while only the dark panel shows, else light.
+/// Inside a view it follows the switch.
+fn sidebar_theme(shown: Signal<Themes>) -> Theme {
+    if shown.get() == Themes::Dark {
+        Theme::DARK
+    } else {
+        Theme::LIGHT
+    }
+}
+
+/// The component list, and the theme switch above it, in the theme of
+/// [`sidebar_theme`].
 fn sidebar(chosen: Signal<usize>, shown: Signal<Themes>) -> ViewNode {
-    let theme = Theme::LIGHT;
     let themes = [
         (Themes::Both, "Both"),
         (Themes::Light, "Light"),
@@ -363,6 +373,7 @@ fn sidebar(chosen: Signal<usize>, shown: Signal<Themes>) -> ViewNode {
         nav_button(
             name,
             "gallery-theme",
+            shown,
             move || shown.get() == themes,
             move || shown.set(themes),
         )
@@ -375,6 +386,7 @@ fn sidebar(chosen: Signal<usize>, shown: Signal<Themes>) -> ViewNode {
             nav_button(
                 entry.name,
                 "gallery-nav-item",
+                shown,
                 move || chosen.get() == index,
                 move || chosen.set(index),
             )
@@ -389,15 +401,15 @@ fn sidebar(chosen: Signal<usize>, shown: Signal<Themes>) -> ViewNode {
             style:gap="2px"
             style:padding="16px 8px"
             style:overflow-y="auto"
-            style:background-color={theme.muted.color()}
-            style:color={theme.foreground.color()}
+            style:background-color={sidebar_theme(shown).muted.color()}
+            style:color={sidebar_theme(shown).foreground.color()}
         >
             <div style:display="flex" style:gap="2px" style:padding-bottom="12px">{themes}</div>
             <div
                 style:padding="0px 8px 4px"
                 style:font-size="12px"
                 style:font-weight="500"
-                style:color={theme.muted_foreground.color()}
+                style:color={sidebar_theme(shown).muted_foreground.color()}
             >
                 "Components"
             </div>
@@ -410,10 +422,10 @@ fn sidebar(chosen: Signal<usize>, shown: Signal<Themes>) -> ViewNode {
 fn nav_button(
     name: &'static str,
     slot: &'static str,
+    shown: Signal<Themes>,
     active: impl Fn() -> bool + Copy + 'static,
     choose: impl Fn() + 'static,
 ) -> ViewNode {
-    let theme = Theme::LIGHT;
     view! {
         <button
             data-slot={slot}
@@ -428,9 +440,9 @@ fn nav_button(
             style:font-family="Geist"
             style:font-size="14px"
             style:line-height="20px"
-            style:color={theme.foreground.color()}
+            style:color={sidebar_theme(shown).foreground.color()}
             style:background-color={if active() {
-                theme.background.color()
+                sidebar_theme(shown).background.color()
             } else {
                 Color::TRANSPARENT
             }}
@@ -1440,10 +1452,29 @@ mod tests {
             .scroll_into_view(div::ScrollIntoViewOptions::default())
             .unwrap();
         document.update_all().unwrap();
+        let sidebar = themes[0]
+            .parent()
+            .unwrap()
+            .unwrap()
+            .parent()
+            .unwrap()
+            .unwrap();
+        let background = |element: &Element| element.computed_style().unwrap().background_color;
+        assert_eq!(background(&sidebar), Theme::LIGHT.muted.color());
         click(&document, &themes[2]);
         assert!(!shows(&panels[0]) && shows(&panels[1]), "Dark only");
+        assert_eq!(
+            background(&sidebar),
+            Theme::DARK.muted.color(),
+            "the sidebar turns dark"
+        );
+        assert_eq!(
+            themes[2].computed_style().unwrap().color,
+            Theme::DARK.foreground.color()
+        );
         click(&document, &themes[1]);
         assert!(shows(&panels[0]) && !shows(&panels[1]), "Light only");
+        assert_eq!(background(&sidebar), Theme::LIGHT.muted.color());
     }
 
     /// Clicking a button updates the count below the buttons.

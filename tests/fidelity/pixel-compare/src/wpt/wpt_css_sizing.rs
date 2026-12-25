@@ -245381,7 +245381,6 @@ fn css_sizing_replaced_aspect_ratio_stretch_fit_001(
         }),
     );
     doc.set_style(n2, RendererStyleValue::ListStyleType(ListStyleType::None));
-    doc.set_style(n2, RendererStyleValue::Width(Length::stretch()));
     doc.set_style(n2, RendererStyleValue::Display(Display::InlineBlock));
     doc.set_node_state(
         n2,
@@ -245525,7 +245524,6 @@ fn css_sizing_replaced_aspect_ratio_stretch_fit_002(
         }),
     );
     doc.set_style(n2, RendererStyleValue::ListStyleType(ListStyleType::None));
-    doc.set_style(n2, RendererStyleValue::Width(Length::stretch()));
     doc.set_style(n2, RendererStyleValue::Display(Display::InlineBlock));
     doc.set_node_state(
         n2,

@@ -100,6 +100,20 @@ unchanged. They have no Windows capture yet (`AWAITING_CAPTURE`), and no AMD
 capture: their canvases are not in `cpu-classes.json`, which is an
 assumption until a capture on an AMD runner confirms it.
 
+The nine traces that had a Linux capture only (`draw-image-basic`,
+`-canvas`, `-quality`, `-shadow`, `-transform`, `gradient-conic-more`,
+`pattern-basic`, `pattern-sources` and `text-kerning-spacing`) were captured
+on Windows on 25 December 2026, locally on Windows 11 (Intel class,
+`5fc0454d9f4c2325`), with the pinned `chrome-win64` build after the text
+raster pin check. Two captures were byte-identical, and no earlier Windows
+entry or bitmap changed. On Windows 7 canvases differ from Div, all by 1 in
+one channel, and all already named for Linux: `draw-image-shadow.s` (43 of
+4500 pixels) and `pattern-sources.psh` (248 of 2400) as the drop-shadow layer
+gap, and five `gradient-conic-more` canvases (1, 5, 7, 5 and 1 of 1536) as
+the OKLab stop gap. `text-kerning-spacing` matches on Windows, including
+`spaced-scaled`. No trace now waits for a capture (`AWAITING_CAPTURE` is
+empty); the AMD class of these nine is still unmeasured.
+
 ## CPU classes
 
 Pinned Chromium's own pixels differ between Intel and AMD CPUs on three

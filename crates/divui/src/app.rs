@@ -631,6 +631,19 @@ impl div_platform::PlatformApplication for App {
             PlatformEvent::SystemPreferencesChanged(preferences) => {
                 apply_system_preferences(&self.document, *preferences)
             }
+            PlatformEvent::ScreenArea {
+                x,
+                y,
+                width,
+                height,
+            } => self
+                .document
+                .set_popup_screen(Some(crate::native_popup::Place {
+                    x: *x,
+                    y: *y,
+                    width: *width,
+                    height: *height,
+                })),
             PlatformEvent::FileDragMoved { x, y } => {
                 self.file_drag.point = (*x, *y);
                 if self.file_drag.hovered.is_empty() {
@@ -799,6 +812,7 @@ impl div_platform::PlatformApplication for App {
 
     fn is_animating(&self) -> bool {
         self.document.is_animating().unwrap_or(false)
+            || self.document.is_spinning()
             || self.document.has_animation_frame_callbacks()
             || self.document.has_pending_resize_observations()
             || self.document.has_pending_media_query_report()
@@ -813,6 +827,34 @@ impl div_platform::PlatformApplication for App {
                 .document
                 .with_engine(|engine| engine.has_uncommitted_canvas_frames())
                 .unwrap_or(false)
+    }
+
+    fn popup_frames(&mut self) -> Result<Option<Vec<div_platform::PopupFrame>>, String> {
+        let Some(popups) = self
+            .document
+            .popup_windows()
+            .map_err(|error| error.to_string())?
+        else {
+            return Ok(None);
+        };
+        Ok(Some(
+            popups
+                .into_iter()
+                .map(|(id, place, bitmap)| div_platform::PopupFrame {
+                    id,
+                    x: place.x,
+                    y: place.y,
+                    frame: div_platform::SoftwareFrame {
+                        viewport: bitmap.viewport,
+                        width: bitmap.width,
+                        height: bitmap.height,
+                        stride: bitmap.stride,
+                        pixels: bitmap.pixels,
+                        damage: None,
+                    },
+                })
+                .collect(),
+        ))
     }
 
     fn cursor_icon(&mut self, x: f32, y: f32) -> Result<div_platform::CursorIcon, String> {

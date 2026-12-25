@@ -46,6 +46,10 @@ mod keyboard_scroll;
 mod native_pickers;
 pub use native_pickers::{day_date, day_number, week_of_year, RangeMove, SelectRow};
 mod cursor_auto;
+mod search_field;
+mod details_summary;
+mod inert_attribute;
+mod find_text;
 mod links;
 mod match_media;
 mod node_tree;
@@ -918,6 +922,21 @@ impl Engine {
         self.dirty_generations.compositing += 1;
     }
 
+    /// Select a desktop mouse or no pointing device for the native theme and media queries.
+    /// This does not discard injected pointer events.
+    pub fn set_mouse_available(&mut self, available: bool) {
+        if self.document.mouse_available() == available {
+            return;
+        }
+        self.document.set_mouse_available(available);
+        self.note_media_change();
+        self.dirty.paint = true;
+        self.dirty.compositing = true;
+        self.paint_changes.unattributed = true;
+        self.dirty_generations.paint += 1;
+        self.dirty_generations.compositing += 1;
+    }
+
     fn recompute_authored_styles(&mut self) -> Result<(), EngineError> {
         let roots: Vec<_> = self
             .slots
@@ -952,6 +971,7 @@ impl Engine {
             let mut first_summary_seen = false;
             let children: Vec<_> = self.document.children(details).collect();
             for child in children {
+                if self.is_generated_child(child) { continue; }
                 if self.document.node(child).tag == ElementTag::Summary && !first_summary_seen {
                     first_summary_seen = true;
                     continue;
