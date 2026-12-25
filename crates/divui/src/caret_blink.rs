@@ -110,7 +110,12 @@ mod tests {
 
         // A selection has no caret, and neither has a field without the focus.
         document
-            .dispatch_key(crate::KeyEventType::Down, 65, Some("a"), crate::Modifiers::CTRL)
+            .dispatch_key(
+                crate::KeyEventType::Down,
+                crate::Key::Char('a'),
+                crate::Modifiers::CTRL,
+                false,
+            )
             .unwrap();
         assert_eq!(blink.advance(&document, at(1700), interval), None);
         field.blur().unwrap();

@@ -139,6 +139,10 @@ impl AppBuilder {
                 all(feature = "windows", target_os = "windows")
             ))]
             rendered_generations: Cell::new(None),
+            #[cfg(any(
+                all(feature = "linux", target_os = "linux"),
+                all(feature = "windows", target_os = "windows")
+            ))]
             caret_blink: Default::default(),
             #[cfg(any(
                 all(feature = "linux", target_os = "linux"),
@@ -315,6 +319,10 @@ impl App {
                 all(feature = "windows", target_os = "windows")
             ))]
             rendered_generations: Cell::new(None),
+            #[cfg(any(
+                all(feature = "linux", target_os = "linux"),
+                all(feature = "windows", target_os = "windows")
+            ))]
             caret_blink: Default::default(),
             #[cfg(any(
                 all(feature = "linux", target_os = "linux"),
@@ -842,6 +850,10 @@ impl HeadlessApp {
                     all(feature = "windows", target_os = "windows")
                 ))]
                 rendered_generations: Cell::new(None),
+                #[cfg(any(
+                    all(feature = "linux", target_os = "linux"),
+                    all(feature = "windows", target_os = "windows")
+                ))]
                 caret_blink: Default::default(),
                 #[cfg(any(
                     all(feature = "linux", target_os = "linux"),
