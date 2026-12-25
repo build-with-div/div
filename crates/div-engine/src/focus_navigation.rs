@@ -181,6 +181,7 @@ impl Engine {
         let Some(bounds) = self.node_bounds(node) else {
             return Ok(false);
         };
+        let (x, y) = self.device_point(x, y);
         let (local_x, local_y) = (x - bounds.x, y - bounds.y);
         let border = fragment.border;
         let in_padding_box = local_x >= border.left.to_f32()

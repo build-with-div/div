@@ -101,6 +101,35 @@ impl SceneSnapshot {
         }
     }
 
+    /// Report this scene's viewport, raster configuration and damage in the
+    /// caller's terms when the recording is in the device pixels of a scaled
+    /// display (RFC 0011). Replay and physical damage keep the recording's
+    /// own viewport, and [`Self::fragments`] keep the layout's units.
+    #[doc(hidden)]
+    pub fn with_presentation(
+        mut self,
+        viewport: ViewportMetrics,
+        raster_configuration: RasterConfiguration,
+    ) -> Self {
+        let recorded = self.picture.viewport.device_scale_factor();
+        let scale = (viewport.device_scale_factor() / recorded) as f32;
+        if scale != 1.0 {
+            self.logical_damage = self
+                .logical_damage
+                .iter()
+                .map(|rect| SceneRect {
+                    x: rect.x / scale,
+                    y: rect.y / scale,
+                    width: rect.width / scale,
+                    height: rect.height / scale,
+                })
+                .collect();
+        }
+        self.viewport = viewport;
+        self.raster_configuration = raster_configuration;
+        self
+    }
+
     /// Publish explicitly requested diagnostic draw partitions from the same
     /// canonical walk. Static replay and dynamic layer admission remain separate
     /// unqualified gates; the ordinary presenter still uses the canonical picture.
@@ -197,7 +226,7 @@ impl SceneSnapshot {
                             width,
                             height,
                         },
-                        self.viewport,
+                        self.picture.viewport,
                     )
                 })
                 .collect(),
@@ -225,7 +254,7 @@ impl SceneSnapshot {
     /// when the same scene is embedded or replayed more than once.
     pub fn replay(&self, canvas: &Canvas) {
         let save_count = canvas.save();
-        let scale = self.viewport.device_scale_factor() as f32;
+        let scale = self.picture.viewport.device_scale_factor() as f32;
         canvas.scale((scale, scale));
         canvas.draw_picture(&self.picture.picture, None, None);
         canvas.restore_to_count(save_count);

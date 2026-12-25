@@ -89,6 +89,8 @@ pub struct RasterConfiguration {
     pub gamma_milli: u16,
     /// Surface contrast encoded in thousandths (200 means 0.2).
     pub contrast_milli: u16,
+    /// [`Self::display_scale`] as `f64` bits; zero is a scale of 1.
+    display_scale_bits: u64,
 }
 
 impl RasterConfiguration {
@@ -101,6 +103,7 @@ impl RasterConfiguration {
             pixel_geometry: RasterPixelGeometry::RgbHorizontal,
             gamma_milli: 1200,
             contrast_milli: 200,
+            display_scale_bits: 0,
         }
     }
 
@@ -127,6 +130,7 @@ impl RasterConfiguration {
             pixel_geometry: RasterPixelGeometry::RgbHorizontal,
             gamma_milli: 1200,
             contrast_milli: 200,
+            display_scale_bits: 0,
         }
     }
 
@@ -147,6 +151,7 @@ impl RasterConfiguration {
             // 0 selects Skia's sRGB transfer curve (`SK_GAMMA_SRGB`).
             gamma_milli: 0,
             contrast_milli: 1000,
+            display_scale_bits: 0,
         }
     }
 
@@ -158,6 +163,26 @@ impl RasterConfiguration {
         let mut configuration = Self::chromium_linux_lcd();
         configuration.backend = RasterBackend::GaneshGl;
         configuration
+    }
+
+    /// This configuration for content already laid out in the device pixels of
+    /// a display with `scale` device pixels per CSS pixel (RFC 0011). Font
+    /// sizes then no longer show the scale, but hinting depends on it.
+    #[doc(hidden)]
+    pub fn at_display_scale(mut self, scale: f64) -> Self {
+        self.display_scale_bits = if scale == 1.0 { 0 } else { scale.to_bits() };
+        self
+    }
+
+    /// Device pixels per CSS pixel of the display, for content laid out in
+    /// device pixels; 1 for content laid out in CSS pixels.
+    #[doc(hidden)]
+    pub fn display_scale(self) -> f64 {
+        if self.display_scale_bits == 0 {
+            1.0
+        } else {
+            f64::from_bits(self.display_scale_bits)
+        }
     }
 
     pub const fn with_backend(mut self, backend: RasterBackend) -> Self {
@@ -206,6 +231,7 @@ impl Default for RasterConfiguration {
             pixel_geometry: RasterPixelGeometry::Unknown,
             gamma_milli: 1000,
             contrast_milli: 0,
+            display_scale_bits: 0,
         }
     }
 }

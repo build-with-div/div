@@ -7,6 +7,11 @@ use div_style::{
     BorderStyle, BoxSizing, Display, Overflow, RendererStyleValue, Resize, ScrollbarWidth,
     StyleProperty, StyleValue,
 };
+/// Gap `emulated-scale-values` (RFC 0011, item G): the values here for 1.25,
+/// 1.5 and 1.75 were recorded with an emulated scale, which lays out in CSS
+/// pixels. Real zoom rounds to device pixels.
+const WHOLE_SCALES: [f64; 2] = [1.0, 2.0];
+
 const SCALES: [f64; 5] = [1.0, 1.25, 1.5, 1.75, 2.0];
 fn engine(scale: f64) -> Engine {
     Engine::new(ViewportMetrics::from_logical_size(800.0, 600.0, scale).unwrap()).unwrap()
@@ -69,7 +74,7 @@ fn idle(e: &mut Engine, n: NodeHandle, value: RendererStyleValue) {
 }
 #[test]
 fn derived_equal_auto_survives_metadata_replacement_and_flexes_the_owned_box() {
-    for scale in SCALES {
+    for scale in WHOLE_SCALES {
         let mut e = engine(scale);
         let columns = e.create_native_element(ElementTag::Div).unwrap();
         set(

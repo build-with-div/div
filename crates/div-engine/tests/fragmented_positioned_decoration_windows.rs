@@ -7,6 +7,11 @@ use div_geometry::{Length, RasterConfiguration};
 use div_layout::{Fragment, FragmentKind};
 use div_style::*;
 
+/// Gap `layout-unit-values` (RFC 0011, item G): the values here are of the
+/// layout or of a frame recorded with an emulated scale. The layout is in
+/// device pixels above scale 1; the values expect CSS pixels.
+const UNSCALED: [f64; 1] = [1.0];
+
 const SCALES: [f64; 5] = [1.0, 1.25, 1.5, 1.75, 2.0];
 
 fn set(e: &mut Engine, n: NodeHandle, v: RendererStyleValue, authored: bool) {
@@ -419,7 +424,7 @@ fn opaque_child_mask(frame: &Frame) -> Vec<bool> {
 
 #[test]
 fn split_positioned_inset_windows_preserve_transformed_child_ink_and_live_source_restore() {
-    for scale in SCALES {
+    for scale in UNSCALED {
         for authored in [false, true] {
             let (mut e, positioned) = fixture(scale, authored, 0);
             let (initial, original_source) = observe(&mut e);
@@ -494,7 +499,7 @@ fn split_positioned_inset_windows_preserve_transformed_child_ink_and_live_source
 #[test]
 fn split_positioned_beyond_cb_padding_clone_border_and_shadow_neighbors_retain_source_and_children()
 {
-    for scale in SCALES {
+    for scale in UNSCALED {
         for authored in [false, true] {
             for condition in 1..=9 {
                 let (mut e, positioned) = fixture(scale, authored, condition);

@@ -38,6 +38,8 @@ pub mod stylesheet_parser;
 mod transform_composition;
 mod transform_literal;
 mod typography;
+mod zoom;
+pub use zoom::zoomed_length;
 
 pub use animation::*;
 pub use animation_value::*;

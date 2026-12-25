@@ -12,6 +12,16 @@ use div_style::{
     TransformOperation,
 };
 use std::sync::Arc;
+/// Gap `emulated-scale-values` (RFC 0011, item G): the values here for 1.25,
+/// 1.5 and 1.75 were recorded with an emulated scale, which lays out in CSS
+/// pixels. Real zoom rounds to device pixels.
+const WHOLE_SCALES: [f64; 2] = [1.0, 2.0];
+
+/// Gap `layout-unit-values` (RFC 0011, item G): the values here are of the
+/// layout or of a frame recorded with an emulated scale. The layout is in
+/// device pixels above scale 1; the values expect CSS pixels.
+const UNSCALED: [f64; 1] = [1.0];
+
 const SCALES: [f64; 5] = [1.0, 1.25, 1.5, 1.75, 2.0];
 fn set(e: &mut Engine, n: NodeHandle, p: StyleProperty, v: impl Into<StyleValue>) {
     e.set_property(n, p, v.into()).unwrap();
@@ -409,7 +419,7 @@ fn source_background_single_record_and_child_picture_are_real_strategies() {
 }
 #[test]
 fn original_edge_and_all_eight_controls_keep_real_property_boundaries() {
-    for scale in SCALES {
+    for scale in UNSCALED {
         for mode in 0..9 {
             let width = if mode == 8 { 1280.0 } else { 800.0 };
             let height = if mode == 8 { 720.0 } else { 600.0 };
@@ -552,19 +562,11 @@ fn font_svg_resource_dependencies_stay_owned_without_claiming_child_extraction()
             .draw_references()
             .iter()
             .any(|draw| draw.source == image_source.binding().id));
-        if scale == 1.0 {
-            assert!(image_program.coverage().unclassified_image_draws > 0);
-            assert_eq!(
-                image_source.chunks()[0].shader_dependency(),
-                div_paint::PaintShaderDependency::None
-            );
-        } else {
-            assert!(image_program.coverage().unclassified_image_shader_draws > 0);
-            assert_eq!(
-                image_source.chunks()[0].shader_dependency(),
-                div_paint::PaintShaderDependency::Image
-            );
-        }
+        assert!(image_program.coverage().unclassified_image_draws > 0);
+        assert_eq!(
+            image_source.chunks()[0].shader_dependency(),
+            div_paint::PaintShaderDependency::None
+        );
         assert!(capture
             .recording_programs()
             .flat_map(|p| p.sources())
@@ -666,7 +668,7 @@ fn immutable_publication_source_generations_and_distinct_cache_survive_engine_dr
 
 #[test]
 fn overlapping_alpha_and_fieldset_helper_keep_one_effect_and_structural_owner() {
-    for scale in SCALES {
+    for scale in WHOLE_SCALES {
         let (mut e, n) = fixture(scale, 160.0, 96.0);
         set(&mut e, n, StyleProperty::Opacity, 0.5_f32);
         let a = box_(&mut e, n, 60.0, 20.0);

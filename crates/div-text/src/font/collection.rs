@@ -1214,7 +1214,11 @@ fn instantiate_typeface(
         }
     }
     if description.font_optical_sizing == FontOpticalSizing::Auto {
-        axes.insert(u32::from_be_bytes(*b"opsz"), description.size);
+        // One `opsz` unit is one CSS pixel (CSS Fonts 4, "font-optical-sizing"),
+        // also when the size is in the device pixels of a scaled display.
+        let display_scale = description.raster_configuration.display_scale();
+        let css_size = (f64::from(description.size) / display_scale) as f32;
+        axes.insert(u32::from_be_bytes(*b"opsz"), css_size);
     }
     // CSS `font-variation-settings` has precedence over every CSS-derived
     // registered axis, including optical sizing.

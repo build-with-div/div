@@ -23,6 +23,7 @@ mod render;
 mod source_layer_program;
 mod surface_program;
 pub mod text_painter;
+mod theme_zoom;
 
 pub use canvas_frame::canvas_frame;
 pub use content_layer::RecordedContentLayer;

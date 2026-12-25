@@ -51,57 +51,6 @@ const GAPS: &[(Option<&str>, &str, &[usize], &str)] = &[
     // Typing a space into the textarea scrolled off the top reveals the
     // caret, scrolling the root to it; Div edits without revealing.
     (None, "textarea", &[4], "edit-caret-reveal (framework)"),
-    // At 1.25 Chromium's scrollbars are 19 device pixels (15.2 CSS) and
-    // offsets land on device pixels; Div's are 15 CSS pixels with CSS-pixel
-    // offsets (RFC 0011).
-    (
-        Some("1.25"),
-        "root",
-        &[6],
-        "device-scale-scroll-offset (engine)",
-    ),
-    (
-        Some("1.25"),
-        "press_inner",
-        &[4, 5, 6, 7, 8, 9],
-        "device-scale-scroll-offset (engine)",
-    ),
-    (
-        Some("1.25"),
-        "contain",
-        &[1],
-        "device-scale-scroll-offset (engine)",
-    ),
-    (
-        Some("1.25"),
-        "removed_press_target",
-        &[3],
-        "device-scale-scroll-offset (engine)",
-    ),
-    (
-        Some("1.25"),
-        "removed_press_ancestor",
-        &[3],
-        "device-scale-scroll-offset (engine)",
-    ),
-    (
-        Some("1.25"),
-        "hscroll",
-        &[5],
-        "device-scale-scroll-offset (engine)",
-    ),
-    (
-        Some("1.25"),
-        "padded",
-        &[1, 2, 3],
-        "device-scale-scroll-offset (engine)",
-    ),
-    (
-        Some("1.25"),
-        "modifiers",
-        &[3],
-        "device-scale-scroll-offset (engine)",
-    ),
 ];
 
 const EVENTS: &[&str] = &["keydown", "keypress", "keyup", "click"];

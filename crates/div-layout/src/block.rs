@@ -215,12 +215,12 @@ fn replaced_layout(doc: &dyn LayoutDocument, node_id: NodeId, space: &Constraint
     let natural_width = if width_is_contained {
         crate::containment::physical_width_fallback(style)
     } else {
-        LayoutUnit::from_f32(replaced.intrinsic_width.unwrap_or(300.0))
+        LayoutUnit::from_f32(replaced.intrinsic_width.unwrap_or(doc.zoomed(300.0)))
     };
     let natural_height = if height_is_contained {
         crate::containment::physical_height_fallback(style)
     } else {
-        LayoutUnit::from_f32(replaced.intrinsic_height.unwrap_or(150.0))
+        LayoutUnit::from_f32(replaced.intrinsic_height.unwrap_or(doc.zoomed(150.0)))
     };
     let intrinsic_ratio = style
         .aspect_ratio
@@ -410,16 +410,16 @@ fn replaced_layout(doc: &dyn LayoutDocument, node_id: NodeId, space: &Constraint
             (false, false, Some((rw, rh))) => {
                 // With no definite containing-block opportunity, fit the
                 // natural ratio into the 300x150 default object rectangle.
-                let default_ratio = 300.0 / 150.0;
-                if rw / rh > default_ratio {
+                let (default_width, default_height) = (doc.zoomed(300.0), doc.zoomed(150.0));
+                if rw / rh > default_width / default_height {
                     (
-                        LayoutUnit::from_f32(300.0),
-                        LayoutUnit::from_f32(300.0 * rh / rw),
+                        LayoutUnit::from_f32(default_width),
+                        LayoutUnit::from_f32(default_width * rh / rw),
                     )
                 } else {
                     (
-                        LayoutUnit::from_f32(150.0 * rw / rh),
-                        LayoutUnit::from_f32(150.0),
+                        LayoutUnit::from_f32(default_height * rw / rh),
+                        LayoutUnit::from_f32(default_height),
                     )
                 }
             }
@@ -689,10 +689,8 @@ fn missing_image_layout(
         } else {
             LayoutUnit::zero()
         };
-        (
-            LayoutUnit::from_i32(16) + alt_width,
-            LayoutUnit::from_i32(16),
-        )
+        let icon = LayoutUnit::from_f32(doc.zoomed(16.0));
+        (icon + alt_width, icon)
     });
     let (content_width, content_height) = specified_width
         .zip(specified_height)

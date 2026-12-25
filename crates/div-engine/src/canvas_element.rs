@@ -151,8 +151,10 @@ impl Engine {
     /// A new `<canvas>`: a slot and the default 300×150 replaced size.
     pub(crate) fn initialize_canvas_element(&mut self, node: NodeId) {
         let slot = self.canvases.allocate(DEFAULT_WIDTH, DEFAULT_HEIGHT);
-        self.document.node_mut(node).replaced =
-            Some(replaced_content(slot, DEFAULT_WIDTH, DEFAULT_HEIGHT));
+        self.document.set_replaced_content(
+            node,
+            Some(replaced_content(slot, DEFAULT_WIDTH, DEFAULT_HEIGHT)),
+        );
     }
 
     /// Frees the node's canvas entry and frame.
@@ -196,7 +198,8 @@ impl Engine {
         let entry = self.canvases.entry_mut(slot);
         entry.width = width;
         entry.height = height;
-        self.document.node_mut(node).replaced = Some(replaced_content(slot, width, height));
+        self.document
+            .set_replaced_content(node, Some(replaced_content(slot, width, height)));
     }
 
     /// The HTML Standard's rule for the `width` and `height` attributes:
@@ -238,7 +241,8 @@ impl Engine {
         }
         self.document.clear_canvas_frame(slot);
         if size_changed {
-            self.document.node_mut(node).replaced = Some(replaced_content(slot, width, height));
+            self.document
+                .set_replaced_content(node, Some(replaced_content(slot, width, height)));
             self.mark_dirty(InvalidationClass::Intrinsic);
         } else {
             self.mark_dirty(InvalidationClass::Paint);
