@@ -884,6 +884,7 @@ version = "0.2.0"
 dependencies = [
  "div-geometry",
  "div-style",
+ "div-svg",
  "div-text",
  "png 0.17.16",
  "serde_json",
