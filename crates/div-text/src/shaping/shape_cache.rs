@@ -462,6 +462,43 @@ mod tests {
     }
 
     #[test]
+    fn many_texts_that_fall_back_to_one_face_stay_cached() {
+        let collection = FontCollection::system();
+        for (bytes, start, end) in [
+            (include_bytes!("../../fonts/Ahem.ttf").as_slice(), 0, 0xff),
+            (
+                include_bytes!("../../fonts/DejaVuSans.ttf").as_slice(),
+                0x400,
+                0x4ff,
+            ),
+        ] {
+            let mut face = crate::font::FontFaceDescriptor::new("Two faces");
+            face.unicode_ranges = vec![crate::font::FontUnicodeRange { start, end }];
+            collection.register(bytes.into(), face).expect("register");
+        }
+        let family = div_style::FontFamily::Named("Two faces".to_owned());
+        let description =
+            FontDescription::with_family_and_size(FontFamilyList::new([family]).unwrap(), 16.0);
+        let font = Font::new_in_collection(description, Arc::clone(&collection));
+        let shaper = TextShaper::new();
+        // Ahem, the first face, has no Cyrillic.
+        let letter = |n: u32| char::from_u32(0x430 + n).unwrap();
+        let labels: Vec<String> = (0..300)
+            .map(|n| [letter(n / 32), letter(n % 32)].iter().collect())
+            .collect();
+        for label in &labels {
+            let result = shaper.shape_shared(label, &font, TextDirection::Ltr);
+            assert!(result.runs.iter().all(|run| !run.glyphs.contains(&0)));
+        }
+        for label in &labels {
+            shaper.shape_shared(label, &font, TextDirection::Ltr);
+        }
+        let stats = collection.shape_cache_stats();
+        assert_eq!((stats.hits, stats.misses), (300, 300), "{stats:?}");
+        assert!(stats.fonts < 10, "{stats:?}");
+    }
+
+    #[test]
     fn a_limit_of_zero_turns_the_cache_off() {
         let collection = FontCollection::system();
         collection.set_shape_cache_limit(0);

@@ -1,14 +1,6 @@
 {
   "rejected": [
     {
-      "reason": "Div has no `background-image` literal: `url()` and gradients wait for it, with the position, size, repeat and origin of a layer.",
-      "cases": {
-        "background": [
-          "url(data:,a) red"
-        ]
-      }
-    },
-    {
       "reason": "Div has no `list-style-image`.",
       "cases": {
         "list-style": [
