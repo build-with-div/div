@@ -191,7 +191,7 @@ pub struct SvgPaintServer {
 }
 
 /// `clip-path`, `mask-image` and the `marker` properties: `none` or `url()`.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 #[cfg_attr(
     feature = "constructor-tokens",
     derive(crate::constructor_tokens::ConstructorTokens)
@@ -201,18 +201,28 @@ pub enum SvgReference {
     None,
     /// What `url()` names, such as `#clip`.
     Url(String),
+    /// A basic shape of `clip-path`, for boxes.
+    Shape(crate::ClipShape),
 }
 
 impl SvgReference {
     /// The `id` of a reference into the same document.
     pub fn fragment(&self) -> Option<&str> {
         match self {
-            Self::None => None,
+            Self::None | Self::Shape(_) => None,
             Self::Url(href) => href.strip_prefix('#'),
         }
     }
 
-    fn parse(text: &str) -> Option<Self> {
+    /// The basic shape of a `clip-path`.
+    pub fn shape(&self) -> Option<&crate::ClipShape> {
+        match self {
+            Self::Shape(shape) => Some(shape),
+            Self::None | Self::Url(_) => None,
+        }
+    }
+
+    pub(crate) fn parse(text: &str) -> Option<Self> {
         if text.eq_ignore_ascii_case("none") {
             return Some(Self::None);
         }
@@ -387,6 +397,35 @@ impl StyleProperty {
     }
 }
 
+impl crate::ComputedStyle {
+    /// Whether the element has a `clip-path`: a reference or the typed inset.
+    pub fn has_clip_path(&self) -> bool {
+        self.clip_path_inset.is_some() || self.clip_path != SvgReference::None
+    }
+
+    /// Whether the element has a `mask`: a reference or typed layers.
+    pub fn has_mask(&self) -> bool {
+        !self.mask_layers.is_empty() || self.mask_image != SvgReference::None
+    }
+
+    /// `clip-path` and `mask-image` have two fields each, one for references
+    /// and one for the typed values, and a line width has its fraction. A
+    /// declaration of one replaces the other.
+    pub(crate) fn reset_other_sources(&mut self, property: StyleProperty) {
+        match property {
+            StyleProperty::ClipPath => self.fields.clip_path_inset = None,
+            StyleProperty::ClipPathInset => self.fields.clip_path = SvgReference::None,
+            StyleProperty::MaskImage => self.fields.mask_layers.clear(),
+            StyleProperty::MaskLayers => self.fields.mask_image = SvgReference::None,
+            _ => {
+                if let Some(index) = crate::border_literal::line_width_index(property) {
+                    self.fields.line_width_fractions[index] = None;
+                }
+            }
+        }
+    }
+}
+
 /// The value of an SVG property's text. `None` when the property is not one
 /// of them, `Some(None)` when the value is invalid. `attribute` reads the
 /// text as a presentation attribute, where every length may lack its unit.
@@ -480,6 +519,11 @@ pub fn parse_presentation_attribute(
         )),
     }
 }
+
+/// In the mask of the properties an SVG element declares itself, the bit of
+/// `transform-origin`. An `svg` has a different default inside another one.
+#[doc(hidden)]
+pub const SVG_TRANSFORM_ORIGIN_DECLARED: u32 = 1 << 31;
 
 /// The inherited properties SVG paint reads. An element shown through `use`
 /// inherits them from the `use`, not from its own parent, so paint needs to

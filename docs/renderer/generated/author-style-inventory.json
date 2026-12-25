@@ -5,9 +5,9 @@
     "crates/div-engine/src"
   ],
   "counts": {
-    "consumed": 266,
-    "internal": 19,
-    "public_typed": 247,
+    "consumed": 281,
+    "internal": 20,
+    "public_typed": 261,
     "unclassified": 0
   },
   "fields": [
@@ -57,6 +57,114 @@
       "internal_rationale": null,
       "property_id": 127,
       "rust_type": "ItemAlignment"
+    },
+    {
+      "canonical_schema_entry": true,
+      "classification": "public-typed",
+      "consumers": [
+        "crates/div-engine/src/css_animations.rs"
+      ],
+      "css_name": "animation-composition",
+      "field": "animation_composition",
+      "internal_rationale": null,
+      "property_id": 304,
+      "rust_type": "crate::AnimationList<crate::CompositeOperation>"
+    },
+    {
+      "canonical_schema_entry": true,
+      "classification": "public-typed",
+      "consumers": [
+        "crates/div-engine/src/css_animations.rs"
+      ],
+      "css_name": "animation-delay",
+      "field": "animation_delay",
+      "internal_rationale": null,
+      "property_id": 299,
+      "rust_type": "crate::AnimationList<crate::AnimationTime>"
+    },
+    {
+      "canonical_schema_entry": true,
+      "classification": "public-typed",
+      "consumers": [
+        "crates/div-engine/src/css_animations.rs"
+      ],
+      "css_name": "animation-direction",
+      "field": "animation_direction",
+      "internal_rationale": null,
+      "property_id": 301,
+      "rust_type": "crate::AnimationList<crate::PlaybackDirection>"
+    },
+    {
+      "canonical_schema_entry": true,
+      "classification": "public-typed",
+      "consumers": [
+        "crates/div-engine/src/css_animations.rs"
+      ],
+      "css_name": "animation-duration",
+      "field": "animation_duration",
+      "internal_rationale": null,
+      "property_id": 297,
+      "rust_type": "crate::AnimationList<crate::AnimationTime>"
+    },
+    {
+      "canonical_schema_entry": true,
+      "classification": "public-typed",
+      "consumers": [
+        "crates/div-engine/src/css_animations.rs"
+      ],
+      "css_name": "animation-fill-mode",
+      "field": "animation_fill_mode",
+      "internal_rationale": null,
+      "property_id": 302,
+      "rust_type": "crate::AnimationList<crate::FillMode>"
+    },
+    {
+      "canonical_schema_entry": true,
+      "classification": "public-typed",
+      "consumers": [
+        "crates/div-engine/src/css_animations.rs"
+      ],
+      "css_name": "animation-iteration-count",
+      "field": "animation_iteration_count",
+      "internal_rationale": null,
+      "property_id": 300,
+      "rust_type": "crate::AnimationList<crate::IterationCount>"
+    },
+    {
+      "canonical_schema_entry": true,
+      "classification": "public-typed",
+      "consumers": [
+        "crates/div-engine/src/css_animations.rs"
+      ],
+      "css_name": "animation-name",
+      "field": "animation_name",
+      "internal_rationale": null,
+      "property_id": 296,
+      "rust_type": "crate::AnimationList<crate::AnimationName>"
+    },
+    {
+      "canonical_schema_entry": true,
+      "classification": "public-typed",
+      "consumers": [
+        "crates/div-engine/src/css_animations.rs"
+      ],
+      "css_name": "animation-play-state",
+      "field": "animation_play_state",
+      "internal_rationale": null,
+      "property_id": 303,
+      "rust_type": "crate::AnimationList<crate::PlayState>"
+    },
+    {
+      "canonical_schema_entry": true,
+      "classification": "public-typed",
+      "consumers": [
+        "crates/div-engine/src/css_animations.rs"
+      ],
+      "css_name": "animation-timing-function",
+      "field": "animation_timing_function",
+      "internal_rationale": null,
+      "property_id": 298,
+      "rust_type": "crate::AnimationList<crate::Easing>"
     },
     {
       "canonical_schema_entry": true,
@@ -692,6 +800,7 @@
         "crates/div-paint/src/top_layer.rs",
         "crates/div-engine/src/accessibility.rs",
         "crates/div-engine/src/authored_source.rs",
+        "crates/div-engine/src/css_animations.rs",
         "crates/div-engine/src/interaction.rs",
         "crates/div-engine/src/lib.rs",
         "crates/div-engine/src/rule_cascade.rs",
@@ -710,6 +819,7 @@
         "crates/div-paint/src/paint_program.rs",
         "crates/div-paint/src/paint_record.rs",
         "crates/div-paint/src/painter.rs",
+        "crates/div-paint/src/recording_reuse.rs",
         "crates/div-paint/src/svg/bounds.rs",
         "crates/div-paint/src/svg/hit.rs",
         "crates/div-paint/src/svg/mod.rs",
@@ -1010,7 +1120,9 @@
       "canonical_schema_entry": false,
       "classification": "internal",
       "consumers": [
-        "crates/div-engine/src/lib.rs"
+        "crates/div-engine/src/css_animations.rs",
+        "crates/div-engine/src/lib.rs",
+        "crates/div-engine/src/runtime_style.rs"
       ],
       "css_name": null,
       "field": "custom_properties",
@@ -1112,7 +1224,9 @@
         "crates/div-paint/src/top_layer.rs",
         "crates/div-engine/src/accessibility.rs",
         "crates/div-engine/src/authored_source.rs",
+        "crates/div-engine/src/blockify.rs",
         "crates/div-engine/src/control_geometry.rs",
+        "crates/div-engine/src/css_animations.rs",
         "crates/div-engine/src/element_dimensions.rs",
         "crates/div-engine/src/foreign_elements.rs",
         "crates/div-engine/src/interaction.rs",
@@ -1360,7 +1474,8 @@
         "crates/div-layout/src/new_formatting_context.rs",
         "crates/div-layout/src/out_of_flow.rs",
         "crates/div-paint/src/paint_order.rs",
-        "crates/div-paint/src/painter.rs"
+        "crates/div-paint/src/painter.rs",
+        "crates/div-engine/src/blockify.rs"
       ],
       "css_name": "float",
       "field": "float",
@@ -1472,6 +1587,7 @@
         "crates/div-engine/src/animation_timeline.rs",
         "crates/div-engine/src/authored_source.rs",
         "crates/div-engine/src/control_geometry.rs",
+        "crates/div-engine/src/css_animations.rs",
         "crates/div-engine/src/lib.rs",
         "crates/div-engine/src/svg_presentation.rs",
         "crates/div-engine/src/top_layer.rs"
@@ -1833,6 +1949,7 @@
         "crates/div-paint/src/collapsed_table_painter.rs",
         "crates/div-paint/src/content_layer.rs",
         "crates/div-paint/src/damage.rs",
+        "crates/div-paint/src/image_probe.rs",
         "crates/div-paint/src/image_resource.rs",
         "crates/div-paint/src/paint_record.rs",
         "crates/div-paint/src/painter.rs",
@@ -1852,6 +1969,7 @@
         "crates/div-engine/src/element_dimensions.rs",
         "crates/div-engine/src/focus_navigation.rs",
         "crates/div-engine/src/hit_geometry.rs",
+        "crates/div-engine/src/image.rs",
         "crates/div-engine/src/lib.rs",
         "crates/div-engine/src/offset_metrics.rs",
         "crates/div-engine/src/resize_observation.rs",
@@ -2544,6 +2662,7 @@
         "crates/div-layout/src/grid.rs",
         "crates/div-layout/src/intrinsic_sizing.rs",
         "crates/div-paint/src/painter.rs",
+        "crates/div-engine/src/css_animations.rs",
         "crates/div-engine/src/scroll_button.rs",
         "crates/div-engine/src/semantic_insertion_tests.rs"
       ],
@@ -2552,6 +2671,18 @@
       "internal_rationale": null,
       "property_id": 197,
       "rust_type": "i32"
+    },
+    {
+      "canonical_schema_entry": false,
+      "classification": "internal",
+      "consumers": [
+        "crates/div-engine/src/blockify.rs"
+      ],
+      "css_name": null,
+      "field": "original_display",
+      "internal_rationale": "Keeps the display before blockification for the static position of out-of-flow boxes.",
+      "property_id": null,
+      "rust_type": "Option<Display>"
     },
     {
       "canonical_schema_entry": true,
@@ -2885,7 +3016,9 @@
         "crates/div-paint/src/recording_reuse.rs",
         "crates/div-paint/src/surface_program.rs",
         "crates/div-engine/src/animation.rs",
+        "crates/div-engine/src/blockify.rs",
         "crates/div-engine/src/canvas_element.rs",
+        "crates/div-engine/src/css_animations.rs",
         "crates/div-engine/src/custom_properties.rs",
         "crates/div-engine/src/focus_navigation.rs",
         "crates/div-engine/src/interaction.rs",
@@ -4062,6 +4195,66 @@
       "canonical_schema_entry": true,
       "classification": "public-typed",
       "consumers": [
+        "crates/div-engine/src/css_animations.rs"
+      ],
+      "css_name": "transition-behavior",
+      "field": "transition_behavior",
+      "internal_rationale": null,
+      "property_id": 295,
+      "rust_type": "crate::AnimationList<crate::TransitionBehavior>"
+    },
+    {
+      "canonical_schema_entry": true,
+      "classification": "public-typed",
+      "consumers": [
+        "crates/div-engine/src/css_animations.rs"
+      ],
+      "css_name": "transition-delay",
+      "field": "transition_delay",
+      "internal_rationale": null,
+      "property_id": 294,
+      "rust_type": "crate::AnimationList<crate::AnimationTime>"
+    },
+    {
+      "canonical_schema_entry": true,
+      "classification": "public-typed",
+      "consumers": [
+        "crates/div-engine/src/css_animations.rs"
+      ],
+      "css_name": "transition-duration",
+      "field": "transition_duration",
+      "internal_rationale": null,
+      "property_id": 292,
+      "rust_type": "crate::AnimationList<crate::AnimationTime>"
+    },
+    {
+      "canonical_schema_entry": true,
+      "classification": "public-typed",
+      "consumers": [
+        "crates/div-engine/src/css_animations.rs"
+      ],
+      "css_name": "transition-property",
+      "field": "transition_property",
+      "internal_rationale": null,
+      "property_id": 291,
+      "rust_type": "crate::AnimationList<crate::TransitionTarget>"
+    },
+    {
+      "canonical_schema_entry": true,
+      "classification": "public-typed",
+      "consumers": [
+        "crates/div-engine/src/css_animations.rs"
+      ],
+      "css_name": "transition-timing-function",
+      "field": "transition_timing_function",
+      "internal_rationale": null,
+      "property_id": 293,
+      "rust_type": "crate::AnimationList<crate::Easing>"
+    },
+    {
+      "canonical_schema_entry": true,
+      "classification": "public-typed",
+      "consumers": [
         "crates/div-layout/src/fieldset.rs",
         "crates/div-layout/src/inline/algorithm.rs",
         "crates/div-layout/src/inline/items_builder.rs",
@@ -4220,6 +4413,7 @@
         "crates/div-paint/src/damage.rs",
         "crates/div-paint/src/decoration_painter.rs",
         "crates/div-paint/src/emphasis_painter.rs",
+        "crates/div-paint/src/image_probe.rs",
         "crates/div-paint/src/image_resource.rs",
         "crates/div-paint/src/paint_record.rs",
         "crates/div-paint/src/painter.rs",
@@ -4239,6 +4433,7 @@
         "crates/div-engine/src/element_dimensions.rs",
         "crates/div-engine/src/focus_navigation.rs",
         "crates/div-engine/src/hit_geometry.rs",
+        "crates/div-engine/src/image.rs",
         "crates/div-engine/src/interaction.rs",
         "crates/div-engine/src/lib.rs",
         "crates/div-engine/src/offset_metrics.rs",

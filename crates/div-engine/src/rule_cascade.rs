@@ -69,6 +69,7 @@ use div_style::{
     DroppedDeclaration, InvalidationClass, Style, StyleProperty, StyleValue,
 };
 
+use crate::css_animations::CompiledKeyframes;
 use crate::selector_match::{is_html_space, SelectorMatchError};
 use crate::{Engine, EngineError, NodeHandle};
 
@@ -132,6 +133,7 @@ struct AdoptedSheet {
     origin: CascadeOrigin,
     layers: Vec<String>,
     rules: Vec<CompiledRule>,
+    keyframes: Vec<CompiledKeyframes>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -151,7 +153,7 @@ pub(crate) struct RuleFlags {
 }
 
 /// The state pseudo-classes, each one bit of an element's selector state.
-const STATE_PSEUDO_CLASSES: [PseudoClass; 15] = [
+const STATE_PSEUDO_CLASSES: [PseudoClass; 16] = [
     PseudoClass::Hover,
     PseudoClass::Active,
     PseudoClass::Focus,
@@ -167,6 +169,7 @@ const STATE_PSEUDO_CLASSES: [PseudoClass; 15] = [
     PseudoClass::Required,
     PseudoClass::Open,
     PseudoClass::Modal,
+    PseudoClass::PopoverOpen,
 ];
 
 fn state_bit(pseudo: &PseudoClass) -> Option<usize> {
@@ -269,7 +272,7 @@ pub(crate) struct InvalidationIndex {
 /// The properties no other property's fields are a strict subset of. A
 /// shorthand (`border-top`, say) is left out: its longhands account for
 /// every change it would, with their own invalidation classes.
-fn longhand_properties() -> &'static [StyleProperty] {
+pub(crate) fn longhand_properties() -> &'static [StyleProperty] {
     static LONGHANDS: std::sync::OnceLock<Vec<StyleProperty>> = std::sync::OnceLock::new();
     LONGHANDS.get_or_init(|| {
         let all: Vec<(StyleProperty, CanonicalStyleFields)> = (1u16..)
@@ -613,13 +616,53 @@ impl RuleSet {
                 media_slot: None,
             });
         }
+        let mut keyframes = Vec::new();
+        for layered in sheet.keyframes() {
+            keyframes.push(CompiledKeyframes {
+                name: layered.rule.name().to_owned(),
+                frames: layered
+                    .rule
+                    .frames()
+                    .iter()
+                    .map(|frame| Ok((frame.offsets.clone(), compile_declarations(&frame.style)?)))
+                    .collect::<Result<_, StyleSheetError>>()?,
+                layer: layered
+                    .layer
+                    .as_ref()
+                    .and_then(|name| sheet.layers().iter().position(|layer| layer == name)),
+                media: layered.media.clone(),
+            });
+        }
         self.next_id += 1;
         Ok(AdoptedSheet {
+            keyframes,
             id: StyleSheetId(self.next_id),
             origin: sheet.origin(),
             layers: sheet.layers().to_vec(),
             rules,
         })
+    }
+
+    /// The `@keyframes` rule a name stands for: the last one in cascade
+    /// order whose media queries match.
+    pub(crate) fn keyframes(&self, name: &str, media: &MediaValues) -> Option<&CompiledKeyframes> {
+        let mut found: Option<((usize, u32), &CompiledKeyframes)> = None;
+        for (index, sheet) in self.sheets.iter().enumerate() {
+            for rule in &sheet.keyframes {
+                if rule.name != name || !rule.media.iter().all(|list| list.matches(media)) {
+                    continue;
+                }
+                let rank = (
+                    origin_index(sheet.origin),
+                    rule.layer
+                        .map_or(u32::MAX, |layer| self.layer_ranks[index][layer]),
+                );
+                if found.as_ref().is_none_or(|(best, _)| rank >= *best) {
+                    found = Some((rank, rule));
+                }
+            }
+        }
+        found.map(|(_, rule)| rule)
     }
 
     /// Recompute layer ranks, buckets, flags and media results from the
@@ -962,6 +1005,7 @@ impl Engine {
     fn restyle_document_for_rules(&mut self) -> Result<(), EngineError> {
         self.selector_restyle_pending = false;
         self.publish_native_cascade(self.document.root())?;
+        self.note_css_keyframes_change();
         self.dirty.hit_test = true;
         self.mark_dirty(InvalidationClass::Subtree);
         Ok(())
@@ -988,7 +1032,10 @@ impl Engine {
                 .attribute_positions(name, old, new)
                 .scope()
             {
-                Some(scope) => self.restyle_scoped(vec![(node, scope)]),
+                Some(scope) => {
+                    self.restyle_scoped(vec![(node, scope)])?;
+                    self.note_backdrop_changes()
+                }
                 None => Ok(()),
             },
             SelectorChange::Children(node) => {
@@ -1075,6 +1122,16 @@ impl Engine {
     /// An input of media queries changed. If any rule's result flipped, the
     /// document restyles at the next `update()`.
     pub(crate) fn note_media_change(&mut self) {
+        if self
+            .rule_set
+            .sheets
+            .iter()
+            .any(|sheet| sheet.keyframes.iter().any(|rule| !rule.media.is_empty()))
+        {
+            self.note_css_keyframes_change();
+            self.dirty.compositing = true;
+            self.dirty_generations.compositing += 1;
+        }
         if self.rule_set.media_table.is_empty() {
             return;
         }
@@ -1165,6 +1222,7 @@ impl Engine {
             }
         }
         self.restyle_scoped(candidates)?;
+        self.note_backdrop_changes()?;
         for (index, bits) in current {
             self.rule_set.state_cache.insert(index, bits);
         }

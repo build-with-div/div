@@ -13,7 +13,7 @@
 //! `core/html/canvas/html_canvas_element.cc` (Apple BSD) and
 //! `modules/canvas/canvas2d/canvas_rendering_context_2d.cc` (Apple BSD).
 
-use div_style::Color;
+use div_style::{Color, SpacedColor};
 use skia_safe::{
     canvas::SaveLayerRec, path_utils, AlphaType, BlendMode, Canvas, ClipOp, ColorType, IRect,
     Image, ImageInfo, Matrix, Paint, PaintStyle, Path, PathBuilder, PathFillType, PixelGeometry,
@@ -111,6 +111,10 @@ pub struct CanvasRenderingContext2D {
     /// (the root element's) resolve against in `font`; 10px each without a
     /// computed style.
     font_size_base: (f32, f32),
+    /// What `currentcolor` in `fillStyle`, `strokeStyle` and `shadowColor`
+    /// resolves to: the canvas element's computed `color`, black without
+    /// one. Set by the host just before such a value is assigned.
+    current_color: Color,
 }
 
 #[cfg(test)]
@@ -120,6 +124,8 @@ mod path2d_methods;
 mod readback;
 mod shadow_methods;
 mod text_methods;
+#[cfg(test)]
+mod text_spacing_caps_tests;
 
 type Bounds = (f32, f32, f32, f32);
 
@@ -228,6 +234,7 @@ impl CanvasRenderingContext2D {
             raster,
             origin_clean: true,
             font_size_base: (10.0, 10.0),
+            current_color: Color::BLACK,
         })
     }
 
@@ -278,6 +285,19 @@ impl CanvasRenderingContext2D {
         self.origin_clean = true;
         self.mark_drawn();
         true
+    }
+
+    /// `reset()`: HTML's "reset the rendering context to its default
+    /// state". The bitmap is cleared (a new blank one of the same size), the
+    /// path emptied and the state stack reset to one default state. The
+    /// origin-clean flag is not part of those steps and is kept.
+    pub fn reset(&mut self) {
+        let origin_clean = self.origin_clean;
+        let has_backing = self.has_backing;
+        if self.set_bitmap_dimensions(self.width, self.height) {
+            self.origin_clean = origin_clean;
+            self.has_backing = has_backing;
+        }
     }
 
     fn mark_drawn(&mut self) {
@@ -569,14 +589,35 @@ impl CanvasRenderingContext2D {
 
     // ---- Colour styles -------------------------------------------------
 
+    /// Sets what `currentcolor` resolves to in the colour styles assigned
+    /// next: the canvas element's computed `color` (HTML's "parsed relative
+    /// to the canvas element"). Black until set.
+    pub fn set_current_color(&mut self, color: Color) {
+        self.current_color = color;
+    }
+
+    /// A `fillStyle`, `strokeStyle` or `shadowColor` string: HTML whitespace
+    /// stripped, `currentcolor` (alone, in `color-mix()` or as a relative
+    /// colour's origin) resolving to [`Self::set_current_color`].
+    pub(crate) fn parse_style_color(&self, input: &str) -> Option<Color> {
+        self.parse_style_spaced_color(input)
+            .map(|color| color.color())
+    }
+
+    /// [`Self::parse_style_color`], keeping the colour's space.
+    fn parse_style_spaced_color(&self, input: &str) -> Option<SpacedColor> {
+        let trimmed = input.trim_matches(|c| matches!(c, ' ' | '\t' | '\n' | '\x0c' | '\r'));
+        div_style::parse_css_color_in_space(trimmed, Some(self.current_color))
+    }
+
     pub fn set_fill_style(&mut self, color: &str) {
-        if let Some(c) = parse_canvas_color(color) {
+        if let Some(c) = self.parse_style_spaced_color(color) {
             self.state_mut().fill_style = CanvasStyle::Color(c);
         }
     }
 
     pub fn set_stroke_style(&mut self, color: &str) {
-        if let Some(c) = parse_canvas_color(color) {
+        if let Some(c) = self.parse_style_spaced_color(color) {
             self.state_mut().stroke_style = CanvasStyle::Color(c);
         }
     }
@@ -1318,12 +1359,18 @@ fn quad_contains(q: &[(f32, f32); 4], p: (f32, f32)) -> bool {
 
 /// `ParseCanvasColorString` for a canvas without a host element: HTML
 /// whitespace stripped, `currentcolor` resolving to black.
-pub(crate) fn parse_canvas_color(input: &str) -> Option<Color> {
+pub(crate) fn parse_canvas_color(input: &str) -> Option<SpacedColor> {
     let trimmed = input.trim_matches(|c| matches!(c, ' ' | '\t' | '\n' | '\x0c' | '\r'));
-    if trimmed.eq_ignore_ascii_case("currentcolor") {
-        return Some(Color::BLACK);
-    }
-    div_style::parse_css_color(trimmed)
+    div_style::parse_css_color_in_space(trimmed, Some(Color::BLACK))
+}
+
+/// A colour style's serialization: CSS Color 4 section 15 for a colour that
+/// is not legacy sRGB (`color(srgb 0.5 0 0.5)`), else
+/// [`serialize_canvas_color`].
+pub(crate) fn serialize_canvas_style_color(color: &SpacedColor) -> String {
+    color
+        .to_css()
+        .unwrap_or_else(|| serialize_canvas_color(color.color()))
 }
 
 /// `Color::SerializeAsCanvasColor` for the legacy sRGB colours this crate

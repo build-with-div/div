@@ -94,7 +94,6 @@ impl AppSpec {
         self
     }
 
-    /// Whether closing the last window exits the app (the default).
     /// Give every window the menu bar `menu` builds. It is built once per
     /// window and rebuilt when the signals it reads change; items' enabled
     /// and checked closures are read reactively too.
@@ -104,6 +103,7 @@ impl AppSpec {
         self
     }
 
+    /// Whether closing the last window exits the app (the default).
     pub fn exit_on_last_window_closed(mut self, exit: bool) -> Self {
         self.exit_on_last_window_closed = exit;
         self
@@ -208,6 +208,7 @@ pub(crate) fn run_windows(
             defaults,
             exit_on_last_window_closed,
             accent,
+            running: false,
         })
         .map_err(|error| Error::Platform(error.to_string()))
     };
@@ -251,6 +252,8 @@ mod desktop {
         pub(crate) defaults: Defaults,
         pub(crate) exit_on_last_window_closed: bool,
         pub(crate) accent: Option<div_style::Color>,
+        /// Whether the windows opened before `run` are there.
+        pub(crate) running: bool,
     }
 
     impl Controller {
@@ -304,16 +307,23 @@ mod desktop {
                 div_platform::SystemPreferences::system(),
             )
             .map_err(|error| error.to_string())?;
+            let icon = options.icon.map(|icon| icon.window_icon()).transpose();
+            let icon = match icon {
+                Ok(icon) => icon,
+                // `run` returns what is wrong with a first window. Later that
+                // would end the app.
+                Err(error) if !self.running => return Err(error.to_string()),
+                Err(error) => {
+                    app.app.document().report_error(&error.to_string());
+                    None
+                }
+            };
             let mut native = div_platform::WindowOptions {
                 title: options.title.clone(),
                 width: options.size.width,
                 height: options.size.height,
                 backend: crate::app::platform_backend(options.backend),
-                icon: options
-                    .icon
-                    .map(|icon| icon.window_icon())
-                    .transpose()
-                    .map_err(|error| error.to_string())?,
+                icon,
                 app_id: self.defaults.id.clone(),
                 ..div_platform::WindowOptions::default()
             };
@@ -381,18 +391,13 @@ mod desktop {
                     }
                     Request::Close(id) => WindowCommand::Close(WindowId(id)),
                     Request::Focus(id) => WindowCommand::Focus(WindowId(id)),
-                    Request::SetIcon(id, icon) => {
-                        let icon = icon.map(|icon| icon.window_icon()).transpose();
-                        WindowCommand::SetIcon(
-                            WindowId(id),
-                            icon.map_err(|error| error.to_string())?,
-                        )
-                    }
+                    Request::SetIcon(id, icon) => WindowCommand::SetIcon(WindowId(id), icon),
                     Request::SetTitle(id, title) => WindowCommand::SetTitle(WindowId(id), title),
                     #[cfg(feature = "menu")]
                     Request::SetMenu(id, entries) => WindowCommand::SetMenu(WindowId(id), entries),
                 });
             }
+            self.running = true;
             Ok(commands)
         }
 
@@ -561,19 +566,19 @@ mod desktop {
             self.with(|app| app.key_input(input))
         }
 
+        fn next_wakeup(&mut self) -> Option<std::time::Instant> {
+            self.app.next_wakeup()
+        }
+
+        fn text_input_area(&mut self) -> Result<Option<div_platform::TextInputArea>, String> {
+            self.app.text_input_area()
+        }
+
         fn dispatch_pending_events(&mut self) -> Result<bool, String> {
             let dispatched = self.with(|app| app.dispatch_pending_events())?;
             #[cfg(feature = "menu")]
             self.run_chosen()?;
             Ok(dispatched)
-        }
-
-        fn clipboard_text(&self) -> Result<String, String> {
-            self.app.clipboard_text()
-        }
-
-        fn set_clipboard_text(&mut self, text: String) -> Result<(), String> {
-            self.with(|app| app.set_clipboard_text(text))
         }
 
         fn is_animating(&self) -> bool {
@@ -594,6 +599,64 @@ mod desktop {
 
         fn accessibility_action(&mut self, request: ActionRequest) -> Result<(), String> {
             self.with(|app| app.accessibility_action(request))
+        }
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+        use std::cell::RefCell;
+
+        /// The commands for one window whose icon is an SVG image, which
+        /// cannot be one.
+        fn open_with_svg_icon(controller: &mut Controller) -> Result<Vec<WindowCommand>, String> {
+            let svg = r#"<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><rect width="8" height="8"/></svg>"#;
+            let icon = crate::Image::from_bytes(svg.as_bytes()).unwrap();
+            let spec = WindowSpec::new(WindowKey::unique()).icon(icon);
+            window::open(spec, || {
+                crate::current_document().on_error(|error| {
+                    REPORTED.with_borrow_mut(|reported| reported.push(error.message.clone()));
+                });
+                "a"
+            });
+            controller.take_commands()
+        }
+
+        thread_local! {
+            static REPORTED: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
+        }
+
+        #[test]
+        fn a_bad_icon_fails_the_start_but_does_not_end_a_running_app() {
+            window::reset();
+            let mut controller = Controller {
+                defaults: Defaults {
+                    title: "test".to_owned(),
+                    id: None,
+                    icon: None,
+                    backend: Default::default(),
+                    engine_options: None,
+                    #[cfg(feature = "menu")]
+                    menu: None,
+                },
+                exit_on_last_window_closed: true,
+                accent: None,
+                running: false,
+            };
+            let error = open_with_svg_icon(&mut controller).err().unwrap();
+            assert!(error.contains("not image/svg+xml"), "{error}");
+            window::reset();
+            assert!(controller.take_commands().unwrap().is_empty());
+            let commands = open_with_svg_icon(&mut controller).unwrap();
+            let [WindowCommand::Open { options, .. }] = &commands[..] else {
+                panic!("one window opens");
+            };
+            assert!(options.icon.is_none());
+            REPORTED.with_borrow(|reported| {
+                assert_eq!(reported.len(), 1);
+                assert!(reported[0].contains("not image/svg+xml"), "{reported:?}");
+            });
+            window::reset();
         }
     }
 }

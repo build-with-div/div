@@ -1,6 +1,10 @@
 //! Normalized input routing and retained form-control state.
 
 use crate::focus_navigation::FocusStart;
+use crate::text_caret::CaretMove;
+use crate::text_entry::{
+    self, EditKind, Replacement, SelectionState, TextEdit, TextEntry, TextHistory, TextKind,
+};
 use crate::{Engine, EngineError, NodeHandle};
 use div_dom::{ElementTag, FormControlRole};
 use std::cmp::Ordering;
@@ -214,8 +218,11 @@ pub struct ControlState {
     /// scrollbar hiding. Ordinary native controls leave this absent.
     pub(crate) intrinsic_capture_scrollbar_width: Option<div_style::ScrollbarWidth>,
     composition_original: Option<(String, usize, usize, SelectionDirection)>,
-    history: Vec<String>,
-    future: Vec<String>,
+    pub(crate) history: TextHistory,
+    /// Where a line wraps, the caret is at the end of the earlier line.
+    pub(crate) caret_upstream: bool,
+    /// The column that vertical caret moves keep to.
+    pub(crate) caret_column: Option<f32>,
     last_committed_value: String,
     pending_user_edit: bool,
     /// The authored `value`, which `value` returns to when its form is
@@ -263,8 +270,9 @@ impl ControlState {
             ),
             intrinsic_capture_scrollbar_width: None,
             composition_original: None,
-            history: Vec::new(),
-            future: Vec::new(),
+            history: TextHistory::default(),
+            caret_upstream: false,
+            caret_column: None,
             last_committed_value: String::new(),
             pending_user_edit: false,
             default_value: None,
@@ -293,7 +301,7 @@ impl ControlState {
         self.selection_focus = previous_boundary(&self.value, self.selection_focus);
     }
 
-    fn note_user_edit(&mut self, before: &str) {
+    pub(crate) fn note_user_edit(&mut self, before: &str) {
         if before != self.value {
             self.value_dirty = true;
             self.pending_user_edit = true;
@@ -311,23 +319,53 @@ impl ControlState {
         }
     }
 
-    fn checkpoint(&mut self) {
-        if self.history.last() != Some(&self.value) {
-            self.history.push(self.value.clone());
-        }
-        self.future.clear();
+    pub(crate) fn selection_state(&self) -> SelectionState {
+        (
+            self.selection_anchor,
+            self.selection_focus,
+            self.selection_direction,
+        )
     }
 
-    fn replace_selection(&mut self, replacement: &str) {
+    pub(crate) fn select(&mut self, (anchor, focus, direction): SelectionState) {
+        self.selection_anchor = anchor;
+        self.selection_focus = focus;
+        self.selection_direction = direction;
+        self.caret_upstream = false;
+        self.caret_column = None;
+    }
+
+    /// The value that the control's markup gives it, with the caret before it.
+    pub(crate) fn set_default_text(&mut self, text: String) {
+        self.value = text;
+        self.note_programmatic_value();
+        self.select((0, 0, SelectionDirection::Forward));
+    }
+
+    /// Select from `anchor` to `focus` for the user. No more typing joins the
+    /// undo step before it.
+    pub(crate) fn user_select(&mut self, anchor: usize, focus: usize) {
+        let direction = if anchor > focus {
+            SelectionDirection::Backward
+        } else {
+            SelectionDirection::Forward
+        };
+        self.select((anchor, focus, direction));
+        self.history.close();
+    }
+
+    /// Replace a range as an edit of the user's, with the caret after it.
+    /// Returns whether a deletion joined a deleted word's undo step.
+    pub(crate) fn edit(&mut self, edit: &Replacement<'_>) -> bool {
         self.finish_composition();
-        let (start, end) = self.selection();
-        self.checkpoint();
-        self.value.replace_range(start..end, replacement);
-        let caret = start + replacement.len();
-        self.selection_anchor = caret;
-        self.selection_focus = caret;
-        self.selection_direction = SelectionDirection::Forward;
-        self.composition = None;
+        let before = self.selection_state();
+        let caret = edit.at + edit.inserted.len();
+        let after = (caret, caret, SelectionDirection::Forward);
+        let joined = self.history.record(&self.value, edit, before, after);
+        self.value
+            .replace_range(edit.at..edit.at + edit.removed, edit.inserted);
+        self.select(after);
+        joined
     }
 
     fn update_composition(&mut self, replacement: &str) {
@@ -342,30 +380,40 @@ impl ControlState {
         let (start, end) = self.composition.unwrap_or_else(|| self.selection());
         self.value.replace_range(start..end, replacement);
         let caret = start + replacement.len();
-        self.selection_anchor = caret;
-        self.selection_focus = caret;
-        self.selection_direction = SelectionDirection::Forward;
+        self.select((caret, caret, SelectionDirection::Forward));
         self.composition = Some((start, caret));
     }
 
+    /// End the composition and keep its text, as one undo step or as part of
+    /// the typing before it.
     pub(crate) fn finish_composition(&mut self) {
-        if let Some((original, _, _, _)) = self.composition_original.take() {
-            if original != self.value {
-                if self.history.last() != Some(&original) {
-                    self.history.push(original);
-                }
-                self.future.clear();
-            }
+        let composed = self.composition.take();
+        let Some((original, anchor, focus, direction)) = self.composition_original.take() else {
+            return;
+        };
+        let (start, end) = composed.unwrap_or((anchor.min(focus), anchor.min(focus)));
+        if original != self.value {
+            let inserted = self.value[start..end].to_owned();
+            self.history.record(
+                &original,
+                &Replacement {
+                    at: start,
+                    removed: anchor.max(focus) - start,
+                    inserted: &inserted,
+                    kind: EditKind::Insert,
+                    closes: true,
+                },
+                (anchor, focus, direction),
+                self.selection_state(),
+            );
         }
-        self.composition = None;
+        self.history.close();
     }
 
     fn cancel_composition(&mut self) {
         if let Some((value, anchor, focus, direction)) = self.composition_original.take() {
             self.value = value;
-            self.selection_anchor = anchor;
-            self.selection_focus = focus;
-            self.selection_direction = direction;
+            self.select((anchor, focus, direction));
         }
         self.composition = None;
     }
@@ -377,63 +425,67 @@ impl ControlState {
 
     fn move_selection(&mut self, direction: TextDirection, unit: TextUnit, extend: bool) {
         self.finish_composition();
-        let (_, end) = self.selection();
-        let caret = if !extend && self.selection_anchor != self.selection_focus {
+        let (start, end) = self.selection();
+        let caret = if !extend && start != end && unit == TextUnit::Grapheme {
             match direction {
-                TextDirection::Backward => self.selection().0,
+                TextDirection::Backward => start,
                 TextDirection::Forward => end,
             }
         } else {
-            move_boundary(&self.value, self.selection_focus, direction, unit)
+            move_boundary(
+                &self.value,
+                self.selection_focus,
+                direction,
+                unit,
+                self.password,
+            )
         };
-        if !extend {
-            self.selection_anchor = caret;
-        }
-        self.selection_focus = caret;
-        self.selection_direction = if self.selection_anchor > caret {
-            SelectionDirection::Backward
-        } else {
-            SelectionDirection::Forward
-        };
+        self.user_select(if extend { self.selection_anchor } else { caret }, caret);
     }
 
-    fn delete(&mut self, direction: TextDirection, unit: TextUnit) {
-        if self.selection_anchor != self.selection_focus {
-            self.replace_selection("");
-            return;
+    fn delete(&mut self, direction: TextDirection, unit: TextUnit) -> TextEdit {
+        let forward = direction == TextDirection::Forward;
+        let (mut start, mut end) = self.selection();
+        if start == end {
+            let other = if unit == TextUnit::Word {
+                text_entry::word_deletion(&self.value, start, forward, self.password)
+            } else {
+                move_boundary(&self.value, start, direction, unit, self.password)
+            };
+            (start, end) = ordered(start, other);
         }
-        let caret = self.selection_focus;
-        let other = move_boundary(&self.value, caret, direction, unit);
-        if caret == other {
-            return;
+        if start == end {
+            return TextEdit::default();
         }
-        self.selection_anchor = other;
-        self.replace_selection("");
+        let word = unit != TextUnit::Grapheme;
+        let joined_word_deletion = self.edit(&Replacement {
+            at: start,
+            removed: end - start,
+            inserted: "",
+            kind: if forward {
+                EditKind::DeleteForward { word }
+            } else {
+                EditKind::DeleteBackward { word }
+            },
+            closes: false,
+        });
+        TextEdit {
+            edited: true,
+            inserted: String::new(),
+            joined_word_deletion,
+        }
     }
 
-    fn undo(&mut self) {
+    fn undo(&mut self) -> bool {
         self.finish_composition();
-        let Some(previous) = self.history.pop() else {
-            return;
-        };
-        self.future
-            .push(std::mem::replace(&mut self.value, previous));
-        self.selection_anchor = self.value.len();
-        self.selection_focus = self.value.len();
-        self.selection_direction = SelectionDirection::Forward;
-        self.composition = None;
+        let selection = self.history.undo(&mut self.value);
+        selection.map(|selection| self.select(selection)).is_some()
     }
 
-    fn redo(&mut self) {
+    fn redo(&mut self) -> bool {
         self.finish_composition();
-        let Some(next) = self.future.pop() else {
-            return;
-        };
-        self.history.push(std::mem::replace(&mut self.value, next));
-        self.selection_anchor = self.value.len();
-        self.selection_focus = self.value.len();
-        self.selection_direction = SelectionDirection::Forward;
-        self.composition = None;
+        let selection = self.history.redo(&mut self.value);
+        selection.map(|selection| self.select(selection)).is_some()
     }
 }
 
@@ -803,7 +855,11 @@ impl Engine {
                 // hidden after pointer focus.
                 FocusOrigin::Script => {}
             }
-            if let Some(node) = self.resolve(handle).ok().filter(|_| self.has_window_focus()) {
+            if let Some(node) = self
+                .resolve(handle)
+                .ok()
+                .filter(|_| self.has_window_focus())
+            {
                 self.write_engine_attribute(node, "data-divui-focused", Some(""));
             }
             self.dirty.paint = true;
@@ -997,7 +1053,7 @@ impl Engine {
         value: impl Into<String>,
     ) -> Result<(), EngineError> {
         let node = self.resolve(handle)?;
-        let value = value.into();
+        let value = self.sanitized_value(handle, value.into())?;
         let control = self
             .controls
             .get_mut(&handle.index)
@@ -1009,28 +1065,21 @@ impl Engine {
         }
         control.value = value.clone();
         control.note_programmatic_value();
-        control.selection_anchor = value.len();
-        control.selection_focus = value.len();
-        control.selection_direction = SelectionDirection::Forward;
+        control.select((value.len(), value.len(), SelectionDirection::Forward));
         control.clear_composition();
-        control.history.clear();
-        control.future.clear();
+        control.history.outdate();
         self.write_engine_attribute(node, "value", Some(&value));
         self.sync_selection_attributes(handle);
         self.mark_dirty(div_style::InvalidationClass::Intrinsic);
-        Ok(())
+        self.keep_text_scroll_in_range(handle)
     }
 
     /// Give a control its default value back, as resetting its form does:
     /// the authored one, else empty, or a range's midpoint. Any edit in
     /// progress is over, so no `change` follows for it.
     pub(crate) fn reset_control_value(&mut self, handle: NodeHandle) -> Result<(), EngineError> {
-        let default = {
-            let control = self
-                .control_state(handle)?
-                .ok_or(EngineError::NotAControl)?;
-            control.default_value.clone()
-        };
+        let default = self.default_text(handle)?;
+        let authored = self.controls[&handle.index].default_value.is_some();
         self.set_control_value(handle, default.clone().unwrap_or_default())?;
         let control = self
             .controls
@@ -1042,7 +1091,7 @@ impl Engine {
         control.last_committed_value = control.value.clone();
         control.pending_user_edit = false;
         control.value_dirty = false;
-        if default.is_none() {
+        if !authored {
             let node = self.resolve(handle)?;
             self.write_engine_attribute(node, "value", None);
         }
@@ -1097,13 +1146,7 @@ impl Engine {
             return Err(EngineError::InvalidSelection);
         }
         control.finish_composition();
-        control.selection_anchor = anchor;
-        control.selection_focus = focus;
-        control.selection_direction = if anchor > focus {
-            SelectionDirection::Backward
-        } else {
-            SelectionDirection::Forward
-        };
+        control.user_select(anchor, focus);
         control.clamp_selection();
         self.sync_selection_attributes(handle);
         self.mark_dirty(div_style::InvalidationClass::Paint);
@@ -1134,13 +1177,13 @@ impl Engine {
             return Err(EngineError::InvalidSelection);
         }
         control.finish_composition();
-        control.selection_direction = direction.normalized();
-        (control.selection_anchor, control.selection_focus) =
-            if control.selection_direction == SelectionDirection::Backward {
-                (end, start)
-            } else {
-                (start, end)
-            };
+        control.history.close();
+        let direction = direction.normalized();
+        control.select(if direction == SelectionDirection::Backward {
+            (end, start, direction)
+        } else {
+            (start, end, direction)
+        });
         self.sync_selection_attributes(handle);
         self.mark_dirty(div_style::InvalidationClass::Paint);
         Ok(())
@@ -1157,25 +1200,60 @@ impl Engine {
         }))
     }
 
+    /// Enter text at the selection as the user types it: [`Self::enter_text`].
     pub fn insert_text(&mut self, handle: NodeHandle, text: &str) -> Result<(), EngineError> {
+        self.enter_text(handle, text, TextEntry::Typed).map(|_| ())
+    }
+
+    /// Replace the selection with text that a user enters, as far as the
+    /// control takes it: a single line has no line breaks, a number field only
+    /// a number's characters, and `maxlength` limits the length in UTF-16
+    /// units.
+    pub fn enter_text(
+        &mut self,
+        handle: NodeHandle,
+        text: &str,
+        entry: TextEntry,
+    ) -> Result<TextEdit, EngineError> {
         if !self.can_edit_text(handle)? {
             return Err(EngineError::NotEditable);
         }
-        let value = {
-            let control = self
-                .controls
-                .get_mut(&handle.index)
-                .ok_or(EngineError::NotEditable)?;
-            let before = control.value.clone();
-            control.replace_selection(text);
-            control.note_user_edit(&before);
-            control.value.clone()
-        };
-        let node = self.resolve(handle)?;
-        self.write_engine_attribute(node, "value", Some(&value));
-        self.sync_selection_attributes(handle);
-        self.mark_dirty(div_style::InvalidationClass::Intrinsic);
-        Ok(())
+        let kind = self.text_kind(handle)?;
+        let limit = self.text_limit(handle)?;
+        let control = self
+            .controls
+            .get_mut(&handle.index)
+            .ok_or(EngineError::NotEditable)?;
+        control.finish_composition();
+        let (start, end) = control.selection();
+        let (left, right) = (&control.value[..start], &control.value[end..]);
+        let accepted = kind.accept(text, entry, left, right);
+        let inserted = text_entry::fitting(&accepted, limit, [left, right]).to_owned();
+        if inserted.is_empty() && start == end {
+            return Ok(TextEdit::default());
+        }
+        // After text goes in behind a newline that ends the value, the next
+        // key starts an undo step of its own.
+        let after_last_newline =
+            right.is_empty() && left.ends_with('\n') && !inserted.starts_with('\n');
+        let before = control.value.clone();
+        control.edit(&Replacement {
+            at: start,
+            removed: end - start,
+            inserted: &inserted,
+            kind: match entry {
+                TextEntry::Pasted => EditKind::Single,
+                TextEntry::Typed | TextEntry::LineBreak => EditKind::Insert,
+            },
+            closes: after_last_newline,
+        });
+        control.note_user_edit(&before);
+        self.publish_text_edit(handle)?;
+        Ok(TextEdit {
+            edited: true,
+            inserted,
+            joined_word_deletion: false,
+        })
     }
 
     pub fn edit_text(
@@ -1183,6 +1261,15 @@ impl Engine {
         handle: NodeHandle,
         command: EditCommand,
     ) -> Result<(), EngineError> {
+        self.edit_text_with_result(handle, command).map(|_| ())
+    }
+
+    /// [`Self::edit_text`], with what it changed.
+    pub fn edit_text_with_result(
+        &mut self,
+        handle: NodeHandle,
+        command: EditCommand,
+    ) -> Result<TextEdit, EngineError> {
         self.resolve(handle)?;
         if !matches!(command, EditCommand::Move { .. } | EditCommand::SelectAll)
             && !self.can_edit_text(handle)?
@@ -1192,42 +1279,107 @@ impl Engine {
         if self.is_disabled(handle) {
             return Err(EngineError::NotEditable);
         }
-        let (value, changed) = {
-            let control = self
-                .controls
-                .get_mut(&handle.index)
-                .ok_or(EngineError::NotEditable)?;
-            if !is_editable_role(control.role) {
-                return Err(EngineError::NotEditable);
+        if let EditCommand::Move {
+            direction,
+            unit: TextUnit::Line,
+            extend,
+        } = command
+        {
+            let edge = match direction {
+                TextDirection::Backward => CaretMove::LineStart,
+                TextDirection::Forward => CaretMove::LineEnd,
+            };
+            if self.move_caret(handle, edge, extend)?.is_some() {
+                return Ok(TextEdit::default());
             }
-            control.finish_composition();
-            let before = control.value.clone();
-            match command {
-                EditCommand::Move {
-                    direction,
-                    unit,
-                    extend,
-                } => control.move_selection(direction, unit, extend),
-                EditCommand::Delete { direction, unit } => control.delete(direction, unit),
-                EditCommand::SelectAll => {
-                    control.selection_anchor = 0;
-                    control.selection_focus = control.value.len();
-                    control.selection_direction = SelectionDirection::Forward;
-                }
-                EditCommand::Undo => control.undo(),
-                EditCommand::Redo => control.redo(),
-            }
-            control.note_user_edit(&before);
-            (control.value.clone(), before != control.value)
+        }
+        self.text_entry.forget_press();
+        let control = self
+            .controls
+            .get_mut(&handle.index)
+            .ok_or(EngineError::NotEditable)?;
+        if !is_editable_role(control.role) {
+            return Err(EngineError::NotEditable);
+        }
+        control.finish_composition();
+        let before = control.value.clone();
+        let stepped = |edited: bool| TextEdit {
+            edited,
+            ..TextEdit::default()
         };
-        if changed {
-            let node = self.resolve(handle)?;
-            self.write_engine_attribute(node, "value", Some(&value));
-            self.mark_dirty(div_style::InvalidationClass::Intrinsic);
+        let edit = match command {
+            EditCommand::Move {
+                direction,
+                unit,
+                extend,
+            } => {
+                control.move_selection(direction, unit, extend);
+                TextEdit::default()
+            }
+            EditCommand::Delete { direction, unit } => control.delete(direction, unit),
+            EditCommand::SelectAll => {
+                control.user_select(0, control.value.len());
+                TextEdit::default()
+            }
+            EditCommand::Undo => stepped(control.undo()),
+            EditCommand::Redo => stepped(control.redo()),
+        };
+        control.note_user_edit(&before);
+        if edit.edited {
+            self.publish_text_edit(handle)?;
         } else {
+            self.sync_selection_attributes(handle);
             self.mark_dirty(div_style::InvalidationClass::Paint);
         }
+        Ok(edit)
+    }
+
+    /// Delete the selection as a cut does, in an undo step of its own.
+    pub fn cut_text(&mut self, handle: NodeHandle) -> Result<TextEdit, EngineError> {
+        if !self.can_edit_text(handle)? {
+            return Err(EngineError::NotEditable);
+        }
+        let control = self
+            .controls
+            .get_mut(&handle.index)
+            .ok_or(EngineError::NotEditable)?;
+        let (start, end) = control.selection();
+        if start == end {
+            return Ok(TextEdit::default());
+        }
+        let before = control.value.clone();
+        control.edit(&Replacement {
+            at: start,
+            removed: end - start,
+            inserted: "",
+            kind: EditKind::Single,
+            closes: true,
+        });
+        control.note_user_edit(&before);
+        self.publish_text_edit(handle)?;
+        Ok(TextEdit {
+            edited: true,
+            ..TextEdit::default()
+        })
+    }
+
+    /// Whether [`EditCommand::Undo`] and [`EditCommand::Redo`] have a step.
+    pub fn text_history(&self, handle: NodeHandle) -> Result<(bool, bool), EngineError> {
+        Ok(self
+            .control_state(handle)?
+            .map_or((false, false), |control| {
+                (control.history.can_undo(), control.history.can_redo())
+            }))
+    }
+
+    /// Show a control's value and selection after an edit.
+    pub(crate) fn publish_text_edit(&mut self, handle: NodeHandle) -> Result<(), EngineError> {
+        self.text_entry.forget_press();
+        let node = self.resolve(handle)?;
+        let value = self.controls[&handle.index].value.clone();
+        self.write_engine_attribute(node, "value", Some(&value));
         self.sync_selection_attributes(handle);
+        self.mark_dirty(div_style::InvalidationClass::Intrinsic);
         Ok(())
     }
 
@@ -1239,6 +1391,13 @@ impl Engine {
         if !self.can_edit_text(handle)? {
             return Err(EngineError::NotEditable);
         }
+        let one_line;
+        let text = if self.text_kind(handle)? == TextKind::MultiLine {
+            text
+        } else {
+            one_line = text.replace(['\r', '\n'], "");
+            one_line.as_str()
+        };
         let value = {
             let control = self
                 .controls
@@ -1266,26 +1425,42 @@ impl Engine {
         Ok(())
     }
 
-    /// Replace the preedit range with the final text as one undoable edit.
+    /// Replace the preedit range with the final text as one undoable edit,
+    /// as far as the control takes the text. Returns the text that went in.
     pub fn commit_composition(
         &mut self,
         handle: NodeHandle,
         text: &str,
-    ) -> Result<(), EngineError> {
-        let before = self
+    ) -> Result<String, EngineError> {
+        let kind = self.text_kind(handle)?;
+        let limit = self.text_limit(handle)?;
+        let control = self
             .control_state(handle)?
-            .ok_or(EngineError::NotEditable)?
+            .ok_or(EngineError::NotEditable)?;
+        let before = control
             .composition_original
             .as_ref()
-            .map(|(value, _, _, _)| value.clone())
-            .unwrap_or_else(|| self.controls[&handle.index].value.clone());
-        self.update_composition(handle, text)?;
+            .map_or_else(|| control.value.clone(), |(value, ..)| value.clone());
+        let (start, end) = control.composition.unwrap_or_else(|| control.selection());
+        let (left, right) = (&control.value[..start], &control.value[end..]);
+        let accepted = kind.accept(text, TextEntry::Typed, left, right);
+        let inserted = text_entry::fitting(&accepted, limit, [left, right]).to_owned();
+        // The caret goes after the whole text, or as far as the value reaches
+        // when the control took only a part.
+        let caret = start + accepted.len();
+        self.update_composition(handle, &inserted)?;
         self.finish_composition(handle)?;
-        self.controls
+        let control = self
+            .controls
             .get_mut(&handle.index)
-            .ok_or(EngineError::NotEditable)?
-            .note_user_edit(&before);
-        Ok(())
+            .ok_or(EngineError::NotEditable)?;
+        control.note_user_edit(&before);
+        if inserted != accepted {
+            let caret = scalar_boundary(&control.value, caret);
+            control.select((caret, caret, SelectionDirection::Forward));
+            self.sync_selection_attributes(handle);
+        }
+        Ok(inserted)
     }
 
     /// Restore the value and selection from before the first preedit update.
@@ -1727,11 +1902,11 @@ impl Engine {
     /// control active too, even a disabled one.
     pub fn is_active(&self, handle: NodeHandle) -> Result<bool, EngineError> {
         self.resolve(handle)?;
-        if self.window_focus.released == Some(handle) {
-            return Ok(false);
-        }
         if self.window_focus.key_pressed == Some(handle) {
             return Ok(true);
+        }
+        if self.window_focus.released == Some(handle) {
+            return Ok(false);
         }
         for active in self.active_chains.values() {
             let path = self.path_to_root(*active)?;
@@ -1754,6 +1929,9 @@ impl Engine {
 
     pub(crate) fn sync_control_attribute(&mut self, handle: NodeHandle, name: &str, value: &str) {
         let is_input = self.element_tag(handle) == Ok(ElementTag::Input);
+        let default_value = self
+            .sanitized_value(handle, value.to_owned())
+            .unwrap_or_default();
         let Some(control) = self.controls.get_mut(&handle.index) else {
             return;
         };
@@ -1765,11 +1943,7 @@ impl Engine {
 
             "value" => {
                 control.clear_composition();
-                control.value = value.to_owned();
-                control.note_programmatic_value();
-                control.selection_anchor = value.len();
-                control.selection_focus = value.len();
-                control.selection_direction = SelectionDirection::Forward;
+                control.set_default_text(default_value);
             }
             "placeholder" => control.placeholder = value.to_owned(),
             "min" => control.min = finite_number(value).unwrap_or(control.min),
@@ -1780,6 +1954,7 @@ impl Engine {
                     .unwrap_or(1.0)
             }
             "type" if is_input => {
+                control.select((0, 0, SelectionDirection::Forward));
                 control.role = match value.to_ascii_lowercase().as_str() {
                     "checkbox" => FormControlRole::Checkbox,
                     "radio" => FormControlRole::Radio,
@@ -2097,7 +2272,7 @@ impl Engine {
         }
     }
 
-    fn sync_selection_attributes(&mut self, handle: NodeHandle) {
+    pub(crate) fn sync_selection_attributes(&mut self, handle: NodeHandle) {
         // Edits change `:placeholder-shown`; every edit path syncs here.
         self.note_selector_state_change();
         let Some(control) = self.controls.get(&handle.index) else {
@@ -2123,6 +2298,7 @@ impl Engine {
         };
         self.write_engine_attribute(node, "data-divui-composition-start", start.as_deref());
         self.write_engine_attribute(node, "data-divui-composition-end", end.as_deref());
+        self.show_caret(handle);
     }
 }
 
@@ -2161,60 +2337,24 @@ fn previous_boundary(value: &str, offset: usize) -> usize {
         .unwrap_or(0)
 }
 
-fn move_boundary(value: &str, offset: usize, direction: TextDirection, unit: TextUnit) -> usize {
+fn move_boundary(
+    value: &str,
+    offset: usize,
+    direction: TextDirection,
+    unit: TextUnit,
+    hidden: bool,
+) -> usize {
+    let forward = direction == TextDirection::Forward;
     match unit {
-        TextUnit::Document => match direction {
-            TextDirection::Backward => 0,
-            TextDirection::Forward => value.len(),
-        },
-        TextUnit::Line => {
-            let offset = previous_boundary(value, offset);
-            match direction {
-                TextDirection::Backward => value[..offset].rfind('\n').map_or(0, |index| index + 1),
-                TextDirection::Forward => value[offset..]
-                    .find('\n')
-                    .map_or(value.len(), |index| offset + index),
-            }
-        }
-        TextUnit::Grapheme => {
-            let boundaries: Vec<_> = value
-                .grapheme_indices(true)
-                .map(|(index, _)| index)
-                .chain(std::iter::once(value.len()))
-                .collect();
-            match direction {
-                TextDirection::Backward => boundaries
-                    .into_iter()
-                    .take_while(|index| *index < offset)
-                    .last()
-                    .unwrap_or(0),
-                TextDirection::Forward => boundaries
-                    .into_iter()
-                    .find(|index| *index > offset)
-                    .unwrap_or(value.len()),
-            }
-        }
-        TextUnit::Word => {
-            let mut boundaries = vec![0, value.len()];
-            boundaries.extend(
-                value
-                    .split_word_bound_indices()
-                    .flat_map(|(index, word)| [index, index + word.len()]),
-            );
-            boundaries.sort_unstable();
-            boundaries.dedup();
-            match direction {
-                TextDirection::Backward => boundaries
-                    .into_iter()
-                    .take_while(|index| *index < offset)
-                    .last()
-                    .unwrap_or(0),
-                TextDirection::Forward => boundaries
-                    .into_iter()
-                    .find(|index| *index > offset)
-                    .unwrap_or(value.len()),
-            }
-        }
+        TextUnit::Document if forward => value.len(),
+        TextUnit::Document => 0,
+        TextUnit::Line if forward => value[offset..]
+            .find('\n')
+            .map_or(value.len(), |index| offset + index),
+        TextUnit::Line => value[..offset].rfind('\n').map_or(0, |index| index + 1),
+        TextUnit::Grapheme if forward => text_entry::next_grapheme(value, offset),
+        TextUnit::Grapheme => text_entry::previous_grapheme(value, offset),
+        TextUnit::Word => text_entry::word_move(value, offset, forward, hidden),
     }
 }
 
@@ -2454,7 +2594,7 @@ mod tests {
     }
 }
 
-fn scalar_boundary(value: &str, offset: usize) -> usize {
+pub(crate) fn scalar_boundary(value: &str, offset: usize) -> usize {
     let mut offset = offset.min(value.len());
     while !value.is_char_boundary(offset) {
         offset -= 1;

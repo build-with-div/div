@@ -1,0 +1,13 @@
+@font-face {
+  font-family: T;
+  src: url("../../../../../crates/div-text/fonts/Ahem.ttf");
+  font-style: oblique 20deg 10deg;
+  font-weight: 1 1000;
+  font-stretch: 50% 200%;
+  unicode-range: u+4??, U+0025-00FF, U+61;
+  font-feature-settings: "liga" off, "tnum", "ss01" 2;
+  font-variation-settings: "wght" 450.5;
+  ascent-override: 0%;
+  size-adjust: 110.5%;
+  font-display: swap;
+}

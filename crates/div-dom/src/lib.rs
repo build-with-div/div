@@ -10,6 +10,7 @@
 
 mod attributes;
 mod identity;
+mod image_registry;
 mod namespace;
 mod top_layer;
 mod tree;
@@ -23,6 +24,6 @@ pub use top_layer::{backdrop_rect, TopLayerBox};
 
 pub use tree::{
     CanvasFrame, CanvasSlotId, ContainerQueryProperty, ContainerQueryRule, Document, ElementTag,
-    EncodedImageResource, FormControlRole, LocalName, NodeData, NodeId, PseudoElementKind,
+    EncodedImageResource, FormControlRole, LocalName, NodeData, NodeId, PseudoElementKind, TextCaret,
     ReplacedContent, ReplacedResourceKind, ScrollButtonDirection,
 };

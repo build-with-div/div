@@ -428,8 +428,9 @@ def style_inventory() -> dict[str, object]:
     # additional native interaction fields and typed text fill color now
     # covered by the same strict gate, and thirty of the SVG properties (all
     # but `text-anchor` and `dominant-baseline`, which SVG text will read).
-    if public_count != 247:
-        raise ValueError(f"expected 247 consumed author fields, found {public_count}")
+    # The fourteen transition and animation longhands are read by the engine.
+    if public_count != 261:
+        raise ValueError(f"expected 261 consumed author fields, found {public_count}")
     return {
         "schema_version": 1,
         "source": COMPUTED.relative_to(ROOT).as_posix(),

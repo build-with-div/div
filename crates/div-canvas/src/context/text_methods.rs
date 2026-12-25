@@ -6,16 +6,17 @@ use div_style::{parse_literal, StyleProperty, StyleValue, TextAutospace, Typogra
 use div_text::shaping::TextRasterPolicy;
 use std::sync::Arc;
 
+use div_geometry::RasterConfiguration;
 use div_geometry::TextEdging;
-use div_text::{Font, FontDescription, TextDirection};
+use div_text::{Font, FontCollection, FontDescription, TextDirection};
 
 use super::CanvasRenderingContext2D;
 use crate::math::clamp_to_f32;
 use crate::state::PaintType;
 use crate::text::{
     description_from_shorthand, is_web_font, CanvasDirection, CanvasFontKerning, CanvasFontStretch,
-    CanvasFontVariantCaps, CanvasTextRendering, PrimaryMetrics, TextAlign, TextBaseline, TextItem,
-    TextMetrics, TextNode, TextState,
+    CanvasFontVariantCaps, CanvasTextRendering, GlyphUnits, PrimaryMetrics, TextAlign,
+    TextBaseline, TextItem, TextMetrics, TextNode, TextState,
 };
 
 /// `CanvasFontCache::ParseFont` for a canvas without a computed style: the
@@ -112,8 +113,11 @@ impl CanvasRenderingContext2D {
         let Some(description) = parse_font(relative.as_deref().unwrap_or(font)) else {
             return;
         };
+        let (fonts, raster) = (self.fonts.clone(), self.raster);
         let state = self.text_state_mut();
-        state.set_font(description);
+        state.set_font(description, |d| {
+            GlyphUnits::of(&canvas_font(d, raster, &fonts))
+        });
         state.unparsed_font = font.to_string();
     }
 
@@ -175,10 +179,13 @@ impl CanvasRenderingContext2D {
 
     pub fn set_letter_spacing(&mut self, value: &str) {
         self.realize_font();
-        let state = self.text_state_mut();
-        if state.letter_spacing.set(value) {
-            let size = state.font.as_ref().map_or(0.0, |d| d.size);
-            let px = state.letter_spacing.px(size);
+        if self.text_state_mut().letter_spacing.set(value) {
+            let (fonts, raster) = (self.fonts.clone(), self.raster);
+            let state = self.text_state_mut();
+            let description = state.font.clone().expect("realized font");
+            let px = state.letter_spacing.px(description.size, || {
+                GlyphUnits::of(&canvas_font(&description, raster, &fonts))
+            });
             state.update_font(|d| d.letter_spacing = px);
         }
     }
@@ -189,10 +196,13 @@ impl CanvasRenderingContext2D {
 
     pub fn set_word_spacing(&mut self, value: &str) {
         self.realize_font();
-        let state = self.text_state_mut();
-        if state.word_spacing.set(value) {
-            let size = state.font.as_ref().map_or(0.0, |d| d.size);
-            let px = state.word_spacing.px(size);
+        if self.text_state_mut().word_spacing.set(value) {
+            let (fonts, raster) = (self.fonts.clone(), self.raster);
+            let state = self.text_state_mut();
+            let description = state.font.clone().expect("realized font");
+            let px = state.word_spacing.px(description.size, || {
+                GlyphUnits::of(&canvas_font(&description, raster, &fonts))
+            });
             state.update_font(|d| d.word_spacing = px);
         }
     }
@@ -317,11 +327,7 @@ impl CanvasRenderingContext2D {
         self.shape_caches
             .node(&description_key, text, direction, |segment| {
                 TextItem::shape(segment, |word, dir, starts_text| {
-                    if starts_text {
-                        shaper.shape_at_text_start(word, font, dir)
-                    } else {
-                        shaper.shape(word, font, dir)
-                    }
+                    shaper.shape_with_caps(word, font, dir, !starts_text)
                 })
             })
     }
@@ -436,6 +442,18 @@ impl CanvasRenderingContext2D {
 }
 
 /// Whether the font's primary face is a web font.
+/// The font a description gives on this canvas, for its glyph sizes.
+fn canvas_font(
+    description: &FontDescription,
+    raster: RasterConfiguration,
+    fonts: &Arc<FontCollection>,
+) -> Font {
+    let mut description = description.clone();
+    description.raster_configuration = raster;
+    description.device_scale_factor = 1.0;
+    Font::new_in_collection(description, fonts.clone())
+}
+
 fn primary_is_web_font(font: &Font) -> bool {
     font.primary_font()
         .is_some_and(|primary| is_web_font(primary))

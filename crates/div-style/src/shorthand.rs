@@ -22,8 +22,9 @@ use crate::css_tokens::{tokenize, tokenize_spans, Token};
 use crate::custom_property::matching_close;
 use crate::declaration_block::collapse_whitespace;
 use crate::{
-    background_literal, border_literal, font_keywords, literals_box, literals_misc, parse_value,
-    ComputedStyle, CssWideKeyword, StyleProperty, StyleValue, UnparsedValue,
+    background_literal, border_literal, css_animations, font_keywords, grid_shorthands,
+    literals_box, literals_components, literals_misc, parse_value, ComputedStyle, CssWideKeyword,
+    StyleProperty, StyleValue, UnparsedValue,
 };
 
 /// Longhand declarations, in the order they apply.
@@ -108,18 +109,111 @@ shorthands! {
         BorderTopLeftRadiusY, BorderTopRightRadiusY,
         BorderBottomRightRadiusY, BorderBottomLeftRadiusY,
     ];
+    BorderTopLeftRadius "border-top-left-radius" literals_components::corner =>
+        [BorderTopLeftRadiusX, BorderTopLeftRadiusY];
+    BorderTopRightRadius "border-top-right-radius" literals_components::corner =>
+        [BorderTopRightRadiusX, BorderTopRightRadiusY];
+    BorderBottomRightRadius "border-bottom-right-radius" literals_components::corner =>
+        [BorderBottomRightRadiusX, BorderBottomRightRadiusY];
+    BorderBottomLeftRadius "border-bottom-left-radius" literals_components::corner =>
+        [BorderBottomLeftRadiusX, BorderBottomLeftRadiusY];
+    BorderStartStartRadius "border-start-start-radius" literals_components::corner =>
+        [BorderStartStartRadiusX, BorderStartStartRadiusY];
+    BorderStartEndRadius "border-start-end-radius" literals_components::corner =>
+        [BorderStartEndRadiusX, BorderStartEndRadiusY];
+    BorderEndStartRadius "border-end-start-radius" literals_components::corner =>
+        [BorderEndStartRadiusX, BorderEndStartRadiusY];
+    BorderEndEndRadius "border-end-end-radius" literals_components::corner =>
+        [BorderEndEndRadiusX, BorderEndEndRadiusY];
+    MarginBlock "margin-block" literals_box::pair => [MarginBlockStart, MarginBlockEnd];
+    MarginInline "margin-inline" literals_box::pair => [MarginInlineStart, MarginInlineEnd];
+    PaddingBlock "padding-block" literals_box::pair => [PaddingBlockStart, PaddingBlockEnd];
+    PaddingInline "padding-inline" literals_box::pair =>
+        [PaddingInlineStart, PaddingInlineEnd];
+    InsetBlock "inset-block" literals_box::pair => [InsetBlockStart, InsetBlockEnd];
+    InsetInline "inset-inline" literals_box::pair => [InsetInlineStart, InsetInlineEnd];
+    BorderBlockWidth "border-block-width" literals_box::pair =>
+        [BorderBlockStartWidth, BorderBlockEndWidth];
+    BorderInlineWidth "border-inline-width" literals_box::pair =>
+        [BorderInlineStartWidth, BorderInlineEndWidth];
+    BorderBlockStyle "border-block-style" literals_box::pair =>
+        [BorderBlockStartStyle, BorderBlockEndStyle];
+    BorderInlineStyle "border-inline-style" literals_box::pair =>
+        [BorderInlineStartStyle, BorderInlineEndStyle];
+    BorderBlockColor "border-block-color" literals_box::pair =>
+        [BorderBlockStartColor, BorderBlockEndColor];
+    BorderInlineColor "border-inline-color" literals_box::pair =>
+        [BorderInlineStartColor, BorderInlineEndColor];
+    BorderBlock "border-block" border_literal::two_lines => [
+        BorderBlockStartWidth, BorderBlockStartStyle, BorderBlockStartColor,
+        BorderBlockEndWidth, BorderBlockEndStyle, BorderBlockEndColor,
+    ];
+    BorderInline "border-inline" border_literal::two_lines => [
+        BorderInlineStartWidth, BorderInlineStartStyle, BorderInlineStartColor,
+        BorderInlineEndWidth, BorderInlineEndStyle, BorderInlineEndColor,
+    ];
+    BorderBlockStart "border-block-start" border_literal::line =>
+        [BorderBlockStartWidth, BorderBlockStartStyle, BorderBlockStartColor];
+    BorderBlockEnd "border-block-end" border_literal::line =>
+        [BorderBlockEndWidth, BorderBlockEndStyle, BorderBlockEndColor];
+    BorderInlineStart "border-inline-start" border_literal::line =>
+        [BorderInlineStartWidth, BorderInlineStartStyle, BorderInlineStartColor];
+    BorderInlineEnd "border-inline-end" border_literal::line =>
+        [BorderInlineEndWidth, BorderInlineEndStyle, BorderInlineEndColor];
+    ScrollMargin "scroll-margin" literals_box::sides =>
+        [ScrollMarginTop, ScrollMarginRight, ScrollMarginBottom, ScrollMarginLeft];
+    ScrollPadding "scroll-padding" literals_box::sides =>
+        [ScrollPaddingTop, ScrollPaddingRight, ScrollPaddingBottom, ScrollPaddingLeft];
+    ScrollSnapType "scroll-snap-type" literals_components::scroll_snap_type =>
+        [ScrollSnapAxis, ScrollSnapStrictness];
+    ScrollbarColor "scrollbar-color" literals_components::scrollbar_color =>
+        [ScrollbarThumbColor, ScrollbarTrackColor];
+    OverscrollBehavior "overscroll-behavior" literals_box::pair =>
+        [OverscrollBehaviorX, OverscrollBehaviorY];
+    Container "container" literals_components::container => [ContainerName, ContainerType];
+    ContainIntrinsicSize "contain-intrinsic-size" literals_components::contain_intrinsic_size =>
+        [ContainIntrinsicWidth, ContainIntrinsicHeight];
+    GridTemplate "grid-template" grid_shorthands::grid_template =>
+        [GridTemplateAreas, GridTemplateRows, GridTemplateColumns];
+    Grid "grid" grid_shorthands::grid => [
+        GridTemplateAreas, GridTemplateRows, GridTemplateColumns, GridAutoFlow, GridAutoRows,
+        GridAutoColumns,
+    ];
     Outline "outline" border_literal::line => [OutlineWidth, OutlineStyle, OutlineColor];
     ColumnRule "column-rule" border_literal::line =>
         [ColumnRuleWidth, ColumnRuleStyle, ColumnRuleColor];
     Background "background" background_literal::background => [
         BackgroundLayers, BackgroundLinearGradient, BackgroundAttachment, BackgroundClip,
-        BackgroundColor,
+        BackgroundColor, BackgroundImages, BackgroundPositionX, BackgroundPositionY,
+        BackgroundSizes, BackgroundRepeats, BackgroundOrigins, BackgroundClips,
+        BackgroundAttachments,
     ];
+    BackgroundImage "background-image" background_literal::images =>
+        [BackgroundImages, BackgroundLayers, BackgroundLinearGradient];
+    BackgroundPosition "background-position" background_literal::positions =>
+        [BackgroundPositionX, BackgroundPositionY];
+    BackgroundClip "background-clip" background_literal::listed =>
+        [BackgroundClips, BackgroundClip];
+    BackgroundAttachment "background-attachment" background_literal::listed =>
+        [BackgroundAttachments, BackgroundAttachment];
+    Mask "mask" background_literal::mask => [MaskLayers, MaskImage];
+    MaskImage "mask-image" background_literal::mask => [MaskLayers, MaskImage];
+    OverflowClipMargin "overflow-clip-margin" literals_components::overflow_clip_margin =>
+        [OverflowClipMargin, OverflowClipBox];
+    BorderImage "border-image" literals_components::border_image => [BorderImage];
     Font "font" font_keywords::font => [
         FontStyle, FontVariantCaps, FontWeight, FontStretch, FontSize, LineHeight, FontFamily,
         FontVariantLigatures, FontVariantNumeric, FontVariantEastAsian, FontVariantAlternates,
         FontVariantPosition, FontVariantEmoji, FontOpticalSizing, FontSizeAdjust, FontKerning,
         FontFeatureSettings, FontVariationSettings, FontLanguageOverride,
+    ];
+    Transition "transition" css_animations::transition => [
+        TransitionProperty, TransitionDuration, TransitionTimingFunction, TransitionDelay,
+        TransitionBehavior,
+    ];
+    Animation "animation" css_animations::animation => [
+        AnimationName, AnimationDuration, AnimationTimingFunction, AnimationDelay,
+        AnimationIterationCount, AnimationDirection, AnimationFillMode, AnimationPlayState,
     ];
     ListStyle "list-style" literals_misc::list_style => [ListStylePosition, ListStyleType];
     GridArea "grid-area" literals_misc::grid_area => [GridRow, GridColumn];
@@ -129,7 +223,6 @@ shorthands! {
         TextDecorationLine, TextDecorationThickness, TextDecorationStyle, TextDecorationColor,
     ];
     Marker "marker" crate::svg_style::reference_shorthand => [MarkerStart, MarkerMid, MarkerEnd];
-    Mask "mask" crate::svg_style::reference_shorthand => [MaskImage];
 }
 
 impl Shorthand {
@@ -148,7 +241,75 @@ impl Shorthand {
         if parts.is_empty() {
             return Err(format!("`{}` has no value", self.css_name()));
         }
-        self.parse(&parts)
+        self.parse(&parts).or_else(|error| {
+            // A part that depends on the element, in a value that is read
+            // whole: every longhand takes its part when the style is
+            // computed.
+            crate::contextual::parse_shorthand(self, text).ok_or(error)
+        })
+    }
+}
+
+/// The name Chromium reads a `-webkit-` alias as; any other name is itself.
+/// Each alias is one Chromium 147 accepts (`everyday-css-v1`, and the
+/// Compatibility standard, section 3).
+pub(crate) fn unprefixed(name: &str) -> &str {
+    let Some(plain) = name.strip_prefix("-webkit-") else {
+        return match name {
+            "word-wrap" => "overflow-wrap",
+            _ => name,
+        };
+    };
+    match plain {
+        "margin-start" => "margin-inline-start",
+        "margin-end" => "margin-inline-end",
+        "padding-start" => "padding-inline-start",
+        "padding-end" => "padding-inline-end",
+        "align-content"
+        | "align-items"
+        | "align-self"
+        | "appearance"
+        | "background-clip"
+        | "background-origin"
+        | "background-size"
+        | "border-radius"
+        | "border-bottom-left-radius"
+        | "border-bottom-right-radius"
+        | "border-top-left-radius"
+        | "border-top-right-radius"
+        | "box-shadow"
+        | "box-sizing"
+        | "clip-path"
+        | "column-count"
+        | "column-gap"
+        | "column-rule"
+        | "column-rule-color"
+        | "column-rule-style"
+        | "column-rule-width"
+        | "column-span"
+        | "column-width"
+        | "columns"
+        | "filter"
+        | "flex"
+        | "flex-basis"
+        | "flex-direction"
+        | "flex-flow"
+        | "flex-grow"
+        | "flex-shrink"
+        | "flex-wrap"
+        | "justify-content"
+        | "mask"
+        | "mask-image"
+        | "opacity"
+        | "order"
+        | "shape-image-threshold"
+        | "shape-margin"
+        | "shape-outside"
+        | "text-size-adjust"
+        | "transform"
+        | "transform-origin"
+        | "user-select" => plain,
+        _ => name,
     }
 }
 
@@ -158,6 +319,8 @@ pub fn longhand(name: &str) -> Option<StyleProperty> {
     match name {
         // Div's schema names this longhand after its shorthand.
         "list-style-type" => Some(StyleProperty::ListStyleType),
+        "-webkit-box-orient" => Some(StyleProperty::WebkitBoxOrient),
+        "-webkit-line-clamp" => Some(StyleProperty::LineClamp),
         _ => StyleProperty::from_css_name(name),
     }
 }
@@ -168,8 +331,17 @@ pub fn longhand(name: &str) -> Option<StyleProperty> {
 #[doc(hidden)]
 pub fn expand(name: &str, raw: &str) -> Option<Result<Longhands, String>> {
     let name = name.to_ascii_lowercase();
+    let name = unprefixed(&name);
     if let Some(shorthand) = Shorthand::from_css_name(&name) {
         return Some(expand_shorthand(shorthand, raw));
+    }
+    if name == "all" {
+        return Some(all(raw));
+    }
+    if name == "display" {
+        if let Some(display) = webkit_box(&raw.trim().to_ascii_lowercase()) {
+            return Some(Ok(display));
+        }
     }
     longhand(&name).map(|property| {
         let value = match deferred(raw)? {
@@ -178,6 +350,43 @@ pub fn expand(name: &str, raw: &str) -> Option<Result<Longhands, String>> {
         };
         Ok(vec![(property, value)])
     })
+}
+
+/// `all`: a CSS-wide keyword for every property but `direction`,
+/// `unicode-bidi` and the custom properties (CSS Cascade 5, section 3.2).
+fn all(raw: &str) -> Result<Longhands, String> {
+    let keyword = crate::CssWideKeyword::from_css(raw.trim())
+        .ok_or_else(|| format!("`{raw}` for `all` is no CSS-wide keyword"))?;
+    Ok(crate::PROPERTY_METADATA
+        .iter()
+        .map(|metadata| metadata.property)
+        .filter(|property| {
+            !matches!(
+                property,
+                StyleProperty::Direction | StyleProperty::UnicodeBidi
+            )
+        })
+        .map(|property| (property, StyleValue::Wide(keyword)))
+        .collect())
+}
+
+/// `display: -webkit-box`, which `-webkit-line-clamp` needs, and the two
+/// values that are the same box without it.
+fn webkit_box(value: &str) -> Option<Longhands> {
+    let (display, legacy) = match value {
+        "-webkit-box" => (crate::Display::FlowRoot, true),
+        "-webkit-inline-box" => (crate::Display::InlineBlock, true),
+        "flow-root" => (crate::Display::FlowRoot, false),
+        "inline-block" => (crate::Display::InlineBlock, false),
+        _ => return None,
+    };
+    Some(vec![
+        (StyleProperty::Display, StyleValue::Display(display)),
+        (
+            StyleProperty::WebkitBoxDisplay,
+            StyleValue::Renderer(crate::RendererStyleValue::WebkitBoxDisplay(legacy)),
+        ),
+    ])
 }
 
 fn expand_shorthand(shorthand: Shorthand, raw: &str) -> Result<Longhands, String> {
