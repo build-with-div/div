@@ -395,7 +395,7 @@ impl<'a> Parser<'a> {
         })
     }
 
-    /// A pseudo-element after its compound: only `::backdrop`.
+    /// A pseudo-element after its compound: `::backdrop` or `::selection`.
     fn pseudo_element(&mut self) -> Result<PseudoElement, SelectorError> {
         let start = self.position;
         self.bump();
@@ -407,6 +407,9 @@ impl<'a> Parser<'a> {
         };
         if name.eq_ignore_ascii_case("backdrop") {
             return Ok(PseudoElement::Backdrop);
+        }
+        if name.eq_ignore_ascii_case("selection") {
+            return Ok(PseudoElement::Selection);
         }
         self.error(
             format!("pseudo-elements are not supported (`::{name}`)"),

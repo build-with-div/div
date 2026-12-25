@@ -1464,11 +1464,20 @@ impl Engine {
         &self,
         handle: NodeHandle,
     ) -> Result<Vec<AuthoredStyleDeclarations>, EngineError> {
+        self.pseudo_rule_declarations(handle, PseudoElement::Backdrop)
+    }
+
+    /// The same for the rules of any pseudo-element.
+    pub(crate) fn pseudo_rule_declarations(
+        &self,
+        handle: NodeHandle,
+        pseudo: PseudoElement,
+    ) -> Result<Vec<AuthoredStyleDeclarations>, EngineError> {
         if self.rule_set.is_empty() {
             return Ok(Vec::new());
         }
         let rules = &self.rule_set;
-        let matched = self.matched_rules(handle, Some(PseudoElement::Backdrop))?;
+        let matched = self.matched_rules(handle, Some(pseudo))?;
         let mut out = Vec::new();
         for important in [false, true] {
             let mut list: Vec<&Matched> = matched

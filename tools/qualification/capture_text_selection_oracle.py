@@ -292,6 +292,15 @@ SCENARIOS = {
     "button-drag-into": ("button", drag((45, 10), (45, 30))),
     "button-drag-across": ("button", drag((45, 10), (45, 50))),
     "button-double": ("button", multi(45, 30, 2)),
+    # Where points between lines go, and which element a range's end is in.
+    "margin-click": ("tags", click(45, 50)),
+    "margin-drag": ("tags", drag((1, 30), (45, 50))),
+    "margin-drag-up": ("tags", drag((45, 70), (45, 50))),
+    "end-nested-block": ("blocks", drag((1, 10), (1, 170))),
+    "end-invisible-block": ("blocks", drag((21, 10), (45, 150))),
+    "end-first-block": ("text", drag((1, 50), (45, 10))),
+    "from-empty-block": ("text", drag((100, 30), (65, 50))),
+    "none-into-up": ("user-select", drag((45, 50), (45, 30))),
     # Cancelled defaults.
     "cancel-mousedown": ("text", drag((21, 10), (105, 10)), "mousedown"),
     "cancel-selectstart": ("text", drag((21, 10), (105, 10)), "selectstart"),
@@ -609,7 +618,10 @@ def capture(chrome: Path, only: set[str] | None) -> dict:
                 browser.settle()
                 paint[style]["selections"][name] = {
                     "anchor": [a, ao], "focus": [f, fo], "rows": browser.screenshot()}
-        return {"scenarios": scenarios, "autoscroll": autoscroll, "paint": paint}
+        supports = {value: browser.evaluate(f"CSS.supports('user-select', '{value}')")
+                    for value in ("auto", "none", "text", "all", "contain")}
+        return {"supports": supports, "scenarios": scenarios, "autoscroll": autoscroll,
+                "paint": paint}
     finally:
         browser.close()
 

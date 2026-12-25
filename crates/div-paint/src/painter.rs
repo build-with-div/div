@@ -15289,6 +15289,27 @@ fn paint_text_fragment(
     abs_offset: PhysicalOffset,
     doc: &Document,
 ) {
+    match doc.selected_text(fragment.node_id, fragment.text_start) {
+        Some(selected) if fragment.shape_result.is_some() => {
+            crate::selection_painter::paint_selected(
+                canvas,
+                selected,
+                (abs_offset.left.to_f32(), abs_offset.top.to_f32()),
+                style,
+                |canvas, style| paint_text_glyphs(canvas, fragment, style, abs_offset, doc),
+            );
+        }
+        _ => paint_text_glyphs(canvas, fragment, style, abs_offset, doc),
+    }
+}
+
+fn paint_text_glyphs(
+    canvas: &Canvas,
+    fragment: &Fragment,
+    style: &ComputedStyle,
+    abs_offset: PhysicalOffset,
+    doc: &Document,
+) {
     let _source_item =
         source_display_item(canvas, fragment, crate::PaintDisplayItemRole::Foreground);
     let shape_result = match fragment.shape_result.as_ref() {

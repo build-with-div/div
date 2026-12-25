@@ -502,11 +502,13 @@ impl Document {
     /// The turn ends with the `<dialog>` events queued before it: `toggle`
     /// and `close` ([`Element::show_modal`] and its siblings).
     pub fn dispatch_pending_events(&self) -> Result<(), Error> {
+        self.queue_page_selection_change()?;
         self.inner.selection_tasks.dispatch(self)?;
         self.dispatch_dialog_events()
     }
     pub fn has_pending_events(&self) -> Result<bool, Error> {
         Ok(self.inner.selection_tasks.is_pending()?
+            || self.with_engine(Engine::page_selection_changed)?
             || self.inner.dialog_events.is_pending()?
             || self.with_engine(Engine::has_pending_scroll_events)?)
     }
@@ -1464,7 +1466,8 @@ impl Document {
     }
 
     pub fn is_animating(&self) -> Result<bool, Error> {
-        self.with_engine(Engine::is_animating)
+        // A drag at the edge of a scroller scrolls it a step each frame.
+        self.with_engine(|engine| engine.is_animating() || engine.is_autoscrolling())
     }
 
     pub fn animation_state(&self, animation: AnimationId) -> Result<AnimationState, Error> {
@@ -1590,6 +1593,7 @@ impl Document {
     /// or inert, is blurred, with `blur` and `focusout` and no related
     /// target. Painting follows, by the caller.
     pub fn begin_frame(&self, time_ms: f64) -> Result<(), Error> {
+        self.with_engine_mut(|engine| engine.autoscroll_page_selection().map(|_| ()))?;
         self.dispatch_pending_events()?;
         crate::media_query_list::report_changes(self)?;
         self.with_engine_mut(|engine| {
@@ -1972,7 +1976,7 @@ impl Document {
         if modifiers.contains(Modifiers::CTRL) || modifiers.contains(Modifiers::META) {
             let handled = |result: Result<(), Error>| result.map(|_| KeyDefault::Handled);
             match key.to_ascii_lowercase().as_str() {
-                "a" => return handled(self.edit_focused(EditCommand::SelectAll)),
+                "a" => return handled(self.select_all()),
                 "z" if modifiers.contains(Modifiers::SHIFT) => {
                     return handled(self.edit_focused(EditCommand::Redo))
                 }
@@ -2065,6 +2069,9 @@ impl Document {
                 self.show_key_press()?;
             }
             return Ok(KeyDefault::Unhandled);
+        }
+        if self.extend_page_selection(key_code, key, modifiers)? {
+            return Ok(KeyDefault::Handled);
         }
         if let Some((direction, granularity)) = keyboard_scroll(key_code, key, modifiers) {
             if self.with_engine_mut(|engine| engine.scroll_logical(direction, granularity))? {
