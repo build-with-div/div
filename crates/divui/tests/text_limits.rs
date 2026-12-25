@@ -189,3 +189,47 @@ fn standard_clamp_does_not_require_legacy_display() {
     div.set_style("line-clamp", "none").unwrap();
     assert_eq!(div.bounding_rect().unwrap().unwrap().height, 60.0);
 }
+
+#[test]
+fn content_sizing_uses_editor_text_and_wraps_at_used_width() {
+    let capture = oracle();
+    for name in [
+        "field-input-empty",
+        "field-input-value-placeholder",
+        "field-input-spaces",
+        "field-input-max",
+        "field-textarea-lines",
+        "field-textarea-last-newline",
+        "field-textarea-width",
+        "field-textarea-max-width",
+        "field-textarea-full",
+        "field-textarea-grown",
+        "field-textarea-max-height",
+        "field-textarea-height",
+    ] {
+        assert_layout(&capture, name);
+    }
+    let document = ahem_document(&capture);
+    let mut ids = Ids::new();
+    for node in capture["layouts"]["field-textarea-full"]["children"]
+        .as_array()
+        .unwrap()
+    {
+        build(&document, &document.body(), node, &mut ids);
+    }
+    let area = &ids["t"];
+    let check = |sample: &str| {
+        let height = capture["layouts"][sample]["boxes"]["t"]["rect"][3]
+            .as_f64()
+            .unwrap();
+        assert_eq!(
+            f64::from(area.bounding_rect().unwrap().unwrap().height),
+            height
+        );
+    };
+    check("field-textarea-full");
+    area.set_control_value("a\nb\nc\nd\ne\nf\ng").unwrap();
+    check("field-textarea-grown");
+    area.set_control_value("abc").unwrap();
+    check("field-textarea-full");
+}
