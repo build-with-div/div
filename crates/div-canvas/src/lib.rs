@@ -35,7 +35,7 @@ mod text;
 pub mod trace;
 
 pub use affine::AffineTransform;
-pub use context::{CanvasRenderingContext2D, CanvasSnapshot, FillRule};
+pub use context::{font_size_is_relative, CanvasRenderingContext2D, CanvasSnapshot, FillRule};
 pub use image::{CanvasImage, CanvasPattern, ImageSmoothingQuality, PatternRepetition};
 pub use image_data::ImageData;
 pub use path::{CanvasPath, RoundRectRadius};

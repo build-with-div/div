@@ -15,6 +15,7 @@ mod css_images;
 mod custom_properties;
 mod dialog;
 mod element_dimensions;
+mod font_face_sheet;
 mod focus_navigation;
 mod foreign_elements;
 mod forms;
@@ -30,6 +31,7 @@ mod keyboard_scroll;
 mod match_media;
 mod node_tree;
 mod offset_metrics;
+mod popover;
 mod removed_nodes;
 mod resize_observation;
 mod rule_cascade;
@@ -52,12 +54,13 @@ pub use scroll_button::{
     ScrollButtonAvailability, ScrollButtonDirection, ScrollButtonState, ScrollSnapStrictness,
 };
 
-pub use canvas_element::CanvasContextSettings;
+pub use canvas_element::{CanvasContextSettings, CanvasSource};
 pub use focus_navigation::PressFocus;
 pub use forms::{ClickActivation, EnterKeyAction, ImplicitSubmission};
 pub use keyboard_scroll::ScrollGranularity;
 pub use match_media::MediaQueryListId;
 pub use offset_metrics::OffsetMetrics;
+pub use popover::{PopoverMode, PopoverState, PopoverTargetAction, PopoverValidity};
 pub use resize_observation::{LogicalBoxSize, ResizeObservation};
 pub use rule_cascade::{StyleSheetError, StyleSheetId};
 
@@ -473,6 +476,8 @@ pub struct Engine {
     viewport: ViewportMetrics,
     raster_configuration: RasterConfiguration,
     font_collection_generation: u64,
+    /// Rules of adopted sheets whose font could not be loaded.
+    font_face_problems: Vec<String>,
     document: NativeDocument,
     slots: Vec<Slot>,
     free_slots: Vec<u32>,
@@ -526,6 +531,7 @@ pub struct Engine {
     focus_before_modal: Option<NodeHandle>,
     /// The top layer and its dialogs (`dialog.rs`).
     top_layer: dialog::TopLayer,
+    popovers: popover::Popovers,
     backdrops: top_layer::Backdrops,
     generated: generated_boxes::GeneratedBoxes,
     css_images: css_images::CssImages,
@@ -609,6 +615,7 @@ impl Engine {
             viewport,
             raster_configuration: options.raster_configuration,
             font_collection_generation,
+            font_face_problems: Vec::new(),
             document,
             slots: vec![root_slot],
             free_slots: Vec::new(),
@@ -653,6 +660,7 @@ impl Engine {
             modal_root: None,
             focus_before_modal: None,
             top_layer: dialog::TopLayer::default(),
+            popovers: popover::Popovers::default(),
             backdrops: top_layer::Backdrops::default(),
             generated: Default::default(),
             css_images: Default::default(),
@@ -1269,6 +1277,7 @@ impl Engine {
     /// What removing a node and inserting it again loses in the browser.
     fn forget_moved_state(&mut self, child: NodeHandle, child_node: NodeId) {
         self.note_top_layer_move(child);
+        self.note_popover_move(child);
         if !self.document.node(child_node).parent.is_none() {
             self.reset_subtree_scroll(child_node);
         }
@@ -1593,6 +1602,7 @@ impl Engine {
         {
             self.modal_root = None;
         }
+        self.note_popover_removal(handles);
         self.note_top_layer_removal(handles);
     }
 
@@ -1789,6 +1799,9 @@ impl Engine {
         }
         self.svg_attribute_changed(handle, name, Some(&value))?;
         self.sync_control_attribute(handle, name, &value);
+        if name == "popover" {
+            self.note_popover_attribute()?;
+        }
         let table_span = self.sync_table_span_attribute(node, name, Some(&value));
         self.restyle_for_selectors(SelectorChange::Attribute {
             node,

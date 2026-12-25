@@ -188,6 +188,8 @@ pub enum PseudoClass {
     Invalid,
     Open,
     Modal,
+    /// `:popover-open`: a showing popover.
+    PopoverOpen,
     FirstChild,
     LastChild,
     OnlyChild,
