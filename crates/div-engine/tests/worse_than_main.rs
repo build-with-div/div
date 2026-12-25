@@ -65,7 +65,11 @@ fn a_static_position_moves_with_its_relative_inline_in_vertical_lines() {
         let red = element(&mut engine, span, ElementTag::Span, "color: red");
         text(&mut engine, red, "XX");
         let expected = place(&mut engine, red);
-        assert_eq!(place(&mut engine, positioned), expected, "{mode} {direction}");
+        assert_eq!(
+            place(&mut engine, positioned),
+            expected,
+            "{mode} {direction}"
+        );
     }
 }
 
@@ -119,4 +123,70 @@ fn an_inline_box_without_a_font_size_has_no_height_and_breaks_before_its_padding
         (8.0, 22.0, 20.0, 8.0),
     ];
     assert_eq!(seen, expected);
+}
+
+/// CSS Flexbox 1, section 7.2.3: a percentage basis against an indefinite
+/// container is `content`. CSS Sizing 3, sections 5.1 and 5.2.1: so is a
+/// percentage height, and `fit-content` on the cross axis doesn't stretch.
+#[test]
+fn flex_items_in_containers_without_a_size_of_their_own_take_their_contents() {
+    let mut engine = engine();
+    let root = engine.root();
+    let mut flex = |css: &str, items: [(&str, &str); 2]| {
+        let container = element(
+            &mut engine,
+            root,
+            ElementTag::Div,
+            &format!("display: flex; {css}"),
+        );
+        let items = items.map(|(css, inner)| {
+            let item = element(&mut engine, container, ElementTag::Div, css);
+            element(&mut engine, item, ElementTag::Div, inner);
+            item
+        });
+        [container, items[0], items[1]].map(|node| {
+            let (_, _, width, height) = size(&mut engine, node);
+            (width, height)
+        })
+    };
+    let small = "display: block; width: 30px; height: 10px";
+    let large = "display: block; width: 50px; height: 20px";
+    let grow = "display: block; flex: 1 1 0%";
+    let clipped = "display: block; flex: 1 1 0%; overflow: hidden";
+    assert_eq!(
+        flex("width: fit-content", [(grow, small), (grow, large)]),
+        [(80.0, 20.0), (30.0, 20.0), (50.0, 20.0)]
+    );
+    assert_eq!(
+        flex(
+            "flex-direction: column; width: 200px",
+            [(clipped, small), (clipped, large)]
+        ),
+        [(200.0, 30.0), (200.0, 10.0), (200.0, 20.0)]
+    );
+    assert_eq!(
+        flex(
+            "flex-direction: column; width: 200px",
+            [
+                ("display: block; width: fit-content", small),
+                (
+                    "display: block; width: fit-content; margin-left: auto",
+                    large
+                )
+            ]
+        ),
+        [(200.0, 30.0), (30.0, 10.0), (50.0, 20.0)]
+    );
+    let calculated = "display: block; height: calc(100% - 1px)";
+    assert_eq!(
+        flex("width: 200px", [(calculated, small), (calculated, large)]),
+        [(200.0, 20.0), (30.0, 10.0), (50.0, 20.0)]
+    );
+    assert_eq!(
+        flex(
+            "flex-direction: column; width: 200px",
+            [(calculated, small), (calculated, large)]
+        ),
+        [(200.0, 30.0), (200.0, 10.0), (200.0, 20.0)]
+    );
 }

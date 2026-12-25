@@ -2176,7 +2176,9 @@ fn resolve_content_based_size(
                         (margin_box - cross_edges).clamp_negative_to_zero()
                     },
                 )
-            } else if !cross_prop.is_auto() && (!cross_pct.is_indefinite() || cross_prop.is_fixed())
+            } else if !cross_prop.is_auto()
+                && !cross_prop.is_content_or_intrinsic()
+                && (!cross_pct.is_indefinite() || cross_prop.is_fixed())
             {
                 Some(resolve_length(
                     cross_prop,
@@ -2891,7 +2893,10 @@ fn compute_transferred_size_suggestion(
             margin.left + margin.right
         };
         (cross_container - cross_margin).clamp_negative_to_zero()
-    } else if !cross_prop.is_auto() && (!cross_pct.is_indefinite() || cross_prop.is_fixed()) {
+    } else if !cross_prop.is_auto()
+        && !cross_prop.is_content_or_intrinsic()
+        && (!cross_pct.is_indefinite() || cross_prop.is_fixed())
+    {
         // Explicit cross-axis property → use it.
         let resolved = resolve_length(
             cross_prop,
@@ -4012,17 +4017,29 @@ fn resolve_cross_size(
     if cross_prop.is_stretch() && !pct_base.is_indefinite() {
         let margin_box = (pct_base - item.cross_axis_margin_extent()).clamp_negative_to_zero();
         (margin_box - cross_border_padding).clamp_negative_to_zero()
-    } else if !cross_prop.is_auto() && (!pct_base.is_indefinite() || cross_prop.is_fixed()) {
+    } else if !cross_prop.is_auto()
+        && !cross_prop.is_content_or_intrinsic()
+        && (!pct_base.is_indefinite() || cross_prop.is_fixed())
+    {
         let resolved = resolve_length(cross_prop, pct_base, LayoutUnit::zero(), LayoutUnit::zero());
         if child_style.box_sizing == div_style::BoxSizing::BorderBox {
             (resolved - cross_border_padding).clamp_negative_to_zero()
         } else {
             resolved
         }
-    } else if cross_prop.is_auto() {
+    } else if cross_prop.is_auto() || cross_prop.is_content_or_intrinsic() {
         // Check if aspect-ratio can derive cross-axis from the flexed main-axis size
+        // (CSS Sizing 3, section 5.1: along the item's block axis the keywords
+        // are the same as `auto`; along its inline axis they are contents).
+        let sizes_inline_axis =
+            FlexItemAxisMapping::new(child_style, is_column, is_main_axis_horizontal)
+                .main_maps_to_child_block();
         let effective_aspect_ratio =
-            effective_flex_item_aspect_ratio(doc, item.node_id, child_style);
+            if cross_prop.is_content_or_intrinsic() && sizes_inline_axis {
+                None
+            } else {
+                effective_flex_item_aspect_ratio(doc, item.node_id, child_style)
+            };
         if let Some(ref ar) = effective_aspect_ratio {
             let ratio = ar.ratio;
             if ratio.0 > 0.0 && ratio.1 > 0.0 {
@@ -4162,7 +4179,24 @@ fn resolve_cross_size(
             } else {
                 (available_cross - item.cross_axis_margin_extent()).clamp_negative_to_zero()
             };
-            let border_box = if available_cross.is_indefinite() || has_float_descendant {
+            let border_box = if cross_prop.length_type() == LengthType::MinContent {
+                intrinsic.min
+            } else if cross_prop.length_type() == LengthType::MaxContent {
+                intrinsic.max
+            } else if cross_prop.is_fit_content_function() {
+                let percentage = if pct_base.is_indefinite() {
+                    0.0
+                } else {
+                    cross_prop.value() / 100.0 * pct_base.to_f32()
+                };
+                let limit = LayoutUnit::from_f32(percentage + cross_prop.calc_offset())
+                    + cross_border_padding;
+                crate::intrinsic_sizing::shrink_to_fit_inline_size(
+                    intrinsic.min,
+                    intrinsic.max,
+                    limit,
+                )
+            } else if available_cross.is_indefinite() || has_float_descendant {
                 // A non-stretched column flex item with floated contents keeps
                 // its max-content cross contribution. Its main-size probe may
                 // have stacked those floats in the container's narrower cross
