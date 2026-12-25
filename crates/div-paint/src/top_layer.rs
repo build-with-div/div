@@ -3,7 +3,8 @@
 //!
 //! The page is painted without its top-layer elements. Then each one is
 //! painted in top-layer order, bottom to top: first its `::backdrop`,
-//! which covers the viewport, then the element. Neither is clipped,
+//! which covers the viewport, then the element and any of its
+//! descendants laid out outside it, such as a `position: fixed` child. Neither is clipped,
 //! made transparent or transformed by the element's ancestors; each is
 //! its own stacking context above everything else on the page.
 
@@ -14,10 +15,12 @@ use div_layout::Fragment;
 use div_style::Visibility;
 use skia_safe::Rect;
 use std::cell::RefCell;
+use std::collections::HashSet;
 
 thread_local! {
-    /// The top layer's nodes while the page below it is painted.
-    static DEFERRED: RefCell<Vec<NodeId>> = const { RefCell::new(Vec::new()) };
+    /// Every node of the top layer's elements while the page below them is
+    /// painted.
+    static DEFERRED: RefCell<HashSet<NodeId>> = RefCell::new(HashSet::new());
 }
 
 /// Whether the page pass leaves `node` to the top-layer pass.
@@ -32,9 +35,9 @@ pub(crate) fn is_deferred(node: NodeId) -> bool {
 struct PagePass;
 
 impl PagePass {
-    fn start(doc: &Document) -> Self {
+    fn start(layers: &[HashSet<NodeId>]) -> Self {
         DEFERRED.with(|deferred| {
-            *deferred.borrow_mut() = doc.top_layer().iter().map(|entry| entry.node).collect();
+            *deferred.borrow_mut() = layers.iter().flatten().copied().collect();
         });
         Self
     }
@@ -46,6 +49,25 @@ impl Drop for PagePass {
     }
 }
 
+/// The nodes each top-layer element brings to its layer: itself and its
+/// descendants, less those of top-layer elements inside it, which bring
+/// their own.
+fn layer_nodes(doc: &Document) -> Vec<HashSet<NodeId>> {
+    let top: HashSet<NodeId> = doc.top_layer().iter().map(|entry| entry.node).collect();
+    doc.top_layer()
+        .iter()
+        .map(|entry| {
+            let mut nodes = HashSet::new();
+            let mut pending = vec![entry.node];
+            while let Some(node) = pending.pop() {
+                nodes.insert(node);
+                pending.extend(doc.children(node).filter(|child| !top.contains(child)));
+            }
+            nodes
+        })
+        .collect()
+}
+
 /// Paint the page, then the top layer over it.
 pub(crate) fn paint_page_and_top_layer(
     canvas: &(dyn PaintCanvas + 'static),
@@ -54,18 +76,40 @@ pub(crate) fn paint_page_and_top_layer(
     width: f32,
     height: f32,
 ) {
+    let layers = layer_nodes(doc);
     {
-        let _page = PagePass::start(doc);
+        let _page = PagePass::start(&layers);
         crate::painter::paint_document_fragments(canvas, fragment, doc, PhysicalOffset::zero());
     }
-    for entry in doc.top_layer() {
-        let Some((element, parent_offset)) =
-            find_fragment(fragment, entry.node, PhysicalOffset::zero())
-        else {
+    for (entry, nodes) in doc.top_layer().iter().zip(&layers) {
+        if find_fragment(fragment, entry.node, PhysicalOffset::zero()).is_none() {
             continue;
-        };
+        }
         paint_backdrop(canvas, doc, &entry.backdrop, width, height);
-        crate::painter::paint_fragment(canvas, element, doc, parent_offset);
+        paint_layer(canvas, fragment, doc, nodes, PhysicalOffset::zero());
+    }
+}
+
+/// The fragments of one layer's nodes, in tree order: the element's own,
+/// and those of descendants laid out elsewhere, such as a `position: fixed`
+/// child the root holds.
+fn paint_layer(
+    canvas: &(dyn PaintCanvas + 'static),
+    fragment: &Fragment,
+    doc: &Document,
+    nodes: &HashSet<NodeId>,
+    parent_offset: PhysicalOffset,
+) {
+    if nodes.contains(&fragment.node_id) {
+        crate::painter::paint_fragment(canvas, fragment, doc, parent_offset);
+        return;
+    }
+    let offset = PhysicalOffset::new(
+        parent_offset.left + fragment.offset.left,
+        parent_offset.top + fragment.offset.top,
+    );
+    for child in &fragment.children {
+        paint_layer(canvas, child, doc, nodes, offset);
     }
 }
 

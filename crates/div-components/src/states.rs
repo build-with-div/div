@@ -191,6 +191,7 @@ impl StateRules {
                                 simple: vec![attribute(name, value)],
                             },
                             ancestors: Vec::new(),
+                            pseudo_element: None,
                         },
                     }]))
                 }
@@ -198,6 +199,7 @@ impl StateRules {
             let selector = Selector {
                 subject: Compound { simple },
                 ancestors,
+                pseudo_element: None,
             };
             let style = declarations
                 .iter()
