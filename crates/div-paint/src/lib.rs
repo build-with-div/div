@@ -13,6 +13,7 @@ mod content_layer;
 mod damage;
 pub mod decoration_painter;
 pub mod emphasis_painter;
+pub mod image_probe;
 pub mod image_resource;
 mod layered_program;
 pub mod paint_order;
@@ -24,6 +25,7 @@ mod recording_reuse;
 mod render;
 mod source_layer_program;
 mod surface_program;
+mod svg;
 pub mod text_painter;
 mod theme_zoom;
 mod top_layer;
@@ -57,6 +59,8 @@ pub use render::{
 };
 pub use source_layer_program::*;
 pub use surface_program::*;
+#[doc(hidden)]
+pub use svg::svg_element_at;
 
 pub use div_text::initialize_skia;
 #[doc(hidden)]

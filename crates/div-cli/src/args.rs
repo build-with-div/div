@@ -5,11 +5,12 @@ use std::ffi::{OsStr, OsString};
 use std::path::PathBuf;
 
 pub const USAGE: &str = "\
-Usage: divui <command> [options]
+Usage: div <command> [options]
 
 Commands:
   new <name>   Create a new app in ./<name>
-      --template <name>        default (menu, dialog, HTTP, UI tests) or minimal
+      --template <name>        default (menu, dialog, HTTP, UI tests), minimal
+                               or shadcn (components, light and dark)
       --framework-path <dir>   Use a local Div checkout instead of git
       --path <dir>             Directory to create (default: ./<name>)
   dev          Build and run the app, then rebuild and restart it on save
@@ -26,11 +27,53 @@ Commands:
   doctor       Check the tools needed to build Skia and apps
 
   -h, --help     Print this help
-  -V, --version  Print the version";
+  -V, --version  Print the version
+
+Run `div <command> --help` for one command.";
+
+pub const NEW_USAGE: &str = "\
+Usage: div new <name> [options]
+
+Create a new app in ./<name>. Then run `cd <name>` and `div dev`.
+
+  --template <name>        default (menu, dialog, HTTP, UI tests), minimal
+                           or shadcn (components, light and dark)
+  --framework-path <dir>   Use a local Div checkout instead of git
+  --path <dir>             Directory to create (default: ./<name>)";
+
+pub const DEV_USAGE: &str = "\
+Usage: div dev [options] [-- <args>...]
+
+Build and run the app, then rebuild and restart it when a file changes.
+
+  --release                Use the release profile
+  --bin <name>             Binary to run when the package has several
+  --manifest-path <file>   Cargo.toml of the app (default: ./Cargo.toml)
+  -- <args>...             Arguments passed to the app";
+
+pub const BUILD_USAGE: &str = "\
+Usage: div build [options]
+
+Build a release binary and copy it with the assets to dist/. The `icon` in
+[package.metadata.div], a square PNG or an ICO file, becomes the file's icon.
+
+  --debug                  Use the dev profile
+  --locked                 Require Cargo.lock to be up to date
+  --out <dir>              Output directory (default: <app>/dist)
+  --bin <name>             Binary to package when the package has several
+  --manifest-path <file>   Cargo.toml of the app (default: ./Cargo.toml)";
+
+pub const DOCTOR_USAGE: &str = "\
+Usage: div doctor
+
+Check the tools and settings the first build needs and print how to fix what
+is missing. Warnings do not fail the command. Nothing is changed.";
 
 #[derive(Debug, PartialEq)]
 pub enum Command {
     Help,
+    /// `div <command> --help`, with that command's text.
+    CommandHelp(&'static str),
     Version,
     New(NewOptions),
     Dev(DevOptions),
@@ -76,6 +119,9 @@ pub fn parse(args: impl IntoIterator<Item = OsString>) -> Result<Command, String
         "build" => parse_build(args),
         "doctor" => match args.next() {
             None => Ok(Command::Doctor),
+            Some(help) if help == "-h" || help == "--help" => {
+                Ok(Command::CommandHelp(DOCTOR_USAGE))
+            }
             Some(extra) => Err(format!("unexpected argument {extra:?} for doctor")),
         },
         other => Err(format!("unknown command `{other}`")),
@@ -94,7 +140,7 @@ fn parse_new(mut args: impl Iterator<Item = OsString>) -> Result<Command, String
                 framework_path = Some(PathBuf::from(os_value(&mut args, "--framework-path")?))
             }
             "--path" => path = Some(PathBuf::from(os_value(&mut args, "--path")?)),
-            "-h" | "--help" => return Ok(Command::Help),
+            "-h" | "--help" => return Ok(Command::CommandHelp(NEW_USAGE)),
             flag if flag.starts_with('-') => {
                 return Err(format!("unknown option `{flag}` for new"))
             }
@@ -124,7 +170,7 @@ fn parse_dev(mut args: impl Iterator<Item = OsString>) -> Result<Command, String
                 options.app_args.extend(args);
                 break;
             }
-            "-h" | "--help" => return Ok(Command::Help),
+            "-h" | "--help" => return Ok(Command::CommandHelp(DEV_USAGE)),
             other => return Err(format!("unexpected argument `{other}` for dev")),
         }
     }
@@ -142,7 +188,7 @@ fn parse_build(mut args: impl Iterator<Item = OsString>) -> Result<Command, Stri
             "--manifest-path" => {
                 options.manifest_path = Some(PathBuf::from(os_value(&mut args, "--manifest-path")?))
             }
-            "-h" | "--help" => return Ok(Command::Help),
+            "-h" | "--help" => return Ok(Command::CommandHelp(BUILD_USAGE)),
             other => return Err(format!("unexpected argument `{other}` for build")),
         }
     }
@@ -175,7 +221,18 @@ mod tests {
     fn no_arguments_and_help_flags_print_usage() {
         assert_eq!(parse_str(&[]), Ok(Command::Help));
         assert_eq!(parse_str(&["--help"]), Ok(Command::Help));
-        assert_eq!(parse_str(&["new", "-h"]), Ok(Command::Help));
+        assert_eq!(
+            parse_str(&["new", "-h"]),
+            Ok(Command::CommandHelp(NEW_USAGE))
+        );
+        assert_eq!(
+            parse_str(&["build", "--help"]),
+            Ok(Command::CommandHelp(BUILD_USAGE))
+        );
+        assert_eq!(
+            parse_str(&["doctor", "-h"]),
+            Ok(Command::CommandHelp(DOCTOR_USAGE))
+        );
         assert_eq!(parse_str(&["-V"]), Ok(Command::Version));
     }
 

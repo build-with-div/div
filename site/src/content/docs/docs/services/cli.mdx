@@ -1,11 +1,11 @@
 ---
 title: CLI
-description: The divui command creates, runs, rebuilds and packages Div apps.
+description: The div command creates, runs, rebuilds and packages Div apps.
 ---
 
 import { Aside } from '@astrojs/starlight/components';
 
-The `divui` command line tool is installed from the repository (it is not
+The `div` command line tool is installed from the repository (it is not
 on crates.io yet):
 
 ```bash
@@ -14,9 +14,13 @@ cargo install --locked --git https://github.com/build-with-div/div div-cli
 
 ## div doctor
 
-Checks the tools a build needs: Rust 1.85 or later, Git, Python, Ninja,
-clang and libclang, and on Windows the Visual Studio C++ tools. It says
-which are missing and fails if any is.
+Checks what a first build needs: Rust 1.85 or later, Git, Python, Ninja,
+clang and libclang; on Linux the development packages the link needs; on
+Windows the Visual Studio C++ tools and whether clang compiles their standard
+library. It warns about short Git paths, little disk space, and an app that
+does not reserve a larger main-thread stack on Windows. It fails only when
+something required is missing, and changes nothing. `div <command> --help`
+describes one command.
 
 ## div new
 
@@ -32,13 +36,17 @@ exist.
 | --- | --- |
 | `--template default` | The default: a menu bar, a file dialog, an HTTP request and headless UI tests. |
 | `--template minimal` | One window with a counter. |
+| `--template shadcn` | shadcn/ui components, a light and dark switch, a task list and UI tests. |
 | `--path <dir>` | Create it somewhere other than `./<name>`. |
 | `--framework-path <dir>` | Depend on a local Div checkout instead of the Git repository. |
 
 The app depends on Div's `main` branch from GitHub, and gets the
 framework's `Cargo.lock` and a `.cargo/config.toml` with the settings the
 Skia build needs. The first build compiles Skia from source and takes
-several minutes.
+several minutes. The Skia settings differ between Windows and Linux: after
+moving a project to the other system, run `div dev` or `div build` once,
+which rewrites an unedited `.cargo/config.toml`. Plain `cargo build` does
+not.
 
 ## div dev
 
@@ -81,7 +89,15 @@ In the app's `Cargo.toml`:
 [package.metadata.div]
 assets = "assets"          # the folder shipped next to the binary (the default)
 watch = ["shaders"]        # more paths for div dev to watch
+icon = "assets/icon.png"   # the icon of the file div build makes
+id = "dev.example.notes"   # the id you give App::new
+name = "Notes"             # the name people see
 ```
+
+The icon is a square PNG, best 256 pixels or more, or an ICO file. On Windows
+it goes into the `.exe`. On Linux, where a program file has no icon, `build`
+writes `<id>.desktop` and `<id>.png` beside the program, for your package to
+install. The icon of the running window is [`App::icon`](/docs/services/images/#icons).
 
 There is no installer, code signing or app bundle yet: `build` produces a
 folder you can zip.

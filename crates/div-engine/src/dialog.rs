@@ -98,6 +98,7 @@ fn dialog_user_agent_selectors() -> [Selector; 3] {
     let compound = |simple: Vec<SimpleSelector>| Selector {
         subject: Compound { simple },
         ancestors: Vec::new(),
+        pseudo_element: None,
     };
     let open = compound(vec![SimpleSelector::Attribute(AttributeSelector {
         name: "open".to_owned(),

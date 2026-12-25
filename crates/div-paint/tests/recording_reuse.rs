@@ -1,6 +1,8 @@
-//! RFC 0006 A4 step 1: the recording-reuse dry run, on the real layout and
-//! paint walk. The negative control names the wrong node as changed, as a
-//! missed invalidation would, and the dry run must report the difference.
+//! RFC 0006 A4: recording reuse on the real layout and paint walk, in the
+//! dry run, replaying (`On`) and checking every frame both ways (`Verify`).
+//! The negative controls name the wrong node as changed, as a missed
+//! invalidation would: the dry run and `Verify` must report the difference,
+//! and `On` must then paint the stale recording, which shows it replays.
 
 // These tests draw with `skia_safe` directly.
 div_paint::initialize_skia_at_load!();
@@ -9,8 +11,8 @@ use div_dom::{Document, ElementTag, NodeId};
 use div_geometry::{LayoutUnit, ViewportMetrics};
 use div_layout::{block_layout, ConstraintSpace, Fragment};
 use div_paint::{
-    record_fragment_with_reuse, FullRecordReason, RecordingChanges, RecordingReuse,
-    RecordingReuseMode,
+    record_fragment, record_fragment_with_reuse, FullRecordReason, RecordingChanges,
+    RecordingReuse, RecordingReuseMode,
 };
 use div_style::{Color, Overflow, StyleProperty};
 
@@ -103,20 +105,30 @@ fn recolor(doc: &mut Document, node: NodeId) {
     set_background(doc, node, Color::from_rgba8(250, 20, 20, 255));
 }
 
-/// Records the page, recolors `changed`, and records again, telling the
-/// recording that `named` changed.
+/// The second frame: its reuse report, the boxes, its pixels and the
+/// pixels of the same document recorded fresh.
+struct Second {
+    report: div_paint::RecordingReuseReport,
+    boxes: Vec<NodeId>,
+    pixels: Vec<u8>,
+    fresh: Vec<u8>,
+}
+
+/// Records the page, recolors `changed`, and records again in `mode`,
+/// telling the recording that `named` changed.
 fn second_frame(
+    mode: RecordingReuseMode,
     scrolling: bool,
     scale: f64,
     changed: usize,
     named: Option<usize>,
     second_generation: u64,
-) -> (div_paint::RecordingReuseReport, Vec<NodeId>) {
+) -> Second {
     let (mut doc, boxes) = page(scrolling);
     let fragment = layout(&doc);
     let viewport =
         ViewportMetrics::from_logical_size(f64::from(WIDTH), f64::from(HEIGHT), scale).unwrap();
-    let mut reuse = RecordingReuse::new(RecordingReuseMode::DryRun);
+    let mut reuse = RecordingReuse::new(mode);
     let before = record_fragment_with_reuse(
         &doc,
         &fragment,
@@ -147,18 +159,25 @@ fn second_frame(
         changes,
     )
     .unwrap();
+    let fresh = pixels(&record_fragment(&doc, &fragment, viewport).unwrap());
     assert!(
-        pixels(&before) != pixels(&after),
+        pixels(&before) != fresh,
         "recoloring box {changed} must change the frame"
     );
-    (reuse.take_report(), boxes)
+    Second {
+        report: reuse.take_report(),
+        boxes,
+        pixels: pixels(&after),
+        fresh,
+    }
 }
 
 #[test]
 fn unchanged_siblings_would_be_reused_and_equal_their_fresh_recordings() {
     for scrolling in [false, true] {
         for scale in [1.0, 2.0] {
-            let (report, _) = second_frame(scrolling, scale, 5, Some(5), 1);
+            let Second { report, .. } =
+                second_frame(RecordingReuseMode::DryRun, scrolling, scale, 5, Some(5), 1);
             let label = format!("scrolling {scrolling}, scale {scale}");
             assert!(
                 report.mismatches.is_empty(),
@@ -180,7 +199,8 @@ fn unchanged_siblings_would_be_reused_and_equal_their_fresh_recordings() {
 fn a_change_named_on_the_wrong_node_is_reported() {
     for scrolling in [false, true] {
         for scale in [1.0, 2.0] {
-            let (report, boxes) = second_frame(scrolling, scale, 5, Some(9), 1);
+            let Second { report, boxes, .. } =
+                second_frame(RecordingReuseMode::DryRun, scrolling, scale, 5, Some(9), 1);
             let label = format!("scrolling {scrolling}, scale {scale}");
             assert_eq!(report.mismatches.len(), 1, "{label}: {report:?}");
             assert_eq!(report.mismatches[0].node, boxes[5], "{label}");
@@ -190,7 +210,7 @@ fn a_change_named_on_the_wrong_node_is_reported() {
 
 #[test]
 fn a_new_layout_generation_records_in_full() {
-    let (report, _) = second_frame(false, 1.0, 5, Some(5), 2);
+    let Second { report, .. } = second_frame(RecordingReuseMode::DryRun, false, 1.0, 5, Some(5), 2);
     assert_eq!(report.full_frames.get(&FullRecordReason::Layout), Some(&1));
     assert_eq!((report.intervals, report.reused), (0, 0));
     assert!(report.mismatches.is_empty());
@@ -198,7 +218,7 @@ fn a_new_layout_generation_records_in_full() {
 
 #[test]
 fn an_unattributed_change_records_in_full() {
-    let (report, _) = second_frame(true, 1.0, 5, None, 1);
+    let Second { report, .. } = second_frame(RecordingReuseMode::DryRun, true, 1.0, 5, None, 1);
     assert_eq!(
         report.full_frames.get(&FullRecordReason::Unattributed),
         Some(&1)
@@ -227,4 +247,127 @@ fn off_keeps_nothing() {
     }
     let report = reuse.take_report();
     assert_eq!((report.frames, report.intervals), (0, 0));
+}
+
+#[test]
+fn on_replays_unchanged_siblings_and_paints_the_fresh_frame() {
+    for scrolling in [false, true] {
+        for scale in [1.0, 2.0] {
+            let second = second_frame(RecordingReuseMode::On, scrolling, scale, 5, Some(5), 1);
+            let label = format!("scrolling {scrolling}, scale {scale}");
+            let report = &second.report;
+            assert!(
+                report.mismatches.is_empty(),
+                "{label}: {:?}",
+                report.mismatches
+            );
+            assert_eq!(report.reused, (BOXES - 1) as u64, "{label}: {report:?}");
+            assert!(
+                second.pixels == second.fresh,
+                "{label}: replayed pixels differ"
+            );
+        }
+    }
+}
+
+#[test]
+fn verify_finds_no_difference_when_the_change_is_named() {
+    for scrolling in [false, true] {
+        for scale in [1.0, 2.0] {
+            let second = second_frame(RecordingReuseMode::Verify, scrolling, scale, 5, Some(5), 1);
+            let label = format!("scrolling {scrolling}, scale {scale}");
+            let report = &second.report;
+            assert!(
+                report.mismatches.is_empty(),
+                "{label}: {:?}",
+                report.mismatches
+            );
+            assert_eq!(report.reused, (BOXES - 1) as u64, "{label}: {report:?}");
+            assert!(
+                second.pixels == second.fresh,
+                "{label}: the kept frame is not the fresh one"
+            );
+        }
+    }
+}
+
+#[test]
+fn verify_reports_a_change_named_on_the_wrong_node() {
+    for scrolling in [false, true] {
+        for scale in [1.0, 2.0] {
+            let second = second_frame(RecordingReuseMode::Verify, scrolling, scale, 5, Some(9), 1);
+            let label = format!("scrolling {scrolling}, scale {scale}");
+            let whole: Vec<_> = second
+                .report
+                .mismatches
+                .iter()
+                .filter(|m| m.detail.starts_with("whole recording"))
+                .collect();
+            assert_eq!(whole.len(), 1, "{label}: {:?}", second.report.mismatches);
+            // Verify returns the fresh recording, never the replayed one.
+            assert!(second.pixels == second.fresh, "{label}");
+        }
+    }
+}
+
+#[test]
+fn on_with_a_missed_change_paints_the_stale_recording() {
+    let second = second_frame(RecordingReuseMode::On, false, 1.0, 5, Some(9), 1);
+    assert!(
+        second.pixels != second.fresh,
+        "box 5 was replayed from before its change, so the frame must differ"
+    );
+}
+
+/// A recording made by replaying is kept and replayed again: three frames,
+/// a different box changed in each, checked both ways every frame.
+#[test]
+fn replayed_recordings_are_kept_and_replayed_again() {
+    for scrolling in [false, true] {
+        let (mut doc, boxes) = page(scrolling);
+        let fragment = layout(&doc);
+        let viewport =
+            ViewportMetrics::from_logical_size(f64::from(WIDTH), f64::from(HEIGHT), 1.0).unwrap();
+        let mut reuse = RecordingReuse::new(RecordingReuseMode::Verify);
+        let mut on = RecordingReuse::new(RecordingReuseMode::On);
+        let first = RecordingChanges::Nodes(Vec::new());
+        record_fragment_with_reuse(&doc, &fragment, viewport, &mut reuse, 1, first.clone())
+            .unwrap();
+        record_fragment_with_reuse(&doc, &fragment, viewport, &mut on, 1, first).unwrap();
+        for changed in [5, 2, 9] {
+            recolor(&mut doc, boxes[changed]);
+            let changes = RecordingChanges::Nodes(vec![boxes[changed]]);
+            record_fragment_with_reuse(&doc, &fragment, viewport, &mut reuse, 1, changes.clone())
+                .unwrap();
+            let replayed =
+                record_fragment_with_reuse(&doc, &fragment, viewport, &mut on, 1, changes).unwrap();
+            let fresh = record_fragment(&doc, &fragment, viewport).unwrap();
+            assert!(
+                pixels(&replayed) == pixels(&fresh),
+                "scrolling {scrolling}, box {changed}: replayed pixels differ"
+            );
+        }
+        let report = reuse.take_report();
+        assert!(
+            report.mismatches.is_empty(),
+            "scrolling {scrolling}: {:?}",
+            report.mismatches
+        );
+        assert_eq!(
+            report.reused,
+            3 * (BOXES - 1) as u64,
+            "scrolling {scrolling}: {report:?}"
+        );
+        let on = on.take_report();
+        assert!(
+            on.mismatches.is_empty(),
+            "scrolling {scrolling}: {:?}",
+            on.mismatches
+        );
+        assert_eq!(
+            on.reused,
+            3 * (BOXES - 1) as u64,
+            "scrolling {scrolling}: {on:?}"
+        );
+    }
 }

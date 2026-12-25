@@ -621,52 +621,6 @@ impl ComputedStyle {
     }
 }
 
-/// Why `value` cannot be written at run time before RFC 0014 step 5, or
-/// `None` when it can.
-///
-/// This exists only for the step-4 guards in `Engine::set_property` and
-/// [`runtime_style_limit`], and goes away in step 5, when run-time writes
-/// take CSS-wide keywords and `var()`. It is not part of the public API.
-#[doc(hidden)]
-pub fn runtime_value_limit(value: &crate::StyleValue) -> Option<&'static str> {
-    match value {
-        crate::StyleValue::Wide(_) => {
-            Some("CSS-wide keywords cannot be applied at run time until RFC 0014 step 5")
-        }
-        crate::StyleValue::Unparsed(_) => {
-            Some("var() cannot be applied at run time until RFC 0014 step 5")
-        }
-        _ => None,
-    }
-}
-
-/// Why `style` cannot be applied at run time before RFC 0014 step 5,
-/// for its first such declaration in source order: a custom property, a
-/// CSS-wide keyword or a value with `var()`. `None` when it can.
-///
-/// This exists only for divui's step-4 guard in `Element::apply_style`,
-/// which checks a whole `Style` before applying any of it, and goes away
-/// in step 5, when run-time writes take custom properties, CSS-wide
-/// keywords and `var()`. It is not part of the public API.
-#[doc(hidden)]
-pub fn runtime_style_limit(style: &crate::Style) -> Option<&'static str> {
-    const CUSTOM: &str = "custom properties cannot be applied at run time until RFC 0014 step 5";
-    let standard = style
-        .declarations()
-        .iter()
-        .position(|declaration| runtime_value_limit(&declaration.value).is_some());
-    let custom = style
-        .custom_declarations()
-        .first()
-        .map(|first| first.position);
-    match (standard, custom) {
-        (Some(index), Some(position)) if position <= index => Some(CUSTOM),
-        (Some(index), _) => runtime_value_limit(&style.declarations()[index].value),
-        (None, Some(_)) => Some(CUSTOM),
-        (None, None) => None,
-    }
-}
-
 /// Parse a substituted value with `property`'s grammar, as the `style`
 /// attribute reads values. A result that is exactly a CSS-wide keyword acts
 /// as that keyword, as in Chromium 147.

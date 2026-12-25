@@ -9,6 +9,7 @@ use crate::Result;
 
 pub fn run(options: &BuildOptions) -> Result<()> {
     let app = cargo::app(options.manifest_path.as_deref())?;
+    crate::skia::adapt_config(app.directory(), std::env::consts::OS)?;
     let bin = app.bin(options.bin.as_deref())?;
     let executable = cargo::build(&Build {
         app: &app,
@@ -36,7 +37,9 @@ pub fn run(options: &BuildOptions) -> Result<()> {
     let file_name = executable
         .file_name()
         .ok_or_else(|| format!("{} has no file name", executable.display()))?;
-    copy_file(&executable, &folder.join(file_name))?;
+    let packaged = folder.join(file_name);
+    copy_file(&executable, &packaged)?;
+    crate::icon::apply(&app, &folder, &packaged)?;
     let assets = app.directory().join(&app.assets);
     if assets.is_dir() {
         copy_tree(&assets, &folder.join(&app.assets))?;

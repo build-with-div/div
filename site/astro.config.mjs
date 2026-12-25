@@ -49,6 +49,7 @@ export default defineConfig({
           items: [
             { label: 'Introduction', link: '/docs/' },
             { label: 'Getting started', link: '/docs/getting-started/' },
+            { label: 'Tutorial: a small app', link: '/docs/tutorial/' },
           ],
         },
         {
@@ -102,6 +103,7 @@ export default defineConfig({
             { label: 'Properties', link: '/reference/properties/' },
             { label: 'Values, units and colors', link: '/reference/values/' },
             { label: 'Selectors and states', link: '/reference/selectors/' },
+            { label: 'What is measured', link: '/reference/support/' },
           ],
         },
         {
@@ -111,6 +113,8 @@ export default defineConfig({
             { label: 'Menus', link: '/docs/services/menus/' },
             { label: 'File dialogs', link: '/docs/services/dialogs/' },
             { label: 'Clipboard', link: '/docs/services/clipboard/' },
+            { label: 'Images and icons', link: '/docs/services/images/' },
+            { label: 'Links, folders and system', link: '/docs/services/desktop/' },
             { label: 'HTTP', link: '/docs/services/http/' },
             { label: 'Async tasks', link: '/docs/services/async/' },
             { label: 'Testing', link: '/docs/services/testing/' },

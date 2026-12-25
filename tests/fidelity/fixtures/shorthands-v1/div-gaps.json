@@ -197,18 +197,6 @@
    }
   },
   {
-   "reason": "Chrome computes a `visible` or `clip` axis beside a scrollable one to `auto` or `hidden`; Div keeps the specified keyword.",
-   "cases": {
-    "overflow": [
-     "visible hidden",
-     "clip hidden"
-    ],
-    "block": [
-     "overflow-x: overlay"
-    ]
-   }
-  },
-  {
    "reason": "Chrome's initial font is Times New Roman, Div's is the generic sans-serif.",
    "cases": {
     "font": [

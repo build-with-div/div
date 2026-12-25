@@ -1,12 +1,13 @@
-//! `divui`: create, run and build Div desktop apps.
+//! `div`: create, run and build Div desktop apps.
 //!
-//! `divui` and `div-cli` are working names until the product is named.
 //! See `docs/alpha/rfcs/0002-cli-and-app-layout.md` for the design.
 
 mod args;
 mod cargo;
 mod dev;
 mod doctor;
+mod host;
+mod icon;
 mod new;
 mod release;
 mod skia;
@@ -30,8 +31,12 @@ fn main() -> ExitCode {
             println!("{}", args::USAGE);
             Ok(())
         }
+        Command::CommandHelp(usage) => {
+            println!("{usage}");
+            Ok(())
+        }
         Command::Version => {
-            println!("divui {}", env!("CARGO_PKG_VERSION"));
+            println!("div {}", env!("CARGO_PKG_VERSION"));
             Ok(())
         }
         Command::New(options) => new::run(&options),

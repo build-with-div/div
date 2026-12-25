@@ -74,3 +74,31 @@ rounding of scrollbars, scroll offsets, rectangles and observed box sizes comes
 from the recorded Chromium 147.0.7727.50 values in `scroll-metrics-v1`,
 `keyboard-scroll-v1`, `wheel-limit-v1` and the document-element resize-observer
 fixture under `tests/fidelity/fixtures`.
+
+## The tests that ran at several scales
+
+22 tests in other files expected scale 1 values at every scale. Their boxes were
+captured in pinned Chromium at 1, 1.25, 1.5, 1.75, 2 and 3 (`device-pixel-boxes-v1`,
+`tools/qualification/capture_device_pixel_boxes_oracle.py`), and they now expect
+the recorded values, without a tolerance:
+
+- Rectangles at 1.75 are products with the scale's single precision reciprocal,
+  in Chromium as in Div: 50.000003814697266 for 50.
+- Borders, scrollbars and scroll offsets are whole device pixels, so a box, a
+  textarea or an effect's progress can differ from scale 1.
+- The clock of a scroll timeline counted whole microseconds in CSS pixels. It
+  counts them in device pixels now: progress at offset 50 of 100 at 1.25 is 0.504,
+  as recorded, and was 0.50375.
+
+- A px range from a style sheet is in CSS pixels. Chromium takes the px of a
+  script's `rangeStart` as device pixels, so 10px to 60px gives another progress
+  at each scale; Div's Rust API follows the style sheet.
+
+Seven neighbouring timeline tests changed too: one takes recorded values, one is
+new, and five check milliseconds (Div's own unit for progress) or 1/64 pixel
+rounding in CSS pixels, and run at 1 and 2.
+
+New gap `windows-control-widths` (item E): on Windows the two tests of `size` and
+`cols` run up to 1.5. From 1.75 the recorded widths use the unrounded average
+width of the Linux font, and nothing is recorded on Windows. The text widths of
+`native_text_style_inheritance.rs` are not recorded on Windows either.

@@ -37,6 +37,21 @@ pub struct Selector {
     /// The compounds to the subject's left, nearest first. Each combinator
     /// relates its compound to the compound on its right.
     pub ancestors: Vec<(Combinator, Compound)>,
+    /// The pseudo-element the selector ends in, if any. The subject is then
+    /// its originating element, and the selector styles the pseudo-element,
+    /// never the element itself.
+    pub pseudo_element: Option<PseudoElement>,
+}
+
+/// A pseudo-element a style rule can style.
+#[cfg_attr(
+    feature = "constructor-tokens",
+    derive(crate::constructor_tokens::ConstructorTokens)
+)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum PseudoElement {
+    /// `::backdrop`, the box below a top-layer element (CSS Position 4).
+    Backdrop,
 }
 
 /// A compound selector: simple selectors in source order. Never empty.
@@ -216,6 +231,15 @@ impl Selector {
             } else if (temp & Specificity::CLASS_MASK) < (total & Specificity::CLASS_MASK) {
                 total |= Specificity::CLASS_MASK;
             } else if (temp & Specificity::ELEMENT_MASK) < (total & Specificity::ELEMENT_MASK) {
+                total |= Specificity::ELEMENT_MASK;
+            } else {
+                total = temp;
+            }
+        }
+        // A pseudo-element counts as a type selector (Selectors 4, §17).
+        if self.pseudo_element.is_some() {
+            let temp = total.wrapping_add(Specificity::TAG);
+            if (temp & Specificity::ELEMENT_MASK) < (total & Specificity::ELEMENT_MASK) {
                 total |= Specificity::ELEMENT_MASK;
             } else {
                 total = temp;

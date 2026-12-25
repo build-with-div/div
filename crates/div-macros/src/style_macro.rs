@@ -25,7 +25,7 @@ use crate::view::{
 
 /// `source` is the macro call's source text, when the compiler has it.
 pub(crate) fn expand(input: TokenStream, source: Option<String>) -> TokenStream {
-    let (text, span) = match css_text(&input, source) {
+    let (text, span) = match css_text(&input, source, "style!") {
         Ok(found) => found,
         Err(error) => return error.to_compile_error(),
     };
@@ -81,7 +81,11 @@ pub(crate) fn expand(input: TokenStream, source: Option<String>) -> TokenStream 
 }
 
 /// The CSS text of the block and the span its errors point at.
-fn css_text(input: &TokenStream, source: Option<String>) -> syn::Result<(String, Span)> {
+pub(crate) fn css_text(
+    input: &TokenStream,
+    source: Option<String>,
+    name: &str,
+) -> syn::Result<(String, Span)> {
     let mut tokens: Vec<TokenTree> = input.clone().into_iter().collect();
     // A `$css:literal` from `macro_rules!` arrives in an invisible group.
     while let [TokenTree::Group(group)] = tokens.as_slice() {
@@ -96,7 +100,7 @@ fn css_text(input: &TokenStream, source: Option<String>) -> syn::Result<(String,
         }
         return Err(syn::Error::new(
             literal.span(),
-            "style! takes a CSS declaration block or one string literal",
+            format!("{name} takes a block of CSS or one string literal"),
         ));
     }
     if tokens.is_empty() {
@@ -105,8 +109,10 @@ fn css_text(input: &TokenStream, source: Option<String>) -> syn::Result<(String,
     let unreadable = || {
         syn::Error::new(
             Span::call_site(),
-            "style! cannot read this block's CSS text from the source, which happens \
-             inside another macro; write it as a string: style!(\"...\")",
+            format!(
+                "{name} cannot read this block's CSS text from the source, which happens \
+                 inside another macro; write it as a string: {name}(\"...\")"
+            ),
         )
     };
     let body = source

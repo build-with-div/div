@@ -1,0 +1,19 @@
+// Release builds open no console window on Windows.
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+use div::prelude::*;
+use div::window::WindowSpec;
+use {{crate_name}}::{app, State};
+
+fn main() -> Result<(), Error> {
+    // App state lives for the whole run.
+    let state = State::new();
+    // Replace the id with your own reverse-DNS name.
+    App::new("{{app_id}}")
+        .name("{{name}}")
+        .window(
+            WindowSpec::new("main").title("{{name}}").size(720.0, 600.0),
+            move || app::root(state),
+        )
+        .run()
+}

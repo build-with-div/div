@@ -9,6 +9,7 @@
 //! that the layout algorithm traverses.
 
 mod attributes;
+mod identity;
 mod namespace;
 mod top_layer;
 mod tree;
