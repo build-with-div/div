@@ -6,7 +6,8 @@
 //! click a shape to select it and drag it to move it; drag the empty board
 //! to pan. The middle button pans with any tool, and the wheel zooms about
 //! the cursor. Ctrl+Z undoes, Ctrl+Y or Ctrl+Shift+Z redoes, Delete removes
-//! the selected shape, and 0 resets the view.
+//! the selected shape, and 0 resets the view. Save PNG writes the drawing
+//! to the working directory.
 //!
 //! With the `linux` or `windows` feature it opens a window; without one it
 //! renders `canvas-board.png` headlessly.
@@ -58,6 +59,7 @@ fn application_view(board: Rc<RefCell<Board>>) -> ViewNode {
         status: create_signal(board.borrow().status()),
     };
     let canvas = board_canvas(board.clone(), shown);
+    let saved_canvas = canvas.clone();
     let select_tool = tool_button(Tool::Select, &board, shown);
     let rectangle_tool = tool_button(Tool::Rectangle, &board, shown);
     let ellipse_tool = tool_button(Tool::Ellipse, &board, shown);
@@ -116,6 +118,7 @@ fn application_view(board: Rc<RefCell<Board>>) -> ViewNode {
                 <button id="redo" style:padding="6px 10px" style:border="1px solid #ced4da" style:border-radius="6px" style:background-color="#ffffff" on:click={move |_| redo(Board::redo)}>"Redo"</button>
                 <button id="clear" style:padding="6px 10px" style:border="1px solid #ced4da" style:border-radius="6px" style:background-color="#ffffff" on:click={move |_| clear(Board::clear)}>"Clear"</button>
                 <button id="reset-view" style:padding="6px 10px" style:border="1px solid #ced4da" style:border-radius="6px" style:background-color="#ffffff" on:click={move |_| reset(Board::reset_view)}>"Reset view"</button>
+                <button id="save" style:padding="6px 10px" style:border="1px solid #ced4da" style:border-radius="6px" style:background-color="#ffffff" on:click={move |_| save_png(&saved_canvas, shown)}>"Save PNG"</button>
                 <div style:flex-grow="1"></div>
                 <div id="status" style:color="#495057">{shown.status.get()}</div>
             </div>
@@ -341,6 +344,27 @@ fn board_canvas(board: Rc<RefCell<Board>>, shown: Shown) -> HtmlCanvasElement {
     // The loop runs as long as the canvas does.
     std::mem::forget(frame_loop);
     canvas
+}
+
+/// Saves the canvas as `canvas-board-<seconds>.png` in the working
+/// directory, through the canvas's PNG export (`toBlob`'s bytes).
+fn save_png(canvas: &HtmlCanvasElement, shown: Shown) {
+    let message = match canvas.to_png() {
+        Ok(Some(png)) => {
+            let seconds = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map_or(0, |elapsed| elapsed.as_secs());
+            let path = std::env::current_dir()
+                .unwrap_or_default()
+                .join(format!("canvas-board-{seconds}.png"));
+            match std::fs::write(&path, png) {
+                Ok(()) => format!("Saved {}", path.display()),
+                Err(error) => format!("Not saved: {error}"),
+            }
+        }
+        _ => "Nothing to save".to_owned(),
+    };
+    shown.status.set(message);
 }
 
 /// The board's text font.

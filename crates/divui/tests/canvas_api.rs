@@ -450,3 +450,36 @@ fn a_canvas_element_draws_and_patterns_as_its_bitmap() {
     target_context.set_image_smoothing_quality("high");
     assert_eq!(target_context.image_smoothing_quality(), "high");
 }
+
+#[test]
+fn a_canvas_exports_its_pixels_as_png() {
+    let document = document();
+    let canvas = small_canvas(&document, 4, 3);
+    assert!(canvas
+        .to_data_url("image/png")
+        .unwrap()
+        .starts_with("data:image/png;base64,"));
+    let context = context(&canvas);
+    context.set_fill_style("#00ff00");
+    context.fill_rect(0.0, 0.0, 2.0, 3.0);
+    let png = canvas.to_png().unwrap().expect("a canvas with pixels");
+    let decoded = div::canvas::CanvasImage::decode(&png).unwrap();
+    let copy = small_canvas(&document, 4, 3);
+    let copy_context = context_of(&copy);
+    copy_context.draw_image(&decoded, 0.0, 0.0).unwrap();
+    assert_eq!(
+        copy_context.get_image_data(1, 1, 1, 1).unwrap().data(),
+        &[0, 255, 0, 255]
+    );
+    assert_eq!(
+        copy_context.get_image_data(3, 1, 1, 1).unwrap().data(),
+        &[0; 4]
+    );
+
+    let empty = small_canvas(&document, 0, 3);
+    assert_eq!(empty.to_data_url("image/png").unwrap(), "data:,");
+}
+
+fn context_of(canvas: &HtmlCanvasElement) -> CanvasRenderingContext2d {
+    context(canvas)
+}
