@@ -1,8 +1,8 @@
 //! Deterministic decoding for document-owned CSS image resources.
 
 use std::cell::RefCell;
-use std::collections::HashMap;
 
+use crate::byte_lru::ByteLru;
 use div_dom::{Document, EncodedImageResource};
 use div_style::{parse_literal, Color, ImageResourceId, StyleProperty, StyleValue};
 use skia_safe::image::CachingHint;
@@ -12,12 +12,60 @@ use skia_safe::{
 };
 
 thread_local! {
-    static IMAGE_CACHE: RefCell<HashMap<String, Image>> = RefCell::new(HashMap::new());
-    static MIP_DECODE_CACHE: RefCell<HashMap<(String, i32, i32), Image>> =
-        RefCell::new(HashMap::new());
-    static QUANTIZED_REPEAT_CACHE: RefCell<HashMap<(String, i32, i32), Image>> =
-        RefCell::new(HashMap::new());
-    static SVG_CACHE: RefCell<HashMap<String, StaticSvg>> = RefCell::new(HashMap::new());
+    static IMAGE_CACHE: RefCell<ByteLru<DecodedImageKey, Image>> =
+        RefCell::new(ByteLru::new(DECODED_IMAGE_BUDGET));
+    static SVG_CACHE: RefCell<ByteLru<String, StaticSvg>> =
+        RefCell::new(ByteLru::new(PARSED_SVG_BUDGET));
+}
+
+/// The bytes of images one thread keeps for later paints. Images
+/// that a recording still draws live on with that recording, and a dropped
+/// image is decoded again, to the same pixels, when it is next painted.
+const DECODED_IMAGE_BUDGET: usize = 128 * 1024 * 1024;
+
+/// The bytes of parsed SVG shapes one thread keeps for later paints.
+const PARSED_SVG_BUDGET: usize = 8 * 1024 * 1024;
+
+/// A decoded image: the SHA-256 of its encoded bytes and how it was decoded.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+struct DecodedImageKey {
+    sha256: String,
+    form: DecodedForm,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+enum DecodedForm {
+    /// At its intrinsic size.
+    Intrinsic,
+    /// A vector image rasterized at this size.
+    Rasterized(i32, i32),
+    /// A mip level of this size.
+    Mip(i32, i32),
+    /// Resized to this size by [`quantized_repeated_image`].
+    QuantizedRepeat(i32, i32),
+}
+
+impl DecodedImageKey {
+    fn new(resource: &EncodedImageResource, form: DecodedForm) -> Self {
+        Self {
+            sha256: resource.sha256.clone(),
+            form,
+        }
+    }
+}
+
+fn cached_image(key: &DecodedImageKey) -> Option<Image> {
+    IMAGE_CACHE.with(|cache| cache.borrow_mut().get(key))
+}
+
+fn cache_image(key: DecodedImageKey, image: &Image) {
+    // An image that Skia decodes on demand holds its encoded bytes; Skia
+    // bounds the pixels it decodes from them itself.
+    let bytes = image.encoded_data().map_or_else(
+        || image.image_info().compute_min_byte_size(),
+        |encoded| encoded.len(),
+    );
+    IMAGE_CACHE.with(|cache| cache.borrow_mut().insert(key, image.clone(), bytes));
 }
 
 /// Return the software-raster decode selected for a raster image draw.
@@ -73,8 +121,8 @@ pub fn decode_raster_resource_for_draw(
     let round = (1_i64 << level) - 1;
     let width = ((source_width as i64 + round) >> level).max(1) as i32;
     let height = ((source_height as i64 + round) >> level).max(1) as i32;
-    let key = (resource.sha256.clone(), width, height);
-    if let Some(decoded) = MIP_DECODE_CACHE.with(|cache| cache.borrow().get(&key).cloned()) {
+    let key = DecodedImageKey::new(resource, DecodedForm::Mip(width, height));
+    if let Some(decoded) = cached_image(&key) {
         return Ok(decoded);
     }
 
@@ -144,9 +192,7 @@ pub fn decode_raster_resource_for_draw(
     }
     let decoded = skia_safe::images::raster_from_data(&info, Data::new_copy(&pixels), row_bytes)
         .ok_or_else(|| format!("failed to retain scaled image resource {}", id.0))?;
-    MIP_DECODE_CACHE.with(|cache| {
-        cache.borrow_mut().insert(key, decoded.clone());
-    });
+    cache_image(key, &decoded);
     Ok(decoded)
 }
 
@@ -176,7 +222,8 @@ pub fn decode_image_resource(doc: &Document, id: ImageResourceId) -> Result<Imag
     let resource = doc
         .image_resource(id)
         .ok_or_else(|| format!("missing image resource {}", id.0))?;
-    if let Some(image) = IMAGE_CACHE.with(|cache| cache.borrow().get(&resource.sha256).cloned()) {
+    let key = DecodedImageKey::new(resource, DecodedForm::Intrinsic);
+    if let Some(image) = cached_image(&key) {
         return Ok(image);
     }
 
@@ -215,11 +262,7 @@ pub fn decode_image_resource(doc: &Document, id: ImageResourceId) -> Result<Imag
                 )
             })?;
     }
-    IMAGE_CACHE.with(|cache| {
-        cache
-            .borrow_mut()
-            .insert(resource.sha256.clone(), image.clone());
-    });
+    cache_image(key, &image);
     Ok(image)
 }
 
@@ -403,15 +446,13 @@ pub fn decode_image_resource_at_size(
     }
     let width = width.max(1);
     let height = height.max(1);
-    let key = format!("{}@{}x{}", resource.sha256, width, height);
-    if let Some(image) = IMAGE_CACHE.with(|cache| cache.borrow().get(&key).cloned()) {
+    let key = DecodedImageKey::new(resource, DecodedForm::Rasterized(width, height));
+    if let Some(image) = cached_image(&key) {
         return Ok(image);
     }
     let svg = parsed_svg_resource(resource)?;
     let image = rasterize_static_svg(&svg, &resource.source, Some((width, height)))?;
-    IMAGE_CACHE.with(|cache| {
-        cache.borrow_mut().insert(key, image.clone());
-    });
+    cache_image(key, &image);
     Ok(image)
 }
 
@@ -655,8 +696,8 @@ pub fn quantized_repeated_image(
     let resource = doc
         .image_resource(id)
         .ok_or_else(|| format!("missing image resource {}", id.0))?;
-    let key = (resource.sha256.clone(), width, height);
-    if let Some(image) = QUANTIZED_REPEAT_CACHE.with(|cache| cache.borrow().get(&key).cloned()) {
+    let key = DecodedImageKey::new(resource, DecodedForm::QuantizedRepeat(width, height));
+    if let Some(image) = cached_image(&key) {
         return Ok(image);
     }
 
@@ -713,9 +754,7 @@ pub fn quantized_repeated_image(
         return Err("failed to write repeated image pixels".to_string());
     }
     let image = surface.image_snapshot();
-    QUANTIZED_REPEAT_CACHE.with(|cache| {
-        cache.borrow_mut().insert(key, image.clone());
-    });
+    cache_image(key, &image);
     Ok(image)
 }
 
@@ -2199,7 +2238,7 @@ fn physical_quantized_image_patch_with_color_order(
 }
 
 fn parsed_svg_resource(resource: &EncodedImageResource) -> Result<StaticSvg, String> {
-    if let Some(svg) = SVG_CACHE.with(|cache| cache.borrow().get(&resource.sha256).cloned()) {
+    if let Some(svg) = SVG_CACHE.with(|cache| cache.borrow_mut().get(&resource.sha256)) {
         return Ok(svg);
     }
     let svg = parse_static_svg(&resource.bytes).map_err(|reason| {
@@ -2208,10 +2247,12 @@ fn parsed_svg_resource(resource: &EncodedImageResource) -> Result<StaticSvg, Str
             resource.source
         )
     })?;
+    let bytes =
+        std::mem::size_of::<StaticSvg>() + svg.shapes.len() * std::mem::size_of::<StaticSvgShape>();
     SVG_CACHE.with(|cache| {
         cache
             .borrow_mut()
-            .insert(resource.sha256.clone(), svg.clone());
+            .insert(resource.sha256.clone(), svg.clone(), bytes);
     });
     Ok(svg)
 }
@@ -2766,6 +2807,50 @@ fn svg_has_explicit_dimension(bytes: &[u8]) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn image_pixels(image: &Image) -> Vec<u8> {
+        let info = ImageInfo::new_n32_premul((image.width(), image.height()), None);
+        let row = info.min_row_bytes();
+        let mut pixels = vec![0; row * image.height() as usize];
+        assert!(image.read_pixels(&info, &mut pixels, row, (0, 0), CachingHint::Disallow));
+        pixels
+    }
+
+    #[test]
+    fn decoded_images_stay_within_the_budget_and_decode_again_the_same() {
+        const SVG: &[u8] = br##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect x="1" y="2" width="5" height="3" fill="#008080"/></svg>"##;
+        const SIDE: i32 = 1024;
+        let mut doc = Document::new();
+        let id = doc.register_image_resource(
+            "resized.svg",
+            "image/svg+xml",
+            "decoded-budget-fixture",
+            SVG.to_vec(),
+        );
+        // A window resized through 40 widths asks for one bitmap per width,
+        // more than the budget holds.
+        let first = decode_image_resource_at_size(&doc, id, SIDE, SIDE).unwrap();
+        let first_pixels = image_pixels(&first);
+        let mut requested = 0;
+        for step in 0..40 {
+            let image = decode_image_resource_at_size(&doc, id, SIDE + step, SIDE).unwrap();
+            assert_eq!((image.width(), image.height()), (SIDE + step, SIDE));
+            requested += image.image_info().compute_min_byte_size();
+        }
+        assert!(requested > DECODED_IMAGE_BUDGET);
+        IMAGE_CACHE.with(|cache| {
+            let cache = cache.borrow();
+            assert!(cache.bytes() <= DECODED_IMAGE_BUDGET, "{}", cache.bytes());
+            assert!(cache.len() < 40);
+        });
+
+        let recent = decode_image_resource_at_size(&doc, id, SIDE + 39, SIDE).unwrap();
+        let recent_again = decode_image_resource_at_size(&doc, id, SIDE + 39, SIDE).unwrap();
+        assert_eq!(recent.unique_id(), recent_again.unique_id());
+        let decoded_again = decode_image_resource_at_size(&doc, id, SIDE, SIDE).unwrap();
+        assert_ne!(first.unique_id(), decoded_again.unique_id());
+        assert!(first_pixels == image_pixels(&decoded_again));
+    }
 
     #[test]
     fn static_svg_fixed_paints_reuse_native_literal_colors() {
