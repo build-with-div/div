@@ -51,6 +51,8 @@ mod details_summary;
 mod inert_attribute;
 mod find_text;
 mod datalist;
+mod html_serialize;
+pub use html_serialize::escape_html;
 pub use datalist::Suggestion;
 mod links;
 mod match_media;
