@@ -31,6 +31,7 @@ members = [
     "examples/rust/menus",
     "examples/rust/fetch",
     "examples/rust/canvas-board",
+    "examples/rust/chart-dashboard",
     "examples/rust/charts",
     "examples/rust/components-gallery",
     "examples/rust/signup",

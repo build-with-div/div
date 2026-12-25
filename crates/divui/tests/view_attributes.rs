@@ -7,7 +7,7 @@
 //! flag" and "dirty checkedness flag".
 
 use div::prelude::*;
-use div::typed_style::{Color, Length, LengthValue};
+use div::typed_style::{Color, Length, LengthValue, Visibility};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
@@ -434,6 +434,32 @@ fn styles_take_typed_values_text_and_options() {
     tint.set(None);
     let style = item.computed_style().unwrap();
     assert_eq!(*style.background_color(), Color::TRANSPARENT);
+}
+
+/// An inset, and a property whose value is a list, take text that follows a
+/// signal as every other property does.
+#[test]
+fn insets_and_lists_take_text_too() {
+    let left = create_signal(10);
+    let (_app, item) = mounted(|| {
+        view! {
+            <div
+                style:position="absolute"
+                style:left={format!("{}px", left.get())}
+                style:top={LengthValue::px(4.0)}
+                style:grid-template-columns={"10px 20px"}
+                style:visibility={if left.get() > 20 { "hidden" } else { "visible" }}
+            />
+        }
+    });
+    let place = || {
+        let style = item.computed_style().unwrap();
+        (*style.left(), *style.top(), *style.visibility())
+    };
+    let px = Length::px;
+    assert_eq!(place(), (px(10.0), px(4.0), Visibility::Visible));
+    left.set(25);
+    assert_eq!(place(), (px(25.0), px(4.0), Visibility::Hidden));
 }
 
 #[test]
