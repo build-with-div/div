@@ -3803,3 +3803,39 @@ used_by = [
     "tools/qualification/capture_ua_sheet_oracle.py",
 ]
 note = "Lists the captures whose measured values are written into shipped code. Test-only oracle fixtures, such as the document-root geometry, are covered by the existing fixture treatment and are not listed."
+
+[[fact]]
+id = "F0005"
+kind = "observed"
+subject = "Scrollbar thickness and scroll offsets of the pinned Chrome 147 at real zoom"
+facts = [
+    "a classic scrollbar is 15 CSS pixels times the device scale, rounded to whole device pixels: 19 at 1.25 and 23 at 1.5",
+    "a scroll offset rests on a whole device pixel: 50 CSS pixels at 1.25 become 63 device pixels, read as 50.400001525878906",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 (tools/qualification/capture_scroll_metrics_oracle.py, tools/qualification/capture_keyboard_scroll_oracle.py and tools/qualification/capture_device_pixel_boxes_oracle.py)."
+used_by = [
+    "crates/div-engine/src/zoom.rs",
+    "crates/div-layout/src/scrollbars.rs",
+    "tests/fidelity/fixtures/device-pixel-boxes-v1",
+    "tests/fidelity/fixtures/scroll-metrics-v1",
+    "tools/qualification/capture_device_pixel_boxes_oracle.py",
+]
+
+[[fact]]
+id = "F0006"
+kind = "observed"
+subject = "How the pinned Chrome 147 reads geometry and scroll progress back at real zoom"
+facts = [
+    "client rectangles are single precision products of the device value and the scale's single precision reciprocal: 50 CSS pixels at 1.75 read 50.000003814697266",
+    "ResizeObserver box sizes and content rectangles are truncated to 1/64 CSS pixel",
+    "scroll offsets are single precision",
+    "a scroll timeline's clock counts whole microseconds of device pixels, 16 for each",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 (tools/qualification/capture_device_pixel_boxes_oracle.py, tools/qualification/capture_resize_observer_root_oracle.py and tools/qualification/capture_scroll_metrics_oracle.py)."
+used_by = [
+    "crates/div-engine/src/animation_timeline.rs",
+    "crates/div-engine/src/resize_observation.rs",
+    "crates/div-engine/src/zoom.rs",
+    "tests/fidelity/fixtures/device-pixel-boxes-v1",
+    "tools/qualification/capture_device_pixel_boxes_oracle.py",
+]
