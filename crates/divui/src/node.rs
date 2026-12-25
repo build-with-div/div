@@ -104,21 +104,21 @@ impl From<&Node> for Node {
 type Link = fn(&Engine, NodeHandle) -> Result<Option<NodeHandle>, EngineError>;
 
 impl Node {
-    fn document(&self) -> &Document {
+    pub(crate) fn document(&self) -> &Document {
         match self {
             Self::Element(element) => &element.document,
             Self::Text(text) => &text.document,
         }
     }
 
-    fn handle(&self) -> NodeHandle {
+    pub(crate) fn handle(&self) -> NodeHandle {
         match self {
             Self::Element(element) => element.handle,
             Self::Text(text) => text.handle,
         }
     }
 
-    fn from_handle(
+    pub(crate) fn from_handle(
         document: &Document,
         engine: &Engine,
         handle: NodeHandle,

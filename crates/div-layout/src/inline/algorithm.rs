@@ -4974,6 +4974,7 @@ fn create_line_box(
                 // emphasis marks and skip-ink CJK filtering.
                 let text_content = &items_data.text[item_result.text_range.clone()];
                 text_fragment.text_content = Some(text_content.to_string());
+                text_fragment.text_start = item_result.text_range.start;
                 text_fragment.text_run_orientation =
                     resolve_text_run_orientation(style, text_content);
                 // First-line/first-letter layout uses a styled clone of the

@@ -52,6 +52,8 @@ pub struct Selector {
 pub enum PseudoElement {
     /// `::backdrop`, the box below a top-layer element (CSS Position 4).
     Backdrop,
+    /// `::selection`.
+    Selection,
 }
 
 /// A compound selector: simple selectors in source order. Never empty.
@@ -146,6 +148,8 @@ pub enum PseudoClass {
     Invalid,
     Open,
     Modal,
+    /// `:popover-open`: a showing popover.
+    PopoverOpen,
     FirstChild,
     LastChild,
     OnlyChild,

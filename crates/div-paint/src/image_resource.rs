@@ -2287,6 +2287,32 @@ fn rasterize_static_svg(
     Ok(surface.image_snapshot())
 }
 
+/// An SVG resource as a picture in a box of its natural size, for a drawing
+/// that scales it as vectors (a canvas's `drawImage`), with that size.
+pub fn svg_resource_picture(
+    doc: &Document,
+    id: ImageResourceId,
+) -> Result<(skia_safe::Picture, f32, f32), String> {
+    let resource = doc
+        .image_resource(id)
+        .ok_or_else(|| format!("missing image resource {}", id.0))?;
+    let svg = parsed_svg_resource(resource)?;
+    let (width, height) = static_svg_intrinsic_size(&svg);
+    let bounds = Rect::from_wh(width, height);
+    let mut recorder = skia_safe::PictureRecorder::new();
+    paint_static_svg(
+        recorder.begin_recording(bounds, false),
+        &svg,
+        width,
+        height,
+        None,
+    );
+    recorder
+        .finish_recording_as_picture(Some(&bounds))
+        .map(|picture| (picture, width, height))
+        .ok_or_else(|| format!("failed to record SVG resource {}", resource.source))
+}
+
 /// The natural width, height and `viewBox` size an SVG file states.
 pub(crate) fn svg_natural_size(
     bytes: &[u8],

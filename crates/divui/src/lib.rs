@@ -111,9 +111,16 @@ pub use media_query_list::{MediaQueryList, MediaQueryListEvent};
 
 mod backdrop;
 pub mod canvas;
+#[cfg(any(
+    test,
+    all(feature = "linux", target_os = "linux"),
+    all(feature = "windows", target_os = "windows")
+))]
+mod caret_blink;
 pub mod click_count;
 mod dialog_element;
 mod dom_exception;
+mod popover_element;
 pub use dom_exception::DomException;
 pub mod document;
 pub mod element;
@@ -133,6 +140,7 @@ pub mod pointer;
 mod runtime_style;
 mod scoped_style;
 pub mod scroll_button;
+pub mod selection;
 pub mod style;
 mod style_preset;
 pub mod text_node;
@@ -208,6 +216,7 @@ pub use pointer::{
     Buttons, MouseInfo, Point, PointerId, PointerInfo, PointerInput, PointerInputKind, PointerType,
 };
 pub use scoped_style::ScopedStyle;
+pub use selection::{Selection, SelectionPoint, SelectionType};
 pub use scroll_button::{
     ScrollButton, ScrollButtonAvailability, ScrollButtonDirection, ScrollButtonState,
     ScrollSnapStrictness,

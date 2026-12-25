@@ -9,7 +9,7 @@
 
 use div::prelude::*;
 use div::task::spawn_local;
-use div::{EngineOptions, FontFaceDescriptor, Image, RasterConfiguration};
+use div::{AttributeValue, EngineOptions, FontFaceDescriptor, Image, RasterConfiguration};
 use serde_json::{json, Map, Value};
 use std::cell::RefCell;
 use std::io::{BufRead, BufReader, Write};
@@ -671,7 +671,8 @@ fn object_fit_and_ratio_hold_before_and_after_the_load() {
         std::fs::create_dir_all(&folder).unwrap();
         let path = folder.join("green.png");
         std::fs::write(&path, green()).unwrap();
-        image.set_attribute("src", path.as_path()).unwrap();
+        let src = path.attribute_value("src").unwrap();
+        image.set_attribute("src", &src).unwrap();
         app.document().update_all().unwrap();
         assert!(!image.complete().unwrap());
         assert_eq!(below.bounding_rect().unwrap().unwrap().y, 100.0, "{style}");

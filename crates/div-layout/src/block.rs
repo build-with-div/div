@@ -11144,8 +11144,8 @@ fn suppress_unowned_direct_spanner_decorations(
             || style.has_compositing_effect()
             || style.filter_blur > 0.0
             || style.filter_grayscale > 0.0
-            || style.clip_path_inset.is_some()
-            || !style.mask_layers.is_empty()
+            || style.has_clip_path()
+            || style.has_mask()
             || style.has_paint_containment()
             || !style.box_shadow.is_empty()
             || style.border_image.is_some()
@@ -14249,8 +14249,8 @@ fn split_portions_have_finite_principal_source(
         || owner_style.has_compositing_effect()
         || owner_style.filter_blur > 0.0
         || owner_style.filter_grayscale > 0.0
-        || owner_style.clip_path_inset.is_some()
-        || !owner_style.mask_layers.is_empty()
+        || owner_style.has_clip_path()
+        || owner_style.has_mask()
         || owner_style.has_paint_containment()
         || owner_style.has_layout_containment()
         || owner_style.has_block_size_containment()
@@ -14269,8 +14269,8 @@ fn split_portions_have_finite_principal_source(
         || style.has_compositing_effect()
         || style.filter_blur > 0.0
         || style.filter_grayscale > 0.0
-        || style.clip_path_inset.is_some()
-        || !style.mask_layers.is_empty()
+        || style.has_clip_path()
+        || style.has_mask()
         || style.has_paint_containment()
         || style.has_layout_containment()
         || style.has_block_size_containment()
@@ -16114,8 +16114,8 @@ fn project_completed_split_principal_rows(
         || style.has_compositing_effect()
         || style.filter_blur > 0.0
         || style.filter_grayscale > 0.0
-        || style.clip_path_inset.is_some()
-        || !style.mask_layers.is_empty()
+        || style.has_clip_path()
+        || style.has_mask()
         || style.has_paint_containment()
         || style.has_layout_containment()
         || style.has_block_size_containment()
@@ -16222,8 +16222,8 @@ fn project_completed_split_principal_rows(
                     || cb_style.has_compositing_effect()
                     || cb_style.filter_blur > 0.0
                     || cb_style.filter_grayscale > 0.0
-                    || cb_style.clip_path_inset.is_some()
-                    || !cb_style.mask_layers.is_empty()
+                    || cb_style.has_clip_path()
+                    || cb_style.has_mask()
                     || !cb_style.box_shadow.is_empty()
                     || cb_style.border_image.is_some()
                     || cb_style.has_outline()
@@ -16377,8 +16377,8 @@ fn project_completed_split_principal_rows(
                 || doc.node(child.node_id).style.has_compositing_effect()
                 || doc.node(child.node_id).style.filter_blur > 0.0
                 || doc.node(child.node_id).style.filter_grayscale > 0.0
-                || doc.node(child.node_id).style.clip_path_inset.is_some()
-                || !doc.node(child.node_id).style.mask_layers.is_empty()
+                || doc.node(child.node_id).style.has_clip_path()
+                || doc.node(child.node_id).style.has_mask()
                 || !doc.node(child.node_id).style.box_shadow.is_empty()
                 || doc.node(child.node_id).style.border_image.is_some()
                 || doc.node(child.node_id).style.has_outline()
@@ -29991,8 +29991,8 @@ fn layout_multicol(
                             && !child_style.has_compositing_effect()
                             && child_style.filter_blur <= 0.0
                             && child_style.filter_grayscale <= 0.0
-                            && child_style.clip_path_inset.is_none()
-                            && child_style.mask_layers.is_empty()
+                            && !child_style.has_clip_path()
+                            && !child_style.has_mask()
                             && !child_style.has_paint_containment()
                             && child_style.box_shadow.is_empty()
                             && child_style.border_image.is_none()
@@ -31537,8 +31537,8 @@ fn layout_multicol(
                                 && !child_style.has_compositing_effect()
                                 && child_style.filter_blur <= 0.0
                                 && child_style.filter_grayscale <= 0.0
-                                && child_style.clip_path_inset.is_none()
-                                && child_style.mask_layers.is_empty()
+                                && !child_style.has_clip_path()
+                                && !child_style.has_mask()
                                 && !child_style.has_paint_containment()
                                 && child_style.box_shadow.is_empty()
                                 && child_style.border_image.is_none()

@@ -139,7 +139,8 @@ pub(crate) fn layout(doc: &dyn LayoutDocument, node: NodeId, space: &ConstraintS
     let item = doc.node(node);
     let style = &item.style;
     let viewport_source = crate::scroll_area::viewport_defining_element(doc);
-    let replaced = crate::scroll_area::is_replaced_layout_box(doc, node);
+    let replaced = crate::scroll_area::is_replaced_layout_box(doc, node)
+        && !crate::scroll_area::scrolls_own_text(doc, node);
     // Stable gutters are available on replaced boxes too, although those
     // boxes never own actual scrollbars. Table boxes use adjusted overflow;
     // their track sizing and fragment placement consume different edge struts.
@@ -213,7 +214,8 @@ pub(crate) fn retained_requires_layout(doc: &dyn LayoutDocument, fragment: &Frag
     };
     let style = fragment.layout_style(&doc.node(fragment.node_id).style);
     let enabled = style.scrollbar_width != ScrollbarWidth::None
-        && !crate::scroll_area::is_replaced_layout_box(doc, fragment.node_id);
+        && (!crate::scroll_area::is_replaced_layout_box(doc, fragment.node_id)
+            || crate::scroll_area::scrolls_own_text(doc, fragment.node_id));
     let (x, y) = area.limits();
     let horizontal = enabled
         && (area.overflow_x == Overflow::Scroll || area.overflow_x == Overflow::Auto && x.0 != x.1);

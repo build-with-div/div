@@ -26,6 +26,7 @@ mod painter;
 mod partial_raster;
 mod recording_reuse;
 mod render;
+mod selection_painter;
 mod source_layer_program;
 mod surface_program;
 mod svg;
@@ -63,7 +64,7 @@ pub use render::{
 pub use source_layer_program::*;
 pub use surface_program::*;
 #[doc(hidden)]
-pub use svg::{presentation_transform, svg_element_at};
+pub use svg::{presentation_transform, svg_element_at, BoxClipRegion};
 
 pub use div_text::initialize_skia;
 #[doc(hidden)]

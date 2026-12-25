@@ -1,0 +1,12 @@
+# Canvas colour styles keep their colour space, 25 December 2026
+
+- `div_style::parse_css_color_in_space` returns a `SpacedColor`: the painted sRGB colour, whether it is a legacy sRGB colour, and its CSS Color 4 section 15 serialization otherwise (`color(srgb 0.5 0 0.5)`). `currentcolor` inside `color-mix()` and relative colours takes a caller's colour. `parse_css_color` is unchanged.
+- `fillStyle`/`strokeStyle` store the `SpacedColor`: non-legacy colours read back in their space; hex, named, `rgb()`, `hsl()` and `hwb()` still read `#rrggbb` / `rgba(r, g, b, a)`.
+- A `CanvasGradient` with any non-legacy stop interpolates in OKLab (CSS Color 4 section 12.1, the default when not all colours are legacy); all-legacy gradients stay in sRGB. OKLab gives 211.9 for the red channel at x = 25 of `#f00` to `color-mix(in srgb, #0f0, #00f)`, WPT expects 212 ± 3; sRGB gives 190.
+- Evidence: WPT `html/canvas/element/fill-and-stroke-styles` pages `2d.{fill,stroke}Style.colormix`, `2d.fillStyle.colormix.currentcolor`, `2d.{fill,stroke}Style.relativecolor`, `2d.fillStyle.relativecolor.currentcolor`, `2d.gradient.{colormix,relativecolor}` now pass; `tests/wpt-script/expected/canvas.tsv` updated to PASS for these 8 pages.
+- Tests: `div-style --lib color_spaces` (`colours_keep_their_space`, `numbers_have_six_significant_digits`), `div-canvas --lib color` (`colour_styles_keep_their_colour_space`, `a_gradient_with_a_non_legacy_stop_interpolates_in_oklab`), `div-wpt-script --test canvas`.
+- Gap: numbers print with six significant digits (as Chromium's computed colours in `color_spaces` tests do); very small or large magnitudes, where Chromium may switch to exponent form, are unverified.
+- Gap: `shadowColor` paints non-legacy colours (and `currentcolor` inside them) but still serializes them as legacy hex; Chrome's serialization there is unmeasured.
+- Gap: a bare `currentcolor` is legacy here even when the canvas element's `color` is not a legacy colour, because `set_current_color` takes an sRGB `Color`.
+- Gap: translucent non-legacy stops interpolate unpremultiplied in OKLab, and out-of-gamut OKLab intermediates are not gamut mapped; both unverified against Chrome. Values serialize from the f64 colour parser, which can differ from Chromium's float math in the sixth digit after conversions.
+- Clean-up: `color_function.rs` and `color_spaces.rs` both parse `color-mix()`; the painted colour comes from the first and the serialization from the second.

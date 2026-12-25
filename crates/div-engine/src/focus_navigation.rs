@@ -163,7 +163,7 @@ impl Engine {
     /// Whether (`x`, `y`) is on `target`'s scrollbars or scroll corner: in
     /// its padding box, outside its client rectangle. Transforms are not
     /// mapped.
-    fn hits_scrollbar(&self, target: NodeHandle, x: f32, y: f32) -> Result<bool, EngineError> {
+    pub(crate) fn hits_scrollbar(&self, target: NodeHandle, x: f32, y: f32) -> Result<bool, EngineError> {
         let node = self.resolve(target)?;
         let Some(fragment) = self
             .latest_fragment
