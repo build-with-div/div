@@ -18,9 +18,9 @@ The text is set in Ahem, whose glyphs are filled squares, so a pixel row shows
 exactly which characters and which ellipsis were painted. The paragraphs also
 use DejaVu Sans. Both are the files under `crates/div-text/fonts`.
 
-The native test `crates/divui/tests/text_limits_oracle.rs` builds the same
-documents. Chromium is the oracle only: none of its source is read. The script
-runs the pinned Linux Chromium (pass it with --chrome) the way
+The native test `crates/divui/tests/text_limits.rs` builds selected documents
+from the fixture. The script runs the pinned Linux Chromium (pass it with
+--chrome) the way
 `capture_document_root_oracle.py` does.
 """
 

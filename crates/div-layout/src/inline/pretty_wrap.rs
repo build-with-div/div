@@ -7,6 +7,7 @@ use div_geometry::LayoutUnit;
 use unicode_segmentation::UnicodeSegmentation;
 
 use super::items::InlineItemType;
+use super::items_builder::InlineItemsData;
 use super::line_breaker::{LineBreaker, LineBreakerCheckpoint};
 use super::line_info::LineInfo;
 
@@ -99,6 +100,23 @@ pub(super) fn pretty(
         start,
         widths: result.widths,
     })
+}
+
+/// Width-only scoring cannot distinguish breaks that create lines with
+/// different heights. Preserve the established breaker for those paragraphs.
+pub(super) fn has_uniform_text_metrics(
+    data: &InlineItemsData,
+    block: &div_style::ComputedStyle,
+) -> bool {
+    data.oof_children.is_empty()
+        && data.items.iter().all(|item| {
+            let style = &data.styles[item.style_index];
+            item.item_type != InlineItemType::AtomicInline
+                && style.font_size == block.font_size
+                && style.font_family == block.font_family
+                && style.line_height == block.line_height
+                && style.vertical_align == block.vertical_align
+        })
 }
 
 /// Balance the ordinary paragraph while preserving the greedy line count.
