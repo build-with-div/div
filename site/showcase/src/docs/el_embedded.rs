@@ -23,7 +23,7 @@ pub fn example() -> ViewNode {
                 <circle cx="12" cy="12" r="10" />
                 <path d="M8 12l3 3 5-6" />
             </svg>
-            <video controls width="160" height="96"></video>
+            <video controls style:width="160px" style:height="96px"></video>
         </div>
     }
 }

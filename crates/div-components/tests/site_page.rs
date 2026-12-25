@@ -21,7 +21,9 @@ fn root() -> ViewNode {
     register_fonts(&document).expect("the bundled fonts are valid");
     view! {
         <main style:font-family="Geist" style:padding="24px">
-            <Button>"Save"</Button>
+            <Button variant={ButtonVariant::Default} size={ButtonSize::Default} disabled={false}>
+                "Save"
+            </Button>
         </main>
     }
 }
@@ -34,7 +36,8 @@ fn export() {}
 
 fn button() -> ViewNode {
     view! {
-        <Button variant={ButtonVariant::Outline} size={ButtonSize::Sm} on:click={move |_| export()}>
+        <Button variant={ButtonVariant::Outline} size={ButtonSize::Sm} disabled={false}
+                on:click={move |_| export()}>
             "Export"
         </Button>
     }
@@ -46,7 +49,7 @@ fn badge() -> ViewNode {
 
 fn card() -> ViewNode {
     view! {
-        <Card>
+        <Card css={&[("width", "320px")]}>
             <CardHeader>
                 <CardTitle>"Notifications"</CardTitle>
                 <CardDescription>"You have 3 unread messages."</CardDescription>

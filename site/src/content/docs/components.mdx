@@ -38,7 +38,9 @@ fn root() -> ViewNode {
     register_fonts(&document).expect("the bundled fonts are valid");
     view! {
         <main style:font-family="Geist" style:padding="24px">
-            <Button>"Save"</Button>
+            <Button variant={ButtonVariant::Default} size={ButtonSize::Default} disabled={false}>
+                "Save"
+            </Button>
         </main>
     }
 }
@@ -70,7 +72,8 @@ example shows them with their code.
 
 ```rust
 view! {
-    <Button variant={ButtonVariant::Outline} size={ButtonSize::Sm} on:click={move |_| export()}>
+    <Button variant={ButtonVariant::Outline} size={ButtonSize::Sm} disabled={false}
+            on:click={move |_| export()}>
         "Export"
     </Button>
 }
@@ -80,6 +83,7 @@ Variants: `Default`, `Secondary`, `Outline`, `Ghost`, `Destructive`, `Link`.
 Sizes: `Xs`, `Sm`, `Default`, `Lg`. `Button` is a
 [`<button>` element](/elements/button/) with shadcn/ui's styles, hover and focus
 included.
+In a form it is a submit button; `button_type={"button"}` makes it a plain one.
 
 ## Badge
 
@@ -93,9 +97,11 @@ The same six variants as `Button`.
 
 ## Card
 
+`css` sets styles on the card's own box, over the component's:
+
 ```rust
 view! {
-    <Card>
+    <Card css={&[("width", "320px")]}>
         <CardHeader>
             <CardTitle>"Notifications"</CardTitle>
             <CardDescription>"You have 3 unread messages."</CardDescription>

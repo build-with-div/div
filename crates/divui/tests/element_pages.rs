@@ -293,3 +293,55 @@ fn an_image_has_its_natural_size_and_says_how_loading_ended() {
     let webp = b"RIFF\x24\0\0\0WEBPVP8 \x18\0\0\0".as_slice();
     assert!(Image::from_bytes(webp).is_err());
 }
+
+// CSS 2.2, section 9.4.2: a line that holds only an image is not empty. The
+// anonymous line before or after a block used to be dropped with its image.
+#[test]
+fn an_image_beside_a_block_has_a_line_of_its_own() {
+    let png = include_bytes!("../../../site/showcase/assets/landscape.png");
+    let image = Image::from_bytes(png.as_slice()).unwrap();
+    for image_first in [true, false] {
+        let app = app(StylePreset::NONE);
+        let parent = make(&app, "div", &[]);
+        let img = Element::create(app.document(), "img").unwrap();
+        img.set_image(&image).unwrap();
+        let caption = Element::create(app.document(), "div").unwrap();
+        caption.set_attribute("style", "height: 20px").unwrap();
+        for child in [&img, &caption, &img].into_iter().skip(!image_first as usize).take(2) {
+            parent.append_child(child).unwrap();
+        }
+        assert_eq!(size(&img), Some((240.0, 150.0)));
+        assert!(size(&parent).unwrap().1 >= 170.0);
+    }
+}
+
+// elements/embedded.mdx
+#[test]
+fn a_video_takes_its_size_from_styles_only() {
+    let app = app(StylePreset::BROWSER);
+    let video = make(&app, "video", &[("width", "160"), ("height", "96")]);
+    assert_ne!(size(&video), Some((160.0, 96.0)));
+    let style = ("style", "width: 160px; height: 96px");
+    assert_eq!(size(&make(&app, "video", &[style])), Some((160.0, 96.0)));
+}
+
+// elements/input.mdx, which names this difference from Chrome. When it is
+// fixed, every type belongs in the first list and the page loses its note.
+#[test]
+fn some_controls_shrink_on_a_scaled_display() {
+    let width = |kind: &str, scale: f64| {
+        let metrics = ViewportMetrics::from_logical_size(600.0, 100.0, scale).unwrap();
+        let document = Document::with_viewport_metrics(metrics).unwrap();
+        document.set_style_preset(StylePreset::BROWSER).unwrap();
+        let input = Element::create(&document, "input").unwrap();
+        input.set_attribute("type", kind).unwrap();
+        document.body().append_child(&input).unwrap();
+        size(&input).unwrap().0
+    };
+    for kind in ["checkbox", "radio", "range", "color"] {
+        assert_eq!(width(kind, 2.0), width(kind, 1.0), "{kind}");
+    }
+    for kind in ["date", "time", "file"] {
+        assert!(width(kind, 2.0) < width(kind, 1.0) * 0.8, "{kind}");
+    }
+}
