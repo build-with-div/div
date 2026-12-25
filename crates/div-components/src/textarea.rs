@@ -154,7 +154,7 @@ mod tests {
     use div::{KeyEventType, Modifiers};
 
     use crate::primitives::Key;
-    use crate::states::translucent;
+    use crate::states::{settle, translucent};
     use crate::{with_theme, Textarea, TextareaProps, Theme};
 
     fn page(theme: Theme, disabled: bool, invalid: bool) -> (Document, Element) {
@@ -194,7 +194,7 @@ mod tests {
         document
             .dispatch_key_input(KeyEventType::Up, code, text, None, Modifiers::NONE)
             .unwrap();
-        document.update_all().unwrap();
+        settle(document);
     }
 
     fn is_focused(document: &Document, element: &Element) -> bool {
@@ -241,7 +241,7 @@ mod tests {
             translucent(Theme::LIGHT.ring, 0.5)
         );
         textarea.blur().unwrap();
-        document.update_all().unwrap();
+        settle(&document);
         assert_eq!(textarea.computed_style().unwrap().box_shadow.len(), 1);
     }
 

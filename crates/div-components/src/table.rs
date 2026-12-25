@@ -300,6 +300,7 @@ mod tests {
     use div::{Modifiers, MouseButton, MouseEventType};
 
     use super::*;
+    use crate::states::settle;
     use crate::{with_theme, Theme};
 
     fn cells(texts: &'static [&'static str]) -> Vec<ViewNode> {
@@ -379,7 +380,7 @@ mod tests {
                 Modifiers::NONE,
             )
             .unwrap();
-        document.update_all().unwrap();
+        settle(document);
     }
 
     fn center(element: &Element) -> (f32, f32) {
@@ -426,7 +427,7 @@ mod tests {
 
         move_to(&document, 790.0, 590.0);
         selected.set(false);
-        document.update_all().unwrap();
+        settle(&document);
         assert_eq!(row.get_attribute("data-state").unwrap(), None);
         assert_eq!(background(&row).a, 0.0);
     }

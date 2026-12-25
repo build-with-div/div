@@ -81,6 +81,7 @@ pub fn Progress(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::states::settle;
     use crate::{with_theme, Theme};
 
     fn progress(value: Signal<Option<f64>>) -> (Document, Element) {
@@ -150,13 +151,13 @@ mod tests {
         let value = create_signal(Some(33.0));
         let (document, root) = progress(value);
         value.set(Some(100.0));
-        document.update_all().unwrap();
+        settle(&document);
         assert_eq!(attribute(&root, "aria-valuenow").as_deref(), Some("100"));
         assert_eq!(attribute(&root, "data-state").as_deref(), Some("complete"));
         assert!(offset(&root).abs() < 0.01);
 
         value.set(None);
-        document.update_all().unwrap();
+        settle(&document);
         assert_eq!(attribute(&root, "aria-valuenow"), None);
         assert_eq!(attribute(&root, "data-value"), None);
         assert_eq!(
@@ -168,7 +169,7 @@ mod tests {
         // Out of range: indeterminate for ARIA; the bar reads it as shadcn
         // does.
         value.set(Some(150.0));
-        document.update_all().unwrap();
+        settle(&document);
         assert_eq!(attribute(&root, "aria-valuenow"), None);
         assert_eq!(
             attribute(&root, "data-state").as_deref(),

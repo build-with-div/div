@@ -215,7 +215,7 @@ mod tests {
     use div::{KeyEventType, Modifiers, MouseButton, MouseEventType};
 
     use crate::primitives::{Key, RadioGroupOptions, RadioGroupState};
-    use crate::states::translucent;
+    use crate::states::{settle, translucent};
     use crate::Theme;
     use crate::{with_theme, RadioGroup, RadioGroupItem, RadioGroupItemProps, RadioGroupProps};
 
@@ -269,7 +269,7 @@ mod tests {
         document
             .dispatch_key_input(KeyEventType::Up, code, text, None, Modifiers::NONE)
             .unwrap();
-        document.update_all().unwrap();
+        settle(document);
     }
 
     fn click(document: &Document, element: &Element) {
@@ -284,7 +284,7 @@ mod tests {
                 .dispatch_mouse_event(kind, x, y, MouseButton::Main, Modifiers::NONE)
                 .unwrap();
         }
-        document.update_all().unwrap();
+        settle(document);
     }
 
     fn focused(document: &Document, element: &Element) -> bool {
@@ -420,7 +420,7 @@ mod tests {
             "the caller has not updated the value"
         );
         value.set(Some("c".to_owned()));
-        document.update_all().unwrap();
+        settle(&document);
         assert!(is_checked(&items[2]));
         assert!(!is_checked(&items[0]));
     }

@@ -325,6 +325,16 @@ pub(crate) fn adopt_once(name: &str, sheet: &StyleSheet) {
     }
 }
 
+/// Update `document` and let the transitions this starts end, so that a test
+/// reads the styles a change leads to.
+#[cfg(test)]
+pub(crate) fn settle(document: &Document) {
+    document.update_all().unwrap();
+    // Every transition of shadcn's takes 150 ms.
+    document.advance_time_by(150.0).unwrap();
+    document.update_all().unwrap();
+}
+
 thread_local! {
     static ADOPTED: RefCell<Adopted> = RefCell::default();
 }
@@ -372,7 +382,7 @@ mod tests {
         document
             .dispatch_key_input(KeyEventType::Up, code, text, None, none)
             .unwrap();
-        document.update_all().unwrap();
+        settle(document);
     }
 
     fn mouse(document: &Document, kinds: &[MouseEventType], x: f32, y: f32) {
@@ -381,7 +391,7 @@ mod tests {
                 .dispatch_mouse_event(*kind, x, y, MouseButton::Main, Modifiers::NONE)
                 .unwrap();
         }
-        document.update_all().unwrap();
+        settle(document);
     }
 
     fn center(element: &Element) -> (f32, f32) {
@@ -464,7 +474,7 @@ mod tests {
         );
 
         button.blur().unwrap();
-        document.update_all().unwrap();
+        settle(&document);
         assert_eq!(style(&button), resting);
         let (x, y) = center(&button);
         mouse(
