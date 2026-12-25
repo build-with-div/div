@@ -6904,6 +6904,10 @@ fn paint_replaced_content(
         ReplacedResourceKind::TransparentCanvas | ReplacedResourceKind::PackagedDocument(_) => {
             return;
         }
+        ReplacedResourceKind::InlineSvg => {
+            crate::svg::paint_inline_svg(canvas, doc, fragment, abs_offset, opacity_multiplier);
+            return;
+        }
         ReplacedResourceKind::Canvas(slot) => {
             paint_canvas_slot(
                 canvas,

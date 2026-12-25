@@ -19,6 +19,7 @@ div-geometry = { version = "=0.2.0", path = "../div-geometry" }
 div-layout = { version = "=0.2.0", path = "../div-layout" }
 div-paint = { version = "=0.2.0", path = "../div-paint" }
 div-style = { version = "=0.2.0", path = "../div-style" }
+div-svg = { version = "=0.2.0", path = "../div-svg" }
 div-text = { version = "=0.2.0", path = "../div-text" }
 unicode-segmentation = "1.10"
 

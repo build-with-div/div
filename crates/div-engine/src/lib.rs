@@ -31,6 +31,7 @@ mod scroll_into_view;
 mod scroll_notifications;
 mod scroll_overflow;
 mod selector_match;
+mod svg_presentation;
 mod table_spans;
 mod top_layer;
 mod window_focus;
@@ -1702,6 +1703,7 @@ impl Engine {
         if name == "style" {
             self.sync_style_attribute(handle, node, Some(&value))?;
         }
+        self.svg_attribute_changed(handle, name, Some(&value))?;
         self.sync_control_attribute(handle, name, &value);
         let table_span = self.sync_table_span_attribute(node, name, Some(&value));
         self.restyle_for_selectors(SelectorChange::Attribute {
@@ -1810,6 +1812,7 @@ impl Engine {
             if name == "style" {
                 self.sync_style_attribute(handle, node, None)?;
             }
+            self.svg_attribute_changed(handle, name, None)?;
             self.remove_control_attribute(handle, name);
             let table_span = self.sync_table_span_attribute(node, name, None);
             self.restyle_for_selectors(SelectorChange::Attribute {
@@ -2419,10 +2422,15 @@ impl Engine {
             StyleValue::Transform(value) => {
                 StyleValue::Transform(div_style::map_transform_lengths(value, &resolve))
             }
+            StyleValue::Renderer(RendererStyleValue::StrokeDasharray(value)) => {
+                StyleValue::Renderer(RendererStyleValue::StrokeDasharray(value.map(resolve)))
+            }
             // A `calc()` line height or size computes once the font, the
             // root font and the viewport are known.
             StyleValue::Math(function)
-                if property == StyleProperty::LineHeight || Self::is_sizing_property(property) =>
+                if property == StyleProperty::LineHeight
+                    || Self::is_sizing_property(property)
+                    || property.is_svg_length() =>
             {
                 let metrics = metrics.unwrap_or(div_style::FontRelativeLengthMetrics {
                     ch: font * 0.5,
@@ -2437,8 +2445,8 @@ impl Engine {
                     ex: metrics.ex,
                     lh: metrics.lh,
                 };
-                if Self::is_sizing_property(property) {
-                    return match function.sizing_length(&resolver) {
+                if Self::is_sizing_property(property) || property.is_svg_length() {
+                    return match function.length_for(property, &resolver) {
                         Some(length) => StyleValue::Length(LengthValue::Computed(length)),
                         None => value.clone(),
                     };
@@ -2505,7 +2513,8 @@ impl Engine {
                         | ReplacedResourceKind::StaticSvg(id)
                         | ReplacedResourceKind::MediaPoster(id)
                         | ReplacedResourceKind::PackagedDocument(id) => Some(id),
-                        ReplacedResourceKind::TransparentCanvas => None,
+                        ReplacedResourceKind::TransparentCanvas
+                        | ReplacedResourceKind::InlineSvg => None,
                         // A canvas slot is only ever the node's own: a forged
                         // or stale id would alias another canvas.
                         ReplacedResourceKind::Canvas(slot) => {
@@ -3443,7 +3452,8 @@ impl Engine {
                 if self.is_inert(handle) {
                     continue;
                 }
-                return Ok(Some(handle));
+                let shape = self.svg_descendant_at(entry.node, local_x, local_y);
+                return Ok(Some(shape.unwrap_or(handle)));
             }
         }
         Ok(None)

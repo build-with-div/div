@@ -6,6 +6,7 @@ mod component;
 mod css_macro;
 mod style_macro;
 mod stylesheet_macro;
+mod svg_names;
 mod typed_style_cases;
 mod view;
 mod view_attribute;
