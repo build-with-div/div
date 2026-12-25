@@ -25,6 +25,10 @@ pub enum Key {
     ArrowUp,
     ArrowRight,
     ArrowDown,
+    /// The F10 function key (Shift+F10 opens a context menu).
+    F10,
+    /// The context menu key (`VK_APPS`).
+    ContextMenu,
 }
 
 impl Key {
@@ -49,6 +53,8 @@ impl Key {
             38 => Self::ArrowUp,
             39 => Self::ArrowRight,
             40 => Self::ArrowDown,
+            93 => Self::ContextMenu,
+            121 => Self::F10,
             _ => return None,
         })
     }
@@ -69,6 +75,8 @@ impl Key {
             "ArrowUp" | "Up" => Self::ArrowUp,
             "ArrowRight" | "Right" => Self::ArrowRight,
             "ArrowDown" | "Down" => Self::ArrowDown,
+            "F10" => Self::F10,
+            "ContextMenu" | "Apps" => Self::ContextMenu,
             _ => return None,
         })
     }
@@ -88,6 +96,8 @@ impl Key {
             Self::ArrowUp => "ArrowUp",
             Self::ArrowRight => "ArrowRight",
             Self::ArrowDown => "ArrowDown",
+            Self::F10 => "F10",
+            Self::ContextMenu => "ContextMenu",
         }
     }
 
@@ -106,6 +116,8 @@ impl Key {
             Self::ArrowUp => 38,
             Self::ArrowRight => 39,
             Self::ArrowDown => 40,
+            Self::ContextMenu => 93,
+            Self::F10 => 121,
         }
     }
 
