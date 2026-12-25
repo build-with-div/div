@@ -77,7 +77,7 @@ mod tests {
         .unwrap();
         let document = app.document();
         document.update_all().unwrap();
-        let (_, input) = slotted(document).unwrap().remove(0);
+        let (_, input) = slotted(document, false).unwrap().remove(0);
         let ring = |input: &Element| {
             let style = input.computed_style().unwrap();
             let border = style.border_top_color;
@@ -86,7 +86,7 @@ mod tests {
         let (layers, resting_border) = ring(&input);
         assert_eq!(layers, 1, "shadow-xs only");
 
-        perform(document, &serde_json::json!({"press": "Tab"})).unwrap();
+        perform(document, false, &serde_json::json!({"press": "Tab"})).unwrap();
         document.update_all().unwrap();
         assert!(input
             .is_same_node(&document.focused_element().unwrap().unwrap())

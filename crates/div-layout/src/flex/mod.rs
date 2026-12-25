@@ -13,6 +13,7 @@
 
 mod algorithm;
 mod alignment;
+pub(crate) mod contribution;
 mod inline_axis;
 #[allow(dead_code)]
 mod intrinsic;

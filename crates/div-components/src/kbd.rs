@@ -7,7 +7,10 @@ use crate::current_theme;
 use crate::landmark_parts::mount;
 use crate::states::{adopt_once, theme_name, StateRules};
 
+// `font-sans`: the page's sans-serif face, or the text's own face on a page
+// without the theme's variables.
 div::stylesheet!(keycap {
+    [data-slot="kbd"] { font-family: var(--font-sans, inherit) }
     [data-slot="kbd"] svg:not([class*="size-"]) { width: 12px; height: 12px }
     [data-slot="tooltip-content"] [data-slot="kbd"] {
         background-color: color-mix(in oklab, var(--background) 20%, transparent);
@@ -38,7 +41,6 @@ pub fn Kbd(children: Vec<ViewNode>) -> ViewNode {
             ("border-radius", &format!("{}px", theme.radius * 0.6)),
             ("padding-left", "4px"),
             ("padding-right", "4px"),
-            ("font-family", "system-ui"),
             ("font-size", "12px"),
             ("line-height", "16px"),
             ("font-weight", "500"),

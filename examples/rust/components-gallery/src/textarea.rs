@@ -4,11 +4,11 @@
 use div::prelude::*;
 use div_components::{Textarea, TextareaProps};
 
-use crate::{field, row};
+use crate::field;
 
 /// The textarea section of one theme's panel.
 pub fn section() -> ViewNode {
-    row(vec![
+    let fields = vec![
         field(
             "Message",
             view! {
@@ -48,5 +48,15 @@ Fourth line")}
                     rows={None} disabled={false} invalid={true} />
             },
         ),
-    ])
+    ];
+    view! {
+        <div
+            style:display="flex"
+            style:flex-wrap="wrap"
+            style:align-items="flex-start"
+            style:gap="24px"
+        >
+            {fields}
+        </div>
+    }
 }

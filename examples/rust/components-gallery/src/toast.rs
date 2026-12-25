@@ -1,12 +1,12 @@
 //! Toast examples: buttons that raise each kind of toast on this panel's
-//! toaster (the light panel's at the bottom left, the dark panel's at the
-//! bottom right).
+//! toaster, at the bottom right. While both panels show, the light one's is at
+//! the bottom left.
 
 use div::prelude::*;
 use div_components::primitives::toast::ToastVariant;
 use div_components::{
-    current_theme, Button, ButtonProps, ButtonSize, ButtonVariant, ToastOptions, Toaster,
-    ToasterPosition, ToasterProps, Toasts,
+    current_theme, with_theme, Button, ButtonProps, ButtonSize, ButtonVariant, ToastOptions,
+    Toaster, ToasterPosition, ToasterProps, Toasts,
 };
 
 fn raise(toasts: &Toasts, label: &'static str, options: ToastOptions) -> ViewNode {
@@ -24,12 +24,22 @@ fn raise(toasts: &Toasts, label: &'static str, options: ToastOptions) -> ViewNod
 
 /// The toast section.
 pub fn section() -> ViewNode {
-    let toasts = Toasts::new();
-    let position = if current_theme().dark {
+    let theme = current_theme();
+    let left = if theme.dark {
         ToasterPosition::BottomRight
     } else {
         ToasterPosition::BottomLeft
     };
+    Show(
+        crate::both_themes(),
+        move || with_theme(theme, || examples(ToasterPosition::BottomRight)),
+        move || with_theme(theme, || examples(left)),
+    )
+}
+
+/// The buttons, and their toaster at `position`.
+fn examples(position: ToasterPosition) -> ViewNode {
+    let toasts = Toasts::new();
     let event = || {
         ToastOptions::new("Event has been created.")
             .description("Sunday, December 03, 2023 at 9:00 AM")

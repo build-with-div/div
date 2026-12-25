@@ -336,6 +336,16 @@ fn gallery(first: usize, themes: Themes) -> ViewNode {
     prepare_document();
     let chosen = create_signal(first);
     let shown = create_signal(themes);
+    provide_context(shown);
+    // The page's scroll bars and the lists a component adds to the body are
+    // dark on the dark page, as with next-themes' `color-scheme` on the root.
+    let root = current_document().document_element();
+    create_effect(move || {
+        let scheme = color_scheme(sidebar_theme(shown));
+        let property = div::typed_style::StyleProperty::ColorScheme;
+        let value = div::typed_style::parse_literal(property, scheme).expect("a value");
+        root.set_property(property, value).expect("style the root");
+    });
     view! {
         <div
             style:display="flex"
@@ -348,6 +358,21 @@ fn gallery(first: usize, themes: Themes) -> ViewNode {
             {panel(Theme::DARK, Themes::Dark, chosen, shown)}
         </div>
     }
+}
+
+/// `theme`'s `color-scheme`, which native scroll bars follow.
+fn color_scheme(theme: Theme) -> &'static str {
+    if theme.dark {
+        "dark"
+    } else {
+        "light"
+    }
+}
+
+/// Whether both themes' panels show, one beside the other.
+pub(crate) fn both_themes() -> impl Fn() -> bool {
+    let shown = use_context::<Signal<Themes>>();
+    move || shown.is_some_and(|shown| shown.get() == Themes::Both)
 }
 
 /// The sidebar's theme: dark while only the dark panel shows, else light.
@@ -401,6 +426,7 @@ fn sidebar(chosen: Signal<usize>, shown: Signal<Themes>) -> ViewNode {
             style:gap="2px"
             style:padding="16px 8px"
             style:overflow-y="auto"
+            style:color-scheme={color_scheme(sidebar_theme(shown))}
             style:background-color={sidebar_theme(shown).muted.color()}
             style:color={sidebar_theme(shown).foreground.color()}
         >
@@ -484,6 +510,7 @@ fn panel(theme: Theme, mine: Themes, chosen: Signal<usize>, shown: Signal<Themes
             style:gap="16px"
             style:padding="24px"
             style:overflow-y="auto"
+            style:color-scheme={color_scheme(theme)}
             style:background-color={theme.background.color()}
             style:color={theme.foreground.color()}
         >
@@ -508,6 +535,21 @@ pub(crate) fn row(children: Vec<ViewNode>) -> ViewNode {
             style:flex-wrap="wrap"
             style:align-items="center"
             style:gap="8px"
+        >
+            {children}
+        </div>
+    }
+}
+
+/// Examples beside each other, further apart than the parts of one example.
+/// `align` is the row's `align-items`.
+fn examples_row(align: &'static str, children: Vec<ViewNode>) -> ViewNode {
+    view! {
+        <div
+            style:display="flex"
+            style:flex-wrap="wrap"
+            style:align-items={align}
+            style:gap="24px"
         >
             {children}
         </div>
@@ -601,36 +643,39 @@ pub(crate) fn wide_field(label: &'static str, input: ViewNode) -> ViewNode {
 }
 
 fn inputs() -> ViewNode {
-    row(vec![
-        field(
-            "Email",
-            view! {
-                <Input input_type={"email"} placeholder={Some("Email")} default_value={None}
-                    disabled={false} invalid={false} />
-            },
-        ),
-        field(
-            "Name",
-            view! {
-                <Input input_type={"text"} placeholder={None} default_value={Some("Ada Lovelace")}
-                    disabled={false} invalid={false} />
-            },
-        ),
-        field(
-            "Disabled",
-            view! {
-                <Input input_type={"text"} placeholder={Some("Disabled")} default_value={None}
-                    disabled={true} invalid={false} />
-            },
-        ),
-        field(
-            "Invalid",
-            view! {
-                <Input input_type={"email"} placeholder={None} default_value={Some("not an email")}
-                    disabled={false} invalid={true} />
-            },
-        ),
-    ])
+    examples_row(
+        "flex-start",
+        vec![
+            field(
+                "Email",
+                view! {
+                    <Input input_type={"email"} placeholder={Some("Email")} default_value={None}
+                        disabled={false} invalid={false} />
+                },
+            ),
+            field(
+                "Name",
+                view! {
+                    <Input input_type={"text"} placeholder={None} default_value={Some("Ada Lovelace")}
+                        disabled={false} invalid={false} />
+                },
+            ),
+            field(
+                "Disabled",
+                view! {
+                    <Input input_type={"text"} placeholder={Some("Disabled")} default_value={None}
+                        disabled={true} invalid={false} />
+                },
+            ),
+            field(
+                "Invalid",
+                view! {
+                    <Input input_type={"email"} placeholder={None} default_value={Some("not an email")}
+                        disabled={false} invalid={true} />
+                },
+            ),
+        ],
+    )
 }
 
 /// A control followed by its label text.
@@ -661,7 +706,7 @@ fn checkboxes() -> ViewNode {
         labelled(view! { <Checkbox state={state} invalid={invalid} /> }, text)
     })
     .collect();
-    row(examples)
+    examples_row("center", examples)
 }
 
 fn switches() -> ViewNode {
@@ -683,7 +728,7 @@ fn switches() -> ViewNode {
         labelled(view! { <Switch state={state} size={size} /> }, text)
     })
     .collect();
-    row(examples)
+    examples_row("center", examples)
 }
 
 fn tabs() -> ViewNode {
@@ -713,41 +758,57 @@ fn tabs() -> ViewNode {
 
 /// The card example, then the card whose title is limited to two lines.
 fn card() -> ViewNode {
-    view! {
-        <div style:display="flex" style:flex-direction="column" style:gap="24px">
-            {card_example()}
-            {card::section()}
-        </div>
-    }
+    examples_row("flex-start", vec![card_example(), card::section()])
 }
 
 fn card_example() -> ViewNode {
     view! {
-        <div style:display="flex" style:align-items="stretch" style:gap="16px">
-            <Card css={CARD}>
-                <CardHeader>
-                    <CardTitle>"Card Title"</CardTitle>
-                    <CardDescription>"Card Description"</CardDescription>
-                    <CardAction>
-                        <Button variant={ButtonVariant::Link} size={ButtonSize::Sm} disabled={false}>
-                            "Action"
-                        </Button>
-                    </CardAction>
-                </CardHeader>
-                <CardContent>
-                    <p style:font-size="14px">"Card Content"</p>
-                    <Separator orientation={Orientation::Horizontal} />
-                    <p style:font-size="14px">"Below a horizontal separator"</p>
-                </CardContent>
-                <CardFooter>
-                    <Button variant={ButtonVariant::Default} size={ButtonSize::Default} disabled={false}>
-                        "Save"
+        <Card css={CARD}>
+            <CardHeader>
+                <CardTitle>"Invite your team"</CardTitle>
+                <CardDescription>"They get an email with a link to this project."</CardDescription>
+                <CardAction>
+                    <Button variant={ButtonVariant::Link} size={ButtonSize::Sm} disabled={false}>
+                        "Skip"
                     </Button>
-                </CardFooter>
-            </Card>
-            <Separator orientation={Orientation::Vertical} />
-            <p style:font-size="14px">"Beside a vertical separator"</p>
-        </div>
+                </CardAction>
+            </CardHeader>
+            <CardContent>
+                <div style:display="flex" style:flex-direction="column" style:gap="16px">
+                    {wide_field(
+                        "Email",
+                        view! {
+                            <Input input_type={"email"} placeholder={Some("ada@example.com")}
+                                default_value={None} disabled={false} invalid={false} />
+                        },
+                    )}
+                    <Separator orientation={Orientation::Horizontal} />
+                    <div
+                        style:display="flex"
+                        style:align-items="center"
+                        style:gap="16px"
+                        style:height="20px"
+                        style:font-size="14px"
+                    >
+                        <span>"Roles"</span>
+                        <Separator orientation={Orientation::Vertical} />
+                        <span>"Limits"</span>
+                        <Separator orientation={Orientation::Vertical} />
+                        <span>"Help"</span>
+                    </div>
+                </div>
+            </CardContent>
+            <CardFooter>
+                <div style:display="flex" style:gap="8px">
+                    <Button variant={ButtonVariant::Default} size={ButtonSize::Default} disabled={false}>
+                        "Send"
+                    </Button>
+                    <Button variant={ButtonVariant::Outline} size={ButtonSize::Default} disabled={false}>
+                        "Cancel"
+                    </Button>
+                </div>
+            </CardFooter>
+        </Card>
     }
 }
 
@@ -930,6 +991,13 @@ mod pictures {
                     )?;
                 }
             }
+            "Collapsible" => pointer(&document, &needed("collapsible-trigger", None), CLICK)?,
+            // Its scroll bar shows under the pointer.
+            "Scroll Area" => pointer(
+                &document,
+                &needed("scroll-area", None),
+                &[MouseEventType::Move],
+            )?,
             "Menubar" => pointer(&document, &needed("menubar-trigger", Some("File")), CLICK)?,
             "Hover Card" => {
                 pointer(
@@ -1571,6 +1639,49 @@ mod tests {
             content.get_attribute("role").unwrap().as_deref(),
             Some("tooltip")
         );
+    }
+
+    /// The scroll bars follow the page's theme, and the toaster sits at the
+    /// bottom right unless both panels show. Choosing another theme changes
+    /// both.
+    #[test]
+    fn the_theme_sets_the_scroll_bars_and_the_toaster() {
+        let toast = COMPONENTS
+            .iter()
+            .position(|entry| entry.name == "Toast")
+            .expect("the toast page");
+        let mut app =
+            HeadlessApp::new(ViewportMetrics::from_logical_size(SIZE.0, SIZE.1, 1.0).unwrap())
+                .unwrap();
+        app.mount(move || gallery(toast, Themes::Both)).unwrap();
+        let document = app.document().clone();
+        document.update_all().unwrap();
+        let is_dark = |element: &Element| {
+            let scheme = element.computed_style().unwrap().color_scheme.clone();
+            (scheme.light, scheme.dark) == (false, true)
+        };
+        let slot_with = |parent: &Element, name: &str, value: &str| {
+            find(parent, &|element| {
+                element.get_attribute(name).unwrap().as_deref() == Some(value)
+            })
+        };
+        let look = |name: &str| {
+            let panel = slot_with(&document.body(), "data-panel", name).expect("a panel");
+            let region = slot_with(&panel, "data-slot", "sonner").expect("a toaster");
+            let position = region.get_attribute("data-position").unwrap().unwrap();
+            (is_dark(&panel), position)
+        };
+        let root = document.document_element();
+        assert_eq!(look("Light"), (false, "bottom-left".to_owned()));
+        assert_eq!(look("Dark"), (true, "bottom-right".to_owned()));
+        assert!(!is_dark(&root));
+        for (name, dark) in [("Light", false), ("Dark", true)] {
+            let button = slot_with_text(&document.body(), "gallery-theme", name).unwrap();
+            click(&document, &button);
+            document.update_all().unwrap();
+            assert_eq!(look(name), (dark, "bottom-right".to_owned()));
+            assert_eq!(is_dark(&root), dark);
+        }
     }
 
     /// Pressing "Default" raises a toast.

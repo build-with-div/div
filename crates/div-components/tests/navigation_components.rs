@@ -76,7 +76,7 @@ fn sidebar_desktop_trigger_collapses_and_restores_the_panel() {
     let doc = page(900, sidebar_gallery::section);
     let root = child(&doc.body(), 0);
     let panel = child(&child(&root, 0), 1);
-    let trigger = child(&child(&root, 1), 0);
+    let trigger = child(&child(&child(&root, 1), 0), 0);
     assert_eq!(attr(&trigger, "aria-controls"), attr(&panel, "id"));
     assert!(panel.bounding_rect().unwrap().is_some());
     trigger.focus().unwrap();
@@ -88,13 +88,57 @@ fn sidebar_desktop_trigger_collapses_and_restores_the_panel() {
     assert!(panel.bounding_rect().unwrap().is_some());
 }
 
+/// shadcn's `sidebar.tsx`: a 28px `size-7` trigger with the 16px panel icon,
+/// not stretched across the inset's column; a group label in the sidebar's
+/// text color at 70%; no gap between that label and the menu.
+#[test]
+fn sidebar_trigger_and_group_label_look_like_shadcn() {
+    use div_components::*;
+    let doc = page(900, || {
+        view! { <SidebarProvider state={SidebarState::new(Default::default())}>
+            <Sidebar label="Pages">
+                <SidebarGroup>
+                    <SidebarGroupLabel>"Projects"</SidebarGroupLabel>
+                    <SidebarMenu>
+                        <SidebarMenuItem><SidebarMenuButton label="One" href="#one" /></SidebarMenuItem>
+                    </SidebarMenu>
+                </SidebarGroup>
+            </Sidebar>
+            <SidebarInset><SidebarTrigger /></SidebarInset>
+        </SidebarProvider> }
+    });
+    let rect = |element: &Element| element.bounding_rect().unwrap().unwrap();
+    let root = child(&doc.body(), 0);
+    let inset = child(&root, 1);
+    let trigger = child(&inset, 0);
+    let icon = child(&trigger, 0);
+    let (outer, button, picture) = (rect(&inset), rect(&trigger), rect(&icon));
+    assert_eq!((outer.x, outer.width), (256.0, 644.0));
+    assert_eq!((button.x, button.y), (outer.x, outer.y));
+    assert_eq!((button.width, button.height), (28.0, 28.0));
+    assert_eq!(
+        attr(&icon, "class").as_deref(),
+        Some("lucide lucide-panel-left")
+    );
+    assert_eq!((picture.width, picture.height), (16.0, 16.0));
+    assert_eq!((picture.x - button.x, picture.y - button.y), (6.0, 6.0));
+
+    let group = child(&child(&child(&root, 0), 1), 0);
+    let (label, menu) = (child(&group, 0), child(&group, 1));
+    let faded = Theme::LIGHT.sidebar_foreground.color();
+    let color = label.computed_style().unwrap().color;
+    assert!((color.a - 0.7).abs() < 1e-3, "{color:?}");
+    assert!((color.r - faded.r).abs() < 1e-3, "{color:?}");
+    assert_eq!(rect(&menu).y, rect(&label).y + 32.0);
+}
+
 #[test]
 fn sidebar_narrow_drawer_is_modal_and_escape_returns_focus() {
     // HTML modal dialog; WAI-ARIA APG Dialog (Modal) Escape and focus restoration.
     let doc = page(420, sidebar_gallery::section);
     let root = child(&doc.body(), 0);
     let drawer = child(&child(&root, 0), 0);
-    let trigger = child(&child(&root, 1), 0);
+    let trigger = child(&child(&child(&root, 1), 0), 0);
     assert_eq!(attr(&trigger, "aria-haspopup").as_deref(), Some("dialog"));
     assert_eq!(attr(&trigger, "aria-controls"), attr(&drawer, "id"));
     assert!(drawer.backdrop_style().unwrap().is_none());
@@ -122,7 +166,7 @@ fn sidebar_breakpoint_keeps_the_same_panel_and_closes_the_modal_on_desktop() {
     let host = child(&root, 0);
     let drawer = child(&host, 0);
     let panel = child(&drawer, 1);
-    let trigger = child(&child(&root, 1), 0);
+    let trigger = child(&child(&child(&root, 1), 0), 0);
     trigger.focus().unwrap();
     press(&doc, Key::Enter);
     assert!(drawer.backdrop_style().unwrap().is_some());

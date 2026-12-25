@@ -1368,57 +1368,14 @@ fn compute_intrinsic_block_sizes_uncached(
 
     if let Some(algo) = multicol_algo {
         let column_count = algo.column_count.max(1);
-        let count = if algo.column_count > 0 {
-            LayoutUnit::from_i32(column_count as i32)
-        } else {
-            LayoutUnit::from_i32(1)
-        };
-        let gaps = if has_multicol_columnar_content {
-            algo.column_gap * LayoutUnit::from_i32(algo.column_count.saturating_sub(1) as i32)
-        } else {
-            LayoutUnit::zero()
-        };
-        let specified_column_width = algo.column_width.unwrap_or(LayoutUnit::zero());
-        let min_content_gaps =
-            if algo.column_width.is_some() && specified_column_width == LayoutUnit::zero() {
-                // A zero authored column measure contributes no hypothetical
-                // columns to min-content sizing. The used layout measure still
-                // receives its 1px progress floor and paints gaps between columns
-                // that are actually generated, but those gaps cannot force an
-                // auto-width float wider than its zero-width containing block.
-                LayoutUnit::zero()
-            } else {
-                gaps
-            };
-        // CSS Multicol §3: a specified column-width is the preferred
-        // fragmentainer measure and therefore the columnar contribution to
-        // the multicol min-content size. Oversized descendants may visibly
-        // overflow that fragmentainer; they do not inflate it. With
-        // column-width:auto, the columnar min-content contribution supplies
-        // the measure instead.
-        let min_column_width = if !has_multicol_columnar_content {
-            // An empty multicol has no min-content floor, but its authored
-            // column width remains its preferred (max-content) measure. This
-            // lets an auto-width float shrink to the available inline space
-            // while still filling that space instead of collapsing to zero.
-            LayoutUnit::zero()
-        } else if algo.column_width.is_some() {
-            specified_column_width
-        } else {
-            multicol_columnar_min_inline
-        };
-        // Max-content measurement keeps an uninterrupted row of floats
-        // side-by-side even when final layout will place them into a narrow
-        // authored column. This is observable when an auto-width floated
-        // multicol is itself shrink-to-fit: its minimum contribution remains
-        // the column measure, while its preferred contribution includes the
-        // complete float row.
-        let max_column_width = specified_column_width
-            .max_of(multicol_columnar_max_inline)
-            .max_of(widest_float_inline_line);
-        min_inline =
-            multicol_spanner_min_inline.max_of(min_column_width * count + min_content_gaps);
-        max_inline = multicol_spanner_max_inline.max_of(max_column_width * count + gaps);
+        let sizes = algo.intrinsic_sizes(
+            MinMaxSizes::new(
+                multicol_columnar_min_inline,
+                multicol_columnar_max_inline.max_of(widest_float_inline_line),
+            ),
+            MinMaxSizes::new(multicol_spanner_min_inline, multicol_spanner_max_inline),
+        );
+        (min_inline, max_inline) = (sizes.min, sizes.max);
 
         // An unconstrained balanced multicol's intrinsic block contribution is
         // the height of one balanced column, not the unfragmented linear flow.
@@ -2149,6 +2106,7 @@ fn compute_flex_intrinsic_sizes(
         let flex_basis = &child_style.flex_basis;
         let main_contribution_min;
         let main_contribution_max;
+        let mut item_content = (!is_column).then(|| MinMaxSizes::new(main_min, main_max));
 
         if writing_direction.is_horizontal() {
             let logical_child_border = child_border.to_logical(writing_direction);
@@ -2216,8 +2174,13 @@ fn compute_flex_intrinsic_sizes(
                     )
                 }
             };
+            item_content = (!is_column).then(|| MinMaxSizes::new(raw_min, raw_max));
             let preferred = axes.main_size(child_style, is_column);
-            let preferred_outer = preferred.is_fixed().then(|| to_outer(preferred));
+            let preferred_outer = match preferred.length_type() {
+                LengthType::MinContent if !is_column => Some(raw_min),
+                LengthType::MaxContent if !is_column => Some(raw_max),
+                _ => preferred.is_fixed().then(|| to_outer(preferred)),
+            };
             let flex_grow = child_style.flex_grow.max(0.0);
             let flex_shrink = child_style.flex_shrink.max(0.0);
             let target_min = if is_column && flex_basis.is_fixed() {
@@ -2272,59 +2235,57 @@ fn compute_flex_intrinsic_sizes(
         let min_main_prop = axes.min_main_size(child_style, is_column);
         let max_main_prop = axes.max_main_size(child_style, is_column);
         let logical_margin = child_margin.to_logical(writing_direction);
-        let main_margin = if is_column {
-            logical_margin.block_sum()
+        let logical_border = child_border.to_logical(writing_direction);
+        let logical_padding = child_padding.to_logical(writing_direction);
+        let (main_margin, main_edges) = if is_column {
+            (
+                logical_margin.block_sum(),
+                logical_border.block_sum() + logical_padding.block_sum(),
+            )
         } else {
-            logical_margin.inline_sum()
+            (
+                logical_margin.inline_sum(),
+                logical_border.inline_sum() + logical_padding.inline_sum(),
+            )
         };
         // Contributions are outer margin-box sizes. The border box cannot
         // become negative, but its margin-box contribution can when an item
         // has a negative main-axis margin.
         let clamp_border_box =
             |outer: LayoutUnit| (outer - main_margin).clamp_negative_to_zero() + main_margin;
-        let clamped_min_val = if !min_main_prop.is_auto() && min_main_prop.is_fixed() {
-            resolve_length(
-                min_main_prop,
-                LayoutUnit::zero(),
-                LayoutUnit::zero(),
-                LayoutUnit::zero(),
-            )
-        } else if min_main_prop.is_auto() && !child_style.is_scroll_container() {
-            if flex_basis.is_fixed() {
-                // The automatic minimum is the content-based minimum, capped
-                // by a specified size suggestion. A definite preferred width
-                // on an empty item must not override `flex-basis: 0` during a
-                // shrink-to-fit flex container's intrinsic sizing.
-                let content_sizes = compute_intrinsic_block_sizes_with_layout(doc, child_id);
-                let logical_margin = child_margin.to_logical(writing_direction);
-                let content_main = if is_column {
-                    content_sizes.min_content_block_size + logical_margin.block_sum()
+        let automatic_minimum = (min_main_prop.is_auto() && !child_style.is_scroll_container())
+            .then(|| {
+                if flex_basis.is_fixed() {
+                    // The automatic minimum is the content-based minimum, capped
+                    // by a specified size suggestion. A definite preferred width
+                    // on an empty item must not override `flex-basis: 0` during a
+                    // shrink-to-fit flex container's intrinsic sizing.
+                    let content_sizes = compute_intrinsic_block_sizes_with_layout(doc, child_id);
+                    let content_main = if is_column {
+                        content_sizes.min_content_block_size + main_margin
+                    } else {
+                        content_sizes.min_content_inline_size + main_margin
+                    };
+                    clamp_border_box(main_min.min_of(content_main))
                 } else {
-                    content_sizes.min_content_inline_size + logical_margin.inline_sum()
-                };
-                clamp_border_box(main_min.min_of(content_main))
-            } else {
-                clamp_border_box(main_min)
-            }
-        } else {
-            main_margin
+                    clamp_border_box(main_min)
+                }
+            })
+            // A maximum also limits the automatic minimum.
+            .filter(|_| max_main_prop.is_none() || max_main_prop.is_auto());
+        let axis = crate::flex::contribution::ItemAxis {
+            box_sizing: child_style.box_sizing,
+            edges: main_edges,
+            margin: main_margin,
+            content: item_content,
         };
-        let clamped_max_val = if !max_main_prop.is_none() && max_main_prop.is_fixed() {
-            resolve_length(
-                max_main_prop,
-                LayoutUnit::zero(),
-                LayoutUnit::zero(),
-                LayoutUnit::zero(),
-            )
-        } else {
-            LayoutUnit::from_i32(33554431) // Max
-        };
-        let main_contribution_min = main_contribution_min
-            .max_of(clamped_min_val)
-            .min_of(clamped_max_val);
-        let main_contribution_max = main_contribution_max
-            .max_of(clamped_min_val)
-            .min_of(clamped_max_val);
+        let contribution = axis.clamp(
+            MinMaxSizes::new(main_contribution_min, main_contribution_max),
+            automatic_minimum,
+            min_main_prop,
+            max_main_prop,
+        );
+        let (main_contribution_min, main_contribution_max) = (contribution.min, contribution.max);
 
         sum_main_min = sum_main_min + main_contribution_min;
         sum_main_max = sum_main_max + main_contribution_max;
@@ -2988,6 +2949,7 @@ fn compute_logical_intrinsic_inline_sizes_uncached(
     let mut max_inline = LayoutUnit::zero();
     let mut current_line_max = LayoutUnit::zero();
     let mut flex_items = crate::flex::InlineAxis::of(&node.style);
+    let mut columns = crate::multicol::intrinsic::ColumnContents::of(&node.style);
 
     let child_ids: Vec<NodeId> = doc.children(node_id).collect();
     for (child_index, child_id) in child_ids.iter().copied().enumerate() {
@@ -3098,6 +3060,11 @@ fn compute_logical_intrinsic_inline_sizes_uncached(
             items.add(MinMaxSizes::new(child_min, child_max));
             continue;
         }
+        if columns.take_spanner(child_style, MinMaxSizes::new(child_min, child_max)) {
+            max_inline = max_inline.max_of(current_line_max);
+            current_line_max = LayoutUnit::zero();
+            continue;
+        }
         min_inline = min_inline.max_of(child_min);
         if child_style.display.is_block_level() && child_style.float == div_style::Float::None {
             // Normal-flow block children occupy separate block-axis rows. Their
@@ -3118,7 +3085,8 @@ fn compute_logical_intrinsic_inline_sizes_uncached(
         let sizes = items.total();
         (min_inline, max_inline) = (sizes.min, sizes.max);
     }
-    MinMaxSizes::new(min_inline + container_edges, max_inline + container_edges)
+    let sizes = columns.sizes(MinMaxSizes::new(min_inline, max_inline));
+    MinMaxSizes::new(sizes.min + container_edges, sizes.max + container_edges)
 }
 
 /// Compute intrinsic inline sizes when the element has a definite border-box
@@ -4214,7 +4182,10 @@ fn apply_min_max_inline(
 
     // Convert to border-box units to match the size being clamped.
     // For content-box: add bp. For border-box: floor at bp.
-    let min_bb = if min_raw > zero {
+    // The sizes of content keywords have them already.
+    let min_bb = if style.min_width.is_content_or_intrinsic() {
+        min_raw
+    } else if min_raw > zero {
         if style.box_sizing == BoxSizing::ContentBox {
             min_raw + bp_val
         } else {
@@ -4223,7 +4194,7 @@ fn apply_min_max_inline(
     } else {
         zero
     };
-    let max_bb = if max_raw == LayoutUnit::max() {
+    let max_bb = if max_raw == LayoutUnit::max() || style.max_width.is_content_or_intrinsic() {
         max_raw
     } else if style.box_sizing == BoxSizing::ContentBox {
         max_raw + bp_val

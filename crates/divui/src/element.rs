@@ -64,7 +64,7 @@ impl Element {
     /// name that is not a valid element name, for `html` and `body` (the
     /// document has its own), and for elements whose behavior Div does not
     /// have yet: `script`, `style`, `template`, `head`, `title`, `meta`,
-    /// `link`, `base`, `area`, `datalist` and `noscript`.
+    /// `link`, `base`, `area` and `noscript`.
     ///
     /// The element is in the HTML namespace, `svg` included:
     /// [`Element::create_ns`] makes SVG elements. `foreignObject` creates an
@@ -1465,6 +1465,9 @@ pub(crate) fn tag_definition(name: &str) -> Result<(ElementTag, Option<Display>)
         // Hidden by default (15.3.1 "Hidden elements"), with no behavior to
         // keep: Chromium 147's computed `display` for each is `none`.
         "rp" | "basefont" | "noembed" | "noframes" | "param" => (T::Span, Some(Display::None)),
+        // Hidden, and the suggestions of the text fields whose `list` names
+        // it (div-engine `datalist.rs`).
+        "datalist" => (T::Span, Some(Display::None)),
         "br" => (T::Break, None),
         "wbr" => (T::WordBreak, None),
         "ruby" => (T::Ruby, None),
@@ -1506,8 +1509,8 @@ pub(crate) fn tag_definition(name: &str) -> Result<(ElementTag, Option<Display>)
         // The HTML Standard hides these by default (15.3.1 "Hidden elements")
         // and gives them behavior Div does not have yet; they stay rejected
         // rather than become inert look-alikes.
-        "area" | "base" | "datalist" | "head" | "link" | "meta" | "script" | "style"
-        | "template" | "title" | "noscript" => return Err(Error::UnknownTag(name.to_owned())),
+        "area" | "base" | "head" | "link" | "meta" | "script" | "style" | "template" | "title"
+        | "noscript" => return Err(Error::UnknownTag(name.to_owned())),
         // Every document is made with its `html` and `body` elements
         // ([`Document::document_element`], [`Document::body`]). Layout and
         // paint treat every `Html` and `Body` node as the document's, so
