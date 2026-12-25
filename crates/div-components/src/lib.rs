@@ -38,10 +38,12 @@ mod dialog;
 mod dropdown_menu;
 pub mod fonts;
 mod form;
+mod hover_card;
 mod icons;
 mod input;
 mod label;
 mod motion;
+mod popover;
 mod preset;
 pub mod primitives;
 mod progress;
@@ -112,9 +114,18 @@ pub use form::{
     FieldError, FieldErrorProps, FieldLabel, FieldLabelProps, FieldOrientation, FieldProps, Form,
     FormProps, FormState, Validate,
 };
+pub use hover_card::{
+    HoverCard, HoverCardContent, HoverCardContentProps, HoverCardProps, HoverCardTrigger,
+    HoverCardTriggerProps,
+};
 pub use icons::{Icon, LucideIcon, LucideIconProps};
 pub use input::{Input, InputProps};
 pub use label::{Label, LabelProps};
+pub use popover::{
+    Popover, PopoverContent, PopoverContentProps, PopoverDescription, PopoverDescriptionProps,
+    PopoverHeader, PopoverHeaderProps, PopoverProps, PopoverTitle, PopoverTitleProps,
+    PopoverTrigger, PopoverTriggerProps,
+};
 pub use preset::PRESET;
 pub use progress::{Progress, ProgressProps};
 pub use radio_group::{RadioGroup, RadioGroupItem, RadioGroupItemProps, RadioGroupProps};
