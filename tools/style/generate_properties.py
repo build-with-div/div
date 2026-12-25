@@ -91,6 +91,20 @@ LINE_WIDTHS = ("BorderTopWidth", "BorderRightWidth", "BorderBottomWidth", "Borde
                "OutlineWidth", "ColumnRuleWidth")
 
 
+def companion_fields() -> dict[str, list[str]]:
+    """Fields a property resets besides those its canonical row names.
+
+    `clip-path` and `mask-image` have a field for references and one for the
+    typed values, and a line width has its fraction.
+    """
+    fields = {
+        "ClipPath": ["clip_path_inset"], "ClipPathInset": ["clip_path"],
+        "MaskImage": ["mask_layers"], "MaskLayers": ["mask_image"],
+    }
+    fields.update((name, [f"line_width_fractions[{index}]"]) for index, name in enumerate(LINE_WIDTHS))
+    return fields
+
+
 def computed_fields() -> dict[str, str]:
     text = COMPUTED.read_text()
     start = text.index("pub struct ComputedStyleFields {")
@@ -116,14 +130,8 @@ def canonical_group_fields(schema: list[dict[str, str]]) -> dict[str, list[str]]
     groups = {row["rust_name"]: field_names(row) for row in schema}
     groups["BackgroundColor"] += ["background_current_color"]
     groups["Transform"] += ["native_transform", "transform_matrix"]
-    # `clip-path` and `mask-image` have a field for references and one for the
-    # typed values; a declaration of one resets the other.
-    groups["ClipPath"] += ["clip_path_inset"]
-    groups["ClipPathInset"] += ["clip_path"]
-    groups["MaskImage"] += ["mask_layers"]
-    groups["MaskLayers"] += ["mask_image"]
-    for index, name in enumerate(LINE_WIDTHS):
-        groups[name] += [f"line_width_fractions[{index}]"]
+    for name, fields in companion_fields().items():
+        groups[name] += fields
     corners = ["BorderTopLeftRadius", "BorderTopRightRadius", "BorderBottomRightRadius", "BorderBottomLeftRadius"]
     for index, name in enumerate(corners):
         groups[name] += [f"border_radius_percent[{index}]", f"border_radius_lengths[{index}]"]
@@ -158,6 +166,8 @@ def canonical_rows(schema: list[dict[str, str]]) -> list[dict[str, str]]:
             raise SystemExit("canonical owner has no projection: " + row["property"])
         expected = list(dict.fromkeys(field for name in names for field in groups[name]))
         writes = [] if row["mutation_fields"] == "-" else row["mutation_fields"].split(";")
+        writes += [field for name in names for field in companion_fields().get(name, []) if field not in writes]
+        row["mutation_fields"] = ";".join(writes) or "-"
         if set(writes) != set(expected) or len(writes) != len(set(writes)):
             raise SystemExit("canonical mutation fields disagree for " + row["property"])
         for field in writes:
