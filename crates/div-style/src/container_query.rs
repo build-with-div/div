@@ -11,7 +11,7 @@ use crate::css_tokens::{component_values, ComponentValue, Token};
 use crate::math::{MathFunction, MathResolver};
 use crate::{CssWideKeyword, StyleProperty, WritingMode};
 #[doc(hidden)]
-pub use crate::{UnparsedSegment, UnparsedValue};
+pub use crate::{TokenEdge, UnparsedSegment, UnparsedValue};
 
 /// One `@container` rule's condition.
 #[cfg_attr(

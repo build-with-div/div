@@ -167,6 +167,8 @@ mod tests {
             ("selector(:no-such-thing)", false),
             ("no-such-function(1)", false),
             ("(some words)", false),
+            // `not(` is a function, which `<general-enclosed>` takes.
+            ("not(display: grid)", false),
         ] {
             assert_eq!(evaluate(text), Ok(wanted), "{text}");
         }
@@ -174,7 +176,6 @@ mod tests {
             "",
             "display: grid",
             "(display: grid) and (color: red) or (color: blue)",
-            "not(display: grid)",
         ] {
             assert!(evaluate(text).is_err(), "{text}");
         }
