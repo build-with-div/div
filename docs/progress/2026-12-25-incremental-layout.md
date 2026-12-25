@@ -12,13 +12,13 @@ Branch `engine/incremental-layout`, from `next`. Fast-mode record. Original work
 - **Still a full layout:** a font, zoom or raster change; any change while the page has anchors, scroll markers or scroll buttons.
 - **Never kept:** contents of columns in a fragmented flow, line-clamp and `::first-line` contexts, and a box laid out with overridden styles.
 - **Perspective** comes from outside a kept box, so what it sees is worked out again in every layout. Scroll areas include it from the first layout on; `next` had it only after a later transform change. Chromium 147 gives the same 150px for the case in `a_layout_scrolls_to_what_perspective_enlarges`.
-- **Measured** with `cargo run --release -p components-gallery -- --frame-times`: every component in both themes on one page, 1280x900, median of 60 frames, layout with its hit map, on a busy Windows machine. The same probe on `next` at 145c9c75 and on this branch with that commit merged:
+- **Measured** with `cargo run --release -p components-gallery -- --frame-times`: every component in both themes on one page, 1280x900, median of 60 frames, layout with its hit map, on a busy Windows machine. The same probe on `next` at b4722f61 and on this branch with that commit merged:
 
   | One change per frame | Before | Now |
   | --- | --- | --- |
-  | type a letter | 53.8 ms | 1.4 ms |
-  | another card title | 60.6 ms | 3.6 ms |
-  | a text field of another height | 56.6 ms | 3.1 ms |
+  | type a letter | 68.5 ms | 1.6 ms |
+  | another card title | 69.6 ms | 3.8 ms |
+  | a text field of another height | 70.7 ms | 3.4 ms |
 
   The probe used to click and type below the window's edge, so its rows for the switch and for typing measured idle frames. It scrolls to the element now, and fails if a click or a letter has no effect.
 - **Verify:** `cargo test -p div-layout --lib retained` (about 45 s), `cargo bench -p div-layout --bench retained`.
