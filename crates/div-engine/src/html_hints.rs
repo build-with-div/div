@@ -120,17 +120,6 @@ impl Engine {
             && self.hinted_name(node).is_some()
     }
 
-    /// Whether an element is a link, which HTML makes focusable: `a` or
-    /// `area` with an `href`.
-    pub(crate) fn is_link(&self, handle: NodeHandle) -> bool {
-        self.resolve(handle).is_ok_and(|node| {
-            let data = self.document.node(node);
-            data.namespace == Namespace::Html
-                && matches!(data.local_name(), Some("a" | "area"))
-                && self.document.attribute(node, "href").is_some()
-        })
-    }
-
     /// The local name of an HTML element that has hints.
     fn hinted_name(&self, node: NodeId) -> Option<&str> {
         let data = self.document.node(node);

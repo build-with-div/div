@@ -93,19 +93,6 @@ const KNOWN_DIFFERENCES: &[(&str, &[(&str, &str)])] = &[
         )],
     ),
     (
-        "removing a value attribute keeps the live value, also without an edit",
-        &[
-            (
-                "reset_after_attribute/5/controls",
-                r#"{"c":{"checked":true},"t":{"value":"three"}}"#,
-            ),
-            (
-                "reset_after_attribute/6/controls",
-                r#"{"c":{"checked":false},"t":{"value":"three"}}"#,
-            ),
-        ],
-    ),
-    (
         "a label hovers the control it names now, where Chromium waits for the next move",
         &[("label_listener_changes_for/0/hover", r#"["l","d"]"#)],
     ),

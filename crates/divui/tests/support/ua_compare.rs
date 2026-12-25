@@ -115,6 +115,10 @@ fn div_value(style: &ComputedStyle, name: &str) -> Option<String> {
     let line = |shown: bool, width: i32| px(if shown { width } else { 0 });
     Some(match name {
         "appearance" => kebab(style.appearance),
+        "accent-color" => match &style.accent_color {
+            None => "auto".into(),
+            Some(accent) => color(accent.resolve(&style.color)),
+        },
         "position" => kebab(style.position),
         "aspect-ratio" => match &style.aspect_ratio {
             None => "auto".into(),

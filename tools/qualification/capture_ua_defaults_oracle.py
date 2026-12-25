@@ -323,11 +323,25 @@ def look_cases() -> dict[str, dict]:
             cases[f"look-{state}-{name}"] = {"probe": True, "pixels": True, "state": [state, name],
                                              **({"accent": True} if name in ACCENTED else {}), "html": page({name: html}, "")}
     # The same under `color-scheme: dark` on the root element.
-    plain = {k: v for k, v in LOOKS.items() if k != "file"}
+    # There even an empty bar's track depends on the accent.
+    plain = {k: v for k, v in LOOKS.items() if k not in ("file", "track")}
+    dark_accented = {**ACCENTED, "track": LOOKS["track"]}
     for name, extra in {"rest": "", "disabled": " disabled", "background": "background:yellow"}.items():
         cases[f"dark-look-{name}"] = {"probe": True, "pixels": True, "dark": True, "html": page(plain, extra)}
         cases[f"dark-look-accent-{name}"] = {"probe": True, "pixels": True, "accent": True, "dark": True,
-                                             "html": page(ACCENTED, extra)}
+                                             "html": page(dark_accented, extra)}
+    # An author's accent, which stands out from the surface or does not.
+    colours = ("red", "yellow", "navy", "gray", "rgb(0 117 255 / .5)", "white")
+    kinds = {**ACCENTED, "empty": LOOKS["checkbox"]}
+    def accents(back: str) -> str:
+        return f"<div style='position:absolute;inset:0;background:{back}'></div>" + "".join(
+            f"<div style='position:absolute;left:{left}px;top:{20 + row * 40}px'>"
+            + kinds[kind] % f" id={kind}-{row}{off} style='accent-color:{colour}'{off and ' disabled'}" + "</div>"
+            for row, colour in enumerate(colours) for left, kind, off in (
+                (40, "checked", ""), (80, "range", ""), (240, "progress", ""), (430, "chosen", ""), (470, "chosen", "-off"), (510, "empty", "")))
+    for name, back in (("color", "transparent"), ("backdrop", "green")):
+        cases[f"look-accent-{name}"] = {"probe": True, "pixels": True, "html": accents(back)}
+        cases[f"dark-look-accent-{name}"] = {"probe": True, "pixels": True, "dark": True, "html": accents(back)}
     for state in ("hover", "press"):
         for name in ("button", "select", "input", "checkbox", "checked", "range", "meter"):
             if state == "press" and name in ("select", "input"):

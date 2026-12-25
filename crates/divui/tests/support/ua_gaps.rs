@@ -22,12 +22,6 @@ pub const GAPS: &[Gap] = &[
         "the dark bar's round corners are lighter than Chromium's",
     ),
     gap(
-        "dark-look-disabled",
-        "radio",
-        "pixels",
-        "smoothed corners differ by up to two levels",
-    ),
-    gap(
         "dark-look-*",
         "*",
         "pixels-by-one-level",

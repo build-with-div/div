@@ -4242,7 +4242,7 @@ fn paint_checkable_control(
     // Default light-scheme colors from Chromium's native color provider.
     // Disabled colors retain their alpha so authored backdrops participate.
     let accent = if disabled {
-        Color::from_rgba8(118, 118, 118, 77)
+        browser_controls::disabled_accent(doc, fragment.node_id)
     } else {
         browser_controls::accent_color(doc, fragment.node_id)
     };
@@ -4251,7 +4251,8 @@ fn paint_checkable_control(
     } else {
         browser_controls::edge_color(doc, fragment.node_id)
     };
-    let background = browser_controls::field_color(doc, fragment.node_id);
+    let background =
+        browser_controls::box_color(doc, fragment.node_id, checked || indeterminate);
     let mark = browser_controls::mark_color(doc, fragment.node_id);
     let mut paint = Paint::default();
     paint.set_style(PaintStyle::Fill);
@@ -4275,7 +4276,7 @@ fn paint_checkable_control(
     if disabled {
         set_paint_css_color_with_alpha(
             &mut paint,
-            &Color::from_rgba8(169, 169, 169, 51),
+            &browser_controls::disabled_ground(doc, fragment.node_id),
             opacity_multiplier,
         );
         canvas.draw_rrect(background_shape, &paint);

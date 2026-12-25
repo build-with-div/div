@@ -74,7 +74,7 @@ pub(super) fn track_edge_color(doc: &Document, node: NodeId) -> Color {
     let state = state(doc, node);
     match (state, accent_is_dark_scheme(doc, node)) {
         (State::Rest, false) => gray(117, 128),
-        (State::Disabled, _) => gray(118, DISABLED_ALPHA),
+        (State::Disabled, false) => gray(118, DISABLED_ALPHA),
         (_, false) => Color {
             a: 128.0 / 255.0,
             ..edge_in(false, state)
@@ -106,7 +106,7 @@ fn light_face(state: State) -> Color {
 /// The colour of a slider's or progress bar's track.
 pub(super) fn track_color(doc: &Document, node: NodeId) -> Color {
     match state(doc, node) {
-        State::Disabled => light_face(State::Disabled),
+        State::Disabled if accent_is_dark_scheme(doc, node) => gray(54, 255),
         _ if accent_is_dark_scheme(doc, node) => gray(DARK_FACE, 255),
         state => light_face(state),
     }
@@ -121,12 +121,34 @@ pub(super) fn field_color(doc: &Document, node: NodeId) -> Color {
     }
 }
 
-/// The colour of a check mark: light, or dark on a light accent.
-pub(super) fn mark_color(doc: &Document, node: NodeId) -> Color {
-    if state(doc, node) == State::Disabled {
-        gray(255, 153)
+/// The colour inside a checkbox or a radio button. One that shows its accent
+/// has the colours that go with the accent, inside as well.
+pub(super) fn box_color(doc: &Document, node: NodeId, checked: bool) -> Color {
+    if !checked || control(doc, node).is_none() || state(doc, node) == State::Disabled {
+        field_color(doc, node)
     } else if accent_is_dark_scheme(doc, node) {
         gray(DARK_FACE, 255)
+    } else {
+        gray(255, 255)
+    }
+}
+
+/// What a disabled checkbox or radio button has below its field: a grey veil,
+/// or the dark field's colour once more, which shows in the round edge.
+pub(super) fn disabled_ground(doc: &Document, node: NodeId) -> Color {
+    if dark(doc, node) {
+        gray(DARK_FACE, 255)
+    } else {
+        gray(169, 51)
+    }
+}
+
+/// The colour of a check mark: light, or dark on a light accent.
+pub(super) fn mark_color(doc: &Document, node: NodeId) -> Color {
+    if accent_is_dark_scheme(doc, node) {
+        gray(DARK_FACE, 255)
+    } else if state(doc, node) == State::Disabled {
+        gray(255, 153)
     } else {
         gray(255, 255)
     }
@@ -146,7 +168,11 @@ fn accent_is_dark_scheme(doc: &Document, node: NodeId) -> bool {
     if control(doc, node).is_none() {
         return false;
     }
-    let accent = luminance(own_accent(doc, node).unwrap_or_else(|| doc.form_control_accent()));
+    if state(doc, node) == State::Disabled {
+        // The accent is not shown.
+        return dark(doc, node);
+    }
+    let accent = luminance(rest_accent(doc, node));
     let contrast = |color: Color| {
         let (a, b) = (accent + 0.05, luminance(color) + 0.05);
         a.max(b) / a.min(b)
@@ -170,26 +196,50 @@ fn luminance(color: Color) -> f32 {
     0.2126 * linear(color.r) + 0.7152 * linear(color.g) + 0.0722 * linear(color.b)
 }
 
-/// The control's `accent-color`, on white if it is translucent.
+/// The control's `accent-color`. A translucent one lies on the canvas of the
+/// control's scheme, whatever is behind the control.
 fn own_accent(doc: &Document, node: NodeId) -> Option<Color> {
     let style = &doc.node(node).style;
     let color = style.accent_color.as_ref()?.resolve(&style.color);
-    let on_white = |value: f32| value * color.a + 1.0 - color.a;
+    let canvas = if dark(doc, node) { 18.0 / 255.0 } else { 1.0 };
+    let on_canvas = |value: f32| value * color.a + canvas * (1.0 - color.a);
     Some(Color {
-        r: on_white(color.r),
-        g: on_white(color.g),
-        b: on_white(color.b),
+        r: on_canvas(color.r),
+        g: on_canvas(color.g),
+        b: on_canvas(color.b),
         a: 1.0,
     })
 }
 
+/// Whether the control has the browser's own accent, neither the author's nor
+/// the system's.
+fn has_standard_accent(doc: &Document, node: NodeId) -> bool {
+    own_accent(doc, node).is_none() && doc.platform_accent_color().is_none()
+}
+
+/// The accent of a control that nothing points at.
+fn rest_accent(doc: &Document, node: NodeId) -> Color {
+    if dark(doc, node) && has_standard_accent(doc, node) {
+        return Color::from_rgba8(153, 200, 255, 255);
+    }
+    own_accent(doc, node).unwrap_or_else(|| doc.form_control_accent())
+}
+
+/// The fill of a checked box or button that is disabled.
+pub(super) fn disabled_accent(doc: &Document, node: NodeId) -> Color {
+    if dark(doc, node) {
+        gray(117, 255)
+    } else {
+        gray(118, DISABLED_ALPHA)
+    }
+}
+
 /// The accent of a control in its state.
 pub(super) fn accent_color(doc: &Document, node: NodeId) -> Color {
-    let own = own_accent(doc, node);
-    let accent = own.unwrap_or_else(|| doc.form_control_accent());
+    let accent = rest_accent(doc, node);
     let lighter = match state(doc, node) {
         State::Disabled if doc.node(node).form_control == Some(FormControlRole::Range) => {
-            return gray(203, 255);
+            return gray(if dark(doc, node) { 117 } else { 203 }, 255);
         }
         State::Rest | State::Disabled => return accent,
         State::Hovered => -0.11,
@@ -200,12 +250,13 @@ pub(super) fn accent_color(doc: &Document, node: NodeId) -> Color {
     } else {
         lighter
     };
-    if own.is_none() && doc.platform_accent_color().is_none() {
-        // The default accent has its own two shades.
-        return if lighter < 0.0 {
-            Color::from_rgba8(0, 92, 200, 255)
-        } else {
-            Color::from_rgba8(55, 147, 255, 255)
+    if has_standard_accent(doc, node) {
+        // The browser's accent has its own two shades in either scheme.
+        return match (dark(doc, node), state(doc, node)) {
+            (false, State::Hovered) => Color::from_rgba8(0, 92, 200, 255),
+            (false, _) => Color::from_rgba8(55, 147, 255, 255),
+            (true, State::Hovered) => Color::from_rgba8(209, 230, 255, 255),
+            (true, _) => Color::from_rgba8(97, 169, 255, 255),
         };
     }
     with_lightness_added(accent, lighter)
@@ -304,7 +355,11 @@ fn snapped(fragment: &Fragment, offset: PhysicalOffset) -> Rect {
 }
 
 /// Where a bar the browser draws starts: on a whole pixel.
-pub(super) fn snapped_origin(doc: &Document, node: NodeId, offset: PhysicalOffset) -> PhysicalOffset {
+pub(super) fn snapped_origin(
+    doc: &Document,
+    node: NodeId,
+    offset: PhysicalOffset,
+) -> PhysicalOffset {
     if draws(doc, node) {
         PhysicalOffset::new(offset.left.round(), offset.top.round())
     } else {
@@ -359,7 +414,10 @@ pub(super) fn draws(doc: &Document, node: NodeId) -> bool {
 /// Whether `paint_frame` replaces the control's CSS background and border.
 pub(super) fn replaces_decoration(doc: &Document, fragment: &Fragment) -> bool {
     let node = doc.node(fragment.node_id);
-    if !draws(doc, fragment.node_id) || !fragment.owns_element_box() || !node.form_control_native_appearance {
+    if !draws(doc, fragment.node_id)
+        || !fragment.owns_element_box()
+        || !node.form_control_native_appearance
+    {
         return false;
     }
     match node.form_control {
@@ -567,7 +625,11 @@ fn paint_drop_down_label(
     let (ascent, _) = label_line(doc, &style);
     let mut space = content_box(fragment, offset);
     let rtl = style.direction == Direction::Rtl;
-    let (left, right) = if rtl { (after, before) } else { (before, after) };
+    let (left, right) = if rtl {
+        (after, before)
+    } else {
+        (before, after)
+    };
     space.left += left;
     space.right -= right;
     if space.is_empty() {
@@ -645,7 +707,12 @@ fn simple_color(value: &str) -> Option<Color> {
         return None;
     }
     let channel = |at: usize| u8::from_str_radix(&digits[at..at + 2], 16).ok();
-    Some(Color::from_rgba8(channel(0)?, channel(2)?, channel(4)?, 255))
+    Some(Color::from_rgba8(
+        channel(0)?,
+        channel(2)?,
+        channel(4)?,
+        255,
+    ))
 }
 
 /// A file field: its button, and the chosen file's name four pixels after it.
