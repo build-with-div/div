@@ -141,6 +141,7 @@ pub mod scroll_button;
 pub mod selection;
 pub mod style;
 mod style_preset;
+pub mod text_geometry;
 pub mod text_node;
 
 // ─── View system modules ────────────────────────────────────
@@ -221,6 +222,7 @@ pub use scroll_button::{
 };
 pub use style::{Bitmap, Error, Rect};
 pub use style_preset::{StylePreset, UserAgentStyle};
+pub use text_geometry::CaretPosition;
 pub use text_node::{TextNode, WeakTextNode};
 
 /// Canonical typed style values shared with the engine, macro, and C schema.

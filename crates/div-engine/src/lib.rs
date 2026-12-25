@@ -56,6 +56,7 @@ mod svg_presentation;
 mod table_spans;
 mod text_caret;
 mod text_entry;
+mod text_range;
 mod top_layer;
 mod window_focus;
 mod zoom;
