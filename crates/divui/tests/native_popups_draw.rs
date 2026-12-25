@@ -4,7 +4,6 @@
 
 use div::testing::TestApp;
 use div::{Element, Key, LogicalSize, Modifiers, MouseButton, Point, StylePreset};
-#[cfg(target_os = "linux")]
 use serde_json::Value;
 use std::cell::RefCell;
 use std::path::PathBuf;
@@ -155,7 +154,6 @@ fn a_file_field_asks_the_chooser_and_tells_the_page() {
     assert!(field.files().unwrap().is_empty());
 }
 
-#[cfg(target_os = "linux")]
 /// Cases of `spins-linux.json` where Div differs, and why.
 const GAPS: &[(&str, &str)] = &[
     ("_search", "Div draws no button that clears a search field"),
@@ -173,8 +171,7 @@ const GAPS: &[(&str, &str)] = &[
 ];
 
 /// `spins-linux.json`: the arrows of a number field, pixel for pixel. The
-/// height of a line is that of Linux's fonts.
-#[cfg(target_os = "linux")]
+/// `font_*` cases are about the height of a line in Linux's fonts.
 #[test]
 fn number_fields_draw_the_arrows_chromium_draws() {
     let fixture: Value = serde_json::from_str(include_str!(
@@ -183,6 +180,9 @@ fn number_fields_draw_the_arrows_chromium_draws() {
     .unwrap();
     let mut problems = Vec::new();
     for (name, case) in fixture["cases"].as_object().unwrap() {
+        if !cfg!(target_os = "linux") && name.starts_with("font_") {
+            continue;
+        }
         let mut app = app(400.0, 300.0);
         let style = format!(
             "position: absolute; margin: 0; outline: 0; {}",
