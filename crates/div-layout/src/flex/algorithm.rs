@@ -1639,7 +1639,7 @@ fn flex_box_children(doc: &dyn LayoutDocument, parent_id: NodeId) -> Vec<NodeId>
     flatten_flex_box_children(doc, parent_id, &mut flattened);
     let mut children = Vec::new();
     let mut in_anonymous_text_run = false;
-    for child_id in flattened {
+    for (index, child_id) in flattened.iter().copied().enumerate() {
         let child_style = &doc.node(child_id).style;
         if child_style.display == div_style::Display::None {
             continue;
@@ -1661,15 +1661,10 @@ fn flex_box_children(doc: &dyn LayoutDocument, parent_id: NodeId) -> Vec<NodeId>
             // CSS Flexbox §4 discards an anonymous item containing only
             // whitespace, including under white-space:pre.
             if !in_anonymous_text_run && doc.node(child_id).tag == ElementTag::Text {
-                let whitespace_only = anonymous_flex_text_run(doc, child_id).iter().all(|id| {
-                    let node = doc.node(*id);
-                    node.tag == ElementTag::Text
-                        && node.text.as_deref().is_none_or(|text| {
-                            text.chars()
-                                .all(|ch| matches!(ch, ' ' | '\t' | '\n' | '\r' | '\u{000C}'))
-                        })
+                let run = flattened[index..].iter().copied().take_while(|id| {
+                    matches!(doc.node(*id).tag, ElementTag::Text | ElementTag::Break)
                 });
-                if !whitespace_only {
+                if !is_blank_text_run(doc, run) {
                     children.push(child_id);
                 }
             }
@@ -1683,6 +1678,22 @@ fn flex_box_children(doc: &dyn LayoutDocument, parent_id: NodeId) -> Vec<NodeId>
         children.push(child_id);
     }
     children
+}
+
+/// Whether a run of text and `<br>` holds only white space, or nothing: it
+/// is no flex item then (CSS Flexbox 1 §4), whatever its `white-space`.
+pub(crate) fn is_blank_text_run(
+    doc: &dyn LayoutDocument,
+    mut run: impl Iterator<Item = NodeId>,
+) -> bool {
+    run.all(|id| {
+        let node = doc.node(id);
+        node.tag == ElementTag::Text
+            && node.text.as_deref().is_none_or(|text| {
+                text.chars()
+                    .all(|ch| matches!(ch, ' ' | '\t' | '\n' | '\r' | '\u{000C}'))
+            })
+    })
 }
 
 fn flatten_flex_box_children(
@@ -2688,7 +2699,10 @@ fn resolve_content_based_size(
             child_percentage_block,
         )
     };
-    if would_stretch_cross
+    // The line decides over a stretched size that the container leaves open.
+    let stretches_to_known_cross =
+        would_stretch_cross && (is_column || !child_percentage_block.is_indefinite());
+    if stretches_to_known_cross
         && crate::intrinsic_sizing::has_block_dependent_replaced_descendant(doc, child_id)
     {
         // Flexbox §9.2 gives content-based main-size measurement the
@@ -2811,7 +2825,7 @@ fn resolve_content_based_size(
         child_fragment.height()
     };
 
-    let has_definite_cross_constraint = would_stretch_cross
+    let has_definite_cross_constraint = stretches_to_known_cross
         || (!child_style.height.is_auto()
             && (!child_percentage_block.is_indefinite() || child_style.height.is_fixed()))
         || (!child_style.min_height.is_auto()
@@ -3219,7 +3233,14 @@ fn resolve_main_axis_min_max(
                         )
                     },
                 );
-                let mut cs = (min_max.min - main_axis_border_padding).clamp_negative_to_zero();
+                // Percentages compress what a replaced box contributes, not
+                // the content size that its automatic minimum starts from.
+                let content = if crate::compressible::keeps_natural_minimum(doc.node(child_id)) {
+                    min_max.max
+                } else {
+                    min_max.min
+                };
+                let mut cs = (content - main_axis_border_padding).clamp_negative_to_zero();
                 if doc.node(child_id).tag == ElementTag::Text
                     && anonymous_flex_text_run(doc, child_id).len() > 1
                 {
@@ -3707,7 +3728,11 @@ fn resolve_main_axis_min_max(
             let min_max =
                 crate::intrinsic_sizing::compute_intrinsic_inline_sizes_with_layout(doc, child_id);
             let val = match min_prop.length_type() {
-                LengthType::MinContent => min_max.min,
+                LengthType::MinContent
+                    if !crate::compressible::keeps_natural_minimum(doc.node(child_id)) =>
+                {
+                    min_max.min
+                }
                 _ => min_max.max,
             };
             (val - main_axis_border_padding).clamp_negative_to_zero()
@@ -4093,6 +4118,7 @@ fn resolve_cross_size(
                     // CSS Sizing 4 §5.1: AR applies to content-box or border-box
                     // depending on box-sizing.
                     let cross_content = if child_style.box_sizing == div_style::BoxSizing::BorderBox
+                        && !ar.auto_flag
                     {
                         // AR on border-box: cross_bb = main_bb × ratio
                         let cross_bb = if is_main_axis_horizontal {
@@ -4786,10 +4812,29 @@ fn give_items_final_position(
                 // Replaced flex items still resolve their authored preferred
                 // size during their own layout, but the post-flexing main
                 // size is authoritative at the flex-item boundary.
+                let cross_follows_main = cross_size_is_auto
+                    && !should_stretch
+                    && !cross_size_for_child.is_indefinite()
+                    && effective_flex_item_aspect_ratio(doc, item.node_id, child_style).is_some();
+                let height = child_fragment.size.height;
                 if is_main_axis_horizontal {
                     child_fragment.size.width = final_main;
+                    if cross_follows_main {
+                        child_fragment.size.height = cross_size_for_child;
+                    }
                 } else {
                     child_fragment.size.height = final_main;
+                    if cross_follows_main {
+                        child_fragment.size.width = cross_size_for_child;
+                    }
+                }
+                // The baseline is the bottom edge.
+                let grown = child_fragment.size.height - height;
+                for baseline in [
+                    &mut child_fragment.first_baseline,
+                    &mut child_fragment.last_baseline,
+                ] {
+                    *baseline = baseline.map(|baseline| baseline + grown);
                 }
             }
 

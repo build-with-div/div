@@ -797,6 +797,7 @@ impl Document {
             client,
             offset: Point::new(f64::from(offset_x), f64::from(offset_y)),
             screen: client,
+            movement: Point::default(),
             modifiers,
             detail: 0,
         };

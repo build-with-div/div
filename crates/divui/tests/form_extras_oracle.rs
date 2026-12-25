@@ -5,7 +5,10 @@
 #![cfg(feature = "testing")]
 
 use div::testing::TestApp;
-use div::{Element, FindOptions, Key, LogicalSize, Modifiers, MouseButton, Point, StylePreset};
+use div::{
+    Element, FindOptions, Key, LogicalSize, Modifiers, MouseButton, Point, PointerInput,
+    PointerInputKind, StylePreset,
+};
 use serde_json::{json, Value};
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -97,10 +100,12 @@ fn focused(app: &TestApp) -> Value {
 }
 
 fn click_at(app: &mut TestApp, x: f32, y: f32) {
-    let at = Point::new(f64::from(x), f64::from(y));
-    app.pointer_move(at, Modifiers::NONE);
-    app.pointer_down(at, MouseButton::Main, Modifiers::NONE);
-    app.pointer_up(at, MouseButton::Main, Modifiers::NONE);
+    app.pointer(PointerInput::mouse(PointerInputKind::Move, x, y));
+    // The CDP capture supplies clickCount=1 on both inputs. Match it rather
+    // than letting the host infer a click series from wall-clock timing.
+    for kind in [PointerInputKind::Down, PointerInputKind::Up] {
+        app.pointer(PointerInput::mouse(kind, x, y).with_click_count(1));
+    }
     app.advance_frame(16.0);
 }
 
@@ -268,9 +273,6 @@ fn a_details_without_a_summary_shows_and_opens_its_own() {
         "a press on the summary line"
     );
     for (name, x) in [("click_again", left + 10.0), ("click_far", left + 300.0)] {
-        // The capture's presses are each a first click: moving away ends a
-        // series of clicks.
-        app.pointer_move(Point::new(400.0, 300.0), Modifiers::NONE);
         click_at(&mut app, x, top + 10.0);
         app.advance_frame(16.0);
         assert_eq!(

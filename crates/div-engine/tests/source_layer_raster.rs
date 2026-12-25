@@ -562,11 +562,19 @@ fn font_svg_resource_dependencies_stay_owned_without_claiming_child_extraction()
             .draw_references()
             .iter()
             .any(|draw| draw.source == image_source.binding().id));
-        assert!(image_program.coverage().unclassified_image_draws > 0);
-        assert_eq!(
-            image_source.chunks()[0].shader_dependency(),
-            div_paint::PaintShaderDependency::None
-        );
+        let coverage = image_program.coverage();
+        let shader = image_source.chunks()[0].shader_dependency();
+        if scale == 1.0 {
+            assert_eq!(coverage.unclassified_image_draws, 1);
+            assert_eq!(coverage.unclassified_image_shader_draws, 0);
+            assert_eq!(shader, div_paint::PaintShaderDependency::None);
+        } else {
+            // The physical raster patch is a shader-backed rect. Its image
+            // is still owned but the draw does not prove child extraction.
+            assert_eq!(coverage.unclassified_image_draws, 0);
+            assert_eq!(coverage.unclassified_image_shader_draws, 1);
+            assert_eq!(shader, div_paint::PaintShaderDependency::Image);
+        }
         assert!(capture
             .recording_programs()
             .flat_map(|p| p.sources())

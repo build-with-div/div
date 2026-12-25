@@ -119,6 +119,20 @@ fn make_direction(app: &TestApp) -> div::typed_style::Direction {
     *style.direction()
 }
 
+// elements/index.mdx, input.mdx
+#[test]
+fn a_datalist_and_its_options_have_no_boxes_by_default() {
+    let app = app(StylePreset::BROWSER);
+    let list = make(&app, "datalist", &[]);
+    let option = Element::create(app.document(), "option").unwrap();
+    option.set_text("a suggestion").unwrap();
+    list.append_child(&option).unwrap();
+    // The Chrome UA defaults capture (label/dl) records display:none and no box.
+    assert_eq!(display(&list), Display::None);
+    assert_eq!(size(&list), None);
+    assert_eq!(size(&option), None);
+}
+
 // elements/index.mdx, embedded.mdx
 #[test]
 fn names_without_behavior_are_inline_or_refused() {
@@ -127,8 +141,8 @@ fn names_without_behavior_are_inline_or_refused() {
         assert_eq!(display(&make(&app, name, &[])), Display::Inline, "{name}");
     }
     for name in [
-        "area", "base", "datalist", "head", "link", "meta", "noscript", "script", "style",
-        "template", "title", "html", "body", "1x",
+        "area", "base", "head", "link", "meta", "noscript", "script", "style", "template", "title",
+        "html", "body", "1x",
     ] {
         let created = Element::create(app.document(), name);
         assert!(matches!(created, Err(Error::UnknownTag(_))), "{name}");

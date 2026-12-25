@@ -92,9 +92,16 @@ pub struct TestApp {
 impl TestApp {
     /// An app with a viewport of `size` CSS pixels at scale 1.
     pub fn new(size: LogicalSize) -> Self {
+        Self::with_options(size, crate::EngineOptions::default())
+    }
+
+    /// An app as [`new`](Self::new) makes it, with these engine options: for
+    /// example a text raster configuration, to compare with a browser's
+    /// screenshots.
+    pub fn with_options(size: LogicalSize, options: crate::EngineOptions) -> Self {
         let viewport = ViewportMetrics::from_logical_size(size.width, size.height, 1.0)
             .expect("a positive, finite test viewport");
-        let app = HeadlessApp::new(viewport).expect("a headless document");
+        let app = HeadlessApp::with_options(viewport, options).expect("a headless document");
         let reported_errors = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
         let collected = reported_errors.clone();
         app.document()

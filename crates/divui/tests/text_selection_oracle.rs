@@ -432,10 +432,15 @@ fn script_selects_and_clears() {
     assert!(selection.is_collapsed().unwrap());
     assert_eq!(selection.text().unwrap(), "");
     assert_ne!(pixel(&page.document, 150, 42), highlighted);
-    // The selection goes with its text.
+    // With its text gone, the selection is a caret where the text was
+    // (`row_with_the_range_goes` in `list-rows-v1`).
     selection.select_all_children(&page.element("a")).unwrap();
     page.element("a").remove().unwrap();
-    assert_eq!(selection.selection_type().unwrap(), SelectionType::None);
+    assert_eq!(selection.selection_type().unwrap(), SelectionType::Caret);
+    let place = selection.anchor().unwrap().unwrap();
+    let body = Node::from(page.document.body());
+    assert!(place.node.is_same_node(&body).unwrap());
+    assert_eq!(place.offset, 0);
 }
 
 stylesheet!(generated {

@@ -15,8 +15,9 @@ use div_geometry::{Length, ViewportMetrics};
 use div_layout::{block_layout, ConstraintSpace, Fragment};
 use div_paint::{rasterize_picture, record_fragment};
 use div_style::{
-    Color, ComputedStyleFields, Display, GridTrackBreadth, GridTrackComponent, GridTrackList,
-    GridTrackSize, LengthValue, Overflow, Position, TransformList, TransformOperation,
+    BreakValue, Color, ColumnFill, ComputedStyleFields, Display, FlexDirection, FlexWrap,
+    GridTrackBreadth, GridTrackComponent, GridTrackList, GridTrackSize, LengthValue, Overflow,
+    Position, TransformList, TransformOperation,
 };
 
 const SIZE: i32 = 100;
@@ -279,5 +280,90 @@ fn a_nested_negative_descendant_keeps_its_items_transform_opacity_and_clip() {
         assert_eq!(pixel(5, 5), WHITE, "{outer:?}/{inner:?}");
         assert_eq!(pixel(5, 55), half_opacity, "{outer:?}/{inner:?}");
         assert_eq!(pixel(50, 55), WHITE, "{outer:?}/{inner:?}");
+    }
+}
+
+/// `css-break/table/break-before-second-row.html`: a negative box in a column
+/// is painted below the background of the box that has the columns.
+#[test]
+fn a_negative_box_in_a_column_is_below_the_background_around_the_columns() {
+    let mut doc = Document::new();
+    let root = doc.root();
+    let columns = add(&mut doc, root, (100.0, 100.0), |style| {
+        style.column_count = Some(2);
+        style.column_gap = Some(Length::px(0.0));
+        style.column_fill = ColumnFill::Auto;
+        style.background_color = Color::from_rgba8(0, 128, 0, 255);
+    });
+    add(&mut doc, columns, (50.0, 150.0), |style| {
+        style.position = Position::Relative;
+        style.z_index = Some(-1);
+        style.background_color = Color::from_rgba8(255, 0, 0, 255);
+    });
+    let tree = lay_out(&doc);
+    let pixel = draw(&doc, &tree);
+    for x in [25, 75] {
+        assert_eq!(pixel(x, 25), [0, 128, 0, 255], "{x}");
+    }
+}
+
+/// `css-break/out-of-flow-in-multicolumn-104.html`: an opaque background covers
+/// a negative box inside its box, although the box clips its overflow.
+#[test]
+fn a_negative_box_is_below_the_background_of_a_box_that_clips() {
+    let mut doc = Document::new();
+    let root = doc.root();
+    let around = add(&mut doc, root, (100.0, 100.0), |_| {});
+    let clip = add(&mut doc, around, (60.0, 60.0), |style| {
+        style.position = Position::Relative;
+        style.overflow_x = Overflow::Clip;
+        style.overflow_y = Overflow::Clip;
+        style.background_color = Color::from_rgba8(0, 128, 0, 255);
+    });
+    add(&mut doc, clip, (500.0, 60.0), |style| {
+        style.position = Position::Absolute;
+        style.z_index = Some(-1);
+        style.background_color = Color::from_rgba8(255, 0, 0, 255);
+    });
+    let tree = lay_out(&doc);
+    let pixel = draw(&doc, &tree);
+    assert_eq!(pixel(30, 30), [0, 128, 0, 255]);
+    assert_ne!(pixel(80, 30), [255, 0, 0, 255]);
+}
+
+/// `css-break/flexbox/multi-line-column-flex-fragmentation-032.html`: a
+/// positioned flex container in columns stays inside the clip of each column.
+#[test]
+fn a_positioned_flex_container_stays_inside_its_columns() {
+    let mut doc = Document::new();
+    let root = doc.root();
+    let columns = add(&mut doc, root, (50.0, 50.0), |style| {
+        style.column_count = Some(5);
+        style.column_gap = Some(Length::px(0.0));
+        style.column_fill = ColumnFill::Auto;
+        style.position = Position::Relative;
+        style.z_index = Some(-1);
+    });
+    let flex = add(&mut doc, columns, (10.0, 250.0), |style| {
+        style.display = Display::Flex;
+        style.flex_direction = FlexDirection::Column;
+        style.flex_wrap = FlexWrap::Wrap;
+        style.position = Position::Relative;
+    });
+    for (height, breaks) in [(75.0, false), (175.0, true), (75.0, false), (150.0, true)] {
+        add(&mut doc, flex, (5.0, height), |style| {
+            style.background_color = Color::from_rgba8(0, 128, 0, 255);
+            if breaks {
+                style.break_before = BreakValue::Column;
+            }
+        });
+    }
+    let tree = lay_out(&doc);
+    let pixel = draw(&doc, &tree);
+    assert_eq!(pixel(2, 25), [0, 128, 0, 255]);
+    for x in 0..50 {
+        for y in 51..100 {
+            assert_ne!(pixel(x, y), [0, 128, 0, 255], "{x}, {y}");
+        }
     }
 }

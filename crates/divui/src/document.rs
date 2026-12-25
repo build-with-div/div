@@ -808,6 +808,29 @@ impl Document {
         self.settle_focus_eligibility()
     }
 
+    /// Put nodes in their places in `parent`, each before the node beside
+    /// it or last. A child of `parent` keeps its state, as with
+    /// [`Element::move_before`]; a node from elsewhere is inserted.
+    pub(crate) fn place_nodes(
+        &self,
+        parent: NodeHandle,
+        places: &[(NodeHandle, Option<NodeHandle>)],
+    ) -> Result<(), Error> {
+        for (node, _) in places {
+            self.validate_document_root_move(*node)?;
+        }
+        if self.with_engine(|engine| engine.focused().is_some())? {
+            for (node, _) in places {
+                let from = self.with_engine(|engine| engine.parent(*node))??;
+                if from.is_some_and(|from| from != parent) {
+                    self.blur_subtree_before_move(*node)?;
+                }
+            }
+        }
+        self.with_engine_mut(|engine| engine.place_children(parent, places))?;
+        self.settle_focus_eligibility()
+    }
+
     /// The `html` and `body` elements stay where the document put them for
     /// its whole life, so [`Document::document_element`] and
     /// [`Document::body`] always return attached elements: they cannot be
@@ -1890,6 +1913,14 @@ impl Document {
         modifiers: Modifiers,
         repeat: bool,
     ) -> Result<(), Error> {
+        if event_type == KeyEventType::Down {
+            // Any key, a modifier included, makes the focused element match
+            // `:focus-visible` from now on (`focus-options-v1`).
+            self.with_engine_mut(|engine| {
+                engine.note_keyboard_event();
+                Ok(())
+            })?;
+        }
         if self.popup_key(event_type, key_code, key_text, modifiers)? {
             return Ok(());
         }
@@ -2428,7 +2459,19 @@ impl Document {
         event_type: &str,
         listener: Listener,
     ) -> Result<crate::ListenerHandle, Error> {
-        let options = listener.options;
+        let callback = crate::error_boundary::bind_listener(self, listener.callback);
+        self.add_bound_listener(handle, event_type, listener.options, callback)
+    }
+
+    /// Add a listener that [`bind_listener`](crate::error_boundary::bind_listener)
+    /// has bound where it was written.
+    pub(crate) fn add_bound_listener(
+        &self,
+        handle: NodeHandle,
+        event_type: &str,
+        options: crate::ListenerOptions,
+        callback: EventCallback,
+    ) -> Result<crate::ListenerHandle, Error> {
         let top_level = self.is_top_level_listener_target(handle)?;
         let id = self.add_registered_listener(
             handle,
@@ -2436,10 +2479,7 @@ impl Document {
             options.capture,
             options.once,
             options.resolved_passive(event_type, top_level),
-            RegisteredCallback::Rust(crate::error_boundary::bind_listener(
-                self,
-                listener.callback,
-            )),
+            RegisteredCallback::Rust(callback),
         )?;
         Ok(crate::ListenerHandle {
             document: Rc::downgrade(&self.inner),
@@ -2621,9 +2661,20 @@ impl Document {
     }
 
     pub(crate) fn remove_node(&self, handle: NodeHandle) -> Result<(), Error> {
-        self.validate_document_root_move(handle)?;
-        self.popup_owner_leaves(handle)?;
-        let handles = self.subtree_handles(handle)?;
+        self.remove_nodes(&[handle])
+    }
+
+    /// Remove and destroy several nodes. Nothing is removed when one of them
+    /// is the document's `html` or `body`.
+    pub(crate) fn remove_nodes(&self, nodes: &[NodeHandle]) -> Result<(), Error> {
+        for node in nodes {
+            self.validate_document_root_move(*node)?;
+        }
+        let mut handles = Vec::new();
+        for node in nodes {
+            self.popup_owner_leaves(*node)?;
+            handles.extend(self.subtree_handles(*node)?);
+        }
         let mut map = self
             .inner
             .listeners
@@ -2635,7 +2686,7 @@ impl Document {
                 .try_reserve(handles.len())
                 .map_err(|_| listener_allocation_error())?;
         }
-        self.with_engine_mut(|engine| engine.remove(handle))?;
+        self.with_engine_mut(|engine| engine.remove_nodes(nodes))?;
         map.remove_nodes(&handles, &mut removed);
         drop(map);
         self.forget_removed_image_elements(&handles);

@@ -1,19 +1,21 @@
 //! The table-columns-v1 oracle: tables, their rows, cells and contents are
 //! where pinned Chromium 147 puts them, for column widths from lengths,
-//! percentages, contents, `<col>`s, spans and both table layouts.
+//! percentages, contents, `<col>`s, spans and both table layouts. The
+//! percent-images-v1 oracle: so are replaced boxes with percentage sizes and
+//! the boxes that take their size from them.
 //!
-//! `tools/qualification/capture_everyday_css_boxes_oracle.py --fixtures
-//! table-columns-v1` recorded the rectangles. `GAPS` names the cases that
-//! differ; the test fails when that list is out of date in either direction.
+//! `tools/qualification/capture_everyday_css_boxes_oracle.py --fixtures NAME`
+//! recorded the rectangles. The gaps name the cases that differ; a test fails
+//! when its list is out of date in either direction.
 #![cfg(feature = "testing")]
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use div::{Document, Element};
 
-const FIXTURE: &str = "../../tests/fidelity/fixtures/table-columns-v1";
+const FIXTURES: &str = "../../tests/fidelity/fixtures";
 
-const GAPS: &[(&str, &str)] = &[
+const TABLE_GAPS: &[(&str, &str)] = &[
     (
         "column-empty-spacing-between",
         "a `<col>` without a cell or a width keeps its border spacing between two others",
@@ -24,8 +26,13 @@ const GAPS: &[(&str, &str)] = &[
     ),
 ];
 
-fn read(name: &str) -> serde_json::Value {
-    let path = std::path::Path::new(FIXTURE).join(name);
+const IMAGE_GAPS: &[(&str, &str)] = &[(
+    "grid-item-minimum-percent",
+    "a percentage minimum of an image doesn't shrink it in its grid area",
+)];
+
+fn read(fixture: &str, name: &str) -> serde_json::Value {
+    let path = std::path::Path::new(FIXTURES).join(fixture).join(name);
     serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
 }
 
@@ -71,12 +78,11 @@ fn differences(case: &serde_json::Value, expected: &serde_json::Value) -> Vec<St
     wrong
 }
 
-#[test]
-fn columns_are_as_wide_as_in_chromium() {
-    let cases = read("cases.json");
-    let oracle = read("chromium-linux.json");
+fn compare(fixture: &str, gaps: &[(&str, &str)]) {
+    let cases = read(fixture, "cases.json");
+    let oracle = read(fixture, "chromium-linux.json");
     assert_eq!(oracle["chromium"], "147.0.7727.50");
-    let gaps: BTreeMap<_, _> = GAPS.iter().copied().collect();
+    let gaps: BTreeMap<_, _> = gaps.iter().copied().collect();
     let mut different = BTreeSet::new();
     let mut unexplained = Vec::new();
     for (name, case) in cases.as_object().unwrap() {
@@ -99,4 +105,14 @@ fn columns_are_as_wide_as_in_chromium() {
         unexplained.len(),
         unexplained.join("\n")
     );
+}
+
+#[test]
+fn columns_are_as_wide_as_in_chromium() {
+    compare("table-columns-v1", TABLE_GAPS);
+}
+
+#[test]
+fn percentage_images_are_as_wide_as_in_chromium() {
+    compare("percent-images-v1", IMAGE_GAPS);
 }

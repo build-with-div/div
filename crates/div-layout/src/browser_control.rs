@@ -12,51 +12,6 @@ use crate::inline::items_builder::style_to_font_description;
 use crate::layout_context::LayoutDocument;
 use crate::Fragment;
 
-/// The compressed border-box min-content width of a form control with a
-/// cyclic preferred or maximum width (CSS Sizing 3 §5.2.2), before the
-/// ordinary min/max constraints are applied. Its max-content width is unchanged.
-pub(crate) fn compressed_min_content_width(
-    node: &div_dom::NodeData,
-    intrinsic: LayoutUnit,
-    edges: LayoutUnit,
-) -> Option<LayoutUnit> {
-    if !matches!(
-        node.form_control,
-        Some(
-            FormControlRole::TextInput
-                | FormControlRole::DateInput
-                | FormControlRole::FileInput
-                | FormControlRole::ColorInput
-                | FormControlRole::Select
-                | FormControlRole::TextArea
-                | FormControlRole::Progress
-                | FormControlRole::Meter
-        )
-    ) {
-        return None;
-    }
-    let style = &node.style;
-    let cyclic_width = |length: &div_geometry::Length| {
-        (length.is_percent() || length.is_calculated()).then(|| {
-            let zero = LayoutUnit::zero();
-            let width = crate::length_resolver::resolve_length(length, zero, zero, zero);
-            if style.box_sizing == div_style::BoxSizing::BorderBox {
-                width.max_of(edges)
-            } else {
-                width.clamp_negative_to_zero() + edges
-            }
-        })
-    };
-    match (cyclic_width(&style.width), cyclic_width(&style.max_width)) {
-        (None, None) => None,
-        (preferred, maximum) => Some(
-            preferred
-                .unwrap_or(intrinsic)
-                .min_of(maximum.unwrap_or(LayoutUnit::max())),
-        ),
-    }
-}
-
 /// The space beside a drop-down's text, before it and after it (for the
 /// arrow), and above and below it, in CSS pixels.
 pub const DROP_DOWN_SPACE: (f32, f32, f32) = (4.0, 16.0, 1.0);

@@ -14,6 +14,9 @@ pub enum ScrollAlignment {
     Center,
     End,
     Nearest,
+    /// How `focus()` scrolls: nothing when the target is in view, its nearest
+    /// edge when a part of it is, its centre when none is.
+    CenterIfNeeded,
 }
 
 #[cfg(test)]
@@ -900,6 +903,15 @@ fn alignment_delta(
             }
         }
         ScrollAlignment::Center => (low + high) / 2.0,
+        ScrollAlignment::CenterIfNeeded => {
+            let hidden = end <= client_start || start >= client_end;
+            let alignment = if hidden {
+                ScrollAlignment::Center
+            } else {
+                ScrollAlignment::Nearest
+            };
+            alignment_delta(start, end, client_start, client_end, alignment, reversed)
+        }
         ScrollAlignment::Nearest => {
             // Fully contained and oversized rectangles spanning both edges
             // already expose as much as this scrollport can show.

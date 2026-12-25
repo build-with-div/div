@@ -400,6 +400,14 @@ impl Document {
 /// The `<dialog>` methods, as the DOM's `HTMLDialogElement`. Each returns
 /// `Err(Error::InvalidArgument("not a dialog"))` on any other element.
 impl Element {
+    /// Whether this element is a dialog opened with
+    /// [`show_modal`](Self::show_modal), as `matches(":modal")` tells.
+    pub fn is_modal(&self) -> Result<bool, Error> {
+        self.document
+            .with_engine(|engine| engine.is_modal_dialog(self.handle))?
+            .map_err(Into::into)
+    }
+
     /// Open the dialog as a modal dialog, as the DOM's `showModal()`: it
     /// goes to the top of the top layer, everything outside it becomes
     /// inert, and focus moves into it. `beforetoggle` fires first and can

@@ -6,6 +6,8 @@
 - Evidence: CSS Flexbox §5.4, Grid §6.5, CSS 2.2 Appendix E and §11.1.1, CSS Compositing §8, and the existing `worse_than_main` reduction of `css-position/static-position/vlr-rtl-rtl.html`.
 - New paint regressions cover grid transforms, both nestings of flex/grid, and negative-z paint under transform, opacity and overflow. Existing assertions are unchanged.
 
+- Merge with `next`: the ownership rule stopped at every column and clip, which lost five css_break pages (`flexbox_multi-line-column-flex-fragmentation-031`, `-032`, `out-of-flow-in-multicolumn-098`, `-104`, `table_break-before-second-row`). Negative boxes leave their column and an opaque clipping box again, and a clipping column keeps its positioned boxes. Three tests in `stacking_ownership.rs` cover it.
+
 ## Sources
 
 Original work.

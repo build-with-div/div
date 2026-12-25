@@ -4,6 +4,7 @@ use crate::document::{Document, DocumentInner};
 use crate::events::{Event, Listener, ListenerHandle, ListenerOptions};
 use crate::node::Node;
 use crate::style::{Error, Rect};
+use crate::FocusOptions;
 use div_dom::ElementTag;
 use div_engine::{
     AccessibilityAction, AccessibilityLive, AccessibilityRelation, AccessibilityRole, AnimationId,
@@ -1254,6 +1255,32 @@ impl Element {
         self.document.focus_element(self.handle)
     }
 
+    /// Focus this element with options, like DOM `focus(options)`: it scrolls
+    /// the element into view unless `prevent_scroll` is set, by the nearest
+    /// edge when a part of it shows and to the centre when none does.
+    ///
+    /// [`focus`](Self::focus) does not scroll, unlike the DOM's `focus()`.
+    pub fn focus_with(&self, options: FocusOptions) -> Result<(), Error> {
+        self.document.with_engine_mut(|engine| {
+            engine.request_focus_visible(options.focus_visible);
+            Ok(())
+        })?;
+        let focused = self.document.focus_element(self.handle);
+        self.document.with_engine_mut(|engine| {
+            engine.request_focus_visible(None);
+            Ok(())
+        })?;
+        focused?;
+        if options.prevent_scroll || !self.has_focus()? {
+            return Ok(());
+        }
+        self.scroll_into_view(crate::ScrollIntoViewOptions {
+            block: div_engine::ScrollAlignment::CenterIfNeeded,
+            inline: div_engine::ScrollAlignment::CenterIfNeeded,
+            ..Default::default()
+        })
+    }
+
     /// Remove focus if this element has it, like DOM `blur()`.
     pub fn blur(&self) -> Result<(), Error> {
         self.document.blur_element(self.handle)
@@ -1403,13 +1430,7 @@ impl Element {
         let children = self
             .document
             .with_engine(|engine| engine.children(self.handle))??;
-        for &child in &children {
-            self.document.validate_document_root_move(child)?;
-        }
-        for child in children {
-            self.document.remove_node(child)?;
-        }
-        Ok(())
+        self.document.remove_nodes(&children)
     }
 
     fn control_flag(

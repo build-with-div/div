@@ -7710,12 +7710,16 @@ fn paint_children_with_stacking_order(
     // alongside the already-classified non_negative_z entries (CSS 2.1 §E step 5).
     let mut negative_hoisted_ptrs: Vec<usize> = Vec::new();
     let mut hoisted_ptrs: Vec<usize> = Vec::new();
+    let direct = non_negative_z.len();
     let item_flow = parent_is_flex || parent_is_grid;
     let collects = table_owner.is_some_and(|owner| paints_positioned_descendants(owner, doc));
     if is_stacking_context || collects || item_flow {
         for &idx in &in_flow {
             let child = &children[idx];
-            if (is_stacking_context || collects) && !keeps_stacking_descendants(child, doc) {
+            if (is_stacking_context || collects)
+                && (child.kind == FragmentKind::ColumnBox
+                    || !keeps_negative_descendants(child, doc))
+            {
                 collect_negative_z_descendants(
                     child,
                     doc,
@@ -7725,7 +7729,8 @@ fn paint_children_with_stacking_order(
                     &mut negative_hoisted_ptrs,
                 );
             }
-            if !keeps_stacking_descendants(child, doc) || child.kind == FragmentKind::ColumnBox {
+            // A column is searched too, unless it clips.
+            if !groups_or_clips_descendants(child, doc) {
                 collect_positioned_z_auto_descendants(
                     child,
                     doc,
@@ -7741,7 +7746,8 @@ fn paint_children_with_stacking_order(
             for i in 0..direct_and_hoisted {
                 if let StackingEntry::Direct(idx) = non_negative_z[i].2 {
                     let child = &children[idx];
-                    if !keeps_stacking_descendants(child, doc) {
+                    // Whoever took this box out paints what is inside it as well.
+                    if !is_hoisted(child) && !keeps_stacking_descendants(child, doc) {
                         collect_positioned_z_auto_descendants(
                             child,
                             doc,
@@ -7764,6 +7770,26 @@ fn paint_children_with_stacking_order(
                 }
             }
         }
+    }
+
+    if !is_stacking_context {
+        // The part of an item's descendant that reaches over later items can be
+        // a fragment of its own here, which already paints above them.
+        let here: Vec<NodeId> = non_negative_z[..direct]
+            .iter()
+            .map(|(_, _, entry)| stacking_entry_fragment(entry, children).node_id)
+            .collect();
+        let mut index = 0;
+        non_negative_z.retain(|(_, _, entry)| {
+            index += 1;
+            let fragment = stacking_entry_fragment(entry, children);
+            let keep = index <= direct || !here.contains(&fragment.node_id);
+            if !keep {
+                let pointer = fragment as *const Fragment as usize;
+                hoisted_ptrs.retain(|hoisted| *hoisted != pointer);
+            }
+            keep
+        });
     }
 
     if let Some(owner) = table_owner.filter(|owner| owner.owns_element_box()) {
@@ -7926,7 +7952,12 @@ fn paint_children_with_stacking_order(
                 return None;
             }
             let style = &doc.node(child.node_id).style;
-            let outline_reaches_later_sibling = if style.outline_style == BorderStyle::Solid {
+            // Flex and grid items paint one after the other as units: the next
+            // item covers an outline that reaches it.
+            let outline_reaches_later_sibling = if style.outline_style == BorderStyle::Solid
+                && !parent_is_flex
+                && !parent_is_grid
+            {
                 let outline_outset = LayoutUnit::from_i32(
                     (style.effective_outline_width() + style.outline_offset).max(0),
                 );
@@ -8103,18 +8134,19 @@ fn paint_children_with_stacking_order(
             continue;
         }
         let style = &doc.node(child.node_id).style;
-        let outline_reaches_later_sibling = if style.outline_style == BorderStyle::Solid {
-            let outline_outset = LayoutUnit::from_i32(
-                (style.effective_outline_width() + style.outline_offset).max(0),
-            );
-            in_flow.iter().skip(position + 1).any(|later_idx| {
-                let later = &children[*later_idx];
-                later.kind != FragmentKind::ColumnRule
-                    && later.offset.top <= child.offset.top + child.size.height + outline_outset
-            })
-        } else {
-            false
-        };
+        let outline_reaches_later_sibling =
+            if style.outline_style == BorderStyle::Solid && !parent_is_flex && !parent_is_grid {
+                let outline_outset = LayoutUnit::from_i32(
+                    (style.effective_outline_width() + style.outline_offset).max(0),
+                );
+                in_flow.iter().skip(position + 1).any(|later_idx| {
+                    let later = &children[*later_idx];
+                    later.kind != FragmentKind::ColumnRule
+                        && later.offset.top <= child.offset.top + child.size.height + outline_outset
+                })
+            } else {
+                false
+            };
         if (style.column_span == div_style::ColumnSpan::All || outline_reaches_later_sibling)
             && should_paint_outline(child, doc, style)
         {
@@ -9704,13 +9736,15 @@ fn is_fragment_stacking_context(fragment: &Fragment, doc: &Document) -> bool {
         || has_stacking_effect(style)
 }
 
-/// Hoisting past this fragment would lose a group, a transform or a clip.
+/// Hoisting past this fragment would lose a group, a transform or a clip. The
+/// walks that may leave a column handle that column themselves.
 fn keeps_stacking_descendants(fragment: &Fragment, doc: &Document) -> bool {
-    if fragment.kind == FragmentKind::ColumnBox
-        || fragment.node_id.is_none()
-        || is_formatting_helper(fragment)
-    {
-        return fragment.kind == FragmentKind::ColumnBox || fragment.has_overflow_clip;
+    fragment.kind == FragmentKind::ColumnBox || groups_or_clips_descendants(fragment, doc)
+}
+
+fn groups_or_clips_descendants(fragment: &Fragment, doc: &Document) -> bool {
+    if fragment.node_id.is_none() || is_formatting_helper(fragment) {
+        return fragment.has_overflow_clip;
     }
     is_fragment_stacking_context(fragment, doc)
         || needs_overflow_clip(fragment, &doc.node(fragment.node_id).style, doc)
@@ -9786,6 +9820,14 @@ fn fragment_has_interleaved_flex_stacking_descendant(fragment: &Fragment, doc: &
     })
 }
 
+/// Whether an ancestor's walk has taken this fragment to paint it itself.
+fn is_hoisted(fragment: &Fragment) -> bool {
+    HOIST_SKIP.with(|skip| {
+        skip.borrow()
+            .contains(&(fragment as *const Fragment as usize))
+    })
+}
+
 fn collect_positioned_z_auto_descendants<'a>(
     fragment: &'a Fragment,
     doc: &Document,
@@ -9858,6 +9900,10 @@ fn collect_positioned_z_auto_descendants<'a>(
             continue;
         }
 
+        // Whoever took this box out paints what is inside it as well.
+        if is_hoisted(child) {
+            continue;
+        }
         let child_style = &doc.node(child.node_id).style;
         let is_positioned = matches!(
             child_style.position,
@@ -10626,6 +10672,33 @@ fn collect_fragmented_opacity_stacking_contexts<'a>(
     }
 }
 
+/// Whether an opaque background without rounded corners hides what is painted
+/// below the box.
+fn covers_what_is_below(fragment: &Fragment, style: &ComputedStyle) -> bool {
+    matches!(fragment.kind, FragmentKind::Box | FragmentKind::Viewport)
+        && style.background_color.a >= 0.99
+        && fragment.decoration_paint_block_size != Some(LayoutUnit::zero())
+        && style.border_top_left_radius == (0.0, 0.0)
+        && style.border_top_right_radius == (0.0, 0.0)
+        && style.border_bottom_right_radius == (0.0, 0.0)
+        && style.border_bottom_left_radius == (0.0, 0.0)
+}
+
+/// Whether the negative pass of an ancestor leaves what is inside `fragment`
+/// to it. Negative boxes leave their column, and an overflow clip whose opaque
+/// background covers them: `collect_negative_z_descendants` carries that clip.
+fn keeps_negative_descendants(fragment: &Fragment, doc: &Document) -> bool {
+    if fragment.kind == FragmentKind::ColumnBox {
+        return is_fragment_stacking_context(fragment, doc);
+    }
+    if fragment.node_id.is_none() || is_formatting_helper(fragment) {
+        return fragment.has_overflow_clip;
+    }
+    let style = &doc.node(fragment.node_id).style;
+    is_fragment_stacking_context(fragment, doc)
+        || (needs_overflow_clip(fragment, style, doc) && !covers_what_is_below(fragment, style))
+}
+
 fn collect_negative_z_descendants<'a>(
     fragment: &'a Fragment,
     doc: &Document,
@@ -10643,14 +10716,7 @@ fn collect_negative_z_descendants<'a>(
     let mut child_opaque_clip = opaque_ancestor_clip;
     if !fragment.node_id.is_none() {
         let style = &doc.node(fragment.node_id).style;
-        if matches!(fragment.kind, FragmentKind::Box | FragmentKind::Viewport)
-            && style.background_color.a >= 0.99
-            && fragment.decoration_paint_block_size != Some(LayoutUnit::zero())
-            && style.border_top_left_radius == (0.0, 0.0)
-            && style.border_top_right_radius == (0.0, 0.0)
-            && style.border_bottom_right_radius == (0.0, 0.0)
-            && style.border_bottom_left_radius == (0.0, 0.0)
-        {
+        if covers_what_is_below(fragment, style) {
             let rect = Rect::from_xywh(
                 frag_offset.left.round().to_f32(),
                 frag_offset.top.round().to_f32(),
@@ -10672,7 +10738,8 @@ fn collect_negative_z_descendants<'a>(
 
     for child in &fragment.children {
         if child.node_id.is_none() {
-            if child.has_overflow_clip {
+            // Negative boxes leave their column for the stacking context's phase.
+            if child.has_overflow_clip && child.kind != FragmentKind::ColumnBox {
                 continue;
             }
             collect_negative_z_descendants(
@@ -10712,7 +10779,7 @@ fn collect_negative_z_descendants<'a>(
             continue;
         }
 
-        if !keeps_stacking_descendants(child, doc) {
+        if !keeps_negative_descendants(child, doc) {
             collect_negative_z_descendants(
                 child,
                 doc,
@@ -15260,57 +15327,9 @@ fn paint_text_glyphs(
         | div_layout::TextRunOrientation::Upright
         | div_layout::TextRunOrientation::UnresolvedMixed => {
             let baseline = abs_offset.top.to_f32() + fragment.baseline_offset;
-            let mut snap_context = false;
-            let mut ancestor = if fragment.node_id.is_none() {
-                NodeId::NONE
-            } else {
-                doc.node(fragment.node_id).parent
-            };
-            while !ancestor.is_none() {
-                let ancestor_style = &doc.node(ancestor).style;
-                let decorated_inline = ancestor_style.display == Display::Inline
-                    && (ancestor_style.effective_border_top() != 0
-                        || ancestor_style.effective_border_right() != 0
-                        || ancestor_style.effective_border_bottom() != 0
-                        || ancestor_style.effective_border_left() != 0
-                        || resolve_margin_or_padding_f32(&ancestor_style.padding_top, 0.0) != 0.0
-                        || resolve_margin_or_padding_f32(&ancestor_style.padding_right, 0.0)
-                            != 0.0
-                        || resolve_margin_or_padding_f32(&ancestor_style.padding_bottom, 0.0)
-                            != 0.0
-                        || resolve_margin_or_padding_f32(&ancestor_style.padding_left, 0.0) != 0.0);
-                let has_decorated_inline_child = doc.children(ancestor).any(|child_id| {
-                    let child_style = &doc.node(child_id).style;
-                    child_style.display == Display::Inline
-                        && (child_style.effective_border_top() != 0
-                            || child_style.effective_border_right() != 0
-                            || child_style.effective_border_bottom() != 0
-                            || child_style.effective_border_left() != 0
-                            || resolve_margin_or_padding_f32(&child_style.padding_top, 0.0) != 0.0
-                            || resolve_margin_or_padding_f32(&child_style.padding_right, 0.0)
-                                != 0.0
-                            || resolve_margin_or_padding_f32(&child_style.padding_bottom, 0.0)
-                                != 0.0
-                            || resolve_margin_or_padding_f32(&child_style.padding_left, 0.0) != 0.0)
-                });
-                let is_authored_flow_root = ancestor_style.display == Display::FlowRoot
-                    && doc.node(ancestor).parent != doc.root();
-                if ancestor_style.display.is_flex()
-                    || ancestor_style.display == Display::ListItem
-                    || is_authored_flow_root
-                    || decorated_inline
-                    || has_decorated_inline_child
-                {
-                    snap_context = true;
-                    break;
-                }
-                ancestor = doc.node(ancestor).parent;
-            }
             let real_font_raster =
                 style.raster_configuration.author_text.edging == TextEdging::SubpixelAntiAlias;
-            let snap_real_font_origin = !all_ahem_runs && snap_context && real_font_raster;
             let baseline = if (deterministic_text_profile && real_font_raster)
-                || snap_real_font_origin
                 || (deterministic_text_profile
                     && all_ahem_runs
                     && inside_line_clamp
@@ -19190,11 +19209,13 @@ fn paint_border_image(
             border_rect.width(),
         ),
     ];
+    // The area snaps to pixels with its outsets, not before them.
+    let snapped = |edge: f32| LayoutUnit::from_f32(edge).round().to_f32();
     let outer = Rect::from_ltrb(
-        border_rect.left - outsets[3],
-        border_rect.top - outsets[0],
-        border_rect.right + outsets[1],
-        border_rect.bottom + outsets[2],
+        snapped(border_rect.left - outsets[3]),
+        snapped(border_rect.top - outsets[0]),
+        snapped(border_rect.right + outsets[1]),
+        snapped(border_rect.bottom + outsets[2]),
     );
     let (image, source_scale) =
         match border_image_source(doc, style, border_image, outer.width(), outer.height()) {
@@ -21806,7 +21827,22 @@ fn paint_box_decoration_background(
     // ── 4. Borders ───────────────────────────────────────────────────
     if !fragment.collapsed_table_border_participant
         && !fragment.paint_border_after_children
-        && !paint_border_image(canvas, doc, style, border_box_rect, opacity_multiplier)
+        && !paint_border_image(
+            canvas,
+            doc,
+            style,
+            if decoration_block_size.is_some() {
+                border_box_rect
+            } else {
+                Rect::from_xywh(
+                    abs_offset.left.to_f32(),
+                    abs_offset.top.to_f32(),
+                    fragment.size.width.to_f32(),
+                    fragment.size.height.to_f32(),
+                )
+            },
+            opacity_multiplier,
+        )
     {
         let suppress_collapsed_table_corner_pixels = style.display.is_table_wrapper()
             && style.border_collapse == div_style::BorderCollapse::Collapse
