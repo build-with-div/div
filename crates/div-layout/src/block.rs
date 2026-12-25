@@ -332,6 +332,8 @@ fn replaced_layout(doc: &dyn LayoutDocument, node_id: NodeId, space: &Constraint
                 || (fixed_width
                     && authored_height.is_none()
                     && node.form_control != Some(div_dom::FormControlRole::Range)))
+            // A flex item has the width that flexing left of the one it asks for.
+            || (fixed_width && !style.width.is_auto() && !available_width.is_indefinite())
         {
             Some((available_width - inline_edges).clamp_negative_to_zero())
         } else {
@@ -548,7 +550,23 @@ fn replaced_layout(doc: &dyn LayoutDocument, node_id: NodeId, space: &Constraint
     // replaced box preserve its used aspect ratio whenever the constraints
     // are compatible. Two independently authored dimensions instead clamp
     // independently, because the preferred ratio is not controlling them.
-    if intrinsic_ratio.is_some() && !(specified_width.is_some() && specified_height.is_some()) {
+    if let (Some((rw, rh)), true, false) = (
+        intrinsic_ratio,
+        specified_width.is_some(),
+        specified_height.is_some(),
+    ) {
+        // If one size is given, it takes its own limits, and the other one
+        // follows it (section 10.4).
+        content_width = content_width.clamp(min_width, max_width);
+        content_height = height_from_width(content_width, rw, rh);
+    } else if let (Some((rw, rh)), false, true) = (
+        intrinsic_ratio,
+        specified_width.is_some(),
+        specified_height.is_some(),
+    ) {
+        content_height = content_height.clamp(min_height, max_height);
+        content_width = width_from_height(content_height, rw, rh);
+    } else if intrinsic_ratio.is_some() && specified_width.is_none() {
         let width = content_width.to_f32();
         let height = content_height.to_f32();
         let mut downscale = 1.0_f32;

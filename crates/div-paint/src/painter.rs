@@ -19213,11 +19213,13 @@ fn paint_border_image(
             border_rect.width(),
         ),
     ];
+    // The area snaps to pixels with its outsets, not before them.
+    let snapped = |edge: f32| LayoutUnit::from_f32(edge).round().to_f32();
     let outer = Rect::from_ltrb(
-        border_rect.left - outsets[3],
-        border_rect.top - outsets[0],
-        border_rect.right + outsets[1],
-        border_rect.bottom + outsets[2],
+        snapped(border_rect.left - outsets[3]),
+        snapped(border_rect.top - outsets[0]),
+        snapped(border_rect.right + outsets[1]),
+        snapped(border_rect.bottom + outsets[2]),
     );
     let (image, source_scale) =
         match border_image_source(doc, style, border_image, outer.width(), outer.height()) {
@@ -21829,7 +21831,22 @@ fn paint_box_decoration_background(
     // ── 4. Borders ───────────────────────────────────────────────────
     if !fragment.collapsed_table_border_participant
         && !fragment.paint_border_after_children
-        && !paint_border_image(canvas, doc, style, border_box_rect, opacity_multiplier)
+        && !paint_border_image(
+            canvas,
+            doc,
+            style,
+            if decoration_block_size.is_some() {
+                border_box_rect
+            } else {
+                Rect::from_xywh(
+                    abs_offset.left.to_f32(),
+                    abs_offset.top.to_f32(),
+                    fragment.size.width.to_f32(),
+                    fragment.size.height.to_f32(),
+                )
+            },
+            opacity_multiplier,
+        )
     {
         let suppress_collapsed_table_corner_pixels = style.display.is_table_wrapper()
             && style.border_collapse == div_style::BorderCollapse::Collapse

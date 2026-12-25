@@ -2,8 +2,8 @@
 //! boxes that moved. The expected places come from the recorded Chromium frames
 //! of the WPT pages named in each test.
 
-use div_dom::ElementTag;
-use div_engine::{Engine, NodeHandle, ViewportMetrics};
+use div_dom::{ElementTag, ReplacedContent, ReplacedResourceKind};
+use div_engine::{Engine, NodeHandle, RendererNodeState, ViewportMetrics};
 use div_text::FontCollection;
 
 fn engine() -> Engine {
@@ -376,4 +376,51 @@ fn a_textarea_keeps_lines_that_do_not_wrap() {
     };
     assert_eq!(height("pre"), 40.0);
     assert_eq!(height("pre-wrap"), 80.0);
+}
+
+/// WPT `css-grid/grid-items/grid-automatic-minimum-intrinsic-aspect-ratio-001`
+/// and CSS 2.2, section 10.4: limits scale both sizes of an image only if both
+/// are `auto`. The frame shows the first three images at these sizes.
+#[test]
+fn a_given_size_of_an_image_ignores_the_limits_of_the_other() {
+    let mut engine = engine();
+    let root = engine.root();
+    for display in ["block", "grid"] {
+        let mut image = |css: &str| {
+            let parent = element(
+                &mut engine,
+                root,
+                ElementTag::Div,
+                &format!("display: {display}; width: 200px"),
+            );
+            let image = element(
+                &mut engine,
+                parent,
+                ElementTag::Image,
+                &format!("display: block; {css}"),
+            );
+            engine
+                .set_renderer_node_state(
+                    image,
+                    RendererNodeState::Replaced(Some(ReplacedContent {
+                        resource: ReplacedResourceKind::TransparentCanvas,
+                        intrinsic_width: Some(100.0),
+                        intrinsic_height: Some(50.0),
+                        intrinsic_ratio: Some((100.0, 50.0)),
+                    })),
+                )
+                .unwrap();
+            let (_, _, width, height) = size(&mut engine, image);
+            (width, height, size(&mut engine, parent).3)
+        };
+        assert_eq!(image("height: 25px; max-width: 40px"), (40.0, 25.0, 25.0));
+        assert_eq!(image("height: 25px; max-height: 10px"), (20.0, 10.0, 10.0));
+        assert_eq!(
+            image("height: 25px; min-height: 30px; max-width: 50px"),
+            (50.0, 30.0, 30.0)
+        );
+        assert_eq!(image("width: 50px; max-height: 10px"), (50.0, 10.0, 10.0));
+        assert_eq!(image("max-width: 40px"), (40.0, 20.0, 20.0));
+        assert_eq!(image("max-height: 10px"), (20.0, 10.0, 10.0));
+    }
 }

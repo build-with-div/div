@@ -3181,7 +3181,14 @@ fn resolve_main_axis_min_max(
                         )
                     },
                 );
-                let mut cs = (min_max.min - main_axis_border_padding).clamp_negative_to_zero();
+                // Percentages compress what a replaced box contributes, not
+                // the content size that its automatic minimum starts from.
+                let content = if doc.node(child_id).replaced.is_some() {
+                    min_max.max
+                } else {
+                    min_max.min
+                };
+                let mut cs = (content - main_axis_border_padding).clamp_negative_to_zero();
                 if doc.node(child_id).tag == ElementTag::Text
                     && anonymous_flex_text_run(doc, child_id).len() > 1
                 {
@@ -4043,6 +4050,7 @@ fn resolve_cross_size(
                     // CSS Sizing 4 §5.1: AR applies to content-box or border-box
                     // depending on box-sizing.
                     let cross_content = if child_style.box_sizing == div_style::BoxSizing::BorderBox
+                        && !ar.auto_flag
                     {
                         // AR on border-box: cross_bb = main_bb × ratio
                         let cross_bb = if is_main_axis_horizontal {
