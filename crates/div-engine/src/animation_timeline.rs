@@ -340,7 +340,7 @@ fn minimum_length(length: &div_geometry::Length, extent: f64) -> f64 {
     } else if length.is_percent() {
         basis * length.value() / 100.0
     } else if length.is_calculated() {
-        length.calc_offset() + length.value() / 100.0 * basis
+        length.calculated(basis)
     } else {
         0.0
     };

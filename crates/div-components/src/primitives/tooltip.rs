@@ -34,13 +34,14 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-use div::prelude::{create_effect, current_document, Element, Signal, WeakElement};
+use div::prelude::{create_effect, current_document, on_cleanup, Element, Signal, WeakElement};
 use div::typed_style::{Length, LengthValue, StyleProperty, StyleValue};
 use div::ListenerHandle;
 
 use super::controllable::{Controllable, OnChange};
 use super::id::unique_id;
 use super::keys::Key;
+use super::popup::{in_top_layer, top_layer_of};
 use super::roving_focus::{listen, set_attribute};
 use super::timer::{after, FrameTimer};
 use crate::css::set;
@@ -256,7 +257,21 @@ impl TooltipState {
             let open = state.is_open();
             state.sync(open);
         });
+        // The container and the Escape listener live on the body and the
+        // document, outside the component: take them away with it, even
+        // while open.
+        let state = self.clone();
+        on_cleanup(move || {
+            state.cancel_pending();
+            state.unmount();
+        });
         content
+    }
+
+    /// Whether the tooltip is open, false once its signal is gone: for
+    /// listeners and frame callbacks that may outlive the component.
+    fn is_still_open(&self) -> bool {
+        self.tooltip.open.try_get().unwrap_or(false)
     }
 
     /// The arrow: an element the content holds, placed at the content's
@@ -426,8 +441,13 @@ impl TooltipState {
                 .unwrap_or_else(|error| panic!("mount the tooltip content: {error}"));
         }
         if !container.is_connected().unwrap_or(false) {
-            document
-                .body()
+            // In the open modal dialog holding the trigger, if any: the
+            // rest of the page is inert under it.
+            let parent = self
+                .trigger_element()
+                .and_then(|trigger| top_layer_of(&trigger))
+                .unwrap_or_else(|| document.body());
+            parent
                 .append_child(&container)
                 .unwrap_or_else(|error| panic!("mount the tooltip container: {error}"));
         }
@@ -435,7 +455,7 @@ impl TooltipState {
             let state = self.clone();
             let handle = document
                 .on("keydown", move |event| {
-                    if Key::of(event) == Some(Key::Escape) && state.is_open() {
+                    if Key::of(event) == Some(Key::Escape) && state.is_still_open() {
                         state.cancel_pending();
                         state.tooltip.open.set(false);
                     }
@@ -448,7 +468,7 @@ impl TooltipState {
             // frame.
             let state = self.clone();
             document.request_animation_frame(move |_| {
-                if state.is_open() {
+                if state.is_still_open() {
                     if let Some(content) = state.content_element() {
                         state.position(&container, &content);
                     }
@@ -488,12 +508,19 @@ impl TooltipState {
             Rect::from(&anchor),
             Rect::from(&own),
         );
+        // In a dialog the fixed container's origin is the dialog's: measure
+        // it at left 0, top 0.
+        let (mut x, mut y) = (placement.x, placement.y);
+        if in_top_layer(container) {
+            set(container, &[("left", "0px"), ("top", "0px")]);
+            if let Ok(Some(origin)) = container.bounding_rect() {
+                x -= origin.x;
+                y -= origin.y;
+            }
+        }
         set(
             container,
-            &[
-                ("left", &format!("{}px", placement.x)),
-                ("top", &format!("{}px", placement.y)),
-            ],
+            &[("left", &format!("{x}px")), ("top", &format!("{y}px"))],
         );
         if let Some(arrow) = self.arrow_element() {
             set(

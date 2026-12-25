@@ -327,6 +327,7 @@ impl BackgroundEffectScope {
             effect.set((
                 previous.0 * style.opacity,
                 previous.1
+                    && !style.has_compositing_effect()
                     && style.filter_blur == 0.0
                     && style.filter_grayscale == 0.0
                     && style.mask_layers.is_empty()
@@ -631,7 +632,7 @@ fn resolve_margin_or_padding_f32(len: &div_geometry::Length, container_size: f32
     } else if len.is_percent() {
         len.value() / 100.0 * container_size
     } else if len.is_calculated() {
-        len.calc_offset() + len.value() / 100.0 * container_size
+        len.calculated(container_size)
     } else {
         0.0
     }
@@ -1003,6 +1004,7 @@ fn helper_paint_style(fragment: &Fragment, style: &ComputedStyle) -> Option<Comp
             adjusted.will_change_transform = false;
             adjusted.opacity = 1.0;
             adjusted.filter_blur = 0.0;
+            adjusted.reset_effects();
             adjusted.filter_grayscale = 0.0;
             adjusted.clip_path_inset = None;
             adjusted.mask_layers.clear();
@@ -1960,6 +1962,23 @@ fn paint_fragment_contents(
     let _lcd_text_layer = (fragment.owns_element_box() && style.will_change_transform).then(|| {
         crate::paint_record::LcdTextLayerScope::without_lcd_text(canvas.raw_tracking_target())
     });
+    let effect_box = {
+        let border = fragment.border_box_rect();
+        Rect::from_xywh(
+            border.x().to_f32() + abs_offset.left.to_f32(),
+            border.y().to_f32() + abs_offset.top.to_f32(),
+            border.width().to_f32(),
+            border.height().to_f32(),
+        )
+    };
+    let effects = crate::effects::begin(
+        canvas,
+        fragment,
+        doc,
+        style,
+        effect_box,
+        &normalized_border_radii(style, &effect_box),
+    );
     let has_clip_path = fragment.owns_element_box() && style.clip_path_inset.is_some();
     if let Some(inset) = style.clip_path_inset.as_ref().filter(|_| has_clip_path) {
         crate::paint_program::record_fragment_property(
@@ -2052,7 +2071,7 @@ fn paint_fragment_contents(
     // CSS opacity owns the subtree group. The canvas operation facade folds
     // only SaveLayerAlpha -> one eligible DrawRect -> Restore, using the pinned
     // cc float-alpha rule. Layout/DOM shape does not decide fold eligibility.
-    let needs_layer = style.opacity < 1.0;
+    let needs_layer = style.opacity < 1.0 && !effects.owns_opacity;
     if needs_layer {
         crate::paint_program::record_fragment_property(
             canvas.raw_tracking_target(),
@@ -2425,6 +2444,7 @@ fn paint_fragment_contents(
     if has_clip_path {
         canvas.restore();
     }
+    crate::effects::end(canvas, &effects);
     if has_composited_layer {
         canvas.restore();
     }
@@ -8306,6 +8326,7 @@ fn paint_children_with_stacking_order(
                 && !is_fragment_stacking_context(first, doc)
                 && style.visibility == Visibility::Visible
                 && !style_has_transform(style)
+                && !style.has_compositing_effect()
                 && style.filter_blur == 0.0
                 && style.filter_grayscale == 0.0
                 && style.clip_path_inset.is_none()
@@ -8554,6 +8575,7 @@ fn table_part_has_layer(fragment: &Fragment, doc: &Document) -> bool {
         || style.has_layout_containment()
         || style.will_change_transform
         || style_has_transform(style)
+        || style.has_compositing_effect()
         || style.filter_blur > 0.0
         || style.filter_grayscale > 0.0
         || style.clip_path_inset.is_some()
@@ -8759,6 +8781,7 @@ fn prepaint_in_flow_block_decorations(
         if !style.display.is_block_level()
             || style.float != div_style::Float::None
             || style_has_transform(style)
+            || style.has_compositing_effect()
             || style.filter_blur > 0.0
             || style.filter_grayscale > 0.0
             || style.clip_path_inset.is_some()
@@ -9116,6 +9139,7 @@ fn collect_shared_column_decorations<'a>(
             && style.visibility == Visibility::Visible
             && style.opacity >= 1.0
             && !style_has_transform(style)
+            && !style.has_compositing_effect()
             && style.filter_blur <= 0.0
             && style.filter_grayscale <= 0.0
             && style.clip_path_inset.is_none()
@@ -9147,6 +9171,7 @@ fn collect_shared_column_decorations<'a>(
             && matches!(style.overflow_y, Overflow::Visible | Overflow::Clip);
         if style.opacity < 1.0
             || style_has_transform(style)
+            || style.has_compositing_effect()
             || style.filter_blur > 0.0
             || style.filter_grayscale > 0.0
             || style.clip_path_inset.is_some()
@@ -10069,6 +10094,7 @@ fn fragmented_positioned_phase_is_simple(fragment: &Fragment, doc: &Document) ->
         && style.visibility == Visibility::Visible
         && style.opacity >= 1.0
         && !style_has_transform(style)
+        && !style.has_compositing_effect()
         && style.filter_blur <= 0.0
         && style.filter_grayscale <= 0.0
         && style.clip_path_inset.is_none()
@@ -10450,6 +10476,7 @@ fn collect_fragmented_positioned_phase<'a>(
         if style.opacity < 1.0
             || style.float != div_style::Float::None
             || style_has_transform(style)
+            || style.has_compositing_effect()
             || style.filter_blur > 0.0
             || style.filter_grayscale > 0.0
             || style.clip_path_inset.is_some()
@@ -10598,6 +10625,7 @@ fn collect_authored_source_projection_transforms<'a>(
             || y != Overflow::Visible
             || style.has_paint_containment()
             || style.opacity < 1.0
+            || style.has_compositing_effect()
             || style.filter_blur > 0.0
             || style.filter_grayscale > 0.0
             || style.clip_path_inset.is_some()
@@ -11449,7 +11477,11 @@ fn scan_layer_lcd_text_contents(
         if style.will_change_transform {
             return;
         }
-        if style.filter_blur > 0.0 || style.filter_grayscale > 0.0 || !style.mask_layers.is_empty()
+        if style.has_compositing_effect()
+            || style.has_compositing_effect()
+            || style.filter_blur > 0.0
+            || style.filter_grayscale > 0.0
+            || !style.mask_layers.is_empty()
         {
             contents.has_save_layer = true;
         }
@@ -15802,7 +15834,7 @@ fn resolve_background_length(length: &div_geometry::Length, basis: f32, auto: f3
     } else if length.is_percent() {
         length.value() * basis / 100.0
     } else if length.is_calculated() {
-        length.value() * basis / 100.0 + length.calc_offset()
+        length.calculated(basis)
     } else {
         auto
     }
@@ -15873,6 +15905,10 @@ fn resolve_background_position(
     match position {
         BackgroundPosition::Percent(percent) => {
             area_start + (area_size - image_size) * percent / 100.0
+        }
+        // A calculation's percentage is of the space beside the image.
+        BackgroundPosition::Length(length) if length.is_calculated() => {
+            area_start + length.calculated(area_size - image_size)
         }
         BackgroundPosition::Length(length) => {
             area_start + resolve_background_length(&length, area_size, 0.0)
@@ -16281,8 +16317,26 @@ fn skia_gradient_interpolation(
             GradientColorSpace::Srgb => interpolation::ColorSpace::SRGB,
             GradientColorSpace::Hsl => interpolation::ColorSpace::HSL,
             GradientColorSpace::Oklch => interpolation::ColorSpace::OKLCH,
+            GradientColorSpace::Oklab => interpolation::ColorSpace::OKLab,
+            GradientColorSpace::SrgbLinear => interpolation::ColorSpace::SRGBLinear,
+            GradientColorSpace::Hwb => interpolation::ColorSpace::HWB,
+            GradientColorSpace::Lab => interpolation::ColorSpace::Lab,
+            GradientColorSpace::Lch => interpolation::ColorSpace::LCH,
         },
         hue_method: interpolation::HueMethod::Shorter,
+    }
+}
+
+/// Colours are multiplied by their alpha before they are mixed (CSS Images 4,
+/// section 3.4.2), which only shows when one is not opaque.
+fn stop_gradient_interpolation(
+    color_space: GradientColorSpace,
+    colors: &[Color4f],
+) -> skia_safe::gradient::Interpolation {
+    if colors.iter().any(|color| color.a < 1.0) {
+        skia_hinted_gradient_interpolation(color_space)
+    } else {
+        skia_gradient_interpolation(color_space)
     }
 }
 
@@ -17297,7 +17351,9 @@ fn paint_css_image_tile(
                     skia_hinted_gradient_interpolation(gradient.color_space),
                     Some(&tile_matrix),
                 ));
-            } else if gradient.color_space == GradientColorSpace::Srgb {
+            } else if gradient.color_space == GradientColorSpace::Srgb
+                && !crate::effects::has_translucent_stop(&gradient.stops, &style.color)
+            {
                 let colors = hinted_stops.as_ref().map_or_else(
                     || gradient_colors(&gradient.stops, &style.color, opacity_multiplier),
                     |stops| resolved_gradient_colors(stops, opacity_multiplier),
@@ -17320,7 +17376,7 @@ fn paint_css_image_tile(
                     (colors.as_slice(), None),
                     positions.as_slice(),
                     mode,
-                    skia_gradient_interpolation(gradient.color_space),
+                    stop_gradient_interpolation(gradient.color_space, &colors),
                     Some(&tile_matrix),
                 ));
             }
@@ -17413,7 +17469,9 @@ fn paint_css_image_tile(
                         skia_hinted_gradient_interpolation(gradient.color_space),
                         Some(&tile_matrix),
                     ));
-                } else if gradient.color_space == GradientColorSpace::Srgb {
+                } else if gradient.color_space == GradientColorSpace::Srgb
+                    && !crate::effects::has_translucent_stop(&gradient.stops, &style.color)
+                {
                     let colors = hinted_stops.as_ref().map_or_else(
                         || gradient_colors(&gradient.stops, &style.color, opacity_multiplier),
                         |stops| resolved_gradient_colors(stops, opacity_multiplier),
@@ -17440,7 +17498,7 @@ fn paint_css_image_tile(
                         (colors.as_slice(), None),
                         positions.as_slice(),
                         mode,
-                        skia_gradient_interpolation(gradient.color_space),
+                        stop_gradient_interpolation(gradient.color_space, &colors),
                         Some(&tile_matrix),
                     ));
                 }
@@ -17465,7 +17523,9 @@ fn paint_css_image_tile(
                     skia_hinted_gradient_interpolation(gradient.color_space),
                     Some(&local_matrix),
                 ));
-            } else if gradient.color_space == GradientColorSpace::Srgb {
+            } else if gradient.color_space == GradientColorSpace::Srgb
+                && !crate::effects::has_translucent_stop(&gradient.stops, &style.color)
+            {
                 let colors = hinted_stops.as_ref().map_or_else(
                     || gradient_colors(&gradient.stops, &style.color, opacity_multiplier),
                     |stops| resolved_gradient_colors(stops, opacity_multiplier),
@@ -17492,7 +17552,7 @@ fn paint_css_image_tile(
                     (colors.as_slice(), None),
                     positions.as_slice(),
                     mode,
-                    skia_gradient_interpolation(gradient.color_space),
+                    stop_gradient_interpolation(gradient.color_space, &colors),
                     Some(&local_matrix),
                 ));
             }
@@ -17555,7 +17615,9 @@ fn paint_css_image_tile(
                     skia_hinted_gradient_interpolation(gradient.color_space),
                     Some(&matrix),
                 ));
-            } else if gradient.color_space == GradientColorSpace::Srgb {
+            } else if gradient.color_space == GradientColorSpace::Srgb
+                && !crate::effects::has_translucent_stop(&gradient.stops, &style.color)
+            {
                 let colors = hinted_stops.as_ref().map_or_else(
                     || gradient_colors(&gradient.stops, &style.color, opacity_multiplier),
                     |stops| resolved_gradient_colors(stops, opacity_multiplier),
@@ -17580,7 +17642,7 @@ fn paint_css_image_tile(
                     positions.as_slice(),
                     mode,
                     None,
-                    skia_gradient_interpolation(gradient.color_space),
+                    stop_gradient_interpolation(gradient.color_space, &colors),
                     Some(&matrix),
                 ));
             }
@@ -19390,25 +19452,6 @@ fn paint_box_shadows(
     ignore_border_radius: bool,
 ) {
     let has_border_radius = style.has_border_radius() && !ignore_border_radius;
-    fn outset_shadow_corner(radius: Point, spread: f32, box_size: (f32, f32)) -> Point {
-        if radius.x <= 0.0 || radius.y <= 0.0 || spread == 0.0 {
-            return radius;
-        }
-        let coverage = if box_size.0 > 0.0 && box_size.1 > 0.0 {
-            2.0 * (radius.x / box_size.0).min(radius.y / box_size.1)
-        } else {
-            1.0
-        };
-        let adjust = |value: f32| {
-            if spread < 0.0 || value > spread || coverage > 1.0 {
-                return (value + spread).max(0.0);
-            }
-            let ratio = value / spread;
-            (value + spread * (1.0 - (1.0 - ratio).powi(3) * (1.0 - coverage.powi(3)))).max(0.0)
-        };
-        Point::new(adjust(radius.x), adjust(radius.y))
-    }
-
     for shadow in style.box_shadow.iter().rev() {
         if shadow.inset != inset_only {
             continue;
@@ -19507,7 +19550,7 @@ fn paint_box_shadows(
                 if has_border_radius {
                     let hole_radii = normalize_radii_to_rect(
                         padding_radii.map(|radius| {
-                            outset_shadow_corner(
+                            crate::outline::outset_corner(
                                 radius,
                                 -shadow.spread_radius,
                                 (padding_rect.width(), padding_rect.height()),
@@ -19546,7 +19589,14 @@ fn paint_box_shadows(
             if has_border_radius {
                 let element_radii = normalized_border_radii(style, &border_rect);
                 let border_rrect = RRect::new_rect_radii(border_rect, &element_radii);
-                canvas.clip_rrect(border_rrect, ClipOp::Difference, true);
+                // The antialiased edge of an opaque background has the shadow
+                // behind it (`everyday-css-paint-v1`: `shadow-soft`).
+                let kept_out = if style.background_color.is_opaque() {
+                    border_rrect.with_inset((1.0, 1.0))
+                } else {
+                    border_rrect
+                };
+                canvas.clip_rrect(kept_out, ClipOp::Difference, true);
                 let saturated = element_radii[0].x + element_radii[1].x
                     >= border_rect.width() - 0.01
                     || element_radii[3].x + element_radii[2].x >= border_rect.width() - 0.01
@@ -19559,7 +19609,7 @@ fn paint_box_shadows(
                             (element_radii[i].y + shadow.spread_radius).max(0.0),
                         )
                     } else {
-                        outset_shadow_corner(
+                        crate::outline::outset_corner(
                             element_radii[i],
                             shadow.spread_radius,
                             (border_rect.width(), border_rect.height()),
@@ -20125,6 +20175,7 @@ fn collapsed_cell_background_clip<'a>(
             || style.has_layout_containment()
             || style.has_paint_containment()
             || style.will_change_transform
+            || style.has_compositing_effect()
             || style.filter_blur > 0.0
             || style.filter_grayscale > 0.0
             || style.clip_path_inset.is_some()
@@ -20637,6 +20688,7 @@ fn opaque_in_flow_child_covers_inner_border_box(fragment: &Fragment, doc: &Docum
             || child_style.visibility != Visibility::Visible
             || child_style.position != Position::Static
             || style_has_transform(child_style)
+            || child_style.has_compositing_effect()
             || child_style.filter_blur > 0.0
             || child_style.clip_path_inset.is_some()
             || !child_style.mask_layers.is_empty()
@@ -22134,7 +22186,7 @@ fn one_device_pixel(canvas: &Canvas, style: &ComputedStyle) -> f32 {
 /// Paint borders around the border-box.
 ///
 /// Extracted from Blink's `BoxBorderPainter` (box_border_painter.cc).
-fn paint_borders(
+pub(crate) fn paint_borders(
     canvas: &Canvas,
     fragment: &Fragment,
     style: &ComputedStyle,
@@ -24368,6 +24420,18 @@ fn paint_outline(
     let by = abs_offset.top.round().to_f32();
     let br = (abs_offset.left + fragment.size.width).round().to_f32();
     let bb = (abs_offset.top + fragment.size.height).round().to_f32();
+    let border_box = Rect::from_ltrb(bx, by, br, bb);
+    if !fragment.paint_zero_block_outline
+        && crate::outline::paint(
+            canvas,
+            fragment,
+            style,
+            border_box,
+            &normalized_border_radii(style, &border_box),
+        )
+    {
+        return;
+    }
 
     // Outline box = border box expanded by (outline-offset + outline-width)
     let expand = offset_px + ow;

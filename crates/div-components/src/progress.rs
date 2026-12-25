@@ -62,16 +62,21 @@ pub fn Progress(
     set_transition(&indicator, "all");
     let weak = indicator.downgrade();
     create_effect(move || {
-        // `value || 0`: no value, and NaN, show an empty bar.
+        // `value || 0`: no value, and NaN, show an empty bar. An infinity
+        // makes shadcn's `translateX(-${100 - value}%)` read `--Infinity%`
+        // or `-Infinity%`, which Chrome drops as invalid: no transform, so
+        // a full bar.
         let shown = state
             .raw_value()
             .filter(|value| !value.is_nan())
             .unwrap_or(0.0);
+        let transform = if shown.is_finite() {
+            format!("translateX({}%)", shown - 100.0)
+        } else {
+            "none".to_owned()
+        };
         if let Some(indicator) = weak.upgrade() {
-            set(
-                &indicator,
-                &[("transform", &format!("translateX({}%)", shown - 100.0))],
-            );
+            set(&indicator, &[("transform", &transform)]);
         }
     });
     root.append_child(&indicator).expect("append the indicator");
@@ -176,6 +181,23 @@ mod tests {
             Some("indeterminate")
         );
         assert!((offset(&root) - 100.0).abs() < 0.01);
+    }
+
+    /// An infinite value (say 5 of 0 done) doesn't panic: shadcn's
+    /// transform is invalid then, so the bar shows full, as in Chrome; ARIA
+    /// reads it as indeterminate.
+    #[test]
+    fn an_infinite_value_shows_a_full_bar() {
+        let value = create_signal(Some(f64::INFINITY));
+        let (document, root) = progress(value);
+        assert!(offset(&root).abs() < 0.01);
+        assert_eq!(attribute(&root, "aria-valuenow"), None);
+        value.set(Some(f64::NEG_INFINITY));
+        document.update_all().unwrap();
+        assert!(offset(&root).abs() < 0.01);
+        value.set(Some(f64::NAN));
+        document.update_all().unwrap();
+        assert!((offset(&root) + 200.0).abs() < 0.01);
     }
 
     #[test]
