@@ -249,14 +249,14 @@ html/canvas/element/drawing-rectangles-to-the-canvas/2d.strokeRect.transform.htm
 html/canvas/element/drawing-rectangles-to-the-canvas/2d.strokeRect.zero.2.html	strokeRect of 0x0 pixels draws nothing, including caps and joins	PASS	
 html/canvas/element/drawing-rectangles-to-the-canvas/2d.strokeRect.zero.3.html	strokeRect of Nx0 pixels draws a straight line	PASS	
 html/canvas/element/drawing-rectangles-to-the-canvas/2d.strokeRect.zero.4.html	strokeRect of Nx0 pixels draws a closed line with no caps	PASS	
-html/canvas/element/fill-and-stroke-styles/2d.fillStyle.colormix.html	color-mix works as color input	FAIL	assert_equals: ctx.fillStyle === 'color(srgb 0.5 0 0.5)' (got #800080[string], expected color(srgb 0.5 0 0.5)[string]) expected "color(srgb 0.5 0 0.5)" but got "#800080"
+html/canvas/element/fill-and-stroke-styles/2d.fillStyle.colormix.html	color-mix works as color input	PASS	
 html/canvas/element/drawing-rectangles-to-the-canvas/2d.strokeRect.zero.5.html	strokeRect of Nx0 pixels draws a closed line with joins	PASS	
 html/canvas/element/fill-and-stroke-styles/2d.fillStyle.colorObject.html	ctx.fillStyle works with color objects	FAIL	assert_equals: Red channel of the pixel at (50, 25) expected 255 but got 0
 html/canvas/element/fill-and-stroke-styles/2d.fillStyle.colorObject.transparency.html	ctx.fillStyle with color objects has transparency	FAIL	assert_equals: Alpha channel of the pixel at (50, 25) expected 0 but got 255
 html/canvas/element/fill-and-stroke-styles/2d.fillStyle.CSSHSL.html	CSSHSL works as color input	UNSUPPORTED	surface:CSSHSL
 html/canvas/element/fill-and-stroke-styles/2d.fillStyle.default.html	Canvas test: 2d.fillStyle.default	PASS	
 html/canvas/element/fill-and-stroke-styles/2d.fillStyle.CSSRGB.html	CSSRGB works as color input	UNSUPPORTED	surface:CSSRGB
-html/canvas/element/fill-and-stroke-styles/2d.fillStyle.colormix.currentcolor.html	color-mix works as color input with currentcolor	FAIL	assert_equals: ctx.fillStyle === 'color(srgb 0.5 0 0.5)' (got #000000[string], expected color(srgb 0.5 0 0.5)[string]) expected "color(srgb 0.5 0 0.5)" but got "#000000"
+html/canvas/element/fill-and-stroke-styles/2d.fillStyle.colormix.currentcolor.html	color-mix works as color input with currentcolor	PASS	
 html/canvas/element/fill-and-stroke-styles/2d.fillStyle.get.halftransparent.html	Canvas test: 2d.fillStyle.get.halftransparent	PASS	
 html/canvas/element/fill-and-stroke-styles/2d.fillStyle.get.solid.html	Canvas test: 2d.fillStyle.get.solid	PASS	
 html/canvas/element/fill-and-stroke-styles/2d.fillStyle.get.semitransparent.html	Canvas test: 2d.fillStyle.get.semitransparent	UNSUPPORTED	syntax:regex
@@ -384,13 +384,13 @@ html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.svg-2.html	Canvas 
 html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.svg-1.html	Canvas test: 2d.fillStyle.parse.svg-1	PASS	
 html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.system.html	Canvas test: 2d.fillStyle.parse.system	UNSUPPORTED	syntax:regex
 html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.rgba-solid-4.html	Canvas test: 2d.fillStyle.parse.rgba-solid-4	PASS	
-html/canvas/element/fill-and-stroke-styles/2d.fillStyle.relativecolor.html	Relative color works as color input	FAIL	assert_equals: ctx.fillStyle === 'color(srgb 0 1 0)' (got #000000[string], expected color(srgb 0 1 0)[string]) expected "color(srgb 0 1 0)" but got "#000000"
+html/canvas/element/fill-and-stroke-styles/2d.fillStyle.relativecolor.html	Relative color works as color input	PASS	
 html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.transparent-1.html	Canvas test: 2d.fillStyle.parse.transparent-1	PASS	
 html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.transparent-2.html	Canvas test: 2d.fillStyle.parse.transparent-2	PASS	
 html/canvas/element/fill-and-stroke-styles/2d.fillStyle.toStringFunctionCallback.html	Passing a function in to ctx.fillStyle or ctx.strokeStyle with a toString callback works as specified	UNSUPPORTED	syntax:ThrowStatement
-html/canvas/element/fill-and-stroke-styles/2d.gradient.colormix.html	color-mix works as CanvasGradient color input	FAIL	assert_approx_equals: Red channel of the pixel at (25, 25) expected 212 +/- 3 but got 190
+html/canvas/element/fill-and-stroke-styles/2d.gradient.colormix.html	color-mix works as CanvasGradient color input	PASS	
 html/canvas/element/fill-and-stroke-styles/2d.gradient.conic.invalid.inputs.html	Conic gradient function with invalid inputs	PASS	
-html/canvas/element/fill-and-stroke-styles/2d.fillStyle.relativecolor.currentcolor.html	Relative color works as color input with currentcolor	FAIL	assert_equals: ctx.fillStyle === 'color(srgb 0 1 1)' (got #000000[string], expected color(srgb 0 1 1)[string]) expected "color(srgb 0 1 1)" but got "#000000"
+html/canvas/element/fill-and-stroke-styles/2d.fillStyle.relativecolor.currentcolor.html	Relative color works as color input with currentcolor	PASS	
 html/canvas/element/fill-and-stroke-styles/2d.gradient.conic.positive.rotation.html	Conic gradient with positive rotation	PASS	
 html/canvas/element/fill-and-stroke-styles/2d.gradient.conic.negative.rotation.html	Conic gradient with negative rotation	PASS	
 html/canvas/element/fill-and-stroke-styles/2d.gradient.empty.html	Canvas test: 2d.gradient.empty	PASS	
@@ -441,7 +441,7 @@ html/canvas/element/fill-and-stroke-styles/2d.gradient.radial.touch2.html	Canvas
 html/canvas/element/fill-and-stroke-styles/2d.gradient.radial.touch3.html	Canvas test: 2d.gradient.radial.touch3	PASS	
 html/canvas/element/fill-and-stroke-styles/2d.gradient.radial.transform.1.html	Radial gradient coordinates are relative to the coordinate space at the time of filling	PASS	
 html/canvas/element/fill-and-stroke-styles/2d.gradient.radial.transform.2.html	Radial gradient coordinates are relative to the coordinate space at the time of filling	PASS	
-html/canvas/element/fill-and-stroke-styles/2d.gradient.relativecolor.html	Relative color works as CanvasGradient color input	FAIL	SyntaxError: Failed to execute 'addColorStop' on 'CanvasGradient'
+html/canvas/element/fill-and-stroke-styles/2d.gradient.relativecolor.html	Relative color works as CanvasGradient color input	PASS	
 html/canvas/element/fill-and-stroke-styles/2d.gradient.radial.transform.3.html	Radial gradient transforms do not experience broken caching effects	PASS	
 html/canvas/element/fill-and-stroke-styles/2d.pattern.animated.gif.html	createPattern() of an animated GIF draws the first frame	UNSUPPORTED	surface:step_timeout
 html/canvas/element/fill-and-stroke-styles/2d.pattern.basic.canvas.html	Canvas test: 2d.pattern.basic.canvas	PASS	
@@ -499,14 +499,14 @@ html/canvas/element/fill-and-stroke-styles/2d.pattern.repeat.unrecognisednull.ht
 html/canvas/element/fill-and-stroke-styles/2d.pattern.svgimage.zeroheight.html	Canvas test: 2d.pattern.svgimage.zeroheight	UNSUPPORTED	resource:<image>
 html/canvas/element/fill-and-stroke-styles/2d.pattern.svgimage.nonexistent.html	Canvas test: 2d.pattern.svgimage.nonexistent	UNSUPPORTED	resource:<image>
 html/canvas/element/fill-and-stroke-styles/2d.pattern.svgimage.zerowidth.html	Canvas test: 2d.pattern.svgimage.zerowidth	UNSUPPORTED	resource:<image>
-html/canvas/element/fill-and-stroke-styles/2d.strokeStyle.colormix.html	color-mix works as color input	FAIL	assert_equals: ctx.strokeStyle === 'color(srgb 0.5 0 0.5)' (got #800080[string], expected color(srgb 0.5 0 0.5)[string]) expected "color(srgb 0.5 0 0.5)" but got "#800080"
+html/canvas/element/fill-and-stroke-styles/2d.strokeStyle.colormix.html	color-mix works as color input	PASS	
 html/canvas/element/fill-and-stroke-styles/2d.pattern.transform.identity.html	Canvas test: 2d.pattern.transform.identity	UNSUPPORTED	surface:DOMMatrix
 html/canvas/element/fill-and-stroke-styles/2d.pattern.transform.infinity.html	Canvas test: 2d.pattern.transform.infinity	UNSUPPORTED	surface:CanvasPattern.setTransform
 html/canvas/element/fill-and-stroke-styles/2d.pattern.transform.invalid.html	Canvas test: 2d.pattern.transform.invalid	UNSUPPORTED	surface:CanvasPattern.setTransform
 html/canvas/element/fill-and-stroke-styles/2d.strokeStyle.colorObject.html	ctx.strokeStyle works with color objects	FAIL	assert_equals: Red channel of the pixel at (50, 25) expected 255 but got 0
 html/canvas/element/fill-and-stroke-styles/2d.strokeStyle.default.html	Canvas test: 2d.strokeStyle.default	PASS	
 html/canvas/element/fill-and-stroke-styles/2d.strokeStyle.colorObject.transparency.html	ctx.strokeStyle with color objects has transparency	FAIL	assert_equals: Alpha channel of the pixel at (50, 25) expected 0 but got 255
-html/canvas/element/fill-and-stroke-styles/2d.strokeStyle.relativecolor.html	Relative color works as color input	FAIL	assert_equals: ctx.strokeStyle === 'color(srgb 0 1 0)' (got #000000[string], expected color(srgb 0 1 0)[string]) expected "color(srgb 0 1 0)" but got "#000000"
+html/canvas/element/fill-and-stroke-styles/2d.strokeStyle.relativecolor.html	Relative color works as color input	PASS	
 html/canvas/element/filters/2d.filter.canvasFilterObject.blur.exceptions.tentative.html	Test exceptions on gaussianBlur filter	UNSUPPORTED	not-in-chrome:CanvasFilter
 html/canvas/element/filters/2d.filter.canvasFilterObject.colorMatrix.tentative.html	Test the functionality of ColorMatrix filters	UNSUPPORTED	not-in-chrome:CanvasFilter
 html/canvas/element/filters/2d.filter.canvasFilterObject.dropShadow.exceptions.tentative.html	Test exceptions on CanvasFilter() dropShadow object	UNSUPPORTED	not-in-chrome:CanvasFilter
