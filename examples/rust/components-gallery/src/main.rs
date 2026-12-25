@@ -865,6 +865,20 @@ mod frame_times {
         )
     }
 
+    /// Scroll the element into the window, and return its middle there: a
+    /// click below the window's edge would hit nothing.
+    fn show(document: &Document, time: &mut f64, element: &Element) -> (f32, f32) {
+        element
+            .scroll_into_view(div::ScrollIntoViewOptions::default())
+            .unwrap();
+        frame(document, time, || {});
+        let rect = element.bounding_rect().unwrap().expect("a box");
+        (
+            (rect.x + rect.width / 2.0) as f32,
+            (rect.y + rect.height / 2.0) as f32,
+        )
+    }
+
     fn engine(phases: PhaseTimes) -> Duration {
         phases.style + phases.layout + phases.paint_recording + phases.scene + phases.other
     }
@@ -945,8 +959,6 @@ mod frame_times {
             ));
             counted = now;
         };
-        let switch = center(&document, "switch", 0);
-        let input = center(&document, "input", 0);
         let mut rows: Vec<(&str, Vec<Frame>)> = Vec::new();
 
         let mut frames = Vec::new();
@@ -967,20 +979,29 @@ mod frame_times {
             &damage[..damage.len().min(40)]
         );
 
+        let element = find(&document.body(), "switch", &mut 0).expect("a switch");
+        let switch = show(&document, &mut time, &element);
+        let state = || element.get_attribute("data-state").unwrap();
         let mut frames = Vec::new();
         for _ in 0..FRAMES {
+            let before = state();
             frames.push(frame(&document, &mut time, || {
                 mouse(MouseEventType::Down, switch);
                 mouse(MouseEventType::Up, switch);
             }));
+            assert_ne!(state(), before, "a click turns the switch");
         }
         rows.push(("click a switch", frames));
         count("click a switch");
 
+        let field = find(&document.body(), "input", &mut 0).expect("a text field");
+        let input = show(&document, &mut time, &field);
         frame(&document, &mut time, || {
             mouse(MouseEventType::Down, input);
             mouse(MouseEventType::Up, input);
         });
+        let letters = || field.control_value().unwrap().unwrap_or_default().len();
+        let before = letters();
         count("focus");
         let mut frames = Vec::new();
         for _ in 0..FRAMES {
@@ -999,6 +1020,7 @@ mod frame_times {
                     .unwrap();
             }));
         }
+        assert_eq!(letters(), before + FRAMES, "each frame types a letter");
         rows.push(("type one letter", frames));
         count("type one letter");
 
@@ -1006,6 +1028,7 @@ mod frame_times {
         // in a box that keeps its size, and a taller field, which moves all
         // that is below it.
         let title = find(&document.body(), "card-title", &mut 0).expect("a card title");
+        show(&document, &mut time, &title);
         let mut frames = Vec::new();
         for index in 0..FRAMES {
             frames.push(frame(&document, &mut time, || {
@@ -1017,7 +1040,7 @@ mod frame_times {
         rows.push(("change a title", frames));
         count("change a title");
 
-        let field = find(&document.body(), "input", &mut 0).expect("a text field");
+        show(&document, &mut time, &field);
         let mut frames = Vec::new();
         for index in 0..FRAMES {
             frames.push(frame(&document, &mut time, || {
