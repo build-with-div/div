@@ -22,7 +22,7 @@ const GAPS: &[(&str, &str)] = &[(
 /// Windows' own Devanagari font joins the conjunct into one glyph.
 const LINUX_FONTS_ONLY: &[&str] = &["cluster/conjunct"];
 
-fn width(document: &Document, text: &str, direction: &str, spacing: &str) -> f64 {
+fn width(document: &Document, text: &str, direction: &str, styles: &[(&str, &str)]) -> f64 {
     let span = Element::create(document, "span").unwrap();
     span.set_attribute("dir", direction).unwrap();
     for (name, value) in [
@@ -33,8 +33,8 @@ fn width(document: &Document, text: &str, direction: &str, spacing: &str) -> f64
     ] {
         span.set_style(name, value).unwrap();
     }
-    if !spacing.is_empty() {
-        span.set_style(spacing, "10px").unwrap();
+    for (name, value) in styles {
+        span.set_style(name, value).unwrap();
     }
     span.append_text_node(text).unwrap();
     document.body().append_child(&span).unwrap();
@@ -43,9 +43,7 @@ fn width(document: &Document, text: &str, direction: &str, spacing: &str) -> f64
     width
 }
 
-#[test]
-fn spacing_goes_where_chromium_puts_it() {
-    let oracle: Value = serde_json::from_str(ORACLE).unwrap();
+fn document() -> Document {
     let document = Document::new(3000, 400).unwrap();
     document
         .register_font_face(
@@ -55,6 +53,39 @@ fn spacing_goes_where_chromium_puts_it() {
             div::FontFaceDescriptor::new("S"),
         )
         .unwrap();
+    document
+}
+
+/// Letter spacing splits ligatures, and one that `font-feature-settings`
+/// keeps together gets the spacing once.
+#[test]
+fn ligatures_under_letter_spacing_are_as_wide_as_in_chromium() {
+    let oracle: Value = serde_json::from_str(ORACLE).unwrap();
+    let document = document();
+    let spacing = ("letter-spacing", "10px");
+    let styles: [&[(&str, &str)]; 4] = [
+        &[],
+        &[spacing],
+        &[spacing, ("font-variant-ligatures", "common-ligatures")],
+        &[spacing, ("font-feature-settings", "\"liga\" 1")],
+    ];
+    for (name, record) in oracle["ligatures"].as_object().unwrap() {
+        let text = record[0].as_str().unwrap();
+        for (index, styles) in styles.iter().enumerate() {
+            let expected = record[index + 1].as_f64().unwrap();
+            let width = width(&document, text, "ltr", styles);
+            assert!(
+                (width - expected).abs() < 0.05,
+                "{name} with {styles:?}: Chromium {expected}, Div {width}"
+            );
+        }
+    }
+}
+
+#[test]
+fn spacing_goes_where_chromium_puts_it() {
+    let oracle: Value = serde_json::from_str(ORACLE).unwrap();
+    let document = document();
     let probes = oracle["probes"].as_object().unwrap();
     let mut failures = Vec::new();
     for (name, probe) in probes {
@@ -64,9 +95,9 @@ fn spacing_goes_where_chromium_puts_it() {
         }
         let text = probe[0].as_str().unwrap();
         let direction = name.rsplit('/').next().unwrap();
-        let plain = width(&document, text, direction, "");
+        let plain = width(&document, text, direction, &[]);
         let added = ["letter-spacing", "word-spacing"]
-            .map(|spacing| width(&document, text, direction, spacing) - plain);
+            .map(|spacing| width(&document, text, direction, &[(spacing, "10px")]) - plain);
         let expected = [&probe[2], &probe[3]].map(|value| value.as_f64().unwrap());
         // Box widths are whole 1/64 pixels.
         let same = (0..2).all(|kind| (added[kind] - expected[kind]).abs() < 0.05);

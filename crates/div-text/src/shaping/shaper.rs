@@ -1959,7 +1959,7 @@ mod tests {
         desc.letter_spacing = 5.0;
         let spaced_font = Font::new(desc);
 
-        TextShaper::apply_spacing(&mut result, &spaced_font, "office", true);
+        TextShaper::apply_spacing(&mut result, &spaced_font, "office", true.into());
 
         // Glyph 0 (cluster 0, covers char 0): should get 1 × 5.0 = 5.0
         let eps = 0.01;
@@ -1968,10 +1968,11 @@ mod tests {
             "glyph 0 advance: expected 15.0, got {}",
             result.runs[0].advances[0]
         );
-        // Glyph 1 (cluster 1, covers chars 1-3): should get 3 × 5.0 = 15.0
+        // Glyph 1 (cluster 1, covers chars 1-3): the spacing once. Chromium
+        // widens an "ffi" ligature by one spacing (`text-spacing-v1`).
         assert!(
-            (result.runs[0].advances[1] - 35.0).abs() < eps,
-            "glyph 1 (ligature) advance: expected 35.0, got {}",
+            (result.runs[0].advances[1] - 25.0).abs() < eps,
+            "glyph 1 (ligature) advance: expected 25.0, got {}",
             result.runs[0].advances[1]
         );
         // Glyph 2 (cluster 4, covers char 4): should get 1 × 5.0 = 5.0

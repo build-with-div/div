@@ -67,6 +67,11 @@ PROBES = {f"{group}/{name}": text for group, table in (
 PROBES.update({f"separator/{name}": f"a{text}b" for name, text in SEPARATORS.items()})
 PROBES.update({f"separator_first/{name}": f"{text}b" for name, text in SEPARATORS.items()})
 
+# Ligatures that the author asks for stay joined under letter spacing. A record
+# is the plain width and the widths with `letter-spacing: 10px`: as it is, with
+# `font-variant-ligatures: common-ligatures` and with `"liga" 1`.
+LIGATURES = {"ffi": "ffi", "fi": "fi", "office": "office", "alef": "لا"}
+
 PAGE = """<!DOCTYPE html><html><head><style>
 @font-face {{ font-family: S; src: url("{font}"); }}
 span {{ font: 100px S; white-space: pre; display: inline-block; }}
@@ -93,6 +98,24 @@ async function measure(probes) {{
   }}
   return out;
 }}
+function ligatures(probes) {{
+  const out = {{}};
+  for (const [name, text] of Object.entries(probes)) {{
+    out[name] = ["", "letter-spacing: 10px",
+      "letter-spacing: 10px; font-variant-ligatures: common-ligatures",
+      "letter-spacing: 10px; font-feature-settings: 'liga' 1"].map(style => {{
+      const span = document.createElement("span");
+      span.style.cssText = style;
+      span.textContent = text;
+      document.body.appendChild(span);
+      const width = span.getBoundingClientRect().width;
+      span.remove();
+      return width;
+    }});
+    out[name].unshift(text);
+  }}
+  return out;
+}}
 </script></body></html>"""
 
 
@@ -101,7 +124,9 @@ def capture(chrome: Path, directory: Path) -> dict:
     page.write_text(PAGE.format(font=FONT.as_uri()), encoding="utf-8")
     with offsets.LinuxChrome(chrome) as browser:
         browser.load(page)
-        return browser.evaluate(f"measure({json.dumps(PROBES)})", await_promise=True)
+        probes = browser.evaluate(f"measure({json.dumps(PROBES)})", await_promise=True)
+        ligatures = browser.evaluate(f"ligatures({json.dumps(LIGATURES)})")
+        return {"probes": probes, "ligatures": ligatures}
 
 
 def main() -> int:
@@ -115,14 +140,17 @@ def main() -> int:
         first = capture(args.chrome, Path(directory))
         second = capture(args.chrome, Path(directory))
     if first != second:
-        differing = [name for name in first if first[name] != second[name]]
+        differing = [
+            name for group in first for name in first[group]
+            if first[group][name] != second[group][name]
+        ]
         raise RuntimeError(f"the two captures differ: {differing}")
     document = {
         "chromium": offsets.CHROMIUM_VERSION,
         "platform": "linux",
         "method": "headless, DejaVu Sans from a file: URL, no network",
         "record": "text, plain width, added by letter-spacing 10px, added by word-spacing 10px",
-        "probes": first,
+        **first,
     }
     lines = json.dumps(document, indent=1, ensure_ascii=True)
     args.output.write_text(lines + "\n", encoding="utf-8", newline="\n")

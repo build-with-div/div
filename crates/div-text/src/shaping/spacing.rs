@@ -126,7 +126,7 @@ fn shared_script(character: char, around: Script) -> Option<Script> {
     if character.script() != Script::Common || scripts.is_common() || scripts.is_inherited() {
         return None;
     }
-    if scripts.contains_script(around) {
+    if around != Script::Common && scripts.contains_script(around) {
         return None;
     }
     if scripts.contains_script(Script::Arabic) {
