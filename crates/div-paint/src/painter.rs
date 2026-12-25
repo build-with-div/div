@@ -57,6 +57,9 @@ mod text_control_painter;
 
 #[path = "browser_controls.rs"]
 mod browser_controls;
+pub(crate) use browser_controls::native_ring_radius;
+#[path = "date_fields.rs"]
+mod date_fields;
 
 use crate::paint_order::is_grid_item_with_z_index;
 
@@ -2227,7 +2230,7 @@ fn paint_fragment_contents(
         && should_paint_outline(fragment, doc, style)
         && !outline_occluded_by_ancestor;
     if style.visibility == Visibility::Visible && should_outline && !paint_outline_after_children {
-        paint_outline(canvas, fragment, style, abs_offset);
+        paint_outline(canvas, fragment, style, abs_offset, crate::focus_ring::Look::of(doc, fragment.node_id));
     }
 
     // ── Overflow clipping + children ──────────────────────────────────
@@ -2452,7 +2455,7 @@ fn paint_fragment_contents(
     }
 
     if style.visibility == Visibility::Visible && should_outline && paint_outline_after_children {
-        paint_outline(canvas, fragment, style, abs_offset);
+        paint_outline(canvas, fragment, style, abs_offset, crate::focus_ring::Look::of(doc, fragment.node_id));
     }
 
     if needs_mask_layer {
@@ -4484,6 +4487,9 @@ fn paint_date_input_control(
     abs_offset: PhysicalOffset,
     opacity_multiplier: f32,
 ) {
+    if date_fields::paint(canvas, doc, fragment, abs_offset, opacity_multiplier) {
+        return;
+    }
     let control_style = doc
         .node(fragment.node_id)
         .style
@@ -4500,20 +4506,13 @@ fn paint_date_input_control(
     // spacing on either side of each date separator. Preserve those native
     // slots even when the comparison profile substitutes the square Ahem
     // face for every visible field.
-    let browser_look = browser_controls::draws(doc, fragment.node_id);
-    if browser_look {
-        browser_controls::paint_date(canvas, doc, fragment, abs_offset, opacity_multiplier);
-    }
     for (text, inline_offset) in [
         ("mm", 0.0),
         ("/", 27.0),
         ("dd", 41.0),
         ("/", 68.0),
         ("yyyy", 82.0),
-    ]
-    .into_iter()
-    .filter(|_| !browser_look)
-    {
+    ] {
         paint_single_line_control_text(
             canvas,
             doc,
@@ -4535,11 +4534,6 @@ fn paint_date_input_control(
         .to_f32();
     let top = (content.top + (content.height() - px(12.0)) / 2.0).floor() - px(1.0);
     let x = right - px(14.0);
-    let (x, top) = if browser_look {
-        browser_controls::picker_origin(doc, fragment, abs_offset)
-    } else {
-        (x, top)
-    };
     let rows: [&[(i32, u8)]; 12] = [
         &[(2, 127), (8, 127)],
         &[
@@ -4622,11 +4616,7 @@ fn paint_date_input_control(
         for &(column, gray) in *samples {
             set_paint_css_color_with_alpha(
                 &mut paint,
-                &if browser_look {
-                    browser_controls::picker_color(doc, fragment.node_id, gray)
-                } else {
-                    Color::from_rgba8(gray, gray, gray, 255)
-                },
+                &Color::from_rgba8(gray, gray, gray, 255),
                 opacity_multiplier,
             );
             canvas.draw_rect(
@@ -5569,15 +5559,19 @@ fn paint_progress_control(
     canvas.save();
     canvas.clip_rrect(track_shape, ClipOp::Intersect, true);
     set_paint_css_color_with_alpha(&mut paint, &browser_controls::accent_color(doc, fragment.node_id), opacity_multiplier);
-    canvas.draw_rect(
-        browser_controls::started_part(
-            doc,
-            fragment.node_id,
-            track,
-            (x + width * fraction).floor() - x,
-        ),
-        &paint,
-    );
+    if let Some(bar) = browser_controls::moving_bar(doc, fragment.node_id, track) {
+        canvas.draw_rrect(bar, &paint);
+    } else {
+        canvas.draw_rect(
+            browser_controls::started_part(
+                doc,
+                fragment.node_id,
+                track,
+                (x + width * fraction).floor() - x,
+            ),
+            &paint,
+        );
+    }
     canvas.restore();
     if browser_controls::draws(doc, fragment.node_id) {
         return browser_controls::paint_track_edge(
@@ -8482,6 +8476,7 @@ fn paint_children_with_stacking_order(
                     offset.left + child.offset.left,
                     offset.top + child.offset.top,
                 ),
+                crate::focus_ring::Look::of(doc, child.node_id),
             );
         }
     }
@@ -11449,7 +11444,7 @@ fn paint_deferred_unfragmented_descendant_outlines(
                         .borrow_mut()
                         .remove(&(child as *const Fragment as usize));
                 });
-                paint_outline(canvas, child, style, child_offset);
+                paint_outline(canvas, child, style, child_offset, crate::focus_ring::Look::of(doc, child.node_id));
             }
         }
     }
@@ -11534,7 +11529,7 @@ fn paint_fragmented_descendant_outlines(
                             visible.size.height = LayoutUnit::from_f32(visible_end - visible_start);
                         }
                     }
-                    paint_outline(canvas, &visible, style, visible_offset);
+                    paint_outline(canvas, &visible, style, visible_offset, crate::focus_ring::Look::of(doc, visible.node_id));
                 }
             }
         }
@@ -11659,7 +11654,7 @@ fn paint_touching_unfragmented_descendant_outlines(
                 EXTERNALLY_DEFERRED_OUTLINES.with(|deferred| {
                     deferred.borrow_mut().remove(&owner);
                 });
-                paint_outline(canvas, fragment, style, abs_offset);
+                paint_outline(canvas, fragment, style, abs_offset, crate::focus_ring::Look::of(doc, fragment.node_id));
             }
         }
     }
@@ -15466,7 +15461,9 @@ fn paint_text_glyphs(
                 || parent_style.effective_border_bottom() != 0
                 || parent_style.effective_border_left() != 0
         };
-    let native_vertical_button_text = if fragment.node_id.is_none() {
+    let native_vertical_button_text = if fragment.node_id.is_none()
+        || style.writing_mode == div_style::WritingMode::VerticalLr
+    {
         false
     } else {
         let mut ancestor = doc.node(fragment.node_id).parent;
@@ -15550,20 +15547,8 @@ fn paint_text_glyphs(
     let mut origin = match fragment.text_run_orientation {
         div_layout::TextRunOrientation::Clockwise => {
             canvas.save();
-            let aliased_ahem_inline_shift = if all_ahem_runs
-                && style.raster_configuration.author_text.edging == TextEdging::Alias
-            {
-                chromium_rotated_aliased_inline_shift(
-                    abs_offset.left,
-                    style.font_size,
-                    style.device_scale_factor,
-                )
-            } else {
-                0.0
-            };
             let horizontal_translation = abs_offset.left.to_f32()
                 + fragment.size.width.to_f32()
-                + aliased_ahem_inline_shift
                 // Native vertical controls align the clockwise glyph ink
                 // to the device pixel after their logical inline padding.
                 // The anonymous flex item's fractional Ahem advance would
@@ -15868,27 +15853,6 @@ fn paint_text_glyphs(
     if rotated {
         canvas.restore();
     }
-}
-
-/// Return the logical translation that selects Chromium's device cell for a
-/// clockwise strong-aliased physical glyph strike.
-///
-/// Skia positions the smallest custom hinted outline from the preceding
-/// device cell. Chromium's vertical draw path retains the inclusive edge of
-/// that 8px strike and advances its mask origin by three half-cells per
-/// magnification step. Larger physical strikes already expose Chromium's
-/// block-axis origin and must not receive the small-strike correction.
-fn chromium_rotated_aliased_inline_shift(
-    _offset: LayoutUnit,
-    font_size: f32,
-    device_scale: f64,
-) -> f32 {
-    if !device_scale.is_finite() || device_scale <= 0.0 || font_size > 8.0 {
-        return 0.0;
-    }
-    let fractional_magnification = device_scale.rem_euclid(1.0);
-    let physical_shift = 1.5 * (device_scale + fractional_magnification) - 0.5;
-    (physical_shift / device_scale) as f32
 }
 
 /// Replay the terminal device cell of a scaled, clockwise Ahem glyph when its
@@ -24764,6 +24728,7 @@ fn paint_outline(
     fragment: &Fragment,
     style: &ComputedStyle,
     abs_offset: PhysicalOffset,
+    ring: crate::focus_ring::Look,
 ) {
     let _source_item = source_display_item(canvas, fragment, crate::PaintDisplayItemRole::Outline);
     if is_formatting_helper(fragment) {
@@ -24812,6 +24777,7 @@ fn paint_outline(
     let bb = (abs_offset.top + fragment.size.height).round().to_f32();
     let border_box = Rect::from_ltrb(bx, by, br, bb);
     if !fragment.paint_zero_block_outline
+        && !style.outline_auto
         && crate::outline::paint(
             canvas,
             fragment,
@@ -24829,6 +24795,7 @@ fn paint_outline(
             style,
             skia_safe::Rect::from_ltrb(bx, by, br, bb),
             offset_px,
+            ring,
         );
         return;
     }
@@ -28059,27 +28026,6 @@ mod tests {
     }
 
     #[test]
-    fn rotated_aliased_inline_shift_follows_the_physical_strike() {
-        for (scale, expected_physical_shift) in
-            [(1.0, 1.0), (1.25, 1.75), (1.5, 2.5), (2.0, 2.5), (3.0, 4.0)]
-        {
-            let shift =
-                chromium_rotated_aliased_inline_shift(LayoutUnit::from_f32(26.5), 8.0, scale);
-            assert!((f64::from(shift) * scale - expected_physical_shift).abs() < 1.0e-6);
-            assert_eq!(
-                shift,
-                chromium_rotated_aliased_inline_shift(LayoutUnit::from_f32(41.5), 8.0, scale),
-                "physical strike origin must not depend on the CSS origin phase"
-            );
-        }
-        assert_eq!(
-            chromium_rotated_aliased_inline_shift(LayoutUnit::from_f32(26.5), 10.0, 1.25),
-            0.0,
-            "larger strong-aliased strikes already expose Chromium's block-axis origin"
-        );
-    }
-
-    #[test]
     fn fractional_outline_span_partitions_exact_physical_coverage() {
         let segments = physical_coverage_axis_segments(19.0, 421.0, 1.25);
         assert_eq!(segments.len(), 3);
@@ -28116,10 +28062,10 @@ mod tests {
             computed.outline_color = StyleColor::Resolved(Color::BLUE);
         });
         let offset = PhysicalOffset::new(LayoutUnit::from_i32(20), LayoutUnit::from_i32(71));
-        paint_outline(surface.canvas(), &fragment, &style, offset);
+        paint_outline(surface.canvas(), &fragment, &style, offset, crate::focus_ring::Look::default());
         style
             .update_derived(|computed| computed.outline_color = StyleColor::Resolved(Color::BLACK));
-        paint_outline(surface.canvas(), &fragment, &style, offset);
+        paint_outline(surface.canvas(), &fragment, &style, offset, crate::focus_ring::Look::default());
 
         let pixels = surface_bytes(&mut surface);
         let pixel = |x: usize, y: usize| &pixels[(y * 500 + x) * 4..][..4];
@@ -28155,6 +28101,7 @@ mod tests {
             &spanner,
             &spanner_style,
             PhysicalOffset::new(LayoutUnit::from_i32(20), LayoutUnit::from_i32(105)),
+            crate::focus_ring::Look::default(),
         );
 
         let parent = Fragment::new_box(
@@ -28173,6 +28120,7 @@ mod tests {
             &parent,
             &parent_style,
             PhysicalOffset::new(LayoutUnit::from_i32(20), LayoutUnit::from_i32(87)),
+            crate::focus_ring::Look::default(),
         );
 
         let pixels = surface_bytes(&mut surface);

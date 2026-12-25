@@ -11,6 +11,26 @@ use div_style::{Display, ListStyleType};
 use crate::tree::{format_alpha, format_roman};
 use crate::{Document, ElementTag, NodeId};
 
+/// `lower-greek` (CSS Counter Styles 3, section 6.2): the 24 letters as an
+/// alphabet, without the final sigma. Numbers below one are decimal.
+fn lower_greek(value: i32) -> String {
+    const LETTERS: [char; 24] = [
+        'α', 'β', 'γ', 'δ', 'ε', 'ζ', 'η', 'θ', 'ι', 'κ', 'λ', 'μ', 'ν', 'ξ', 'ο', 'π', 'ρ', 'σ',
+        'τ', 'υ', 'φ', 'χ', 'ψ', 'ω',
+    ];
+    if value < 1 {
+        return value.to_string();
+    }
+    let mut rest = value as usize;
+    let mut letters = Vec::new();
+    while rest > 0 {
+        rest -= 1;
+        letters.push(LETTERS[rest % LETTERS.len()]);
+        rest /= LETTERS.len();
+    }
+    letters.iter().rev().collect()
+}
+
 impl Document {
     /// The text of a list item's marker, or `None` for a style that is drawn
     /// as a shape and for `none`.
@@ -26,6 +46,9 @@ impl Document {
         ) {
             return None;
         }
+        if let ListStyleType::String(text) = kind {
+            return Some(text.as_str().to_owned());
+        }
         let value = self.list_item_value(node);
         let number = match kind {
             ListStyleType::DecimalLeadingZero if (-9..=9).contains(&value) => {
@@ -34,6 +57,7 @@ impl Document {
             }
             ListStyleType::LowerAlpha => format_alpha(value, false),
             ListStyleType::UpperAlpha => format_alpha(value, true),
+            ListStyleType::LowerGreek => lower_greek(value),
             ListStyleType::LowerRoman => format_roman(value, false),
             ListStyleType::UpperRoman => format_roman(value, true),
             _ => value.to_string(),

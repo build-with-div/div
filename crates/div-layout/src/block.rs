@@ -1482,21 +1482,7 @@ pub(crate) fn project_logical_child_to_physical(
     let converter = WritingModeConverter::new(writing_direction, parent_physical_size);
     let logical_size = LogicalSize::new(fragment.size.width, fragment.size.height);
     let physical_size = converter.to_physical_size(logical_size);
-    let logical_block_offset = if fragment.kind == FragmentKind::Text
-        && fragment.text_run_orientation == TextRunOrientation::Clockwise
-        && !writing_direction.is_flipped_blocks()
-        && fragment.offset.top.abs() < LayoutUnit::from_raw(32)
-    {
-        // A clockwise alphabetic run in vertical-lr places subpixel
-        // half-leading on the opposite physical side of the line edge. Keep
-        // explicit leading of at least half a pixel line-start-relative; that
-        // larger spacing is already represented by inline layout and must not
-        // be mirrored during public fragment projection.
-        -fragment.offset.top
-    } else {
-        fragment.offset.top
-    };
-    let logical_offset = LogicalOffset::new(fragment.offset.left, logical_block_offset);
+    let logical_offset = LogicalOffset::new(fragment.offset.left, fragment.offset.top);
     fragment.offset = converter.to_physical_offset(logical_offset, physical_size);
     fragment.size = physical_size;
 

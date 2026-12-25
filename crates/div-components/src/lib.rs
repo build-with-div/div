@@ -24,6 +24,7 @@
 
 #![deny(missing_docs)]
 
+mod accordion;
 mod alert;
 mod alert_dialog;
 mod avatar;
@@ -31,6 +32,7 @@ mod badge;
 mod button;
 mod card;
 mod checkbox;
+mod collapsible;
 mod css;
 mod dialog;
 mod dropdown_menu;
@@ -49,16 +51,18 @@ mod select_none_tests;
 mod separator;
 mod sheet;
 mod skeleton;
+mod slider;
 mod states;
 mod switch;
 mod table;
 mod tabs;
 #[cfg(test)]
 mod test_support;
-mod textarea;
 mod text_limits;
+mod textarea;
 mod theme;
 mod toast;
+mod toggle;
 mod tooltip;
 
 pub use alert::{
@@ -181,3 +185,64 @@ mod tests {
         assert_eq!(current_theme(), Theme::LIGHT);
     }
 }
+
+pub use accordion::{
+    Accordion, AccordionContent, AccordionContentProps, AccordionItem, AccordionItemProps,
+    AccordionProps, AccordionTrigger, AccordionTriggerProps,
+};
+pub use collapsible::{
+    Collapsible, CollapsibleContent, CollapsibleContentProps, CollapsibleProps, CollapsibleTrigger,
+    CollapsibleTriggerProps,
+};
+pub use slider::{Slider, SliderProps};
+pub use toggle::{
+    Toggle, ToggleGroup, ToggleGroupItem, ToggleGroupItemProps, ToggleGroupProps, ToggleProps,
+    ToggleSize, ToggleVariant,
+};
+
+mod aspect_ratio;
+mod breadcrumb;
+mod kbd;
+mod landmark_parts;
+mod pagination;
+mod spinner;
+pub use aspect_ratio::{AspectRatio, AspectRatioProps};
+pub use breadcrumb::{
+    Breadcrumb, BreadcrumbEllipsis, BreadcrumbEllipsisProps, BreadcrumbItem, BreadcrumbItemProps,
+    BreadcrumbLink, BreadcrumbLinkProps, BreadcrumbList, BreadcrumbListProps, BreadcrumbPage,
+    BreadcrumbPageProps, BreadcrumbProps, BreadcrumbSeparator, BreadcrumbSeparatorProps,
+};
+pub use kbd::{Kbd, KbdGroup, KbdGroupProps, KbdProps};
+pub use pagination::{
+    Pagination, PaginationContent, PaginationContentProps, PaginationEllipsis,
+    PaginationEllipsisProps, PaginationItem, PaginationItemProps, PaginationLink,
+    PaginationLinkProps, PaginationNext, PaginationNextProps, PaginationPrevious,
+    PaginationPreviousProps, PaginationProps,
+};
+pub use spinner::{Spinner, SpinnerProps};
+
+mod resizable;
+mod scroll_area;
+pub use resizable::{
+    ResizableHandle, ResizableHandleProps, ResizableOptions, ResizablePanel, ResizablePanelGroup,
+    ResizablePanelGroupProps, ResizablePanelProps, ResizableState,
+};
+pub use scroll_area::{ScrollArea, ScrollAreaProps, ScrollAxes};
+
+mod navigation_menu;
+pub use navigation_menu::{
+    NavigationMenu, NavigationMenuContent, NavigationMenuContentProps, NavigationMenuItem,
+    NavigationMenuItemProps, NavigationMenuLink, NavigationMenuLinkProps, NavigationMenuList,
+    NavigationMenuListProps, NavigationMenuProps, NavigationMenuTrigger,
+    NavigationMenuTriggerProps,
+};
+
+mod sidebar;
+pub use sidebar::{
+    Sidebar, SidebarCollapse, SidebarContent, SidebarContentProps, SidebarFooter,
+    SidebarFooterProps, SidebarGroup, SidebarGroupLabel, SidebarGroupLabelProps, SidebarGroupProps,
+    SidebarHeader, SidebarHeaderProps, SidebarInset, SidebarInsetProps, SidebarMenu,
+    SidebarMenuButton, SidebarMenuButtonProps, SidebarMenuItem, SidebarMenuItemProps,
+    SidebarMenuProps, SidebarOptions, SidebarProps, SidebarProvider, SidebarProviderProps,
+    SidebarSide, SidebarState, SidebarTrigger, SidebarTriggerProps,
+};
