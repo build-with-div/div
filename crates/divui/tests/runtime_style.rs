@@ -190,8 +190,12 @@ fn a_css_block_is_adopted_once_and_equal_blocks_are_one() {
     assert_ne!(*item.computed_style().unwrap().color(), blue());
 }
 
-/// After each `style.setProperty` and `style.removeProperty` of the capture,
-/// the element computes to what Chromium's resulting block computes to.
+/// Gap `style-attribute-after-setters`: assigning the `style` attribute
+/// replaces the whole block in Chromium. Div keeps what setters wrote.
+const BLOCK_GAPS: &[(&str, usize)] = &[("css_text", 2)];
+
+/// After each write of the capture, the element computes to what Chromium's
+/// resulting block computes to.
 #[test]
 fn run_time_writes_leave_the_block_chromium_leaves() {
     const ORACLE: &str =
@@ -205,6 +209,9 @@ fn run_time_writes_leave_the_block_chromium_leaves() {
         "invalid_is_ignored",
         "empty_removes",
         "keywords",
+        "important",
+        "css_text",
+        "attribute",
     ] {
         let document = Document::new(200, 100).unwrap();
         let [written, expected] = [(); 2].map(|()| {
@@ -214,9 +221,17 @@ fn run_time_writes_leave_the_block_chromium_leaves() {
         });
         let captured = &oracle["scenarios"][scenario];
         let steps = captured["steps"].as_array().unwrap();
-        for (step, record) in steps.iter().zip(captured["records"].as_array().unwrap()) {
+        let records = captured["records"].as_array().unwrap();
+        assert_eq!(steps.len(), records.len());
+        for (index, (step, record)) in steps.iter().zip(records).enumerate() {
+            let block = record["cssText"].as_str().unwrap();
             let word = |index: usize| step[index].as_str().unwrap();
             match word(0) {
+                // `set_style` has no priority argument. The block Chromium
+                // had after such a call comes from the attribute instead.
+                "set" if step.get(3).is_some() => written.set_attribute("style", block).unwrap(),
+                // `cssText = text` writes the attribute.
+                "text" | "attribute" => written.set_attribute("style", word(1)).unwrap(),
                 // Chromium ignores a bad value, which is an error here.
                 "set" => match written.set_style(word(1), word(2)) {
                     Ok(()) | Err(Error::InvalidStyle(_)) => {}
@@ -225,14 +240,54 @@ fn run_time_writes_leave_the_block_chromium_leaves() {
                 "remove" => assert!(written.remove_style(word(1)).unwrap()),
                 other => panic!("unknown step {other}"),
             }
-            let block = record["cssText"].as_str().unwrap();
             expected.set_attribute("style", block).unwrap();
-            assert!(
+            assert_eq!(
                 written.computed_style().unwrap() == expected.computed_style().unwrap(),
-                "{scenario} {step}: not the same as `{block}`"
+                !BLOCK_GAPS.contains(&(scenario, index)),
+                "{scenario} {step}: compared with `{block}`"
             );
             compared += 1;
         }
     }
-    assert_eq!(compared, 23);
+    assert_eq!(compared, 34);
+}
+
+/// Every setter edits the block of the `style` attribute, as the capture's
+/// `important` and `attribute` scenarios show for `setProperty`.
+#[test]
+fn every_setter_replaces_the_attributes_declaration() {
+    const TEXT: &str = "color: red !important; --x: 1 !important; width: 3px";
+    let document = Document::new(200, 100).unwrap();
+    let make = || {
+        let element = Element::create(&document, "div").unwrap();
+        document.body().append_child(&element).unwrap();
+        element.set_attribute("style", TEXT).unwrap();
+        element
+    };
+    let color = |element: &Element| *element.computed_style().unwrap().color();
+    let typed = make();
+    typed.set_color(blue()).unwrap();
+    assert_eq!(color(&typed), blue());
+    // Assigning the same text again restores the attribute's block.
+    typed.set_attribute("style", TEXT).unwrap();
+    assert_eq!(color(&typed), Color::RED);
+    // The setter's value did not change, and applies again.
+    typed.set_color(blue()).unwrap();
+    assert_eq!(color(&typed), blue());
+    let block = make();
+    block
+        .apply_style(&div::style! { color: rgb(0, 0, 255); width: 5px })
+        .unwrap();
+    assert_eq!(color(&block), blue());
+    assert_eq!(block.width().unwrap(), 5.0);
+    let custom = make();
+    custom.set_custom_property("--x", "2").unwrap();
+    assert_eq!(custom.custom_property("--x").unwrap().unwrap(), "2");
+    assert!(custom.remove_custom_property("--x").unwrap());
+    assert_eq!(custom.custom_property("--x").unwrap(), None);
+    // Nothing of the attribute comes back after a removal.
+    custom.set_style("width", "9px").unwrap();
+    assert!(custom.remove_style("width").unwrap());
+    assert!(custom.width().unwrap() > 9.0);
+    assert!(!custom.remove_style("width").unwrap());
 }

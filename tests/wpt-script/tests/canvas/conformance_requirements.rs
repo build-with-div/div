@@ -8,6 +8,7 @@ use div_wpt_script::runtime::*;
 #[rustfmt::skip]
 fn page_2d_conformance_requirements_basics() {
     let rt = Rt::new(Some("Canvas test: 2d.conformance.requirements.basics"));
+    rt.set_page_path("html/canvas/element/conformance-requirements/2d.conformance.requirements.basics.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -89,6 +90,7 @@ fn page_2d_conformance_requirements_basics() {
 #[rustfmt::skip]
 fn page_2d_conformance_requirements_delete() {
     let rt = Rt::new(Some("Canvas test: 2d.conformance.requirements.delete"));
+    rt.set_page_path("html/canvas/element/conformance-requirements/2d.conformance.requirements.delete.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -129,6 +131,7 @@ fn page_2d_conformance_requirements_delete() {
 #[rustfmt::skip]
 fn page_2d_conformance_requirements_drawings() {
     let rt = Rt::new(Some("Canvas test: 2d.conformance.requirements.drawings"));
+    rt.set_page_path("html/canvas/element/conformance-requirements/2d.conformance.requirements.drawings.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -166,6 +169,7 @@ fn page_2d_conformance_requirements_drawings() {
 #[rustfmt::skip]
 fn page_2d_conformance_requirements_missingargs() {
     let rt = Rt::new(Some("Canvas test: 2d.conformance.requirements.missingargs"));
+    rt.set_page_path("html/canvas/element/conformance-requirements/2d.conformance.requirements.missingargs.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);

@@ -867,8 +867,11 @@ impl Engine {
         // shares shorthand ownership/removal with setters, while its first
         // keyframe captures the current presentation before the source changes.
         let candidate = self.staged_authored_property(target, property, to)?;
-        let previous = candidate.map(|candidate| {
-            std::mem::replace(&mut self.slots[target.index as usize].authored, candidate)
+        let attribute = self.style_attribute_without(target, &[property], &[]);
+        let previous = (candidate.is_some() || attribute.is_some()).then(|| {
+            let candidate =
+                candidate.unwrap_or_else(|| self.slots[target.index as usize].authored.clone());
+            self.replace_inline_block(target, candidate, attribute)
         });
         match self.start_animation(
             target,
@@ -879,7 +882,7 @@ impl Engine {
             Ok(id) => Ok(id),
             Err(error) => {
                 if let Some(previous) = previous {
-                    self.slots[target.index as usize].authored = previous;
+                    self.restore_inline_block(target, previous);
                 }
                 Err(error)
             }

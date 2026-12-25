@@ -69,11 +69,25 @@ pub(crate) fn length_percentage(text: &str) -> Option<Length> {
 
 /// A `<length-percentage [0,∞]>`.
 pub(crate) fn non_negative(text: &str) -> Option<Length> {
-    length_percentage(text).and_then(|value| {
-        if value.is_calculated() {
-            Some(value.with_non_negative_calc())
+    length_percentage(text).and_then(|value| in_non_negative_range(text, value))
+}
+
+/// `value`, read from `text`, for a property whose range is `[0,∞]`. A math
+/// function below zero is zero, and any other negative value is invalid (CSS
+/// Values 4, section 10.12).
+pub(crate) fn in_non_negative_range(text: &str, value: Length) -> Option<Length> {
+    if value.is_calculated() {
+        return Some(value.with_non_negative_calc());
+    }
+    if value.value() >= 0.0 {
+        return Some(value);
+    }
+    let (name, _) = function(text)?;
+    crate::css_math::is_math_function(&name).then(|| {
+        if value.is_percent() {
+            Length::percent(0.0)
         } else {
-            (value.value() >= 0.0).then_some(value)
+            Length::px(0.0)
         }
     })
 }
@@ -185,5 +199,34 @@ pub(crate) fn position(
             }
         }
         _ => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::{parse_literal, LengthValue, StyleProperty, StyleValue};
+
+    #[test]
+    fn a_calculation_below_zero_is_zero_and_a_plain_length_invalid() {
+        use StyleProperty as P;
+        for property in [P::Width, P::MinHeight, P::MaxWidth, P::PaddingLeft] {
+            let read = |input| parse_literal(property, input).ok();
+            let zero = |value| Some(StyleValue::Length(value));
+            for input in ["calc(-10px)", "calc(1px * -infinity)", "min(-1px, 5px)"] {
+                assert_eq!(
+                    read(input),
+                    zero(LengthValue::px(0.0)),
+                    "{property:?} {input}"
+                );
+            }
+            assert_eq!(
+                read("calc(-10%)"),
+                zero(LengthValue::percent(0.0)),
+                "{property:?}"
+            );
+            for input in ["-10px", "-10%", "-1em"] {
+                assert_eq!(read(input), None, "{property:?} {input}");
+            }
+        }
     }
 }

@@ -40,6 +40,29 @@ fn page() -> (Document, Element) {
     (document, dialog)
 }
 
+/// The colour pinned Chromium draws at (150, 150) in a scene of
+/// `tools/qualification/capture_backdrop_pixels_oracle.py`.
+fn recorded(scene: &str) -> [u8; 3] {
+    const ORACLE: &str =
+        include_str!("../../../tests/fidelity/fixtures/backdrop-pixels-v1/chromium-linux.json");
+    let oracle: serde_json::Value = serde_json::from_str(ORACLE).unwrap();
+    [0, 1, 2].map(|index| {
+        let channel = &oracle["rgba_at_150_150"][scene][index];
+        channel.as_u64().unwrap().try_into().unwrap()
+    })
+}
+
+/// The red, green and blue of the pixel at (150, 150). `red` is a bitmap of
+/// the same kind that is pure red there: it shows whether red is first.
+fn rgb(bitmap: &Bitmap, red: &Bitmap) -> [u8; 3] {
+    let [first, green, third, _] = pixel(bitmap, 150, 150);
+    if pixel(red, 150, 150)[0] == 255 {
+        [first, green, third]
+    } else {
+        [third, green, first]
+    }
+}
+
 /// Red and blue swap between RGBA and BGRA; sort the colour channels.
 fn channels(pixel: [u8; 4]) -> [u8; 3] {
     let mut channels = [pixel[0], pixel[1], pixel[2]];
@@ -62,9 +85,7 @@ fn a_modal_dialog_paints_above_the_page_and_its_ancestors_opacity() {
     assert_eq!(channels(pixel(&bitmap, 50, 50)), [0, 0, 255]);
     // Outside the dialog its default backdrop, rgba(0, 0, 0, 0.1), dims
     // the red cover.
-    let dimmed = channels(pixel(&bitmap, 150, 150));
-    assert_eq!(dimmed[..2], [0, 0]);
-    assert!((229..=230).contains(&dimmed[2]), "{dimmed:?}");
+    assert_eq!(rgb(&bitmap, &before), recorded("default_over_red"));
     dialog.close(None).unwrap();
     let after = document.render_to_bitmap().unwrap();
     assert_eq!(
@@ -80,16 +101,12 @@ fn an_authored_backdrop_replaces_the_default() {
     dialog
         .set_backdrop_style(&div::style! { background-color: rgb(0, 0, 255); opacity: 0.5 })
         .unwrap();
+    let before = document.render_to_bitmap().unwrap();
     dialog.show_modal().unwrap();
     let backdrop = dialog.backdrop_style().unwrap().unwrap();
     assert_eq!(backdrop.opacity, 0.5);
     let bitmap = document.render_to_bitmap().unwrap();
-    let [low, mid, high] = channels(pixel(&bitmap, 150, 150));
-    assert_eq!(low, 0);
-    assert!(
-        (127..=128).contains(&mid) && (127..=128).contains(&high),
-        "{mid} {high}"
-    );
+    assert_eq!(rgb(&bitmap, &before), recorded("half_blue_over_red"));
 }
 
 /// An author-placed backdrop sits at its CSS position at any device scale,

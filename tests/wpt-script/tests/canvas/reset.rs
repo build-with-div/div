@@ -8,6 +8,7 @@ use div_wpt_script::runtime::*;
 #[rustfmt::skip]
 fn page_2d_reset_basic() {
     let rt = Rt::new(Some("Canvas test: 2d.reset.basic"));
+    rt.set_page_path("html/canvas/element/reset/2d.reset.basic.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -53,6 +54,7 @@ fn page_2d_reset_basic() {
 #[rustfmt::skip]
 fn page_2d_reset_state_direction() {
     let rt = Rt::new(Some("Canvas test: 2d.reset.state.direction"));
+    rt.set_page_path("html/canvas/element/reset/2d.reset.state.direction.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -94,6 +96,7 @@ fn page_2d_reset_state_direction() {
 #[rustfmt::skip]
 fn page_2d_reset_state_fill_style() {
     let rt = Rt::new(Some("Canvas test: 2d.reset.state.fill_style"));
+    rt.set_page_path("html/canvas/element/reset/2d.reset.state.fill_style.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -135,6 +138,7 @@ fn page_2d_reset_state_fill_style() {
 #[rustfmt::skip]
 fn page_2d_reset_state_filter() {
     let rt = Rt::new(Some("Canvas test: 2d.reset.state.filter"));
+    rt.set_page_path("html/canvas/element/reset/2d.reset.state.filter.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -176,6 +180,7 @@ fn page_2d_reset_state_filter() {
 #[rustfmt::skip]
 fn page_2d_reset_state_font() {
     let rt = Rt::new(Some("Canvas test: 2d.reset.state.font"));
+    rt.set_page_path("html/canvas/element/reset/2d.reset.state.font.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -217,6 +222,7 @@ fn page_2d_reset_state_font() {
 #[rustfmt::skip]
 fn page_2d_reset_state_font_kerning() {
     let rt = Rt::new(Some("Canvas test: 2d.reset.state.font_kerning"));
+    rt.set_page_path("html/canvas/element/reset/2d.reset.state.font_kerning.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -258,6 +264,7 @@ fn page_2d_reset_state_font_kerning() {
 #[rustfmt::skip]
 fn page_2d_reset_state_font_stretch() {
     let rt = Rt::new(Some("Canvas test: 2d.reset.state.font_stretch"));
+    rt.set_page_path("html/canvas/element/reset/2d.reset.state.font_stretch.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -299,6 +306,7 @@ fn page_2d_reset_state_font_stretch() {
 #[rustfmt::skip]
 fn page_2d_reset_state_font_variant_caps() {
     let rt = Rt::new(Some("Canvas test: 2d.reset.state.font_variant_caps"));
+    rt.set_page_path("html/canvas/element/reset/2d.reset.state.font_variant_caps.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -340,6 +348,7 @@ fn page_2d_reset_state_font_variant_caps() {
 #[rustfmt::skip]
 fn page_2d_reset_state_global_alpha() {
     let rt = Rt::new(Some("Canvas test: 2d.reset.state.global_alpha"));
+    rt.set_page_path("html/canvas/element/reset/2d.reset.state.global_alpha.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -381,6 +390,7 @@ fn page_2d_reset_state_global_alpha() {
 #[rustfmt::skip]
 fn page_2d_reset_state_global_composite_operation() {
     let rt = Rt::new(Some("Canvas test: 2d.reset.state.global_composite_operation"));
+    rt.set_page_path("html/canvas/element/reset/2d.reset.state.global_composite_operation.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -422,6 +432,7 @@ fn page_2d_reset_state_global_composite_operation() {
 #[rustfmt::skip]
 fn page_2d_reset_state_image_smoothing_enabled() {
     let rt = Rt::new(Some("Canvas test: 2d.reset.state.image_smoothing_enabled"));
+    rt.set_page_path("html/canvas/element/reset/2d.reset.state.image_smoothing_enabled.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -463,6 +474,7 @@ fn page_2d_reset_state_image_smoothing_enabled() {
 #[rustfmt::skip]
 fn page_2d_reset_state_image_smoothing_quality() {
     let rt = Rt::new(Some("Canvas test: 2d.reset.state.image_smoothing_quality"));
+    rt.set_page_path("html/canvas/element/reset/2d.reset.state.image_smoothing_quality.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -504,6 +516,7 @@ fn page_2d_reset_state_image_smoothing_quality() {
 #[rustfmt::skip]
 fn page_2d_reset_state_letter_spacing() {
     let rt = Rt::new(Some("Canvas test: 2d.reset.state.letter_spacing"));
+    rt.set_page_path("html/canvas/element/reset/2d.reset.state.letter_spacing.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -545,6 +558,7 @@ fn page_2d_reset_state_letter_spacing() {
 #[rustfmt::skip]
 fn page_2d_reset_state_line_cap() {
     let rt = Rt::new(Some("Canvas test: 2d.reset.state.line_cap"));
+    rt.set_page_path("html/canvas/element/reset/2d.reset.state.line_cap.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -586,6 +600,7 @@ fn page_2d_reset_state_line_cap() {
 #[rustfmt::skip]
 fn page_2d_reset_state_line_dash() {
     let rt = Rt::new(Some("Canvas test: 2d.reset.state.line_dash"));
+    rt.set_page_path("html/canvas/element/reset/2d.reset.state.line_dash.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -624,6 +639,7 @@ fn page_2d_reset_state_line_dash() {
 #[rustfmt::skip]
 fn page_2d_reset_state_line_dash_offset() {
     let rt = Rt::new(Some("Canvas test: 2d.reset.state.line_dash_offset"));
+    rt.set_page_path("html/canvas/element/reset/2d.reset.state.line_dash_offset.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -665,6 +681,7 @@ fn page_2d_reset_state_line_dash_offset() {
 #[rustfmt::skip]
 fn page_2d_reset_state_line_join() {
     let rt = Rt::new(Some("Canvas test: 2d.reset.state.line_join"));
+    rt.set_page_path("html/canvas/element/reset/2d.reset.state.line_join.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -706,6 +723,7 @@ fn page_2d_reset_state_line_join() {
 #[rustfmt::skip]
 fn page_2d_reset_state_line_width() {
     let rt = Rt::new(Some("Canvas test: 2d.reset.state.line_width"));
+    rt.set_page_path("html/canvas/element/reset/2d.reset.state.line_width.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -747,6 +765,7 @@ fn page_2d_reset_state_line_width() {
 #[rustfmt::skip]
 fn page_2d_reset_state_miter_limit() {
     let rt = Rt::new(Some("Canvas test: 2d.reset.state.miter_limit"));
+    rt.set_page_path("html/canvas/element/reset/2d.reset.state.miter_limit.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -788,6 +807,7 @@ fn page_2d_reset_state_miter_limit() {
 #[rustfmt::skip]
 fn page_2d_reset_state_shadow_blur() {
     let rt = Rt::new(Some("Canvas test: 2d.reset.state.shadow_blur"));
+    rt.set_page_path("html/canvas/element/reset/2d.reset.state.shadow_blur.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -829,6 +849,7 @@ fn page_2d_reset_state_shadow_blur() {
 #[rustfmt::skip]
 fn page_2d_reset_state_shadow_color() {
     let rt = Rt::new(Some("Canvas test: 2d.reset.state.shadow_color"));
+    rt.set_page_path("html/canvas/element/reset/2d.reset.state.shadow_color.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -870,6 +891,7 @@ fn page_2d_reset_state_shadow_color() {
 #[rustfmt::skip]
 fn page_2d_reset_state_shadow_offset_x() {
     let rt = Rt::new(Some("Canvas test: 2d.reset.state.shadow_offset_x"));
+    rt.set_page_path("html/canvas/element/reset/2d.reset.state.shadow_offset_x.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -911,6 +933,7 @@ fn page_2d_reset_state_shadow_offset_x() {
 #[rustfmt::skip]
 fn page_2d_reset_state_shadow_offset_y() {
     let rt = Rt::new(Some("Canvas test: 2d.reset.state.shadow_offset_y"));
+    rt.set_page_path("html/canvas/element/reset/2d.reset.state.shadow_offset_y.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -952,6 +975,7 @@ fn page_2d_reset_state_shadow_offset_y() {
 #[rustfmt::skip]
 fn page_2d_reset_state_stroke_style() {
     let rt = Rt::new(Some("Canvas test: 2d.reset.state.stroke_style"));
+    rt.set_page_path("html/canvas/element/reset/2d.reset.state.stroke_style.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -993,6 +1017,7 @@ fn page_2d_reset_state_stroke_style() {
 #[rustfmt::skip]
 fn page_2d_reset_state_text_align() {
     let rt = Rt::new(Some("Canvas test: 2d.reset.state.text_align"));
+    rt.set_page_path("html/canvas/element/reset/2d.reset.state.text_align.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1034,6 +1059,7 @@ fn page_2d_reset_state_text_align() {
 #[rustfmt::skip]
 fn page_2d_reset_state_text_baseline() {
     let rt = Rt::new(Some("Canvas test: 2d.reset.state.text_baseline"));
+    rt.set_page_path("html/canvas/element/reset/2d.reset.state.text_baseline.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1075,6 +1101,7 @@ fn page_2d_reset_state_text_baseline() {
 #[rustfmt::skip]
 fn page_2d_reset_state_text_rendering() {
     let rt = Rt::new(Some("Canvas test: 2d.reset.state.text_rendering"));
+    rt.set_page_path("html/canvas/element/reset/2d.reset.state.text_rendering.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1116,6 +1143,7 @@ fn page_2d_reset_state_text_rendering() {
 #[rustfmt::skip]
 fn page_2d_reset_state_transformation_matrix() {
     let rt = Rt::new(Some("Canvas test: 2d.reset.state.transformation_matrix"));
+    rt.set_page_path("html/canvas/element/reset/2d.reset.state.transformation_matrix.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);
@@ -1154,6 +1182,7 @@ fn page_2d_reset_state_transformation_matrix() {
 #[rustfmt::skip]
 fn page_2d_reset_state_word_spacing() {
     let rt = Rt::new(Some("Canvas test: 2d.reset.state.word_spacing"));
+    rt.set_page_path("html/canvas/element/reset/2d.reset.state.word_spacing.html");
     let result = rt.run_page(|rt| {
         let this_ = Value::Host(Host::Window);
         let v_t = cell(Value::Undefined);

@@ -10,6 +10,7 @@ mod browser_controls;
 mod canvas_element;
 mod client_geometry;
 mod compositor_scene;
+mod container_queries;
 mod contextual_values;
 mod control_geometry;
 mod css_animations;
@@ -425,6 +426,10 @@ struct HitEntry {
     width: f32,
     height: f32,
     clips: Vec<HitClip>,
+    /// Whether the box itself takes the hit; the shapes of an outer `svg`
+    /// may take one where it does not.
+    takes_hits: bool,
+    outer_svg: bool,
 }
 
 #[derive(Debug, Clone, Copy, Default)]
@@ -1791,6 +1796,9 @@ impl Engine {
         let attributes = &mut self.document.node_mut(node).attributes;
         if attributes.get_ns(namespace, name) == Some(&value) {
             if namespace == AttributeNamespace::None {
+                if name == "style" && self.style_attribute_is_rewritten(handle) {
+                    self.sync_style_attribute(handle, node, Some(&value))?;
+                }
                 // Assigning a canvas's current size still resets its bitmap.
                 self.canvas_size_attribute_assigned(node, name);
             }
@@ -1959,13 +1967,16 @@ impl Engine {
         let old_transform = (property == StyleProperty::Transform).then(|| {
             div_style::value_from_computed(self.document.node(node).computed_style(), property)
         });
-        let Some(candidate) = self.staged_authored_property(handle, property, value)? else {
+        let staged = self.staged_authored_property(handle, property, value)?;
+        let attribute = self.style_attribute_without(handle, &[property], &[]);
+        if staged.is_none() && attribute.is_none() {
             return Ok(());
-        };
-        let previous =
-            std::mem::replace(&mut self.slots[handle.index as usize].authored, candidate);
+        }
+        let candidate =
+            staged.unwrap_or_else(|| self.slots[handle.index as usize].authored.clone());
+        let previous = self.replace_inline_block(handle, candidate, attribute);
         if let Err(error) = self.refresh_inherited_styles(node) {
-            self.slots[handle.index as usize].authored = previous;
+            self.restore_inline_block(handle, previous);
             return Err(error);
         }
         if old_transform.as_ref().is_some_and(|old| {
@@ -1979,7 +1990,8 @@ impl Engine {
         Ok(())
     }
 
-    /// Remove the authored canonical longhands represented by `property`.
+    /// Remove the authored canonical longhands represented by `property`, the
+    /// `style` attribute's included.
     /// Constructor defaults and explicit snapshot source inputs remain. A
     /// removed part of an older shorthand does not revive on recomposition.
     /// Returns false without work if no live declaration owns these fields.
@@ -1990,16 +2002,16 @@ impl Engine {
     ) -> Result<bool, EngineError> {
         let node = self.resolve(handle)?;
         let mut candidate = self.slots[handle.index as usize].authored.clone();
-        if !candidate.remove(property) {
+        let attribute = self.style_attribute_without(handle, &[property], &[]);
+        if !candidate.remove(property) && attribute.is_none() {
             return Ok(false);
         }
         let old_transform = (property == StyleProperty::Transform).then(|| {
             div_style::value_from_computed(self.document.node(node).computed_style(), property)
         });
-        let previous =
-            std::mem::replace(&mut self.slots[handle.index as usize].authored, candidate);
+        let previous = self.replace_inline_block(handle, candidate, attribute);
         if let Err(error) = self.refresh_inherited_styles(node) {
-            self.slots[handle.index as usize].authored = previous;
+            self.restore_inline_block(handle, previous);
             return Err(error);
         }
         if !old_transform.as_ref().is_some_and(|old| {
@@ -2226,17 +2238,81 @@ impl Engine {
     /// Compute native declarations once for ordinary and pseudo styles.
     fn resolve_native_declarations(
         &self,
-        mut style: ComputedStyle,
+        style: ComputedStyle,
         declarations: &AuthoredStyleDeclarations,
         parent: &ComputedStyle,
         root_font: f32,
         viewport: (f32, f32),
         is_root: bool,
     ) -> Result<ComputedStyle, EngineError> {
+        let context = |style: &ComputedStyle, root_font_size, metrics| {
+            let metrics: div_style::FontRelativeLengthMetrics = metrics;
+            div_style::math::MathResolver {
+                font_size: style.font_size,
+                root_font_size,
+                viewport,
+                ch: metrics.ch,
+                ex: metrics.ex,
+                lh: metrics.lh,
+            }
+        };
+        let mut lengths = context(
+            parent,
+            root_font,
+            div_style::FontRelativeLengthMetrics {
+                ch: 0.0,
+                ex: 0.0,
+                lh: 0.0,
+            },
+        );
+        if custom_properties::reads_font(declarations, &self.rule_set.registered) {
+            // Lengths in a registered custom property are relative to the
+            // element's own font, which its other declarations give.
+            lengths = context(parent, root_font, self.native_font_length_metrics(parent));
+            let font = self.resolve_native_declarations_with(
+                style.clone(),
+                declarations,
+                parent,
+                root_font,
+                viewport,
+                is_root,
+                &lengths,
+            )?;
+            let root_font = if is_root { font.font_size } else { root_font };
+            lengths = context(&font, root_font, self.native_font_length_metrics(&font));
+        }
+        self.resolve_native_declarations_with(
+            style,
+            declarations,
+            parent,
+            root_font,
+            viewport,
+            is_root,
+            &lengths,
+        )
+    }
+
+    /// `lengths` is what lengths in registered custom properties are
+    /// relative to.
+    #[allow(clippy::too_many_arguments)]
+    fn resolve_native_declarations_with(
+        &self,
+        mut style: ComputedStyle,
+        declarations: &AuthoredStyleDeclarations,
+        parent: &ComputedStyle,
+        root_font: f32,
+        viewport: (f32, f32),
+        is_root: bool,
+        lengths: &div_style::math::MathResolver,
+    ) -> Result<ComputedStyle, EngineError> {
         // Custom properties and `var()` first (RFC 0014 step 4), then the
         // CSS-wide keywords, whose fields no other live declaration owns.
-        let (custom, substituted) =
-            custom_properties::substitute(declarations, &parent.custom_properties);
+        let (custom, substituted) = custom_properties::substitute(
+            declarations,
+            &parent.custom_properties,
+            &self.rule_set.registered,
+            lengths,
+        );
         let (substituted, font_rule) = self.font_defaults(substituted, parent);
         style.update_derived(|fields| {
             fields.custom_properties = custom;
@@ -3395,6 +3471,7 @@ impl Engine {
         self.synchronize_font_collection()?;
         self.apply_pending_selector_restyle()?;
         self.sync_generated_boxes()?;
+        self.settle_container_queries()?;
         self.update_css_animations()?;
         self.load_css_images();
         if let Some(phase) = phase {
@@ -3644,9 +3721,23 @@ impl Engine {
         let (x, y) = self.device_point(x, y);
         for entry in self.hit_test.iter().rev() {
             let (local_x, local_y) = entry.world_to_local.project_point(x, y);
-            if rounded_rect_contains(local_x, local_y, entry.width, entry.height, [(0.0, 0.0); 4])
-                && entry.clips.iter().all(|clip| clip.contains(x, y))
-            {
+            let hits_box = entry.takes_hits
+                && rounded_rect_contains(
+                    local_x,
+                    local_y,
+                    entry.width,
+                    entry.height,
+                    [(0.0, 0.0); 4],
+                );
+            if (hits_box || entry.outer_svg) && entry.clips.iter().all(|clip| clip.contains(x, y)) {
+                let shape = if entry.outer_svg {
+                    self.svg_descendant_at(entry.node, local_x, local_y)
+                } else {
+                    None
+                };
+                if !hits_box && shape.is_none() {
+                    continue;
+                }
                 let Some(&index) = self.node_slots.get(&self.authored_owner(entry.node)) else {
                     continue;
                 };
@@ -3668,7 +3759,6 @@ impl Engine {
                 if self.is_inert(handle) {
                     continue;
                 }
-                let shape = self.svg_descendant_at(entry.node, local_x, local_y);
                 return Ok(Some(shape.unwrap_or(handle)));
             }
         }
@@ -3685,7 +3775,12 @@ impl Engine {
         }
         self.update()?;
         let rects = self.fragment_rects.get(&node).into_iter().flatten();
-        Ok(rects.map(|rect| self.css_rect(*rect)).collect())
+        let shape = self.svg_descendant_rect(node);
+        Ok(rects
+            .copied()
+            .chain(shape)
+            .map(|rect| self.css_rect(rect))
+            .collect())
     }
 
     /// Bounds of all nonempty border-box fragments. If every fragment is
@@ -3745,7 +3840,9 @@ impl Engine {
 
     /// [`Self::bounds`] in the layout's device pixels.
     fn node_bounds(&self, node: NodeId) -> Option<SceneRect> {
-        let rects = self.fragment_rects.get(&node)?;
+        let Some(rects) = self.fragment_rects.get(&node) else {
+            return self.svg_descendant_rect(node);
+        };
         let bounds = rects
             .iter()
             .copied()
@@ -3998,10 +4095,16 @@ impl Engine {
                         region: Some(region),
                     });
                 }
-                let pointer_eligible = subtree_hittable
-                    && owns_box
+                let outer_svg = owns_box
+                    && document
+                        .node(fragment.node_id)
+                        .replaced
+                        .as_ref()
+                        .is_some_and(|content| content.resource == ReplacedResourceKind::InlineSvg);
+                let takes_hits = owns_box
                     && style.visibility == div_style::Visibility::Visible
                     && style.pointer_events == div_style::PointerEvents::Auto;
+                let pointer_eligible = subtree_hittable && (takes_hits || outer_svg);
                 if let Some(world_to_local) = world_to_local
                     .filter(|_| pointer_eligible && box_width > 0.0 && box_height > 0.0)
                 {
@@ -4011,6 +4114,8 @@ impl Engine {
                         width: box_width,
                         height: box_height,
                         clips: own_clips.clone(),
+                        takes_hits,
+                        outer_svg,
                     });
                 }
                 // CSS overflow uses the final layout policy, including table,
