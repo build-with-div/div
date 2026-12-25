@@ -20,3 +20,15 @@ pub fn copy_button(text: String) -> ViewNode {
 pub fn pasted() -> String {
     clipboard::read_text().unwrap_or_default()
 }
+
+#[test]
+fn the_button_copies_text_to_the_headless_clipboard() {
+    use div::testing::TestApp;
+
+    let mut app =
+        TestApp::new(LogicalSize::new(180.0, 80.0)).mount(|| copy_button("A note".into()));
+    assert_eq!(pasted(), "");
+    app.click(&app.by_text("Copy"));
+    assert_eq!(pasted(), "A note");
+    assert!(app.find_text("Copied").is_some());
+}
