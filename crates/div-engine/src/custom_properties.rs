@@ -20,8 +20,9 @@ use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
 
 use div_style::{
-    parse_substituted, AuthoredStyleContribution, AuthoredStyleDeclarations, CssWideKeyword,
-    CustomProperties, CustomValue, StyleValue, UnparsedValue,
+    expand_substituted, parse_substituted, AuthoredStyleContribution, AuthoredStyleDeclarations,
+    CssWideKeyword, CustomProperties, CustomValue, Longhands, StyleProperty, StyleValue,
+    UnparsedValue,
 };
 
 /// Whether `value` is resolved only when the style is computed: a CSS-wide
@@ -70,29 +71,50 @@ pub(crate) fn substitute<'a>(
     {
         return (custom, Cow::Borrowed(contributions));
     }
+    let mut expansions = Vec::new();
     let substituted = contributions
         .iter()
         .map(|contribution| match contribution.value() {
-            StyleValue::Unparsed(value) => {
-                contribution.with_value(typed(contribution, value, &custom))
-            }
+            StyleValue::Unparsed(value) => contribution.with_value(typed(
+                contribution.property(),
+                value,
+                &custom,
+                &mut expansions,
+            )),
             _ => contribution.clone(),
         })
         .collect();
     (custom, Cow::Owned(substituted))
 }
 
-fn typed(
-    contribution: &AuthoredStyleContribution,
-    value: &UnparsedValue,
+/// `expansions` keeps what each of the element's shorthands expanded to: the
+/// same text pends on every longhand, and is expanded once.
+fn typed<'a>(
+    property: StyleProperty,
+    value: &'a UnparsedValue,
     custom: &CustomProperties,
+    expansions: &mut Vec<(&'a UnparsedValue, Option<Longhands>)>,
 ) -> StyleValue {
-    value
-        .substitute(&mut |name| custom.get_shared(name))
-        .and_then(|text| {
-            parse_substituted(contribution.property(), value.shorthand(), text.as_str()).ok()
-        })
-        .unwrap_or(StyleValue::Wide(CssWideKeyword::Unset))
+    let substitute = || value.substitute(&mut |name| custom.get_shared(name));
+    let typed = match value.shorthand() {
+        None => substitute().and_then(|text| parse_substituted(property, text.as_str()).ok()),
+        Some(shorthand) => {
+            let known = expansions.iter().position(|(other, _)| *other == value);
+            let index = known.unwrap_or_else(|| {
+                let expansion =
+                    substitute().and_then(|text| expand_substituted(shorthand, text.as_str()).ok());
+                expansions.push((value, expansion));
+                expansions.len() - 1
+            });
+            expansions[index].1.as_ref().and_then(|longhands| {
+                longhands
+                    .iter()
+                    .find(|(longhand, _)| *longhand == property)
+                    .map(|(_, value)| value.clone())
+            })
+        }
+    };
+    typed.unwrap_or(StyleValue::Wide(CssWideKeyword::Unset))
 }
 
 struct Resolver<'a> {
@@ -133,5 +155,52 @@ impl Resolver<'_> {
         };
         self.done.insert(name.to_owned(), result.clone());
         result
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use div_style::Shorthand;
+
+    #[test]
+    fn a_shorthand_with_var_is_expanded_once_for_all_its_longhands() {
+        let custom = CustomProperties::default();
+        let pending = |shorthand: Shorthand, text| {
+            let value = UnparsedValue::parse(text).unwrap().in_shorthand(shorthand);
+            // Each longhand has its own copy, as `style!` constructs it.
+            vec![value; shorthand.longhands().len()]
+        };
+        let cases = [
+            (Shorthand::Border, "var(--a, 2px) solid", "2px solid"),
+            (Shorthand::BorderTop, "var(--a, 2px) solid", "2px solid"),
+            (Shorthand::Margin, "var(--a, 1px) 2px", "1px 2px"),
+        ];
+        let values: Vec<_> = cases.iter().map(|case| pending(case.0, case.1)).collect();
+        let invalid = pending(Shorthand::Margin, "var(--a)");
+        let mut expansions = Vec::new();
+        for ((shorthand, _, text), values) in cases.iter().zip(&values) {
+            let typed: Vec<_> = shorthand
+                .longhands()
+                .iter()
+                .zip(values)
+                .map(|(&property, value)| {
+                    (property, typed(property, value, &custom, &mut expansions))
+                })
+                .collect();
+            let mut direct = shorthand.expand(text).unwrap();
+            direct.sort_by_key(|(property, _)| {
+                shorthand.longhands().iter().position(|one| one == property)
+            });
+            assert_eq!(typed, direct);
+        }
+        assert_eq!(expansions.len(), cases.len());
+        for (&property, value) in Shorthand::Margin.longhands().iter().zip(&invalid) {
+            assert_eq!(
+                typed(property, value, &custom, &mut expansions),
+                StyleValue::Wide(CssWideKeyword::Unset)
+            );
+        }
+        assert_eq!(expansions.len(), cases.len() + 1);
     }
 }

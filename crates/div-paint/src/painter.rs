@@ -7349,8 +7349,8 @@ fn outline_coverage_key(
         outer: [
             (abs_offset.left.round() - expand).raw(),
             (abs_offset.top.round() - expand).raw(),
-            (abs_offset.left + fragment.size.width).round().raw() + expand.raw(),
-            (abs_offset.top + fragment.size.height).round().raw() + expand.raw(),
+            ((abs_offset.left + fragment.size.width).round() + expand).raw(),
+            ((abs_offset.top + fragment.size.height).round() + expand).raw(),
         ],
         color: [
             (color.a * 255.0) as u8,

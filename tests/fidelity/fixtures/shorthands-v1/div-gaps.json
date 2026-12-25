@@ -145,9 +145,57 @@
      "1px solid hsl(0 100% 50%)"
     ]
    }
+  },
+  {
+   "reason": "Div has no `dvw`, `dvh`, `svw`, `svh`, `lvw`, `lvh`, `vi`, `vb` (and their `d`, `s` and `l` forms), `cap`, `ic`, `rcap`, `rch`, `rex`, `ric`, `rlh` or container units.",
+   "cases": {
+    "margin": [
+     "1dvh",
+     "1cqw 1vi"
+    ]
+   }
   }
  ],
  "computed": [
+  {
+   "reason": "Div has no properties for the position, size, repeat and origin of a layer. They are checked and dropped; without an image they have no effect.",
+   "cases": {
+    "background": [
+     "red no-repeat",
+     "center red",
+     "left 10px top 5px red",
+     "red 0 0 / cover",
+     "red center / 10px auto",
+     "red center/contain no-repeat fixed",
+     "red border-box content-box",
+     "red content-box padding-box",
+     "red repeat-x",
+     "red repeat no-repeat",
+     "0",
+     "red text border-box",
+     "red border-box text",
+     "red left 10px",
+     "red 10px top",
+     "red top center",
+     "red left 10px top",
+     "red center top 5px",
+     "red 10px / cover",
+     "red 0 0 / auto auto",
+     "red space round",
+     "red round"
+    ]
+   }
+  },
+  {
+   "reason": "Div keeps the last layer of `background-attachment` and `background-clip` only, and has no properties for the other lists.",
+   "cases": {
+    "background": [
+     "none, red",
+     "none, none fixed content-box red",
+     "none, none"
+    ]
+   }
+  },
   {
    "reason": "Chrome computes a `visible` or `clip` axis beside a scrollable one to `auto` or `hidden`; Div keeps the specified keyword.",
    "cases": {
@@ -197,11 +245,12 @@
    }
   },
   {
-   "reason": "A line width longhand still takes a number without a unit, because Div's user-agent sheet for `<dialog>` has one; no shorthand does.",
+   "reason": "A line width longhand still takes a number without a unit, because Div's user-agent sheet for `<dialog>` and the borders of `div-components` have one; no shorthand does.",
    "cases": {
     "block": [
      "border-top-width: 5; border-top-style: solid",
-     "outline-width: 5"
+     "outline-width: 5",
+     "column-rule-width: 7"
     ]
    }
   }

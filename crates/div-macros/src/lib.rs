@@ -80,6 +80,13 @@ pub fn view(input: TokenStream) -> TokenStream {
 /// nothing is parsed at run time. An unknown property or an invalid value is
 /// a compile error.
 ///
+/// A shorthand such as `margin`, `flex` or `border` expands into its
+/// longhands, and resets those the value does not mention to their initial
+/// values. As in CSS, a later declaration of a longhand wins over an earlier
+/// one, whichever shorthand it came from. `div::typed_style::Shorthand` lists
+/// the shorthands; `tests/fidelity/fixtures/shorthands-v1/div-gaps.json` in
+/// Div's repository lists the values Chrome reads otherwise.
+///
 /// ```ignore
 /// let card = style! { display: flex; justify-content: space-between; padding: 8px 16px };
 /// element.apply_style(&card)?;
@@ -98,7 +105,8 @@ pub fn style(input: TokenStream) -> TokenStream {
 /// CSS style rules compiled to a typed `div::typed_style::stylesheet::StyleSheet`.
 ///
 /// Selectors and values are parsed at compile time, with the same grammar as
-/// `style!`, and emitted as constructors, so nothing is parsed at run time.
+/// `style!` (shorthands included), and emitted as constructors, so nothing is
+/// parsed at run time.
 /// The macro defines a module holding the sheet, as `SHEET`, and a `classes`
 /// module with one `ClassId` per class the selectors use.
 /// An unknown property, an invalid value, an unsupported selector or

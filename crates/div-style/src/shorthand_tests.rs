@@ -1,6 +1,6 @@
 use super::*;
 use crate::declaration_block::parse_declaration_block;
-use crate::{parse_substituted, LengthValue};
+use crate::{expand_substituted, LengthValue};
 
 fn expanded(text: &str) -> Vec<(StyleProperty, StyleValue)> {
     parse_declaration_block(text)
@@ -51,18 +51,16 @@ fn var_pends_on_every_longhand_with_its_shorthand() {
         assert_eq!(value.shorthand(), Some(Shorthand::Margin));
         assert_eq!(value.as_str(), "var(--a) 2px");
     }
-    let part = |property, text| parse_substituted(property, Some(Shorthand::Margin), text);
+    let expand = |text| expand_substituted(Shorthand::Margin, text);
+    assert_eq!(expand("1px 2px"), Ok(expanded("margin: 1px 2px")));
     assert_eq!(
-        part(StyleProperty::MarginLeft, "1px 2px"),
-        Ok(LengthValue::px(2.0).into())
+        expand("1px /**/ 2px").unwrap()[3],
+        (StyleProperty::MarginLeft, LengthValue::px(2.0).into())
     );
-    assert_eq!(
-        part(StyleProperty::MarginLeft, "inherit"),
-        Ok(StyleValue::Wide(CssWideKeyword::Inherit))
-    );
+    assert_eq!(expand(" inherit "), Ok(expanded("margin: inherit")));
     // One invalid part leaves no longhand with a value.
-    assert!(part(StyleProperty::MarginTop, "1px 2px nonsense").is_err());
-    assert!(part(StyleProperty::PaddingTop, "1px").is_err());
+    assert!(expand("1px 2px nonsense").is_err());
+    assert!(expand("").is_err());
 }
 
 #[test]
@@ -103,5 +101,12 @@ fn list_style_type_is_the_longhand_of_list_style() {
 fn line_widths_snap_down_and_never_vanish() {
     for (width, computed) in [(0.0, 0), (0.01, 1), (0.99, 1), (1.99, 1), (2.5, 2)] {
         assert_eq!(border_literal::snap_line_width(width), computed, "{width}");
+    }
+    for width in [33_554_432.0, 1e8, 2_147_483_600.0, f32::MAX] {
+        assert_eq!(
+            border_literal::snap_line_width(width),
+            33_554_431,
+            "{width}"
+        );
     }
 }

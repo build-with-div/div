@@ -24,8 +24,9 @@ pub(crate) fn is_line_width(property: StyleProperty) -> bool {
 pub(crate) fn literal(property: StyleProperty, input: &str) -> Option<Option<StyleValue>> {
     if is_line_width(property) {
         // Chrome rejects a bare number, but Div's user-agent sheet for
-        // `<dialog>` still has one, so the longhands alone keep taking it.
-        // No shorthand does (see `is_bare_width`).
+        // `<dialog>` and the borders of `div-components` still have one, so
+        // the longhands alone keep taking it. No shorthand does (see
+        // `is_bare_width`).
         let bare = || input.parse().ok().filter(|width: &i32| *width >= 0);
         return Some(
             line_width(input)
@@ -55,12 +56,13 @@ fn line_width(input: &str) -> Option<LengthValue> {
 
 /// The computed value of a line width: a width between zero and one pixel is
 /// one pixel, and any other is rounded down (CSS Values 4, "snap a length as
-/// a border width").
+/// a border width"). As in Chrome, none is wider than layout can measure.
 pub(crate) fn snap_line_width(width: f32) -> i32 {
+    const WIDEST: i32 = i32::MAX / 64;
     if width > 0.0 && width < 1.0 {
         1
     } else {
-        width as i32
+        (width as i32).min(WIDEST)
     }
 }
 

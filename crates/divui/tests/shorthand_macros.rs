@@ -141,7 +141,15 @@ fn view_style_attributes_expand_shorthands() {
     let mut app =
         HeadlessApp::new(ViewportMetrics::from_logical_size(64.0, 64.0, 1.0).unwrap()).unwrap();
     app.mount(|| {
-        view! { <div style:flex="2 0 5px" style:border="1px dashed" style:border-left="0" /> }
+        view! {
+            <div
+                style:flex="2 0 5px"
+                style:border="1px dashed"
+                style:border-left="0"
+                style:margin="1in"
+                style:list-style-type="none"
+            />
+        }
     })
     .unwrap();
     let element = app.document().body().first_child().unwrap().unwrap();
@@ -152,4 +160,29 @@ fn view_style_attributes_expand_shorthands() {
         (style.effective_border_top(), style.effective_border_left()),
         (1, 0)
     );
+    assert_eq!(style.margin_top.value(), 96.0);
+    assert_eq!(style.list_style_type, ListStyleType::None);
+}
+
+/// CSS text can ask for any width; painting it must not overflow.
+#[test]
+fn huge_line_widths_paint() {
+    let document = Document::new(64, 64).unwrap();
+    let element = Element::create(&document, "div").unwrap();
+    document.body().append_child(&element).unwrap();
+    for text in [
+        "outline: 1e8px solid",
+        "outline: 1e10px solid",
+        "outline: 2147483647px solid",
+        "outline-style: solid; outline-width: 2147483647",
+        "border: 1e8px solid",
+        "border-left: 1e10px dashed",
+        "width: 50px; border-radius: 5px; border: 1e8px solid; outline: 1e8px solid",
+        "columns: 2; column-rule: 1e8px solid; height: 10px",
+    ] {
+        element.set_attribute("style", text).unwrap();
+        document
+            .render_to_bitmap()
+            .unwrap_or_else(|error| panic!("{text}: {error}"));
+    }
 }
