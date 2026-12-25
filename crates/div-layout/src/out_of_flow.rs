@@ -290,6 +290,14 @@ pub(crate) fn layout_out_of_flow_children_with_layout(
 }
 
 /// Layout a single out-of-flow child.
+/// Whether `container` holds the out-of-flow box `candidate` it would
+/// capture. A top-layer box's containing block is the viewport's (CSS
+/// Position 4, "Top Layer"), whatever its ancestors establish, so only the
+/// root holds it.
+pub(crate) fn held_by(doc: &dyn LayoutDocument, container: NodeId, candidate: NodeId) -> bool {
+    container == doc.root() || !doc.source_document().is_in_top_layer(candidate)
+}
+
 fn layout_out_of_flow_child(doc: &dyn LayoutDocument, candidate: &OutOfFlowCandidate) -> Fragment {
     let fragment = layout_out_of_flow_child_with_gutter(doc, candidate, LayoutUnit::zero());
     let gutter = auto_scrollbar_width(doc, candidate, &fragment);
