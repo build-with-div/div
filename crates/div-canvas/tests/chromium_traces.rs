@@ -100,15 +100,6 @@ fn fixture_image(file: &str) -> Option<Vec<u8>> {
 /// Traces with no capture yet on one platform: named gaps, reported and not
 /// compared there. An entry fails once that capture exists.
 const AWAITING_CAPTURE: &[(&str, &str)] = &[
-    ("windows", "draw-image-basic"),
-    ("windows", "draw-image-canvas"),
-    ("windows", "draw-image-quality"),
-    ("windows", "draw-image-shadow"),
-    ("windows", "draw-image-transform"),
-    ("windows", "gradient-conic-more"),
-    ("windows", "pattern-basic"),
-    ("windows", "pattern-sources"),
-    ("windows", "text-kerning-spacing"),
 ];
 
 /// Canvases (`trace.canvas`) and observations (`trace#index`) known to
@@ -125,6 +116,8 @@ const KNOWN_GAPS: &[(&str, &str, &str)] = &[
     ),
     ("linux", "draw-image-shadow.s", DROP_SHADOW_LAYER),
     ("linux", "pattern-sources.psh", DROP_SHADOW_LAYER),
+    ("windows", "draw-image-shadow.s", DROP_SHADOW_LAYER),
+    ("windows", "pattern-sources.psh", DROP_SHADOW_LAYER),
     (
         "linux",
         "text-kerning-spacing.spaced-scaled",
@@ -138,11 +131,17 @@ const KNOWN_GAPS: &[(&str, &str, &str)] = &[
     ("linux", "gradient-conic-more.rgb-oklab", OKLAB_STOPS),
     ("linux", "gradient-conic-more.srgb-oklab", OKLAB_STOPS),
     ("linux", "gradient-conic-more.wide-gamut", OKLAB_STOPS),
+    ("windows", "gradient-conic-more.css-colors", OKLAB_STOPS),
+    ("windows", "gradient-conic-more.hsl-oklab", OKLAB_STOPS),
+    ("windows", "gradient-conic-more.rgb-oklab", OKLAB_STOPS),
+    ("windows", "gradient-conic-more.srgb-oklab", OKLAB_STOPS),
+    ("windows", "gradient-conic-more.wide-gamut", OKLAB_STOPS),
 ];
 
 /// A conic gradient interpolated in OKLab (a stop that is not legacy sRGB):
-/// 1 to 6 of 1536 pixels differ by 1 in one channel (`css-colors` 3,
-/// `hsl-oklab` 5, `rgb-oklab` 6, `srgb-oklab` 5, `wide-gamut` 1). The stops'
+/// 1 to 7 of 1536 pixels differ by 1 in one channel (Linux: `css-colors` 3,
+/// `hsl-oklab` 5, `rgb-oklab` 6, `srgb-oklab` 5, `wide-gamut` 1; Windows:
+/// 1, 5, 7, 5 and 1). The stops'
 /// colours and offsets match (the same canvases with legacy stops are
 /// identical); Div hands Skia each stop as unclamped sRGB floats, converted
 /// from the stop's own space in double precision. Cause not isolated;
