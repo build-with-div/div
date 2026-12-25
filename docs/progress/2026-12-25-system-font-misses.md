@@ -7,6 +7,9 @@
 - Reproduce the short headless profile with `test -p chart-dashboard system_font_frame_times -- --ignored --nocapture`. The diagnostic run also timed shaping and raster separately and counted backend family and character-fallback calls.
 - Unit tests cover repeated misses, bounded eviction, explicit clearing, collection ownership, and registering a formerly missing family. Before merging `next`, Windows passed 820 `div-text` font/fallback and unit tests (one existing ignore); Linux passed `style_fixes_oracle`, `text_control_oracle`, and `text_selection_oracle` (10 tests).
 
+- After merging `next` at `99bf5dde`, Linux passed 822 `div-text` tests, the same three oracle targets, and `font_face_rule` plus `native_font_source_metadata` (7 more tests). The chart fresh-drawing test passed in 73.01 s on Linux and 50.29 s on Windows (debug). Windows `check -p div-text -p chart-dashboard` passed.
+- Subset check versus `99bf5dde`: `--test wpt/css_sizing/*min-content* --scale 1` gave 21 exact, no differences or errors on either revision. No full census was run.
+
 ## Sources
 
 Original work.
