@@ -2692,7 +2692,7 @@ pub(crate) fn grid_layout_contents(
         let margins = resolve_margins(child_style, content_inline);
         let logical_margins = margins.to_logical(writing_direction);
         let child_logical_box = crate::ResolvedLogicalBox::from_style(child_style);
-        let normal_uses_start = doc.node(item.node_id).tag == ElementTag::Image
+        let normal_uses_start = doc.node(item.node_id).is_image_box()
             || doc.node(item.node_id).replaced.is_some()
             || child_style.aspect_ratio.is_some();
         let justify = resolved_self_alignment(
