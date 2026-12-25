@@ -12,6 +12,9 @@ use div_style::{
 };
 use div_text::{Font, FontDescription, TextDirection, TextShaper};
 
+#[path = "support/device_pixel_boxes.rs"]
+mod recorded;
+
 struct TextContainers {
     boxes: [NodeHandle; 3],
     texts: [NodeHandle; 3],
@@ -749,11 +752,12 @@ fn native_wbr_keeps_max_line_and_splits_min_content_even_under_nowrap() {
                 .into(),
             )
             .unwrap();
-        for (control, expected_min, expected_max) in [
-            (None, 100.0, 100.0),
-            (Some(ElementTag::WordBreak), 60.0, 100.0),
-            (Some(ElementTag::Break), 60.0, 60.0),
+        for (control, case) in [
+            (None, "plain"),
+            (Some(ElementTag::WordBreak), "wbr"),
+            (Some(ElementTag::Break), "br"),
         ] {
+            let expected = |width| recorded::bounds(scale, "inline", &format!("{case}_{width}"))[2];
             let host = engine.create_native_element(ElementTag::Span).unwrap();
             engine
                 .set_property(host, StyleProperty::Display, Display::InlineBlock.into())
@@ -779,8 +783,8 @@ fn native_wbr_keeps_max_line_and_splits_min_content_even_under_nowrap() {
                 engine.append_child(host, atomic).unwrap();
             }
             for (width, expected) in [
-                (Length::min_content(), expected_min),
-                (Length::max_content(), expected_max),
+                (Length::min_content(), expected("min")),
+                (Length::max_content(), expected("max")),
             ] {
                 engine
                     .set_property(
