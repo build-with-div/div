@@ -11,16 +11,15 @@ use std::collections::{HashMap, HashSet};
 
 use div_dom::{Document, ElementTag, NodeId};
 use div_geometry::{
-    BoxStrut, LayoutUnit, LengthType, LogicalOffset, LogicalSize, PhysicalSize,
+    BoxStrut, LayoutUnit, Length, LengthType, LogicalOffset, LogicalSize, PhysicalSize,
     WritingModeConverter, INDEFINITE_SIZE,
 };
-use div_style::{BoxSizing, GridAutoFlowDirection, ItemPosition};
+use div_style::{GridAutoFlowDirection, ItemPosition};
 
 use crate::block::{resolve_border, resolve_margins, resolve_padding};
 use crate::constraint_space::ConstraintSpace;
 use crate::fragment::Fragment;
 use crate::intrinsic_sizing::{compute_child_intrinsic_contribution_with_layout, IntrinsicSizes};
-use crate::length_resolver::resolve_length;
 use crate::out_of_flow::{
     layout_out_of_flow_children_with_layout, OutOfFlowCandidate, StaticPositionEdge,
 };
@@ -37,8 +36,8 @@ use self::alignment::{
     tracks_used_size, TrackPositions,
 };
 use self::container::{
-    layout_grid_child, overflow_from_children, resolve_container_block_size,
-    resolve_container_inline_size, style_axis_size,
+    block_size_from_ratio, definite_sizes, layout_grid_child, overflow_from_children,
+    resolve_container_block_size, resolve_container_inline_size, style_axis_size,
 };
 use self::fragmentation::{apply_row_fragmentation_breaks, fragment_inline_content};
 use self::placement::{
@@ -47,7 +46,7 @@ use self::placement::{
 };
 use self::template::{
     collapse_empty_auto_fit_tracks, ensure_tracks, expand_tracks, repeated_auto_track, AxisTracks,
-    Track,
+    RepeatSpace, Track,
 };
 use self::track_sizing::{
     distribute_flexible_tracks, grid_item_min_contribution, grow_spanning_tracks,
@@ -346,27 +345,43 @@ pub(crate) fn grid_layout_contents(
     let content_inline =
         (container_inline - border_scrollbar_padding_inline).clamp_negative_to_zero();
     let column_gap = resolve_gap(&style.column_gap, content_inline);
+    let block_sizes = definite_sizes(
+        [
+            logical_box.sizes.block_size,
+            logical_box.sizes.min_block_size,
+            logical_box.sizes.max_block_size,
+        ],
+        space.percentage_resolution_block_size,
+        border_scrollbar_padding_block,
+        logical_scrollbars.block_sum(),
+        style.box_sizing,
+    );
     let preliminary_block = if space.is_fixed_block_size || space.stretch_block_size {
         (space.available_block_size - border_scrollbar_padding_block).clamp_negative_to_zero()
-    } else if logical_box.sizes.block_size.is_auto() {
-        // Size containment substitutes the contain-intrinsic block size for
-        // the contents before track sizing. Treat that substituted content
-        // box as definite so fr and auto-repeat rows resolve against it.
-        crate::containment::logical_block_fallback(style).unwrap_or(INDEFINITE_SIZE)
     } else {
-        let raw = resolve_length(
-            logical_box.sizes.block_size,
-            space.percentage_resolution_block_size,
-            INDEFINITE_SIZE,
-            INDEFINITE_SIZE,
-        );
-        if raw.is_indefinite() {
-            // A keyword, or a percentage of an indefinite size.
-            INDEFINITE_SIZE
-        } else if style.box_sizing == BoxSizing::BorderBox {
-            (raw - border_scrollbar_padding_block).clamp_negative_to_zero()
+        let preferred = if logical_box.sizes.block_size.is_auto() {
+            // Size containment substitutes the contain-intrinsic block size for
+            // the contents before track sizing. Treat that substituted content
+            // box as definite so fr and auto-repeat rows resolve against it.
+            crate::containment::logical_block_fallback(style)
+                .or_else(|| {
+                    block_size_from_ratio(
+                        style,
+                        container_inline,
+                        border_scrollbar_padding_inline,
+                        border_scrollbar_padding_block,
+                    )
+                })
+                .unwrap_or(INDEFINITE_SIZE)
         } else {
-            (raw - logical_scrollbars.block_sum()).clamp_negative_to_zero()
+            block_sizes.available
+        };
+        if preferred.is_indefinite() {
+            INDEFINITE_SIZE
+        } else {
+            preferred
+                .min_of(block_sizes.maximum.unwrap_or(LayoutUnit::max()))
+                .max_of(block_sizes.minimum.unwrap_or(LayoutUnit::zero()))
         }
     };
     let mut row_gap = resolve_gap(
@@ -381,12 +396,21 @@ pub(crate) fn grid_layout_contents(
         &style.grid_template_columns,
         content_inline,
         column_gap,
+        RepeatSpace {
+            available: content_inline,
+            minimum: None,
+            maximum: None,
+        },
         repeated_auto_track(&style.grid_auto_columns, 0),
     );
     let mut rows = expand_tracks(
         &style.grid_template_rows,
         preliminary_block,
         row_gap,
+        RepeatSpace {
+            available: preliminary_block,
+            ..block_sizes
+        },
         repeated_auto_track(&style.grid_auto_rows, 0),
     );
     let mut children = Vec::new();
@@ -501,6 +525,7 @@ pub(crate) fn grid_layout_contents(
         intrinsic_container_block,
         border_padding_block,
         container_inline,
+        border_padding_inline,
     );
     let content_block = (container_block - border_scrollbar_padding_block).clamp_negative_to_zero();
     // Percentages that depend on the block size of a grid sized by its rows
@@ -918,18 +943,38 @@ pub(crate) fn compute_grid_intrinsic_sizes_with_layout(
         + logical_scrollbars.inline_sum();
     let bp_block =
         logical_border.block_sum() + logical_padding.block_sum() + logical_scrollbars.block_sum();
+    let sizes = crate::ResolvedLogicalBox::from_style(style).sizes;
     let column_gap = resolve_gap(&style.column_gap, LayoutUnit::zero());
     let row_gap = resolve_gap(&style.row_gap, LayoutUnit::zero());
     let mut columns = expand_tracks(
         &style.grid_template_columns,
         INDEFINITE_SIZE,
         column_gap,
+        definite_sizes(
+            // The intrinsic size replaces the preferred size.
+            [
+                &Length::auto(),
+                sizes.min_inline_size,
+                sizes.max_inline_size,
+            ],
+            INDEFINITE_SIZE,
+            bp_inline,
+            logical_scrollbars.inline_sum(),
+            style.box_sizing,
+        ),
         repeated_auto_track(&style.grid_auto_columns, 0),
     );
     let mut rows = expand_tracks(
         &style.grid_template_rows,
         INDEFINITE_SIZE,
         row_gap,
+        definite_sizes(
+            [sizes.block_size, sizes.min_block_size, sizes.max_block_size],
+            INDEFINITE_SIZE,
+            bp_block,
+            logical_scrollbars.block_sum(),
+            style.box_sizing,
+        ),
         repeated_auto_track(&style.grid_auto_rows, 0),
     );
     let mut children = Vec::new();
@@ -978,6 +1023,13 @@ pub(crate) fn compute_grid_intrinsic_sizes_with_layout(
         INDEFINITE_SIZE,
         &mut cache,
     );
+    // With unlimited space a track grows to its fixed maximum.
+    maximize_fixed_max_tracks(
+        &mut columns.tracks,
+        INDEFINITE_SIZE,
+        column_gap,
+        INDEFINITE_SIZE,
+    );
     for item in &items {
         let intrinsic = *cache
             .entry(item.node_id)
@@ -1011,7 +1063,6 @@ pub(crate) fn compute_grid_intrinsic_sizes_with_layout(
 mod tests {
     use super::placement::area_axis_range;
     use super::*;
-    use div_geometry::Length;
     use div_style::{
         BreakValue, ContentAlignment, Display, GridTrackBreadth, GridTrackComponent, GridTrackList,
         GridTrackSize,

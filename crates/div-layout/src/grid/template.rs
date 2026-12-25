@@ -1,7 +1,7 @@
 //! Track lists: the tracks and line names that a template and the
 //! implicit track patterns expand to.
 
-use div_geometry::{LayoutUnit, Length, LengthType};
+use div_geometry::{LayoutUnit, Length, LengthType, INDEFINITE_SIZE};
 use div_style::{
     GridRepetition, GridTrackBreadth, GridTrackComponent, GridTrackList, GridTrackSize,
 };
@@ -152,24 +152,114 @@ pub(super) fn initial_track_values(
     }
 }
 
-pub(super) fn component_fixed_minimum(
-    component: &GridTrackComponent,
-    percentage_base: LayoutUnit,
-) -> LayoutUnit {
-    match component {
-        GridTrackComponent::LineNames(_) => LayoutUnit::zero(),
-        GridTrackComponent::Track(size) => initial_track_values(*size, percentage_base).0,
-        GridTrackComponent::Repeat { tracks, .. } => tracks
-            .iter()
-            .map(|component| component_fixed_minimum(component, percentage_base))
-            .fold(LayoutUnit::zero(), |sum, value| sum + value),
+/// The content-box sizes of a grid container in one axis that settle how often
+/// `auto-fill` and `auto-fit` repeat their tracks.
+#[derive(Clone, Copy)]
+pub(super) struct RepeatSpace {
+    /// The used size, or an indefinite size when it depends on the tracks.
+    pub(super) available: LayoutUnit,
+    /// The minimum size, if it is definite.
+    pub(super) minimum: Option<LayoutUnit>,
+    /// The maximum size, if it is definite.
+    pub(super) maximum: Option<LayoutUnit>,
+}
+
+/// The size of a track for counting automatic repetitions: its definite
+/// maximum, floored by a definite minimum, else its definite minimum. A
+/// percentage that can't be resolved counts as zero, and a track without a
+/// length has no such size.
+fn repetition_track_size(sizing: GridTrackSize, percentage_base: LayoutUnit) -> Option<LayoutUnit> {
+    let definite = |breadth| match breadth {
+        GridTrackBreadth::Length(length) => {
+            Some(fixed_track_length(length, percentage_base).unwrap_or(LayoutUnit::zero()))
+        }
+        _ => None,
+    };
+    match sizing {
+        GridTrackSize::Breadth(breadth) => definite(breadth),
+        GridTrackSize::MinMax { min, max } => match (definite(min), definite(max)) {
+            (Some(min), Some(max)) => Some(max.max_of(min)),
+            (min, max) => max.or(min),
+        },
     }
 }
 
-pub(super) fn append_components(
+/// The number of `auto-fill` or `auto-fit` repetitions (CSS Grid 2, section
+/// 7.2.3.2): the most that fit in a definite size or maximum size, else the
+/// fewest that fill a definite minimum size, else one.
+fn automatic_repetitions(
+    components: &[GridTrackComponent],
+    gap: LayoutUnit,
+    space: RepeatSpace,
+) -> usize {
+    let (limit, fill) = if !space.available.is_indefinite() {
+        (space.available, false)
+    } else if let Some(maximum) = space.maximum {
+        (
+            maximum.max_of(space.minimum.unwrap_or(LayoutUnit::zero())),
+            false,
+        )
+    } else if let Some(minimum) = space.minimum {
+        (minimum, true)
+    } else {
+        return 1;
+    };
+    let percentage_base = if space.available.is_indefinite() {
+        space.minimum.unwrap_or(INDEFINITE_SIZE)
+    } else {
+        space.available
+    };
+    // The size of the tracks with a gutter after each one.
+    let extent = |tracks: &[GridTrackComponent], floor: LayoutUnit| {
+        tracks
+            .iter()
+            .filter_map(|component| match component {
+                GridTrackComponent::Track(sizing) => Some(*sizing),
+                _ => None,
+            })
+            .try_fold(LayoutUnit::zero(), |sum, sizing| {
+                repetition_track_size(sizing, percentage_base)
+                    .map(|size| sum + size.max_of(floor) + gap)
+            })
+    };
+    let mut free = limit + gap;
+    let mut repeated = None;
+    for component in components {
+        match component {
+            GridTrackComponent::LineNames(_) => {}
+            GridTrackComponent::Track(_) => {
+                free = free
+                    - extent(std::slice::from_ref(component), LayoutUnit::zero()).unwrap_or(gap);
+            }
+            GridTrackComponent::Repeat {
+                repetition: GridRepetition::Count(count),
+                tracks,
+            } => {
+                let size = extent(tracks, LayoutUnit::zero()).unwrap_or(LayoutUnit::zero());
+                free = free - size * (*count).min(i32::MAX as u32) as i32;
+            }
+            // A floor of 1px keeps the number of repetitions finite.
+            GridTrackComponent::Repeat { tracks, .. } => {
+                repeated = extent(tracks, LayoutUnit::from_i32(1));
+            }
+        }
+    }
+    let Some(stride) = repeated.filter(|stride| *stride > LayoutUnit::zero()) else {
+        return 1;
+    };
+    let (free, stride) = (free.raw().max(0) as usize, stride.raw() as usize);
+    let repetitions = if fill {
+        free.div_ceil(stride)
+    } else {
+        free / stride
+    };
+    repetitions.max(1)
+}
+
+fn append_components(
     components: &[GridTrackComponent],
     percentage_base: LayoutUnit,
-    gap: LayoutUnit,
+    automatic_repetitions: usize,
     output: &mut AxisTracks,
     inherited_auto_fit: bool,
 ) {
@@ -189,35 +279,19 @@ pub(super) fn append_components(
                 output.line_names.push(Vec::new());
             }
             GridTrackComponent::Repeat { repetition, tracks } => {
-                let track_count = tracks
-                    .iter()
-                    .filter(|component| matches!(component, GridTrackComponent::Track(_)))
-                    .count()
-                    .max(1);
                 let repetitions = match repetition {
                     GridRepetition::Count(count) => (*count as usize).max(1),
-                    GridRepetition::AutoFill | GridRepetition::AutoFit => {
-                        let group = component_fixed_minimum(
-                            &GridTrackComponent::Repeat {
-                                repetition: GridRepetition::Count(1),
-                                tracks: tracks.clone(),
-                            },
-                            percentage_base,
-                        );
-                        if percentage_base.is_indefinite() || group <= LayoutUnit::zero() {
-                            1
-                        } else {
-                            let group_with_internal_gaps =
-                                group + gap * (track_count.saturating_sub(1) as i32);
-                            let stride = group_with_internal_gaps + gap;
-                            (((percentage_base + gap).to_f32() / stride.to_f32()).floor() as usize)
-                                .max(1)
-                        }
-                    }
+                    GridRepetition::AutoFill | GridRepetition::AutoFit => automatic_repetitions,
                 };
                 let auto_fit = inherited_auto_fit || matches!(repetition, GridRepetition::AutoFit);
                 for _ in 0..repetitions {
-                    append_components(tracks, percentage_base, gap, output, auto_fit);
+                    append_components(
+                        tracks,
+                        percentage_base,
+                        automatic_repetitions,
+                        output,
+                        auto_fit,
+                    );
                 }
             }
         }
@@ -228,6 +302,7 @@ pub(super) fn expand_tracks(
     list: &GridTrackList,
     percentage_base: LayoutUnit,
     gap: LayoutUnit,
+    space: RepeatSpace,
     fallback: GridTrackSize,
 ) -> AxisTracks {
     let mut output = AxisTracks {
@@ -235,9 +310,13 @@ pub(super) fn expand_tracks(
         line_names: vec![Vec::new()],
     };
     match list {
-        GridTrackList::Tracks(components) => {
-            append_components(components, percentage_base, gap, &mut output, false)
-        }
+        GridTrackList::Tracks(components) => append_components(
+            components,
+            percentage_base,
+            automatic_repetitions(components, gap, space),
+            &mut output,
+            false,
+        ),
         GridTrackList::Subgrid(_) | GridTrackList::None => {}
     }
     if output.tracks.is_empty() {

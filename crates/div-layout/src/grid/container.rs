@@ -14,6 +14,7 @@ use crate::layout_context::LayoutDocument;
 use crate::length_resolver::resolve_length;
 
 use super::compute_grid_intrinsic_sizes_with_layout;
+use super::template::RepeatSpace;
 
 pub(super) fn style_axis_size(style: &div_style::ComputedStyle, inline_axis: bool) -> &Length {
     let logical = crate::ResolvedLogicalBox::from_style(style);
@@ -166,6 +167,63 @@ pub(super) fn layout_grid_child(
     }
 }
 
+/// The definite content-box sizes that `[size, min-size, max-size]` give the
+/// grid container in one axis. `border_padding` includes the scrollbars, which
+/// a content-box size also gives up.
+pub(super) fn definite_sizes(
+    sizes: [&Length; 3],
+    percentage_base: LayoutUnit,
+    border_padding: LayoutUnit,
+    scrollbars: LayoutUnit,
+    box_sizing: BoxSizing,
+) -> RepeatSpace {
+    let content_size = |length: &Length| {
+        let size = resolve_length(length, percentage_base, INDEFINITE_SIZE, INDEFINITE_SIZE);
+        let outside = if box_sizing == BoxSizing::BorderBox {
+            border_padding
+        } else {
+            scrollbars
+        };
+        (!size.is_indefinite()).then(|| (size - outside).clamp_negative_to_zero())
+    };
+    RepeatSpace {
+        available: content_size(sizes[0]).unwrap_or(INDEFINITE_SIZE),
+        minimum: content_size(sizes[1]),
+        maximum: content_size(sizes[2]),
+    }
+}
+
+/// The content-box block size that a preferred aspect ratio gives a grid of
+/// automatic block size.
+pub(super) fn block_size_from_ratio(
+    style: &div_style::ComputedStyle,
+    inline_size: LayoutUnit,
+    border_padding_inline: LayoutUnit,
+    border_padding_block: LayoutUnit,
+) -> Option<LayoutUnit> {
+    let preferred = style.aspect_ratio.as_ref()?;
+    let (width, height) = preferred.ratio;
+    if width <= 0.0 || height <= 0.0 {
+        return None;
+    }
+    let horizontal = crate::ResolvedLogicalBox::from_style(style)
+        .writing_direction
+        .is_horizontal();
+    let scale = |inline_size: LayoutUnit| {
+        LayoutUnit::from_f32(if horizontal {
+            inline_size.to_f32() * height / width
+        } else {
+            inline_size.to_f32() * width / height
+        })
+    };
+    let size = if style.box_sizing == BoxSizing::BorderBox && !preferred.auto_flag {
+        scale(inline_size) - border_padding_block
+    } else {
+        scale((inline_size - border_padding_inline).clamp_negative_to_zero())
+    };
+    Some(size.clamp_negative_to_zero())
+}
+
 pub(super) fn clamp_container_axis(
     size: LayoutUnit,
     min: &Length,
@@ -316,23 +374,15 @@ pub(super) fn resolve_container_block_size(
     intrinsic: LayoutUnit,
     border_padding: LayoutUnit,
     inline_size: LayoutUnit,
+    border_padding_inline: LayoutUnit,
 ) -> LayoutUnit {
     let logical = crate::ResolvedLogicalBox::from_style(style);
     let preferred = logical.sizes.block_size;
     let mut size = if space.is_fixed_block_size || space.stretch_block_size {
         space.available_block_size
     } else if preferred.is_auto() || preferred.is_content_or_intrinsic() {
-        if let Some(ratio) = &style.aspect_ratio {
-            if ratio.ratio.0 > 0.0 && ratio.ratio.1 > 0.0 {
-                intrinsic.max_of(LayoutUnit::from_f32(
-                    inline_size.to_f32() * ratio.ratio.1 / ratio.ratio.0,
-                ))
-            } else {
-                intrinsic
-            }
-        } else {
-            intrinsic
-        }
+        block_size_from_ratio(style, inline_size, border_padding_inline, border_padding)
+            .map_or(intrinsic, |size| intrinsic.max_of(size + border_padding))
     } else {
         let raw = resolve_length(
             preferred,

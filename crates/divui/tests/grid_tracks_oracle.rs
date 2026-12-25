@@ -182,6 +182,7 @@ fn numbers(value: &Value) -> Vec<f64> {
 /// The groups of the fixture's cases, by the start of their names.
 const COLLAPSED_TRACKS: &[&str] = &["collapse-"];
 const PERCENTAGES: &[&str] = &["percent-"];
+const REPETITIONS: &[&str] = &["repeat-"];
 
 #[test]
 fn collapsed_tracks_match_chromium() {
@@ -193,14 +194,10 @@ fn percentages_match_chromium() {
     compare_cases(PERCENTAGES);
 }
 
-/// Cases of the groups above that need the right number of repetitions, which
-/// Div does not have yet.
-const REPETITION_GAPS: &[&str] = &[
-    "collapse-auto-height",
-    "collapse-beside-fixed",
-    "collapse-between-fixed",
-    "collapse-shrink-to-fit",
-];
+#[test]
+fn automatic_repetitions_match_chromium() {
+    compare_cases(REPETITIONS);
+}
 
 /// Lay out the cases whose names start with one of `group`, and compare every
 /// box with Chromium's.
@@ -215,7 +212,6 @@ fn compare_cases(group: &[&str]) {
         .unwrap()
         .iter()
         .filter(|(case, _)| group.iter().any(|start| case.starts_with(start)))
-        .filter(|(case, _)| !REPETITION_GAPS.contains(&case.as_str()))
         .collect();
     let mut differences = Vec::new();
     for (case, spec) in &cases {
