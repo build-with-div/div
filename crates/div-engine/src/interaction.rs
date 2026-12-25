@@ -551,6 +551,7 @@ impl Engine {
                 if let Some(target) = target {
                     self.active_pointers.insert(pointer_id, target);
                     self.active_chains.insert(pointer_id, target);
+                    self.window_focus.released = None;
                     // Set before `pointerdown` and `mousedown`, so it holds
                     // even when they are cancelled.
                     self.mouse_press_node = Some(target);
@@ -802,7 +803,7 @@ impl Engine {
                 // hidden after pointer focus.
                 FocusOrigin::Script => {}
             }
-            if let Ok(node) = self.resolve(handle) {
+            if let Some(node) = self.resolve(handle).ok().filter(|_| self.has_window_focus()) {
                 self.write_engine_attribute(node, "data-divui-focused", Some(""));
             }
             self.dirty.paint = true;
@@ -1726,6 +1727,12 @@ impl Engine {
     /// control active too, even a disabled one.
     pub fn is_active(&self, handle: NodeHandle) -> Result<bool, EngineError> {
         self.resolve(handle)?;
+        if self.window_focus.released == Some(handle) {
+            return Ok(false);
+        }
+        if self.window_focus.key_pressed == Some(handle) {
+            return Ok(true);
+        }
         for active in self.active_chains.values() {
             let path = self.path_to_root(*active)?;
             if path.contains(&handle) || self.is_labeled_by_any(handle, &path)? {

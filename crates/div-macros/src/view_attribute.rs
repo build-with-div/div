@@ -117,6 +117,10 @@ pub(crate) struct ListenerFlags {
 }
 
 impl ListenerFlags {
+    fn is_default(&self) -> bool {
+        !self.capture && !self.once && self.passive.is_none()
+    }
+
     pub(crate) fn tokens(&self) -> TokenStream {
         let Self {
             capture,
@@ -320,8 +324,16 @@ fn reads_no_signal(expr: &Expr) -> bool {
         Expr::MethodCall(call) => {
             matches!(
                 call.method.to_string().as_str(),
-                "clone" | "to_string" | "to_owned" | "as_str" | "as_ref" | "as_deref" | "is_some"
-                    | "is_none" | "is_empty" | "len"
+                "clone"
+                    | "to_string"
+                    | "to_owned"
+                    | "as_str"
+                    | "as_ref"
+                    | "as_deref"
+                    | "is_some"
+                    | "is_none"
+                    | "is_empty"
+                    | "len"
             ) && call.args.is_empty()
                 && reads_no_signal(&call.receiver)
         }
@@ -333,7 +345,9 @@ fn reads_no_signal(expr: &Expr) -> bool {
                 && Punctuated::<FormatArgument, Token![,]>::parse_terminated
                     .parse2(call.mac.tokens.clone())
                     .is_ok_and(|arguments| {
-                        arguments.iter().all(|argument| reads_no_signal(&argument.0))
+                        arguments
+                            .iter()
+                            .all(|argument| reads_no_signal(&argument.0))
                     })
         }
         _ => false,
@@ -422,6 +436,11 @@ fn statement(attr: &Attr) -> TokenStream {
             handler,
             span,
         } => {
+            if options.is_default() {
+                return quote_spanned! {*span=>
+                    __el.on(#name, #handler).expect("set event handler");
+                };
+            }
             let options = options.tokens();
             quote_spanned! {*span=>
                 __el.on_with(#name, #options, #handler).expect("set event handler");
@@ -596,7 +615,10 @@ mod tests {
             quote!(if selected { "page" } else { "false" }),
             quote!(format!("{prefix}-{}", index + 1)),
             quote!(format!("{a}{b}", b = name.clone())),
-            quote!(match size { Size::Small => "sm", _ => "lg" }),
+            quote!(match size {
+                Size::Small => "sm",
+                _ => "lg",
+            }),
             quote!([base, extra.as_str()]),
         ] {
             assert!(once(expr.clone()), "{expr}");
@@ -623,9 +645,9 @@ mod tests {
     fn names_may_start_with_dashes_and_hold_numbers() {
         let name = |tokens: TokenStream| parse_name.parse2(tokens).unwrap();
         assert_eq!(name(quote!(background - color)), "background-color");
-        assert_eq!(name(quote!(--accent-foreground)), "--accent-foreground");
+        assert_eq!(name(quote!(--accent - foreground)), "--accent-foreground");
         assert_eq!(name(quote!(mt - 4)), "mt-4");
-        assert_eq!(name(quote!(--chart-1)), "--chart-1");
+        assert_eq!(name(quote!(--chart - 1)), "--chart-1");
         assert_eq!(name(quote!("md:flex")), "md:flex");
         assert_eq!(name(quote!(type)), "type");
     }

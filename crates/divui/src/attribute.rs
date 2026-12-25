@@ -305,9 +305,13 @@ impl<'a, T> __SourceOnce<'a> for Source<&'a T> {
 
 /// Run `apply` in an effect, and drop it after the first run if it read no
 /// signal: nothing can run it again.
+#[track_caller]
 pub fn follow(apply: impl Fn() + 'static) {
-    let effect = crate::effect::create_effect_raw(apply);
-    crate::runtime::stop_effect_without_dependencies(effect);
+    let created_at = std::panic::Location::caller();
+    let effect = crate::runtime::create_computation(Rc::new(apply), None, created_at);
+    if let Some(effect) = effect {
+        crate::runtime::free_idle_effect(effect);
+    }
 }
 
 // ─── What a value means ────────────────────────────────────────
@@ -647,10 +651,11 @@ impl<T: ToString> __StyleBlockText for &Value<&T> {
 /// Bring the dispatch traits into scope for the generated code.
 pub mod traits {
     pub use super::{
-        __KnownAttribute as _, __KnownClass as _, __NotAValue as _, __OptionalText as _,
-        __SourceClosure as _, __SourceOnce as _, __SourceSignal as _, __StyleBlockOptionalText as _,
-        __StyleBlockText as _, __StyleBlockValue as _, __StyleFloat as _, __StyleInteger as _, __NotAStyle as _, __StyleOptional as _,
-        __StyleText as _, __StyleTyped as _, __Text as _,
+        __KnownAttribute as _, __KnownClass as _, __NotAStyle as _, __NotAValue as _,
+        __OptionalText as _, __SourceClosure as _, __SourceOnce as _, __SourceSignal as _,
+        __StyleBlockOptionalText as _, __StyleBlockText as _, __StyleBlockValue as _,
+        __StyleFloat as _, __StyleInteger as _, __StyleOptional as _, __StyleText as _,
+        __StyleTyped as _, __Text as _,
     };
 }
 
@@ -700,7 +705,11 @@ impl Target {
 
     /// Set a custom property, or remove it for `None`.
     pub fn custom_property(&self, name: &str, value: Option<String>) {
-        self.style::<TextOnly>(name, None, value.map_or(StyleWrite::Remove, StyleWrite::Text));
+        self.style::<TextOnly>(
+            name,
+            None,
+            value.map_or(StyleWrite::Remove, StyleWrite::Text),
+        );
     }
 
     /// Set the live value of a form control. Text the control already shows

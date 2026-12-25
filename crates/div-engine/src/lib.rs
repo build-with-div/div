@@ -31,6 +31,7 @@ mod scroll_overflow;
 mod selector_match;
 mod table_spans;
 mod top_layer;
+mod window_focus;
 mod zoom;
 use rule_cascade::SelectorChange;
 
@@ -452,6 +453,7 @@ pub struct Engine {
     fragment_rects: HashMap<NodeId, Vec<SceneRect>>,
     fragment_box_worlds: HashMap<NodeId, WorldTransform>,
     focused: Option<NodeHandle>,
+    window_focus: window_focus::WindowFocus,
     /// Active pointer capture: the node each captured pointer's events go
     /// to. Changes only when pending capture is processed.
     pointer_capture: HashMap<u64, NodeHandle>,
@@ -585,6 +587,7 @@ impl Engine {
             fragment_rects: HashMap::new(),
             fragment_box_worlds: HashMap::new(),
             focused: None,
+            window_focus: Default::default(),
             pointer_capture: HashMap::new(),
             pointers: interaction::PointerStates::default(),
             hover_paths: HashMap::new(),

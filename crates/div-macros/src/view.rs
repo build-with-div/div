@@ -1172,8 +1172,9 @@ mod tests {
     fn codegen_dynamic_style_uses_typed_weak_handle() {
         let body = parse_ok(quote! { <div style:opacity={0.5_f32} /> });
         let output = generate(&body).to_string();
-        assert!(output.contains("let __val : f32"));
-        assert!(output.contains("downgrade"));
+        assert!(output.contains("StyleWrite < f32 >"), "{output}");
+        // `Target` holds a `WeakElement`.
+        assert!(output.contains("Target :: new (& __el)"), "{output}");
         assert!(!output.contains("as_raw"));
         assert!(!output.contains("from_raw"));
     }

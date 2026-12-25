@@ -943,7 +943,7 @@ pub(crate) fn create_computation(
     f: Rc<dyn Fn()>,
     memo: Option<SignalId>,
     created_at: &'static Location<'static>,
-) {
+) -> Option<EffectId> {
     let document = crate::context::current_document_weak();
     let Some(id) = with_runtime(|rt| {
         let scope = rt.live_current_scope();
@@ -980,7 +980,7 @@ pub(crate) fn create_computation(
         }
         id
     }) else {
-        return;
+        return None;
     };
     deferred(|| {
         if let Err(panic) = catch_unwind(AssertUnwindSafe(|| run_effect(id))) {
@@ -988,6 +988,24 @@ pub(crate) fn create_computation(
             resume_unwind(panic);
         }
     });
+    Some(id)
+}
+
+/// Remove an effect that has run and read no signal: nothing can run it
+/// again.
+pub(crate) fn free_idle_effect(id: EffectId) {
+    let idle = with_runtime(|rt| {
+        rt.effects.get(id.0).is_some_and(|effect| {
+            effect.sources.is_empty()
+                && effect.runs > 0
+                && !effect.running
+                && !effect.interrupted
+                && effect.state == State::Clean
+        })
+    });
+    if idle == Some(true) {
+        free_effect(id);
+    }
 }
 
 /// Run `f` outside any effect, so the signals it reads gain no subscriber.
@@ -1247,20 +1265,6 @@ pub(crate) fn add_cleanup(f: Box<dyn FnOnce()>) {
 #[doc(hidden)]
 pub fn live_counts() -> (usize, usize, usize) {
     with_runtime(|rt| (rt.signals.len(), rt.effects.len(), rt.scopes.len())).unwrap_or_default()
-}
-
-/// Stop an effect that read no signal, so nothing can run it again.
-pub(crate) fn stop_effect_without_dependencies(id: EffectId) {
-    let unused = RUNTIME.with(|rt| {
-        rt.borrow()
-            .effects
-            .get(id.0 as usize)
-            .and_then(Option::as_ref)
-            .is_some_and(|effect| effect.active && effect.dependencies.is_empty())
-    });
-    if unused {
-        stop_effect(id);
-    }
 }
 
 /// Reset the entire runtime (useful for test isolation).

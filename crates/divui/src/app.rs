@@ -513,12 +513,11 @@ impl div_platform::PlatformApplication for App {
                 self.document.dispatch_composition_update(&text)
             }
             PlatformEvent::CompositionEnd(text) => self.document.dispatch_composition_end(&text),
-            PlatformEvent::Focused(false) => self.document.dispatch_composition_cancel(),
+            PlatformEvent::Focused(focused) => self.document.set_window_focus(*focused),
             PlatformEvent::SystemPreferencesChanged(preferences) => {
                 apply_system_preferences(&self.document, *preferences)
             }
-            PlatformEvent::Focused(true)
-            | PlatformEvent::DroppedFile(_)
+            PlatformEvent::DroppedFile(_)
             | PlatformEvent::HoveredFile(_)
             | PlatformEvent::HoveredFileCancelled
             | PlatformEvent::Presented { .. }
@@ -1270,7 +1269,7 @@ mod tests {
             app.event(event).unwrap();
         }
         assert_eq!(input.control_value().unwrap().as_deref(), Some("é"));
-        let before = app.render(0.0).unwrap();
+        app.render(0.0).unwrap();
         app.event(PlatformEvent::CompositionStart).unwrap();
         app.event(PlatformEvent::CompositionUpdate("preview".into()))
             .unwrap();
@@ -1278,13 +1277,14 @@ mod tests {
         assert!(!app.needs_redraw());
         app.event(PlatformEvent::Focused(false)).unwrap();
         assert!(app.needs_redraw());
-        let after = app.render(0.0).unwrap();
-        assert_eq!(input.control_value().unwrap().as_deref(), Some("é"));
-        assert_eq!(before.pixels, after.pixels);
+        app.render(0.0).unwrap();
+        // The preview stays, as Chromium shows in the `composing` scenario of
+        // tests/fidelity/fixtures/app-services-v1/window-focus-linux.json.
+        assert_eq!(input.control_value().unwrap().as_deref(), Some("épreview"));
         assert!(!app.needs_redraw());
         app.event(PlatformEvent::CompositionEnd("late commit".into()))
             .unwrap();
-        assert_eq!(input.control_value().unwrap().as_deref(), Some("é"));
+        assert_eq!(input.control_value().unwrap().as_deref(), Some("épreview"));
     }
 
     #[cfg(any(

@@ -14,9 +14,16 @@ pub fn system_time_zone() -> Option<String> {
     {
         let variable = std::env::var_os("TZ");
         unix_time_zone(
-            variable.as_ref().map(|value| value.to_string_lossy()).as_deref(),
+            variable
+                .as_ref()
+                .map(|value| value.to_string_lossy())
+                .as_deref(),
             || std::fs::canonicalize("/etc/localtime").ok(),
-            |name| std::path::Path::new("/usr/share/zoneinfo").join(name).is_file(),
+            |name| {
+                std::path::Path::new("/usr/share/zoneinfo")
+                    .join(name)
+                    .is_file()
+            },
         )
     }
     #[cfg(not(any(target_os = "windows", target_os = "linux")))]
@@ -82,14 +89,49 @@ mod tests {
     const ORACLE: &str =
         include_str!("../../../tests/fidelity/fixtures/app-services-v1/time-zone-linux.json");
 
+    /// Where Chrome says another name for the same `TZ`, and why.
+    const KNOWN_DIFFERENCES: [(&str, Option<&str>); 9] = [
+        // Chrome has the older of two names for a zone, or a city of it.
+        ("Asia/Kolkata", Some("Asia/Kolkata")),
+        (
+            "America/Argentina/Buenos_Aires",
+            Some("America/Argentina/Buenos_Aires"),
+        ),
+        ("EST5EDT", Some("EST5EDT")),
+        ("GMT", Some("GMT")),
+        // Chrome says `Etc/Unknown` and formats as UTC.
+        ("", Some("UTC")),
+        ("/usr/share/zoneinfo/Europe/Paris", Some("Europe/Paris")),
+        (":/usr/share/zoneinfo/posix/Asia/Tokyo", Some("Asia/Tokyo")),
+        ("Nonsense/Zone", None),
+        // A rule without a name, which Chrome guesses one for.
+        ("CET-1CEST", None),
+    ];
+
     #[test]
-    fn tz_reads_as_chromium_reads_it() {
-        let _ = ORACLE;
+    fn tz_names_the_zone_chromium_names() {
         let localtime = || Some("/usr/share/zoneinfo/Europe/Oslo".into());
         let zone = |variable: Option<&str>| {
-            unix_time_zone(variable, localtime, |name| name != "Nonsense/Zone")
+            unix_time_zone(variable, localtime, |name| {
+                !["Nonsense/Zone", "CET-1CEST"].contains(&name)
+            })
         };
         assert_eq!(zone(None).as_deref(), Some("Europe/Oslo"));
+        let zones = ORACLE.split_once("\"zones\"").unwrap().1;
+        let mut strings = zones.split('"').skip(1).step_by(2);
+        let mut compared = 0;
+        while let (Some(variable), Some(chromium)) = (strings.next(), strings.next()) {
+            compared += 1;
+            let div = zone(Some(variable));
+            match KNOWN_DIFFERENCES.iter().find(|(tz, _)| *tz == variable) {
+                Some((_, listed)) => {
+                    assert_eq!(div.as_deref(), *listed, "TZ={variable}");
+                    assert_ne!(div.as_deref(), Some(chromium), "TZ={variable} is settled");
+                }
+                None => assert_eq!(div.as_deref(), Some(chromium), "TZ={variable}"),
+            }
+        }
+        assert_eq!(compared, 15);
     }
 }
 
@@ -194,7 +236,10 @@ mod windows {
         fn windows_names_become_iana_names() {
             let berlin = "W. Europe Standard Time";
             assert_eq!(named(berlin, None).as_deref(), Some("Europe/Berlin"));
-            assert_eq!(named(berlin, Some("SE")).as_deref(), Some("Europe/Stockholm"));
+            assert_eq!(
+                named(berlin, Some("SE")).as_deref(),
+                Some("Europe/Stockholm")
+            );
             assert_eq!(named(berlin, Some("JP")).as_deref(), Some("Europe/Berlin"));
             assert_eq!(
                 named("Pacific Standard Time", Some("US")).as_deref(),

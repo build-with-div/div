@@ -32,7 +32,11 @@ pub fn check_app_id(id: &str) -> Result<(), &'static str> {
     if id.split('.').any(str::is_empty) {
         return Err("an app id has no empty part between its dots");
     }
-    let first = id.split('.').next().unwrap_or_default().to_ascii_lowercase();
+    let first = id
+        .split('.')
+        .next()
+        .unwrap_or_default()
+        .to_ascii_lowercase();
     let numbered = first
         .strip_prefix("com")
         .or_else(|| first.strip_prefix("lpt"))
@@ -91,11 +95,7 @@ fn xdg_folders(
 /// Data and settings follow a user between computers; a cache stays. The
 /// first two share the roaming folder, so each has a folder of its own there.
 #[cfg(any(test, target_os = "windows"))]
-fn windows_folders(
-    id: &str,
-    roaming: &std::path::Path,
-    local: &std::path::Path,
-) -> AppFolders {
+fn windows_folders(id: &str, roaming: &std::path::Path, local: &std::path::Path) -> AppFolders {
     AppFolders {
         data: roaming.join(id).join("data"),
         config: roaming.join(id).join("config"),
@@ -139,8 +139,23 @@ mod tests {
         }
         let long = "a".repeat(129);
         for id in [
-            "", ".", "..", "../x", "a/b", "a\\b", "C:x", ".hidden", "a.", "a..b", "con",
-            "NUL.app", "com1.example", "ä", "a b", "a\0", &long,
+            "",
+            ".",
+            "..",
+            "../x",
+            "a/b",
+            "a\\b",
+            "C:x",
+            ".hidden",
+            "a.",
+            "a..b",
+            "con",
+            "NUL.app",
+            "com1.example",
+            "ä",
+            "a b",
+            "a\0",
+            &long,
         ] {
             assert!(check_app_id(id).is_err(), "{id:?}");
             assert!(app_folders(id).is_err(), "{id:?}");
@@ -173,8 +188,14 @@ mod tests {
         ])
         .unwrap();
         assert_eq!(folders.data, Path::new("/data/dev.example.notes"));
-        assert_eq!(folders.config, Path::new("/home/ada/.config/dev.example.notes"));
-        assert_eq!(folders.cache, Path::new("/home/ada/.cache/dev.example.notes"));
+        assert_eq!(
+            folders.config,
+            Path::new("/home/ada/.config/dev.example.notes")
+        );
+        assert_eq!(
+            folders.cache,
+            Path::new("/home/ada/.cache/dev.example.notes")
+        );
         assert_eq!(with(&[("HOME", "home")]), None);
     }
 

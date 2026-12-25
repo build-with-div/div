@@ -188,8 +188,7 @@ fn class_sources_do_not_overwrite_each_other() {
 #[test]
 fn a_class_takes_lists_and_options() {
     let extra = create_signal(None::<&'static str>);
-    let (_app, item) =
-        mounted(|| view! { <div class={("card", extra.get(), ["p-4", "m-2"])} /> });
+    let (_app, item) = mounted(|| view! { <div class={("card", extra.get(), ["p-4", "m-2"])} /> });
     assert_eq!(attribute(&item, "class").as_deref(), Some("card p-4 m-2"));
     extra.set(Some("raised"));
     assert_eq!(
@@ -407,7 +406,10 @@ fn a_style_block_follows_a_signal_and_bad_text_is_reported() {
     let style = item.computed_style().unwrap();
     assert_eq!(*style.padding_left(), Length::px(8.0));
     assert_eq!(*style.margin_left(), Length::px(5.0));
-    assert_eq!(item.custom_property("--size").unwrap().as_deref(), Some("1px"));
+    assert_eq!(
+        item.custom_property("--size").unwrap().as_deref(),
+        Some("1px")
+    );
     compact.set(true);
     let style = item.computed_style().unwrap();
     assert_eq!(*style.padding_left(), Length::px(2.0));

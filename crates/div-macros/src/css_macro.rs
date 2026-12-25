@@ -108,8 +108,9 @@ mod tests {
             class_name(" color: red; padding: 1px ")
         );
         assert_ne!(class_name("color: red"), class_name("color: blue"));
-        // Fixed, because a class must be the same in every build.
-        assert_eq!(class_name(""), "css-33niav8xmocu5");
+        // The 64-bit FNV-1a offset basis, 14695981039346656037, in base 36: a
+        // class must be the same in every build.
+        assert_eq!(class_name(""), "css-33niihzj4ux45");
     }
 
     #[test]

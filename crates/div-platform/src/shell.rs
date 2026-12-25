@@ -76,9 +76,7 @@ fn existing(path: &Path) -> Result<PathBuf, String> {
 
 /// The desktop calls pump messages or wait for a reply. On a thread of their
 /// own they cannot run a window's callbacks in the middle of the caller.
-fn on_own_thread(
-    call: impl FnOnce() -> Result<(), String> + Send + 'static,
-) -> Result<(), String> {
+fn on_own_thread(call: impl FnOnce() -> Result<(), String> + Send + 'static) -> Result<(), String> {
     std::thread::Builder::new()
         .name("div-shell".into())
         .spawn(call)
@@ -247,9 +245,15 @@ mod tests {
     #[test]
     fn only_web_and_mail_links_open() {
         for (url, checked) in [
-            ("https://example.com/a?b=c&d#e", "https://example.com/a?b=c&d#e"),
+            (
+                "https://example.com/a?b=c&d#e",
+                "https://example.com/a?b=c&d#e",
+            ),
             (" HTTP://example.com\n", "http://example.com"),
-            ("mailto:ada@example.com?subject=Hi", "mailto:ada@example.com?subject=Hi"),
+            (
+                "mailto:ada@example.com?subject=Hi",
+                "mailto:ada@example.com?subject=Hi",
+            ),
             ("https://example.com/a b", "https://example.com/a%20b"),
             (
                 "https://example.com/\" --flag '`<x>|^\\",

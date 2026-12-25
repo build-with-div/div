@@ -165,6 +165,7 @@ pub mod task;
 #[cfg(feature = "testing")]
 pub mod testing;
 pub mod window;
+mod window_focus;
 
 /// Convenience prelude for common imports.
 pub mod prelude;

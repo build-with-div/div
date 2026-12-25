@@ -162,7 +162,10 @@ fn a_css_block_styles_its_element_and_follows_hover_and_the_window() {
         )
         .unwrap();
     app.advance_frame(16.0).unwrap();
-    assert_eq!(*button.computed_style().unwrap().background_color(), green());
+    assert_eq!(
+        *button.computed_style().unwrap().background_color(),
+        green()
+    );
     document
         .set_viewport(ViewportMetrics::from_logical_size(200.0, 300.0, 1.0).unwrap())
         .unwrap();
@@ -178,7 +181,10 @@ fn a_css_block_is_adopted_once_and_equal_blocks_are_one() {
     let (_app, item) = mounted(|| view! { <div /> });
     item.apply_scoped(&same).unwrap();
     item.apply_scoped(&again).unwrap();
-    assert_eq!(item.get_attribute("class").unwrap().as_deref(), Some(same.class()));
+    assert_eq!(
+        item.get_attribute("class").unwrap().as_deref(),
+        Some(same.class())
+    );
     assert_eq!(*item.computed_style().unwrap().color(), blue());
     assert!(item.remove_scoped(&same).unwrap());
     assert_ne!(*item.computed_style().unwrap().color(), blue());
