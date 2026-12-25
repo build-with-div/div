@@ -7933,7 +7933,12 @@ fn paint_children_with_stacking_order(
                 return None;
             }
             let style = &doc.node(child.node_id).style;
-            let outline_reaches_later_sibling = if style.outline_style == BorderStyle::Solid {
+            // Flex and grid items paint one after the other as units: the next
+            // item covers an outline that reaches it.
+            let outline_reaches_later_sibling = if style.outline_style == BorderStyle::Solid
+                && !parent_is_flex
+                && !parent_is_grid
+            {
                 let outline_outset = LayoutUnit::from_i32(
                     (style.effective_outline_width() + style.outline_offset).max(0),
                 );
@@ -8110,18 +8115,19 @@ fn paint_children_with_stacking_order(
             continue;
         }
         let style = &doc.node(child.node_id).style;
-        let outline_reaches_later_sibling = if style.outline_style == BorderStyle::Solid {
-            let outline_outset = LayoutUnit::from_i32(
-                (style.effective_outline_width() + style.outline_offset).max(0),
-            );
-            in_flow.iter().skip(position + 1).any(|later_idx| {
-                let later = &children[*later_idx];
-                later.kind != FragmentKind::ColumnRule
-                    && later.offset.top <= child.offset.top + child.size.height + outline_outset
-            })
-        } else {
-            false
-        };
+        let outline_reaches_later_sibling =
+            if style.outline_style == BorderStyle::Solid && !parent_is_flex && !parent_is_grid {
+                let outline_outset = LayoutUnit::from_i32(
+                    (style.effective_outline_width() + style.outline_offset).max(0),
+                );
+                in_flow.iter().skip(position + 1).any(|later_idx| {
+                    let later = &children[*later_idx];
+                    later.kind != FragmentKind::ColumnRule
+                        && later.offset.top <= child.offset.top + child.size.height + outline_outset
+                })
+            } else {
+                false
+            };
         if (style.column_span == div_style::ColumnSpan::All || outline_reaches_later_sibling)
             && should_paint_outline(child, doc, style)
         {
@@ -15313,57 +15319,9 @@ fn paint_text_glyphs(
         | div_layout::TextRunOrientation::Upright
         | div_layout::TextRunOrientation::UnresolvedMixed => {
             let baseline = abs_offset.top.to_f32() + fragment.baseline_offset;
-            let mut snap_context = false;
-            let mut ancestor = if fragment.node_id.is_none() {
-                NodeId::NONE
-            } else {
-                doc.node(fragment.node_id).parent
-            };
-            while !ancestor.is_none() {
-                let ancestor_style = &doc.node(ancestor).style;
-                let decorated_inline = ancestor_style.display == Display::Inline
-                    && (ancestor_style.effective_border_top() != 0
-                        || ancestor_style.effective_border_right() != 0
-                        || ancestor_style.effective_border_bottom() != 0
-                        || ancestor_style.effective_border_left() != 0
-                        || resolve_margin_or_padding_f32(&ancestor_style.padding_top, 0.0) != 0.0
-                        || resolve_margin_or_padding_f32(&ancestor_style.padding_right, 0.0)
-                            != 0.0
-                        || resolve_margin_or_padding_f32(&ancestor_style.padding_bottom, 0.0)
-                            != 0.0
-                        || resolve_margin_or_padding_f32(&ancestor_style.padding_left, 0.0) != 0.0);
-                let has_decorated_inline_child = doc.children(ancestor).any(|child_id| {
-                    let child_style = &doc.node(child_id).style;
-                    child_style.display == Display::Inline
-                        && (child_style.effective_border_top() != 0
-                            || child_style.effective_border_right() != 0
-                            || child_style.effective_border_bottom() != 0
-                            || child_style.effective_border_left() != 0
-                            || resolve_margin_or_padding_f32(&child_style.padding_top, 0.0) != 0.0
-                            || resolve_margin_or_padding_f32(&child_style.padding_right, 0.0)
-                                != 0.0
-                            || resolve_margin_or_padding_f32(&child_style.padding_bottom, 0.0)
-                                != 0.0
-                            || resolve_margin_or_padding_f32(&child_style.padding_left, 0.0) != 0.0)
-                });
-                let is_authored_flow_root = ancestor_style.display == Display::FlowRoot
-                    && doc.node(ancestor).parent != doc.root();
-                if ancestor_style.display.is_flex()
-                    || ancestor_style.display == Display::ListItem
-                    || is_authored_flow_root
-                    || decorated_inline
-                    || has_decorated_inline_child
-                {
-                    snap_context = true;
-                    break;
-                }
-                ancestor = doc.node(ancestor).parent;
-            }
             let real_font_raster =
                 style.raster_configuration.author_text.edging == TextEdging::SubpixelAntiAlias;
-            let snap_real_font_origin = !all_ahem_runs && snap_context && real_font_raster;
             let baseline = if (deterministic_text_profile && real_font_raster)
-                || snap_real_font_origin
                 || (deterministic_text_profile
                     && all_ahem_runs
                     && inside_line_clamp

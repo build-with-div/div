@@ -1913,6 +1913,14 @@ impl Document {
         modifiers: Modifiers,
         repeat: bool,
     ) -> Result<(), Error> {
+        if event_type == KeyEventType::Down {
+            // Any key, a modifier included, makes the focused element match
+            // `:focus-visible` from now on (`focus-options-v1`).
+            self.with_engine_mut(|engine| {
+                engine.note_keyboard_event();
+                Ok(())
+            })?;
+        }
         if self.popup_key(event_type, key_code, key_text, modifiers)? {
             return Ok(());
         }

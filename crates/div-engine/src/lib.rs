@@ -585,6 +585,10 @@ pub struct Engine {
     /// Blink's `Document::HadKeyboardEvent()`: a key went down since the
     /// last pointer focus change.
     had_keyboard_event: bool,
+    /// `focus()`'s `focusVisible` for the focus change under way, and for the
+    /// element that has the focus.
+    requested_focus_visible: Option<bool>,
+    focus_visible_option: Option<bool>,
     modal_root: Option<NodeHandle>,
     focus_before_modal: Option<NodeHandle>,
     /// The top layer and its dialogs (`dialog.rs`).
@@ -719,6 +723,8 @@ impl Engine {
             accessibility_nodes: HashMap::new(),
             accessibility_initialized: false,
             last_focus_from_pointer: false,
+            requested_focus_visible: None,
+            focus_visible_option: None,
             had_keyboard_event: false,
             modal_root: None,
             focus_before_modal: None,

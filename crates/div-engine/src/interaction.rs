@@ -867,6 +867,7 @@ impl Engine {
                 }
             }
             self.focused = Some(handle);
+            self.focus_visible_option = self.requested_focus_visible.take();
             self.enter_date_field(handle, false)?;
             self.note_selector_state_change();
             match origin {
@@ -900,13 +901,24 @@ impl Engine {
     /// `SelectorChecker::MatchesFocusVisiblePseudoClass`: it does when the
     /// element takes text input, when the last focus change was not from a
     /// pointer, or when a key went down after it.
+    ///
+    /// `focus()`'s `focusVisible` option decides instead when it was given
+    /// (`focus-options-v1`).
     pub fn focus_visible(&self) -> bool {
+        if let (Some(_), Some(option)) = (self.focused, self.focus_visible_option) {
+            return option;
+        }
         self.focused.is_some_and(|focused| {
             self.may_trigger_virtual_keyboard(focused)
                 || self.focus_visible_after_pointer(focused)
                 || !self.last_focus_from_pointer
                 || self.had_keyboard_event
         })
+    }
+
+    /// Set `focusVisible` for the next focus change, or withdraw it.
+    pub fn request_focus_visible(&mut self, visible: Option<bool>) {
+        self.requested_focus_visible = visible;
     }
 
     /// Record a key press for `:focus-visible`, as Blink's

@@ -121,8 +121,8 @@ extern crate self as div;
 
 // ─── Reactive runtime modules ───────────────────────────────
 
-pub mod effect;
 mod accessibility_actions;
+pub mod effect;
 mod reactive_context;
 pub mod runtime;
 pub mod scope;
@@ -150,6 +150,8 @@ mod view_traversal;
 pub use error_boundary::{use_error_boundary, ErrorBoundary, ErrorBoundaryHandle};
 pub use panics::PanicPolicy;
 pub use reported_error::ReportedError;
+mod focus_options;
+pub use focus_options::FocusOptions;
 mod resize_observer;
 pub use resize_observer::{
     ResizeObserver, ResizeObserverBox, ResizeObserverEntry, ResizeObserverSize,
@@ -159,6 +161,7 @@ pub use animation_timeline::AnimationTimelineBinding;
 mod media_query_list;
 pub use media_query_list::{MediaQueryList, MediaQueryListEvent};
 
+mod access_key;
 mod backdrop;
 pub mod canvas;
 #[cfg(any(
@@ -171,15 +174,14 @@ pub mod click_count;
 mod date_fields;
 mod dialog_element;
 mod dom_exception;
+mod drag_drop;
 mod popover_element;
 mod select_keys;
-mod drag_drop;
-mod access_key;
 mod search_field;
 mod find;
 pub use find::FindOptions;
-pub use drag_drop::{DataTransfer, DroppedFile};
 pub use dom_exception::DomException;
+pub use drag_drop::{DataTransfer, DroppedFile};
 pub mod document;
 pub mod element;
 mod element_names;
@@ -227,6 +229,8 @@ mod generated_style_setters;
 pub mod app;
 mod app_spec;
 pub mod clipboard;
+#[cfg(feature = "menu")]
+mod context_menu;
 #[cfg(all(feature = "dialog", any(target_os = "linux", target_os = "windows")))]
 pub mod dialog;
 #[cfg(feature = "http")]
@@ -235,8 +239,6 @@ pub mod http;
 pub mod menu;
 #[cfg(feature = "menu")]
 mod menu_bar;
-#[cfg(feature = "menu")]
-mod context_menu;
 pub mod paths;
 #[cfg(feature = "async")]
 mod resource;
