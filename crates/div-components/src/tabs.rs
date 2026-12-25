@@ -15,21 +15,18 @@
 //!
 //! The root provides its [`TabsState`] to the parts built inside it (RFC
 //! 0003, the amendment of 11 December 2026); a part may also be given
-//! `state`, which it then uses instead. Div has no attribute selectors in
-//! components yet, so the active styles are set inline by an effect on the
-//! selection. The `line` variant is not
-//! built: its active indicator is an `::after` box, which Div cannot draw.
-//! Hover, focus-visible and transition styles are interactive and not
-//! built yet.
+//! `state`, which it then uses instead. The trigger's `hover:`,
+//! `focus-visible:` and `data-[state=active]:` styles are style rules on a
+//! state class ([`crate::states`]). The `line` variant is not built: its
+//! active indicator is an `::after` box, which Div cannot draw. Not built:
+//! `transition-[color,box-shadow]`.
 
 use div::prelude::*;
 use div::typed_style::{Length, RendererStyleValue, StyleProperty};
 
-use crate::css::{
-    black_shadow, set, set_border, set_border_color, set_box_shadow, set_color, set_typed, styled,
-    with_opacity,
-};
+use crate::css::{black_shadow, set, set_border, set_color, set_typed, styled, with_opacity};
 use crate::primitives::TabsState;
+use crate::states::{ring, theme_name, translucent, StateRules, When};
 use crate::{current_theme, Orientation};
 
 /// `flex-1`: `flex: 1`, that is `1 1 0%`, written as longhands (Div has
@@ -142,8 +139,8 @@ pub fn TabsTrigger(
         &trigger,
         "tabs-trigger",
         &[
-            // Preflight for buttons: `background-color: transparent`.
-            ("background-color", "transparent"),
+            // Preflight's `background-color: transparent` is the state
+            // class's base rule, below.
             ("position", "relative"),
             ("display", "inline-flex"),
             // `flex-1` (`flex: 1`); see [`FLEX_1`].
@@ -187,43 +184,64 @@ pub fn TabsTrigger(
         set(&trigger, &[("pointer-events", "none"), ("opacity", "0.5")]);
     }
 
-    let weak = trigger.downgrade();
-    create_effect(move || {
-        let active = state.is_selected(value);
-        let Some(trigger) = weak.upgrade() else {
-            return;
-        };
-        if active {
-            // `shadow-sm`: 0 1px 3px 0 rgb(0 0 0 / 0.1),
-            // 0 1px 2px -1px rgb(0 0 0 / 0.1)
-            set_box_shadow(
-                &trigger,
-                vec![
-                    black_shadow(0.0, 1.0, 3.0, 0.0, 0.1),
-                    black_shadow(0.0, 1.0, 2.0, -1.0, 0.1),
-                ],
-            );
-            set_color(&trigger, "color", theme.foreground);
-            if theme.dark {
-                set_border_color(&trigger, theme.input);
-                set_color(&trigger, "background-color", with_opacity(theme.input, 30));
+    // The colors, border color and shadow are the state class's: the
+    // base rule, `hover:text-foreground`, the `focus-visible:` ring and
+    // outline, then the `data-[state=active]:` rules, which Tailwind puts
+    // after them. The primitive keeps `data-state` current.
+    let active = When::Attribute("data-state", "active");
+    // `shadow-sm`: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)
+    let shadow_sm = vec![
+        black_shadow(0.0, 1.0, 3.0, 0.0, 0.1),
+        black_shadow(0.0, 1.0, 2.0, -1.0, 0.1),
+    ];
+    let ring_layer = ring(translucent(theme.ring, 0.5));
+    let mut active_focused = vec![ring_layer.clone()];
+    active_focused.extend(shadow_sm.clone());
+    StateRules::default()
+        .rule(&[], |rule| {
+            let text = if theme.dark {
+                theme.muted_foreground.css().to_owned()
             } else {
-                set_border_color(&trigger, "transparent");
-                set_color(&trigger, "background-color", theme.background);
-            }
-        } else {
-            trigger
-                .remove_property(StyleProperty::BoxShadow)
-                .expect("remove the shadow");
+                with_opacity(theme.foreground, 60)
+            };
+            rule.set("color", text)
+                .set("background-color", "transparent")
+                .border_color("transparent")
+                .shadow(Vec::new())
+        })
+        .rule(&[When::Hover], |rule| rule.set("color", theme.foreground))
+        // `focus-visible:outline-1 focus-visible:outline-ring`
+        .rule(&[When::FocusVisible], |rule| {
+            rule.border_color(theme.ring)
+                .shadow(vec![ring_layer])
+                .set("outline-style", "solid")
+                .set("outline-width", "1")
+                .set("outline-color", theme.ring)
+        })
+        .rule(&[active], |rule| {
+            let rule = rule.set("color", theme.foreground).shadow(shadow_sm);
             if theme.dark {
-                set_color(&trigger, "color", theme.muted_foreground);
+                rule.border_color(theme.input)
+                    .set("background-color", with_opacity(theme.input, 30))
             } else {
-                set_color(&trigger, "color", with_opacity(theme.foreground, 60));
+                rule.set("background-color", theme.background)
             }
-            set_border_color(&trigger, "transparent");
-            set(&trigger, &[("background-color", "transparent")]);
-        }
-    });
+        })
+        .rule(&[active, When::FocusVisible], |rule| {
+            // The ring stays over `shadow-sm`; in dark mode
+            // `dark:data-[state=active]:border-input` outranks the ring's
+            // border color.
+            let rule = rule.shadow(active_focused);
+            if theme.dark {
+                rule.border_color(theme.input)
+            } else {
+                rule.border_color(theme.ring)
+            }
+        })
+        .apply(
+            &trigger,
+            &format!("div-tabs-trigger-{}", theme_name(theme.dark)),
+        );
 
     mount(&trigger, children);
     ViewNode::Element(trigger)
