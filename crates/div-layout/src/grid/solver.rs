@@ -32,10 +32,7 @@ use super::subgrid::{
 use super::template::{
     add_implicit_tracks, collapse_empty_auto_fit_tracks, expand_tracks, AxisTracks, RepeatSpace,
 };
-use super::track_sizing::{
-    cyclic_ratio_contribution,
-    grid_item_min_contribution,
-};
+use super::track_sizing::{cyclic_ratio_contribution, grid_item_min_contribution};
 use super::vertical_sizes::vertical_inline_sizes;
 
 /// The space of a grid container in one axis, before its tracks have sizes.

@@ -7779,12 +7779,7 @@ fn paint_children_with_stacking_order(
 
     // One current source key joins direct and hoisted entries. Stable ties
     // retain each node's real continuation order; arena IDs are identities.
-    if assign_stacking_source_order(
-        doc,
-        children,
-        &mut negative_z,
-        &mut non_negative_z,
-    ) {
+    if assign_stacking_source_order(doc, children, &mut negative_z, &mut non_negative_z) {
         negative_z.sort_by_key(|&(z, order, _)| (z, order));
         non_negative_z.sort_by_key(|&(z, order, _)| (z, order));
     } else {

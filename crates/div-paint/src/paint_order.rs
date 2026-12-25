@@ -81,7 +81,8 @@ pub fn source_children(doc: &Document, node: NodeId) -> Vec<NodeId> {
 /// in z-axis ordering and is a stacking context, even with `position: static`
 /// (CSS Grid 2, section 6.5).
 pub fn is_grid_item_with_z_index(node_id: NodeId, doc: &Document) -> bool {
-    doc.node(node_id).style.z_index.is_some() && container(node_id, doc).is_some_and(Display::is_grid)
+    doc.node(node_id).style.z_index.is_some()
+        && container(node_id, doc).is_some_and(Display::is_grid)
 }
 
 /// Whether the box is an item of a flex container or a grid with a `z-index`

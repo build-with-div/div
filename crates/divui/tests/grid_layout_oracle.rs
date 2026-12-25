@@ -167,9 +167,14 @@ fn intrinsic_columns_match_chromium() {
 /// `content-sized-items-v1` fixture). `div-gaps.json` names what differs.
 #[test]
 fn content_sized_items_match_chromium() {
-    let gaps: std::collections::BTreeMap<String, String> = serde_json::from_str(CONTENT_GAPS).unwrap();
+    let gaps: std::collections::BTreeMap<String, String> =
+        serde_json::from_str(CONTENT_GAPS).unwrap();
     let different: std::collections::BTreeSet<String> = different(CONTENT).into_iter().collect();
     if std::env::var_os("GRID_CASE").is_none() {
-        assert_eq!(different, gaps.into_keys().collect(), "the cases that differ");
+        assert_eq!(
+            different,
+            gaps.into_keys().collect(),
+            "the cases that differ"
+        );
     }
 }

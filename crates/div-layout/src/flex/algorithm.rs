@@ -4038,12 +4038,11 @@ fn resolve_cross_size(
         let sizes_inline_axis =
             FlexItemAxisMapping::new(child_style, is_column, is_main_axis_horizontal)
                 .main_maps_to_child_block();
-        let effective_aspect_ratio =
-            if cross_prop.is_content_or_intrinsic() && sizes_inline_axis {
-                None
-            } else {
-                effective_flex_item_aspect_ratio(doc, item.node_id, child_style)
-            };
+        let effective_aspect_ratio = if cross_prop.is_content_or_intrinsic() && sizes_inline_axis {
+            None
+        } else {
+            effective_flex_item_aspect_ratio(doc, item.node_id, child_style)
+        };
         if let Some(ref ar) = effective_aspect_ratio {
             let ratio = ar.ratio;
             if ratio.0 > 0.0 && ratio.1 > 0.0 {

@@ -17,7 +17,10 @@ fn append(document: &Document, parent: &Element, tree: &Value, boxes: &mut Vec<E
     let element = Element::create(document, "div").unwrap();
     // The red channel tells which box a pixel belongs to.
     let red = 10 * (boxes.len() + 1);
-    let style = format!("{}; background: rgb({red}, 0, 0)", tree[0].as_str().unwrap());
+    let style = format!(
+        "{}; background: rgb({red}, 0, 0)",
+        tree[0].as_str().unwrap()
+    );
     element.set_attribute("style", &style).unwrap();
     parent.append_child(&element).unwrap();
     boxes.push(element.clone());
@@ -50,7 +53,9 @@ fn the_box_on_top_is_chromiums() {
         }
         let top = document.hit_test(20.0, 20.0).unwrap();
         let index = top.and_then(|top| {
-            boxes.iter().position(|element| element.is_same_node(&top).unwrap())
+            boxes
+                .iter()
+                .position(|element| element.is_same_node(&top).unwrap())
         });
         if index != Some(expected) {
             hit.push(format!("{name}: {index:?} for {expected}"));
