@@ -23,10 +23,14 @@ const MAX_DEPTH: usize = 64;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Unit {
     Number,
-    /// A length, a percentage or a sum of both.
+    /// A length alone.
     Length,
-    /// A percentage alone. It joins a length when they are added.
+    /// A percentage alone.
     Percent,
+    /// A length and a percentage added or compared. It stays one when the
+    /// percentage is zero: `calc(0% + 40px)` as a height is `auto` where a
+    /// percentage has no basis.
+    LengthPercent,
     /// In degrees.
     Angle,
     /// In seconds.
@@ -169,7 +173,7 @@ impl Value {
         let (value, percent) = self.tree.linear()?;
         match self.unit {
             Unit::Percent => Some(percent),
-            Unit::Length if percent != 0.0 => None,
+            Unit::LengthPercent if percent != 0.0 => None,
             _ => Some(value),
         }
     }
@@ -195,8 +199,8 @@ impl Value {
         match self.unit {
             Unit::Number => format!("{}", clamp(value)),
             Unit::Percent => format!("{}%", clamp(percent)),
-            Unit::Length if percent == 0.0 => format!("{}px", clamp(value)),
-            Unit::Length => tree_css(&self.tree.calc_tree()),
+            Unit::Length => format!("{}px", clamp(value)),
+            Unit::LengthPercent => tree_css(&self.tree.calc_tree()),
             Unit::Angle => format!("{}deg", value as f32),
             Unit::Time => format!("{}s", value as f32),
             Unit::Resolution => format!("{}dppx", clamp(value)),
@@ -231,8 +235,8 @@ pub(crate) fn length_percentage(input: &str) -> Option<div_geometry::Length> {
     };
     let value = function(name, arguments, 0)?;
     match value.unit {
-        Unit::Length | Unit::Percent => Some(match value.tree.linear() {
-            Some((px, 0.0)) if value.unit == Unit::Length => Length::px(finite(px) as f32),
+        Unit::Length | Unit::Percent | Unit::LengthPercent => Some(match value.tree.linear() {
+            Some((px, _)) if value.unit == Unit::Length => Length::px(finite(px) as f32),
             Some((_, percent)) if value.unit == Unit::Percent => {
                 Length::percent(finite(percent) as f32)
             }
@@ -342,12 +346,10 @@ fn function(name: &str, arguments: &[ComponentValue], depth: usize) -> Option<Va
         ("log", [value]) => Some(Value::number(number(value)?.ln())),
         ("log", [value, base]) => Some(Value::number(number(value)?.log(number(base)?))),
         ("hypot", [first, ..]) => {
-            let unit = first.unit;
+            let mut unit = first.unit;
             let mut total = 0.0;
             for value in &values {
-                if value.unit != unit {
-                    return None;
-                }
+                unit = common_plain(unit, value.unit)?;
                 total += value.plain()?.powi(2);
             }
             Some(Value::of(unit, total.sqrt()))
@@ -395,11 +397,8 @@ fn round(strategy: &str, value: f64, step: f64) -> f64 {
 }
 
 fn step(value: &Value, interval: &Value, apply: impl Fn(f64, f64) -> f64) -> Option<Value> {
-    if value.unit != interval.unit {
-        return None;
-    }
     Some(Value::of(
-        value.unit,
+        common_plain(value.unit, interval.unit)?,
         apply(value.plain()?, interval.plain()?),
     ))
 }
@@ -446,10 +445,18 @@ fn clamp(parts: &[&[ComponentValue]], depth: usize) -> Option<Value> {
 
 /// The common unit of values that are added or compared.
 fn common(one: Unit, other: Unit) -> Option<Unit> {
-    match (one, other) {
-        (Unit::Length, Unit::Percent) | (Unit::Percent, Unit::Length) => Some(Unit::Length),
-        _ => (one == other).then_some(one),
+    let is_length = |unit| matches!(unit, Unit::Length | Unit::Percent | Unit::LengthPercent);
+    if one == other {
+        Some(one)
+    } else {
+        (is_length(one) && is_length(other)).then_some(Unit::LengthPercent)
     }
+}
+
+/// The common unit of operands whose plain numbers are combined: pixels and
+/// a percentage alone have none.
+fn common_plain(one: Unit, other: Unit) -> Option<Unit> {
+    common(one, other).filter(|_| one == other || (one != Unit::Percent && other != Unit::Percent))
 }
 
 fn extreme(values: Vec<Value>, smallest: bool) -> Option<Value> {
@@ -732,6 +739,10 @@ mod tests {
             Length::calc_percent_px(50.0, -10.0)
         );
         assert_eq!(length("calc(100% / 3)"), Length::percent(100.0 / 3.0));
+        // A percentage of zero still makes it a percentage (calc-sizing-v1).
+        for input in ["calc(0% + 40px)", "calc(40px + 0%)", "calc(40px - 0% * 2)"] {
+            assert_eq!(length(input), Length::calc_percent_px(0.0, 40.0), "{input}");
+        }
         let least = length("calc(min(100%, 500px) - 32px)");
         assert_eq!(least.calculated(400.0), 368.0);
         assert_eq!(least.calculated(4000.0), 468.0);

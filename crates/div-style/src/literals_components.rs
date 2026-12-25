@@ -320,7 +320,8 @@ fn shape_outside(input: &str) -> Option<crate::ShapeOutside> {
 }
 
 /// A size: a non-negative length-percentage or an intrinsic keyword.
-/// `calc()` keeps the typed path of [`parse_literal`].
+/// A calculation with relative lengths keeps the typed path of
+/// [`parse_literal`].
 fn sizing(property: StyleProperty, input: &str) -> Option<Option<StyleValue>> {
     let maximum = matches!(property, StyleProperty::MaxWidth | StyleProperty::MaxHeight);
     let keyword = match input {
@@ -334,15 +335,15 @@ fn sizing(property: StyleProperty, input: &str) -> Option<Option<StyleValue>> {
         _ => {
             let value = crate::property::length(input)?;
             let LengthValue::Computed(length) = value else {
-                return None;
+                // The typed path reads a relative length, which may not be
+                // negative either.
+                let pixels = value.resolve((100.0, 100.0), 16.0, 16.0).value();
+                return (pixels < 0.0).then_some(None);
             };
-            return Some(if length.is_calculated() {
-                Some(StyleValue::Length(LengthValue::Computed(
-                    length.with_non_negative_calc(),
-                )))
-            } else {
-                (length.value() >= 0.0).then_some(StyleValue::Length(value))
-            });
+            return Some(
+                crate::value_parts::in_non_negative_range(input, length)
+                    .map(|length| StyleValue::Length(LengthValue::Computed(length))),
+            );
         }
     };
     Some(Some(StyleValue::Length(LengthValue::Computed(keyword))))
