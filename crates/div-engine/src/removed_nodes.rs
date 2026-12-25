@@ -10,7 +10,7 @@
 
 use crate::Engine;
 use div_dom::NodeId;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 #[derive(Default)]
 pub(crate) struct RemovedNodes {
@@ -19,6 +19,26 @@ pub(crate) struct RemovedNodes {
     /// The scroll-marker groups of each origin. A group is a sibling of its
     /// origin, so the origin's subtree does not contain it.
     marker_groups: HashMap<NodeId, Vec<NodeId>>,
+    /// The origin of each scroll-marker group.
+    marker_origins: HashMap<NodeId, NodeId>,
+}
+
+impl RemovedNodes {
+    /// Forget a removed node, as an origin and as a group.
+    fn forget_marker_groups(&mut self, node: NodeId) {
+        for group in self.marker_groups.remove(&node).into_iter().flatten() {
+            self.marker_origins.remove(&group);
+        }
+        let Some(origin) = self.marker_origins.remove(&node) else {
+            return;
+        };
+        if let Some(groups) = self.marker_groups.get_mut(&origin) {
+            groups.retain(|group| *group != node);
+            if groups.is_empty() {
+                self.marker_groups.remove(&origin);
+            }
+        }
+    }
 }
 
 impl Engine {
@@ -34,13 +54,7 @@ impl Engine {
     /// Release a removed, detached node without children, now or once the
     /// retained layout is replaced.
     pub(crate) fn release_removed_node(&mut self, node: NodeId, laid_out: bool) {
-        if !self.removed_nodes.marker_groups.is_empty() {
-            self.removed_nodes.marker_groups.remove(&node);
-            self.removed_nodes.marker_groups.retain(|_, groups| {
-                groups.retain(|group| *group != node);
-                !groups.is_empty()
-            });
-        }
+        self.removed_nodes.forget_marker_groups(node);
         if laid_out {
             self.removed_nodes.awaiting_layout.push(node);
         } else {
@@ -66,6 +80,7 @@ impl Engine {
             .entry(origin)
             .or_default()
             .push(group);
+        self.removed_nodes.marker_origins.insert(group, origin);
     }
 
     /// Add the scroll-marker groups that go away with `removed` nodes.
@@ -74,13 +89,14 @@ impl Engine {
             return;
         }
         let mut index = 0;
+        let mut known: HashSet<NodeId> = removed.iter().copied().collect();
         while index < removed.len() {
             let groups = self.removed_nodes.marker_groups.get(&removed[index]);
             for group in groups.into_iter().flatten() {
                 let mut subtree = Vec::new();
                 self.collect_subtree(*group, &mut subtree);
                 for node in subtree {
-                    if !removed.contains(&node) {
+                    if known.insert(node) {
                         removed.push(node);
                     }
                 }
@@ -187,6 +203,7 @@ mod tests {
         ));
         assert_eq!(engine.children(root).unwrap(), [after]);
         assert!(engine.removed_nodes.marker_groups.is_empty());
+        assert!(engine.removed_nodes.marker_origins.is_empty());
         assert_eq!(engine.document.reusable_node_count(), 2);
     }
 
@@ -201,7 +218,43 @@ mod tests {
             .unwrap();
         engine.remove(group).unwrap();
         assert!(engine.removed_nodes.marker_groups.is_empty());
+        assert!(engine.removed_nodes.marker_origins.is_empty());
         engine.remove(origin).unwrap();
         assert_eq!(engine.document.reusable_node_count(), 2);
+    }
+
+    #[test]
+    fn removing_other_nodes_keeps_the_marker_groups_of_the_rest() {
+        let mut engine = engine();
+        let root = engine.root();
+        let mut origins = Vec::new();
+        for _ in 0..3 {
+            let origin = sized(&mut engine, 50);
+            engine.append_child(root, origin).unwrap();
+            let groups = [(); 2].map(|()| {
+                engine
+                    .insert_renderer_pseudo(origin, PseudoElementKind::ScrollMarkerGroup)
+                    .unwrap()
+            });
+            origins.push((origin, groups));
+        }
+        let plain = sized(&mut engine, 60);
+        engine.append_child(root, plain).unwrap();
+        let counts = |engine: &Engine| {
+            let nodes = &engine.removed_nodes;
+            (nodes.marker_groups.len(), nodes.marker_origins.len())
+        };
+        engine.remove(plain).unwrap();
+        assert_eq!(counts(&engine), (3, 6));
+        engine.remove(origins[0].1[0]).unwrap();
+        assert_eq!(counts(&engine), (3, 5));
+        assert!(engine.resolve(origins[0].1[1]).is_ok());
+        engine.remove(origins[0].0).unwrap();
+        assert_eq!(counts(&engine), (2, 4));
+        assert!(engine.resolve(origins[0].1[1]).is_err());
+        engine.remove(origins[1].0).unwrap();
+        engine.remove(origins[2].0).unwrap();
+        assert_eq!(counts(&engine), (0, 0));
+        assert_eq!(engine.children(root).unwrap(), []);
     }
 }

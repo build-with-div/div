@@ -1097,6 +1097,7 @@ pub fn paint_fragment(
     offset: PhysicalOffset,
 ) {
     crate::initialize_skia();
+    crate::image_resource::begin_paint();
     paint_fragment_tracked(canvas, fragment, doc, offset);
 }
 

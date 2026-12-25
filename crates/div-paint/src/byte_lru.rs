@@ -3,19 +3,29 @@
 use std::collections::{BTreeMap, HashMap};
 use std::hash::Hash;
 
+/// How many paints before the current one also keep the values they used. Two,
+/// so that two windows of one thread that paint in turn both keep theirs.
+const KEPT_PAINTS: u64 = 2;
+
 struct Entry<V> {
     value: V,
     bytes: usize,
     last_use: u64,
+    last_paint: u64,
 }
 
-/// Values whose sizes sum to at most a budget. Inserting past the budget
-/// drops the least recently used values. The newest value always stays, so a
-/// value larger than the whole budget is still reused while it is in use.
+/// Values that no recent paint used, kept while everything here fits a
+/// budget. Past it, the least recently used values go first.
+///
+/// A value used by the current paint or the [`KEPT_PAINTS`] before it stays
+/// even past the budget. Every paint uses a page's images in the same order;
+/// dropping one of them would drop each shortly before its next use, and
+/// every paint would make all of them again.
 pub(crate) struct ByteLru<K, V> {
     budget: usize,
     bytes: usize,
     clock: u64,
+    paint: u64,
     entries: HashMap<K, Entry<V>>,
     /// Keys by last use, oldest first.
     uses: BTreeMap<u64, K>,
@@ -27,19 +37,28 @@ impl<K: Clone + Eq + Hash, V: Clone> ByteLru<K, V> {
             budget,
             bytes: 0,
             clock: 0,
+            paint: 0,
             entries: HashMap::new(),
             uses: BTreeMap::new(),
         }
     }
 
+    /// Start a paint: values that no recent paint used no longer stay past
+    /// the budget.
+    pub(crate) fn begin_paint(&mut self) {
+        self.paint += 1;
+        self.drop_unused();
+    }
+
     /// The value for `key`, which becomes the most recently used one.
-    pub(crate) fn get(&mut self, key: &K) -> Option<V> {
+    pub(crate) fn reuse(&mut self, key: &K) -> Option<V> {
         let entry = self.entries.get_mut(key)?;
         self.clock += 1;
         if let Some(key) = self.uses.remove(&entry.last_use) {
             self.uses.insert(self.clock, key);
         }
         entry.last_use = self.clock;
+        entry.last_paint = self.paint;
         Some(entry.value.clone())
     }
 
@@ -54,13 +73,27 @@ impl<K: Clone + Eq + Hash, V: Clone> ByteLru<K, V> {
                 value,
                 bytes,
                 last_use: self.clock,
+                last_paint: self.paint,
             },
         );
         self.bytes = self.bytes.saturating_add(bytes);
-        while self.bytes > self.budget && self.entries.len() > 1 {
-            let Some((_, oldest)) = self.uses.pop_first() else {
+        self.drop_unused();
+    }
+
+    fn drop_unused(&mut self) {
+        while self.bytes > self.budget {
+            let Some((_, oldest)) = self.uses.first_key_value() else {
                 break;
             };
+            let oldest = oldest.clone();
+            let in_use = self
+                .entries
+                .get(&oldest)
+                .is_some_and(|entry| entry.last_paint + KEPT_PAINTS >= self.paint);
+            if in_use {
+                // Every other value was used later still.
+                break;
+            }
             self.remove(&oldest);
         }
     }
@@ -87,16 +120,24 @@ impl<K: Clone + Eq + Hash, V: Clone> ByteLru<K, V> {
 mod tests {
     use super::*;
 
+    /// Start enough paints that nothing used so far is kept for its own sake.
+    fn pass_paints(cache: &mut ByteLru<&'static str, i32>) {
+        for _ in 0..=KEPT_PAINTS {
+            cache.begin_paint();
+        }
+    }
+
     #[test]
     fn inserting_past_the_budget_drops_the_least_recently_used() {
         let mut cache = ByteLru::new(100);
         cache.insert("a", 1, 40);
         cache.insert("b", 2, 40);
-        assert_eq!(cache.get(&"a"), Some(1));
+        assert_eq!(cache.reuse(&"a"), Some(1));
+        pass_paints(&mut cache);
         cache.insert("c", 3, 40);
-        assert_eq!(cache.get(&"b"), None);
-        assert_eq!(cache.get(&"a"), Some(1));
-        assert_eq!(cache.get(&"c"), Some(3));
+        assert_eq!(cache.reuse(&"b"), None);
+        assert_eq!(cache.reuse(&"a"), Some(1));
+        assert_eq!(cache.reuse(&"c"), Some(3));
         assert_eq!((cache.bytes(), cache.len(), cache.uses.len()), (80, 2, 2));
     }
 
@@ -105,19 +146,54 @@ mod tests {
         let mut cache = ByteLru::new(100);
         cache.insert("a", 1, 60);
         cache.insert("a", 2, 70);
-        assert_eq!(cache.get(&"a"), Some(2));
+        assert_eq!(cache.reuse(&"a"), Some(2));
         assert_eq!((cache.bytes(), cache.len(), cache.uses.len()), (70, 1, 1));
     }
 
     #[test]
-    fn a_value_over_the_budget_stays_until_the_next_one() {
+    fn values_that_every_paint_uses_stay_past_the_budget() {
         let mut cache = ByteLru::new(100);
-        cache.insert("a", 1, 10);
-        cache.insert("huge", 2, 500);
-        assert_eq!(cache.get(&"a"), None);
-        assert_eq!(cache.get(&"huge"), Some(2));
-        cache.insert("b", 3, 10);
-        assert_eq!(cache.get(&"huge"), None);
-        assert_eq!((cache.bytes(), cache.len()), (10, 1));
+        let keys = ["a", "b", "c", "d"];
+        let mut stored = 0;
+        for _ in 0..5 {
+            cache.begin_paint();
+            for key in keys {
+                if cache.reuse(&key).is_none() {
+                    cache.insert(key, 1, 60);
+                    stored += 1;
+                }
+            }
+        }
+        assert_eq!((stored, cache.bytes()), (4, 240));
+    }
+
+    #[test]
+    fn two_windows_that_paint_in_turn_keep_their_values() {
+        let mut cache = ByteLru::new(100);
+        let mut stored = 0;
+        for paint in 0..8 {
+            cache.begin_paint();
+            let key = ["first", "second"][paint % 2];
+            if cache.reuse(&key).is_none() {
+                cache.insert(key, 1, 500);
+                stored += 1;
+            }
+        }
+        assert_eq!(stored, 2);
+    }
+
+    #[test]
+    fn unused_values_past_the_budget_go_without_another_insert() {
+        let mut cache = ByteLru::new(100);
+        for key in ["a", "b", "c"] {
+            cache.insert(key, 1, 60);
+        }
+        for _ in 0..KEPT_PAINTS {
+            cache.begin_paint();
+            assert_eq!(cache.bytes(), 180);
+        }
+        cache.begin_paint();
+        assert_eq!((cache.bytes(), cache.len(), cache.uses.len()), (60, 1, 1));
+        assert_eq!(cache.reuse(&"c"), Some(1));
     }
 }

@@ -18,9 +18,10 @@ thread_local! {
         RefCell::new(ByteLru::new(PARSED_SVG_BUDGET));
 }
 
-/// The bytes of images one thread keeps for later paints. Images
-/// that a recording still draws live on with that recording, and a dropped
-/// image is decoded again, to the same pixels, when it is next painted.
+/// The bytes of images one thread keeps for later paints. The images of its
+/// most recent paints stay past this budget, as their recordings hold them
+/// anyway. A dropped image is decoded again, to the same pixels, when it is
+/// next painted.
 const DECODED_IMAGE_BUDGET: usize = 128 * 1024 * 1024;
 
 /// The bytes of parsed SVG shapes one thread keeps for later paints.
@@ -54,8 +55,14 @@ impl DecodedImageKey {
     }
 }
 
+/// Tell the caches that this thread starts another paint.
+pub(crate) fn begin_paint() {
+    IMAGE_CACHE.with(|cache| cache.borrow_mut().begin_paint());
+    SVG_CACHE.with(|cache| cache.borrow_mut().begin_paint());
+}
+
 fn cached_image(key: &DecodedImageKey) -> Option<Image> {
-    IMAGE_CACHE.with(|cache| cache.borrow_mut().get(key))
+    IMAGE_CACHE.with(|cache| cache.borrow_mut().reuse(key))
 }
 
 fn cache_image(key: DecodedImageKey, image: &Image) {
@@ -2238,7 +2245,7 @@ fn physical_quantized_image_patch_with_color_order(
 }
 
 fn parsed_svg_resource(resource: &EncodedImageResource) -> Result<StaticSvg, String> {
-    if let Some(svg) = SVG_CACHE.with(|cache| cache.borrow_mut().get(&resource.sha256)) {
+    if let Some(svg) = SVG_CACHE.with(|cache| cache.borrow_mut().reuse(&resource.sha256)) {
         return Ok(svg);
     }
     let svg = parse_static_svg(&resource.bytes).map_err(|reason| {
@@ -2833,6 +2840,7 @@ mod tests {
         let first_pixels = image_pixels(&first);
         let mut requested = 0;
         for step in 0..40 {
+            begin_paint();
             let image = decode_image_resource_at_size(&doc, id, SIDE + step, SIDE).unwrap();
             assert_eq!((image.width(), image.height()), (SIDE + step, SIDE));
             requested += image.image_info().compute_min_byte_size();
@@ -2850,6 +2858,44 @@ mod tests {
         let decoded_again = decode_image_resource_at_size(&doc, id, SIDE, SIDE).unwrap();
         assert_ne!(first.unique_id(), decoded_again.unique_id());
         assert!(first_pixels == image_pixels(&decoded_again));
+    }
+
+    #[test]
+    fn a_page_with_more_images_than_the_budget_decodes_each_once() {
+        const SIDE: i32 = 1024;
+        const IMAGES: i32 = 40;
+        let mut doc = Document::new();
+        let id = doc.register_image_resource(
+            "many.svg",
+            "image/svg+xml",
+            "decoded-working-set-fixture",
+            br##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect x="1" y="2" width="5" height="3" fill="#008080"/></svg>"##.to_vec(),
+        );
+        let paint = || -> Vec<u32> {
+            begin_paint();
+            (0..IMAGES)
+                .map(|step| {
+                    decode_image_resource_at_size(&doc, id, SIDE + step, SIDE)
+                        .unwrap()
+                        .unique_id()
+                })
+                .collect()
+        };
+        let bytes = || IMAGE_CACHE.with(|cache| cache.borrow().bytes());
+        let first = paint();
+        assert!(bytes() > DECODED_IMAGE_BUDGET);
+        for _ in 0..4 {
+            assert_eq!(paint(), first);
+        }
+
+        // Pages without images: every recording counts as a paint, and the
+        // cache returns to its budget.
+        let empty = Document::new();
+        let viewport = div_geometry::ViewportMetrics::from_logical_size(20.0, 20.0, 1.0).unwrap();
+        for _ in 0..3 {
+            crate::record_document(&empty, viewport).unwrap();
+        }
+        assert!(bytes() <= DECODED_IMAGE_BUDGET, "{}", bytes());
     }
 
     #[test]
