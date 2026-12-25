@@ -1,7 +1,7 @@
 {
  "chromium": "147.0.7727.50",
  "chromeSha256": "0ba87684df0afc11faaea40ac57bd2f1d68b67191443b38215a36b90e6f08848",
- "casesSha256": "822013035a2aa902e3a03fdcca3e29c17162b2fffa5ebf2ac85ae7c0eb304a5a",
+ "casesSha256": "6ab393f64f505850428f3ca62ec38436f257579ac8cbb858ba4f9fac02ad1732",
  "trees": {
   "accordion": [
    {
@@ -431,6 +431,10 @@
       "name": "Release details"
      }
     ]
+   },
+   {
+    "role": "StaticText",
+    "name": "Div 0.2.0 for Windows and Linux"
    }
   ],
   "collapsible_open": [
@@ -453,14 +457,16 @@
     ]
    },
    {
-    "role": "paragraph",
-    "name": "",
-    "children": [
-     {
-      "role": "StaticText",
-      "name": "Includes the desktop and headless builds."
-     }
-    ]
+    "role": "StaticText",
+    "name": "Div 0.2.0 for Windows and Linux"
+   },
+   {
+    "role": "StaticText",
+    "name": "Desktop windows and headless pictures"
+   },
+   {
+    "role": "StaticText",
+    "name": "Fonts, icons and themes included"
    }
   ],
   "controls": [
@@ -1808,14 +1814,147 @@
   "scroll_area": [
    {
     "role": "region",
-    "name": "Activity",
+    "name": "Releases",
     "properties": {
      "focusable": true
     },
     "children": [
      {
       "role": "StaticText",
-      "name": "Earlier activity"
+      "name": "Releases"
+     },
+     {
+      "role": "StaticText",
+      "name": "Release 0.24"
+     },
+     {
+      "role": "StaticText",
+      "name": "Release 0.23"
+     },
+     {
+      "role": "StaticText",
+      "name": "Release 0.22"
+     },
+     {
+      "role": "StaticText",
+      "name": "Release 0.21"
+     },
+     {
+      "role": "StaticText",
+      "name": "Release 0.20"
+     },
+     {
+      "role": "StaticText",
+      "name": "Release 0.19"
+     },
+     {
+      "role": "StaticText",
+      "name": "Release 0.18"
+     },
+     {
+      "role": "StaticText",
+      "name": "Release 0.17"
+     },
+     {
+      "role": "StaticText",
+      "name": "Release 0.16"
+     },
+     {
+      "role": "StaticText",
+      "name": "Release 0.15"
+     },
+     {
+      "role": "StaticText",
+      "name": "Release 0.14"
+     },
+     {
+      "role": "StaticText",
+      "name": "Release 0.13"
+     },
+     {
+      "role": "StaticText",
+      "name": "Release 0.12"
+     },
+     {
+      "role": "StaticText",
+      "name": "Release 0.11"
+     },
+     {
+      "role": "StaticText",
+      "name": "Release 0.10"
+     },
+     {
+      "role": "StaticText",
+      "name": "Release 0.9"
+     },
+     {
+      "role": "StaticText",
+      "name": "Release 0.8"
+     },
+     {
+      "role": "StaticText",
+      "name": "Release 0.7"
+     },
+     {
+      "role": "StaticText",
+      "name": "Release 0.6"
+     },
+     {
+      "role": "StaticText",
+      "name": "Release 0.5"
+     },
+     {
+      "role": "StaticText",
+      "name": "Release 0.4"
+     },
+     {
+      "role": "StaticText",
+      "name": "Release 0.3"
+     },
+     {
+      "role": "StaticText",
+      "name": "Release 0.2"
+     },
+     {
+      "role": "StaticText",
+      "name": "Release 0.1"
+     }
+    ]
+   },
+   {
+    "role": "region",
+    "name": "Days",
+    "properties": {
+     "focusable": true
+    },
+    "children": [
+     {
+      "role": "StaticText",
+      "name": "Monday"
+     },
+     {
+      "role": "StaticText",
+      "name": "Tuesday"
+     },
+     {
+      "role": "StaticText",
+      "name": "Wednesday"
+     },
+     {
+      "role": "StaticText",
+      "name": "Thursday"
+     },
+     {
+      "role": "StaticText",
+      "name": "Friday"
+     },
+     {
+      "role": "StaticText",
+      "name": "Saturday"
+     },
+     {
+      "role": "StaticText",
+      "name": "Sunday"
      }
     ]
    }
@@ -2336,16 +2475,22 @@
     "name": "",
     "children": [
      {
-      "role": "button",
-      "name": "Toggle Sidebar",
-      "properties": {
-       "controls": [
-        "div-sidebar-2"
-       ],
-       "expanded": true,
-       "focusable": true,
-       "invalid": "false"
-      }
+      "role": "sectionheader",
+      "name": "",
+      "children": [
+       {
+        "role": "button",
+        "name": "Toggle Sidebar",
+        "properties": {
+         "controls": [
+          "div-sidebar-2"
+         ],
+         "expanded": true,
+         "focusable": true,
+         "invalid": "false"
+        }
+       }
+      ]
      },
      {
       "role": "paragraph",
@@ -2407,6 +2552,83 @@
      "live": "polite",
      "relevant": "additions text"
     }
+   },
+   {
+    "role": "status",
+    "name": "Loading",
+    "properties": {
+     "atomic": true,
+     "live": "polite",
+     "relevant": "additions text"
+    }
+   },
+   {
+    "role": "status",
+    "name": "Loading",
+    "properties": {
+     "atomic": true,
+     "live": "polite",
+     "relevant": "additions text"
+    }
+   },
+   {
+    "role": "button",
+    "name": "Loading Loading…",
+    "properties": {
+     "disabled": true,
+     "invalid": "false"
+    },
+    "children": [
+     {
+      "role": "status",
+      "name": "Loading",
+      "properties": {
+       "atomic": true,
+       "live": "polite",
+       "relevant": "additions text"
+      }
+     },
+     {
+      "role": "StaticText",
+      "name": "Loading…"
+     }
+    ]
+   },
+   {
+    "role": "button",
+    "name": "Loading Please wait",
+    "properties": {
+     "disabled": true,
+     "invalid": "false"
+    },
+    "children": [
+     {
+      "role": "status",
+      "name": "Loading",
+      "properties": {
+       "atomic": true,
+       "live": "polite",
+       "relevant": "additions text"
+      }
+     },
+     {
+      "role": "StaticText",
+      "name": "Please wait"
+     }
+    ]
+   },
+   {
+    "role": "status",
+    "name": "Loading",
+    "properties": {
+     "atomic": true,
+     "live": "polite",
+     "relevant": "additions text"
+    }
+   },
+   {
+    "role": "StaticText",
+    "name": "Saving your changes…"
    }
   ],
   "table": [

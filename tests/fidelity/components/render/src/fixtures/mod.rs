@@ -10,6 +10,7 @@ mod checkbox;
 mod font;
 mod input;
 mod label;
+mod popups;
 mod separator;
 mod switch;
 mod tabs;
@@ -48,4 +49,21 @@ pub(crate) fn fixtures() -> impl Iterator<Item = &'static (&'static str, Fixture
 /// Every trace fixture, in the order of `traceFixtures`.
 pub(crate) fn trace_fixtures() -> impl Iterator<Item = &'static (&'static str, Fixture)> {
     TRACE_FIXTURES.iter().flat_map(|component| component.iter())
+}
+
+/// The trace fixtures of popup-traces.json, recorded on the runner.
+pub(crate) fn popup_trace_fixtures() -> impl Iterator<Item = &'static (&'static str, Fixture)> {
+    popups::TRACE_FIXTURES.iter()
+}
+
+/// The popup fixtures, compared with the runner-built static pages.
+pub(crate) fn popup_fixtures() -> impl Iterator<Item = &'static (&'static str, Fixture, bool)> {
+    popups::FIXTURES.iter()
+}
+
+/// Where a secondary click opens the popup fixture `base`, if one does.
+pub(crate) fn context_click(base: &str) -> Option<(f32, f32)> {
+    popups::CONTEXT_CLICKS
+        .iter()
+        .find_map(|(id, point)| (*id == base).then_some(*point))
 }

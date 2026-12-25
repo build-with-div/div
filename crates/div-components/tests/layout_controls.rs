@@ -4,8 +4,13 @@ use div::{KeyEventType, Modifiers};
 
 #[path = "../../../examples/rust/components-gallery/src/resizable.rs"]
 mod resizable_gallery;
-#[path = "../../../examples/rust/components-gallery/src/scroll_area.rs"]
-mod scroll_gallery;
+/// An 80px port over 240px of content.
+fn activity() -> ViewNode {
+    use div_components::*;
+    view! { <ScrollArea label="Activity" css={&[("width", "180px"), ("height", "80px")]}>
+        <div style:height="240px">"Earlier activity"</div>
+    </ScrollArea> }
+}
 
 fn page(build: impl FnOnce() -> ViewNode) -> Document {
     let doc = Document::new(320, 240).unwrap();
@@ -61,7 +66,7 @@ fn splitter_moves_and_restores_a_collapsible_panel() {
 #[test]
 fn scroll_area_keeps_native_scroll_geometry() {
     // CSS Overflow §3.1: overflow auto creates a scroll container; CSSOM View scrollTop clamps.
-    let doc = page(scroll_gallery::section);
+    let doc = page(activity);
     let area = doc.body().first_child().unwrap().unwrap();
     let port = area.first_child().unwrap().unwrap();
     assert_eq!(
@@ -91,7 +96,7 @@ fn scroll_area_thumb_drag_uses_the_native_scroll_port() {
     // CSSOM View scrollTop is clamped to the overflow extent. Drag beyond the
     // end of the track to also prove that the thumb holds pointer capture.
     use div::{PointerInput, PointerInputKind};
-    let doc = page(scroll_gallery::section);
+    let doc = page(activity);
     let area = doc.body().first_child().unwrap().unwrap();
     let port = area.first_child().unwrap().unwrap();
     let track = port.next_sibling().unwrap().unwrap();

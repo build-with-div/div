@@ -194,7 +194,7 @@ pub fn PaginationNext(
     direction(&href, &label, false)
 }
 
-/// A decorative indication of skipped page links.
+/// A decorative indication of skipped page links: three dots, or `children`.
 #[allow(non_snake_case)]
 #[component]
 pub fn PaginationEllipsis(#[prop(optional)] children: Vec<ViewNode>) -> ViewNode {
@@ -210,5 +210,9 @@ pub fn PaginationEllipsis(#[prop(optional)] children: Vec<ViewNode>) -> ViewNode
         ],
     );
     decoration(&node);
-    mount(node, vec![view! { "…" }])
+    if children.is_empty() {
+        node.append_child(&icon_element(Icon::MoreHorizontal, 16.0))
+            .expect("ellipsis icon");
+    }
+    mount(node, children)
 }

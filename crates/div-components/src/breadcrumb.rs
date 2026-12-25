@@ -109,7 +109,7 @@ pub fn BreadcrumbSeparator(#[prop(optional)] children: Vec<ViewNode>) -> ViewNod
     mount(node, children)
 }
 
-/// A decorative ellipsis for elided ancestors. Use a labeled button instead when interactive.
+/// A decorative ellipsis for elided ancestors, or `children`. Use a labeled button instead when interactive.
 #[allow(non_snake_case)]
 #[component]
 pub fn BreadcrumbEllipsis(#[prop(optional)] children: Vec<ViewNode>) -> ViewNode {
@@ -125,5 +125,9 @@ pub fn BreadcrumbEllipsis(#[prop(optional)] children: Vec<ViewNode>) -> ViewNode
         ],
     );
     decoration(&node);
-    mount(node, vec![view! { "…" }])
+    if children.is_empty() {
+        node.append_child(&icon_element(Icon::MoreHorizontal, 16.0))
+            .expect("ellipsis icon");
+    }
+    mount(node, children)
 }

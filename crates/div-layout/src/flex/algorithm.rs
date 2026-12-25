@@ -1542,6 +1542,17 @@ fn construct_flex_items(
             is_used_flex_basis_indefinite,
             alignment,
         );
+        let main_axis_min_max = if !is_column && is_horizontal_flow {
+            super::contribution::with_fit_content_limits(
+                doc,
+                child_id,
+                child_percentage_inline,
+                main_axis_border_padding,
+                main_axis_min_max,
+            )
+        } else {
+            main_axis_min_max
+        };
         // Hypothetical = clamp base to min/max. Collapsed flex items keep their
         // flex base for line sizing/positioning, but their fragments are not painted.
         let hypothetical_content_size = main_axis_min_max.clamp(base_content_size);
@@ -3816,10 +3827,23 @@ fn resolve_cross_min_max(
                 crate::intrinsic_sizing::compute_intrinsic_block_sizes_with_layout(doc, node_id);
             MinMaxSizes::new(block.min_content_block_size, block.max_content_block_size)
         };
-        return match prop.length_type() {
+        let border_box = match prop.length_type() {
             LengthType::MinContent => sizes.min,
             _ => sizes.max,
         };
+        // The callers take the result for a length in `box-sizing`.
+        let style = &doc.node(node_id).style;
+        if style.box_sizing == div_style::BoxSizing::BorderBox {
+            return border_box;
+        }
+        let border = resolve_border(style);
+        let padding = resolve_padding(style, LayoutUnit::zero());
+        let edges = if is_column {
+            border.inline_sum() + padding.inline_sum()
+        } else {
+            border.block_sum() + padding.block_sum()
+        };
+        return (border_box - edges).clamp_negative_to_zero();
     }
     if is_min {
         return crate::length_resolver::resolve_min_size(prop, pct_base);

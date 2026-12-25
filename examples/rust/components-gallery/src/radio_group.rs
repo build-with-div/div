@@ -7,8 +7,6 @@ use div_components::{
     Label, LabelProps, RadioGroup, RadioGroupItem, RadioGroupItemProps, RadioGroupProps,
 };
 
-use crate::row;
-
 /// An item beside its label, as shadcn's example lays them out
 /// (`flex items-center gap-3`, the label's `for` naming the item).
 fn option(
@@ -48,7 +46,7 @@ pub fn section() -> ViewNode {
         ..RadioGroupOptions::default()
     });
     let invalid = RadioGroupState::new(RadioGroupOptions::default());
-    row(vec![
+    let groups = vec![
         view! {
             <RadioGroup state={plan}>
                 {option("spacing", "default", "Default", false, false)}
@@ -62,5 +60,15 @@ pub fn section() -> ViewNode {
                 {option("terms", "decline", "Decline", false, true)}
             </RadioGroup>
         },
-    ])
+    ];
+    view! {
+        <div
+            style:display="flex"
+            style:flex-wrap="wrap"
+            style:align-items="flex-start"
+            style:gap="48px"
+        >
+            {groups}
+        </div>
+    }
 }

@@ -15,6 +15,10 @@ const LOOK: &str = "
 .dark { border-color: #5c5c5c; background: #2b2b2b; color: #f0f0f0; }
 .row { padding: 2px 12px 2px 4px; white-space: pre; }
 .row[data-on] { background: #0075ff; color: #ffffff; }
+.suggestion { display: flex; padding: 3px 12px 3px 8px; }
+.hint { margin-left: 16px; color: #767676; }
+.dark .hint { color: #a0a0a0; }
+.row[data-on] .hint { color: #ffffff; }
 .menu { padding: 4px 0; min-width: 160px; border-radius: 6px; }
 .entry { display: flex; height: 24px; line-height: 24px; padding: 0 12px; white-space: pre; }
 .entry[data-on] { background: #0075ff; color: #ffffff; }
