@@ -188,6 +188,28 @@ fn same_attributes(before: &NodeData, now: &NodeData) -> bool {
     before.attributes == now.attributes || inputs(before).eq(inputs(now))
 }
 
+/// `before` with the values of `now` that layout cannot tell apart.
+fn with_paint_of(before: &ComputedStyle, now: &ComputedStyle) -> ComputedStyle {
+    let mut style = before.clone();
+    // A box with an opacity below 1 paints as a group, and one with an
+    // opaque or a transparent background may be fragmented differently.
+    // Layout asks no more of these values than that.
+    let same_group = (before.opacity < 1.0) == (now.opacity < 1.0);
+    let [is, was] = [now.background_color, before.background_color];
+    let same_fill =
+        is.is_transparent() == was.is_transparent() && is.is_opaque() == was.is_opaque();
+    style.update_derived(|style| {
+        if same_group {
+            style.opacity = now.opacity;
+        }
+        if same_fill {
+            style.background_color = is;
+        }
+        style.outline_color = now.outline_color.clone();
+    });
+    style
+}
+
 /// `before` with the values of its own box, which a descendant's layout does
 /// not read, replaced by the ones of `now`.
 fn with_own_box_of(before: &ComputedStyle, now: &ComputedStyle) -> ComputedStyle {
@@ -305,7 +327,7 @@ fn compare(before: &NodeData, now: &NodeData) -> Option<LayoutChange> {
     if !same {
         return Some(LayoutChange::Subtree);
     }
-    if before.style != *style {
+    if before.style != *style && with_paint_of(&before.style, style) != *style {
         return Some(if with_own_box_of(&before.style, style) == *style {
             LayoutChange::Box
         } else {
@@ -394,7 +416,7 @@ mod tests {
     use super::LayoutChange::{Box, Subtree};
     use crate::{Document, ElementTag, NodeId, TopLayerBox};
     use div_geometry::Length;
-    use div_style::{ComputedStyle, Display};
+    use div_style::{Color, ComputedStyle, ComputedStyleFields, Display};
 
     fn child(doc: &mut Document, parent: NodeId) -> NodeId {
         let node = doc.create_node(ElementTag::Div);
@@ -421,6 +443,32 @@ mod tests {
         assert_eq!(doc.take_layout_changes(), Some(vec![]));
         doc.update_resolved_style(node, |style| style.display = Display::None);
         assert_eq!(doc.take_layout_changes(), Some(vec![(node, Subtree)]));
+    }
+
+    #[test]
+    fn layout_sees_whether_a_box_is_translucent_and_not_how_much() {
+        let mut doc = Document::new();
+        let root = doc.root();
+        let node = child(&mut doc, root);
+        let mut change = |style: &dyn Fn(&mut ComputedStyleFields)| {
+            doc.update_resolved_style(node, style);
+            doc.take_layout_changes()
+        };
+        change(&|style| style.opacity = 0.5);
+        assert_eq!(change(&|style| style.opacity = 0.6), Some(vec![]));
+        assert_eq!(
+            change(&|style| style.opacity = 1.0),
+            Some(vec![(node, Box)])
+        );
+        change(&|style| style.background_color = Color::RED);
+        assert_eq!(
+            change(&|style| style.background_color = Color::BLUE),
+            Some(vec![])
+        );
+        assert_eq!(
+            change(&|style| style.background_color = Color::TRANSPARENT),
+            Some(vec![(node, Box)])
+        );
     }
 
     #[test]

@@ -66,11 +66,11 @@ pub use animation_timeline::{
     AnimationAttachmentSnapshot, AnimationResolvedTimelineRanges, AnimationTimelineSnapshot,
 };
 
-pub use css_animations::{CssAnimationEvent, CssAnimationEventKind};
 pub use animation::{
     AnimationEvent, AnimationEventKind, AnimationId, AnimationState, AnimationTimeline,
     AnimationTimelineSource, ScrollAnimationId,
 };
+pub use css_animations::{CssAnimationEvent, CssAnimationEventKind};
 
 pub use interaction::{
     ActivationResult, CaptureChange, CheckableActivation, ControlAdjustment, ControlState,
@@ -3227,7 +3227,7 @@ impl Engine {
         if self.dirty.visual() {
             self.update_once()?;
         }
-        Ok(self.latest_scene.as_ref().expect("scene assigned"))
+        Ok(())
     }
 
     fn update_once(&mut self) -> Result<&SceneSnapshot, EngineError> {
@@ -3340,7 +3340,10 @@ impl Engine {
             }
             let fragment = Arc::new(fragment);
             self.stats.layouts += 1;
-            if !unchanged || self.dirty.hit_test {
+            // The map is made of the tree, of styles and scroll offsets that
+            // layout would have seen change, and of the top layer's order
+            // and backdrops.
+            if !unchanged || !self.document.top_layer().is_empty() {
                 self.rebuild_hit_test(&fragment);
             }
             self.latest_fragment = Some(fragment);
@@ -3805,56 +3808,60 @@ impl Engine {
                 // replaced and viewport-propagated boxes. A visible axis must
                 // continue accepting the descendant ink painted on that axis.
                 let effective = fragment.layout_style(style);
-                let geometry = div_paint::compute_overflow_clip_geometry(
-                    fragment,
-                    effective,
-                    document,
-                    paint_offset,
-                    div_paint::OverflowClipContourPurpose::DirectFragmentHit,
-                );
-                let structural_projection = fragment
-                    .authored_projection
-                    .as_ref()
-                    .filter(|projection| {
-                        projection.is_structural_boundary()
-                            && fragment.owns_element_box()
-                            && div_layout::used_overflow_pair(document, fragment.node_id)
-                                == (div_style::Overflow::Visible, div_style::Overflow::Visible)
-                            && !effective.has_paint_containment()
-                    })
-                    .cloned();
-                let push_contour = |rect: (f32, f32, f32, f32),
-                                    axes: (bool, bool),
-                                    radii: [(f32, f32); 4],
-                                    clips: &mut Arc<Vec<HitClip>>| {
-                    let clip_world = world.then(WorldTransform::translate(
-                        rect.0 as f64 - paint_offset.left.to_f64(),
-                        rect.1 as f64 - paint_offset.top.to_f64(),
-                    ));
-                    if let Some(world_to_local) = clip_world.inverse().filter(|_| axes.0 || axes.1)
-                    {
-                        Arc::make_mut(clips).push(HitClip {
-                            world_to_local,
-                            width: rect.2,
-                            height: rect.3,
-                            clip_x: axes.0,
-                            clip_y: axes.1,
-                            radii,
-                            structural_projection: structural_projection.clone(),
-                        });
+                if div_paint::clips_overflow(fragment, effective, document) {
+                    let geometry = div_paint::compute_overflow_clip_geometry(
+                        fragment,
+                        effective,
+                        document,
+                        paint_offset,
+                        div_paint::OverflowClipContourPurpose::DirectFragmentHit,
+                    );
+                    let structural_projection = fragment
+                        .authored_projection
+                        .as_ref()
+                        .filter(|projection| {
+                            projection.is_structural_boundary()
+                                && fragment.owns_element_box()
+                                && div_layout::used_overflow_pair(document, fragment.node_id)
+                                    == (div_style::Overflow::Visible, div_style::Overflow::Visible)
+                                && !effective.has_paint_containment()
+                        })
+                        .cloned();
+                    let push_contour =
+                        |rect: (f32, f32, f32, f32),
+                         axes: (bool, bool),
+                         radii: [(f32, f32); 4],
+                         clips: &mut Arc<Vec<HitClip>>| {
+                            let clip_world = world.then(WorldTransform::translate(
+                                rect.0 as f64 - paint_offset.left.to_f64(),
+                                rect.1 as f64 - paint_offset.top.to_f64(),
+                            ));
+                            if let Some(world_to_local) =
+                                clip_world.inverse().filter(|_| axes.0 || axes.1)
+                            {
+                                Arc::make_mut(clips).push(HitClip {
+                                    world_to_local,
+                                    width: rect.2,
+                                    height: rect.3,
+                                    clip_x: axes.0,
+                                    clip_y: axes.1,
+                                    radii,
+                                    structural_projection: structural_projection.clone(),
+                                });
+                            }
+                        };
+                    // The rectangular overflow bound includes its real axes/margin.
+                    // The pinned direct rounded inner check is a separate operation
+                    // with physical fragment size and all computed border sides.
+                    push_contour(
+                        geometry.rect,
+                        (geometry.clips_x, geometry.clips_y),
+                        [(0.0, 0.0); 4],
+                        &mut own_clips,
+                    );
+                    if let Some(rounded) = geometry.rounded {
+                        push_contour(rounded.rect, (true, true), rounded.radii, &mut own_clips);
                     }
-                };
-                // The rectangular overflow bound includes its real axes/margin.
-                // The pinned direct rounded inner check is a separate operation
-                // with physical fragment size and all computed border sides.
-                push_contour(
-                    geometry.rect,
-                    (geometry.clips_x, geometry.clips_y),
-                    [(0.0, 0.0); 4],
-                    &mut own_clips,
-                );
-                if let Some(rounded) = geometry.rounded {
-                    push_contour(rounded.rect, (true, true), rounded.radii, &mut own_clips);
                 }
             }
             // Authored effects keep their ordinary flattening boundary even

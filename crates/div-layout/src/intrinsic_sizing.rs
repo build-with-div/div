@@ -2805,36 +2805,40 @@ pub(crate) fn has_block_dependent_replaced_descendant(
     doc: &dyn LayoutDocument,
     node_id: NodeId,
 ) -> bool {
-    doc.children(node_id).any(|child_id| {
-        let child = doc.node(child_id);
-        if child.style.display == div_style::Display::None
-            || child.style.position.is_absolutely_positioned()
-        {
-            return false;
-        }
-        let direction = child
-            .style
-            .direction
-            .writing_direction(child.style.writing_mode);
-        let block_lengths = if direction.is_horizontal() {
-            [
-                &child.style.height,
-                &child.style.min_height,
-                &child.style.max_height,
-            ]
-        } else {
-            [
-                &child.style.width,
-                &child.style.min_width,
-                &child.style.max_width,
-            ]
-        };
-        let depends_on_block = block_lengths
-            .iter()
-            .any(|length| length.is_percent() || length.length_type() == LengthType::Calculated);
-        ((child.replaced.is_some() || is_replaced_element(child.tag)) && depends_on_block)
-            || has_block_dependent_replaced_descendant(doc, child_id)
-    })
+    let look_up = || {
+        doc.children(node_id).any(|child_id| {
+            let child = doc.node(child_id);
+            if child.style.display == div_style::Display::None
+                || child.style.position.is_absolutely_positioned()
+            {
+                return false;
+            }
+            let direction = child
+                .style
+                .direction
+                .writing_direction(child.style.writing_mode);
+            let block_lengths = if direction.is_horizontal() {
+                [
+                    &child.style.height,
+                    &child.style.min_height,
+                    &child.style.max_height,
+                ]
+            } else {
+                [
+                    &child.style.width,
+                    &child.style.min_width,
+                    &child.style.max_width,
+                ]
+            };
+            let depends_on_block = block_lengths.iter().any(|length| {
+                length.is_percent() || length.length_type() == LengthType::Calculated
+            });
+            ((child.replaced.is_some() || is_replaced_element(child.tag)) && depends_on_block)
+                || has_block_dependent_replaced_descendant(doc, child_id)
+        })
+    };
+    let fact = crate::retained::SubtreeFact::HasBlockDependentReplacedBox;
+    crate::retained::subtree_fact(doc, node_id, fact, look_up)
 }
 
 /// Whether the block-dependent replaced box is below a non-replaced child.

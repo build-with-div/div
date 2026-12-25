@@ -70,6 +70,17 @@ struct BoxResults {
     intrinsic: Vec<(IntrinsicKey, IntrinsicValue)>,
     /// The last pass that laid the box out, and the one before it.
     passes: [u64; 2],
+    /// The [`SubtreeFact`]s looked up so far, and those that hold.
+    facts: [u8; 2],
+}
+
+/// Something layout asks about the descendants of a box, which depends on
+/// nothing but their styles and their place in the tree.
+#[derive(Clone, Copy)]
+#[repr(u8)]
+pub(crate) enum SubtreeFact {
+    HasBlockDependentReplacedBox = 1,
+    HasPositionedBox = 2,
 }
 
 /// How many boxes the last layout laid out and how many results it reused.
@@ -304,6 +315,33 @@ fn intrinsic(
         kept.intrinsic.push((key, value));
     });
     value
+}
+
+/// Whether `fact` holds for the descendants of `node`: looked up once, until
+/// one of them changes.
+pub(crate) fn subtree_fact(
+    doc: &dyn LayoutDocument,
+    node: NodeId,
+    fact: SubtreeFact,
+    look_up: impl FnOnce() -> bool,
+) -> bool {
+    if !keeps(doc, node) {
+        return look_up();
+    }
+    let fact = fact as u8;
+    let found = with_results(|results| {
+        let [known, holds] = results.boxes.get(node.index())?.as_ref()?.facts;
+        (known & fact != 0).then_some(holds & fact != 0)
+    });
+    found.flatten().unwrap_or_else(|| {
+        let holds = look_up();
+        with_results(|results| {
+            let facts = &mut results.of(node).facts;
+            facts[0] |= fact;
+            facts[1] |= if holds { fact } else { 0 };
+        });
+        holds
+    })
 }
 
 /// Computes intrinsic sizes of a box, or returns the ones it has.

@@ -1,9 +1,10 @@
 //! The child fragments of a fragment, shared until one side changes them.
 
 use std::ops::{Deref, DerefMut};
+use std::sync::atomic::{AtomicU8, Ordering};
 use std::sync::Arc;
 
-use crate::Fragment;
+use crate::{AnonymousLayoutBox, Fragment};
 
 /// The children of a [`Fragment`]. It is used like the `Vec<Fragment>` it
 /// holds. Cloning one shares the list: the retained results of a layout and
@@ -12,12 +13,25 @@ use crate::Fragment;
 #[derive(Clone)]
 pub struct FragmentChildren(Arc<List>);
 
-#[derive(Clone)]
+#[derive(Default)]
 struct List {
     fragments: Vec<Fragment>,
     /// The [`Stage`]s that have gone over the list and everything below it,
     /// and would find nothing to change.
     settled: u8,
+    /// Whether a fieldset's content box is among the fragments or below
+    /// them: 0 until someone asks, then 1 for no and 2 for yes.
+    fieldset_content: AtomicU8,
+}
+
+impl Clone for List {
+    fn clone(&self) -> Self {
+        Self {
+            fragments: self.fragments.clone(),
+            settled: self.settled,
+            fieldset_content: AtomicU8::new(self.fieldset_content.load(Ordering::Relaxed)),
+        }
+    }
 }
 
 /// A stage of layout that gives every fragment a value that depends only on
@@ -33,10 +47,7 @@ impl FragmentChildren {
     /// No children.
     pub fn new() -> Self {
         thread_local! {
-            static EMPTY: Arc<List> = Arc::new(List {
-                fragments: Vec::new(),
-                settled: 0,
-            });
+            static EMPTY: Arc<List> = Arc::default();
         }
         Self(EMPTY.with(Arc::clone))
     }
@@ -49,6 +60,24 @@ impl FragmentChildren {
     /// Whether both are the same list, not only equal ones.
     pub fn shares_with(&self, other: &Self) -> bool {
         Arc::ptr_eq(&self.0, &other.0)
+    }
+
+    /// Whether a fieldset's content box is among the children or below them.
+    pub(crate) fn contain_fieldset_content(&self) -> bool {
+        let found = &self.0.fieldset_content;
+        match found.load(Ordering::Relaxed) {
+            0 => {
+                let contained = self.iter().any(|child| {
+                    matches!(
+                        child.anonymous_layout_box,
+                        Some(AnonymousLayoutBox::FieldsetContent { .. })
+                    ) || child.children.contain_fieldset_content()
+                });
+                found.store(1 + u8::from(contained), Ordering::Relaxed);
+                contained
+            }
+            known => known == 2,
+        }
     }
 
     /// Lets `stage` go over the children. With `keeps` it leaves out a list
@@ -103,6 +132,7 @@ impl DerefMut for FragmentChildren {
     fn deref_mut(&mut self) -> &mut Vec<Fragment> {
         let list = Arc::make_mut(&mut self.0);
         list.settled = 0;
+        *list.fieldset_content.get_mut() = 0;
         &mut list.fragments
     }
 }
@@ -111,7 +141,7 @@ impl From<Vec<Fragment>> for FragmentChildren {
     fn from(children: Vec<Fragment>) -> Self {
         Self(Arc::new(List {
             fragments: children,
-            settled: 0,
+            ..List::default()
         }))
     }
 }

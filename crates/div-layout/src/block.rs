@@ -13753,10 +13753,14 @@ fn apply_column_flex_fragmentation_breaks(
 }
 
 fn subtree_has_positioned_descendant(doc: &dyn LayoutDocument, node_id: NodeId) -> bool {
-    doc.children(node_id).any(|child| {
-        doc.node(child).style.position.is_positioned()
-            || subtree_has_positioned_descendant(doc, child)
-    })
+    let look_up = || {
+        doc.children(node_id).any(|child| {
+            doc.node(child).style.position.is_positioned()
+                || subtree_has_positioned_descendant(doc, child)
+        })
+    };
+    let fact = crate::retained::SubtreeFact::HasPositionedBox;
+    crate::retained::subtree_fact(doc, node_id, fact, look_up)
 }
 
 fn subtree_has_fixed_descendant(doc: &dyn LayoutDocument, node_id: NodeId) -> bool {

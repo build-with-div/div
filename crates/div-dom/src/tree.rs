@@ -823,8 +823,13 @@ impl Document {
         // The used style is in device pixels, at scale 1; this one still says
         // which scale it is read at.
         style.set_raster_context(self.raster_configuration.at_display_scale(1.0), self.zoom);
+        let used = style.zoomed(self.zoom);
+        let current = &self.nodes[node.index()];
+        if current.computed.as_deref() == Some(&style) && current.style == used {
+            return;
+        }
         let node = &mut self.nodes[node.index()];
-        node.style = style.zoomed(self.zoom);
+        node.style = used;
         node.computed = Some(Box::new(style));
     }
 

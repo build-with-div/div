@@ -113,7 +113,7 @@ impl Page {
 
     /// Change one property of a box.
     fn change_style(&mut self, node: NodeId) {
-        let pick = self.choices.below(42);
+        let pick = self.choices.below(43);
         let (length, edge) = (self.length(), self.edge());
         let display = self.choices.of(&DISPLAYS);
         let position = self.choices.of(&[
@@ -199,7 +199,8 @@ impl Page {
                 }
             }
             38 => style.row_gap = Some(edge),
-            39 | 40 => {
+            39 => style.opacity = if flag { 0.5 } else { 1.0 },
+            40 | 41 => {
                 style.native_transform =
                     flag.then(|| TransformList(vec![TransformOperation::Scale(1.0 + number, 2.0)]));
             }
@@ -470,6 +471,8 @@ fn cards() -> (Page, Vec<NodeId>, Vec<NodeId>) {
         page.doc.update_resolved_style(panel, |style| {
             style.flex_direction = FlexDirection::Column;
             style.flex_grow = 1.0;
+            // As wide as its share, whatever is in it.
+            style.flex_basis = Length::px(0.0);
         });
         for _ in 0..12 {
             let card = page.add(panel, ElementTag::Div, Display::Block);

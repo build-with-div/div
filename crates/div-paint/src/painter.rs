@@ -11148,6 +11148,13 @@ fn paint_overflow_clip_axes(
     axes
 }
 
+/// Whether the box clips its overflow on an axis. Without one, the geometry
+/// of [`compute_overflow_clip_geometry`] clips nothing.
+pub fn clips_overflow(fragment: &Fragment, style: &ComputedStyle, doc: &Document) -> bool {
+    let axes = paint_overflow_clip_axes(fragment, style, doc);
+    axes.0 || axes.1
+}
+
 /// Resolve overflow for shared computed-style geometry helpers while
 /// retaining opacity, masks, transforms and authored box edges.
 fn paint_style_with_used_overflow(

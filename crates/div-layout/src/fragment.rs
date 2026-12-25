@@ -812,6 +812,7 @@ impl Fragment {
         }
         self.owns_layout_box()
             && (self.anonymous_layout_box.is_some()
+                || !self.children.contain_fieldset_content()
                 || !self
                     .children
                     .iter()
