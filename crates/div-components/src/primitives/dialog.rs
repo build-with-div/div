@@ -189,7 +189,7 @@ impl DialogState {
         listen(&content, "close", move |_| {
             if state.is_open() {
                 state.set_open(false);
-                if state.is_open() {
+                if state.is_still_open() {
                     state.sync(true);
                 }
             }
@@ -260,6 +260,12 @@ impl DialogState {
             .and_then(WeakElement::upgrade)
     }
 
+    /// Whether the state is open and its component is still there. For code
+    /// that runs after a caller's callback, or in a later frame.
+    fn is_still_open(&self) -> bool {
+        self.dialog.open.try_get() == Some(true)
+    }
+
     /// Bring the `<dialog>` to the state's value. A content that is not in
     /// the document yet opens in the next frame that finds it there.
     fn sync(&self, open: bool) {
@@ -276,7 +282,7 @@ impl DialogState {
             } else {
                 let state = self.clone();
                 current_document().request_animation_frame(move |_| {
-                    if state.is_open() {
+                    if state.is_still_open() {
                         state.sync(true);
                     }
                 });
@@ -540,6 +546,19 @@ mod tests {
             ..DialogOptions::default()
         };
         (build(page, options), signal, requests)
+    }
+
+    #[test]
+    fn a_dialog_that_goes_away_before_it_opens_stays_closed() {
+        let mut page = Page::new();
+        let parts = RefCell::new(None);
+        // Opened before it is in the document, so it waits for a frame.
+        let scope =
+            page.run(|| div::create_scope(|| *parts.borrow_mut() = Some(controlled(&page, true))));
+        div::dispose_scope(scope);
+        page.frame();
+        let (parts, ..) = parts.take().unwrap();
+        assert!(!is_showing(&parts.content));
     }
 
     #[test]
