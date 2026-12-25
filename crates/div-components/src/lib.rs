@@ -7,6 +7,7 @@
 //! harness and `docs/progress/tracks/components.md` for measured results.
 
 mod alert;
+mod alert_dialog;
 mod avatar;
 mod badge;
 mod button;
@@ -24,10 +25,13 @@ mod progress;
 mod radio_group;
 mod separator;
 mod skeleton;
+mod sheet;
 mod states;
 mod switch;
 mod table;
 mod tabs;
+#[cfg(test)]
+mod test_support;
 mod textarea;
 mod theme;
 mod toast;
@@ -36,6 +40,12 @@ mod tooltip;
 pub use alert::{
     Alert, AlertDescription, AlertDescriptionProps, AlertProps, AlertTitle, AlertTitleProps,
     AlertVariant,
+pub use alert_dialog::{
+    AlertDialog, AlertDialogAction, AlertDialogActionProps, AlertDialogCancel,
+    AlertDialogCancelProps, AlertDialogContent, AlertDialogContentProps, AlertDialogDescription,
+    AlertDialogDescriptionProps, AlertDialogFooter, AlertDialogFooterProps, AlertDialogHeader,
+    AlertDialogHeaderProps, AlertDialogProps, AlertDialogSize, AlertDialogTitle,
+    AlertDialogTitleProps, AlertDialogTrigger, AlertDialogTriggerProps,
 };
 pub use avatar::{
     Avatar, AvatarBadge, AvatarBadgeProps, AvatarFallback, AvatarFallbackProps, AvatarGroup,
@@ -75,6 +85,11 @@ pub use progress::{Progress, ProgressProps};
 pub use radio_group::{RadioGroup, RadioGroupItem, RadioGroupItemProps, RadioGroupProps};
 pub use separator::{Orientation, Separator, SeparatorProps};
 pub use skeleton::{Skeleton, SkeletonProps};
+pub use sheet::{
+    Sheet, SheetClose, SheetCloseProps, SheetContent, SheetContentProps, SheetDescription,
+    SheetDescriptionProps, SheetFooter, SheetFooterProps, SheetHeader, SheetHeaderProps,
+    SheetProps, SheetSide, SheetTitle, SheetTitleProps, SheetTrigger, SheetTriggerProps,
+};
 pub use switch::{Switch, SwitchProps, SwitchSize};
 pub use table::{
     Table, TableBody, TableBodyProps, TableCaption, TableCaptionProps, TableCell, TableCellProps,
