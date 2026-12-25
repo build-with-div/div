@@ -1,0 +1,74 @@
+# Temporary: generates the WPT 2D canvas tests (RFC 0005, step 5) from the
+# pinned Chromium 147 web tests. Lives only on the temporary branch
+# canvas/wpt-canvas-tmp. The Python, Node and Acorn steps are copied from
+# port-dialog-tmp.yml (ci.yml's python-accountability job). The artifact
+# holds only generated Rust tests and data, no WPT file.
+name: port-canvas-tmp
+
+on:
+  push:
+    branches: [canvas/wpt-canvas-tmp]
+
+permissions:
+  contents: read
+
+jobs:
+  generate:
+    if: github.ref == 'refs/heads/canvas/wpt-canvas-tmp'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.18.0
+
+      - name: Install Chromium-locked Acorn parser
+        run: |
+          parser_root="$RUNNER_TEMP/chromium-acorn"
+          npm install --prefix "$parser_root" --no-save --ignore-scripts \
+            --no-package-lock --no-audit --no-fund --no-progress acorn@8.14.0
+          parser="$parser_root/node_modules/acorn/dist/acorn.mjs"
+          test "$(sha256sum "$parser" | cut -d ' ' -f 1)" = \
+            402f6759c744ea2ca501c1dc4ded8b1c54c9066cc7a741837057dcb68bc64c93
+          printf 'CHROMIUM_ACORN=%s\n' "$parser" >> "$GITHUB_ENV"
+
+      - name: Fetch pinned Chromium 147 WPT canvas sources
+        run: |
+          chromium_src="$RUNNER_TEMP/chromium-src"
+          chromium_commit=09d377d9438dc95267369f74a073acd81bdde38f
+          git init --quiet "$chromium_src"
+          git -C "$chromium_src" remote add origin https://github.com/chromium/chromium.git
+          git -C "$chromium_src" sparse-checkout init --cone
+          git -C "$chromium_src" sparse-checkout set \
+            third_party/blink/web_tests/external/wpt/html/canvas \
+            third_party/blink/web_tests/external/wpt/resources
+          git -C "$chromium_src" fetch --depth 1 --filter=blob:none origin "$chromium_commit"
+          git -C "$chromium_src" checkout --detach --quiet FETCH_HEAD
+          test "$(git -C "$chromium_src" rev-parse HEAD)" = "$chromium_commit"
+          wpt_root="$chromium_src/third_party/blink/web_tests/external/wpt"
+          test -f "$wpt_root/html/canvas/resources/canvas-tests.js"
+          test -f "$chromium_src/third_party/blink/web_tests/TestExpectations"
+          printf 'WPT_SCRIPT_ROOT=%s\n' "$wpt_root" >> "$GITHUB_ENV"
+
+      - name: Generate the canvas tests
+        run: |
+          python3 tools/wpt_script/canvas.py
+          python3 tools/wpt_script/canvas.py --check
+          wc -l tests/wpt-script/tests/canvas.rs tests/wpt-script/tests/canvas/*.rs | tail -1
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wpt-canvas-generated
+          path: |
+            tests/wpt-script/tests/canvas.rs
+            tests/wpt-script/tests/canvas/
+            tests/wpt-script/ledgers/html--canvas--element.json
+          if-no-files-found: error
