@@ -114,6 +114,7 @@ pub mod canvas;
 pub mod click_count;
 mod dialog_element;
 mod dom_exception;
+mod popover_element;
 pub use dom_exception::DomException;
 pub mod document;
 pub mod element;

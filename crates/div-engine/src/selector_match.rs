@@ -307,6 +307,8 @@ impl Engine {
             // A modal dialog (`dialog.rs`). The modal root of
             // `set_modal_root` is not one.
             PseudoClass::Modal => self.is_modal_dialog(element)?,
+            // A showing popover (`popover.rs`).
+            PseudoClass::PopoverOpen => self.is_popover_showing(element)?,
         })
     }
 

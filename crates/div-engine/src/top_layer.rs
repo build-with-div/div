@@ -33,7 +33,7 @@ const MODAL_DIALOG_DECLARATIONS: &str =
     "max-width: calc(100% - 6px - 2em); max-height: calc(100% - 6px - 2em)";
 
 /// Declarations for a user agent rule; every one must parse.
-fn user_agent_declarations(text: &str) -> Result<Style, EngineError> {
+pub(crate) fn user_agent_declarations(text: &str) -> Result<Style, EngineError> {
     let parsed = parse_style_attribute(text);
     if !parsed.dropped.is_empty() || !parsed.custom.is_empty() {
         return Err(EngineError::InvalidInput(
@@ -130,7 +130,7 @@ impl Engine {
         for handle in stale {
             self.backdrops.authored.remove(&handle);
         }
-        let elements = self.top_layer().to_vec();
+        let elements = self.rendering_top_layer();
         let mut boxes = Vec::with_capacity(elements.len());
         for handle in elements {
             let node = self.resolve(handle)?;
@@ -158,7 +158,9 @@ impl Engine {
         let mut backdrop = ComputedStyle::for_pseudo(&origin);
         backdrop.inherit_properties_from(&origin);
         let mut user_agent = vec![BACKDROP_DECLARATIONS];
-        if self.is_dialog(handle)? {
+        // A dialog shown as a popover keeps the popover's transparent
+        // backdrop (`:popover-open::backdrop`).
+        if self.is_modal_dialog(handle)? {
             user_agent.push(DIALOG_BACKDROP_DECLARATIONS);
         }
         for text in user_agent {
@@ -181,6 +183,16 @@ impl Engine {
             let author = Self::canonical_declarations(author)?;
             backdrop = self.resolve_native_declarations(
                 backdrop, &author, &origin, root_font, viewport, false,
+            )?;
+        }
+        // A popover's backdrop is never hit: the user agent's
+        // `pointer-events: none !important` wins over author rules.
+        if self.is_popover_showing(handle)? && !self.is_modal_dialog(handle)? {
+            let important = Self::canonical_declarations(&user_agent_declarations(
+                crate::popover::POPOVER_BACKDROP_DECLARATIONS,
+            )?)?;
+            backdrop = self.resolve_native_declarations(
+                backdrop, &important, &origin, root_font, viewport, false,
             )?;
         }
         Ok(backdrop)
