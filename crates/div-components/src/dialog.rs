@@ -283,6 +283,9 @@ pub fn DialogContent(
     set_border(&content, "1");
     set_border_color(&content, theme.border.css());
     crate::css::set_box_shadow(&content, shadow_lg());
+    if use_context::<BareContent>().is_some() {
+        set(&content, &[("overflow", "hidden"), ("padding", "0")]);
+    }
     at_sm(&content, |content, sm| {
         set(
             content,
@@ -307,6 +310,11 @@ pub fn DialogContent(
     }
     ViewNode::Element(content)
 }
+
+/// Provided by [`crate::CommandDialog`]: its content is `overflow-hidden
+/// p-0`.
+#[derive(Clone, Copy)]
+pub(crate) struct BareContent;
 
 /// Tailwind's `shadow-lg`.
 pub(crate) fn shadow_lg() -> Vec<div::typed_style::BoxShadow> {

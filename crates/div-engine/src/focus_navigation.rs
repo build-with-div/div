@@ -98,6 +98,7 @@ impl Engine {
         self.tabindex(handle).is_some()
             || self.is_field_or_button(handle)
             || self.is_first_summary(handle)
+            || self.is_summaryless_details(handle)
             || self.is_link(handle)
             || self.is_dialog(handle).unwrap_or(false)
     }

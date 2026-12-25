@@ -102,9 +102,10 @@ pub use combobox::{
     ComboboxProps, ComboboxTrigger, ComboboxTriggerProps,
 };
 pub use command::{
-    Command, CommandEmpty, CommandEmptyProps, CommandGroup, CommandGroupProps, CommandInput,
-    CommandInputProps, CommandItem, CommandItemProps, CommandList, CommandListProps, CommandProps,
-    CommandSeparator, CommandSeparatorProps, CommandShortcut, CommandShortcutProps,
+    Command, CommandDialog, CommandDialogProps, CommandEmpty, CommandEmptyProps, CommandGroup,
+    CommandGroupProps, CommandInput, CommandInputProps, CommandItem, CommandItemProps, CommandList,
+    CommandListProps, CommandProps, CommandSeparator, CommandSeparatorProps, CommandShortcut,
+    CommandShortcutProps,
 };
 pub use context_menu::{
     ContextMenu, ContextMenuCheckboxItem, ContextMenuCheckboxItemProps, ContextMenuContent,

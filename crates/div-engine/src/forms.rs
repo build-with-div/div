@@ -237,6 +237,8 @@ impl Engine {
                 },
             },
             _ if self.is_link(handle) => EnterKeyAction::Click,
+            // The summary line a `details` without a `summary` shows.
+            ElementTag::Details if self.is_summaryless_details(handle) => EnterKeyAction::Click,
             _ => EnterKeyAction::None,
         })
     }

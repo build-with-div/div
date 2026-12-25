@@ -14,6 +14,7 @@
 mod calendar;
 mod color;
 mod control_keys;
+mod datalist;
 mod file_chooser;
 mod list_box;
 mod options;
@@ -88,6 +89,11 @@ impl PopupKey<'_> {
 
 /// What a popup shows and does.
 pub(crate) trait Content {
+    /// Whether the popup takes a key; one it doesn't goes to the page.
+    fn takes_key(&self, _key: &PopupKey<'_>) -> bool {
+        true
+    }
+
     /// A key went down.
     fn key(&self, popup: &Popup, key: &PopupKey<'_>) -> Result<After, Error>;
 
@@ -221,10 +227,19 @@ pub(crate) struct NativePopups {
     /// them inside the window.
     screen: Cell<Option<Place>>,
     /// The popup windows last given to the platform.
+    #[cfg_attr(
+        not(any(
+            all(feature = "linux", target_os = "linux"),
+            all(feature = "windows", target_os = "windows")
+        )),
+        allow(dead_code)
+    )]
     given: RefCell<Vec<(u64, [u64; 5], Place)>>,
     pub(super) typeahead: RefCell<options::Typeahead>,
     pub(super) list_box: Cell<Option<list_box::ListBoxState>>,
     pub(super) spinning: Cell<Option<(NodeHandle, bool)>>,
+    /// The half of the arrows held down, and when it steps again.
+    pub(super) spin_repeat: Cell<Option<(bool, f64)>>,
     pub(super) file_chooser: RefCell<Option<file_chooser::Chooser>>,
 }
 
@@ -250,6 +265,13 @@ impl Document {
     /// the work area of the window's monitor from the page's origin, or
     /// stay inside the window (`None`). Open popups close when it changes,
     /// as when the window moves.
+    #[cfg_attr(
+        not(any(
+            all(feature = "linux", target_os = "linux"),
+            all(feature = "windows", target_os = "windows")
+        )),
+        allow(dead_code)
+    )]
     pub(crate) fn set_popup_screen(&self, area: Option<Place>) -> Result<(), Error> {
         let popups = &self.inner.native_popups;
         if popups.screen.replace(area) != area {
@@ -265,6 +287,13 @@ impl Document {
 
     /// The popups to show in windows of their own, the innermost last, and
     /// their pixels, or `None` when they are what was given last.
+    #[cfg_attr(
+        not(any(
+            all(feature = "linux", target_os = "linux"),
+            all(feature = "windows", target_os = "windows")
+        )),
+        allow(dead_code)
+    )]
     pub(crate) fn popup_windows(
         &self,
     ) -> Result<Option<Vec<(u64, Place, crate::Bitmap)>>, Error> {
@@ -508,13 +537,16 @@ impl Document {
         let Some(popup) = self.top_popup() else {
             return Ok(false);
         };
+        let key = PopupKey {
+            code,
+            name: name.unwrap_or_default(),
+            modifiers,
+        };
+        if !popup.content.takes_key(&key) {
+            return Ok(false);
+        }
         if event_type == KeyEventType::Down {
             self.inner.dialog_events.note_user_activation();
-            let key = PopupKey {
-                code,
-                name: name.unwrap_or_default(),
-                modifiers,
-            };
             let after = popup.content.clone().key(&popup, &key)?;
             self.finish_popup(after)?;
         }

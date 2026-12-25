@@ -23,13 +23,14 @@ fn example(label: &'static str, side: Side, text: &'static str) -> ViewNode {
     }
 }
 
-/// The tooltip section.
+/// The tooltip section, with room above it for the tooltips that open there.
 pub fn section() -> ViewNode {
-    crate::row(vec![
+    let examples = crate::row(vec![
         example("Hover", Side::Top, "Add to library"),
         example("Top", Side::Top, "Above"),
         example("Right", Side::Right, "To the right"),
         example("Bottom", Side::Bottom, "Below"),
         example("Left", Side::Left, "To the left"),
-    ])
+    ]);
+    view! { <div style:padding="32px 0px 0px">{examples}</div> }
 }

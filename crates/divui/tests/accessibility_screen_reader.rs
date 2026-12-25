@@ -255,3 +255,55 @@ fn a_page_four_times_as_long_takes_about_four_times_as_long() {
     println!("100 rows: {short:?}, 400 rows: {long:?}");
     assert!(long < short * 8, "100 rows: {short:?}, 400 rows: {long:?}");
 }
+
+#[test]
+fn authored_ranges_keep_numeric_value_and_optional_spoken_text() {
+    // WAI-ARIA 1.2 range properties and Core-AAM 1.2 value mappings.
+    // Pinned Chrome 147 exposes the authored numbers even on native range widgets.
+    for (tag, extra, role) in [
+        ("div", json!({"role":"slider"}), Role::Slider),
+        (
+            "div",
+            json!({"role":"progressbar"}),
+            Role::ProgressIndicator,
+        ),
+        ("div", json!({"role":"spinbutton"}), Role::SpinButton),
+        ("div", json!({"role":"meter"}), Role::Meter),
+        ("div", json!({"role":"scrollbar"}), Role::ScrollBar),
+        ("input", json!({"type":"range"}), Role::Slider),
+        ("progress", json!({}), Role::ProgressIndicator),
+        ("input", json!({"type":"number"}), Role::SpinButton),
+        (
+            "input",
+            json!({"type":"text", "role":"spinbutton"}),
+            Role::SpinButton,
+        ),
+        ("meter", json!({}), Role::Meter),
+    ] {
+        for spoken in [None, Some("Level seven")] {
+            let mut attrs = json!({
+                "min": "1", "max": "6", "value": "4",
+                "aria-label": "Level", "aria-valuemin": "2", "aria-valuemax": "9",
+                "aria-valuenow": "7"
+            });
+            attrs
+                .as_object_mut()
+                .unwrap()
+                .extend(extra.as_object().unwrap().clone());
+            if let Some(spoken) = spoken {
+                attrs["aria-valuetext"] = json!(spoken);
+            }
+            let doc = page(json!([[tag, attrs]]));
+            let update = doc.accessibility_update().unwrap();
+            let (_, node) = update
+                .nodes
+                .iter()
+                .find(|(_, node)| node.role() == role)
+                .unwrap();
+            assert_eq!(node.numeric_value(), Some(7.0), "{tag} {extra}");
+            assert_eq!(node.min_numeric_value(), Some(2.0), "{tag} {extra}");
+            assert_eq!(node.max_numeric_value(), Some(9.0), "{tag} {extra}");
+            assert_eq!(node.value(), spoken, "{tag} {extra}");
+        }
+    }
+}

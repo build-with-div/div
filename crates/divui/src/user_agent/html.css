@@ -235,3 +235,13 @@ details > summary:not(summary ~ summary) {
 details[open] > summary:not(summary ~ summary) {
   list-style-type: disclosure-open;
 }
+/* Without a summary, the details shows one of its own, which the engine
+ * opens and closes (div-engine `details_summary.rs`). */
+details:not(:has(> summary))::before {
+  content: "Details";
+  display: list-item;
+  list-style: inside disclosure-closed;
+}
+details[open]:not(:has(> summary))::before {
+  list-style-type: disclosure-open;
+}

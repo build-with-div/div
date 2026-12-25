@@ -1403,6 +1403,12 @@ fn finalize_multicol_fragment(
     physical_border: BoxStrut,
     physical_padding: BoxStrut,
 ) {
+    let mode = doc.node(fragment.node_id).style.writing_mode;
+    if let Some((first, last)) = crate::multicol::baseline::container_baselines(doc, fragment, mode)
+    {
+        fragment.first_baseline = Some(first);
+        fragment.last_baseline = Some(last);
+    }
     if !writing_direction.is_horizontal() {
         let physical_size = WritingModeConverter::new(writing_direction, PhysicalSize::zero())
             .to_physical_size(LogicalSize::new(fragment.size.width, fragment.size.height));
@@ -1472,20 +1478,6 @@ fn finalize_multicol_fragment(
             }
         }
         fragment.size = physical_size;
-        fragment.first_baseline = fragment.first_baseline.map(|baseline| {
-            if writing_direction.is_flipped_blocks() {
-                physical_size.width - baseline
-            } else {
-                baseline
-            }
-        });
-        fragment.last_baseline = fragment.last_baseline.map(|baseline| {
-            if writing_direction.is_flipped_blocks() {
-                physical_size.width - baseline
-            } else {
-                baseline
-            }
-        });
     } else {
         for child in &mut fragment.children {
             if writing_direction.is_rtl() && child.positioned_fragmentation.is_none() {
@@ -6845,7 +6837,13 @@ fn layout_block_child(
         || doc.node(child_id).tag == ElementTag::Fieldset
         || doc.node(child_id).tag == ElementTag::Html
         || child_direction.is_horizontal() != space.writing_direction.is_horizontal();
-    let mut child_space = crate::block_child_constraint_space(
+    let parent_kind = if doc.node(container).tag == ElementTag::Viewport {
+        crate::logical_geometry::Parent::Viewport
+    } else {
+        crate::logical_geometry::Parent::Box
+    };
+    let mut child_space = crate::logical_geometry::child_space_in(
+        parent_kind,
         space,
         child_style,
         child_constrained_inline,
@@ -7897,6 +7895,13 @@ fn resolve_intrinsic_inline(
     match length.length_type() {
         LengthType::MinContent => min_content,
         LengthType::MaxContent => max_content,
+        // Without a definite space nothing limits the content.
+        LengthType::FitContent
+            if available.is_indefinite()
+                || available == div_geometry::INDEFINITE_SIZE - border_padding =>
+        {
+            max_content
+        }
         LengthType::FitContent => {
             let avail = to_box_sizing(
                 available
