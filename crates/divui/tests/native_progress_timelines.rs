@@ -3,6 +3,9 @@ use div::typed_style::{Display, Overflow};
 use div::{AnimationId, AnimationTimelineSnapshot};
 use std::{cell::RefCell, rc::Rc};
 
+#[path = "../../div-engine/tests/support/device_pixel_boxes.rs"]
+mod recorded;
+
 fn fixture(scale: f64) -> (Document, Element, Element, AnimationId) {
     let document = Document::with_font_collection(
         ViewportMetrics::from_logical_size(200.0, 160.0, scale).unwrap(),
@@ -51,7 +54,8 @@ fn native_scroll_changes_picture_and_delivers_lifecycle_without_document_clock_t
         let (document, source, target, id) = fixture(scale);
         let start = document.render_to_png_buffer().unwrap();
         source.scroll_to(0.0, 50.0).unwrap();
-        assert_eq!(target.computed_style().unwrap().opacity, 0.5);
+        let progress = recorded::values(scale, "timelines", "scroll_50")[4] as f32;
+        assert_eq!(target.computed_style().unwrap().opacity, progress);
         assert_eq!(document.get_time().unwrap(), 0.0);
         assert!(!document.is_animating().unwrap());
         assert_ne!(document.render_to_png_buffer().unwrap(), start);
@@ -286,7 +290,8 @@ fn native_static_sticky_consumers_use_one_stage_for_block_flex_and_grid() {
                 assert_eq!(subject.bounding_rect().unwrap().unwrap().y, 0.0);
             }
             source.scroll_to(0.0, 0.0).unwrap();
-            assert_eq!(subject.bounding_rect().unwrap().unwrap().y, 120.0);
+            let y = recorded::bounds(scale, "sticky", "alone")[1];
+            assert_eq!(subject.bounding_rect().unwrap().unwrap().y, y);
             assert_eq!(document.render_to_png_buffer().unwrap(), normal);
             assert!(!document.is_animating().unwrap());
         }

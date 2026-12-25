@@ -60,17 +60,39 @@ fn output(program: &str, args: &[&str]) -> Option<String> {
         .then(|| String::from_utf8_lossy(&output.stdout).trim().to_owned())
 }
 
+/// The clang that Skia's build uses: on `PATH`, or on Windows in the
+/// directory rust-skia also searches, `LLVM_HOME` or LLVM's default.
+pub fn clang(program: &str) -> std::path::PathBuf {
+    if cfg!(windows) {
+        let home = std::env::var_os("LLVM_HOME")
+            .map_or_else(|| r"C:\Program Files\LLVM".into(), std::path::PathBuf::from);
+        let installed = home.join("bin").join(format!("{program}.exe"));
+        if installed.is_file() {
+            return installed;
+        }
+    }
+    program.into()
+}
+
 /// Compile a file that includes the C++ standard library, as Skia's build
-/// does. A clang older than the installed MSVC library stops here.
-pub fn clang_reads_msvc() -> CheckResult {
+/// does. A clang older than the installed MSVC library stops here. `studio`
+/// is the Visual Studio installation; like rust-skia, the check names its
+/// newest toolset, because clang does not find every installation itself.
+pub fn clang_reads_msvc(studio: Option<&str>) -> CheckResult {
     const PROBE: &str = "#include <cstdio>\n#include <vector>\nint main() { std::vector<int> v{1}; std::printf(\"%d\", v[0]); }\n";
     let file = std::env::temp_dir().join(format!("div-doctor-{}.cpp", std::process::id()));
     std::fs::write(&file, PROBE).map_err(|error| format!("cannot write {}: {error}", file.display()))?;
-    let result = Command::new("clang++")
+    let mut command = Command::new(clang("clang++"));
+    command
         .args(["-std=c++17", "-fsyntax-only"])
         .arg(&file)
-        .stdin(Stdio::null())
-        .output();
+        .stdin(Stdio::null());
+    if std::env::var_os("VCToolsInstallDir").is_none() {
+        if let Some(toolset) = studio.and_then(newest_toolset) {
+            command.env("VCToolsInstallDir", toolset);
+        }
+    }
+    let result = command.output();
     // A leftover file in the temporary directory changes nothing.
     let _ = std::fs::remove_file(&file);
     match result {
@@ -81,8 +103,18 @@ pub fn clang_reads_msvc() -> CheckResult {
             "clang cannot compile the MSVC standard library ({}); update LLVM, or install an MSVC toolset it supports",
             first_error(&String::from_utf8_lossy(&output.stderr))
         )),
-        Err(_) => Err("clang++ not found; install LLVM and add its bin directory to PATH".into()),
+        Err(_) => Err("clang++ not found; install LLVM, or set LLVM_HOME to it".into()),
     }
+}
+
+/// The newest MSVC toolset of a Visual Studio installation.
+fn newest_toolset(studio: &str) -> Option<std::path::PathBuf> {
+    let toolsets = Path::new(studio).join(r"VC\Tools\MSVC");
+    std::fs::read_dir(toolsets)
+        .ok()?
+        .flatten()
+        .map(|entry| entry.path())
+        .max()
 }
 
 fn first_error(diagnostics: &str) -> &str {

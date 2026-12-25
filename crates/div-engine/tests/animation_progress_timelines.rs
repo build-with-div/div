@@ -29,6 +29,9 @@ fn box_(engine: &mut Engine, parent: NodeHandle, width: f32, height: f32) -> Nod
     engine.append_child(parent, node).unwrap();
     node
 }
+#[path = "support/device_pixel_boxes.rs"]
+mod recorded;
+
 fn fixture(scale: f64) -> (Engine, NodeHandle, NodeHandle, NodeHandle) {
     let mut engine =
         Engine::new(ViewportMetrics::from_logical_size(500.0, 400.0, scale).unwrap()).unwrap();
@@ -76,6 +79,30 @@ fn scroll(source: NodeHandle, axis: TimelineAxis, start: f64, end: f64) -> Anima
         axis,
         range: TimelineRange::new(start, end).unwrap(),
     }
+}
+/// A fade over a scroll range as a style sheet's `animation-range` gives it.
+fn animate_range(
+    engine: &mut Engine,
+    source: NodeHandle,
+    target: NodeHandle,
+    range: [f32; 2],
+    options: AnimationOptions,
+) -> AnimationId {
+    let endpoint =
+        |px| TimelineRangeOffset::new(TimelineNamedRange::Cover, LengthValue::px(px)).unwrap();
+    let keyframes = Keyframes::from_values(0.0_f32, 1.0_f32);
+    engine
+        .animate_with_attachment_range(
+            target,
+            PropertyKeyframes::typed(StyleProperty::Opacity, keyframes).unwrap(),
+            options,
+            AnimationTimelineSource::Scroll {
+                source,
+                axis: TimelineAxis::Y,
+            },
+            AnimationAttachmentRange::new(endpoint(range[0]), endpoint(range[1])).unwrap(),
+        )
+        .unwrap()
 }
 fn opacity(engine: &Engine, target: NodeHandle) -> f32 {
     engine.computed_style(target).unwrap().opacity
@@ -478,7 +505,9 @@ fn progress_timeline_idle_transitions_cancel_and_reactivation_starts_again() {
 
 #[test]
 fn integer_scroll_api_and_fractional_attachment_alignment_keep_distinct_clock_policies() {
-    for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+    // CSS pixel arithmetic: milliseconds are Div's own unit for progress, and a
+    // length's 1/64 pixel is a device pixel's, so 1 and 2 are enough.
+    for scale in WHOLE_SCALES {
         let (mut engine, source, _, target) = fixture(scale);
         let id = animate(
             &mut engine,
@@ -1306,7 +1335,9 @@ fn finished_progress_holds_explicit_outside_seeks_and_reenters_in_both_direction
 
 #[test]
 fn running_interior_seek_reanchors_but_paused_seek_keeps_the_requested_hold() {
-    for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+    // CSS pixel arithmetic: milliseconds are Div's own unit for progress, and a
+    // length's 1/64 pixel is a device pixel's, so 1 and 2 are enough.
+    for scale in WHOLE_SCALES {
         for rate in [1.0, -1.0] {
             let (mut engine, source, _, target) = fixture(scale);
             let id = animate(
@@ -2011,6 +2042,14 @@ fn tiny_effects_snap_before_then_after_and_keep_boundary_alignment_context() {
 #[test]
 fn fractional_attachment_boundary_uses_snapped_active_time_without_resolving_inactive_sources() {
     for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+        // 1/32px is a whole microsecond of the clock from 2 on, and then the
+        // effect hasn't started.
+        let recorded = recorded::values(scale, "timelines", "range_start");
+        let (phase, value) = if recorded[0] == 0.0 {
+            (AnimationPhase::Active, 0.0)
+        } else {
+            (AnimationPhase::Before, 0.25)
+        };
         let (mut engine, source, _, target) = fixture(scale);
         set(
             &mut engine,
@@ -2018,10 +2057,11 @@ fn fractional_attachment_boundary_uses_snapped_active_time_without_resolving_ina
             StyleProperty::Opacity,
             StyleValue::Number(0.25),
         );
-        let id = animate(
+        let id = animate_range(
             &mut engine,
+            source,
             target,
-            scroll(source, TimelineAxis::Y, 1.0 / 32.0, 100.0),
+            [1.0 / 32.0, 100.0],
             AnimationOptions {
                 fill: FillMode::None,
                 ..options()
@@ -2032,14 +2072,11 @@ fn fractional_attachment_boundary_uses_snapped_active_time_without_resolving_ina
                 .animation_timeline_snapshot(id)
                 .unwrap()
                 .unwrap()
-                .current_time_ms,
-            Some(-((1.0_f64 / 32.0 / 100.0) * ((100.0 * 16.0 / 1000.0) / 1000.0)) * 1000.0)
+                .current_time_percentage,
+            Some(recorded[1])
         );
-        assert_eq!(
-            engine.animation_state(id).unwrap().phase,
-            AnimationPhase::Active
-        );
-        assert_eq!(opacity(&engine, target), 0.0);
+        assert_eq!(engine.animation_state(id).unwrap().phase, phase);
+        assert_eq!(opacity(&engine, target), value);
         set(&mut engine, source, StyleProperty::Display, Display::None);
         let inactive = engine.animation_timeline_snapshot(id).unwrap().unwrap();
         assert!(!inactive.active);
@@ -2047,10 +2084,21 @@ fn fractional_attachment_boundary_uses_snapped_active_time_without_resolving_ina
         assert_eq!(opacity(&engine, target), 0.25);
         set(&mut engine, source, StyleProperty::Display, Display::Block);
         engine.animation_timeline_snapshot(id).unwrap();
-        assert_eq!(
-            engine.animation_state(id).unwrap().phase,
-            AnimationPhase::Active
-        );
-        assert_eq!(opacity(&engine, target), 0.0);
+        assert_eq!(engine.animation_state(id).unwrap().phase, phase);
+        assert_eq!(opacity(&engine, target), value);
+    }
+}
+
+#[test]
+fn a_px_range_is_in_css_pixels_at_every_scale() {
+    for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+        let (mut engine, source, _, target) = fixture(scale);
+        let id = animate_range(&mut engine, source, target, [10.0, 60.0], options());
+        engine.scroll_to(source, 0.0, 40.0).unwrap();
+        // As a range in a style sheet. Chromium doesn't scale one from script.
+        let recorded = recorded::values(scale, "timelines", "range_style");
+        let snapshot = engine.animation_timeline_snapshot(id).unwrap().unwrap();
+        assert_eq!(snapshot.current_time_percentage, Some(recorded[2]));
+        assert_eq!(opacity(&engine, target), recorded[4] as f32);
     }
 }

@@ -14,15 +14,6 @@ pub enum Tool {
 }
 
 impl Tool {
-    pub const ALL: [Tool; 6] = [
-        Tool::Select,
-        Tool::Rectangle,
-        Tool::Ellipse,
-        Tool::Line,
-        Tool::Pen,
-        Tool::Text,
-    ];
-
     pub fn label(self) -> &'static str {
         match self {
             Tool::Select => "Select (V)",
@@ -220,12 +211,9 @@ impl Board {
         )
     }
 
-    pub fn can_undo(&self) -> bool {
+    #[cfg(test)]
+    fn can_undo(&self) -> bool {
         !self.undo.is_empty()
-    }
-
-    pub fn can_redo(&self) -> bool {
-        !self.redo.is_empty()
     }
 
     fn snapshot(&mut self) {
