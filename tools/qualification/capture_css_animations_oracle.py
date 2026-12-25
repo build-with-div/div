@@ -68,6 +68,49 @@ EVENTS = {
     },
 }
 
+# Whether each `property: value` is valid (`CSS.supports`).
+SYNTAX = [
+    ["transition", "color .2s ease-in 50ms, --x 1s allow-discrete"],
+    ["transition", "none, color 1s"],
+    ["transition", "none"],
+    ["transition", "1s 2s 3s"],
+    ["transition", "-1s"],
+    ["transition", "color 1s, inherit 1s"],
+    ["transition", "all 0"],
+    ["transition", "normal 1s"],
+    ["transition-property", "color, all"],
+    ["transition-property", "color, none"],
+    ["transition-duration", "-1s"],
+    ["transition-delay", "-1s"],
+    ["animation", "3s none backwards"],
+    ["animation", "none none 1s"],
+    ["animation", "running paused 1s"],
+    ["animation", "'a b' 1s 2 alternate-reverse both paused"],
+    ["animation", "ease ease-in 1s"],
+    ["animation", "1s infinite infinite"],
+    ["animation", "-1"],
+    ["animation-iteration-count", "1.5, infinite"],
+    ["animation-iteration-count", "-1"],
+    ["animation-duration", "auto"],
+    ["animation-duration", "1s, auto"],
+    ["animation", "auto 1s x"],
+    ["animation", "1s add x"],
+    ["animation-name", "none, a, 'none'"],
+    ["animation-name", "default"],
+    ["transition-timing-function", "linear(0.5)"],
+    ["transition-timing-function", "linear(0, 1 50% 20%, 1)"],
+    ["transition-timing-function", "linear(0 10%, 1)"],
+    ["transition-timing-function", "steps(1, jump-none)"],
+    ["transition-timing-function", "steps(0)"],
+    ["transition-timing-function", "cubic-bezier(2,0,0,1)"],
+    ["transition-timing-function", "linear()"],
+    ["transition-timing-function", "linear(20% 0, 1)"],
+    ["transition-timing-function", "linear(0% 0 10%, 1)"],
+    ["transition-duration", "1S"],
+    ["transition-duration", "1e3ms"],
+    ["transition", "COLOR 1S EASE"],
+]
+
 RUN = """
 (async () => {
   const test = @CASE@;
@@ -153,6 +196,8 @@ def body(nodes: list) -> str:
 def capture(chrome: Path, directory: Path, cases: dict) -> dict:
     out: dict = {"cases": {}, "events": {}}
     with offsets.LinuxChrome(chrome) as browser:
+        valid = browser.evaluate(f"{json.dumps(SYNTAX)}.map(([p, v]) => CSS.supports(p, v))")
+        out["syntax"] = {f"{p}: {v}": ok for (p, v), ok in zip(SYNTAX, valid, strict=True)}
         for group, tests, script in (("cases", cases, RUN), ("events", EVENTS, RUN_EVENTS)):
             for name, test in tests.items():
                 page = directory / f"{name}.html"

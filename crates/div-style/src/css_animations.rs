@@ -6,9 +6,9 @@
 //! initial value is kept as "no list", so a style without transitions and
 //! animations owns no allocation for them.
 
-use crate::shorthand::{initial, parts, Longhands, Part, Shorthand};
+use crate::shorthand::{parts, Longhands, Part, Shorthand};
 use crate::{
-    CompositeOperation, Easing, FillMode, IterationCount, LinearStop, PercentageLinearStop,
+    CompositeOperation, Easing, FillMode, IterationCount, PercentageLinearStop,
     PlayState, PlaybackDirection, RendererStyleValue as R, StepPosition, Style, StyleProperty as P,
     StyleValue,
 };
@@ -402,18 +402,17 @@ pub fn parse_easing(text: &str) -> Option<Easing> {
 fn linear_function(arguments: &[&str]) -> Option<Easing> {
     let mut stops: Vec<(Option<f64>, f64)> = Vec::new();
     for argument in arguments {
-        let mut output = None;
-        let mut inputs = Vec::new();
-        for word in argument.split_whitespace() {
-            if let Some(percent) = word.strip_suffix('%') {
-                inputs.push(number(percent)?);
-            } else if output.is_none() {
-                output = Some(number(word)?);
-            } else {
-                return None;
-            }
-        }
-        let output = output?;
+        let words: Vec<&str> = argument.split_whitespace().collect();
+        let (output, inputs) = match words.as_slice() {
+            [output, inputs @ ..] if !output.ends_with('%') => (output, inputs),
+            [inputs @ .., output] => (output, inputs),
+            [] => return None,
+        };
+        let output = number(output)?;
+        let inputs = inputs
+            .iter()
+            .map(|input| input.strip_suffix('%').and_then(number))
+            .collect::<Option<Vec<f64>>>()?;
         match inputs.as_slice() {
             [] => stops.push((None, output)),
             [input] => stops.push((Some(*input), output)),
@@ -421,13 +420,8 @@ fn linear_function(arguments: &[&str]) -> Option<Easing> {
             _ => return None,
         }
     }
-    if let [(_, output)] = stops[..] {
-        // One stop is a constant function.
-        return Easing::linear_stops(vec![
-            LinearStop { input: 0.0, output },
-            LinearStop { input: 1.0, output },
-        ])
-        .ok();
+    if stops.len() < 2 {
+        return None;
     }
     stops.first_mut()?.0.get_or_insert(0.0);
     let mut largest = f64::NEG_INFINITY;
@@ -644,6 +638,16 @@ fn take<T>(slot: &mut Option<T>, value: Option<T>) -> bool {
     true
 }
 
+/// The first time a duration can hold is the duration, any other the delay:
+/// `-1s` alone is a delay.
+fn take_time(
+    length: &mut Option<AnimationTime>,
+    delay: &mut Option<AnimationTime>,
+    part: &Part,
+) -> bool {
+    take(length, duration(part.text)) || take(delay, time(part.text))
+}
+
 fn renderer(property: P, value: R) -> (P, StyleValue) {
     (property, StyleValue::Renderer(value))
 }
@@ -663,8 +667,7 @@ pub(crate) fn transition(shorthand: Shorthand, parts: &[Part]) -> Result<Longhan
             (None, None, None, None, None);
         for part in layer {
             let known = match time(part.text) {
-                Some(value) if length.is_none() => value.0 >= 0.0 && take(&mut length, Some(value)),
-                Some(value) => take(&mut delay, Some(value)),
+                Some(_) => take_time(&mut length, &mut delay, part),
                 None => {
                     take(&mut easing, parse_easing(part.text))
                         || take(&mut behaves, behavior(part.text))
@@ -712,6 +715,7 @@ fn collapsed<T: AnimationListItem>(mut values: Vec<T>) -> AnimationList<T> {
 
 /// `animation` (CSS Animations 1, section 3.10). A keyword valid for another
 /// longhand is read as that one before it can be the animation's name.
+/// `animation-composition` keeps its value, as in Chromium 147.
 pub(crate) fn animation(shorthand: Shorthand, parts: &[Part]) -> Result<Longhands, String> {
     let invalid = |text: &str| format!("`{text}` is not valid in `{}`", shorthand.css_name());
     let layers = layers(parts).ok_or_else(|| invalid(","))?;
@@ -728,8 +732,10 @@ pub(crate) fn animation(shorthand: Shorthand, parts: &[Part]) -> Result<Longhand
         let (mut way, mut fill, mut state, mut name) = (None, None, None, None);
         for part in layer {
             let known = match time(part.text) {
-                Some(value) if length.is_none() => value.0 >= 0.0 && take(&mut length, Some(value)),
-                Some(value) => take(&mut delay, Some(value)),
+                Some(_) => take_time(&mut length, &mut delay, part),
+                None if part.is("auto") && length.is_none() => {
+                    take(&mut length, Some(AnimationTime(0.0)))
+                }
                 None if part.is_string() => take(&mut name, keyframes_name(part)),
                 None => {
                     take(&mut easing, parse_easing(part.text))
@@ -777,6 +783,5 @@ pub(crate) fn animation(shorthand: Shorthand, parts: &[Part]) -> Result<Longhand
             P::AnimationPlayState,
             R::AnimationPlayState(collapsed(states)),
         ),
-        initial(P::AnimationComposition),
     ])
 }

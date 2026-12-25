@@ -3,8 +3,9 @@
 //! Values are linear interpolations (CSS Values 4, section 3) at fixed times.
 
 use div::typed_style::stylesheet::{CascadeOrigin, StyleSheet};
-use div::typed_style::{Color, KeyframesRule};
-use div::{style, stylesheet, view, Document, Element, Modifiers, MouseButton, MouseEventType};
+use div::typed_style::KeyframesRule;
+use div::prelude::*;
+use div::{stylesheet, Modifiers, MouseButton, MouseEventType};
 
 fn page() -> (Document, Element) {
     let document = Document::new(200, 200).unwrap();
@@ -106,10 +107,12 @@ stylesheet!(spin {
 fn a_view_animates_and_pauses() {
     let document = Document::new(200, 200).unwrap();
     document.adopt_stylesheet(&spin::SHEET).unwrap();
-    let app = App::from_document(document.clone(), || {
-        view! { <div style:width="7px" style:animation="spin 1s linear infinite, wide 1s"></div> }
-    })
-    .unwrap();
+    with_document(&document, || {
+        let view = view! {
+            <div style:width="7px" style:animation="spin 1s linear infinite, wide 1s"></div>
+        };
+        mount_view(&document.body(), view);
+    });
     let element = document.body().first_child().unwrap().unwrap();
     document.begin_frame(0.0).unwrap();
     document.begin_frame(250.0).unwrap();
@@ -137,7 +140,6 @@ fn a_view_animates_and_pauses() {
     document.begin_frame(1_000.0).unwrap();
     document.begin_frame(1_250.0).unwrap();
     assert_eq!(angle(&element), 180.0);
-    drop(app);
 }
 
 #[test]

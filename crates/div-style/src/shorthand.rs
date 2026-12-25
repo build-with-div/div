@@ -128,7 +128,6 @@ shorthands! {
     Animation "animation" css_animations::animation => [
         AnimationName, AnimationDuration, AnimationTimingFunction, AnimationDelay,
         AnimationIterationCount, AnimationDirection, AnimationFillMode, AnimationPlayState,
-        AnimationComposition,
     ];
     ListStyle "list-style" literals_misc::list_style => [ListStylePosition, ListStyleType];
     GridArea "grid-area" literals_misc::grid_area => [GridRow, GridColumn];

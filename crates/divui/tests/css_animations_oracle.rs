@@ -413,3 +413,12 @@ fn events_match_chromium() {
         assert_eq!(document.is_animating().unwrap(), false, "{name}: still asks for frames");
     }
 }
+
+#[test]
+fn the_same_values_are_valid_as_in_chromium() {
+    let oracle = oracle();
+    for (declaration, valid) in oracle["syntax"].as_object().unwrap() {
+        let parsed = div::typed_style::parse_style_attribute(declaration);
+        assert_eq!(parsed.dropped.is_empty(), valid.as_bool().unwrap(), "{declaration}");
+    }
+}
