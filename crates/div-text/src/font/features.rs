@@ -12,6 +12,7 @@ use div_style::{
     EastAsianForm, EastAsianWidth, FontFeature, FontKerning, FontVariantAlternates,
     FontVariantCaps, FontVariantEastAsian, FontVariantLigatures, FontVariantNumeric,
     FontVariantPosition, LigatureState, NumericFigure, NumericFraction, NumericSpacing,
+    TextRendering,
 };
 
 use super::description::FontDescription;
@@ -88,6 +89,13 @@ pub fn collect_font_features(desc: &FontDescription) -> Vec<FontFeature> {
     // Text 3, section 8.2). As captured in `text-spacing-v1`, that holds even
     // for `common-ligatures`; only `font-feature-settings` brings them back.
     if desc.letter_spacing != 0.0 {
+        features.push(off(b"liga"));
+        features.push(off(b"clig"));
+    }
+    // `text-rendering: optimizeSpeed` turns common ligatures off, while
+    // kerning still follows `font-kerning`: measured with canvas text in
+    // `canvas-traces-v1/traces/text-kerning-spacing.jsonl`.
+    if desc.text_rendering == TextRendering::OptimizeSpeed {
         features.push(off(b"liga"));
         features.push(off(b"clig"));
     }
@@ -314,6 +322,25 @@ mod tests {
     fn default_description_produces_no_features() {
         let features = features_for(|_| {});
         assert!(features.is_empty());
+    }
+
+    #[test]
+    fn optimize_speed_turns_common_ligatures_off_and_keeps_kerning() {
+        let f = features_for(|d| {
+            d.text_rendering = TextRendering::OptimizeSpeed;
+            d.kerning = FontKerning::Normal;
+        });
+        assert!(has(&f, b"liga", 0));
+        assert!(has(&f, b"clig", 0));
+        assert!(has(&f, b"kern", 1));
+        for rendering in [
+            TextRendering::Auto,
+            TextRendering::OptimizeLegibility,
+            TextRendering::GeometricPrecision,
+        ] {
+            let f = features_for(|d| d.text_rendering = rendering);
+            assert!(lacks(&f, b"liga") && lacks(&f, b"clig"));
+        }
     }
 
     // ── font-variant-ligatures ──────────────────────────────────────
