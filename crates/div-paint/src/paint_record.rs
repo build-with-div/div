@@ -456,7 +456,8 @@ impl dyn PaintCanvas + '_ {
         let preserve_lcd_text = opacity_preserves_lcd_text(self.raw_tracking_target());
         self.save_alpha_layer_tracked(None, alpha, preserve_lcd_text)
     }
-    fn save_alpha_layer_tracked(
+    /// An alpha layer whose decision about LCD text is made already.
+    pub(crate) fn save_alpha_layer_tracked(
         &self,
         bounds: Option<Rect>,
         alpha: f32,
@@ -464,7 +465,10 @@ impl dyn PaintCanvas + '_ {
     ) -> usize {
         let c = self.raw_tracking_target();
         materialize_opacity(c);
-        paint_program::record_operation(c, ProgramOperation::SaveLayerAlpha(bounds, alpha));
+        paint_program::record_operation(
+            c,
+            ProgramOperation::SaveLayerAlpha(bounds, alpha, preserve_lcd_text),
+        );
         // The original record still contains a layer: CompositeIterator's
         // solid-color analyzer rejects it even if raster playback can fold it.
         unsupported(c);

@@ -491,6 +491,11 @@ pub fn parse_presentation_attribute(
     }
 }
 
+/// In the mask of the properties an SVG element declares itself, the bit of
+/// `transform-origin`. An `svg` has a different default inside another one.
+#[doc(hidden)]
+pub const SVG_TRANSFORM_ORIGIN_DECLARED: u32 = 1 << 31;
+
 /// The inherited properties SVG paint reads. An element shown through `use`
 /// inherits them from the `use`, not from its own parent, so paint needs to
 /// know which of them the element declares itself: bit `i` of its mask is

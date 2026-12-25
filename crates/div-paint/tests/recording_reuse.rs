@@ -371,3 +371,50 @@ fn replayed_recordings_are_kept_and_replayed_again() {
         );
     }
 }
+
+/// Text in a CSS opacity group keeps its LCD antialiasing when the group is
+/// replayed, as in a fresh recording.
+#[test]
+fn replayed_opacity_groups_keep_lcd_text() {
+    let mut doc = Document::new_with_raster_configuration(
+        div_text::FontCollection::system(),
+        div_geometry::RasterConfiguration::chromium_linux_lcd(),
+        1.0,
+    );
+    let root = doc.root();
+    set_background(&mut doc, root, Color::WHITE);
+    let mut boxes = Vec::new();
+    for _ in 0..2 {
+        let node = doc.create_node(ElementTag::Div);
+        doc.node_mut(node).style = doc.node(node).style.derive(|style| {
+            style.display = div_style::Display::Block;
+            style.height = div_geometry::Length::px(40.0);
+            style.opacity = 0.6;
+        });
+        doc.append_child(root, node);
+        let text = doc.create_node(ElementTag::Text);
+        doc.node_mut(text).text = Some("minimum willow".into());
+        doc.append_child(node, text);
+        boxes.push(node);
+    }
+    let fragment = layout(&doc);
+    let viewport =
+        ViewportMetrics::from_logical_size(f64::from(WIDTH), f64::from(HEIGHT), 1.0).unwrap();
+    let mut reuse = RecordingReuse::new(RecordingReuseMode::On);
+    let mut record = |doc: &Document, changes: Vec<NodeId>| {
+        let changes = RecordingChanges::Nodes(changes);
+        record_fragment_with_reuse(doc, &fragment, viewport, &mut reuse, 1, changes).unwrap()
+    };
+    record(&doc, Vec::new());
+    recolor(&mut doc, boxes[0]);
+    let replayed = pixels(&record(&doc, vec![boxes[0]]));
+    let fresh = pixels(&record_fragment(&doc, &fragment, viewport).unwrap());
+    // The second group is on white, so only LCD text has colour in it.
+    let second = |pixels: &[u8]| pixels[(WIDTH as usize * 40 * 4)..].to_vec();
+    let colored = second(&fresh)
+        .chunks_exact(4)
+        .any(|pixel| pixel[0] != pixel[1] || pixel[1] != pixel[2]);
+    assert!(colored, "the fresh frame has LCD text");
+    assert!(replayed == fresh, "the replayed group lost its LCD text");
+    assert!(reuse.take_report().reused > 0);
+}
