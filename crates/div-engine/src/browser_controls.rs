@@ -11,7 +11,9 @@ use div_dom::{
     BrowserControl, ElementTag, FormControlRole, NodeId, ReplacedContent, ReplacedResourceKind,
 };
 use div_geometry::Length;
-use div_layout::browser_control::{is_list_box, label_line, DROP_DOWN_SPACE};
+use div_layout::browser_control::{
+    file_button_space, file_button_style, is_list_box, label_line, DROP_DOWN_SPACE,
+};
 use div_style::media_query::ColorScheme;
 use div_style::{
     AuthoredStyleDeclarations, BorderStyle, ComputedStyle, InvalidationClass, StyleProperty,
@@ -33,12 +35,6 @@ pub(crate) fn sets_frame(declarations: &AuthoredStyleDeclarations) -> bool {
         .contributions()
         .iter()
         .any(|contribution| is_frame_property(contribution.property()))
-}
-
-/// The height of a line whose `line-height` is `normal`.
-fn normal_line(document: &div_dom::Document, style: &ComputedStyle) -> f32 {
-    let normal = style.derive(|style| style.line_height = div_style::LineHeight::Normal);
-    label_line(document, &normal).1
 }
 
 fn content(width: f32, height: f32) -> ReplacedContent {
@@ -350,7 +346,10 @@ impl Engine {
             // A file field is as wide as 34 digits and as high as its button.
             FormControlRole::FileInput => (
                 (font.width("0") * 34.0).ceil(),
-                line.max(normal_line(&self.document, style) + self.document.zoomed(6.0)),
+                line.max(
+                    label_line(&self.document, &file_button_style(style)).1
+                        + 2.0 * file_button_space(&self.document).1,
+                ),
             ),
             _ => (
                 // Rounded up to the layout grid, so the text always fits.

@@ -13,17 +13,15 @@ const FIXTURE: &str =
 
 const SCALES: &[f64] = &[1.0, 1.25, 1.5, 1.75, 2.0, 3.0];
 
-/// Differences from Chromium that are there at scale 1 too, so the display
-/// scale does not cause them: by how much Div's width and height differ at
-/// every scale. `None` leaves that side unchecked. The test fails when one of
-/// them is gone, so the list cannot go stale.
-const AT_EVERY_SCALE: &[(&str, Option<f32>, Option<f32>)] = &[
-    // The space between a time's text and its clock, and between a date's and
-    // a time's parts, with Ahem's wide space.
-    ("input_time", Some(8.0), Some(0.0)),
-    ("input_datetime-local", Some(-8.0), Some(0.0)),
-    // Chromium's file button is higher than its Ahem line and padding.
-    ("input_file", Some(0.0), None),
+/// Differences from Linux Chromium that come from the platform, at every
+/// scale: Div writes a date and time as Chrome does on its own platform, and
+/// on Windows that puts a space where Linux has ", " between date and time and
+/// a narrow no-break space before AM or PM (`div_dom::date_field`). By how much
+/// Div's width and height differ on Windows. The test fails when one of them is
+/// gone, so the list cannot go stale.
+const WINDOWS_TEXT: &[(&str, f32, f32)] = &[
+    ("input_time", 8.0, 0.0),
+    ("input_datetime-local", -8.0, 0.0),
 ];
 
 /// Gap `windows-control-widths` (RFC 0011, item E), as in
@@ -63,6 +61,13 @@ fn linux_label_width(name: &str) -> bool {
     cfg!(target_os = "linux") && labelled
 }
 
+/// Gap `windows-arial-line`: a file field's button has Arial, whose normal line
+/// on Windows is a device pixel shorter than Linux Chromium's at some scales.
+/// There is no capture on Windows to say what is right there.
+fn windows_file_height(name: &str) -> bool {
+    cfg!(windows) && name == "input_file"
+}
+
 /// Div's size against Chromium's, with the known differences taken out.
 fn compare(
     differences: &mut Vec<String>,
@@ -72,10 +77,13 @@ fn compare(
     actual: (f32, f32),
 ) {
     let expected = recorded(fixture, scale, name);
-    let known = AT_EVERY_SCALE.iter().find(|(known, ..)| *known == name);
+    let known = WINDOWS_TEXT
+        .iter()
+        .find(|(known, ..)| cfg!(windows) && *known == name);
     let (width, height) = known.map_or((Some(0.0), Some(0.0)), |(_, width, height)| {
-        (*width, *height)
+        (Some(*width), Some(*height))
     });
+    let height = height.filter(|_| !windows_file_height(name));
     let width = width.filter(|_| !windows_text_width(name, scale) && !linux_label_width(name));
     let same = |actual: f32, expected: f32, offset: Option<f32>| {
         offset.is_none_or(|offset| actual - offset == expected)
@@ -86,7 +94,7 @@ fn compare(
         ));
     }
     if scale == 1.0 && known.is_some() && !linux_label_width(name) && actual == expected {
-        differences.push(format!("{name} is now right: take it off AT_EVERY_SCALE"));
+        differences.push(format!("{name} is now right: take it off WINDOWS_TEXT"));
     }
 }
 

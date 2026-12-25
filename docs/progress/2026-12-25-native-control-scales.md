@@ -30,3 +30,19 @@ appearance, textarea, meter and date (138 pages at each scale): 4 now exact (`cs
 
 Tests: Windows `divui` `native_control_scales`, `native_control_geometry`, `element_pages`, `site_pages`; Linux `divui` (21
 control test files), `div-engine` lib and three native-control files, `div-paint` lib: all pass.
+
+## The three differences at scale 1 (branch `fidelity/control-gaps-1x`)
+
+- **Time and datetime-local, ±8 px:** not a fault. Div writes a date and time as Chrome does on its own platform
+  (`div_dom::date_field`): Linux has ", " between date and time and a narrow no-break space before AM or PM, Windows a
+  space for both. The oracle is Linux Chrome, so on Windows the test takes these widths off by the separators' width
+  (`WINDOWS_TEXT`); Linux compares them (up to gap `linux-ahem-advance`).
+- **File input, 22 against 25 high:** Chrome gives `::file-selector-button` the controls' family, Arial, at the field's size
+  with a normal line height, whatever family the field has (probed in pinned Chrome: computed family Arial, size 16px, line
+  height normal, for a field in 16px Ahem). Its 2px border is whole device pixels, rounded down; its padding (6px across,
+  1px down) is not. `file_button_style` and `file_button_space` in `div-layout` now give both to layout and paint. Linux
+  matches Chrome at every scale; on Windows, Arial's normal line is a device pixel shorter at some scales (gap
+  `windows-arial-line`, no Windows capture).
+
+Tests: Linux and Windows `divui` `native_control_scales`, `element_pages`, `native_control_geometry`,
+`native_controls_oracle`, `ua_form_controls_oracle`, `site_pages`; Linux `div-paint` lib (308): all pass.

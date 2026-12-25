@@ -6,7 +6,9 @@
 //! `tests/fidelity/fixtures/ua-defaults-v1` compare every pixel.
 
 use div_dom::BrowserControl;
-use div_layout::browser_control::{is_list_box, label_line, label_top, DROP_DOWN_SPACE};
+use div_layout::browser_control::{
+    file_button_space, file_button_style, is_list_box, label_line, label_top, DROP_DOWN_SPACE,
+};
 
 use div_text::shaping::ShapeResult;
 
@@ -761,19 +763,20 @@ fn paint_file_field(
     let id = fragment.node_id;
     let node = doc.node(id);
     let style = label_style(&node.style, opacity);
+    let button_style = file_button_style(&style);
     let several = doc.attribute(id, "multiple").is_some();
     let button = shaped(
         doc,
-        &style,
+        &button_style,
         if several {
             "Choose Files"
         } else {
             "Choose File"
         },
     );
-    let (ascent, line) = label_line(doc, &style);
+    let (ascent, line) = label_line(doc, &button_style);
     let content = content_box(fragment, offset);
-    let (across, down) = (doc.zoomed(8.0), doc.zoomed(3.0));
+    let (across, down) = file_button_space(doc);
     let bounds = Rect::from_ltrb(
         content.left.round(),
         content.top.round(),
@@ -785,9 +788,9 @@ fn paint_file_field(
     button_frame(doc, id).draw(canvas, doc, bounds, opacity);
     let baseline = content.top + down + ascent;
     let button_style = if doc.effective_form_control_disabled(id) {
-        style.derive(|style| style.color = Color::from_rgba8(16, 16, 16, DISABLED_ALPHA))
+        button_style.derive(|style| style.color = Color::from_rgba8(16, 16, 16, DISABLED_ALPHA))
     } else {
-        style.clone()
+        button_style
     };
     crate::text_painter::paint_text_tracked(
         canvas,
