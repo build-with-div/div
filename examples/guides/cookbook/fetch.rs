@@ -40,8 +40,11 @@ fn serve_once(status: &'static str) -> String {
         let (mut stream, _) = listener.accept().expect("a request");
         let mut request = [0; 1024];
         let _ = stream.read(&mut request);
-        let reply = format!("HTTP/1.1 {status}\r\nContent-Length: 5\r\nConnection: close\r\n\r\nready");
-        stream.write_all(reply.as_bytes()).expect("the reply is sent");
+        let reply =
+            format!("HTTP/1.1 {status}\r\nContent-Length: 5\r\nConnection: close\r\n\r\nready");
+        stream
+            .write_all(reply.as_bytes())
+            .expect("the reply is sent");
     });
     format!("http://{address}/")
 }
@@ -50,8 +53,7 @@ fn serve_once(status: &'static str) -> String {
 fn a_reply_and_an_error_status_are_shown() {
     for (status, shown) in [("200 OK", "ready"), ("500 Oops", "Could not load.")] {
         let url = serve_once(status);
-        let mut app =
-            TestApp::new(LogicalSize::new(300.0, 200.0)).mount(move || status_line(url));
+        let mut app = TestApp::new(LogicalSize::new(300.0, 200.0)).mount(move || status_line(url));
         app.wait_for(|app| app.find_text(shown).is_some());
     }
 }

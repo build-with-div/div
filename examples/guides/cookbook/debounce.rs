@@ -5,7 +5,7 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use div::prelude::*;
-use div::task::{spawn_local, time, Task};
+use div::task::{Task, spawn_local, time};
 use div::testing::TestApp;
 
 fn search() -> ViewNode {

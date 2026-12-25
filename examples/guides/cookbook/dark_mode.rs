@@ -2,7 +2,7 @@
 
 use div::prelude::*;
 use div::testing::TestApp;
-use div::{stylesheet, ColorScheme};
+use div::{ColorScheme, stylesheet};
 
 stylesheet!(sheet {
     .app { background: white; color: black; height: 100px }
@@ -11,7 +11,9 @@ stylesheet!(sheet {
 
 fn app_view() -> ViewNode {
     let document = current_document();
-    document.adopt_stylesheet(&sheet::SHEET).expect("the sheet is valid");
+    document
+        .adopt_stylesheet(&sheet::SHEET)
+        .expect("the sheet is valid");
     let system = document.color_scheme().expect("the document answers");
     let dark = create_signal(system == ColorScheme::Dark);
     view! {

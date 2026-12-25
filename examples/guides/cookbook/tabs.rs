@@ -30,5 +30,8 @@ fn tabs() -> ViewNode {
 fn a_tab_shows_its_panel() {
     let mut app = TestApp::new(LogicalSize::new(300.0, 200.0)).mount(tabs);
     app.click(&app.by_id("tab-1"));
-    assert_eq!(app.by_id("panel").text_content().unwrap(), "Advanced settings");
+    assert_eq!(
+        app.by_id("panel").text_content().unwrap(),
+        "Advanced settings"
+    );
 }

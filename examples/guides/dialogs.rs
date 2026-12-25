@@ -1,4 +1,4 @@
-//! Dialogs: the native `<dialog>` element, shown as a modal.
+//! Dialogs: the HTML `<dialog>` element, shown as a modal.
 
 use div::prelude::*;
 use div::testing::TestApp;
@@ -39,15 +39,20 @@ fn delete_button() -> ViewNode {
 fn the_return_value_decides() {
     let mut app = TestApp::new(LogicalSize::new(400.0, 300.0)).mount(delete_button);
     app.click(&app.by_id("open"));
-    assert!(app.by_id("confirm").is_open().unwrap());
+    let dialog = app.by_id("confirm");
+    assert!(dialog.get_attribute("open").unwrap().is_some());
     // Escape closes a modal dialog without a return value.
     app.press(Key::Escape);
     app.run_until_idle();
-    assert!(!app.by_id("confirm").is_open().unwrap());
-    assert_eq!(app.by_id("result").text_content().unwrap(), "Nothing deleted.");
+    assert_eq!(dialog.get_attribute("open").unwrap(), None);
+    assert_eq!(
+        app.by_id("result").text_content().unwrap(),
+        "Nothing deleted."
+    );
 
     app.click(&app.by_id("open"));
     app.click(&app.by_id("delete"));
     app.run_until_idle();
+    assert_eq!(dialog.get_attribute("open").unwrap(), None);
     assert_eq!(app.by_id("result").text_content().unwrap(), "Deleted.");
 }

@@ -18,6 +18,10 @@ fn the_badge_matches_its_snapshot() {
 
 #[test]
 fn the_same_view_renders_the_same_png() {
-    let frame = || TestApp::new(LogicalSize::new(120.0, 40.0)).mount(badge).render_png();
+    let frame = || {
+        TestApp::new(LogicalSize::new(120.0, 40.0))
+            .mount(badge)
+            .render_png()
+    };
     assert_eq!(frame(), frame());
 }

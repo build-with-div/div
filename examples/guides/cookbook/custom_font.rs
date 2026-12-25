@@ -1,7 +1,5 @@
 //! Ship a font file with the program and use it by family name.
 
-use std::sync::Arc;
-
 use div::prelude::*;
 use div::testing::TestApp;
 
@@ -10,7 +8,7 @@ const FONT: &[u8] = include_bytes!("../../../crates/div-text/fonts/Ahem.ttf");
 
 fn heading() -> ViewNode {
     current_document()
-        .register_font_face(Arc::from(FONT), FontFaceDescriptor::new("Brand"))
+        .register_font_face(FONT, FontFaceDescriptor::new("Brand"))
         .expect("the file is a font");
     view! {
         <span id="title" style:font-family="Brand" style:font-size="20px">"abcde"</span>

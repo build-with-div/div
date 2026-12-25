@@ -30,7 +30,10 @@ fn the_error_follows_the_text() {
     let mut app = TestApp::new(LogicalSize::new(300.0, 200.0)).mount(email_field);
     app.click(&app.by_id("email"));
     app.type_text("ada");
-    assert_eq!(app.by_id("error").text_content().unwrap(), "An address needs an @.");
+    assert_eq!(
+        app.by_id("error").text_content().unwrap(),
+        "An address needs an @."
+    );
     app.type_text("@example.com");
     assert_eq!(app.by_id("error").text_content().unwrap(), "");
 }

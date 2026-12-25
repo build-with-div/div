@@ -3,10 +3,10 @@
 
 use std::time::Duration;
 
+use div::create_resource;
 use div::prelude::*;
 use div::task::{spawn_blocking, spawn_local, time};
 use div::testing::TestApp;
-use div::create_resource;
 
 fn lookup() -> ViewNode {
     let id = create_signal(1_u32);

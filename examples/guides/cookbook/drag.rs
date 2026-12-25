@@ -37,7 +37,10 @@ fn board() -> ViewNode {
 fn the_box_follows_the_pointer() {
     let mut app = TestApp::new(LogicalSize::new(400.0, 300.0)).mount(board);
     let start = app.center_of(&app.by_id("box"));
-    let end = Point { x: start.x + 100.0, y: start.y + 50.0 };
+    let end = Point {
+        x: start.x + 100.0,
+        y: start.y + 50.0,
+    };
     app.drag(start, end, 4);
     let center = app.center_of(&app.by_id("box"));
     assert_eq!((center.x, center.y), (end.x, end.y));

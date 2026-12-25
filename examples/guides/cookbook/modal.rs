@@ -41,5 +41,5 @@ fn saving_renames_and_closes() {
     app.type_text("Final");
     app.press(Key::Enter);
     assert_eq!(app.by_id("name").text_content().unwrap(), "Final");
-    assert!(!app.by_id("dialog").is_open().unwrap());
+    assert_eq!(app.by_id("dialog").get_attribute("open").unwrap(), None);
 }

@@ -2,13 +2,14 @@
 //! website shows whole. Run with
 //! `cargo test -p divui --features async,http,testing,dialog --test guides`.
 
-#![cfg(all(feature = "testing", feature = "http", feature = "dialog"))]
+#![cfg(feature = "testing")]
 // Some examples open windows or dialogs, so they compile and nothing calls them.
 #![allow(dead_code)]
 
 macro_rules! examples {
-    ($($name:ident = $path:literal,)*) => {
+    ($($(#[$attr:meta])* $name:ident = $path:literal,)*) => {
         $(
+            $(#[$attr])*
             #[path = $path]
             mod $name;
         )*
@@ -25,15 +26,19 @@ examples! {
     svg = "../../../examples/guides/svg.rs",
     dialogs = "../../../examples/guides/dialogs.rs",
     theming = "../../../examples/guides/theming.rs",
+    #[cfg(feature = "desktop")]
     packaging = "../../../examples/guides/packaging.rs",
     validated_field = "../../../examples/guides/cookbook/validated_field.rs",
+    #[cfg(feature = "http")]
     fetch = "../../../examples/guides/cookbook/fetch.rs",
     modal = "../../../examples/guides/cookbook/modal.rs",
     dark_mode = "../../../examples/guides/cookbook/dark_mode.rs",
     shortcuts = "../../../examples/guides/cookbook/shortcuts.rs",
     drag = "../../../examples/guides/cookbook/drag.rs",
     custom_font = "../../../examples/guides/cookbook/custom_font.rs",
+    #[cfg(feature = "desktop")]
     second_window = "../../../examples/guides/cookbook/second_window.rs",
+    #[cfg(feature = "dialog")]
     save_dialog = "../../../examples/guides/cookbook/save_dialog.rs",
     snapshot_test = "../../../examples/guides/cookbook/snapshot_test.rs",
     tabs = "../../../examples/guides/cookbook/tabs.rs",

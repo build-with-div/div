@@ -1,0 +1,27 @@
+---
+title: Guide: packaging
+description: Name, identify and build an app into a folder you can ship.
+---
+
+import Guide from '../../../../components/Guide.astro';
+
+<Guide name="packaging" />
+
+`Cargo.toml` of the app:
+
+```toml
+[package.metadata.div]
+assets = "assets"          # copied next to the binary
+icon = "assets/icon.png"   # the icon of the built file
+id = "dev.example.notes"   # the id given to App::new
+name = "Notes"
+```
+
+```bash
+div build
+```
+
+writes a release build to `dist/<name>-<version>-<os>-<arch>/`. Build on each
+system you ship for. There is no installer, code signing or app bundle yet:
+zip the folder, or hand it to the installer tool you use. More:
+[The CLI](/docs/services/cli/).
