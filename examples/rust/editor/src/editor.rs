@@ -120,17 +120,16 @@ impl Editor {
         let app = parts.app.clone();
         self.state.borrow_mut().surface = Some(Surface::new(document, parts));
 
-        let listen = |element: &Element,
-                      name: &str,
-                      handler: fn(&Editor, &Event) -> Result<(), Error>| {
-            let editor = self.clone();
-            element
-                .on(name, move |event| {
-                    let result = handler(&editor, event);
-                    editor.report(result);
-                })
-                .map(|_| ())
-        };
+        let listen =
+            |element: &Element, name: &str, handler: fn(&Editor, &Event) -> Result<(), Error>| {
+                let editor = self.clone();
+                element
+                    .on(name, move |event| {
+                        let result = handler(&editor, event);
+                        editor.report(result);
+                    })
+                    .map(|_| ())
+            };
         listen(&keys, "keydown", Self::key_down)?;
         listen(&keys, "beforeinput", |editor, event| {
             let Some(info) = event.input_info().filter(|info| !info.is_composing()) else {
@@ -148,7 +147,9 @@ impl Editor {
                 None => Ok(()),
             }
         })?;
-        listen(&keys, "compositionstart", |editor, _| editor.compose_start())?;
+        listen(&keys, "compositionstart", |editor, _| {
+            editor.compose_start()
+        })?;
         listen(&keys, "compositionupdate", |editor, event| {
             editor.compose(&event.key_text)
         })?;
@@ -866,7 +867,10 @@ impl Editor {
             let (from, found) = (state.selection.from(), &state.found);
             if backward {
                 let index = found.partition_point(|it| it.0 < from);
-                index.checked_sub(1).map(|it| found[it]).or(found.last().copied())
+                index
+                    .checked_sub(1)
+                    .map(|it| found[it])
+                    .or(found.last().copied())
             } else {
                 let past = |it: &(Position, Position)| {
                     it.0 < from || (it.0 == from && it.1 <= state.selection.to())

@@ -130,9 +130,8 @@ impl History {
                     step.inserted.push_str(inserted);
                 } else {
                     let (start, end) = (step.at.min(from), step_end.max(to));
-                    step.removed = buffer.slice(start, step.at)
-                        + &step.removed
-                        + &buffer.slice(step_end, end);
+                    step.removed =
+                        buffer.slice(start, step.at) + &step.removed + &buffer.slice(step_end, end);
                     step.inserted = buffer.slice(start, from) + inserted + &buffer.slice(to, end);
                     step.at = start;
                 }

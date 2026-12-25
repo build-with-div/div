@@ -248,9 +248,11 @@ impl Surface {
         };
         let rects = row.text.range_client_rects(at.column..at.column)?;
         let origin = self.origin()?.0;
-        Ok(Some(rects.last().map_or(PADDING, |rect| {
-            f64::from(rect.x) - origin
-        })))
+        Ok(Some(
+            rects
+                .last()
+                .map_or(PADDING, |rect| f64::from(rect.x) - origin),
+        ))
     }
 
     /// The line at a height in the viewport.
@@ -310,7 +312,11 @@ impl Surface {
         let skipped = from.line.saturating_sub(first);
         let drawn = self.rows.iter().skip(skipped);
         for row in drawn.take_while(|row| row.line <= to.line) {
-            let start = if row.line == from.line { from.column } else { 0 };
+            let start = if row.line == from.line {
+                from.column
+            } else {
+                0
+            };
             let goes_on = row.line < to.line;
             let end = if goes_on { row.shown.len() } else { to.column };
             let top = row.line as f64 * LINE;

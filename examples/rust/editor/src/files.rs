@@ -74,7 +74,9 @@ impl Files {
         self.path.with(|path| {
             path.as_deref()
                 .and_then(Path::file_name)
-                .map_or("Untitled".into(), |name| name.to_string_lossy().into_owned())
+                .map_or("Untitled".into(), |name| {
+                    name.to_string_lossy().into_owned()
+                })
         })
     }
 
@@ -156,7 +158,10 @@ impl Files {
             match spawn_blocking(move || std::fs::write(to, text)).await {
                 Ok(()) => {
                     files.editor.mark_saved(revision);
-                    files.editor.message.set(format!("Saved {}", path.display()));
+                    files
+                        .editor
+                        .message
+                        .set(format!("Saved {}", path.display()));
                     files.path.set(Some(path));
                     if let Some(next) = next {
                         next();

@@ -135,28 +135,26 @@ impl Session {
         let result = match event.key() {
             Some(Key::Function(3)) => self.find_next(shift),
             Some(Key::Escape) if self.finding.get_untracked() => self.close_find(),
-            Some(Key::Char(letter)) if control => {
-                match letter.to_ascii_lowercase() {
-                    'f' => self.open_find(),
-                    'n' => {
-                        self.files.new_file();
-                        Ok(())
-                    }
-                    'o' => {
-                        self.files.open();
-                        Ok(())
-                    }
-                    's' if shift => {
-                        self.files.save_as(None);
-                        Ok(())
-                    }
-                    's' => {
-                        self.files.save(None);
-                        Ok(())
-                    }
-                    _ => return Ok(()),
+            Some(Key::Char(letter)) if control => match letter.to_ascii_lowercase() {
+                'f' => self.open_find(),
+                'n' => {
+                    self.files.new_file();
+                    Ok(())
                 }
-            }
+                'o' => {
+                    self.files.open();
+                    Ok(())
+                }
+                's' if shift => {
+                    self.files.save_as(None);
+                    Ok(())
+                }
+                's' => {
+                    self.files.save(None);
+                    Ok(())
+                }
+                _ => return Ok(()),
+            },
             _ => return Ok(()),
         };
         event.prevent_default();
@@ -387,7 +385,11 @@ fn main() -> Result<(), Error> {
             if let Some(window) = div::window::current() {
                 let (files, status) = (session.files.clone(), session.editor.status);
                 create_effect(move || {
-                    let mark = if status.with(|it| it.modified) { "*" } else { "" };
+                    let mark = if status.with(|it| it.modified) {
+                        "*"
+                    } else {
+                        ""
+                    };
                     window.set_title(format!("{mark}{} - Editor", files.name()));
                 });
             }

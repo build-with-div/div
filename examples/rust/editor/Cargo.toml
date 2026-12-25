@@ -11,7 +11,7 @@ linux = ["divui/linux", "divui/dialog", "divui/menu"]
 windows = ["divui/windows", "divui/dialog", "divui/menu"]
 
 [dependencies]
-divui = { version = "=0.2.0", path = "../../../crates/divui" }
+divui = { version = "=0.2.0", path = "../../../crates/divui", features = ["async"] }
 unicode-segmentation = "1.10"
 
 [dev-dependencies]

@@ -5,13 +5,13 @@ use div::{Modifiers, Point};
 use serde_json::Value;
 use std::time::Instant;
 
-const UNDO: &str =
-    include_str!("../../../../tests/fidelity/fixtures/editor-v1/undo-linux.json");
+const UNDO: &str = include_str!("../../../../tests/fidelity/fixtures/editor-v1/undo-linux.json");
 
 fn start(text: &str) -> (TestApp, Session) {
     let session = Session::new(text);
     let shared = session.clone();
-    let mut app = TestApp::new(LogicalSize::new(800.0, 440.0)).mount(move || application_view(shared));
+    let mut app =
+        TestApp::new(LogicalSize::new(800.0, 440.0)).mount(move || application_view(shared));
     app.advance_frames(2, 16.0);
     session.editor.focus().unwrap();
     (app, session)
@@ -86,7 +86,12 @@ fn undo_and_redo_take_the_steps_chrome_takes() {
         session.editor.select(end, end).unwrap();
         let records = scenario["records"].as_array().unwrap();
         let mut same = true;
-        for (step, record) in scenario["steps"].as_array().unwrap().iter().zip(&records[1..]) {
+        for (step, record) in scenario["steps"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .zip(&records[1..])
+        {
             let word = |index: usize| step[index].as_str().unwrap();
             match step.as_str().unwrap_or_else(|| word(0)) {
                 "undo" => app.press_with(Modifiers::CTRL, Key::Z),
@@ -104,7 +109,11 @@ fn undo_and_redo_take_the_steps_chrome_takes() {
                 }
                 "cut" => app.press_with(Modifiers::CTRL, Key::X),
                 "compose" => {
-                    if !app.by_id("keys").control_value().unwrap().is_some_and(|it| !it.is_empty())
+                    if !app
+                        .by_id("keys")
+                        .control_value()
+                        .unwrap()
+                        .is_some_and(|it| !it.is_empty())
                     {
                         document.dispatch_composition_start().unwrap();
                     }
@@ -117,7 +126,8 @@ fn undo_and_redo_take_the_steps_chrome_takes() {
                     let now = text(&session);
                     let ends = [1, 2].map(|it| place(&now, step[it].as_u64().unwrap() as usize));
                     let backward = step[3] == "backward";
-                    let (anchor, head) = (ends[usize::from(backward)], ends[usize::from(!backward)]);
+                    let (anchor, head) =
+                        (ends[usize::from(backward)], ends[usize::from(!backward)]);
                     session.editor.select(anchor, head).unwrap();
                 }
                 "key" => match word(1) {
@@ -194,7 +204,9 @@ fn the_pointer_selects_and_the_clipboard_takes_the_text() {
 
 #[test]
 fn a_text_of_a_hundred_thousand_lines_draws_only_what_is_in_view() {
-    let long: Vec<String> = (0..100_000).map(|it| format!("line {it} of the text")).collect();
+    let long: Vec<String> = (0..100_000)
+        .map(|it| format!("line {it} of the text"))
+        .collect();
     let begun = Instant::now();
     let (mut app, session) = start(&long.join("\n"));
     println!("start: {:?}", begun.elapsed());
