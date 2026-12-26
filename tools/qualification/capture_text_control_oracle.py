@@ -202,6 +202,18 @@ def scenarios() -> dict:
     out["area_empty"] = [area("", "height:20px;"), [SHOT, ["key", "Enter"], SHOT]]
     out["area_overflow_hidden"] = [area("\n".join("abcdefgh"), "overflow:hidden;"), [
         SHOT, ["key", "Ctrl+Home"], ["key", "Ctrl+End"]]]
+    # The caret is at the end, out of view, when the pointer brings the focus.
+    out["area_press_far_from_caret"] = [area("\n".join("abcdefghijklmnop")), [
+        ["key", "Ctrl+End"], ["blur"], ["scroll", 0, 0], click(5, 16), ["key", "Ctrl+End"], ["blur"],
+        ["scroll", 0, 25], click(5, 16), ["key", "Ctrl+End"], ["blur"], ["scroll", 0, 0],
+        ["drag", 5, 16, 8, 36, 1], ["key", "Ctrl+End"], ["blur"], ["scroll", 0, 0], ["focus"]]]
+    out["input_press_far_from_caret"] = [field("abcdefghijklmnopqrst"), [
+        ["key", "End"], ["blur"], click(30, 25), ["key", "End"], ["blur"], click(30, 25, 2),
+        ["key", "End"], ["blur"], ["focus"], ["blur"], click(30, 25, 3)]]
+    # Presses on a line that is only partly in view, and on long paragraphs.
+    out["area_press_at_edge"] = [area("ab\nabcdefghijklmnopqrst uvwxyz\n" * 5), [
+        ["scroll", 0, 5], click(16, 6), ["scroll", 0, 5], click(16, 64), ["scroll", 0, 5],
+        click(16, 64, 2), ["scroll", 0, 5], click(16, 64, 3), ["scroll", 0, 5], click(16, 6, 3)]]
     return out
 
 

@@ -523,6 +523,7 @@ impl Popup {
         if self.modal.get() {
             set(&body, &[("pointer-events", "none")]);
         }
+        set(&self.wrapper, &[("pointer-events", "auto")]);
         self.place();
         let popup = Rc::downgrade(self);
         let pressed = document
@@ -660,6 +661,13 @@ impl Popup {
                 }
             });
         });
+    }
+
+    /// While the popup is hiding, the pointer reaches what is under it.
+    pub(crate) fn let_pointer_through(&self) {
+        if self.closing.get() {
+            set(&self.wrapper, &[("pointer-events", "none")]);
+        }
     }
 
     /// Detach the popup without moving focus, for a component that goes

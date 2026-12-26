@@ -72,6 +72,7 @@ mod resize_observation;
 mod rule_cascade;
 mod runtime_style;
 mod scroll_button;
+mod scroll_chain;
 mod scroll_into_view;
 mod scroll_motion;
 mod scroll_notifications;
@@ -3553,9 +3554,7 @@ impl Engine {
         let mut current = Some(target);
         while let Some(handle) = current {
             let owner = self.resolve(handle)?;
-            let in_scroll_box = self
-                .layout_of(owner)
-                .is_some_and(|root| root.scroll_box_contains_element(owner, target_node));
+            let in_scroll_box = self.scrolls_with(owner, target_node);
             if in_scroll_box && self.scroll_wheel_by(handle, delta_x, delta_y, granularity)? {
                 return Ok(true);
             }

@@ -10,11 +10,34 @@ pub fn section() -> ViewNode {
         collapsible: true,
         ..Default::default()
     });
-    view! { <div style:height="112px" style:width="280px">
+    let border = current_theme().border.css();
+    let pane = |name: &'static str| {
+        view! {
+            <div
+                style:display="flex"
+                style:align-items="center"
+                style:justify-content="center"
+                style:height="100%"
+                style:font-weight="600"
+            >
+                {name}
+            </div>
+        }
+    };
+    view! { <div
+        style:box-sizing="border-box"
+        style:height="200px"
+        style:width="420px"
+        style:border-width="1px"
+        style:border-style="solid"
+        style:border-color={border}
+        style:border-radius="8px"
+        style:overflow="hidden"
+    >
         <ResizablePanelGroup state={state}>
-            <ResizablePanel primary={true}>"Files"</ResizablePanel>
+            <ResizablePanel primary={true}>{pane("Files")}</ResizablePanel>
             <ResizableHandle label="Files" with_handle={true} />
-            <ResizablePanel>"Editor"</ResizablePanel>
+            <ResizablePanel>{pane("Editor")}</ResizablePanel>
         </ResizablePanelGroup>
     </div> }
 }

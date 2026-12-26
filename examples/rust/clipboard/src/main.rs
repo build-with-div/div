@@ -44,6 +44,7 @@ fn app_view() -> ViewNode {
 fn main() -> Result<(), Error> {
     App::new("build.div.examples.clipboard")
         .name("Clipboard")
+        .style_preset(div::StylePreset::BROWSER)
         .window(WindowSpec::new("main").size(420.0, 220.0), app_view)
         .run()
 }
@@ -51,6 +52,7 @@ fn main() -> Result<(), Error> {
 #[cfg(not(any(feature = "linux", feature = "windows")))]
 fn main() -> Result<(), Error> {
     let mut app = HeadlessApp::new(ViewportMetrics::from_logical_size(420.0, 220.0, 1.0)?)?;
+    app.document().set_style_preset(div::StylePreset::BROWSER)?;
     app.mount(app_view)?;
     app.render_png_to(0.0, "clipboard.png")?;
     println!("Rendered clipboard.png");

@@ -433,9 +433,8 @@ impl Engine {
             held: true,
             on_selection: on_selection.then_some(TextDrag { to: None }),
         });
-        if !on_selection {
-            self.reveal_caret(handle)?;
-        }
+        // The text stays where it is, also under a selection that ends out of
+        // view (`text-control-v1`, `area_press_at_edge`).
         Ok(true)
     }
 
@@ -818,6 +817,16 @@ impl Engine {
         self.clear_page_selection();
         self.show_caret(handle);
         self.reveal_caret_at(handle, true)
+    }
+
+    /// A press gave the control the focus. The text stays where it is, also
+    /// when its old caret is out of view: the press puts the caret under the
+    /// pointer (`text-control-v1`, `area_press_far_from_caret`).
+    pub fn focus_text_by_press(&mut self, handle: NodeHandle) {
+        if self.is_text_control(handle) {
+            self.clear_page_selection();
+            self.show_caret(handle);
+        }
     }
 
     /// The control lost the focus: a single line shows its start again, and

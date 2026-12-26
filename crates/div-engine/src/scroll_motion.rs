@@ -277,9 +277,7 @@ impl Engine {
         let mut current = Some(target);
         while let Some(handle) = current {
             let node = self.resolve(handle)?;
-            let in_scroll_box = self
-                .layout_of(node)
-                .is_some_and(|root| root.scroll_box_contains_element(node, target_node));
+            let in_scroll_box = self.scrolls_with(node, target_node);
             if in_scroll_box && self.has_room(handle, node, (dx, dy))? {
                 let offset = self.device_scroll_offset(handle)?;
                 self.scroll_animations

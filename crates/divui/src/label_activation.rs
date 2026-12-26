@@ -28,7 +28,7 @@ use crate::pointer::MouseInfo;
 use crate::style::Error;
 use crate::{Buttons, Modifiers, Point};
 use div_dom::ElementTag;
-use div_engine::{ClickActivation, FocusOrigin, NodeHandle};
+use div_engine::{ClickActivation, Engine, FocusOrigin, NodeHandle};
 
 impl Document {
     /// The default action, through a label or a form button, of a `click` on
@@ -84,6 +84,10 @@ impl Document {
     fn click_labeled_control(&self, control: NodeHandle, click: &Event) -> Result<(), Error> {
         if click.mouse_info().is_none_or(|info| info.detail <= 1) {
             self.focus_from(control, FocusOrigin::Pointer)?;
+            // The press was not in the control's text, so its caret shows.
+            if self.with_engine(Engine::focused)? == Some(control) {
+                self.mutate_control(control, true, |engine| engine.focus_text(control, false))?;
+            }
         }
         // A focus listener may have destroyed the control.
         if !self.target_is_live(control)? {

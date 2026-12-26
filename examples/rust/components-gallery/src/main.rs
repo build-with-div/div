@@ -624,7 +624,7 @@ fn buttons() -> ViewNode {
     };
     let saving_row = vec![
         view! { <Button disabled={disabled}>"Save"</Button> },
-        labelled(view! { <Switch state={saving} /> }, "Saving"),
+        labelled("Saving", |id| view! { <Switch state={saving} id={id} /> }),
     ];
     view! {
         <div style:display="flex" style:flex-direction="column" style:gap="8px">
@@ -713,12 +713,19 @@ fn inputs() -> ViewNode {
     )
 }
 
-/// A control followed by its label text.
-pub(crate) fn labelled(control: ViewNode, text: &'static str) -> ViewNode {
+/// The control that `control` makes with the id it is given, followed by its
+/// label.
+fn labelled(text: &'static str, control: impl FnOnce(String) -> ViewNode) -> ViewNode {
+    // Each theme's panel builds its own controls, so no name is unique.
+    thread_local!(static MADE: std::cell::Cell<u32> = const { std::cell::Cell::new(0) });
+    let number = MADE.get();
+    MADE.set(number + 1);
+    let id = format!("labelled-{number}");
+    let label = id.clone();
     view! {
         <div style:display="flex" style:align-items="center" style:gap="8px">
-            {control}
-            <Label>{text}</Label>
+            {control(id)}
+            <Label html_for={label}>{text}</Label>
         </div>
     }
 }
@@ -738,7 +745,10 @@ fn checkboxes() -> ViewNode {
             disabled,
             ..CheckboxOptions::default()
         });
-        labelled(view! { <Checkbox state={state} invalid={invalid} /> }, text)
+        labelled(
+            text,
+            |id| view! { <Checkbox state={state} invalid={invalid} id={id} /> },
+        )
     })
     .collect();
     examples_row("center", examples)
@@ -760,7 +770,10 @@ fn switches() -> ViewNode {
             disabled,
             ..SwitchOptions::default()
         });
-        labelled(view! { <Switch state={state} size={size} /> }, text)
+        labelled(
+            text,
+            |id| view! { <Switch state={state} size={size} id={id} /> },
+        )
     })
     .collect();
     examples_row("center", examples)
@@ -1895,6 +1908,34 @@ mod tests {
         click(&document, &themes[1]);
         assert!(shows(&panels[0]) && !shows(&panels[1]), "Light only");
         assert_eq!(background(&sidebar), Theme::LIGHT.muted.color());
+    }
+
+    /// A label belongs to the control beside it, in each theme's panel.
+    #[test]
+    fn a_label_clicks_the_control_beside_it() {
+        for (name, control) in [("Checkbox", "checkbox"), ("Switch", "switch")] {
+            let index = COMPONENTS
+                .iter()
+                .position(|entry| entry.name == name)
+                .expect("a component");
+            let mut app =
+                HeadlessApp::new(ViewportMetrics::from_logical_size(SIZE.0, SIZE.1, 1.0).unwrap())
+                    .unwrap();
+            app.mount(move || gallery(index, Themes::Both)).unwrap();
+            let document = app.document().clone();
+            document.update_all().unwrap();
+            for theme in ["Light", "Dark"] {
+                let panel = find(&document.body(), &|element| {
+                    element.get_attribute("data-panel").unwrap().as_deref() == Some(theme)
+                })
+                .expect("a panel");
+                let control = first_slot(&panel, control).expect("a control");
+                let checked = || control.get_attribute("aria-checked").unwrap();
+                assert_eq!(checked().as_deref(), Some("false"));
+                click(&document, &first_slot(&panel, "label").expect("a label"));
+                assert_eq!(checked().as_deref(), Some("true"), "{name}, {theme}");
+            }
+        }
     }
 
     /// Clicking a button updates the count below the buttons.

@@ -58,10 +58,7 @@ impl Engine {
             .or(self.mouse_press_node)
             .filter(|handle| {
                 self.resolve(*handle).is_ok_and(|node| {
-                    self.node_is_connected(node)
-                        && self
-                            .layout_of(node)
-                            .is_some_and(|fragment| fragment.contains_element_box(node))
+                    self.node_is_connected(node) && self.can_start_scrolling(node)
                 })
             })
             .unwrap_or(root);
@@ -69,10 +66,7 @@ impl Engine {
         let mut current = Some(start);
         while let Some(handle) = current {
             let owner = self.resolve(handle)?;
-            let in_scroll_box = handle == root
-                || self.layout_of(owner).is_some_and(|fragment| {
-                    fragment.scroll_box_contains_element(owner, start_node)
-                });
+            let in_scroll_box = handle == root || self.scrolls_with(owner, start_node);
             if in_scroll_box && self.scroll_one_logical(handle, direction, granularity)? {
                 return Ok(true);
             }
