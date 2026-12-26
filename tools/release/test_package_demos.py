@@ -564,6 +564,21 @@ class OpenRows(unittest.TestCase):
         # A package of npm is not Cargo's package of that name.
         self.assertEqual(self.sort(self.TOOL + "ships = false\n", linked=[("tool", "1.0.0")])[0], [])
 
+    def test_only_the_row_says_whether_a_file_or_a_bundled_thing_ships(self) -> None:
+        # docs/CI.md says so: neither Cargo's graph nor Skia's build is asked.
+        for row in (self.FILE, self.PATTERNS.replace('"Patterns"', '"crate"')):
+            for skia in (None, {"Skia", "libpng"}):
+                problems, others = self.sort(row + "ships = false\n", linked=[("crate", "1.0.0")], skia=skia)
+                self.assertEqual((problems, len(others)), ([], 1), row)
+                self.assertIn("its row says that it is not in the programs", others[0])
+                problems, others = self.sort(row + "ships = true\n", skia=skia)
+                self.assertEqual((len(problems), others), (1, []), row)
+
+    def test_the_build_decides_also_about_a_linked_package(self) -> None:
+        row = self.CRATE + 'ships = false\nskia_library = "libpng"\n'
+        for skia, stops in ((None, True), ({"Skia", "libpng"}, True), ({"Skia"}, False)):
+            self.assertEqual(bool(self.sort(row, linked=[("crate", "1.0.0")], skia=skia)[0]), stops, skia)
+
     def test_the_build_decides_about_a_library_in_skia(self) -> None:
         png, freetype = 'skia_library = "libpng"\n', 'ships = false\nskia_library = "FreeType"\n'
         # Before a build, the row decides.
