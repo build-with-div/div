@@ -15710,10 +15710,11 @@ fn snap_aliased_ahem_keyword_baseline(
         return baseline;
     }
     if !all_ahem_runs {
-        // The pinned Chromium/FreeType profile advances the real-font mask to
-        // the next device row after the fixed-point CSS subscript shift. Skia
-        // retains the fractional origin, so mirror that final raster step.
-        return baseline + 1.0;
+        // A real-font subscript paints on its nearest device row, like any
+        // other real-font text, so it needs no extra step here (measured
+        // with the pinned Chrome; record
+        // docs/progress/2026-12-26-real-font-subscript-row.md).
+        return baseline;
     }
     if baseline.rem_euclid(1.0) > 0.25 {
         // Chromium's pinned FreeType mask advances a 12px Ahem subscript at
@@ -30697,9 +30698,11 @@ mod tests {
             snap_aliased_ahem_keyword_baseline(100.265625, &style, true, false),
             101.265625
         );
+        // A real-font subscript keeps its baseline; the raster takes it to
+        // the nearest device row like any other real-font text.
         assert_eq!(
             snap_aliased_ahem_keyword_baseline(100.5, &style, false, false),
-            101.5
+            100.5
         );
 
         style.update_derived(|computed| {
