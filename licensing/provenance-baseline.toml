@@ -17,7 +17,7 @@ approval = "Initial baseline from the licence programme, 2026-12-09"
 path = "crates/div-canvas/tests/support/rcpps.rs"
 class = "P"
 owner = "canvas"
-approval = "Orchestrator ruling 2026-12-09 (round 2), settled by the orchestrator ruling of 2026-12-26: Skia source read from rust-skia's skia submodule, ledger records"
+approval = "Ruling of 2026-12-09 (round 2), settled by the ruling of 2026-12-26: Skia source read from rust-skia's skia submodule, ledger records"
 [file.violations]
 
 [[file]]
@@ -145,7 +145,7 @@ approval = "Orchestrator ruling 2026-12-09 (round 2): pending until the owner na
 path = "crates/div-paint/src/image_resource.rs"
 class = "P"
 owner = "fidelity"
-approval = "Orchestrator ruling 2026-12-09 (round 2), settled by the orchestrator ruling of 2026-12-26: Skia source read from rust-skia's skia submodule, ledger records"
+approval = "Ruling of 2026-12-09 (round 2), settled by the ruling of 2026-12-26: Skia source read from rust-skia's skia submodule, ledger records"
 [file.violations]
 
 [[file]]
@@ -341,7 +341,7 @@ approval = "Initial baseline from the licence programme, 2026-12-09"
 path = "crates/div-svg/src/arc.rs"
 class = "P"
 owner = "svg"
-approval = "Orchestrator ruling 2026-12-09 (round 2), settled by the orchestrator ruling of 2026-12-26: Skia source read from rust-skia's skia submodule, ledger L0300"
+approval = "Ruling of 2026-12-09 (round 2), settled by the ruling of 2026-12-26: Skia source read from rust-skia's skia submodule, ledger L0300"
 [file.violations]
 
 [[file]]
@@ -392,7 +392,7 @@ approval = "Initial baseline from the licence programme, 2026-12-09"
 path = "crates/div-text/src/shaping/web_font_outlines.rs"
 class = "P"
 owner = "fidelity"
-approval = "Orchestrator ruling 2026-12-09 (round 2), settled by the orchestrator ruling of 2026-12-26: Skia source read from rust-skia's skia submodule, ledger records"
+approval = "Ruling of 2026-12-09 (round 2), settled by the ruling of 2026-12-26: Skia source read from rust-skia's skia submodule, ledger records"
 [file.violations]
 
 [[file]]
@@ -431,7 +431,7 @@ approval = "Initial baseline from the licence programme, 2026-12-09"
 path = "tests/fidelity/fixtures/canvas-traces-v1/README.md"
 class = "P"
 owner = "canvas"
-approval = "Orchestrator ruling 2026-12-09 (round 2), settled by the orchestrator ruling of 2026-12-26: Skia source read from rust-skia's skia submodule, ledger records"
+approval = "Ruling of 2026-12-09 (round 2), settled by the ruling of 2026-12-26: Skia source read from rust-skia's skia submodule, ledger records"
 [file.violations]
 
 [[file]]
@@ -453,14 +453,14 @@ approval = "Orchestrator ruling 2026-12-09 (round 2): pending until the owner na
 path = "tools/qualification/reproducers/oklch_chromium_emulation.py"
 class = "P"
 owner = "fidelity"
-approval = "Orchestrator ruling 2026-12-09 (round 2), settled by the orchestrator ruling of 2026-12-26: Skia source read from rust-skia's skia submodule, ledger records"
+approval = "Ruling of 2026-12-09 (round 2), settled by the ruling of 2026-12-26: Skia source read from rust-skia's skia submodule, ledger records"
 [file.violations]
 
 [[file]]
 path = "tools/skia_prebuilt.py"
 class = "P"
 owner = "setup"
-approval = "Orchestrator ruling 2026-12-09 (round 2), settled by the orchestrator ruling of 2026-12-26: Skia source read from rust-skia's skia submodule, ledger records"
+approval = "Ruling of 2026-12-09 (round 2), settled by the ruling of 2026-12-26: Skia source read from rust-skia's skia submodule, ledger records"
 [file.violations]
 
 [[file]]
