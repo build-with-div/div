@@ -4,6 +4,8 @@
  "chromium_flags": ["--blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4"],
  "chromium_flags_reason": "Headless Chrome reports no pointer, so `@media (hover: hover)`, which holds every hover rule of Tailwind's sheet, does not match. With this flag it reports a mouse, as a desktop does.",
  "settle_ms": 1000,
+ "rest_steps": {"popup-dialog-open": [{"focus": "dialog-close#0"}]},
+ "rest_steps_reason": "A dialog focuses its first button when it opens; the static page of an open dialog cannot, so both sides are given that focus, at rest and before every step.",
  "pictures": [
   {"id": "button-default-hover", "component": "button", "fixture": "button-default", "page": "static", "state": "hover", "steps": [{"hover": "button#0"}]},
   {"id": "button-default-focus-visible", "component": "button", "fixture": "button-default", "page": "static", "state": "focus-visible", "steps": [{"press": "Tab"}]},
@@ -80,11 +82,11 @@
   {"id": "tabs-manual-focus-visible-inactive", "component": "tabs", "fixture": "tabs-manual", "page": "live", "state": "focus-visible", "steps": [{"press": "Tab"}, {"press": "ArrowRight"}]},
   {"id": "tabs-vertical-hover", "component": "tabs", "fixture": "tabs-vertical", "page": "live", "state": "hover", "steps": [{"hover": "tabs-trigger#1"}]},
   {"id": "tabs-vertical-focus-visible", "component": "tabs", "fixture": "tabs-vertical", "page": "live", "state": "focus-visible", "steps": [{"press": "Tab"}]},
-  {"id": "popup-dialog-open-focus-visible", "component": "dialog", "fixture": "popup-dialog-open", "page": "popup", "state": "focus-visible", "steps": [{"focus": "dialog-close#0"}]},
-  {"id": "popup-dialog-open-hover-cancel", "component": "dialog", "fixture": "popup-dialog-open", "page": "popup", "state": "hover", "steps": [{"focus": "dialog-close#0"}, {"hover": "dialog-close#0"}]},
-  {"id": "popup-dialog-open-hover-save", "component": "dialog", "fixture": "popup-dialog-open", "page": "popup", "state": "hover", "steps": [{"focus": "dialog-close#0"}, {"hover": "button#0"}]},
-  {"id": "popup-dialog-open-hover-close", "component": "dialog", "fixture": "popup-dialog-open", "page": "popup", "state": "hover", "steps": [{"focus": "dialog-close#0"}, {"hover": "dialog-close#1"}]},
+  {"id": "popup-dialog-open-focus-visible-save", "component": "dialog", "fixture": "popup-dialog-open", "page": "popup", "state": "focus-visible", "steps": [{"focus": "button#0"}]},
+  {"id": "popup-dialog-open-hover-cancel", "component": "dialog", "fixture": "popup-dialog-open", "page": "popup", "state": "hover", "steps": [{"hover": "dialog-close#0"}]},
+  {"id": "popup-dialog-open-hover-save", "component": "dialog", "fixture": "popup-dialog-open", "page": "popup", "state": "hover", "steps": [{"hover": "button#0"}]},
+  {"id": "popup-dialog-open-hover-close", "component": "dialog", "fixture": "popup-dialog-open", "page": "popup", "state": "hover", "steps": [{"hover": "dialog-close#1"}]},
   {"id": "popup-dialog-open-focus-visible-close", "component": "dialog", "fixture": "popup-dialog-open", "page": "popup", "state": "focus-visible", "steps": [{"focus": "dialog-close#1"}]},
-  {"id": "popup-dialog-open-pressed", "component": "dialog", "fixture": "popup-dialog-open", "page": "popup", "state": "pressed", "steps": [{"focus": "dialog-close#0"}, {"down": "button#0"}]}
+  {"id": "popup-dialog-open-pressed", "component": "dialog", "fixture": "popup-dialog-open", "page": "popup", "state": "pressed", "steps": [{"down": "button#0"}]}
  ]
 }

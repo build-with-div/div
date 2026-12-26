@@ -232,7 +232,7 @@ def do_step(client, step: dict) -> str | None:
     return name
 
 
-def chromium_picture(client, page: Path, profile, theme: str, live: bool, picture: dict | None):
+def chromium_picture(client, page: Path, profile, theme: str, live: bool, rest_steps: list, picture: dict | None):
     """The page in a picture's state (at rest without one): PNG bytes, the
     text boxes in CSS px and whether a caret blinks."""
     # The pointer waits in the far corner, off every component, with its button up.
@@ -253,6 +253,9 @@ def chromium_picture(client, page: Path, profile, theme: str, live: bool, pictur
                                     f" && {json.dumps(theme == 'dark')} === document.documentElement.matches('.dark')"):
         raise RuntimeError(f"{page.name}: the page did not start still and {theme}")
     harness.evaluate(client, SETTLE_SCRIPT)
+    for step in rest_steps:
+        do_step(client, step)
+        harness.evaluate(client, harness.TRACE_SETTLE_SCRIPT)
     if picture:
         target = None
         for step in picture["steps"]:
@@ -329,7 +332,8 @@ def run_profile(profile, states: dict, args: argparse.Namespace, popup_pages: Pa
             chromium_png = directory / "chromium" / name
             chromium_png.parent.mkdir(parents=True, exist_ok=True)
             data, boxes, caret = agreed_picture(
-                client, page, profile, row["theme"], row["page"] == "live", picture)
+                client, page, profile, row["theme"], row["page"] == "live",
+                states["rest_steps"].get(row["fixture"], []), picture)
             chromium_png.write_bytes(data)
             openui_png = directory / "div" / name
             row.update(harness.compare_images(chromium_png, openui_png))
