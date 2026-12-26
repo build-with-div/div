@@ -113,6 +113,81 @@ mod linux {
         (document, root, input)
     }
 
+    /// The steps of `examples/c/native/window.c` in a window that the system
+    /// has not activated, as on X11 without a window manager. The expected
+    /// events are Chromium's, from
+    /// tests/fidelity/fixtures/app-services-v1/window-open-linux.json.
+    #[test]
+    fn c_focus_events_wait_for_the_window_and_changes_do_not() {
+        unsafe extern "C" fn record(event: *mut DivUiEvent, user_data: *mut c_void) {
+            // SAFETY: the test owns the log and the event until dispatch ends.
+            let (event, log) = unsafe { (&*event, &*user_data.cast::<RefCell<Vec<u32>>>()) };
+            log.borrow_mut().push(event.event_type);
+        }
+        const FOCUS: u32 = 12;
+        const BLUR: u32 = 13;
+        let app = create_app();
+        let (document, root, input) = document_and_input(app);
+        let log = RefCell::new(Vec::<u32>::new());
+        let listeners = [FOCUS, BLUR].map(|event_type| {
+            let mut listener = ptr::null_mut();
+            assert_eq!(
+                divui_element_add_event_listener(
+                    input,
+                    event_type as i32,
+                    0,
+                    Some(record),
+                    ptr::from_ref(&log).cast_mut().cast(),
+                    &mut listener
+                ),
+                DivUiStatus::Ok
+            );
+            listener
+        });
+        // Before the window exists, too.
+        assert_eq!(divui_element_focus(input), DivUiStatus::Ok);
+        let state = native_app::app_state(app).unwrap();
+        let mut application = native_app::native_application(&state).unwrap();
+        application.event(PlatformEvent::Focused(false)).unwrap();
+        let first = application.render(0.0).unwrap();
+        assert!(!application.needs_redraw());
+        for step in [
+            divui_element_blur,
+            divui_element_focus,
+            divui_element_blur,
+            divui_element_focus,
+        ] {
+            assert_eq!(step(input), DivUiStatus::Ok);
+        }
+        let node = element(input as usize).unwrap().node;
+        assert_eq!(
+            borrow_engine(&state.document).unwrap().focused(),
+            Some(node)
+        );
+        assert_eq!(
+            divui_element_set_control_value(input, text("changed")),
+            DivUiStatus::Ok
+        );
+        assert!(application.needs_redraw());
+        assert_ne!(first.pixels, application.render(0.0).unwrap().pixels);
+        assert!(log.borrow().is_empty());
+
+        application.event(PlatformEvent::Focused(true)).unwrap();
+        assert_eq!(*log.borrow(), [FOCUS]);
+        assert_eq!(divui_element_blur(input), DivUiStatus::Ok);
+        assert_eq!(divui_element_focus(input), DivUiStatus::Ok);
+        assert_eq!(*log.borrow(), [FOCUS, BLUR, FOCUS]);
+
+        drop(application);
+        for listener in listeners {
+            assert_eq!(divui_listener_destroy(listener), DivUiStatus::Ok);
+        }
+        assert_eq!(divui_element_destroy(input), DivUiStatus::Ok);
+        assert_eq!(divui_element_destroy(root), DivUiStatus::Ok);
+        assert_eq!(divui_document_destroy(document), DivUiStatus::Ok);
+        assert_eq!(divui_app_destroy(app), DivUiStatus::Ok);
+    }
+
     #[test]
     fn c_native_keyboard_uses_rust_editing_and_reentrant_cancellation() {
         unsafe extern "C" fn cancel(event: *mut DivUiEvent, user_data: *mut c_void) {

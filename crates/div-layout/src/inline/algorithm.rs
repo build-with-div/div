@@ -840,6 +840,15 @@ fn hides_its_baseline(
         && doc.node(fragment.node_id).form_control.is_none()
 }
 
+/// Whether a control keeps a baseline of its own instead of its last line's.
+/// A button does not: it sits on its last line like an inline block, and
+/// without one on the end of its content box (`chrome_button_baseline`
+/// experiment, 26 December 2026).
+fn keeps_own_baseline(node: &div_dom::NodeData) -> bool {
+    node.form_control
+        .is_some_and(|role| role != div_dom::FormControlRole::Button)
+}
+
 /// The baseline of a control without text: a native checkbox or radio button
 /// sits on the line with its border box, not with its margin, and an empty
 /// button with the end of its content box (ua-defaults-v1, cases `checkbox-line`
@@ -4440,7 +4449,7 @@ fn create_line_box(
                                         .then_some(result.size.height)
                                 } else if style.display == Display::InlineBlock
                                     && !hides_its_baseline(doc, result, style)
-                                    && doc.node(result.node_id).form_control.is_none()
+                                    && !keeps_own_baseline(doc.node(result.node_id))
                                 {
                                     // CSS 2.1 §10.8.1: an inline-block exports the
                                     // baseline of its last in-flow line box.
@@ -4454,6 +4463,7 @@ fn create_line_box(
                                             .then_some(result.first_baseline)
                                             .flatten()
                                         })
+                                        .or_else(|| control_edge_baseline(doc, result))
                                         .or_else(|| {
                                             // Replaced form controls have their own
                                             // synthesized baseline even though they
@@ -5393,7 +5403,7 @@ fn create_line_box(
                                     .then_some(result.size.height)
                             } else if style.display == Display::InlineBlock
                                 && !hides_its_baseline(doc, result, style)
-                                && doc.node(result.node_id).form_control.is_none()
+                                && !keeps_own_baseline(doc.node(result.node_id))
                             {
                                 inline_block_last_line_baseline(doc, result)
                                     .or_else(|| {
@@ -5402,6 +5412,7 @@ fn create_line_box(
                                         .then_some(result.first_baseline)
                                         .flatten()
                                     })
+                                    .or_else(|| control_edge_baseline(doc, result))
                                     .or_else(|| form_control_atomic_baseline(doc, result))
                             } else if hides_its_baseline(doc, result, style) {
                                 None

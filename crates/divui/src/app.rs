@@ -438,13 +438,23 @@ impl App {
         self.document.update_all()
     }
 
+    /// [`Self::mount`] for a window that opens afterwards: what the view
+    /// focuses gets its `focus` event when the system activates the window.
+    pub(crate) fn mount_in_window<V: IntoView>(
+        &mut self,
+        view: impl FnOnce() -> V,
+    ) -> Result<(), Error> {
+        self.document.enter_window()?;
+        self.mount(view)
+    }
+
     /// Run the owned native event loop.
     ///
     /// A panic in the view, a listener or an effect does not end the app: see
     /// [`PanicPolicy::Report`](crate::PanicPolicy::Report).
     pub fn run<V: IntoView>(mut self, view: impl FnOnce() -> V) -> Result<(), Error> {
         let _report = crate::app_spec::report_panics();
-        self.mount(view)?;
+        self.mount_in_window(view)?;
         self.run_document()
     }
 
@@ -455,7 +465,12 @@ impl App {
     /// to check an app's output on machines without a display. It uses the
     /// default form-control accent, so the image does not depend on the
     /// system theme.
+    ///
+    /// The document has the focus once the system activates the window. Until
+    /// then `Element::focus` moves the focus without events, as in a browser
+    /// window behind another one.
     pub fn run_document(self) -> Result<(), Error> {
+        self.document.enter_window()?;
         self.document.update_all()?;
         if let Some(path) = std::env::var_os(RENDER_PNG_ENV) {
             return self.render_first_frame_to(path);
@@ -493,6 +508,8 @@ impl App {
         &self,
         path: impl AsRef<std::path::Path>,
     ) -> Result<(), Error> {
+        // The image shows the window as the active one.
+        self.document.set_window_focus(true)?;
         self.document.begin_frame(0.0)?;
         self.document.render_to_png(path)
     }
@@ -1404,6 +1421,80 @@ mod tests {
         assert!(!app.needs_redraw());
     }
 
+    /// The start of a window on X11 without a window manager: the system maps
+    /// it and says that it does not have the focus. The events are those of
+    /// tests/fidelity/fixtures/app-services-v1/window-open-linux.json.
+    #[cfg(any(
+        all(feature = "linux", target_os = "linux"),
+        all(feature = "windows", target_os = "windows")
+    ))]
+    #[test]
+    fn a_window_without_the_focus_moves_it_silently_and_still_draws_a_handlers_change() {
+        use div_platform::{PlatformApplication, PlatformEvent};
+        let presented = |frame_number| PlatformEvent::Presented {
+            frame_number,
+            time_ms: 0.0,
+        };
+        let log = Rc::new(RefCell::new(Vec::new()));
+        let mut app = App::builder().build().unwrap();
+        let document = app.document().clone();
+        let capture = crate::ListenerOptions {
+            capture: true,
+            ..Default::default()
+        };
+        for event_type in ["focus", "blur", "focusin", "focusout", "change"] {
+            let log = log.clone();
+            document
+                .on_with(event_type, capture, move |event| {
+                    let id = event.target().unwrap().get_attribute("id").unwrap();
+                    log.borrow_mut()
+                        .push((event_type, id.unwrap_or_else(|| "window".into())));
+                })
+                .unwrap();
+        }
+        app.mount_in_window(|| "text").unwrap();
+        let [field, other] = ["field", "other"].map(|id| {
+            let input = crate::Element::create(&document, "input").unwrap();
+            input.set_id(id).unwrap();
+            document.body().append_child(&input).unwrap();
+            input
+        });
+        field.focus().unwrap();
+        app.event(PlatformEvent::Focused(false)).unwrap();
+        let first = app.render(0.0).unwrap();
+        assert!(!app.needs_redraw());
+        app.on_platform_event({
+            let (field, other) = (field.clone(), other.clone());
+            move |event| {
+                if matches!(event, PlatformEvent::Presented { .. }) {
+                    other.focus().unwrap();
+                    other.blur().unwrap();
+                    field.focus().unwrap();
+                    other.set_control_value("changed").unwrap();
+                }
+            }
+        });
+        app.event(presented(1)).unwrap();
+        assert!(!document.has_focus());
+        assert!(field.has_focus().unwrap());
+        assert!(app.needs_redraw());
+        let second = app.render(0.0).unwrap();
+        assert_ne!(first.pixels, second.pixels);
+        assert_eq!(*log.borrow(), []);
+        app.event(PlatformEvent::Focused(true)).unwrap();
+        let expected = [
+            ("focus", "window"),
+            ("focus", "field"),
+            ("focusin", "field"),
+        ];
+        assert_eq!(
+            *log.borrow(),
+            expected.map(|(event, target)| (event, target.to_owned()))
+        );
+        // The loop draws after every change of the focus; now with the ring.
+        assert_ne!(second.pixels, app.render(0.0).unwrap().pixels);
+    }
+
     /// A window's frames show a select's list, and their damage covers it
     /// when it opens and when it closes.
     #[cfg(any(
@@ -1600,10 +1691,11 @@ mod tests {
                     .unwrap();
             }
         }
-        // The desktop adapter reports both with the last cursor position,
-        // which is still over `inner`.
+        // The desktop adapter reports both for its cursor, pointer 0, with the
+        // last position, which is still over `inner`. The other ids are
+        // touches, which never hover.
         let pointer = |phase| PlatformEvent::Pointer {
-            pointer_id: 1,
+            pointer_id: 0,
             phase,
             x: 10.0,
             y: 10.0,

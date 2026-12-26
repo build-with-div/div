@@ -230,7 +230,7 @@ impl Defaults {
             builder = builder.icon(icon);
         }
         let mut app = builder.build()?;
-        window::with_current(key, || app.mount(view))?;
+        window::with_current(key, || app.mount_in_window(view))?;
         Ok(app)
     }
 }
