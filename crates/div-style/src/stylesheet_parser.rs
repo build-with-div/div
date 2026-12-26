@@ -9,7 +9,8 @@
 //! - `@layer`, with sublayers, dotted names and anonymous layers;
 //! - `@media`, `@supports` and `@container`; these and `@layer` blocks nest
 //!   in each other and in style rules;
-//! - `@property`, `@keyframes` and `@font-face`.
+//! - `@property`, `@keyframes` and `@font-face`;
+//! - `@page` with its margin boxes.
 //!
 //! [`parse_stylesheet`] makes anything else an error that names the
 //! construct, never a rule that silently applies nothing.
@@ -27,7 +28,8 @@ use crate::media_query::{parse_media_query_list, MediaQueryListData};
 use crate::registered_property::PropertyRegistration;
 use crate::selector::{PseudoClass, RelativeSelector, Selector, SimpleSelector};
 use crate::selector_parser::{parse_selector_list, parse_selector_list_forgiving};
-use crate::stylesheet::{LayeredFontFace, LayeredProperty};
+use crate::page_rule::{parse_page_selectors, MarginBox, MarginBoxRule, PageRule, PageSize};
+use crate::stylesheet::{LayeredFontFace, LayeredPage, LayeredProperty};
 
 /// One style rule of the sheet, with nesting already resolved: its selectors
 /// are complete, and its declarations are the ones written directly in its
@@ -58,6 +60,7 @@ pub enum SheetItem {
     Keyframes(SheetKeyframes),
     FontFace(LayeredFontFace),
     Property(LayeredProperty),
+    Page(LayeredPage),
 }
 
 /// An `@keyframes` rule.
@@ -371,13 +374,17 @@ impl SheetParser<'_> {
                 }
                 _ => self.error("`@font-face` needs a block, and nothing before it", whole),
             },
+            "page" => match block {
+                Some(block) => self.page_rule(prelude, block, scope),
+                None => self.error("`@page` needs a block", whole),
+            },
             // The encoding was settled before the text became a string.
             "charset" => {}
             "import" => self.unsupported(
                 "`@import` is not supported in a style sheet; adopt the other sheet before this one",
                 whole,
             ),
-            "scope" | "starting-style" | "namespace" | "page" | "counter-style"
+            "scope" | "starting-style" | "namespace" | "counter-style"
             | "font-feature-values" | "font-palette-values" | "position-try"
             | "view-transition" | "function" | "custom-media" => self.unsupported(
                 format!("`@{name}` is not supported in a style sheet"),
@@ -539,6 +546,111 @@ impl SheetParser<'_> {
             })),
             Err(message) => self.error(message, whole),
         }
+    }
+
+    /// An `@page` rule: declarations for the page box, the `size` descriptor
+    /// and the margin boxes (CSS Paged Media 3).
+    fn page_rule(
+        &mut self,
+        prelude: Range<usize>,
+        block: Range<usize>,
+        scope: &Scope,
+    ) {
+        let selectors = match parse_page_selectors(&self.text[prelude.clone()]) {
+            Ok(selectors) => selectors,
+            Err(message) => return self.error(message, trimmed_range(self.text, prelude)),
+        };
+        let source = (
+            self.text[prelude].trim().to_owned(),
+            self.text[block.clone()].trim().to_owned(),
+        );
+        let errors = self.errors.len();
+        let mut size = None;
+        let mut declarations = Vec::new();
+        let mut margin_boxes = Vec::new();
+        for item in self.items_in(block, false) {
+            match item {
+                Item::Declaration(range) => {
+                    let range = trimmed_range(self.text, range);
+                    let text = &self.text[range.clone()];
+                    let (name, value) = text.split_once(':').unwrap_or((text, ""));
+                    match name.trim().to_ascii_lowercase().as_str() {
+                        "size" => {
+                            let (value, important) = without_important(value);
+                            match PageSize::from_css(value) {
+                                // A later normal value doesn't replace an
+                                // important one.
+                                Some(read) => {
+                                    if important || !matches!(size, Some((_, true))) {
+                                        size = Some((read, important));
+                                    }
+                                }
+                                None => {
+                                    let message = format!("`{}` is not a page size", value.trim());
+                                    self.error(message, range);
+                                }
+                            }
+                        }
+                        "page-orientation" | "marks" | "bleed" => {
+                            let message =
+                                format!("`{}` is not supported in `@page`", name.trim());
+                            self.unsupported(message, range);
+                        }
+                        _ => declarations.extend(self.declarations(range)),
+                    }
+                }
+                Item::Qualified { prelude, .. } => {
+                    self.error("a rule inside `@page` has no meaning", prelude);
+                }
+                Item::AtRule {
+                    name, whole, block, ..
+                } => match (MarginBox::from_css_name(&name), block) {
+                    (Some(name), Some(block)) => {
+                        let mut declarations = Vec::new();
+                        for item in self.items_in(block, false) {
+                            match item {
+                                Item::Declaration(range) => {
+                                    declarations.extend(self.declarations(range))
+                                }
+                                Item::Qualified { prelude: whole, .. }
+                                | Item::AtRule { whole, .. } => self.error(
+                                    format!("a rule inside `@{}` has no meaning", name.css_name()),
+                                    whole,
+                                ),
+                            }
+                        }
+                        let (style, important) = crate::stylesheet_ingest::styles(declarations);
+                        margin_boxes.push(MarginBoxRule {
+                            name,
+                            style,
+                            important,
+                        });
+                    }
+                    (Some(name), None) => {
+                        self.error(format!("`@{}` needs a block", name.css_name()), whole)
+                    }
+                    (None, _) => {
+                        self.error(format!("`@{name}` is not a margin box of a page"), whole)
+                    }
+                },
+            }
+        }
+        if self.errors.len() > errors && !self.browser {
+            return;
+        }
+        let (style, important) = crate::stylesheet_ingest::styles(declarations);
+        self.items.push(SheetItem::Page(LayeredPage {
+            rule: PageRule {
+                selectors,
+                size,
+                style,
+                important,
+                margin_boxes,
+                source,
+            },
+            layer: scope.layer.clone(),
+            media: scope.media.clone(),
+        }));
     }
 
     /// The declarations of one `;`-terminated stretch of a block.
@@ -932,6 +1044,17 @@ fn blank_comments(text: &str) -> String {
 }
 
 /// Whether `text` starts with a custom property name and its colon.
+/// A descriptor's value without its `!important`, and whether it had one.
+fn without_important(value: &str) -> (&str, bool) {
+    let value = value.trim();
+    match value.rsplit_once('!') {
+        Some((before, word)) if word.trim().eq_ignore_ascii_case("important") => {
+            (before.trim_end(), true)
+        }
+        _ => (value, false),
+    }
+}
+
 fn starts_custom_declaration(text: &str) -> bool {
     let Some(rest) = text.strip_prefix("--") else {
         return false;

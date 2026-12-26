@@ -176,6 +176,7 @@ pub(crate) fn literal(property: StyleProperty, input: &str) -> Option<Option<Sty
             _ => dashed_name(input).filter(Option::is_some),
         }
         .map(R::PositionAnchor),
+        P::Page => page_name(input).map(R::Page),
         P::WebkitBoxOrient => keyword(
             input,
             &[
@@ -521,6 +522,32 @@ fn transform_origin(input: &str) -> Option<(Length, Length)> {
 fn custom_ident(part: &Part) -> Option<String> {
     let reserved = part.is("default") || CssWideKeyword::from_css(part.text).is_some();
     (part.is_ident() && !reserved).then(|| part.decoded())
+}
+
+/// `auto | <custom-ident>`
+fn page_name(input: &str) -> Option<Option<String>> {
+    match parts(input).as_slice() {
+        [part] if part.is("auto") => Some(None),
+        [part] => custom_ident(part).map(Some),
+        _ => None,
+    }
+}
+
+/// The legacy page break shorthands (CSS Fragmentation 3, section 3.4), each
+/// of one `break-*` property: `always` is `page`, and the rest keep their name.
+pub(crate) fn page_break(shorthand: Shorthand, parts: &[Part]) -> Result<Longhands, String> {
+    let property = shorthand.longhands()[0];
+    let text = match parts {
+        [part] if part.is("always") && property != StyleProperty::BreakInside => "page",
+        [part] if part.is("auto") || part.is("avoid") => part.text,
+        [part]
+            if (part.is("left") || part.is("right")) && property != StyleProperty::BreakInside =>
+        {
+            part.text
+        }
+        _ => return Err(format!("`{}` has another keyword", shorthand.css_name())),
+    };
+    Ok(vec![(property, parse_value(property, text)?)])
 }
 
 fn container_name(input: &str) -> Option<Vec<String>> {

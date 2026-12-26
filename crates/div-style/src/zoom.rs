@@ -624,6 +624,7 @@ fn zoom_fields(fields: &mut ComputedStyleFields, zoom: f64) {
         ruby_overhang: _,
         font_palette: _,
         locale: _,
+        page: _,
         orphans: _,
         widows: _,
         break_before: _,

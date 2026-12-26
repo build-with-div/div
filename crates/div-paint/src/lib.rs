@@ -27,6 +27,7 @@ mod layered_program;
 mod list_marker;
 mod offscreen;
 mod outline;
+mod page_raster;
 pub mod paint_order;
 mod paint_program;
 mod paint_record;
@@ -58,6 +59,7 @@ pub use painter::{
     OverflowClipGeometry,
 };
 #[doc(hidden)]
+pub use page_raster::{raster_page, record_page_area, PageBitmap};
 pub use partial_raster::{RasterUpdate, RetainedRaster};
 #[doc(hidden)]
 pub use recording_reuse::{

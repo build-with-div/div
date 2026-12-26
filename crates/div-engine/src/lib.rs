@@ -61,10 +61,12 @@ mod links;
 mod match_media;
 mod node_tree;
 mod offset_metrics;
+mod page_boxes;
 mod page_layout;
 mod page_selection;
 mod page_text;
 mod popover;
+mod print;
 mod progress_motion;
 mod removed_nodes;
 mod rendered_text;
@@ -107,6 +109,7 @@ pub use forms::{ClickActivation, EnterKeyAction, ImplicitSubmission};
 pub use keyboard_scroll::ScrollGranularity;
 pub use match_media::MediaQueryListId;
 pub use offset_metrics::OffsetMetrics;
+pub use print::{PageMargins, PrintOptions, PrintedDocument, PrintedPage, PrintedText};
 pub use popover::{PopoverMode, PopoverState, PopoverTargetAction, PopoverValidity};
 pub use resize_observation::{LogicalBoxSize, ResizeObservation};
 pub use rule_cascade::{StyleSheetError, StyleSheetId};
@@ -640,6 +643,8 @@ pub struct Engine {
     rule_set: rule_cascade::RuleSet,
     /// Interaction or form state changed under rules that read it.
     selector_restyle_pending: bool,
+    /// The page box in CSS pixels, while the document is laid out for paper.
+    printing: Option<(f64, f64)>,
     _thread_affine: PhantomData<Rc<()>>,
 }
 
@@ -776,6 +781,7 @@ impl Engine {
             phase_timing: false,
             rule_set: Default::default(),
             selector_restyle_pending: false,
+            printing: None,
             _thread_affine: PhantomData,
         })
     }

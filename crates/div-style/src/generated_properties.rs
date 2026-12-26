@@ -406,6 +406,7 @@ pub enum StyleProperty {
     ScrollPaddingInlineEnd = 400,
     OverscrollBehaviorInline = 401,
     OverscrollBehaviorBlock = 402,
+    Page = 403,
 }
 
 /// Schema-generated values for renderer longhands appended after the stable
@@ -738,6 +739,7 @@ pub enum RendererStyleValue {
     PrintColorAdjust(crate::PrintColorAdjust),
     WebkitTextStrokeWidth(Length),
     WebkitTextStrokeColor(StyleColor),
+    Page(Option<String>),
 }
 
 impl PartialEq for RendererStyleValue {
@@ -1077,6 +1079,7 @@ impl RendererStyleValue {
             Self::PrintColorAdjust(..) => StyleProperty::PrintColorAdjust,
             Self::WebkitTextStrokeWidth(..) => StyleProperty::WebkitTextStrokeWidth,
             Self::WebkitTextStrokeColor(..) => StyleProperty::WebkitTextStrokeColor,
+            Self::Page(..) => StyleProperty::Page,
         }
     }
 
@@ -1411,6 +1414,7 @@ impl RendererStyleValue {
             (StyleProperty::PrintColorAdjust, Self::PrintColorAdjust(value)) => { style.fields.print_color_adjust = value.clone(); true },
             (StyleProperty::WebkitTextStrokeWidth, Self::WebkitTextStrokeWidth(value)) => { style.fields.text_stroke_width = value.clone(); true },
             (StyleProperty::WebkitTextStrokeColor, Self::WebkitTextStrokeColor(value)) => { style.fields.text_stroke_color = value.clone(); true },
+            (StyleProperty::Page, Self::Page(value)) => { style.fields.page = value.clone(); true },
             _ => false,
         }
     }
@@ -1990,6 +1994,7 @@ impl RendererStyleValue {
             StyleProperty::PrintColorAdjust => Some(Self::PrintColorAdjust(style.fields.print_color_adjust.clone())),
             StyleProperty::WebkitTextStrokeWidth => Some(Self::WebkitTextStrokeWidth(style.fields.text_stroke_width.clone())),
             StyleProperty::WebkitTextStrokeColor => Some(Self::WebkitTextStrokeColor(style.fields.text_stroke_color.clone())),
+            StyleProperty::Page => Some(Self::Page(style.fields.page.clone())),
             _ => None,
         }
     }
@@ -2080,6 +2085,8 @@ fn parse_renderer_author_literal(property: StyleProperty, input: &str) -> Option
             "left" => Some(BreakValue::Left),
             "right" => Some(BreakValue::Right),
             "always" => Some(BreakValue::Always),
+            "recto" => Some(BreakValue::Recto),
+            "verso" => Some(BreakValue::Verso),
             _ => None,
         }).map(|value| StyleValue::Renderer(RendererStyleValue::BreakAfter(value))),
         StyleProperty::BreakBefore => (match input.trim() {
@@ -2092,6 +2099,8 @@ fn parse_renderer_author_literal(property: StyleProperty, input: &str) -> Option
             "left" => Some(BreakValue::Left),
             "right" => Some(BreakValue::Right),
             "always" => Some(BreakValue::Always),
+            "recto" => Some(BreakValue::Recto),
+            "verso" => Some(BreakValue::Verso),
             _ => None,
         }).map(|value| StyleValue::Renderer(RendererStyleValue::BreakBefore(value))),
         StyleProperty::BreakInside => (match input.trim() {
@@ -2852,6 +2861,7 @@ impl StyleProperty {
             Self::ScrollPaddingInlineEnd => &[],
             Self::OverscrollBehaviorInline => &[],
             Self::OverscrollBehaviorBlock => &[],
+            Self::Page => &["page"],
         }
     }
 
@@ -3235,6 +3245,7 @@ impl StyleProperty {
             "scroll-padding-inline-end" => Some(Self::ScrollPaddingInlineEnd),
             "overscroll-behavior-inline" => Some(Self::OverscrollBehaviorInline),
             "overscroll-behavior-block" => Some(Self::OverscrollBehaviorBlock),
+            "page" => Some(Self::Page),
             _ => None,
         }
     }
@@ -7265,6 +7276,16 @@ pub const PROPERTY_METADATA: &[PropertyMetadata] = &[
         invalidation: InvalidationClass::Paint,
         interpolation: InterpolationKind::Discrete,
     },
+    PropertyMetadata {
+        property: StyleProperty::Page,
+        css_name: "page",
+        rust_type: "Option<String>",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: false,
+        invalidation: InvalidationClass::Layout,
+        interpolation: InterpolationKind::Discrete,
+    },
 ];
 
 /// Schema names that are not CSS properties. [`StyleProperty::from_css_name`]
@@ -7711,6 +7732,7 @@ pub const INTERNAL_CSS_NAMES: &[&str] = &[
 ///     let _ = Style::default().scroll_padding_inline_end(());
 ///     let _ = Style::default().overscroll_behavior_inline(());
 ///     let _ = Style::default().overscroll_behavior_block(());
+///     let _ = Style::default().page(());
 /// }
 /// ```
 #[doc(hidden)]
@@ -8124,6 +8146,7 @@ mod generated_property_compile_pass {
         let _ = Style::default().scroll_padding_inline_end(unimplemented!());
         let _ = Style::default().overscroll_behavior_inline(unimplemented!());
         let _ = Style::default().overscroll_behavior_block(unimplemented!());
+        let _ = Style::default().page(unimplemented!());
     }
 }
 
@@ -9334,5 +9357,8 @@ impl Style {
     }
     pub fn overscroll_behavior_block(self, value: OverscrollBehavior) -> Self {
         self.with_renderer(StyleProperty::OverscrollBehaviorBlock, RendererStyleValue::OverscrollBehaviorY(value))
+    }
+    pub fn page(self, value: Option<String>) -> Self {
+        self.with_renderer(StyleProperty::Page, RendererStyleValue::Page(value))
     }
 }

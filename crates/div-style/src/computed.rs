@@ -842,6 +842,8 @@ pub struct ComputedStyleFields {
     pub tab_size: TabSize,
     pub font_palette: FontPalette,
     pub locale: Option<String>,
+    /// The `page` property (CSS Paged Media 3, section 9.1); `None` is `auto`.
+    pub page: Option<String>,
     pub orphans: u32,
     pub widows: u32,
     pub break_before: BreakValue,
@@ -1239,6 +1241,7 @@ impl ComputedStyleFields {
             tab_size: TabSize::default(),
             font_palette: FontPalette::default(),
             locale: None,
+            page: None,
             orphans: 2,
             widows: 2,
             break_before: BreakValue::Auto,

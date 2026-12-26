@@ -52,6 +52,7 @@ mod mask_literal;
 pub mod math;
 #[doc(hidden)]
 pub mod media_query;
+pub mod page_rule;
 mod property;
 mod radius_axes;
 #[doc(hidden)]

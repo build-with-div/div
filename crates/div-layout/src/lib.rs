@@ -37,6 +37,7 @@ pub mod margin_collapsing;
 pub mod multicol;
 pub mod new_formatting_context;
 pub mod out_of_flow;
+pub mod pages;
 mod pass_cache;
 mod perspective;
 pub mod relative;

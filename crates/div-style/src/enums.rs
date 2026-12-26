@@ -970,6 +970,11 @@ pub enum BreakValue {
     Right = 7,
     /// `always`: forces a break.
     Always = 8,
+    /// `recto`: forces page breaks up to a right page in a left-to-right
+    /// document, and up to a left page in a right-to-left one.
+    Recto = 9,
+    /// `verso`: forces page breaks up to the page `recto` does not choose.
+    Verso = 10,
 }
 
 impl BreakValue {
@@ -993,7 +998,13 @@ impl BreakValue {
     pub const fn is_forced(self) -> bool {
         matches!(
             self,
-            Self::Always | Self::Page | Self::Column | Self::Left | Self::Right
+            Self::Always
+                | Self::Page
+                | Self::Column
+                | Self::Left
+                | Self::Right
+                | Self::Recto
+                | Self::Verso
         )
     }
 

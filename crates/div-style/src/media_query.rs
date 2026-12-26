@@ -409,6 +409,9 @@ pub enum PointerAccuracy {
 /// What media queries are evaluated against (Blink's `MediaValues`).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct MediaValues {
+    /// Whether the document is laid out for paper: `print` matches then, and
+    /// `screen` does not.
+    pub print: bool,
     /// The viewport size in CSS pixels.
     pub width: f64,
     pub height: f64,
@@ -433,6 +436,7 @@ impl MediaValues {
     /// a 16px initial font size.
     pub fn screen(width: f64, height: f64, device_pixel_ratio: f64) -> Self {
         Self {
+            print: false,
             width,
             height,
             device_pixel_ratio,
@@ -1351,7 +1355,12 @@ impl MediaQueryListData {
 
 impl MediaQuery {
     pub(crate) fn matches(&self, values: &MediaValues) -> bool {
-        let type_matches = matches!(self.media_type, MediaType::All | MediaType::Screen);
+        let type_matches = match self.media_type {
+            MediaType::All => true,
+            MediaType::Screen => !values.print,
+            MediaType::Print => values.print,
+            MediaType::Other(_) => false,
+        };
         let value = if !type_matches {
             Kleene::False
         } else {

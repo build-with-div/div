@@ -489,6 +489,7 @@ def rust_output(schema: list[dict[str, str]]) -> bytes:
             "auto": "Auto", "avoid": "Avoid", "avoid-page": "AvoidPage",
             "avoid-column": "AvoidColumn", "page": "Page", "column": "Column",
             "left": "Left", "right": "Right", "always": "Always",
+            "recto": "Recto", "verso": "Verso",
         },
         "BreakInside": {
             "auto": "Auto", "avoid": "Avoid", "avoid-page": "AvoidPage",

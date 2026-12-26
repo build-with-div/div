@@ -157,12 +157,21 @@ pub struct StyleSheet {
     keyframes: Vec<LayeredKeyframes>,
     font_faces: Vec<LayeredFontFace>,
     properties: Vec<LayeredProperty>,
+    pages: Vec<LayeredPage>,
 }
 
 /// An `@property` rule of a sheet, with the layer and media queries it is in.
 #[derive(Debug, Clone, PartialEq)]
 pub struct LayeredProperty {
     pub rule: crate::registered_property::PropertyRegistration,
+    pub layer: Option<String>,
+    pub media: Vec<MediaQueryListData>,
+}
+
+/// An `@page` rule of a sheet, with the layer and media queries it is in.
+#[derive(Debug, Clone, PartialEq)]
+pub struct LayeredPage {
+    pub rule: crate::page_rule::PageRule,
     pub layer: Option<String>,
     pub media: Vec<MediaQueryListData>,
 }
@@ -193,6 +202,7 @@ impl StyleSheet {
             keyframes: Vec::new(),
             font_faces: Vec::new(),
             properties: Vec::new(),
+            pages: Vec::new(),
         }
     }
 
@@ -292,6 +302,19 @@ impl StyleSheet {
             self.declare_layers_in([layer.clone()], &property.media);
         }
         self.properties.push(property);
+    }
+
+    /// Append an `@page` rule, which applies when the document is printed.
+    pub fn push_page(&mut self, page: LayeredPage) {
+        if let Some(layer) = &page.layer {
+            self.declare_layers_in([layer.clone()], &page.media);
+        }
+        self.pages.push(page);
+    }
+
+    /// The sheet's `@page` rules, in order.
+    pub fn pages(&self) -> &[LayeredPage] {
+        &self.pages
     }
 
     /// The sheet's `@property` rules, in order.

@@ -64,6 +64,7 @@ use div_style::container_query::ContainerQuery;
 use div_style::media_query::{
     ColorScheme, HoverCapability, MediaQueryListData, MediaValues, PointerAccuracy,
 };
+use div_style::page_rule::PageRule;
 use div_style::registered_property::PropertyRegistration;
 use div_style::selector::{
     Combinator, Compound, PseudoClass, PseudoElement, Selector, SimpleSelector, Specificity,
@@ -146,9 +147,17 @@ pub(crate) struct AdoptedSheet {
     /// Where layers are declared: `StyleSheet::layer_order`.
     layer_order: Vec<(usize, Vec<MediaQueryListData>)>,
     properties: Vec<CompiledRegistration>,
+    pages: Vec<CompiledPage>,
     rules: Vec<CompiledRule>,
     keyframes: Vec<CompiledKeyframes>,
     pub(crate) font_faces: Vec<crate::font_face_sheet::SheetFontFace>,
+}
+
+/// An `@page` rule of an adopted sheet.
+struct CompiledPage {
+    rule: PageRule,
+    layer: Option<usize>,
+    media: Vec<MediaQueryListData>,
 }
 
 /// An `@property` rule of an adopted sheet.
@@ -822,6 +831,18 @@ impl RuleSet {
                 .map(|name| own_layer_name(name, self.next_id))
                 .collect(),
             layer_order: sheet.layer_order().to_vec(),
+            pages: sheet
+                .pages()
+                .iter()
+                .map(|page| CompiledPage {
+                    rule: page.rule.clone(),
+                    layer: page
+                        .layer
+                        .as_ref()
+                        .and_then(|name| sheet.layers().iter().position(|layer| layer == name)),
+                    media: page.media.clone(),
+                })
+                .collect(),
             properties: sheet
                 .properties()
                 .iter()
@@ -858,6 +879,26 @@ impl RuleSet {
             }
         }
         found.map(|(_, rule)| rule)
+    }
+
+    /// The `@page` rules whose media queries match, by origin, layer and
+    /// order. `media` must be the values that the layers are ranked for.
+    pub(crate) fn page_rules(&self, media: &MediaValues) -> Vec<PageRule> {
+        let mut found = Vec::new();
+        for (index, sheet) in self.sheets.iter().enumerate() {
+            for page in &sheet.pages {
+                if page.media.iter().all(|list| list.matches(media)) {
+                    let rank = (
+                        origin_index(sheet.origin),
+                        page.layer
+                            .map_or(u32::MAX, |layer| self.layer_ranks[index][layer]),
+                    );
+                    found.push((rank, page.rule.clone()));
+                }
+            }
+        }
+        found.sort_by_key(|(rank, _)| *rank);
+        found.into_iter().map(|(_, rule)| rule).collect()
     }
 
     /// Record a slot's state bits and return those recorded before.
@@ -1642,8 +1683,10 @@ impl Engine {
     /// the device scale factor, the color scheme and the reduced-motion
     /// preference, and whether the platform reports a desktop mouse.
     pub(crate) fn media_values(&self) -> MediaValues {
-        let (width, height) = self.viewport.logical_size();
+        // On paper the size is that of the page box (Media Queries 4, 4.1).
+        let (width, height) = self.printing.unwrap_or(self.viewport.logical_size());
         let mut values = MediaValues::screen(width, height, self.viewport.device_scale_factor());
+        values.print = self.printing.is_some();
         values.color_scheme = self.color_scheme;
         values.reduced_motion = self.reduced_motion;
         if !self.document.mouse_available() {
