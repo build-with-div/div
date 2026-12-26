@@ -3900,6 +3900,7 @@
         "crates/div-engine/src/date_fields.rs",
         "crates/div-engine/src/dialog.rs",
         "crates/div-engine/src/editing_host.rs",
+        "crates/div-engine/src/editing_joins.rs",
         "crates/div-engine/src/editing_moves.rs",
         "crates/div-engine/src/find_text.rs",
         "crates/div-engine/src/focus_navigation.rs",
