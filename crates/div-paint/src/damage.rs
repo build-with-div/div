@@ -52,6 +52,7 @@ use skia_safe::{
     PaintStyle, PathEffect, Rect, Shader,
 };
 
+use crate::backdrop_raster::BackdropReach;
 use crate::paint_program::{OwnedDraw, PaintOwnerPhase, ProgramOperation};
 
 /// Who painted a chunk.
@@ -126,6 +127,9 @@ pub(crate) struct PaintChunks {
     /// the uncut one. A raster whose clip cuts one of these must cut it as
     /// the full raster does.
     pub(crate) dependent: Vec<ClipDependent>,
+    /// The filtered backdrops that read the pixels around their own, in
+    /// paint order and in the recording's coordinates.
+    pub(crate) backdrops: Vec<BackdropReach>,
     /// Effects whose identity is in a fingerprint stay alive while the
     /// chunks do, so no later effect can reuse their address.
     _retained: Vec<Retained>,
@@ -256,6 +260,7 @@ impl PaintChunks {
         self.dithered |= other.dithered;
         self.clip_sensitive |= other.clip_sensitive;
         self.dependent.extend(other.dependent);
+        self.backdrops.extend(other.backdrops);
         self.chunks.extend(other.chunks);
         self.retained_mut().extend(other._retained);
     }
@@ -559,6 +564,15 @@ struct LayerShape {
     first_chunk: usize,
 }
 
+/// An open layer that an image filter draws.
+struct OpenFilter {
+    /// How many levels were open under it.
+    under: usize,
+    filter: skia_safe::ImageFilter,
+    matrix: Matrix,
+    clip: Rect,
+}
+
 struct Observer {
     canvas: usize,
     base_save_count: usize,
@@ -568,6 +582,8 @@ struct Observer {
     base_clip: Option<Rect>,
     overlay: bool,
     levels: Vec<Level>,
+    /// The open layers with an image filter, outermost first.
+    filters: Vec<OpenFilter>,
     owners: Vec<(NodeId, bool, bool)>,
     occurrences: HashMap<ChunkOwner, u32>,
     open: Option<PaintChunk>,
@@ -582,7 +598,7 @@ thread_local! {
 }
 
 /// A draw's bounds when nothing bounds it.
-const UNBOUNDED: Rect = Rect {
+pub(crate) const UNBOUNDED: Rect = Rect {
     left: -1.0e9,
     top: -1.0e9,
     right: 1.0e9,
@@ -647,6 +663,7 @@ impl<'a> ChunkScope<'a> {
                     state: 0,
                     spread: None,
                 }],
+                filters: Vec::new(),
                 owners: Vec::new(),
                 occurrences: HashMap::new(),
                 open: None,
@@ -656,6 +673,7 @@ impl<'a> ChunkScope<'a> {
                     dithered: false,
                     clip_sensitive: false,
                     dependent: Vec::new(),
+                    backdrops: Vec::new(),
                     _retained: Vec::new(),
                 },
             })
@@ -768,6 +786,13 @@ impl Observer {
         let Some(level) = self.levels.pop() else {
             return;
         };
+        while self
+            .filters
+            .last()
+            .is_some_and(|open| open.under >= self.levels.len())
+        {
+            self.filters.pop();
+        }
         self.note_in_layers(u8::MAX - 1);
         let Some(layer) = level.layer.filter(|layer| layer.draws == 1) else {
             return;
@@ -783,6 +808,25 @@ impl Observer {
             layer.operations.hash(&mut h);
             chunk.fingerprint = h.finish();
         }
+    }
+
+    /// Keeps a backdrop's reach, spread by the filters of the open layers.
+    fn note_backdrop(&mut self, reach: Option<BackdropReach>) {
+        let reach = self.filters.iter().rev().fold(reach, |reach, open| {
+            reach?.spread(&open.filter, &open.matrix, open.clip)
+        });
+        self.chunks.backdrops.extend(reach);
+    }
+
+    /// Where the canvas lets a draw show. A nested recording's own bounds
+    /// limit nothing.
+    fn open_clip(&self, canvas: &Canvas) -> Option<Rect> {
+        let clip = clip_rect(canvas)?;
+        Some(if self.base_clip == Some(clip) {
+            UNBOUNDED
+        } else {
+            clip
+        })
     }
 
     fn close(&mut self) {
@@ -1358,8 +1402,14 @@ pub(crate) fn observe_operation(canvas: &Canvas, operation: &ProgramOperation) {
                 hash_matrix(&matrix, &mut h);
                 let mut spread = top.spread;
                 if let Some(paint) = paint {
-                    if paint.image_filter().is_some() {
+                    if let Some(filter) = paint.image_filter() {
                         observer.chunks.clip_sensitive = true;
+                        observer.filters.push(OpenFilter {
+                            under: observer.levels.len(),
+                            filter,
+                            matrix,
+                            clip: observer.open_clip(canvas).unwrap_or_default(),
+                        });
                     }
                     observer.retain_paint(paint, &mut h);
                     let spreads = paint.image_filter().is_some()
@@ -1387,8 +1437,13 @@ pub(crate) fn observe_operation(canvas: &Canvas, operation: &ProgramOperation) {
             }
             // Its pixels depend on all that is under it, also outside a
             // damaged part.
-            ProgramOperation::SaveLayerBackdrop(..) => {
+            ProgramOperation::SaveLayerBackdrop(_, filter, area) => {
                 observer.chunks.complete = false;
+                let matrix = canvas.local_to_device_as_3x3();
+                let reach = observer
+                    .open_clip(canvas)
+                    .and_then(|clip| BackdropReach::new(filter, *area, &matrix, clip));
+                observer.note_backdrop(reach);
                 let layer = observer.new_layer();
                 observer.levels.push(Level {
                     state: h.finish(),
@@ -1549,17 +1604,23 @@ pub(crate) fn observe_draw(canvas: &Canvas, draw: &OwnedDraw) {
                 }
             }
         }
-        let Some(clip) = clip_rect(canvas) else {
+        let Some(clip) = observer.open_clip(canvas) else {
             // Fully clipped out: the draw changes no pixel.
             return;
         };
-        let clip = if observer.base_clip == Some(clip) {
-            UNBOUNDED
-        } else {
-            clip
-        };
         let top = observer.top();
         let matrix = canvas.local_to_device_as_3x3();
+        if let OwnedDraw::Picture(picture, picture_matrix, _) = draw {
+            if let Some(chunks) = registered_picture(picture) {
+                let matrix = match picture_matrix {
+                    Some(picture_matrix) => Matrix::concat(&matrix, picture_matrix),
+                    None => matrix,
+                };
+                for reach in &chunks.backdrops {
+                    observer.note_backdrop(reach.mapped(&matrix, clip));
+                }
+            }
+        }
         if let OwnedDraw::Picture(picture, picture_matrix, paint) = draw {
             if top.spread.is_none() && paint.as_ref().is_none_or(splices_through) {
                 if let Some(chunks) = registered_picture(picture) {
@@ -1651,6 +1712,7 @@ mod tests {
             dithered: false,
             clip_sensitive: false,
             dependent: Vec::new(),
+            backdrops: Vec::new(),
             _retained: Vec::new(),
         }
     }

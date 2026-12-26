@@ -8,7 +8,8 @@
 //! frame's pixels, which equal the full raster's wherever the damage covers
 //! every changed pixel (RFC 0006 A1's damage gate). A recording that rasters
 //! untiled is rastered whole, as is any change of viewport, scale, raster
-//! configuration or raster strategy.
+//! configuration or raster strategy, and a recording with a backdrop that the
+//! tiles cannot give.
 //!
 //! Viewport controls are drawn over the tiles, so when a recording has them
 //! the tiles are kept in their own surface and the controls are composed
@@ -16,6 +17,7 @@
 
 use skia_safe::{IRect, Surface};
 
+use crate::backdrop_raster::Patches;
 use crate::render::{
     compose_viewport_overlay, raster_size, rasterize_picture, replay_tiles, replays_untiled,
     viewport_surface,
@@ -74,6 +76,8 @@ impl RasterKey {
 pub struct RetainedRaster {
     key: RasterKey,
     untiled: bool,
+    /// Whether some pixels are not the tiles' (see `backdrop_raster`).
+    patched: bool,
     /// The document tiles; with no viewport controls, the whole frame.
     content: Surface,
     /// The tiles with the viewport controls composed over them.
@@ -89,15 +93,18 @@ impl RetainedRaster {
             return Ok(Self {
                 key,
                 untiled: true,
+                patched: false,
                 content: rasterize_picture(recording)?,
                 composed: None,
             });
         }
         let mut content = viewport_surface(recording)?;
-        replay_tiles(recording, &mut content, &|visible| vec![visible], false)?;
+        let patches = Patches::of(recording)?;
+        patches.raster_content(recording, &mut content)?;
         let mut raster = Self {
             key,
             untiled: false,
+            patched: !patches.is_empty(),
             content,
             composed: None,
         };
@@ -117,7 +124,11 @@ impl RetainedRaster {
         damage: &[IRect],
         shift: Option<(IRect, (i32, i32))>,
     ) -> Result<RasterUpdate, String> {
-        if RasterKey::of(recording) != self.key || self.untiled {
+        if RasterKey::of(recording) != self.key
+            || self.untiled
+            || self.patched
+            || !Patches::of(recording)?.is_empty()
+        {
             *self = Self::new(recording)?;
             return Ok(RasterUpdate::full());
         }

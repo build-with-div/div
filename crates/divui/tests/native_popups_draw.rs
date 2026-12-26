@@ -389,3 +389,41 @@ fn backdrop_filters_draw_on_boxes_and_backdrops() {
     assert_eq!(color_at(&app, 5, 95), [255, 0, 255]);
     assert_eq!(color_at(&app, 30, 30), [0, 255, 0]);
 }
+
+div::stylesheet!(frosted {
+    #pop::backdrop { background: none; backdrop-filter: blur(8px) }
+});
+
+/// Filter Effects 2, `backdrop-filter`: a blur takes in all that is behind
+/// the box. What is behind these repeats every 40 pixels across, so the blur
+/// does too, over the whole width of a window.
+#[test]
+fn a_blurred_backdrop_has_no_seams_across_a_wide_window() {
+    let mut app = app(1100.0, 700.0);
+    app.document().adopt_stylesheet(&frosted::SHEET).unwrap();
+    let stripes = "position: absolute; left: 0; top: 0; width: 1100px; height: 700px; background: linear-gradient(90deg, #143cc8 50%, #ffffff 50%) 0 0 / 40px 40px";
+    element(&app, "div", &[("style", stripes)]);
+    let header = "position: fixed; left: 0; top: 0; width: 1100px; height: 60px; background: #ffffff80; backdrop-filter: blur(12px)";
+    element(&app, "div", &[("style", header)]);
+    let popover = element(&app, "div", &[("popover", ""), ("id", "pop")]);
+    let assert_repeats = |app: &TestApp, y: usize| {
+        let bitmap = app.document().render_to_bitmap().unwrap();
+        let at = |x: usize| {
+            let at = y * bitmap.stride() + x * 4;
+            &bitmap.pixels()[at..at + 4]
+        };
+        for x in 40..1020 {
+            let same = at(x)
+                .iter()
+                .zip(at(x + 40))
+                .all(|(a, b)| a.abs_diff(*b) <= 1);
+            assert!(same, "row {y}: {:?} at {x}, then {:?}", at(x), at(x + 40));
+        }
+    };
+    frame(&mut app);
+    assert_repeats(&app, 30);
+    popover.show_popover(None).unwrap();
+    frame(&mut app);
+    assert_repeats(&app, 100);
+    assert_repeats(&app, 600);
+}
