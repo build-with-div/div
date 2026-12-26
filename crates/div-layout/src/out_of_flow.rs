@@ -942,8 +942,14 @@ fn layout_out_of_flow_child_with_gutter(
             )
         } else if style.display.is_table_wrapper() && style.height.is_auto() {
             // Table wrappers retain their content-based block size in the
-            // corresponding vertical constraint equation as well, at their
-            // used width.
+            // corresponding vertical constraint equation as well. Between two
+            // insets it is the size at their used width; otherwise the final
+            // layout supplies it.
+            let known_bb_height = if style.top.is_auto() || style.bottom.is_auto() {
+                intrinsic.max_content_block_size
+            } else {
+                content_block_size(intrinsic.max_content_block_size)
+            };
             resolve_vertical_with_known_height(
                 style,
                 cb_width,
@@ -952,7 +958,7 @@ fn layout_out_of_flow_child_with_gutter(
                 candidate.static_position_vertical_edge,
                 &border,
                 &padding,
-                content_block_size(intrinsic.max_content_block_size),
+                known_bb_height,
                 cb_vertical_start_is_top,
                 sp_vertical_start_is_top,
             )
@@ -1948,21 +1954,26 @@ fn apply_min_max_inline(
     let border_padding_h = border.left + border.right + padding.left + padding.right;
     let border_padding_v = border.top + border.bottom + padding.top + padding.bottom;
 
-    let min_raw = if style.min_width.is_auto() {
-        zero
-    } else if style.min_width.is_fit_content() {
-        return border_box_width.max_of(fit_content_width.max_of(border_padding_h));
+    let content_min = if style.min_width.is_fit_content() {
+        Some(fit_content_width.max_of(border_padding_h))
     } else if style.min_width.is_content_or_intrinsic() {
         let intrinsic = compute_intrinsic_block_sizes_with_layout(doc, node_id);
         let val = match style.min_width.length_type() {
             div_geometry::LengthType::MinContent => intrinsic.min_content_inline_size,
             _ => intrinsic.max_content_inline_size,
         };
-        return border_box_width.max_of(val.max_of(border_padding_h));
+        Some(val.max_of(border_padding_h))
+    } else {
+        None
+    };
+    let min_raw = if style.min_width.is_auto() || content_min.is_some() {
+        zero
     } else {
         resolve_length(&style.min_width, cb_width, zero, zero)
     };
-    let min_bb = if min_raw > zero {
+    let min_bb = if let Some(content_min) = content_min {
+        content_min
+    } else if min_raw > zero {
         if style.box_sizing == BoxSizing::ContentBox {
             min_raw + border_padding_h
         } else {
@@ -2000,6 +2011,10 @@ fn apply_min_max_inline(
     } else {
         max_raw.max_of(border_padding_h)
     };
+    if content_min.is_some() {
+        // The minimum wins over the maximum (CSS 2.2 §10.4).
+        return border_box_width.clamp(min_bb, max_bb);
+    }
 
     // CSS Sizing 4 §5.2: Transferred min/max through aspect-ratio.
     // min-height/max-height transfer to the inline axis via the ratio.

@@ -121,6 +121,22 @@ const CASES: &[Case] = &[
         expected: [0.0, 0.0, 400.0, 60.0],
     },
     Case {
+        name: "minimum below a smaller maximum",
+        container: "position:relative;width:400px;height:300px",
+        positioned: "position:absolute;left:0;top:0;width:500px;\
+            min-width:fit-content;max-width:300px",
+        floats: 2,
+        expected: [0.0, 0.0, 300.0, 20.0],
+    },
+    Case {
+        name: "minimum above a smaller maximum",
+        container: "position:relative;width:400px;height:300px",
+        positioned: "position:absolute;left:0;top:0;width:50px;\
+            min-width:fit-content;max-width:300px",
+        floats: 10,
+        expected: [0.0, 0.0, 400.0, 60.0],
+    },
+    Case {
         name: "maximum",
         container: "position:relative;width:400px;height:300px",
         positioned: "position:absolute;left:0;top:0;width:2000px;max-width:fit-content",
@@ -163,6 +179,13 @@ const CASES: &[Case] = &[
         positioned: "position:absolute;left:50px;top:0;display:table",
         floats: 10,
         expected: [50.0, 0.0, 400.0, 60.0],
+    },
+    Case {
+        name: "table at the bottom",
+        container: "position:relative;width:400px;height:300px",
+        positioned: "position:absolute;left:0;bottom:0;display:table",
+        floats: 10,
+        expected: [0.0, 240.0, 400.0, 60.0],
     },
     Case {
         name: "table centred by automatic margins",

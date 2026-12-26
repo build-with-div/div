@@ -15,7 +15,8 @@ for tables. The space between the insets was never part of it.
   insets and margins, or the static position's interval if both insets are
   automatic (CSS Sizing 3 section 2.1, CSS Positioned Layout 3 section 4.1,
   CSS 2.2 section 10.3.7). `min-width` and `max-width: fit-content` use the
-  same value.
+  same value. A `min-width` of a content keyword no longer switches a definite
+  `max-width` off.
 - A positioned table between a top and a bottom inset takes its height at its
   used width, so wrapped lines count.
 - `crates/div-layout/src/flex/algorithm.rs`: `min-width` and
@@ -23,9 +24,9 @@ for tables. The space between the insets was never part of it.
   too.
 
 **Test.** `cargo test -p div-engine --test positioned_fit_content`: a popover
-with a long paragraph, and 20 boxes whose rectangles follow from the sections
+with a long paragraph, and 23 boxes whose rectangles follow from the sections
 above. There is no recording of these cases yet. Without the repair the popover
-and 18 of the boxes fail; the other two hold content that fits.
+and 21 of the boxes fail; the other two hold content that fits.
 
 **Left.**
 - The cases should be recorded in Chrome and compared.
@@ -34,3 +35,9 @@ and 18 of the boxes fail; the other two hold content that fits.
   section 5.2). It needs an author `max-height`.
 - Floats directly inside a `display: table` box, without a cell, each get a
   cell of their own and don't wrap, in the flow too. A separate fault.
+- In the flow, a grid container and a table still ignore
+  `max-width: fit-content`, and the grid container also `min-width:
+  fit-content`. An inline flex container, and one that is a grid item or an
+  item of a column, still takes its max-content width for that maximum.
+- A float with `width: fit-content` doesn't take its own margins off the
+  space: 400 pixels instead of 350 beside a 50 pixel margin.
