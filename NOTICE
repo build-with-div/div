@@ -493,7 +493,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ------------------------------------------------------------------------------
   L0114  third_party/blink/renderer/platform/fonts/font_family.h @ 147.0.7727.50
-         ported to crates/div-style/src/font_types.rs
+         ported to crates/div-style/src/font_types.rs in earlier versions; replaced in 3ecacde19674
 
 Copyright (C) 2003, 2006, 2008 Apple Inc. All rights reserved.
 
@@ -553,7 +553,7 @@ THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ------------------------------------------------------------------------------
   L0116  third_party/blink/renderer/platform/fonts/font_orientation.h @ 147.0.7727.50
-         ported to crates/div-style/src/enums.rs
+         ported to crates/div-style/src/enums.rs in earlier versions; replaced in 3ecacde19674
 
 Copyright (C) 2010 Apple Inc. All rights reserved.
 
