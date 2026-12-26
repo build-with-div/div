@@ -8,7 +8,7 @@
 - **Gap closed:** the caret x for a focused text field (the engine's point). The engine names a remaining 1px difference in single-line inputs.
 - **Test:** `shift_f10_and_the_menu_key_open_it_from_the_focused_element` passes unchanged in its key sequence. It now expects the truncated centre, as Chrome's integer client coordinates give.
 - **Verification:**
-  - `div.py cargo --windows gallery-nav test -p div-components --lib`: 213 passed, 2 ignored (engine gaps), 2 failed (`primitives::toggle`, from big/more-components);
-  - `test -p components-gallery`: 9 + 1 passed.
+  - `cargo test -p div-components --lib`: 213 passed, 2 ignored (engine gaps), 2 failed (`primitives::toggle`, from big/more-components);
+  - `cargo test -p components-gallery`: 9 + 1 passed.
 - **Depends on:** engine/keyboard-contextmenu.
 - **Needs census:** no.

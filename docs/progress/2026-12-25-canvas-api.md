@@ -2,8 +2,8 @@
 
 Applications can draw. `divui` gains `HtmlCanvasElement` and
 `CanvasRenderingContext2d` with the names that RFC 0008 §3 fixes, and a drawn
-canvas shows in the next frame without an explicit commit. Owner: the Canvas
-2D lane.
+canvas shows in the next frame without an explicit commit. Owning
+subsystem: Canvas 2D (`div-canvas`).
 
 ## What changes
 
@@ -67,8 +67,8 @@ Needs census: no. No census page draws a canvas. The commit in
   capture of connected and detached canvases.
 - The broken-canvas icon for a lost context.
 - `opaque-undrawn`: an undrawn `alpha: false` canvas. Chrome fills it black;
-  Div paints nothing. This needs one more public item, to be decided with
-  the orchestrator.
+  Div paints nothing. This needs one more public item, which is not
+  decided yet.
 - `getContextAttributes()`: the settings are accepted but not stored.
 - The shadow members, once the shadow pull request is on `main`.
 - PR 2: the element gate (RFC 0008 §7 item 5), with the `canvas-host` files

@@ -6,7 +6,7 @@ scheduled once its size is measured (see Migration). It is outside the
 alpha.1 critical path: alpha.1 needs only the published real-zoom baseline
 with no regressions. Owner: the engine track. Consumers:
 the framework track (every geometry value `divui` reads from the engine),
-the components track, the canvas and SVG lanes, the fidelity lane and the
+the components track, the canvas and SVG tracks, the fidelity track and the
 samples.
 
 **Amended 24 December 2026: the root zoom is chosen, and it comes first.**
@@ -182,7 +182,7 @@ in device pixels, and the engine's public geometry stays in CSS px.
   - SVG images and the `<svg>` root rasterize at their device size.
 - **Canvas.**
   - A canvas bitmap's size is its `width` and `height`. Apps that want
-    sharp output, and the canvas lane's own sizing, multiply them by
+    sharp output, and the canvas track's own sizing, multiply them by
     `devicePixelRatio`.
   - The bitmap is drawn once, into the canvas's device-pixel content box,
     as a replaced image. With paint replayed at scale 1, nothing applies
@@ -235,12 +235,12 @@ Stage 2's census measures it.
 - **Components.**
   - No API change.
   - Its real-zoom reference evidence is re-measured after stages 2 and 3.
-- **Canvas and SVG lanes.** Paint replays at scale 1 inside a zoomed
+- **Canvas and SVG tracks.** Paint replays at scale 1 inside a zoomed
   layout. A canvas bitmap is drawn once into its device-pixel box, as
   Proposal, Canvas describes, and SVG gets a zoomed root transform. Both
-  lanes review the stage 2 design before it is implemented. Each lane's
+  tracks review the stage 2 design before it is implemented. Each track's
   oracles at scales other than 1 are rerun after stage 2.
-- **Fidelity lane.** None: the oracle is already real zoom. Census
+- **Fidelity track.** None: the oracle is already real zoom. Census
   receipts follow RFC 0010.
 - **Samples.** None beyond re-measuring.
 

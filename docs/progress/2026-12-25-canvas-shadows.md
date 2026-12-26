@@ -1,7 +1,7 @@
 # Canvas shadows (stream canvas-shadows), 25 December 2026
 
 The 2D context gains shadows (HTML Standard §4.12.5.1.15, "Shadows", and
-§4.12.5.1.20, "Drawing model"). Owner: the Canvas 2D lane (`div-canvas`).
+§4.12.5.1.20, "Drawing model"). Owning subsystem: Canvas 2D (`div-canvas`).
 
 ## What changes
 

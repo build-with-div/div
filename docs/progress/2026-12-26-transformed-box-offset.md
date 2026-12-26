@@ -23,9 +23,8 @@ of these with `will-change: transform`. Measured edges in device px, with covera
 - With `will-change: transform` both axes are rounded, whatever the transform.
 
 Div used the exact offset everywhere, so a rotated or scaled box at a fractional offset had its edges half a
-pixel away. Scripts and output: `F:\div-out\fidelity\lost-work\exp\exp_transform_snap{,2,3,4}.py` and `.txt`
-(not part of the branch). The same cases rendered by Div through an engine test (not committed,
-`transform_snap_probe.rs` there) match Chrome on all 84 compared cases after the change.
+pixel away. The scripts and their output (`exp_transform_snap.py` and three more) are not in
+the repository. The same cases rendered by Div through an engine test (not committed) match Chrome on all 84 compared cases after the change.
 
 ## Change
 

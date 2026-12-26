@@ -36,8 +36,8 @@ use default fonts and form controls; the test leaves them out.
 - Chromium: the pinned Linux Chrome-for-Testing 147.0.7727.50 (binary sha256
   `0ba87684df0afc11faaea40ac57bd2f1d68b67191443b38215a36b90e6f08848`),
   reporting `HeadlessChrome/147.0.0.0`, device scale 1, an 800x600 viewport.
-- Run: once, on 11 December 2026 at 00:27:26Z, by the frozen kit
-  `F:\div-out\engine\logs\dialog-probe\scripts` (`SHA256SUMS` sha256
+- Run: once, on 11 December 2026 at 00:27:26Z, by a frozen kit of
+  capture scripts kept outside the repository (`SHA256SUMS` sha256
   `e458bdb1f172e4cc8c095bc49ea050c539dfc5ca09f9ecd477a29eafdd8cc10f`), in a
   loopback-only network namespace. The kit launches Chromium with the
   renderer matrix's own command line and CDP helpers

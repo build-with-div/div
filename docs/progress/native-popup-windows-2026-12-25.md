@@ -1,6 +1,6 @@
 # Native popups in windows of their own (engine, 25 December 2026)
 
-Branch `engine/native-popup-windows` from `next` bbe2dc09, fast mode.
+Branch `engine/native-popup-windows`, from bbe2dc09.
 
 - **What changed:** a select's list, the date, time and colour pickers, and context menus with their submenus used to be drawn inside the window (big/native-popups 25faadb2). Where the platform can place windows (Windows, X11), each is now a window of its own and may reach past its owner, as far as the work area of the owner's monitor.
 - **Platform** (`div-platform/src/popup_windows.rs`):
@@ -18,7 +18,7 @@ Branch `engine/native-popup-windows` from `next` bbe2dc09, fast mode.
   - without a screen area the list stays inside the window.
 
   `native_popups_draw` (5) and `native_controls_oracle` (3) still pass.
-- **Not run in a real window:** the window code builds for Windows (`div.py cargo root check`) and Linux (`div.py linux root check`). HANDBOOK §0 rules out taking the focus on the owner's screen, and WSL has no virtual X server. No Chrome capture: headless Chrome draws no popup windows, so the placement follows the rule recorded in `arrange`, and the events are those of the `native-popups-v1` fixture.
+- **Not run in a real window:** the window code builds for Windows (`cargo check`) and Linux (`cargo check`). No run in a real window was made on Windows, because it would take the keyboard focus on a computer in use, and the Linux test system has no virtual X server. No Chrome capture: headless Chrome draws no popup windows, so the placement follows the rule recorded in `arrange`, and the events are those of the `native-popups-v1` fixture.
 - **Gaps:**
   - Wayland can't place windows, so popups stay inside the window there.
   - X11 uses the whole monitor, not its work area (a panel can cover a popup).

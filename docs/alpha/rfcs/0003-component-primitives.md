@@ -364,7 +364,7 @@ framework PRs it needs are on `main`:
 - **PR B:** `Children`, built when the component calls `build()`. Until
   children are built lazily, a root's parts are built before the root's body
   runs, so they cannot see what it provides. PR B also adds two things this
-  amendment relies on, both approved by the orchestrator:
+  amendment relies on:
   - `#[prop(into)]`, opt-in per prop: the setter takes `impl Into<T>`;
   - `From<Vec<ViewNode>> for Children<'_>`, with a children setter that
     takes `impl Into<Children>`.

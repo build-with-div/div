@@ -57,7 +57,7 @@ examples! {
     el_input_choice: 480 browser,
     el_input_other: 480 browser,
     el_textarea: 480 browser,
-    el_select: 480,
+    el_select: 480 browser,
     el_meter_progress: 480 browser,
     el_details: 480,
     el_fieldset: 480 browser,

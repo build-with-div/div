@@ -22,7 +22,7 @@ point), so they round up past Chromium's at every scale, 1 too (gap `linux-ahem-
 `element_pages.rs`: `some_controls_shrink_on_a_scaled_display` became `controls_keep_their_size_on_a_scaled_display`; the
 note and the row in `elements/input.mdx` are gone, and `docs-el_input_other-light.png` (drawn at 200%) was drawn again.
 
-Subset check, `subset.py fid-controls --base fab3c36b` with the patterns button, select, input, checkbox, radio, form, control,
+Partial pixel comparison with fab3c36b, on the pages whose id has button, select, input, checkbox, radio, form, control,
 appearance, textarea, meter and date (138 pages at each scale): 4 now exact (`css_grid/stretch-grid-item-checkbox-input`,
 `-radio-input` and their refs at 1.25), 4 better (`css_flexbox/stretch-flex-item-checkbox-input`, `-radio-input` and refs at
 1.25: 689 to 544 and 1004 to 549 pixels), none worse. No page of this subset changed from the label fix. Left: the column-flex box of

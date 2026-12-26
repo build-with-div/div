@@ -9,9 +9,9 @@
 - Tests:
   - Each component's test mounts its examples alone on an 800×600 page.
   - `every_component_shows_in_both_themes` walks the whole gallery through the sidebar, checks each entry's slots in both panels, and checks the theme switch.
-  - `div.py cargo --windows gallery-nav test -p components-gallery`: 8 passed in 23 s, down from minutes.
+  - `cargo test -p components-gallery`: 8 passed in 23 s, down from minutes.
 - The two failures on `next` 40a6685 came from the merge, not from a component:
   - "Light" and "Dark" had gone into the slot list.
   - The dialog test was the older one that pressed below the fold, where Div hit-tests fixed boxes off by the scroll distance (that engine gap is still open).
-- Windows build: `build --release -p components-gallery --features windows`, copied to `C:\div-out\demo\components-gallery-2.exe`. 42 renders are in `C:\div-out\demo\components-gallery-2\`.
+- Windows build: `cargo build --release -p components-gallery --features windows`. It made 42 renders, which are not in the repository.
 - Needs census: no.
