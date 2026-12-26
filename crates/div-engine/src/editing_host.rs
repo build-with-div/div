@@ -1,9 +1,11 @@
-//! Plain text insertion through the document selection in an HTML editing host.
+//! Insertion and deletion through the document selection in an HTML editing host.
 
 use crate::page_text::authored_children;
-use crate::{Engine, EngineError, NodeHandle, PagePoint};
+use crate::text_entry::{next_grapheme, previous_grapheme, word_move};
+use crate::{Engine, EngineError, NodeHandle, PagePoint, TextDirection, TextUnit};
 use div_dom::{Document, ElementTag, Namespace, NodeId};
-use div_style::Display;
+use div_style::{Display, WhiteSpaceCollapse};
+use std::{collections::HashMap, ops::Range};
 
 /// The element's explicit contenteditable state, not its inherited state.
 pub(crate) fn editable_attribute(document: &Document, node: NodeId) -> Option<bool> {
@@ -78,8 +80,7 @@ impl Engine {
         self.page_point((root, 0))
     }
 
-    /// Insert committed text at the page caret, or replace a selection in one
-    /// text node. A selection spanning nodes is left intact.
+    /// Insert committed text at the caret, replacing the host's selection.
     pub fn type_in_editing_host(
         &mut self,
         host: NodeHandle,
@@ -88,6 +89,25 @@ impl Engine {
         if text.is_empty() {
             return Ok(false);
         }
+        self.change_editing_host(host, text, None)
+    }
+
+    /// Delete the selection or the character or word next to the host's caret.
+    pub fn delete_in_editing_host(
+        &mut self,
+        host: NodeHandle,
+        direction: TextDirection,
+        unit: TextUnit,
+    ) -> Result<bool, EngineError> {
+        self.change_editing_host(host, "", Some((direction, unit)))
+    }
+
+    fn change_editing_host(
+        &mut self,
+        host: NodeHandle,
+        text: &str,
+        delete: Option<(TextDirection, TextUnit)>,
+    ) -> Result<bool, EngineError> {
         let root = self.resolve(host)?;
         let Some(focused) = self.focused() else {
             return Ok(false);
@@ -95,60 +115,422 @@ impl Engine {
         if self.editing_host_for_typing(focused)? != Some(host) {
             return Ok(false);
         }
-        let inside = |point: PagePoint| {
-            self.resolve(point.node)
-                .is_ok_and(|node| self.editing_root(node) == Some(root))
+        self.update()?;
+        let mut flow = HostFlow::default();
+        flow.walk(self, root, host);
+        let fallback = || {
+            let point = self.first_editing_point(root).unwrap_or(PagePoint {
+                node: host,
+                offset: 0,
+            });
+            (flow.index(point).unwrap_or(0), point)
         };
-        let (point, end) = match self.page_selection() {
-            Some(selection) if inside(selection.focus) || inside(selection.anchor) => {
-                if selection.anchor.node != selection.focus.node {
-                    return Ok(false);
+        let (start, mut range) = match self.page_selection() {
+            Some(selection) => match (flow.index(selection.anchor), flow.index(selection.focus)) {
+                (Some(a), Some(b)) if a <= b => (selection.anchor, a..b),
+                (Some(a), Some(b)) => (selection.focus, b..a),
+                (None, None)
+                    if self.editing_root(self.resolve(selection.focus.node)?) != Some(root) =>
+                {
+                    let (at, point) = fallback();
+                    (point, at..at)
                 }
-                let start = selection.anchor.offset.min(selection.focus.offset);
-                let end = selection.anchor.offset.max(selection.focus.offset);
-                (
-                    PagePoint {
-                        offset: start,
-                        ..selection.focus
-                    },
-                    end,
-                )
-            }
-            _ => {
-                let Some(point) = self.first_editing_point(root) else {
-                    return Ok(false);
-                };
-                (point, point.offset)
+                _ => return Ok(false),
+            },
+            None => {
+                let (at, point) = fallback();
+                (point, at..at)
             }
         };
-        let node = self.resolve(point.node)?;
-        let caret = if self.document.node(node).tag == ElementTag::Text {
-            let mut value = self.text_data(point.node)?.to_owned();
-            value.replace_range(point.offset..end, text);
-            self.set_text(point.node, value)?;
-            PagePoint {
-                offset: point.offset + text.len(),
-                ..point
+        if let Some((direction, unit)) = delete {
+            if range.is_empty() {
+                let at = range.start;
+                let forward = direction == TextDirection::Forward;
+                let toward_break = if forward {
+                    flow.text[at..].starts_with('\n')
+                } else {
+                    flow.text[..at].ends_with('\n')
+                };
+                // A hard line boundary is itself a deletion, not part of the next word.
+                let to = if unit == TextUnit::Word && !toward_break {
+                    word_move(&flow.text, at, forward, false)
+                } else if forward {
+                    next_grapheme(&flow.text, at)
+                } else {
+                    previous_grapheme(&flow.text, at)
+                };
+                range = at.min(to)..at.max(to);
             }
-        } else {
-            if point.offset != end {
+            if range.is_empty() {
                 return Ok(false);
             }
-            let before = authored_children(&self.document, node)
-                .nth(point.offset)
-                .and_then(|child| self.page_point((child, 0)));
-            let child = self.create_text(text)?;
-            if let Some(before) = before {
-                self.insert_before(point.node, child, before.node)?;
-            } else {
-                self.append_child(point.node, child)?;
+        }
+        let covered: Vec<_> = flow
+            .runs
+            .iter()
+            .filter(|run| run.range.start < range.end && range.start < run.range.end)
+            .collect();
+        let mut joins = Vec::new();
+        let mut removed_boundary = false;
+        for run in &covered {
+            match run.kind {
+                HostRunKind::Barrier => return Ok(false),
+                HostRunKind::Join(left, right) => {
+                    // Join sibling blocks while retaining the first block's attributes.
+                    if left == host
+                        || right == host
+                        || self.parent(left)? != self.parent(right)?
+                        || flow.placeholders.contains_key(&left)
+                        || flow.placeholders.contains_key(&right)
+                    {
+                        return Ok(false);
+                    }
+                    joins.push((left, right));
+                    removed_boundary = true;
+                }
+                HostRunKind::Break(_) => removed_boundary = true,
+                HostRunKind::Text(_) => {}
             }
-            PagePoint {
+        }
+        let (mut caret, block) = if range.is_empty() {
+            (
+                start,
+                flow.places
+                    .get(&start.node)
+                    .map_or(host, |place| place.block),
+            )
+        } else {
+            flow.point_at(range.start).unwrap_or((
+                start,
+                flow.places.get(&start.node).map_or(host, |p| p.block),
+            ))
+        };
+        let mut remove = Vec::new();
+        for run in covered {
+            match run.kind {
+                HostRunKind::Text(node) => {
+                    let mut value = self.text_data(node)?.to_owned();
+                    let start = range.start.saturating_sub(run.range.start);
+                    let end = range.end.min(run.range.end) - run.range.start;
+                    value.replace_range(start..end, "");
+                    if value.is_empty() && (node != caret.node || text.is_empty()) {
+                        remove.push((node, true));
+                    } else {
+                        self.set_text(node, value)?;
+                    }
+                }
+                HostRunKind::Break(node) => remove.push((node, false)),
+                _ => {}
+            }
+        }
+        if !text.is_empty() {
+            caret = self.insert_at_editing_caret(caret, text)?;
+            if let Some(placeholder) = flow.placeholders.get(&block) {
+                remove.push((*placeholder, false));
+            }
+        }
+        self.set_page_selection(caret, caret)?;
+        for (node, prune) in remove {
+            let mut parent = self.parent(node)?;
+            self.remove(node)?;
+            while let Some(node) = parent.filter(|node| prune && *node != host) {
+                if !self.child_nodes(node)?.is_empty()
+                    || self
+                        .document
+                        .node(self.resolve(node)?)
+                        .style
+                        .display
+                        .is_block_level()
+                {
+                    break;
+                }
+                parent = self.parent(node)?;
+                self.remove(node)?;
+            }
+        }
+        let mut merged = HashMap::new();
+        for (left, right) in joins {
+            let left = merged.get(&left).copied().unwrap_or(left);
+            for child in self.child_nodes(right)? {
+                self.append_or_move_child(left, child)?;
+            }
+            self.remove(right)?;
+            merged.insert(right, left);
+        }
+        caret = self
+            .page_selection()
+            .map_or(caret, |selection| selection.focus);
+        let caret = self.finish_editing_deletion(
+            root,
+            merged.get(&block).copied().unwrap_or(block),
+            caret,
+            removed_boundary,
+            text.is_empty().then_some((
+                range.start == 0 || flow.text[..range.start].ends_with('\n'),
+                range.end == flow.text.len() || flow.text[range.end..].starts_with('\n'),
+            )),
+        )?;
+        self.set_page_selection(caret, caret)?;
+        self.reveal_editing_caret()?;
+        Ok(true)
+    }
+
+    fn insert_at_editing_caret(
+        &mut self,
+        caret: PagePoint,
+        text: &str,
+    ) -> Result<PagePoint, EngineError> {
+        if self.is_editing_text(caret.node) {
+            let mut value = self.text_data(caret.node)?.to_owned();
+            value.insert_str(caret.offset, text);
+            self.set_text(caret.node, value)?;
+            Ok(PagePoint {
+                offset: caret.offset + text.len(),
+                ..caret
+            })
+        } else {
+            let child = self.create_text(text)?;
+            if let Some(before) = self.child_nodes(caret.node)?.get(caret.offset) {
+                self.insert_before(caret.node, child, *before)?;
+            } else {
+                self.append_child(caret.node, child)?;
+            }
+            Ok(PagePoint {
                 node: child,
                 offset: text.len(),
+            })
+        }
+    }
+
+    fn is_editing_text(&self, node: NodeHandle) -> bool {
+        self.resolve(node)
+            .is_ok_and(|id| self.document.node(id).tag == ElementTag::Text)
+    }
+
+    fn finish_editing_deletion(
+        &mut self,
+        root: NodeId,
+        block: NodeHandle,
+        mut caret: PagePoint,
+        removed_boundary: bool,
+        deletion_edges: Option<(bool, bool)>,
+    ) -> Result<PagePoint, EngineError> {
+        if self.child_nodes(block)?.is_empty() {
+            let placeholder = self.create_element(ElementTag::Break)?;
+            self.append_child(block, placeholder)?;
+            return Ok(PagePoint {
+                node: block,
+                offset: 0,
+            });
+        }
+        if !self.is_editing_text(caret.node) {
+            let children = self.child_nodes(caret.node)?;
+            let mut following = children.get(caret.offset).copied();
+            while let Some(node) = following {
+                if self.editing_root(self.resolve(node)?) != Some(root) {
+                    break;
+                }
+                if self.is_editing_text(node) {
+                    caret = PagePoint { node, offset: 0 };
+                    break;
+                }
+                following = self.first_child(node)?;
             }
+        }
+        if !self.is_editing_text(caret.node) {
+            return Ok(caret);
+        }
+        if removed_boundary && caret.offset == self.text_data(caret.node)?.len() {
+            // Removing a break or block boundary can make two text siblings
+            // adjacent. Keep the caret at their seam.
+            if let Some(next) = self
+                .next_sibling(caret.node)?
+                .filter(|node| self.is_editing_text(*node))
+            {
+                let joined = format!("{}{}", self.text_data(caret.node)?, self.text_data(next)?);
+                self.set_text(caret.node, joined)?;
+                self.remove(next)?;
+            }
+        }
+        let id = self.resolve(caret.node)?;
+        if let Some((at_start, at_end)) = deletion_edges.filter(|_| {
+            self.document.node(id).style.white_space_collapse == WhiteSpaceCollapse::Collapse
+                && self
+                    .document
+                    .attribute(root, "contenteditable")
+                    .is_none_or(|value| !value.eq_ignore_ascii_case("plaintext-only"))
+        }) {
+            // Preserve a space exposed by deletion when normal whitespace
+            // collapsing would trim it or merge it with its new neighbor.
+            let mut value = self.text_data(caret.node)?.to_owned();
+            let (left, right) = value.split_at(caret.offset);
+            if left.ends_with(' ') && (right.starts_with(' ') || (right.is_empty() && at_end)) {
+                value.replace_range(caret.offset - 1..caret.offset, "\u{a0}");
+                caret.offset += 1;
+                self.set_text(caret.node, value)?;
+            } else if at_start && caret.offset == 0 && right.starts_with(' ') {
+                value.replace_range(..1, "\u{a0}");
+                self.set_text(caret.node, value)?;
+            }
+        }
+        Ok(caret)
+    }
+}
+
+/// The authored text of one host, with explicit and structural hard breaks.
+/// An inline boundary costs nothing; a noneditable island blocks a mutation.
+#[derive(Default)]
+struct HostFlow {
+    text: String,
+    runs: Vec<HostRun>,
+    places: HashMap<NodeHandle, HostPlace>,
+    placeholders: HashMap<NodeHandle, NodeHandle>,
+    last_block: Option<NodeHandle>,
+}
+
+struct HostPlace {
+    block: NodeHandle,
+    offsets: Vec<usize>,
+    text: bool,
+}
+
+struct HostRun {
+    range: Range<usize>,
+    block: NodeHandle,
+    kind: HostRunKind,
+}
+
+#[derive(Clone, Copy)]
+enum HostRunKind {
+    Text(NodeHandle),
+    Break(NodeHandle),
+    Join(NodeHandle, NodeHandle),
+    Barrier,
+}
+
+impl HostFlow {
+    fn push(&mut self, block: NodeHandle, kind: HostRunKind, text: &str) {
+        let start = self.text.len();
+        self.text.push_str(text);
+        self.runs.push(HostRun {
+            range: start..self.text.len(),
+            block,
+            kind,
+        });
+    }
+
+    fn begin_block(&mut self, block: NodeHandle) {
+        if let Some(previous) = self
+            .last_block
+            .replace(block)
+            .filter(|previous| *previous != block)
+        {
+            self.push(previous, HostRunKind::Join(previous, block), "\n");
+        }
+    }
+
+    fn walk(&mut self, engine: &Engine, id: NodeId, block: NodeHandle) {
+        let Some(PagePoint { node, .. }) = engine.page_point((id, 0)) else {
+            return;
         };
-        self.set_page_selection(caret, caret)?;
-        Ok(true)
+        let data = engine.document.node(id);
+        if data.tag != ElementTag::Text && data.style.display == Display::None {
+            return;
+        }
+        if editable_attribute(&engine.document, id) == Some(false)
+            || data.form_control.is_some()
+            || data.replaced.is_some()
+        {
+            self.begin_block(block);
+            self.push(block, HostRunKind::Barrier, "\u{fffc}");
+            return;
+        }
+        if data.tag == ElementTag::Text {
+            self.begin_block(block);
+            let start = self.text.len();
+            self.places.insert(
+                node,
+                HostPlace {
+                    block,
+                    offsets: vec![start],
+                    text: true,
+                },
+            );
+            self.push(
+                block,
+                HostRunKind::Text(node),
+                data.text.as_deref().unwrap_or_default(),
+            );
+            return;
+        }
+        let block = if data.style.display.is_block_level() {
+            node
+        } else {
+            block
+        };
+        let children: Vec<_> = authored_children(&engine.document, id).collect();
+        if data.tag == ElementTag::Break {
+            self.begin_block(block);
+            self.push(block, HostRunKind::Break(node), "\n");
+        }
+        if children.is_empty() && block == node {
+            self.begin_block(block);
+        }
+        let placeholder = children.len() == 1
+            && block == node
+            && engine.document.node(children[0]).tag == ElementTag::Break;
+        if placeholder {
+            self.begin_block(block);
+            if let Some(point) = engine.page_point((children[0], 0)) {
+                self.placeholders.insert(block, point.node);
+            }
+        }
+        let first_run = self.runs.len();
+        let mut offsets = vec![self.text.len()];
+        for child in children {
+            if !placeholder {
+                self.walk(engine, child, block);
+            }
+            offsets.push(self.text.len());
+        }
+        // A point at the start of a block is after the incoming separator.
+        if let Some(join) = self
+            .runs
+            .iter()
+            .rev()
+            .find(|run| matches!(run.kind, HostRunKind::Join(_, right) if right == node))
+        {
+            offsets[0] = offsets[0].max(join.range.end);
+        }
+        self.places.insert(
+            node,
+            HostPlace {
+                block,
+                offsets,
+                text: false,
+            },
+        );
+    }
+
+    fn index(&self, point: PagePoint) -> Option<usize> {
+        let place = self.places.get(&point.node)?;
+        if place.text {
+            Some(place.offsets[0] + point.offset)
+        } else {
+            place.offsets.get(point.offset).copied()
+        }
+    }
+
+    fn point_at(&self, at: usize) -> Option<(PagePoint, NodeHandle)> {
+        self.runs.iter().find_map(|run| match run.kind {
+            HostRunKind::Text(node) if run.range.start <= at && at <= run.range.end => Some((
+                PagePoint {
+                    node,
+                    offset: at - run.range.start,
+                },
+                run.block,
+            )),
+            _ => None,
+        })
     }
 }

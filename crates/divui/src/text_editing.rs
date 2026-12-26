@@ -30,14 +30,26 @@ impl Document {
         if text.is_empty() {
             return Ok(());
         }
+        self.edit_host(host, InputType::InsertText, Some(text), |engine| {
+            engine.type_in_editing_host(host, text)
+        })
+    }
+
+    fn edit_host(
+        &self,
+        host: NodeHandle,
+        input_type: InputType,
+        data: Option<&str>,
+        apply: impl FnOnce(&mut Engine) -> Result<bool, div_engine::EngineError>,
+    ) -> Result<(), Error> {
         let event = |name| {
             Event::input(
                 name,
                 0,
-                Some(text),
+                key_text(input_type, data),
                 Modifiers::NONE,
-                InputType::InsertText,
-                Some(text),
+                input_type,
+                data,
                 false,
             )
         };
@@ -45,11 +57,43 @@ impl Document {
         self.dispatch_to(host, &before)?;
         if !before.default_prevented()
             && self.focused_editing_host()? == Some(host)
-            && self.with_engine_mut(|engine| engine.type_in_editing_host(host, text))?
+            && self.with_engine_mut(apply)?
         {
             self.dispatch_to(host, &event("input"))?;
         }
         Ok(())
+    }
+
+    /// Run Backspace or Delete against the page selection in a focused host.
+    pub(super) fn editing_host_key(
+        &self,
+        key_code: i32,
+        key: &str,
+        modifiers: Modifiers,
+    ) -> Result<bool, Error> {
+        let direction = if key_code == 8 || key.eq_ignore_ascii_case("Backspace") {
+            TextDirection::Backward
+        } else if key_code == 46 || key.eq_ignore_ascii_case("Delete") {
+            TextDirection::Forward
+        } else {
+            return Ok(false);
+        };
+        if modifiers.contains(Modifiers::ALT) || modifiers.contains(Modifiers::META) {
+            return Ok(false);
+        }
+        let Some(host) = self.focused_editing_host()? else {
+            return Ok(false);
+        };
+        let unit = if modifiers.contains(Modifiers::CTRL) {
+            TextUnit::Word
+        } else {
+            TextUnit::Grapheme
+        };
+        let input_type = Self::edit_input_type(EditCommand::Delete { direction, unit }).unwrap();
+        self.edit_host(host, input_type, None, |engine| {
+            engine.delete_in_editing_host(host, direction, unit)
+        })?;
+        Ok(true)
     }
 
     /// The Enter key in a text area.
