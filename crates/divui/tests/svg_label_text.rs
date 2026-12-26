@@ -37,43 +37,6 @@ const PICTURES: [(&str, &[u8]); 4] = [
 const WIDTH: f64 = 480.0;
 const HEIGHT: f64 = 400.0;
 
-/// The rows that still differ, with their pixel counts: all of them. The
-/// letters have Chromium's places and widths; their antialiasing does not
-/// match. At 1x most pixels are a few levels off (at most 62). At the other
-/// scales Chromium fits the letters to the device rows and Div does not (at
-/// most 218). Document text in the same profile is exact, so the difference
-/// is in the strike that `div-paint`'s SVG text asks for.
-const GAPS: &[(&str, &str, usize)] = &[
-    ("1", "middle 12px", 564),
-    ("1", "start 12px", 556),
-    ("1", "end 12px", 1052),
-    ("1", "middle 10px", 474),
-    ("1", "middle 14px", 612),
-    ("1", "bold 13px", 840),
-    ("1", "half opaque", 456),
-    ("1.25", "middle 12px", 1908),
-    ("1.25", "start 12px", 1913),
-    ("1.25", "end 12px", 2297),
-    ("1.25", "middle 10px", 2053),
-    ("1.25", "middle 14px", 3572),
-    ("1.25", "bold 13px", 2738),
-    ("1.25", "half opaque", 1450),
-    ("1.5", "middle 12px", 1657),
-    ("1.5", "start 12px", 1680),
-    ("1.5", "end 12px", 2162),
-    ("1.5", "middle 10px", 2724),
-    ("1.5", "middle 14px", 3364),
-    ("1.5", "bold 13px", 2660),
-    ("1.5", "half opaque", 1176),
-    ("2", "middle 12px", 4922),
-    ("2", "start 12px", 4834),
-    ("2", "end 12px", 4906),
-    ("2", "middle 10px", 2086),
-    ("2", "middle 14px", 5748),
-    ("2", "bold 13px", 5496),
-    ("2", "half opaque", 4072),
-];
-
 fn svg(document: &Document, parent: &Element, name: &str, attributes: &[(&str, &str)]) -> Element {
     let element = Element::create_ns(document, Namespace::Svg, name).unwrap();
     for (name, value) in attributes {
@@ -191,7 +154,8 @@ fn svg_labels_match_pinned_chromium() {
         }
     }
     assert_eq!(
-        differing, GAPS,
-        "SVG labels changed against pinned Chromium: (scale, row, pixels)"
+        differing,
+        [],
+        "SVG labels differ from pinned Chromium: (scale, row, pixels)"
     );
 }

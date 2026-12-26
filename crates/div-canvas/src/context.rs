@@ -132,23 +132,11 @@ mod text_spacing_caps_tests;
 type Bounds = (f32, f32, f32, f32);
 
 /// Chromium's text raster for the platform: its page text's font settings
-/// (RFC 0012 on Windows) with the hinting Chromium asks for. Canvas text is
-/// drawn on a surface with unknown pixel geometry, so Skia draws it
-/// grayscale.
+/// (RFC 0012 on Windows). Canvas text is drawn on a surface with unknown
+/// pixel geometry, so Skia draws it grayscale.
 fn platform_raster_configuration() -> RasterConfiguration {
     if cfg!(target_os = "windows") {
-        let mut configuration = RasterConfiguration::chromium_windows_lcd();
-        // TEMPORARY: compensates for div-text. Windows Chromium asks for
-        // medium hinting, which Skia's DirectWrite scaler
-        // treats as it treats slight hinting. Asking for it keeps div-text's
-        // per-family resolution of slight hinting, a model of Linux
-        // Fontconfig profiles, away from canvas text on Windows.
-        // Removed by the engine lane's fix: `resolve_hinting` stops applying
-        // that model on Windows, or `chromium_windows_lcd` asks for medium
-        // hinting itself. See "Temporary compensations" in
-        // docs/progress/canvas-text-2026-11-21.md.
-        configuration.author_text.hinting = TextHinting::Normal;
-        configuration
+        RasterConfiguration::chromium_windows_lcd()
     } else {
         RasterConfiguration::chromium_linux_lcd()
     }

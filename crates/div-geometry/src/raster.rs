@@ -155,6 +155,21 @@ impl RasterConfiguration {
         }
     }
 
+    /// The LCD text of pinned Chromium on this platform:
+    /// [`Self::chromium_windows_lcd`] on Windows,
+    /// [`Self::chromium_linux_lcd`] elsewhere.
+    ///
+    /// [`Self::default`] is grayscale text, which Chromium draws only where
+    /// the system names no order of subpixels. A headless render that is
+    /// compared with Chromium's LCD text asks for this configuration.
+    pub const fn chromium() -> Self {
+        if cfg!(windows) {
+            Self::chromium_windows_lcd()
+        } else {
+            Self::chromium_linux_lcd()
+        }
+    }
+
     /// Chromium-aligned Linux text policy replayed through Ganesh OpenGL.
     ///
     /// Selecting this configuration never probes the environment. Callers

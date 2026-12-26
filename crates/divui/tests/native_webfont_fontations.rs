@@ -12,7 +12,7 @@
 //! This test registers the same fonts through the public API, builds the
 //! same page with `RasterConfiguration::chromium_linux_lcd` (the census
 //! harness's real-font Fontconfig profile) and compares each 24px row with
-//! Chromium's, pixel for pixel. A row that is not exact is listed in
+//! Chromium's, pixel for pixel. A row that is not exact would be listed in
 //! `GAPS` with its own pixel count, so any change, better or worse, fails.
 //!
 //! On Windows the fixture holds the pinned Windows build's frames at scales
@@ -58,7 +58,8 @@ fn raster_configuration() -> RasterConfiguration {
     RasterConfiguration::chromium_windows_lcd()
 }
 
-// Rows that are not exact: (scale, row index, differing pixels).
+// Rows that are not exact: (scale, row index, differing pixels). The frames
+// above scale 1 are real zoom (`--force-device-scale-factor`, RFC 0010).
 const GAPS: &[(&str, usize, usize)] = &[];
 
 struct Line {

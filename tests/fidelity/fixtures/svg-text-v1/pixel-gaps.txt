@@ -39,10 +39,6 @@ linux 2x xf/skew 208 64
 # unchanged: a non-uniform scale is axis-aligned, so the glyphs stay hinted. A lead for the
 # measurement: the Fontations scaler hints at the matrix's vertical scale and maps the outline
 # by the rest (computeMatrices, kVertical).
-linux 1x xf/scale-nonuniform 578 144
-linux 1x xf/viewbox-none 578 144
-linux 2x xf/scale-nonuniform 1526 255
-linux 2x xf/viewbox-none 1526 255
 
 # Windows: 0 of 290 captures exact.
 

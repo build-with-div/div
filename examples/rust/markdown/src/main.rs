@@ -65,13 +65,26 @@ fn main() -> Result<(), Error> {
         .run()
 }
 
+/// A document that draws its text as Chromium does on this platform, so that
+/// the picture of the page can be laid over a browser's picture of
+/// `markdown-page.html`.
+#[cfg(not(any(feature = "linux", feature = "windows")))]
+fn headless(width: f64, height: f64) -> Result<HeadlessApp, Error> {
+    HeadlessApp::with_options(
+        ViewportMetrics::from_logical_size(width, height, 1.0)?,
+        EngineOptions {
+            raster_configuration: RasterConfiguration::chromium(),
+        },
+    )
+}
+
 #[cfg(not(any(feature = "linux", feature = "windows")))]
 fn main() -> Result<(), Error> {
     for (theme, path) in [
         (Theme::Light, "markdown-light.png"),
         (Theme::Dark, "markdown-dark.png"),
     ] {
-        let mut app = HeadlessApp::new(ViewportMetrics::from_logical_size(SIZE.0, SIZE.1, 1.0)?)?;
+        let mut app = headless(SIZE.0, SIZE.1)?;
         app.mount(|| {
             let state = State::new(theme);
             let view = application_view(state);
@@ -88,7 +101,7 @@ fn main() -> Result<(), Error> {
         Some(path) => std::fs::read_to_string(path)?,
         None => app::WELCOME.to_owned(),
     };
-    let mut app = HeadlessApp::new(ViewportMetrics::from_logical_size(900.0, 2000.0, 1.0)?)?;
+    let mut app = headless(900.0, 2000.0)?;
     app.mount(|| app::page_view(&source))?;
     app.render_png_to(16.0, "markdown-page.png")?;
     std::fs::write("markdown-page.html", app::export("Page", &source))?;
