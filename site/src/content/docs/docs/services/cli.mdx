@@ -62,6 +62,9 @@ the assets folder. When you save, it rebuilds; if the build succeeds, it
 closes the running app and starts the new one, and if the build fails, the
 old app keeps running.
 
+On Windows, close the app's window before you save: the build cannot replace
+a program that is running, and stops with `LNK1104`.
+
 | Option | Effect |
 | --- | --- |
 | `--release` | Build with optimizations. |

@@ -9,10 +9,12 @@ There is no download yet, so build the library from this repository. You need
 the tools of [the development guide](../../docs/DEVELOPMENT.md). All commands
 run in the repository's folder.
 
-**1. A picture, without a window.** On Windows, in a "Developer PowerShell for
-VS", with LLVM's `bin` folder on `PATH`:
+**1. A picture, without a window.** On Windows, open the "x64 Native Tools
+Command Prompt for VS" from the Start menu. (The "Developer" prompts are set up
+for 32-bit programs, and linking fails there.)
 
-```powershell
+```bat
+set PATH=%PATH%;C:\Program Files\LLVM\bin
 cargo build --locked -p div-ffi
 clang -std=c11 -Iinclude examples\c\hello.c target\debug\div_ffi.dll.lib "-Wl,/STACK:8388608" -o target\debug\hello_c.exe
 target\debug\hello_c.exe
@@ -32,8 +34,9 @@ The program prints `Hello from Div:` and the size of the picture it drew.
 which has the whole way from an empty document to a PNG.
 
 At run time the system has to find the library. Windows looks beside the
-program. On Linux the library's own name is `libdivui.so.0`, hence the link. A
-debug build needs the larger stack that the Windows command reserves.
+program. On Linux the library's own name is `libdivui.so.0`, hence the link. The
+Windows command reserves a stack of 8 MiB, which Linux gives by default: a debug
+build of a large page can need more than Windows' 1 MiB.
 
 **2. A window.** Build the library again with your system's window feature,
 `windows` or `linux`:
@@ -42,7 +45,7 @@ debug build needs the larger stack that the Windows command reserves.
 cargo build --locked -p div-ffi --features windows
 ```
 
-Save this as `counter.c`, and compile and start it as above:
+Save this as `counter.c` in the repository's folder:
 
 ```c
 #include <stdio.h>
@@ -116,15 +119,31 @@ int main(void) {
 }
 ```
 
-For C++, save it as `counter.cc` and use `clang++ -std=c++17` or
-`c++ -std=c++17`.
+Compile and start it on Windows:
+
+```bat
+clang -std=c11 -Iinclude counter.c target\debug\div_ffi.dll.lib "-Wl,/STACK:8388608" -o target\debug\counter_c.exe
+target\debug\counter_c.exe
+```
+
+On Linux:
+
+```bash
+cc -std=c11 -Iinclude counter.c target/debug/libdiv_ffi.so -Wl,-rpath,"$PWD/target/debug" -o target/debug/counter_c
+target/debug/counter_c
+```
+
+If it prints `the native platform runtime is not enabled in this build`, the
+library was built without the window feature. For C++, save the file as
+`counter.cc` and use `clang++ -std=c++17` or `c++ -std=c++17`.
 
 What to know before you write more:
 
 - Every call returns a `DivUiStatus`. After an error,
   `divui_error_copy_message` has the text.
-- What a call hands you is yours to release: `divui_element_destroy` releases
-  the handle, not the element in the page.
+- A handle that a call hands you is yours to release: `divui_element_destroy`
+  releases the handle, not the element in the page. The handles in an event are
+  only lent for the callback.
 - `divui_document_root` is the page's `body`. Elements start without the
   browser's styles.
 - Styles are set one property at a time, with the CSS text of the value through

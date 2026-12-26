@@ -26,9 +26,10 @@ shows one view.
 
 For an app with one window there is a shorter way, which the `minimal`
 template uses: `App::builder().title("Counter").size(LogicalSize::new(480.0,
-320.0)).build()?.run(counter)`. Both start from unstyled elements; call
-`.style_preset(StylePreset::BROWSER)` before `.run()` or `.build()` for the
-browser's own styles, as every template does in its way.
+320.0)).build()?.run(counter)`. Both start from unstyled elements. For the
+browser's own styles, call `.style_preset(StylePreset::BROWSER)` before `.run()`
+on `App::new(…)`, or before `.build()` on the builder. The `default` and
+`minimal` templates do so; `shadcn` uses the preset of its components.
 
 ## Each window is its own document
 

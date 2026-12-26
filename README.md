@@ -51,12 +51,13 @@ cargo install --locked --git https://github.com/build-with-div/div div-cli
 div doctor      # names what is missing and how to get it
 div new my-app
 cd my-app
-div dev         # opens the app, and restarts it when you save a file
+div dev         # opens the app; builds it again when you save a file
 ```
 
-The first `div dev` compiles the Skia graphics library, which takes
-about 8 to 16 minutes on CI machines. In your code the package `divui` is called `div`:
-`use div::prelude::*`.
+The first `div dev` also compiles the Skia graphics library. For the smallest
+template that took 8 to 16 minutes on CI machines. On Windows, close the app's
+window before you save a change: the build cannot replace a program that is
+running. In your code the package `divui` is called `div`: `use div::prelude::*`.
 
 ## Run the examples
 
