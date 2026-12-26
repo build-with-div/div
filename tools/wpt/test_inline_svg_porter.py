@@ -116,6 +116,10 @@ class InlineSvgPorterTests(unittest.TestCase):
         self.assertIn('doc.create_svg_element("feGaussianBlur")', rust)
 
     def test_page_without_svg_has_no_svg_elements(self):
+        self.assertTrue(port_wpt._has_inline_svg(self.parse("<p><svg></svg></p>").root))
+        # An SVG image is not inline SVG.
+        parser = self.parse("<img src=\"data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg'/>\">")
+        self.assertFalse(port_wpt._has_inline_svg(parser.root))
         rust = self.generate("<div style='width: 10px'><span>x</span></div>")
         self.assertNotIn("create_svg_element", rust)
         self.assertNotIn("set_author_declaration", rust)
