@@ -621,7 +621,8 @@ pub(crate) fn paint_svg_resource_patch_tracked(
             .flatten()
             .map(|edge| (edge, device_scale))
     });
-    let unbounded = 1_000_000.0_f32;
+    // Beyond every coordinate the picture may have in the drawing it is in.
+    let unbounded = 1_000_000_000.0_f32;
     let x_segments = if let Some((edge, device_scale)) = legacy_right {
         vec![
             (-unbounded, edge - 1.0 / device_scale, 1.0),
