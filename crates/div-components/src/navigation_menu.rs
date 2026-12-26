@@ -5,7 +5,10 @@ use std::rc::Rc;
 
 use div::prelude::*;
 
-use crate::css::{black_shadow, element, set, set_border, set_color, with_opacity};
+use crate::bool_prop::BoolProp;
+use crate::css::{
+    black_shadow, element, set, set_border, set_color, set_transition, with_opacity,
+};
 use crate::icons::{icon_element, Icon};
 use crate::landmark_parts::{mount, name};
 use crate::primitives::collection::sort_in_tree_order;
@@ -19,7 +22,7 @@ div::stylesheet!(list {
 });
 use crate::primitives::timer::{after, FrameTimer};
 use crate::primitives::{Direction, Held, Key};
-use crate::states::{adopt_once, ring, theme_name, StateRules, When};
+use crate::states::{adopt_once, ring, theme_name, Rule, StateRules, Target, When};
 
 #[derive(Clone)]
 struct Menu {
@@ -165,9 +168,15 @@ pub fn NavigationMenu(
         "nav",
         "navigation-menu",
         &[
+            // `relative flex max-w-max flex-1 items-center justify-center`.
             ("position", "relative"),
-            ("display", "inline-flex"),
+            ("display", "flex"),
+            ("max-width", "max-content"),
+            ("flex-grow", "1"),
+            ("flex-shrink", "1"),
+            ("flex-basis", "0%"),
             ("align-items", "center"),
+            ("justify-content", "center"),
         ],
     );
     name(&root, &label);
@@ -261,7 +270,7 @@ pub fn NavigationMenuItem(children: Children) -> ViewNode {
 #[allow(non_snake_case)]
 #[component]
 pub fn NavigationMenuTrigger(
-    #[prop(optional)] disabled: bool,
+    #[prop(optional, into)] disabled: BoolProp,
     children: Vec<ViewNode>,
 ) -> ViewNode {
     let item = use_context::<Item>().expect("NavigationMenuTrigger needs NavigationMenuItem");
@@ -273,8 +282,8 @@ pub fn NavigationMenuTrigger(
             ("align-items", "center"),
             ("justify-content", "center"),
             ("height", "36px"),
-            ("padding-left", "16px"),
-            ("padding-right", "16px"),
+            ("width", "max-content"),
+            ("padding", "8px 16px"),
             ("font-weight", "500"),
         ],
     );
@@ -285,10 +294,8 @@ pub fn NavigationMenuTrigger(
     set_attribute(&trigger, "id", &item.trigger_id);
     set_attribute(&trigger, "aria-controls", &item.content_id);
     item.controls.controller(&trigger);
-    if disabled {
-        set_attribute(&trigger, "disabled", "");
-    }
-    nav_surface(&trigger, true);
+    disabled.attributes(&trigger, &[("disabled", "")]);
+    nav_surface(&trigger, Surface::Trigger);
     *item.trigger.borrow_mut() = Some(trigger.downgrade());
     item.menu.register(&trigger);
     let icon = icon_element(Icon::ChevronDown, 12.0);
@@ -297,10 +304,11 @@ pub fn NavigationMenuTrigger(
         &[
             ("margin-left", "4px"),
             ("pointer-events", "none"),
-            ("transition-property", "transform"),
-            ("transition-duration", "300ms"),
         ],
     );
+    // `transition duration-300`; only its turn changes.
+    set_transition(&icon, "transform");
+    set(&icon, &[("transition-duration", "300ms")]);
     let weak = trigger.downgrade();
     let weak_icon = icon.downgrade();
     let expanded = item.clone();
@@ -328,75 +336,81 @@ pub fn NavigationMenuTrigger(
             );
         }
     });
-    if !disabled {
-        let toggle = item.clone();
-        listen(&trigger, "click", move |_| {
-            let next =
-                (!toggle.is_open() || toggle.menu.hover_open.get()).then(|| toggle.key.clone());
-            toggle.menu.show(next, false);
-        });
-        let keyboard = item.clone();
-        listen(&trigger, "keydown", move |event| {
-            if event.default_prevented() || Held::of(event).any() {
+    let toggle = item.clone();
+    let blocked = disabled.clone();
+    listen(&trigger, "click", move |_| {
+        if blocked.get_untracked() {
+            return;
+        }
+        let next =
+            (!toggle.is_open() || toggle.menu.hover_open.get()).then(|| toggle.key.clone());
+        toggle.menu.show(next, false);
+    });
+    let keyboard = item.clone();
+    listen(&trigger, "keydown", move |event| {
+        if event.default_prevented() || Held::of(event).any() {
+            return;
+        }
+        match Key::of(event) {
+            Some(Key::ArrowDown | Key::ArrowUp) => {
+                let last = Key::of(event) == Some(Key::ArrowUp);
+                if keyboard.is_open() {
+                    keyboard.menu.stop_timer();
+                    keyboard.menu.hover_open.set(false);
+                    keyboard.focus_link(last);
+                } else {
+                    keyboard.menu.show(Some(keyboard.key.clone()), false);
+                    keyboard.menu.entry.set(Some(last));
+                }
+                event.prevent_default();
+            }
+            Some(Key::Escape) if keyboard.is_open() => {
+                keyboard.close(false);
+                event.prevent_default();
+            }
+            Some(key) => {
+                if let Some(target) = event.target() {
+                    if move_focus(
+                        &keyboard.menu.top,
+                        key,
+                        &target,
+                        false,
+                        keyboard.menu.direction,
+                    ) {
+                        event.prevent_default();
+                    }
+                }
+            }
+            _ => {}
+        }
+    });
+    if item.menu.hover {
+        let hover = item.clone();
+        listen(&trigger, "pointerenter", move |event| {
+            if event
+                .pointer_info()
+                .is_some_and(|info| info.pointer_type != div::PointerType::Mouse)
+            {
                 return;
             }
-            match Key::of(event) {
-                Some(Key::ArrowDown | Key::ArrowUp) => {
-                    let last = Key::of(event) == Some(Key::ArrowUp);
-                    if keyboard.is_open() {
-                        keyboard.menu.stop_timer();
-                        keyboard.menu.hover_open.set(false);
-                        keyboard.focus_link(last);
-                    } else {
-                        keyboard.menu.show(Some(keyboard.key.clone()), false);
-                        keyboard.menu.entry.set(Some(last));
-                    }
-                    event.prevent_default();
+            hover.menu.stop_timer();
+            if hover.is_open() || disabled.get_untracked() {
+                return;
+            }
+            let (item, blocked) = (hover.clone(), disabled.clone());
+            let timer = after(200.0, move || {
+                if !blocked.get_untracked() {
+                    item.menu.show(Some(item.key.clone()), true);
                 }
-                Some(Key::Escape) if keyboard.is_open() => {
-                    keyboard.close(false);
-                    event.prevent_default();
-                }
-                Some(key) => {
-                    if let Some(target) = event.target() {
-                        if move_focus(
-                            &keyboard.menu.top,
-                            key,
-                            &target,
-                            false,
-                            keyboard.menu.direction,
-                        ) {
-                            event.prevent_default();
-                        }
-                    }
-                }
-                _ => {}
+            });
+            *hover.menu.timer.borrow_mut() = Some(timer);
+        });
+        let hover = item.clone();
+        listen(&trigger, "pointerleave", move |_| {
+            if !hover.is_open() {
+                hover.menu.stop_timer();
             }
         });
-        if item.menu.hover {
-            let hover = item.clone();
-            listen(&trigger, "pointerenter", move |event| {
-                if event
-                    .pointer_info()
-                    .is_some_and(|info| info.pointer_type != div::PointerType::Mouse)
-                {
-                    return;
-                }
-                hover.menu.stop_timer();
-                if hover.is_open() {
-                    return;
-                }
-                let item = hover.clone();
-                let timer = after(200.0, move || item.menu.show(Some(item.key.clone()), true));
-                *hover.menu.timer.borrow_mut() = Some(timer);
-            });
-            let hover = item.clone();
-            listen(&trigger, "pointerleave", move |_| {
-                if !hover.is_open() {
-                    hover.menu.stop_timer();
-                }
-            });
-        }
     }
     for child in children {
         mount_view(&trigger, child);
@@ -421,9 +435,11 @@ pub fn NavigationMenuContent(children: Children) -> ViewNode {
         "navigation-menu-content",
         &[
             ("position", "absolute"),
+            // `top-full left-0 z-50 mt-1.5`.
             ("top", "100%"),
+            ("margin-top", "6px"),
             ("inset-inline-start", "0px"),
-            ("z-index", "10"),
+            ("z-index", "50"),
             ("padding", "8px 10px 8px 8px"),
             ("border-radius", &theme.radius(0.8)),
             ("width", "max-content"),
@@ -434,7 +450,14 @@ pub fn NavigationMenuContent(children: Children) -> ViewNode {
     set_color(&panel, "color", theme.popover_foreground);
     set_border(&panel, "1");
     crate::css::set_border_color(&panel, theme.border);
-    crate::css::set_box_shadow(&panel, vec![black_shadow(0.0, 4.0, 6.0, -1.0, 0.1)]);
+    // `shadow`.
+    crate::css::set_box_shadow(
+        &panel,
+        vec![
+            black_shadow(0.0, 1.0, 3.0, 0.0, 0.1),
+            black_shadow(0.0, 1.0, 2.0, -1.0, 0.1),
+        ],
+    );
     set_attribute(&panel, "id", &item.content_id);
     set_attribute(&panel, "role", "group");
     crate::landmark_parts::role(&panel, div::AccessibilityRole::Group);
@@ -482,52 +505,103 @@ pub fn NavigationMenuContent(children: Children) -> ViewNode {
     mount(panel, children.build())
 }
 
-fn nav_surface(node: &Element, trigger: bool) {
+/// The parts of the menu that look like buttons.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Surface {
+    /// `navigationMenuTriggerStyle`.
+    Trigger,
+    /// A link in the list.
+    Link,
+    /// A link in a panel, which shows no ring:
+    /// `**:data-[slot=navigation-menu-link]:focus:ring-0` and
+    /// `focus:outline-none` on the panel.
+    PanelLink,
+}
+
+fn nav_surface(node: &Element, surface: Surface) {
     let theme = look();
+    let trigger = surface == Surface::Trigger;
     set(
         node,
         &[
+            // `text-sm`: 0.875rem with line-height calc(1.25 / 0.875).
             ("font-size", "14px"),
-            ("line-height", "20px"),
-            ("outline-style", "none"),
+            ("line-height", "calc(1.25 / 0.875)"),
             (
                 "border-radius",
                 &theme.radius(if trigger { 0.8 } else { 0.6 }),
             ),
         ],
     );
-    StateRules::default()
+    let accent = |rule: Rule| {
+        rule.set("background-color", theme.accent)
+            .set("color", theme.accent_foreground)
+    };
+    // `data-[state=open]:` on a trigger, `data-[active=true]:` on a link.
+    let on = if trigger {
+        When::Attribute("data-state", "open")
+    } else {
+        When::Attribute("data-active", "true")
+    };
+    let mut rules = StateRules::default()
         .rule(&[], |r| {
-            r.set("color", theme.foreground).set(
-                "background-color",
-                if trigger {
-                    theme.background.css()
-                } else {
-                    "transparent"
-                },
-            )
+            r.set("color", theme.foreground)
+                .set(
+                    "background-color",
+                    if trigger {
+                        theme.background.css()
+                    } else {
+                        "transparent"
+                    },
+                )
+                .set("outline-style", "none")
         })
-        .rule(&[When::Hover], |r| {
-            r.set("background-color", theme.accent)
-                .set("color", theme.accent_foreground)
-        })
-        .rule(&[When::Attribute("data-state", "open")], |r| {
-            r.set("background-color", theme.accent)
-        })
-        .rule(&[When::Attribute("aria-current", "page")], |r| {
-            r.set("background-color", theme.accent)
-        })
-        .rule(&[When::FocusVisible], |r| {
-            r.set("background-color", theme.accent)
-                .shadow(vec![ring(with_opacity(theme.ring, 50))])
-        })
-        .rule(&[When::Present("disabled")], |r| {
+        .rule(&[When::Hover], accent)
+        .rule(&[When::Focus], accent);
+    if surface != Surface::PanelLink {
+        // `focus-visible:outline-1` in the base layer's `outline-ring/50`.
+        rules = rules.rule(&[When::FocusVisible], |r| {
+            r.shadow(vec![ring(with_opacity(theme.ring, 50))])
+                .set("outline-style", "solid")
+                .set("outline-width", "1")
+                .set("outline-color", with_opacity(theme.ring, 50))
+        });
+    }
+    rules = rules
+        .rule(&[When::Disabled], |r| {
             r.set("pointer-events", "none").set("opacity", "0.5")
         })
-        .apply(
-            node,
-            &format!("div-navigation-surface-{trigger}-{}", theme_name(theme)),
-        );
+        .rule(&[on], |r| {
+            r.set("background-color", with_opacity(theme.accent, 50))
+                .set("color", theme.accent_foreground)
+        })
+        .rule(&[on, When::Hover], |r| {
+            r.set("background-color", theme.accent)
+        })
+        .rule(&[on, When::Focus], |r| {
+            r.set("background-color", theme.accent)
+        });
+    let name = match surface {
+        Surface::Trigger => "trigger",
+        Surface::Link => "link",
+        Surface::PanelLink => "panel-link",
+    };
+    if !trigger {
+        // `[&_svg:not([class*='size-'])]:size-4
+        // [&_svg:not([class*='text-'])]:text-muted-foreground`.
+        rules = rules
+            .rule_on(Target::UnsizedIcon, &[], |r| {
+                r.set("width", "16px").set("height", "16px")
+            })
+            .rule_on(Target::Descendant("svg"), &[], |r| {
+                r.set("color", theme.muted_foreground)
+            });
+    }
+    rules.apply(
+        node,
+        &format!("div-navigation-{name}-{}", theme_name(theme)),
+    );
+    set_transition(node, if trigger { "color, box-shadow" } else { "all" });
 }
 
 /// A native link in a top-level item or inside a disclosure panel.
@@ -557,7 +631,14 @@ pub fn NavigationMenuLink(
         set_attribute(&node, "aria-current", "page");
         set_attribute(&node, "data-active", "true");
     }
-    nav_surface(&node, false);
+    nav_surface(
+        &node,
+        if nested {
+            Surface::PanelLink
+        } else {
+            Surface::Link
+        },
+    );
     if nested {
         item.links.borrow_mut().push(node.downgrade());
         listen(&node, "click", move |_| item.close(true));

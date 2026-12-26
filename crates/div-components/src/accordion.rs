@@ -2,7 +2,10 @@
 
 use div::prelude::*;
 
-use crate::css::{element, set, set_border_color, set_color, styled, with_opacity};
+use crate::bool_prop::BoolProp;
+use crate::css::{
+    element, set, set_border_color, set_color, set_transition, styled, with_opacity,
+};
 use crate::icons::{icon_element, Icon};
 use crate::primitives::accordion::{AccordionItemState, AccordionState};
 use crate::states::{ring, theme_name, StateRules, When};
@@ -14,10 +17,16 @@ fn mount(parent: &Element, children: Vec<ViewNode>) {
     }
 }
 
-/// The accordion root. Supplies state to its items.
+/// The accordion root. Supplies state to its items. `disabled` disables
+/// every section's button, as the state's option does.
 #[allow(non_snake_case)]
 #[component]
-pub fn Accordion(state: AccordionState, children: Children) -> ViewNode {
+pub fn Accordion(
+    state: AccordionState,
+    #[prop(optional, into)] disabled: BoolProp,
+    children: Children,
+) -> ViewNode {
+    state.disable_while(disabled);
     let root = state.root();
     styled(&root, "accordion", &[]);
     provide_context(state);
@@ -30,7 +39,7 @@ pub fn Accordion(state: AccordionState, children: Children) -> ViewNode {
 #[component]
 pub fn AccordionItem(
     #[prop(into)] value: String,
-    #[prop(optional)] disabled: bool,
+    #[prop(optional, into)] disabled: BoolProp,
     children: Children,
 ) -> ViewNode {
     let state = use_context::<AccordionState>().expect("AccordionItem needs Accordion");
@@ -74,16 +83,19 @@ pub fn AccordionTrigger(
         &[
             ("display", "flex"),
             ("flex-grow", "1"),
+            ("flex-shrink", "1"),
+            ("flex-basis", "0%"),
             ("align-items", "flex-start"),
             ("justify-content", "space-between"),
             ("gap", "16px"),
             ("padding-top", "16px"),
             ("padding-bottom", "16px"),
             ("font-size", "14px"),
-            ("line-height", "20px"),
+            // `text-sm`: 0.875rem with line-height calc(1.25 / 0.875).
+            ("line-height", "calc(1.25 / 0.875)"),
             ("font-weight", "500"),
             ("text-align", "left"),
-            ("border-radius", "6px"),
+            ("border-radius", &theme.radius(0.8)),
             ("outline-style", "none"),
             ("background-color", "transparent"),
             ("padding-left", "0px"),
@@ -93,15 +105,18 @@ pub fn AccordionTrigger(
     trigger
         .set_native_appearance(false)
         .expect("authored button");
-    if state.disabled() {
-        set(&trigger, &[("pointer-events", "none"), ("opacity", "0.5")]);
-    }
+    set_transition(&trigger, "all");
     StateRules::default()
+        .rule(&[], |r| r.set("color", "inherit"))
         .rule(&[When::Hover], |r| {
             r.set("text-decoration-line", "underline")
         })
         .rule(&[When::FocusVisible], |r| {
-            r.shadow(vec![ring(with_opacity(theme.ring, 50))])
+            r.border_color(theme.ring)
+                .shadow(vec![ring(with_opacity(theme.ring, 50))])
+        })
+        .rule(&[When::Disabled], |r| {
+            r.set("pointer-events", "none").set("opacity", "0.5")
         })
         .apply(
             &trigger,
@@ -115,10 +130,11 @@ pub fn AccordionTrigger(
         &[
             ("pointer-events", "none"),
             ("flex-shrink", "0"),
-            ("transition-property", "transform"),
-            ("transition-duration", "200ms"),
         ],
     );
+    // `transition-transform duration-200`.
+    set_transition(&icon, "transform");
+    set(&icon, &[("transition-duration", "200ms")]);
     let weak = icon.downgrade();
     create_effect(move || {
         let transform = if state.is_open() {
@@ -147,7 +163,8 @@ pub fn AccordionContent(children: Vec<ViewNode>) -> ViewNode {
         &[
             ("overflow", "hidden"),
             ("font-size", "14px"),
-            ("line-height", "20px"),
+            // `text-sm`: 0.875rem with line-height calc(1.25 / 0.875).
+            ("line-height", "calc(1.25 / 0.875)"),
         ],
     );
     let padding = element(

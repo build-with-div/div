@@ -27,6 +27,7 @@ use super::id::unique_id;
 use super::keys::{Held, Key};
 use super::reveal::Reveal;
 use super::roving_focus::{is_target, listen, same, set_attribute, Direction};
+use crate::bool_prop::{BoolProp, Disabled};
 use crate::Orientation;
 
 /// How many sections may be open at a time.
@@ -89,7 +90,7 @@ impl Default for AccordionOptions {
 struct Accordion {
     kind: AccordionType,
     value: Controllable<Vec<String>>,
-    disabled: bool,
+    disabled: Disabled,
     orientation: Orientation,
     dir: Direction,
     animated: bool,
@@ -114,13 +115,20 @@ impl AccordionState {
             accordion: Rc::new(Accordion {
                 kind: options.kind,
                 value,
-                disabled: options.disabled,
+                disabled: Disabled::new(options.disabled),
                 orientation: options.orientation,
                 dir: options.dir,
                 animated: options.animated,
                 triggers: RefCell::new(Vec::new()),
             }),
         }
+    }
+
+    /// Disable every button while `disabled` is true, or the option is, for
+    /// as long as the component that calls this is there. Open sections stay
+    /// open.
+    pub fn disable_while(&self, disabled: impl Into<BoolProp>) {
+        self.accordion.disabled.add(disabled.into());
     }
 
     /// The values of the open sections. Inside an effect, the effect reruns
@@ -163,13 +171,18 @@ impl AccordionState {
         root
     }
 
-    /// The section `value`, whose parts are built from the result.
-    pub fn item(&self, value: impl Into<String>, disabled: bool) -> AccordionItemState {
+    /// The section `value`, whose parts are built from the result. Its
+    /// button is disabled while `disabled` is true.
+    pub fn item(
+        &self,
+        value: impl Into<String>,
+        disabled: impl Into<BoolProp>,
+    ) -> AccordionItemState {
         AccordionItemState {
             item: Rc::new(Item {
                 accordion: self.clone(),
                 value: value.into(),
-                disabled: disabled || self.accordion.disabled,
+                disabled: disabled.into().or(self.accordion.disabled.prop()),
                 trigger_id: unique_id("accordion-trigger"),
                 content_id: unique_id("accordion-content"),
                 controls: crate::landmark_parts::Controls::named_target(),
@@ -218,7 +231,7 @@ impl AccordionState {
 struct Item {
     accordion: AccordionState,
     value: String,
-    disabled: bool,
+    disabled: BoolProp,
     trigger_id: String,
     content_id: String,
     controls: crate::landmark_parts::Controls,
@@ -237,9 +250,10 @@ impl AccordionItemState {
         self.item.accordion.is_open(&self.item.value)
     }
 
-    /// Whether the section's button is disabled.
+    /// Whether the section's button is disabled. Inside an effect, the
+    /// effect reruns when that changes.
     pub fn disabled(&self) -> bool {
-        self.item.disabled
+        self.item.disabled.get()
     }
 
     /// The `div` around the section's header and panel.
@@ -259,9 +273,7 @@ impl AccordionItemState {
         set_attribute(&trigger, "id", &self.item.trigger_id);
         set_attribute(&trigger, "aria-controls", &self.item.content_id);
         self.item.controls.controller(&trigger);
-        if self.item.disabled {
-            set_attribute(&trigger, "disabled", "");
-        }
+        self.item.disabled.attributes(&trigger, &[("disabled", "")]);
         let accordion = &self.item.accordion;
         accordion
             .accordion
@@ -303,7 +315,7 @@ impl AccordionItemState {
 
         let state = self.clone();
         listen(&trigger, "click", move |_| {
-            if !state.item.disabled {
+            if !state.item.disabled.get_untracked() {
                 state.item.accordion.toggle(&state.item.value);
             }
         });
@@ -351,9 +363,9 @@ impl AccordionItemState {
             "data-orientation",
             self.item.accordion.accordion.orientation.name(),
         );
-        if self.item.disabled {
-            set_attribute(&part, "data-disabled", "");
-        }
+        self.item
+            .disabled
+            .attributes(&part, &[("data-disabled", "")]);
         let state = self.clone();
         let weak = part.downgrade();
         create_effect(move || {

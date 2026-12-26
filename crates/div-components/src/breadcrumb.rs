@@ -13,6 +13,7 @@ use crate::theme::look;
 div::stylesheet!(responsive {
     [data-slot="breadcrumb-list"] { gap: 6px; list-style: none }
     @media (min-width: 640px) { [data-slot="breadcrumb-list"] { gap: 10px } }
+    [data-slot="breadcrumb-separator"] > svg { width: 14px; height: 14px }
 });
 
 /// A labeled navigation landmark for the ancestors of the current page.
@@ -40,8 +41,9 @@ pub fn BreadcrumbList(children: Vec<ViewNode>) -> ViewNode {
             ("display", "flex"),
             ("flex-wrap", "wrap"),
             ("align-items", "center"),
+            // `text-sm`: 0.875rem with line-height calc(1.25 / 0.875).
             ("font-size", "14px"),
-            ("line-height", "20px"),
+            ("line-height", "calc(1.25 / 0.875)"),
             ("overflow-wrap", "break-word"),
         ],
     );
@@ -76,7 +78,7 @@ pub fn BreadcrumbLink(#[prop(into)] href: String, children: Vec<ViewNode>) -> Vi
     let link = element("a", "breadcrumb-link", &[("text-decoration-line", "none")]);
     set_attribute(&link, "href", &href);
     crate::landmark_parts::role(&link, AccessibilityRole::Link);
-    set_transition(&link, "color");
+    set_transition(&link, crate::css::COLORS);
     StateRules::default()
         .rule(&[], |r| r.set("color", theme.muted_foreground))
         .rule(&[When::Hover], |r| r.set("color", theme.foreground))

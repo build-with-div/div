@@ -25,6 +25,7 @@ use super::command::{CommandOptions, CommandState, OnCommandSelect};
 use super::controllable::{Controllable, OnChange};
 use super::popover::{PopoverOptions, PopoverState};
 use super::roving_focus::set_attribute;
+use crate::bool_prop::{BoolProp, Disabled};
 
 /// How a [`ComboboxState`] starts.
 #[derive(Clone)]
@@ -61,6 +62,7 @@ impl Default for ComboboxOptions {
 pub struct ComboboxState {
     value: Controllable<String>,
     deselect: bool,
+    disabled: Disabled,
     popover: PopoverState,
     command: CommandState,
 }
@@ -75,6 +77,7 @@ impl ComboboxState {
         let state = Self {
             value,
             deselect: options.deselect,
+            disabled: Disabled::new(false),
             popover: PopoverState::new(options.popover),
             command: CommandState::new(options.command),
         };
@@ -123,7 +126,30 @@ impl ComboboxState {
     pub fn trigger(&self) -> Element {
         let trigger = self.popover.trigger();
         set_attribute(&trigger, "role", "combobox");
+        self.disabled.prop().attributes(&trigger, &[("disabled", "")]);
+        let state = self.clone();
+        create_effect(move || {
+            if state.is_disabled() {
+                untrack(|| {
+                    if state.is_open() {
+                        state.set_open(false);
+                    }
+                });
+            }
+        });
         trigger
+    }
+
+    /// Whether the trigger is disabled. Inside an effect, the effect reruns
+    /// when that changes.
+    pub fn is_disabled(&self) -> bool {
+        self.disabled.get()
+    }
+
+    /// Disable the trigger while `disabled` is true, for as long as the
+    /// component that calls this is there. An open list closes.
+    pub fn disable_while(&self, disabled: impl Into<BoolProp>) {
+        self.disabled.add(disabled.into());
     }
 
     /// The popover's content, to hold the command's root.
@@ -136,7 +162,7 @@ impl ComboboxState {
         &self,
         value: &str,
         keywords: &[&str],
-        disabled: bool,
+        disabled: impl Into<BoolProp>,
         on_select: Option<OnCommandSelect>,
     ) -> Element {
         let state = self.clone();

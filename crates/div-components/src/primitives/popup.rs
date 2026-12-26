@@ -618,8 +618,16 @@ impl Popup {
         } else {
             self.trigger()
         };
-        if let Some(element) = back {
-            let _ = element.focus();
+        let returned = back.is_some_and(|element| element.focus().is_ok());
+        if !returned {
+            // A trigger that was disabled meanwhile takes no focus: leave
+            // none in the closing popup.
+            let focused = self.document.focused_element().ok().flatten();
+            if let Some(focused) = focused {
+                if self.wrapper.contains(&focused).unwrap_or(false) {
+                    let _ = focused.blur();
+                }
+            }
         }
         self.closing.set(true);
         let popup = Rc::downgrade(self);

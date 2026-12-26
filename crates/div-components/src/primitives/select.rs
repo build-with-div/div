@@ -36,7 +36,7 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use div::prelude::{
-    create_effect, current_document, on_cleanup, Element, Event, Signal, WeakElement,
+    create_effect, current_document, on_cleanup, untrack, Element, Event, Signal, WeakElement,
 };
 
 use super::collection::sort_in_tree_order;
@@ -173,7 +173,7 @@ impl SelectState {
     }
 
     /// Take no input while `disabled` is true, or the option is, for as long
-    /// as the component that calls this is there. An open list stays open.
+    /// as the component that calls this is there. An open list closes.
     pub fn disable_while(&self, disabled: impl Into<BoolProp>) {
         self.select.disabled.add(disabled.into());
     }
@@ -206,6 +206,16 @@ impl SelectState {
                 } else {
                     let _ = trigger.remove_attribute("data-placeholder");
                 }
+            }
+        });
+        let state = self.clone();
+        create_effect(move || {
+            if state.is_disabled() {
+                untrack(|| {
+                    if state.is_open() {
+                        state.set_open(false);
+                    }
+                });
             }
         });
         let state = self.clone();
@@ -478,6 +488,10 @@ impl SelectState {
     /// select (say, a theme switch that rebuilds the view) leaves nothing
     /// open.
     fn choose(&self, value: String) {
+        // Disabled while the list was still closing.
+        if self.select.disabled.get_untracked() {
+            return;
+        }
         self.set_open(false);
         self.set_value(Some(value));
     }
