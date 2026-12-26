@@ -5083,3 +5083,18 @@ used_by = [
     "tools/qualification/capture_content_sized_items_oracle.py",
     "tools/qualification/capture_grid_ratio_oracle.py",
 ]
+
+[[fact]]
+id = "F0035"
+kind = "observed"
+subject = "Frame delays and repetitions of animated GIFs in the pinned Chrome 147"
+facts = [
+    "a GIF frame whose delay is 0 or 1 hundredths of a second is shown for 100 ms; a delay of 2 hundredths or more is shown as written (recorded for 0, 1, 2, 3, 4, 5, 6, 8, 10, 11 and 15 hundredths: `delays`)",
+    "a GIF without a NETSCAPE loop extension plays once, and one whose loop extension asks for n repetitions plays n + 1 times (recorded for no extension and for 1, 2 and 4 repetitions: `plays`); a loop count of 0, for ever, is not part of the recording",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 on Linux (tools/qualification/capture_animated_image_oracle.py), in tests/fidelity/fixtures/animated-image-v1/chromium-linux.json."
+used_by = [
+    "crates/div-paint/src/image_decoding.rs",
+    "tests/fidelity/fixtures/animated-image-v1",
+    "tools/qualification/capture_animated_image_oracle.py",
+]
