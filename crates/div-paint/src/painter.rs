@@ -9200,7 +9200,7 @@ fn collect_shared_column_decorations<'a>(
             || style.display.is_flex()
             || (style.display.is_grid() && !positioned_grid)
             || style.display.is_inline_level()
-            || style.display.is_table_internal()
+            || style.display.is_table_part()
             || style.display.is_table_wrapper()
         {
             return;
@@ -9867,7 +9867,7 @@ fn fragment_has_positioned_table_internal_descendant(fragment: &Fragment, doc: &
                 | div_style::Position::Relative
                 | div_style::Position::Sticky
         );
-        (!is_formatting_helper(child) && positioned && style.display.is_table_internal())
+        (!is_formatting_helper(child) && positioned && style.display.is_table_part())
             || fragment_has_positioned_table_internal_descendant(child, doc)
     })
 }
@@ -10535,7 +10535,7 @@ fn collect_fragmented_positioned_phase<'a>(
             || style.display.is_inline_level()
             || fragment.is_inline_box_fragment
             || has_inline_ancestor(doc, fragment.node_id)
-            || style.display.is_table_internal()
+            || style.display.is_table_part()
             || style.display.is_table_wrapper()
             || ((style.display.is_flex() || style.display.is_grid())
                 && style.position == div_style::Position::Static)
@@ -13560,7 +13560,7 @@ fn sliced_physical_border_widths(
     let layout_owns_used_border = fragment.ignore_border_radius
         || fragment.paint_border_after_children
         || !fragment.collapsed_border_segments.is_empty()
-        || style.display.is_table_internal()
+        || style.display.is_table_part()
         || style.display.is_table_wrapper();
     let (mut top, mut right, mut bottom, mut left) = if layout_owns_used_border {
         // Table conflict resolution and logical-axis projection can replace
