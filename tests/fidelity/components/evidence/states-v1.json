@@ -3,7 +3,7 @@
   "measured_on": "2026-12-25",
   "complete": true,
   "repository": {
-    "commit": "7b6975e9155d5af3c1026da17ea6a40c23cc2ecd",
+    "commit": "4a718d5d671c32605d12be9d4bf7cb54d4563220",
     "dirty_paths": []
   },
   "chromium": {
@@ -15,12 +15,12 @@
     ]
   },
   "reference": {
-    "states_sha256": "1996d24485da2acde3b689cd6c9a67a1be501850a8ce95dacb64568e46ba8430",
+    "states_sha256": "e2dead9f9320c40eb91be959119110560103d20302b8910eaf4b776cd21ece59",
     "manifest_sha256": "3ff55295098d22fb47ca01f0d5d04f86d85c64561bc2e366475ed9e9a14d0bb9",
     "popup_provenance_sha256": "0939ab66bcc9b339e25cd3cccac502a3ee74483cccb7f825fe27fa19cab2128f"
   },
   "openui": {
-    "renderer_sha256": "06030d5ae0961108e506f475808fb54903291ffbac8d657e7afba1d9ddeccb33",
+    "renderer_sha256": "25eb80d43feb3b4192001282696aaf7c232f39571bf54f0d6badd92d7ac794f8",
     "raster_configuration": "chromium-linux-lcd"
   },
   "profiles": [
@@ -3605,9 +3605,9 @@
       "page": "popup",
       "theme": "light",
       "profile": "legacy-800x600@1",
-      "chromium_rgba_sha256": "a705f47128c3940cf3c4f0185192c37bd4f0a77a2831e70d8507f52df1755641",
+      "chromium_rgba_sha256": "c8f540586d631f12112fb997fbab6e9e8331d0282e177cef5704c155743c3833",
       "openui_rgba_sha256": "0812f051ec33d21a770aaba31a197dcdc4e132d1e7f281777c16f00f3eb8f9dd",
-      "mismatched_pixels": 13206,
+      "mismatched_pixels": 12250,
       "status": "different",
       "diff_bbox": [
         134,
@@ -3616,18 +3616,18 @@
         394
       ],
       "max_channel_delta": 93,
-      "outside_text_pixels": 9908
+      "outside_text_pixels": 8952
     },
     {
-      "picture": "popup-dialog-open-focus-visible",
+      "picture": "popup-dialog-open-focus-visible-save",
       "state": "focus-visible",
       "component": "dialog",
       "fixture": "popup-dialog-open",
       "page": "popup",
       "theme": "light",
       "profile": "legacy-800x600@1",
-      "chromium_rgba_sha256": "c8f540586d631f12112fb997fbab6e9e8331d0282e177cef5704c155743c3833",
-      "openui_rgba_sha256": "0812f051ec33d21a770aaba31a197dcdc4e132d1e7f281777c16f00f3eb8f9dd",
+      "chromium_rgba_sha256": "8d63f2ec333dbeb3635da7c3c74a5bd722abfa0356bfe68441220cc1be93ee40",
+      "openui_rgba_sha256": "d22c96c6d5002ee33f275a52a7e1775b69952820261de9707793ee4f088fe59d",
       "mismatched_pixels": 12250,
       "status": "different",
       "diff_bbox": [
@@ -3648,9 +3648,9 @@
       "page": "popup",
       "theme": "dark",
       "profile": "legacy-800x600@1",
-      "chromium_rgba_sha256": "f110e07ff5f54349d9094a0382ea74167f7d938a9a28464f848b3e1dbdc53009",
+      "chromium_rgba_sha256": "c274f51a9c248fb0393d47dac475d656a439969802b05cd4908919f17441b485",
       "openui_rgba_sha256": "802a7e4e87d9a112d07e16de686003c88570f04870f47a27f73a1797805a9da3",
-      "mismatched_pixels": 9359,
+      "mismatched_pixels": 8610,
       "status": "different",
       "diff_bbox": [
         134,
@@ -3659,18 +3659,18 @@
         394
       ],
       "max_channel_delta": 97,
-      "outside_text_pixels": 6070
+      "outside_text_pixels": 5321
     },
     {
-      "picture": "popup-dialog-open-focus-visible",
+      "picture": "popup-dialog-open-focus-visible-save",
       "state": "focus-visible",
       "component": "dialog",
       "fixture": "popup-dialog-open",
       "page": "popup",
       "theme": "dark",
       "profile": "legacy-800x600@1",
-      "chromium_rgba_sha256": "c274f51a9c248fb0393d47dac475d656a439969802b05cd4908919f17441b485",
-      "openui_rgba_sha256": "802a7e4e87d9a112d07e16de686003c88570f04870f47a27f73a1797805a9da3",
+      "chromium_rgba_sha256": "4f3038a742ea7f973ae4875e8858bc2360226a1cf6f239c3538daef968bdcbb7",
+      "openui_rgba_sha256": "a89c53373c241386429103e30670445e4920888c5534c4c770bcc8d736757185",
       "mismatched_pixels": 8610,
       "status": "different",
       "diff_bbox": [
@@ -7271,9 +7271,9 @@
       "page": "popup",
       "theme": "light",
       "profile": "mobile-375x667@2",
-      "chromium_rgba_sha256": "8102de1b920b22845dd2cb8ebbf427dbd1510b6a508f67d93fd1aeea7e5b4ff0",
+      "chromium_rgba_sha256": "796dcad927ce6f841a6c71878685d3a0d7c0661d3b69a3ab2d6d6e48bd13bbac",
       "openui_rgba_sha256": "6f963cf893af3caa247e0adcf2f49cca2dd9910b86e645ef343595cf972e4c7a",
-      "mismatched_pixels": 45247,
+      "mismatched_pixels": 34730,
       "status": "different",
       "diff_bbox": [
         12,
@@ -7282,18 +7282,18 @@
         899
       ],
       "max_channel_delta": 125,
-      "outside_text_pixels": 37732
+      "outside_text_pixels": 27215
     },
     {
-      "picture": "popup-dialog-open-focus-visible",
+      "picture": "popup-dialog-open-focus-visible-save",
       "state": "focus-visible",
       "component": "dialog",
       "fixture": "popup-dialog-open",
       "page": "popup",
       "theme": "light",
       "profile": "mobile-375x667@2",
-      "chromium_rgba_sha256": "796dcad927ce6f841a6c71878685d3a0d7c0661d3b69a3ab2d6d6e48bd13bbac",
-      "openui_rgba_sha256": "6f963cf893af3caa247e0adcf2f49cca2dd9910b86e645ef343595cf972e4c7a",
+      "chromium_rgba_sha256": "fd78eb660b4045db775352a3a2859620e9a13f9c74d703b2ae5f21e70d7fd292",
+      "openui_rgba_sha256": "c48dc98d344b40a7924e74d3bfa6a78f6fc2afb5f14f3c4083ec9aa324040d52",
       "mismatched_pixels": 34730,
       "status": "different",
       "diff_bbox": [
@@ -7314,9 +7314,9 @@
       "page": "popup",
       "theme": "dark",
       "profile": "mobile-375x667@2",
-      "chromium_rgba_sha256": "f5ea4d37f830d7f73f0498726e69f91861b663bb8059ea561f3f982f9accc099",
+      "chromium_rgba_sha256": "00e6900694a32814cf3a6de484af3339d989412ae90d1b666698fc2d4b8e5cd5",
       "openui_rgba_sha256": "a59eced424cbd80dd24332cbdf0eb277c393564b1992eee4f40bbea08cef1096",
-      "mismatched_pixels": 30947,
+      "mismatched_pixels": 22986,
       "status": "different",
       "diff_bbox": [
         12,
@@ -7325,18 +7325,18 @@
         899
       ],
       "max_channel_delta": 123,
-      "outside_text_pixels": 23691
+      "outside_text_pixels": 15730
     },
     {
-      "picture": "popup-dialog-open-focus-visible",
+      "picture": "popup-dialog-open-focus-visible-save",
       "state": "focus-visible",
       "component": "dialog",
       "fixture": "popup-dialog-open",
       "page": "popup",
       "theme": "dark",
       "profile": "mobile-375x667@2",
-      "chromium_rgba_sha256": "00e6900694a32814cf3a6de484af3339d989412ae90d1b666698fc2d4b8e5cd5",
-      "openui_rgba_sha256": "a59eced424cbd80dd24332cbdf0eb277c393564b1992eee4f40bbea08cef1096",
+      "chromium_rgba_sha256": "ed8e2bfe3350c4bae431d42498119d09ffce70683d1eee80e238aa0c5bbb4837",
+      "openui_rgba_sha256": "109451f70ee540fb6600b7fb9c17853ea5a102865b52ae32b1de9b1956f2ad80",
       "mismatched_pixels": 22986,
       "status": "different",
       "diff_bbox": [
@@ -10969,9 +10969,9 @@
       "page": "popup",
       "theme": "light",
       "profile": "desktop-1280x720@1.25",
-      "chromium_rgba_sha256": "e902ba51b9b4d96afcc0923a9be36b4ccce956cc56eabde44ee1fe427b5249db",
+      "chromium_rgba_sha256": "b544d2cd425b4136004156c43dcdfc8d0209459af85b787d89d88d487cc1b26f",
       "openui_rgba_sha256": "b367c3bb313e0c1257be702b8c3737b0f687a515abb6c5b6ebc2af2fdd068823",
-      "mismatched_pixels": 20479,
+      "mismatched_pixels": 18944,
       "status": "different",
       "diff_bbox": [
         466,
@@ -10980,18 +10980,18 @@
         569
       ],
       "max_channel_delta": 245,
-      "outside_text_pixels": 15276
+      "outside_text_pixels": 13741
     },
     {
-      "picture": "popup-dialog-open-focus-visible",
+      "picture": "popup-dialog-open-focus-visible-save",
       "state": "focus-visible",
       "component": "dialog",
       "fixture": "popup-dialog-open",
       "page": "popup",
       "theme": "light",
       "profile": "desktop-1280x720@1.25",
-      "chromium_rgba_sha256": "b544d2cd425b4136004156c43dcdfc8d0209459af85b787d89d88d487cc1b26f",
-      "openui_rgba_sha256": "b367c3bb313e0c1257be702b8c3737b0f687a515abb6c5b6ebc2af2fdd068823",
+      "chromium_rgba_sha256": "f7bda3f25036dfea760db05b9cf4c6f6a89e19dc27cbb2264ec08c770d8e3e38",
+      "openui_rgba_sha256": "fc3305e7a3cff0b63b8262c2ad4a80bb37662df0eb5f4ddab4e56bb4e0a96907",
       "mismatched_pixels": 18944,
       "status": "different",
       "diff_bbox": [
@@ -11012,9 +11012,9 @@
       "page": "popup",
       "theme": "dark",
       "profile": "desktop-1280x720@1.25",
-      "chromium_rgba_sha256": "a352b4091e6edbcdab6b41f2392f08f97946daad638f6da24c629e112399e3e7",
+      "chromium_rgba_sha256": "6e2cb6dbf0ee429f1e7300f6fd4722cd3dd7df24e7a92b8f756765a638bb9925",
       "openui_rgba_sha256": "92db45963da57bc2dd98b5acb7c3e6b339793efac15e1cff674fddca409b6033",
-      "mismatched_pixels": 13799,
+      "mismatched_pixels": 12524,
       "status": "different",
       "diff_bbox": [
         466,
@@ -11023,18 +11023,18 @@
         569
       ],
       "max_channel_delta": 230,
-      "outside_text_pixels": 8700
+      "outside_text_pixels": 7425
     },
     {
-      "picture": "popup-dialog-open-focus-visible",
+      "picture": "popup-dialog-open-focus-visible-save",
       "state": "focus-visible",
       "component": "dialog",
       "fixture": "popup-dialog-open",
       "page": "popup",
       "theme": "dark",
       "profile": "desktop-1280x720@1.25",
-      "chromium_rgba_sha256": "6e2cb6dbf0ee429f1e7300f6fd4722cd3dd7df24e7a92b8f756765a638bb9925",
-      "openui_rgba_sha256": "92db45963da57bc2dd98b5acb7c3e6b339793efac15e1cff674fddca409b6033",
+      "chromium_rgba_sha256": "cf3b16a189542c5645cad42755d2ff7bc8b27c4b7bd1526499f8742ed857efbf",
+      "openui_rgba_sha256": "d69e10eee2c209840e51f7569208e8b7a1d79a32e08221c04d103e0bcebd8752",
       "mismatched_pixels": 12524,
       "status": "different",
       "diff_bbox": [
@@ -14651,9 +14651,9 @@
       "page": "popup",
       "theme": "light",
       "profile": "desktop-1920x1080@1.5",
-      "chromium_rgba_sha256": "269fd9bf8c2319228f7b0f905a2aa713418a173b3fcc9eb196e24fb5c96b1597",
+      "chromium_rgba_sha256": "fd3f0904de22f3e8939a3610570bb17928002ebfb0ed7fab8eb74a9b9d10e82a",
       "openui_rgba_sha256": "da87a1817b55901478650b104e810d94a823824dc010bdcaae845fae9395fe82",
-      "mismatched_pixels": 27363,
+      "mismatched_pixels": 25311,
       "status": "different",
       "diff_bbox": [
         1041,
@@ -14662,18 +14662,18 @@
         950
       ],
       "max_channel_delta": 112,
-      "outside_text_pixels": 21636
+      "outside_text_pixels": 19584
     },
     {
-      "picture": "popup-dialog-open-focus-visible",
+      "picture": "popup-dialog-open-focus-visible-save",
       "state": "focus-visible",
       "component": "dialog",
       "fixture": "popup-dialog-open",
       "page": "popup",
       "theme": "light",
       "profile": "desktop-1920x1080@1.5",
-      "chromium_rgba_sha256": "fd3f0904de22f3e8939a3610570bb17928002ebfb0ed7fab8eb74a9b9d10e82a",
-      "openui_rgba_sha256": "da87a1817b55901478650b104e810d94a823824dc010bdcaae845fae9395fe82",
+      "chromium_rgba_sha256": "54317b9737938a75c46221934b1c32ab54ddf2308dd5adbc974ca80c5977fc16",
+      "openui_rgba_sha256": "2208a5179b8ce3a15333f2873e558b7534dd27873d206b908ab14943af6d2b24",
       "mismatched_pixels": 25311,
       "status": "different",
       "diff_bbox": [
@@ -14694,9 +14694,9 @@
       "page": "popup",
       "theme": "dark",
       "profile": "desktop-1920x1080@1.5",
-      "chromium_rgba_sha256": "532562cebf23a6bfd9719650fdf605614de900575d26f5d40345dcf326c80466",
+      "chromium_rgba_sha256": "9e328276be91546803d0f0a29978af97af0c85b4d7d254e0a845ec527007baa5",
       "openui_rgba_sha256": "298a49235e930cd52efc37c39b25563d017df5b4aa895ee6b57ebdecb641a498",
-      "mismatched_pixels": 18861,
+      "mismatched_pixels": 17124,
       "status": "different",
       "diff_bbox": [
         1041,
@@ -14705,18 +14705,18 @@
         950
       ],
       "max_channel_delta": 103,
-      "outside_text_pixels": 13260
+      "outside_text_pixels": 11523
     },
     {
-      "picture": "popup-dialog-open-focus-visible",
+      "picture": "popup-dialog-open-focus-visible-save",
       "state": "focus-visible",
       "component": "dialog",
       "fixture": "popup-dialog-open",
       "page": "popup",
       "theme": "dark",
       "profile": "desktop-1920x1080@1.5",
-      "chromium_rgba_sha256": "9e328276be91546803d0f0a29978af97af0c85b4d7d254e0a845ec527007baa5",
-      "openui_rgba_sha256": "298a49235e930cd52efc37c39b25563d017df5b4aa895ee6b57ebdecb641a498",
+      "chromium_rgba_sha256": "7f45f09e4fe2476647242f2ec1d6dc771b9d130003513d1b5cf1a15748a53490",
+      "openui_rgba_sha256": "b5fa4b2d1fc49b8438b8b4f366478b4402a9010ecf905da36bc54ff555800b4d",
       "mismatched_pixels": 17124,
       "status": "different",
       "diff_bbox": [

@@ -3,7 +3,7 @@
   "measured_on": "2026-12-25",
   "complete": true,
   "repository": {
-    "commit": "7b6975e9155d5af3c1026da17ea6a40c23cc2ecd",
+    "commit": "4a718d5d671c32605d12be9d4bf7cb54d4563220",
     "dirty_paths": []
   },
   "chromium": {
@@ -16,7 +16,7 @@
     "package_lock_sha256": "1f1b02a57485f88c7ae80b17c0f7ca22c79f40f2dcb3474d4013ca81857cc906"
   },
   "openui": {
-    "renderer_sha256": "06030d5ae0961108e506f475808fb54903291ffbac8d657e7afba1d9ddeccb33",
+    "renderer_sha256": "25eb80d43feb3b4192001282696aaf7c232f39571bf54f0d6badd92d7ac794f8",
     "raster_configuration": "chromium-linux-lcd"
   },
   "profiles": [
