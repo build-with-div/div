@@ -19,6 +19,7 @@ pub enum HostEditKind {
 #[derive(Default, Debug)]
 pub(crate) struct HostHistory {
     pending: Option<Vec<Mutation>>,
+    composition: Option<HostComposition>,
     undo: Vec<Transaction>,
     redo: Vec<Transaction>,
     parked: HashSet<NodeHandle>,
@@ -52,6 +53,16 @@ struct Transaction {
     before: PageSelection,
     after: PageSelection,
     kind: HostEditKind,
+    mutations: Vec<Mutation>,
+}
+
+#[derive(Debug)]
+struct HostComposition {
+    host: NodeHandle,
+    original: PageSelection,
+    first_preview: Option<PageSelection>,
+    preview: Option<PageSelection>,
+    text: String,
     mutations: Vec<Mutation>,
 }
 
@@ -414,6 +425,22 @@ impl Engine {
                 }
             }
         }
+        if let Some(composition) = &history.composition {
+            for mutation in &composition.mutations {
+                if let Mutation::Place {
+                    node,
+                    before,
+                    after,
+                } = *mutation
+                {
+                    referenced.insert(node);
+                    for position in before.into_iter().chain(after) {
+                        referenced.insert(position.parent);
+                        referenced.extend(position.next);
+                    }
+                }
+            }
+        }
         let mut released = Vec::new();
         history.parked.retain(|node| {
             if referenced.contains(node) {
@@ -427,6 +454,140 @@ impl Engine {
                 self.remove(node)?;
             }
         }
+        Ok(())
+    }
+}
+
+impl Engine {
+    /// Begin a preview without adding any history entry.
+    pub fn begin_host_composition(&mut self, host: NodeHandle) -> Result<(), EngineError> {
+        let original = self.host_history_selection(host)?;
+        let history = &mut self.page_selection.host_history;
+        history.join = false;
+        history.composition = Some(HostComposition {
+            host,
+            original,
+            first_preview: None,
+            preview: None,
+            text: String::new(),
+            mutations: Vec::new(),
+        });
+        Ok(())
+    }
+
+    /// The current preview, if this host owns the active composition.
+    pub fn host_composition_text(&self, host: NodeHandle) -> Option<&str> {
+        self.page_selection
+            .host_history
+            .composition
+            .as_ref()
+            .filter(|c| c.host == host)
+            .map(|composition| composition.text.as_str())
+    }
+
+    /// Select the old preview so that events see the range the update replaces.
+    pub fn select_host_composition(&mut self, host: NodeHandle) -> Result<(), EngineError> {
+        if let Some(composition) = self
+            .page_selection
+            .host_history
+            .composition
+            .as_ref()
+            .filter(|c| c.host == host)
+        {
+            let selection = composition.preview.unwrap_or(composition.original);
+            self.restore_host_history_selection(host, selection)?;
+        }
+        Ok(())
+    }
+
+    /// Replace the selected preview and leave a caret at its end.
+    pub fn update_host_composition(
+        &mut self,
+        host: NodeHandle,
+        text: &str,
+    ) -> Result<bool, EngineError> {
+        self.select_host_composition(host)?;
+        let before = self.host_history_selection(host)?;
+        if before.is_collapsed() && text.is_empty() {
+            return Ok(false);
+        }
+        self.page_selection.host_history.pending = Some(Vec::new());
+        let result = self.change_editing_host(host, text, None);
+        let mutations = self
+            .page_selection
+            .host_history
+            .pending
+            .take()
+            .unwrap_or_default();
+        let after = self.host_history_selection(host)?;
+        let mut anchor = after.focus;
+        if !text.is_empty() && self.is_editing_text(anchor.node) {
+            let value = self.text_data(anchor.node)?;
+            let length = if text == " " && value[..anchor.offset].ends_with('\u{a0}') {
+                '\u{a0}'.len_utf8()
+            } else {
+                text.len()
+            };
+            anchor.offset = anchor.offset.saturating_sub(length);
+        }
+        if let Some(composition) = &mut self.page_selection.host_history.composition {
+            let preview = PageSelection {
+                anchor,
+                focus: after.focus,
+            };
+            composition.preview = Some(preview);
+            composition.first_preview.get_or_insert(preview);
+            composition.text = text.to_owned();
+            composition.mutations.extend(mutations);
+        }
+        result
+    }
+
+    /// Commit a composition as one history step, or roll back all its previews.
+    pub fn finish_host_composition(
+        &mut self,
+        host: NodeHandle,
+        commit: bool,
+    ) -> Result<(), EngineError> {
+        if self.host_composition_text(host).is_none() {
+            return Ok(());
+        }
+        let composition = self
+            .page_selection
+            .host_history
+            .composition
+            .take()
+            .expect("active host composition");
+        if commit {
+            if !composition.mutations.is_empty() {
+                let after = self.host_history_selection(host)?;
+                let history = &mut self.page_selection.host_history;
+                history.redo.retain(|transaction| transaction.host != host);
+                history.undo.push(Transaction {
+                    host,
+                    before: composition.first_preview.unwrap_or(composition.original),
+                    after,
+                    kind: HostEditKind::Other,
+                    mutations: composition.mutations,
+                });
+                if history.undo.len() > 100 {
+                    history.undo.remove(0);
+                }
+            }
+        } else {
+            for mutation in composition.mutations.iter().rev() {
+                self.replay_host_mutation(mutation, false)?;
+            }
+            if self.is_connected(host).unwrap_or(false) {
+                if self.focused().is_some_and(|target| {
+                    self.editing_host_for_typing(target).ok().flatten() == Some(host)
+                }) {
+                    self.restore_host_history_selection(host, composition.original)?;
+                    self.reveal_editing_caret()?;
+                }
+            }
+        }
+        self.collect_host_history_nodes()?;
         Ok(())
     }
 }

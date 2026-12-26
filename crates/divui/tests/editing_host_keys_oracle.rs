@@ -127,14 +127,9 @@ fn press(document: &Document, chord: &str) {
     }
 }
 
-// Stop a case at its first unsupported operation so follow-on steps don't
-// replay against a different tree. A later typed key may depend on that edit.
-const GAPS: &[(&str, &str, &str)] = &[("ime", "compose", "editing-host-composition")];
-
 #[test]
 fn editing_host_keys_match_chromium() {
     let fixture: Value = serde_json::from_str(ORACLE).unwrap();
-    let mut stopped = Vec::new();
     for (name, case) in fixture["cases"].as_object().unwrap() {
         let document = Document::new(800, 600).unwrap();
         document.set_style_preset(StylePreset::BROWSER).unwrap();
@@ -156,7 +151,16 @@ fn editing_host_keys_match_chromium() {
             .unwrap();
         let events = Rc::new(RefCell::new(Vec::new()));
         let prevent: Rc<RefCell<Option<String>>> = Rc::default();
-        for event_type in ["beforeinput", "input", "copy", "cut", "paste"] {
+        for event_type in [
+            "beforeinput",
+            "input",
+            "copy",
+            "cut",
+            "paste",
+            "compositionstart",
+            "compositionupdate",
+            "compositionend",
+        ] {
             let (host, document, events, prevent) = (
                 host.clone(),
                 document.clone(),
@@ -169,7 +173,7 @@ fn editing_host_keys_match_chromium() {
                     event.prevent_default();
                 }
                 events.borrow_mut().push(json!({
-                    "type": event_type, "inputType": input.map(|i| i.input_type().as_str()), "data": input.and_then(|i| i.data()),
+                    "type": event_type, "inputType": input.map(|i| i.input_type().as_str()), "data": if event_type.starts_with("composition") { Some(event.key_text.as_str()) } else { input.and_then(|i| i.data()) },
                     "clipboard": event.data_transfer().map(|data| data.get_data("text/plain")), "composing": input.is_some_and(|i| i.is_composing()), "cancelable": event.cancelable(),
                     "prevented": event.default_prevented(), "html": html(&host),
                     "selection": selection(&document, &host),
@@ -189,13 +193,6 @@ fn editing_host_keys_match_chromium() {
             } else {
                 action_type
             };
-            if let Some(gap) = GAPS
-                .iter()
-                .find(|(case, at, _)| *case == name && *at == key)
-            {
-                stopped.push(*gap);
-                break;
-            }
             match action_type {
                 "select" => {
                     let (a, i) = decode(&host, &action[1], &action[2]);
@@ -220,6 +217,18 @@ fn editing_host_keys_match_chromium() {
                 "clipboard" => document
                     .set_clipboard_text(action[1].as_str().unwrap())
                     .unwrap(),
+                "compose" => {
+                    if index == 0 || case["steps"][index - 1]["action"][0] != "compose" {
+                        document.dispatch_composition_start().unwrap();
+                    }
+                    document
+                        .dispatch_composition_update(action[1].as_str().unwrap())
+                        .unwrap();
+                }
+                "commit" => document
+                    .dispatch_composition_end(action[1].as_str().unwrap())
+                    .unwrap(),
+                "empty-composition" => document.dispatch_composition_end("").unwrap(),
                 "key" => press(&document, key),
                 _ => panic!("unexpected operation {action:?}"),
             }
@@ -243,8 +252,40 @@ fn editing_host_keys_match_chromium() {
             assert_eq!(got, step["events"], "events: {label}");
         }
     }
-    stopped.sort();
-    let mut expected = GAPS.to_vec();
-    expected.sort();
-    assert_eq!(stopped, expected);
+}
+
+#[test]
+fn native_composition_cancel_restores_the_original_range_and_tree() {
+    let document = Document::new(800, 600).unwrap();
+    let host = Element::create(&document, "div").unwrap();
+    host.set_attribute("contenteditable", "true").unwrap();
+    let first = Element::create(&document, "b").unwrap();
+    let second = Element::create(&document, "i").unwrap();
+    first.append_text_node("abc").unwrap();
+    second.append_text_node("def").unwrap();
+    host.append_child(&first).unwrap();
+    host.append_child(&second).unwrap();
+    document.body().append_child(&host).unwrap();
+    host.focus().unwrap();
+    document.begin_frame(0.0).unwrap();
+    document
+        .selection()
+        .set_base_and_extent(
+            first.child_nodes().unwrap().remove(0),
+            1,
+            second.child_nodes().unwrap().remove(0),
+            3,
+        )
+        .unwrap();
+    let original_html = html(&host);
+    let original_selection = selection(&document, &host);
+    document.dispatch_composition_start().unwrap();
+    document.dispatch_composition_update("n").unwrap();
+    document.dispatch_composition_update("に").unwrap();
+    assert_ne!(html(&host), original_html);
+    document.dispatch_composition_cancel().unwrap();
+    assert_eq!(html(&host), original_html);
+    assert_eq!(selection(&document, &host), original_selection);
+    press(&document, "Control+z");
+    assert_eq!(html(&host), original_html);
 }

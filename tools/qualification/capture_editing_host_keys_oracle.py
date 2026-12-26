@@ -141,6 +141,21 @@ CASES['history-programmatic-same-text'] = ('true', 'abc', [
     ['key', 'Control+z'], ['key', 'Control+Shift+z'],
 ])
 
+CASES['ime-empty-commit'] = ('true', 'abc', [
+    ['select', [0], 1, [0], 2], ['compose', 'n'], ['empty-composition'],
+])
+CASES['ime-empty-commit-caret'] = ('plaintext-only', 'abc', [
+    ['select', [0], 1], ['compose', 'n'], ['empty-composition'],
+])
+CASES['ime-history'] = ('true', 'abcdef', [
+    ['select', [0], 1, [0], 4], ['compose', 'xy'], ['commit', 'Z'],
+    ['key', 'Control+z'], ['key', 'Control+Shift+z'],
+])
+CASES['ime-inline'] = ('true', '<span>abc</span><b>def</b>', [
+    ['select', [0, 0], 1, [1, 0], 2], ['prevent', 'insertCompositionText'],
+    ['compose', 'n'], ['compose', 'に'], ['commit', '日本'], ['key', 'Control+z'],
+])
+
 SETUP = r"""(mode, markup, recordCopy) => {
   const host = document.createElement('div');
   host.contentEditable = mode;
@@ -216,6 +231,10 @@ def capture(browser):
                     end = len(text.encode('utf-16-le')) // 2
                     browser.call('Input.imeSetComposition', {
                         'text': text, 'selectionStart': end, 'selectionEnd': end,
+                    })
+                elif kind == 'empty-composition':
+                    browser.call('Input.imeSetComposition', {
+                        'text': '', 'selectionStart': 0, 'selectionEnd': 0,
                     })
                 elif kind == 'commit':
                     browser.call('Input.insertText', {'text': args[0]})

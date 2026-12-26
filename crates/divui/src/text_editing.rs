@@ -255,17 +255,30 @@ impl Document {
         self.after_edit(target, input_type, data.as_deref(), false)
     }
 
-    /// Begin an IME edit on the focused, enabled text control. A focus change
+    /// Begin an IME edit on the focused text control or editing host. A focus change
     /// commits the edit; later updates cannot move it to a different control.
     /// Listeners see the edit but can't cancel it, as in Chromium.
     pub fn dispatch_composition_start(&self) -> Result<(), Error> {
         self.dispatch_composition_cancel()?;
-        let Some(target) = self.editing_target()? else {
+        let host = self.focused_editing_host()?;
+        let Some(target) = host.or(self.editing_target()?) else {
             return Ok(());
         };
         let generation = self.inner.composition_generation.get().wrapping_add(1);
         self.inner.composition_generation.set(generation);
         self.inner.composition_target.set(Some(target));
+        if host.is_some() {
+            let replaced = self.with_engine_mut(|engine| {
+                let replaced = engine.editing_host_selection_text(target, false)?;
+                engine.begin_host_composition(target)?;
+                Ok(replaced.unwrap_or_default())
+            })?;
+            let _step = self.composition_step(CompositionStep::Starting);
+            return self.dispatch_to(
+                target,
+                &Event::editing_host_composition("compositionstart", &replaced),
+            );
+        }
         let replaced = self.selected_text(target)?.unwrap_or_default();
         let _step = self.composition_step(CompositionStep::Starting);
         self.dispatch_to(target, &Event::composition("compositionstart", &replaced))
@@ -303,6 +316,9 @@ impl Document {
         let Some(target) = self.active_composition_target()? else {
             return Ok(());
         };
+        if self.host_composition_text(target)?.is_some() {
+            return self.update_editing_host_composition(target, text, false);
+        }
         let generation = self.inner.composition_generation.get();
         let input_type = InputType::InsertCompositionText;
         {
@@ -344,6 +360,9 @@ impl Document {
         let Some(target) = self.active_composition_target()? else {
             return Ok(());
         };
+        if self.host_composition_text(target)?.is_some() {
+            return self.update_editing_host_composition(target, text, true);
+        }
         let generation = self.inner.composition_generation.get();
         let input_type = InputType::InsertCompositionText;
         let start = self.composition_start(target)?;
@@ -389,6 +408,83 @@ impl Document {
         Ok(())
     }
 
+    fn host_composition_text(&self, target: NodeHandle) -> Result<Option<String>, Error> {
+        self.with_engine(|engine| engine.host_composition_text(target).map(str::to_owned))
+    }
+
+    fn update_editing_host_composition(
+        &self,
+        target: NodeHandle,
+        text: &str,
+        commit: bool,
+    ) -> Result<(), Error> {
+        let generation = self.inner.composition_generation.get();
+        let preview = self.host_composition_text(target)?.unwrap_or_default();
+        let still_active = || -> Result<bool, Error> {
+            Ok(self.inner.composition_generation.get() == generation
+                && self.inner.composition_target.get() == Some(target)
+                && self.focused_editing_host()? == Some(target))
+        };
+        let input = |name, data| {
+            Event::input(
+                name,
+                0,
+                data,
+                Modifiers::NONE,
+                InputType::InsertCompositionText,
+                data,
+                true,
+            )
+        };
+        {
+            let _step = self.composition_step(if commit {
+                CompositionStep::Committing
+            } else {
+                CompositionStep::Updating
+            });
+            self.with_engine_mut(|engine| engine.select_host_composition(target))?;
+            self.dispatch_to(
+                target,
+                &Event::editing_host_composition("compositionupdate", text),
+            )?;
+            if !still_active()? {
+                return Ok(());
+            }
+            self.dispatch_to(target, &input("beforeinput", Some(text)))?;
+            if !still_active()? {
+                return Ok(());
+            }
+        }
+        let changed =
+            self.with_engine_mut(|engine| engine.update_host_composition(target, text))?;
+        if commit {
+            self.with_engine_mut(|engine| engine.finish_host_composition(target, true))?;
+            self.inner.composition_target.set(None);
+        }
+        if changed {
+            let plain = self.with_engine(|engine| engine.editing_host_is_plaintext(target))??;
+            let data = if !text.is_empty() {
+                Some(text)
+            } else if !plain && !preview.is_empty() {
+                Some(preview.as_str())
+            } else {
+                None
+            };
+            let _step = self.composition_step(CompositionStep::Updated);
+            self.dispatch_to(target, &input("input", data))?;
+        }
+        if commit
+            && self.target_is_live(target)?
+            && self.inner.composition_generation.get() == generation
+        {
+            self.dispatch_to(
+                target,
+                &Event::editing_host_composition("compositionend", text),
+            )?;
+        }
+        Ok(())
+    }
+
     /// Where the composition's text begins, or the selection before a preview.
     fn composition_start(&self, target: NodeHandle) -> Result<usize, Error> {
         Ok(self.with_engine(|engine| {
@@ -424,6 +520,22 @@ impl Document {
             (step, generation) if generation == self.inner.composition_generation.get() => step,
             _ => CompositionStep::Idle,
         };
+        if let Some(preview) = self.host_composition_text(target)? {
+            return match step {
+                CompositionStep::Idle if !preview.is_empty() => {
+                    self.dispatch_composition_end(&preview)
+                }
+                CompositionStep::Updated | CompositionStep::Committing => {
+                    self.with_engine_mut(|engine| engine.finish_host_composition(target, true))?;
+                    self.inner.composition_target.set(None);
+                    self.dispatch_to(
+                        target,
+                        &Event::editing_host_composition("compositionend", &preview),
+                    )
+                }
+                _ => self.dispatch_composition_cancel(),
+            };
+        }
         match step {
             CompositionStep::Idle => {
                 let preview = self.with_engine(|engine| {
@@ -459,6 +571,16 @@ impl Document {
         let Some(target) = self.inner.composition_target.take() else {
             return Ok(());
         };
+        if self.host_composition_text(target)?.is_some() {
+            self.with_engine_mut(|engine| engine.finish_host_composition(target, false))?;
+            if self.target_is_live(target)? {
+                self.dispatch_to(
+                    target,
+                    &Event::editing_host_composition("compositionend", ""),
+                )?;
+            }
+            return Ok(());
+        }
         if !self.target_is_live(target)? {
             return Ok(());
         }
@@ -470,7 +592,7 @@ impl Document {
         let Some(target) = self.inner.composition_target.get() else {
             return Ok(None);
         };
-        if self.editing_target()? == Some(target) {
+        if self.editing_target()? == Some(target) || self.focused_editing_host()? == Some(target) {
             return Ok(Some(target));
         }
         self.dispatch_composition_cancel()?;

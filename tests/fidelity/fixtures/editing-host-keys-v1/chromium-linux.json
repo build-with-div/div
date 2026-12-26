@@ -15581,6 +15581,1601 @@
           ]
         }
       ]
+    },
+    "ime-empty-commit": {
+      "mode": "true",
+      "markup": "abc",
+      "children": [
+        "abc"
+      ],
+      "initial": {
+        "html": "abc",
+        "text": "abc",
+        "rendered": "abc",
+        "selection": [
+          [
+            [
+              0
+            ],
+            0
+          ],
+          [
+            [
+              0
+            ],
+            0
+          ]
+        ],
+        "events": []
+      },
+      "steps": [
+        {
+          "action": [
+            "select",
+            [
+              0
+            ],
+            1,
+            [
+              0
+            ],
+            2
+          ],
+          "html": "abc",
+          "text": "abc",
+          "rendered": "abc",
+          "selection": [
+            [
+              [
+                0
+              ],
+              1
+            ],
+            [
+              [
+                0
+              ],
+              2
+            ]
+          ],
+          "events": []
+        },
+        {
+          "action": [
+            "compose",
+            "n"
+          ],
+          "html": "anc",
+          "text": "anc",
+          "rendered": "anc",
+          "selection": [
+            [
+              [
+                0
+              ],
+              2
+            ],
+            [
+              [
+                0
+              ],
+              2
+            ]
+          ],
+          "events": [
+            {
+              "type": "compositionstart",
+              "inputType": null,
+              "data": "b",
+              "clipboard": null,
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "abc",
+              "selection": [
+                [
+                  [
+                    0
+                  ],
+                  1
+                ],
+                [
+                  [
+                    0
+                  ],
+                  2
+                ]
+              ]
+            },
+            {
+              "type": "compositionupdate",
+              "inputType": null,
+              "data": "n",
+              "clipboard": null,
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "abc",
+              "selection": [
+                [
+                  [
+                    0
+                  ],
+                  1
+                ],
+                [
+                  [
+                    0
+                  ],
+                  2
+                ]
+              ]
+            },
+            {
+              "type": "beforeinput",
+              "inputType": "insertCompositionText",
+              "data": "n",
+              "clipboard": null,
+              "composing": true,
+              "cancelable": false,
+              "prevented": false,
+              "html": "abc",
+              "selection": [
+                [
+                  [
+                    0
+                  ],
+                  1
+                ],
+                [
+                  [
+                    0
+                  ],
+                  2
+                ]
+              ]
+            },
+            {
+              "type": "input",
+              "inputType": "insertCompositionText",
+              "data": "n",
+              "clipboard": null,
+              "composing": true,
+              "cancelable": false,
+              "prevented": false,
+              "html": "anc",
+              "selection": [
+                [
+                  [
+                    0
+                  ],
+                  2
+                ],
+                [
+                  [
+                    0
+                  ],
+                  2
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "action": [
+            "empty-composition"
+          ],
+          "html": "ac",
+          "text": "ac",
+          "rendered": "ac",
+          "selection": [
+            [
+              [
+                0
+              ],
+              1
+            ],
+            [
+              [
+                0
+              ],
+              1
+            ]
+          ],
+          "events": [
+            {
+              "type": "compositionupdate",
+              "inputType": null,
+              "data": "",
+              "clipboard": null,
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "anc",
+              "selection": [
+                [
+                  [
+                    0
+                  ],
+                  1
+                ],
+                [
+                  [
+                    0
+                  ],
+                  2
+                ]
+              ]
+            },
+            {
+              "type": "beforeinput",
+              "inputType": "insertCompositionText",
+              "data": "",
+              "clipboard": null,
+              "composing": true,
+              "cancelable": false,
+              "prevented": false,
+              "html": "anc",
+              "selection": [
+                [
+                  [
+                    0
+                  ],
+                  1
+                ],
+                [
+                  [
+                    0
+                  ],
+                  2
+                ]
+              ]
+            },
+            {
+              "type": "input",
+              "inputType": "insertCompositionText",
+              "data": "n",
+              "clipboard": null,
+              "composing": true,
+              "cancelable": false,
+              "prevented": false,
+              "html": "ac",
+              "selection": [
+                [
+                  [
+                    0
+                  ],
+                  1
+                ],
+                [
+                  [
+                    0
+                  ],
+                  1
+                ]
+              ]
+            },
+            {
+              "type": "compositionend",
+              "inputType": null,
+              "data": "",
+              "clipboard": null,
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "ac",
+              "selection": [
+                [
+                  [
+                    0
+                  ],
+                  1
+                ],
+                [
+                  [
+                    0
+                  ],
+                  1
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "ime-empty-commit-caret": {
+      "mode": "plaintext-only",
+      "markup": "abc",
+      "children": [
+        "abc"
+      ],
+      "initial": {
+        "html": "abc",
+        "text": "abc",
+        "rendered": "abc",
+        "selection": [
+          [
+            [
+              0
+            ],
+            0
+          ],
+          [
+            [
+              0
+            ],
+            0
+          ]
+        ],
+        "events": []
+      },
+      "steps": [
+        {
+          "action": [
+            "select",
+            [
+              0
+            ],
+            1
+          ],
+          "html": "abc",
+          "text": "abc",
+          "rendered": "abc",
+          "selection": [
+            [
+              [
+                0
+              ],
+              1
+            ],
+            [
+              [
+                0
+              ],
+              1
+            ]
+          ],
+          "events": []
+        },
+        {
+          "action": [
+            "compose",
+            "n"
+          ],
+          "html": "anbc",
+          "text": "anbc",
+          "rendered": "anbc",
+          "selection": [
+            [
+              [
+                0
+              ],
+              2
+            ],
+            [
+              [
+                0
+              ],
+              2
+            ]
+          ],
+          "events": [
+            {
+              "type": "compositionstart",
+              "inputType": null,
+              "data": "",
+              "clipboard": null,
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "abc",
+              "selection": [
+                [
+                  [
+                    0
+                  ],
+                  1
+                ],
+                [
+                  [
+                    0
+                  ],
+                  1
+                ]
+              ]
+            },
+            {
+              "type": "compositionupdate",
+              "inputType": null,
+              "data": "n",
+              "clipboard": null,
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "abc",
+              "selection": [
+                [
+                  [
+                    0
+                  ],
+                  1
+                ],
+                [
+                  [
+                    0
+                  ],
+                  1
+                ]
+              ]
+            },
+            {
+              "type": "beforeinput",
+              "inputType": "insertCompositionText",
+              "data": "n",
+              "clipboard": null,
+              "composing": true,
+              "cancelable": false,
+              "prevented": false,
+              "html": "abc",
+              "selection": [
+                [
+                  [
+                    0
+                  ],
+                  1
+                ],
+                [
+                  [
+                    0
+                  ],
+                  1
+                ]
+              ]
+            },
+            {
+              "type": "input",
+              "inputType": "insertCompositionText",
+              "data": "n",
+              "clipboard": null,
+              "composing": true,
+              "cancelable": false,
+              "prevented": false,
+              "html": "anbc",
+              "selection": [
+                [
+                  [
+                    0
+                  ],
+                  2
+                ],
+                [
+                  [
+                    0
+                  ],
+                  2
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "action": [
+            "empty-composition"
+          ],
+          "html": "abc",
+          "text": "abc",
+          "rendered": "abc",
+          "selection": [
+            [
+              [
+                0
+              ],
+              1
+            ],
+            [
+              [
+                0
+              ],
+              1
+            ]
+          ],
+          "events": [
+            {
+              "type": "compositionupdate",
+              "inputType": null,
+              "data": "",
+              "clipboard": null,
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "anbc",
+              "selection": [
+                [
+                  [
+                    0
+                  ],
+                  1
+                ],
+                [
+                  [
+                    0
+                  ],
+                  2
+                ]
+              ]
+            },
+            {
+              "type": "beforeinput",
+              "inputType": "insertCompositionText",
+              "data": "",
+              "clipboard": null,
+              "composing": true,
+              "cancelable": false,
+              "prevented": false,
+              "html": "anbc",
+              "selection": [
+                [
+                  [
+                    0
+                  ],
+                  1
+                ],
+                [
+                  [
+                    0
+                  ],
+                  2
+                ]
+              ]
+            },
+            {
+              "type": "input",
+              "inputType": "insertCompositionText",
+              "data": null,
+              "clipboard": null,
+              "composing": true,
+              "cancelable": false,
+              "prevented": false,
+              "html": "abc",
+              "selection": [
+                [
+                  [
+                    0
+                  ],
+                  1
+                ],
+                [
+                  [
+                    0
+                  ],
+                  1
+                ]
+              ]
+            },
+            {
+              "type": "compositionend",
+              "inputType": null,
+              "data": "",
+              "clipboard": null,
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "abc",
+              "selection": [
+                [
+                  [
+                    0
+                  ],
+                  1
+                ],
+                [
+                  [
+                    0
+                  ],
+                  1
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "ime-history": {
+      "mode": "true",
+      "markup": "abcdef",
+      "children": [
+        "abcdef"
+      ],
+      "initial": {
+        "html": "abcdef",
+        "text": "abcdef",
+        "rendered": "abcdef",
+        "selection": [
+          [
+            [
+              0
+            ],
+            0
+          ],
+          [
+            [
+              0
+            ],
+            0
+          ]
+        ],
+        "events": []
+      },
+      "steps": [
+        {
+          "action": [
+            "select",
+            [
+              0
+            ],
+            1,
+            [
+              0
+            ],
+            4
+          ],
+          "html": "abcdef",
+          "text": "abcdef",
+          "rendered": "abcdef",
+          "selection": [
+            [
+              [
+                0
+              ],
+              1
+            ],
+            [
+              [
+                0
+              ],
+              4
+            ]
+          ],
+          "events": []
+        },
+        {
+          "action": [
+            "compose",
+            "xy"
+          ],
+          "html": "axyef",
+          "text": "axyef",
+          "rendered": "axyef",
+          "selection": [
+            [
+              [
+                0
+              ],
+              3
+            ],
+            [
+              [
+                0
+              ],
+              3
+            ]
+          ],
+          "events": [
+            {
+              "type": "compositionstart",
+              "inputType": null,
+              "data": "bcd",
+              "clipboard": null,
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "abcdef",
+              "selection": [
+                [
+                  [
+                    0
+                  ],
+                  1
+                ],
+                [
+                  [
+                    0
+                  ],
+                  4
+                ]
+              ]
+            },
+            {
+              "type": "compositionupdate",
+              "inputType": null,
+              "data": "xy",
+              "clipboard": null,
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "abcdef",
+              "selection": [
+                [
+                  [
+                    0
+                  ],
+                  1
+                ],
+                [
+                  [
+                    0
+                  ],
+                  4
+                ]
+              ]
+            },
+            {
+              "type": "beforeinput",
+              "inputType": "insertCompositionText",
+              "data": "xy",
+              "clipboard": null,
+              "composing": true,
+              "cancelable": false,
+              "prevented": false,
+              "html": "abcdef",
+              "selection": [
+                [
+                  [
+                    0
+                  ],
+                  1
+                ],
+                [
+                  [
+                    0
+                  ],
+                  4
+                ]
+              ]
+            },
+            {
+              "type": "input",
+              "inputType": "insertCompositionText",
+              "data": "xy",
+              "clipboard": null,
+              "composing": true,
+              "cancelable": false,
+              "prevented": false,
+              "html": "axyef",
+              "selection": [
+                [
+                  [
+                    0
+                  ],
+                  3
+                ],
+                [
+                  [
+                    0
+                  ],
+                  3
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "action": [
+            "commit",
+            "Z"
+          ],
+          "html": "aZef",
+          "text": "aZef",
+          "rendered": "aZef",
+          "selection": [
+            [
+              [
+                0
+              ],
+              2
+            ],
+            [
+              [
+                0
+              ],
+              2
+            ]
+          ],
+          "events": [
+            {
+              "type": "compositionupdate",
+              "inputType": null,
+              "data": "Z",
+              "clipboard": null,
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "axyef",
+              "selection": [
+                [
+                  [
+                    0
+                  ],
+                  1
+                ],
+                [
+                  [
+                    0
+                  ],
+                  3
+                ]
+              ]
+            },
+            {
+              "type": "beforeinput",
+              "inputType": "insertCompositionText",
+              "data": "Z",
+              "clipboard": null,
+              "composing": true,
+              "cancelable": false,
+              "prevented": false,
+              "html": "axyef",
+              "selection": [
+                [
+                  [
+                    0
+                  ],
+                  1
+                ],
+                [
+                  [
+                    0
+                  ],
+                  3
+                ]
+              ]
+            },
+            {
+              "type": "input",
+              "inputType": "insertCompositionText",
+              "data": "Z",
+              "clipboard": null,
+              "composing": true,
+              "cancelable": false,
+              "prevented": false,
+              "html": "aZef",
+              "selection": [
+                [
+                  [
+                    0
+                  ],
+                  2
+                ],
+                [
+                  [
+                    0
+                  ],
+                  2
+                ]
+              ]
+            },
+            {
+              "type": "compositionend",
+              "inputType": null,
+              "data": "Z",
+              "clipboard": null,
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "aZef",
+              "selection": [
+                [
+                  [
+                    0
+                  ],
+                  2
+                ],
+                [
+                  [
+                    0
+                  ],
+                  2
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "action": [
+            "key",
+            "Control+z"
+          ],
+          "html": "abcdef",
+          "text": "abcdef",
+          "rendered": "abcdef",
+          "selection": [
+            [
+              [
+                0
+              ],
+              1
+            ],
+            [
+              [
+                0
+              ],
+              3
+            ]
+          ],
+          "events": [
+            {
+              "type": "beforeinput",
+              "inputType": "historyUndo",
+              "data": null,
+              "clipboard": null,
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "aZef",
+              "selection": [
+                [
+                  [
+                    0
+                  ],
+                  2
+                ],
+                [
+                  [
+                    0
+                  ],
+                  2
+                ]
+              ]
+            },
+            {
+              "type": "input",
+              "inputType": "historyUndo",
+              "data": null,
+              "clipboard": null,
+              "composing": false,
+              "cancelable": false,
+              "prevented": false,
+              "html": "abcdef",
+              "selection": [
+                [
+                  [
+                    0
+                  ],
+                  1
+                ],
+                [
+                  [
+                    0
+                  ],
+                  3
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "action": [
+            "key",
+            "Control+Shift+z"
+          ],
+          "html": "aZef",
+          "text": "aZef",
+          "rendered": "aZef",
+          "selection": [
+            [
+              [
+                0
+              ],
+              2
+            ],
+            [
+              [
+                0
+              ],
+              2
+            ]
+          ],
+          "events": [
+            {
+              "type": "beforeinput",
+              "inputType": "historyRedo",
+              "data": null,
+              "clipboard": null,
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "abcdef",
+              "selection": [
+                [
+                  [
+                    0
+                  ],
+                  1
+                ],
+                [
+                  [
+                    0
+                  ],
+                  3
+                ]
+              ]
+            },
+            {
+              "type": "input",
+              "inputType": "historyRedo",
+              "data": null,
+              "clipboard": null,
+              "composing": false,
+              "cancelable": false,
+              "prevented": false,
+              "html": "aZef",
+              "selection": [
+                [
+                  [
+                    0
+                  ],
+                  2
+                ],
+                [
+                  [
+                    0
+                  ],
+                  2
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "ime-inline": {
+      "mode": "true",
+      "markup": "<span>abc</span><b>def</b>",
+      "children": [
+        [
+          "span",
+          [
+            "abc"
+          ]
+        ],
+        [
+          "b",
+          [
+            "def"
+          ]
+        ]
+      ],
+      "initial": {
+        "html": "<span>abc</span><b>def</b>",
+        "text": "abcdef",
+        "rendered": "abcdef",
+        "selection": [
+          [
+            [
+              0,
+              0
+            ],
+            0
+          ],
+          [
+            [
+              0,
+              0
+            ],
+            0
+          ]
+        ],
+        "events": []
+      },
+      "steps": [
+        {
+          "action": [
+            "select",
+            [
+              0,
+              0
+            ],
+            1,
+            [
+              1,
+              0
+            ],
+            2
+          ],
+          "html": "<span>abc</span><b>def</b>",
+          "text": "abcdef",
+          "rendered": "abcdef",
+          "selection": [
+            [
+              [
+                0,
+                0
+              ],
+              1
+            ],
+            [
+              [
+                1,
+                0
+              ],
+              2
+            ]
+          ],
+          "events": []
+        },
+        {
+          "action": [
+            "prevent",
+            "insertCompositionText"
+          ],
+          "html": "<span>abc</span><b>def</b>",
+          "text": "abcdef",
+          "rendered": "abcdef",
+          "selection": [
+            [
+              [
+                0,
+                0
+              ],
+              1
+            ],
+            [
+              [
+                1,
+                0
+              ],
+              2
+            ]
+          ],
+          "events": []
+        },
+        {
+          "action": [
+            "compose",
+            "n"
+          ],
+          "html": "<span>an</span><b>f</b>",
+          "text": "anf",
+          "rendered": "anf",
+          "selection": [
+            [
+              [
+                0,
+                0
+              ],
+              2
+            ],
+            [
+              [
+                0,
+                0
+              ],
+              2
+            ]
+          ],
+          "events": [
+            {
+              "type": "compositionstart",
+              "inputType": null,
+              "data": "bcde",
+              "clipboard": null,
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "<span>abc</span><b>def</b>",
+              "selection": [
+                [
+                  [
+                    0,
+                    0
+                  ],
+                  1
+                ],
+                [
+                  [
+                    1,
+                    0
+                  ],
+                  2
+                ]
+              ]
+            },
+            {
+              "type": "compositionupdate",
+              "inputType": null,
+              "data": "n",
+              "clipboard": null,
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "<span>abc</span><b>def</b>",
+              "selection": [
+                [
+                  [
+                    0,
+                    0
+                  ],
+                  1
+                ],
+                [
+                  [
+                    1,
+                    0
+                  ],
+                  2
+                ]
+              ]
+            },
+            {
+              "type": "beforeinput",
+              "inputType": "insertCompositionText",
+              "data": "n",
+              "clipboard": null,
+              "composing": true,
+              "cancelable": false,
+              "prevented": false,
+              "html": "<span>abc</span><b>def</b>",
+              "selection": [
+                [
+                  [
+                    0,
+                    0
+                  ],
+                  1
+                ],
+                [
+                  [
+                    1,
+                    0
+                  ],
+                  2
+                ]
+              ]
+            },
+            {
+              "type": "input",
+              "inputType": "insertCompositionText",
+              "data": "n",
+              "clipboard": null,
+              "composing": true,
+              "cancelable": false,
+              "prevented": false,
+              "html": "<span>an</span><b>f</b>",
+              "selection": [
+                [
+                  [
+                    0,
+                    0
+                  ],
+                  2
+                ],
+                [
+                  [
+                    0,
+                    0
+                  ],
+                  2
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "action": [
+            "compose",
+            "に"
+          ],
+          "html": "<span>aに</span><b>f</b>",
+          "text": "aにf",
+          "rendered": "aにf",
+          "selection": [
+            [
+              [
+                0,
+                0
+              ],
+              2
+            ],
+            [
+              [
+                0,
+                0
+              ],
+              2
+            ]
+          ],
+          "events": [
+            {
+              "type": "compositionupdate",
+              "inputType": null,
+              "data": "に",
+              "clipboard": null,
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "<span>an</span><b>f</b>",
+              "selection": [
+                [
+                  [
+                    0,
+                    0
+                  ],
+                  1
+                ],
+                [
+                  [
+                    0,
+                    0
+                  ],
+                  2
+                ]
+              ]
+            },
+            {
+              "type": "beforeinput",
+              "inputType": "insertCompositionText",
+              "data": "に",
+              "clipboard": null,
+              "composing": true,
+              "cancelable": false,
+              "prevented": false,
+              "html": "<span>an</span><b>f</b>",
+              "selection": [
+                [
+                  [
+                    0,
+                    0
+                  ],
+                  1
+                ],
+                [
+                  [
+                    0,
+                    0
+                  ],
+                  2
+                ]
+              ]
+            },
+            {
+              "type": "input",
+              "inputType": "insertCompositionText",
+              "data": "に",
+              "clipboard": null,
+              "composing": true,
+              "cancelable": false,
+              "prevented": false,
+              "html": "<span>aに</span><b>f</b>",
+              "selection": [
+                [
+                  [
+                    0,
+                    0
+                  ],
+                  2
+                ],
+                [
+                  [
+                    0,
+                    0
+                  ],
+                  2
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "action": [
+            "commit",
+            "日本"
+          ],
+          "html": "<span>a日本</span><b>f</b>",
+          "text": "a日本f",
+          "rendered": "a日本f",
+          "selection": [
+            [
+              [
+                0,
+                0
+              ],
+              3
+            ],
+            [
+              [
+                0,
+                0
+              ],
+              3
+            ]
+          ],
+          "events": [
+            {
+              "type": "compositionupdate",
+              "inputType": null,
+              "data": "日本",
+              "clipboard": null,
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "<span>aに</span><b>f</b>",
+              "selection": [
+                [
+                  [
+                    0,
+                    0
+                  ],
+                  1
+                ],
+                [
+                  [
+                    0,
+                    0
+                  ],
+                  2
+                ]
+              ]
+            },
+            {
+              "type": "beforeinput",
+              "inputType": "insertCompositionText",
+              "data": "日本",
+              "clipboard": null,
+              "composing": true,
+              "cancelable": false,
+              "prevented": false,
+              "html": "<span>aに</span><b>f</b>",
+              "selection": [
+                [
+                  [
+                    0,
+                    0
+                  ],
+                  1
+                ],
+                [
+                  [
+                    0,
+                    0
+                  ],
+                  2
+                ]
+              ]
+            },
+            {
+              "type": "input",
+              "inputType": "insertCompositionText",
+              "data": "日本",
+              "clipboard": null,
+              "composing": true,
+              "cancelable": false,
+              "prevented": false,
+              "html": "<span>a日本</span><b>f</b>",
+              "selection": [
+                [
+                  [
+                    0,
+                    0
+                  ],
+                  3
+                ],
+                [
+                  [
+                    0,
+                    0
+                  ],
+                  3
+                ]
+              ]
+            },
+            {
+              "type": "compositionend",
+              "inputType": null,
+              "data": "日本",
+              "clipboard": null,
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "<span>a日本</span><b>f</b>",
+              "selection": [
+                [
+                  [
+                    0,
+                    0
+                  ],
+                  3
+                ],
+                [
+                  [
+                    0,
+                    0
+                  ],
+                  3
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "action": [
+            "key",
+            "Control+z"
+          ],
+          "html": "<span>abc</span><b>def</b>",
+          "text": "abcdef",
+          "rendered": "abcdef",
+          "selection": [
+            [
+              [
+                0,
+                0
+              ],
+              1
+            ],
+            [
+              [
+                0,
+                0
+              ],
+              2
+            ]
+          ],
+          "events": [
+            {
+              "type": "beforeinput",
+              "inputType": "historyUndo",
+              "data": null,
+              "clipboard": null,
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "<span>a日本</span><b>f</b>",
+              "selection": [
+                [
+                  [
+                    0,
+                    0
+                  ],
+                  3
+                ],
+                [
+                  [
+                    0,
+                    0
+                  ],
+                  3
+                ]
+              ]
+            },
+            {
+              "type": "input",
+              "inputType": "historyUndo",
+              "data": null,
+              "clipboard": null,
+              "composing": false,
+              "cancelable": false,
+              "prevented": false,
+              "html": "<span>abc</span><b>def</b>",
+              "selection": [
+                [
+                  [
+                    0,
+                    0
+                  ],
+                  1
+                ],
+                [
+                  [
+                    0,
+                    0
+                  ],
+                  2
+                ]
+              ]
+            }
+          ]
+        }
+      ]
     }
   }
 }
