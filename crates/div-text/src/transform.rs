@@ -568,8 +568,8 @@ fn find<T>(table: &[T], code: u32, range: impl Fn(&T) -> (u32, u32)) -> Option<&
 }
 
 // Generated tables. `tools/unicode/gen_transform_tables.py` writes them from the Unicode 16.0 data files
-// (`UnicodeData.txt`, `SpecialCasing.txt`, `DerivedCoreProperties.txt`, `PropList.txt`, `DerivedAge.txt`), CSS Text 4
-// Appendix G and MathML Core C.1, and checks every case run against `UnicodeData.txt` for all code points.
+// (`UnicodeData.txt`, `SpecialCasing.txt`, `DerivedCoreProperties.txt`, `PropList.txt`, `DerivedAge.txt`) alone, and
+// checks every case run against `UnicodeData.txt` for all code points.
 
 /// Simple uppercase mappings, `UnicodeData.txt` 16.0 field 12, as `(first, last, stride, delta)` runs
 /// (see [`case_run_mapping`]).
@@ -1151,7 +1151,9 @@ const FULL_WIDTH_RUNS: &[(u32, u32, u32)] = &[
     (0xFFEE, 0xFFEE, 0x25CB),
 ];
 
-/// CSS Text 3 and 4, Appendix G (Small Kana Mappings), as `(small kana, full-size kana)` sorted by the small kana.
+/// Small kana and their full-size kana, as `(small kana, full-size kana)` sorted by the small kana; `full-size-kana`
+/// maps them as CSS Text 3 and 4, Appendix G defines. Derived from `UnicodeData.txt` 16.0: each Hiragana or Katakana
+/// letter named `... SMALL X` maps to the letter of the same name without `SMALL`.
 #[rustfmt::skip]
 const SMALL_KANA: &[(u32, u32)] = &[
     (0x3041, 0x3042), (0x3043, 0x3044), (0x3045, 0x3046), (0x3047, 0x3048), (0x3049, 0x304A),
@@ -1168,7 +1170,9 @@ const SMALL_KANA: &[(u32, u32)] = &[
     (0x1B165, 0x30F1), (0x1B166, 0x30F2), (0x1B167, 0x30F3),
 ];
 
-/// MathML Core, C.1 italic mappings, as `(first, last, first italic character)` runs.
+/// Italic forms, as `(first, last, first italic character)` runs; `math-auto` maps a single character to them
+/// as MathML Core, §4.2 and C.1 define. Derived from `UnicodeData.txt` 16.0: the `<font>` decompositions of the
+/// MATHEMATICAL ITALIC characters, and of U+210E PLANCK CONSTANT for `h`.
 #[rustfmt::skip]
 const MATH_ITALIC_RUNS: &[(u32, u32, u32)] = &[
     (0x0041, 0x005A, 0x1D434), (0x0061, 0x0067, 0x1D44E), (0x0068, 0x0068, 0x210E), (0x0069, 0x007A, 0x1D456),
