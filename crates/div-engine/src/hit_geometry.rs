@@ -7,7 +7,6 @@
 use div_compositor::SceneRect;
 use div_geometry::LayoutUnit;
 use div_style::AppliedTransform;
-#[cfg(test)]
 use div_style::TransformMatrix;
 
 #[derive(Debug, Clone, Copy)]

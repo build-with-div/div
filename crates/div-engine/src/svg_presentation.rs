@@ -63,7 +63,7 @@ impl Engine {
         }
         let hit = div_paint::svg_element_at(
             &self.document,
-            self.box_of(node)?,
+            self.laid_out_box(node)?,
             div_geometry::PhysicalOffset::zero(),
             x,
             y,
@@ -75,7 +75,7 @@ impl Engine {
     /// Whether SVG content above the `foreignObject` `html` is at a point of
     /// the page, in layout pixels.
     pub(crate) fn svg_covers_html(&self, svg: NodeId, html: NodeId, x: f32, y: f32) -> bool {
-        let world = self.fragment_box_worlds.get(&svg);
+        let world = self.fragment_box_worlds.get(&svg).copied();
         let Some(inverse) = world.and_then(WorldTransform::inverse) else {
             return false;
         };
@@ -186,7 +186,7 @@ impl Engine {
             .fragment_box_worlds
             .get(&outer)
             .filter(|_| is_svg(outer))?;
-        let fragment = self.box_of(outer)?;
+        let fragment = self.laid_out_box(outer)?;
         let rect = div_paint::svg_element_rect(&self.document, fragment, node)?;
         Some(
             world

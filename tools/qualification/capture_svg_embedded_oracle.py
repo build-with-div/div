@@ -86,8 +86,13 @@ class Handler(BaseHTTPRequestHandler):
             markup = self.cases["cases"][name.removeprefix("case/")]
             # A listener on the element: Chromium sends an SVG element's `load`
             # to no other.
-            markup = re.sub(r'<image id="(\w)"', r"""<image id="\1" onload="heard.\1 = 'load'" """
-                            r"""onerror="heard.\1 = 'error'\"""", markup)
+            markup = re.sub(
+                r'<image id="(\w)"',
+                lambda image: image[0] + "".join(
+                    f""" on{kind}="heard.{image[1]} = '{kind}'\"""" for kind in ("load", "error")
+                ),
+                markup,
+            )
             status, kind, body = 200, "text/html", page(self.cases, markup).encode()
         else:
             status, kind, body = 404, "text/plain", b"none"

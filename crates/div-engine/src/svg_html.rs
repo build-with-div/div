@@ -80,7 +80,7 @@ fn find(fragment: &Fragment, node: NodeId) -> Option<&Fragment> {
 
 impl Engine {
     /// The box of `node`, on the page or in a `foreignObject`.
-    pub(crate) fn box_of(&self, node: NodeId) -> Option<&Fragment> {
+    pub(crate) fn laid_out_box(&self, node: NodeId) -> Option<&Fragment> {
         find(self.latest_fragment.as_deref()?, node).or_else(|| {
             let mut boxes = self.svg_html.boxes.values();
             boxes.find_map(|fragment| find(fragment, node))
