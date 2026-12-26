@@ -263,6 +263,20 @@ def chromium_picture(client, page: Path, profile, theme: str, live: bool, pictur
     return data, boxes, caret
 
 
+def agreed_picture(client, *page) -> tuple[bytes, list, bool]:
+    """`chromium_picture` from two separate loads that agree pixel for pixel.
+    Chromium re-rasters only what a transition invalidates, which now and then
+    leaves an antialiased edge a few levels off (4 of 920 pictures per run)."""
+    seen: dict[bytes, tuple[bytes, list, bool]] = {}
+    for _attempt in range(6):
+        picture = chromium_picture(client, *page)
+        key = pixels(picture[0]).tobytes()
+        if key in seen:
+            return seen[key]
+        seen[key] = picture
+    raise RuntimeError(f"no two of 6 captures of {page[0].name} agree")
+
+
 def outside_text(mask: Image.Image, boxes: list, scale: float) -> int:
     """The pixels set in `mask` that no text box touches."""
     rest = mask.copy()
@@ -306,7 +320,7 @@ def run_profile(profile, states: dict, args: argparse.Namespace, popup_pages: Pa
         def compare(row: dict, name: str, page: Path, picture: dict | None) -> tuple[dict, Path]:
             chromium_png = directory / "chromium" / name
             chromium_png.parent.mkdir(parents=True, exist_ok=True)
-            data, boxes, caret = chromium_picture(
+            data, boxes, caret = agreed_picture(
                 client, page, profile, row["theme"], row["page"] == "live", picture)
             chromium_png.write_bytes(data)
             openui_png = directory / "div" / name
