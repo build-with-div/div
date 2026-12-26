@@ -2,6 +2,7 @@
 // The supported tags, from src/data/elements.json, which
 // scripts/gen-reference.mjs generates from the divui and engine source.
 import data from '../data/elements.json';
+import { pageOf } from '../lib/element-pages.mjs';
 
 interface Props {
   /** Only these tags; all of them when left out. */
@@ -11,29 +12,6 @@ interface Props {
 }
 const { tags, links = true } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
-
-// The reference page that documents each tag.
-const pageOf: Record<string, string> = {};
-const pages: Record<string, string[]> = {
-  div: ['div', 'main', 'nav', 'header', 'footer', 'section', 'article', 'aside', 'p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'hr', 'hgroup', 'blockquote', 'pre', 'figure', 'figcaption', 'address', 'search', 'center'],
-  span: ['span', 'a', 'label', 'strong', 'em', 'small', 'b', 'i', 'u', 's', 'strike', 'tt', 'code', 'kbd', 'samp', 'var', 'sub', 'sup', 'q', 'del', 'ins', 'mark', 'abbr', 'cite', 'dfn', 'time', 'data', 'bdi', 'bdo', 'picture', 'source', 'basefont', 'noembed', 'noframes', 'param'],
-  lists: ['ul', 'ol', 'li', 'menu', 'dl', 'dt', 'dd'],
-  br: ['br', 'wbr'],
-  ruby: ['ruby', 'rt', 'rp'],
-  table: ['table', 'caption', 'colgroup', 'col', 'thead', 'tbody', 'tfoot', 'tr', 'td', 'th'],
-  img: ['img'],
-  button: ['button'],
-  input: ['input', 'datalist'],
-  textarea: ['textarea'],
-  select: ['select', 'option', 'optgroup'],
-  'meter-progress': ['meter', 'progress'],
-  details: ['details', 'summary'],
-  dialog: ['dialog'],
-  fieldset: ['fieldset', 'legend'],
-  form: ['form'],
-  embedded: ['canvas', 'svg', 'iframe', 'object', 'audio', 'video', 'embed'],
-};
-for (const [page, list] of Object.entries(pages)) for (const tag of list) pageOf[tag] = page;
 
 const rows = data.elements.filter((row) => !tags || tags.includes(row.tag));
 const missing = data.elements.filter((row) => !pageOf[row.tag]).map((row) => row.tag);

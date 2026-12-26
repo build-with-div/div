@@ -5,6 +5,7 @@ A short snapshot of the repository on 26 December 2026, before alpha.1. The
 item of alpha.1 with the test or record behind it. Dated records of single
 changes are in [progress](progress), and
 [progress/tracks](progress/tracks/README.md) has one file per track.
+Each feature with its state is in [the website's list](../site/src/data/features.mjs).
 
 | Area | State |
 | --- | --- |

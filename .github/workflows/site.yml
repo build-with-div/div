@@ -5,10 +5,10 @@ name: site
 # names: for now the coming-soon cover (site/cover), not the full site. It
 # never builds Skia or Rust: the app screenshots are committed PNGs rendered
 # by site/showcase, and the fonts and brand assets are copied and
-# hash-checked by site/scripts/sync-assets.mjs. The element table is
-# checked against the Rust source it is generated from
-# (site/scripts/gen-reference.mjs), so a change to those files also runs
-# this workflow.
+# hash-checked by site/scripts/sync-assets.mjs. The element table and the
+# names on the features page are checked against the Rust source they are
+# generated from (site/scripts/gen-reference.mjs), so a change to those
+# files also runs this workflow.
 
 on:
   push:
@@ -20,9 +20,10 @@ on:
       - "brand/**"
       - ".github/workflows/site.yml"
       - "crates/divui/src/element.rs"
-      - "crates/div-engine/src/lib.rs"
-      - "crates/div-engine/src/accessibility.rs"
-      - "crates/div-engine/src/interaction.rs"
+      - "crates/div-engine/src/**"
+      - "crates/div-style/src/**"
+      - "crates/div-components/src/**"
+      - "crates/div-paint/src/svg/**"
   pull_request:
     paths:
       - "site/**"
@@ -31,9 +32,10 @@ on:
       - "brand/**"
       - ".github/workflows/site.yml"
       - "crates/divui/src/element.rs"
-      - "crates/div-engine/src/lib.rs"
-      - "crates/div-engine/src/accessibility.rs"
-      - "crates/div-engine/src/interaction.rs"
+      - "crates/div-engine/src/**"
+      - "crates/div-style/src/**"
+      - "crates/div-components/src/**"
+      - "crates/div-paint/src/svg/**"
   workflow_dispatch:
 
 permissions:
@@ -55,8 +57,8 @@ jobs:
       PAGES_DIR: site/dist-cover
     steps:
       # Only the site, the fonts and brand assets it copies
-      # (site/scripts/assets.json) and the Rust source the element table is
-      # generated from.
+      # (site/scripts/assets.json) and the Rust source the element table and
+      # the features page's names are generated from.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           sparse-checkout: |
@@ -67,6 +69,9 @@ jobs:
             brand
             crates/divui/src
             crates/div-engine/src
+            crates/div-style/src
+            crates/div-components/src
+            crates/div-paint/src/svg
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -78,11 +83,11 @@ jobs:
         working-directory: site
         run: npm ci --no-audit --no-fund
 
-      - name: Test the element table parser
+      - name: Test the element table parser and the feature list
         working-directory: site
         run: npm test
 
-      - name: Check the element table against the Rust source
+      - name: Check the generated names against the Rust source
         working-directory: site
         run: npm run check-reference
 

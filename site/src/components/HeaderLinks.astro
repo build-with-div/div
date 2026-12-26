@@ -18,4 +18,10 @@ import { nav } from '../lib/site';
   a:hover {
     color: var(--sl-color-white);
   }
+  /* Beside the search there is room for two links; the sidebar has the rest. */
+  @media (max-width: 1023px) {
+    a:nth-child(n + 3) {
+      display: none;
+    }
+  }
 </style>
