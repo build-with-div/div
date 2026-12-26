@@ -13,8 +13,9 @@ use crate::landmark_parts::{mount, name};
 use crate::primitives::id::unique_id;
 use crate::primitives::roving_focus::{listen, set_attribute};
 use crate::primitives::{Controllable, DialogOptions, DialogState, Held, OnChange};
-use crate::states::{ring, theme_name, translucent, StateRules, When};
-use crate::{current_theme, ButtonSize, ButtonVariant};
+use crate::states::{ring, theme_name, StateRules, When};
+use crate::theme::look;
+use crate::{ButtonSize, ButtonVariant};
 
 /// Behavior of the desktop sidebar when closed.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -206,7 +207,7 @@ pub fn SidebarProvider(state: SidebarState, children: Children) -> ViewNode {
 #[component]
 pub fn Sidebar(#[prop(into)] label: String, children: Vec<ViewNode>) -> ViewNode {
     let context = use_context::<SidebarContext>().expect("Sidebar needs SidebarProvider");
-    let theme = current_theme();
+    let theme = look();
     let modal = context.drawer.content();
     set_attribute(&modal, "id", &context.drawer_id);
     set_attribute(&modal, "data-slot", "sidebar-drawer");
@@ -452,7 +453,7 @@ pub fn SidebarInset(children: Vec<ViewNode>) -> ViewNode {
             ("min-width", "0px"),
         ],
     );
-    set_color(&inset, "background-color", current_theme().background);
+    set_color(&inset, "background-color", look().background);
     mount(inset, children)
 }
 
@@ -533,7 +534,7 @@ pub fn SidebarGroup(children: Vec<ViewNode>) -> ViewNode {
 #[allow(non_snake_case)]
 #[component]
 pub fn SidebarGroupLabel(children: Vec<ViewNode>) -> ViewNode {
-    let theme = current_theme();
+    let theme = look();
     let label = element(
         "div",
         "sidebar-group-label",
@@ -543,7 +544,7 @@ pub fn SidebarGroupLabel(children: Vec<ViewNode>) -> ViewNode {
             ("align-items", "center"),
             ("height", "32px"),
             ("padding", "0px 8px"),
-            ("border-radius", &format!("{}px", theme.radius * 0.8)),
+            ("border-radius", &theme.radius(0.8)),
             // `text-xs`: 0.75rem with line-height calc(1 / 0.75).
             ("font-size", "12px"),
             ("line-height", "calc(1 / 0.75)"),
@@ -606,7 +607,7 @@ pub fn SidebarMenuButton(
     #[prop(optional)] children: Vec<ViewNode>,
 ) -> ViewNode {
     let state = use_context::<SidebarContext>().expect("SidebarMenuButton needs SidebarProvider");
-    let theme = current_theme();
+    let theme = look();
     let link = !href.is_empty();
     let node = element(
         if link { "a" } else { "button" },
@@ -625,7 +626,7 @@ pub fn SidebarMenuButton(
             ("text-decoration-line", "none"),
             ("overflow", "hidden"),
             ("outline-style", "none"),
-            ("border-radius", &format!("{}px", theme.radius * 0.8)),
+            ("border-radius", &theme.radius(0.8)),
         ],
     );
     name(&node, &label);
@@ -658,7 +659,7 @@ pub fn SidebarMenuButton(
                 .set("font-weight", "500")
         })
         .rule(&[When::FocusVisible], |r| {
-            r.shadow(vec![ring(translucent(theme.sidebar_ring, 0.5))])
+            r.shadow(vec![ring(with_opacity(theme.sidebar_ring, 50))])
         })
         .apply(
             &node,

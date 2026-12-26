@@ -23,7 +23,7 @@
 use div::prelude::*;
 
 use crate::css::{element, set, set_border, set_border_color, set_color, with_opacity};
-use crate::current_theme;
+use crate::theme::look;
 
 /// `variant` in shadcn's `alertVariants`.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -81,8 +81,8 @@ pub fn Alert(
     #[prop(default = AlertVariant::Default)] variant: AlertVariant,
     children: Vec<ViewNode>,
 ) -> ViewNode {
-    let theme = current_theme();
-    let radius = format!("{}px", theme.radius);
+    let theme = look();
+    let radius = theme.radius(1.0);
     let alert = element(
         "div",
         "alert",
@@ -179,7 +179,7 @@ pub fn AlertTitle(children: Vec<ViewNode>) -> ViewNode {
 #[allow(non_snake_case)]
 #[component]
 pub fn AlertDescription(children: Vec<ViewNode>) -> ViewNode {
-    let theme = current_theme();
+    let theme = look();
     let description = element(
         "div",
         DESCRIPTION_SLOT,

@@ -24,7 +24,6 @@ use div::prelude::*;
 
 use crate::bool_prop::BoolProp;
 use crate::css::{black_shadow, set_border, set_border_color, set_box_shadow, set_color, styled};
-use crate::current_theme;
 use crate::dropdown_menu::{
     menu_checkbox_item, menu_content, menu_group, menu_item, menu_label, menu_radio_group,
     menu_radio_item, menu_separator, menu_shortcut, menu_sub_content, menu_sub_trigger, part_state,
@@ -35,6 +34,7 @@ use crate::primitives::menu::{Align, MenuOptions, OnSelect};
 use crate::primitives::tooltip::Side;
 use crate::primitives::{Controllable, MenubarState, OnChange};
 use crate::states::{theme_name, StateRules, When};
+use crate::theme::look;
 
 const FAMILY: Family = Family {
     prefix: "menubar",
@@ -60,10 +60,10 @@ pub fn Menubar(
 ) -> ViewNode {
     let state = state.unwrap_or_default();
     provide_context(state.clone());
-    let theme = current_theme();
+    let theme = look();
     let root = state.root();
     // `rounded-md`: calc(var(--radius) * 0.8).
-    let radius = format!("{}px", theme.radius * 0.8);
+    let radius = theme.radius(0.8);
     styled(
         &root,
         "menubar",
@@ -111,10 +111,10 @@ pub fn MenubarMenu(
 pub fn MenubarTrigger(children: Vec<ViewNode>) -> ViewNode {
     let bar = bar_state("MenubarTrigger");
     let menu = part_state("MenubarTrigger");
-    let theme = current_theme();
+    let theme = look();
     let trigger = bar.trigger(&menu);
     // `rounded-sm`: calc(var(--radius) * 0.6).
-    let radius = format!("{}px", theme.radius * 0.6);
+    let radius = theme.radius(0.6);
     styled(
         &trigger,
         "menubar-trigger",

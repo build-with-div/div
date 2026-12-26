@@ -8,11 +8,11 @@ use div_components::primitives::{
     TabsState,
 };
 use div_components::{
-    current_theme, register_fonts, with_theme, Badge, BadgeProps, BadgeVariant, Button,
-    ButtonProps, Card, CardContent, CardContentProps, CardDescription, CardDescriptionProps,
-    CardHeader, CardHeaderProps, CardProps, CardTitle, CardTitleProps, Checkbox, CheckboxProps,
-    Icon, Input, InputProps, LucideIcon, LucideIconProps, Switch, SwitchProps, Tabs, TabsContent,
-    TabsContentProps, TabsList, TabsListProps, TabsProps, TabsTrigger, TabsTriggerProps, Theme,
+    register_fonts, Badge, BadgeProps, BadgeVariant, Button, ButtonProps, Card, CardContent,
+    CardContentProps, CardDescription, CardDescriptionProps, CardHeader, CardHeaderProps,
+    CardProps, CardTitle, CardTitleProps, Checkbox, CheckboxProps, Icon, Input, InputProps,
+    LucideIcon, LucideIconProps, Switch, SwitchProps, Tabs, TabsContent, TabsContentProps,
+    TabsList, TabsListProps, TabsProps, TabsTrigger, TabsTriggerProps,
 };
 use std::rc::Rc;
 
@@ -26,8 +26,8 @@ pub fn root(state: State) -> ViewNode {
     document
         .adopt_stylesheet(&styles::SHEET)
         .expect("the style sheet applies");
-    // `.dark` on the page switches the colors that CSS uses, and with them
-    // the page's scroll bars.
+    // `.dark` on the page switches every color of the theme, in the components
+    // too, and the page's scroll bars. Nothing is built again.
     let page_element = document.document_element();
     create_effect(move || {
         let changed = if state.dark.get() {
@@ -37,12 +37,7 @@ pub fn root(state: State) -> ViewNode {
         };
         changed.expect("the page takes a class");
     });
-    // The components take their colors from the theme they are built with.
-    Show(
-        move || state.dark.get(),
-        move || with_theme(Theme::LIGHT, || page(state)),
-        move || with_theme(Theme::DARK, || page(state)),
-    )
+    page(state)
 }
 
 fn page(state: State) -> ViewNode {
@@ -112,12 +107,10 @@ fn draft_field(state: State) -> ViewNode {
 }
 
 fn tasks_card(state: State) -> ViewNode {
-    // A row that comes later needs the theme of the page it goes into.
-    let theme = current_theme();
     let rows = For(
         move || state.tasks.get(),
         |task| task.id,
-        move |task| with_theme(theme, || task_row(state, task)),
+        move |task| task_row(state, task),
     );
     let blank = move || state.draft.with(|draft| draft.trim().is_empty());
     view! {

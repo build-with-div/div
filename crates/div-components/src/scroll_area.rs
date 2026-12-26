@@ -6,12 +6,12 @@ use std::rc::Rc;
 use div::prelude::*;
 use div::{PointerId, ResizeObserver, ResizeObserverBox};
 
-use crate::css::{element, set, set_color};
-use crate::current_theme;
+use crate::css::{element, set, set_color, with_opacity};
 use crate::landmark_parts::{decoration, name};
 use crate::primitives::roving_focus::{is_primary_press, listen, set_attribute};
 use crate::primitives::Direction;
-use crate::states::{adopt_once, ring, theme_name, translucent, StateRules, When};
+use crate::states::{adopt_once, ring, theme_name, StateRules, When};
+use crate::theme::look;
 
 /// Which axes are available in a scroll area.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -64,10 +64,10 @@ pub fn ScrollArea(
     set_attribute(&viewport, "role", "region");
     crate::landmark_parts::role(&viewport, div::AccessibilityRole::Region);
     set_attribute(&viewport, "tabindex", "0");
-    let theme = current_theme();
+    let theme = look();
     StateRules::default()
         .rule(&[When::FocusVisible], |r| {
-            r.shadow(vec![ring(translucent(theme.ring, 0.5))])
+            r.shadow(vec![ring(with_opacity(theme.ring, 50))])
         })
         .apply(
             &viewport,
@@ -252,7 +252,7 @@ fn bar(root: &Element, viewport: &Element, vertical: bool, both: bool, dir: Dire
     } else {
         set(&thumb, &[("height", "8px"), ("top", "1px")]);
     }
-    set_color(&thumb, "background-color", current_theme().border);
+    set_color(&thumb, "background-color", look().border);
     track.append_child(&thumb).expect("attach scrollbar thumb");
     root.append_child(&track).expect("attach scrollbar");
     let bar = Bar {

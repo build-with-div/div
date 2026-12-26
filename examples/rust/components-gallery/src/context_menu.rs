@@ -14,10 +14,8 @@ use div_components::{
 };
 
 pub fn section() -> ViewNode {
-    let theme = div_components::current_theme();
     // `flex h-[150px] w-[300px] items-center justify-center rounded-md
     // border border-dashed text-sm`.
-    let radius = format!("{}px", theme.radius * 0.8);
     view! {
         <ContextMenu>
             <ContextMenuTrigger>
@@ -27,10 +25,10 @@ pub fn section() -> ViewNode {
                     style:width="300px"
                     style:align-items="center"
                     style:justify-content="center"
-                    style:border-radius={radius}
+                    style:border-radius="calc(var(--radius) * 0.8)"
                     style:border-width="1px"
                     style:border-style="dashed"
-                    style:border-color={theme.border.css()}
+                    style:border-color="var(--border)"
                     style:font-size="14px"
                     style:line-height="20px"
                 >

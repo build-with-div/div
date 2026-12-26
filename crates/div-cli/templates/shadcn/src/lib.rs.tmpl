@@ -24,8 +24,8 @@ impl Task {
 }
 
 /// State shared by the views. Signals are cheap handles, so the struct is
-/// `Copy`. State lives here, not in the views, so that it survives the views
-/// being rebuilt when the theme changes.
+/// `Copy`. State lives here, not in the views, so that every view and the
+/// tests can reach it.
 #[derive(Clone, Copy)]
 pub struct State {
     pub dark: Signal<bool>,

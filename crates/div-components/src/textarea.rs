@@ -22,8 +22,8 @@ use div::prelude::*;
 
 use crate::bool_prop::BoolProp;
 use crate::css::{black_shadow, element, set_border, set_color, set_transition, with_opacity};
-use crate::current_theme;
-use crate::states::{ring, theme_name, translucent, StateRules, Target, When};
+use crate::states::{ring, theme_name, StateRules, Target, When};
+use crate::theme::look;
 
 /// A shadcn/ui textarea. `placeholder` is shown while it is empty;
 /// `default_value` is its initial text; `rows` sets the `rows` attribute
@@ -47,9 +47,9 @@ pub fn Textarea(
     #[prop(optional)] required: bool,
     #[prop(optional, into)] min_length: Option<u32>,
 ) -> ViewNode {
-    let theme = current_theme();
+    let theme = look();
     // `rounded-md`: calc(var(--radius) * 0.8).
-    let radius = format!("{}px", theme.radius * 0.8);
+    let radius = theme.radius(0.8);
     let textarea = element(
         "textarea",
         "textarea",
@@ -98,29 +98,28 @@ pub fn Textarea(
         .attributes(&textarea, &[("disabled", "")]);
     crate::text_field::size_text(&textarea);
     set_color(&textarea, "color", theme.foreground);
-    // `bg-transparent`, and `dark:bg-input/30`.
-    let background = if theme.dark {
-        with_opacity(theme.input, 30)
-    } else {
-        "transparent".to_owned()
-    };
-    set_color(&textarea, "background-color", background);
     set_border(&textarea, "1");
-    // `border-input` and `shadow-xs`, then the `focus-visible:` border and
+    // `border-input`, `bg-transparent` and `shadow-xs`, then
+    // `dark:bg-input/30`, then the `focus-visible:` border and
     // ring, then `aria-invalid:border-destructive
     // aria-invalid:ring-destructive/20` (`dark:` /40), in Tailwind's order:
     // an invalid textarea keeps its destructive border and ring color while
     // focused. A textarea matches `:focus-visible` whenever it has focus.
     let shadow = black_shadow(0.0, 1.0, 2.0, 0.0, 0.05);
-    let invalid_ring = translucent(theme.destructive, if theme.dark { 0.4 } else { 0.2 });
+    let invalid_ring = |percent| ring(with_opacity(theme.destructive, percent));
     let invalid_state = When::Attribute("aria-invalid", "true");
     StateRules::default()
         .rule(&[], |rule| {
-            rule.border_color(theme.input).shadow(vec![shadow.clone()])
+            rule.border_color(theme.input)
+                .shadow(vec![shadow.clone()])
+                .set("background-color", "transparent")
+        })
+        .rule(&[When::Dark], |rule| {
+            rule.set("background-color", with_opacity(theme.input, 30))
         })
         .rule(&[When::FocusVisible], |rule| {
             rule.border_color(theme.ring)
-                .shadow(vec![ring(translucent(theme.ring, 0.5)), shadow.clone()])
+                .shadow(vec![ring(with_opacity(theme.ring, 50)), shadow.clone()])
         })
         .rule(&[When::Disabled], |rule| {
             rule.set("cursor", "not-allowed").set("opacity", "0.5")
@@ -129,7 +128,10 @@ pub fn Textarea(
             rule.border_color(theme.destructive)
         })
         .rule(&[invalid_state, When::FocusVisible], |rule| {
-            rule.shadow(vec![ring(invalid_ring), shadow.clone()])
+            rule.shadow(vec![invalid_ring(20), shadow.clone()])
+        })
+        .rule(&[When::Dark, invalid_state, When::FocusVisible], |rule| {
+            rule.shadow(vec![invalid_ring(40), shadow.clone()])
         })
         .rule_on(Target::Placeholder, &[], |rule| {
             rule.set("color", theme.muted_foreground)

@@ -5146,6 +5146,8 @@ fn create_line_box(
                 // fragment; looking the DOM node up again during paint would
                 // lose pseudo colors, backgrounds, shadows, and decorations.
                 text_fragment.inherited_style = Some(Arc::clone(style));
+                text_fragment.text_style_is_the_nodes =
+                    !item.node_id.is_none() && **style == doc.node(item.node_id).style;
                 text_fragment.offset = PhysicalOffset::new(inline_offset, text_top);
                 // Store the baseline offset (distance from fragment top to baseline)
                 // so paint can use it directly instead of recomputing from metrics.

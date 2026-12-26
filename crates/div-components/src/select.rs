@@ -45,10 +45,10 @@ use crate::css::{
     black_shadow, set, set_border, set_border_color, set_box_shadow, set_color, set_transition,
     styled, with_opacity,
 };
-use crate::current_theme;
 use crate::icons::{icon_element, item_indicator, Icon};
 use crate::primitives::select::SelectState;
-use crate::states::{ring, theme_name, translucent, StateRules, Target, When};
+use crate::states::{ring, theme_name, StateRules, Target, When};
+use crate::theme::look;
 
 /// The height of a [`SelectTrigger`].
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -111,10 +111,10 @@ pub fn SelectTrigger(
     children: Vec<ViewNode>,
 ) -> ViewNode {
     let state = part_state("SelectTrigger");
-    let theme = current_theme();
+    let theme = look();
     let trigger = state.trigger();
     // `rounded-md`: calc(var(--radius) * 0.8).
-    let radius = format!("{}px", theme.radius * 0.8);
+    let radius = theme.radius(0.8);
     styled(
         &trigger,
         "select-trigger",
@@ -156,31 +156,27 @@ pub fn SelectTrigger(
     };
     set(&trigger, &[("width", width)]);
     set_border(&trigger, "1");
-    // Base, `dark:hover:`, `focus-visible:`, `aria-invalid:`, then
+    // Base, `dark:`, `dark:hover:`, `focus-visible:`, `aria-invalid:`, then
     // `data-[placeholder]:`, as in shadcn's sheet.
     let shadow = black_shadow(0.0, 1.0, 2.0, 0.0, 0.05);
-    let invalid_ring = translucent(theme.destructive, if theme.dark { 0.4 } else { 0.2 });
+    let invalid_ring = |percent| ring(with_opacity(theme.destructive, percent));
     let invalid_state = When::Attribute("aria-invalid", "true");
-    let mut rules = StateRules::default().rule(&[], |rule| {
-        let background = if theme.dark {
-            with_opacity(theme.input, 30)
-        } else {
-            "transparent".to_owned()
-        };
-        rule.border_color(theme.input)
-            .shadow(vec![shadow.clone()])
-            .set("background-color", background)
-            .set("color", theme.foreground)
-    });
-    if theme.dark {
-        rules = rules.rule(&[When::Hover], |rule| {
+    StateRules::default()
+        .rule(&[], |rule| {
+            rule.border_color(theme.input)
+                .shadow(vec![shadow.clone()])
+                .set("background-color", "transparent")
+                .set("color", theme.foreground)
+        })
+        .rule(&[When::Dark], |rule| {
+            rule.set("background-color", with_opacity(theme.input, 30))
+        })
+        .rule(&[When::Dark, When::Hover], |rule| {
             rule.set("background-color", with_opacity(theme.input, 50))
-        });
-    }
-    rules
+        })
         .rule(&[When::FocusVisible], |rule| {
             rule.border_color(theme.ring)
-                .shadow(vec![ring(translucent(theme.ring, 0.5)), shadow.clone()])
+                .shadow(vec![ring(with_opacity(theme.ring, 50)), shadow.clone()])
         })
         .rule(&[When::Disabled], |rule| {
             rule.set("cursor", "not-allowed").set("opacity", "0.5")
@@ -189,7 +185,10 @@ pub fn SelectTrigger(
             rule.border_color(theme.destructive)
         })
         .rule(&[invalid_state, When::FocusVisible], |rule| {
-            rule.shadow(vec![ring(invalid_ring), shadow.clone()])
+            rule.shadow(vec![invalid_ring(20), shadow.clone()])
+        })
+        .rule(&[When::Dark, invalid_state, When::FocusVisible], |rule| {
+            rule.shadow(vec![invalid_ring(40), shadow.clone()])
         })
         .rule(&[When::Attribute("data-placeholder", "")], |rule| {
             rule.set("color", theme.muted_foreground)
@@ -254,11 +253,11 @@ pub fn SelectContent(
     children: Vec<ViewNode>,
 ) -> ViewNode {
     let state = part_state("SelectContent");
-    let theme = current_theme();
+    let theme = look();
     state.set_item_aligned(position == SelectPosition::ItemAligned);
     let content = state.content();
     // `rounded-md`: calc(var(--radius) * 0.8).
-    let radius = format!("{}px", theme.radius * 0.8);
+    let radius = theme.radius(0.8);
     styled(
         &content,
         "select-content",
@@ -349,7 +348,7 @@ pub fn SelectLabel(children: Vec<ViewNode>) -> ViewNode {
             ("line-height", "calc(1 / 0.75)"),
         ],
     );
-    set_color(&label, "color", current_theme().muted_foreground);
+    set_color(&label, "color", look().muted_foreground);
     holding(label, children)
 }
 
@@ -362,10 +361,10 @@ pub fn SelectItem(
     children: Vec<ViewNode>,
 ) -> ViewNode {
     let state = part_state("SelectItem");
-    let theme = current_theme();
+    let theme = look();
     let item = state.option(&value, disabled);
     // `rounded-sm`: calc(var(--radius) * 0.6).
-    let radius = format!("{}px", theme.radius * 0.6);
+    let radius = theme.radius(0.6);
     styled(
         &item,
         "select-item",
@@ -427,7 +426,7 @@ pub fn SelectSeparator() -> ViewNode {
             ("height", "1px"),
         ],
     );
-    set_color(&separator, "background-color", current_theme().border);
+    set_color(&separator, "background-color", look().border);
     ViewNode::Element(separator)
 }
 

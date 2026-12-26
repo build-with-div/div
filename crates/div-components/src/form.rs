@@ -27,11 +27,11 @@ use div::prelude::*;
 
 use crate::bool_prop::BoolProp;
 use crate::css::{element, set, set_color};
-use crate::current_theme;
 use crate::label::label_element;
 use crate::primitives::collection::sort_in_tree_order;
 use crate::primitives::id::unique_id;
 use crate::primitives::roving_focus::listen;
+use crate::theme::look;
 
 /// Checks a field's value: the error to show, or `None`. The [`FormData`] has
 /// the other fields, for checks such as a repeated password.
@@ -465,7 +465,7 @@ fn field(part: &str) -> FieldState {
 #[component]
 pub fn FieldLabel(children: Vec<ViewNode>) -> ViewNode {
     let state = field("FieldLabel");
-    let theme = current_theme();
+    let theme = look();
     let label = label_element(children);
     // `w-fit leading-snug`
     set(
@@ -518,7 +518,7 @@ fn text(slot: &str, id: &str, color: impl AsRef<str>) -> Element {
 #[component]
 pub fn FieldDescription(children: Vec<ViewNode>) -> ViewNode {
     let state = field("FieldDescription");
-    let theme = current_theme();
+    let theme = look();
     let description = text(
         "field-description",
         &state.description_id(),
@@ -539,7 +539,7 @@ pub fn FieldDescription(children: Vec<ViewNode>) -> ViewNode {
 #[component]
 pub fn FieldError() -> ViewNode {
     let state = field("FieldError");
-    let theme = current_theme();
+    let theme = look();
     let error = text("field-error", &state.error_id(), theme.destructive);
     error.set_attribute("role", "alert").expect("set the role");
     let weak = error.downgrade();

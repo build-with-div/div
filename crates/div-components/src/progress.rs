@@ -14,8 +14,8 @@
 use div::prelude::*;
 
 use crate::css::{set, set_color, set_transition, styled, with_opacity};
-use crate::current_theme;
 use crate::primitives::{ProgressOptions, ProgressState};
+use crate::theme::look;
 
 /// A shadcn/ui progress bar showing `value` out of `max` (`None` is
 /// indeterminate). `css` adds declarations, as shadcn's `className` adds
@@ -27,7 +27,7 @@ pub fn Progress(
     max: f64,
     css: &'static [(&'static str, &'static str)],
 ) -> ViewNode {
-    let theme = current_theme();
+    let theme = look();
     let state = ProgressState::new(ProgressOptions { value, max });
     let root = state.root();
     styled(

@@ -51,7 +51,7 @@ use crate::primitives::menu::{Align, MenuOptions, MenuRadioGroup, MenuState, OnS
 use crate::primitives::tooltip::Side;
 use crate::primitives::{Controllable, OnChange};
 use crate::states::{theme_name, StateRules, Target, When};
-use crate::{current_theme, Theme};
+use crate::theme::{look, Look};
 
 /// The look of a [`DropdownMenuItem`].
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -204,9 +204,9 @@ pub(crate) fn menu_content(family: Family, state: &MenuState, children: Vec<View
 /// The classes the content and the sub-content share, with `min-width`,
 /// `overflow-y` and the motion.
 fn style_content(content: &Element, slot: &str, min_width: &str, overflow_y: &str, motion: Motion) {
-    let theme = current_theme();
+    let theme = look();
     // `rounded-md`: calc(var(--radius) * 0.8).
-    let radius = format!("{}px", theme.radius * 0.8);
+    let radius = theme.radius(0.8);
     styled(
         content,
         slot,
@@ -270,7 +270,7 @@ pub(crate) fn menu_sub_trigger(
     children: Vec<ViewNode>,
 ) -> ViewNode {
     let state = part_state("the sub-trigger");
-    let theme = current_theme();
+    let theme = look();
     let item = state.sub_trigger(disabled);
     let padding = if inset { "6px 8px 6px 32px" } else { "6px 8px" };
     style_item(
@@ -370,7 +370,7 @@ pub fn DropdownMenuLabel(#[prop(optional)] inset: bool, children: Vec<ViewNode>)
 pub(crate) fn menu_label(family: Family, inset: bool, children: Vec<ViewNode>) -> ViewNode {
     let label = Element::create(&current_document(), "div").expect("create the label");
     if family.label_foreground {
-        set_color(&label, "color", current_theme().foreground);
+        set_color(&label, "color", look().foreground);
     }
     styled(
         &label,
@@ -399,14 +399,14 @@ pub(crate) fn menu_label(family: Family, inset: bool, children: Vec<ViewNode>) -
 fn style_item(
     item: &Element,
     slot: &str,
-    theme: Theme,
+    theme: Look,
     padding: &str,
     variant: DropdownMenuItemVariant,
     fades: bool,
     muted_icons: bool,
 ) {
     // `rounded-sm`: calc(var(--radius) * 0.6).
-    let radius = format!("{}px", theme.radius * 0.6);
+    let radius = theme.radius(0.6);
     styled(
         item,
         slot,
@@ -462,15 +462,17 @@ fn style_item(
             }),
         DropdownMenuItemVariant::Destructive => {
             // `focus:bg-destructive/10`, and `dark:` /20.
-            let focus = with_opacity(theme.destructive, if theme.dark { 20 } else { 10 });
             StateRules::default()
                 .rule(&[], |rule| {
                     rule.set("background-color", "transparent")
                         .set("color", theme.destructive)
                 })
                 .rule(&[When::Focus], |rule| {
-                    rule.set("background-color", focus)
+                    rule.set("background-color", with_opacity(theme.destructive, 10))
                         .set("color", theme.destructive)
+                })
+                .rule(&[When::Dark, When::Focus], |rule| {
+                    rule.set("background-color", with_opacity(theme.destructive, 20))
                 })
         }
     };
@@ -517,7 +519,7 @@ pub(crate) fn menu_item(
     children: Vec<ViewNode>,
 ) -> ViewNode {
     let state = part_state("the item");
-    let theme = current_theme();
+    let theme = look();
     let item = state.item(disabled, Some(on_select));
     let padding = if inset { "6px 8px 6px 32px" } else { "6px 8px" };
     style_item(
@@ -564,7 +566,7 @@ pub(crate) fn menu_checkbox_item(
     children: Vec<ViewNode>,
 ) -> ViewNode {
     let state = part_state("the checkbox item");
-    let theme = current_theme();
+    let theme = look();
     let item = state.checkbox_item(value, disabled, Some(on_select));
     style_item(
         &item,
@@ -639,7 +641,7 @@ pub(crate) fn menu_radio_item(
     let state = part_state("the radio item");
     let group = use_context::<MenuRadioGroup>()
         .unwrap_or_else(|| panic!("a radio item must be inside its menu's radio group"));
-    let theme = current_theme();
+    let theme = look();
     let item = state.radio_item(&group, &value, disabled, Some(on_select));
     style_item(
         &item,
@@ -675,7 +677,7 @@ pub(crate) fn menu_separator(family: Family) -> ViewNode {
         &family.slot("separator"),
         &[("margin", "4px -4px"), ("height", "1px")],
     );
-    set_color(&separator, "background-color", current_theme().border);
+    set_color(&separator, "background-color", look().border);
     ViewNode::Element(separator)
 }
 
@@ -688,7 +690,7 @@ pub fn DropdownMenuShortcut(children: Vec<ViewNode>) -> ViewNode {
 
 /// A shortcut in `family`.
 pub(crate) fn menu_shortcut(family: Family, children: Vec<ViewNode>) -> ViewNode {
-    let theme = current_theme();
+    let theme = look();
     let shortcut = Element::create(&current_document(), "span").expect("create the shortcut");
     styled(
         &shortcut,
@@ -715,6 +717,7 @@ mod tests {
 
     use super::*;
     use crate::primitives::Key;
+    use crate::Theme;
     use crate::{with_theme, Button, ButtonProps, ButtonSize, ButtonVariant};
 
     struct Menu {

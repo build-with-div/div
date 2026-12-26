@@ -29,9 +29,9 @@ use div::prelude::*;
 
 use crate::bool_prop::BoolProp;
 use crate::css::{black_shadow, set, set_border, set_color, set_transition, styled, with_opacity};
-use crate::current_theme;
 use crate::primitives::RadioGroupState;
-use crate::states::{ring, theme_name, translucent, StateRules, When};
+use crate::states::{ring, theme_name, StateRules, When};
+use crate::theme::look;
 
 /// The given state, else the nearest [`RadioGroup`]'s.
 ///
@@ -86,7 +86,7 @@ pub fn RadioGroupItem(
     #[prop(optional, into)] id: String,
 ) -> ViewNode {
     let state = part_state(state);
-    let theme = current_theme();
+    let theme = look();
     let item = state.item(value, disabled.clone());
     styled(
         &item,
@@ -107,28 +107,27 @@ pub fn RadioGroupItem(
         item.set_id(&id).expect("set the item id");
     }
     set_border(&item, "1");
-    // `text-primary`; preflight's `bg-transparent` for buttons, or
-    // `dark:bg-input/30`.
+    // `text-primary`
     set_color(&item, "color", theme.primary);
-    let background = if theme.dark {
-        with_opacity(theme.input, 30)
-    } else {
-        "transparent".to_owned()
-    };
-    set_color(&item, "background-color", background);
-    // `border-input` and `shadow-xs`, then the `focus-visible:` ring, then
+    // `border-input`, preflight's `bg-transparent` for buttons and
+    // `shadow-xs`, then `dark:bg-input/30`, then the `focus-visible:` ring, then
     // `aria-invalid:border-destructive aria-invalid:ring-destructive/20`
     // (`dark:` /40), in Tailwind's order.
     let shadow = black_shadow(0.0, 1.0, 2.0, 0.0, 0.05);
-    let invalid_ring = translucent(theme.destructive, if theme.dark { 0.4 } else { 0.2 });
+    let invalid_ring = |percent| ring(with_opacity(theme.destructive, percent));
     let invalid_state = When::Attribute("aria-invalid", "true");
     StateRules::default()
         .rule(&[], |rule| {
-            rule.border_color(theme.input).shadow(vec![shadow.clone()])
+            rule.border_color(theme.input)
+                .shadow(vec![shadow.clone()])
+                .set("background-color", "transparent")
+        })
+        .rule(&[When::Dark], |rule| {
+            rule.set("background-color", with_opacity(theme.input, 30))
         })
         .rule(&[When::FocusVisible], |rule| {
             rule.border_color(theme.ring)
-                .shadow(vec![ring(translucent(theme.ring, 0.5)), shadow.clone()])
+                .shadow(vec![ring(with_opacity(theme.ring, 50)), shadow.clone()])
         })
         .rule(&[When::Disabled], |rule| {
             rule.set("cursor", "not-allowed").set("opacity", "0.5")
@@ -137,7 +136,10 @@ pub fn RadioGroupItem(
             rule.border_color(theme.destructive)
         })
         .rule(&[invalid_state, When::FocusVisible], |rule| {
-            rule.shadow(vec![ring(invalid_ring), shadow.clone()])
+            rule.shadow(vec![invalid_ring(20), shadow.clone()])
+        })
+        .rule(&[When::Dark, invalid_state, When::FocusVisible], |rule| {
+            rule.shadow(vec![invalid_ring(40), shadow.clone()])
         })
         .apply(
             &item,
@@ -179,7 +181,7 @@ fn circle_icon() -> Element {
             ("transform", "translate(-50%, -50%)"),
         ],
     );
-    set_color(&svg, "fill", current_theme().primary);
+    set_color(&svg, "fill", look().primary);
     svg
 }
 

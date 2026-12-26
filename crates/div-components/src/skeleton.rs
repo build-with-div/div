@@ -9,8 +9,8 @@ use div::prelude::*;
 use div::stylesheet;
 
 use crate::css::{element, set, set_color};
-use crate::current_theme;
 use crate::states::adopt_once;
+use crate::theme::look;
 
 stylesheet!(pulse {
     @keyframes pulse { 50% { opacity: 0.5 } }
@@ -23,9 +23,9 @@ stylesheet!(pulse {
 #[allow(non_snake_case)]
 #[component]
 pub fn Skeleton(css: &'static [(&'static str, &'static str)]) -> ViewNode {
-    let theme = current_theme();
+    let theme = look();
     // `rounded-md`: calc(var(--radius) * 0.8).
-    let radius = format!("{}px", theme.radius * 0.8);
+    let radius = theme.radius(0.8);
     let skeleton = element("div", "skeleton", &[("border-radius", &radius)]);
     set_color(&skeleton, "background-color", theme.accent);
     set(&skeleton, css);

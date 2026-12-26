@@ -24,7 +24,8 @@ use crate::button::style_button;
 use crate::css::{set, set_border, set_border_color, styled};
 use crate::primitives::{DialogOptions, DialogState};
 use crate::states::{declaration, StateRules, When};
-use crate::{current_theme, ButtonSize, ButtonVariant};
+use crate::theme::look;
+use crate::{ButtonSize, ButtonVariant};
 
 /// Tailwind's `sm` breakpoint, `40rem`, as a media query.
 const SM: &str = "(min-width: 40rem)";
@@ -66,7 +67,7 @@ pub(crate) fn plain_button(button: &Element, slot: &str) {
             ("padding", "0"),
             // Div's literals have no `inherit`: its button inherits the
             // font already, and the color is the page's `text-foreground`.
-            ("color", current_theme().foreground.css()),
+            ("color", look().foreground.css()),
         ],
     );
     set_border(button, "0");
@@ -146,7 +147,7 @@ pub(crate) fn display_when_open(content: &Element, class: &str, display: &'stati
 /// focus:ring-offset-2 ring-offset-background focus:outline-hidden`, with
 /// a screen-reader-only "Close".
 pub(crate) fn corner_close(button: &Element, slot: &str) {
-    let theme = current_theme();
+    let theme = look();
     plain_button(button, slot);
     set(
         button,
@@ -159,8 +160,8 @@ pub(crate) fn corner_close(button: &Element, slot: &str) {
             ("outline-style", "none"),
         ],
     );
-    let offset = crate::states::ring_of(theme.background.color(), 2.0);
-    let ring = crate::states::ring_of(theme.ring.color(), 4.0);
+    let offset = crate::states::ring_of(theme.background, 2.0);
+    let ring = crate::states::ring_of(theme.ring, 4.0);
     StateRules::default()
         .rule(&[], |rule| rule.set("opacity", "0.7"))
         .rule(&[When::Hover], |rule| rule.set("opacity", "1"))
@@ -247,9 +248,9 @@ pub fn DialogContent(
     children: Vec<ViewNode>,
 ) -> ViewNode {
     let state = part_state(state, "DialogContent");
-    let theme = current_theme();
+    let theme = look();
     let content = state.content();
-    let radius = format!("{}px", theme.radius);
+    let radius = theme.radius(1.0);
     styled(
         &content,
         "dialog-content",
@@ -317,7 +318,7 @@ pub fn DialogContent(
 pub(crate) struct BareContent;
 
 /// Tailwind's `shadow-lg`.
-pub(crate) fn shadow_lg() -> Vec<div::typed_style::BoxShadow> {
+pub(crate) fn shadow_lg() -> Vec<String> {
     vec![
         crate::css::black_shadow(0.0, 10.0, 15.0, -3.0, 0.1),
         crate::css::black_shadow(0.0, 4.0, 6.0, -4.0, 0.1),
@@ -418,7 +419,7 @@ pub fn DialogDescription(
     #[prop(optional, into)] state: Option<DialogState>,
     children: Vec<ViewNode>,
 ) -> ViewNode {
-    let theme = current_theme();
+    let theme = look();
     let description = part_state(state, "DialogDescription").description();
     styled(
         &description,

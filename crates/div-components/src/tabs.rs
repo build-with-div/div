@@ -28,8 +28,9 @@ use crate::css::{
     black_shadow, set, set_border, set_color, set_transition, set_typed, styled, with_opacity,
 };
 use crate::primitives::TabsState;
-use crate::states::{ring, theme_name, translucent, StateRules, When};
-use crate::{current_theme, Orientation};
+use crate::states::{ring, theme_name, StateRules, When};
+use crate::theme::look;
+use crate::Orientation;
 
 /// `flex-1`: `flex: 1`, that is `1 1 0%`.
 const FLEX_1: [(&str, &str); 3] = [
@@ -80,10 +81,10 @@ pub fn TabsList(
     children: Vec<ViewNode>,
 ) -> ViewNode {
     let state = part_state(state, "TabsList");
-    let theme = current_theme();
+    let theme = look();
     let list = state.list();
     // `rounded-lg`: var(--radius).
-    let radius = format!("{}px", theme.radius);
+    let radius = theme.radius(1.0);
     styled(
         &list,
         "tabs-list",
@@ -123,10 +124,10 @@ pub fn TabsTrigger(
     children: Vec<ViewNode>,
 ) -> ViewNode {
     let state = part_state(state, "TabsTrigger");
-    let theme = current_theme();
+    let theme = look();
     let trigger = state.trigger(value, disabled);
     // `rounded-md`: calc(var(--radius) * 0.8).
-    let radius = format!("{}px", theme.radius * 0.8);
+    let radius = theme.radius(0.8);
     styled(
         &trigger,
         "tabs-trigger",
@@ -180,17 +181,12 @@ pub fn TabsTrigger(
         black_shadow(0.0, 1.0, 3.0, 0.0, 0.1),
         black_shadow(0.0, 1.0, 2.0, -1.0, 0.1),
     ];
-    let ring_layer = ring(translucent(theme.ring, 0.5));
+    let ring_layer = ring(with_opacity(theme.ring, 50));
     let mut active_focused = vec![ring_layer.clone()];
     active_focused.extend(shadow_sm.clone());
     StateRules::default()
         .rule(&[], |rule| {
-            let text = if theme.dark {
-                theme.muted_foreground.css().to_owned()
-            } else {
-                with_opacity(theme.foreground, 60)
-            };
-            rule.set("color", text)
+            rule.set("color", with_opacity(theme.foreground, 60))
                 .set("background-color", "transparent")
                 .border_color("transparent")
                 .shadow(Vec::new())
@@ -208,24 +204,29 @@ pub fn TabsTrigger(
             rule.set("pointer-events", "none").set("opacity", "0.5")
         })
         .rule(&[active], |rule| {
-            let rule = rule.set("color", theme.foreground).shadow(shadow_sm);
-            if theme.dark {
-                rule.border_color(theme.input)
-                    .set("background-color", with_opacity(theme.input, 30))
-            } else {
-                rule.set("background-color", theme.background)
-            }
+            rule.set("color", theme.foreground)
+                .shadow(shadow_sm)
+                .set("background-color", theme.background)
         })
         .rule(&[active, When::FocusVisible], |rule| {
-            // The ring stays over `shadow-sm`; in dark mode
-            // `dark:data-[state=active]:border-input` outranks the ring's
-            // border color.
-            let rule = rule.shadow(active_focused);
-            if theme.dark {
-                rule.border_color(theme.input)
-            } else {
-                rule.border_color(theme.ring)
-            }
+            // The ring stays over `shadow-sm`.
+            rule.shadow(active_focused).border_color(theme.ring)
+        })
+        // `dark:text-muted-foreground dark:hover:text-foreground`, then
+        // `dark:data-[state=active]:text-foreground
+        // dark:data-[state=active]:border-input
+        // dark:data-[state=active]:bg-input/30`, which outranks the ring's
+        // border color.
+        .rule(&[When::Dark], |rule| {
+            rule.set("color", theme.muted_foreground)
+        })
+        .rule(&[When::Dark, When::Hover], |rule| {
+            rule.set("color", theme.foreground)
+        })
+        .rule(&[When::Dark, active], |rule| {
+            rule.set("color", theme.foreground)
+                .border_color(theme.input)
+                .set("background-color", with_opacity(theme.input, 30))
         })
         .apply(&trigger, &format!("div-tabs-trigger-{}", theme_name(theme)));
     set_transition(&trigger, "all");

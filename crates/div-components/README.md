@@ -106,24 +106,38 @@ python3 tests/fidelity/components/harness/reference_harness.py trace \
 `out/components-reference/`. Captures are small: one browser per comparison,
 four at a time by default. Do not run them during a full census.
 
-## Stand-ins
+## Themes
 
 Each theme token is the value shadcn's `globals.css` gives it, an
 `oklch()` color (`Token` in `crates/div-components/src/theme.rs`), and Div
 resolves it as Chromium 147 does; a test checks each one against the sRGB
-color Chromium computes (`evidence/theme-tokens-v1.json`). Until the engine
-has custom properties, components write the token's value where shadcn
-writes `var(--token)`: Tailwind's opacity modifier (`bg-input/30`) is
-`color-mix(in oklab, <token> 30%, transparent)` (`css::with_opacity`), and
-`Theme::dark` stands in for the `.dark` class that switches Tailwind's
-`dark:` variants. These are marked STAND-IN in the source and are to be
-replaced by typed theme tokens.
+color Chromium computes (`evidence/theme-tokens-v1.json`). Components read
+the tokens as shadcn's do, through custom properties: `var(--primary)`,
+`calc(var(--radius) * 0.8)`, `color-mix(in oklab, var(--input) 30%,
+transparent)` for Tailwind's `bg-input/30`, and rules on `:is(.dark *)` for
+its `dark:` variants. So a page switches the theme of what is mounted, open
+dialogs and menus included, and nothing is built again:
+
+```rust
+let root = current_document().document_element();
+root.add_class("dark")?;                                // the dark theme
+root.set_custom_property("--primary", "#2563eb")?;      // one token
+root.apply_style(&my_theme.custom_properties())?;       // a whole `Theme`
+```
+
+An app's own markup follows too when it writes `var(--muted-foreground)`.
+As in shadcn, `dark` belongs on the root: menus and dialogs are mounted on
+the body, outside a smaller element that has the class.
+
+`with_theme(theme, build)` is for a sample that keeps its theme whatever the
+page does: what it builds holds the theme's values.
 
 `PRESET` styles the page around the components: the browser's defaults, the
 tokens as custom properties (`var(--primary)`), which a `dark` class on any
 element switches inside it, and Tailwind's reset in `@layer base`, so an
 app's own rules win. `App::new(..).style_preset(div_components::PRESET)` turns
-it on. The components themselves still take their colours from `with_theme`.
+it on. Without it the components bring the tokens' defaults themselves, below
+every sheet of the app.
 
 ## Styles
 
@@ -132,7 +146,7 @@ Components set the computed values of Tailwind's compiled classes
 preflight's reset (`box-sizing: border-box; margin: 0; padding: 0;
 border: 0 solid`); see `crates/div-components/src/css.rs`. Where Div's
 style literals cannot express a value, the typed value is set instead:
-`box-shadow`, `width: fit-content`, `container-type`, `container-name`
+`width: fit-content`, `container-type`, `container-name`
 and grid placement. `border` is set as longhands, and `line-height` is
 Tailwind's `calc()` ratio (`text-sm` is `calc(1.25 / 0.875)`).
 

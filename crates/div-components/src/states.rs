@@ -8,7 +8,8 @@
 //! declarations and one rule per state, in the order Tailwind emits them,
 //! and [`StateRules::apply`] adds the class to the element and adopts the
 //! rules into the element's document, once per document. The class name
-//! names everything that changes the rules (component, variant, theme), so
+//! names everything that changes the rules (component, variant, and the
+//! theme of a component built with [`with_theme`](crate::with_theme)), so
 //! two elements with the same class always share the same rules.
 //!
 //! The selectors are the ones the browser matches for shadcn's classes:
@@ -18,18 +19,15 @@
 use std::cell::RefCell;
 use std::collections::HashSet;
 
-use div::prelude::Color;
 use div::typed_style::selector::{
     AttributeMatcher, AttributeSelector, Combinator, Compound, PseudoClass, PseudoElement,
     RelativeSelector, Selector, SimpleSelector,
 };
 use div::typed_style::stylesheet::{CascadeOrigin, StyleRule, StyleSheet};
-use div::typed_style::{
-    parse_literal, BoxShadow, Declaration, RendererStyleValue, StyleProperty, StyleValue,
-};
+use div::typed_style::{expand_declaration, parse_literal, Declaration, StyleProperty};
 use div::{current_document, Element, Style, WeakElement};
 
-use crate::Token;
+use crate::theme::Look;
 
 /// One condition of a state rule, beyond the element's class.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -52,6 +50,10 @@ pub(crate) enum When {
     HasAttribute(&'static str, &'static str),
     /// `:has(> tag)`: a child has the tag.
     HasChild(&'static str),
+    /// Tailwind's `dark:` variant as shadcn defines it: `:is(.dark *)`, the
+    /// element is inside one with the class `dark`. In a component built
+    /// with [`with_theme`](crate::with_theme), whether that theme is dark.
+    Dark,
 }
 
 /// The element a rule styles, relative to the element with the class.
@@ -85,7 +87,7 @@ pub(crate) struct Rule(Vec<Declaration>);
 impl Rule {
     /// `name: value`, as CSS text.
     pub(crate) fn set(mut self, name: &str, value: impl AsRef<str>) -> Self {
-        self.0.push(declaration(name, value.as_ref()));
+        self.0.extend(declarations(name, value.as_ref()));
         self
     }
 
@@ -99,12 +101,8 @@ impl Rule {
     }
 
     /// `box-shadow` with `layers`, the first drawn on top.
-    pub(crate) fn shadow(mut self, layers: Vec<BoxShadow>) -> Self {
-        self.0.push(Declaration {
-            property: StyleProperty::BoxShadow,
-            value: StyleValue::Renderer(RendererStyleValue::BoxShadow(layers)),
-        });
-        self
+    pub(crate) fn shadow(self, layers: Vec<String>) -> Self {
+        self.set("box-shadow", crate::css::box_shadow(&layers))
     }
 }
 
@@ -164,7 +162,12 @@ impl StateRules {
             return;
         }
         let mut sheet = StyleSheet::new(CascadeOrigin::Author);
+        let pinned = Look::current().is_dark();
         for (target, conditions, Rule(declarations)) in &self.rules {
+            let dark = conditions.contains(&When::Dark);
+            if dark && pinned == Some(false) {
+                continue;
+            }
             let class_selector = SimpleSelector::Class(class.to_owned());
             let (mut simple, mut ancestors) = match *target {
                 Target::Itself | Target::Placeholder | Target::Selection => {
@@ -207,7 +210,20 @@ impl StateRules {
                     )],
                 ),
             };
-            let conditions = conditions.iter().map(|condition| match *condition {
+            if dark && pinned == Some(true) {
+                // Always met; the class once more keeps the specificity that
+                // `:is(.dark *)` gives the rule.
+                let class_compound = match ancestors.first_mut() {
+                    Some((_, ancestor)) => &mut ancestor.simple,
+                    None => &mut simple,
+                };
+                class_compound.push(SimpleSelector::Class(class.to_owned()));
+            }
+            let conditions = conditions
+                .iter()
+                .filter(|condition| pinned.is_none() || **condition != When::Dark);
+            let conditions = conditions.map(|condition| match *condition {
+                When::Dark => inside_dark(),
                 When::Hover => SimpleSelector::PseudoClass(PseudoClass::Hover),
                 When::FocusVisible => SimpleSelector::PseudoClass(PseudoClass::FocusVisible),
                 When::Focus => SimpleSelector::PseudoClass(PseudoClass::Focus),
@@ -266,6 +282,19 @@ fn has(combinator: Combinator, simple: SimpleSelector) -> SimpleSelector {
     }]))
 }
 
+/// `:is(.dark *)`.
+fn inside_dark() -> SimpleSelector {
+    SimpleSelector::PseudoClass(PseudoClass::Is(vec![Selector {
+        ancestors: vec![(
+            Combinator::Descendant,
+            Compound {
+                simple: vec![SimpleSelector::Class("dark".to_owned())],
+            },
+        )],
+        ..alone(SimpleSelector::Universal)
+    }]))
+}
+
 /// `:not([class*="size-"])`.
 fn without_size_class() -> SimpleSelector {
     SimpleSelector::PseudoClass(PseudoClass::Not(vec![alone(SimpleSelector::Attribute(
@@ -297,11 +326,16 @@ fn attribute(name: &str, value: &str) -> SimpleSelector {
     })
 }
 
-/// The class-name part for a theme: `light` or `dark` for the built-in
-/// themes, and for any other theme that word and a hash of all its tokens,
-/// because a class's rules are adopted once and hold the theme's colors.
-pub(crate) fn theme_name(theme: crate::Theme) -> String {
+/// The class-name part for a look: `page` for components that take their
+/// colors from the page. For one built with [`with_theme`](crate::with_theme)
+/// `light` or `dark` for the built-in themes, and for any other theme that
+/// word and a hash of all its tokens, because a class's rules are adopted
+/// once and hold the theme's colors.
+pub(crate) fn theme_name(look: Look) -> String {
     use std::hash::{Hash, Hasher};
+    let Some(theme) = look.theme() else {
+        return "page".to_owned();
+    };
     let base = if theme.dark { "dark" } else { "light" };
     if theme == crate::Theme::LIGHT || theme == crate::Theme::DARK {
         return base.to_owned();
@@ -313,38 +347,40 @@ pub(crate) fn theme_name(theme: crate::Theme) -> String {
     format!("{base}-{:016x}", hasher.finish())
 }
 
-/// Tailwind's opacity modifier as a color: `color-mix(in oklab, <token>
-/// <fraction>, transparent)` keeps the token's color and scales its alpha.
-/// `box-shadow` takes a typed color, so the mix is computed here.
-pub(crate) fn translucent(token: Token, fraction: f32) -> Color {
-    let color = token.color();
-    Color {
-        a: color.a * fraction,
-        ..color
-    }
-}
-
 /// `ring-[3px]` in `color`: `0 0 0 3px`, drawn over the element's own
 /// shadow (Tailwind's `box-shadow` puts the ring before `--tw-shadow`).
-pub(crate) fn ring(color: Color) -> BoxShadow {
-    BoxShadow {
-        offset_x: 0.0,
-        offset_y: 0.0,
-        blur_radius: 0.0,
-        spread_radius: 3.0,
-        color,
-        inset: false,
-    }
+pub(crate) fn ring(color: impl AsRef<str>) -> String {
+    ring_of(color, 3.0)
 }
 
 /// `ring-<spread>` in `color`: `0 0 0 <spread>px`. With
 /// `ring-offset-<width>`, the offset is a ring of the offset color drawn
 /// first: `ring-2 ring-offset-2` is a 2px offset ring under a 4px one.
-pub(crate) fn ring_of(color: Color, spread: f32) -> BoxShadow {
-    BoxShadow {
-        spread_radius: spread,
-        ..ring(color)
+pub(crate) fn ring_of(color: impl AsRef<str>, spread: f32) -> String {
+    format!("0px 0px 0px {spread}px {}", color.as_ref())
+}
+
+/// Whether a value has a `var()`: only the document can resolve it.
+pub(crate) fn refers_to_variables(value: &str) -> bool {
+    value.contains("var(")
+}
+
+/// `name: value` as typed declarations: one, or for a shorthand whose value
+/// has a `var()` one for each of its longhands.
+///
+/// # Panics
+///
+/// If Div has no such property or the value does not parse.
+pub(crate) fn declarations(name: &str, value: &str) -> Vec<Declaration> {
+    if !refers_to_variables(value) {
+        return vec![declaration(name, value)];
     }
+    expand_declaration(name, value)
+        .unwrap_or_else(|| panic!("Div has no CSS property `{name}`"))
+        .unwrap_or_else(|error| panic!("`{name}: {value}` does not parse: {error}"))
+        .into_iter()
+        .map(|(property, value)| Declaration { property, value })
+        .collect()
 }
 
 /// `name: value` as a typed declaration.
@@ -406,6 +442,17 @@ pub(crate) fn settle(document: &div::Document) {
     // Every transition of shadcn's takes 150 ms.
     document.advance_time_by(150.0).unwrap();
     document.update_all().unwrap();
+}
+
+/// The color Tailwind's opacity modifier gives a token, for tests: what
+/// `color-mix(in oklab, <token> <fraction>, transparent)` computes to.
+#[cfg(test)]
+pub(crate) fn translucent(token: crate::Token, fraction: f32) -> div::prelude::Color {
+    let mixed = crate::css::with_opacity(token, (fraction * 100.0).round() as u8);
+    match parse_literal(StyleProperty::Color, &mixed) {
+        Ok(div::StyleValue::Color(color)) => color,
+        other => panic!("`{mixed}` is not a color: {other:?}"),
+    }
 }
 
 thread_local! {
@@ -691,8 +738,8 @@ mod tests {
             custom.computed_style().unwrap().background_color,
             Color::from_rgba8(37, 99, 235, 255)
         );
-        assert_eq!(theme_name(Theme::LIGHT), "light");
-        assert_eq!(theme_name(Theme::DARK), "dark");
-        assert!(theme_name(blue).starts_with("light-"));
+        assert_eq!(theme_name(Look::pinned(Theme::LIGHT)), "light");
+        assert_eq!(theme_name(Look::pinned(Theme::DARK)), "dark");
+        assert!(theme_name(Look::pinned(blue)).starts_with("light-"));
     }
 }

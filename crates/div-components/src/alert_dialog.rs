@@ -22,7 +22,8 @@ use crate::dialog::{
     at_sm, black_backdrop, display_when_open, holding, part_button, part_state_in, shadow_lg,
 };
 use crate::primitives::{DialogOptions, DialogState};
-use crate::{current_theme, ButtonSize, ButtonVariant};
+use crate::theme::look;
+use crate::{ButtonSize, ButtonVariant};
 
 /// The size of an alert dialog's content: `data-size`.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -96,12 +97,12 @@ pub fn AlertDialogContent(
 ) -> ViewNode {
     let state = state_of(state, "AlertDialogContent");
     let size = size.unwrap_or_default();
-    let theme = current_theme();
+    let theme = look();
     let content = state.alert_content();
     content
         .set_attribute("data-size", size.name())
         .expect("set data-size");
-    let radius = format!("{}px", theme.radius);
+    let radius = theme.radius(1.0);
     styled(
         &content,
         "alert-dialog-content",
@@ -221,9 +222,9 @@ fn child_in_slot(parent: &Element, slot: &str) -> Option<Element> {
 #[allow(non_snake_case)]
 #[component]
 pub fn AlertDialogMedia(children: Vec<ViewNode>) -> ViewNode {
-    let theme = current_theme();
+    let theme = look();
     // `rounded-md`: calc(var(--radius) * 0.8).
-    let radius = format!("{}px", theme.radius * 0.8);
+    let radius = theme.radius(0.8);
     let media = crate::css::element(
         "div",
         "alert-dialog-media",
@@ -310,7 +311,7 @@ pub fn AlertDialogDescription(
     #[prop(optional, into)] state: Option<DialogState>,
     children: Vec<ViewNode>,
 ) -> ViewNode {
-    let theme = current_theme();
+    let theme = look();
     let description = state_of(state, "AlertDialogDescription").description();
     styled(
         &description,

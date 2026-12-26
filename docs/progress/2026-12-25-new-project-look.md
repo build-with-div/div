@@ -29,7 +29,9 @@ The templates, both examples and their dark looks were looked at in headless pic
 ## Named gaps
 
 - The `shadcn` template builds its page again when the theme changes, because the components read the theme when they are built. Measured: after Space on the switch nothing has the focus, so a keyboard user starts again from the top. Owner: components.
+  Closed by the merge of `2026-12-25-theme-by-custom-properties.md`: the switch only changes the class `dark`, and the page is not built again.
 - The components take their colors from Rust (`Theme`), so a color changed in `app.css` changes the page and the template's own classes, not the components. Owner: components.
+  Closed by the same merge: the components read the custom properties.
 - A project made by a CLI built from a commit that isn't on GitHub can't resolve its dependencies; `div new` says so and names `--framework-path`.
 
 ## Sources

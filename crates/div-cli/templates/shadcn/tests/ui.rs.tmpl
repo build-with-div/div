@@ -35,9 +35,11 @@ fn a_task_survives_a_change_of_theme() {
     let mut ui = ui(state);
     let add = ui.by_text("Add");
     ui.click(&add);
+    let task = ui.by_text("Water the plants");
     state.dark.set(true);
-    ui.find_by_text("Water the plants");
     ui.find_by_text("3 open");
+    // The same element: a change of theme builds nothing again.
+    assert!(ui.by_text("Water the plants").is_same_node(&task).unwrap());
 }
 
 #[test]
@@ -86,6 +88,8 @@ fn the_switch_turns_on_dark_mode() {
     let label = ui.by_text("Dark mode");
     ui.click(&label);
     assert!(state.dark.get());
+    // The buttons and tabs change their colors over 150 ms.
+    ui.advance_frames(20, 16.0);
     // The page's scroll bars follow it.
     let page = ui.document().document_element().computed_style().unwrap();
     assert!(page.color_scheme.is_dark(false));

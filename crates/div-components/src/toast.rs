@@ -30,7 +30,8 @@ use div::prelude::*;
 use crate::css::{black_shadow, set, set_border, set_border_color, set_box_shadow, styled};
 use crate::icons::{icon_element, Icon, LucideIcon, LucideIconProps};
 use crate::primitives::toast::{ToastHandle, ToastVariant, ToasterState, DEFAULT_DURATION_MS};
-use crate::{current_theme, Button, ButtonProps, ButtonSize, ButtonVariant, Theme};
+use crate::theme::{look, Look};
+use crate::{Button, ButtonProps, ButtonSize, ButtonVariant};
 
 /// The corner or edge of the window a [`Toaster`] sits at.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -151,7 +152,7 @@ impl From<String> for ToastOptions {
 
 struct Shared {
     state: ToasterState,
-    theme: Cell<Theme>,
+    look: Cell<Look>,
     built: Cell<bool>,
 }
 
@@ -179,7 +180,7 @@ impl Toasts {
         Self {
             shared: Rc::new(Shared {
                 state: ToasterState::new(),
-                theme: Cell::new(Theme::LIGHT),
+                look: Cell::new(Look::PAGE),
                 built: Cell::new(false),
             }),
         }
@@ -201,11 +202,11 @@ impl Toasts {
             "raise toasts after a Toaster shows them"
         );
         let options = options.into();
-        let theme = self.shared.theme.get();
+        let look = self.shared.look.get();
         self.shared
             .state
             .push(options.variant, options.duration_ms, |handle| {
-                crate::with_theme(theme, || toast_body(theme, &options, handle))
+                look.enter(|| toast_body(look, &options, handle))
             })
     }
 }
@@ -228,8 +229,7 @@ pub fn Toaster(
 ) -> ViewNode {
     let toasts = toasts.unwrap_or_default();
     let position = position.unwrap_or_default();
-    let theme = current_theme();
-    toasts.shared.theme.set(theme);
+    toasts.shared.look.set(look());
     toasts.shared.built.set(true);
     DEFAULT_TOASTER.with(|default| *default.borrow_mut() = Rc::downgrade(&toasts.shared));
 
@@ -280,7 +280,7 @@ pub fn Toaster(
 }
 
 /// The inside of one toast.
-fn toast_body(theme: Theme, options: &ToastOptions, handle: &ToastHandle) -> Element {
+fn toast_body(theme: Look, options: &ToastOptions, handle: &ToastHandle) -> Element {
     let body = Element::create(&current_document(), "div").expect("create the toast");
     styled(
         &body,
@@ -291,7 +291,7 @@ fn toast_body(theme: Theme, options: &ToastOptions, handle: &ToastHandle) -> Ele
             ("gap", "12px"),
             ("width", "100%"),
             ("padding", "16px"),
-            ("border-radius", &format!("{}px", theme.radius)),
+            ("border-radius", &theme.radius(1.0)),
             ("background-color", theme.popover.css()),
             ("color", theme.popover_foreground.css()),
             // `text-sm`
@@ -407,6 +407,7 @@ mod tests {
     use div::{Modifiers, MouseButton, MouseEventType};
 
     use super::*;
+    use crate::Theme;
 
     struct Page {
         document: Document,
