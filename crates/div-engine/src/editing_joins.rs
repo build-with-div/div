@@ -26,8 +26,10 @@ pub(super) struct HostJoin {
 }
 
 struct LineRest {
+    /// The block that stays, or an inline element in it that holds both lines.
     parent: NodeHandle,
-    before: Option<NodeHandle>,
+    /// What comes behind it there, nearest first. The deletion can take some.
+    behind: Vec<NodeHandle>,
     /// Each part, and the inline elements to repeat around it.
     parts: Vec<(NodeHandle, Vec<NodeHandle>)>,
 }
@@ -42,13 +44,36 @@ impl Engine {
         flow
     }
 
-    /// Whether the node is one thing to the caret: an image, a control or an
-    /// element that can't be edited.
+    /// Whether the node is one thing to the caret: an image, a control, a rule
+    /// or an element that can't be edited.
     pub(super) fn is_editing_atom(&self, node: NodeId) -> bool {
         let data = self.document.node(node);
         data.form_control.is_some()
             || data.replaced.is_some()
+            || data.local_name() == Some("hr")
             || editable_attribute(&self.document, node) == Some(false)
+    }
+
+    /// Whether the caret can go into a node to be at its start.
+    pub(super) fn has_caret_inside(&self, node: NodeId) -> bool {
+        let data = self.document.node(node);
+        data.tag == ElementTag::Text
+            || data.style.display != Display::None
+                && !self.is_editing_atom(node)
+                && !self.is_table_part(node)
+    }
+
+    /// Whether the caret is before a block that takes none itself, with
+    /// nothing else on the line. What a key would join there is that block, so
+    /// it does nothing.
+    pub(super) fn is_before_block_atom(
+        &self,
+        flow: &HostFlow,
+        caret: PagePoint,
+        at: usize,
+    ) -> Result<bool, EngineError> {
+        let block = flow.lines[flow.line_at(at)].block;
+        Ok(self.is_editing_atom(self.resolve(block)?) && !self.point_is_after(caret, block))
     }
 
     /// The `<br>` that is all of a block's content, in inline elements or not.
@@ -80,17 +105,18 @@ impl Engine {
         let Some(text) = data.text.as_deref().filter(|text| !text.is_empty()) else {
             return false;
         };
-        if data.style.white_space_collapse != WhiteSpaceCollapse::Collapse
-            || data.parent.is_none()
-            || !text.bytes().all(|byte| byte.is_ascii_whitespace())
-        {
+        if data.parent.is_none() || !text.bytes().all(|byte| byte.is_ascii_whitespace()) {
             return false;
         }
         let parent = self.document.node(data.parent).style.display;
         if matches!(parent, Display::Table | Display::InlineTable)
             || parent.is_table_internal() && !is_cell(parent)
         {
+            // CSS 2, section 17.2.1: whatever `white-space` is.
             return true;
+        }
+        if data.style.white_space_collapse != WhiteSpaceCollapse::Collapse {
+            return false;
         }
         let is_block = |node: NodeId| {
             let data = self.document.node(node);
@@ -114,7 +140,8 @@ impl Engine {
     pub(super) fn is_editing_block(&self, node: NodeHandle) -> bool {
         self.resolve(node).is_ok_and(|id| {
             let data = self.document.node(id);
-            data.tag != ElementTag::Text && has_own_lines(data.style.display)
+            !matches!(data.tag, ElementTag::Text | ElementTag::Break)
+                && has_own_lines(data.style.display)
         })
     }
 
@@ -136,8 +163,8 @@ impl Engine {
             .find(|node| self.parent(*node).ok().flatten() == Some(ancestor))
     }
 
-    /// Whether a point outside the host's subtree comes after it.
-    fn point_is_after_host(&self, point: PagePoint, host: NodeHandle) -> bool {
+    /// Whether a point outside an element's subtree comes after it.
+    fn point_is_after(&self, point: PagePoint, element: NodeHandle) -> bool {
         let line = |node: NodeHandle| {
             let mut line: Vec<_> =
                 std::iter::successors(Some(node), |node| self.parent(*node).ok().flatten())
@@ -145,7 +172,7 @@ impl Engine {
             line.reverse();
             line
         };
-        let (own, other) = (line(host), line(point.node));
+        let (own, other) = (line(element), line(point.node));
         let shared = own.iter().zip(&other).take_while(|(a, b)| a == b).count();
         let index = |line: &[NodeHandle]| {
             let node = *line.get(shared)?;
@@ -153,10 +180,38 @@ impl Engine {
         };
         match (index(&own), index(&other)) {
             (Some(own), Some(other)) => other > own,
-            // The point is a child index in an ancestor of the host.
+            // The point is a child index in an ancestor of the element.
             (Some(own), None) => point.offset > own,
             _ => false,
         }
+    }
+
+    /// A place just behind a rule or a block that can't be edited is the start
+    /// of the next line, so an edit from there leaves that element alone
+    /// (`behind-*`). False if the range has only another such element.
+    pub(super) fn begin_behind_atom(
+        &self,
+        flow: &HostFlow,
+        range: &mut Range<usize>,
+        start: &mut PagePoint,
+    ) -> Result<bool, EngineError> {
+        let line = flow.line_at(range.start);
+        let HostLine {
+            block, start: at, ..
+        } = flow.lines[line];
+        let Some(next) = flow.lines.get(line + 1).filter(|_| range.start == at) else {
+            return Ok(true);
+        };
+        if !self.is_editing_atom(self.resolve(block)?) || !self.point_is_after(*start, block) {
+            return Ok(true);
+        }
+        let selected = !range.is_empty();
+        *range = next.start..range.end.max(next.start);
+        if let Some(point) = self.host_line_caret(flow, line + 1, next.start)? {
+            *start = point;
+            return Ok(true);
+        }
+        Ok(!selected || !range.is_empty())
     }
 
     fn placeholder_point(&self, flow: &HostFlow, line: usize) -> Option<PagePoint> {
@@ -178,7 +233,17 @@ impl Engine {
         {
             return Ok(Some(point));
         }
-        let HostLine { block, nodes, .. } = &flow.lines[line];
+        let HostLine {
+            block,
+            nodes,
+            start,
+        } = &flow.lines[line];
+        if let Some(&first) = nodes.first().filter(|_| at == *start) {
+            if self.parent(first)? != Some(*block) {
+                // The inline element around it can have the line before, too.
+                return Ok(Some(self.editing_gap_before(first)?));
+            }
+        }
         let Some(place) = flow.places.get(block) else {
             return Ok(None);
         };
@@ -195,9 +260,17 @@ impl Engine {
         let found = place.offsets.iter().enumerate().find(|(index, offset)| {
             **offset == at && (own(Some(*index)) || own(index.checked_sub(1)))
         });
+        let offset = match found {
+            Some((index, _)) => index,
+            // The line begins between two lines of other blocks.
+            None => children
+                .iter()
+                .position(|child| shown.contains(child))
+                .unwrap_or(0),
+        };
         Ok(Some(PagePoint {
             node: *block,
-            offset: found.map_or(0, |(index, _)| index),
+            offset,
         }))
     }
 
@@ -244,14 +317,14 @@ impl Engine {
         Ok(match (flow.index(anchor), flow.index(focus)) {
             (Some(from), Some(to)) => Some([(from, anchor), (to, focus)]),
             (Some(from), None) if outside(focus) => {
-                let edge = if self.point_is_after_host(focus, host) {
+                let edge = if self.point_is_after(focus, host) {
                     last()?
                 } else {
                     first()
                 };
                 Some([(from, anchor), edge])
             }
-            (None, Some(_)) if outside(anchor) && self.point_is_after_host(anchor, host) => {
+            (None, Some(_)) if outside(anchor) && self.point_is_after(anchor, host) => {
                 Some([last()?; 2])
             }
             (None, None) if outside(focus) => Some([first(); 2]),
@@ -320,8 +393,9 @@ impl Engine {
         &self,
         flow: &HostFlow,
         range: &mut Range<usize>,
-        (first, last): (usize, usize),
+        cut: &CellCut,
     ) -> Result<usize, EngineError> {
+        let (first, last) = cut.lines;
         if first == last {
             return Ok(first);
         }
@@ -343,8 +417,12 @@ impl Engine {
             self.resolve(flow.lines[line].block)
                 .is_ok_and(|id| self.document.node(id).style.display == Display::ListItem)
         };
-        // A rule, or a block with nothing in it, only goes away.
-        let empty = |line: &usize| flow.lines[*line].nodes.is_empty() && !blank(*line);
+        // A rule, or a block with nothing in it, only goes away, and so does
+        // what is in a table that leaves.
+        let empty = |line: &usize| {
+            cut.takes_line(flow.lines[*line].start)
+                || flow.lines[*line].nodes.is_empty() && !blank(*line)
+        };
         let keep = first + (first..last).take_while(empty).count();
         if keep == last {
             return Ok(last);
@@ -384,7 +462,14 @@ impl Engine {
         debug_assert!(first <= keep);
         let (mut parent, mut before) = (left, None);
         let holds_right = left != right && self.holds_editing_node(left, right);
-        let next = flow.lines[keep + 1].block;
+        let next = (keep + 1..last)
+            .find(|line| !cut.takes_line(flow.lines[*line].start))
+            .unwrap_or(last);
+        let next = match (&flow.lines[next], flow.lines[next].nodes.first()) {
+            // More of the same block, behind what the deletion takes.
+            (line, Some(&first)) if line.block == left => first,
+            (line, _) => line.block,
+        };
         if left != next && self.holds_editing_node(left, next) {
             // The line ends where the next one begins, inside the inline
             // elements that hold both.
@@ -427,9 +512,25 @@ impl Engine {
                 parts.push((node, around));
             }
         }
+        let mut behind = Vec::new();
+        let mut from = before;
+        while let Some(node) = from {
+            let mut next = Some(node);
+            while let Some(node) = next {
+                behind.push(node);
+                next = self.next_sibling(node)?;
+            }
+            // Behind the element around them, up to the end of the block.
+            let mut up = self.parent(node)?;
+            from = None;
+            while let Some(element) = up.filter(|element| *element != left && from.is_none()) {
+                from = self.next_sibling(element)?;
+                up = self.parent(element)?;
+            }
+        }
         join.rest = Some(LineRest {
             parent,
-            before,
+            behind,
             parts,
         });
         Ok(join)
@@ -492,6 +593,17 @@ impl Engine {
                 self.remove_with_emptied_parents(only, left)?;
             }
         }
+        // The place that is left for the rest, if the deletion took its own.
+        let parts: HashSet<_> = moved.iter().map(|(node, _)| *node).collect();
+        let place = rest
+            .behind
+            .iter()
+            .find(|node| !parts.contains(node) && self.holds_editing_node(left, **node));
+        let place = match place {
+            Some(&before) => (self.parent(before)?.unwrap_or(left), Some(before)),
+            None if self.holds_editing_node(left, rest.parent) => (rest.parent, None),
+            None => (left, None),
+        };
         // The copies that are open, each with the element that it repeats.
         let mut open: Vec<(NodeHandle, NodeHandle)> = Vec::new();
         for (node, around) in moved {
@@ -503,11 +615,11 @@ impl Engine {
             open.truncate(same);
             for &element in &around[same..] {
                 let copy = self.clone_authored(element, false)?;
-                self.place_line_part(rest, open.last().map(|(_, copy)| *copy), copy)?;
+                self.place_line_part(place, open.last().map(|(_, copy)| *copy), copy)?;
                 open.push((element, copy));
             }
             let mut emptied = self.parent(node)?;
-            self.place_line_part(rest, open.last().map(|(_, copy)| *copy), node)?;
+            self.place_line_part(place, open.last().map(|(_, copy)| *copy), node)?;
             while let Some(element) = emptied.filter(|element| *element != right) {
                 if self.first_child(element)?.is_some() {
                     break;
@@ -521,14 +633,14 @@ impl Engine {
 
     fn place_line_part(
         &mut self,
-        rest: &LineRest,
+        (parent, before): (NodeHandle, Option<NodeHandle>),
         copy: Option<NodeHandle>,
         node: NodeHandle,
     ) -> Result<(), EngineError> {
-        match (copy, rest.before) {
+        match (copy, before) {
             (Some(copy), _) => self.host_edit_append(copy, node),
-            (None, Some(before)) => self.host_edit_insert_before(rest.parent, node, before),
-            (None, None) => self.host_edit_append(rest.parent, node),
+            (None, Some(before)) => self.host_edit_insert_before(parent, node, before),
+            (None, None) => self.host_edit_append(parent, node),
         }
     }
 
@@ -547,7 +659,11 @@ impl Engine {
             self.move_line_rest(flow, (left, flow.lines[last].block), rest, typed)?;
         }
         for &(line, space) in &flow.gaps {
-            if (first..last).contains(&line) && self.parent(space)?.is_some() {
+            // What was typed can be in it now.
+            if (first..last).contains(&line)
+                && self.parent(space)?.is_some()
+                && self.text_data(space)?.trim_ascii().is_empty()
+            {
                 self.host_edit_remove(space)?;
             }
         }
@@ -655,6 +771,22 @@ impl Engine {
                 _ => return true,
             }
         }
+    }
+
+    /// Whether nothing comes before a point in the inline elements around it
+    /// that are children of the host.
+    pub(super) fn leads_inline_elements(
+        &self,
+        mut point: PagePoint,
+        host: NodeHandle,
+    ) -> Result<bool, EngineError> {
+        while point.node != host {
+            if point.offset != 0 {
+                return Ok(false);
+            }
+            point = self.editing_gap_before(point.node)?;
+        }
+        Ok(true)
     }
 
     /// Whether a block has nothing in it but the white space of the source.

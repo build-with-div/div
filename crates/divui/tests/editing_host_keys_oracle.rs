@@ -210,6 +210,11 @@ fn editing_host_keys_match_chromium() {
 /// The recorded cases in which Div still differs from Chrome. Each is a named
 /// gap in `docs/progress/2026-12-26-editing-keys.md`.
 const KNOWN_GAPS: &[&str] = &[
+    "beside-blank-heading",
+    "beside-two",
+    "chip-break",
+    "chip-cell",
+    "chip-enter",
     "heading-enter",
     "in-break-blank-ArrowRight",
     "in-break-blank-Enter",
@@ -233,6 +238,8 @@ const KNOWN_GAPS: &[&str] = &[
     "inline-span-mixed-whole",
     "inline-sub-around",
     "link-type-end",
+    "paste-after-break",
+    "paste-before-table",
     "picture-backspace",
     "picture-keys",
     "space-join",
@@ -485,12 +492,16 @@ fn replay_case(name: &str, case: &Value) -> Result<(), String> {
         host.focus().unwrap();
         document.begin_frame(0.0).unwrap();
         let initial = &case["initial"]["selection"];
-        let (a, i) = decode(&host, &initial[0][0], &initial[0][1]);
-        let (f, j) = decode(&host, &initial[1][0], &initial[1][1]);
-        document
-            .selection()
-            .set_base_and_extent(a, i, f, j)
-            .unwrap();
+        // Chrome selects nothing in a host that begins with an element that
+        // can't be edited.
+        if !initial[0][0].is_null() {
+            let (a, i) = decode(&host, &initial[0][0], &initial[0][1]);
+            let (f, j) = decode(&host, &initial[1][0], &initial[1][1]);
+            document
+                .selection()
+                .set_base_and_extent(a, i, f, j)
+                .unwrap();
+        }
         let events = Rc::new(RefCell::new(Vec::new()));
         let prevent: Rc<RefCell<Option<String>>> = Rc::default();
         let top = host.bounding_rect().unwrap().unwrap().y;

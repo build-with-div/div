@@ -354,6 +354,43 @@ for name, thing in [('island', '<span contenteditable="false">X</span>'),
     move(f'atom-{name}-Delete', f'ab{thing}cd', [['select', [0], 2], 'Delete', 'x'])
     move(f'atom-{name}-range', f'ab{thing}cd', [['select', [0], 1, [2], 1], 'x'])
     move(f'atom-{name}-all', f'ab{thing}', ['Control+a', 'Backspace', 'x'], **AROUND)
+
+# From a place that a script can name just behind a rule or a block that can't
+# be edited.
+ISLAND = '<div contenteditable="false">XY</div>'
+for name, markup, place, end in [
+        ('island', f'<p>ab</p>{ISLAND}<p>cd</p>', [[], 2], [[2, 0], 1]),
+        ('island-bare', f'ab{ISLAND}cd', [[], 2], [[2], 1]),
+        ('island-inside', f'<h1>ab{ISLAND}</h1>cd', [[0], 2], [[1], 1]),
+        ('rule', '<p>ab</p><hr><p>cd</p>', [[], 2], [[2, 0], 1]),
+        ('first', f'{ISLAND}<p>cd</p>', [[], 1], [[1, 0], 1]),
+        ('lines', f'{ISLAND}<p>cd</p><p>ef</p>', [[], 1], [[2, 0], 1])]:
+    move(f'behind-{name}-range', markup, [['select', *place, *end], 'Delete', 'x'])
+    move(f'behind-{name}-typed', markup, [['select', *place, *end], 'x'])
+    move(f'behind-{name}-Delete', markup, [['select', *place], 'Delete', 'x'])
+
+# What is beside the tables of a deletion stays, in its order.
+CELL, BLANK = '<table><tbody><tr><td>gh</td></tr></tbody></table>', '<td></td>'
+move('beside-blank-cell', f'ab{CELL.replace("</tr>", BLANK + "</tr>")}<p>cd</p><p>ef</p>', [
+    ['select', [0], 1, [1, 0, 0, 1], 0], 'Delete', 'x'])
+move('beside-blank-heading', f'<h1></h1>{CELL}cd', [['select', [0], 0, [2], 1], 'x'])
+move('beside-two', f'{CELL}{CELL}cd', [['select', [0, 0, 0, 0, 0], 0, [1, 0, 0, 0, 0], 2], 'Delete', 'x'])
+move('beside-only-two', f'{CELL}{CELL}', [
+    ['select', [0, 0, 0, 0, 0], 0, [1, 0, 0, 0, 0], 2], 'Delete', 'x'])
+move('beside-island', f'ab{CELL}{ISLAND}<p>cd</p>', [
+    ['select', [0], 1, [1, 0, 0, 0, 0], 2], 'Delete', 'x'])
+move('beside-next-table', f'ab{CELL}<b>cde</b>{CELL}', [
+    ['select', [0], 1, [2, 0], 1], 'Delete', 'x'])
+# A line break before something that takes no caret.
+CHIP = '<span contenteditable="false">XY</span>'
+move('chip-break', f'ab{CHIP}', [['select', [0], 2], 'Shift+Enter', 'x'])
+move('chip-enter', f'ab{CHIP}', [['select', [0], 2], 'Enter', 'x'])
+move('chip-cell', f'<table><tbody><tr><td>ab{CHIP}</td></tr></tbody></table>', [
+    ['select', [0, 0, 0, 0, 0], 2], 'Enter', 'x'])
+move('paste-before-table', f'<b>ab{CELL}</b>', [
+    ['clipboard', 'x\ny\nz'], ['select', [0, 0], 2], 'Control+v'])
+move('paste-after-break', '<b>ab<br><br></b>', [
+    ['clipboard', 'x\ny\nz'], ['select', [0], 2], 'Control+v'])
 move('range-bare-cut', 'abc<div>def</div>', [['select', [0], 1, [1, 0], 2], 'Control+x', 'Control+v'])
 move('range-bare-paste', 'abc<div>def</div>', [
     ['select', [0], 0, [1, 0], 2], ['clipboard', 'xy'], 'Control+v'])

@@ -556,6 +556,13 @@ impl Engine {
             .pending
             .take()
             .unwrap_or_default();
+        if result.is_err() {
+            for mutation in mutations.iter().rev() {
+                self.replay_host_mutation(mutation, false)?;
+            }
+            self.restore_host_history_selection(host, before)?;
+            return result;
+        }
         let after = self.host_history_selection(host)?;
         let mut anchor = after.focus;
         if !text.is_empty() && self.is_editing_text(anchor.node) {

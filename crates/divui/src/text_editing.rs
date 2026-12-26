@@ -271,6 +271,11 @@ impl Document {
         let Some(target) = host.or(self.editing_target()?) else {
             return Ok(());
         };
+        if host.is_some()
+            && !self.with_engine_mut(|engine| engine.editing_host_takes_edits(target))?
+        {
+            return Ok(());
+        }
         let generation = self.inner.composition_generation.get().wrapping_add(1);
         self.inner.composition_generation.set(generation);
         self.inner.composition_target.set(Some(target));

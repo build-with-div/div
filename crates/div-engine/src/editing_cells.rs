@@ -25,9 +25,9 @@ pub(super) struct CellCut {
     starts_cell: bool,
     /// The cells after the first line's.
     cells: Vec<NodeHandle>,
-    /// The deletion is of all of this table and nothing else, and leaves a
+    /// The deletion is of all of these tables and nothing else, and leaves a
     /// blank line.
-    pub only_table: Option<NodeHandle>,
+    pub only_tables: Vec<NodeHandle>,
 }
 
 impl CellCut {
@@ -39,6 +39,18 @@ impl CellCut {
         after
             .checked_sub(1)
             .is_some_and(|at| run.range.start < self.tables[at].1.end)
+    }
+
+    pub fn has_tables(&self) -> bool {
+        !self.tables.is_empty()
+    }
+
+    /// Whether a line that begins at a place is in a table that leaves. The
+    /// last cell of one can be empty.
+    pub fn takes_line(&self, start: usize) -> bool {
+        self.tables
+            .iter()
+            .any(|(_, text)| text.start <= start && start <= text.end)
     }
 }
 
@@ -61,6 +73,22 @@ impl Engine {
 
     pub(super) fn is_editing_cell(&self, node: NodeHandle) -> bool {
         self.editing_display(node).is_some_and(is_cell)
+    }
+
+    pub(super) fn is_table_part(&self, node: NodeId) -> bool {
+        let data = self.document.node(node);
+        let display = data.style.display;
+        data.tag != ElementTag::Text
+            && (matches!(display, Display::Table | Display::InlineTable)
+                || display.is_table_internal())
+    }
+
+    /// Whether a point is in a table and in none of its cells. Only a script
+    /// puts the caret there.
+    pub(super) fn is_between_cells(&self, point: PagePoint, host: NodeHandle) -> bool {
+        self.editing_ancestors(point.node, host)
+            .take_while(|node| !self.is_editing_cell(*node))
+            .any(|node| self.resolve(node).is_ok_and(|id| self.is_table_part(id)))
     }
 
     /// The nodes from one up to the host, without the host.
@@ -167,13 +195,14 @@ impl Engine {
         }
         for (table, from, to) in self.covered_tables(flow, host, range, (first, last)) {
             let text = flow.lines[from].start..flow.line_end(to);
-            if from == cut.lines.0 {
+            if from == first {
                 // What is typed over a table goes into its first cell.
                 if typed {
                     continue;
                 }
                 if to == cut.lines.1 {
-                    cut.only_table = Some(table);
+                    cut.only_tables = cut.tables.iter().map(|(table, _)| *table).collect();
+                    cut.only_tables.push(table);
                     return Ok(cut);
                 }
                 first = to + 1;
@@ -186,6 +215,8 @@ impl Engine {
                 let joins_next = !typed
                     && self.is_editing_text(start.node)
                     && next < flow.lines.len()
+                    && !flow.lines[to].nodes.is_empty()
+                    && !self.is_editing_atom(self.resolve(flow.lines[next].block)?)
                     && self
                         .parent(table)?
                         .is_some_and(|parent| self.editing_cell(parent, host) == cell(next));
@@ -242,8 +273,11 @@ impl Engine {
                 )
             }) {
                 let inside = |line: usize| {
-                    let line = flow.lines.get(line);
-                    line.is_some_and(|line| self.holds_editing_node(table, line.block))
+                    flow.lines.get(line).is_some_and(|line| {
+                        std::iter::once(&line.block)
+                            .chain(&line.nodes)
+                            .any(|node| self.holds_editing_node(table, *node))
+                    })
                 };
                 if line > 0 && inside(line - 1)
                     || line == first && range.start != flow.lines[first].start

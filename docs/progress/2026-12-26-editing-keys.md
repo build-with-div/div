@@ -21,11 +21,19 @@
 - A drag that began in a host ends at the nearest place in it while the pointer is outside, and at the near edge of a noneditable element while it is over one. An end that a script put outside counts as the edge of the host on that side. If the selection starts before the host, a key sends no `beforeinput`.
 - What is typed after a deletion is undone together with it. An edit that ends in an error is taken back whole, and an edit that stops after its deletion keeps its place in the undo history.
 
-**Evidence.** `moves-linux.json` holds 429 cases (1,789 steps) of the pinned Linux Chrome 147.0.7727.50, taken offline and headless with `capture_editing_host_keys_oracle.py --moves-output`; two passes in each run agreed. `chromium-linux.json` and `carets-linux.json` are unchanged. The replay compares elements, text, selection and events after each step, and where a page scrolls only whether it did. 385 cases match. The other 44 are in the test's list `KNOWN_GAPS`, which has to name exactly the cases that differ.
+**Evidence.** `moves-linux.json` holds 458 cases (1,869 steps) of the pinned Linux Chrome 147.0.7727.50, taken offline and headless with `capture_editing_host_keys_oracle.py --moves-output`; two passes in each run agreed. `chromium-linux.json` and `carets-linux.json` are unchanged. The replay compares elements, text, selection and events after each step, and where a page scrolls only whether it did. 407 cases match. The other 51 are in the test's list `KNOWN_GAPS`, which has to name exactly the cases that differ.
 
-The first recording of the drags was wrong: the capture sent the pointer's moves without the button that was down, and Chrome does not take those for a drag. `capture_touch_and_caret_oracle.py` now names the button, and the drags were recorded again, with three inside the host as a control. The other 169 earlier cases came out the same, and so did `hover.json` and `removal.json` of `touch-and-caret-v1`, the other recordings with a held button.
+The first recording of the drags was wrong: the capture sent the pointer's moves without the button that was down, and Chrome does not take those for a drag. `capture_touch_and_caret_oracle.py` now names the button, and the drags were recorded again, with three inside the host as a control. The other 169 cases of that time came out the same, and so did `hover.json` and `removal.json` of `touch-and-caret-v1`, the other recordings with a held button.
 
-`any_key_in_any_host_can_be_undone` presses 25 random keys in each of 150 random hosts with tables, lists, blocks inside inline elements, white space and noneditable elements: no key fails, undo brings the original back, and no key at a caret changes the number of cells. It also passed with 2,500 hosts (`DIV_RANDOM_HOSTS=2500`).
+`any_key_in_any_host_can_be_undone` presses 25 random keys in each of 150 random hosts with tables, lists, blocks inside inline elements, white space and noneditable elements: no key fails, undo brings the original back, and no key at a caret changes the number of cells. 
+
+The review pressed other keys, pastes, compositions and drags in over 20,000 more random hosts, and also compared every letter outside the selection. That found edits that took something beside the selection, or dropped what was typed. They are repaired, and the cases `behind-*`, `beside-*`, `chip-*` and `paste-*` record them:
+
+- An edit from just behind a rule or a noneditable block took that element too. It now begins at the next line, as in Chrome.
+- A range over a table together with an empty block before it, a second table, or a rule or noneditable block after it lost text beside the table, or what was typed. A range over a table in the middle of a line put the rest of the line behind the next table.
+- Shift+Enter before a noneditable element put the caret into it, and the next letters were dropped. The same before a table, and with hidden text.
+- Pasting several lines before a table split the table. Pasting them after a `<br>` in an inline element put them at the start of the line before.
+- `<hr>` could take the caret and text.
 
 **Verify:** `cargo test -p divui --features async,http,testing --test editing_host_keys_oracle`
 
@@ -42,6 +50,9 @@ Recorded, and in the list of gaps in the test:
 - Enter at the end of an `<h1>` makes another `<h1>`; Chrome makes a `<div>`. Enter at the end of bare text before a `<div>` gives other markup. What is typed after Enter is undone by itself; Chrome undoes both together.
 - Text typed at the end of a link goes inside it; Chrome puts it after.
 - An image alone in a paragraph has other caret stops.
+- Enter or Shift+Enter before a noneditable element at the end of a line adds one `<br>`; Chrome adds two (`chip-*`).
+- After a range over whole tables Chrome keeps an empty heading before them, or a blank line in their place (`beside-*`). Several lines pasted before a table or after a `<br>` in an inline element leave that element around other parts (`paste-*`). The text and its order are the same.
+- An input method that starts with a selection ending inside a noneditable element writes beside the selected text and does not replace it. No recording.
 - Right Arrow from a caret that a script put into the `<br>` of a blank line moves it to the start of the line.
 
 Not in the replay:
@@ -52,6 +63,7 @@ Not in the replay:
 - After pasting text without a line break over bare text and part of the next block, starting inside the bare text, Chrome's caret is one character further left than Div's.
 - A caret between left-to-right and right-to-left text on one line, vertical text, and how far Page Up and Page Down go in a host that scrolls itself have no recording. The page keys use the distance recorded for text areas.
 - With the caret inside a noneditable element (a click there), typing does nothing, as in Chrome. That the caret keys do nothing there either has no recording.
+- A script can put the caret between the cells of a table. What is typed there stays there, and Backspace or Delete can take apart a table that has text in place of cells. A range that starts before a rule or noneditable block at the start of a cell and ends in another cell takes no edit.
 - No stop for the caret beside `<hr>` or a noneditable block; deleting beside one works.
 
 ## Sources

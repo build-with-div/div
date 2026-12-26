@@ -97,6 +97,9 @@ impl Engine {
                 continue;
             }
             if data.tag == ElementTag::Text {
+                if self.is_space_between_blocks(node) {
+                    continue;
+                }
                 return self.page_point((node, 0));
             }
             let start = pending.len();
@@ -160,6 +163,9 @@ impl Engine {
         } else {
             (focus, to..from)
         };
+        if !self.begin_behind_atom(&flow, &mut range, &mut start)? {
+            return Ok(false);
+        }
         let selected = !range.is_empty();
         if let Some((direction, unit)) = delete {
             if range.is_empty() {
@@ -168,6 +174,9 @@ impl Engine {
                 }
                 let at = range.start;
                 let forward = direction == TextDirection::Forward;
+                if !forward && self.is_before_block_atom(&flow, start, at)? {
+                    return Ok(false);
+                }
                 let toward_break = if forward {
                     flow.text[at..].starts_with('\n')
                 } else {
@@ -193,9 +202,12 @@ impl Engine {
         }
         let typed = !text.is_empty();
         let cut = self.cut_cells(&flow, host, &mut range, &mut start, (selected, typed))?;
-        if let Some(table) = cut.only_table {
-            let gap = self.editing_gap_before(table)?;
-            self.host_edit_remove(table)?;
+        if let [table, others @ ..] = &cut.only_tables[..] {
+            let gap = self.editing_gap_before(*table)?;
+            self.host_edit_remove(*table)?;
+            for other in others {
+                self.remove_hollow_block(*other, gap.node, host)?;
+            }
             self.set_page_selection(gap, gap)?;
             let edges = Some((true, true));
             let caret = self.finish_editing_deletion(root, gap.node, gap, (false, false), edges)?;
@@ -206,9 +218,13 @@ impl Engine {
         // The lines at both ends of the range, and the one that stays.
         let (first, last) = cut.lines;
         let keep = if cut.across {
+            if self.is_editing_atom(self.resolve(flow.lines[first].block)?) {
+                // Nothing in that cell can take the rest.
+                return Ok(false);
+            }
             first
         } else {
-            self.kept_host_line(&flow, &mut range, (first, last))?
+            self.kept_host_line(&flow, &mut range, &cut)?
         };
         let join = if first < last {
             Some(self.plan_host_join(&flow, &cut, keep, range.end)?)
@@ -227,7 +243,8 @@ impl Engine {
         let removed_boundary = covered
             .iter()
             .any(|run| matches!(run.kind, HostRunKind::Join | HostRunKind::Break(_)));
-        let (mut caret, mut block) = if range.is_empty() {
+        // A table that leaves can have the start in it.
+        let (mut caret, mut block) = if range.is_empty() && !cut.has_tables() {
             let place = flow.places.get(&start.node);
             (start, place.map_or(host, |place| place.block))
         } else {
@@ -404,6 +421,7 @@ impl Engine {
                 && at <= run.range.end
                 && matches!(run.kind, HostRunKind::Text(_))
         });
+        let before = before || !self.leads_inline_elements(point, host)?;
         let after = flow.runs.iter().any(|run| {
             run.block == block
                 && run.range.start <= at
@@ -417,8 +435,8 @@ impl Engine {
             self.type_in_editing_host(host, lines[1])?;
             return Ok(true);
         }
-        if self.is_editing_cell(block) {
-            // A cell is not split.
+        if self.is_editing_cell(block) || self.is_between_cells(point, host) {
+            // A cell is not split, and no table.
             for (index, line) in lines.iter().enumerate() {
                 if index > 0 {
                     self.break_in_editing_host(host, false)?;
@@ -639,7 +657,11 @@ impl Engine {
             None
         };
         // Enter in a table cell breaks the line, and the cell stays one.
-        let caret = if !paragraph || plaintext || self.is_editing_cell(block) {
+        let caret = if !paragraph
+            || plaintext
+            || self.is_editing_cell(block)
+            || self.is_between_cells(point, host)
+        {
             self.insert_editing_break(gap, plaintext)?;
             if collapse {
                 if let Some(next) = next {
@@ -745,15 +767,18 @@ impl Engine {
         Ok(node)
     }
 
+    /// The first place in a node, or before it if it takes no caret itself.
     fn editing_leading_point(&self, mut node: NodeHandle) -> Result<PagePoint, EngineError> {
+        if !self.has_caret_inside(self.resolve(node)?) {
+            return self.editing_gap_before(node);
+        }
         loop {
             let at = PagePoint { node, offset: 0 };
             let Some(child) = self.first_child(node)? else {
                 return Ok(at);
             };
-            if self.document.node(self.resolve(child)?).tag == ElementTag::Break
-                || editable_attribute(&self.document, self.resolve(child)?) == Some(false)
-            {
+            let id = self.resolve(child)?;
+            if self.document.node(id).tag == ElementTag::Break || !self.has_caret_inside(id) {
                 return Ok(at);
             }
             node = child;
@@ -962,6 +987,13 @@ impl Engine {
         (removed_boundary, removed_atoms): (bool, bool),
         deletion_edges: Option<(bool, bool)>,
     ) -> Result<PagePoint, EngineError> {
+        if self.is_editing_atom(self.resolve(block)?) {
+            return if self.holds_editing_node(block, caret.node) {
+                self.editing_gap_before(block)
+            } else {
+                Ok(caret)
+            };
+        }
         if self.first_child(block)?.is_none() {
             return self.fill_emptied_block(root, block, removed_atoms);
         }
@@ -975,7 +1007,9 @@ impl Engine {
             let children = self.child_nodes(caret.node)?;
             let mut following = children.get(caret.offset).copied();
             while let Some(node) = following {
-                if self.editing_root(self.resolve(node)?) != Some(root) {
+                let id = self.resolve(node)?;
+                let hidden = self.document.node(id).style.display == Display::None;
+                if self.editing_root(id) != Some(root) || hidden && !self.is_editing_text(node) {
                     break;
                 }
                 if self.is_editing_text(node) {
@@ -1125,7 +1159,8 @@ impl HostFlow {
         if data.tag != ElementTag::Text && data.style.display == Display::None {
             return false;
         }
-        let own_line = data.tag != ElementTag::Text && has_own_lines(data.style.display);
+        let own_line = !matches!(data.tag, ElementTag::Text | ElementTag::Break)
+            && has_own_lines(data.style.display);
         if engine.is_editing_atom(id) {
             if own_line {
                 self.begin_block(node);
