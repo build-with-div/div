@@ -1,0 +1,511 @@
+name: Trial manifest (never landed)
+
+# A trial, not a check: the two jobs of ci.yml that stop at the renderer
+# contract, with the trial manifest of this branch, so that the steps behind
+# the contract are seen before the code stops changing.
+#
+# Both jobs are ci.yml's own text with these differences: no question whether a
+# pull request needs the job, no check of a pull request's description, nothing
+# saved to a cache, and a failure doesn't hide what comes after it (the job
+# still fails).
+on:
+  push:
+    branches: [ci/trial-manifest]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: trial-manifest
+  cancel-in-progress: true
+
+jobs:
+  windows-msvc:
+    name: trial windows-msvc
+    runs-on: windows-2025
+    # 240 in ci.yml; a longer run is a finding, and its results are wanted.
+    timeout-minutes: 350
+    env:
+      CARGO_TARGET_DIR: ${{ github.workspace }}\out\cargo-win
+      # Cheaper compiles; docs/CI.md, "Compile settings".
+      CARGO_INCREMENTAL: "0"
+      CARGO_PROFILE_DEV_DEBUG: line-tables-only
+      FORCE_SKIA_BUILD: "1"
+      LIBCLANG_PATH: C:\Program Files\LLVM\bin
+      PYTHONUTF8: "1"
+      RUST_MIN_STACK: "4194304"
+      # Linux's flags plus Chromium's /clang:-ffp-contract=off
+      # (build/config/compiler/BUILD.gn at 147.0.7727.50): clang-cl otherwise
+      # fuses multiply-adds in Skia's AVX2 code, and Skia's own GN turns
+      # contraction off for clang on non-Windows only.
+      SKIA_GN_ARGS: >-
+        extra_cflags += [ "-DSK_SUPPORT_LEGACY_CONIC_CHOP",
+        "-DSK_ENABLE_LEGACY_SHADERCONTEXT", "-USK_ENABLE_AVX512_OPTS",
+        "-DSK_AVOID_SLOW_RASTER_PIPELINE_BLURS", "-DSK_SUPPORT_LEGACY_ANISOTROPIC_MIPMAP_SCALE",
+        "-DSK_SUPPORT_LEGACY_RRECT_TRANSFORM", "-DSK_LEGACY_INITWITHPREV_LAYER_SIZING",
+        "-DSK_USE_FREETYPE_EMBOLDEN", "-DSK_GAMMA_EXPONENT=1.2",
+        "-DSK_GAMMA_CONTRAST=0.2", "-USK_GAMMA_APPLY_TO_A8", "-fno-strict-aliasing", "-msse3",
+        "/clang:-ffp-contract=off" ]
+      SKIA_NINJA_COMMAND: ninja
+      # One MSVC toolset for every compiler and linker, whatever toolsets the
+      # runner image adds: the image's Clang 20 meets the 14.44 STL, and local
+      # Windows builds use VS 2022 Build Tools' 14.44.35207 too. cc-rs and
+      # rustc read VCToolsVersion, clang VCToolsInstallDir, and
+      # tools/skia_prebuilt.py hands the version to Skia's GN build.
+      VCToolsVersion: "14.44.35207"
+      VCToolsInstallDir: C:\Program Files\Microsoft Visual Studio\18\Enterprise\VC\Tools\MSVC\14.44.35207\
+      # Runs cargo with Skia installed from out/skia-prebuilt, a byte copy of
+      # a FORCE_SKIA_BUILD compile with these exact inputs; a Skia feature set
+      # without an archive is compiled from source once and packed. Each
+      # cargo command otherwise recompiles Skia for its feature set.
+      SKIA_CARGO: python tools/skia_prebuilt.py --cache-dir out/skia-prebuilt cargo --new-archives out/skia-new-archives.txt --
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Enable long paths before checkout
+        run: git config --global core.longpaths true
+
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.18.0
+
+      - name: Install Rust, Ninja and Python test dependencies
+        run: |
+          rustup toolchain install 1.94.1 --profile minimal --component rustfmt
+          rustup default 1.94.1
+          python -m pip install Pillow==12.2.0 clang-format==18.1.8 ninja==1.13.0
+
+      - name: Verify the pinned MSVC toolset
+        run: |
+          python tools/ci/msvc_toolset.py list
+          python tools/ci/msvc_toolset.py verify
+
+      - name: Install Chromium-locked Acorn parser
+        run: |
+          parser_root="$RUNNER_TEMP/chromium-acorn"
+          npm install --prefix "$parser_root" --no-save --ignore-scripts \
+            --no-package-lock --no-audit --no-fund --no-progress acorn@8.14.0
+          parser="$parser_root/node_modules/acorn/dist/acorn.mjs"
+          # Hash stdin: sha256sum escapes output for paths with backslashes.
+          test "$(sha256sum < "$parser" | cut -d ' ' -f 1)" = \
+            402f6759c744ea2ca501c1dc4ded8b1c54c9066cc7a741837057dcb68bc64c93
+          printf 'CHROMIUM_ACORN=%s\n' "$parser" >> "$GITHUB_ENV"
+
+      - name: Fetch pinned Chromium 147 WPT sources
+        run: |
+          # Keep upstream bytes exact; Windows runners default to autocrlf.
+          chromium_src="$RUNNER_TEMP/chromium-src"
+          chromium_commit=09d377d9438dc95267369f74a073acd81bdde38f
+          git -c core.autocrlf=false init --quiet "$chromium_src"
+          git -C "$chromium_src" config core.autocrlf false
+          git -C "$chromium_src" remote add origin https://github.com/chromium/chromium.git
+          git -C "$chromium_src" sparse-checkout init --cone
+          git -C "$chromium_src" sparse-checkout set \
+            third_party/blink/web_tests/external/wpt/css \
+            third_party/blink/web_tests/external/wpt/fonts \
+            third_party/blink/web_tests/external/wpt/html/semantics/interactive-elements/the-dialog-element \
+            third_party/blink/web_tests/external/wpt/images \
+            third_party/blink/web_tests/external/wpt/media
+          git -C "$chromium_src" fetch --depth 1 --filter=blob:none origin "$chromium_commit"
+          git -C "$chromium_src" checkout --detach --quiet FETCH_HEAD
+          test "$(git -C "$chromium_src" rev-parse HEAD)" = "$chromium_commit"
+          wpt_root="$chromium_src/third_party/blink/web_tests/external/wpt"
+          printf 'CHROMIUM_WPT_ROOT=%s\nCHROMIUM_WPT_CSS=%s\n' \
+            "$wpt_root" "$wpt_root/css" >> "$GITHUB_ENV"
+
+      - name: Restore the pinned fidelity data
+        run: python tools/fidelity_data.py fetch
+
+      - name: Verify the Windows-pending test ledger
+        if: ${{ !cancelled() }}
+        run: |
+          # Trial only: go on after a failure, and fail at the end.
+          set +e; failed=0; trap 'failed=1; echo "::error::a command failed: ${BASH_COMMAND%%$nl*}"' ERR; nl=$'\n'
+          python -m unittest tools.ci.test_check_platform_scoped_tests
+          python tools/ci/check_platform_scoped_tests.py
+          exit "$failed"
+
+      - name: Run closure, porter, renderer, packaging and security tool tests
+        if: ${{ !cancelled() }}
+        run: |
+          # Trial only: go on after a failure, and fail at the end.
+          set +e; failed=0; trap 'failed=1; echo "::error::a command failed: ${BASH_COMMAND%%$nl*}"' ERR; nl=$'\n'
+          python -m unittest \
+            tools.accountability.test_audit_frozen_oracle \
+            tools.accountability.test_chromium_capture \
+            tools.wpt.test_sp13p_paint_closure \
+            tools.wpt.test_sp13r_multicol_closure \
+            tools.wpt.test_sp14_text_port \
+            tools.wpt.test_sp15_closure \
+            tools.wpt.test_sp16_closure \
+            tools.wpt.test_sp17_closure \
+            tools.wpt.test_sp18_closure \
+            tools.wpt.test_sp19_closure \
+            tools.wpt.test_sp20_closure \
+            tools.wpt.test_port_coverage_area \
+            tools.wpt.test_dialog_porter \
+            tools.isolation.test_isolation_tools \
+            tools.oracle.style_facts.test_style_facts \
+            tools.qualification.test_build_renderer \
+            tools.qualification.test_census_lock \
+            tools.test_fidelity_data \
+            tools.qualification.test_renderer_matrix \
+            tools.qualification.test_summarize_renderer_census \
+            tools.qualification.test_windows_chrome \
+            tools.qualification.test_compare_windows_text \
+            tools.qualification.test_scrollbar_probe_tools \
+            tools.style.test_generate_properties \
+            tools.test_skia_prebuilt \
+            tools.ci.test_msvc_toolset \
+            tools.ci.test_skia_ninja \
+            tools.release.test_v02_packaging \
+            tools.release.test_windows_sdk \
+            tools.release.test_package_demos \
+            tools.release.test_dependency_security
+          exit "$failed"
+
+      - name: Verify immutable closure ledgers byte for byte
+        if: ${{ !cancelled() }}
+        run: |
+          # Trial only: go on after a failure, and fail at the end.
+          set +e; failed=0; trap 'failed=1; echo "::error::a command failed: ${BASH_COMMAND%%$nl*}"' ERR; nl=$'\n'
+          python tools/accountability/restore_frozen_openui_archive.py --check
+          python tools/qualification/generate_renderer_contract.py --check
+          python tools/wpt/generate_sp13r_multicol_closure.py --check
+          python tools/wpt/generate_sp17_closure.py --check
+          python tools/wpt/generate_sp18_closure.py --check
+          python tools/wpt/generate_sp20_closure.py --check
+          python tools/wpt/port_coverage_area.py --check css-grid css_grid
+          python tools/wpt/port_coverage_area.py --check \
+            html/semantics/interactive-elements/the-dialog-element html_dialog
+          python tools/release/generate_v02_contract.py --check
+          python tools/style/generate_properties.py --check
+          python tools/ffi/generate_ffi.py --check
+          python tools/ffi/generate_form_owner_cases.py --check
+          python tools/ffi/generate_control_keyboard_cases.py --check
+          python tools/accountability/audit.py --repository-only
+          exit "$failed"
+
+      # The archive directory is named by a hash of the Skia build inputs
+      # rust-skia's own key leaves out (SKIA_GN_ARGS, compilers, clang version,
+      # runner image); Cargo.lock pins rust-skia, bindgen and cc. Every archive
+      # under a matching key is valid, so a run restores the newest one and
+      # saves only when it packed a new feature set.
+      - name: Name the prebuilt Skia inputs
+        if: ${{ !cancelled() }}
+        id: skia
+        run: echo "inputs=$(python tools/skia_prebuilt.py --cache-dir out/skia-prebuilt id)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/cache/restore@v5
+        if: ${{ !cancelled() }}
+        with:
+          path: out/skia-prebuilt
+          key: skia-prebuilt-v1-${{ steps.skia.outputs.inputs }}-${{ hashFiles('Cargo.lock') }}-${{ github.run_id }}
+          restore-keys: skia-prebuilt-v1-${{ steps.skia.outputs.inputs }}-${{ hashFiles('Cargo.lock') }}-
+
+      - name: Build the headless workspace
+        if: ${{ !cancelled() }}
+        run: $SKIA_CARGO build --workspace --locked
+
+      - name: Build and verify the C ABI DLL and consumers
+        if: ${{ !cancelled() }}
+        run: |
+          # Trial only: go on after a failure, and fail at the end.
+          set +e; failed=0; trap 'failed=1; echo "::error::a command failed: ${BASH_COMMAND%%$nl*}"' ERR; nl=$'\n'
+          $SKIA_CARGO build --locked --package div-ffi
+          python tools/ffi/verify_abi.py --library "$CARGO_TARGET_DIR/debug/div_ffi.dll"
+          exit "$failed"
+
+      - name: Build and smoke the Win32 desktop runtime
+        if: ${{ !cancelled() }}
+        run: |
+          # Trial only: go on after a failure, and fail at the end.
+          set +e; failed=0; trap 'failed=1; echo "::error::a command failed: ${BASH_COMMAND%%$nl*}"' ERR; nl=$'\n'
+          features="div-platform/windows divui/windows div-ffi/windows hello/windows multi-window/windows tasks/windows clipboard/windows dialogs/windows menus/windows fetch/windows"
+          $SKIA_CARGO build --locked \
+            --package div-ffi --package hello --package multi-window --package tasks --package clipboard \
+            --package dialogs --package menus --package fetch --features "$features"
+          # Includes the dialog test, which answers real common item dialogs,
+          # and the menu test, which reads and chooses a native menu bar.
+          $SKIA_CARGO test --locked --no-fail-fast \
+            --package div-platform --package divui --package div-ffi \
+            --features "div-platform/windows div-platform/dialog div-platform/menu divui/windows divui/async divui/dialog divui/menu divui/http divui/testing div-ffi/windows"
+          DIV_BACKEND=software DIV_SMOKE_EXIT=1 "$CARGO_TARGET_DIR/debug/hello.exe"
+          DIV_BACKEND=software DIV_SMOKE_EXIT=1 "$CARGO_TARGET_DIR/debug/multi-window.exe"
+          # Exits only once background work and timers have woken the loop.
+          DIV_BACKEND=software DIV_SMOKE_EXIT=1 timeout 120 "$CARGO_TARGET_DIR/debug/tasks.exe"
+          DIV_BACKEND=software DIV_SMOKE_EXIT=1 "$CARGO_TARGET_DIR/debug/clipboard.exe" | grep -F 'Ok("Div clipboard example")'
+          DIV_BACKEND=software DIV_SMOKE_EXIT=1 "$CARGO_TARGET_DIR/debug/dialogs.exe"
+          DIV_BACKEND=software DIV_SMOKE_EXIT=1 "$CARGO_TARGET_DIR/debug/menus.exe"
+          # Fetches from a server inside the example; no network is needed.
+          DIV_BACKEND=software DIV_SMOKE_EXIT=1 timeout 120 "$CARGO_TARGET_DIR/debug/fetch.exe" | grep -F 'fetch: 200'
+          python tools/ffi/verify_native_window.py \
+            --library "$CARGO_TARGET_DIR/debug/div_ffi.dll" \
+            --protocol win32 --backend software
+          exit "$failed"
+
+      - name: Drive the accessibility example through UI Automation
+        if: ${{ !cancelled() }}
+        run: |
+          # Trial only: go on after a failure, and fail at the end.
+          set +e; failed=0; trap 'failed=1; echo "::error::a command failed: ${BASH_COMMAND%%$nl*}"' ERR; nl=$'\n'
+          $SKIA_CARGO build --locked \
+            --package accessibility --features windows
+          DIV_BACKEND=software pwsh -NoProfile -File tools/platform/verify_windows_uia.ps1 \
+            -Executable "$CARGO_TARGET_DIR/debug/accessibility.exe" -TimeoutSeconds 120
+          # Hosted runners have no hardware OpenGL; Auto must fall back.
+          pwsh -NoProfile -File tools/platform/verify_windows_uia.ps1 \
+            -Executable "$CARGO_TARGET_DIR/debug/accessibility.exe" -TimeoutSeconds 120
+          exit "$failed"
+
+      # RFC 0006 A3 T2: the real present code on real Win32 surfaces. Hosted
+      # runners have no OpenGL, so OpenGL and the fallback after an OpenGL
+      # present error are covered on X11 with Mesa (hardening.yml), not here.
+      - name: Present frames on real Win32 surfaces (RFC 0006 A3 T2)
+        if: ${{ !cancelled() }}
+        timeout-minutes: 20
+        run: |
+          # Trial only: go on after a failure, and fail at the end.
+          set +e; failed=0; trap 'failed=1; echo "::error::a command failed: ${BASH_COMMAND%%$nl*}"' ERR; nl=$'\n'
+          $SKIA_CARGO test --locked --no-run --package div-platform --lib --features div-platform/windows
+          DIV_T2_EXPECT=software,auto-creation timeout 120 $SKIA_CARGO test --locked \
+            --package div-platform --lib --features div-platform/windows \
+            present_tests -- --ignored --nocapture
+          exit "$failed"
+
+      - name: Build and smoke the Windows SDK archive
+        if: ${{ !cancelled() }}
+        run: |
+          # Trial only: go on after a failure, and fail at the end.
+          set +e; failed=0; trap 'failed=1; echo "::error::a command failed: ${BASH_COMMAND%%$nl*}"' ERR; nl=$'\n'
+          python tools/release/build_v02_windows.py \
+            --library-dir "$CARGO_TARGET_DIR/debug" --output "$RUNNER_TEMP/sdk" --smoke
+          exit "$failed"
+
+      - name: Run the headless workspace tests
+        if: ${{ !cancelled() }}
+        run: >-
+          $SKIA_CARGO test --locked --no-fail-fast
+          --package div-geometry
+          --package div-dom
+          --package div-style
+          --package div-text
+          --package div-canvas
+          --package div-layout
+          --package div-paint
+          --package div-svg
+          --package div-compositor
+          --package div-engine
+          --package div-macros
+          --package divui
+          --package div-ffi
+          --package div-cli
+          --package div-wpt-script
+          --features divui/async
+
+      - name: Confirm LF checkout bytes are unchanged
+        if: ${{ !cancelled() }}
+        run: git diff --exit-code
+
+  python-accountability:
+    name: trial python-accountability
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install renderer evidence test dependency
+        run: python3 -m pip install Pillow==12.2.0 clang-format==18.1.8
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.18.0
+
+      - name: Install Chromium-locked Acorn parser
+        run: |
+          parser_root="$RUNNER_TEMP/chromium-acorn"
+          npm install --prefix "$parser_root" --no-save --ignore-scripts \
+            --no-package-lock --no-audit --no-fund --no-progress acorn@8.14.0
+          parser="$parser_root/node_modules/acorn/dist/acorn.mjs"
+          test "$(sha256sum "$parser" | cut -d ' ' -f 1)" = \
+            402f6759c744ea2ca501c1dc4ded8b1c54c9066cc7a741837057dcb68bc64c93
+          printf 'CHROMIUM_ACORN=%s\n' "$parser" >> "$GITHUB_ENV"
+
+      - name: Fetch pinned Chromium 147 WPT sources
+        run: |
+          chromium_src="$RUNNER_TEMP/chromium-src"
+          chromium_commit=09d377d9438dc95267369f74a073acd81bdde38f
+          git init --quiet "$chromium_src"
+          git -C "$chromium_src" remote add origin https://github.com/chromium/chromium.git
+          git -C "$chromium_src" sparse-checkout init --cone
+          git -C "$chromium_src" sparse-checkout set \
+            third_party/blink/web_tests/external/wpt/css \
+            third_party/blink/web_tests/external/wpt/fonts \
+            third_party/blink/web_tests/external/wpt/html/semantics/interactive-elements/the-dialog-element \
+            third_party/blink/web_tests/external/wpt/images \
+            third_party/blink/web_tests/external/wpt/media
+          git -C "$chromium_src" fetch --depth 1 --filter=blob:none origin "$chromium_commit"
+          git -C "$chromium_src" checkout --detach --quiet FETCH_HEAD
+          test "$(git -C "$chromium_src" rev-parse HEAD)" = "$chromium_commit"
+          wpt_root="$chromium_src/third_party/blink/web_tests/external/wpt"
+          test -f "$wpt_root/css/CSS2/floats/adjoining-floats-dynamic.html"
+          printf 'CHROMIUM_WPT_ROOT=%s\nCHROMIUM_WPT_CSS=%s\n' \
+            "$wpt_root" "$wpt_root/css" >> "$GITHUB_ENV"
+
+      # RFC 0005's testharness suites, in a checkout of their own: the CSS
+      # porter resolves files that exist under CHROMIUM_WPT_ROOT.
+      - name: Fetch pinned Chromium 147 WPT script suites
+        run: |
+          script_src="$RUNNER_TEMP/chromium-wpt-script"
+          chromium_commit=09d377d9438dc95267369f74a073acd81bdde38f
+          git init --quiet "$script_src"
+          git -C "$script_src" remote add origin https://github.com/chromium/chromium.git
+          git -C "$script_src" sparse-checkout init --cone
+          git -C "$script_src" sparse-checkout set \
+            third_party/blink/web_tests/external/wpt/html/webappapis/animation-frames \
+            third_party/blink/web_tests/external/wpt/resize-observer \
+            third_party/blink/web_tests/external/wpt/pointerevents \
+            third_party/blink/web_tests/external/wpt/css/css-transitions \
+            third_party/blink/web_tests/external/wpt/css/css-animations \
+            third_party/blink/web_tests/external/wpt/css/css-easing \
+            third_party/blink/web_tests/external/wpt/css/support \
+            third_party/blink/web_tests/external/wpt/web-animations \
+            third_party/blink/web_tests/external/wpt/scroll-animations/scroll-timelines \
+            third_party/blink/web_tests/external/wpt/common \
+            third_party/blink/web_tests/external/wpt/resources \
+            third_party/wpt_tools/wpt/resources
+          git -C "$script_src" fetch --depth 1 --filter=blob:none origin "$chromium_commit"
+          git -C "$script_src" checkout --detach --quiet FETCH_HEAD
+          test "$(git -C "$script_src" rev-parse HEAD)" = "$chromium_commit"
+          script_root="$script_src/third_party/blink/web_tests/external/wpt"
+          test -f "$script_root/resize-observer/resources/resizeTestHelper.js"
+          test -f "$script_root/pointerevents/pointerevent_support.js"
+          test -f "$script_root/css/css-transitions/support/helper.js"
+          test -f "$script_root/web-animations/testcommon.js"
+          test -f "$script_root/scroll-animations/scroll-timelines/testcommon.js"
+          test -f "$script_src/third_party/wpt_tools/wpt/resources/testdriver-actions.js"
+          printf 'WPT_SCRIPT_ROOT=%s\n' "$script_root" >> "$GITHUB_ENV"
+
+      - name: Restore the pinned fidelity data
+        run: python3 tools/fidelity_data.py fetch
+
+      - name: Run closure, porter, and renderer evidence tests
+        if: ${{ !cancelled() }}
+        run: |
+          # Trial only: go on after a failure, and fail at the end.
+          set +e; failed=0; trap 'failed=1; echo "::error::a command failed: ${BASH_COMMAND%%$nl*}"' ERR; nl=$'\n'
+          python3 -m unittest \
+            tools.accountability.test_audit_frozen_oracle \
+            tools.accountability.test_chromium_capture \
+            tools.wpt.test_sp13p_paint_closure \
+            tools.wpt.test_sp13r_multicol_closure \
+            tools.wpt.test_sp14_text_port \
+            tools.wpt.test_sp15_closure \
+            tools.wpt.test_sp16_closure \
+            tools.wpt.test_sp17_closure \
+            tools.wpt.test_sp18_closure \
+            tools.wpt.test_sp19_closure \
+            tools.wpt.test_sp20_closure \
+            tools.wpt.test_port_coverage_area \
+            tools.wpt.test_dialog_porter \
+            tools.isolation.test_isolation_tools \
+            tools.oracle.style_facts.test_style_facts \
+            tools.qualification.test_build_renderer \
+            tools.qualification.test_census_lock \
+            tools.test_fidelity_data \
+            tools.qualification.test_renderer_matrix \
+            tools.qualification.test_summarize_renderer_census \
+            tools.qualification.test_windows_chrome \
+            tools.qualification.test_compare_windows_text \
+            tools.qualification.test_scrollbar_probe_tools \
+            tools.style.test_generate_properties \
+            tools.test_skia_prebuilt \
+            tools.ci.test_check_debug_assert_side_effects \
+            tools.ci.test_check_platform_scoped_tests \
+            tools.ci.test_check_skia_flags \
+            tools.ci.test_msvc_toolset \
+            tools.ci.test_pr_scope \
+            tools.ci.test_skia_ninja \
+            tools.framework.test_check_install_flow \
+            tools.wpt_script.test_ledger \
+            tools.wpt_script.test_codegen \
+            tools.licensing.test_licensing
+          exit "$failed"
+
+      - name: Check licensing provenance
+        if: ${{ !cancelled() }}
+        env:
+          # The commit of main that this branch contains.
+          BASE_SHA: 63398f70f4920c741b9a9a36091631e6af4d87d1
+        run: |
+          # Trial only: go on after a failure, and fail at the end.
+          set +e; failed=0; trap 'failed=1; echo "::error::a command failed: ${BASH_COMMAND%%$nl*}"' ERR; nl=$'\n'
+          # The ratchet compares with the base commit: the baseline may only
+          # shrink and files in it change only by whole-file replacement.
+          # The base branch's copy of the rules judges the change, so a pull
+          # request cannot weaken the rules it is checked by; the pull
+          # request's own copy runs too, for rules it adds.
+          if [ -n "$BASE_SHA" ] && [ "$BASE_SHA" != 0000000000000000000000000000000000000000 ]; then
+            git fetch --no-tags --depth=1 origin "$BASE_SHA"
+            base_tools="$RUNNER_TEMP/base-tools"
+            mkdir -p "$base_tools"
+            git archive "$BASE_SHA" tools/licensing | tar -x -C "$base_tools"
+            if grep -q -- '"--root"' "$base_tools/tools/licensing/check_provenance.py"; then
+              python3 -I "$base_tools/tools/licensing/check_provenance.py" --root "$GITHUB_WORKSPACE" --base "$BASE_SHA"
+            else
+              echo "The base copy of check_provenance.py has no --root yet; the pull request's copy runs alone."
+            fi
+            python3 -I tools/licensing/check_provenance.py --root "$GITHUB_WORKSPACE" --base "$BASE_SHA"
+          else
+            python3 tools/licensing/check_provenance.py
+          fi
+          exit "$failed"
+
+      - name: Verify immutable closure ledgers
+        if: ${{ !cancelled() }}
+        run: |
+          # Trial only: go on after a failure, and fail at the end.
+          set +e; failed=0; trap 'failed=1; echo "::error::a command failed: ${BASH_COMMAND%%$nl*}"' ERR; nl=$'\n'
+          python3 tools/licensing/generate_notices.py --check
+          python3 tools/ci/check_platform_scoped_tests.py
+          python3 tools/ci/check_skia_flags.py
+          python3 tools/ci/check_debug_assert_side_effects.py
+          python3 tools/accountability/restore_frozen_openui_archive.py --check
+          python3 tools/qualification/generate_renderer_contract.py --check
+          python3 tools/wpt_script/ledger.py --check
+          python3 tools/wpt_script/codegen.py --check
+          python3 tools/wpt/generate_sp13r_multicol_closure.py --check
+          python3 tools/wpt/generate_sp17_closure.py --check
+          python3 tools/wpt/generate_sp18_closure.py --check
+          python3 tools/wpt/generate_sp20_closure.py --check
+          python3 tools/wpt/port_coverage_area.py --check css-grid css_grid
+          python3 tools/wpt/port_coverage_area.py --check \
+            html/semantics/interactive-elements/the-dialog-element html_dialog
+          python3 tools/release/generate_v02_contract.py --check
+          python3 tools/style/generate_properties.py --check
+          python3 tools/ffi/generate_ffi.py --check
+          python3 tools/ffi/generate_form_owner_cases.py --check
+          python3 tools/ffi/generate_control_keyboard_cases.py --check
+          python3 tools/release/build_v02_linux.py --verify-source
+          python3 -m unittest tools.release.test_v02_packaging tools.release.test_windows_sdk \
+            tools.release.test_package_demos
+          python3 tools/conformance/verify_v02.py
+          python3 tools/performance/verify_v02.py
+          python3 tools/performance/verify_v02.py \
+            tools/performance/results/local-wsl2-2026-09-13.json
+          exit "$failed"
+
+      - name: Audit authoritative accountability artifacts
+        if: ${{ !cancelled() }}
+        run: python3 tools/accountability/audit.py --repository-only
