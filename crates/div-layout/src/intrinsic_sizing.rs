@@ -961,7 +961,9 @@ fn compute_intrinsic_block_sizes_impl(
     let key = crate::retained::IntrinsicKey::Block(used_border);
     crate::retained::intrinsic_sizes(doc, node_id, key, || {
         crate::pass_cache::intrinsic_block_sizes(doc, node_id, used_border, || {
-            compute_intrinsic_block_sizes_uncached(doc, node_id, used_border)
+            crate::scrollbars::with_predicted_vertical_scrollbar(doc, node_id, || {
+                compute_intrinsic_block_sizes_uncached(doc, node_id, used_border)
+            })
         })
     })
 }
