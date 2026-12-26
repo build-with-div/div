@@ -1,0 +1,20 @@
+---
+// One file of a program in examples/rust, whole. The program's own tests run the same file, so the page and the tested code are the same text.
+import { Code } from '@astrojs/starlight/components';
+
+interface Props {
+  app: string;
+  file: string;
+}
+const { app, file } = Astro.props;
+const sources = import.meta.glob<string>('../../../examples/rust/{notes,settings,log-viewer}/src/*.{rs,css}', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+});
+const path = `examples/rust/${app}/src/${file}`;
+const raw = sources[`../../../${path}`];
+if (raw === undefined) throw new Error(`no file ${path}`);
+---
+
+<Code code={raw.trimEnd()} lang={file.endsWith('.css') ? 'css' : 'rust'} title={path} />

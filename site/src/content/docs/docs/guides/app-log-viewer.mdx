@@ -1,0 +1,57 @@
+---
+title: "App: log viewer"
+description: 100,000 lines with a filter and a follow mode, and only the rows in sight as elements.
+---
+
+import AppSource from '../../../../components/AppSource.astro';
+
+A log with a filter for words and for the level, and a follow mode that keeps
+the newest line in sight.
+
+```
+cargo run --release --package log-viewer --features windows
+cargo run --release --package log-viewer --features linux
+```
+
+Without a file the app makes up 100,000 lines and adds twelve a second. To read
+a file, and what is added to it while you look, add its path: `-- my.log`.
+
+<AppSource app="log-viewer" file="main.rs" />
+
+## How it works
+
+- **Only the rows in sight are elements.** Every row is 20 pixels high, so the
+  box in the scroller gets the height of all rows, and each row its place in
+  it. `window` says which rows are in sight, ten more on both sides included.
+  `For` builds the ones that come and removes the ones that go.
+- **The filter** keeps the places of the lines that pass in `shown`. New lines
+  are looked at once; the ones before them are not filtered again.
+- **Follow mode** scrolls to the end after new lines, after a new filter and
+  when the window changes its height. A scroll by the user turns it off, and
+  scrolling back to the end turns it on. The app knows its own scrolls because
+  `scroll` has already noted where they went.
+- **Reading.** `spawn_blocking` reads the file on another thread. A line counts
+  once it is complete, and a file that gets shorter is read from its start.
+  The task ends with the window.
+
+## Styles
+
+`height` and `line-height` of `.row` are the same 20 pixels as `ROW`.
+
+<AppSource app="log-viewer" file="log.css" />
+
+## Tests
+
+`TestApp::mount` waits until the tasks that the view starts have ended. The
+one that watches the file never does, so `main` starts it beside the view, and
+a test starts it after mounting.
+
+<AppSource app="log-viewer" file="tests.rs" />
+
+## What it leaves out
+
+- All rows have the same height, so long lines do not wrap; the log scrolls
+  sideways.
+- Rows out of sight have no elements. Selecting text ends at the rows that are
+  there, and a screen reader hears only those, with their numbers.
+- The last line of a file shows up once a line break follows it.

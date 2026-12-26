@@ -1,0 +1,58 @@
+---
+title: "App: notes"
+description: A whole notes app with search, files on disk and saving by itself.
+---
+
+import AppSource from '../../../../components/AppSource.astro';
+
+A list of notes with a search field on the left, an editor on the right. Every
+note is a text file. The app saves by itself when you stop typing.
+
+```
+cargo run --release --package notes --features windows
+cargo run --release --package notes --features linux
+```
+
+The notes are in the app's data folder. To keep them somewhere else, add the
+folder: `-- my-notes`.
+
+<AppSource app="notes" file="main.rs" />
+
+## How it works
+
+- **State.** `Notes` holds only signals, so it is `Copy` and every handler can
+  have it. The text of each note is a signal of its own: typing changes one
+  row's title and nothing else in the list.
+- **The list** is `For` over `found()`, which reads the search and, while there
+  is one, every note's text. Whatever changes, the list follows.
+- **Saving.** Each change starts a task that sleeps and then saves. Putting a
+  new task in `waiting` drops the last one, and dropping a task cancels it, so
+  only the last change saves.
+- **Nothing gets lost.** A note goes to a second file first, which then takes
+  the place of the old one. A note that cannot be written stays in `unsaved`.
+  `on_close_requested` saves once more, and keeps the window open the first
+  time that fails.
+- **The question before deleting** is an `AlertDialog`. Its trigger, its
+  buttons and the focus work without code of the app's.
+
+The editor is a plain `<textarea>`, not the `Textarea` component: that one is
+as high as its text, and this one has to fill the window.
+
+## Styles
+
+The colors are the theme's variables, which `div_components::PRESET` sets.
+
+<AppSource app="notes" file="notes.css" />
+
+## Tests
+
+The tests press the buttons and keys that a user would, and look at the files.
+No window opens. Each test has a folder of its own.
+
+<AppSource app="notes" file="tests.rs" />
+
+## What it leaves out
+
+The app reads every note when it starts and writes on the UI thread, which is
+fine for some thousand small files. It does not notice when another program
+changes a file while it runs.

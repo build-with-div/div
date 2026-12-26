@@ -81,6 +81,36 @@ a list, radio buttons, a switch and full use from the keyboard. The address
 
 - Known limits: always light. Nothing is sent anywhere.
 
+### Notes (`notes`)
+
+Notes with a search field, each one a text file on the disk. It saves by
+itself when you stop typing, and asks before it deletes. Ctrl+N makes a note,
+Ctrl+F goes to the search field. Add a folder to keep the notes there:
+`-- my-notes`.
+
+- Known limits: always light. Changes that another program makes to the files
+  show up after a restart.
+
+### Settings (`settings`)
+
+A settings window with three tabs: a form that checks what you type, a theme
+and an accent color that change at once, and a proxy with a switch. It keeps
+the settings in a text file; add a path to choose which.
+
+- Known limits: the settings change nothing outside the window.
+
+### Log viewer (`log-viewer`)
+
+100,000 lines with a filter for words and levels, and a follow mode that keeps
+the newest line in sight. It makes a log up, or reads the file whose path you
+add: `-- my.log`.
+
+- Known limits: always light. Long lines do not wrap, and text can be selected
+  only in the rows in sight.
+
+These three are under 300 lines of Rust each, and the website's guides go
+through them.
+
 ## More demos
 
 ### Editor (`editor`)

@@ -1,0 +1,42 @@
+/* The colors are the theme's variables; div_components::PRESET sets them. */
+body { font-size: 14px }
+.app { display: flex; flex-direction: column; height: 100vh }
+
+.controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px;
+    border-bottom: 1px solid var(--border);
+}
+
+.port { flex: 1; min-height: 0; overflow: auto; outline: none }
+.port:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px }
+.all { position: relative }
+.row {
+    position: absolute;
+    left: 0;
+    min-width: 100%;
+    height: 20px;
+    padding-right: 12px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 20px;
+    white-space: pre;
+}
+.row:hover { background-color: var(--accent) }
+.number {
+    display: inline-block;
+    width: 76px;
+    padding-right: 16px;
+    color: var(--muted-foreground);
+    text-align: right;
+}
+.DEBUG .text { color: var(--muted-foreground) }
+.WARN { background-color: #fff3d6 }
+.ERROR { background-color: #ffe1de }
+
+.count, .problem { padding: 8px 12px; color: var(--muted-foreground) }
+.count { border-top: 1px solid var(--border) }
+.problem:empty { display: none }
+.problem { padding-top: 0; color: var(--destructive) }
