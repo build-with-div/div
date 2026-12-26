@@ -21,7 +21,7 @@ set their attributes and styles, and attach event handlers.
 | `"text"` | A static text node. Bare words without quotes are a compile error. |
 | `{expr}` | A text node showing `expr.to_string()`, updated whenever a signal it reads changes. |
 | `name="value"` | An attribute, set once. |
-| `name={expr}` | An attribute set once from `expr.to_string()`. Not reactive. |
+| `name={expr}` | An attribute that updates when a signal it reads changes. |
 | `name` alone | A boolean attribute, set to `""`. |
 | `style:prop="value"` | A typed style, checked when you compile. See [Styling](/docs/concepts/styling/). |
 | `style:prop={expr}` | A typed style that updates when its signals change. |
@@ -50,9 +50,6 @@ Instead, each `{expr}`, `name={expr}` and `style:prop={expr}` is its own small e
 that updates one text node, attribute or style property when the signals it reads
 change. In the example, clicking Like updates the button's text and
 nothing else.
-
-Plain attributes (`name={expr}`) are set once. To change one later, keep
-the element and call `set_attribute` from an effect or a handler.
 
 ## Components
 
@@ -86,13 +83,20 @@ Stat(StatProps { label: "Uptime".into(), value: "99.98%".into() })
 
 Rules for component tags:
 
-- `name="literal"` passes a `String`, so it works only for `String` props.
-  Pass anything else with `name={expr}`.
-- Every prop must be passed, except those marked `#[prop(optional)]`,
-  whose type is `Option<T>` and which default to `None`.
-- Children go to a parameter declared `#[prop(children)] children: Vec<ViewNode>`.
-- `on:` on a component tag adds a listener to the element the component
-  returns.
+- `name="literal"` passes a `String`, so it works for `String` props and for
+  `#[prop(into)]` props that a `String` converts to. Pass anything else with
+  `name={expr}`.
+- A prop's value is read once, when the component is built. For a value that
+  changes, make the prop a `Signal`.
+- Every prop must be passed, except those marked `#[prop(optional)]`, which
+  start from the type's `Default`, and `#[prop(default = 1)]`. With
+  `#[prop(into)]` a prop takes anything that converts into its type.
+- Children go to a parameter named `children`, of type `Vec<ViewNode>`, or
+  `Children` for a component that provides context to them.
+- `on:` and `ref=` on a component tag go to the element the component
+  returns. `style:`, `class:`, `prop:` and an attribute without a value are
+  compile errors there.
+- The tag `<Stat>` uses `Stat` and `StatProps`. In another module, import both.
 - Rust warns about the capitalized function name; add
   `#[allow(non_snake_case)]` to the module or the function.
 
