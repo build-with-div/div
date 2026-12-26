@@ -32,7 +32,8 @@ The package is named `divui`, and code imports it as `div`.
 settings are in `.cargo/config.toml`, and they differ between Windows and Linux.
 Run `div dev` or `div build` once; it rewrites a file that you have not edited.
 A project that `div new` did not make needs that file too, because the settings
-also decide how things are drawn: copy it from one that `div new` made.
+also decide how things are drawn. Copy it from one that `div new` made, with the
+`[patch.crates-io]` table of its `Cargo.toml`.
 
 **`Dependency 'divui' has different source paths`.** The `divui` lines under
 `[dependencies]` and `[dev-dependencies]` name different commits or branches.
