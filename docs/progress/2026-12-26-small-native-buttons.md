@@ -38,10 +38,10 @@ snapped box with the face colour below it, instead of drawing nothing below five
   16 -> 0, 60 -> 0) and better at 1.5 (122 -> 16, 32 -> 13); none worse.
   `python C:/div-out/swarm/bin/subset.py fid-btnsmall --base next --tests-file F:/div-out/fidelity/lost-work/btn-check.txt`
 - Linux `div-paint` lib: 308 passed. divui (feature `testing`) `native_control_scales`, `element_pages`,
-  `native_controls_oracle`, `ua_form_controls_oracle`, `native_control_geometry`: 16, 1, 3, 2 and 5 passed (Linux).
+  `native_controls_oracle`, `ua_form_controls_oracle`, `native_control_geometry`: 1, 16, 3, 2 and 5 passed (Linux).
 
 ## Remaining
 
-The scale-1 path keeps its own cut-off (a ring only from 6 px), while Chrome draws the ring from 5 px; no page in
-the census has a 5 px button at scale 1, so it is left alone. The scroll-button worsenings of next-head-3
+The scale-1 path keeps its own cut-off (a ring only from 6 px), while Chrome draws the ring from 5 px; not changed
+here and not checked against the census. The scroll-button worsenings of next-head-3
 (`scroll-markers_scroll-buttons-*`, 1 to 23 px) come from the same merge but are not this cut-off.
