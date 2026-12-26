@@ -30698,9 +30698,11 @@ mod tests {
             snap_aliased_ahem_keyword_baseline(100.265625, &style, true, false),
             101.265625
         );
+        // A real-font subscript keeps its baseline; the raster takes it to
+        // the nearest device row like any other real-font text.
         assert_eq!(
             snap_aliased_ahem_keyword_baseline(100.5, &style, false, false),
-            101.5
+            100.5
         );
 
         style.update_derived(|computed| {
