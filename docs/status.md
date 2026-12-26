@@ -37,10 +37,8 @@ work this page describes, above all layout in device pixels, which was written
 for the scales above 1. 95 pictures on 35 pages were exact on 10 December and
 are not now; the record names them.
 
-The whole test suites last ran on 26 December 2026. On Linux, at `63c94cce`,
-11,594 tests passed and none failed. On Windows, at `299a3eb0`, 11,561 passed
-and one failed: `multi_run_widths_match_chromium`, some widths of canvas text
-after a change to how fonts are chosen.
+The whole test suites last ran on 26 December 2026, at `0bf85917`: 11,591
+tests passed on Linux and 11,554 on Windows, and none failed.
 
 ## Known limits
 
