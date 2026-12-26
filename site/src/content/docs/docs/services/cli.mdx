@@ -42,6 +42,9 @@ because Cargo takes a folder inside it for a part of Div's workspace.
 | `--path <dir>` | Create it somewhere other than `./<name>`. |
 | `--framework-path <dir>` | Depend on a local Div checkout instead of the Git repository. |
 
+`div new` refuses a name under which the app would not compile, such as
+`match`, `std` or `build`.
+
 The app depends on Div from GitHub at the commit your `div` command was built
 from (`div --version` prints it), so it keeps building when Div changes. It
 gets the framework's `Cargo.lock` and a `.cargo/config.toml` with the settings

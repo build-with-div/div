@@ -27,6 +27,7 @@ pub fn run(options: &NewOptions) -> Result<()> {
         Some(workspace) => FrameworkSource::Path(workspace),
         None => FrameworkSource::Git(template::FRAMEWORK_COMMIT),
     };
+    refuse_taken_name(&options.name, template, cfg!(windows))?;
     let crate_name = options.name.replace('-', "_");
     let app_id = format!("com.example.{crate_name}");
     let dependency = source.dependency();
@@ -104,6 +105,62 @@ fn validate_name(name: &str) -> Result<()> {
     }
 }
 
+/// The strict and reserved keywords of Rust 2021, the templates' edition
+/// (Rust reference, "Keywords").
+const KEYWORDS: &[&str] = &[
+    "abstract", "as", "async", "await", "become", "box", "break", "const", "continue", "crate",
+    "do", "dyn", "else", "enum", "extern", "false", "final", "fn", "for", "if", "impl", "in",
+    "let", "loop", "macro", "match", "mod", "move", "mut", "override", "priv", "pub", "ref",
+    "return", "self", "Self", "static", "struct", "super", "trait", "true", "try", "type",
+    "typeof", "unsafe", "unsized", "use", "virtual", "where", "while", "yield",
+];
+
+/// Crates that an app or its test programs name. The app's own library would
+/// take their place in `main.rs` and `tests/ui.rs`. (`core`, `alloc` and
+/// `proc_macro` do no harm there.)
+const USED_CRATES: &[&str] = &["div", "std", "test"];
+
+/// Names Cargo refuses for a program, because its target folder uses them.
+const CARGO_FOLDERS: &[&str] = &["build", "deps", "examples", "incremental"];
+
+/// Whether Windows reads `name`, in any case, as a device and not as a file
+/// or folder ("Naming Files, Paths, and Namespaces").
+fn is_windows_device(name: &str) -> bool {
+    let name = name.to_ascii_lowercase();
+    let numbered = |device: &str| {
+        name.strip_prefix(device)
+            .is_some_and(|number| matches!(number.as_bytes(), [b'1'..=b'9']))
+    };
+    ["con", "prn", "aux", "nul"].contains(&name.as_str()) || numbered("com") || numbered("lpt")
+}
+
+/// Refuse a name under which this template's app does not compile.
+fn refuse_taken_name(name: &str, template: &template::Template, windows: bool) -> Result<()> {
+    let library = name.replace('-', "_");
+    let has = |path: &str, text: &str| {
+        let mut files = template.files.iter();
+        files.any(|file| file.path == path && file.text.contains(text))
+    };
+    // Nothing names the crate of a template that is only a program.
+    let named = has("src/lib.rs", "");
+    let reason = if named && KEYWORDS.contains(&library.as_str()) {
+        "is a Rust keyword"
+    } else if named && USED_CRATES.contains(&library.as_str())
+        || library == "div_components" && has("Cargo.toml", "\ndiv-components = ")
+    {
+        "is the name of a crate the app or its tests use"
+    } else if CARGO_FOLDERS.contains(&name) {
+        "is the name of a folder Cargo builds in"
+    } else if windows && is_windows_device(name) {
+        "is the name of a device in Windows"
+    } else {
+        return Ok(());
+    };
+    Err(format!(
+        "`{name}` cannot be an app's name: it {reason}; choose another, such as `{name}-app`"
+    ))
+}
+
 fn ensure_empty(directory: &Path) -> Result<()> {
     match fs::read_dir(directory) {
         Ok(mut entries) => match entries.next() {
@@ -167,6 +224,163 @@ mod tests {
         for name in ["", "2app", "-app", "my app", "app/x", "café"] {
             assert!(validate_name(name).is_err(), "{name}");
         }
+    }
+
+    /// Whether each template takes the name, in the order of `TEMPLATES`:
+    /// minimal, shadcn, default.
+    fn accepted(name: &str, windows: bool) -> Vec<bool> {
+        template::TEMPLATES
+            .iter()
+            .map(|template| {
+                validate_name(name).is_ok() && refuse_taken_name(name, template, windows).is_ok()
+            })
+            .collect()
+    }
+
+    /// Each row is what `cargo check --all-targets` says of the template's
+    /// app under that name.
+    #[test]
+    fn names_whose_app_cannot_compile_are_refused_before_a_file_is_written() {
+        let default = template::find("default").unwrap();
+        for (name, takes, reason) in [
+            ("match", [true, false, false], "Rust keyword"),
+            ("async", [true, false, false], "Rust keyword"),
+            ("Self", [true, false, false], "Rust keyword"),
+            ("std", [true, false, false], "crate the app or its tests"),
+            ("test", [true, false, false], "crate the app or its tests"),
+            ("div", [true, false, false], "crate the app or its tests"),
+            ("build", [false; 3], "folder Cargo builds in"),
+            ("deps", [false; 3], "folder Cargo builds in"),
+        ] {
+            for windows in [true, false] {
+                assert_eq!(accepted(name, windows), takes, "{name}");
+                let error = refuse_taken_name(name, default, windows).unwrap_err();
+                assert!(error.contains(reason), "{error}");
+                // The name the message offers.
+                assert!(error.contains(&format!("`{name}-app`")), "{error}");
+                assert_eq!(accepted(&format!("{name}-app"), windows), [true; 3]);
+            }
+        }
+        assert_eq!(accepted("div-components", true), [true, false, true]);
+        for name in [
+            "app", "menu", "matches", "Match", "union", "core", "alloc", "divui", "builder",
+        ] {
+            assert_eq!(accepted(name, true), [true; 3], "{name}");
+        }
+        for name in ["con", "NUL", "com1", "Lpt9"] {
+            assert_eq!(accepted(name, true), [false; 3], "{name}");
+            assert_eq!(accepted(name, false), [true; 3], "{name}");
+        }
+        for name in ["console", "com", "com0", "com10", "comx", "lpt"] {
+            assert_eq!(accepted(name, true), [true; 3], "{name}");
+        }
+
+        // `new` itself refuses the name, and leaves no folder.
+        let directory = scratch("refused-name");
+        let options = NewOptions {
+            name: "match".to_owned(),
+            template: "default".to_owned(),
+            framework_path: None,
+            path: Some(directory.clone()),
+        };
+        assert!(run(&options).unwrap_err().contains("Rust keyword"));
+        assert!(!directory.exists());
+    }
+
+    /// A folder of this test run that does not exist yet.
+    fn scratch(name: &str) -> PathBuf {
+        let folder = format!("div-new-{name}-{}", std::process::id());
+        let path = std::env::temp_dir().join(folder);
+        let _ = fs::remove_dir_all(&path);
+        path
+    }
+
+    /// The templates name their own library in `main.rs` and `tests/ui.rs`.
+    /// Those lines have to compile also when the app is called like one of
+    /// the library's modules or like a crate of the toolchain.
+    #[test]
+    fn templates_find_their_library_under_any_accepted_name() {
+        let work = scratch("library");
+        fs::create_dir_all(&work).unwrap();
+        fs::write(
+            work.join("lib.rs"),
+            "pub mod app {} pub mod menu {} pub struct State;",
+        )
+        .unwrap();
+        let rustc = std::env::var_os("RUSTC").unwrap_or_else(|| "rustc".into());
+        let compile = |arguments: &[&str]| {
+            std::process::Command::new(&rustc)
+                .args(["--edition=2021", "--emit=metadata", "--out-dir=."])
+                .args(arguments)
+                .current_dir(&work)
+                .output()
+                .unwrap()
+        };
+        let mut lines = 0;
+        for name in ["my-app", "app", "menu", "ui", "core"] {
+            assert_eq!(accepted(name, true), [true; 3], "{name}");
+            let library = name.replace('-', "_");
+            let built = compile(&["--crate-type=lib", "--crate-name", &library, "lib.rs"]);
+            assert!(built.status.success(), "{name}: {built:?}");
+            for file in template::TEMPLATES.iter().flat_map(|known| known.files) {
+                for line in file.text.lines() {
+                    if !file.path.ends_with(".rs") || !line.contains("{{crate_name}}") {
+                        continue;
+                    }
+                    let line = template::render(line, &[("crate_name", &library)]).unwrap();
+                    fs::write(work.join("main.rs"), format!("{line}\nfn main() {{}}\n")).unwrap();
+                    let library = format!("{library}=lib{library}.rmeta");
+                    let built = compile(&["--crate-name=program", "--extern", &library, "main.rs"]);
+                    let messages = String::from_utf8_lossy(&built.stderr);
+                    assert!(built.status.success(), "{name}: {line}\n{messages}");
+                    lines += 1;
+                }
+            }
+        }
+        // Two lines in each of the two templates that have a library.
+        assert_eq!(lines, 5 * 4);
+        fs::remove_dir_all(&work).unwrap();
+    }
+
+    /// An apostrophe is fine in a folder's name on every system.
+    #[test]
+    fn cargo_reads_the_manifests_of_a_checkout_in_any_folder() {
+        let work = scratch("manifest");
+        let checkout = work.join("O'Brien's é/div");
+        write(&checkout.join("crates/divui/Cargo.toml"), "").unwrap();
+        for template in template::TEMPLATES {
+            let directory = work.join(template.name);
+            // The files are written, then Cargo finds no framework there.
+            run(&NewOptions {
+                name: "my-app".to_owned(),
+                template: template.name.to_owned(),
+                framework_path: Some(checkout.clone()),
+                path: Some(directory.clone()),
+            })
+            .unwrap_err();
+            let output = cargo::command()
+                .args(["metadata", "--no-deps", "--format-version", "1"])
+                .arg("--manifest-path")
+                .arg(directory.join("Cargo.toml"))
+                .output()
+                .unwrap();
+            let messages = String::from_utf8_lossy(&output.stderr);
+            assert!(output.status.success(), "{}: {messages}", template.name);
+            let metadata: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+            let dependencies = metadata["packages"][0]["dependencies"].as_array().unwrap();
+            let framework = dependencies
+                .iter()
+                .find(|dependency| dependency["name"] == "divui")
+                .unwrap();
+            assert_eq!(
+                Path::new(framework["path"].as_str().unwrap()),
+                cargo::canonical(&checkout)
+                    .unwrap()
+                    .join("crates")
+                    .join("divui")
+            );
+        }
+        fs::remove_dir_all(&work).unwrap();
     }
 
     #[test]
