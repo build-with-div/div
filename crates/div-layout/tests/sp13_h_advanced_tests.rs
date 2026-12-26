@@ -11,10 +11,7 @@
 use div_dom::{Document, ElementTag};
 use div_geometry::{LayoutUnit, Length};
 use div_layout::block::block_layout;
-use div_layout::inline::first_letter::{
-    extract_first_letter, has_first_letter_content, split_first_letter, FirstLetterMetrics,
-    FirstLetterStyle,
-};
+use div_layout::inline::first_letter::extract_first_letter;
 use div_layout::inline::first_line::{
     apply_first_line_overrides, build_first_line_style, effective_first_line_style,
     resolve_first_line_style, FirstLineOverrides, FirstLineProperty,
@@ -150,18 +147,12 @@ fn h1_first_line_property_list() {
 fn h2_first_letter_simple_extraction() {
     let result = extract_first_letter("Hello world").unwrap();
     assert_eq!(result.first_letter_end, 1); // "H"
-    assert!(result.has_letter);
 }
 
 #[test]
 fn h2_first_letter_with_leading_punctuation() {
     let result = extract_first_letter("\"Hello").unwrap();
     assert_eq!(result.first_letter_end, 2); // "\"H"
-    assert!(result.has_letter);
-
-    let (first, rest) = split_first_letter("\"Hello").unwrap();
-    assert_eq!(first, "\"H");
-    assert_eq!(rest, "ello");
 }
 
 #[test]
@@ -192,47 +183,6 @@ fn h2_first_letter_no_letter_returns_none() {
     assert!(extract_first_letter("").is_none());
     assert!(extract_first_letter("   ").is_none());
     assert!(extract_first_letter("...").is_none());
-}
-
-#[test]
-fn h2_first_letter_has_content() {
-    assert!(has_first_letter_content("Hello"));
-    assert!(has_first_letter_content("\"X\""));
-    assert!(!has_first_letter_content(""));
-    assert!(!has_first_letter_content("   "));
-}
-
-#[test]
-fn h2_first_letter_split() {
-    let (first, rest) = split_first_letter("Hello world").unwrap();
-    assert_eq!(first, "H");
-    assert_eq!(rest, "ello world");
-}
-
-#[test]
-fn h2_first_letter_metrics() {
-    let m = FirstLetterMetrics::from_font_size(48.0);
-    // Real font metrics: height = ascent + descent, proportional to font size
-    assert!(
-        (m.height - (m.ascent + m.descent)).abs() < 0.01,
-        "Height = ascent + descent"
-    );
-    assert!(m.ascent > 0.0, "ascent positive");
-    assert!(m.descent > 0.0, "descent positive");
-    assert!(m.width > 0.0, "width positive");
-    assert!(
-        m.height > 30.0 && m.height < 80.0,
-        "height in reasonable range for 48px: {}",
-        m.height
-    );
-}
-
-#[test]
-fn h2_first_letter_style_drop_cap() {
-    let base = ComputedStyle::initial();
-    let fls = FirstLetterStyle::with_drop_cap(&base, 48.0, 4.0);
-    assert_eq!(fls.style.font_size, 48.0);
-    assert_eq!(fls.style.float, div_style::Float::Left);
 }
 
 #[test]

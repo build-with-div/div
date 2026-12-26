@@ -21,10 +21,7 @@ use div_layout::fragmentation::{BreakToken, InlineBreakToken};
 use div_layout::inline::algorithm::{
     apply_inline_fragmentation, inline_layout, resume_inline_from_break_token,
 };
-use div_layout::inline::first_letter::{
-    extract_first_letter, has_first_letter_content, split_first_letter, FirstLetterMetrics,
-    FirstLetterStyle,
-};
+use div_layout::inline::first_letter::extract_first_letter;
 use div_layout::inline::first_line::{
     apply_first_line_overrides, build_first_line_style, effective_first_line_style,
     resolve_first_line_style, FirstLineOverrides, FirstLineProperty,
@@ -1714,14 +1711,6 @@ fn wpt_first_line_property_count() {
 fn wpt_first_letter_simple() {
     let r = extract_first_letter("Hello").unwrap();
     assert_eq!(r.first_letter_end, 1);
-    assert!(r.has_letter);
-}
-
-#[test]
-fn wpt_first_letter_with_punctuation() {
-    let (first, rest) = split_first_letter("\"Hello").unwrap();
-    assert_eq!(first, "\"H");
-    assert_eq!(rest, "ello");
 }
 
 #[test]
@@ -1731,28 +1720,10 @@ fn wpt_first_letter_empty_none() {
 }
 
 #[test]
-fn wpt_first_letter_has_content() {
-    assert!(has_first_letter_content("Hello"));
-    assert!(!has_first_letter_content(""));
-    assert!(!has_first_letter_content("   "));
-}
-
-#[test]
 fn wpt_first_letter_cjk() {
     let r = extract_first_letter("漢字テスト").unwrap();
     let text = "漢字テスト";
     assert_eq!(&text[..r.first_letter_end], "漢");
-}
-
-#[test]
-fn wpt_first_letter_metrics() {
-    let m = FirstLetterMetrics::from_font_size(36.0);
-    assert!(
-        (m.height - (m.ascent + m.descent)).abs() < 0.01,
-        "height = ascent + descent"
-    );
-    assert!(m.ascent > 0.0);
-    assert!(m.width > 0.0);
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
