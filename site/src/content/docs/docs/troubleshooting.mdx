@@ -8,9 +8,9 @@ get them.
 
 ## Features
 
-`could not find http in div`, or the same for `menu`, `dialog`, `task` or
-`testing`, means that a Cargo feature is off. Add it to the `divui` line in
-`Cargo.toml`:
+`` unresolved import `div::http` `` or `` could not find `http` in `div` ``, or the
+same for `menu`, `dialog`, `task` or `testing`, means that a Cargo feature is
+off. Add it to the `divui` line in `Cargo.toml`:
 
 | Feature | Gives |
 | --- | --- |
@@ -28,17 +28,17 @@ The package is named `divui`, and code imports it as `div`.
 
 ## The build
 
-**Skia fails to compile, or text looks different after moving a project to
-another system.** The Skia settings are in `.cargo/config.toml`, and they
-differ between Windows and Linux. Run `div dev` or `div build` once; it
-rewrites a file that you have not edited. A project that `div new` did not make
-needs that file too: copy it from one that it made.
+**Skia fails to compile after moving a project to another system.** The Skia
+settings are in `.cargo/config.toml`, and they differ between Windows and Linux.
+Run `div dev` or `div build` once; it rewrites a file that you have not edited.
+A project that `div new` did not make needs that file too, because the settings
+also decide how things are drawn: copy it from one that `div new` made.
 
-**`dependency divui has different source paths`.** The `divui` lines under
+**`Dependency 'divui' has different source paths`.** The `divui` lines under
 `[dependencies]` and `[dev-dependencies]` name different commits or branches.
 Make them the same, apart from the features.
 
-**`div build` says that a licence text is missing.** The source of a crate or
+**`div build` stops with `lacks the licence text of`.** The source of a crate or
 of Skia is not on this machine. See [`div build`](/docs/services/cli/#div-build).
 
 **The program ends with a stack overflow on Windows.** Copy the `build.rs` of a
@@ -70,20 +70,22 @@ app started with `App::new("your.id")`. The `minimal` template uses
 ## Async work
 
 **A task never finishes.** Dropping a `Task` cancels it: `.await` it, keep it,
-or call `.detach()`. A task started while a view is built also ends with that
-view.
+or call `.detach()`. A `spawn_local` task started while a view is built also
+ends with that view.
 
 **The window stops while something loads.** Slow work ran on the UI thread.
 Move it into `spawn_blocking`, or `spawn` for calculations.
 
-**A download fails with `BodyTooLarge`.** A response may have 10 MiB. Raise
+**A download fails with `the response body is larger than 10485760 bytes`.**
+That is the default limit, 10 MiB. The error is `BodyTooLarge`. Raise
 `max_body` on a [`Client`](/docs/services/http/#clients).
 
 ## Tests
 
 **The first `cargo test` of a new app fails with `there is no accepted
-snapshot`.** Record the pictures once with `DIV_UPDATE_SNAPSHOTS=1`, look at them
-and commit them. See [Snapshots](/docs/services/testing/#snapshots).
+snapshot`.** The tests of the `default` and `shadcn` templates compare pictures
+that only you can accept. Record them once with `DIV_UPDATE_SNAPSHOTS=1`, look
+at them and commit them. See [Snapshots](/docs/services/testing/#snapshots).
 
 **An element is not found, though the app shows it.** Input helpers don't
 wait for timers, files or the network. Use `find_by_text`, `find_by_role` or

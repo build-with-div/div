@@ -95,6 +95,13 @@ pixel, with `tests/snapshots/<name>.<os>.png`. The first time, record it:
 DIV_UPDATE_SNAPSHOTS=1 cargo test
 ```
 
+In PowerShell the variable stays set until you remove it, and while it is set
+every run accepts what it draws:
+
+```powershell
+$env:DIV_UPDATE_SNAPSHOTS = 1; cargo test; Remove-Item Env:DIV_UPDATE_SNAPSHOTS
+```
+
 Look at the image, commit it, and from then on `cargo test` fails on any
 change and writes the new frame next to the snapshot as
 `<name>.<os>.actual.png`, so you can see what moved. The [snapshot recipe](/docs/cookbook/#snapshot-test) is a whole test. Snapshots are kept per

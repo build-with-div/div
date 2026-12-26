@@ -11,8 +11,11 @@ compile but do not open desktop UI in tests; the clipboard uses private
 headless storage.
 
 To use a recipe, paste it into a file of your app, for example
-`src/recipe.rs`, add `mod recipe;` to `src/main.rs`, and call its view
-function. Three things to know:
+`src/recipe.rs`, and add `mod recipe;` to `src/lib.rs`, or to `src/main.rs` if
+the app has no `src/lib.rs`, as with the `minimal` template. Write `pub` before
+its view function, so that the rest of the app can call it. The second window
+and title bar recipes are whole apps: call their `run()` from `main`. Three
+things to know:
 
 - Some recipes need a Cargo feature of Div. The `default` template has them
   all; for the others, see [Features](/docs/troubleshooting/#features).
@@ -20,7 +23,8 @@ function. Three things to know:
   [`testing` feature](/docs/services/testing/). Without it, leave out the
   tests; the rest of the file does not use it.
 - Elements look as in a browser only if the app sets
-  `.style_preset(StylePreset::BROWSER)`, as the templates do.
+  `.style_preset(StylePreset::BROWSER)`. The `default` and `minimal` templates
+  do; `shadcn` sets the preset of its components.
 
 In a checkout of Div, run the guide and cookbook tests with:
 
@@ -67,7 +71,8 @@ Pointer events with capture. To drag data from one element to another, see
 
 ## Drop files
 
-Files from the file manager.
+Files from the file manager. On Linux, let the whole window take the drop: the
+events do not yet go to the element under the pointer.
 
 <Guide name="cookbook/drop_files" />
 

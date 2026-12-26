@@ -82,8 +82,9 @@ The folder also gets `THIRD-PARTY-NOTICES.txt`: the crates compiled into the
 app, the libraries inside Skia and Rust's standard library, each with the
 licence and notice texts it came with. Ship it with the app. `build` fails
 when a text is missing on your machine; with `--allow-incomplete-notices` it
-only warns, and you add the text yourself before you ship. Add the licences of your own fonts
-and pictures yourself.
+only warns, and you add the text yourself before you ship. Only the text of
+ICU, a library inside Skia, may be missing without that option: `build` then
+warns and says where to find it. Add the licences of your own fonts and pictures yourself.
 
 <Aside type="note">
 `dev` and `build` pass no `--features`, so the app's `Cargo.toml` must

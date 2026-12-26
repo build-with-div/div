@@ -13,22 +13,24 @@ the data.
 
 | `DataTransfer` method | Use it in |
 | --- | --- |
-| `set_data(format, text)`, `clear_data(format)`, `set_effect_allowed(effect)` | `dragstart` |
+| `set_data(format, text)`, `clear_data(Some(format))`, `set_effect_allowed(effect)` | `dragstart` |
 | `types()`, `set_drop_effect(effect)` | `dragover`: what is dragged, and what a drop would do |
 | `get_data(format)`, `files()` | `drop` |
 | `drop_effect()` | `dragend`: `none` when nothing took the drop |
 
-- An element drags when it has `draggable="true"`. Links, images and selected
-  text drag without it.
+- An element drags when it has `draggable="true"`. Links, images and the
+  page's selected text drag without it.
 - **An element takes a drop only if its `dragover` listener calls
-  `prevent_default()`.** This is the usual reason that `drop` never fires.
-- The data can be read in `drop` only. During `dragover`, `get_data` is empty
-  and `files()` too; look at `types()`, which contains `Files` for files.
+  `prevent_default()`.** This is the usual reason that `drop` never fires. Only
+  a text field takes text without a listener.
+- The target can read the data in `drop` only. During `dragover`, `get_data`
+  and `files()` are empty; look at `types()`, which contains `Files` for files.
 - While a drag runs, no pointer or mouse events arrive.
 
 Files from the file manager arrive as the same events: see the
 [recipe](/docs/cookbook/#drop-files). To move an element with the pointer,
 without data, use [pointer events](/docs/cookbook/#drag).
 
-Not yet: dragging out to another app, and a picture of your own under the
-pointer.
+Not yet: dragging out to another app, and a picture of the dragged element
+under the pointer. On Linux, files from outside go to the wrong element unless
+the drop area fills the window.

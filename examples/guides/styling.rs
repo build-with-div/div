@@ -4,6 +4,7 @@
 use div::prelude::*;
 #[cfg(test)]
 use div::testing::TestApp;
+#[cfg(test)]
 use div::typed_style::{Display, FlexDirection};
 use div::{style, stylesheet};
 
