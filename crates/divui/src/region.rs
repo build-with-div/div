@@ -14,6 +14,7 @@
 
 use crate::document::{Document, DocumentInner};
 use crate::element::Element;
+use crate::runtime::{end_content, ScopeId};
 use crate::teardown::BuiltView;
 use crate::view_node::ViewNode;
 use div_engine::NodeHandle;
@@ -233,6 +234,41 @@ impl Region {
             .expect("show content");
     }
 
+    /// End what is shown and the `scope` it was built in. The scope's signals
+    /// still work in the last events of the elements that leave: a field that
+    /// has the focus gets `change`, `blur` and `focusout`.
+    ///
+    /// Whoever owns the scope of a region's content ends both here. `For`
+    /// removes its rows first and disposes their scopes afterwards, which
+    /// keeps the same promise.
+    pub(crate) fn end(&self, scope: Option<ScopeId>) {
+        let contents = self.0.contents.borrow().clone();
+        end_content(scope, || self.blur(&contents), || self.clear());
+    }
+
+    /// [`Self::end`] for one of several contents.
+    pub(crate) fn end_one(&self, scope: ScopeId, content: Rc<Content>) {
+        let contents = [content];
+        end_content(
+            Some(scope),
+            || self.blur(&contents),
+            || {
+                if let Some(document) = self.document() {
+                    self.remove(&document, &contents);
+                }
+            },
+        );
+    }
+
+    /// Take the focus out of `contents`, with its events.
+    fn blur(&self, contents: &[Rc<Content>]) {
+        if let Some(document) = self.document() {
+            document
+                .blur_nodes(&nodes_of(&document, contents))
+                .expect("take the focus out of leaving content");
+        }
+    }
+
     /// Remove and destroy what is shown.
     pub(crate) fn clear(&self) {
         let contents = self.0.contents.take();
@@ -306,10 +342,13 @@ impl Region {
     }
 }
 
-fn remove(document: &Document, contents: &[Rc<Content>]) -> Result<(), crate::Error> {
-    let nodes: Vec<_> = contents
+fn nodes_of(document: &Document, contents: &[Rc<Content>]) -> Vec<NodeHandle> {
+    contents
         .iter()
         .flat_map(|content| content.nodes(document))
-        .collect();
-    document.remove_nodes(&nodes)
+        .collect()
+}
+
+fn remove(document: &Document, contents: &[Rc<Content>]) -> Result<(), crate::Error> {
+    document.remove_nodes(&nodes_of(document, contents))
 }

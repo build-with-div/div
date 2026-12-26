@@ -429,9 +429,21 @@ impl App {
     /// Build a view in this document, replacing the previously mounted root and its reactive
     /// scope.
     pub fn mount<V: IntoView>(&mut self, view: impl FnOnce() -> V) -> Result<(), Error> {
-        self.dispose_root_scope();
-        self.document.body().remove_all_children()?;
         let document = self.document.clone();
+        let body = document.body();
+        let shown = document.with_engine(|engine| engine.children(body.handle))??;
+        let mut left = Ok(());
+        let mut removed = Ok(());
+        // The document is current, as it is for a cleanup that runs while the
+        // app does.
+        with_document(&document, || {
+            crate::runtime::end_content(
+                self.root_scope.take(),
+                || left = document.blur_nodes(&shown),
+                || removed = body.remove_all_children(),
+            );
+        });
+        left.and(removed)?;
         let (scope, content) = with_document(&document, || {
             crate::error_boundary::build_region(
                 &document,
@@ -557,7 +569,14 @@ impl div_platform::PlatformApplication for App {
             PointerButton::Other(_) => None,
         };
         let result = match &event {
-            PlatformEvent::BackendChanged(_) => Ok(()),
+            PlatformEvent::BackendChanged(status) => {
+                if let Some(reason) = &status.fallback_reason {
+                    crate::reported_error::write_stderr(&format_args!(
+                        "the window is drawn without the graphics card, which is slower: {reason}"
+                    ));
+                }
+                Ok(())
+            }
             PlatformEvent::Resized(viewport) => self.document.set_viewport(*viewport),
             PlatformEvent::Pointer {
                 pointer_id,
@@ -1067,16 +1086,6 @@ fn visual_generations(engine: &div_engine::Engine) -> [u64; 5] {
     ]
 }
 
-impl App {
-    /// Dispose the mounted view's scope with the document current, as it is
-    /// for a cleanup that runs while the app does.
-    fn dispose_root_scope(&mut self) {
-        if let Some(scope) = self.root_scope.take() {
-            with_document(&self.document, || dispose_scope(scope));
-        }
-    }
-}
-
 /// The window has closed. Its view's cleanups run first, on the whole page.
 /// Then the document ends, if the app made it: a listener that holds an
 /// element or the document would keep both in memory. An app that its thread
@@ -1084,7 +1093,9 @@ impl App {
 impl Drop for App {
     fn drop(&mut self) {
         let mut panics = crate::runtime::FirstPanic::default();
-        panics.run(|| self.dispose_root_scope());
+        if let Some(scope) = self.root_scope.take() {
+            panics.run(|| with_document(&self.document, || dispose_scope(scope)));
+        }
         if self.owns_document && !crate::context::thread_is_ending() {
             panics.run(|| with_document(&self.document, || self.document.tear_down()));
         }

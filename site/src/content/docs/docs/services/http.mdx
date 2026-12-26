@@ -12,6 +12,10 @@ runs the request on a background thread.
 
 <Snippet name="http" title="src/release.rs" />
 
+This example also needs `serde_json` in your `Cargo.toml`
+(`cargo add serde_json`). For types of your own, add `serde` with its `derive`
+feature.
+
 ## Requests
 
 `http::get`, `post`, `put`, `patch` and `delete` start a request on a
@@ -52,15 +56,15 @@ share connections.
 | `timeout(Duration)` | No limit |
 | `connect_timeout(Duration)` | 30 s |
 | `header(name, value)`, `user_agent(text)` | none |
-| `max_redirects(n)` | Follows redirects; `0` returns them as responses |
-| `max_body(bytes)` | 10 MiB |
+| `max_redirects(n)` | 10; `0` returns redirects as responses |
+| `max_body(bytes)` | 10 MiB; a larger body is the error `BodyTooLarge` |
 
 TLS uses rustls and the system's certificates: the Windows certificate
 store, or the Linux system bundle.
 
 <Aside type="caution" title="Not yet">
-- The whole body is read into memory: no streaming, so set `max_body`
-  for large downloads.
+- The whole body is read into memory: there is no streaming. For a download over
+  10 MiB, raise `max_body`.
 - No cookies.
 - Dropping the task stops waiting for the response; there is no other
   cancellation.

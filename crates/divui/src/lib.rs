@@ -139,6 +139,7 @@ mod animation_frame;
 pub use __attribute::{AttributeValue, ClassValue};
 pub use animation_frame::AnimationFrameHandle;
 mod error_boundary;
+mod error_text;
 #[cfg(feature = "testing")]
 mod lifecycle_counts;
 mod listener_store;
