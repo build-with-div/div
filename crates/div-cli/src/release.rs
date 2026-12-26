@@ -46,11 +46,29 @@ pub fn run(options: &BuildOptions) -> Result<()> {
     if assets.is_dir() {
         copy_tree(&assets, &folder.join(&app.assets))?;
     }
-    for missing in crate::notices::write(&app, &built, options.locked, &folder)? {
+    let file = crate::notices::FILE;
+    let (pending, missing): (Vec<_>, Vec<_>) =
+        crate::notices::write(&app, &built, options.locked, &folder)?
+            .into_iter()
+            .partition(|name| crate::notices::pending(name).is_some());
+    for pending in pending
+        .iter()
+        .filter_map(|name| crate::notices::pending(name))
+    {
         eprintln!(
-            "div: warning: {} lacks the licence text of {missing}; add it before you ship",
-            crate::notices::FILE
+            "div: warning: {file}: {} Add it before you ship.",
+            pending.statement()
         );
+    }
+    if !missing.is_empty() {
+        let names = missing.join(", ");
+        if !options.allow_incomplete_notices {
+            return Err(format!(
+                "{file} lacks the licence text of {names}; build where their sources are, or pass --allow-incomplete-notices and add the texts before you ship"
+            )
+            .into());
+        }
+        eprintln!("div: warning: {file} lacks the licence text of {names}; add it before you ship");
     }
     println!("{}", folder.display());
     Ok(())

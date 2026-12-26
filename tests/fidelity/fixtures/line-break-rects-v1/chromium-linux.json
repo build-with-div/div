@@ -55,6 +55,14 @@
   {"box": "positioned", "style": "position:relative;left:9px", "content": ["ab", ["br", "position:relative;left:3px", []], "c"],
    "rect": [9, 1024.328125, 200, 32], "breaks": [[[29, 1027.328125, 0, 10], [[29, 1027.328125, 0, 10]]]]},
   {"box": "scaled", "style": "transform:scale(2);transform-origin:0 0;width:60px", "content": ["ab", ["br", "", []], ["br", "", []]],
-   "rect": [0, 1060.328125, 120, 64], "breaks": [[[40, 1066.328125, 0, 20], [[40, 1066.328125, 0, 20]]], [[0, 1098.328125, 0, 20], [[0, 1098.328125, 0, 20]]]]}
+   "rect": [0, 1060.328125, 120, 64], "breaks": [[[40, 1066.328125, 0, 20], [[40, 1066.328125, 0, 20]]], [[0, 1098.328125, 0, 20], [[0, 1098.328125, 0, 20]]]]},
+  {"box": "tall-after-text", "style": "", "content": ["a", ["br", "font-size:40px;line-height:40px", []]],
+   "rect": [0, 1096.328125, 200, 16], "breaks": [[[10, 1099.328125, 0, 10], [[10, 1099.328125, 0, 10]]]]},
+  {"box": "tall-alone", "style": "", "content": [["br", "font-size:40px;line-height:40px", []]],
+   "rect": [0, 1116.328125, 200, 16], "breaks": [[[0, 1119.328125, 0, 10], [[0, 1119.328125, 0, 10]]]]},
+  {"box": "tall-twice", "style": "", "content": [["br", "font-size:40px;line-height:40px", []], ["br", "font-size:40px;line-height:40px", []]],
+   "rect": [0, 1136.328125, 200, 32], "breaks": [[[0, 1139.328125, 0, 10], [[0, 1139.328125, 0, 10]]], [[0, 1155.328125, 0, 10], [[0, 1155.328125, 0, 10]]]]},
+  {"box": "tall-before-text", "style": "", "content": [["br", "font-size:40px;line-height:40px", []], "a"],
+   "rect": [0, 1172.328125, 200, 32], "breaks": [[[0, 1175.328125, 0, 10], [[0, 1175.328125, 0, 10]]]]}
  ]
 }

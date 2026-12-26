@@ -3,9 +3,9 @@
 use div::prelude::*;
 
 use crate::bool_prop::BoolProp;
-use crate::css::{black_shadow, set, set_transition, styled, with_opacity};
+use crate::css::{black_shadow, inherit_color, set, set_transition, styled, with_opacity};
 use crate::primitives::toggle::{ToggleGroupState, ToggleState};
-use crate::states::{ring, theme_name, StateRules, When};
+use crate::states::{ring, theme_name, StateRules, Target, When};
 use crate::theme::look;
 use crate::Orientation;
 
@@ -19,6 +19,15 @@ pub enum ToggleVariant {
     Outline,
 }
 
+impl ToggleVariant {
+    fn name(self) -> &'static str {
+        match self {
+            Self::Default => "default",
+            Self::Outline => "outline",
+        }
+    }
+}
+
 /// The toggle's density.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum ToggleSize {
@@ -29,6 +38,16 @@ pub enum ToggleSize {
     Sm,
     /// Large height.
     Lg,
+}
+
+impl ToggleSize {
+    fn name(self) -> &'static str {
+        match self {
+            Self::Default => "default",
+            Self::Sm => "sm",
+            Self::Lg => "lg",
+        }
+    }
 }
 
 #[derive(Clone)]
@@ -48,17 +67,22 @@ fn render(
     children: Vec<ViewNode>,
 ) -> ViewNode {
     let theme = look();
-    let (name, height, padding) = match size {
-        ToggleSize::Default => ("default", "36px", "8px"),
-        ToggleSize::Sm => ("sm", "32px", "6px"),
-        ToggleSize::Lg => ("lg", "40px", "10px"),
+    let (height, padding) = match size {
+        ToggleSize::Default => ("36px", "8px"),
+        ToggleSize::Sm => ("32px", "6px"),
+        ToggleSize::Lg => ("40px", "10px"),
     };
+    // A group's item is `w-auto min-w-0 shrink-0 px-3`.
+    let grouped = slot == "toggle-group-item";
+    let padding = if grouped { "12px" } else { padding };
     let outline = variant == ToggleVariant::Outline;
-    let variant_name = if outline { "outline" } else { "default" };
+    let variant_name = variant.name();
     button
         .set_attribute("data-variant", variant_name)
         .expect("variant");
-    button.set_attribute("data-size", name).expect("size");
+    button
+        .set_attribute("data-size", size.name())
+        .expect("size");
     button
         .set_native_appearance(false)
         .expect("authored button");
@@ -73,11 +97,11 @@ fn render(
             ("justify-content", "center"),
             ("gap", "8px"),
             ("font-size", "14px"),
-            ("line-height", "20px"),
+            ("line-height", "calc(1.25 / 0.875)"),
             ("font-weight", "500"),
             ("white-space", "nowrap"),
             ("height", height),
-            ("min-width", height),
+            ("min-width", if grouped { "0px" } else { height }),
             ("padding-left", padding),
             ("padding-right", padding),
             ("padding-top", "0px"),
@@ -87,14 +111,31 @@ fn render(
             ("box-sizing", "border-box"),
         ],
     );
+    inherit_color(&button);
     set_transition(&button, "color, box-shadow");
     let shadow = if outline && joined.is_none() {
         vec![black_shadow(0.0, 1.0, 2.0, 0.0, 0.05)]
     } else {
         vec![]
     };
-    let mut focus = vec![ring(with_opacity(theme.ring, 50))];
-    focus.extend(shadow.iter().cloned());
+    let ringed = |color: String| {
+        let mut layers = vec![ring(color)];
+        layers.extend(shadow.iter().cloned());
+        layers
+    };
+    let invalid = When::Attribute("aria-invalid", "true");
+    // `rounded-md`, or `data-[spacing=0]:rounded-none` in a group.
+    let radius = if joined.is_some() {
+        "0px".to_owned()
+    } else {
+        theme.radius(0.8)
+    };
+    if grouped {
+        set(&button, &[("flex-shrink", "0")]);
+        StateRules::default()
+            .rule(&[When::Focus], |r| r.set("z-index", "10"))
+            .apply(&button, "div-toggle-group-item");
+    }
     StateRules::default()
         .rule(&[], |r| {
             ["top", "right", "bottom", "left"]
@@ -105,10 +146,7 @@ fn render(
                         if outline { "1" } else { "0" },
                     )
                 })
-                .set(
-                    "border-radius",
-                    if joined.is_some() { "0px" } else { "6px" },
-                )
+                .set("border-radius", radius)
                 .set("background-color", "transparent")
                 .border_color(theme.input)
                 .shadow(shadow.clone())
@@ -127,15 +165,30 @@ fn render(
                 },
             )
         })
+        .rule(&[When::FocusVisible], |r| {
+            r.border_color(theme.ring)
+                .shadow(ringed(with_opacity(theme.ring, 50)))
+        })
+        .rule(&[When::Disabled], |r| {
+            r.set("pointer-events", "none").set("opacity", "0.5")
+        })
+        .rule(&[invalid], |r| r.border_color(theme.destructive))
         .rule(&[When::Attribute("data-state", "on")], |r| {
             r.set("background-color", theme.accent)
                 .set("color", theme.accent_foreground)
         })
-        .rule(&[When::FocusVisible], |r| {
-            r.border_color(theme.ring).shadow(focus.clone())
+        .rule(&[invalid, When::FocusVisible], |r| {
+            r.shadow(ringed(with_opacity(theme.destructive, 20)))
         })
-        .rule(&[When::Disabled], |r| {
-            r.set("pointer-events", "none").set("opacity", "0.5")
+        .rule(&[When::Dark, invalid, When::FocusVisible], |r| {
+            r.shadow(ringed(with_opacity(theme.destructive, 40)))
+        })
+        // The icons inside.
+        .rule_on(Target::Descendant("svg"), &[], |r| {
+            r.set("pointer-events", "none").set("flex-shrink", "0")
+        })
+        .rule_on(Target::UnsizedIcon, &[], |r| {
+            r.set("width", "16px").set("height", "16px")
         })
         .apply(
             &button,
@@ -162,12 +215,12 @@ fn render(
 // Group rules select the edges dynamically, including after a child list changes.
 div::stylesheet!(joined_horizontal {
     [data-slot="toggle-group"][data-spacing="0"][data-orientation="horizontal"] > [data-slot="toggle-group-item"]:first-child {
-        border-top-left-radius: 6px;
-        border-bottom-left-radius: 6px;
+        border-top-left-radius: var(--toggle-group-radius);
+        border-bottom-left-radius: var(--toggle-group-radius);
     }
     [data-slot="toggle-group"][data-spacing="0"][data-orientation="horizontal"] > [data-slot="toggle-group-item"]:last-child {
-        border-top-right-radius: 6px;
-        border-bottom-right-radius: 6px;
+        border-top-right-radius: var(--toggle-group-radius);
+        border-bottom-right-radius: var(--toggle-group-radius);
     }
     [data-slot="toggle-group"][data-spacing="0"][data-orientation="horizontal"] > [data-slot="toggle-group-item"] + [data-slot="toggle-group-item"][data-variant="outline"] {
         border-inline-start-width: 0px;
@@ -175,12 +228,12 @@ div::stylesheet!(joined_horizontal {
 });
 div::stylesheet!(joined_vertical {
     [data-slot="toggle-group"][data-spacing="0"][data-orientation="vertical"] > [data-slot="toggle-group-item"]:first-child {
-        border-top-left-radius: 6px;
-        border-top-right-radius: 6px;
+        border-top-left-radius: var(--toggle-group-radius);
+        border-top-right-radius: var(--toggle-group-radius);
     }
     [data-slot="toggle-group"][data-spacing="0"][data-orientation="vertical"] > [data-slot="toggle-group-item"]:last-child {
-        border-bottom-left-radius: 6px;
-        border-bottom-right-radius: 6px;
+        border-bottom-left-radius: var(--toggle-group-radius);
+        border-bottom-right-radius: var(--toggle-group-radius);
     }
     [data-slot="toggle-group"][data-spacing="0"][data-orientation="vertical"] > [data-slot="toggle-group-item"] + [data-slot="toggle-group-item"][data-variant="outline"] {
         border-top-width: 0px;
@@ -224,16 +277,26 @@ pub fn ToggleGroup(
     if !label.is_empty() {
         crate::landmark_parts::name(&root, &label);
     }
+    // `rounded-md`: calc(var(--radius) * 0.8).
+    let radius = look().radius(0.8);
     styled(
         &root,
         "toggle-group",
         &[
-            ("display", "inline-flex"),
+            // `flex w-fit`.
+            ("display", "flex"),
+            ("width", "fit-content"),
             ("align-items", "center"),
             ("gap", &format!("{}px", u32::from(spacing) * 4)),
-            ("border-radius", "6px"),
+            ("border-radius", &radius),
         ],
     );
+    root.set_style("--toggle-group-radius", &radius)
+        .expect("the joined corners");
+    for (name, value) in [("data-variant", variant.name()), ("data-size", size.name())] {
+        root.set_attribute(name, value)
+            .unwrap_or_else(|error| panic!("set {name}: {error}"));
+    }
     if state.orientation() == Orientation::Vertical {
         set(&root, &[("flex-direction", "column")]);
     }

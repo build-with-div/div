@@ -1,0 +1,11 @@
+# SVG <text> as a chart labels its axes. One row of labels for each line:
+# name | attributes of the <text> elements. Every row has a label in each
+# column, at the fractions of a pixel listed here in x and then in y.
+offsets: 0 0.125 0.25 0.375 0.5 0.625 0.75 0.875
+middle 12px | text-anchor="middle" font-size="12" fill="#737373"
+start 12px | font-size="12" fill="#737373"
+end 12px | text-anchor="end" font-size="12" fill="#737373"
+middle 10px | text-anchor="middle" font-size="10" fill="black"
+middle 14px | text-anchor="middle" font-size="14" fill="black"
+bold 13px | font-size="13" font-weight="700" fill="#2563eb"
+half opaque | font-size="12" fill="black" fill-opacity="0.5"

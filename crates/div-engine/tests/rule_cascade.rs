@@ -1050,3 +1050,46 @@ fn replacing_nonempty_text_retires_the_child_without_recascading_the_tree() {
     engine.set_text_content(title, "again").unwrap();
     assert_eq!(opacity_of(&engine, container), 1.0);
 }
+
+/// `:disabled ~ span` (Selectors 4, sections 15.2 and 11.4) sees the state
+/// however the element itself was restyled before the next update.
+#[test]
+fn a_state_restyle_reaches_siblings_after_the_element_was_restyled() {
+    let sheet = StyleSheet::new(CascadeOrigin::Author)
+        .with_rule(rule("button:disabled ~ span", opacity(0.5)))
+        .with_rule(rule("button[lang]", opacity(0.9)));
+    let (mut engine, body) = engine_with(&sheet);
+    let button = element(&mut engine, body, ElementTag::Button);
+    let label = element(&mut engine, body, ElementTag::Span);
+    engine.update().unwrap();
+    assert_eq!(opacity_of(&engine, label), 1.0);
+
+    // A write to the style attribute.
+    engine.set_attribute(button, "disabled", "").unwrap();
+    engine
+        .set_attribute(button, "style", "opacity: 0.3")
+        .unwrap();
+    engine.update().unwrap();
+    assert_eq!(opacity_of(&engine, label), 0.5);
+    engine.remove_attribute(button, "disabled").unwrap();
+    engine
+        .set_attribute(button, "style", "opacity: 0.4")
+        .unwrap();
+    engine.update().unwrap();
+    assert_eq!(opacity_of(&engine, label), 1.0);
+
+    // Another attribute that a rule reads.
+    engine.set_attribute(button, "disabled", "").unwrap();
+    engine.set_attribute(button, "lang", "en").unwrap();
+    engine.update().unwrap();
+    assert_eq!(opacity_of(&engine, label), 0.5);
+
+    // Back before the update.
+    engine.remove_attribute(button, "disabled").unwrap();
+    engine
+        .set_attribute(button, "style", "opacity: 0.2")
+        .unwrap();
+    engine.set_attribute(button, "disabled", "").unwrap();
+    engine.update().unwrap();
+    assert_eq!(opacity_of(&engine, label), 0.5);
+}

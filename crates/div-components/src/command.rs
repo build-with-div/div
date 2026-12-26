@@ -37,6 +37,7 @@
 use div::prelude::*;
 use div::typed_style::{PseudoStyleTarget, Style};
 
+use crate::bool_prop::BoolProp;
 use crate::css::{set, set_border, set_color, styled};
 use crate::dialog::{
     Dialog, DialogContent, DialogContentProps, DialogDescription, DialogDescriptionProps,
@@ -198,7 +199,7 @@ fn dialog_command(command: Option<CommandState>, children: Children) -> ViewNode
 #[component]
 pub fn CommandInput(
     #[prop(optional, into)] placeholder: Option<&'static str>,
-    #[prop(optional)] disabled: bool,
+    #[prop(optional, into)] disabled: BoolProp,
 ) -> ViewNode {
     let state = part_state("CommandInput");
     let theme = look();
@@ -251,10 +252,12 @@ pub fn CommandInput(
             .set_attribute("placeholder", placeholder)
             .expect("set the placeholder");
     }
-    if disabled {
-        input.set_attribute("disabled", "").expect("disable");
-        set(&input, &[("cursor", "not-allowed"), ("opacity", "0.5")]);
-    }
+    disabled.attributes(&input, &[("disabled", "")]);
+    StateRules::default()
+        .rule(&[When::Disabled], |rule| {
+            rule.set("cursor", "not-allowed").set("opacity", "0.5")
+        })
+        .apply(&input, "div-command-input");
     // `placeholder:text-muted-foreground`
     let placeholder_style: Style = declarations("color", theme.muted_foreground.css())
         .into_iter()
@@ -386,7 +389,7 @@ pub fn CommandSeparator() -> ViewNode {
 pub fn CommandItem(
     #[prop(into)] value: String,
     #[prop(optional, into)] keywords: Vec<&'static str>,
-    #[prop(optional)] disabled: bool,
+    #[prop(optional, into)] disabled: BoolProp,
     #[prop(optional, into)] on_select: Option<OnCommandSelect>,
     children: Vec<ViewNode>,
 ) -> ViewNode {

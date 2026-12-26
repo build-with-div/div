@@ -9,6 +9,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import unittest
 from pathlib import Path
@@ -60,6 +61,50 @@ class CensusLockTests(unittest.TestCase):
     def test_run_returns_the_command_status(self) -> None:
         self.assertEqual(self.run_lock("run", "--", sys.executable, "-c", "raise SystemExit(3)"), 3)
         self.assertFalse(self.lock.exists())
+
+    @unittest.skipUnless(os.name == "nt", "Windows file sharing")
+    def test_force_release_retries_while_a_reader_holds_the_lock(self) -> None:
+        self.assertTrue(census_lock.try_acquire(self.lock, ["census"]))
+        opened = threading.Event()
+        close = threading.Event()
+
+        def read_lock() -> None:
+            with self.lock.open("rb"):
+                opened.set()
+                close.wait()
+
+        reader = threading.Thread(target=read_lock)
+        reader.start()
+
+        def close_after_first_failure(_delay: float) -> None:
+            close.set()
+            reader.join(timeout=5)
+            self.assertFalse(reader.is_alive())
+
+        try:
+            self.assertTrue(opened.wait(timeout=5))
+            with mock.patch.object(
+                census_lock.time, "sleep", side_effect=close_after_first_failure
+            ) as sleep:
+                self.assertEqual(self.run_lock("release", "--force"), 0)
+                sleep.assert_called_once()
+        finally:
+            close.set()
+            reader.join(timeout=5)
+        self.assertFalse(self.lock.exists())
+
+    @unittest.skipUnless(os.name == "nt", "Windows file sharing")
+    def test_force_release_raises_if_the_reader_never_closes(self) -> None:
+        self.assertTrue(census_lock.try_acquire(self.lock, ["census"]))
+        with (
+            self.lock.open("rb"),
+            mock.patch.object(census_lock.time, "sleep", wraps=time.sleep) as sleep,
+        ):
+            with self.assertRaises(PermissionError) as raised:
+                self.run_lock("release", "--force")
+            sleep.assert_called()
+        self.assertIn(raised.exception.winerror, (5, 32))
+        self.assertTrue(self.lock.exists())
 
     def test_live_holder_blocks_a_second_run(self) -> None:
         self.assertTrue(census_lock.try_acquire(self.lock, ["census"]))

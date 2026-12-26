@@ -46,6 +46,20 @@ Behavior is compared with Radix running in Chromium by the traces in
 | input | focus by Tab, focus by a click, disabled | 3 of 3 | [`traces-v1.json`](../../../tests/fidelity/components/evidence/traces-v1.json) | `5c227193`, 26 November 2026 |
 | checkbox | keyboard (Space, Enter), pointer, disabled | 3 of 3 | [`traces-v1.json`](../../../tests/fidelity/components/evidence/traces-v1.json) | `5c227193`, 26 November 2026 |
 
+## 24 and 25 December 2026: what the records cover
+
+Many changes were made side by side on these two days and merged together.
+Each has its own record with its evidence, commands and named gaps; this entry
+only links them. The whole suites passed on Linux at `b823d0ee` (11,273 tests);
+on Windows 11,257 passed and 3 documentation examples overflowed their stack,
+which was repaired afterwards. The measurement of the final state is waiting.
+
+- **Props, states and theme:** [props that follow a signal](../2026-12-25-component-props.md), [states](../component-states-2026-12-25.md), [theme by custom properties](../2026-12-25-theme-by-custom-properties.md), [icons](../icons-2026-12-25.md), [motion](../motion-2026-12-25.md), [last faults](../2026-12-25-component-last-faults.md).
+- **Dialogs and popups:** [dialog](../dialog-2026-12-25.md), [alert dialog and sheet](../alert-dialog-sheet-2026-12-25.md), [popover and hover card](../popover-hover-card-primitives-2026-12-25.md), [tooltip](../tooltip-2026-12-25.md), [toast](../toast-2026-12-25.md).
+- **Menus and lists:** [dropdown menu](../dropdown-menu-2026-12-25.md), [context menu](../context-menu-primitive-2026-12-25.md), [menubar](../menubar-primitive-2026-12-25.md), [select](../select-2026-12-25.md), [combobox](../combobox-primitive-2026-12-25.md), [command](../command-primitive-2026-12-25.md).
+- **Forms and display:** [form components](../form-components-2026-12-25.md), [textarea](../textarea-2026-12-25.md), [radio group](../radio-group-2026-12-25.md), [progress](../progress-2026-12-25.md), [table](../table-2026-12-25.md), [avatar](../avatar-2026-12-25.md), [alert](../alert-2026-12-25.md), [skeleton](../skeleton-2026-12-25.md).
+- **Further components:** [controls](../2026-12-25-more-components-controls.md), [display](../2026-12-25-more-components-elements.md), [panes and scroll area](../2026-12-25-more-components-layout.md), [navigation menu](../2026-12-25-more-components-navigation.md), [sidebar](../2026-12-25-more-components-sidebar.md), [accessibility](../2026-12-25-more-components-accessibility.md).
+
 ## 10 December 2026: the user-agent sheet's button box (H4)
 
 Under `StylePreset::BROWSER`, a `<button>` now has the box pinned Chrome 147

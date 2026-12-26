@@ -20,6 +20,8 @@ pub enum Icon {
     Check,
     /// `chevron-down`
     ChevronDown,
+    /// `chevron-left`
+    ChevronLeft,
     /// `chevron-right`
     ChevronRight,
     /// `chevron-up`
@@ -30,6 +32,8 @@ pub enum Icon {
     Circle,
     /// `circle-check`
     CircleCheck,
+    /// `grip-vertical`
+    GripVertical,
     /// `info`
     Info,
     /// `loader-2`
@@ -69,11 +73,13 @@ impl Icon {
         match self {
             Icon::Check => "check",
             Icon::ChevronDown => "chevron-down",
+            Icon::ChevronLeft => "chevron-left",
             Icon::ChevronRight => "chevron-right",
             Icon::ChevronUp => "chevron-up",
             Icon::ChevronsUpDown => "chevrons-up-down",
             Icon::Circle => "circle",
             Icon::CircleCheck => "circle-check",
+            Icon::GripVertical => "grip-vertical",
             Icon::Info => "info",
             Icon::Loader2 => "loader-2",
             Icon::MoreHorizontal => "more-horizontal",
@@ -89,11 +95,20 @@ impl Icon {
         match self {
             Icon::Check => &[Path("M20 6 9 17l-5-5")],
             Icon::ChevronDown => &[Path("m6 9 6 6 6-6")],
+            Icon::ChevronLeft => &[Path("m15 18-6-6 6-6")],
             Icon::ChevronRight => &[Path("m9 18 6-6-6-6")],
             Icon::ChevronUp => &[Path("m18 15-6-6-6 6")],
             Icon::ChevronsUpDown => &[Path("m7 15 5 5 5-5"), Path("m7 9 5-5 5 5")],
             Icon::Circle => &[Circle],
             Icon::CircleCheck => &[Circle, Path("m16 9-5.5 5.5L8 12")],
+            Icon::GripVertical => &[
+                CircleAt("9", "12", "1"),
+                CircleAt("9", "5", "1"),
+                CircleAt("9", "19", "1"),
+                CircleAt("15", "12", "1"),
+                CircleAt("15", "5", "1"),
+                CircleAt("15", "19", "1"),
+            ],
             Icon::Info => &[Circle, Path("M12 16v-4"), Path("M12 8h.01")],
             Icon::Loader2 => &[Path("M21 12a9 9 0 1 1-6.219-8.56")],
             Icon::MoreHorizontal => &[
@@ -290,14 +305,16 @@ mod tests {
     /// `lucide-static` 1.70.0 set, in order.
     #[test]
     fn every_icon_matches_its_vendored_lucide_file() {
-        const ALL: [Icon; 15] = [
+        const ALL: [Icon; 17] = [
             Icon::Check,
             Icon::ChevronDown,
+            Icon::ChevronLeft,
             Icon::ChevronRight,
             Icon::ChevronUp,
             Icon::ChevronsUpDown,
             Icon::Circle,
             Icon::CircleCheck,
+            Icon::GripVertical,
             Icon::Info,
             Icon::Loader2,
             Icon::MoreHorizontal,

@@ -27,6 +27,7 @@ fn key(app: &mut App, phase: KeyPhase, code: i32, key: &str, text: Option<&str>,
             ..Modifiers::default()
         },
         repeat,
+        physical: Default::default(),
     })
     .unwrap();
 }

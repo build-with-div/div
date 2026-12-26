@@ -4932,7 +4932,25 @@ fn paint_direct_native_button_theme(
     let top = abs_offset.top.round().to_f32();
     let right = (abs_offset.left + fragment.size.width).round().to_f32();
     let bottom = (abs_offset.top + fragment.size.height).round().to_f32();
-    if right - left < doc.zoomed(5.0) || bottom - top < doc.zoomed(5.0) {
+    if right <= left || bottom <= top {
+        return;
+    }
+    // Below five device pixels across or down, Chrome's theme fills the
+    // snapped box with the face colour only: no line, no rounded corners.
+    // Measured with the pinned Chrome at 1, 1.25, 1.5 and 2 (record
+    // docs/progress/2026-12-26-small-native-buttons.md).
+    if right - left < 5.0 || bottom - top < 5.0 {
+        let disabled_face = if disabled { 238 } else { 239 };
+        let mut paint = Paint::default();
+        paint.set_anti_alias(false);
+        paint.set_style(PaintStyle::Fill);
+        paint.set_color(skia_safe::Color::from_argb(
+            (255.0 * opacity_multiplier).round() as u8,
+            disabled_face,
+            disabled_face,
+            disabled_face,
+        ));
+        canvas.draw_rect(Rect::from_ltrb(left, top, right, bottom), &paint);
         return;
     }
     let scale = device_scale.max(f64::EPSILON) as f32;

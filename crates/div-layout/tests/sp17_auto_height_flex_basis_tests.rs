@@ -174,22 +174,25 @@ fn inline_break_height(sequence: &[ElementTag]) -> LayoutUnit {
     .height()
 }
 
+/// The breaks' own font size and line height, 40px, are not used: a break is as
+/// high as its parent's text (`tests/fidelity/fixtures/line-break-rects-v1`,
+/// boxes `tall-*`).
 #[test]
-fn semantic_break_sequences_use_the_break_strut_without_a_phantom_line() {
+fn semantic_break_sequences_use_the_parents_strut_without_a_phantom_line() {
     assert_eq!(
         inline_break_height(&[ElementTag::Text, ElementTag::Break]),
-        lu(40),
+        lu(10),
         "text followed by <br> must occupy one break-terminated line",
     );
-    assert_eq!(inline_break_height(&[ElementTag::Break]), lu(40));
+    assert_eq!(inline_break_height(&[ElementTag::Break]), lu(10));
     assert_eq!(
         inline_break_height(&[ElementTag::Break, ElementTag::Break]),
-        lu(80),
+        lu(20),
         "each repeated break establishes exactly one line",
     );
     assert_eq!(
         inline_break_height(&[ElementTag::Break, ElementTag::Text]),
-        lu(50),
+        lu(20),
         "content after a break must start one additional line",
     );
 }

@@ -1208,6 +1208,7 @@ impl Engine {
             });
             index
         };
+        self.rule_set.forget_state(index);
         self.node_slots.insert(node, index);
         let handle = self.handle_for_slot(index);
         self.css_animations.note_created(handle);

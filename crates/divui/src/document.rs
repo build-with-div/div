@@ -157,6 +157,7 @@ pub(crate) struct DocumentInner {
     pub(crate) panic_policy: Cell<Option<crate::PanicPolicy>>,
     pub(crate) error_view: RefCell<Option<crate::error_boundary::ErrorView>>,
     pub(crate) media_query_listeners: RefCell<crate::media_query_list::MediaQueryListeners>,
+    pub(crate) view: crate::viewport::ViewState,
     active_clicks: RefCell<HashSet<NodeHandle>>,
     form_events: form_submission::FormEvents,
     pointers: RefCell<pointer_dispatch::PointerDispatchState>,
@@ -306,6 +307,7 @@ impl Document {
                 panic_policy: Cell::new(None),
                 error_view: RefCell::new(None),
                 media_query_listeners: RefCell::default(),
+                view: Default::default(),
                 active_clicks: RefCell::new(HashSet::new()),
                 form_events: Default::default(),
                 pointers: RefCell::default(),
@@ -368,6 +370,7 @@ impl Document {
                 panic_policy: Cell::new(None),
                 error_view: RefCell::new(None),
                 media_query_listeners: RefCell::default(),
+                view: Default::default(),
                 active_clicks: RefCell::new(HashSet::new()),
                 form_events: Default::default(),
                 pointers: RefCell::default(),
@@ -1211,9 +1214,11 @@ impl Document {
 
     /// Set the viewport's logical size and scale, invalidating affected layout and media queries.
     pub fn set_viewport(&self, viewport: ViewportMetrics) -> Result<(), Error> {
-        if self.with_engine(|engine| engine.viewport())? != viewport {
+        let previous = self.with_engine(|engine| engine.viewport())?;
+        if previous != viewport {
             self.close_popups(crate::native_popup::Closing::Dismissed)?;
         }
+        self.note_viewport_change(previous, viewport);
         self.with_engine_mut(|engine| engine.set_viewport(viewport))?;
         self.note_media_input_change();
         Ok(())
@@ -1756,8 +1761,9 @@ impl Document {
     }
 
     /// Run the steps of one frame at `time_ms`, in the order of HTML's
-    /// "update the rendering": the pending scroll and selection events, the
-    /// media query lists' `change` events
+    /// "update the rendering": `resize` if the viewport's size changed, the
+    /// pending scroll and selection events, the media query lists' `change`
+    /// events
     /// ([`MediaQueryList::on_change`]), the animations and their events, the animation frame callbacks
     /// ([`request_animation_frame`](Self::request_animation_frame)), then
     /// style and layout, repeated with the resize observations
@@ -1768,6 +1774,7 @@ impl Document {
     /// target. Painting follows, by the caller.
     pub fn begin_frame(&self, time_ms: f64) -> Result<(), Error> {
         self.with_engine_mut(|engine| engine.autoscroll_page_selection().map(|_| ()))?;
+        self.run_resize_steps()?;
         self.dispatch_pending_events()?;
         crate::media_query_list::report_changes(self)?;
         self.with_engine_mut(|engine| {
@@ -1908,7 +1915,10 @@ impl Document {
         key_text: Option<&str>,
         modifiers: Modifiers,
     ) -> Result<(), Error> {
-        self.dispatch_key_input_repeat(event_type, key_code, key_text, None, modifiers, false)
+        let physical = crate::keyboard::PhysicalKey::on_us_keyboard(key_code, key_text);
+        self.dispatch_native_key(
+            event_type, key_code, key_text, None, modifiers, false, &physical,
+        )
     }
 
     /// Dispatch `key` as the native adapter does: a `keydown` or `keyup`
@@ -1916,6 +1926,9 @@ impl Document {
     /// or `Space` key types, through the same cancelable defaults as
     /// [`Self::dispatch_key_input`]. `repeat` marks a keydown the platform
     /// repeats while the key is held; it is ignored for keyup.
+    ///
+    /// A modifier key sets its own flag on keydown and clears it on keyup,
+    /// so `modifiers` only names the other keys held down.
     pub fn dispatch_key(
         &self,
         event_type: KeyEventType,
@@ -1929,13 +1942,19 @@ impl Document {
         };
         let key_text = key.dom_text();
         let text = key.typed_text();
-        self.dispatch_key_input_repeat(
+        let modifiers = match key.modifier() {
+            Some(own) if event_type == KeyEventType::Down => modifiers | own,
+            Some(own) => modifiers.without(own),
+            None => modifiers,
+        };
+        self.dispatch_native_key(
             event_type,
-            key.code().unwrap_or(0),
+            key.event_code(),
             Some(&key_text),
             text.as_deref(),
             modifiers,
             repeat,
+            &key.us_position(),
         )
     }
 
@@ -1950,11 +1969,16 @@ impl Document {
         text: Option<&str>,
         modifiers: Modifiers,
     ) -> Result<(), Error> {
-        self.dispatch_key_input_repeat(event_type, key_code, key_text, text, modifiers, false)
+        let physical = crate::keyboard::PhysicalKey::on_us_keyboard(key_code, key_text);
+        self.dispatch_native_key(
+            event_type, key_code, key_text, text, modifiers, false, &physical,
+        )
     }
 
-    /// [`Self::dispatch_key_input`] with the platform's key repeat flag.
-    pub(crate) fn dispatch_key_input_repeat(
+    /// [`Self::dispatch_key_input`] with the platform's key repeat flag and
+    /// physical key.
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn dispatch_native_key(
         &self,
         event_type: KeyEventType,
         key_code: i32,
@@ -1962,6 +1986,7 @@ impl Document {
         text: Option<&str>,
         modifiers: Modifiers,
         repeat: bool,
+        physical: &crate::keyboard::PhysicalKey,
     ) -> Result<(), Error> {
         if event_type == KeyEventType::Down {
             // Any key, a modifier included, makes the focused element match
@@ -1974,8 +1999,9 @@ impl Document {
         if self.popup_key(event_type, key_code, key_text, modifiers)? {
             return Ok(());
         }
-        let outcome =
-            self.dispatch_key_event_default(event_type, key_code, key_text, modifiers, repeat)?;
+        let outcome = self.dispatch_key_event_default(
+            event_type, key_code, key_text, modifiers, repeat, physical,
+        )?;
         // A cancelled or handled keydown suppresses its keypress, as
         // Chromium suppresses the character event that follows it.
         if event_type != KeyEventType::Down || outcome != KeyDefault::Unhandled {
@@ -1994,7 +2020,8 @@ impl Document {
             return Ok(());
         };
         let target = self.unfocused_key_target()?;
-        let mut event = Event::keyboard("keypress", char_code, key_text, modifiers);
+        let mut event =
+            Event::keyboard("keypress", char_code, key_text, modifiers).with_physical_key(physical);
         event.repeat = repeat;
         self.dispatch_to(target, &event)?;
         if event.default_prevented() {
@@ -2042,7 +2069,7 @@ impl Document {
         let Some(focused) = self.with_engine(Engine::focused)? else {
             return Ok(false);
         };
-        if self.is_editable_target(focused)? {
+        if self.is_editable_target(focused)? || self.focused_editing_host()?.is_some() {
             return Ok(true);
         }
         let role = self.with_engine(|engine| {
@@ -2070,6 +2097,7 @@ impl Document {
         key_text: Option<&str>,
         modifiers: Modifiers,
         repeat: bool,
+        physical: &crate::keyboard::PhysicalKey,
     ) -> Result<KeyDefault, Error> {
         // A committed character is text input, not an input notification.
         // The shared path emits beforeinput and then input only after an edit.
@@ -2105,7 +2133,8 @@ impl Document {
         if event_type == KeyEventType::Down && !is_escape {
             self.inner.dialog_events.note_user_activation();
         }
-        let mut event = Event::keyboard(event_type.name(), key_code, key_text, modifiers);
+        let mut event = Event::keyboard(event_type.name(), key_code, key_text, modifiers)
+            .with_physical_key(physical);
         event.repeat = repeat && event_type == KeyEventType::Down;
         self.dispatch_to(target, &event)?;
         if let Some(release) = release {
@@ -2221,6 +2250,20 @@ impl Document {
                 "v" => return handled(self.paste_clipboard()),
                 _ => {}
             }
+        }
+        // The older keys of the clipboard (`window-events-v1` `edit_keys`).
+        let older = |insert| {
+            (key_code == 45 || key == "Insert") && insert
+                || (key_code == 46 || key == "Delete") && !insert
+        };
+        if modifiers == Modifiers::CTRL && older(true) {
+            return self.copy_selection(false).map(|_| KeyDefault::Handled);
+        }
+        if modifiers == Modifiers::SHIFT && older(true) {
+            return self.paste_clipboard().map(|_| KeyDefault::Handled);
+        }
+        if modifiers == Modifiers::SHIFT && older(false) {
+            return self.copy_selection(true).map(|_| KeyDefault::Handled);
         }
         if self.date_field_key(target, key_code, key, modifiers)? {
             return Ok(KeyDefault::Handled);
@@ -3503,7 +3546,6 @@ mod tests {
         // (the engine's viewport node), and its error ends the dispatch there.
         let root = document.viewport_target().unwrap();
         let button = mounted(&document, "button");
-        root.set_attribute("data-name", "root").unwrap();
         button.set_attribute("data-name", "button").unwrap();
         let saved = Rc::new(RefCell::new(None));
         let observed = saved.clone();
@@ -3518,15 +3560,7 @@ mod tests {
                         .as_deref(),
                     Some("button")
                 );
-                assert_eq!(
-                    event
-                        .current_target()
-                        .unwrap()
-                        .get_attribute("data-name")
-                        .unwrap()
-                        .as_deref(),
-                    Some("root")
-                );
+                assert_eq!(event.current_target().unwrap().handle, root.handle);
                 *observed.borrow_mut() = Some(event.clone());
                 Err(Error::InvalidArgument(
                     "native callback error for dispatch cleanup",

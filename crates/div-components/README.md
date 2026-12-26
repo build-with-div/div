@@ -1,16 +1,54 @@
-# Components track
+# div-components
 
-shadcn/ui components for Div, under the working name
-`div-components`, and the harness that measures each one against shadcn/ui
-rendered by Chromium. This area consumes only the public `divui` crate. It
-does not change engine or framework crates; requests for them go through an
-RFC under `docs/alpha/rfcs/`. Measured results are in
+shadcn/ui components for Div, with the behavior of the Radix primitives they
+build on. The crate uses only the public `divui` crate. It is not published
+yet: `div new --template shadcn` makes a project that uses it from Git.
+
+```rust
+use div::prelude::*;
+use div_components::{Button, ButtonProps, ButtonVariant};
+
+#[component]
+fn Save() -> impl IntoView {
+    let saving = create_signal(false);
+    view! {
+        <Button
+            variant=ButtonVariant::Outline
+            disabled=saving
+            on:click=move |_| saving.set(true)
+        >
+            "Save"
+        </Button>
+    }
+}
+```
+
+`cargo run -p components-gallery --features windows` (or `linux`) shows every
+component, light and dark. The components are:
+
+- **Forms:** Button, Checkbox, Combobox, Field, Form, Input, Label, Radio
+  Group, Select, Slider, Switch, Textarea, Toggle, Toggle Group.
+- **Over the page:** Alert Dialog, Command, Context Menu, Dialog, Dropdown
+  Menu, Hover Card, Menubar, Popover, Sheet, Toast, Tooltip.
+- **Navigation:** Breadcrumb, Navigation Menu, Pagination, Sidebar, Tabs.
+- **Display and layout:** Accordion, Alert, Aspect Ratio, Avatar, Badge, Card,
+  Collapsible, Kbd, Progress, Resizable, Scroll Area, Separator, Skeleton,
+  Spinner, Table, and the Lucide icons they use.
+
+`disabled` and `invalid` take a `bool`, a signal or a closure. A Button or a
+Badge with `href` is a link; shadcn's `asChild` around any other element is not
+built.
+
+Ten of them are compared with shadcn/ui in Chromium by the harness below; the
+others have tests, but no such comparison. Measured results are in
 [docs/progress/tracks/components.md](../../docs/progress/tracks/components.md).
+Requests to the engine and framework crates go through an RFC under
+`docs/alpha/rfcs/`.
 
 | Path | What it is |
 | --- | --- |
-| `crates/div-components/` | The components (separator, button, badge, card, label, tabs, switch, input, checkbox), with inline styles (`src/css.rs`), the theme tokens (`src/theme.rs`) and the bundled fonts (`src/fonts.rs`). |
-| `crates/div-components/src/primitives/` | Radix-like behaviors without style (roving focus, tabs, switch, checkbox, and their collection, controllable state, id and key helpers), ported from the pinned Radix source; see [RFC 0003](../../docs/alpha/rfcs/0003-component-primitives.md). |
+| `crates/div-components/` | The components, with their styles (`src/css.rs`, `src/states.rs`), the theme tokens (`src/theme.rs`), the preset (`src/preset.rs`), the icons (`src/icons.rs`) and the bundled fonts (`src/fonts.rs`). |
+| `crates/div-components/src/primitives/` | Behaviors without style (roving focus, dismissal, dialogs, menus, selects, tabs and the rest, with their collection, controllable state, id and key helpers), ported from the pinned Radix source; see [RFC 0003](../../docs/alpha/rfcs/0003-component-primitives.md). |
 | `tests/fidelity/components/assets/` | Geist, Geist Mono, Inter and Lucide icons, copied unmodified from the locked npm packages by `reference/build.mjs`, with their licenses and `manifest.json`. |
 | `tests/fidelity/components/render/` | `div-components-render`, which renders each fixture with Div. |
 | `tests/fidelity/components/reference/` | Pinned shadcn/ui sources and the Node build of the static reference pages. |
@@ -159,6 +197,5 @@ The `@font-face` rules come from `FONT_FACES` in `reference/build.mjs`;
 same descriptors, and a test checks both against `assets/manifest.json`.
 The crate builds from its own copies in `crates/div-components/assets`, and
 its `assets` and `licences` folders hold the licences of what it bundles.
-Lucide icons are bundled for the components that use them, but Div's
-static SVG decoder draws only `<rect>` shapes so far, so no icon is rendered
-yet.
+The Lucide icons that the components use are inline `<svg>` elements in
+`src/icons.rs`.

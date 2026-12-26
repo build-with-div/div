@@ -862,12 +862,21 @@ impl RuleSet {
         found.map(|(_, rule)| rule)
     }
 
-    fn cache_state(&mut self, index: u32, bits: u32) {
+    /// Record a slot's state bits and return those recorded before.
+    fn cache_state(&mut self, index: u32, bits: u32) -> Option<u32> {
         let index = index as usize;
         if self.state_cache.len() <= index {
             self.state_cache.resize(index + 1, None);
         }
-        self.state_cache[index] = Some(bits);
+        self.state_cache[index].replace(bits)
+    }
+
+    /// The slot's element is new, or new at its place: its state did not
+    /// change there.
+    pub(crate) fn forget_state(&mut self, index: u32) {
+        if let Some(state) = self.state_cache.get_mut(index as usize) {
+            *state = None;
+        }
     }
 
     /// Recompute layer ranks, buckets, flags and media results from the
@@ -1537,6 +1546,16 @@ impl Engine {
         subtrees.retain(|node| self.node_slots.contains_key(node));
         let mut seen = HashSet::new();
         placed.retain(|node| self.node_slots.contains_key(node) && seen.insert(*node));
+        // The marks and anchors cover what depends on the placed nodes.
+        if self.rule_set.state_mask != 0 {
+            let mut stack = placed.clone();
+            while let Some(node) = stack.pop() {
+                if let Some(index) = self.node_slots.get(&node) {
+                    self.rule_set.forget_state(*index);
+                }
+                stack.extend(self.document.children(node));
+            }
+        }
         if subtrees.contains(&self.document.root()) {
             self.restyle_document_for_rules()?;
             // What is left is in detached trees.
@@ -1734,14 +1753,42 @@ impl Engine {
         bits
     }
 
-    /// Record the state bits a slot's style is being resolved with.
+    /// Record the state bits a slot's style is being resolved with. If they
+    /// are new, the next state restyle would find no change here, so what
+    /// else depends on them (`:disabled ~ label`) is queued for it.
     pub(crate) fn note_resolved_selector_state(&mut self, index: u32) {
         if self.rule_set.state_mask != 0 {
             let bits = self.selector_state_bits(self.handle_for_slot(index));
-            self.rule_set.cache_state(index, bits);
+            let old = self.rule_set.cache_state(index, bits);
+            let changed = old.map_or(0, |old| old ^ bits);
+            if changed != 0 {
+                self.queue_state_dependents(index, changed);
+            }
         }
         if let Some(log) = &mut self.rule_set.restyle_log {
             log.push(index);
+        }
+    }
+
+    /// Queue what depends on the changed state bits of a slot's element,
+    /// besides the element, which is being resolved. Nothing outside a
+    /// detached tree depends on it, and all of the tree is resolved when it
+    /// is placed.
+    fn queue_state_dependents(&mut self, index: u32, changed: u32) {
+        let Some(node) = self.slots[index as usize].node else {
+            return;
+        };
+        if !self.node_is_connected(node) {
+            return;
+        }
+        let positions = self.rule_set.index.state_positions(changed);
+        let mut candidates = Vec::new();
+        self.add_candidates(node, positions, &mut candidates);
+        candidates.retain(|candidate| *candidate != (node, RestyleScope::Element));
+        if !candidates.is_empty() {
+            self.rule_set.pending.append(&mut candidates);
+            self.selector_restyle_pending = true;
+            self.dirty.ink = true;
         }
     }
 
@@ -1772,11 +1819,13 @@ impl Engine {
                 stack.extend(self.document.children(node));
             }
         }
-        self.restyle_scoped(candidates)?;
-        self.note_backdrop_changes()?;
+        // The candidates cover what depends on the changes, so resolving them
+        // finds no new state.
         for (index, bits) in current {
             self.rule_set.cache_state(index, bits);
         }
+        self.restyle_scoped(candidates)?;
+        self.note_backdrop_changes()?;
         self.selector_restyle_pending = false;
         Ok(())
     }

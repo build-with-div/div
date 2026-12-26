@@ -311,3 +311,42 @@ fn a_new_last_row_restyles_the_row_before_it_at_most() {
     assert_eq!(restyled("span:first-child { z-index: 1 }", prepend), 4);
     assert_eq!(restyled("span + span { z-index: 1 }", prepend), 4);
 }
+
+/// A control that was disabled before it came to its place did not change
+/// there, so no later update restyles all of its siblings.
+#[test]
+fn a_new_disabled_control_restyles_no_siblings_before_it() {
+    let append = |page: &mut Page, rows: &[NodeHandle]| {
+        // The new element may get the place in memory of a removed one.
+        page.engine.remove(rows[50]).unwrap();
+        page.engine.update().unwrap();
+        let button = page.engine.create_element(ElementTag::Button).unwrap();
+        page.engine.set_attribute(button, "class", "a").unwrap();
+        page.engine.set_attribute(button, "disabled", "").unwrap();
+        page.engine.set_attribute(button, "class", "b").unwrap();
+        page.engine.take_selector_restyles();
+        page.engine.record_selector_restyles();
+        page.engine.append_child(page.parents[0], button).unwrap();
+        page.engine.update().unwrap();
+    };
+    let css = ".b { z-index: 2 } button:disabled ~ span { z-index: 1 }";
+    assert_eq!(restyled(css, append), 1);
+}
+
+/// `:has(:disabled)` (Selectors 4, sections 4.5 and 11.4) sees the state
+/// though a style write resolved the control before the update.
+#[test]
+fn a_has_rule_sees_a_state_that_a_style_write_resolved() {
+    let mut page = Page::new("form:has(:disabled) { z-index: 1 }");
+    let button = page.engine.create_element(ElementTag::Button).unwrap();
+    let form = page.parents[0];
+    page.engine.append_child(form, button).unwrap();
+    page.engine.update().unwrap();
+    assert_eq!(page.engine.computed_style(form).unwrap().z_index, None);
+    page.engine.set_attribute(button, "disabled", "").unwrap();
+    page.engine
+        .set_attribute(button, "style", "opacity: 0.3")
+        .unwrap();
+    page.engine.update().unwrap();
+    assert_eq!(page.engine.computed_style(form).unwrap().z_index, Some(1));
+}

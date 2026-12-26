@@ -41,6 +41,11 @@ CHROMIUM_VERSION = "147.0.7727.50"
 WIDTH, HEIGHT = 480, 320
 
 
+# A 1x1 green PNG.
+PIXEL = ("data:image/png;base64,"
+         "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNgaGAAAAEEAIFw9selAAAAAElFTkSuQmCC")
+
+
 def el(id_, style="", *children, tag="div", **attributes):
     node = {"tag": tag, "id": id_, "style": style, "children": list(children)}
     if attributes:
@@ -110,6 +115,30 @@ PAGES = {
                          tag="button")),
         el("t2", "", "under it"),
     ],
+    # A canvas under panels of text, as in a drawing app.
+    "canvas": [
+        el("host", "position:relative;width:480px;height:320px",
+           el("scene", "position:absolute;left:0;top:0", tag="canvas", width="480", height="320"),
+           el("side", "position:absolute;left:20px;top:20px;width:100px", el("p1", "", "one"),
+              el("p2", "", "two")),
+           el("bar", "position:absolute;left:300px;top:20px", el("p3", "", "three"))),
+    ],
+    # Replaced elements on a line, in a block and alone.
+    "atomic": [
+        el("line", "", "ab", el("ink", "", tag="canvas", width="60", height="20"), "cd"),
+        el("block", "display:block", tag="canvas", width="100", height="40"),
+        el("after", "", "last"),
+    ],
+    # A chart's drawing and an image, each between two lines.
+    "pictures": [
+        el("top", "", "first"),
+        el("chart", "display:block",
+           el("mark", "", tag="rect", x="10", y="10", width="40", height="20", fill="green"),
+           tag="svg", width="100", height="40"),
+        el("mid", "", "middle"),
+        el("picture", "display:block;width:100px;height:40px", tag="img", src=PIXEL),
+        el("low", "", "last"),
+    ],
     # A scroller of twenty 20px lines, 100px high.
     "scroller": [
         el("box", "width:200px;height:100px;overflow:auto;scrollbar-width:none",
@@ -160,6 +189,47 @@ def multi_drag(count, *points):
 
 
 SCENARIOS = {
+    # Pointer selection on and around replaced elements.
+    "canvas-click": ("canvas", click(200, 200)),
+    "canvas-click-right": ("canvas", click(400, 200)),
+    "canvas-click-line": ("canvas", click(200, 30)),
+    "canvas-double": ("canvas", multi(200, 200, 2)),
+    "canvas-triple": ("canvas", multi(200, 200, 3)),
+    "canvas-drag": ("canvas", drag((150, 200), (180, 220), (230, 240))),
+    "canvas-drag-across": ("canvas", drag((150, 200), (200, 220), (400, 260))),
+    "canvas-drag-back": ("canvas", drag((400, 200), (150, 100))),
+    "canvas-drag-to-text": ("canvas", drag((150, 200), (65, 30))),
+    "canvas-drag-from-text": ("canvas", drag((45, 30), (150, 200), (400, 200))),
+    "canvas-clears": ("canvas", drag((21, 30), (75, 30)) + click(200, 200)),
+    "canvas-shift": ("canvas", click(45, 30) + click(400, 200, mods=SHIFT)),
+    "canvas-select-all": ("canvas", [key("a", CTRL)]),
+    "atomic-click-left": ("atomic", click(50, 10)),
+    "atomic-click-right": ("atomic", click(90, 10)),
+    "atomic-double": ("atomic", multi(50, 10, 2)),
+    "atomic-double-text": ("atomic", multi(10, 10, 2)),
+    "atomic-triple": ("atomic", multi(50, 10, 3)),
+    "atomic-drag-over": ("atomic", drag((21, 10), (50, 10), (90, 10), (125, 10))),
+    "atomic-drag-out": ("atomic", drag((50, 10), (21, 10), (125, 10))),
+    "atomic-drag-inside": ("atomic", drag((50, 10), (90, 10))),
+    "atomic-block-click": ("atomic", click(20, 40)),
+    "atomic-block-right": ("atomic", click(80, 40)),
+    "atomic-block-beside": ("atomic", click(300, 40)),
+    "atomic-block-drag": ("atomic", drag((20, 40), (45, 70))),
+    "atomic-block-drag-up": ("atomic", drag((45, 70), (80, 40), (20, 40), (21, 10))),
+    "svg-click": ("pictures", click(80, 50)),
+    "svg-click-mark": ("pictures", click(30, 40)),
+    "svg-drag": ("pictures", drag((80, 50), (30, 40), (45, 70))),
+    "svg-clears": ("pictures", drag((21, 10), (75, 10)) + click(30, 40)),
+    "svg-beside": ("pictures", click(300, 40)),
+    "svg-double": ("pictures", multi(30, 40, 2)),
+    "svg-drag-from-text": ("pictures", drag((45, 10), (30, 40), (45, 70))),
+    "image-click": ("pictures", click(20, 100)),
+    "image-double": ("pictures", multi(20, 100, 2)),
+    "image-clears": ("pictures", drag((21, 10), (75, 10)) + click(20, 100)),
+    "image-beside": ("pictures", click(300, 100)),
+    "image-drag-from-text": ("pictures", drag((45, 70), (20, 100), (45, 130))),
+    "atomic-select-all": ("atomic", [key("a", CTRL)]),
+    "atomic-arrows": ("atomic", click(21, 10) + [key("ArrowRight", SHIFT)] * 4),
     # Pointer selection on "text".
     "click": ("text", click(45, 10)),
     "click-second-half": ("text", click(55, 10)),
@@ -371,7 +441,7 @@ document.addEventListener('contextmenu', event => event.preventDefault());
 SETTLE = ("new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() =>"
           " setTimeout(r, 0))))")
 
-VOID = {"br"}
+VOID = {"br", "img"}
 
 
 def html_of(node) -> str:

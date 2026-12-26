@@ -20,10 +20,6 @@ const ORACLE: &str =
 const KNOWN_GAPS: &[(&str, &str)] = &[
     ("frame", "Div has no iframe"),
     ("area", "Div has no image maps, so an area is never hit"),
-    (
-        "editable",
-        "Div has no editing hosts: contenteditable makes nothing focusable",
-    ),
 ];
 
 div::stylesheet!(states {
@@ -262,25 +258,6 @@ fn a_click_focuses_as_chromium_does() {
         }
     }
     assert!(failures.is_empty(), "{}", failures.join("\n"));
-}
-
-#[test]
-fn the_known_gaps_still_differ() {
-    let oracle: Value = serde_json::from_str(ORACLE).unwrap();
-    // The gaps Div builds must still differ, or the gap is closed.
-    for target in ["editable"] {
-        let expected = &oracle["clicks"][target];
-        let mut page = Page::new();
-        let point = page.centre(target);
-        page.mouse(MouseEventType::Down, point);
-        page.mouse(MouseEventType::Up, point);
-        page.settle();
-        assert_ne!(
-            json!(state(&page.document)),
-            expected["after_click"],
-            "{target}"
-        );
-    }
 }
 
 #[test]

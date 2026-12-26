@@ -1,0 +1,414 @@
+{
+ "schema": "window-events-v1",
+ "chromium": "147.0.7727.50",
+ "chrome_sha256": "0ba87684df0afc11faaea40ac57bd2f1d68b67191443b38215a36b90e6f08848",
+ "script_sha256": "37ad714fd71db2c8f0584d3dabf111faa85c58faf578b9d5299518d94920b4fc",
+ "platform": "linux",
+ "resize_steps": {
+  "once": [
+   [
+    300,
+    100,
+    0
+   ]
+  ],
+  "height_only": [
+   [
+    200,
+    150,
+    0
+   ]
+  ],
+  "same_size": [
+   [
+    200,
+    100,
+    0
+   ]
+  ],
+  "twice_before_a_frame": [
+   [
+    300,
+    100,
+    0
+   ],
+   [
+    320,
+    140,
+    0
+   ]
+  ],
+  "there_and_back": [
+   [
+    300,
+    100,
+    0
+   ],
+   [
+    200,
+    100,
+    0
+   ]
+  ],
+  "with_scroll": [
+   [
+    300,
+    100,
+    40
+   ]
+  ]
+ },
+ "edit_key_input": {
+  "ctrl_insert": [
+   "Insert",
+   45,
+   2
+  ],
+  "shift_delete": [
+   "Delete",
+   46,
+   8
+  ],
+  "shift_insert": [
+   "Insert",
+   45,
+   8
+  ],
+  "ctrl_shift_insert": [
+   "Insert",
+   45,
+   10
+  ],
+  "alt_insert": [
+   "Insert",
+   45,
+   1
+  ],
+  "insert": [
+   "Insert",
+   45,
+   0
+  ],
+  "ctrl_insert_caret": [
+   "Insert",
+   45,
+   2,
+   2
+  ],
+  "shift_delete_caret": [
+   "Delete",
+   46,
+   8,
+   2
+  ]
+ },
+ "resize": {
+  "once": [
+   [
+    "read",
+    300,
+    100
+   ],
+   [
+    "resize",
+    300,
+    100,
+    true,
+    2
+   ],
+   [
+    "query",
+    true
+   ],
+   [
+    "frame"
+   ],
+   [
+    "observer"
+   ]
+  ],
+  "height_only": [
+   [
+    "read",
+    200,
+    150
+   ],
+   [
+    "resize",
+    200,
+    150,
+    true,
+    2
+   ],
+   [
+    "frame"
+   ]
+  ],
+  "same_size": [
+   [
+    "read",
+    200,
+    100
+   ],
+   [
+    "frame"
+   ]
+  ],
+  "twice_before_a_frame": [
+   [
+    "read",
+    300,
+    100
+   ],
+   [
+    "read",
+    320,
+    140
+   ],
+   [
+    "resize",
+    320,
+    140,
+    true,
+    2
+   ],
+   [
+    "query",
+    true
+   ],
+   [
+    "frame"
+   ],
+   [
+    "observer"
+   ]
+  ],
+  "there_and_back": [
+   [
+    "read",
+    300,
+    100
+   ],
+   [
+    "read",
+    200,
+    100
+   ],
+   [
+    "resize",
+    200,
+    100,
+    true,
+    2
+   ],
+   [
+    "query",
+    false
+   ],
+   [
+    "frame"
+   ]
+  ],
+  "with_scroll": [
+   [
+    "read",
+    300,
+    100
+   ],
+   [
+    "resize",
+    300,
+    100,
+    true,
+    2
+   ],
+   [
+    "scroll"
+   ],
+   [
+    "query",
+    true
+   ],
+   [
+    "frame"
+   ],
+   [
+    "observer"
+   ]
+  ]
+ },
+ "viewport": {
+  "size": {
+   "set": [
+    640,
+    480,
+    1
+   ],
+   "events": [
+    {
+     "type": "resize",
+     "interface": "Event",
+     "target": "window",
+     "bubbles": false,
+     "cancelable": false,
+     "size": [
+      640,
+      480
+     ],
+     "scale": 1
+    }
+   ]
+  },
+  "scale_only": {
+   "set": [
+    640,
+    480,
+    2
+   ],
+   "events": []
+  },
+  "size_and_scale": {
+   "set": [
+    500,
+    400,
+    1
+   ],
+   "events": [
+    {
+     "type": "resize",
+     "interface": "Event",
+     "target": "window",
+     "bubbles": false,
+     "cancelable": false,
+     "size": [
+      500,
+      400
+     ],
+     "scale": 1
+    }
+   ]
+  },
+  "same": {
+   "set": [
+    500,
+    400,
+    1
+   ],
+   "events": []
+  }
+ },
+ "visibility": [
+  {
+   "window": "minimized",
+   "events": [
+    {
+     "type": "visibilitychange",
+     "interface": "Event",
+     "target": "document",
+     "bubbles": true,
+     "cancelable": false,
+     "state": "hidden",
+     "hidden": true
+    }
+   ]
+  },
+  {
+   "window": "normal",
+   "events": [
+    {
+     "type": "visibilitychange",
+     "interface": "Event",
+     "target": "document",
+     "bubbles": true,
+     "cancelable": false,
+     "state": "visible",
+     "hidden": false
+    }
+   ]
+  }
+ ],
+ "edit_keys": {
+  "ctrl_insert": {
+   "events": [
+    [
+     "copy",
+     null,
+     "one two"
+    ]
+   ],
+   "value": "one two"
+  },
+  "shift_delete": {
+   "events": [
+    [
+     "cut",
+     null,
+     "one two"
+    ],
+    [
+     "beforeinput",
+     "deleteByCut",
+     "one two"
+    ],
+    [
+     "input",
+     "deleteByCut",
+     " two"
+    ]
+   ],
+   "value": " two"
+  },
+  "shift_insert": {
+   "events": [
+    [
+     "paste",
+     null,
+     "one two"
+    ],
+    [
+     "beforeinput",
+     "insertFromPaste",
+     "one two"
+    ],
+    [
+     "input",
+     "insertFromPaste",
+     "one two"
+    ]
+   ],
+   "value": "one two"
+  },
+  "ctrl_shift_insert": {
+   "events": [],
+   "value": "one two"
+  },
+  "alt_insert": {
+   "events": [],
+   "value": "one two"
+  },
+  "insert": {
+   "events": [],
+   "value": "one two"
+  },
+  "ctrl_insert_caret": {
+   "events": [
+    [
+     "copy",
+     null,
+     "one two"
+    ]
+   ],
+   "value": "one two"
+  },
+  "shift_delete_caret": {
+   "events": [
+    [
+     "cut",
+     null,
+     "one two"
+    ]
+   ],
+   "value": "one two"
+  }
+ }
+}

@@ -7,8 +7,12 @@
 
 use crate::page_text::{authored_children, PageText, Place};
 use crate::{Engine, EngineError, InvalidationClass, NodeHandle, SceneRect};
-use div_dom::{ElementTag, NodeId};
+use div_dom::{ElementTag, NodeId, ReplacedResourceKind};
 use div_style::{Overflow, UserSelect};
+
+#[path = "editing_host.rs"]
+mod editing_host;
+pub(crate) use editing_host::editable_attribute;
 
 /// How near to a scroller's edge a dragged selection scrolls it, in CSS
 /// pixels (`autoscroll` in the captures).
@@ -375,6 +379,24 @@ impl Engine {
         page.range_of(self.effective_user_select(node).1?)
     }
 
+    /// Whether a press on the element is not the page's: Chromium starts no
+    /// selection on a `<canvas>` or an image and keeps the one there is
+    /// (text-selection-v1, `canvas-*` and `image-*`). An inline `<svg>` is
+    /// like any other block.
+    fn is_picture(&self, node: NodeId) -> bool {
+        let replaced = self.document.node(node).replaced.as_ref();
+        replaced.is_some_and(|content| {
+            matches!(
+                content.resource,
+                ReplacedResourceKind::Image(_)
+                    | ReplacedResourceKind::StaticSvg(_)
+                    | ReplacedResourceKind::MissingImage
+                    | ReplacedResourceKind::Canvas(_)
+                    | ReplacedResourceKind::TransparentCanvas
+            )
+        })
+    }
+
     /// What a press of a mouse button at a viewport point in CSS pixels does
     /// to the selection. `extend` moves the focus, as Shift does; `primary`
     /// is the left button, which can also drag. `None` leaves the selection.
@@ -390,6 +412,7 @@ impl Engine {
         let node = self.resolve(target)?;
         if self.is_in_control(node)
             || self.effective_user_select(node).0 == UserSelect::None
+            || self.is_picture(node)
             || self.hits_scrollbar_at(target, x, y)?
         {
             return Ok(None);
