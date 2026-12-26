@@ -471,3 +471,49 @@ fn a_select_without_a_chosen_option_takes_the_first_and_a_list_box_takes_several
     assert!(height(&two) > height(&drop_down));
     assert!(height(&several) > height(&two));
 }
+
+// elements/select.mdx: without the preset the options are also drawn inside
+// the closed box.
+#[test]
+fn a_closed_select_hides_its_options_with_the_preset_only() {
+    for (preset, shown) in PRESETS.into_iter().zip([true, false]) {
+        let app = app(preset);
+        let select = make(&app, "select", &[]);
+        let option = Element::create(app.document(), "option").unwrap();
+        option.set_text("Light").unwrap();
+        select.append_child(&option).unwrap();
+        assert_eq!(size(&option).is_some(), shown);
+    }
+}
+
+// elements/details.mdx: what opens it, its event and its triangle.
+#[test]
+fn a_press_on_the_summary_itself_opens_its_details() {
+    for (preset, marker) in PRESETS.into_iter().zip([Display::Block, Display::ListItem]) {
+        let mut app = app(preset);
+        let details = make(&app, "details", &[]);
+        let summary = Element::create(app.document(), "summary").unwrap();
+        let inside = Element::create(app.document(), "span").unwrap();
+        inside.set_text("More").unwrap();
+        summary.append_child(&inside).unwrap();
+        details.append_child(&summary).unwrap();
+        app.advance_frame(16.0);
+        assert_eq!(display(&summary), marker);
+        let log = heard(&details, &["toggle", "input", "change"]);
+        // Not there yet: a press on an element inside, Enter and Space.
+        app.click(&inside);
+        assert!(!details.is_open().unwrap());
+        app.click(&summary);
+        app.advance_frame(16.0);
+        assert!(details.is_open().unwrap() && summary.has_focus().unwrap());
+        assert_eq!(log.take(), ["toggle"]);
+        for key in [Key::Enter, Key::Space] {
+            app.press(key);
+            assert!(details.is_open().unwrap());
+        }
+        // From code there is no event.
+        details.set_open(false).unwrap();
+        app.advance_frame(16.0);
+        assert!(!details.is_open().unwrap() && log.borrow().is_empty());
+    }
+}

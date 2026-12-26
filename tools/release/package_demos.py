@@ -6,15 +6,19 @@
         --programs target/release --skia-source cargo --output dist
     python tools/release/package_demos.py check dist/ARCHIVE --unpack NEW_FOLDER --render
 
-`texts` needs no build: it says which licence texts are missing or wait for a
-decision, those of the libraries that Skia's build can have included. `pack` writes `div-demos-VERSION-SYSTEM-x86_64.zip` (Windows) or
+`texts` needs no build: it says which licence texts are missing and which
+licence decisions are open (`licensing/package-texts.toml` and
+`licensing/dependencies.toml`), also for the libraries that Skia's build can
+have included. `pack` writes `div-demos-VERSION-SYSTEM-x86_64.zip` (Windows) or
 `.tar.gz` (Linux) and its SHA-256 sum. `check` unpacks an archive into a new
 folder, compares what is in it with what must be, and with `--render` lets each
 program draw its first frame into a picture, without a window.
 
-Anything incomplete stops `pack`. `--test-package` packs all the same, for
-trying out the packing: the archive's name and its README then say that it is
-not for sharing, and the README lists what is wrong.
+Anything incomplete stops `pack`, and so does an open decision about something
+inside the programs. An open decision about anything else is only listed.
+`--test-package` packs all the same, for trying out the packing: the archive's
+name and its README then say that it is not for sharing, and the README lists
+what is wrong.
 """
 
 from __future__ import annotations
@@ -338,8 +342,14 @@ def collect(options: argparse.Namespace, libraries: Path | None, root: Path = RO
                                 Path(source) if source else None, options.offline)
 
 
+def list_open_elsewhere(notices: demo_notices.Notices) -> None:
+    for line in notices.open_elsewhere:
+        print(f"package_demos: does not stop the packing: {line}")
+
+
 def pack(options: argparse.Namespace, root: Path = ROOT) -> Path:
     notices = collect(options, options.skia_libraries or built_skia(options.programs), root)
+    list_open_elsewhere(notices)
     problems = list(notices.problems)
     demos, programs = [], {}
     for demo in DEMOS:
@@ -489,6 +499,7 @@ def main(argv: list[str] | None = None) -> int:
         if options.command == "texts":
             notices = collect(options, None)
             problems = notices.problems
+            list_open_elsewhere(notices)
             for unread in filter(None, (entry.unread for entry in notices.components)):
                 print(f"package_demos: {unread}")
         elif options.command == "pack":

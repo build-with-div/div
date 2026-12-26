@@ -1,6 +1,12 @@
 //! Flex alignment — justify-content, align-content, align-self resolution.
 //!
-//! Extracted from Blink's `FlexLayoutAlgorithm`:
+//! Extracted from Blink's `FlexLayoutAlgorithm` in
+//! `third_party/blink/renderer/core/layout/flex/flex_layout_algorithm.cc` at
+//! Chromium 147.0.7727.50 (ledger L0174), used under Chromium's BSD-3-Clause
+//! LICENSE. Its header has the line:
+//! Copyright 2018 The Chromium Authors
+//!
+//! The functions, with their lines in that file:
 //! - `InitialContentPositionOffset()` (line 1606)
 //! - `ContentDistributionSpace()` (line 1661)
 //! - Align-self resolution (line 1919)

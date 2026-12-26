@@ -5,7 +5,11 @@
 //! functions from HarfBuzz's stable public API are declared. The run
 //! segmentation, buffer setup and run order follow Skia's `SkShaper`
 //! (`modules/skshaper/src/SkShaper_harfbuzz.cpp`, `ShapeThenWrap` with an
-//! infinite width), which Div used before. The font follows Blink
+//! infinite width), which Div used before; that file (ledger L0308) is used
+//! under Skia's BSD-3-Clause LICENSE, and its header has the line:
+//! Copyright 2016 Google Inc.
+//!
+//! The font follows Blink
 //! (`harfbuzz_face.cc`, `skia_text_metrics.cc`, Chromium 147):
 //!
 //! - advances and glyph extents convert to HarfBuzz's 16.16 units by

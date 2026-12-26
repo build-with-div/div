@@ -14,7 +14,6 @@ pub(crate) mod collected_items;
 #[cfg(test)]
 mod collected_items_tests;
 pub mod first_letter;
-pub mod first_line;
 pub mod initial_letter;
 pub mod items;
 pub mod items_builder;

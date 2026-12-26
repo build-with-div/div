@@ -17,10 +17,15 @@ These files say they are governed by a BSD-style licence found in Chromium's
 | L0021 | `third_party/blink/renderer/core/css/parser/conditional_parser.cc` | 147.0.7727.50 | The Chromium Authors | `src/media_query.rs` |
 | L0022 | `third_party/blink/renderer/core/css/parser/media_query_parser.cc` | 147.0.7727.50 | The Chromium Authors | `src/media_query.rs` |
 | L0135 | `third_party/blink/renderer/platform/geometry/calculation_value.cc` | 147.0.7727.50 | The Chromium Authors | `src/math.rs` |
-| L0216 | `third_party/blink/renderer/core/css/resolver/style_cascade.cc` (The revert/revert-layer rollback in crates/div-engine/src/rule_cascade.rs also draws on this file. That file is not listed, so that its other, unrelated port claims stay in the provenance baseline.) | 147.0.7727.50 | 2019 The Chromium Authors | `src/custom_property.rs` |
-| L0217 | `third_party/blink/renderer/core/css/resolver/style_cascade.h` | 147.0.7727.50 | 2019 The Chromium Authors | `src/custom_property.rs` |
-| L0218 | `third_party/blink/renderer/core/css/css_variable_data.h` | 147.0.7727.50 | 2015 The Chromium Authors | `src/custom_property.rs` |
-| L0219 | `third_party/blink/renderer/core/style/style_variables.h` | 147.0.7727.50 | 2019 The Chromium Authors | `src/custom_property.rs` |
+| L0216 | `third_party/blink/renderer/core/css/resolver/style_cascade.cc` (The revert/revert-layer rollback in crates/div-engine/src/rule_cascade.rs also draws on this file. That file is not listed, so that its other, unrelated port claims stay in the provenance baseline.) | 147.0.7727.50 | Copyright 2019 The Chromium Authors | `src/custom_property.rs` |
+| L0217 | `third_party/blink/renderer/core/css/resolver/style_cascade.h` | 147.0.7727.50 | Copyright 2019 The Chromium Authors | `src/custom_property.rs` |
+| L0218 | `third_party/blink/renderer/core/css/css_variable_data.h` | 147.0.7727.50 | Copyright 2015 The Chromium Authors | `src/custom_property.rs` |
+| L0219 | `third_party/blink/renderer/core/style/style_variables.h` | 147.0.7727.50 | Copyright 2019 The Chromium Authors | `src/custom_property.rs` |
+| L0301 | `ui/gfx/geometry/matrix44.cc` (defines Matrix44::Flatten, Matrix44::Decompose and Matrix44::Zoom) | 147.0.7727.50 | Copyright 2022 The Chromium Authors | `src/transform_composition.rs` |
+| L0302 | `ui/gfx/geometry/transform.cc` (defines Transform::Scale3d, Decompose, Compose, Blend and Accumulate; the zero-box matrix decomposition that the Div file names for a mismatched suffix is not placed in the files read) | 147.0.7727.50 | Copyright 2012 The Chromium Authors | `src/transform_composition.rs` |
+| L0303 | `ui/gfx/geometry/quaternion.cc` (defines Quaternion::Slerp and Quaternion::Lerp) | 147.0.7727.50 | Copyright 2017 The Chromium Authors | `src/transform_composition.rs` |
+| L0304 | `ui/gfx/geometry/transform_util.cc` (defines BlendDecomposedTransforms, which Transform::Blend calls) | 147.0.7727.50 | Copyright 2012 The Chromium Authors | `src/transform_composition.rs` |
+| L0305 | `ui/gfx/geometry/decomposed_transform.h` (defines the DecomposedTransform components) | 147.0.7727.50 | Copyright 2022 The Chromium Authors | `src/transform_composition.rs` |
 
 ```text
 Copyright 2015 The Chromium Authors
@@ -168,6 +173,51 @@ Redistribution and use in source and binary forms, with or without modification,
 3. Neither the name of the copyright holder nor the names of its contributors may be used to endorse or promote products derived from this software without specific prior written permission.
 
 THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
+
+### `modules/skcms/skcms.cc` (L0307)
+
+Revision 2b5c647f2843dae179b02e10e267403e6e80ce29. Ported to `src/color_function.rs`.
+
+The header of `modules/skcms/skcms.cc` as read at the revision above, then Skia's LICENSE, to which the header points. The revision is the one read; the revision the port was made from is not recorded.
+
+```text
+Copyright 2018 Google Inc.
+
+Use of this source code is governed by a BSD-style license that can be
+found in the LICENSE file.
+
+Skia's LICENSE file:
+
+Copyright (c) 2011 Google Inc. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+  * Redistributions of source code must retain the above copyright
+    notice, this list of conditions and the following disclaimer.
+
+  * Redistributions in binary form must reproduce the above copyright
+    notice, this list of conditions and the following disclaimer in
+    the documentation and/or other materials provided with the
+    distribution.
+
+  * Neither the name of the copyright holder nor the names of its
+    contributors may be used to endorse or promote products derived
+    from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
 ## Earlier versions

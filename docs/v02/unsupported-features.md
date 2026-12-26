@@ -42,6 +42,7 @@ October and November 2026, is in this file's Git history.
   in the page, `foreignObject` and `<image>` are. SVG text cannot be selected.
 - `appearance: base-select`. The open lists and pickers of native controls have
   a look of Div's own.
+- Enter, Space and a press on an element inside a `<summary>` do not open its `<details>`.
 
 ## Styles
 

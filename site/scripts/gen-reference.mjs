@@ -20,10 +20,13 @@
 //   crates/div-engine/src/*.rs              the aria- attributes
 //
 // The style properties table (src/data/properties.json) needs Rust: it is
-// written by site/tools/style-table (see site/README.md).
+// written by site/tools/style-table (see site/README.md). This script only
+// compares its names with generated_properties.rs, and fails in both modes
+// when one is missing or left over.
 import { readFileSync, readdirSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { nameErrors } from './property-names.mjs';
 import { parseTagTable } from './tag-table.mjs';
 
 const site = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -181,5 +184,13 @@ for (const [path, data] of Object.entries(outputs)) {
     writeFileSync(file, text);
     console.log(`wrote ${path}`);
   }
+}
+const names = nameErrors(
+  read('crates/div-style/src/generated_properties.rs'),
+  JSON.parse(readFileSync(join(site, 'src/data/properties.json'), 'utf8')),
+);
+if (names.length) {
+  console.error(`src/data/properties.json is out of date: run site/tools/style-table (site/README.md)\n${names.join('\n')}`);
+  stale = true;
 }
 if (stale) process.exit(1);

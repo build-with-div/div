@@ -9,6 +9,10 @@
 //! `skcms.cc` operation by operation, in the same float and double widths;
 //! Chromium builds with `-ffp-contract=off` and Rust never contracts, so each
 //! float operation rounds as it does there.
+//!
+//! `skcms.cc` is Skia's `modules/skcms/skcms.cc` (ledger L0307), used under
+//! Skia's BSD-3-Clause LICENSE. Its header has the line:
+//! Copyright 2018 Google Inc.
 
 use crate::Color;
 use std::sync::LazyLock;

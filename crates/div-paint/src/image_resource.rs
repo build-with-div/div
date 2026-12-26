@@ -975,6 +975,10 @@ fn skia_fdot8(value: f32) -> i32 {
 /// Whether `antifilldot8` (`SkScan_Antihair.cpp`) gives the pixel nonzero
 /// coverage on one axis of an antialiased rect without a clip. A span inside
 /// one pixel has coverage `R - L - 1`.
+///
+/// That file is Skia's `src/core/SkScan_Antihair.cpp` (ledger L0306), used
+/// under Skia's BSD-3-Clause LICENSE. Its header has the line:
+/// Copyright 2011 The Android Open Source Project
 fn skia_rect_axis_touches(pixel: i32, start: f32, end: f32) -> bool {
     let (start, end) = (skia_fdot8(start), skia_fdot8(end));
     if start >= end || pixel < start >> 8 || pixel > (end - 1) >> 8 {

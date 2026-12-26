@@ -897,6 +897,39 @@ class ProvenanceTests(unittest.TestCase):
         text = approvals.read_text(encoding="utf-8") if approvals.is_file() else "schema = 1\n"
         approvals.write_text(text + "\n[[approval]]\n" + body, encoding="utf-8")
 
+    def leave_baseline(self):
+        baseline = self.root / check_provenance.BASELINE
+        baseline.write_text(baseline.read_text().split("[[file]]")[0].rstrip() + "\n")
+        (self.root / check_provenance.BASELINE_TXT).write_text(check_provenance.BASELINE_TXT_GRAMMAR)
+
+    def test_files_that_left_the_baseline_are_measured_on_every_run(self):
+        # A file that left the baseline under an older rule, or by a route the
+        # ratchet did not see, is measured against its origin on every run,
+        # with or without --base: at most 10% of the lines it had when it
+        # entered, in any order, unless a keep, exception or remove row admits it.
+        self.class_r_file()
+        reordered = "".join(reversed(self.LINES.splitlines(keepends=True)[:4]))
+        new = "".join(f"let fresh_value_{i} = new_calculation({i});\n" for i in range(40))
+        write(self.root, {"crates/plain/src/lib.rs": reordered + new})
+        self.leave_baseline()
+        self.commit()
+        code, output = self.check()  # 4 of 30 lines, out of order: 13%
+        self.assertEqual(code, 1, output)
+        self.assertIn("crates/plain/src/lib.rs: has left the baseline but holds 13% of the substantive lines it "
+                      "had when it entered", output)
+        self.assertNotIn("compute_something", output)
+        write(self.root, {"crates/plain/src/lib.rs": reordered[: reordered.index("\n") + 1] + new})
+        self.commit()
+        self.assertEqual(self.check()[0], 0)  # 1 of 30 lines: 3%
+        write(self.root, {"crates/plain/src/lib.rs": reordered + new})
+        self.approve("crates/plain/src/lib.rs", "remove")
+        self.commit()
+        self.assertEqual(self.check()[0], 0)  # a remove row admits it
+        (self.root / "crates/plain/src/lib.rs").unlink()
+        (self.root / check_provenance.APPROVALS).unlink()
+        self.commit()
+        self.assertEqual(self.check()[0], 0)  # a deleted file holds nothing
+
     def test_class_r_entries_leave_only_with_a_structured_approval(self):
         base = self.class_r_file()
         baseline, plain = self.root / check_provenance.BASELINE, self.root / check_provenance.BASELINE_TXT

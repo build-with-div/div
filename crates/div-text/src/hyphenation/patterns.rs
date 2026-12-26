@@ -3,8 +3,13 @@
 //! These are the standard TeX/AOSP Knuth-Liang patterns for US English,
 //! identical to those used by Chromium via `hyph-en-us.hyb`.
 //!
-//! Source: <https://github.com/hyphenation/tex-hyphen>
-//! License: Public domain (original Knuth patterns)
+//! The 4,938 patterns are those of `hyph-en-us.tex` in the pattern
+//! collection <https://github.com/hyphenation/tex-hyphen> (commit
+//! 5684c0f51c0b81133db2efbe60a408b4155a3ff5), whose header says that it also
+//! contains the original patterns from Knuth's `hyphen.tex`. Its terms are in
+//! `licences/LICENSE-hyph-en-us.txt` of this crate, and
+//! `licensing/dependencies.toml` records them. Its header has the line:
+//! Copyright (C) 1990, 2004, 2005 Gerard D.C. Kuiken
 
 use super::trie::PatternTrie;
 

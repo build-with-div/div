@@ -2,9 +2,8 @@
 //!
 //! Adopted [`StyleSheet`]s become a [`RuleSet`]. Rules are bucketed by the
 //! rightmost compound of each selector (id, then class, then local name,
-//! then everything else), as Blink's `RuleSet` buckets them, so an element
-//! tests only the rules its id, classes and name can select, as in Blink's
-//! `ElementRuleCollector`.
+//! then everything else), so an element tests only the rules its id, classes
+//! and name can select.
 //!
 //! The declarations that match an element are applied in ascending
 //! precedence:
@@ -28,8 +27,7 @@
 //! reverses the layer order. Animations apply above normal declarations and
 //! below `!important` ones.
 //!
-//! Invalidation follows Blink's rule invalidation data
-//! (`core/css/invalidation/`) at its coarsest. An [`InvalidationIndex`]
+//! Invalidation is coarse. An [`InvalidationIndex`]
 //! records, for each class, id, attribute name and state pseudo-class the
 //! adopted selectors read, where it occurs: in a subject compound, in a
 //! compound an ancestor matches, in a compound a preceding sibling (or one
@@ -1603,7 +1601,7 @@ impl Engine {
     ];
 
     /// Write an attribute the engine keeps itself: a control's `value`, the
-    /// `open` and `selected` it mirrors, and its `data-divui-` markers.
+    /// `open` and `selected` it reflects, and its `data-divui-` markers.
     /// `None` removes it. Rules that read the attribute restyle at the next
     /// `update()`.
     pub(crate) fn write_engine_attribute(&mut self, node: NodeId, name: &str, value: Option<&str>) {

@@ -68,6 +68,12 @@ Approvals are append-only and each one is used by the pull request that
 adds it. A file that has left the baseline may change later as long as it
 does not hold more of its origin than before.
 
+Every run, with or without --base, also measures each file with a recorded
+origin that is no longer in the baseline: unless a keep, exception or remove
+row admits it, it may hold at most 10% of its origin, in any order. That
+covers files that left under an earlier rule (before 25 December 2026 the
+share was measured in order only) or by a route the ratchet did not see.
+
 --root checks another checkout, so CI can run the base branch's copy of
 these rules against a pull request.
 
@@ -903,6 +909,33 @@ def uncommitted(root: Path) -> list[str]:
     return sorted(line[3:] for line in status.splitlines() if line.strip())
 
 
+def left_files_over_limit(root: Path, baseline: dict[str, Entry], tracked: list[str]) -> list[str]:
+    """Files with a recorded origin that have left the baseline without a row
+    admitting them, and hold more than 10% of their origin in any order."""
+    try:
+        origins = read_origins(root)
+    except ValueError as error:
+        return [str(error)]
+    approvals_file = root / APPROVALS
+    try:
+        approvals = parse_approvals(approvals_file.read_text(encoding="utf-8"))[0] if approvals_file.is_file() else []
+    except tomllib.TOMLDecodeError:
+        approvals = []  # reported by the ratchet with --base
+    admitted = {a.path for a in approvals if a.change in ("keep", "exception", "remove")}
+    present = set(tracked)
+    errors = []
+    for path, origin in sorted(origins.items()):
+        if path in baseline or path in admitted or path not in present or not origin or not (root / path).is_file():
+            continue
+        counted = collections.Counter(origin)
+        share = sum((fingerprints((root / path).read_bytes()) & counted).values()) / len(origin)
+        if share > MAX_KEPT_SHARE:
+            errors.append(f"{path}: has left the baseline but holds {share:.0%} of the substantive lines it had "
+                          f"when it entered, in any order; at most {MAX_KEPT_SHARE:.0%} without a keep, exception "
+                          f"or remove row in {APPROVALS}")
+    return errors
+
+
 def read_baseline(root: Path) -> dict[str, Entry]:
     path = root / BASELINE
     return load_baseline(path.read_text(encoding="utf-8")) if path.is_file() else {}
@@ -999,6 +1032,7 @@ def main(argv: list[str] | None = None, root: Path = ROOT) -> int:
     if baseline and (not plain.is_file() or plain.read_text(encoding="utf-8") != render_plain(baseline)):
         errors.append(f"{BASELINE_TXT} does not match {BASELINE}; run --shrink-baseline to regenerate it")
     errors += [str(v) for v in copyleft_headers(root, tracked)]
+    errors += left_files_over_limit(root, baseline, tracked)
     if args.base:
         dirty = uncommitted(root)
         if dirty:

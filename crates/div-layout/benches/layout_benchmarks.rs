@@ -7,7 +7,7 @@ use criterion::{criterion_group, criterion_main, Criterion};
 use div_dom::{Document, ElementTag, NodeId};
 use div_geometry::{BfcOffset, BfcRect, LayoutUnit, Length};
 use div_layout::exclusions::{ExclusionArea, ExclusionType};
-use div_layout::{block_layout, compute_ruby_layout, ConstraintSpace, ExclusionSpace};
+use div_layout::{block_layout, ConstraintSpace, ExclusionSpace};
 use div_style::*;
 
 // ---------------------------------------------------------------------------
@@ -1073,38 +1073,6 @@ fn bench_sticky_basic(c: &mut Criterion) {
 }
 
 // ===========================================================================
-// 12. Ruby Annotation Benchmarks
-// ===========================================================================
-
-fn bench_ruby_annotation_layout(c: &mut Criterion) {
-    c.bench_function("ruby/annotation_layout", |b| {
-        b.iter_batched_ref(
-            || {
-                // Benchmark direct ruby layout computation with varying sizes.
-                // This covers the alignment arithmetic in compute_ruby_layout.
-                (0.0f32, 0.0f32)
-            },
-            |(_, _)| {
-                // 20 ruby pairs with different base/annotation widths
-                for i in 0..20 {
-                    let base_width = 60.0 + i as f32 * 5.0;
-                    let annotation_width = 30.0 + i as f32 * 2.0;
-                    let _ = compute_ruby_layout(
-                        base_width,
-                        annotation_width,
-                        12.0,
-                        RubyAlign::SpaceAround,
-                        RubyPosition::Over,
-                        WritingMode::HorizontalTb,
-                    );
-                }
-            },
-            criterion::BatchSize::SmallInput,
-        )
-    });
-}
-
-// ===========================================================================
 // 13. Fixed Positioning Benchmarks
 // ===========================================================================
 
@@ -1315,8 +1283,6 @@ criterion_group!(fragmentation_benches, bench_fragmentation_break_token_chain,);
 
 criterion_group!(sticky_benches, bench_sticky_basic,);
 
-criterion_group!(ruby_benches, bench_ruby_annotation_layout,);
-
 criterion_group!(bfc_benches, bench_bfc_float_triggered,);
 
 criterion_group!(
@@ -1338,6 +1304,5 @@ criterion_main!(
     fragmentation_benches,
     text_benches,
     sticky_benches,
-    ruby_benches,
     bfc_benches,
 );

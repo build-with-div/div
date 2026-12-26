@@ -34,6 +34,9 @@ import into this repository on 11 November 2026. Each change has a record in
   panic on, unless `Document::set_panic_policy` says otherwise.
 - A click on a label focuses and clicks its control, and Enter in a field
   submits its form. An app that did this itself now does it twice.
+- Linux windows are X11 windows only. A Wayland desktop runs them through
+  XWayland, which must be installed. Without an X11 display, or without
+  `libxkbcommon-x11`, an app stops with an error that names what is missing.
 
 **Rust API**
 
@@ -52,6 +55,17 @@ import into this repository on 11 November 2026. Each change has a record in
 - `WindowOptions` has the new field `icon`. Code that builds it with a struct
   literal must set it.
 - `Document::from_shared_engine` returns a `Result`.
+- Code that nothing in Div called is gone. `div-layout`: the module `ruby` with
+  `compute_ruby_layout`, `RubyLayout`, `RubyInfo`, `max_ruby_overhang` and
+  `clamp_overhang`; the module `inline::first_line` with `FirstLineOverrides`,
+  `FirstLineProperty`, `apply_first_line_overrides`, `build_first_line_style`,
+  `effective_first_line_style` and `resolve_first_line_style`; in
+  `inline::first_letter`, `FirstLetterStyle`, `FirstLetterMetrics`,
+  `has_first_letter_content`, `split_first_letter` and the field
+  `FirstLetterExtraction::has_letter`. `div-text`:
+  `ResolvedEmphasisMark`, `resolve_emphasis_mark`,
+  `default_mark_for_writing_mode` and `default_position_for_writing_mode`.
+  `<ruby>`, `::first-line`, `::first-letter` and `text-emphasis` work as before.
 - `div-components`: `Button`, `Badge`, `Label` and `CardTitle` have new
   parameters, all optional in `view!`. `disabled` and `invalid` take a `bool`, a
   signal or a closure (`BoolProp`). Code that calls the functions without
@@ -104,8 +118,9 @@ import into this repository on 11 November 2026. Each change has a record in
   file dialogs, window size and visibility, key presses and drags.
 - **Examples:** `editor`, `markdown`, `chart-dashboard`, `canvas-board`,
   `canvas-game`, `motion`, `components-gallery` and others.
-- **C ABI:** `divui_document_element`, and two `display` constants. No export
-  was removed.
+- **C ABI:** `divui_document_element`, two `display` constants and 144
+  constants for style properties. No export was removed, and existing numbers
+  are unchanged.
 
 ### Changed
 

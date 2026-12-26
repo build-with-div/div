@@ -166,7 +166,7 @@ def set_dialog_elements_enabled(enabled: bool) -> None:
 
 
 def set_modern_line_clamp_enabled(enabled: bool) -> None:
-    """Mirror Chromium's runtime-gated modern line-clamp grammar.
+    """Match Chromium's runtime-gated modern line-clamp grammar.
 
     Legacy ``-webkit-line-clamp`` remains available independently.  The WPT
     splice driver scopes this switch to the same frozen feature-profile

@@ -8,6 +8,7 @@
 
 use div::menu::{Menu, MenuItem};
 use div::prelude::*;
+use div::testing::TestApp;
 use div::{AppSpec, Image, StylePreset};
 use std::path::{Path, PathBuf};
 
@@ -244,13 +245,13 @@ fn button_click(count: Signal<i32>) -> ViewNode {
 }
 
 // elements/details.mdx
-fn details_change(expanded: Signal<bool>) -> ViewNode {
+fn details_toggle(expanded: Signal<bool>) -> ViewNode {
     view! {
-        <details on:change={move |event: &Event| {
+        <details on:toggle={move |event: &Event| {
             let details = event.target().expect("details");
             expanded.set(details.is_open().unwrap_or(false));
         }}>
-            <summary>{if expanded.get() { "▾ " } else { "▸ " }} "More"</summary>
+            <summary>"More"</summary>
         </details>
     }
 }
@@ -285,6 +286,19 @@ fn div_heading_and_rule() -> ViewNode {
 // elements/input.mdx
 fn input_follows(draft: Signal<String>) -> ViewNode {
     view! { <input prop:value={draft.get()} /> }
+}
+
+// docs/services/testing.mdx
+fn testing_a_form(app: &mut TestApp) {
+    app.click(&app.by_label("Email"));
+    app.type_text("me@example.org");
+    app.click(&app.by_role("button", "Sign up"));
+}
+
+#[rustfmt::skip]
+fn testing_a_file_dialog(app: &mut TestApp) {
+    app.answer_file_dialog(["notes.txt"]);  // or app.cancel_file_dialog()
+    app.click(&app.by_role("button", "Open"));
 }
 
 // elements/meter-progress.mdx
