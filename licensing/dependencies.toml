@@ -422,11 +422,13 @@ name = "skia-bindings"
 version = "0.94.0"
 path = "skia/third_party/externals/freetype/docs/GPLv2.TXT"
 fetched_by_build = true
-reason = "Skia's build script fetches FreeType's sources, which hold this file. FreeType offers two licences; Div's record names the other one, FTL (see FreeType under [[bundled]]), and no decision records that choice yet."
+reason = "Skia's build script fetches FreeType's sources, which hold this file. Div's own builds do not compile them (see FreeType under [[bundled]]). FreeType offers two licences; Div's record names the other one, FTL, and no decision records that choice yet."
 status = "pending_user_decision"
 
 # Git dependencies that build bundled native code. The licence check reads
-# only what their manifests declare; these records name the bundled code.
+# only what their manifests declare; these records name the bundled code. One
+# whose licence is not on the allowlist needs a status, which means the same as
+# for exceptions. The licence is the text before the first bracket.
 [[bundled]]
 name = "rust-skia (skia-safe, skia-bindings) 0.94.0"
 source = "https://github.com/rust-skia/rust-skia.git at a31b86ba3b767344d39af3b8c30043003d8fc991"
@@ -462,7 +464,8 @@ note = "Built into Skia. div build carries its licence text: crates/div-cli/src/
 name = "FreeType (in Skia)"
 source = "https://github.com/rust-skia/skia.git at 2b5c647f2843dae179b02e10e267403e6e80ce29, third_party/externals/freetype at b91f75bd02db43b06d634591eb286d3eb0ce3b65"
 licence = "FTL (FreeType offers it as one of two licences; div build carries docs/FTL.TXT, the FTL text)"
-note = "Built into Skia. div build carries its licence text: crates/div-cli/src/licences/skia/LICENSE-freetype-FTL.TXT. FTL is not on the allowlist for Div's own code; no ledger row or decision records it yet."
+note = "Not in the programs that Div's own builds make: on Linux they load the system's libfreetype.so.6, and Skia's libraries in the Linux and the Windows build have no FreeType among them (seen on 26 December 2026). Its sources arrive with Skia's. An app that turns on skia-safe's embed-freetype has it built into Skia; div build then carries its licence text: crates/div-cli/src/licences/skia/LICENSE-freetype-FTL.TXT. FTL is not on the allowlist for Div's own code; no ledger row or decision records it yet."
+status = "pending_user_decision"
 
 [[bundled]]
 name = "HarfBuzz (in Skia)"
@@ -481,12 +484,14 @@ name = "libjpeg-turbo (in Skia)"
 source = "https://github.com/rust-skia/skia.git at 2b5c647f2843dae179b02e10e267403e6e80ce29, third_party/externals/libjpeg-turbo at e14cbfaa85529d47f9f55b0f104a579c1061f9ad"
 licence = "IJG AND BSD-3-Clause AND Zlib (its LICENSE.md and README.ijg)"
 note = "Built into Skia. div build carries its licence text: crates/div-cli/src/licences/skia/LICENSE-libjpeg-turbo.md and LICENSE-libjpeg-turbo-README.ijg. IJG is not on the allowlist for Div's own code; no ledger row or decision records it yet."
+status = "pending_user_decision"
 
 [[bundled]]
 name = "libpng (in Skia)"
 source = "https://github.com/rust-skia/skia.git at 2b5c647f2843dae179b02e10e267403e6e80ce29, third_party/externals/libpng at 4e3f57d50f552841550a36eabbb3fbcecacb7750"
 licence = "libpng-2.0 (PNG Reference Library License version 2)"
 note = "Built into Skia. div build carries its licence text: crates/div-cli/src/licences/skia/LICENSE-libpng. libpng-2.0 is not on the allowlist for Div's own code; no ledger row or decision records it yet."
+status = "pending_user_decision"
 
 [[bundled]]
 name = "libwebp (in Skia)"

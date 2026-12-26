@@ -20,11 +20,14 @@ October and November 2026, is in this file's Git history.
 
 ## Platforms and graphics
 
-- macOS, Android, iOS and the browser. Div runs on Linux (X11, Wayland) and
-  Windows.
+- macOS, Android, iOS and the browser. Div runs on Windows and on Linux with
+  X11.
+- Wayland windows of its own. On a Wayland desktop Div's windows run through
+  XWayland, which must be installed; without it an app stops with an error that
+  says so. At fractional display scales a desktop may scale such windows
+  itself, so they can look less sharp than on X11.
 - Vulkan, Metal and Direct3D presentation. A window is drawn by the CPU and
   shown through OpenGL or in software.
-- On Wayland, the lists and pickers of native controls stay inside the window.
 
 ## Elements
 
