@@ -11,6 +11,9 @@ use std::rc::Rc;
 
 const ORACLE: &str =
     include_str!("../../../tests/fidelity/fixtures/app-services-v1/window-focus-linux.json");
+/// A window that opens behind another one.
+const BEHIND: &str =
+    include_str!("../../../tests/fidelity/fixtures/app-services-v1/window-open-linux.json");
 
 div::stylesheet!(states {
     body { margin: 0; }
@@ -57,9 +60,10 @@ fn name(element: &Element) -> Option<String> {
         .filter(|id| !id.is_empty())
 }
 
-/// The page of the capture tool.
-fn page() -> (Document, Log) {
+/// The page of the capture tool, in a window that is active or not.
+fn page(active: bool) -> (Document, Log) {
     let document = Document::new(500, 300).unwrap();
+    document.set_window_focus(active).unwrap();
     document.adopt_stylesheet(&states::SHEET).unwrap();
     let html = document.document_element();
     html.set_id("html").unwrap();
@@ -171,11 +175,44 @@ fn state(document: &Document, log: &Log) -> Value {
 
 #[test]
 fn a_page_sees_its_window_lose_and_get_the_focus_as_in_chromium() {
-    let oracle: Value = serde_json::from_str(ORACLE).unwrap();
+    // Known difference: an element that gets the focus while the window is
+    // away matches `:focus-within` in Chromium, though it does not match
+    // `:focus`.
+    let differences = [("moved_while_away/3/focusWithin", json!(["push"]), json!([]))];
+    assert_eq!(compare(ORACLE, true, &differences), 360);
+}
+
+#[test]
+fn a_window_that_opens_behind_others_moves_the_focus_without_events_as_in_chromium() {
+    let within = |id: &str| json!(["html", "body", "box", id]);
+    let twice = json!([["focus", "window"], ["focus", "window"]]);
+    let differences = [
+        // `:focus-within`, as above.
+        ("field_focused/1/focusWithin", within("field"), json!([])),
+        ("focus_moved/1/focusWithin", within("field"), json!([])),
+        ("focus_moved/2/focusWithin", within("field"), json!([])),
+        ("focus_moved/3/focusWithin", within("push"), json!([])),
+        ("focus_moved/6/focusWithin", within("field"), json!([])),
+        // Known difference: with nothing focused, the first activation of a
+        // window fires its `focus` twice in Chromium.
+        (
+            "nothing_focused/1/events",
+            twice,
+            json!([["focus", "window"]]),
+        ),
+    ];
+    assert_eq!(compare(BEHIND, false, &differences), 112);
+}
+
+/// Play every scenario of a capture and compare each part of each record,
+/// apart from the named differences: where, Chromium's value and Div's.
+fn compare(oracle: &str, active: bool, differences: &[(&str, Value, Value)]) -> usize {
+    let oracle: Value = serde_json::from_str(oracle).unwrap();
     let mut report = String::new();
+    let mut settled: Vec<&str> = differences.iter().map(|(place, ..)| *place).collect();
     let mut compared = 0;
     for (scenario, captured) in oracle["scenarios"].as_object().unwrap() {
-        let (document, log) = page();
+        let (document, log) = page(active);
         let steps = captured["steps"].as_array().unwrap();
         let records = captured["records"].as_array().unwrap();
         assert_eq!(records.len(), steps.len() + 1);
@@ -192,22 +229,21 @@ fn a_page_sees_its_window_lose_and_get_the_focus_as_in_chromium() {
             let actual = state(&document, &log);
             for (part, expected) in expected.as_object().unwrap() {
                 compared += 1;
-                if scenario == "moved_while_away" && index == 3 && part == "focusWithin" {
-                    // Known difference: an element that gets the focus while
-                    // the window is away matches `:focus-within` in Chromium,
-                    // though it does not match `:focus`.
-                    assert_eq!((expected, &actual[part]), (&json!(["push"]), &json!([])));
+                let place = format!("{scenario}/{index}/{part}");
+                if let Some((_, chromium, div)) =
+                    differences.iter().find(|(known, ..)| *known == place)
+                {
+                    assert_eq!((expected, &actual[part]), (chromium, div), "{place}");
+                    settled.retain(|known| *known != place);
                     continue;
                 }
                 if &actual[part] != expected {
-                    report += &format!(
-                        "{scenario}/{index}/{part}: {} but Chromium {expected}\n",
-                        actual[part]
-                    );
+                    report += &format!("{place}: {} but Chromium {expected}\n", actual[part]);
                 }
             }
         }
     }
     assert!(report.is_empty(), "{report}");
-    assert_eq!(compared, 360);
+    assert!(settled.is_empty(), "never compared: {settled:?}");
+    compared
 }

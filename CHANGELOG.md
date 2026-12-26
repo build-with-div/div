@@ -32,6 +32,13 @@ import into this repository on 11 November 2026. Each change has a record in
 - A native app contains a panic in a callback and reports it, and an
   `ErrorBoundary` can replace the failed part. Headless documents pass the
   panic on, unless `Document::set_panic_policy` says otherwise.
+- `focus`, `blur`, `focusin` and `focusout` fire only while the window has the
+  system's focus, as in Chrome. `Element::focus` and `divui_element_focus` in
+  a window that is not active, or not open yet, still move the focus. The
+  element gets its `focus` event when the window becomes active. C and Rust
+  code that counts on the event inside the call has to wait for it, or read
+  the focused element. Headless documents and `TestApp` have the focus from
+  the start.
 - A click on a label focuses and clicks its control, and Enter in a field
   submits its form. An app that did this itself now does it twice.
 - Linux windows are X11 windows only. A Wayland desktop runs them through

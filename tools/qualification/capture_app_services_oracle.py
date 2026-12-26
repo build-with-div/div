@@ -14,6 +14,9 @@ focus, and the text of an element's inline style.
   away and restoring it gives it back. That also fires `visibilitychange`,
   which a window that only loses the focus does not get, so the capture
   leaves that event out.
+- `window-open-linux.json`: the same record for a page in a second window that
+  opens behind the first one, visible but not active, until it is brought to
+  the front.
 - `inline-style-linux.json`: `cssText`, `getPropertyValue` and the `style`
   attribute after sequences of `setProperty`, `removeProperty` and `cssText`.
 
@@ -32,6 +35,7 @@ from pathlib import Path
 import sys
 import tempfile
 import time
+import urllib.request
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import capture_offset_metrics_oracle as offsets  # noqa: E402
@@ -157,6 +161,61 @@ def time_zones(chrome: Path) -> dict:
     return zones
 
 
+# The page's window opens behind another one; `window_focus` brings it forward.
+BEHIND = {
+    "field_focused": [["focus", "field"], ["window_focus"]],
+    "nothing_focused": [["window_focus"]],
+    "focus_moved": [["focus", "field"], ["focus", "field"], ["focus", "push"], ["blur", "push"],
+                    ["blur", "push"], ["focus", "field"], ["window_focus"], ["focus", "push"]],
+}
+
+
+def window_open(chrome: Path, directory: Path) -> dict:
+    page = directory / "behind.html"
+    page.write_text(PAGE, encoding="utf-8")
+    records = {}
+    for name, steps in BEHIND.items():
+        with offsets.LinuxChrome(chrome) as browser:
+            harness = browser.harness
+            port = harness._wait_for_devtools_endpoint(browser.profile, browser.process, timeout=30)
+            target = browser.client.command("Target.createTarget", {
+                "url": page.as_uri(), "newWindow": True, "background": True})["targetId"]
+            with urllib.request.urlopen(f"http://127.0.0.1:{port}/json/list", timeout=30) as reply:
+                listed = {entry["id"]: entry for entry in json.load(reply)}
+            client = harness._CdpWebSocket(listed[target]["webSocketDebuggerUrl"])
+
+            def evaluate(expression: str):
+                result = client.command("Runtime.evaluate",
+                                        {"expression": expression, "returnByValue": True})
+                if "exceptionDetails" in result:
+                    raise RuntimeError(json.dumps(result["exceptionDetails"])[:500])
+                return result["result"].get("value")
+
+            def wait(expression: str) -> None:
+                for _ in range(100):
+                    if evaluate(expression):
+                        return
+                    time.sleep(0.05)
+                raise RuntimeError(f"never true: {expression}")
+
+            wait("document.readyState === 'complete' && !!document.getElementById('push')")
+            time.sleep(0.4)
+            if evaluate("document.visibilityState") != "visible":
+                raise RuntimeError("the page behind is not visible")
+            evaluate(FOCUS_SCRIPT)
+            record = [evaluate("window.state()")]
+            for action, *element in steps:
+                if action == "window_focus":
+                    client.command("Page.bringToFront")
+                    wait("document.hasFocus()")
+                else:
+                    evaluate(f"document.getElementById({element[0]!r}).{action}()")
+                time.sleep(0.4)
+                record.append(evaluate("window.state()"))
+            records[name] = record
+    return records
+
+
 def window_focus(chrome: Path, directory: Path) -> dict:
     page = directory / "window.html"
     page.write_text(PAGE, encoding="utf-8")
@@ -239,7 +298,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--chrome", type=Path, required=True)
     parser.add_argument("--output", type=Path, default=FIXTURES)
-    parser.add_argument("--only", choices=["time-zone", "window-focus", "inline-style"])
+    parser.add_argument("--only", choices=["time-zone", "window-focus", "window-open", "inline-style"])
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
 
@@ -266,6 +325,13 @@ def main() -> int:
                 "record": "the state before the first step, then after each step",
                 "scenarios": {name: {"steps": WINDOW[name], "records": records[name]}
                               for name in WINDOW}})
+        if args.only in (None, "window-open"):
+            records = twice(lambda: window_open(args.chrome, directory))
+            write("window-open", {
+                "method": "headless CDP; a second window opens in the background",
+                "record": "the state before the first step, then after each step",
+                "scenarios": {name: {"steps": BEHIND[name], "records": records[name]}
+                              for name in BEHIND}})
     return 0
 
 

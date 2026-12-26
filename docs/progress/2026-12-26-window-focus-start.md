@@ -1,0 +1,10 @@
+# A window that opens without the focus (26 December 2026)
+
+- **What failed:** the native C and C++ windows on X11 in the hardening job. Under Xvfb no window manager gives the window the focus. winit repeats a window's focus state when it is mapped, so the document heard "not focused" before its first frame. Since `ba7b7c68` (24 December) focus events wait for the window, and the examples expected them at once.
+- **Chrome does the same:** in a visible window that was never active, `focus()` and `blur()` move `document.activeElement` and fire nothing. The first activation fires `focus` on the window, then `focus` and `focusin` on the element. New record: `app-services-v1/window-open-linux.json`, two identical runs of the pinned Linux Chrome.
+- **The lost second frame** was the example's own: it asks to exit at the first wrong count. A change made in a handler is drawn without the window's focus.
+- **Repaired in Div:** a document acted as if its window had the focus until told otherwise. An element focused while the view was built got `focus`, then on X11 a false `blur` when the window appeared. A Windows app opened behind others never learned that it was. Now a document enters its window without the focus and without events. `DIV_RENDER_PNG` still shows the window as the active one.
+- **Examples:** `window.c` and `window.cc` follow `DIVUI_PLATFORM_FOCUSED` and expect the exact events for the state they are in: 4 focus and 3 blur in an active window, none in another.
+- **Verify:** `divui`: `--lib app::tests::a_window`, `--test window_focus`; `div-ffi --features windows` or `linux`: `--lib c_focus_events`; `tools/ffi/verify_native_window.py`.
+- **Not run here:** X11 and XWayland windows; there was no Xvfb and no weston on the machine. The hardening job runs them.
+- **Gaps:** with nothing focused, a window's first activation fires its `focus` twice in Chrome and once in Div. An element focused while the window is away matches `:focus-within` in Chrome, not in Div. The test names both.

@@ -19,9 +19,13 @@ struct Context {
   unsigned input_events = 0;
   unsigned focus_events = 0;
   unsigned blur_events = 0;
+  unsigned expected_focus_events = 0;
+  unsigned expected_blur_events = 0;
   unsigned backend = DIVUI_BACKEND_SOFTWARE;
   uint64_t frames = 0;
   bool failed = false;
+  bool window_focused = false;
+  bool textarea_focused = false;
 };
 
 static bool check(Context& context, DivUiStatus status) {
@@ -71,10 +75,32 @@ extern "C" void on_focus(DivUiEvent* event, void* user_data) {
                      {reinterpret_cast<const uint8_t*>(value), std::strlen(value)}));
 }
 
+// As in Chrome, moving the focus fires focus and blur only while the window has
+// the system's focus. Without it the focused element still changes, and gets
+// its focus event when the window gets the focus.
+static void expect_focus_events(Context& context, unsigned focus, unsigned blur) {
+  if (context.window_focused) {
+    context.expected_focus_events += focus;
+    context.expected_blur_events += blur;
+  }
+  if (context.focus_events != context.expected_focus_events ||
+      context.blur_events != context.expected_blur_events)
+    context.failed = true;
+}
+
+static void on_window_focus(Context& context, bool focused) {
+  if (focused != context.window_focused && context.textarea_focused)
+    ++(focused ? context.expected_focus_events : context.expected_blur_events);
+  context.window_focused = focused;
+  expect_focus_events(context, 0, 0);
+}
+
 extern "C" void on_platform(DivUiApp* app, const DivUiPlatformEvent* event, void* user_data) {
   auto& context = *static_cast<Context*>(user_data);
   if (event->event_type == DIVUI_PLATFORM_BACKEND_CHANGED && event->backend != context.backend)
     context.failed = true;
+  if (event->event_type == DIVUI_PLATFORM_FOCUSED)
+    on_window_focus(context, (event->flags & DIVUI_PLATFORM_FLAG_FOCUSED) != 0);
   if (event->event_type == DIVUI_PLATFORM_PRESENTED) {
     context.frames = event->frame_number;
     if (context.frames == 1) {
@@ -83,8 +109,7 @@ extern "C" void on_platform(DivUiApp* app, const DivUiPlatformEvent* event, void
       check(context, divui_element_blur(context.textarea));
       check(context, divui_element_blur(context.textarea));
       check(context, divui_element_focus(context.textarea));
-      if (context.focus_events != 2 || context.blur_events != 1)
-        context.failed = true;
+      expect_focus_events(context, 2, 1);
       const char tabindex[] = "tabindex";
       const char negative[] = "-1";
       check(context,
@@ -98,8 +123,8 @@ extern "C" void on_platform(DivUiApp* app, const DivUiPlatformEvent* event, void
         context.failed = true;
       check(context, divui_document_set_modal_root(context.document, context.card));
       check(context, divui_document_set_modal_root(context.document, nullptr));
-      if (context.focus_events != 4 || context.blur_events != 3)
-        context.failed = true;
+      expect_focus_events(context, 2, 2);
+      context.textarea_focused = true;
       DivUiEditCommandV1 edit{sizeof(edit),
                               DIVUI_ABI_VERSION,
                               DIVUI_EDIT_DELETE,
@@ -168,9 +193,11 @@ int main(int argc, char** argv) {
   check(context, divui_element_destroy(root));
   check(context, divui_document_destroy(context.document));
   check(context, divui_app_destroy(app));
-  std::printf("native C++: backend=%u frames=%llu input=%u focus=%u blur=%u\n", context.backend,
-              static_cast<unsigned long long>(context.frames), context.input_events,
-              context.focus_events, context.blur_events);
+  std::printf("native C++: backend=%u frames=%llu input=%u focus=%u blur=%u window_focus=%d\n",
+              context.backend, static_cast<unsigned long long>(context.frames),
+              context.input_events, context.focus_events, context.blur_events,
+              context.window_focused);
   return context.failed || context.frames < 2 || context.input_events != 3 ||
-         context.focus_events != 4 || context.blur_events != 3;
+         context.focus_events != context.expected_focus_events ||
+         context.blur_events != context.expected_blur_events;
 }
