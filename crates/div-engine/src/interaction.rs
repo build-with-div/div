@@ -1,6 +1,6 @@
 //! Normalized input routing and retained form-control state.
 
-use crate::focus_navigation::FocusStart;
+use crate::focus_navigation::NavigationStart;
 use crate::text_caret::CaretMove;
 use crate::text_entry::{
     self, EditKind, Replacement, SelectionState, TextEdit, TextEntry, TextHistory, TextKind,
@@ -640,7 +640,7 @@ impl Engine {
                     // Set before `pointerdown` and `mousedown`, so it holds
                     // even when they are cancelled.
                     self.mouse_press_node = Some(target);
-                    self.focus_start = Some(FocusStart::Node(target));
+                    self.navigation_start = Some(NavigationStart::at(target));
                 }
                 None
             }
@@ -872,15 +872,15 @@ impl Engine {
     ) -> Result<Option<NodeHandle>, EngineError> {
         // Only a scroller rule, which reads layout, can make an element
         // without focus semantics focusable.
-        if self.resolve(handle).is_ok() && !self.has_focus_semantics(handle) {
+        if self.resolve(handle).is_ok() && !self.qualifies_for_focus(handle) {
             self.update()?;
         }
         if !self.can_focus(handle)?
-            || (matches!(origin, FocusOrigin::Pointer) && !self.is_mouse_focusable(handle))
+            || (matches!(origin, FocusOrigin::Pointer) && !self.is_click_focusable(handle))
         {
             return Err(EngineError::NotFocusable);
         }
-        self.focus_start = Some(FocusStart::Node(handle));
+        self.navigation_start = Some(NavigationStart::at(handle));
         let previous = self.focused;
         if previous != Some(handle) {
             if let Some(previous) = previous {
@@ -998,15 +998,15 @@ impl Engine {
         }
         // Navigation starts from the focused element, else from the
         // sequential focus navigation starting point.
-        let start_node = match self.focus_start {
-            Some(FocusStart::Node(node)) if self.focused.is_none() => Some(node),
+        let start_node = match self.navigation_start {
+            Some(start) if self.focused.is_none() => start.node(),
             _ => None,
         };
         let current = self
             .focused
             .or(start_node)
             .and_then(|anchor| candidates.iter().position(|node| *node == anchor));
-        if current.is_none() && (self.focused.is_some() || self.focus_start.is_some()) {
+        if current.is_none() && (self.focused.is_some() || self.navigation_start.is_some()) {
             let eligible: std::collections::HashSet<_> = candidates.iter().copied().collect();
             let mut document_order = Vec::new();
             self.collect_focus_document_order(
@@ -1015,29 +1015,25 @@ impl Engine {
             )?;
             // A node that is not in the order, as Blink's tabindex -1 start,
             // goes on in tree order.
-            let anchor = match self.focused {
-                Some(focused) => document_order
-                    .iter()
-                    .position(|node| *node == focused)
-                    .map(|index| (index, true)),
-                None => self.focus_start_anchor(&document_order),
-            };
-            if let Some((index, after)) = anchor {
+            let anchor = self
+                .focused
+                .map(NavigationStart::at)
+                .or(self.navigation_start);
+            if let Some((before, after)) =
+                anchor.and_then(|anchor| anchor.split_order(self, &document_order))
+            {
                 let next = if direction == 1 {
-                    document_order[index + usize::from(after)..]
-                        .iter()
-                        .find(|node| eligible.contains(*node))
+                    after.iter().find(|node| eligible.contains(*node))
                 } else {
-                    document_order[..index]
-                        .iter()
-                        .rev()
-                        .find(|node| eligible.contains(*node))
+                    before.iter().rev().find(|node| eligible.contains(*node))
                 };
                 if let Some(next) = next {
                     return Ok(Some(*next));
                 }
             }
         }
+        // Past either end, navigation wraps around. A browser would go on to its
+        // own controls first.
         let index = match (current, direction) {
             (Some(index), 1) => (index + 1) % candidates.len(),
             (Some(index), -1) => (index + candidates.len() - 1) % candidates.len(),
@@ -2142,7 +2138,7 @@ impl Engine {
         }
         // A scroller is focusable by script and keyboard; it reads the
         // latest layout (`focus_navigation.rs`).
-        self.has_focus_semantics(handle) || self.is_focusable_scroller(handle)
+        self.qualifies_for_focus(handle) || self.has_focusable_scroll_region(handle)
     }
 
     /// Outside the inert part of the document (`dialog.rs`).
@@ -2170,11 +2166,15 @@ impl Engine {
         order: &mut usize,
         result: &mut Vec<(Option<i32>, usize, NodeHandle)>,
     ) -> Result<(), EngineError> {
-        if self.is_keyboard_focusable(node) {
-            result.push((self.tabindex(node), *order, node));
+        // Scroll buttons come before the element they scroll.
+        for button in self.owned_button_handles(node)? {
+            self.collect_focus_candidates(button, order, result)?;
+        }
+        if self.is_sequentially_focusable(node) {
+            result.push((self.tabindex_value(node), *order, node));
         }
         *order += 1;
-        for child in self.presentation_children(node)? {
+        for child in self.children(node)? {
             self.collect_focus_candidates(child, order, result)?;
         }
         Ok(())
@@ -2185,8 +2185,11 @@ impl Engine {
         node: NodeHandle,
         result: &mut Vec<NodeHandle>,
     ) -> Result<(), EngineError> {
+        for button in self.owned_button_handles(node)? {
+            self.collect_focus_document_order(button, result)?;
+        }
         result.push(node);
-        for child in self.presentation_children(node)? {
+        for child in self.children(node)? {
             self.collect_focus_document_order(child, result)?;
         }
         Ok(())

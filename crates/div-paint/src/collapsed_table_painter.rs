@@ -13,8 +13,8 @@ use div_geometry::{
     WritingModeConverter,
 };
 use div_layout::{
-    BorderCandidate, CollapsedTableBorderData, Fragment, PhysicalBorderSide,
-    ResolvedCollapsedBorders, ResolvedEdge,
+    CollapsedBorder, CollapsedBorders, CollapsedGrid, Fragment, GridDimensions, GridSegment,
+    PhysicalSide,
 };
 use div_style::{BorderStyle, Color};
 use skia_safe::{Color4f, ColorSpace, Paint, PaintStyle, PathEffect, Point, Rect};
@@ -29,8 +29,8 @@ enum Axis {
 
 #[derive(Clone, Copy)]
 struct Edge {
-    identity: Option<usize>,
-    candidate: Option<BorderCandidate>,
+    identity: Option<GridSegment>,
+    candidate: Option<CollapsedBorder>,
 }
 
 impl Edge {
@@ -47,28 +47,25 @@ impl Edge {
     }
 }
 
-fn edge(borders: &ResolvedCollapsedBorders, axis: Axis, row: isize, col: isize) -> Edge {
+fn edge(borders: &CollapsedBorders, axis: Axis, row: isize, col: isize) -> Edge {
     if row < 0 || col < 0 {
         return Edge::EMPTY;
     }
     let (row, col) = (row as usize, col as usize);
-    let (resolved, identity) = match axis {
-        Axis::Inline if row <= borders.row_count() && col < borders.column_count() => (
-            borders.block_edge(row, col),
-            row * (2 * (borders.column_count() + 1)) + 2 * col + 1,
-        ),
-        Axis::Block if row < borders.row_count() && col <= borders.column_count() => (
-            borders.inline_edge(row, col),
-            row * (2 * (borders.column_count() + 1)) + 2 * col,
-        ),
+    let GridDimensions { rows, columns } = borders.dimensions();
+    let segment = match axis {
+        Axis::Inline if row <= rows && col < columns => GridSegment::BetweenRows {
+            line: row,
+            column: col,
+        },
+        Axis::Block if row < rows && col <= columns => {
+            GridSegment::BetweenColumns { line: col, row }
+        }
         _ => return Edge::EMPTY,
     };
     Edge {
-        identity: Some(identity),
-        candidate: match resolved {
-            ResolvedEdge::Winner(c) => Some(c),
-            _ => None,
-        },
+        identity: Some(segment),
+        candidate: borders.border_at(segment),
     }
 }
 
@@ -104,7 +101,7 @@ fn compare(a: Edge, b: Edge) -> i8 {
                 .width
                 .cmp(&b.width)
                 .then_with(|| style_priority(a.style).cmp(&style_priority(b.style)))
-                .then_with(|| b.box_order.cmp(&a.box_order));
+                .then_with(|| b.tree_position.cmp(&a.tree_position));
             match ordering {
                 std::cmp::Ordering::Greater => 1,
                 std::cmp::Ordering::Less => -1,
@@ -121,7 +118,7 @@ struct Joint {
 }
 
 fn joint(
-    borders: &ResolvedCollapsedBorders,
+    borders: &CollapsedBorders,
     axis: Axis,
     row: usize,
     col: usize,
@@ -211,13 +208,13 @@ pub(crate) fn pixel_snapped_rect(rect: PhysicalRect) -> Rect {
     SnappedRect::from_physical(rect).rect()
 }
 
-fn source_color(doc: &Document, candidate: BorderCandidate) -> Color {
-    let style = &doc.node(candidate.node_id).style;
-    let color = match candidate.physical_side {
-        PhysicalBorderSide::Top => style.border_top_color,
-        PhysicalBorderSide::Right => style.border_right_color,
-        PhysicalBorderSide::Bottom => style.border_bottom_color,
-        PhysicalBorderSide::Left => style.border_left_color,
+fn source_color(doc: &Document, candidate: CollapsedBorder) -> Color {
+    let style = &doc.node(candidate.owner).style;
+    let color = match candidate.side {
+        PhysicalSide::Top => style.border_top_color,
+        PhysicalSide::Right => style.border_right_color,
+        PhysicalSide::Bottom => style.border_bottom_color,
+        PhysicalSide::Left => style.border_left_color,
     };
     color.resolve(&style.color)
 }
@@ -235,34 +232,35 @@ pub(crate) fn paint(canvas: &Canvas, table: &Fragment, doc: &Document, offset: P
         .filter(|c| {
             c.collapsed_table_section
                 .as_ref()
-                .is_some_and(|section| section.row_offsets.len() >= 2)
+                .is_some_and(|section| section.boundaries.len() >= 2)
         })
         .collect();
+    let GridDimensions { rows, columns } = data.resolved_borders.dimensions();
     let mut previous_painted_row = None;
     for (section_index, section) in sections.iter().enumerate() {
         let projection = section.collapsed_table_section.as_ref().unwrap();
-        let offsets = &projection.row_offsets;
+        let offsets = &projection.boundaries;
         if offsets.len() < 2 {
             continue;
         }
-        let start_row = projection.global_start_row;
+        let start_row = projection.first_row;
         let previous_content = section_index == 0 && start_row > 0;
-        let next_content = section_index + 1 == sections.len()
-            && start_row + offsets.len() < data.borders.row_count() + 1;
-        let converter = WritingModeConverter::new(data.writing_direction, section.size);
+        let next_content =
+            section_index + 1 == sections.len() && start_row + offsets.len() < rows + 1;
+        let converter = WritingModeConverter::new(data.flow, section.size);
         let physical_offset = PhysicalOffset::new(
             offset.left + section.offset.left,
             offset.top + section.offset.top,
         );
         for local_row in 0..offsets.len() {
             let row = start_row + local_row;
-            if row > data.borders.row_count() {
+            if row > rows {
                 break;
             }
-            for col in 0..=data.borders.column_count() {
+            for col in 0..=columns {
                 // The pinned serialized edge grid interleaves V then H.
                 for axis in [Axis::Block, Axis::Inline] {
-                    let edge = edge(&data.borders, axis, row as isize, col as isize);
+                    let edge = edge(&data.resolved_borders, axis, row as isize, col as isize);
                     if !edge.can_paint() {
                         continue;
                     }
@@ -273,13 +271,13 @@ pub(crate) fn paint(canvas: &Canvas, table: &Fragment, doc: &Document, offset: P
                         continue;
                     };
                     let first_row = local_row == 0;
-                    let start_fragmented = first_row && projection.is_start_row_fragmented;
+                    let start_fragmented = first_row && projection.first_row_is_cut;
                     let over_boundary = first_row && previous_content;
                     let last_row = match axis {
                         Axis::Inline => local_row + 1 == offsets.len(),
                         Axis::Block => local_row + 2 == offsets.len(),
                     };
-                    let end_fragmented = last_row && projection.is_end_row_fragmented;
+                    let end_fragmented = last_row && projection.last_row_is_cut;
                     let under_boundary = last_row && next_content;
                     let width = candidate.width;
                     let mut origin;
@@ -325,7 +323,7 @@ pub(crate) fn paint(canvas: &Canvas, table: &Fragment, doc: &Document, offset: P
                         }
                     }
                     let start = joint(
-                        &data.borders,
+                        &data.resolved_borders,
                         axis,
                         row,
                         col,
@@ -334,7 +332,7 @@ pub(crate) fn paint(canvas: &Canvas, table: &Fragment, doc: &Document, offset: P
                         under_boundary,
                     );
                     let end = joint(
-                        &data.borders,
+                        &data.resolved_borders,
                         axis,
                         row,
                         col,
@@ -383,8 +381,7 @@ pub(crate) fn paint(canvas: &Canvas, table: &Fragment, doc: &Document, offset: P
                     let mut rect = converter.to_physical_rect(LogicalRect::new(origin, size));
                     rect.offset.left = rect.offset.left + physical_offset.left;
                     rect.offset.top = rect.offset.top + physical_offset.top;
-                    let horizontal =
-                        (axis == Axis::Inline) == data.writing_direction.is_horizontal();
+                    let horizontal = (axis == Axis::Inline) == data.flow.is_horizontal();
                     draw_side(
                         canvas,
                         SnappedRect::from_physical(rect),
@@ -395,7 +392,7 @@ pub(crate) fn paint(canvas: &Canvas, table: &Fragment, doc: &Document, offset: P
                 }
             }
         }
-        previous_painted_row = if projection.is_end_row_fragmented {
+        previous_painted_row = if projection.last_row_is_cut {
             None
         } else {
             Some(start_row + offsets.len() - 1)
@@ -403,11 +400,11 @@ pub(crate) fn paint(canvas: &Canvas, table: &Fragment, doc: &Document, offset: P
     }
 }
 
-fn column_boundary(data: &CollapsedTableBorderData, col: usize) -> Option<LayoutUnit> {
-    if let Some(column) = data.columns.get(col) {
-        Some(column.offset)
-    } else if col == data.columns.len() {
-        data.columns.last().map(|c| c.offset + c.size)
+fn column_boundary(data: &CollapsedGrid, col: usize) -> Option<LayoutUnit> {
+    if let Some(column) = data.column_tracks.get(col) {
+        Some(column.start)
+    } else if col == data.column_tracks.len() {
+        data.column_tracks.last().map(|c| c.start + c.inline_size)
     } else {
         None
     }

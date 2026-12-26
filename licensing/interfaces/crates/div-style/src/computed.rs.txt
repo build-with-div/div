@@ -1,0 +1,486 @@
+#[derive(Debug, Clone, Copy, PartialEq)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub struct AspectRatio {
+pub ratio: (f32, f32),
+pub auto_flag: bool,
+#[derive(Debug, Clone, PartialEq)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub struct BoxShadow {
+pub offset_x: f32,
+pub offset_y: f32,
+pub blur_radius: f32,
+pub spread_radius: f32,
+pub color: Color,
+pub inset: bool,
+#[derive(Debug, Clone, PartialEq, Eq)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub enum GeneratedContentItem {
+String(String),
+Attribute(String),
+style: CounterStyle,
+separator: String,
+style: CounterStyle,
+NoCloseQuote,
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub enum CounterStyle {
+DecimalLeadingZero,
+#[derive(Debug, Clone, PartialEq, Eq)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub struct CounterOperation {
+pub name: String,
+#[derive(Debug, Clone, PartialEq, Eq)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub struct QuotePair {
+pub open: String,
+pub close: String,
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub enum LineClamp {
+#[derive(Debug, Clone, PartialEq, Eq)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub enum BlockEllipsis {
+String(String),
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub enum WebkitBoxOrient {
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub enum PositionArea {
+BottomCenter,
+#[derive(Debug, Clone, Copy, PartialEq)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub enum GradientStopPosition {
+HintPercent(f32),
+#[derive(Debug, Clone, Copy, PartialEq)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub struct LinearGradientStop {
+pub color: Color,
+pub position: GradientStopPosition,
+#[derive(Debug, Clone, PartialEq)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub struct LinearGradient {
+pub angle_degrees: f32,
+pub repeating: bool,
+pub stops: Vec<LinearGradientStop>,
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct ImageResourceId(pub u32);
+impl ImageResourceId {
+pub const fn index(self) -> usize {
+#[derive(Debug, Clone, Copy, PartialEq)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub struct GradientStop {
+pub color: StyleColor,
+pub position: GradientStopPosition,
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub enum GradientColorSpace {
+#[derive(Debug, Clone, PartialEq)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub struct CssLinearGradient {
+pub angle_degrees: f32,
+pub corner_direction: Option<(f32, f32)>,
+pub repeating: bool,
+pub color_space: GradientColorSpace,
+pub stops: Vec<GradientStop>,
+#[derive(Debug, Clone, Copy, PartialEq)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub enum BackgroundPosition {
+Length(Length),
+Edge { end: bool, offset: Length },
+impl BackgroundPosition {
+pub const fn start() -> Self {
+pub const fn center() -> Self {
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub enum BackgroundRepeat {
+#[derive(Debug, Clone, PartialEq)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub enum BackgroundSize {
+Explicit(Length, Length),
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub enum RadialGradientShape {
+#[derive(Debug, Clone, PartialEq)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub enum RadialGradientSize {
+ClosestCorner,
+FarthestSide,
+FarthestCorner,
+Explicit(Length, Length),
+#[derive(Debug, Clone, PartialEq)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub struct RadialGradient {
+pub repeating: bool,
+pub color_space: GradientColorSpace,
+pub shape: RadialGradientShape,
+pub size: RadialGradientSize,
+pub center_x: BackgroundPosition,
+pub center_y: BackgroundPosition,
+pub stops: Vec<GradientStop>,
+#[derive(Debug, Clone, PartialEq)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub struct ConicGradient {
+pub from_degrees: f32,
+pub center_x: BackgroundPosition,
+pub center_y: BackgroundPosition,
+pub repeating: bool,
+pub color_space: GradientColorSpace,
+pub stops: Vec<GradientStop>,
+#[derive(Debug, Clone, PartialEq)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub enum CssImage {
+#[cfg_attr(feature = "constructor-tokens", constructor_tokens(unsupported))]
+Raster(ImageResourceId),
+LinearGradient(CssLinearGradient),
+RadialGradient(RadialGradient),
+ConicGradient(ConicGradient),
+#[derive(Debug, Clone, PartialEq)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub struct BackgroundLayer {
+pub image: CssImage,
+pub repeat_x: BackgroundRepeat,
+pub repeat_y: BackgroundRepeat,
+pub position_x: BackgroundPosition,
+pub position_y: BackgroundPosition,
+pub size: BackgroundSize,
+pub origin: BackgroundClip,
+pub clip: BackgroundClip,
+pub attachment: BackgroundAttachment,
+impl BackgroundLayer {
+pub fn new(image: CssImage) -> Self {
+#[derive(Debug, Clone, PartialEq)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub enum BorderImageLength {
+Length(Length),
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub enum BorderImageRepeat {
+#[derive(Debug, Clone, PartialEq)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub struct BorderImage {
+pub source: CssImage,
+pub repeat_x: BorderImageRepeat,
+pub repeat_y: BorderImageRepeat,
+type Target = ComputedStyleFields;
+fn deref(&self) -> &Self::Target {
+fn deref_mut(&mut self) -> &mut Self::Target {
+#[derive(Debug, Clone, PartialEq)]
+pub struct ComputedStyle {
+#[derive(Debug, Clone, PartialEq)]
+pub struct ComputedStyleFields {
+pub raster_configuration: RasterConfiguration,
+pub device_scale_factor: f64,
+pub display: Display,
+pub list_item_is_flow_root: bool,
+pub list_style_position: ListStylePosition,
+pub list_style_type: ListStyleType,
+pub position: Position,
+pub anchor_name: Option<String>,
+pub position_anchor: Option<String>,
+pub position_area: PositionArea,
+pub establishes_transform_containing_block: bool,
+pub will_change_transform: bool,
+pub float: Float,
+pub clear: Clear,
+pub overflow_x: Overflow,
+pub overflow_y: Overflow,
+pub resize: Resize,
+pub scrollbar_width: ScrollbarWidth,
+pub scrollbar_gutter: ScrollbarGutter,
+pub overflow_clip_margin: f32,
+pub overflow_clip_box: OverflowClipBox,
+pub scrollbar_thumb_color: Option<Color>,
+pub scrollbar_track_color: Option<Color>,
+pub box_sizing: BoxSizing,
+pub visibility: Visibility,
+pub direction: Direction,
+pub width: Length,
+pub height: Length,
+pub min_width: Length,
+pub min_height: Length,
+pub max_width: Length,
+pub max_height: Length,
+pub margin_top: Length,
+pub margin_right: Length,
+pub margin_bottom: Length,
+pub margin_left: Length,
+pub top: Length,
+pub right: Length,
+pub bottom: Length,
+pub left: Length,
+pub padding_top: Length,
+pub padding_right: Length,
+pub padding_bottom: Length,
+pub padding_left: Length,
+pub border_top_width: i32,
+pub border_right_width: i32,
+pub border_bottom_width: i32,
+pub border_left_width: i32,
+pub border_top_style: BorderStyle,
+pub border_right_style: BorderStyle,
+pub border_bottom_style: BorderStyle,
+pub border_left_style: BorderStyle,
+pub border_top_color: StyleColor,
+pub border_right_color: StyleColor,
+pub border_bottom_color: StyleColor,
+pub border_left_color: StyleColor,
+pub outline_width: i32,
+pub outline_style: BorderStyle,
+pub outline_color: StyleColor,
+pub outline_offset: i32,
+pub border_top_left_radius: (f32, f32),
+pub border_top_right_radius: (f32, f32),
+pub border_bottom_right_radius: (f32, f32),
+pub border_bottom_left_radius: (f32, f32),
+pub background_color: Color,
+pub background_current_color: bool,
+pub background_linear_gradient: Option<LinearGradient>,
+pub background_layers: Vec<BackgroundLayer>,
+pub mask_layers: Vec<BackgroundLayer>,
+pub background_clip: BackgroundClip,
+pub background_attachment: BackgroundAttachment,
+pub border_image: Option<BorderImage>,
+pub color: Color,
+pub text_fill_color: StyleColor,
+pub opacity: f32,
+pub box_shadow: Vec<BoxShadow>,
+pub z_index: Option<i32>,
+pub flex_direction: FlexDirection,
+pub flex_wrap: FlexWrap,
+pub justify_content: ContentAlignment,
+pub align_items: ItemAlignment,
+pub align_content: ContentAlignment,
+pub row_gap: Option<Length>,
+pub column_gap: Option<Length>,
+pub flex_grow: f32,
+pub flex_shrink: f32,
+pub flex_basis: Length,
+pub align_self: ItemAlignment,
+pub table_layout: TableLayout,
+pub border_collapse: BorderCollapse,
+pub border_spacing: (Length, Length),
+pub caption_side: CaptionSide,
+pub empty_cells: EmptyCells,
+pub grid_template_columns: GridTrackList,
+pub grid_template_rows: GridTrackList,
+pub grid_auto_columns: Vec<GridTrackSize>,
+pub grid_auto_rows: Vec<GridTrackSize>,
+pub grid_auto_flow: GridAutoFlow,
+pub grid_column: GridPlacement,
+pub grid_row: GridPlacement,
+pub grid_template_areas: GridTemplateAreas,
+pub justify_items: ItemAlignment,
+pub justify_self: ItemAlignment,
+pub margin_trim: MarginTrim,
+pub contain: Containment,
+pub content_visibility: ContentVisibility,
+pub contain_intrinsic_width: ContainIntrinsicLength,
+pub contain_intrinsic_height: ContainIntrinsicLength,
+pub container_type: ContainerType,
+pub container_names: Vec<String>,
+pub scroll_marker_group: ScrollMarkerGroup,
+pub scroll_target_group: ScrollTargetGroup,
+pub scroll_snap_align: ScrollSnapAlign,
+pub scroll_snap_axis: ScrollSnapAxis,
+pub scroll_snap_strictness: ScrollSnapStrictness,
+pub scroll_snap_stop: ScrollSnapStop,
+pub scroll_snap_align_block: Option<ScrollSnapAlign>,
+pub scroll_snap_align_inline: Option<ScrollSnapAlign>,
+pub scroll_padding_top: Length,
+pub scroll_padding_right: Length,
+pub scroll_padding_bottom: Length,
+pub scroll_padding_left: Length,
+pub scroll_margin_top: Length,
+pub scroll_margin_right: Length,
+pub scroll_margin_bottom: Length,
+pub scroll_margin_left: Length,
+pub object_fit: ObjectFit,
+pub object_position: ObjectPosition,
+pub transform: Transform2D,
+pub transform_matrix: Option<crate::TransformMatrix>,
+pub transform_origin: (Length, Length),
+pub filter_blur: f32,
+pub filter_grayscale: f32,
+pub shape_outside: ShapeOutside,
+pub shape_margin: Length,
+pub shape_image_threshold: f32,
+pub animation_snapshot: Option<AnimationSnapshot>,
+pub text_align: TextAlign,
+pub white_space: WhiteSpace,
+pub font_family: FontFamilyList,
+pub font_size: f32,
+pub font_weight: FontWeight,
+pub font_style: FontStyleEnum,
+pub font_stretch: FontStretch,
+pub font_kerning: FontKerning,
+pub native_control_text: bool,
+pub embedded_document_text: bool,
+pub native_button_text_metrics: bool,
+pub font_variant_caps: FontVariantCaps,
+pub font_variant_ligatures: FontVariantLigatures,
+pub font_variant_numeric: FontVariantNumeric,
+pub font_variant_east_asian: FontVariantEastAsian,
+pub font_variant_position: FontVariantPosition,
+pub font_variant_alternates: FontVariantAlternates,
+pub font_variant_emoji: FontVariantEmoji,
+pub font_size_adjust: FontSizeAdjust,
+pub font_optical_sizing: FontOpticalSizing,
+pub font_synthesis_weight: FontSynthesis,
+pub font_synthesis_style: FontSynthesis,
+pub font_synthesis_small_caps: FontSynthesis,
+pub font_synthesis_position: FontSynthesis,
+pub font_feature_settings: Vec<FontFeature>,
+pub font_variation_settings: Vec<FontVariation>,
+pub font_language_override: FontLanguageOverride,
+pub line_height: LineHeight,
+pub letter_spacing: f32,
+pub word_spacing: f32,
+pub text_indent: Length,
+pub text_align_last: TextAlignLast,
+pub text_justify: TextJustify,
+pub word_break: WordBreak,
+pub overflow_wrap: OverflowWrap,
+pub line_break: LineBreak,
+pub hyphens: Hyphens,
+pub hyphenate_limit_chars: (u8, u8, u8),
+pub hyphenate_character: Option<String>,
+pub white_space_collapse: WhiteSpaceCollapse,
+pub text_wrap_mode: TextWrapMode,
+pub text_wrap_style: TextWrapStyle,
+pub text_autospace: TextAutospace,
+pub text_spacing_trim: TextSpacingTrim,
+pub text_decoration_line: TextDecorationLine,
+pub text_decoration_style: TextDecorationStyle,
+pub text_decoration_color: StyleColor,
+pub text_decoration_thickness: TextDecorationThickness,
+pub text_underline_offset: Length,
+pub text_underline_position: TextUnderlinePosition,
+pub text_decoration_skip_ink: TextDecorationSkipInk,
+pub text_transform: TextTransform,
+pub text_overflow: TextOverflow,
+pub text_size_adjust: TextSizeAdjust,
+pub content: Option<Vec<GeneratedContentItem>>,
+pub counter_reset: Vec<CounterOperation>,
+pub counter_set: Vec<CounterOperation>,
+pub counter_increment: Vec<CounterOperation>,
+pub quotes: Vec<QuotePair>,
+pub line_clamp: LineClamp,
+pub block_ellipsis: BlockEllipsis,
+pub webkit_box_orient: WebkitBoxOrient,
+pub legacy_webkit_box: bool,
+pub legacy_webkit_line_clamp: bool,
+pub vertical_align: VerticalAlign,
+pub unicode_bidi: UnicodeBidi,
+pub writing_mode: WritingMode,
+pub text_orientation: TextOrientation,
+pub text_rendering: TextRendering,
+pub font_smoothing: FontSmoothing,
+pub text_shadow: Vec<TextShadow>,
+pub hanging_punctuation: HangingPunctuation,
+pub text_emphasis_mark: TextEmphasisMark,
+pub text_emphasis_fill: TextEmphasisFill,
+pub text_emphasis_position: TextEmphasisPosition,
+pub text_emphasis_color: StyleColor,
+pub text_combine_upright: TextCombineUpright,
+pub ruby_position: RubyPosition,
+pub ruby_align: RubyAlign,
+pub ruby_overhang: RubyOverhang,
+pub tab_size: TabSize,
+pub font_palette: FontPalette,
+pub locale: Option<String>,
+pub orphans: u32,
+pub widows: u32,
+pub break_before: BreakValue,
+pub break_after: BreakValue,
+pub break_inside: BreakInside,
+pub box_decoration_break: BoxDecorationBreak,
+pub column_count: Option<u32>,
+pub column_width: Option<Length>,
+pub column_height: Option<Length>,
+pub column_fill: ColumnFill,
+pub column_wrap: ColumnWrap,
+pub column_span: ColumnSpan,
+pub column_rule_width: i32,
+pub column_rule_style: BorderStyle,
+pub column_rule_color: StyleColor,
+pub aspect_ratio: Option<AspectRatio>,
+pub first_line_style: Option<Box<ComputedStyle>>,
+pub first_letter_style: Option<Box<ComputedStyle>>,
+pub marker_style: Option<Box<ComputedStyle>>,
+pub placeholder_style: Option<Box<ComputedStyle>>,
+pub is_first_letter_pseudo: bool,
+pub text_wrap: TextWrap,
+pub initial_letter: Option<InitialLetter>,
+pub text_box_edge: TextBoxEdge,
+pub text_box_trim: TextBoxTrim,
+pub custom_properties: crate::CustomProperties,
+impl ComputedStyleFields {
+pub fn has_transform(&self) -> bool {
+pub fn has_transform_containing_block(&self) -> bool {
+pub fn transform_for_reference_box(&self, width: f64, height: f64) -> crate::TransformMatrix {
+pub fn update_derived(&mut self, update: impl FnOnce(&mut Self)) {
+#[derive(Debug, Clone)]
+pub struct ComputedStyleBuilder {
+impl From<&ComputedStyle> for ComputedStyleBuilder {
+fn from(style: &ComputedStyle) -> Self {
+impl Deref for ComputedStyleBuilder {
+type Target = ComputedStyleFields;
+fn deref(&self) -> &Self::Target {
+impl DerefMut for ComputedStyleBuilder {
+impl ComputedStyleBuilder {
+pub fn build(self) -> ComputedStyle {
+impl ComputedStyle {
+pub fn initial() -> Self {
+pub fn for_viewport() -> Self {
+pub fn update_derived(&mut self, update: impl FnOnce(&mut ComputedStyleFields)) {
+pub fn set_raster_context(
+raster_configuration: RasterConfiguration,
+device_scale_factor: f64,
+pub fn resolve_current_color_dependencies(&mut self) {
+pub fn effective_text_fill_color(&self) -> Color {
+pub fn effective_border_top(&self) -> i32 {
+pub fn effective_border_right(&self) -> i32 {
+pub fn effective_border_bottom(&self) -> i32 {
+pub fn effective_border_left(&self) -> i32 {
+pub fn effective_outline_width(&self) -> i32 {
+pub fn has_outline(&self) -> bool {
+pub fn has_border_radius(&self) -> bool {
+pub fn creates_new_formatting_context(&self) -> bool {
+pub fn has_inline_size_containment(&self) -> bool {
+pub fn has_block_size_containment(&self) -> bool {
+pub fn has_layout_containment(&self) -> bool {
+pub fn has_paint_containment(&self) -> bool {
+pub fn is_out_of_flow(&self) -> bool {
+pub fn is_scroll_container(&self) -> bool {
+impl Default for ComputedStyle {
+fn default() -> Self {
+impl Deref for ComputedStyle {
