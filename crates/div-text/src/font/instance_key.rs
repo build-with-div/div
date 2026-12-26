@@ -338,7 +338,7 @@ mod tests {
             Box::new(|d| d.letter_spacing = 1.0),
             Box::new(|d| d.letter_spacing = -0.0),
             Box::new(|d| d.word_spacing = 1.0),
-            Box::new(|d| d.text_autospace = TextAutospace::NoAutospace),
+            Box::new(|d| d.text_autospace = TextAutospace::Normal),
             Box::new(|d| d.text_spacing_trim = TextSpacingTrim::SpaceAll),
             Box::new(|d| d.locale = Some("ja".into())),
             Box::new(|d| d.font_smoothing = FontSmoothing::Antialiased),

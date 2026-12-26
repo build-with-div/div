@@ -1231,10 +1231,10 @@ fn best_application_face<'a>(
     faces
         .iter()
         .filter(|face| face.info.descriptor.family.eq_ignore_ascii_case(family))
-        // The first available font is one that is used for a space (CSS
-        // Fonts 4, section 2.1). Other faces of the family are for the
-        // characters of their `unicode-range` only.
-        .filter(|face| descriptor_covers(&face.info.descriptor, ' '))
+        // Every face of the family can answer, also one whose `unicode-range`
+        // leaves out the space: `FontFallbackList` (fallback.rs) picks the
+        // first available font, the one used for a space (CSS Fonts 4,
+        // section 2.1), and keeps the other faces for their ranges.
         .min_by_key(|face| face_rank(&face.info.descriptor, description, face.registration_order))
 }
 
