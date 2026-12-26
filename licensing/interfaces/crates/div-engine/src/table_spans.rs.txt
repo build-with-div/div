@@ -1,6 +1,0 @@
-pub(crate) fn sync_table_span_attribute(
-value: Option<&str>,
-pub fn column_span(&self, handle: NodeHandle) -> Result<u32, EngineError> {
-pub fn set_column_span(&mut self, handle: NodeHandle, value: u32) -> Result<(), EngineError> {
-pub fn row_span(&self, handle: NodeHandle) -> Result<u32, EngineError> {
-pub fn set_row_span(&mut self, handle: NodeHandle, value: u32) -> Result<(), EngineError> {
