@@ -2,8 +2,8 @@
 
 Branch `fix/hard-files`, on `next`. Eight findings of a review: images, HTTP, files and web fonts.
 
-- **Large pictures** (`div-paint`): a picture may have at most 536,870,911 pixels, the 2 GB one raster image can
-  hold. Above that its load ends with `error`. Animation frames, scaled copies and the pixels read for a patch are in
+- **Large pictures** (`div-paint`): a picture may have at most 536,870,911 pixels, which is 2 GB.
+  Above that its load ends with `error`. Animation frames, scaled copies and the pixels read for a patch are in
   memory the system may refuse; before, a GIF of a few bytes that claimed 65535 by 65535 pixels ended the app. The
   colour conversion of canvas pictures (`div-canvas`) does the same.
 - **WOFF 1.0 fonts** (`div-text`): the table directory is added up first, and more than 128 MB is `InputTooLarge`, the
@@ -17,7 +17,7 @@ Branch `fix/hard-files`, on `next`. Eight findings of a review: images, HTTP, fi
 - **Paths on a share** (`divui`): `\\?\UNC\server\share` gets the URL `file://server/share`, and a host is percent-decoded,
   so `\\wsl$\` works too.
 - **Markdown example**: an address that names another computer (`//host/...`, `file://host/...`, also written with
-  backslashes or `%2F`) is not read. The library still reads `file://host/...`, since a path on a share is written that
+  backslashes, `%2F` or as `\??\UNC\host`) is not read. The library still reads `file://host/...`, since a path on a share is written that
   way; the documentation of paths in `src` says to check addresses in text from others.
 
 ## Left

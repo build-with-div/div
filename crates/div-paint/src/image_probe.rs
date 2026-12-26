@@ -138,7 +138,7 @@ mod tests {
     }
 
     #[test]
-    fn a_small_file_cannot_claim_more_pixels_than_an_image_can_hold() {
+    fn a_small_file_cannot_claim_more_pixels_than_the_limit() {
         use crate::image_decoding::tests::gif_with_two_frames;
         let file = probe(&gif_with_two_frames(65535, 8192)).unwrap();
         assert_eq!((file.width, file.height), (Some(65535.0), Some(8192.0)));

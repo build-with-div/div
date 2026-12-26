@@ -5,8 +5,7 @@
 use skia_safe::image::CachingHint;
 use skia_safe::{images, Bitmap, Image, ImageInfo};
 
-/// The most pixels a picture may have: those of 2 GB, the most that one
-/// raster image can hold.
+/// The most pixels a picture may have: those of 2 GB, at four bytes each.
 const MAX_IMAGE_PIXELS: u64 = i32::MAX as u64 / 4;
 
 /// Say why a picture of this size cannot be shown, if it is too large.
@@ -72,7 +71,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_picture_may_have_the_pixels_a_raster_image_can_hold() {
+    fn a_picture_may_have_two_gigabytes_of_pixels() {
         for (width, height) in [(65535, 8192), (23170, 23170), (536_870_911, 1), (0, 0)] {
             assert_eq!(check_size(width, height), Ok(()));
         }
