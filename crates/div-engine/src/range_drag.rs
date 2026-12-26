@@ -202,7 +202,7 @@ mod tests {
             .iter()
             .chain(attributes)
         {
-            engine.set_attribute(range, name, value).unwrap();
+            engine.set_attribute(range, name, *value).unwrap();
         }
         (engine, range)
     }

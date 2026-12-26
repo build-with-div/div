@@ -848,6 +848,7 @@ impl Engine {
             activation: None,
             pressed: None,
             range_value: None,
+            range_change: None,
         }
     }
 
@@ -1638,7 +1639,7 @@ impl Engine {
     }
 
     pub fn activate(&mut self, handle: NodeHandle) -> Result<ActivationResult, EngineError> {
-        let node = self.resolve(handle)?;
+        self.resolve(handle)?;
         if self.scroll_buttons.bindings.contains_key(&handle) {
             return self.activate_scroll_button(handle);
         }
@@ -2054,7 +2055,7 @@ impl Engine {
         Ok(self.document.effective_form_control_disabled(node))
     }
 
-    fn is_disabled(&self, handle: NodeHandle) -> bool {
+    pub(crate) fn is_disabled(&self, handle: NodeHandle) -> bool {
         self.is_effectively_disabled(handle).unwrap_or(false)
     }
 

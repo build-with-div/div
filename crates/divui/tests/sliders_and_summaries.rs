@@ -64,7 +64,7 @@ fn value(range: &Element) -> String {
     range.control_value().unwrap().unwrap()
 }
 
-const fn at(x: f64) -> Point {
+fn at(x: f64) -> Point {
     Point::new(x, 20.0)
 }
 
@@ -213,14 +213,15 @@ fn a_cancelled_key_does_not_open_a_summary() {
 // element around it with an activation behavior.
 #[test]
 fn a_press_inside_a_summary_opens_it_unless_a_control_takes_it() {
-    for (tag, attributes, opens) in [
-        ("span", &[][..], true),
+    let cases: [(&str, &[(&str, &str)], bool); 6] = [
+        ("span", &[], true),
         ("h3", &[], true),
         ("a", &[], true),
         ("a", &[("href", "#x")], false),
         ("button", &[("type", "button")], false),
         ("input", &[("type", "checkbox")], false),
-    ] {
+    ];
+    for (tag, attributes, opens) in cases {
         let mut app = app();
         let (details, summary, _) = details(&mut app, &[(tag, attributes)]);
         let inside = summary.first_child().unwrap().unwrap();
