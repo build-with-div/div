@@ -792,6 +792,14 @@ struct WindowState {
     menu: Option<muda::Menu>,
 }
 
+#[cfg(all(feature = "windows", target_os = "windows"))]
+impl Drop for WindowState {
+    fn drop(&mut self) {
+        self.popups.clear();
+        crate::popup_windows::hide(&self.window);
+    }
+}
+
 impl WindowState {
     fn open(
         event_loop: &ActiveEventLoop,
@@ -981,6 +989,21 @@ impl WindowState {
         }
     }
 
+    /// Do `action` with the pointer at `cursor`, then put back where it was
+    /// over this window. The system doesn't tell of a pointer that comes back
+    /// from a popup to the very pixel it left, so a press there needs the
+    /// window's own position.
+    fn with_cursor<T>(
+        &mut self,
+        cursor: LogicalPosition<f64>,
+        action: impl FnOnce(&mut Self) -> T,
+    ) -> T {
+        let own = std::mem::replace(&mut self.cursor, cursor);
+        let result = action(self);
+        self.cursor = own;
+        result
+    }
+
     /// An event of the popup window `index`. The pointer over it reaches the
     /// application in the owner's coordinates; the keyboard stays with the
     /// owner, which keeps the focus.
@@ -994,14 +1017,14 @@ impl WindowState {
         match event {
             WindowEvent::RedrawRequested => self.popups[index].present(),
             WindowEvent::CursorMoved { position, .. } => {
-                let local = position.to_logical::<f64>(self.scale_factor);
-                let popup = &self.popups[index];
-                self.cursor = LogicalPosition::new(
-                    f64::from(popup.x) + local.x,
-                    f64::from(popup.y) + local.y,
-                );
-                self.pointer(PointerPhase::Move, PointerButton::Other(0))?;
-                let cursor = self.cursor;
+                let popup = &mut self.popups[index];
+                popup.cursor = popup
+                    .from_owner(position, self.scale_factor)
+                    .to_logical(self.scale_factor);
+                let cursor = popup.cursor;
+                self.with_cursor(cursor, |owner| {
+                    owner.pointer(PointerPhase::Move, PointerButton::Other(0))
+                })?;
                 if let Some(icon) =
                     window_recovery::call(self.application.as_mut(), "cursor lookup", |app| {
                         app.cursor_icon(cursor.x as f32, cursor.y as f32)
@@ -1015,7 +1038,12 @@ impl WindowState {
                 Ok(())
             }
             event @ (WindowEvent::MouseInput { .. } | WindowEvent::MouseWheel { .. }) => {
-                self.handle_event(event, display, started)
+                let cursor = self.popups[index].cursor;
+                self.with_cursor(cursor, |owner| owner.handle_event(event, display, started))
+            }
+            WindowEvent::Touch(mut touch) => {
+                touch.location = self.popups[index].from_owner(touch.location, self.scale_factor);
+                self.handle_event(WindowEvent::Touch(touch), display, started)
             }
             // The pointer goes back to the owner or elsewhere: the owner's
             // own events and a press outside, which closes the popup, tell.
