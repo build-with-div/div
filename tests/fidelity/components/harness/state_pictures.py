@@ -7,8 +7,9 @@ disabled, in pinned Chromium.
 `tests/fidelity/components/states.json` lists the pictures: a reference page
 and the input that puts it into a state. The same input goes to the page in
 Chromium (real pointer and key events over the DevTools protocol) and to the
-`div-components-render states` fixture, both run their transitions out, and
-the two pictures are compared pixel for pixel. Every fixture is also compared
+`div-components-render states` fixture, and the two pictures are compared
+pixel for pixel once the state has settled: Div runs its transitions to their
+end, and the page in Chromium has them switched off. Every fixture is also compared
 at rest, so a difference that the state adds can be told from one that was
 there before.
 
@@ -49,7 +50,7 @@ STATES_SCHEMA = "div-components-states-v1"
 RESULTS_SCHEMA = "div-components-state-results-v1"
 THEMES = ("light", "dark")
 
-# Resolves once the fonts are loaded and no animation or transition runs.
+# Resolves once the fonts are loaded and nothing is animated.
 SETTLE_SCRIPT = r"""
 new Promise(resolve => {
   const frames = then => requestAnimationFrame(() => requestAnimationFrame(then));
@@ -92,12 +93,23 @@ TEXT_BOXES_SCRIPT = r"""
 })()
 """
 
-DARK_SCRIPT = """
-new MutationObserver((_, observer) => {
-  if (!document.documentElement) return;
-  document.documentElement.classList.add('dark');
-  observer.disconnect();
-}).observe(document, {childList: true});
+# Runs before a page's own content. Chromium shows a state's end at once:
+# it re-rasters only what each frame of a transition changes, so the picture
+# after one depends on which frames were drawn (4 of 920 pictures differed
+# from run to run by a few levels on antialiased edges). Div runs its
+# transitions to their end. `dark` is the class the static dark pages have on
+# the root element; the live pages are light.
+START_SCRIPT = """
+(dark => {
+  const still = new CSSStyleSheet();
+  still.replaceSync('*,*::before,*::after{animation:none!important;transition:none!important}');
+  document.adoptedStyleSheets = [still];
+  if (dark) new MutationObserver((_, observer) => {
+    if (!document.documentElement) return;
+    document.documentElement.classList.add('dark');
+    observer.disconnect();
+  }).observe(document, {childList: true});
+})
 """
 
 # What must hold in Chromium for a picture to show its state.
@@ -230,18 +242,16 @@ def chromium_picture(client, page: Path, profile, theme: str, live: bool, pictur
         "type": "mouseReleased", **corner, "button": "left", "buttons": 0, "clickCount": 1})
     client.command("Emulation.setDeviceMetricsOverride", harness.viewport_override(profile))
     client.command("Page.navigate", {"url": "about:blank"})
-    dark = None
-    if live and theme == "dark":
-        # As the static dark pages: the class on the root element, there
-        # before the first paint so that no transition starts from light.
-        dark = client.command("Page.addScriptToEvaluateOnNewDocument", {"source": DARK_SCRIPT})
+    dark = live and theme == "dark"
+    start = client.command("Page.addScriptToEvaluateOnNewDocument", {
+        "source": f"({START_SCRIPT.strip()})({json.dumps(dark)})"})
     client.command("Page.navigate", {"url": "file:" + urllib.request.pathname2url(str(page))})
     if live:
         harness.evaluate(client, harness.TRACE_READY_SCRIPT)
-    if dark:
-        client.command("Page.removeScriptToEvaluateOnNewDocument", dark)
-        if not harness.evaluate(client, "document.documentElement.matches('.dark')"):
-            raise RuntimeError(f"{page.name}: the page is not dark")
+    client.command("Page.removeScriptToEvaluateOnNewDocument", start)
+    if not harness.evaluate(client, "document.adoptedStyleSheets.length === 1"
+                                    f" && {json.dumps(theme == 'dark')} === document.documentElement.matches('.dark')"):
+        raise RuntimeError(f"{page.name}: the page did not start still and {theme}")
     harness.evaluate(client, SETTLE_SCRIPT)
     if picture:
         target = None
@@ -264,9 +274,7 @@ def chromium_picture(client, page: Path, profile, theme: str, live: bool, pictur
 
 
 def agreed_picture(client, *page) -> tuple[bytes, list, bool]:
-    """`chromium_picture` from two separate loads that agree pixel for pixel.
-    Chromium re-rasters only what a transition invalidates, which now and then
-    leaves an antialiased edge a few levels off (4 of 920 pictures per run)."""
+    """`chromium_picture` from two separate loads that agree pixel for pixel."""
     seen: dict[bytes, tuple[bytes, list, bool]] = {}
     for _attempt in range(6):
         picture = chromium_picture(client, *page)

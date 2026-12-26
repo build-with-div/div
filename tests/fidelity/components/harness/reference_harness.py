@@ -15,6 +15,11 @@ React) and on Div, and compares the DOM state and focus after each step.
     reference_harness.py fonts --output tests/fidelity/components/evidence/fonts-v1.json
     reference_harness.py compare --renderer PATH --evidence tests/fidelity/components/evidence/reference-v1.json
     reference_harness.py trace --renderer PATH --output tests/fidelity/components/evidence/traces-v1.json
+    reference_harness.py compare --popups --renderer PATH --evidence tests/fidelity/components/evidence/popups-v1.json
+    reference_harness.py trace --popups --renderer PATH
+
+state_pictures.py compares the same components hovered, focused, pressed and
+disabled.
 
 Run it on Linux (WSL here) with the pinned Chrome-for-Testing 147. Chromium
 uses the census real-font environment (`sp16_real_font.conf` and the
