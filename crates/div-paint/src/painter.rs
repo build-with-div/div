@@ -1903,11 +1903,14 @@ fn paint_fragment_contents(
     let abs_offset = if has_transform {
         let m = full_transform.0;
         let scale_translate = full_transform.is_2d() && m[1] == 0.0 && m[4] == 0.0;
-        let keep_exact = |scale: f64| scale_translate && scale == 1.0 && !style.will_change_transform;
-        PhysicalOffset::new(
-            if keep_exact(m[0]) { abs_offset.left } else { abs_offset.left.round() },
-            if keep_exact(m[5]) { abs_offset.top } else { abs_offset.top.round() },
-        )
+        let axis = |value: LayoutUnit, scale: f64| {
+            if scale_translate && scale == 1.0 && !style.will_change_transform {
+                value
+            } else {
+                value.round()
+            }
+        };
+        PhysicalOffset::new(axis(abs_offset.left, m[0]), axis(abs_offset.top, m[5]))
     } else {
         abs_offset
     };

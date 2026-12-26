@@ -34,4 +34,17 @@ transform applies, before the transform is built and before the box and its subt
 
 ## Verification
 
-See the commit.
+- Subset check of every census page at all four profiles (28,216 comparisons) against `next` 3df25f4c (report
+  `1225-192934-fid-svgedge`, a subset check, not a census result): 15 now exact, 9 better, none worse, nothing
+  lost. Now exact: css-break transform-000 to -005 at 1.5, transform-000 to -002, -006, -006-ref, -008-ref,
+  -009-ref and -017 at 1.25, transform-009-ref at 2. An earlier version that rounded both axes for every
+  transform lost 10 exact rows (static-position inline-level absolute boxes with translateX(-100%) and
+  overflow-clip-transform-001 at 1.25); the per-axis rule came from probing those.
+- Linux: `div-paint` library tests 308 passed; `div-engine` root_zoom 9 passed; `divui --features testing`
+  element_pages 16 passed.
+- `rustfmt --check` on painter.rs: no diff in this change (it reports the existing spin_button.rs diff only).
+
+## Remaining
+
+Other css-break transform pages at 1.25 (transform-003 to -005, -007, -020, -021) still differ; not
+investigated here.
