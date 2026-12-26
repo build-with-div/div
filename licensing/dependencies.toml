@@ -459,10 +459,10 @@ licence = "MIT (its COPYING calls it the Old MIT licence and says that parts und
 note = "Built into Skia. div build carries its licence text: crates/div-cli/src/licences/skia/LICENSE-harfbuzz."
 
 [[bundled]]
-name = "ICU (in Skia)"
-source = "https://github.com/rust-skia/skia.git at 2b5c647f2843dae179b02e10e267403e6e80ce29, third_party/externals/icu"
+name = "ICU 74.2 (in Skia)"
+source = "https://github.com/rust-skia/skia.git at 2b5c647f2843dae179b02e10e267403e6e80ce29, third_party/externals/icu at 364118a1d9da24bb5b770ac3d762ac144d6da5a4 (https://chromium.googlesource.com/chromium/deps/icu.git)"
 licence = "Unicode-3.0 (ICU's published licence; its LICENSE file was not read here, because the copyleft check finds a GPL family named in it)"
-note = "Built into Skia. div build does not carry its licence text yet; a build without Skia's sources warns that it is missing. Which text to carry is pending the owner's decision."
+note = "Built into Skia. div build does not carry its licence text yet: a build without Skia's sources names ICU, this licence and where the text is (the file LICENSE in ICU 74.2's release) in the notices and in a warning. When Skia's sources are on the machine, div build reproduces their third_party/externals/icu/LICENSE (25,185 bytes) in the app's notices, as upstream ships it. The copyleft check of tools/licensing reports a GPL-family phrase in that file; nobody here has read it. Which text Div carries is pending the owner's decision."
 
 [[bundled]]
 name = "libjpeg-turbo (in Skia)"

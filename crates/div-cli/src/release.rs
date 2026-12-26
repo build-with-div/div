@@ -50,9 +50,15 @@ pub fn run(options: &BuildOptions) -> Result<()> {
     let (pending, missing): (Vec<_>, Vec<_>) =
         crate::notices::write(&app, &built, options.locked, &folder)?
             .into_iter()
-            .partition(|name| crate::notices::PENDING.contains(&name.as_str()));
-    for name in &pending {
-        eprintln!("div: warning: {file} lacks the licence text of {name}, which div build does not carry yet; add it before you ship");
+            .partition(|name| crate::notices::pending(name).is_some());
+    for pending in pending
+        .iter()
+        .filter_map(|name| crate::notices::pending(name))
+    {
+        eprintln!(
+            "div: warning: {file} does not include the full licence text of {}, which is part of this build: its licence is {}, and its text is {}. Add it before you ship",
+            pending.name, pending.licence, pending.text_at
+        );
     }
     if !missing.is_empty() {
         let names = missing.join(", ");
