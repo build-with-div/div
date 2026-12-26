@@ -7,7 +7,7 @@
 use crate::events::Event;
 use crate::style::Error;
 use crate::Document;
-use div_engine::Engine;
+use div_engine::{Engine, NodeHandle};
 
 impl Document {
     /// Whether the document's window has the focus, as the DOM's
@@ -25,11 +25,27 @@ impl Document {
     /// activated yet. The document hears nothing of it: until the first
     /// activation the focus moves without events, and there is no `blur` for
     /// a focus that the window never had.
+    ///
+    /// An element focused before, while the document had the focus, has heard
+    /// of it. The first activation doesn't tell it again, and it hears `blur`
+    /// if it loses the focus before that.
     pub(crate) fn enter_window(&self) -> Result<(), Error> {
         self.with_engine_mut(|engine| {
-            engine.set_window_focus(false);
+            if engine.set_window_focus(false) {
+                self.inner.focus_heard.set(engine.focused());
+            }
             Ok(())
         })
+    }
+
+    /// Whether an event ends the focus that `target` heard of before the
+    /// document entered its window. It fires although the window is away.
+    pub(crate) fn ends_heard_focus(&self, target: NodeHandle, event_type: &str) -> bool {
+        let heard = self.inner.focus_heard.get() == Some(target);
+        if heard && event_type == "focusout" {
+            self.inner.focus_heard.set(None);
+        }
+        heard && matches!(event_type, "blur" | "focusout")
     }
 
     /// [`Self::enter_window`] for the application of another language facade.
@@ -67,10 +83,12 @@ impl Document {
         }
         let window = self.viewport_target()?;
         if focused {
+            let heard = self.inner.focus_heard.take();
             self.dispatch_to(window.handle, &Event::focus("focus", None))?;
             for event in ["focus", "focusin"] {
                 // A listener may have moved the focus or sent the window away.
-                if let Some(target) = self.with_engine(Engine::focused)? {
+                let target = self.with_engine(Engine::focused)?;
+                if let Some(target) = target.filter(|target| heard != Some(*target)) {
                     if self.has_focus() && self.target_is_live(target)? {
                         self.dispatch_to(target, &Event::focus(event, None))?;
                     }
@@ -104,5 +122,87 @@ impl Document {
             }
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::{Document, Element, ListenerOptions};
+    use std::cell::RefCell;
+    use std::rc::Rc;
+
+    type Log = Rc<RefCell<Vec<String>>>;
+
+    /// Two fields, the first focused, and the focus events since.
+    fn fields() -> (Document, [Element; 2], Log) {
+        let document = Document::new(200, 100).unwrap();
+        let fields = ["first", "second"].map(|id| {
+            let field = Element::create(&document, "input").unwrap();
+            field.set_id(id).unwrap();
+            document.body().append_child(&field).unwrap();
+            field
+        });
+        let log = Log::default();
+        let capture = ListenerOptions {
+            capture: true,
+            ..Default::default()
+        };
+        for event_type in ["focus", "focusin", "blur", "focusout"] {
+            let log = log.clone();
+            document
+                .on_with(event_type, capture, move |event| {
+                    let id = event.target().unwrap().get_attribute("id").unwrap();
+                    let target = id.unwrap_or_else(|| "window".into());
+                    log.borrow_mut().push(format!("{event_type} {target}"));
+                })
+                .unwrap();
+        }
+        fields[0].focus().unwrap();
+        assert_eq!(taken(&log), ["focus first", "focusin first"]);
+        (document, fields, log)
+    }
+
+    fn taken(log: &Log) -> Vec<String> {
+        log.borrow_mut().split_off(0)
+    }
+
+    #[test]
+    fn a_window_does_not_repeat_the_focus_its_document_came_with() {
+        let (document, _fields, log) = fields();
+        document.enter_window().unwrap();
+        // X11 repeats the state when the window appears.
+        document.set_window_focus(false).unwrap();
+        // `App::run` enters the window twice.
+        document.enter_window().unwrap();
+        assert!(!document.has_focus());
+        assert!(taken(&log).is_empty());
+        document.set_window_focus(true).unwrap();
+        assert_eq!(taken(&log), ["focus window"]);
+        // From here on the window's focus is the element's.
+        document.set_window_focus(false).unwrap();
+        assert_eq!(taken(&log), ["blur first", "focusout first", "blur window"]);
+        document.set_window_focus(true).unwrap();
+        assert_eq!(
+            taken(&log),
+            ["focus window", "focus first", "focusin first"]
+        );
+    }
+
+    #[test]
+    fn an_element_that_heard_focus_hears_blur_before_the_window_is_active() {
+        let (document, [first, second], log) = fields();
+        document.enter_window().unwrap();
+        second.focus().unwrap();
+        assert_eq!(taken(&log), ["blur first", "focusout first"]);
+        // Both heard of no focus since, so the rest is silent.
+        first.focus().unwrap();
+        second.focus().unwrap();
+        first.focus().unwrap();
+        assert!(taken(&log).is_empty());
+        document.set_window_focus(true).unwrap();
+        assert_eq!(
+            taken(&log),
+            ["focus window", "focus first", "focusin first"]
+        );
     }
 }

@@ -38,7 +38,9 @@ import into this repository on 11 November 2026. Each change has a record in
   element gets its `focus` event when the window becomes active. C and Rust
   code that counts on the event inside the call has to wait for it, or read
   the focused element. Headless documents and `TestApp` have the focus from
-  the start.
+  the start. So has a document that Rust code fills before
+  `App::run_document`, directly or with `App::mount`: an element focused
+  there gets its event at once, and no second one from the window.
 - A click on a label focuses and clicks its control, and Enter in a field
   submits its form. An app that did this itself now does it twice.
 - Linux windows are X11 windows only. A Wayland desktop runs them through
