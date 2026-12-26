@@ -10,7 +10,7 @@ changes are in [progress](progress), and
 | --- | --- |
 | Pages and styles | HTML elements with their behavior, an optional browser style sheet (`StylePreset::BROWSER`), and style sheets with the cascade, layers, custom properties, media, container and feature queries, pseudo-elements, transitions and animations. Sheets compile in `stylesheet!` or are read at run time (`StyleSheet::from_css`). |
 | Layout and paint | Block, inline, flex, grid with subgrid, tables, columns, writing modes, positioned boxes and a top layer. Above scale 1 a page is laid out in device pixels ([RFC 0011](alpha/rfcs/0011-device-pixel-layout.md)). |
-| Graphics | Inline SVG with text, SVG files as images, and `<canvas>` with a 2D context, `OffscreenCanvas` and `ImageBitmap`. |
+| Graphics | Inline SVG with text, pictures and HTML (`foreignObject`), animated GIFs, SVG files as images, and `<canvas>` with a 2D context, `OffscreenCanvas` and `ImageBitmap`. |
 | App framework | `view!`, `#[component]`, signals and effects, lists without wrapper elements, error boundaries, typed events, forms, text selection, drag and drop, input methods; several windows with state and icons, menus, file dialogs, clipboard, async tasks and an HTTP client. |
 | Platforms | Linux (X11, Wayland, AT-SPI) and Windows (Win32, DirectWrite text, UI Automation). No macOS yet. |
 | Components | shadcn/ui designs with Radix behavior in `div-components`, from accordion to tooltip; they follow the page's theme through custom properties. |
@@ -47,7 +47,7 @@ stack such an example may use.
 - **Text:** `contenteditable` takes focus but no typing. Text fields and the
   [editor example](../examples/rust/editor) have full editing.
 - **Images:** no WebP, AVIF, BMP or ICO, and no video or audio.
-- **SVG:** `<image>` and `foreignObject` inside an SVG are not drawn.
+- **SVG:** HTML in the SVG files that pictures show is not drawn, and pictures there only from `data:` URLs.
 - **Native controls:** the look of open pickers and lists is Div's own,
   because headless Chrome does not show them. On Wayland they stay inside the
   window.
