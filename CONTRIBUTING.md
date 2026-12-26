@@ -47,7 +47,7 @@ Chromium checkout is not required.
   scene snapshots may cross to the compositor thread.
 
 The generated C header is C11-compatible. Public symbols use the `divui_`
-prefix, opaque types use the `Oui` prefix, and exported functions return
+prefix, types use the `DivUi` prefix, and exported functions return
 `DivUiStatus`. New public structs require `struct_size` and `abi_version`; UTF-8
 inputs are length-delimited.
 

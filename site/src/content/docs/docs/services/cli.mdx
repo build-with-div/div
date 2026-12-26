@@ -30,7 +30,9 @@ div new my-app
 
 Creates `./my-app` from a template. The name must start with a letter and
 use only letters, digits, `-` and `_`; the directory must be empty or not
-exist.
+exist. The package in it, and so the program, gets `_` for each `-`:
+`my-app` becomes `my_app`. Make the app outside a copy of Div's repository,
+because Cargo takes a folder inside it for a part of Div's workspace.
 
 | Option | Effect |
 | --- | --- |
@@ -59,6 +61,9 @@ Builds and runs the app, then watches `src`, `build.rs`, `Cargo.toml` and
 the assets folder. When you save, it rebuilds; if the build succeeds, it
 closes the running app and starts the new one, and if the build fails, the
 old app keeps running.
+
+On Windows, close the app's window before you save: the build cannot replace
+a program that is running, and stops with `LNK1104`.
 
 | Option | Effect |
 | --- | --- |
