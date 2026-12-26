@@ -511,8 +511,8 @@ skia_library = "FreeType"
 [[bundled]]
 name = "HarfBuzz (in Skia)"
 source = "https://github.com/rust-skia/skia.git at 2b5c647f2843dae179b02e10e267403e6e80ce29, third_party/externals/harfbuzz at 31695252eb6ed25096893aec7f848889dad874bc"
-licence = "MIT (its COPYING calls it the Old MIT licence and says that parts under other licences have COPYING files of their own in subdirectories; those files are not reproduced in the notices yet)"
-note = "Built into Skia. div build carries its licence text: crates/div-cli/src/licences/skia/LICENSE-harfbuzz."
+licence = "MIT (its COPYING calls it the Old MIT licence and says that parts under other licences have COPYING files of their own in subdirectories)"
+note = "Built into Skia. Of the subdirectories with a COPYING file of their own, only src/ms-use concerns what Skia's build compiles: it holds Microsoft's data files, under the MIT licence, from which HarfBuzz generates its table for the Universal Shaping Engine; the others are under test/, which Skia's build does not compile (seen on 26 December 2026 by file name and the files' first lines). div build carries both texts: crates/div-cli/src/licences/skia/LICENSE-harfbuzz and LICENSE-harfbuzz-ms-use."
 
 [[bundled]]
 name = "American English hyphenation patterns (hyph-en-us, in div-text)"
@@ -526,7 +526,10 @@ ships = true
 name = "ICU 74.2 (in Skia)"
 source = "https://github.com/rust-skia/skia.git at 2b5c647f2843dae179b02e10e267403e6e80ce29, third_party/externals/icu at 364118a1d9da24bb5b770ac3d762ac144d6da5a4 (https://chromium.googlesource.com/chromium/deps/icu.git)"
 licence = "Unicode-3.0 (ICU's published licence)"
-note = "Built into Skia. ICU's licence text is the file LICENSE of ICU 74.2's release (https://github.com/unicode-org/icu/releases/tag/release-74-2); in Skia's sources it is third_party/externals/icu/LICENSE (25,185 bytes). Without Skia's sources, div build names ICU, this licence and where the text is, in the notices and in a warning. With Skia's sources on the machine, div build reproduces that file in the app's notices, as upstream ships it. Which text Div carries is open."
+note = "Built into Skia. ICU's licence text is the file LICENSE of ICU 74.2's release (https://github.com/unicode-org/icu/releases/tag/release-74-2); in Skia's sources it is third_party/externals/icu/LICENSE (25,185 bytes). Without Skia's sources, div build names ICU, this licence and where the text is, in the notices and in a warning. With Skia's sources on the machine, div build reproduces that file in the app's notices, as upstream ships it. Which text Div carries is open. Skia's build compiles ICU's source/common and source/i18n and its data file common/icudtl.dat, which ICU's LICENSE covers; the only other licence file, scripts/LICENSE (BSD-3-Clause, The Chromium Authors), belongs to build scripts, of which Skia's build runs make_data_assembly.py on some systems to wrap the data file, and which are not in the programs (seen on 26 December 2026 by file name and the first lines of README.chromium and scripts/LICENSE)."
+status = "pending_user_decision"
+ships = true
+skia_library = "ICU"
 
 [[bundled]]
 name = "libjpeg-turbo (in Skia)"
