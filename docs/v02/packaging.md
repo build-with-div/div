@@ -3,7 +3,7 @@
 This page is about the SDK for C and C++ programs. An app written in Rust is
 packed with `div build`, which writes the program and its third-party notices
 to `dist/`; see
-[the CLI page](../../site/src/content/docs/docs/getting-started.md). No SDK has
+[getting started](../../site/src/content/docs/docs/getting-started.md). No SDK has
 been published, and the version number 0.2.0 is the engine's internal one.
 
 ## Linux

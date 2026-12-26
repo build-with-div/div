@@ -353,7 +353,7 @@ The definition did not say what a main scenario is. These are the seven:
 | interactions | A react-resizable-panels group: drag, collapse, keys, nesting | Runs on a development copy | The same record; `item_outline.rs` |
 | editor | CodeMirror's page: line numbers, scrolling, cursor, selection and key commands. Typing is not part of it: `contenteditable` input is planned for alpha.2 | Runs on a development copy | [Record](../progress/2026-12-25-editor-markdown.md); `editing_host_focus.rs`, `line_break_rects.rs`, `padded_line_scroll.rs` |
 | markdown | A README page with the unchanged github-markdown-css | Runs on a development copy | The same record; `anonymous_table_rects.rs`, `number_line_height.rs` |
-| canvas | An Excalidraw-style board, drawn by a port of rough.js on `<canvas>` | Runs on a development copy | [Record](../progress/2026-12-25-samples-canvas-charts.md); `text_selection_oracle.rs` |
+| canvas | An Excalidraw-style board with rough.js's sketched shapes, on `<canvas>` | Runs on a development copy | [Record](../progress/2026-12-25-samples-canvas-charts.md); `text_selection_oracle.rs` |
 | charts | shadcn's bar, line and area charts, animation off | Runs on a development copy. The antialiasing of the axis labels differs from Chromium | The same record; `svg_label_text.rs` |
 | git | The app itself: status, stage, commit, history, branches, remotes. It has no original | Not brought to the current Div yet | [Framework gaps it found](../progress/tracks/framework.md#dogfood-gaps-sample-git) |
 

@@ -6,7 +6,7 @@ yet: `div new --template shadcn` makes a project that uses it from Git.
 
 ```rust
 use div::prelude::*;
-use div_components::{Button, ButtonVariant};
+use div_components::{Button, ButtonProps, ButtonVariant};
 
 #[component]
 fn Save() -> impl IntoView {
