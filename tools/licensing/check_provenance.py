@@ -53,6 +53,15 @@ only names, keywords and the punctuation of declarations (and the crate's
 own Cargo feature names in `cfg` predicates). Listed
 lines are left out of both counts; the rest, in any order and in order, is
 at most 10% each, and the row's `rest` may not be lower than measured.
+`forced` and `names` split the listed share, as the pull requests that
+added the first keep rows define it (#219, #225, #226): `forced` is the share
+of the origin's lines kept on the list that are attribute, `impl` and derive
+lines; `names` is the share kept on the list that are type, variant, field,
+constant, method and function declarations. They add up to the listed share.
+The check reads them but does not measure them. The `approved_by` of a keep
+row records that the owner approved the general rule of 25 December 2026 for
+declarations that other code needs, under which the row is measured; it does
+not say that the owner looked at the file by itself.
 A row with change = "exception" admits one of the files named in
 EXCEPTIONS, and no other, although its rest is over 10%. It states the
 measured shares (`kept`, `kept_in_order`, `listed`, `rest`,
@@ -76,9 +85,11 @@ share was measured in order only) or by a route the ratchet did not see.
 A file that left before this measure existed (ADMITTED_LATER_BEFORE) and is
 over 10% may be admitted later by a keep row, never an exception row, that
 adds `admitted_later`, the date the file left the baseline, with its record
-(the pull request that replaced it) and its reason. The file has an origin
-record at the base and no earlier row, and the keep measure applies as for
-any keep row: the rest beyond its interface list is at most 10%.
+(the pull request that replaced it) and its reason. The file has no earlier
+row, and its origin record, at the base or added in the same change, must be
+the file as it was before the commit that removed its class R line. The keep
+measure applies as for any keep row: the rest beyond its interface list is at
+most 10%.
 
 --root checks another checkout, so CI can run the base branch's copy of
 these rules against a pull request.
@@ -713,7 +724,7 @@ def ratchet(root: Path, base: str, baseline: dict[str, Entry], scanner: Scanner)
     for status, path in zip(fields[0::2], fields[1::2]):
         if not status.startswith("D"):
             changed.append(path)
-    head = read_blobs(root, "HEAD", sorted(set(changed) | frozen | set(old_origins)))
+    head = read_blobs(root, "HEAD", sorted(set(changed) | frozen | set(old_origins) | set(new_origins)))
     based = read_blobs(root, base, sorted(set(changed) | frozen | set(old_origins)))
     additions = {path for path in frozen if path in head and path in based
                  and additions_only(based[path], head[path])}
@@ -721,8 +732,11 @@ def ratchet(root: Path, base: str, baseline: dict[str, Entry], scanner: Scanner)
     # An approved `keep` accepts a class R file's lines kept out of order (a
     # public interface a rewrite must keep) while at most 10% of the lines it
     # had when it entered the baseline stay in their order.
+    admitted_origins: dict[str, list[str]] = {}
+
     def sequence(path: str) -> list[str]:
-        return old_origins.get(path) or (fingerprint_list(based[path]) if path in based else [])
+        return (old_origins.get(path) or admitted_origins.get(path)
+                or (fingerprint_list(based[path]) if path in based else []))
 
     new_rows = collections.Counter(approvals) - collections.Counter(old_approvals)
     # A keep or exception row admits a file once, as it enters: the file must
@@ -742,11 +756,13 @@ def ratchet(root: Path, base: str, baseline: dict[str, Entry], scanner: Scanner)
                           f"is admitted once, and later changes need no row")
             refused_entries.add(path)
         elif path in later_rows:
-            problem = admitted_later_problem(root, base, later_rows[path], old, old_origins,
+            problem = admitted_later_problem(root, base, later_rows[path], old, new_origins,
                                              any(a.path == path for a in old_approvals))
             if problem:
                 errors.append(f"{path}: {problem}")
                 refused_entries.add(path)
+            else:
+                admitted_origins[path] = new_origins[path]
         elif path not in frozen:
             errors.append(f"{path}: a keep or exception row admits a class R entry of the base's baseline, which "
                           f"this file is not; its changes need no row")
@@ -935,12 +951,14 @@ ADMITTED_LATER_BEFORE = "2026-12-26"
 
 
 def admitted_later_problem(root: Path, base: str, row: Approval, old: dict[str, Entry],
-                           old_origins: dict[str, list[str]], has_row: bool) -> str | None:
+                           origins: dict[str, list[str]], has_row: bool) -> str | None:
     """Why a keep row with `admitted_later` cannot admit its file, or None.
 
     The file must have left the baseline before ADMITTED_LATER_BEFORE, on the
-    date the row states, with no row of any kind recorded for it before, and
-    have an origin record at the base. The usual
+    date the row states, with no row of any kind recorded for it before. Its
+    origin record, at the base or added by the same change, must be the
+    fingerprints of the file as it was just before the commit that removed its
+    class R line (what --fingerprint-at records). The usual
     keep measure then applies: its rest beyond its interface list is at most
     10% in any order and in order."""
     path = row.path
@@ -948,12 +966,16 @@ def admitted_later_problem(root: Path, base: str, row: Approval, old: dict[str, 
         return "admitted_later is for a file that has left the baseline; this one is still in it at the base"
     if has_row:
         return "admitted_later is for a file with no earlier row; one is recorded at the base"
-    if not old_origins.get(path):
-        return f"admitted_later needs the file's origin in {ORIGINS} at the base (--fingerprint-at)"
-    found = git(root, "log", "-1", "--format=%cI", "-S", f"R {path}", base, "--", BASELINE_TXT, check=False)
-    stamp = found.stdout.decode().strip() if found.returncode == 0 else ""
+    if not origins.get(path):
+        return f"admitted_later needs the file's origin in {ORIGINS} (--fingerprint-at)"
+    found = git(root, "log", "-1", "--format=%H %cI", "-S", f"R {path}", base, "--", BASELINE_TXT, check=False)
+    removal, _, stamp = (found.stdout.decode().strip() if found.returncode == 0 else "").partition(" ")
     if not stamp:
         return f"admitted_later: no commit before the base removes the file's class R line from {BASELINE_TXT}"
+    before = show(root, f"{removal}^", path)
+    if before is None or fingerprint_list(before) != origins[path]:
+        return (f"its record in {ORIGINS} is not the file as it was before {removal[:12]}, which removed its "
+                f"class R line; record it with --fingerprint-at {removal[:12]}^")
     left = datetime.fromisoformat(stamp).astimezone(timezone.utc).date().isoformat()
     if left >= ADMITTED_LATER_BEFORE:
         return (f"left the baseline on {left}; only files that left before {ADMITTED_LATER_BEFORE} may be admitted "

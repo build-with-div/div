@@ -1148,6 +1148,36 @@ class ProvenanceTests(unittest.TestCase):
         self.commit()
         self.assertIn(f"{self.PATH}: admitted_later is for a file with no earlier row", self.check("--base", base)[1])
 
+    def left_without_origin(self, day):
+        """As left_on, then the origin record is gone at the base (it was never recorded)."""
+        self.left_on(day)
+        removal = subprocess.run(["git", "rev-parse", "HEAD"], cwd=self.root, capture_output=True, text=True,
+                                 check=True).stdout.strip()
+        (self.root / check_provenance.ORIGINS).write_text(check_provenance.ORIGINS_GRAMMAR)
+        return removal, self.commit()
+
+    def test_the_origin_may_come_with_the_row_when_it_is_the_file_before_it_left(self):
+        removal, base = self.left_without_origin("2026-12-25")
+        code, output = self.check("--fingerprint-at", f"{removal}~1", self.PATH)
+        self.assertEqual(code, 0, output)
+        self.admit_later("2026-12-25")
+        self.commit()
+        code, output = self.check("--base", base)
+        self.assertEqual(code, 0, output)
+        self.assertIn(f"{self.PATH}: keeps 23% of its substantive lines in any order", output)
+
+    def test_an_origin_that_is_not_the_file_before_it_left_is_refused(self):
+        removal, base = self.left_without_origin("2026-12-25")
+        rewritten = (self.root / self.PATH).read_bytes()
+        (self.root / check_provenance.ORIGINS).write_text(check_provenance.render_origins(
+            {self.PATH: check_provenance.fingerprint_list(rewritten)}), encoding="utf-8", newline="\n")
+        self.admit_later("2026-12-25")
+        self.commit()
+        code, output = self.check("--base", base)
+        self.assertEqual(code, 1)
+        self.assertIn(f"{self.PATH}: its record in {check_provenance.ORIGINS} is not the file as it was before "
+                      f"{removal[:12]}", output)
+
     def test_a_keep_row_without_admitted_later_still_needs_a_class_r_entry(self):
         base = self.left_on("2026-12-25")
         self.keep_with_list(line.strip() for line in self.DECLARATIONS if line != "}")
