@@ -63,23 +63,24 @@ at("slider").addEventListener("mousedown", e => {
 // The slider that focuses its thumb itself.
 at("script-slider").addEventListener("pointerdown", () => at("script-thumb").focus());
 at("script-slider").addEventListener("mousedown", e => e.preventDefault());
-// The select and the menu: the press opens and focuses the first option, or
-// the menu; the pointer focuses the item it is over; a click on an item and a
+// The select and the menu: the press opens and focuses the chosen option, else
+// the first one, or the menu; the pointer focuses the item it is over; a click on an item and a
 // press outside close it, and focus returns to the trigger.
 let first = "one";
-window.menu = () => { first = "content"; };
+let select = true;
+window.menu = () => { first = "content"; select = false; };
 const open = id => { at("content").hidden = false; at(id).focus(); };
 const close = () => { at("trigger").focus(); at("content").hidden = true; };
 at("trigger").addEventListener("pointerdown", e => {
   if (at("content").hidden) { e.preventDefault(); e.stopPropagation(); open(first); }
 });
 at("trigger").addEventListener("keydown", e => {
-  if (e.key === "Enter") { e.preventDefault(); open("one"); }
+  if (e.key === "Enter") { e.preventDefault(); open(select ? first : "one"); }
 });
 for (const id of ["one", "two"]) {
   at(id).addEventListener("pointermove", () => { if (document.activeElement !== at(id)) at(id).focus(); });
   at(id).addEventListener("pointerleave", () => { if (!at("content").hidden) at("content").focus(); });
-  at(id).addEventListener("click", close);
+  at(id).addEventListener("click", () => { if (select) first = id; close(); });
 }
 at("content").addEventListener("keydown", e => {
   if (e.key === "Escape") { e.preventDefault(); close(); }

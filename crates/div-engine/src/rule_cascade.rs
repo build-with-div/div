@@ -1693,11 +1693,25 @@ impl Engine {
         bits
     }
 
-    /// Record the state bits a slot's style is being resolved with.
+    /// Record the state bits a slot's style is being resolved with. If they
+    /// are new, the next state restyle would find no change here, so what
+    /// else depends on them (`:disabled ~ label`) is queued for it.
     pub(crate) fn note_resolved_selector_state(&mut self, index: u32) {
         if self.rule_set.state_mask != 0 {
             let bits = self.selector_state_bits(self.handle_for_slot(index));
-            self.rule_set.state_cache.insert(index, bits);
+            let old = self.rule_set.state_cache.insert(index, bits);
+            let changed = old.map_or(0, |old| old ^ bits);
+            if changed != 0 {
+                let node = self.slots[index as usize].node;
+                let scope = self.rule_set.index.state_positions(changed).scope();
+                if let (Some(node), Some(scope)) = (node, scope) {
+                    if scope != RestyleScope::Element {
+                        self.rule_set.pending.push((node, scope));
+                        self.selector_restyle_pending = true;
+                        self.dirty.paint = true;
+                    }
+                }
+            }
         }
         if let Some(log) = &mut self.rule_set.restyle_log {
             log.push(index);
@@ -1732,11 +1746,13 @@ impl Engine {
                 stack.extend(self.document.children(node));
             }
         }
-        self.restyle_scoped(candidates)?;
-        self.note_backdrop_changes()?;
+        // The candidates cover what depends on the changes, so resolving them
+        // finds no new state.
         for (index, bits) in current {
             self.rule_set.state_cache.insert(index, bits);
         }
+        self.restyle_scoped(candidates)?;
+        self.note_backdrop_changes()?;
         self.selector_restyle_pending = false;
         Ok(())
     }

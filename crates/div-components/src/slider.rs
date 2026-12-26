@@ -3,9 +3,7 @@
 use div::prelude::*;
 
 use crate::bool_prop::BoolProp;
-use crate::css::{
-    black_shadow, set, set_border, set_color, set_transition, styled, with_opacity,
-};
+use crate::css::{black_shadow, set, set_border, set_color, set_transition, styled, with_opacity};
 use crate::primitives::slider::SliderState;
 use crate::states::{ring_of, theme_name, StateRules, When};
 use crate::theme::look;

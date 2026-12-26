@@ -273,7 +273,9 @@ pub fn ResizableHandle(
             ("right", if horizontal { "-4px" } else { "0px" }),
         ],
     );
-    handle.append_child(&grab).expect("the splitter's pointer area");
+    handle
+        .append_child(&grab)
+        .expect("the splitter's pointer area");
     if with_handle {
         // `z-10 flex h-4 w-3 items-center justify-center rounded-xs border
         // bg-border`.

@@ -6,9 +6,7 @@ use std::rc::Rc;
 use div::prelude::*;
 
 use crate::bool_prop::BoolProp;
-use crate::css::{
-    black_shadow, element, set, set_border, set_color, set_transition, with_opacity,
-};
+use crate::css::{black_shadow, element, set, set_border, set_color, set_transition, with_opacity};
 use crate::icons::{icon_element, Icon};
 use crate::landmark_parts::{mount, name};
 use crate::primitives::collection::sort_in_tree_order;
@@ -299,13 +297,7 @@ pub fn NavigationMenuTrigger(
     *item.trigger.borrow_mut() = Some(trigger.downgrade());
     item.menu.register(&trigger);
     let icon = icon_element(Icon::ChevronDown, 12.0);
-    set(
-        &icon,
-        &[
-            ("margin-left", "4px"),
-            ("pointer-events", "none"),
-        ],
-    );
+    set(&icon, &[("margin-left", "4px"), ("pointer-events", "none")]);
     // `transition duration-300`; only its turn changes.
     set_transition(&icon, "transform");
     set(&icon, &[("transition-duration", "300ms")]);
@@ -342,8 +334,7 @@ pub fn NavigationMenuTrigger(
         if blocked.get_untracked() {
             return;
         }
-        let next =
-            (!toggle.is_open() || toggle.menu.hover_open.get()).then(|| toggle.key.clone());
+        let next = (!toggle.is_open() || toggle.menu.hover_open.get()).then(|| toggle.key.clone());
         toggle.menu.show(next, false);
     });
     let keyboard = item.clone();

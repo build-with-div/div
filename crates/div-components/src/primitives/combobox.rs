@@ -126,7 +126,9 @@ impl ComboboxState {
     pub fn trigger(&self) -> Element {
         let trigger = self.popover.trigger();
         set_attribute(&trigger, "role", "combobox");
-        self.disabled.prop().attributes(&trigger, &[("disabled", "")]);
+        self.disabled
+            .prop()
+            .attributes(&trigger, &[("disabled", "")]);
         let state = self.clone();
         create_effect(move || {
             if state.is_disabled() {

@@ -4,7 +4,7 @@ use div::prelude::*;
 
 use crate::bool_prop::BoolProp;
 use crate::css::{
-    element, set, set_border_color, set_color, set_transition, styled, with_opacity,
+    element, inherit_color, set, set_border_color, set_color, set_transition, styled, with_opacity,
 };
 use crate::icons::{icon_element, Icon};
 use crate::primitives::accordion::{AccordionItemState, AccordionState};
@@ -106,8 +106,8 @@ pub fn AccordionTrigger(
         .set_native_appearance(false)
         .expect("authored button");
     set_transition(&trigger, "all");
+    inherit_color(&trigger);
     StateRules::default()
-        .rule(&[], |r| r.set("color", "inherit"))
         .rule(&[When::Hover], |r| {
             r.set("text-decoration-line", "underline")
         })
@@ -125,13 +125,7 @@ pub fn AccordionTrigger(
     mount(&trigger, children);
     let icon = icon_element(Icon::ChevronDown, 16.0);
     set_color(&icon, "color", theme.muted_foreground);
-    set(
-        &icon,
-        &[
-            ("pointer-events", "none"),
-            ("flex-shrink", "0"),
-        ],
-    );
+    set(&icon, &[("pointer-events", "none"), ("flex-shrink", "0")]);
     // `transition-transform duration-200`.
     set_transition(&icon, "transform");
     set(&icon, &[("transition-duration", "200ms")]);

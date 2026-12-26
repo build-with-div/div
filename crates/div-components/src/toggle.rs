@@ -3,7 +3,7 @@
 use div::prelude::*;
 
 use crate::bool_prop::BoolProp;
-use crate::css::{black_shadow, set, set_transition, styled, with_opacity};
+use crate::css::{black_shadow, inherit_color, set, set_transition, styled, with_opacity};
 use crate::primitives::toggle::{ToggleGroupState, ToggleState};
 use crate::states::{ring, theme_name, StateRules, Target, When};
 use crate::theme::look;
@@ -111,6 +111,7 @@ fn render(
             ("box-sizing", "border-box"),
         ],
     );
+    inherit_color(&button);
     set_transition(&button, "color, box-shadow");
     let shadow = if outline && joined.is_none() {
         vec![black_shadow(0.0, 1.0, 2.0, 0.0, 0.05)]
@@ -147,7 +148,6 @@ fn render(
                 })
                 .set("border-radius", radius)
                 .set("background-color", "transparent")
-                .set("color", "inherit")
                 .border_color(theme.input)
                 .shadow(shadow.clone())
         })
