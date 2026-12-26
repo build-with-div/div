@@ -195,7 +195,9 @@ without a window manager, the focus moves silently and the element gets its
 focus event when the window does; the consumers check both. With a Linux library and
 an available display, run `python3 tools/ffi/verify_native_window.py --protocol
 x11 --backend software`, or `--protocol xwayland` in a Wayland session; X11 also
-supports `--backend opengl`. `--report` writes source and binary identities
+supports `--backend opengl`. `--require-active-window` waits for the system's
+focus and fails if a window does not get it; on Xvfb, run it under
+`tools/platform/x11_window_manager.sh`. `--report` writes source and binary identities
 with both consumers' results. Hosted checks exercise X11 software/Mesa GL
 and XWayland software; release-lab AT-SPI operation, physical GPUs, context
 loss, and packaged application qualification remain separate gates.
