@@ -858,28 +858,198 @@ fn a_fling_ends_as_in_chromium() {
     );
 }
 
-/// How far flings go. Chromium shows a moving finger's place 5 ms ahead
-/// (the gap `touch-prediction`), so it ends that much further; and it rounds
-/// the fling's steps differently, which can be a pixel each way.
+/// Chromium's fast touch updates predict 5 ms ahead of the input. Subtract
+/// that displacement before comparing the page-visible rounded offsets.
+fn without_touch_prediction(speed: f64, chromium: f64) -> i64 {
+    let ahead = if speed < 400.0 { 0.0 } else { speed * 0.005 };
+    (chromium - ahead).round() as i64
+}
+
 #[test]
 fn a_fling_goes_as_far_as_in_chromium() {
     let curves: Value = serde_json::from_str(fixture!("curves")).unwrap();
     let group: Value = serde_json::from_str(fixture!("smooth")).unwrap();
-    for fling in curves["flung"].as_array().unwrap() {
+    let mut differences = Vec::new();
+    for (run, fling) in curves["flung"].as_array().unwrap().iter().enumerate() {
         let speed = number(&fling["speed"]);
         let page = Page::new(&group, "1", false);
         page.act(&serde_json::json!(["style", "smooth", "height", "260px"]));
         page.act(&serde_json::json!(["flick", 120, 260, 0, -speed]));
         page.wait(2600.0);
-        let end = page.element("smooth").scroll_top().unwrap();
+        let end = page.element("smooth").scroll_top().unwrap().round() as i64;
         let samples = fling["samples"].as_array().unwrap();
         let chromium = number(&samples[samples.len() - 1][2]);
-        let ahead = if speed < 400.0 { 0.0 } else { speed * 0.005 };
-        assert!(
-            (chromium - ahead - end).abs() <= 1.5,
-            "at {speed} px/s: {end}, in Chromium {chromium}"
+        let corrected = without_touch_prediction(speed, chromium);
+        println!(
+            "{run}: {speed} px/s: Div {end}, Chromium {chromium} (without prediction {corrected})"
         );
+        if end != corrected {
+            differences.push((run, speed as i64, end, chromium as i64, corrected));
+        }
     }
+    // (record index, speed, Div, recorded Chrome, Chrome minus prediction).
+    assert_eq!(
+        differences,
+        [
+            (3, 400, 39, 40, 38),
+            (5, 700, 119, 123, 120),
+            (21, 400, 39, 40, 38),
+            (23, 700, 119, 123, 120),
+            (24, 1000, 234, 238, 233),
+        ]
+    );
+}
+
+#[test]
+fn fast_flings_are_limited_by_the_layout_viewport_not_the_scrollport() {
+    let curves: Value = serde_json::from_str(fixture!("curves")).unwrap();
+    let mut differences = Vec::new();
+    for (run, fling) in curves["fling_limits"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .enumerate()
+    {
+        let (target, height, port, speed) = (
+            text(&fling["target"]),
+            number(&fling["viewport"]),
+            number(&fling["scrollport"]),
+            number(&fling["speed"]),
+        );
+        let mut nodes = vec![serde_json::json!([
+            "spacer",
+            target,
+            "div",
+            "position:absolute;left:0;top:0;width:300px;height:14000px",
+            {},
+            null
+        ])];
+        if target == "inner" {
+            nodes.insert(0, serde_json::json!([
+                "inner", "body", "div", format!("position:absolute;left:0;top:0;width:300px;height:{port}px;overflow:auto;scrollbar-width:none"),
+                {}, null
+            ]));
+        }
+        let page = Page::new(
+            &serde_json::json!({
+                "page": nodes, "events": [], "viewports": { "1": [800, height, 1] }
+            }),
+            "1",
+            false,
+        );
+        page.act(&serde_json::json!(["flick", 120, 140, 0, -speed]));
+        page.wait(2600.0);
+        let scroller = if target == "body" {
+            page.document.document_element()
+        } else {
+            page.element(target).clone()
+        };
+        let end = scroller.scroll_top().unwrap().round() as i64;
+        let chromium = number(&fling["end"]);
+        let corrected = without_touch_prediction(speed, chromium);
+        println!(
+            "{run}: {target} in {height} px, {speed} px/s: Div {end}, Chromium {chromium} (without prediction {corrected})"
+        );
+        if end != corrected {
+            differences.push((
+                run,
+                target,
+                height as i64,
+                speed as i64,
+                end,
+                chromium as i64,
+                corrected,
+            ));
+        }
+    }
+    // (record index, scroller, viewport, speed, Div, Chrome, Chrome minus prediction).
+    assert_eq!(
+        differences,
+        [
+            (4, "inner", 180, 5000, 825, 849, 824),
+            (5, "inner", 180, 6000, 885, 914, 884),
+            (12, "body", 1500, 3000, 1866, 1880, 1865),
+            (24, "body", 3000, 5000, 5010, 5034, 5009),
+            (25, "body", 3000, 6000, 7150, 7179, 7149),
+            (26, "body", 3000, 6500, 8361, 8392, 8360),
+            (27, "body", 3000, 7000, 9405, 9439, 9404),
+            (28, "body", 3000, 8000, 9465, 9504, 9464),
+            (29, "body", 3000, 10000, 9585, 9634, 9584),
+            (31, "inner", 3000, 6000, 7150, 7178, 7148),
+            (32, "inner", 3000, 6500, 8361, 8392, 8360),
+            (40, "inner", 180, 5000, 825, 849, 824),
+            (41, "inner", 180, 6000, 885, 914, 884),
+            (48, "body", 1500, 3000, 1866, 1880, 1865),
+            (60, "body", 3000, 5000, 5010, 5034, 5009),
+            (61, "body", 3000, 6000, 7150, 7178, 7148),
+            (62, "body", 3000, 6500, 8361, 8392, 8360),
+            (63, "body", 3000, 7000, 9405, 9439, 9404),
+            (65, "body", 3000, 10000, 9585, 9634, 9584),
+            (67, "inner", 3000, 6000, 7150, 7179, 7149),
+            (68, "inner", 3000, 6500, 8361, 8392, 8360),
+        ]
+    );
+}
+
+#[test]
+fn touch_rails_and_fling_history_have_the_recorded_boundaries() {
+    let curves: Value = serde_json::from_str(fixture!("curves")).unwrap();
+    let rails: Value = serde_json::from_str(fixture!("rails")).unwrap();
+    let smooth: Value = serde_json::from_str(fixture!("smooth")).unwrap();
+    let mut differences = Vec::new();
+    for (run, probe) in curves["touch_calibration"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .enumerate()
+    {
+        let name = text(&probe["name"]);
+        let rail = name.starts_with("rail_");
+        let page = Page::new(if rail { &rails } else { &smooth }, "1", false);
+        let (target, chromium) = if let Some(actions) = probe["actions"].as_array() {
+            for action in actions {
+                page.act(action);
+            }
+            let end = &probe["end"];
+            (text(&probe["scroller"]), (number(&end[0]), number(&end[1])))
+        } else {
+            page.act(&serde_json::json!(["style", "smooth", "height", "260px"]));
+            for (index, movement) in probe["moves"].as_array().unwrap().iter().enumerate() {
+                page.touch(
+                    if index == 0 { "start" } else { "move" },
+                    &[(1, 120.0, number(&movement[1]) as f32)],
+                    number(&movement[0]),
+                );
+            }
+            page.touch("end", &[], 10.0);
+            page.wait(1800.0);
+            ("smooth", (0.0, number(&probe["end"])))
+        };
+        let element = page.element(target);
+        let end = (
+            element.scroll_left().unwrap().round() as i64,
+            element.scroll_top().unwrap().round() as i64,
+        );
+        let corrected = if rail {
+            chromium.1 as i64
+        } else {
+            without_touch_prediction(2000.0, chromium.1)
+        };
+        if end != (chromium.0 as i64, corrected) {
+            differences.push((
+                run,
+                name,
+                end,
+                (chromium.0 as i64, chromium.1 as i64),
+                corrected,
+            ));
+        }
+    }
+    // CDP releases at the 80 ms boundary in this case; the two runs differ.
+    assert_eq!(
+        differences,
+        [(32, "fling_hold_80", (0, 105), (0, 871), 861)]
+    );
 }
 
 /// Every offset that Chromium showed at an animation frame. Its frames were

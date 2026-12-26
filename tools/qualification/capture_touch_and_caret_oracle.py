@@ -930,16 +930,118 @@ def curves(browser, runs):
         {name: changes(samples) for name, samples in run.items()} for run in nested]}
 
 
+
+def fling_limits(browser):
+    """The same fast swipe in a page and in a short inner scroller.
+
+    CDP sets the layout viewport independently of the window size. A fixed
+    inner scrollport and plenty of overflow separate the two possible caps
+    from clamping at the content end. Keep only the settled readings.
+    """
+    results = []
+    for height in (180, 457, 1500, 3000):
+        for target in ('body', 'inner'):
+            speeds = {
+                1500: (3000, 4100, 4500, 4600, 5000, 6000),
+                3000: (5000, 6000, 6500, 7000, 8000, 10000),
+            }.get(height, (3000, 5000, 6000))
+            for speed in speeds:
+                page = [box('spacer', target, 0, 0, 300, 14000)]
+                if target == 'inner':
+                    page.insert(0, box('inner', 'body', 0, 0, 300, 160, HIDE + 'overflow:auto'))
+                browser.open(page, [], True)
+                try:
+                    browser.call('Emulation.setDeviceMetricsOverride', {
+                        'width': 800, 'height': height, 'deviceScaleFactor': 1, 'mobile': False,
+                    })
+                    browser.evaluate(FRAMES)
+                    viewport, port = browser.evaluate(
+                        f"[innerHeight, {'innerHeight' if target == 'body' else 'nodes.inner.clientHeight'}]"
+                    )
+                    assert viewport == height
+                    read = 'scrollY' if target == 'body' else 'nodes.inner.scrollTop'
+                    browser.flick(120, 140, 0, -speed)
+                    time.sleep(2.4)
+                    end = browser.evaluate(read)
+                    assert 0 < end < 14000 - port
+                    results.append({'target': target, 'viewport': viewport, 'scrollport': port,
+                                    'speed': speed, 'end': end})
+                finally:
+                    browser.shut()
+    return results
+
+def touch_calibration(browser):
+    """Boundary inputs for deciding when a touch pans, leaves a rail or flings."""
+    cases = {}
+    for side in (29.99, 30, 30.01):
+        cases[f'rail_side_{side}'] = (TOUCH_PAGE, pan(140, 140, [(-side, -60), (-side - 3, -61)]))
+    for ahead in (24.99, 25, 25.01):
+        cases[f'rail_ratio_{ahead}'] = (TOUCH_PAGE, pan(140, 140, [(-20, -ahead), (-23, -ahead - 1)]))
+    for side in (46.86, 46.874, 46.875, 46.876, 46.89):
+        cases[f'rail_release_{side}'] = (TOUCH_PAGE, pan(140, 140, [(0, -40), (-side, -40), (-side - 3, -40)]))
+    for hold in (79, 80, 81, 110):
+        cases[f'fling_hold_{hold}'] = (SMOOTH_PAGE, [['style', 'smooth', 'height', '260px'],
+            ['flick', 120, 260, 0, -2000, hold], ['wait', 1200]])
+    out = []
+    for name, (page, actions) in cases.items():
+        _, taken = run(browser, page, actions, [], True)
+        scroller = 'smooth' if name.startswith('fling') else 'inner'
+        out.append({'name': name, 'scroller': scroller, 'actions': actions,
+                    'end': taken[-1]['offsets'][scroller]})
+    for age in (95, 99, 100, 101, 105):
+        browser.open(SMOOTH_PAGE, [], True)
+        try:
+            browser.evaluate("nodes.smooth.style.height = '260px'; 0")
+            moves = [(0, 260), (20, 230), (age - 90, 220)] + [(10, y) for y in range(200, 39, -20)]
+            browser.clock = time.time() + 0.02
+            for index, (delay, y) in enumerate(moves):
+                time.sleep(max(0.0, browser.clock + delay / 1000 - time.time()))
+                browser.touch('move' if index else 'start', 120, y, after=delay / 1000)
+            time.sleep(max(0.0, browser.clock + 0.01 - time.time()))
+            browser.touch('end', after=0.01)
+            time.sleep(1.5)
+            out.append({'name': f'speed_sample_age_{age}', 'moves': moves,
+                        'end': browser.evaluate('nodes.smooth.scrollTop')})
+        finally:
+            browser.shut()
+    return out
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--chrome", required=True)
     parser.add_argument("--group", action="append", choices=[*GROUPS, "curves"])
+    extension = parser.add_mutually_exclusive_group()
+    extension.add_argument("--extend-curves", action="store_true",
+                           help="append fling endpoints without resampling the existing curves")
+    extension.add_argument("--calibrate-touch", action="store_true",
+                           help="append touch boundary cases without resampling the existing curves")
     parser.add_argument("--scenario", help="print one scenario instead of writing the group")
     parser.add_argument("--output", type=Path, default=OUTPUT)
     args = parser.parse_args()
     digest = hashlib.sha256(Path(args.chrome).read_bytes()).hexdigest()
     args.output.mkdir(parents=True, exist_ok=True)
     head = {"chromium": VERSION, "platform": "linux", "input": "cdp", "chrome_sha256": digest}
+    if args.extend_curves or args.calibrate_touch:
+        field, capture = ("fling_limits", fling_limits) if args.extend_curves else (
+            "touch_calibration", touch_calibration)
+        path = args.output / "curves.json"
+        original = path.read_text(encoding="utf-8")
+        old = json.loads(original)
+        if old["chrome_sha256"] != digest or field in old:
+            raise SystemExit("expected original curves from the same Chrome binary")
+        browser = Browser(args.chrome, 1)
+        try:
+            runs = [capture(browser) for _ in range(2)]
+        finally:
+            browser.close()
+        # Like the existing curves, keep both runs: release can land on a
+        # different animation frame, even when the CDP timestamps agree.
+        with path.open("w", encoding="utf-8", newline="\n") as out:
+            out.write(original.rstrip()[:-1].rstrip() + f',\n"{field}": '
+                      + compact([result for run in runs for result in run]) + "\n}\n")
+        print(path, path.stat().st_size)
+        return
     for group in args.group or [*GROUPS, "curves"]:
         scales = [1] if group in ("curves", "removal", "hover", "smooth", "rails", "flings") else [1, 1.25]
         record = dict(head)

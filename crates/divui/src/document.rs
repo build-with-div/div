@@ -2276,6 +2276,9 @@ impl Document {
         if modifiers == Modifiers::SHIFT && older(false) {
             return self.copy_selection(true).map(|_| KeyDefault::Handled);
         }
+        if self.editing_host_key(key_code, key, modifiers)? {
+            return Ok(KeyDefault::Handled);
+        }
         if self.date_field_key(target, key_code, key, modifiers)? {
             return Ok(KeyDefault::Handled);
         }
