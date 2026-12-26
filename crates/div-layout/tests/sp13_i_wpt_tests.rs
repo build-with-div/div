@@ -10,7 +10,7 @@
 //   5. Baseline propagation
 //   6. Inline fragmentation (orphans/widows)
 //   7. Intrinsic block-size from inline content
-//   8. ::first-line / ::first-letter pseudo-elements
+//   8. ::first-letter pseudo-element
 //   9. Score-based line breaking (text-wrap: balance/pretty)
 //  10. initial-letter (drop caps, raised caps)
 
@@ -22,10 +22,6 @@ use div_layout::inline::algorithm::{
     apply_inline_fragmentation, inline_layout, resume_inline_from_break_token,
 };
 use div_layout::inline::first_letter::extract_first_letter;
-use div_layout::inline::first_line::{
-    apply_first_line_overrides, build_first_line_style, effective_first_line_style,
-    resolve_first_line_style, FirstLineOverrides, FirstLineProperty,
-};
 use div_layout::inline::initial_letter::{
     available_width_with_exclusion, compute_exclusion_rect, compute_initial_letter_layout,
     create_initial_letter_style, line_in_exclusion_zone, validate_initial_letter,
@@ -37,8 +33,8 @@ use div_layout::inline::score_line_breaker::{
 use div_layout::intrinsic_sizing::compute_intrinsic_block_sizes;
 use div_layout::{ConstraintSpace, Fragment, FragmentKind};
 use div_style::{
-    BorderStyle, BoxDecorationBreak, Color, ComputedStyle, Direction, Display, Float,
-    InitialLetter, LineHeight, Position, TextDecorationLine, TextWrap,
+    BorderStyle, BoxDecorationBreak, ComputedStyle, Direction, Display, Float, InitialLetter,
+    Position, TextWrap,
 };
 
 // ── Helpers ─────────────────────────────────────────────────────────────
@@ -1628,84 +1624,8 @@ fn wpt_intrinsic_border_only_no_text() {
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
-// 8. FIRST-LINE / FIRST-LETTER
+// 8. FIRST-LETTER
 // ═══════════════════════════════════════════════════════════════════════════
-
-#[test]
-fn wpt_first_line_font_size_override() {
-    let base = ComputedStyle::initial();
-    let overrides = FirstLineOverrides {
-        font_size: Some(32.0),
-        ..Default::default()
-    };
-    let merged = apply_first_line_overrides(&base, &overrides);
-    assert_eq!(merged.font_size, 32.0);
-    assert_eq!(merged.letter_spacing, 0.0); // unchanged
-}
-
-#[test]
-fn wpt_first_line_color_override() {
-    let base = ComputedStyle::initial();
-    let overrides = FirstLineOverrides {
-        color: Some(Color::from_rgba8(0, 128, 0, 255)),
-        ..Default::default()
-    };
-    let merged = apply_first_line_overrides(&base, &overrides);
-    assert_eq!(merged.color, Color::from_rgba8(0, 128, 0, 255));
-}
-
-#[test]
-fn wpt_first_line_underline_override() {
-    let base = ComputedStyle::initial();
-    let overrides = FirstLineOverrides {
-        text_decoration_line: Some(TextDecorationLine::UNDERLINE),
-        ..Default::default()
-    };
-    let merged = apply_first_line_overrides(&base, &overrides);
-    assert!(merged.text_decoration_line.has_underline());
-}
-
-#[test]
-fn wpt_first_line_absent_returns_base() {
-    let style = ComputedStyle::initial();
-    let eff = effective_first_line_style(&style);
-    assert_eq!(eff.font_size, 16.0);
-}
-
-#[test]
-fn wpt_first_line_resolve_none_when_absent() {
-    let style = ComputedStyle::initial();
-    assert!(resolve_first_line_style(&style).is_none());
-}
-
-#[test]
-fn wpt_first_line_resolve_some_when_set() {
-    let mut style = ComputedStyle::initial();
-    let mut fls = ComputedStyle::initial();
-    fls.update_derived(|computed| computed.font_size = 48.0);
-    style.update_derived(|computed| computed.first_line_style = Some(Box::new(fls)));
-    let resolved = resolve_first_line_style(&style).unwrap();
-    assert_eq!(resolved.font_size, 48.0);
-}
-
-#[test]
-fn wpt_first_line_build_preserves_base_fields() {
-    let parent = ComputedStyle::initial();
-    let overrides = FirstLineOverrides {
-        font_size: Some(28.0),
-        ..Default::default()
-    };
-    let built = build_first_line_style(&parent, &overrides);
-    assert_eq!(built.font_size, 28.0);
-    assert_eq!(built.line_height, parent.line_height);
-}
-
-#[test]
-fn wpt_first_line_property_count() {
-    assert_eq!(FirstLineProperty::ALL.len(), 10);
-    assert!(FirstLineProperty::ALL.contains(&FirstLineProperty::FontSize));
-    assert!(FirstLineProperty::ALL.contains(&FirstLineProperty::Color));
-}
 
 #[test]
 fn wpt_first_letter_simple() {
