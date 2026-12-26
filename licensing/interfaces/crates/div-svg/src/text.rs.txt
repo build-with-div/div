@@ -1,0 +1,30 @@
+pub fn parse_length_list(text: &str) -> Vec<Length> {
+pub fn parse_number_list(text: &str) -> Vec<f32> {
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum TextAnchor {
+impl TextAnchor {
+pub fn parse(text: &str) -> Option<Self> {
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Baseline {
+impl Baseline {
+pub fn parse(text: &str) -> Option<Self> {
+pub fn parse_alignment(text: &str) -> Option<Self> {
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub enum BaselineShift {
+impl BaselineShift {
+pub fn parse(text: &str) -> Option<Self> {
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum WhiteSpace {
+#[derive(Clone, Debug, PartialEq)]
+pub struct TextFont {
+impl TextFont {
+#[derive(Clone, Debug, PartialEq)]
+pub struct TextStyle {
+#[derive(Clone, Debug, PartialEq)]
+pub struct TextSpan {
+#[derive(Clone, Debug, PartialEq)]
+pub enum TextChild {
+Span(TextSpan),
+pub struct TextLayout {
+impl TextLayout {
+pub fn paint(canvas: &Canvas, layout: &TextLayout, style: &dyn Fn(usize) -> SvgPaintStyle) {
