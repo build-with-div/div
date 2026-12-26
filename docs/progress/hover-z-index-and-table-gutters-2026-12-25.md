@@ -1,0 +1,7 @@
+# Hover after a `z-index` change; the scroll range of a table with a gutter
+
+- **Hover:** the schema of 25 December calls a change of `z-index` a paint; before it was a compositing change. A resting mouse looked again only after a layout, a scroll, a compositing change or a new `clip-path`, so it no longer followed `z-index`. `ink_changes.rs` names the painted properties hover follows (`hover_follows`), and typed properties, blocks, rules and custom properties all ask it. `clip-path` through a custom property is new there.
+- **Old against new:** 110 rows of the schema have another class. 105 are stronger. `object-fit` and `object-position` are paint instead of intrinsic size (only the painter reads them), and `cursor` and `pointer-events` are paint instead of accessibility, which a paint includes. `z-index` was the only one whose old class something relied on. Position, the box properties, clips, `transform`, `opacity` and `visibility` keep what hover needs.
+- **Tests:** `crates/div-engine/tests/hover_follows_style.rs` checks nine recorded changes in three ways each, `touch_and_caret_oracle.rs` replays them.
+- **Table gutter:** `gutters_table_sections` in `c-example-geometry-v1` records the table of `accessibility_scroll_ownership.rs` (row group, row and cell with sizes) on Linux and Windows at six scales: with hidden overflow and a stable gutter it scrolls on neither axis. That test still expected 15 px.
+- **Not recorded:** whether hover follows a new stacking context (`isolation`, `mix-blend-mode`) that changes the order.

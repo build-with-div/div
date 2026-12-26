@@ -188,13 +188,22 @@ fn normalized_table_and_replaced_boxes_do_not_advertise_authored_overflow() {
             assert_eq!((node.scroll_x(), node.scroll_y()), (None, None));
         }
         set(&mut e, table, StyleProperty::Overflow, Overflow::Hidden);
-        e.scroll_to(table, 1000.0, 0.0).unwrap();
-        let hidden = snapshot(&mut e, table);
-        directions(&hidden, false);
-        assert_eq!(
-            (hidden.scroll_x(), hidden.scroll_x_max()),
-            (Some(15.0), Some(15.0))
-        );
+        // The gutter takes 15px from the client width, and pinned Chromium 147
+        // still scrolls this table on neither axis: `gutters_table_sections`
+        // in `tests/fidelity/fixtures/c-example-geometry-v1`.
+        for (x, y) in [(1000.0, 0.0), (0.0, 1000.0), (1000.0, 1000.0)] {
+            e.scroll_to(table, x, y).unwrap();
+            let hidden = snapshot(&mut e, table);
+            directions(&hidden, false);
+            assert_eq!(
+                (hidden.scroll_x(), hidden.scroll_x_max()),
+                (Some(0.0), Some(0.0))
+            );
+            assert_eq!(
+                (hidden.scroll_y(), hidden.scroll_y_max()),
+                (Some(0.0), Some(0.0))
+            );
+        }
         // Structural table sections and rows do not own a scrollport.
         for part in [group, row] {
             set(&mut e, part, StyleProperty::Overflow, Overflow::Scroll);
