@@ -13,7 +13,7 @@ use div_dom::{ElementTag, FormControlRole};
 use div_engine::{
     AccessibilityAction, AccessibilityTreeUpdate, AnimationEvent, AnimationEventKind, AnimationId,
     AnimationState, ControlAdjustment, EditCommand, Engine, EngineOptions,
-    EventPhase as EngineEventPhase, FocusOrigin, NodeHandle, PointerEventKind, PressFocus,
+    EventPhase as EngineEventPhase, FocusAfterPress, FocusOrigin, NodeHandle, PointerEventKind,
     RasterConfiguration, ScrollAnimationId, ScrollButtonDirection, ScrollGranularity,
     TextDirection, TextUnit, ViewportMetrics,
 };
@@ -2991,12 +2991,11 @@ impl Document {
     /// not cancelled: the nearest element a click can focus, else none,
     /// unless the press hit a scrollbar (Blink's `HandleMouseFocus`).
     pub(crate) fn press_focus(&self, target: NodeHandle, x: f32, y: f32) -> Result<(), Error> {
-        match self.with_engine_mut(|engine| engine.press_focus(target, x, y)) {
-            Ok(PressFocus::Focus(next)) => self.focus_from(next, FocusOrigin::Pointer),
-            Ok(PressFocus::Clear) => self.change_focus(None, FocusOrigin::Pointer),
-            Ok(PressFocus::Keep) | Err(Error::Engine(div_engine::EngineError::StaleHandle)) => {
-                Ok(())
-            }
+        match self.with_engine_mut(|engine| engine.focus_after_press(target, x, y)) {
+            Ok(FocusAfterPress::On(next)) => self.focus_from(next, FocusOrigin::Pointer),
+            Ok(FocusAfterPress::Nowhere) => self.change_focus(None, FocusOrigin::Pointer),
+            Ok(FocusAfterPress::Unchanged)
+            | Err(Error::Engine(div_engine::EngineError::StaleHandle)) => Ok(()),
             Err(error) => Err(error),
         }
     }
@@ -3006,7 +3005,7 @@ impl Document {
         if self.with_engine(|engine| {
             engine
                 .is_scroll_button(target)
-                .map(|button| button || !engine.has_focus_semantics(target))
+                .map(|button| button || !engine.qualifies_for_focus(target))
         })?? {
             self.with_engine_mut(|engine| engine.update().map(|_| ()))?;
         }
