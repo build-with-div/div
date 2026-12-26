@@ -36,7 +36,8 @@ second one disappear; an `inline-flex` box with a `<br>` directly inside it igno
 
 - A one-time check, not in the repository: about 6,000 generated runs of text (`<br>`, spaces, empty nodes, five
   `white-space` values, rows and columns, `inline-flex`, min- and max-content widths) were laid out directly in a flex
-  container and inside a block element. All had the same text rectangles; before the repair 2,372 differed. Of 3,000
+  container and inside a block element, none starting with `<br>` (see below). All had the same text rectangles; before
+  the repair 2,372 differed. Of 3,000
   generated items with a minimum height, two were wrong (see below); before, 1,308 were.
 
 No new Chrome recording was made, and no pixel comparison was run.
