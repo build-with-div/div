@@ -588,6 +588,33 @@ impl Engine {
         handle: NodeHandle,
         start: bool,
     ) -> Result<Option<(f32, f32, f32, f32)>, EngineError> {
+        let css = |value: f32| self.css_px(f64::from(value)) as f32;
+        let scale = css(1.0);
+        Ok(self
+            .text_offset_world_rect(handle, start)?
+            .map(|rect| {
+                (
+                    rect.x * scale,
+                    rect.y * scale,
+                    rect.width * scale,
+                    rect.height * scale,
+                )
+            }))
+    }
+
+    /// The caret's box in the viewport, in device pixels.
+    pub(crate) fn caret_world_rect(
+        &mut self,
+        handle: NodeHandle,
+    ) -> Result<Option<div_compositor::SceneRect>, EngineError> {
+        self.text_offset_world_rect(handle, false)
+    }
+
+    fn text_offset_world_rect(
+        &mut self,
+        handle: NodeHandle,
+        start: bool,
+    ) -> Result<Option<div_compositor::SceneRect>, EngineError> {
         let Some(editor) = self.text_editor(handle)? else {
             return Ok(None);
         };
@@ -610,13 +637,12 @@ impl Engine {
         let top = editor.origin.1 + rect.y - data.scroll_top;
         let (x, y) = world.project_point(left, top);
         let (right, bottom) = world.project_point(left + rect.width, top + rect.height);
-        let css = |value: f32| self.css_px(f64::from(value)) as f32;
-        Ok(Some((
-            css(x.min(right)),
-            css(y.min(bottom)),
-            css((right - x).abs()),
-            css((bottom - y).abs()),
-        )))
+        Ok(Some(div_compositor::SceneRect {
+            x: x.min(right),
+            y: y.min(bottom),
+            width: (right - x).abs(),
+            height: (bottom - y).abs(),
+        }))
     }
 
     /// Scroll the control as little as it takes to show the caret.

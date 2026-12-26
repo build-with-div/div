@@ -466,6 +466,20 @@ impl TestApp {
         self.run_ready_tasks();
     }
 
+    /// Pan with [`FIRST_TOUCH`]: as [`touch_drag`](Self::touch_drag), but one
+    /// step every 10 milliseconds of the event clock, so a quick one flings
+    /// ([`advance_frame`](Self::advance_frame) shows it run out).
+    pub fn swipe(&mut self, from: Point, to: Point, steps: usize) {
+        self.send(touch(FIRST_TOUCH, PointerInputKind::Down, from).at_time(0.0));
+        let mut time = 0.0;
+        for at in path(from, to, steps) {
+            time += 10.0;
+            self.send(touch(FIRST_TOUCH, PointerInputKind::Move, at).at_time(time));
+        }
+        self.send(touch(FIRST_TOUCH, PointerInputKind::Up, to).at_time(time + 10.0));
+        self.run_ready_tasks();
+    }
+
     fn send(&self, input: PointerInput) {
         self.document()
             .clone()
@@ -680,7 +694,8 @@ fn mouse(kind: PointerInputKind, at: Point) -> PointerInput {
 }
 
 fn touch(id: PointerId, kind: PointerInputKind, at: Point) -> PointerInput {
-    PointerInput::touch(id, kind, at.x as f32, at.y as f32)
+    // All at one time: a touch without a speed of its own doesn't fling.
+    PointerInput::touch(id, kind, at.x as f32, at.y as f32).at_time(0.0)
 }
 
 /// The points of `steps` equal steps from `from` to `to`, ending at `to`.

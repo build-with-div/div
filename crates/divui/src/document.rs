@@ -38,6 +38,8 @@ mod label_activation;
 mod listener_tests;
 #[path = "pointer_dispatch.rs"]
 mod pointer_dispatch;
+#[path = "touch_pan.rs"]
+mod touch_pan;
 #[cfg(test)]
 #[path = "raw_event_tests.rs"]
 mod raw_event_tests;
@@ -1758,6 +1760,7 @@ impl Document {
     /// ([`request_animation_frame`](Self::request_animation_frame)), then
     /// style and layout, repeated with the resize observations
     /// ([`ResizeObserver`](crate::ResizeObserver)) while they change sizes,
+    /// then the hover of a resting mouse where the content moved under it,
     /// and last the focus fixup: a focused element that can no longer take
     /// focus, because it stopped being rendered or became hidden, disabled
     /// or inert, is blurred, with `blur` and `focusout` and no related
@@ -1776,6 +1779,9 @@ impl Document {
         self.run_animation_frame_callbacks(time_ms);
         self.update_all()?;
         self.broadcast_resize_observations()?;
+        if self.refresh_hover()? {
+            self.update_all()?;
+        }
         self.with_engine_mut(|engine| {
             engine.set_between_frames(true);
             Ok(())
@@ -2753,6 +2759,20 @@ impl Document {
         for node in nodes {
             self.validate_document_root_move(*node)?;
         }
+        for node in nodes {
+            if self.target_is_live(*node)? {
+                // `blur` and `focusout` come while it is still in the document.
+                self.blur_subtree_before_move(*node)?;
+            }
+        }
+        // Their listeners can have removed some themselves.
+        let mut live = Vec::with_capacity(nodes.len());
+        for node in nodes {
+            if self.target_is_live(*node)? {
+                live.push(*node);
+            }
+        }
+        let nodes = &live[..];
         let mut handles = Vec::new();
         for node in nodes {
             self.popup_owner_leaves(*node)?;

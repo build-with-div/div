@@ -1,6 +1,8 @@
 //! Native reveal operations over the retained fragment geometry.
 
-use crate::{Engine, EngineError, NodeHandle, ScrollAnimationId, WorldTransform};
+use crate::{
+    Engine, EngineError, NodeHandle, ScrollAnimationId, ScrollToBehavior, WorldTransform,
+};
 use div_compositor::SceneRect;
 use div_dom::NodeId;
 use div_geometry::PhysicalOffset;
@@ -945,8 +947,51 @@ impl Engine {
         target: NodeHandle,
         options: ScrollIntoViewOptions,
     ) -> Result<(), EngineError> {
+        self.scroll_into_view_with(target, options, ScrollToBehavior::Auto)
+    }
+
+    /// [`Self::scroll_into_view`], animated or not: by default each scroller
+    /// moves as its own `scroll-behavior` says.
+    pub fn scroll_into_view_with(
+        &mut self,
+        target: NodeHandle,
+        options: ScrollIntoViewOptions,
+        behavior: ScrollToBehavior,
+    ) -> Result<(), EngineError> {
         for (ancestor, x, y) in self.scroll_into_view_plan(target, options)? {
-            self.scroll_to_resolved(ancestor, x as f32, y as f32)?;
+            self.scroll_for_reveal(ancestor, x, y, behavior)?;
+        }
+        Ok(())
+    }
+
+    /// Scroll the scrollers around a text control as little as it takes to
+    /// show its caret, which [`Self::reveal_caret`] brought into the control's
+    /// own view.
+    pub fn reveal_caret_in_page(&mut self, control: NodeHandle) -> Result<(), EngineError> {
+        self.reveal_caret(control)?;
+        let node = self.resolve(control)?;
+        self.update()?;
+        let Some(caret) = self.caret_world_rect(control)? else {
+            return Ok(());
+        };
+        // Chromium looks for a caret one device pixel wide at a whole pixel.
+        let top = caret.y.round();
+        let exposed = SceneRect {
+            x: caret.x.floor(),
+            y: top,
+            width: 1.0,
+            height: (caret.y + caret.height).round() - top,
+        };
+        let nearest = [(ScrollAlignment::Nearest, false); 2];
+        let plan = self.reveal_plan(
+            node,
+            exposed,
+            [0.0; 4],
+            nearest,
+            ScrollIntoViewContainer::All,
+        )?;
+        for (ancestor, x, y) in plan {
+            self.scroll_for_reveal(ancestor, x, y, ScrollToBehavior::Auto)?;
         }
         Ok(())
     }
@@ -1074,7 +1119,7 @@ impl Engine {
             return Ok(Vec::new());
         }
         self.update()?;
-        let Some(mut exposed) = self.node_bounds(target_node) else {
+        let Some(exposed) = self.node_bounds(target_node) else {
             return Ok(Vec::new());
         };
         // Blink resolves logical alignment using the target's writing mode.
@@ -1093,6 +1138,26 @@ impl Engine {
                 inline_reversed,
             )
         };
+        self.reveal_plan(
+            target_node,
+            exposed,
+            margin,
+            [(x_align, x_reversed), (y_align, y_reversed)],
+            options.container,
+        )
+    }
+
+    /// The scrollers around `target_node` to move, and their new offsets, to
+    /// show the rectangle `exposed` of the viewport. `margin` is the target's
+    /// scroll margin; the alignments are along x and y.
+    fn reveal_plan(
+        &mut self,
+        target_node: NodeId,
+        mut exposed: SceneRect,
+        margin: [f32; 4],
+        [(x_align, x_reversed), (y_align, y_reversed)]: [(ScrollAlignment, bool); 2],
+        container: ScrollIntoViewContainer,
+    ) -> Result<Vec<(NodeHandle, f64, f64)>, EngineError> {
         // Chromium gives degenerate expose rectangles one logical pixel.
         if exposed.width <= 0.0 {
             exposed.width = 1.0;
@@ -1208,7 +1273,7 @@ impl Engine {
             {
                 plan.push((handle, new_x as f64, new_y as f64));
             }
-            if options.container == ScrollIntoViewContainer::Nearest {
+            if container == ScrollIntoViewContainer::Nearest {
                 break;
             }
         }

@@ -44,13 +44,6 @@ const ORACLE: (&str, &str) = if cfg!(target_os = "windows") {
 /// Steps (scale, scenario, step indices) that differ from Chromium, with the
 /// gap's name and owner. A scale of `None` means both scales.
 const GAPS: &[(Option<&str>, &str, &[usize], &str)] = &[
-    // `overscroll-behavior: contain` ends the scroll chain at `contain`;
-    // Div's style system has no `overscroll-behavior`, so the keys go on to
-    // the root.
-    (None, "contain", &[2, 3], "overscroll-behavior (engine)"),
-    // Typing a space into the textarea scrolled off the top reveals the
-    // caret, scrolling the root to it; Div edits without revealing.
-    (None, "textarea", &[4], "edit-caret-reveal (framework)"),
 ];
 
 const EVENTS: &[&str] = &["keydown", "keypress", "keyup", "click"];
@@ -140,8 +133,14 @@ fn scroller(document: &Document, parent: &Element, spec: &Value) -> (Element, El
             "overflow-x" => set(&element, StyleProperty::OverflowX, value),
             "overflow-y" => set(&element, StyleProperty::OverflowY, value),
             "scroll-padding-top" => set(&element, StyleProperty::ScrollPaddingTop, value),
-            // Div has no `overscroll-behavior`: gap overscroll-behavior.
-            "overscroll-behavior" => {}
+            "overscroll-behavior" => {
+                for axis in [
+                    StyleProperty::OverscrollBehaviorX,
+                    StyleProperty::OverscrollBehaviorY,
+                ] {
+                    set(&element, axis, value);
+                }
+            }
             other => panic!("unknown scroller style {other}"),
         }
     }

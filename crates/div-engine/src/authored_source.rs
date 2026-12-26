@@ -306,7 +306,7 @@ impl Engine {
                     != div_style::value_from_computed(&update.style, property)
                 {
                     self.dirty.hit_test = true;
-                    self.mark_dirty_node(property.metadata().invalidation, update.node);
+                    self.mark_dirty_property(property, update.node);
                 }
             }
             let has_effect_owner = self

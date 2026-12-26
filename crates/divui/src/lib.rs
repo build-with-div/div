@@ -344,6 +344,7 @@ pub use div_engine::{
     EditCommand, EngineError, EngineOptions, FocusOrigin, PhaseTimes, PointerEventKind,
     RangeSelectionMode, RasterBackend, RasterConfiguration, RasterPixelGeometry, ScrollAlignment,
     ScrollAnimationId, ScrollIntoViewContainer, ScrollIntoViewOptions, ScrollMetrics,
+    ScrollToBehavior,
     SelectionDirection, TextDirection, TextEdging, TextHinting, TextRasterConfiguration, TextUnit,
     Validity, ViewportAuthority, ViewportMetrics, ViewportMetricsError,
 };

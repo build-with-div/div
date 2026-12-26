@@ -56,7 +56,11 @@ impl Document {
         data: Option<&str>,
         composing: bool,
     ) -> Result<(), Error> {
-        self.with_engine_mut(|engine| engine.reveal_caret(target))?;
+        self.with_engine_mut(|engine| match input_type {
+            // Undoing leaves the page where it is (`caret.json`, `undo_far`).
+            InputType::HistoryUndo | InputType::HistoryRedo => engine.reveal_caret(target),
+            _ => engine.reveal_caret_in_page(target),
+        })?;
         self.dispatch_to(
             target,
             &Event::input(
@@ -173,7 +177,7 @@ impl Document {
             engine.update_composition(target, text)
         })?;
         if text.is_empty() {
-            self.with_engine_mut(|engine| engine.reveal_caret(target))?;
+            self.with_engine_mut(|engine| engine.reveal_caret_in_page(target))?;
         } else {
             let _step = self.composition_step(CompositionStep::Updated);
             self.after_edit(target, input_type, Some(text), true)?;
@@ -450,6 +454,7 @@ impl Document {
         target: NodeHandle,
         command: EditCommand,
     ) -> Result<(), Error> {
+        let before = self.caret_place(target)?;
         let edit: TextEdit = self.mutate_control(target, true, |engine| {
             engine.edit_text_with_result(target, command)
         })?;
@@ -458,8 +463,22 @@ impl Document {
                 self.after_edit(target, InputType::DeleteWordBackward, None, false)
             }
             Some(input_type) if edit.edited => self.after_edit(target, input_type, None, false),
+            _ if matches!(command, EditCommand::Move { .. })
+                && self.caret_place(target)? != before =>
+            {
+                self.with_engine_mut(|engine| engine.reveal_caret_in_page(target))
+            }
             _ => self.with_engine_mut(|engine| engine.reveal_caret(target)),
         }
+    }
+
+    /// The two ends of a control's selection.
+    fn caret_place(&self, target: NodeHandle) -> Result<Option<(usize, usize)>, Error> {
+        Ok(self.with_engine(|engine| {
+            engine
+                .control_state(target)
+                .map(|state| state.map(|state| (state.selection_anchor, state.selection_focus)))
+        })??)
     }
 
     fn edit_input_type(command: EditCommand) -> Option<InputType> {
@@ -589,7 +608,12 @@ impl Document {
             engine.move_caret(target, step, extend)
         });
         match moved {
-            Ok(moved) => Ok(!page || moved == Some(true)),
+            Ok(moved) => {
+                if moved == Some(true) {
+                    self.with_engine_mut(|engine| engine.reveal_caret_in_page(target))?;
+                }
+                Ok(!page || moved == Some(true))
+            }
             Err(Error::Engine(div_engine::EngineError::NotEditable)) => Ok(!page),
             Err(error) => Err(error),
         }
