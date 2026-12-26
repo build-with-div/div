@@ -10,7 +10,8 @@ tool makes the successor without a pixel run:
 - `expanded-v36.json`: v35's fields, the same 201 additions and qualification
   evidence, v35 as its prior manifest, and the new audit with its hash;
 - a dated record in docs/progress that lists every pending candidate by name,
-  marking those new since audit v4 with the cause given on the command line;
+  with each candidate new since audit v4 (or no longer pending) and what both
+  audits say about it, after the shared cause given on the command line;
 - the references to v35 and audit v4 move to v36 and v5.
 
 Nobody types a hash or a count: they come from the generator and the files.
@@ -111,6 +112,20 @@ def pending(audit: dict) -> list[str]:
     return sorted(entry["test_id"] for entry in audit["entries"] if entry["disposition"] == PENDING)
 
 
+def describe(entry: dict | None) -> str:
+    """One audit entry as the record states it: disposition, reason and each rejection with its line."""
+    if entry is None:
+        return "not in the audit"
+    rejections = entry.get("mutation_ir", {}).get("rejections", [])
+    details = "; ".join(f"`{item['detail']}` at line {item['line']}" if item.get("detail") else f"line {item['line']}"
+                        for item in rejections)
+    return f"{entry['disposition']}, {entry['reason']}" + (f" ({details})" if details else "")
+
+
+def change(old: dict | None, new: dict | None) -> str:
+    return f"audit v4 {describe(old)}; audit v5 {describe(new)}"
+
+
 def plan(cause: str, record: Path) -> dict[Path, bytes]:
     """Every file to write, with its bytes. Raises when an input is not as expected."""
     if MANIFEST.exists() or AUDIT.exists():
@@ -164,18 +179,30 @@ def plan(cause: str, record: Path) -> dict[Path, bytes]:
     lines += [f"| {key} | {counts.get(key, 0)} | {audit['counts'].get(key, 0)} |"
               for key in sorted(set(counts) | set(audit["counts"]))]
     lines += ["", f"Pending candidates ({len(now)}), each to be measured at all four profiles before admission:", ""]
-    lines += [f"- `{test_id}`" + (f" (new: {cause})" if test_id not in before else "") for test_id in now]
+    old_entries = {entry["test_id"]: entry for entry in json.loads(old_audit_bytes)["entries"]}
+    new_entries = {entry["test_id"]: entry for entry in audit["entries"]}
+    lines += [f"- `{test_id}`" for test_id in now if test_id in before]
+    fresh = [test_id for test_id in now if test_id not in before]
+    if fresh:
+        lines += ["", f"New since audit v4 ({len(fresh)}). {cause}", ""]
+        lines += [f"- `{test_id}`: {change(old_entries.get(test_id), new_entries[test_id])}" for test_id in fresh]
     if gone:
-        lines += ["", "No longer pending:", ""] + [f"- `{test_id}`" for test_id in gone]
-    lines += ["", "Follow-up: a complete four-profile matrix run of v36 under the census lock, then "
-              "`requalify_expanded_manifest.py` for v37 (the measured route).", ""]
+        lines += ["", "No longer pending:", ""]
+        lines += [f"- `{test_id}`: {change(old_entries[test_id], new_entries.get(test_id))}" for test_id in gone]
+    lines += ["", "Follow-ups:", "",
+              "- A complete four-profile matrix run of v36 under the census lock, then "
+              "`requalify_expanded_manifest.py` for v37 (the measured route).",
+              "- Property 220 keeps the CSS name `webkit-box-orient` in v36. Its name becomes `-webkit-box-orient` "
+              "with the measured route: the ported page of the admitted `wpt/css_overflow/line-clamp_webkit-line-clamp-026` "
+              "writes `webkit-box-orient: horizontal` from its script's `style.webkitBoxOrient`, so the porters' CSSOM "
+              "name rule changes with it and that page is measured again.", ""]
     files[record] = "\n".join(lines).encode()
     return files
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--cause", required=True, help="why candidates are new, e.g. a commit and a schema row")
+    parser.add_argument("--cause", required=True, help="the shared reason candidates are new, e.g. the commit that added a schema row")
     parser.add_argument("--record", type=Path, required=True, help="the dated record to write in docs/progress")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
