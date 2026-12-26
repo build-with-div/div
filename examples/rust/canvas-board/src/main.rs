@@ -119,10 +119,29 @@ fn application_view(board: Rc<RefCell<Board>>) -> ViewNode {
                 <button id="clear" style:padding="6px 8px" style:white-space="nowrap" style:flex-shrink="0" style:border="1px solid #ced4da" style:border-radius="6px" style:background-color="#ffffff" on:click={move |_| clear(Board::clear)}>"Clear"</button>
                 <button id="reset-view" style:padding="6px 8px" style:white-space="nowrap" style:flex-shrink="0" style:border="1px solid #ced4da" style:border-radius="6px" style:background-color="#ffffff" on:click={move |_| reset(Board::reset_view)}>"Reset view"</button>
                 <button id="save" style:padding="6px 8px" style:white-space="nowrap" style:flex-shrink="0" style:border="1px solid #ced4da" style:border-radius="6px" style:background-color="#ffffff" on:click={move |_| save_png(&saved_canvas, shown)}>"Save PNG"</button>
-                <div style:flex-grow="1"></div>
-                <div id="status" style:color="#495057" style:white-space="nowrap" style:overflow="hidden" style:text-overflow="ellipsis">{shown.status.get()}</div>
             </div>
-            <div id="board" style:position="relative" style:flex-grow="1" style:min-height="0px" style:overflow="hidden">{canvas}</div>
+            <div id="board" style:position="relative" style:flex-grow="1" style:min-height="0px" style:overflow="hidden">
+                {canvas}
+                <div
+                    id="status"
+                    style:position="absolute"
+                    style:right="12px"
+                    style:bottom="12px"
+                    style:max-width="60%"
+                    style:box-sizing="border-box"
+                    style:padding="4px 10px"
+                    style:border="1px solid #dee2e6"
+                    style:border-radius="6px"
+                    style:background-color="#f8f9fa"
+                    style:color="#495057"
+                    style:white-space="nowrap"
+                    style:overflow="hidden"
+                    style:text-overflow="ellipsis"
+                    style:pointer-events="none"
+                >
+                    {shown.status.get()}
+                </div>
+            </div>
         </div>
     }
 }
@@ -553,7 +572,9 @@ fn main() -> Result<(), Error> {
 fn main() -> Result<(), Error> {
     let mut app = HeadlessApp::new(ViewportMetrics::from_logical_size(SIZE.0, SIZE.1, 1.0)?)?;
     app.mount(|| application_view(Rc::new(RefCell::new(Board::default()))))?;
-    app.render_png_to(16.0, "canvas-board.png")?;
+    // The canvas learns its size in the first frame and draws in the second.
+    app.document().begin_frame(16.0)?;
+    app.render_png_to(32.0, "canvas-board.png")?;
     println!("Rendered canvas-board.png");
     Ok(())
 }

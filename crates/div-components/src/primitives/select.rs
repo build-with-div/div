@@ -506,7 +506,12 @@ impl SelectState {
             .and_then(|element| element.text_content().ok())
     }
 
+    /// Focus the list, unless it is closing: the pointer leaves its options
+    /// then too, and the focus is on the trigger already.
     fn focus_content(&self) {
+        if !self.is_still_open() {
+            return;
+        }
         if let Some(content) = self.select.content.borrow().clone() {
             let _ = content.focus();
         }

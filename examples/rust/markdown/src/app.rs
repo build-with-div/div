@@ -6,7 +6,7 @@ use std::path::PathBuf;
 use std::rc::Rc;
 
 use div::prelude::*;
-use div::{create_node_ref, stylesheet, EditCommand, NodeRef, RangeSelectionMode, Show};
+use div::{create_node_ref, stylesheet, EditCommand, NodeRef, RangeSelectionMode};
 use div::{ScrollIntoViewOptions, TextDirection, TextUnit};
 
 use crate::edit::{self, Edit};
@@ -494,35 +494,46 @@ fn toolbar(state: State) -> ViewNode {
     }
 }
 
-/// The question about unsaved changes.
+/// The question about unsaved changes: a modal dialog, so that the keyboard
+/// stays in it while it is open and goes back to the text after it.
 fn question(state: State) -> ViewNode {
     let pending = state.pending;
-    Show(
-        move || pending.get().is_some(),
-        || None::<ViewNode>,
-        move || {
-            view! {
-                <div class="shade">
-                    <div class="question" role="alertdialog" id="question">
-                        <h2 class="question-title">{format!("Save the changes to {}?", state.name())}</h2>
-                        <p class="question-text">"They are lost if you don't."</p>
-                        <div class="answers">
-                            <button class="answer" id="answer-cancel"
-                                on:click={move |_| pending.set(None)}>"Cancel"</button>
-                            <button class="answer" id="answer-discard" on:click={
-                                move |_| if let Some(next) = pending.get_untracked() {
-                                    files::go_on(&state, next);
-                                }
-                            }>"Don't save"</button>
-                            <button class="answer first" id="answer-save" on:click={
-                                move |_| files::save(&state, false, pending.get_untracked())
-                            }>"Save"</button>
-                        </div>
-                    </div>
-                </div>
-            }
-        },
-    )
+    let dialog = create_node_ref();
+    let view = view! {
+        <dialog class="question" role="alertdialog" id="question" ref={dialog}
+            on:close={move |_| pending.set(None)}>
+            <h2 class="question-title">{format!("Save the changes to {}?", state.name())}</h2>
+            <p class="question-text">"They are lost if you don't."</p>
+            <div class="answers">
+                <button class="answer" id="answer-cancel"
+                    on:click={move |_| pending.set(None)}>"Cancel"</button>
+                <button class="answer" id="answer-discard" on:click={
+                    move |_| if let Some(next) = pending.get_untracked() {
+                        files::go_on(&state, next);
+                    }
+                }>"Don't save"</button>
+                <button class="answer first" id="answer-save" autofocus="" on:click={
+                    move |_| files::save(&state, false, pending.get_untracked())
+                }>"Save"</button>
+            </div>
+        </dialog>
+    };
+    create_effect(move || {
+        let asked = pending.get().is_some();
+        let Some(dialog) = dialog.get() else {
+            return;
+        };
+        let open = dialog.get_attribute("open").ok().flatten().is_some();
+        let result = match (asked, open) {
+            (true, false) => dialog.show_modal(),
+            (false, true) => dialog.close(None),
+            _ => Ok(()),
+        };
+        if let Err(error) = result {
+            state.status.set(error.to_string());
+        }
+    });
+    view
 }
 
 /// The keys that work wherever the focus is.

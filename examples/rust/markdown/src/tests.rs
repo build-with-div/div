@@ -141,13 +141,53 @@ fn unsaved_changes_are_asked_about() {
     let (mut app, state) = app("a");
     app.click(&app.by_id("editor"));
     app.type_text("b");
+    let asks = |app: &TestApp| {
+        let question = app.by_id("question");
+        question.get_attribute("open").unwrap().is_some()
+    };
+    assert!(!asks(&app));
     app.click(&app.by_id("new"));
-    assert!(app.find_id("question").is_some());
+    assert!(asks(&app));
     app.click(&app.by_id("answer-cancel"));
-    assert!(app.find_id("question").is_none());
+    assert!(!asks(&app));
     assert!(state.source.get().contains('b'));
     app.click(&app.by_id("new"));
     app.click(&app.by_id("answer-discard"));
     assert_eq!(state.source.get(), "");
     assert!(names(&app.by_id("page")).is_empty());
+}
+
+#[test]
+fn the_question_keeps_the_keyboard() {
+    let (mut app, state) = app("a");
+    app.click(&app.by_id("editor"));
+    app.type_text("b");
+    let text = state.source.get();
+    // As the window's close button asks, with the focus in the text.
+    let ask = |app: &mut TestApp| {
+        state.pending.set(Some(crate::app::Pending::Close));
+        app.run_ready_tasks();
+        assert!(app.by_id("answer-save").has_focus().unwrap());
+        app.type_text("lost");
+        assert_eq!(state.source.get(), text, "the text behind stays");
+    };
+    ask(&mut app);
+    app.press(Key::Escape);
+    assert!(state.pending.get().is_none());
+    assert!(app
+        .by_id("question")
+        .get_attribute("open")
+        .unwrap()
+        .is_none());
+    assert!(app.by_id("editor").has_focus().unwrap());
+
+    // From Save back to Cancel.
+    ask(&mut app);
+    app.press_with(Modifiers::SHIFT, Key::Tab);
+    app.press_with(Modifiers::SHIFT, Key::Tab);
+    assert!(app.by_id("answer-cancel").has_focus().unwrap());
+    app.press(Key::Enter);
+    assert!(state.pending.get().is_none());
+    app.type_text("c");
+    assert_ne!(state.source.get(), text, "the text has the keyboard again");
 }
