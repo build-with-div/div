@@ -389,3 +389,83 @@ fn backdrop_filters_draw_on_boxes_and_backdrops() {
     assert_eq!(color_at(&app, 5, 95), [255, 0, 255]);
     assert_eq!(color_at(&app, 30, 30), [0, 255, 0]);
 }
+
+div::stylesheet!(frosted {
+    #pop::backdrop { background: none; backdrop-filter: blur(8px) }
+});
+
+/// Asserts that a row of the window repeats every 40 pixels, away from the
+/// sides.
+fn assert_repeats(app: &TestApp, y: usize) {
+    let bitmap = app.document().render_to_bitmap().unwrap();
+    let at = |x: usize| {
+        let at = y * bitmap.stride() + x * 4;
+        &bitmap.pixels()[at..at + 4]
+    };
+    for x in 40..1000 {
+        let same = at(x)
+            .iter()
+            .zip(at(x + 40))
+            .all(|(a, b)| a.abs_diff(*b) <= 1);
+        assert!(same, "row {y}: {:?} at {x}, then {:?}", at(x), at(x + 40));
+    }
+}
+
+/// Filter Effects 2, `backdrop-filter`: a blur takes in all that is behind
+/// the box. What is behind these repeats every 40 pixels across, so the blur
+/// does too, over the whole width of a window.
+#[test]
+fn a_blurred_backdrop_has_no_seams_across_a_wide_window() {
+    let mut app = app(1100.0, 700.0);
+    app.document().adopt_stylesheet(&frosted::SHEET).unwrap();
+    let stripes = "position: absolute; left: 0; top: 0; width: 1100px; height: 700px; background: linear-gradient(90deg, #143cc8 50%, #ffffff 50%) 0 0 / 40px 40px";
+    element(&app, "div", &[("style", stripes)]);
+    let header = "position: fixed; left: 0; top: 0; width: 1100px; height: 60px; background: #ffffff80; backdrop-filter: blur(12px)";
+    element(&app, "div", &[("style", header)]);
+    let popover = element(&app, "div", &[("popover", ""), ("id", "pop")]);
+    frame(&mut app);
+    assert_repeats(&app, 30);
+    popover.show_popover(None).unwrap();
+    frame(&mut app);
+    assert_repeats(&app, 100);
+    assert_repeats(&app, 600);
+}
+
+/// The same over content that has scrolled: the page's own, under a fixed
+/// header, and a panel's, under a sticky one.
+#[test]
+fn a_blurred_header_has_no_seams_over_scrolled_content() {
+    let mut app = app(1100.0, 700.0);
+    let stripes = "height: 3000px; background: linear-gradient(90deg, #143cc8 50%, #ffffff 50%) 0 0 / 40px 40px";
+    let glass = "height: 60px; background: #ffffff80; backdrop-filter: blur(12px)";
+    element(&app, "div", &[("style", stripes)]);
+    let fixed = format!("position: fixed; left: 0; top: 0; width: 100%; {glass}");
+    element(&app, "div", &[("style", &fixed)]);
+    let panel =
+        "position: fixed; left: 0; top: 200px; width: 1080px; height: 400px; overflow: auto";
+    let panel = element(&app, "div", &[("style", panel)]);
+    let content = element(&app, "div", &[("style", stripes)]);
+    let sticky = format!("position: sticky; top: 0; {glass}");
+    let sticky = element(&app, "div", &[("style", &sticky)]);
+    content.append_child(&sticky).unwrap();
+    panel.append_child(&content).unwrap();
+    frame(&mut app);
+    app.document()
+        .document_element()
+        .scroll_to(0.0, 137.0)
+        .unwrap();
+    panel.scroll_to(0.0, 331.0).unwrap();
+    frame(&mut app);
+    // The headers are there: the stripes are blurred under them only.
+    let (blue, blurred) = (
+        [20, 60, 200],
+        [color_at(&app, 50, 30), color_at(&app, 50, 230)],
+    );
+    assert_eq!(color_at(&app, 50, 150), blue);
+    assert_eq!(color_at(&app, 50, 330), blue);
+    assert_ne!(blurred[0], [138, 158, 228]);
+    assert_eq!(blurred[0], blurred[1]);
+    for y in [5, 30, 55, 205, 230, 255] {
+        assert_repeats(&app, y);
+    }
+}

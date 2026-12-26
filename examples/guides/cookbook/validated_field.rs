@@ -1,6 +1,7 @@
 //! Show a field's error while the user types.
 
 use div::prelude::*;
+#[cfg(test)]
 use div::testing::TestApp;
 
 fn email_field() -> ViewNode {

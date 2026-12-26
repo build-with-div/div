@@ -15,8 +15,8 @@ use crate::context::current_document;
 use crate::effect::create_effect;
 use crate::error_boundary::build_region;
 use crate::region::{Content, Region};
-use crate::runtime::{current_scope, ScopeId};
-use crate::scope::{create_kept_scope, create_scope, dispose_scope};
+use crate::runtime::{create_scope_in, current_scope, FirstPanic, ScopeId};
+use crate::scope::{create_kept_scope, dispose_scope};
 use crate::view_node::{IntoView, ViewNode};
 
 /// Conditionally render content based on a reactive boolean expression.
@@ -25,7 +25,10 @@ use crate::view_node::{IntoView, ViewNode};
 /// result is mounted into the DOM. When `false`, the `fallback` closure
 /// is rendered instead. Switching between branches disposes the previous
 /// scope (tearing down any effects created by the old branch) and mounts
-/// fresh content.
+/// fresh content. A field in the old branch that has the focus gets `change`,
+/// `blur` and `focusout` before that, while the branch's signals still work;
+/// the same holds for all content that [`For`], [`DynChild`] and their kind
+/// take away.
 ///
 /// The branch goes straight into the parent, with no element around it: in a
 /// `ul`, a branch that is a `li` is a child of the list.
@@ -66,13 +69,9 @@ where
             return;
         };
 
-        // Dispose previous branch scope (tears down effects + cleanups).
         // Until the new branch is there, none is shown: a cleanup may panic.
         showing_cell.set(None);
-        if let Some(old) = scope_cell.take() {
-            dispose_scope(old);
-        }
-        region.clear();
+        region.end(scope_cell.take());
         showing_cell.set(Some(show));
 
         let (scope_id, content) = build_region(
@@ -348,15 +347,29 @@ where
 {
     let region = Region::new(&current_document());
     let shown = region.clone();
+    let scope_cell: Cell<Option<ScopeId>> = Cell::new(None);
+    let owner = current_scope();
 
-    // The content belongs to the run that made it, so it ends before the next.
     create_effect(move || {
-        let Some(document) = region.document() else {
-            return;
-        };
-        region.clear();
-        let (_, content) = build_region(&document, |build| create_scope(build), || f().into_view());
-        region.show(content);
+        // The last content ends here and not with the run that made it: its
+        // elements have to leave before its signals do. A panic there waits
+        // for the new content: this effect follows only what `f` reads.
+        let mut panics = FirstPanic::default();
+        panics.run(|| region.end(scope_cell.take()));
+        panics.run(|| {
+            let Some(document) = region.document() else {
+                return;
+            };
+            // The signals `f` reads are this effect's.
+            let (scope, content) = build_region(
+                &document,
+                |build| create_scope_in(owner, build),
+                || f().into_view(),
+            );
+            scope_cell.set(Some(scope));
+            region.show(content);
+        });
+        panics.resume();
     });
 
     ViewNode::Region(shown)

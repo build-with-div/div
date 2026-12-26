@@ -50,6 +50,30 @@ pub fn resolve(manifest: &Path) -> Result<()> {
     }
 }
 
+/// Whether Cargo accepts this manifest and those of its workspace.
+pub fn loads(manifest: &Path) -> bool {
+    command()
+        .args(["metadata", "--no-deps", "--format-version", "1"])
+        .arg("--manifest-path")
+        .arg(manifest)
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status()
+        .is_ok_and(|status| status.success())
+}
+
+/// The root manifest of the Cargo project `folder` is in, if there is one.
+pub fn enclosing_root(folder: &Path) -> Option<PathBuf> {
+    let output = command()
+        .args(["locate-project", "--workspace", "--message-format", "plain"])
+        .current_dir(folder)
+        .stderr(Stdio::null())
+        .output()
+        .ok()?;
+    let path = String::from_utf8(output.stdout).ok()?;
+    output.status.success().then(|| path.trim().into())
+}
+
 /// The app package the CLI operates on.
 #[derive(Debug)]
 pub struct App {
