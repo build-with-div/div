@@ -1691,10 +1691,11 @@ mod tests {
                     .unwrap();
             }
         }
-        // The desktop adapter reports both with the last cursor position,
-        // which is still over `inner`.
+        // The desktop adapter reports both for its cursor, pointer 0, with the
+        // last position, which is still over `inner`. The other ids are
+        // touches, which never hover.
         let pointer = |phase| PlatformEvent::Pointer {
-            pointer_id: 1,
+            pointer_id: 0,
             phase,
             x: 10.0,
             y: 10.0,
