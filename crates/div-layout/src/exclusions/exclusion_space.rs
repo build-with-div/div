@@ -83,6 +83,10 @@ pub struct ExclusionSpace {
     /// Cached clearance offsets for efficient lookup.
     left_clear_offset: LayoutUnit,
     right_clear_offset: LayoutUnit,
+
+    /// How many of `left_floats` and `right_floats` come before the inline
+    /// content being laid out, once [`Self::begin_inline_content`] was called.
+    before_inline_content: Option<(usize, usize)>,
 }
 
 impl ExclusionSpace {
@@ -93,7 +97,30 @@ impl ExclusionSpace {
             right_floats: Vec::new(),
             left_clear_offset: LayoutUnit::zero(),
             right_clear_offset: LayoutUnit::zero(),
+            before_inline_content: None,
         }
+    }
+
+    /// Note that the floats added from here on are inside the inline content
+    /// that is laid out next.
+    pub(crate) fn begin_inline_content(&mut self) {
+        self.before_inline_content = Some((self.left_floats.len(), self.right_floats.len()));
+    }
+
+    /// The floats that come before the inline content: all of them unless
+    /// [`Self::begin_inline_content`] was called.
+    pub(crate) fn before_inline_content(&self) -> Self {
+        let mut before = Self::new();
+        let (left, right) = self
+            .before_inline_content
+            .unwrap_or((self.left_floats.len(), self.right_floats.len()));
+        for float in self.left_floats[..left]
+            .iter()
+            .chain(&self.right_floats[..right])
+        {
+            before.add(float.clone());
+        }
+        before
     }
 
     /// Add a float exclusion to the space.

@@ -2338,6 +2338,7 @@ pub(crate) fn block_layout_contents(
             // inline content with float-aware per-line available width.
             let mut exclusion_space_inline = initial_exclusion_space(space);
             let inherited_exclusion_space_inline = exclusion_space_inline.clone();
+            exclusion_space_inline.begin_inline_content();
             let collected = crate::inline::collected_items::collect(
                 doc,
                 node_id,
@@ -3624,6 +3625,7 @@ pub(crate) fn block_layout_contents(
                     // collapsible whitespace. Place them before deciding whether
                     // an anonymous line box is needed, so a whitespace-only run
                     // cannot silently discard later floated siblings.
+                    exclusion_space_mixed.begin_inline_content();
                     let collected =
                         crate::inline::collected_items::collect(doc, node_id, Some(inline_run));
                     let inline_run_items = &collected.items;

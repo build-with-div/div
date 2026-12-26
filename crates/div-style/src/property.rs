@@ -1747,8 +1747,6 @@ fn parse_typography_literal(property: StyleProperty, input: &str) -> Option<Styl
             "capitalize" => TextTransform::Capitalize,
             "uppercase" => TextTransform::Uppercase,
             "lowercase" => TextTransform::Lowercase,
-            "full-width" => TextTransform::FullWidth,
-            "full-size-kana" => TextTransform::FullSizeKana,
             "math-auto" => TextTransform::MathAuto,
             _ => return None,
         }),

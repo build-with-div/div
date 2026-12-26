@@ -19,6 +19,7 @@ pub mod blob_fingerprint;
 pub mod char_orientation;
 pub mod emoji;
 pub mod emphasis;
+pub mod emphasis_units;
 pub mod font;
 pub mod hyphenation;
 pub mod shaping;
@@ -31,6 +32,7 @@ pub use emoji::{
     is_regional_indicator, is_tag_character, is_text_presentation_selector, is_zero_width_joiner,
 };
 pub use emphasis::should_draw_emphasis_mark;
+pub use emphasis_units::{emphasis_units, EmphasisUnit};
 pub use transform::apply_text_transform;
 
 pub use font::features::collect_font_features;

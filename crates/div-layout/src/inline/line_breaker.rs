@@ -59,11 +59,6 @@ pub struct LineBreaker<'a> {
     writing_direction: WritingDirectionMode,
     /// CSS `hyphens` property value for the block container.
     hyphens: Hyphens,
-    /// Text offset of the first float in this formatting context. Blink
-    /// retains native fixed-point truncation for advances after that source
-    /// boundary because float exclusion geometry is already quantized. Text
-    /// before a trailing float keeps its ordinary ceil quantization.
-    first_float_text_offset: Option<usize>,
     /// Hyphenation engine for `hyphens: auto` (lazily initialized).
     hyphenation: Option<Hyphenation>,
     /// Line clamping needs the opening inline edge to remain on the line
@@ -189,7 +184,6 @@ impl<'a> LineBreaker<'a> {
             containing_block_width,
             writing_direction: WritingDirectionMode::horizontal_ltr(),
             hyphens: Hyphens::Manual,
-            first_float_text_offset: None,
             hyphenation: None,
             preserve_leading_inline_fragment: false,
             char_map,
@@ -215,14 +209,6 @@ impl<'a> LineBreaker<'a> {
     /// projected and painted at the inline-layout boundary.
     pub(crate) fn set_writing_direction(&mut self, writing_direction: WritingDirectionMode) {
         self.writing_direction = writing_direction;
-    }
-
-    pub(crate) fn set_float_precedes_in_flow_text(&mut self, value: bool) {
-        self.first_float_text_offset = value.then_some(0);
-    }
-
-    pub(crate) fn set_first_float_text_offset(&mut self, offset: Option<usize>) {
-        self.first_float_text_offset = offset;
     }
 
     /// Configure hyphenation from computed style properties.
@@ -764,32 +750,10 @@ impl<'a> LineBreaker<'a> {
         let allows_wrap =
             allows_line_wrap(style.white_space) && allows_line_wrap(self.container_white_space);
 
-        // Measure the text
-        let truncates_collapsible_boundary = uses_truncated_collapsible_boundary(
-            &self.items_data.items,
-            &self.items_data.styles,
-            item_index,
-            text_slice,
-        );
-        // Only a leading float participates in the fixed-point exclusion
-        // quantization profile. A float encountered after any text must not
-        // change the advances of either the preceding run or later siblings.
-        let float_precedes_current_text = self.first_float_text_offset == Some(0);
-        let text_width = if let Some(ref sr) = item.shape_result {
-            let char_start = self.char_map.get(text_start);
-            let char_end = self.char_map.get(text_end);
-            let item_char_start = self.char_map.get(item.text_range.start);
-            let local_start = char_start - item_char_start;
-            let local_end = char_end - item_char_start;
-            let width = sr.width_for_range(local_start, local_end);
-            if truncates_collapsible_boundary || float_precedes_current_text {
-                LayoutUnit::from_f32(width)
-            } else {
-                LayoutUnit::from_f32_ceil(width)
-            }
-        } else {
-            LayoutUnit::zero()
-        };
+        // Measure the text. Chromium rounds the width of each text on a line
+        // up to a layout unit, beside floats and before other boxes too
+        // (fixture inline-gaps-v1, widths).
+        let text_width = self.measure_text_range(item_index, text_start, text_end);
 
         let remaining = line.remaining_width();
         // Terminal collapsible whitespace is removed after line construction,
@@ -799,20 +763,7 @@ impl<'a> LineBreaker<'a> {
         // decision.
         let fit_width =
             if item.end_collapse_type == CollapseType::Collapsible && text_slice.ends_with(' ') {
-                item.shape_result.as_ref().map_or(text_width, |sr| {
-                    let char_start = self.char_map.get(text_start);
-                    let char_end = self.char_map.get(text_end);
-                    let item_char_start = self.char_map.get(item.text_range.start);
-                    let width = sr.width_for_range(
-                        char_start - item_char_start,
-                        char_end.saturating_sub(1) - item_char_start,
-                    );
-                    if truncates_collapsible_boundary || float_precedes_current_text {
-                        LayoutUnit::from_f32(width)
-                    } else {
-                        LayoutUnit::from_f32_ceil(width)
-                    }
-                })
+                self.measure_text_range(item_index, text_start, text_end - 1)
             } else {
                 text_width
             };
@@ -1972,33 +1923,10 @@ impl<'a> LineBreaker<'a> {
 /// Uses the actual text on the current line (the item_result's text_range)
 /// rather than the full item's collapse metadata, so that split items are
 /// handled correctly.
-fn uses_truncated_collapsible_boundary(
-    items: &[InlineItem],
-    styles: &[Arc<ComputedStyle>],
-    item_index: usize,
-    text: &str,
-) -> bool {
-    let Some(item) = items.get(item_index) else {
-        return false;
-    };
-    if item.end_collapse_type != CollapseType::Collapsible || !text.ends_with(' ') {
-        return false;
-    }
-    if styles
-        .get(item.style_index)
-        .is_some_and(|style| style.white_space == WhiteSpace::Nowrap)
-    {
-        return false;
-    }
-    let Some(next) = items.get(item_index + 1) else {
-        return false;
-    };
-    next.item_type == InlineItemType::OpenTag
-        && styles
-            .get(next.style_index)
-            .is_some_and(|style| style.white_space == WhiteSpace::Nowrap)
-}
-
+///
+/// The text that is left is as wide as its own glyphs, rounded up to a layout
+/// unit; the width of hanging spaces is rounded down (fixture inline-gaps-v1,
+/// widths: `space-before-break` and `hanging-spaces-wrapped`).
 fn strip_trailing_spaces(
     line: &mut LineInfo,
     items: &[InlineItem],
@@ -2075,15 +2003,13 @@ fn strip_trailing_spaces(
                 let trimmed = line_text.trim_end_matches(is_hangable_space);
                 let num_trimmed_chars = line_text[trimmed.len()..].chars().count();
                 if char_count > 0 && num_trimmed_chars > 0 {
-                    let space_width =
-                        sr.width_for_range(char_count - num_trimmed_chars, char_count);
-                    // A fully collapsed run loses its actual allocated advance.
-                    // Measuring it again can round the other way and leave
-                    // one fixed-point unit of invisible text on the line.
-                    let space_lu = if trimmed.is_empty() && ws != WhiteSpace::PreWrap {
-                        line.items[target_idx].inline_size
+                    let kept_end = char_count - num_trimmed_chars;
+                    let space_lu = if ws == WhiteSpace::PreWrap {
+                        LayoutUnit::from_f32(sr.width_for_range(kept_end, char_count))
                     } else {
-                        LayoutUnit::from_f32(space_width)
+                        let kept_start = kept_end - trimmed.chars().count();
+                        line.items[target_idx].inline_size
+                            - LayoutUnit::from_f32_ceil(sr.width_for_range(kept_start, kept_end))
                     };
                     line.used_width = line.used_width - space_lu;
 
@@ -2124,12 +2050,15 @@ fn strip_trailing_spaces(
                     let offset_in_item = line_text_end - item.text_range.start;
                     let local_end = item_text[..offset_in_item].chars().count();
                     if local_end >= num_trimmed_chars && local_end <= sr.num_characters {
-                        let space_width =
-                            sr.width_for_range(local_end - num_trimmed_chars, local_end);
-                        let space_lu = if trimmed.is_empty() && ws != WhiteSpace::PreWrap {
-                            line.items[target_idx].inline_size
+                        let kept_end = local_end - num_trimmed_chars;
+                        let space_lu = if ws == WhiteSpace::PreWrap {
+                            LayoutUnit::from_f32(sr.width_for_range(kept_end, local_end))
                         } else {
-                            LayoutUnit::from_f32(space_width)
+                            let kept_start = kept_end.saturating_sub(trimmed.chars().count());
+                            line.items[target_idx].inline_size
+                                - LayoutUnit::from_f32_ceil(
+                                    sr.width_for_range(kept_start, kept_end),
+                                )
                         };
                         line.used_width = line.used_width - space_lu;
 

@@ -33,7 +33,10 @@ specifications list as symbols with their compatibility forms, and sequences
 of a base with marks; set 2 holds clusters of spacing and enclosing marks,
 keycaps, Thai, Hangul jamo, a skin-tone modifier and a flag; `--set capture-3`
 holds lone Hangul vowel and final jamo, Thai sara am and a regional
-indicator, and those jamo after other characters. For each cell
+indicator, and those jamo after other characters; `--set capture-4` holds
+ligatures, right-to-left text and Devanagari in a font that has it, and
+records the font of each case (Noto Sans Devanagari comes from this
+repository through `@font-face`). For each cell
 they also record the groups of pure blue pixels that touch (8-connected),
 with each group's horizontal extent in the cell: one group is one mark.
 """
@@ -193,7 +196,26 @@ CAPTURE_SETS = {
     "capture-2": [("sequence", cps) for cps in CAPTURE_2_SEQUENCES],
     "capture-3": [("Lo", [0x1161]), ("Lo", [0x11A8]), ("Lo", [0xE33]), ("So", [0x1F1F5]),
                   ("sequence", [0x61, 0x1161]), ("sequence", [0xAC00, 0x11A8])],
+    "capture-4": [("ligature", [0x66, 0x69]), ("ligature", [0x66, 0x66, 0x69]),
+                  ("ligature", [0x66, 0x6C]), ("ligature", [0x61, 0x66, 0x69]),
+                  ("ligature", [0x66, 0x69, 0x61]), ("ligature", [0x66, 0x66, 0x69, 0x61]),
+                  ("ligature", [0x61, 0x66, 0x69, 0x62]), ("ligature", [0x66, 0x69, 0x20, 0x66, 0x69]),
+                  ("ligature", [0x66, 0x69, 0x2E]), ("ligature", [0x66, 0x69, 0x301, 0x61]),
+                  ("ligature", [0x66, 0x69, 0x915]), ("ligature", [0x66, 0x69, 0x20]),
+                  ("ligature", [0x66, 0x69, 0xFF]), ("ligature", [0x66, 0x69, 0x153]),
+                  ("ligature", [0x131, 0x66, 0x66, 0x69]), ("ligature", [0x66, 0x69, 0x0A, 0x153]),
+                  ("ligature", [0x644, 0x627]), ("ligature", [0x628, 0x644, 0x627]),
+                  ("ligature", [0x644, 0x627, 0x628]), ("ligature", [0x644, 0x627, 0x20, 0x644, 0x627]),
+                  ("ligature", [0x644, 0x64E, 0x627, 0x628]),
+                  ("rtl", [0x5E9, 0x5DC]), ("rtl", [0x5E9, 0x5B8, 0x5DC]), ("rtl", [0x628, 0x628]),
+                  ("devanagari", [0x915, 0x94D, 0x937]), ("devanagari", [0x915, 0x93F]),
+                  ("devanagari", [0x930, 0x94D, 0x915]), ("devanagari", [0x915, 0x94D, 0x930]),
+                  ("devanagari", [0x915, 0x94D, 0x915]), ("devanagari", [0x915, 0x94D, 0x200D, 0x937]),
+                  ("devanagari", [0x915, 0x92E]), ("devanagari", [0x915, 0x94D, 0x937, 0x915]),
+                  ("devanagari", [0x915, 0x94D, 0x930, 0x92E]), ("devanagari", [0x915, 0x93F, 0x92E]),
+                  ("devanagari", [0x915, 0x94D, 0x937, 0x93F])],
 }
+DEVANAGARI = ROOT / "crates/div-text/fonts/NotoSansDevanagari-Regular.ttf"
 
 GROUPS = """(async () => {
   const image = new Image();
@@ -235,38 +257,49 @@ GROUPS = """(async () => {
 })()"""
 
 
-def groups_chunk(browser, directory: Path, texts: list[str], marked: bool) -> list:
+def groups_chunk(browser, directory: Path, texts: list[str], marked: bool, devanagari: bool) -> list:
     page = directory / "page.html"
-    page.write_text(PAGE % (json.dumps(texts), "true" if marked else "false",
-                            COLUMNS, CELL, COLUMNS, CELL), encoding="utf-8")
+    html = PAGE % (json.dumps(texts), "true" if marked else "false", COLUMNS, CELL, COLUMNS, CELL)
+    if devanagari:
+        font = base64.b64encode(DEVANAGARI.read_bytes()).decode()
+        html = html.replace('"DejaVu Sans"', "Deva").replace(
+            "body{", "@font-face{font-family:Deva;src:url(data:font/ttf;base64," + font + ")}body{", 1)
+    page.write_text(html, encoding="utf-8")
     browser.load(page)
+    if devanagari and browser.evaluate("document.fonts.load('20px Deva').then(f => f.length)",
+                                       await_promise=True) != 1:
+        raise RuntimeError("the Devanagari font did not load")
     shot = browser.client.command("Page.captureScreenshot", {"format": "png"})["data"]
     base64.b64decode(shot, validate=True)
     return browser.evaluate(GROUPS % (shot, len(texts), COLUMNS, CELL, COLUMNS, CELL, CELL),
                             await_promise=True)
 
 
-def capture_groups(chrome: Path, directory: Path, texts: list[str]) -> list:
+def capture_groups(chrome: Path, directory: Path, texts: list[str], devanagari: bool = False) -> list:
     per_page = COLUMNS * ROWS
     marked, unmarked = [], []
     with offsets.LinuxChrome(chrome) as browser:
         for start in range(0, len(texts), per_page):
             chunk = texts[start:start + per_page]
-            marked += groups_chunk(browser, directory, chunk, True)
-            unmarked += groups_chunk(browser, directory, chunk, False)
+            marked += groups_chunk(browser, directory, chunk, True, devanagari)
+            unmarked += groups_chunk(browser, directory, chunk, False, devanagari)
     if any(count for count, _ in unmarked):
         raise RuntimeError("a cell without text-emphasis has blue pixels")
     return marked
 
 
 def main_capture_set(chrome: Path, name: str, output: Path) -> int:
+    # The cases in the Devanagari font come last, on pages of their own.
     cases = CAPTURE_SETS[name]
-    texts = ["".join(chr(c) for c in cps) for _, cps in cases]
-    with tempfile.TemporaryDirectory(prefix="div-emphasis-marks-") as directory:
-        first = capture_groups(chrome, Path(directory), texts)
-        second = capture_groups(chrome, Path(directory), texts)
-    if first != second:
-        raise RuntimeError("the two captures differ")
+    first = []
+    for devanagari in (False, True):
+        texts = ["".join(chr(c) for c in cps) for kind, cps in cases
+                 if (kind == "devanagari") == devanagari]
+        with tempfile.TemporaryDirectory(prefix="div-emphasis-marks-") as directory:
+            runs = [capture_groups(chrome, Path(directory), texts, devanagari) for _ in range(2)]
+        if runs[0] != runs[1]:
+            raise RuntimeError("the two captures differ")
+        first += runs[0]
     results = []
     for (kind, cps), (count, groups) in zip(cases, first):
         results.append({"kind": kind, "input": [format(c, "x") for c in cps], "mark": count > 0,
@@ -275,7 +308,9 @@ def main_capture_set(chrome: Path, name: str, output: Path) -> int:
         "chromium": offsets.CHROMIUM_VERSION,
         "platform": "linux",
         "method": "headless CDP at 400x300 and 1x, no input, no network; each sample alone in a "
-                  "40x40 cell, white-space: pre, DejaVu Sans 20px, text-emphasis: filled dot in "
+                  "40x40 cell, white-space: pre, DejaVu Sans 20px" + (
+                      " (kind devanagari: Noto Sans Devanagari)" if name == "capture-4" else "")
+                  + ", text-emphasis: filled dot in "
                   "pure blue over the text; screenshot decoded in the page",
         "record": "input as code points in hexadecimal; mark is true when the cell has a pure blue "
                   "pixel; blue_pixels is their count; marks is the number of 8-connected groups of "
@@ -292,7 +327,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--chrome", type=Path, required=True)
     parser.add_argument("--output", type=Path)
-    parser.add_argument("--set", choices=("v1", "capture-1", "capture-2", "capture-3"), default="v1")
+    parser.add_argument("--set", choices=("v1", *CAPTURE_SETS), default="v1")
     args = parser.parse_args()
     if args.set != "v1":
         output = args.output or FIXTURE.with_name(f"chromium-linux-{args.set}.json")
