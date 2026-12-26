@@ -478,7 +478,7 @@ const NATIVE: &[NativeLibrary] = &[
         name: "HarfBuzz",
         source: "https://harfbuzz.github.io",
         // The second is the licence of src/ms-use, Microsoft's data from
-        // which HarfBuzz generates its USE table (hb-ot-shaper-use-table.hh).
+        // which HarfBuzz generates its table for the Universal Shaping Engine.
         files: &[
             "third_party/externals/harfbuzz/COPYING",
             "third_party/externals/harfbuzz/src/ms-use/COPYING",
