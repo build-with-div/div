@@ -150,7 +150,9 @@ fn accessibility_roles_follow_the_namespace() {
 }
 
 /// HTML content of an SVG element has no box (oracle layouts `html_in_svg`),
-/// so nobody can focus it or reach it with assistive technology.
+/// so nobody can focus it or reach it with assistive technology. In a
+/// `foreignObject` it has one, whatever the size of that (`html-buttons` in
+/// `svg-embedded-v1`).
 #[test]
 fn html_content_of_an_svg_takes_no_focus_and_is_not_accessible() {
     let mut engine = engine();
@@ -167,12 +169,16 @@ fn html_content_of_an_svg_takes_no_focus_and_is_not_accessible() {
         let nodes = engine.accessibility_snapshot().unwrap();
         nodes.iter().any(|(node, _)| *node == id)
     };
-    for parent in [root, object, block] {
+    let shape = svg(&mut engine, "g");
+    engine.detach(shape).unwrap();
+    engine.append_child(root, shape).unwrap();
+    for (parent, has_a_box) in [(root, false), (shape, false), (object, true), (block, true)] {
         engine.append_child(parent, button).unwrap();
         engine.update().unwrap();
-        assert!(!engine.can_focus(button).unwrap());
-        assert!(!exposed(&mut engine, button));
-        assert_eq!(engine.next_focus_target(1).unwrap(), None);
+        assert_eq!(engine.can_focus(button).unwrap(), has_a_box);
+        assert_eq!(exposed(&mut engine, button), has_a_box);
+        let next = has_a_box.then_some(button);
+        assert_eq!(engine.next_focus_target(1).unwrap(), next);
         engine.detach(button).unwrap();
     }
     // SVG's own elements stay in the tree.

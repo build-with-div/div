@@ -9,6 +9,8 @@ case. This script makes the pictures the cases name (`quads.png`,
 - `rects`: `getBoundingClientRect` of every element with an id;
 - `hits`: the id of `elementFromPoint`, or of its nearest ancestor with one,
   every 10 pixels;
+- `focusable`: the ids of the elements that take focus from a script;
+- `buttons`: the names of the buttons in the accessibility tree;
 - `events`: which of `load` and `error` each `image` fired.
 
 The files come from a server of this script on loopback. Run it in a network
@@ -146,6 +148,13 @@ READ = """
 })()
 """
 
+FOCUS = """
+[...document.querySelectorAll('[id]')].filter(element => {
+  element.focus();
+  return document.activeElement === element;
+}).map(element => element.id)
+"""
+
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -181,6 +190,11 @@ def main() -> int:
                 records[name] = browser.evaluate(READ, await_promise=True)
                 shot = command("Page.captureScreenshot", {"format": "png"})
                 shots[name] = base64.b64decode(shot["data"])
+                records[name]["focusable"] = browser.evaluate(FOCUS)
+                nodes = command("Accessibility.getFullAXTree")["nodes"]
+                records[name]["buttons"] = [
+                    node["name"]["value"] for node in nodes
+                    if not node["ignored"] and node["role"]["value"] == "button"]
         return records, shots
 
     pictures: dict[str, bytes] = {}

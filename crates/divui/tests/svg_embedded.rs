@@ -27,6 +27,9 @@ const PIXEL_GAPS: &[(&str, &str, usize)] = &[
     // One level, only with the Skia build of Windows.
     #[cfg(windows)]
     ("image-turned", "1", 162),
+    // A `button` in a line of text is one device pixel lower. Not known: whether
+    // it is outside an `svg` too.
+    ("html-buttons", "1.25", 148),
     // One row of a stretched `img`, exactly between two rows of the file; at
     // most 16 levels.
     ("html-img", "1.25", 75),
@@ -291,6 +294,23 @@ fn boxes_hits_and_events_in_svg_are_those_of_pinned_chromium() {
                     json!(hits)
                 ));
             }
+        }
+        let focusable: Vec<_> = page
+            .named
+            .iter()
+            .filter(|(_, element)| {
+                let _ = element.focus();
+                let active = page.document.focused_element().unwrap();
+                active.is_some_and(|active| active.is_same_node(element).unwrap())
+            })
+            .map(|(id, _)| id)
+            .collect();
+        if json!(focusable) != expected["focusable"] {
+            differences.push(format!(
+                "{case}: focusable {}, Chromium {}",
+                json!(focusable),
+                expected["focusable"]
+            ));
         }
         let events = json!(*page.events.borrow());
         if events != expected["events"] {
