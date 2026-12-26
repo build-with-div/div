@@ -386,6 +386,20 @@ fn scrollable_child_offset(child: &Fragment) -> PhysicalOffset {
         })
 }
 
+/// Whether a block in the flow is among the children of `parent`.
+fn holds_blocks(doc: &dyn LayoutDocument, parent: &Fragment) -> bool {
+    parent.children.iter().any(|child| {
+        #[cfg(test)]
+        tests::LOOKED_AT.set(tests::LOOKED_AT.get() + 1);
+        !child.node_id.is_none() && {
+            let style = &doc.node(child.node_id).style;
+            child.owns_element_box()
+                && style.float == div_style::Float::None
+                && !style.position.is_absolutely_positioned()
+        }
+    })
+}
+
 /// The box a child takes in the flow, whose end the padding follows
 /// (`tests/fidelity/fixtures/padded-line-scroll-v1`): without a relative
 /// offset, and for a line as wide as what is in it.
@@ -394,6 +408,7 @@ fn in_flow_bounds(
     parent: &Fragment,
     child: &Fragment,
     offset: PhysicalOffset,
+    is_among_blocks: impl FnOnce() -> bool,
 ) -> PhysicalRect {
     let unmoved = |child: &Fragment, offset: PhysicalOffset| {
         if child.node_id.is_none() || child.kind != FragmentKind::Box {
@@ -414,16 +429,6 @@ fn in_flow_bounds(
     };
     let offset = unmoved(child, offset);
     // Lines among blocks are in an anonymous block, as wide as its parent.
-    let is_among_blocks = || {
-        parent.children.iter().any(|child| {
-            !child.node_id.is_none() && {
-                let style = &doc.node(child.node_id).style;
-                child.owns_element_box()
-                    && style.float == div_style::Float::None
-                    && !style.position.is_absolutely_positioned()
-            }
-        })
-    };
     if !child.node_id.is_none() || child.kind != FragmentKind::Box || is_among_blocks() {
         return PhysicalRect::new(offset, child.size);
     }
@@ -658,6 +663,9 @@ fn populate_with(
     let client = client_rect(fragment, gutters);
     let mut content = client;
     let mut inflow: Option<PhysicalRect> = None;
+    // Only a box that scrolls has its padding after what is in the flow.
+    let scrolls = is_scrollable_pair((overflow_x, overflow_y));
+    let among_blocks = std::cell::OnceCell::new();
     for child in fragment
         .children
         .iter()
@@ -678,14 +686,17 @@ fn populate_with(
             content,
             reachable(child_rect, client, negative_x, negative_y),
         );
-        if child.node_id.is_none()
-            || !doc
-                .node(child.node_id)
-                .style
-                .position
-                .is_absolutely_positioned()
+        if scrolls
+            && (child.node_id.is_none()
+                || !doc
+                    .node(child.node_id)
+                    .style
+                    .position
+                    .is_absolutely_positioned())
         {
-            let bounds = in_flow_bounds(doc, fragment, child, offset);
+            let bounds = in_flow_bounds(doc, fragment, child, offset, || {
+                *among_blocks.get_or_init(|| holds_blocks(doc, fragment))
+            });
             inflow = Some(inflow.map_or(bounds, |current| union(current, bounds)));
         }
     }
@@ -711,7 +722,7 @@ fn populate_with(
         content = union(content, reachable(editor, client, negative_x, negative_y));
         content = union(content, reachable(lines, client, negative_x, negative_y));
     }
-    if is_scrollable_pair((overflow_x, overflow_y)) {
+    if scrolls {
         if let Some(inflow) = inflow {
             let padding = PhysicalRect::from_xywh(
                 inflow.x() - fragment.padding.left,
@@ -891,6 +902,38 @@ mod tests {
     use crate::FragmentBoxOwnership;
     use div_geometry::Length;
     use div_style::{TransformList, TransformOperation};
+
+    thread_local! {
+        /// The children that `holds_blocks` looked at.
+        pub(super) static LOOKED_AT: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    }
+
+    #[test]
+    fn the_lines_of_a_box_are_looked_over_once() {
+        const LINES: i32 = 2000;
+        let mut doc = Document::new();
+        let block = doc.create_node(ElementTag::Div);
+        doc.append_child(doc.root(), block);
+        for (overflow, most) in [(Overflow::Visible, 0), (Overflow::Auto, LINES as usize)] {
+            doc.update_resolved_style(block, |style| {
+                style.display = Display::Block;
+                (style.overflow_x, style.overflow_y) = (overflow, overflow);
+            });
+            let size =
+                |height| PhysicalSize::new(LayoutUnit::from_i32(100), LayoutUnit::from_i32(height));
+            let mut fragment = Fragment::new_box(block, size(50));
+            for line in 0..LINES {
+                let mut child = Fragment::new_box(div_dom::NodeId::NONE, size(10));
+                child.offset.top = LayoutUnit::from_i32(line * 10);
+                fragment.children.push(child);
+            }
+            LOOKED_AT.set(0);
+            populate(&doc, &mut fragment);
+            assert!(LOOKED_AT.get() <= most, "{overflow:?}: {}", LOOKED_AT.get());
+            let content = fragment.scroll_area.unwrap().content_rect;
+            assert_eq!(content.bottom(), LayoutUnit::from_i32(LINES * 10));
+        }
+    }
 
     /// A child 50px nearer than the eye's 100px plane looks twice as large
     /// around the middle, so 50px of it stick out on each side. Chromium 147

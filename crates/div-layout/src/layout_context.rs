@@ -141,7 +141,7 @@ impl LayoutDocument for Document {
 /// gives the result it has in the document. A box can read the box it is a
 /// child of; from further up it reads only the column properties of its
 /// ancestors, besides the space it is given.
-fn is_below_override(
+pub(crate) fn is_below_override(
     source: &dyn LayoutDocument,
     overridden: NodeId,
     data: &NodeData,
@@ -156,7 +156,7 @@ fn is_below_override(
 }
 
 /// A number no other context made on any thread has.
-fn next_context_id() -> u64 {
+pub(crate) fn next_context_id() -> u64 {
     static NEXT: AtomicU64 = AtomicU64::new(1);
     NEXT.fetch_add(1, Ordering::Relaxed)
 }

@@ -8,6 +8,7 @@
 //! fragment tree.  It intentionally consumes typed DOM/style data only; HTML
 //! parsing and CSS grammar remain porter responsibilities.
 
+use crate::anonymous_cells::{forget_anonymous_cell, AnonymousCellsContext};
 use crate::layout_context::LayoutDocument;
 use div_dom::{Document, ElementTag, NodeId};
 use div_geometry::{
@@ -230,24 +231,43 @@ pub(crate) fn is_space_between_parts(doc: &dyn LayoutDocument, node: NodeId) -> 
 }
 
 fn collect_row_cells(doc: &dyn LayoutDocument, row_id: NodeId, cells: &mut Vec<NodeId>) {
-    let children: Vec<NodeId> = doc
-        .children(row_id)
-        .filter(|&child| {
-            doc.node(child).style.display != Display::None && !is_space_between_parts(doc, child)
-        })
-        .collect();
-    let improper = |child: NodeId| {
-        let display = doc.node(child).style.display;
-        !display.is_table_part() && display != Display::Contents
-    };
-    if children.len() > 1 && children.into_iter().all(improper) {
-        // Consecutive children of a row that are no cells share one
-        // anonymous cell (CSS 2.2, section 17.2.1, rule 2.1). When that is
-        // all the row holds, the row carries the cell, as a row group does.
+    if row_is_one_cell(doc, row_id) {
         cells.push(row_id);
         return;
     }
     collect_cells_of(doc, row_id, cells);
+}
+
+/// Whether a row carries the one cell in it.
+///
+/// Consecutive children of a row that are no cells share one anonymous cell
+/// (CSS 2.2, section 17.2.1, rule 2.1). When that is all the row holds, the
+/// row stands for the cell, as a row group does.
+pub(crate) fn row_is_one_cell(doc: &dyn LayoutDocument, row_id: NodeId) -> bool {
+    let mut boxes = 0;
+    for child in doc.children(row_id) {
+        let display = doc.node(child).style.display;
+        if display == Display::None || is_space_between_parts(doc, child) {
+            continue;
+        }
+        if display.is_table_part() || display == Display::Contents {
+            return false;
+        }
+        boxes += 1;
+    }
+    boxes > 1
+}
+
+/// Whether a row group carries the one cell in it: a run of improper children
+/// is wrapped together in one anonymous cell, not converted into one cell per
+/// DOM node. In particular, `<br>` remains an inline forced break inside that
+/// cell and therefore contributes another row of line boxes.
+pub(crate) fn group_is_one_cell(doc: &dyn LayoutDocument, group_id: NodeId) -> bool {
+    doc.children(group_id).nth(1).is_some()
+        && doc.children(group_id).all(|child| {
+            let display = doc.node(child).style.display;
+            display == Display::None || !display.is_table_part()
+        })
 }
 
 fn collect_cells_of(doc: &dyn LayoutDocument, row_id: NodeId, cells: &mut Vec<NodeId>) {
@@ -270,17 +290,7 @@ fn collect_group_rows(
     rows: &mut Vec<TableRow>,
     captions: &mut Vec<NodeId>,
 ) {
-    let direct_children: Vec<NodeId> = doc.children(group_id).collect();
-    if direct_children.len() > 1
-        && direct_children.iter().all(|child| {
-            let display = doc.node(*child).style.display;
-            display == Display::None || !display.is_table_part()
-        })
-    {
-        // A run of improper children in a row group is wrapped together in
-        // one anonymous cell, not converted into one cell per DOM node. In
-        // particular, `<br>` remains an inline forced break inside that cell
-        // and therefore contributes another row of line boxes.
+    if group_is_one_cell(doc, group_id) {
         rows.push(TableRow {
             node_id: group_id,
             group_id: Some(group_id),
@@ -1067,6 +1077,9 @@ fn table_intrinsic_sizes(
     table_id: NodeId,
     fits_itself: bool,
 ) -> IntrinsicSizes {
+    if let Some(cells) = AnonymousCellsContext::new(doc, table_id) {
+        return table_intrinsic_sizes(&cells, table_id, fits_itself);
+    }
     let style = &doc.node(table_id).style;
     let writing_direction = style.writing_mode.to_writing_direction(style.direction);
     let model = collect_table_model(doc, table_id);
@@ -1595,6 +1608,7 @@ fn layout_cell(
     } else {
         block_layout_with_layout(doc, slot.node_id, &cell_space)
     };
+    forget_anonymous_cell(doc, slot.node_id, &mut fragment);
     // Improper row-group contents are laid out once inside an anonymous
     // cell. This content carrier reuses the group's style identity; the
     // enclosing authored group owns its element box and effects.
@@ -1760,7 +1774,7 @@ fn resolve_table_box_oof(doc: &dyn LayoutDocument, fragment: &mut Fragment) {
     let style = &doc.node(node_id).style;
     let captures_abs = style.position.is_positioned()
         || style.establishes_transform_containing_block
-        || style.opacity < 1.0;
+        || crate::opacity_groups::hold_in_columns(doc, node_id);
     let captures_fixed = style.establishes_transform_containing_block;
     let direction = style.direction.writing_direction(style.writing_mode);
     let gutters = logical_box_strut(
@@ -1809,6 +1823,7 @@ fn resolve_table_box_oof(doc: &dyn LayoutDocument, fragment: &mut Fragment) {
     let positioned = crate::out_of_flow::layout_held_children(doc, pending, &mut deferred, hold);
     fragment.children.extend(positioned);
     fragment.oof_candidates = deferred;
+    crate::opacity_groups::regroup(doc, fragment);
 }
 
 /// The least width a table's captions need: their widest unbreakable content
@@ -1853,6 +1868,9 @@ pub(crate) fn table_layout_contents(
     table_id: NodeId,
     space: &ConstraintSpace,
 ) -> Fragment {
+    if let Some(cells) = AnonymousCellsContext::new(doc, table_id) {
+        return table_layout_contents(&cells, table_id, space);
+    }
     let style = &doc.node(table_id).style;
     let writing_direction = space.writing_direction;
     let model = collect_table_model(doc, table_id);

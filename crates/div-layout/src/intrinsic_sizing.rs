@@ -1819,20 +1819,11 @@ fn compute_flex_intrinsic_sizes(
         // Non-horizontal flex containers need an explicit logical projection:
         // strip the legacy physical edge additions, restore each child's
         // logical decorations, then project them to the container axes.
-        let mut child_sizes = compute_child_intrinsic_contribution_with_layout(doc, child_id);
-        for additional_id in child_group.iter().skip(1) {
-            let additional = compute_child_intrinsic_contribution_with_layout(doc, *additional_id);
-            child_sizes.min_content_inline_size =
-                child_sizes.min_content_inline_size + additional.min_content_inline_size;
-            child_sizes.max_content_inline_size =
-                child_sizes.max_content_inline_size + additional.max_content_inline_size;
-            child_sizes.min_content_block_size = child_sizes
-                .min_content_block_size
-                .max_of(additional.min_content_block_size);
-            child_sizes.max_content_block_size = child_sizes
-                .max_content_block_size
-                .max_of(additional.max_content_block_size);
-        }
+        let mut child_sizes = if child_group.len() > 1 {
+            text_run_contribution(doc, node_id, &child_group)
+        } else {
+            compute_child_intrinsic_contribution_with_layout(doc, child_id)
+        };
         if child_group.len() == 1 && child_style.display.is_table_wrapper() {
             // A table's specified inline size is a minimum for its used
             // wrapper width. Generic child contribution code treats a fixed
@@ -2445,6 +2436,41 @@ fn compute_flex_intrinsic_sizes(
         min_content_block_size: min_block + bp_block,
         max_content_block_size: max_block + bp_block,
     }
+}
+
+/// The intrinsic sizes of a run of texts and line breaks, which is one
+/// anonymous item of the flex container around it.
+///
+/// Its max-content width is that of its longest line, added up from the texts
+/// as flex layout does for the item. Its min-content width is that of its
+/// widest piece without a wrap, which can go over from one text to the next.
+fn text_run_contribution(
+    doc: &dyn LayoutDocument,
+    container: NodeId,
+    run: &[NodeId],
+) -> IntrinsicSizes {
+    let mut sizes = IntrinsicSizes::zero();
+    let mut line = LayoutUnit::zero();
+    for &node in run {
+        if doc.node(node).tag == ElementTag::Break {
+            line = LayoutUnit::zero();
+            continue;
+        }
+        let text = compute_child_intrinsic_contribution_with_layout(doc, node);
+        line = line + text.max_content_inline_size;
+        sizes.max_content_inline_size = sizes.max_content_inline_size.max_of(line);
+        sizes.min_content_block_size = sizes
+            .min_content_block_size
+            .max_of(text.min_content_block_size);
+        sizes.max_content_block_size = sizes
+            .max_content_block_size
+            .max_of(text.max_content_block_size);
+    }
+    let texts =
+        crate::inline::collected_items::collect(doc, container, Some(run)).shaped(doc, container);
+    let pieces = compute_inline_items_intrinsic_sizes(&texts, &doc.node(container).style, false);
+    sizes.min_content_inline_size = pieces.min.min_of(sizes.max_content_inline_size);
+    sizes
 }
 
 /// Compute the intrinsic size contribution of a single child.

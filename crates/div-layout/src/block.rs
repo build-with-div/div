@@ -2175,13 +2175,12 @@ pub(crate) fn block_layout_contents(
     // A positioned element establishes a CB for absolute descendants.
     // Only the root captures fixed-pos descendants.
     let is_root = node_id == doc.root();
-    // Opacity does not create a geometric abspos containing block, but in this
-    // fragment model we must keep auto-positioned abspos descendants under the
-    // opacity fragment so they composite with the opacity stacking context.
+    // Opacity does not create one: `opacity_groups` puts the descendants of a
+    // translucent box back into its fragment once they are laid out.
     let establishes_cb_for_abspos = style.position.is_positioned()
         || style.has_transform_containing_block()
         || style.has_layout_containment()
-        || style.opacity < 1.0
+        || crate::opacity_groups::hold_in_columns(doc, node_id)
         || doc.anonymous_absolute_container(node_id)
         || is_root;
     let captures_fixed_pos_descendants = is_root
@@ -21411,7 +21410,7 @@ fn layout_inline_multicol(
     };
     let captures_oof = style.position.is_positioned()
         || style.has_transform_containing_block()
-        || style.opacity < 1.0;
+        || crate::opacity_groups::hold_in_columns(doc, node_id);
     let cb_size = PhysicalSize::new(
         child_available_inline + padding.left + padding.right,
         content_height + padding.top + padding.bottom,

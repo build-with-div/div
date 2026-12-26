@@ -10,6 +10,7 @@
 //! - Line breaking (UAX#14 + CSS word-break/overflow-wrap/line-break)
 
 pub mod algorithm;
+mod break_window;
 pub(crate) mod collected_items;
 #[cfg(test)]
 mod collected_items_tests;
