@@ -1,0 +1,688 @@
+{
+"chromium": "147.0.7727.50",
+"platform": "linux",
+"input": "cdp",
+"chrome_sha256": "0ba87684df0afc11faaea40ac57bd2f1d68b67191443b38215a36b90e6f08848",
+"page": [
+["spacer", "body", "div", "position:absolute;box-sizing:border-box;margin:0;left:0px;top:0px;width:1600px;height:2400px;", {}, null],
+["area", "body", "textarea", "position:absolute;box-sizing:border-box;margin:0;left:140px;top:325px;width:120px;height:40px;font:16px/20px monospace;padding:0;border:1px solid", {}, "one"],
+["box", "body", "div", "position:absolute;box-sizing:border-box;margin:0;left:300px;top:300px;width:200px;height:100px;scrollbar-width:none;overflow:auto", {}, null],
+["boxContent", "box", "div", "position:absolute;box-sizing:border-box;margin:0;left:0px;top:0px;width:800px;height:600px;", {}, null],
+["field", "boxContent", "input", "position:absolute;box-sizing:border-box;margin:0;left:300px;top:400px;width:150px;height:24px;font:16px/20px monospace;padding:0;border:1px solid", {"value": "text"}, null],
+["clip", "body", "div", "position:absolute;box-sizing:border-box;margin:0;left:540px;top:300px;width:200px;height:100px;overflow:hidden", {}, null],
+["clipContent", "clip", "div", "position:absolute;box-sizing:border-box;margin:0;left:0px;top:0px;width:800px;height:600px;", {}, null],
+["clipField", "clipContent", "input", "position:absolute;box-sizing:border-box;margin:0;left:300px;top:400px;width:150px;height:24px;font:16px/20px monospace;padding:0;border:1px solid", {"value": "text"}, null],
+["tall", "body", "textarea", "position:absolute;box-sizing:border-box;margin:0;left:40px;top:700px;width:300px;height:900px;font:16px/20px monospace;padding:0;border:0", {}, "line 0\nline 1\nline 2\nline 3\nline 4\nline 5\nline 6\nline 7\nline 8\nline 9\nline 10\nline 11\nline 12\nline 13\nline 14\nline 15\nline 16\nline 17\nline 18\nline 19\nline 20\nline 21\nline 22\nline 23\nline 24\nline 25\nline 26\nline 27\nline 28\nline 29\nline 30\nline 31\nline 32\nline 33\nline 34\nline 35\nline 36\nline 37\nline 38\nline 39"],
+["wide", "body", "input", "position:absolute;box-sizing:border-box;margin:0;left:100px;top:1700px;width:1300px;height:24px;font:16px/20px monospace;padding:0;border:0", {"value": "012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789"}, null],
+["padded", "body", "div", "position:absolute;box-sizing:border-box;margin:0;left:300px;top:1800px;width:200px;height:100px;scrollbar-width:none;overflow:auto;scroll-padding:20px", {}, null],
+["paddedContent", "padded", "div", "position:absolute;box-sizing:border-box;margin:0;left:0px;top:0px;width:800px;height:600px;", {}, null],
+["paddedField", "paddedContent", "input", "position:absolute;box-sizing:border-box;margin:0;left:300px;top:400px;width:150px;height:24px;font:16px/20px monospace;padding:0;border:1px solid;scroll-margin:7px", {"value": "text"}, null]
+],
+"events": [],
+"viewports": {
+"1": [800, 457, 1],
+"1.25": [802, 459, 1.25]
+},
+"scales": {
+"1": {
+"field_type": [
+{"action": ["select", "field", 2, 2], "focused": "body"},
+{"action": ["focus", "field"], "focused": "field"},
+{"action": ["scrollTo", "box", 0, 0], "focused": "field"},
+{"action": ["key", "a"], "offsets": {"box": [130, 322]}, "focused": "field", "values": {"field": "teaxt"}}
+],
+"area_type": [
+{"action": ["select", "area", 2, 2], "focused": "body"},
+{"action": ["focus", "area"], "focused": "area"},
+{"action": ["scrollTo", "body", 0, 1000], "offsets": {"body": [0, 1000]}, "focused": "area"},
+{"action": ["key", "a"], "offsets": {"body": [0, 326]}, "focused": "area", "values": {"area": "onae"}}
+],
+"field_space": [
+{"action": ["select", "field", 2, 2], "focused": "body"},
+{"action": ["focus", "field"], "focused": "field"},
+{"action": ["scrollTo", "box", 0, 0], "focused": "field"},
+{"action": ["key", " "], "offsets": {"box": [130, 322]}, "focused": "field", "values": {"field": "te xt"}}
+],
+"area_space": [
+{"action": ["select", "area", 2, 2], "focused": "body"},
+{"action": ["focus", "area"], "focused": "area"},
+{"action": ["scrollTo", "body", 0, 1000], "offsets": {"body": [0, 1000]}, "focused": "area"},
+{"action": ["key", " "], "offsets": {"body": [0, 326]}, "focused": "area", "values": {"area": "on e"}}
+],
+"field_backspace": [
+{"action": ["select", "field", 2, 2], "focused": "body"},
+{"action": ["focus", "field"], "focused": "field"},
+{"action": ["scrollTo", "box", 0, 0], "focused": "field"},
+{"action": ["key", "Backspace"], "offsets": {"box": [111, 322]}, "focused": "field", "values": {"field": "txt"}}
+],
+"area_backspace": [
+{"action": ["select", "area", 2, 2], "focused": "body"},
+{"action": ["focus", "area"], "focused": "area"},
+{"action": ["scrollTo", "body", 0, 1000], "offsets": {"body": [0, 1000]}, "focused": "area"},
+{"action": ["key", "Backspace"], "offsets": {"body": [0, 326]}, "focused": "area", "values": {"area": "oe"}}
+],
+"field_left": [
+{"action": ["select", "field", 2, 2], "focused": "body"},
+{"action": ["focus", "field"], "focused": "field"},
+{"action": ["scrollTo", "box", 0, 0], "focused": "field"},
+{"action": ["key", "ArrowLeft"], "offsets": {"box": [111, 322]}, "focused": "field"}
+],
+"area_left": [
+{"action": ["select", "area", 2, 2], "focused": "body"},
+{"action": ["focus", "area"], "focused": "area"},
+{"action": ["scrollTo", "body", 0, 1000], "offsets": {"body": [0, 1000]}, "focused": "area"},
+{"action": ["key", "ArrowLeft"], "offsets": {"body": [0, 326]}, "focused": "area"}
+],
+"field_forward": [
+{"action": ["select", "field", 2, 2], "focused": "body"},
+{"action": ["focus", "field"], "focused": "field"},
+{"action": ["scrollTo", "box", 0, 0], "focused": "field"},
+{"action": ["key", "ArrowRight"], "offsets": {"box": [130, 322]}, "focused": "field"}
+],
+"area_forward": [
+{"action": ["select", "area", 2, 2], "focused": "body"},
+{"action": ["focus", "area"], "focused": "area"},
+{"action": ["scrollTo", "body", 0, 1000], "offsets": {"body": [0, 1000]}, "focused": "area"},
+{"action": ["key", "ArrowRight"], "offsets": {"body": [0, 326]}, "focused": "area"}
+],
+"field_home": [
+{"action": ["select", "field", 2, 2], "focused": "body"},
+{"action": ["focus", "field"], "focused": "field"},
+{"action": ["scrollTo", "box", 0, 0], "focused": "field"},
+{"action": ["key", "Home"], "offsets": {"box": [102, 322]}, "focused": "field"}
+],
+"area_home": [
+{"action": ["select", "area", 2, 2], "focused": "body"},
+{"action": ["focus", "area"], "focused": "area"},
+{"action": ["scrollTo", "body", 0, 1000], "offsets": {"body": [0, 1000]}, "focused": "area"},
+{"action": ["key", "Home"], "offsets": {"body": [0, 326]}, "focused": "area"}
+],
+"field_extend": [
+{"action": ["select", "field", 2, 2], "focused": "body"},
+{"action": ["focus", "field"], "focused": "field"},
+{"action": ["scrollTo", "box", 0, 0], "focused": "field"},
+{"action": ["key", "Shift+ArrowLeft"], "offsets": {"box": [111, 322]}, "focused": "field"}
+],
+"area_extend": [
+{"action": ["select", "area", 2, 2], "focused": "body"},
+{"action": ["focus", "area"], "focused": "area"},
+{"action": ["scrollTo", "body", 0, 1000], "offsets": {"body": [0, 1000]}, "focused": "area"},
+{"action": ["key", "Shift+ArrowLeft"], "offsets": {"body": [0, 326]}, "focused": "area"}
+],
+"field_all": [
+{"action": ["select", "field", 2, 2], "focused": "body"},
+{"action": ["focus", "field"], "focused": "field"},
+{"action": ["scrollTo", "box", 0, 0], "focused": "field"},
+{"action": ["key", "Control+a"], "focused": "field"}
+],
+"area_all": [
+{"action": ["select", "area", 2, 2], "focused": "body"},
+{"action": ["focus", "area"], "focused": "area"},
+{"action": ["scrollTo", "body", 0, 1000], "offsets": {"body": [0, 1000]}, "focused": "area"},
+{"action": ["key", "Control+a"], "offsets": {"body": [0, 1000]}, "focused": "area"}
+],
+"field_undo": [
+{"action": ["select", "field", 2, 2], "focused": "body"},
+{"action": ["focus", "field"], "focused": "field"},
+{"action": ["scrollTo", "box", 0, 0], "focused": "field"},
+{"action": ["key", "Control+z"], "focused": "field"}
+],
+"area_undo": [
+{"action": ["select", "area", 2, 2], "focused": "body"},
+{"action": ["focus", "area"], "focused": "area"},
+{"action": ["scrollTo", "body", 0, 1000], "offsets": {"body": [0, 1000]}, "focused": "area"},
+{"action": ["key", "Control+z"], "offsets": {"body": [0, 1000]}, "focused": "area"}
+],
+"field_escape": [
+{"action": ["select", "field", 2, 2], "focused": "body"},
+{"action": ["focus", "field"], "focused": "field"},
+{"action": ["scrollTo", "box", 0, 0], "focused": "field"},
+{"action": ["key", "Escape"], "focused": "field"}
+],
+"area_escape": [
+{"action": ["select", "area", 2, 2], "focused": "body"},
+{"action": ["focus", "area"], "focused": "area"},
+{"action": ["scrollTo", "body", 0, 1000], "offsets": {"body": [0, 1000]}, "focused": "area"},
+{"action": ["key", "Escape"], "offsets": {"body": [0, 1000]}, "focused": "area"}
+],
+"field_shift": [
+{"action": ["select", "field", 2, 2], "focused": "body"},
+{"action": ["focus", "field"], "focused": "field"},
+{"action": ["scrollTo", "box", 0, 0], "focused": "field"},
+{"action": ["key", "Shift"], "focused": "field"}
+],
+"area_shift": [
+{"action": ["select", "area", 2, 2], "focused": "body"},
+{"action": ["focus", "area"], "focused": "area"},
+{"action": ["scrollTo", "body", 0, 1000], "offsets": {"body": [0, 1000]}, "focused": "area"},
+{"action": ["key", "Shift"], "offsets": {"body": [0, 1000]}, "focused": "area"}
+],
+"field_copy": [
+{"action": ["select", "field", 2, 2], "focused": "body"},
+{"action": ["focus", "field"], "focused": "field"},
+{"action": ["scrollTo", "box", 0, 0], "focused": "field"},
+{"action": ["key", "Control+c"], "focused": "field"}
+],
+"area_copy": [
+{"action": ["select", "area", 2, 2], "focused": "body"},
+{"action": ["focus", "area"], "focused": "area"},
+{"action": ["scrollTo", "body", 0, 1000], "offsets": {"body": [0, 1000]}, "focused": "area"},
+{"action": ["key", "Control+c"], "offsets": {"body": [0, 1000]}, "focused": "area"}
+],
+"field_set_value": [
+{"action": ["select", "field", 2, 2], "focused": "body"},
+{"action": ["focus", "field"], "focused": "field"},
+{"action": ["scrollTo", "box", 0, 0], "focused": "field"},
+{"action": ["value", "field", "other"], "focused": "field", "values": {"field": "other"}}
+],
+"area_set_value": [
+{"action": ["select", "area", 2, 2], "focused": "body"},
+{"action": ["focus", "area"], "focused": "area"},
+{"action": ["scrollTo", "body", 0, 1000], "offsets": {"body": [0, 1000]}, "focused": "area"},
+{"action": ["value", "area", "other"], "offsets": {"body": [0, 1000]}, "focused": "area", "values": {"area": "other"}}
+],
+"field_select_range": [
+{"action": ["select", "field", 2, 2], "focused": "body"},
+{"action": ["focus", "field"], "focused": "field"},
+{"action": ["scrollTo", "box", 0, 0], "focused": "field"},
+{"action": ["select", "field", 0, 2], "focused": "field"}
+],
+"area_select_range": [
+{"action": ["select", "area", 2, 2], "focused": "body"},
+{"action": ["focus", "area"], "focused": "area"},
+{"action": ["scrollTo", "body", 0, 1000], "offsets": {"body": [0, 1000]}, "focused": "area"},
+{"action": ["select", "area", 0, 2], "offsets": {"body": [0, 1000]}, "focused": "area"}
+],
+"field_compose": [
+{"action": ["select", "field", 2, 2], "focused": "body"},
+{"action": ["focus", "field"], "focused": "field"},
+{"action": ["scrollTo", "box", 0, 0], "focused": "field"},
+{"action": ["compose", "ab"], "offsets": {"box": [140, 322]}, "focused": "field", "values": {"field": "teabxt"}}
+],
+"area_compose": [
+{"action": ["select", "area", 2, 2], "focused": "body"},
+{"action": ["focus", "area"], "focused": "area"},
+{"action": ["scrollTo", "body", 0, 1000], "offsets": {"body": [0, 1000]}, "focused": "area"},
+{"action": ["compose", "ab"], "offsets": {"body": [0, 326]}, "focused": "area", "values": {"area": "onabe"}}
+],
+"field_delete_nothing": [
+{"action": ["select", "field", 2, 2], "focused": "body"},
+{"action": ["focus", "field"], "focused": "field"},
+{"action": ["scrollTo", "box", 0, 0], "focused": "field"},
+{"action": ["key", "Delete"], "offsets": {"box": [121, 322]}, "focused": "field", "values": {"field": "tet"}}
+],
+"area_delete_nothing": [
+{"action": ["select", "area", 2, 2], "focused": "body"},
+{"action": ["focus", "area"], "focused": "area"},
+{"action": ["scrollTo", "body", 0, 1000], "offsets": {"body": [0, 1000]}, "focused": "area"},
+{"action": ["key", "Delete"], "offsets": {"body": [0, 326]}, "focused": "area", "values": {"area": "on"}}
+],
+"area_enter": [
+{"action": ["focus", "area"], "focused": "area"},
+{"action": ["scrollTo", "body", 0, 1000], "offsets": {"body": [0, 1000]}, "focused": "area"},
+{"action": ["key", "Enter"], "offsets": {"body": [0, 345], "area": [0, 1]}, "focused": "area", "values": {"area": "\none"}},
+{"action": ["key", "Enter"], "offsets": {"body": [0, 345], "area": [0, 21]}, "focused": "area", "values": {"area": "\n\none"}}
+],
+"area_below": [
+{"action": ["focus", "area"], "focused": "area"},
+{"action": ["scrollTo", "body", 0, 0], "focused": "area"},
+{"action": ["style", "area", "top", "900px"], "focused": "area"},
+{"action": ["key", "a"], "offsets": {"body": [0, 478]}, "focused": "area", "values": {"area": "aone"}}
+],
+"area_right": [
+{"action": ["focus", "area"], "focused": "area"},
+{"action": ["scrollTo", "body", 0, 0], "focused": "area"},
+{"action": ["style", "area", "left", "1000px"], "focused": "area"},
+{"action": ["key", "a"], "offsets": {"body": [226, 0]}, "focused": "area", "values": {"area": "aone"}}
+],
+"area_partly": [
+{"action": ["focus", "area"], "focused": "area"},
+{"action": ["scrollTo", "body", 0, 340], "offsets": {"body": [0, 340]}, "focused": "area"},
+{"action": ["key", "a"], "offsets": {"body": [0, 326]}, "focused": "area", "values": {"area": "aone"}}
+],
+"area_partly_below": [
+{"action": ["style", "area", "top", "590px"], "focused": "body"},
+{"action": ["focus", "area"], "focused": "area"},
+{"action": ["scrollTo", "body", 0, 0], "focused": "area"},
+{"action": ["key", "a"], "offsets": {"body": [0, 168]}, "focused": "area", "values": {"area": "aone"}}
+],
+"field_partly": [
+{"action": ["focus", "field"], "focused": "field"},
+{"action": ["scrollTo", "box", 200, 310], "offsets": {"box": [200, 310]}, "focused": "field"},
+{"action": ["key", "a"], "offsets": {"box": [200, 322]}, "focused": "field", "values": {"field": "atext"}}
+],
+"field_root_away": [
+{"action": ["focus", "field"], "focused": "field"},
+{"action": ["scrollTo", "body", 0, 500], "offsets": {"body": [0, 500]}, "focused": "field"},
+{"action": ["key", "a"], "offsets": {"body": [0, 381], "box": [111, 322]}, "focused": "field", "values": {"field": "atext"}}
+],
+"field_both_away": [
+{"action": ["focus", "field"], "focused": "field"},
+{"action": ["scrollTo", "box", 0, 0], "focused": "field"},
+{"action": ["scrollTo", "body", 0, 1500], "offsets": {"body": [0, 1500]}, "focused": "field"},
+{"action": ["key", "a"], "offsets": {"body": [0, 381], "box": [111, 322]}, "focused": "field", "values": {"field": "atext"}}
+],
+"field_right": [
+{"action": ["focus", "field"], "focused": "field"},
+{"action": ["scrollTo", "box", 600, 500], "offsets": {"box": [600, 500]}, "focused": "field"},
+{"action": ["key", "a"], "offsets": {"box": [310, 403]}, "focused": "field", "values": {"field": "atext"}}
+],
+"clip": [
+{"action": ["focus", "clipField"], "focused": "clipField"},
+{"action": ["scrollTo", "clip", 0, 0], "focused": "clipField"},
+{"action": ["key", "a"], "offsets": {"clip": [111, 322]}, "focused": "clipField", "values": {"clipField": "atext"}}
+],
+"padded": [
+{"action": ["focus", "paddedField"], "focused": "paddedField"},
+{"action": ["scrollTo", "padded", 0, 0], "focused": "paddedField"},
+{"action": ["key", "a"], "offsets": {"body": [0, 1438], "padded": [131, 342]}, "focused": "paddedField", "values": {"paddedField": "atext"}}
+],
+"padded_right": [
+{"action": ["focus", "paddedField"], "focused": "paddedField"},
+{"action": ["scrollTo", "padded", 600, 500], "offsets": {"padded": [600, 500]}, "focused": "paddedField"},
+{"action": ["key", "a"], "offsets": {"body": [0, 1397], "padded": [290, 383]}, "focused": "paddedField", "values": {"paddedField": "atext"}}
+],
+"tall_top": [
+{"action": ["focus", "tall"], "focused": "tall"},
+{"action": ["select", "tall", 0, 0], "focused": "tall"},
+{"action": ["scrollTo", "body", 0, 1200], "offsets": {"body": [0, 1200]}, "focused": "tall"},
+{"action": ["key", "a"], "offsets": {"body": [0, 700]}, "focused": "tall", "values": {"tall": "aline 0\nline 1\nline 2\nline 3\nline 4\nline 5\nline 6\nline 7\nline 8\nline 9\nline 10\nline 11\nline 12\nline 13\nline 14\nline 15\nline 16\nline 17\nline 18\nline 19\nline 20\nline 21\nline 22\nline 23\nline 24\nline 25\nline 26\nline 27\nline 28\nline 29\nline 30\nline 31\nline 32\nline 33\nline 34\nline 35\nline 36\nline 37\nline 38\nline 39"}}
+],
+"tall_bottom": [
+{"action": ["focus", "tall"], "focused": "tall"},
+{"action": ["select", "tall", 280, 280], "focused": "tall"},
+{"action": ["scrollTo", "body", 0, 300], "offsets": {"body": [0, 300]}, "focused": "tall"},
+{"action": ["key", "a"], "offsets": {"body": [0, 997]}, "focused": "tall", "values": {"tall": "line 0\nline 1\nline 2\nline 3\nline 4\nline 5\nline 6\nline 7\nline 8\nline 9\nline 10\nline 11\nline 12\nline 13\nline 14\nline 15\nline 16\nline 17\nline 18\nline 19\nline 20\nline 21\nline 22\nline 23\nline 24\nline 25\nline 26\nline 27\nline 28\nline 29\nline 30\nline 31\nline 32\nline 33\nline 34\nline 35\nliane 36\nline 37\nline 38\nline 39"}},
+{"action": ["key", "ArrowUp"], "offsets": {"body": [0, 997]}, "focused": "tall", "values": {"tall": "line 0\nline 1\nline 2\nline 3\nline 4\nline 5\nline 6\nline 7\nline 8\nline 9\nline 10\nline 11\nline 12\nline 13\nline 14\nline 15\nline 16\nline 17\nline 18\nline 19\nline 20\nline 21\nline 22\nline 23\nline 24\nline 25\nline 26\nline 27\nline 28\nline 29\nline 30\nline 31\nline 32\nline 33\nline 34\nline 35\nliane 36\nline 37\nline 38\nline 39"}}
+],
+"tall_down": [
+{"action": ["focus", "tall"], "focused": "tall"},
+{"action": ["select", "tall", 180, 180], "focused": "tall"},
+{"action": ["scrollTo", "body", 0, 520], "offsets": {"body": [0, 520]}, "focused": "tall"},
+{"action": ["key", "ArrowDown"], "offsets": {"body": [0, 757]}, "focused": "tall"},
+{"action": ["key", "ArrowDown"], "offsets": {"body": [0, 777]}, "focused": "tall"},
+{"action": ["key", "ArrowDown"], "offsets": {"body": [0, 797]}, "focused": "tall"},
+{"action": ["key", "ArrowDown"], "offsets": {"body": [0, 817]}, "focused": "tall"},
+{"action": ["key", "ArrowDown"], "offsets": {"body": [0, 837]}, "focused": "tall"},
+{"action": ["key", "ArrowDown"], "offsets": {"body": [0, 857]}, "focused": "tall"}
+],
+"wide_end": [
+{"action": ["focus", "wide"], "focused": "wide"},
+{"action": ["scrollTo", "body", 0, 1300], "offsets": {"body": [0, 1300]}, "focused": "wide"},
+{"action": ["key", "End"], "offsets": {"body": [471, 1300]}, "focused": "wide"},
+{"action": ["key", "a"], "offsets": {"body": [481, 1300]}, "focused": "wide", "values": {"wide": "012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789a"}},
+{"action": ["key", "Home"], "offsets": {"body": [100, 1300]}, "focused": "wide", "values": {"wide": "012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789a"}},
+{"action": ["key", "a"], "offsets": {"body": [100, 1300]}, "focused": "wide", "values": {"wide": "a012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789a"}}
+],
+"smooth_box": [
+{"action": ["style", "box", "scroll-behavior", "smooth"], "focused": "body"},
+{"action": ["focus", "field"], "focused": "field"},
+{"action": ["scrollTo", "box", 0, 0, "instant"], "focused": "field"},
+{"action": ["key", "a"], "focused": "field", "values": {"field": "atext"}},
+{"action": ["wait", 1000], "offsets": {"box": [111, 322]}, "focused": "field", "values": {"field": "atext"}}
+],
+"undo_far": [
+{"action": ["focus", "area"], "focused": "area"},
+{"action": ["key", "a"], "focused": "area", "values": {"area": "aone"}},
+{"action": ["scrollTo", "body", 0, 1000], "offsets": {"body": [0, 1000]}, "focused": "area", "values": {"area": "aone"}},
+{"action": ["key", "Control+z"], "offsets": {"body": [0, 1000]}, "focused": "area"}
+],
+"same_place": [
+{"action": ["focus", "field"], "focused": "field"},
+{"action": ["scrollTo", "box", 0, 0], "focused": "field"},
+{"action": ["key", "ArrowLeft"], "focused": "field"},
+{"action": ["key", "Home"], "focused": "field"}
+],
+"page_down": [
+{"action": ["focus", "tall"], "focused": "tall"},
+{"action": ["select", "tall", 0, 0], "focused": "tall"},
+{"action": ["scrollTo", "body", 0, 1200], "offsets": {"body": [0, 1200]}, "focused": "tall"},
+{"action": ["key", "PageDown"], "offsets": {"body": [40, 1080]}, "focused": "tall"},
+{"action": ["key", "PageUp"], "offsets": {"body": [40, 700]}, "focused": "tall"}
+],
+"blocked": [
+{"action": ["focus", "area"], "focused": "area"},
+{"action": ["scrollTo", "body", 0, 1000], "offsets": {"body": [0, 1000]}, "focused": "area"},
+{"action": ["prevent", "beforeinput"], "offsets": {"body": [0, 1000]}, "focused": "area"},
+{"action": ["key", "a"], "offsets": {"body": [0, 1000]}, "focused": "area"}
+],
+"readonly": [
+{"action": ["attribute", "area", "readonly", ""], "focused": "body"},
+{"action": ["focus", "area"], "focused": "area"},
+{"action": ["scrollTo", "body", 0, 1000], "offsets": {"body": [0, 1000]}, "focused": "area"},
+{"action": ["key", "a"], "offsets": {"body": [0, 1000]}, "focused": "area"},
+{"action": ["key", "ArrowLeft"], "offsets": {"body": [0, 1000]}, "focused": "area"}
+]
+},
+"1.25": {
+"field_type": [
+{"action": ["select", "field", 2, 2], "focused": "body"},
+{"action": ["focus", "field"], "focused": "field"},
+{"action": ["scrollTo", "box", 0, 0], "focused": "field"},
+{"action": ["key", "a"], "offsets": {"box": [131.1999969482422, 321.6000061035156]}, "focused": "field", "values": {"field": "teaxt"}}
+],
+"area_type": [
+{"action": ["select", "area", 2, 2], "focused": "body"},
+{"action": ["focus", "area"], "focused": "area"},
+{"action": ["scrollTo", "body", 0, 1000], "offsets": {"body": [0, 1000]}, "focused": "area"},
+{"action": ["key", "a"], "offsets": {"body": [0, 325.6000061035156]}, "focused": "area", "values": {"area": "onae"}}
+],
+"field_space": [
+{"action": ["select", "field", 2, 2], "focused": "body"},
+{"action": ["focus", "field"], "focused": "field"},
+{"action": ["scrollTo", "box", 0, 0], "focused": "field"},
+{"action": ["key", " "], "offsets": {"box": [131.1999969482422, 321.6000061035156]}, "focused": "field", "values": {"field": "te xt"}}
+],
+"area_space": [
+{"action": ["select", "area", 2, 2], "focused": "body"},
+{"action": ["focus", "area"], "focused": "area"},
+{"action": ["scrollTo", "body", 0, 1000], "offsets": {"body": [0, 1000]}, "focused": "area"},
+{"action": ["key", " "], "offsets": {"body": [0, 325.6000061035156]}, "focused": "area", "values": {"area": "on e"}}
+],
+"field_backspace": [
+{"action": ["select", "field", 2, 2], "focused": "body"},
+{"action": ["focus", "field"], "focused": "field"},
+{"action": ["scrollTo", "box", 0, 0], "focused": "field"},
+{"action": ["key", "Backspace"], "offsets": {"box": [111.19999694824219, 321.6000061035156]}, "focused": "field", "values": {"field": "txt"}}
+],
+"area_backspace": [
+{"action": ["select", "area", 2, 2], "focused": "body"},
+{"action": ["focus", "area"], "focused": "area"},
+{"action": ["scrollTo", "body", 0, 1000], "offsets": {"body": [0, 1000]}, "focused": "area"},
+{"action": ["key", "Backspace"], "offsets": {"body": [0, 325.6000061035156]}, "focused": "area", "values": {"area": "oe"}}
+],
+"field_left": [
+{"action": ["select", "field", 2, 2], "focused": "body"},
+{"action": ["focus", "field"], "focused": "field"},
+{"action": ["scrollTo", "box", 0, 0], "focused": "field"},
+{"action": ["key", "ArrowLeft"], "offsets": {"box": [111.19999694824219, 321.6000061035156]}, "focused": "field"}
+],
+"area_left": [
+{"action": ["select", "area", 2, 2], "focused": "body"},
+{"action": ["focus", "area"], "focused": "area"},
+{"action": ["scrollTo", "body", 0, 1000], "offsets": {"body": [0, 1000]}, "focused": "area"},
+{"action": ["key", "ArrowLeft"], "offsets": {"body": [0, 325.6000061035156]}, "focused": "area"}
+],
+"field_forward": [
+{"action": ["select", "field", 2, 2], "focused": "body"},
+{"action": ["focus", "field"], "focused": "field"},
+{"action": ["scrollTo", "box", 0, 0], "focused": "field"},
+{"action": ["key", "ArrowRight"], "offsets": {"box": [131.1999969482422, 321.6000061035156]}, "focused": "field"}
+],
+"area_forward": [
+{"action": ["select", "area", 2, 2], "focused": "body"},
+{"action": ["focus", "area"], "focused": "area"},
+{"action": ["scrollTo", "body", 0, 1000], "offsets": {"body": [0, 1000]}, "focused": "area"},
+{"action": ["key", "ArrowRight"], "offsets": {"body": [0, 325.6000061035156]}, "focused": "area"}
+],
+"field_home": [
+{"action": ["select", "field", 2, 2], "focused": "body"},
+{"action": ["focus", "field"], "focused": "field"},
+{"action": ["scrollTo", "box", 0, 0], "focused": "field"},
+{"action": ["key", "Home"], "offsets": {"box": [102.4000015258789, 321.6000061035156]}, "focused": "field"}
+],
+"area_home": [
+{"action": ["select", "area", 2, 2], "focused": "body"},
+{"action": ["focus", "area"], "focused": "area"},
+{"action": ["scrollTo", "body", 0, 1000], "offsets": {"body": [0, 1000]}, "focused": "area"},
+{"action": ["key", "Home"], "offsets": {"body": [0, 325.6000061035156]}, "focused": "area"}
+],
+"field_extend": [
+{"action": ["select", "field", 2, 2], "focused": "body"},
+{"action": ["focus", "field"], "focused": "field"},
+{"action": ["scrollTo", "box", 0, 0], "focused": "field"},
+{"action": ["key", "Shift+ArrowLeft"], "offsets": {"box": [111.19999694824219, 321.6000061035156]}, "focused": "field"}
+],
+"area_extend": [
+{"action": ["select", "area", 2, 2], "focused": "body"},
+{"action": ["focus", "area"], "focused": "area"},
+{"action": ["scrollTo", "body", 0, 1000], "offsets": {"body": [0, 1000]}, "focused": "area"},
+{"action": ["key", "Shift+ArrowLeft"], "offsets": {"body": [0, 325.6000061035156]}, "focused": "area"}
+],
+"field_all": [
+{"action": ["select", "field", 2, 2], "focused": "body"},
+{"action": ["focus", "field"], "focused": "field"},
+{"action": ["scrollTo", "box", 0, 0], "focused": "field"},
+{"action": ["key", "Control+a"], "focused": "field"}
+],
+"area_all": [
+{"action": ["select", "area", 2, 2], "focused": "body"},
+{"action": ["focus", "area"], "focused": "area"},
+{"action": ["scrollTo", "body", 0, 1000], "offsets": {"body": [0, 1000]}, "focused": "area"},
+{"action": ["key", "Control+a"], "offsets": {"body": [0, 1000]}, "focused": "area"}
+],
+"field_undo": [
+{"action": ["select", "field", 2, 2], "focused": "body"},
+{"action": ["focus", "field"], "focused": "field"},
+{"action": ["scrollTo", "box", 0, 0], "focused": "field"},
+{"action": ["key", "Control+z"], "focused": "field"}
+],
+"area_undo": [
+{"action": ["select", "area", 2, 2], "focused": "body"},
+{"action": ["focus", "area"], "focused": "area"},
+{"action": ["scrollTo", "body", 0, 1000], "offsets": {"body": [0, 1000]}, "focused": "area"},
+{"action": ["key", "Control+z"], "offsets": {"body": [0, 1000]}, "focused": "area"}
+],
+"field_escape": [
+{"action": ["select", "field", 2, 2], "focused": "body"},
+{"action": ["focus", "field"], "focused": "field"},
+{"action": ["scrollTo", "box", 0, 0], "focused": "field"},
+{"action": ["key", "Escape"], "focused": "field"}
+],
+"area_escape": [
+{"action": ["select", "area", 2, 2], "focused": "body"},
+{"action": ["focus", "area"], "focused": "area"},
+{"action": ["scrollTo", "body", 0, 1000], "offsets": {"body": [0, 1000]}, "focused": "area"},
+{"action": ["key", "Escape"], "offsets": {"body": [0, 1000]}, "focused": "area"}
+],
+"field_shift": [
+{"action": ["select", "field", 2, 2], "focused": "body"},
+{"action": ["focus", "field"], "focused": "field"},
+{"action": ["scrollTo", "box", 0, 0], "focused": "field"},
+{"action": ["key", "Shift"], "focused": "field"}
+],
+"area_shift": [
+{"action": ["select", "area", 2, 2], "focused": "body"},
+{"action": ["focus", "area"], "focused": "area"},
+{"action": ["scrollTo", "body", 0, 1000], "offsets": {"body": [0, 1000]}, "focused": "area"},
+{"action": ["key", "Shift"], "offsets": {"body": [0, 1000]}, "focused": "area"}
+],
+"field_copy": [
+{"action": ["select", "field", 2, 2], "focused": "body"},
+{"action": ["focus", "field"], "focused": "field"},
+{"action": ["scrollTo", "box", 0, 0], "focused": "field"},
+{"action": ["key", "Control+c"], "focused": "field"}
+],
+"area_copy": [
+{"action": ["select", "area", 2, 2], "focused": "body"},
+{"action": ["focus", "area"], "focused": "area"},
+{"action": ["scrollTo", "body", 0, 1000], "offsets": {"body": [0, 1000]}, "focused": "area"},
+{"action": ["key", "Control+c"], "offsets": {"body": [0, 1000]}, "focused": "area"}
+],
+"field_set_value": [
+{"action": ["select", "field", 2, 2], "focused": "body"},
+{"action": ["focus", "field"], "focused": "field"},
+{"action": ["scrollTo", "box", 0, 0], "focused": "field"},
+{"action": ["value", "field", "other"], "focused": "field", "values": {"field": "other"}}
+],
+"area_set_value": [
+{"action": ["select", "area", 2, 2], "focused": "body"},
+{"action": ["focus", "area"], "focused": "area"},
+{"action": ["scrollTo", "body", 0, 1000], "offsets": {"body": [0, 1000]}, "focused": "area"},
+{"action": ["value", "area", "other"], "offsets": {"body": [0, 1000]}, "focused": "area", "values": {"area": "other"}}
+],
+"field_select_range": [
+{"action": ["select", "field", 2, 2], "focused": "body"},
+{"action": ["focus", "field"], "focused": "field"},
+{"action": ["scrollTo", "box", 0, 0], "focused": "field"},
+{"action": ["select", "field", 0, 2], "focused": "field"}
+],
+"area_select_range": [
+{"action": ["select", "area", 2, 2], "focused": "body"},
+{"action": ["focus", "area"], "focused": "area"},
+{"action": ["scrollTo", "body", 0, 1000], "offsets": {"body": [0, 1000]}, "focused": "area"},
+{"action": ["select", "area", 0, 2], "offsets": {"body": [0, 1000]}, "focused": "area"}
+],
+"field_compose": [
+{"action": ["select", "field", 2, 2], "focused": "body"},
+{"action": ["focus", "field"], "focused": "field"},
+{"action": ["scrollTo", "box", 0, 0], "focused": "field"},
+{"action": ["compose", "ab"], "offsets": {"box": [140.8000030517578, 321.6000061035156]}, "focused": "field", "values": {"field": "teabxt"}}
+],
+"area_compose": [
+{"action": ["select", "area", 2, 2], "focused": "body"},
+{"action": ["focus", "area"], "focused": "area"},
+{"action": ["scrollTo", "body", 0, 1000], "offsets": {"body": [0, 1000]}, "focused": "area"},
+{"action": ["compose", "ab"], "offsets": {"body": [0, 325.6000061035156]}, "focused": "area", "values": {"area": "onabe"}}
+],
+"field_delete_nothing": [
+{"action": ["select", "field", 2, 2], "focused": "body"},
+{"action": ["focus", "field"], "focused": "field"},
+{"action": ["scrollTo", "box", 0, 0], "focused": "field"},
+{"action": ["key", "Delete"], "offsets": {"box": [120.80000305175781, 321.6000061035156]}, "focused": "field", "values": {"field": "tet"}}
+],
+"area_delete_nothing": [
+{"action": ["select", "area", 2, 2], "focused": "body"},
+{"action": ["focus", "area"], "focused": "area"},
+{"action": ["scrollTo", "body", 0, 1000], "offsets": {"body": [0, 1000]}, "focused": "area"},
+{"action": ["key", "Delete"], "offsets": {"body": [0, 325.6000061035156]}, "focused": "area", "values": {"area": "on"}}
+],
+"area_enter": [
+{"action": ["focus", "area"], "focused": "area"},
+{"action": ["scrollTo", "body", 0, 1000], "offsets": {"body": [0, 1000]}, "focused": "area"},
+{"action": ["key", "Enter"], "offsets": {"body": [0, 344], "area": [0, 1.600000023841858]}, "focused": "area", "values": {"area": "\none"}},
+{"action": ["key", "Enter"], "offsets": {"body": [0, 344], "area": [0, 21.600000381469727]}, "focused": "area", "values": {"area": "\n\none"}}
+],
+"area_below": [
+{"action": ["focus", "area"], "focused": "area"},
+{"action": ["scrollTo", "body", 0, 0], "focused": "area"},
+{"action": ["style", "area", "top", "900px"], "focused": "area"},
+{"action": ["key", "a"], "offsets": {"body": [0, 476]}, "focused": "area", "values": {"area": "aone"}}
+],
+"area_right": [
+{"action": ["focus", "area"], "focused": "area"},
+{"action": ["scrollTo", "body", 0, 0], "focused": "area"},
+{"action": ["style", "area", "left", "1000px"], "focused": "area"},
+{"action": ["key", "a"], "offsets": {"body": [224, 0]}, "focused": "area", "values": {"area": "aone"}}
+],
+"area_partly": [
+{"action": ["focus", "area"], "focused": "area"},
+{"action": ["scrollTo", "body", 0, 340], "offsets": {"body": [0, 340]}, "focused": "area"},
+{"action": ["key", "a"], "offsets": {"body": [0, 325.6000061035156]}, "focused": "area", "values": {"area": "aone"}}
+],
+"area_partly_below": [
+{"action": ["style", "area", "top", "590px"], "focused": "body"},
+{"action": ["focus", "area"], "focused": "area"},
+{"action": ["scrollTo", "body", 0, 0], "focused": "area"},
+{"action": ["key", "a"], "offsets": {"body": [0, 166.39999389648438]}, "focused": "area", "values": {"area": "aone"}}
+],
+"field_partly": [
+{"action": ["focus", "field"], "focused": "field"},
+{"action": ["scrollTo", "box", 200, 310], "offsets": {"box": [200, 310.3999938964844]}, "focused": "field"},
+{"action": ["key", "a"], "offsets": {"box": [200, 321.6000061035156]}, "focused": "field", "values": {"field": "atext"}}
+],
+"field_root_away": [
+{"action": ["focus", "field"], "focused": "field"},
+{"action": ["scrollTo", "body", 0, 500], "offsets": {"body": [0, 500]}, "focused": "field"},
+{"action": ["key", "a"], "offsets": {"body": [0, 380.79998779296875], "box": [111.19999694824219, 321.6000061035156]}, "focused": "field", "values": {"field": "atext"}}
+],
+"field_both_away": [
+{"action": ["focus", "field"], "focused": "field"},
+{"action": ["scrollTo", "box", 0, 0], "focused": "field"},
+{"action": ["scrollTo", "body", 0, 1500], "offsets": {"body": [0, 1500]}, "focused": "field"},
+{"action": ["key", "a"], "offsets": {"body": [0, 380.79998779296875], "box": [111.19999694824219, 321.6000061035156]}, "focused": "field", "values": {"field": "atext"}}
+],
+"field_right": [
+{"action": ["focus", "field"], "focused": "field"},
+{"action": ["scrollTo", "box", 600, 500], "offsets": {"box": [600, 500]}, "focused": "field"},
+{"action": ["key", "a"], "offsets": {"box": [309.6000061035156, 402.3999938964844]}, "focused": "field", "values": {"field": "atext"}}
+],
+"clip": [
+{"action": ["focus", "clipField"], "focused": "clipField"},
+{"action": ["scrollTo", "clip", 0, 0], "focused": "clipField"},
+{"action": ["key", "a"], "offsets": {"clip": [111.19999694824219, 321.6000061035156]}, "focused": "clipField", "values": {"clipField": "atext"}}
+],
+"padded": [
+{"action": ["focus", "paddedField"], "focused": "paddedField"},
+{"action": ["scrollTo", "padded", 0, 0], "focused": "paddedField"},
+{"action": ["key", "a"], "offsets": {"body": [0, 1436], "padded": [131.1999969482422, 341.6000061035156]}, "focused": "paddedField", "values": {"paddedField": "atext"}}
+],
+"padded_right": [
+{"action": ["focus", "paddedField"], "focused": "paddedField"},
+{"action": ["scrollTo", "padded", 600, 500], "offsets": {"padded": [600, 500]}, "focused": "paddedField"},
+{"action": ["key", "a"], "offsets": {"body": [0, 1395.199951171875], "padded": [289.6000061035156, 382.3999938964844]}, "focused": "paddedField", "values": {"paddedField": "atext"}}
+],
+"tall_top": [
+{"action": ["focus", "tall"], "focused": "tall"},
+{"action": ["select", "tall", 0, 0], "focused": "tall"},
+{"action": ["scrollTo", "body", 0, 1200], "offsets": {"body": [0, 1200]}, "focused": "tall"},
+{"action": ["key", "a"], "offsets": {"body": [0, 700]}, "focused": "tall", "values": {"tall": "aline 0\nline 1\nline 2\nline 3\nline 4\nline 5\nline 6\nline 7\nline 8\nline 9\nline 10\nline 11\nline 12\nline 13\nline 14\nline 15\nline 16\nline 17\nline 18\nline 19\nline 20\nline 21\nline 22\nline 23\nline 24\nline 25\nline 26\nline 27\nline 28\nline 29\nline 30\nline 31\nline 32\nline 33\nline 34\nline 35\nline 36\nline 37\nline 38\nline 39"}}
+],
+"tall_bottom": [
+{"action": ["focus", "tall"], "focused": "tall"},
+{"action": ["select", "tall", 280, 280], "focused": "tall"},
+{"action": ["scrollTo", "body", 0, 300], "offsets": {"body": [0, 300]}, "focused": "tall"},
+{"action": ["key", "a"], "offsets": {"body": [0, 995.2000122070312]}, "focused": "tall", "values": {"tall": "line 0\nline 1\nline 2\nline 3\nline 4\nline 5\nline 6\nline 7\nline 8\nline 9\nline 10\nline 11\nline 12\nline 13\nline 14\nline 15\nline 16\nline 17\nline 18\nline 19\nline 20\nline 21\nline 22\nline 23\nline 24\nline 25\nline 26\nline 27\nline 28\nline 29\nline 30\nline 31\nline 32\nline 33\nline 34\nline 35\nliane 36\nline 37\nline 38\nline 39"}},
+{"action": ["key", "ArrowUp"], "offsets": {"body": [0, 995.2000122070312]}, "focused": "tall", "values": {"tall": "line 0\nline 1\nline 2\nline 3\nline 4\nline 5\nline 6\nline 7\nline 8\nline 9\nline 10\nline 11\nline 12\nline 13\nline 14\nline 15\nline 16\nline 17\nline 18\nline 19\nline 20\nline 21\nline 22\nline 23\nline 24\nline 25\nline 26\nline 27\nline 28\nline 29\nline 30\nline 31\nline 32\nline 33\nline 34\nline 35\nliane 36\nline 37\nline 38\nline 39"}}
+],
+"tall_down": [
+{"action": ["focus", "tall"], "focused": "tall"},
+{"action": ["select", "tall", 180, 180], "focused": "tall"},
+{"action": ["scrollTo", "body", 0, 520], "offsets": {"body": [0, 520]}, "focused": "tall"},
+{"action": ["key", "ArrowDown"], "offsets": {"body": [0, 755.2000122070312]}, "focused": "tall"},
+{"action": ["key", "ArrowDown"], "offsets": {"body": [0, 775.2000122070312]}, "focused": "tall"},
+{"action": ["key", "ArrowDown"], "offsets": {"body": [0, 795.2000122070312]}, "focused": "tall"},
+{"action": ["key", "ArrowDown"], "offsets": {"body": [0, 815.2000122070312]}, "focused": "tall"},
+{"action": ["key", "ArrowDown"], "offsets": {"body": [0, 835.2000122070312]}, "focused": "tall"},
+{"action": ["key", "ArrowDown"], "offsets": {"body": [0, 855.2000122070312]}, "focused": "tall"}
+],
+"wide_end": [
+{"action": ["focus", "wide"], "focused": "wide"},
+{"action": ["scrollTo", "body", 0, 1300], "offsets": {"body": [0, 1300]}, "focused": "wide"},
+{"action": ["key", "End"], "offsets": {"body": [469.6000061035156, 1300]}, "focused": "wide"},
+{"action": ["key", "a"], "offsets": {"body": [479.20001220703125, 1300]}, "focused": "wide", "values": {"wide": "012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789a"}},
+{"action": ["key", "Home"], "offsets": {"body": [100, 1300]}, "focused": "wide", "values": {"wide": "012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789a"}},
+{"action": ["key", "a"], "offsets": {"body": [100, 1300]}, "focused": "wide", "values": {"wide": "a012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789a"}}
+],
+"smooth_box": [
+{"action": ["style", "box", "scroll-behavior", "smooth"], "focused": "body"},
+{"action": ["focus", "field"], "focused": "field"},
+{"action": ["scrollTo", "box", 0, 0, "instant"], "focused": "field"},
+{"action": ["key", "a"], "focused": "field", "values": {"field": "atext"}},
+{"action": ["wait", 1000], "offsets": {"box": [111.19999694824219, 321.6000061035156]}, "focused": "field", "values": {"field": "atext"}}
+],
+"undo_far": [
+{"action": ["focus", "area"], "focused": "area"},
+{"action": ["key", "a"], "focused": "area", "values": {"area": "aone"}},
+{"action": ["scrollTo", "body", 0, 1000], "offsets": {"body": [0, 1000]}, "focused": "area", "values": {"area": "aone"}},
+{"action": ["key", "Control+z"], "offsets": {"body": [0, 1000]}, "focused": "area"}
+],
+"same_place": [
+{"action": ["focus", "field"], "focused": "field"},
+{"action": ["scrollTo", "box", 0, 0], "focused": "field"},
+{"action": ["key", "ArrowLeft"], "focused": "field"},
+{"action": ["key", "Home"], "focused": "field"}
+],
+"page_down": [
+{"action": ["focus", "tall"], "focused": "tall"},
+{"action": ["select", "tall", 0, 0], "focused": "tall"},
+{"action": ["scrollTo", "body", 0, 1200], "offsets": {"body": [0, 1200]}, "focused": "tall"},
+{"action": ["key", "PageDown"], "offsets": {"body": [40, 1080]}, "focused": "tall"},
+{"action": ["key", "PageUp"], "offsets": {"body": [40, 700]}, "focused": "tall"}
+],
+"blocked": [
+{"action": ["focus", "area"], "focused": "area"},
+{"action": ["scrollTo", "body", 0, 1000], "offsets": {"body": [0, 1000]}, "focused": "area"},
+{"action": ["prevent", "beforeinput"], "offsets": {"body": [0, 1000]}, "focused": "area"},
+{"action": ["key", "a"], "offsets": {"body": [0, 1000]}, "focused": "area"}
+],
+"readonly": [
+{"action": ["attribute", "area", "readonly", ""], "focused": "body"},
+{"action": ["focus", "area"], "focused": "area"},
+{"action": ["scrollTo", "body", 0, 1000], "offsets": {"body": [0, 1000]}, "focused": "area"},
+{"action": ["key", "a"], "offsets": {"body": [0, 1000]}, "focused": "area"},
+{"action": ["key", "ArrowLeft"], "offsets": {"body": [0, 1000]}, "focused": "area"}
+]
+}
+}
+}
