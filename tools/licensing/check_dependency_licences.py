@@ -40,8 +40,10 @@ disk, and the packages of every other lockfile that happen to be there.
 Limits: Cargo and npm report the licence a package declares. A package that
 builds or bundles native code (skia-bindings, for example) is checked by its
 declaration and file names only; `[[bundled]]` records in
-licensing/dependencies.toml name what such packages bundle. A file with a
-neutral name, such as COPYING, can hold any licence: its name says nothing.
+licensing/dependencies.toml name what such packages bundle, and one whose
+licence the allowlist does not cover needs a status, so an open decision is
+printed on every run. A file with a neutral name, such as COPYING, can hold
+any licence: its name says nothing.
 """
 
 from __future__ import annotations
@@ -139,6 +141,7 @@ class Data:
     exceptions: list[Exception_]
     licence_files: dict[LicenceFile, LicenceFileRow]
     tools: list[Tool]
+    bundled: list[str]
     ignored_lockfiles: dict[str, str]
 
 
@@ -170,16 +173,25 @@ def load_data(path: Path) -> Data:
             if not str(row.get(key, "")).strip():
                 raise ValueError(f"{DATA}: a tool lacks {key}: {row.get('name')}")
         tools.append(Tool(row["ecosystem"], row["name"], row["version"], row["spdx"], row["evidence"]))
+    bundled = []
     for row in raw.get("bundled", []):
         for key in ("name", "source", "licence", "note"):
             if not str(row.get(key, "")).strip():
                 raise ValueError(f"{DATA}: a bundled record lacks {key}: {row.get('name')}")
+        licence = row["licence"].split(" (")[0]
+        status = row.get("status")
+        if status is None and licence_ok(licence):
+            continue
+        if status not in STATUSES:
+            raise ValueError(f"{DATA}: bundled record {row['name']}: {licence} is not on the allowlist or has an "
+                             f"unknown status; status must be one of {', '.join(STATUSES)}")
+        bundled.append(f"{row['name']}: {licence} (bundled, {status})")
     ignored = {}
     for row in raw.get("ignored_lockfile", []):
         if not str(row.get("reason", "")).strip():
             raise ValueError(f"{DATA}: ignored lockfile {row.get('path')} needs a reason")
         ignored[row["path"]] = row["reason"]
-    return Data(exceptions, licence_files, tools, ignored)
+    return Data(exceptions, licence_files, tools, bundled, ignored)
 
 
 def licence_ok(licence: str | None) -> bool:
@@ -511,6 +523,7 @@ def check(root: Path, offline: bool = False) -> tuple[list[str], dict[str, int],
     labels = [f"{e.ecosystem} {e.name} {e.version} {e.licence} ({e.kind}, {e.status})" for e in used]
     labels += [f"{f.ecosystem} {f.name} {f.version} {f.path} (licence file, {data.licence_files[f].status})"
                for f in used_files]
+    labels += data.bundled
     return errors, counts, sorted(labels)
 
 
@@ -529,8 +542,8 @@ def main(argv: list[str] | None = None, root: Path = ROOT) -> int:
     for label in pending:
         print(f"PENDING USER DECISION (held at this exact version, not accepted): {label}")
     summary = ", ".join(f"{count} {name}" for name, count in counts.items())
-    print(f"dependency licences: {summary}; {len(used) - len(pending)} approved exceptions and "
-          f"{len(pending)} pending a user decision applied; {len(errors)} errors")
+    print(f"dependency licences: {summary}; {len(used) - len(pending)} approved rows applied; "
+          f"{len(pending)} rows not accepted, pending a user decision; {len(errors)} errors")
     return 1 if errors else 0
 
 

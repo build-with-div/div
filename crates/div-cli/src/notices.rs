@@ -468,7 +468,8 @@ const NATIVE: &[NativeLibrary] = &[
         libraries: &["freetype", "freetype2"],
         name: "FreeType",
         source: "https://freetype.org",
-        // Only the FreeType License, the terms under which Div uses it.
+        // FreeType offers two licences; this is the text of the one that
+        // licensing/dependencies.toml names, with the state of that choice.
         files: &["third_party/externals/freetype/docs/FTL.TXT"],
         copies: &[include_str!("licences/skia/LICENSE-freetype-FTL.TXT")],
     },

@@ -66,11 +66,11 @@ accesskit = { version = "=0.25.0", optional = true }
 # everywhere.
 #
 # Linux is X11 only; Wayland desktops run these windows through XWayland.
-# winit's `wayland` feature always brings in wayland-protocols-plasma, and
-# that package holds a licence file of the LGPL family, which no dependency
-# of Div may (tools/licensing/check_dependency_licences.py). Leave the
-# `wayland` features of all these crates off until a winit without that
-# package is out.
+# winit's `wayland` feature always brings in wayland-protocols-plasma, which
+# was taken out because of the names of licence files it holds; see
+# docs/progress/2026-12-26-linux-without-plasma.md. Leave the `wayland`
+# features of all these crates off until a winit without that package is
+# out: tools/licensing/check_dependency_licences.py fails if it comes back.
 [target.'cfg(target_os = "linux")'.dependencies]
 accesskit_winit = { version = "=0.34.0", default-features = false, features = ["accesskit_unix", "async-io", "rwh_06"], optional = true }
 gl = { version = "=0.14.0", optional = true }
