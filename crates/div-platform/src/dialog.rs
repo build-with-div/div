@@ -103,6 +103,9 @@ fn directory_with_separator(directory: &std::path::Path) -> PathBuf {
     PathBuf::from(path)
 }
 
+#[cfg(any(target_os = "linux", test))]
+mod save;
+
 #[cfg(target_os = "windows")]
 mod windows {
     use super::{patterns, DialogKind, FileDialog};
@@ -265,13 +268,21 @@ mod linux {
     use std::path::PathBuf;
     use std::sync::atomic::{AtomicU64, Ordering};
     use zbus::zvariant::{OwnedObjectPath, OwnedValue, Value};
+    use zbus::DBusError;
+
+    use super::save::{choose, needs_confirm_overwrite, portal_is_missing, Choice};
 
     pub(super) fn show(
         dialog: &FileDialog,
         parent: Option<NativeWindow>,
     ) -> Result<Vec<PathBuf>, PlatformError> {
+        choose(dialog, |dialog| ask(dialog, parent), |path| path.exists())
+    }
+
+    /// Show `dialog` once, through the portal or, without one, zenity.
+    fn ask(dialog: &FileDialog, parent: Option<NativeWindow>) -> Result<Choice, PlatformError> {
         match portal(dialog, parent) {
-            Ok(paths) => Ok(paths),
+            Ok(choice) => Ok(choice),
             Err(PortalError::Unavailable(reason)) => zenity(dialog).map_err(|error| {
                 PlatformError::Dialog(format!(
                     "no file chooser is available: the desktop portal failed ({reason}) and {error}"
@@ -341,10 +352,7 @@ mod linux {
         (method, options)
     }
 
-    fn portal(
-        dialog: &FileDialog,
-        parent: Option<NativeWindow>,
-    ) -> Result<Vec<PathBuf>, PortalError> {
+    fn portal(dialog: &FileDialog, parent: Option<NativeWindow>) -> Result<Choice, PortalError> {
         static NEXT_TOKEN: AtomicU64 = AtomicU64::new(1);
         let unavailable = |error: zbus::Error| PortalError::Unavailable(error.to_string());
         let failed = |error: zbus::Error| PortalError::Failed(error.to_string());
@@ -404,41 +412,49 @@ mod linux {
                         })?,
                     None => Vec::new(),
                 };
-                uris.iter()
+                let paths = uris
+                    .iter()
                     .map(|uri| {
                         path_from_uri(uri).ok_or_else(|| {
                             PortalError::Failed(format!("the portal chose a non-local file: {uri}"))
                         })
                     })
-                    .collect()
+                    .collect::<Result<_, _>>()?;
+                let filter = results
+                    .get("current_filter")
+                    .and_then(|value| selected_filter(dialog, value));
+                Ok(Choice { paths, filter })
             }
-            1 => Ok(Vec::new()),
+            1 => Ok(Choice {
+                paths: Vec::new(),
+                filter: None,
+            }),
             code => Err(PortalError::Failed(format!(
                 "the portal ended the request (response {code})"
             ))),
         }
     }
 
+    /// The index in `dialog` of the file type the portal says was selected:
+    /// `value` is its name and patterns, as the request listed them.
+    pub(super) fn selected_filter(dialog: &FileDialog, value: &Value<'_>) -> Option<usize> {
+        let Value::Structure(filter) = value else {
+            return None;
+        };
+        let Some(Value::Str(name)) = filter.fields().first() else {
+            return None;
+        };
+        dialog
+            .filters
+            .iter()
+            .position(|filter| filter.name == name.as_str())
+    }
+
     /// Whether `error` means no portal file chooser is there to answer.
     fn missing(error: &zbus::Error) -> bool {
-        use zbus::fdo::Error as Fdo;
         match error {
-            zbus::Error::MethodError(name, ..) => matches!(
-                name.as_str(),
-                "org.freedesktop.DBus.Error.ServiceUnknown"
-                    | "org.freedesktop.DBus.Error.NameHasNoOwner"
-                    | "org.freedesktop.DBus.Error.UnknownMethod"
-                    | "org.freedesktop.DBus.Error.UnknownInterface"
-                    | "org.freedesktop.DBus.Error.UnknownObject"
-            ),
-            zbus::Error::FDO(error) => matches!(
-                **error,
-                Fdo::ServiceUnknown(_)
-                    | Fdo::NameHasNoOwner(_)
-                    | Fdo::UnknownMethod(_)
-                    | Fdo::UnknownInterface(_)
-                    | Fdo::UnknownObject(_)
-            ),
+            zbus::Error::MethodError(name, ..) => portal_is_missing(name.as_str()),
+            zbus::Error::FDO(error) => portal_is_missing(error.name().as_str()),
             _ => false,
         }
     }
@@ -477,14 +493,20 @@ mod linux {
         ))
     }
 
-    /// The `zenity` arguments for `dialog`.
-    pub(super) fn zenity_arguments(dialog: &FileDialog) -> Vec<String> {
+    /// The `zenity` arguments for `dialog`. `confirm_overwrite` says that this
+    /// zenity asks before replacing a file only when told to.
+    pub(super) fn zenity_arguments(dialog: &FileDialog, confirm_overwrite: bool) -> Vec<String> {
         let mut arguments = vec!["--file-selection".to_owned()];
         if let Some(title) = &dialog.title {
             arguments.push(format!("--title={title}"));
         }
         match dialog.kind {
-            DialogKind::Save => arguments.push("--save".to_owned()),
+            DialogKind::Save => {
+                arguments.push("--save".to_owned());
+                if confirm_overwrite {
+                    arguments.push("--confirm-overwrite".to_owned());
+                }
+            }
             DialogKind::Folder => arguments.push("--directory".to_owned()),
             DialogKind::Open => {}
         }
@@ -507,26 +529,41 @@ mod linux {
         arguments
     }
 
-    fn zenity(dialog: &FileDialog) -> Result<Vec<PathBuf>, String> {
-        let output = std::process::Command::new("zenity")
-            .args(zenity_arguments(dialog))
+    fn run_zenity(arguments: &[String]) -> Result<std::process::Output, String> {
+        std::process::Command::new("zenity")
+            .args(arguments)
             .stdin(std::process::Stdio::null())
             .output()
-            .map_err(|error| format!("zenity could not run: {error}"))?;
-        match output.status.code() {
-            Some(0) => Ok(String::from_utf8_lossy(&output.stdout)
+            .map_err(|error| format!("zenity could not run: {error}"))
+    }
+
+    fn zenity(dialog: &FileDialog) -> Result<Choice, String> {
+        let confirm_overwrite = dialog.kind == DialogKind::Save && {
+            let version = run_zenity(&["--version".to_owned()])?;
+            needs_confirm_overwrite(&String::from_utf8_lossy(&version.stdout))
+        };
+        let output = run_zenity(&zenity_arguments(dialog, confirm_overwrite))?;
+        let paths = match output.status.code() {
+            Some(0) => String::from_utf8_lossy(&output.stdout)
                 .lines()
                 .filter(|line| !line.is_empty())
                 .map(PathBuf::from)
-                .collect()),
+                .collect(),
             // Cancelled or closed.
-            Some(1) => Ok(Vec::new()),
-            _ => Err(format!(
-                "zenity failed ({}): {}",
-                output.status,
-                String::from_utf8_lossy(&output.stderr).trim()
-            )),
-        }
+            Some(1) => Vec::new(),
+            _ => {
+                return Err(format!(
+                    "zenity failed ({}): {}",
+                    output.status,
+                    String::from_utf8_lossy(&output.stderr).trim()
+                ))
+            }
+        };
+        // It does not say which file type was selected.
+        Ok(Choice {
+            paths,
+            filter: None,
+        })
     }
 }
 
@@ -627,6 +664,25 @@ mod tests {
 
     #[cfg(target_os = "linux")]
     #[test]
+    fn the_portals_file_type_is_found_by_name() {
+        use super::linux::selected_filter;
+        use zbus::zvariant::Value;
+        let mut dialog = FileDialog::new(DialogKind::Save);
+        dialog.filters = vec![
+            FileFilter {
+                name: "All".into(),
+                extensions: Vec::new(),
+            },
+            text_filter(),
+        ];
+        let answer = |name: &str| Value::from((name.to_owned(), vec![(0u32, "*.txt".to_owned())]));
+        assert_eq!(selected_filter(&dialog, &answer("Text")), Some(1));
+        assert_eq!(selected_filter(&dialog, &answer("Images")), None);
+        assert_eq!(selected_filter(&dialog, &Value::from("Text")), None);
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
     fn zenity_arguments_follow_the_dialog() {
         use super::linux::zenity_arguments;
         let mut dialog = FileDialog::new(DialogKind::Save);
@@ -635,20 +691,23 @@ mod tests {
         dialog.file_name = Some("a.txt".into());
         dialog.filters = vec![text_filter()];
         assert_eq!(
-            zenity_arguments(&dialog),
+            zenity_arguments(&dialog, true),
             [
                 "--file-selection",
                 "--title=Save notes",
                 "--save",
+                "--confirm-overwrite",
                 "--filename=/tmp/a.txt",
                 "--file-filter=Text | *.txt *.md",
             ]
         );
+        // Zenity 4 asks by itself.
+        assert!(!zenity_arguments(&dialog, false).contains(&"--confirm-overwrite".to_owned()));
         let mut dialog = FileDialog::new(DialogKind::Folder);
         dialog.multiple = true;
         dialog.filters = vec![text_filter()];
         assert_eq!(
-            zenity_arguments(&dialog),
+            zenity_arguments(&dialog, false),
             [
                 "--file-selection",
                 "--directory",

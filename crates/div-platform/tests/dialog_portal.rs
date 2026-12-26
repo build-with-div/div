@@ -233,7 +233,8 @@ mod linux {
         std::fs::write(
             &script,
             format!(
-                "#!/bin/sh\nprintf '%s\\n' \"$@\" > '{}'\nprintf '/tmp/one\\n/tmp/two\\n'\n",
+                "#!/bin/sh\nif [ \"$1\" = --version ]; then echo 3.44.0; exit; fi\n\
+                 printf '%s\\n' \"$@\" > '{}'\nprintf '/tmp/one\\n/tmp/two\\n'\n",
                 log.display()
             ),
         )
@@ -256,6 +257,10 @@ mod linux {
         );
         let arguments = std::fs::read_to_string(&log).unwrap();
         assert!(arguments.contains("--file-selection\n--title=no chooser\n--multiple\n"));
+        // Zenity 3 replaces a file without a question unless told to ask.
+        show(&dialog(DialogKind::Save, "no chooser"), None).expect("zenity answered");
+        let arguments = std::fs::read_to_string(&log).unwrap();
+        assert!(arguments.contains("--save\n--confirm-overwrite\n"));
         std::env::set_var("PATH", path);
         let _ = std::fs::remove_dir_all(&bin);
         println!("dialog_portal: zenity fallback ok");
