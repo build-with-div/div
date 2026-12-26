@@ -13,3 +13,7 @@
 ## Sources
 
 Original work. Evidence: captures of Chrome 147.0.7727.50 in `editing-host-focus-v1`, `line-break-rects-v1`, `anonymous-table-rects-v1`, `number-line-height-v1` and `padded-line-scroll-v1`; CSS Tables 3 section 2.2, CSS 2.2 section 10.8.1, CSS Overflow 3 section 2.2.
+
+## Heights of a break with its own font (26 December)
+
+`semantic_break_sequences_use_the_break_strut_without_a_phantom_line` in `crates/div-layout/tests/sp17_auto_height_flex_basis_tests.rs` expected a `<br>` with a line height of 40px to make its line 40px high. That was never measured. In Chrome 147.0.7727.50 the line keeps the parent's height: the recording has four more boxes, `tall-*`, and its other values are unchanged. The test now expects 10, 10, 20 and 20px and is called `semantic_break_sequences_use_the_parents_strut_without_a_phantom_line`.
