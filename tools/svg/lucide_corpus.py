@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Capture the Lucide icon gate of RFC 0009 from pinned Chromium.
 
-RFC 0009's V1 stage 1 gate checks the 20 Lucide icons the components track
-vendors (`tests/fidelity/components/assets/icons/lucide`, `lucide-static`
-1.70.0, ISC) in 32 variants each, 640 captures in all:
+RFC 0009's V1 stage 1 gate checks the original 20 vendored Lucide icons
+(`tests/fidelity/components/assets/icons/lucide`, `lucide-static` 1.70.0, ISC)
+in 32 variants each, 640 captures in all:
 
 - inline `<svg>` and `<img>` (the same icon file as a data URL);
 - 16 and 24 CSS pixels;
@@ -67,9 +67,9 @@ SCALES = (1, 2)
 
 
 def icon_names() -> list[str]:
-    names = sorted(p.stem for p in paint_corpus.LUCIDE.glob("*.svg"))
+    names = paint_corpus.CAPTURED_LUCIDE_ICONS
     assert len(names) == 20, names
-    return names
+    return list(names)
 
 
 def image_markup(svg: str, ink: str) -> str:

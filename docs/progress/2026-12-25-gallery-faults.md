@@ -35,5 +35,4 @@ The same pages in pinned Windows Chrome have the same scroll bar colors.
 Named gaps: Windows Chrome draws the scroll bars' arrows as rounded,
 anti-aliased triangles, Div the Linux ones on both platforms; a label beside a disabled control is not dimmed yet
 (`peer-disabled:opacity-50`); lists that a dark panel's component adds to the
-body have light scroll bars while both themes show; the gallery's collapsible
-uses `chevron-down`, because `chevrons-up-down` is not bundled.
+body have light scroll bars while both themes show.

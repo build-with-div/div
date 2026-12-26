@@ -10,9 +10,6 @@
 //! chosen item clears the value, as the example's `onSelect` does.
 //!
 //! The behaviour is the combobox primitive's ([`ComboboxState`]).
-//!
-//! Gap: the trigger's `<ChevronsUpDown className="opacity-50" />` is not
-//! drawn: `chevrons-up-down.svg` is not in the vendored Lucide set yet.
 
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -22,7 +19,7 @@ use div::prelude::*;
 
 use crate::css::set;
 use crate::dialog::part_button;
-use crate::icons::{icon_element, Icon};
+use crate::icons::{icon_element, unsized_icon, Icon};
 use crate::popover::style_card;
 use crate::primitives::command::OnCommandSelect;
 use crate::primitives::tooltip::Side;
@@ -64,7 +61,7 @@ pub fn Combobox(
 }
 
 /// The trigger: an outline button `width` wide (`w-[200px]`) showing the
-/// chosen item's label, or `placeholder`.
+/// chosen item's label, or `placeholder`, followed by a half-opacity icon.
 #[allow(non_snake_case)]
 #[component]
 pub fn ComboboxTrigger(
@@ -85,6 +82,9 @@ pub fn ComboboxTrigger(
     );
     let label = Element::create(&current_document(), "span").expect("create the label");
     trigger.append_child(&label).expect("hold the label");
+    let icon = unsized_icon(Icon::ChevronsUpDown);
+    set(&icon, &[("opacity", "0.5")]);
+    trigger.append_child(&icon).expect("hold the icon");
     let weak = label.downgrade();
     create_effect(move || {
         let value = state.value();
@@ -233,6 +233,54 @@ mod tests {
         let mut found = Vec::new();
         checks(content, &mut found);
         found
+    }
+
+    #[test]
+    fn the_trigger_places_a_decorative_icon_at_the_right() {
+        let driver = page();
+        let document = &driver.document;
+        let trigger = slot(&document.body(), "popover-trigger").expect("the trigger");
+        let label = trigger.first_child().unwrap().expect("the label");
+        let icon = label
+            .next_sibling()
+            .unwrap()
+            .expect("the icon after the label");
+        assert!(icon.next_sibling().unwrap().is_none());
+        assert_eq!(icon.local_name().unwrap().as_deref(), Some("svg"));
+        assert_eq!(
+            icon.get_attribute("class").unwrap().as_deref(),
+            Some("lucide lucide-chevrons-up-down")
+        );
+        assert_eq!(
+            icon.get_attribute("aria-hidden").unwrap().as_deref(),
+            Some("true")
+        );
+        assert_eq!(icon.computed_style().unwrap().opacity, 0.5);
+
+        let button = trigger.bounding_rect().unwrap().unwrap();
+        let label = label.bounding_rect().unwrap().unwrap();
+        let rect = icon.bounding_rect().unwrap().unwrap();
+        assert_eq!((rect.width, rect.height), (16.0, 16.0));
+        assert!(label.x + label.width < rect.x);
+        // Outline border (1px) plus px-3 on a button with a direct SVG child.
+        assert_eq!(rect.x + rect.width, button.x + button.width - 13.0);
+        assert_eq!(rect.y + rect.height / 2.0, button.y + button.height / 2.0);
+
+        // On the upper chevron's stroke, the hit goes to the button instead.
+        let (x, y) = (rect.x + 6.0, rect.y + 14.0 / 3.0);
+        let hit = document.hit_test(x, y).unwrap().expect("a hit at the icon");
+        assert_eq!(
+            hit.get_attribute("data-slot").unwrap().as_deref(),
+            Some("popover-trigger")
+        );
+        // Negative control: the same point really can hit the SVG with pointer events enabled.
+        set(&icon, &[("pointer-events", "auto")]);
+        document.update_all().unwrap();
+        let hit = document
+            .hit_test(x, y)
+            .unwrap()
+            .expect("a hit with pointer events enabled");
+        assert!(icon.contains(&hit).unwrap());
     }
 
     #[test]
