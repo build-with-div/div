@@ -1,0 +1,101 @@
+"""Tests of the install check: what it reads from the guide, and what it refuses."""
+
+import struct
+import unittest
+import zlib
+from pathlib import Path
+
+from tools.framework import check_install_flow as flow
+
+COMMIT = "0123456789abcdef0123456789abcdef01234567"
+
+
+def png(width: int, height: int, raw: bytes, color: int = 6) -> bytes:
+    def chunk(kind: bytes, body: bytes) -> bytes:
+        return struct.pack(">I", len(body)) + kind + body + struct.pack(">I", zlib.crc32(kind + body))
+
+    header = struct.pack(">IIBBBBB", width, height, 8, color, 0, 0, 0)
+    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b"")
+
+
+class GuideTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self.guide = flow.GUIDE.read_text(encoding="utf-8")
+
+    def test_the_guide_has_every_command_the_check_runs(self) -> None:
+        self.assertEqual(
+            flow.install_command(self.guide, COMMIT, Path("there")),
+            ["cargo", "install", "--locked", "--git", "https://github.com/build-with-div/div", "--rev", COMMIT, "--root", "there", "div-cli"],
+        )
+        self.assertEqual(flow.the_command(self.guide, "div", "new"), ["div", "new", "my-app"])
+        flow.the_command(self.guide, "div", "doctor")
+        flow.the_command(self.guide, "div", "build")
+
+    def test_the_packages_of_the_guide(self) -> None:
+        packages = flow.linux_packages(self.guide)
+        self.assertIn("ninja-build", packages)
+        self.assertIn("libxkbcommon-dev", packages)
+        self.assertFalse([name for name in packages if name.startswith("-")])
+
+    def test_a_guide_without_a_command_or_with_two_is_refused(self) -> None:
+        with self.assertRaisesRegex(SystemExit, "0 commands `div doctor`"):
+            flow.the_command("```sh\ndiv dev\n```\n", "div", "doctor")
+        with self.assertRaisesRegex(SystemExit, "2 commands `div new`"):
+            flow.the_command("```sh\ndiv new a\ndiv new b\n```\n", "div", "new")
+        with self.assertRaisesRegex(SystemExit, "unexpected command"):
+            flow.install_command("```sh\ncargo install --git https://example.org/div div-cli\n```\n", COMMIT, Path("there"))
+        with self.assertRaisesRegex(SystemExit, "not package names"):
+            flow.linux_packages("```sh\nsudo apt install clang '$(id)'\n```\n")
+
+
+class PinTest(unittest.TestCase):
+    def test_the_commits_of_the_framework(self) -> None:
+        line = 'divui = { git = "https://github.com/build-with-div/div", %s, features = ["desktop"] }\nserde = "1"\n'
+        self.assertEqual(flow.pinned_commits(line % f'rev = "{COMMIT}"'), {COMMIT})
+        self.assertEqual(flow.pinned_commits(line % 'branch = "main"'), {"no commit"})
+        with self.assertRaisesRegex(SystemExit, "does not name"):
+            flow.pinned_commits('serde = "1"\n')
+
+
+class PictureTest(unittest.TestCase):
+    # Two rows of two pixels: red and green above blue and white.
+    ROWS = [bytes([255, 0, 0, 255, 0, 255, 0, 255]), bytes([0, 0, 255, 255, 255, 255, 255, 255])]
+
+    def test_the_program_is_named_after_the_package(self) -> None:
+        manifest = '[package]\nname = "my_app"\nversion = "0.1.0"\n\n[package.metadata.div]\nname = "my-app"\n'
+        self.assertEqual(flow.program_name(manifest), "my_app")
+        with self.assertRaises(SystemExit):
+            flow.program_name('[package]\nversion = "0.1.0"\n\n[package.metadata.div]\nname = "my-app"\n')
+
+    def test_every_row_filter_gives_the_same_pixels(self) -> None:
+        def filtered(method: int) -> bytes:
+            out, above = b"", bytes(8)
+            for row in self.ROWS:
+                out += bytes([method])
+                for index, value in enumerate(row):
+                    left, corner = (row[index - 4], above[index - 4]) if index >= 4 else (0, 0)
+                    up = above[index]
+                    estimate = left + up - corner
+                    nearest = sorted([left, up, corner], key=lambda sample: abs(estimate - sample))[0]
+                    guess = [0, left, up, (left + up) // 2, nearest][method]
+                    out += bytes([(value - guess) % 256])
+                above = row
+            return out
+
+        for method in range(5):
+            with self.subTest(method):
+                self.assertEqual(flow.png_pixels(png(2, 2, filtered(method))), (2, 2, 4, b"".join(self.ROWS)))
+        self.assertEqual(flow.check_picture(png(2, 2, filtered(4))), {"width": 2, "height": 2, "colors": 4})
+
+    def test_a_blank_or_damaged_picture_is_an_error(self) -> None:
+        with self.assertRaisesRegex(ValueError, "blank"):
+            flow.check_picture(png(2, 2, (b"\0" + b"\xff" * 8) * 2))
+        good = png(2, 2, b"\0" + self.ROWS[0] + b"\0" + self.ROWS[1])
+        for data, message in ((good[:-12], "cut off"), (good[:50] + b"\x01" + good[51:], "damaged"), (b"GIF89a", "not a PNG"),
+                              (png(2, 3, b"\0" + self.ROWS[0] + b"\0" + self.ROWS[1]), "cut off")):
+            with self.subTest(message), self.assertRaisesRegex(ValueError, message):
+                flow.check_picture(data)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -666,8 +666,11 @@ mod tests {
                 .unwrap();
             assert_eq!(dimensions(&mut engine, table), [85, 80, 100, 80]);
             assert_eq!(dimensions(&mut engine, cell), [100, 80, 100, 80]);
+            // The gutter takes from the client size, but gives a table nothing
+            // to scroll: `gutters_table` in
+            // `tests/fidelity/fixtures/c-example-geometry-v1`.
             engine.scroll_to(table, 1000.0, 1000.0).unwrap();
-            assert_eq!(engine.scroll_offset(table).unwrap(), (15.0, 0.0));
+            assert_eq!(engine.scroll_offset(table).unwrap(), (0.0, 0.0));
             engine
                 .set_property(table, StyleProperty::OverflowY, Overflow::Auto.into())
                 .unwrap();

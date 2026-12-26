@@ -384,7 +384,9 @@ impl Engine {
     /// Whether `handle` is inert: a modal dialog or modal root is active and
     /// `handle` is outside it (HTML's "blocked by a modal dialog").
     pub fn is_inert(&self, handle: NodeHandle) -> bool {
-        if self.has_inert_attribute(handle) { return true; }
+        if self.has_inert_attribute(handle) {
+            return true;
+        }
         let Some(scope) = self.inert_scope() else {
             return false;
         };

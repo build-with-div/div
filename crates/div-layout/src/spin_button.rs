@@ -45,7 +45,9 @@ pub fn has_list_indicator(doc: &Document, node: NodeId) -> bool {
     let data = doc.node(node);
     data.form_control == Some(FormControlRole::TextInput)
         && data.browser_control.is_some()
-        && doc.attribute(node, "list").is_some_and(|list| !list.is_empty())
+        && doc
+            .attribute(node, "list")
+            .is_some_and(|list| !list.is_empty())
         && doc.attribute(node, "type").map_or(true, |kind| {
             LIST_TYPES
                 .iter()
@@ -71,10 +73,18 @@ pub fn list_indicator(doc: &Document, fragment: &Fragment) -> Option<([f32; 4], 
         let end = right + INDICATOR_ROOM * scale;
         ([right, top, end, bottom], end, 1.0)
     };
-    let (a, b) = (end - sign * INDICATOR_LEFT * scale, end - sign * INDICATOR_RIGHT * scale);
+    let (a, b) = (
+        end - sign * INDICATOR_LEFT * scale,
+        end - sign * INDICATOR_RIGHT * scale,
+    );
     Some((
         room,
-        [a.min(b), middle + INDICATOR_TOP * scale, a.max(b), middle + INDICATOR_APEX * scale],
+        [
+            a.min(b),
+            middle + INDICATOR_TOP * scale,
+            a.max(b),
+            middle + INDICATOR_APEX * scale,
+        ],
     ))
 }
 

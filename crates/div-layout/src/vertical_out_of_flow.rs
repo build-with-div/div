@@ -27,7 +27,6 @@ pub(crate) fn vertical_fit_content_size(
     definite_width: Option<LayoutUnit>,
     containing_block: PhysicalSize,
 ) -> PhysicalSize {
-    let style = &doc.node(node).style;
     let (min, max) = match definite_width {
         Some(width) if has_block_dependent_replaced_descendant(doc, node) => {
             let sizes = compute_logical_intrinsic_inline_sizes_with_block_size(doc, node, width);

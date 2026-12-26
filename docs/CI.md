@@ -108,7 +108,7 @@ produced, because pixel tests are exact, and neither changes a Skia flag.
 
 | Job | Tool | Archives |
 | --- | --- | --- |
-| `rust-parity`, `components-rust` | `tools/ci/skia_ninja.py` | `skia-ninja-v1-Linux-dev-*` |
+| `rust-parity`, `components-rust`, `api-reference` | `tools/ci/skia_ninja.py` | `skia-ninja-v1-Linux-dev-*` |
 | `cli-template (ubuntu-24.04)` | `tools/ci/skia_ninja.py` | `skia-ninja-v1-Linux-app-*` |
 | `cli-template (windows-2025)` | `tools/ci/skia_ninja.py` | `skia-ninja-v1-Windows-app-*` |
 | `conformance-and-platform` (hardening) | `tools/ci/skia_ninja.py` | `skia-ninja-v1-Linux-hardening-*` |
@@ -171,6 +171,39 @@ tests, and recompiles only that crate and its dependents. Overflow checks stay
 on unless the override also sets `overflow-checks=false`. Skia comes from the
 `dev` archive. Such a step belongs in `rust-parity`, after "Run parity-relevant
 Rust tests".
+
+## API reference
+
+`.github/workflows/api-reference.yml` builds the reference of `divui`,
+`div-components` and `div-macros` with every rustdoc warning as an error, and
+keeps the pages as an artifact of the run. It runs on `main` and on pull
+requests that change crates or dependencies. The same check on your machine:
+
+```bash
+RUSTDOCFLAGS="-D warnings" cargo doc --locked --no-deps -p divui -p div-components -p div-macros \
+  --features divui/desktop,divui/dialog,divui/menu,divui/http,divui/testing
+```
+
+## Install flow
+
+`.github/workflows/install-flow.yml` follows the getting-started guide on
+machines that hold nothing of Div: an empty Ubuntu 24.04 container, and the
+Windows Server 2025 runner. `tools/framework/check_install_flow.py` reads the
+commands and the Linux packages from the guide itself, so a guide that no longer
+works fails the run. It installs the CLI from GitHub at one commit, runs
+`div doctor`, creates an app, checks that the app is pinned to that commit,
+builds it, and draws the first frame of the finished program into a picture that
+must not be blank.
+
+Nothing is cached, so the times in the run's summary are what a newcomer waits.
+The report and the picture are artifacts. The workflow runs weekly, on `main`
+when the CLI or the guide changes, and by hand:
+
+```bash
+gh workflow run install-flow.yml --ref main -f commit=<40-digit commit>
+```
+
+The commit must be on GitHub. An empty `commit` means the head of `--ref`.
 
 ## Scheduled hardening
 

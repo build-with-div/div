@@ -6,6 +6,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "device_pixels.h"
 #include "divui.h"
 
 static DivUiUtf8 svg_utf8(const char* value) {
@@ -84,9 +85,11 @@ static void svg_viewport(double scale,
   assert(divui_element_get_bounds(viewport, &before) == DIVUI_OK);
   assert(before.x == 20.0f && before.y == 20.0f);
   assert(before.width == expected_width && before.height == expected_height);
+  /* 24px of content, two paddings of 2px and a border of 3px. */
+  const float ordinary_width = css_pixels(28.0 * scale + border_device(3.0, scale), scale);
   DivUiRect ordinary_before;
   assert(divui_element_get_bounds(ordinary, &ordinary_before) == DIVUI_OK);
-  assert(ordinary_before.width == 31.0f && ordinary_before.height == 22.0f);
+  assert(ordinary_before.width == ordinary_width && ordinary_before.height == 22.0f);
 
   SvgCallbackState state = {viewport, ordinary, 0};
   DivUiListener* listener = NULL;
@@ -108,7 +111,7 @@ static void svg_viewport(double scale,
   assert(divui_element_get_bounds(ordinary, &ordinary_after) == DIVUI_OK);
   assert(ordinary_after.x == ordinary_before.x && ordinary_after.y == ordinary_before.y);
   assert(ordinary_after.width == 24.0f && ordinary_after.height == 18.0f);
-  assert(ordinary_before.width == 31.0f && ordinary_before.height == 22.0f);
+  assert(ordinary_before.width == ordinary_width && ordinary_before.height == 22.0f);
   DivUiBuffer* png = NULL;
   assert(divui_document_render_png(document, &png) == DIVUI_OK);
   assert(divui_buffer_length(png) > 0);

@@ -5,6 +5,7 @@ from __future__ import annotations
 import contextlib
 import io
 import os
+import posixpath
 import re
 import subprocess
 import tempfile
@@ -251,10 +252,24 @@ class WorkflowTest(unittest.TestCase):
         self.assertIsNone(re.search(r"^    (?:if|needs|continue-on-error):", jobs, re.M))
 
 
-def documentation_reads(rust: str, documentation: set[str]) -> list[str]:
-    """String literals in Rust source that name a documentation file."""
-    literals = re.findall(r'"([^"\\\n]*)"', rust)
-    return [text for text in literals if "docs/" in text or re.sub(r"^(?:\.{0,2}/)+", "", text) in documentation]
+OTHER_DOCS = re.compile(r"(?:\w[\w.-]*/)+docs/")
+
+
+def documentation_reads(rust: str, documentation: set[str], source: str = "", others: frozenset[str] = frozenset()) -> list[str]:
+    """String literals in Rust source that name a documentation file.
+
+    `docs/` below another named folder, such as a path in Skia's source, is
+    not this repository's `docs/`. Nor is a path that leads from the folder of
+    `source` to one of the `others`, for example to a crate's own README.md.
+    """
+    found = []
+    for text in re.findall(r'"([^"\\\n]*)"', rust):
+        path = re.sub(r"^(?:\.{0,2}/)+", "", text)
+        if text.startswith("../") and posixpath.normpath(posixpath.join(posixpath.dirname(source), text)) in others:
+            continue
+        if path in documentation or ("docs/" in path and not OTHER_DOCS.match(path)):
+            found.append(text)
+    return found
 
 
 class DocumentationTest(unittest.TestCase):
@@ -265,14 +280,28 @@ class DocumentationTest(unittest.TestCase):
         self.assertIn("docs/CI.md", documentation)
         sources = [name for name in files if name.endswith(".rs")]
         self.assertGreater(len(sources), 500)
+        others = frozenset(files) - documentation
         for name in sources:
             text = (ROOT / name).read_text(encoding="utf-8")
-            self.assertEqual(documentation_reads(text, documentation), [], name)
+            self.assertEqual(documentation_reads(text, documentation, name, others), [], name)
 
     def test_a_source_that_reads_one_is_found(self) -> None:
         for text in ('include_str!("../../../docs/CI.md")', 'include_str!("../../../README.md")', 'join("docs/v02")'):
             with self.subTest(text):
                 self.assertEqual(len(documentation_reads(text, {"README.md", "docs/CI.md"})), 1)
+        for text in ('format!("{root}/docs/CI.md")', 'join("crates/../docs/v02")', 'join("/../../docs/v02")'):
+            with self.subTest(text):
+                self.assertEqual(len(documentation_reads(text, {"docs/CI.md"})), 1)
+
+    def test_the_docs_folder_of_another_tree_is_not_ours(self) -> None:
+        self.assertEqual(documentation_reads('"third_party/externals/freetype/docs/FTL.TXT"', {"docs/CI.md"}), [])
+
+    def test_a_crates_own_readme_is_not_the_repositorys(self) -> None:
+        reads = lambda source: documentation_reads(
+            'include_str!("../README.md")', {"README.md"}, source, frozenset({"crates/one/README.md"}))
+        self.assertEqual(reads("crates/one/tests/readme.rs"), [])
+        self.assertEqual(reads("tools/readme.rs"), ["../README.md"])
+        self.assertEqual(reads("crates/one/src/deep/readme.rs"), ["../README.md"])
         self.assertEqual(documentation_reads('["*.md", "assets/README.md"]', {"README.md"}), [])
 
 

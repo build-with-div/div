@@ -294,9 +294,7 @@ impl Document {
         )),
         allow(dead_code)
     )]
-    pub(crate) fn popup_windows(
-        &self,
-    ) -> Result<Option<Vec<(u64, Place, crate::Bitmap)>>, Error> {
+    pub(crate) fn popup_windows(&self) -> Result<Option<Vec<(u64, Place, crate::Bitmap)>>, Error> {
         if !self.popups_in_windows() {
             return Ok(None);
         }
@@ -312,7 +310,11 @@ impl Document {
         }
         let mut frames = Vec::with_capacity(open.len());
         for popup in &open {
-            frames.push((popup.id, popup.place.get(), popup.document.render_to_bitmap()?));
+            frames.push((
+                popup.id,
+                popup.place.get(),
+                popup.document.render_to_bitmap()?,
+            ));
         }
         *self.inner.native_popups.given.borrow_mut() = now;
         Ok(Some(frames))

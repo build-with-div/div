@@ -689,7 +689,6 @@ impl<'a> Grid<'a> {
         measure: &mut Measure<'_>,
     ) -> Contribution {
         let node = item.node_id;
-        let style = &self.doc.node(node).style;
         let (start, span) = if columns {
             (item.column_start, item.column_span)
         } else {

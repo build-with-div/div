@@ -363,7 +363,8 @@ impl Engine {
     ) -> Result<(), EngineError> {
         let node = self.resolve(handle)?;
         let slot = &mut self.slots[handle.index as usize];
-        debug_assert!(slot.authored.contributions().is_empty());
+        let contributions = slot.authored.contributions();
+        debug_assert!(contributions.is_empty());
         debug_assert!(slot.animation_base_style.is_none());
         slot.native_source.style_mut().update_derived(update);
         // Native control adjustments remain derived, but must be applied
@@ -432,7 +433,6 @@ impl Engine {
         declarations: &AuthoredStyleDeclarations,
     ) -> Result<ComputedStyle, EngineError> {
         let initial = ComputedStyle::initial();
-        let slot = &self.slots[index as usize];
         let parent_node = self
             .scroll_buttons
             .bindings

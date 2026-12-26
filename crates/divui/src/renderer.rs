@@ -355,11 +355,7 @@ where
             return;
         };
         region.clear();
-        let (_, content) = build_region(
-            &document,
-            |build| create_scope(build),
-            || f().into_view(),
-        );
+        let (_, content) = build_region(&document, |build| create_scope(build), || f().into_view());
         region.show(content);
     });
 

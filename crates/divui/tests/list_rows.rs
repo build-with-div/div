@@ -170,9 +170,15 @@ fn regions_nest() {
     let shown = |rows: &str| format!("<li0> {rows} \"\" \"\" <li9>");
     assert_eq!(outline(&list), shown(r#"<li10> "" "three" <li4> <li5>"#));
     wide.set(true);
-    assert_eq!(outline(&list), shown(r#"<li11> <li12> "" "three" <li4> <li5>"#));
+    assert_eq!(
+        outline(&list),
+        shown(r#"<li11> <li12> "" "three" <li4> <li5>"#)
+    );
     items.set(vec![5, 3, 2, 1, 6]);
-    assert_eq!(outline(&list), shown(r#"<li5> "three" <li11> <li12> "" <li6>"#));
+    assert_eq!(
+        outline(&list),
+        shown(r#"<li5> "three" <li11> <li12> "" <li6>"#)
+    );
     wide.set(false);
     assert_eq!(outline(&list), shown(r#"<li5> "three" <li10> "" <li6>"#));
     open.set(false);
@@ -202,7 +208,8 @@ fn text_next_to_changing_content_stays_in_order() {
     let line = by_id(&app, "line");
     let width = |app: &HeadlessApp, id: &str| {
         let line = by_id(app, id);
-        line.set_attribute("style", "display: inline-block").unwrap();
+        line.set_attribute("style", "display: inline-block")
+            .unwrap();
         app.document().update_all().unwrap();
         line.bounding_rect().unwrap().unwrap().width
     };
@@ -371,7 +378,10 @@ fn text_stays_selected_in_the_rows_that_need_not_move() {
     // The row with the anchor goes: the range starts at the place it had.
     items.set(vec![9, 3, 5]);
     let anchor = selection.anchor().unwrap().unwrap();
-    assert!(anchor.node.is_same_node(&by_id(&app, "list").into()).unwrap());
+    assert!(anchor
+        .node
+        .is_same_node(&by_id(&app, "list").into())
+        .unwrap());
     assert_eq!(anchor.offset, 0);
     assert_eq!(selection.selection_type().unwrap(), SelectionType::Range);
 }
@@ -503,9 +513,8 @@ fn exposed(before: Vec<u32>, after: Vec<u32>) -> Vec<(Role, Option<usize>, Optio
 /// A list's items are the list's children for assistive technology too.
 #[test]
 fn a_list_exposes_its_items() {
-    let item = |at: usize, of: usize, text: &str| {
-        (Role::ListItem, Some(at), Some(of), text.to_owned())
-    };
+    let item =
+        |at: usize, of: usize, text: &str| (Role::ListItem, Some(at), Some(of), text.to_owned());
     assert_eq!(
         exposed(vec![1, 2], vec![3, 1, 2]),
         [
@@ -522,8 +531,7 @@ fn a_list_exposes_its_items() {
 #[test]
 fn a_row_that_panics_leaves_the_others_shown() {
     let mut app = headless();
-    app.document()
-        .set_panic_policy(div::PanicPolicy::Propagate);
+    app.document().set_panic_policy(div::PanicPolicy::Propagate);
     let items = create_signal(vec![1, 2, 3]);
     app.mount(move || {
         view! {

@@ -22,7 +22,7 @@
       "property": "display",
       "group": "Layout and box model",
       "setter": "set_display(Display)",
-      "literal": "`none`, `inline`, `block`, `flex`, `grid`, `inline-block`, `inline-flex`, `inline-grid`, `flow-root`, `table`, `list-item`, `contents`, `inline-table`, `table-row-group`, `table-header-group`, `table-footer-group`, \u2026 (+5)",
+      "literal": "`none`",
       "expr": "yes, `Display`",
       "inherited": false,
       "initial": "inline"
@@ -2578,7 +2578,7 @@
       "property": "list-style",
       "group": "Lists and generated content",
       "setter": "set_list_style(ListStyleType)",
-      "literal": "`none`, `disc`, `circle`, `square`, `disclosure-open`, `disclosure-closed`, `decimal`, `decimal-leading-zero`, `lower-alpha`, `lower-latin`, `upper-alpha`, `upper-latin`, `lower-roman`, `upper-roman`",
+      "literal": "`auto`, `none`, `normal`, `red`, `rebeccapurple`, `RED`, `currentcolor`, `transparent`, `sans-serif`, `\"tnum\"`, `italic`, `bold`, `center`, `start`, `space-between`, `underline`, \u2026 (+6)",
       "expr": "yes, `ListStyleType`",
       "inherited": true,
       "initial": "disc"

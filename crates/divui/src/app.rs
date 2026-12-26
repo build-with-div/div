@@ -579,6 +579,7 @@ impl div_platform::PlatformApplication for App {
                             modifiers: platform_modifiers(*keys),
                             pressure: None,
                             click_count: None,
+                            time_ms: None,
                         })
                     })
                 }

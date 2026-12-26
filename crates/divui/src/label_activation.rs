@@ -57,7 +57,11 @@ impl Document {
                     && (keyboard || engine.on_default_summary(target, x, y)?),
             )
         })? {
-            let open = self.with_engine(|engine| engine.attribute(target, "open").map(|value| value.is_some()))??;
+            let open = self.with_engine(|engine| {
+                engine
+                    .attribute(target, "open")
+                    .map(|value| value.is_some())
+            })??;
             self.with_engine_mut(|engine| {
                 if open {
                     engine.remove_attribute(target, "open").map(|_| ())
