@@ -94,6 +94,47 @@ impl FixtureEngine {
         node
     }
 
+    /// An element in the SVG namespace, as the HTML parser makes for the
+    /// content of an inline `svg`. The engine gives it SVG's user-agent
+    /// style; its author declarations and attributes come after.
+    fn create_svg_element(&mut self, local_name: &str) -> NodeId {
+        self.inner
+            .create_foreign_element(div_dom::Namespace::Svg, None, local_name)
+            .expect("fixture SVG element")
+    }
+
+    /// A text node whose style the engine inherits from its parent, as the
+    /// character data of SVG content has.
+    fn create_text_node(&mut self, text: &str) -> NodeId {
+        self.inner.create_text(text).expect("fixture text node")
+    }
+
+    /// One author declaration, a shorthand's longhands included, through
+    /// the engine's cascade: it ranks above presentation attributes, as
+    /// author rules do (SVG 2, section 6.6).
+    fn set_author_declaration(&mut self, node: NodeId, name: &str, value: &str) {
+        let longhands = div_style::expand_declaration(name, value)
+            .unwrap_or_else(|| panic!("porter-checked property {name}"))
+            .unwrap_or_else(|error| panic!("porter-checked value {name}: {value}: {error}"));
+        for (property, value) in longhands {
+            self.inner
+                .set_property(node, property, value)
+                .expect("fixture author declaration");
+        }
+    }
+
+    /// An attribute in the XLink or XML namespace, as `xlink:href`.
+    fn set_attribute_ns(&mut self, node: NodeId, namespace: &str, name: &str, value: &str) {
+        let namespace = match namespace {
+            "xlink" => div_dom::AttributeNamespace::XLink,
+            "xml" => div_dom::AttributeNamespace::Xml,
+            other => panic!("porter-checked attribute namespace {other}"),
+        };
+        self.inner
+            .set_attribute_ns(node, namespace, name, value)
+            .expect("fixture namespaced attribute")
+    }
+
     /// An HTML `<dialog>`, the engine's named element (RFC 0015): its user
     /// agent rules, `:modal` and the top layer style and place it. Its
     /// `open` attribute follows its styles, as every attribute does, and a
