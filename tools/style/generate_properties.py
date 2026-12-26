@@ -244,8 +244,9 @@ def internal_rows() -> list[dict[str, str]]:
 def apply_inherited_overrides(parsed: list[dict[str, str]]) -> None:
     """Correct the `inherited` column from INHERITED_OVERRIDES, strictly."""
     lines = [line for line in INHERITED_OVERRIDES.read_text().splitlines() if not line.startswith("#")]
-    overrides = list(csv.DictReader(lines))
-    if not overrides or set(overrides[0]) != {"css_name", "inherited", "source"}:
+    reader = csv.DictReader(lines)
+    overrides = list(reader)
+    if set(reader.fieldnames or ()) != {"css_name", "inherited", "source"}:
         raise SystemExit("inherited overrides need exactly the columns css_name, inherited, source")
     by_name = {row["css_name"]: row for row in parsed}
     seen = set()

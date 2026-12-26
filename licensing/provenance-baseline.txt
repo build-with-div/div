@@ -29,10 +29,6 @@ P crates/div-paint/src/image_resource.rs
 P crates/div-paint/src/lib.rs
 P crates/div-platform/src/dialog.rs
 P crates/div-platform/tests/dialog_portal.rs
-R crates/div-style/canonical-style-field-ids.csv
-R crates/div-style/canonical-style-fields.csv
-R crates/div-style/internal-style-fields.csv
-R crates/div-style/property-schema.csv
 P crates/div-style/src/animation.rs
 P crates/div-style/src/animation_value.rs
 P crates/div-style/src/authored_style.rs
@@ -40,7 +36,6 @@ P crates/div-style/src/authored_style_tests.rs
 P crates/div-style/src/color.rs
 P crates/div-style/src/color_function.rs
 P crates/div-style/src/color_function_tests.rs
-R crates/div-style/src/computed.rs
 P crates/div-style/src/constructor_tokens.rs
 P crates/div-style/src/css_tokens.rs
 P crates/div-style/src/declaration_block.rs
@@ -50,7 +45,6 @@ P crates/div-style/src/generated_properties.rs
 P crates/div-style/src/grid_literal.rs
 P crates/div-style/src/inline_style.rs
 P crates/div-style/src/layout_systems.rs
-R crates/div-style/src/lib.rs
 P crates/div-style/src/math.rs
 P crates/div-style/src/media_query.rs
 P crates/div-style/src/media_query_tests.rs

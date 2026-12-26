@@ -131,7 +131,7 @@ class CanonicalOwnershipGeneratorTests(unittest.TestCase):
         bad = {
             "unknown property": header + "no-such-property,true,CSS\n",
             "changes nothing": header + "color,true,CSS\n",
-            "listed twice": header + "caption-side,true,CSS\ncaption-side,true,CSS\n",
+            "listed twice": header + "caption-side,false,CSS\ncaption-side,false,CSS\n",
             "true or false": header + "caption-side,yes,CSS\n",
             "needs a source": header + "caption-side,true, \n",
             "exactly the columns": "css_name,inherited,source,initial\ncaption-side,true,CSS,top\n",

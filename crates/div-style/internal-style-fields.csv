@@ -1,26 +1,26 @@
 field,rationale
-background_current_color,Retains the authored background currentcolor dependency while the public Color field exposes its final used value.
-animation_snapshot,Sampled animation state is engine-owned and never represents an author declaration.
-embedded_document_text,Marks text in a statically lowered nested document for the platform raster policy.
-establishes_transform_containing_block,Caches containing-block behavior derived from authored transform-related declarations.
-first_letter_style,Stores the resolved immutable pseudo-element snapshot owned by style resolution.
-first_line_style,Stores the resolved immutable pseudo-element snapshot owned by style resolution.
-is_first_letter_pseudo,Identifies a generated first-letter box created by style resolution.
-legacy_webkit_box,Records normalized legacy display semantics after the authored display value is consumed.
-legacy_webkit_line_clamp,Records whether normalized line clamping came from the legacy WebKit property.
-list_item_is_flow_root,Caches a layout classification derived from the authored display value.
+raster_configuration,Raster settings of the surface the engine lays out for; no CSS property sets them.
+device_scale_factor,Device pixels per CSS pixel of the viewport; the engine writes it with the raster settings.
+list_item_is_flow_root,Whether a list item establishes a formatting context; Display has one list-item value for both forms.
+establishes_transform_containing_block,Set when a property other than a transform makes the box a containing block for fixed descendants.
+will_change_transform,Records a will-change that names transform; Div has no will-change property.
+border_radius_lengths,"Source lengths of the corner axes, kept so that percentages and calc() resolve against the used border box."
+background_current_color,"Remembers that background-color was the keyword currentcolor, so a later color change reaches it."
+native_transform,"The transform list as authored, kept so that percentages resolve against the reference box."
+transform_matrix,Resolved three-dimensional matrix for a caller that supplies one instead of a transform list.
+animation_snapshot,Document time and progress of the sampled animation frame.
+native_control_text,Selects the text raster policy of native form controls.
+embedded_document_text,Selects the text raster policy of text inside an embedded document.
+native_button_text_metrics,Selects the text metrics of native buttons.
+legacy_webkit_box,Marks a box authored with the legacy -webkit-box display value.
+legacy_webkit_line_clamp,"Marks a clamp authored with -webkit-line-clamp, which only acts in a vertical legacy box."
+first_line_style,"Resolved ::first-line style, stored on the originating element."
+first_letter_style,"Resolved ::first-letter style, stored on the originating element."
+marker_style,"Resolved ::marker style, stored on the originating element."
+placeholder_style,"Resolved ::placeholder style, stored on the originating element."
+is_first_letter_pseudo,Marks the style of a generated ::first-letter box.
+custom_properties,Computed custom properties; authors reach them by name and not by a property id.
 original_display,Keeps the display before blockification for the static position of out-of-flow boxes.
-marker_style,Stores the resolved immutable marker pseudo-element snapshot owned by style resolution.
-native_button_text_metrics,Selects platform metrics for engine-generated native button content.
-native_control_text,Marks engine-generated native control text for platform rasterization.
-placeholder_style,Stores the resolved immutable placeholder pseudo-element snapshot owned by style resolution.
-raster_configuration,Retains the immutable engine raster policy on every detached style snapshot used by text and paint.
-device_scale_factor,Retains physical-pixel scale for font strike selection without changing logical text metrics.
-will_change_transform,Caches compositing intent derived from authored will-change declarations.
-native_transform,Retains the owned typed native transform source for effect composition and actual post-layout reference-box resolution.
-transform_matrix,Retains a complete constant native transform matrix while the existing affine field remains a compatibility view.
-border_radius_lengths,Retains resolved native length pairs and source kinds per corner while the existing numeric and percentage transports remain explicit computed overrides.
-custom_properties,Holds the computed custom properties from --name declarations (RFC 0014); they are not schema properties and are read through ComputedStyle::custom_property.
 font_size_basis,"Records whether the font size came from a keyword or an absolute length, which decides its size when the family changes to or from monospace."
 decorations,"The text decorations that ancestors and the element itself draw on its text, which CSS propagates outside inheritance."
 outline_auto,"Marks `outline-style: auto`, which borders cannot have, beside the solid style the outline's width is computed with."
