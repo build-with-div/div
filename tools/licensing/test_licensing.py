@@ -1076,6 +1076,85 @@ class ProvenanceTests(unittest.TestCase):
         self.assertIn(f"{self.PATH}: keeps 23% of its substantive lines in any order (23% in order); 23% are on "
                       f"its interface list; the rest is 0% in any order (0% in order)", output)
 
+    def commit_on(self, day):
+        stamp = f"{day}T12:00:00+00:00"
+        git(self.root, "add", "-A")
+        subprocess.run(["git", "-c", "user.name=test", "-c", "user.email=test@example.invalid", "-c",
+                        "commit.gpgsign=false", "commit", "-q", "--allow-empty", "-m", "state"], cwd=self.root,
+                       check=True, capture_output=True,
+                       env={**os.environ, "GIT_COMMITTER_DATE": stamp, "GIT_AUTHOR_DATE": stamp})
+        return subprocess.run(["git", "rev-parse", "HEAD"], cwd=self.root, capture_output=True,
+                              text=True, check=True).stdout.strip()
+
+    def left_on(self, day, kept_body=0):
+        """The class R file is rewritten and leaves the baseline on `day`,
+        keeping its 23 declarations: 23% of its origin, in its order."""
+        self.interface_file()
+        self.rewrite(kept_body=kept_body)
+        self.leave_baseline()
+        return self.commit_on(day)
+
+    def admit_later(self, day, **fields):
+        self.keep_with_list((line.strip() for line in self.DECLARATIONS if line != "}"),
+                            admitted_later=day, **fields)
+
+    def test_a_file_that_left_before_the_every_run_measure_may_be_admitted_later_by_a_keep_row(self):
+        base = self.left_on("2026-12-25")
+        code, output = self.check()
+        self.assertEqual(code, 1)
+        self.assertIn(f"{self.PATH}: has left the baseline but holds 23%", output)
+        self.admit_later("2026-12-25", record="#216")
+        self.commit()
+        code, output = self.check("--base", base)
+        self.assertEqual(code, 0, output)
+        self.assertIn(f"{self.PATH}: keeps 23% of its substantive lines in any order (23% in order); 23% are on "
+                      f"its interface list; the rest is 0% in any order (0% in order)", output)
+        self.assertEqual(self.check()[0], 0)  # admitted: no longer reported on every run
+
+    def test_a_row_admitted_later_states_the_date_the_file_left(self):
+        base = self.left_on("2026-12-24")
+        self.admit_later("2026-12-25")
+        self.commit()
+        self.assertIn(f"{self.PATH}: the keep row states admitted_later = 2026-12-25; the file left the baseline "
+                      f"on 2026-12-24", self.check("--base", base)[1])
+
+    def test_a_file_that_leaves_from_the_every_run_measure_on_is_not_admitted_later(self):
+        base = self.left_on("2026-12-26")
+        self.admit_later("2026-12-26")
+        self.commit()
+        code, output = self.check("--base", base)
+        self.assertEqual(code, 1)
+        self.assertIn(f"{self.PATH}: left the baseline on 2026-12-26; only files that left before 2026-12-26 may be "
+                      f"admitted later", output)
+
+    def test_a_file_admitted_later_still_keeps_at_most_ten_percent_beyond_its_list(self):
+        base = self.left_on("2026-12-25", kept_body=11)
+        self.admit_later("2026-12-25", rest="11")
+        self.commit()
+        code, output = self.check("--base", base)
+        self.assertEqual(code, 1)
+        self.assertIn("rest is 11; it may be at most 10%", output)
+        self.assertIn(f"{self.PATH}: the rest beyond its interface list is 11% in any order and 11% in order", output)
+
+    def test_only_a_keep_row_without_an_earlier_row_is_admitted_later(self):
+        base = self.left_on("2026-12-25")
+        self.approve(self.PATH, "exception", admitted_later="2026-12-25")
+        self.commit()
+        self.assertIn("only a keep row is admitted later", self.check("--base", base)[1])
+        (self.root / check_provenance.APPROVALS).unlink()
+        self.approve(self.PATH, "remove")
+        base = self.commit()
+        self.admit_later("2026-12-25")
+        self.commit()
+        self.assertIn(f"{self.PATH}: admitted_later is for a file with no earlier row", self.check("--base", base)[1])
+
+    def test_a_keep_row_without_admitted_later_still_needs_a_class_r_entry(self):
+        base = self.left_on("2026-12-25")
+        self.keep_with_list(line.strip() for line in self.DECLARATIONS if line != "}")
+        self.commit()
+        self.assertIn(f"{self.PATH}: a keep or exception row admits a class R entry of the base's baseline",
+                      self.check("--base", base)[1])
+
     def test_the_rest_beyond_the_list_is_at_most_ten_percent(self):
         base = self.interface_file()
         self.rewrite(kept_body=11)

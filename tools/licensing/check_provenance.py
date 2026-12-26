@@ -73,6 +73,12 @@ origin that is no longer in the baseline: unless a keep, exception or remove
 row admits it, it may hold at most 10% of its origin, in any order. That
 covers files that left under an earlier rule (before 25 December 2026 the
 share was measured in order only) or by a route the ratchet did not see.
+A file that left before this measure existed (ADMITTED_LATER_BEFORE) and is
+over 10% may be admitted later by a keep row, never an exception row, that
+adds `admitted_later`, the date the file left the baseline, with its record
+(the pull request that replaced it) and its reason. The file has an origin
+record at the base and no earlier row, and the keep measure applies as for
+any keep row: the rest beyond its interface list is at most 10%.
 
 --root checks another checkout, so CI can run the base branch's copy of
 these rules against a pull request.
@@ -91,6 +97,7 @@ import subprocess
 import sys
 import tomllib
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
 
 if __package__ in (None, ""):
@@ -382,6 +389,7 @@ class Approval:
     sha256: str = ""
     name_sources: str = ""
     note: str = ""
+    admitted_later: str = ""
 
 
 def percent(value: str) -> float | None:
@@ -415,7 +423,7 @@ def parse_approvals(text: str) -> tuple[list[Approval], list[str]]:
             errors.append(f"{where}: record must be #<number> or a pull request or issue URL of the repository")
         extra = {key: str(row.get(key, "")).strip()
                  for key in ("reason", *KEEP_SHARES, "interfaces", *EXCEPTION_SHARES[:3], "rest_in_order", "sha256",
-                             "name_sources", "note")}
+                             "name_sources", "note", "admitted_later")}
         if fields["change"] == "keep":
             if not extra["reason"]:
                 errors.append(f"{where}: a keep row gives its reason")
@@ -430,9 +438,13 @@ def parse_approvals(text: str) -> tuple[list[Approval], list[str]]:
                               f"interfaces = {_quote(interface_list(fields['path']))}")
             elif extra["interfaces"] != interface_list(fields["path"]):
                 errors.append(f"{where}: interfaces must be {interface_list(fields['path'])}")
-        elif fields["change"] == "exception":
+            if extra["admitted_later"] and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", extra["admitted_later"]):
+                errors.append(f"{where}: admitted_later is the date the file left the baseline, YYYY-MM-DD")
+        elif extra["admitted_later"]:
+            errors.append(f"{where}: only a keep row is admitted later")
+        if fields["change"] == "exception":
             errors += exception_row_errors(where, fields, extra)
-        elif extra["interfaces"]:
+        elif fields["change"] != "keep" and extra["interfaces"]:
             errors.append(f"{where}: only a keep or exception row names an interface list")
         rows.append(Approval(**fields, **extra))
     return rows, errors
@@ -719,6 +731,7 @@ def ratchet(root: Path, base: str, baseline: dict[str, Entry], scanner: Scanner)
     # holds no more of its origin than before covers them.
     entry_rows = collections.Counter(a.path for a in new_rows.elements() if a.change in ("keep", "exception"))
     recorded = {a.path for a in old_approvals if a.change in ("keep", "exception")}
+    later_rows = {a.path: a for a in new_rows if a.change == "keep" and a.admitted_later}
     refused_entries = set()
     for path, count in sorted(entry_rows.items()):
         if count > 1:
@@ -728,6 +741,12 @@ def ratchet(root: Path, base: str, baseline: dict[str, Entry], scanner: Scanner)
             errors.append(f"{path}: a keep or exception row for the file is already recorded at the base; a file "
                           f"is admitted once, and later changes need no row")
             refused_entries.add(path)
+        elif path in later_rows:
+            problem = admitted_later_problem(root, base, later_rows[path], old, old_origins,
+                                             any(a.path == path for a in old_approvals))
+            if problem:
+                errors.append(f"{path}: {problem}")
+                refused_entries.add(path)
         elif path not in frozen:
             errors.append(f"{path}: a keep or exception row admits a class R entry of the base's baseline, which "
                           f"this file is not; its changes need no row")
@@ -907,6 +926,41 @@ def uncommitted(root: Path) -> list[str]:
     """Tracked files with staged or unstaged changes, which the ratchet would not see."""
     status = git(root, "status", "--porcelain", "--untracked-files=no").stdout.decode("utf-8")
     return sorted(line[3:] for line in status.splitlines() if line.strip())
+
+
+# Files that left the baseline before the every-run measure of files that
+# have left existed (licensing/check-left-files, 26 December 2026) may be
+# admitted later by a keep row; files that leave from then on may not.
+ADMITTED_LATER_BEFORE = "2026-12-26"
+
+
+def admitted_later_problem(root: Path, base: str, row: Approval, old: dict[str, Entry],
+                           old_origins: dict[str, list[str]], has_row: bool) -> str | None:
+    """Why a keep row with `admitted_later` cannot admit its file, or None.
+
+    The file must have left the baseline before ADMITTED_LATER_BEFORE, on the
+    date the row states, with no row of any kind recorded for it before, and
+    have an origin record at the base. The usual
+    keep measure then applies: its rest beyond its interface list is at most
+    10% in any order and in order."""
+    path = row.path
+    if path in old:
+        return "admitted_later is for a file that has left the baseline; this one is still in it at the base"
+    if has_row:
+        return "admitted_later is for a file with no earlier row; one is recorded at the base"
+    if not old_origins.get(path):
+        return f"admitted_later needs the file's origin in {ORIGINS} at the base (--fingerprint-at)"
+    found = git(root, "log", "-1", "--format=%cI", "-S", f"R {path}", base, "--", BASELINE_TXT, check=False)
+    stamp = found.stdout.decode().strip() if found.returncode == 0 else ""
+    if not stamp:
+        return f"admitted_later: no commit before the base removes the file's class R line from {BASELINE_TXT}"
+    left = datetime.fromisoformat(stamp).astimezone(timezone.utc).date().isoformat()
+    if left >= ADMITTED_LATER_BEFORE:
+        return (f"left the baseline on {left}; only files that left before {ADMITTED_LATER_BEFORE} may be admitted "
+                f"later, and later ones need their row as they leave")
+    if row.admitted_later != left:
+        return f"the keep row states admitted_later = {row.admitted_later}; the file left the baseline on {left}"
+    return None
 
 
 def left_files_over_limit(root: Path, baseline: dict[str, Entry], tracked: list[str]) -> list[str]:
