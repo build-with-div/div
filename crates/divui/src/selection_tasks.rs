@@ -197,6 +197,15 @@ impl SelectionTasks {
                 document.dispatch_to(target, &Event::new("scroll", root, false))?;
             }
         }
+        // A scroller that came to rest ends its scroll after the last offset
+        // was reported (CSSOM View, section 14.2). Like `scroll`, the event
+        // bubbles only from the document.
+        for target in document.with_engine_mut(|engine| Ok(engine.drain_scroll_end_events()))? {
+            if document.target_is_live(target)? {
+                let root = document.with_engine(|engine| engine.root() == target)?;
+                document.dispatch_to(target, &Event::new("scrollend", root, false))?;
+            }
+        }
         Ok(())
     }
 }

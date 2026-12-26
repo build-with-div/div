@@ -156,6 +156,11 @@ mod resize_observer;
 pub use resize_observer::{
     ResizeObserver, ResizeObserverBox, ResizeObserverEntry, ResizeObserverSize,
 };
+mod intersection_observer;
+pub use intersection_observer::{
+    IntersectionObserver, IntersectionObserverEntry, IntersectionObserverInit,
+};
+mod selector_search;
 mod animation_timeline;
 pub use animation_timeline::AnimationTimelineBinding;
 mod media_query_list;

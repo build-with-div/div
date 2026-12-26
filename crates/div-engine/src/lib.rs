@@ -68,6 +68,7 @@ mod popover;
 mod progress_motion;
 mod removed_nodes;
 mod rendered_text;
+mod intersection;
 mod resize_observation;
 mod rule_cascade;
 mod runtime_style;
@@ -108,6 +109,9 @@ pub use keyboard_scroll::ScrollGranularity;
 pub use match_media::MediaQueryListId;
 pub use offset_metrics::OffsetMetrics;
 pub use popover::{PopoverMode, PopoverState, PopoverTargetAction, PopoverValidity};
+pub use intersection::{
+    IntersectionGeometry, IntersectionMargin, IntersectionMargins, IntersectionQuery,
+};
 pub use resize_observation::{LogicalBoxSize, ResizeObservation};
 pub use rule_cascade::{StyleSheetError, StyleSheetId};
 

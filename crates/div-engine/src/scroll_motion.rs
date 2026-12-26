@@ -74,6 +74,17 @@ pub(crate) struct ScrollMotion {
     hovered: Option<(u64, u64)>,
 }
 
+impl ScrollMotion {
+    /// Whether a finger holds `scroller` or a fling moves it.
+    pub(crate) fn holds(&self, scroller: NodeHandle) -> bool {
+        self.panned.is_some_and(|panned| panned.scroller == scroller)
+            || self
+                .fling
+                .as_ref()
+                .is_some_and(|fling| fling.scroller == scroller)
+    }
+}
+
 impl Engine {
     /// Whether a scroll of `handle` is animated.
     fn scrolls_smoothly(

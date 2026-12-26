@@ -1,0 +1,457 @@
+//! `IntersectionObserver`: how much of an element shows in a scroller or in
+//! the window (the W3C Intersection Observer specification).
+//!
+//! Observers, their targets and each target's last report live here; the
+//! engine measures ([`div_engine::Engine::intersections`]).
+//! [`Document::begin_frame`] measures after the layout it paints, and the
+//! callbacks run in the next event turn, as the specification's "queue an
+//! intersection observer task" has them.
+
+use crate::document::{Document, DocumentInner};
+use crate::element::Element;
+use crate::style::Rect;
+use crate::Error;
+use div_engine::{IntersectionGeometry, IntersectionMargin, IntersectionMargins, IntersectionQuery};
+use std::cell::{Cell, RefCell};
+use std::rc::{Rc, Weak};
+
+/// What an [`IntersectionObserver`] looks through and when it reports, as the
+/// DOM's `IntersectionObserverInit`.
+#[derive(Debug, Clone, Default)]
+pub struct IntersectionObserverInit {
+    /// The scroller to look through. `None` is the window's viewport.
+    pub root: Option<Element>,
+    /// Grows (or with negative values shrinks) the root's box before it is
+    /// compared: one to four lengths in `px` or `%`, in the order of the CSS
+    /// `margin` property. Empty means no margin.
+    pub root_margin: String,
+    /// The same for every scroller between the target and the root, so that a
+    /// target can be reported before it scrolls into one of them.
+    pub scroll_margin: String,
+    /// The visible shares, from 0 to 1, at which a target is reported. Empty
+    /// means 0: when it starts and stops touching the root.
+    pub thresholds: Vec<f64>,
+}
+
+/// One target's report, as the DOM's `IntersectionObserverEntry`. The
+/// rectangles are in CSS pixels of the viewport.
+#[derive(Debug, Clone)]
+pub struct IntersectionObserverEntry {
+    /// The observed element.
+    pub target: Element,
+    /// The time of the frame that measured, in milliseconds, as an animation
+    /// frame callback receives it.
+    pub time: f64,
+    /// Whether the target shows in the root, or touches it.
+    pub is_intersecting: bool,
+    /// The share of the target's area that shows, from 0 to 1. A target
+    /// without an area has 1 while it is in the root.
+    pub intersection_ratio: f64,
+    /// The target's border box.
+    pub bounding_client_rect: Rect,
+    /// The part of it that shows.
+    pub intersection_rect: Rect,
+    /// The root's box with its margin.
+    pub root_bounds: Rect,
+}
+
+type Callback = dyn Fn(&[IntersectionObserverEntry], &IntersectionObserver);
+
+struct Observation {
+    target: Element,
+    /// The last report's threshold index and `is_intersecting`; `None` until
+    /// the first, which is always made.
+    last: Option<(usize, bool)>,
+}
+
+pub(crate) struct ObserverInner {
+    document: Weak<DocumentInner>,
+    callback: Box<Callback>,
+    root: Option<Element>,
+    root_margin: IntersectionMargins,
+    scroll_margin: IntersectionMargins,
+    thresholds: Vec<f64>,
+    observations: RefCell<Vec<Observation>>,
+    records: RefCell<Vec<IntersectionObserverEntry>>,
+}
+
+/// Tells when elements scroll into view, for pictures that load late, lists
+/// that load more at their end, and menus that mark the section being read.
+///
+/// The callback receives an entry for each target whose visible share passed
+/// one of the thresholds, and one for every target when it is first observed.
+/// It runs in the event turn after the frame that measured, with the document
+/// current and untracked: it does not subscribe to the signals it reads.
+///
+/// `IntersectionObserver` is a handle: clones share one observer. When the
+/// last handle is dropped, the observer stops observing.
+///
+/// ```no_run
+/// use div::prelude::*;
+///
+/// let document = current_document();
+/// let end = document.element_by_id("end-of-list").unwrap().unwrap();
+/// let page = create_signal(1);
+/// let observer = IntersectionObserver::new(
+///     &document,
+///     IntersectionObserverInit {
+///         root_margin: "200px".into(),
+///         ..Default::default()
+///     },
+///     move |entries, _| {
+///         if entries.iter().any(|entry| entry.is_intersecting) {
+///             page.update(|page| *page += 1);
+///         }
+///     },
+/// )
+/// .unwrap();
+/// observer.observe(&end);
+/// on_cleanup(move || observer.disconnect());
+/// ```
+#[derive(Clone)]
+pub struct IntersectionObserver {
+    inner: Rc<ObserverInner>,
+}
+
+impl std::fmt::Debug for IntersectionObserver {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_struct("IntersectionObserver")
+            .field("targets", &self.inner.observations.borrow().len())
+            .field("thresholds", &self.inner.thresholds)
+            .finish()
+    }
+}
+
+impl PartialEq for IntersectionObserver {
+    fn eq(&self, other: &Self) -> bool {
+        Rc::ptr_eq(&self.inner, &other.inner)
+    }
+}
+
+impl Eq for IntersectionObserver {}
+
+/// Read a `rootMargin` or `scrollMargin`: one to four `px` or `%` values.
+fn parse_margin(text: &str) -> Option<IntersectionMargins> {
+    let mut sides = Vec::new();
+    for word in text.split_ascii_whitespace() {
+        let number = |digits: &str| digits.parse::<f64>().ok().filter(|value| value.is_finite());
+        let side = if let Some(digits) = word.strip_suffix('%') {
+            IntersectionMargin::Percent(number(digits)?)
+        } else {
+            let split = word.len().checked_sub(2)?;
+            let unit = word.get(split..)?;
+            if !unit.eq_ignore_ascii_case("px") {
+                return None;
+            }
+            IntersectionMargin::Px(number(&word[..split])?)
+        };
+        sides.push(side);
+    }
+    Some(match sides[..] {
+        [] => IntersectionMargins::default(),
+        [all] => [all; 4],
+        [block, inline] => [block, inline, block, inline],
+        [top, inline, bottom] => [top, inline, bottom, inline],
+        [top, right, bottom, left] => [top, right, bottom, left],
+        _ => return None,
+    })
+}
+
+impl IntersectionObserver {
+    /// Create an observer for targets in `document`.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::InvalidArgument`] for a margin that is not one to four values
+    /// in `px` or `%`, or a threshold outside 0 to 1, where the DOM throws a
+    /// `SyntaxError` and a `RangeError`; an engine error for a root in another
+    /// document.
+    pub fn new(
+        document: &Document,
+        init: IntersectionObserverInit,
+        callback: impl Fn(&[IntersectionObserverEntry], &IntersectionObserver) + 'static,
+    ) -> Result<Self, Error> {
+        if init
+            .root
+            .as_ref()
+            .is_some_and(|root| !Rc::ptr_eq(&root.document.inner, &document.inner))
+        {
+            return Err(div_engine::EngineError::WrongDocument.into());
+        }
+        let margin = |text: &str| {
+            parse_margin(text).ok_or(Error::InvalidArgument(
+                "an intersection margin is one to four values in px or %",
+            ))
+        };
+        let (root_margin, scroll_margin) =
+            (margin(&init.root_margin)?, margin(&init.scroll_margin)?);
+        let mut thresholds = init.thresholds;
+        if thresholds
+            .iter()
+            .any(|threshold| !(0.0..=1.0).contains(threshold))
+        {
+            return Err(Error::InvalidArgument(
+                "an intersection threshold is a number from 0 to 1",
+            ));
+        }
+        thresholds.sort_by(f64::total_cmp);
+        if thresholds.is_empty() {
+            thresholds.push(0.0);
+        }
+        let inner = Rc::new(ObserverInner {
+            document: Rc::downgrade(&document.inner),
+            callback: Box::new(callback),
+            root: init.root,
+            root_margin,
+            scroll_margin,
+            thresholds,
+            observations: RefCell::default(),
+            records: RefCell::default(),
+        });
+        document
+            .inner
+            .intersection_observers
+            .borrow_mut()
+            .observers
+            .push(Rc::downgrade(&inner));
+        Ok(Self { inner })
+    }
+
+    /// The thresholds in rising order.
+    pub fn thresholds(&self) -> &[f64] {
+        &self.inner.thresholds
+    }
+
+    /// The scroller this observer looks through, or `None` for the viewport.
+    pub fn root(&self) -> Option<&Element> {
+        self.inner.root.as_ref()
+    }
+
+    /// Observe `target`. Its first report comes with the next frame, whether
+    /// it shows or not. Observing it again does nothing.
+    pub fn observe(&self, target: &Element) {
+        let mut observations = self.inner.observations.borrow_mut();
+        if observations
+            .iter()
+            .any(|observation| observation.target.handle == target.handle)
+        {
+            return;
+        }
+        observations.push(Observation {
+            target: target.clone(),
+            last: None,
+        });
+        drop(observations);
+        if let Some(document) = self.inner.document.upgrade() {
+            document
+                .intersection_observers
+                .borrow()
+                .wants_frame
+                .set(true);
+        }
+    }
+
+    /// Stop observing `target`. A report that already waits still comes.
+    pub fn unobserve(&self, target: &Element) {
+        self.inner
+            .observations
+            .borrow_mut()
+            .retain(|observation| observation.target.handle != target.handle);
+    }
+
+    /// Stop observing every target. Reports that already wait still come,
+    /// unless [`Self::take_records`] takes them.
+    pub fn disconnect(&self) {
+        self.inner.observations.borrow_mut().clear();
+    }
+
+    /// Take the reports that wait for the callback, leaving none.
+    pub fn take_records(&self) -> Vec<IntersectionObserverEntry> {
+        std::mem::take(&mut *self.inner.records.borrow_mut())
+    }
+
+    /// Compare each target's measurement with its last report.
+    fn record(&self, answers: &[Option<IntersectionGeometry>], time: f64) {
+        let mut observations = self.inner.observations.borrow_mut();
+        let mut records = self.inner.records.borrow_mut();
+        for (observation, answer) in observations.iter_mut().zip(answers) {
+            let Some(geometry) = answer else {
+                continue;
+            };
+            let area = |rect: Rect| f64::from(rect.width) * f64::from(rect.height);
+            let target_area = area(geometry.target_rect);
+            let ratio = if !geometry.touches {
+                0.0
+            } else if target_area > 0.0 {
+                (area(geometry.intersection_rect) / target_area).min(1.0)
+            } else {
+                1.0
+            };
+            let index = if geometry.touches {
+                self.inner
+                    .thresholds
+                    .iter()
+                    .position(|threshold| *threshold > ratio)
+                    .unwrap_or(self.inner.thresholds.len())
+            } else {
+                0
+            };
+            let is_intersecting = geometry.touches;
+            if observation.last == Some((index, is_intersecting)) {
+                continue;
+            }
+            observation.last = Some((index, is_intersecting));
+            records.push(IntersectionObserverEntry {
+                target: observation.target.clone(),
+                time,
+                is_intersecting,
+                intersection_ratio: ratio,
+                bounding_client_rect: geometry.target_rect,
+                intersection_rect: geometry.intersection_rect,
+                root_bounds: geometry.root_bounds,
+            });
+        }
+    }
+
+    fn queries(&self) -> Vec<IntersectionQuery> {
+        self.inner
+            .observations
+            .borrow()
+            .iter()
+            .map(|observation| IntersectionQuery {
+                target: observation.target.handle,
+                root: self.inner.root.as_ref().map(|root| root.handle),
+                root_margin: self.inner.root_margin,
+                scroll_margin: self.inner.scroll_margin,
+            })
+            .collect()
+    }
+}
+
+/// A document's intersection observers, in creation order.
+#[derive(Default)]
+pub(crate) struct IntersectionObservers {
+    observers: Vec<Weak<ObserverInner>>,
+    /// Set when a target was added, so that the window runs a frame for it.
+    wants_frame: Cell<bool>,
+    /// The engine's stamp at the last measurement.
+    measured: Cell<Option<[u64; 6]>>,
+}
+
+impl IntersectionObservers {
+    /// Whether a report waits for the next event turn.
+    pub(crate) fn has_records(&self) -> bool {
+        self.observers
+            .iter()
+            .filter_map(Weak::upgrade)
+            .any(|observer| !observer.records.borrow().is_empty())
+    }
+}
+
+impl Document {
+    /// Whether a new intersection observation waits for a frame.
+    pub fn has_pending_intersection_observations(&self) -> bool {
+        self.inner.intersection_observers.borrow().wants_frame.get()
+    }
+
+    fn live_intersection_observers(&self) -> Vec<IntersectionObserver> {
+        let mut registry = self.inner.intersection_observers.borrow_mut();
+        registry
+            .observers
+            .retain(|observer| observer.strong_count() > 0);
+        registry
+            .observers
+            .iter()
+            .filter_map(Weak::upgrade)
+            .map(|inner| IntersectionObserver { inner })
+            .collect()
+    }
+
+    /// The specification's "run the update intersection observations steps":
+    /// measure every target and queue the reports that are due. Nothing is
+    /// measured while nothing moved and no target is new.
+    pub(crate) fn update_intersection_observations(&self, time: f64) -> Result<(), Error> {
+        let added = self
+            .inner
+            .intersection_observers
+            .borrow()
+            .wants_frame
+            .replace(false);
+        let observers = self.live_intersection_observers();
+        if observers.is_empty() {
+            return Ok(());
+        }
+        let stamp = self.with_engine_mut(|engine| {
+            engine.update()?;
+            Ok(engine.intersection_stamp())
+        })?;
+        let last = self
+            .inner
+            .intersection_observers
+            .borrow()
+            .measured
+            .replace(Some(stamp));
+        if last == Some(stamp) && !added {
+            return Ok(());
+        }
+        for observer in &observers {
+            let queries = observer.queries();
+            if queries.is_empty() {
+                continue;
+            }
+            let answers = self.with_engine_mut(|engine| engine.intersections(&queries))?;
+            observer.record(&answers, time);
+        }
+        Ok(())
+    }
+
+    /// Give each observer the reports that wait for it.
+    pub(crate) fn deliver_intersection_records(&self) {
+        if !self.inner.intersection_observers.borrow().has_records() {
+            return;
+        }
+        for observer in self.live_intersection_observers() {
+            let records = observer.take_records();
+            if records.is_empty() {
+                continue;
+            }
+            crate::panics::guard(
+                Some(self),
+                || "an IntersectionObserver callback".into(),
+                || {
+                    crate::context::with_document(self, || {
+                        crate::runtime::untracked(|| (observer.inner.callback)(&records, &observer))
+                    })
+                },
+            );
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn margins_expand_like_the_margin_shorthand() {
+        use IntersectionMargin::{Percent, Px};
+        assert_eq!(parse_margin(""), Some([Px(0.0); 4]));
+        assert_eq!(parse_margin("10px"), Some([Px(10.0); 4]));
+        assert_eq!(
+            parse_margin(" -1.5px  20% "),
+            Some([Px(-1.5), Percent(20.0), Px(-1.5), Percent(20.0)])
+        );
+        assert_eq!(
+            parse_margin("1px 2px 3PX"),
+            Some([Px(1.0), Px(2.0), Px(3.0), Px(2.0)])
+        );
+        assert_eq!(
+            parse_margin("1px 2px 3px 4%"),
+            Some([Px(1.0), Px(2.0), Px(3.0), Percent(4.0)])
+        );
+        for wrong in ["10", "1em", "px", "%", "1px 1px 1px 1px 1px", "auto", "1px,2px", "é"] {
+            assert_eq!(parse_margin(wrong), None, "{wrong}");
+        }
+    }
+}
