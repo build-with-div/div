@@ -1,0 +1,122 @@
+---
+title: Notifications
+description: Desktop notifications with the web's Notification API, and what an installed app must register.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import Snippet from '../../../../components/Snippet.astro';
+
+`div::Notification` is the web's `Notification`: ask for permission, make one,
+and it appears on the desktop. It needs the `notification` feature, and an app
+that runs through `App::new` with its id.
+
+<Snippet name="notifications" title="src/build.rs" />
+
+## Permission
+
+| | |
+| --- | --- |
+| `Notification::permission()` | `Default`, `Granted` or `Denied`, now. |
+| `Notification::request_permission()` | A future with the answer. |
+
+Ask each time your app starts to use notifications. Neither Windows nor a Linux
+desktop shows the user a question, so the answer comes at once. It is `Denied`
+when the user turned the app's notifications off in the system's settings, or
+when the desktop has no notification service.
+
+On Linux the permission is `Default` in every run until you have asked.
+
+## A notification
+
+`Notification::new(title, options)` shows it. The options are fields of
+`NotificationOptions`:
+
+| Field | Effect |
+| --- | --- |
+| `body` | The text below the title. It is plain text, never markup. |
+| `icon` | An `Image` from a PNG, JPEG or GIF file. |
+| `tag` | A new notification takes the place of the one with the same tag. |
+| `renotify` | Make a sound again when it replaces another. Without a tag this is a `TypeError`. |
+| `silent` | `Some(true)` makes no sound. |
+| `require_interaction` | Stay on the screen until the user acts. A Linux desktop may ignore it. |
+
+`close()` removes it. Dropping the value does not: a notification stays until
+the user or your app removes it, also when the app ends.
+
+## Events
+
+| Method | When |
+| --- | --- |
+| `on_show` | The desktop took the notification. |
+| `on_click` | The user clicked it. |
+| `on_close` | It is gone: dismissed, replaced or closed by the app. |
+| `on_error` | It could not be shown, for example without permission. `event.reason()` says why. |
+
+After `on_click`, the window that made the notification comes to the front, or
+the app's first window if a task made it. Call `event.prevent_default()` to
+keep the windows as they are. Windows may only flash the window's button in the
+task bar when another app has the keyboard.
+
+Listeners run on the UI thread and can set signals. They live as long as the
+notification, so a signal they use must live that long too: create it outside
+the component that shows the notification.
+
+## What an installed app must register
+
+The system knows your app by its id, the text you give `App::new`.
+
+**Windows** shows the notifications of an app that has this key, for the user
+(`HKEY_CURRENT_USER`) or for the computer (`HKEY_LOCAL_MACHINE`):
+
+```text
+HKEY_CURRENT_USER\Software\Classes\AppUserModelId\dev.example.notes
+    DisplayName  (REG_SZ)  Notes
+    IconUri      (REG_SZ)  C:\Program Files\Notes\notes.png
+```
+
+Your installer writes it and your uninstaller removes it. `DisplayName` is the
+name on the notification and in the system's settings, and `IconUri` is the
+path of an image file. While you develop, and for an app without an installer,
+`request_permission()` writes the key for the user, with the name and icon you
+gave `App`. It also adds a value `RegisteredBy` to know its own key again, and
+it never changes a key that an installer wrote.
+
+**Linux** needs nothing for a notification to appear. Install a desktop file
+with the id as its name, so that the desktop shows your app's name and icon and
+can offer settings for it:
+
+```ini
+# ~/.local/share/applications/dev.example.notes.desktop
+# or /usr/share/applications/dev.example.notes.desktop
+[Desktop Entry]
+Type=Application
+Name=Notes
+Exec=notes
+Icon=dev.example.notes
+X-GNOME-UsesNotifications=true
+```
+
+## In tests
+
+A test app shows nothing on the desktop. It keeps the notifications, and the
+test acts as the user:
+
+```rust
+app.click(&app.by_role("button", "Notify me"));
+let shown = app.notifications();
+assert_eq!(shown[0].title(), "New mail");
+app.click_notification(&shown[0]);    // or app.dismiss_notification(…)
+```
+
+The permission starts as `Default`, and asking grants it.
+`app.set_notification_permission(…)` sets another start, and
+`app.answer_notification_permission(…)` another answer.
+
+<Aside type="caution" title="Not yet">
+- A click after your app has ended does nothing: it does not start the app.
+- No buttons, pictures, badges, times or text direction, and no scheduled
+  notifications.
+- A sandboxed Linux app (Flatpak, Snap) needs the desktop portal's
+  notifications, which Div does not use.
+- On Linux a tag replaces only what this run of the app has shown.
+</Aside>

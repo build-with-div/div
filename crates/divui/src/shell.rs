@@ -60,6 +60,11 @@ impl Drop for Keep {
                 kept.opened.clear();
                 #[cfg(all(feature = "dialog", any(target_os = "linux", target_os = "windows")))]
                 crate::dialog::forget_headless();
+                #[cfg(all(
+                    feature = "notification",
+                    any(target_os = "linux", target_os = "windows")
+                ))]
+                crate::notification::forget_headless();
             }
         });
     }
@@ -85,7 +90,7 @@ fn kept(opened: Opened) -> bool {
 }
 
 /// Whether this thread opens nothing: a headless app runs on it.
-#[cfg(all(feature = "dialog", feature = "async"))]
+#[cfg(all(any(feature = "dialog", feature = "notification"), feature = "async"))]
 pub(crate) fn keeps_opened() -> bool {
     KEPT.with_borrow(|kept| kept.keepers > 0)
 }

@@ -251,6 +251,15 @@ pub(crate) fn run_windows(
             .map(|[r, g, b]| div_style::Color::from_rgba8(r, g, b, 255));
         #[cfg(feature = "menu")]
         desktop::set_app_name(defaults.title.clone());
+        #[cfg(all(
+            feature = "notification",
+            any(target_os = "linux", target_os = "windows")
+        ))]
+        crate::notification::app_started(
+            defaults.id.as_deref(),
+            &defaults.title,
+            defaults.icon.as_ref(),
+        );
         div_platform::run_windows(desktop::Controller {
             defaults,
             exit_on_last_window_closed,
@@ -276,6 +285,11 @@ pub(crate) fn run_windows(
     crate::clipboard::set_native(None);
     #[cfg(all(feature = "dialog", any(target_os = "linux", target_os = "windows")))]
     crate::dialog::reset();
+    #[cfg(all(
+        feature = "notification",
+        any(target_os = "linux", target_os = "windows")
+    ))]
+    crate::notification::app_ended();
     window::reset();
     result
 }

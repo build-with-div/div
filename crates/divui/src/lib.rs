@@ -240,6 +240,11 @@ pub mod http;
 pub mod menu;
 #[cfg(feature = "menu")]
 mod menu_bar;
+#[cfg(all(
+    feature = "notification",
+    any(target_os = "linux", target_os = "windows")
+))]
+pub mod notification;
 pub mod paths;
 #[cfg(feature = "async")]
 mod resource;
@@ -358,6 +363,11 @@ pub use div_platform::{KeyboardInput, PlatformEvent};
 pub use div_style::stylesheet::StyleSheet;
 pub use image::Image;
 pub use image_element::ImageDecode;
+#[cfg(all(
+    feature = "notification",
+    any(target_os = "linux", target_os = "windows")
+))]
+pub use notification::{Notification, NotificationOptions, NotificationPermission};
 pub use shell::system_time_zone;
 
 // ─── Re-exports: proc macros ────────────────────────────────

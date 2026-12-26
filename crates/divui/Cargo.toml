@@ -28,6 +28,8 @@ async = ["dep:async-executor", "dep:async-io", "dep:async-task", "dep:blocking",
 menu = ["desktop", "div-platform/menu"]
 # Native open, save and folder dialogs (`dialog`).
 dialog = ["desktop", "div-platform/dialog"]
+# Desktop notifications (`notification`).
+notification = ["desktop", "div-platform/notification"]
 # Headless UI tests and snapshots (`testing`), for dev-dependencies.
 testing = ["async", "dep:png"]
 # An HTTP client (`http`) over ureq and rustls with the system's roots.
