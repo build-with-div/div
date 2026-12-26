@@ -3269,6 +3269,7 @@ referenced_by = [
     "crates/div-layout/src/ruby/layout.rs",
     "crates/div-layout/src/ruby/mod.rs",
 ]
+retired_in = "6bc9ae35ad426b778da9211b08c5b514bf485e1a"
 
 [[source]]
 id = "L0215"

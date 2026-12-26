@@ -143,15 +143,6 @@ approval = "Initial baseline from the licence programme, 2026-12-09"
 [file.violations]
 
 [[file]]
-path = "crates/div-layout/src/ruby/mod.rs"
-class = "P"
-approval = "Initial baseline from the licence programme, 2026-12-09"
-[file.violations]
-"core/layout/layout_ruby_base.cc" = 1
-"core/layout/layout_ruby_run.cc" = 1
-"core/layout/layout_ruby_text.cc" = 1
-
-[[file]]
 path = "crates/div-layout/src/scroll_area.rs"
 class = "P"
 approval = "Initial baseline from the licence programme, 2026-12-09"
