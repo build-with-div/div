@@ -53,8 +53,9 @@ untouched.
   `/home/nero/div-out/census/subset/1225-210558-fid-alignbase`): 2 now
   exact (flexbox-align-self-baseline-horiz-001a and -001b at 1, 244 -> 0),
   none worse; both stay exact at 1.25 and 1.5. Subset check, not a census.
-- Linux: div-paint lib tests; divui `fractional_baseline` and
-  `element_pages` (results in the landing note).
+- Linux: div-paint lib 309 passed (the subscript unit test now expects a
+  real-font subscript to keep its baseline); divui `fractional_baseline` 1
+  and `element_pages` 16 passed.
 
 ## Remaining
 
