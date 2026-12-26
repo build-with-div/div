@@ -8,6 +8,7 @@
 //! - `TextShaper` shapes each run with HarfBuzz (`harfbuzz.rs`).
 //! - `ShapeResult` holds the output: glyph IDs, positions, and metadata.
 
+mod bidi_runs;
 mod compatible_typefaces;
 mod glyph_typefaces;
 mod harfbuzz;

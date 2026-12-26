@@ -1034,6 +1034,7 @@ dependencies = [
  "glutin-winit",
  "muda",
  "raw-window-handle",
+ "serde_json",
  "smithay-clipboard",
  "softbuffer",
  "windows",

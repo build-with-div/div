@@ -761,6 +761,7 @@ mod tests {
                 ..Default::default()
             },
             repeat: false,
+            physical: Default::default(),
         }
     }
 

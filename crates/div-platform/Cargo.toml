@@ -94,10 +94,11 @@ winit = { version = "=0.30.13", default-features = false, features = ["rwh_06"],
 muda = { version = "=0.19.3", default-features = false, optional = true }
 windows = { version = "=0.62.2", features = ["Win32_Foundation", "Win32_Graphics_DirectWrite", "Win32_System_Com", "Win32_UI_Shell", "Win32_UI_Shell_Common", "Win32_UI_WindowsAndMessaging"], optional = true }
 # Time-zone discovery is available even without a desktop runtime feature.
-windows-sys = { version = "=0.61.2", features = ["Win32_Foundation", "Win32_Globalization", "Win32_System_LibraryLoader", "Win32_System_Time"] }
+windows-sys = { version = "=0.61.2", features = ["Win32_Foundation", "Win32_Globalization", "Win32_System_LibraryLoader", "Win32_System_Time", "Win32_UI_Input_KeyboardAndMouse"] }
 
 [dev-dependencies]
 accesskit = "=0.25.0"
+serde_json.workspace = true
 
 [target.'cfg(target_os = "linux")'.dev-dependencies]
 # The portal settings tests serve a stand-in portal over a peer-to-peer
@@ -105,11 +106,16 @@ accesskit = "=0.25.0"
 zbus ={ version = "=5.13.0", default-features = false, features = ["async-io", "blocking-api", "p2p"] }
 
 [target.'cfg(target_os = "windows")'.dev-dependencies]
-windows-sys = { version = "=0.61.2", features = ["Win32_Foundation", "Win32_System_Threading", "Win32_UI_WindowsAndMessaging"] }
+windows-sys = { version = "=0.61.2", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_Security", "Win32_System_StationsAndDesktops", "Win32_System_Threading", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_WindowsAndMessaging"] }
 
 # winit runs only on the main thread, so this test has its own `main`.
 [[test]]
 name = "multi_window"
+harness = false
+
+# Changes a real window and types into it, on a desktop of its own.
+[[test]]
+name = "window_state"
 harness = false
 
 [[test]]
