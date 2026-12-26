@@ -18,7 +18,7 @@ name = "div"
 default = []
 linux = ["dep:div-platform", "div-platform/linux"]
 windows = ["dep:div-platform", "div-platform/windows"]
-# The native runtime of the host: Win32 on Windows, X11 and Wayland on Linux.
+# The native runtime of the host: Win32 on Windows, X11 on Linux.
 # Platform code is gated on both the feature and the target, so enabling
 # both platform features selects the host one.
 desktop = ["linux", "windows", "async"]

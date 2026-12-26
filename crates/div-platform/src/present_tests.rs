@@ -174,8 +174,7 @@ impl Cases {
     /// the whole frame; the present is partial only at age 1 with damage.
     /// After each present the next buffer is read back at its age: by
     /// softbuffer's contract it holds the frame presented that many presents
-    /// ago (1 with one buffer, as on Win32 and X11; more with a pool, as on
-    /// Wayland). Where any buffer comes back at age 1, every frame must be
+    /// ago (1 with one buffer, as on Win32 and X11; more with a pool). Where any buffer comes back at age 1, every frame must be
     /// read back.
     fn software(
         &mut self,
@@ -544,9 +543,6 @@ fn present_functions_on_real_surfaces() {
     let mut builder = EventLoop::<UserEvent>::with_user_event();
     #[cfg(target_os = "windows")]
     winit::platform::windows::EventLoopBuilderExtWindows::with_any_thread(&mut builder, true);
-    // X11's and Wayland's `with_any_thread` set the same field in winit
-    // 0.30.13 (`platform_specific.any_thread`, checked once for both in
-    // `platform_impl/linux/mod.rs`), so this call covers either display.
     #[cfg(target_os = "linux")]
     winit::platform::x11::EventLoopBuilderExtX11::with_any_thread(&mut builder, true);
     let expected: Vec<String> = std::env::var("DIV_T2_EXPECT")

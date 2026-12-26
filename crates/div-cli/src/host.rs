@@ -13,11 +13,16 @@ const LINUX_LIBRARIES: &[(&str, &str, &str)] = &[
     ("freetype2", "libfreetype-dev", "freetype-devel"),
     ("gl", "libgl1-mesa-dev", "mesa-libGL-devel"),
     ("egl", "libegl-dev", "mesa-libEGL-devel"),
-    ("wayland-client", "libwayland-dev", "wayland-devel"),
     ("x11", "libx11-dev", "libX11-devel"),
     ("x11-xcb", "libx11-xcb-dev", "libX11-devel"),
     ("xcb", "libxcb1-dev", "libxcb-devel"),
     ("xkbcommon", "libxkbcommon-dev", "libxkbcommon-devel"),
+    // A build does without this one, but no window opens without its library.
+    (
+        "xkbcommon-x11",
+        "libxkbcommon-x11-dev",
+        "libxkbcommon-x11-devel",
+    ),
 ];
 
 pub fn linux_packages() -> CheckResult {
@@ -213,7 +218,7 @@ mod tests {
     #[test]
     fn missing_libraries_name_their_packages() {
         assert!(linux_result(&[]).is_ok());
-        let missing = linux_result(&[&LINUX_LIBRARIES[5], &LINUX_LIBRARIES[6]]).unwrap_err();
+        let missing = linux_result(&[&LINUX_LIBRARIES[4], &LINUX_LIBRARIES[5]]).unwrap_err();
         assert!(missing.contains("sudo apt install libx11-dev libx11-xcb-dev"));
         assert!(missing.contains("sudo dnf install libX11-devel`"));
     }

@@ -413,6 +413,18 @@ kind = "copyleft-build-tool"
 reason = "Part of the site and reference-app build tools (sharp and its libvips binaries, lightningcss); run unmodified at build time, not shipped in Div."
 status = "pending_user_decision"
 
+# Files inside packages whose names point to a licence of the GPL family. The
+# check reads names only and opens none of them. The statuses mean the same as
+# for exceptions.
+[[licence_file]]
+ecosystem = "cargo"
+name = "skia-bindings"
+version = "0.94.0"
+path = "skia/third_party/externals/freetype/docs/GPLv2.TXT"
+fetched_by_build = true
+reason = "Skia's build script fetches FreeType's sources, which hold this file. FreeType offers two licences; Div's record names the other one, FTL (see FreeType under [[bundled]]), and no decision records that choice yet."
+status = "pending_user_decision"
+
 # Git dependencies that build bundled native code. The licence check reads
 # only what their manifests declare; these records name the bundled code.
 [[bundled]]

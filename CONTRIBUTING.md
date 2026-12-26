@@ -24,7 +24,7 @@ Name the crates: testing the whole workspace also builds the comparison tools,
 which need much more memory. On Linux, set `RUST_MIN_STACK=4194304` as CI does.
 
 Headless builds are the default. Use the `linux` feature when changing the
-native X11/Wayland runtime and `windows` for the Win32 one. Tests marked
+native X11 runtime and `windows` for the Win32 one. Tests marked
 `linux-oracle` compare with captures from Linux and are ignored on Windows. A
 Chromium checkout is not required.
 

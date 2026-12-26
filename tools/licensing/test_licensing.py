@@ -1416,6 +1416,69 @@ class DependencyLicenceTests(unittest.TestCase):
         self.assertIn("npm none 4.0.0", text)
         self.assertIn("exception npm none 4.0.1 matches no dependency", text)
 
+    def test_names_of_the_gpl_family(self):
+        matches = check_dependency_licences.GPL_FAMILY.search
+        for name in ("LGPL-2.1-or-later.txt", "GPL-3.0.txt", "LICENSE-GPL", "LICENSE.AGPLv3", "LicenseLGPL.md",
+                     "gpl.txt", "gplv2", "lgpl-3.0", "GPLv2.TXT", "COPYING.LIB", "COPYING.LESSER", "COPYING3",
+                     "COPYING3.LIB", "LICENSE.GNU", "license-lesser.txt"):
+            self.assertTrue(matches(name), name)
+        for name in ("LICENSE", "COPYING", "COPYING.txt", "LICENSE-MIT", "stringplus.rs", "imgplane.c", "libgplx.so",
+                     "license_signup.rs", "simplelib.rs", "gnu.rs", "lesser.rs", "COPYING2020.md"):
+            self.assertFalse(matches(name), name)
+
+    def test_files_of_the_gpl_family_need_a_row(self):
+        home = self.root / "cargo-home"
+        original = os.environ.get("CARGO_HOME")
+        os.environ["CARGO_HOME"] = str(home)
+        self.addCleanup(lambda: os.environ.pop("CARGO_HOME") if original is None
+                        else os.environ.__setitem__("CARGO_HOME", original))
+        source = '"registry+https://github.com/rust-lang/crates.io-index"'
+        write(self.root, {
+            "vendor/x/Cargo.lock": "".join(
+                f'[[package]]\nname = "{name}"\nversion = "{version}"\nsource = {source}\n\n'
+                for name, version in (("protocols", "0.3.12"), ("clean", "1.0.0"), ("absent", "2.0.0"))),
+            "cargo-home/registry/src/index/protocols-0.3.12/LICENSE.txt": "MIT",
+            "cargo-home/registry/src/index/protocols-0.3.12/data/LICENSES/LGPL-2.1-or-later.txt": "",
+            "cargo-home/registry/src/index/clean-1.0.0/LICENSE.txt": "MIT",
+            "cargo-home/registry/src/index/unlocked-1.0.0/COPYING.LIB": "",
+            "site/node_modules/ok/gpl/notice.txt": "",
+        })
+
+        def found(extra=""):
+            errors, counts, used = self.data(extra)
+            return ([e for e in errors if "GPL family" in e or "licence file row" in e], counts, used)
+
+        def row(ecosystem, name, version, path, status="approved", more=""):
+            return (f'[[licence_file]]\necosystem = "{ecosystem}"\nname = "{name}"\nversion = "{version}"\n'
+                    f'path = "{path}"\nreason = "test"\nstatus = "{status}"\n{more}')
+
+        errors, counts, _ = found()
+        self.assertEqual(len(errors), 2, errors)
+        self.assertIn("cargo protocols 0.3.12 (vendor/x/Cargo.lock): holds data/LICENSES/LGPL-2.1-or-later.txt",
+                      errors[0] + errors[1])
+        self.assertIn("npm ok 1.0.0 (site/package-lock.json): holds gpl/notice.txt", errors[0] + errors[1])
+        self.assertEqual(counts["packages searched for file names of the GPL family"], 3)
+        self.assertEqual(counts["locked packages not on this disk"], 4)
+
+        rows = (row("cargo", "protocols", "0.3.12", "data/LICENSES/LGPL-2.1-or-later.txt", "pending_user_decision")
+                + row("npm", "ok", "1.0.0", "gpl/notice.txt"))
+        errors, _, used = found(rows)
+        self.assertEqual(errors, [])
+        self.assertEqual(used, ["cargo protocols 0.3.12 data/LICENSES/LGPL-2.1-or-later.txt "
+                                "(licence file, pending_user_decision)",
+                                "npm ok 1.0.0 gpl/notice.txt (licence file, approved)"])
+        # Another version, a file that is gone and one only a build fetches.
+        errors, _, _ = found(rows.replace("0.3.12", "0.3.13") + row("cargo", "clean", "1.0.0", "COPYING.LIB")
+                             + row("cargo", "clean", "1.0.0", "fetched/GPLv2.TXT", more="fetched_by_build = true\n")
+                             + row("cargo", "absent", "2.0.0", "COPYING.LIB"))
+        text = "\n".join(errors)
+        self.assertEqual(len(errors), 3, errors)
+        self.assertIn("cargo protocols 0.3.12 (vendor/x/Cargo.lock): holds", text)
+        self.assertIn("licence file row: cargo protocols 0.3.13 is no locked package", text)
+        self.assertIn("licence file row: cargo clean 1.0.0 has no file COPYING.LIB", text)
+        with self.assertRaises(ValueError):
+            self.data(row("cargo", "clean", "1.0.0", "COPYING.LIB", "fine"))
+
     def test_pinned_parsing(self):
         self.assertEqual(check_dependency_licences.pinned("npm", ["--prefix", "$P", "--no-save", "acorn@8.14.0"]),
                          [("acorn", "8.14.0")])

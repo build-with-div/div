@@ -108,31 +108,6 @@ files = ["LICENSE"]
 status = "pending_user_decision"
 note = "The package on crates.io has a file with its copyright lines that names both licences, without their texts. The second text here is the common one of Apache-2.0."
 
-# smithay-clipboard needs this package, for the clipboard on Wayland. The tool
-# finds a copyleft licence in the head of the file named in `copyleft`. The two
-# Linux programs that were tried do not hold the names of its protocol.
-[[text]]
-name = "wayland-protocols-misc"
-version = "0.3.12"
-licence = "MIT"
-files = []
-copyleft = ["protocols/server-decoration.xml"]
-status = "pending_user_decision"
-note = "The package declares MIT."
-
-# winit needs this package for windows on Wayland, for one protocol: blur. The
-# Linux programs that were tried hold its names. The package declares MIT and
-# carries the text of a copyleft licence for some of the protocol descriptions
-# it is generated from. Whether blur is one of them is open.
-[[text]]
-name = "wayland-protocols-plasma"
-version = "0.3.12"
-licence = "MIT"
-files = []
-copyleft = ["plasma-wayland-protocols/LICENSES/LGPL-2.1-or-later.txt"]
-status = "pending_user_decision"
-note = "The package declares MIT."
-
 [[text]]
 name = "wuff"
 version = "0.2.9"
@@ -165,7 +140,6 @@ note = "The licence is the one ICU publishes. The text is the file LICENSE of IC
 [[comments]]
 packages = [
     "accesskit_winit 0.34.0",
-    "downcast-rs 1.2.1",
     "errno 0.3.14",
     "flate2 1.1.9",
     "gethostname 1.1.0",
@@ -173,7 +147,6 @@ packages = [
     "gl_generator 0.14.0",
     "log 0.4.29",
     "percent-encoding 2.3.2",
-    "scoped-tls 1.0.1",
     "serde_json 1.0.157",
     "siphasher 1.0.3",
     "unicode-bidi 0.3.18",
@@ -195,11 +168,6 @@ packages = [
     "accesskit_windows 0.35.0",
     "brotli-decompressor 5.0.3",
     "khronos_api 3.1.0",
-    "wayland-client 0.31.15",
-    "wayland-protocols 0.32.12",
-    "wayland-protocols-experimental 20250721.0.1",
-    "wayland-protocols-misc 0.3.12",
-    "wayland-protocols-wlr 0.3.12",
     "wuff 0.2.9",
     "x11rb 0.13.2",
     "x11rb-protocol 0.13.2",

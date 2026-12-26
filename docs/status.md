@@ -13,7 +13,7 @@ Each feature with its state is in [the website's list](../site/src/data/features
 | Layout and paint | Block, inline, flex, grid with subgrid, tables, columns, writing modes, positioned boxes and a top layer. Above scale 1 a page is laid out in device pixels ([RFC 0011](alpha/rfcs/0011-device-pixel-layout.md)). |
 | Graphics | Inline SVG with text, pictures and HTML (`foreignObject`), SVG files as images, animated GIFs, and `<canvas>` with a 2D context, `OffscreenCanvas` and `ImageBitmap`. |
 | App framework | `view!`, `#[component]`, signals and effects, lists without wrapper elements, error boundaries, typed events, forms, text selection, editing in fields and in `contenteditable`, touch scrolling, drag and drop, input methods; several windows with state and icons, menus, file dialogs, clipboard, async tasks and an HTTP client. |
-| Platforms | Linux (X11, Wayland, AT-SPI) and Windows (Win32, DirectWrite text, UI Automation). No macOS yet. |
+| Platforms | Linux (X11, and Wayland desktops through XWayland; AT-SPI) and Windows (Win32, DirectWrite text, UI Automation). No macOS yet. |
 | Components | shadcn/ui designs with Radix behavior in `div-components`, from accordion to tooltip; they follow the page's theme through custom properties. |
 | CLI | `div new` with three templates, `div dev` (rebuild and restart), `div build` (with third-party notices) and `div doctor`. |
 | Tests for apps | `TestApp`: input, queries by text, role and label, display scales, prepared file dialogs, and pixel snapshots. |
@@ -55,8 +55,12 @@ after a change to how fonts are chosen.
   ([record](progress/2026-12-25-touch-and-caret.md)). Pinch zoom and the
   context menu of a long press are missing.
 - **Native controls:** the look of open pickers and lists is Div's own,
-  because headless Chrome does not show them. On Wayland they stay inside the
-  window.
+  because headless Chrome does not show them.
+- **Wayland:** Div has no Wayland windows of its own yet. On a Wayland desktop
+  its windows run through XWayland, which must be installed; without it an app
+  stops with an error that says so. At fractional display scales a desktop may
+  scale such windows itself, so they can look less sharp than on X11
+  ([record](progress/2026-12-26-linux-without-plasma.md)).
 - **Screen readers:** roles, names and states are compared with Chrome's
   accessibility tree and read through UI Automation in a test, but no run with
   a real screen reader is recorded.

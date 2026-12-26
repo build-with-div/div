@@ -27,9 +27,12 @@ On Debian or Ubuntu you also need these packages:
 
 ```sh
 sudo apt install build-essential clang libclang-dev ninja-build pkg-config python3 \
-  libfontconfig1-dev libfreetype-dev libgl1-mesa-dev libegl-dev libwayland-dev \
-  libx11-dev libx11-xcb-dev libxcb1-dev libxkbcommon-dev
+  libfontconfig1-dev libfreetype-dev libgl1-mesa-dev libegl-dev \
+  libx11-dev libx11-xcb-dev libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev
 ```
+
+Div's windows on Linux are X11 windows. On a Wayland desktop they run through
+XWayland; if yours does not have it, install the `xwayland` package.
 
 ## 1. Install the CLI
 

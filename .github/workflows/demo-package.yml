@@ -60,7 +60,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends \
             build-essential clang libclang-18-dev libfontconfig1-dev \
-            libfreetype-dev libgl1-mesa-dev libwayland-dev libx11-dev \
+            libfreetype-dev libgl1-mesa-dev libx11-dev \
             libx11-xcb-dev libxcb1-dev libxkbcommon-dev ninja-build \
             pkg-config python3
           rustup toolchain install 1.94.1 --profile minimal

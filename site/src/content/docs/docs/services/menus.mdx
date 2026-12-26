@@ -64,8 +64,8 @@ row.set_context_menu(move || {
 ```
 
 `Document::show_menu(&menu, x, y)` opens a menu at a point of the page, for
-example under a button. Div draws these menus itself. On Windows and X11 they can
-reach past the app's window; on Wayland they stay inside it. In them, `Role::CloseWindow` and `Role::About` do nothing.
+example under a button. Div draws these menus itself. They can reach past the
+app's window. In them, `Role::CloseWindow` and `Role::About` do nothing.
 
 A listener that calls `prevent_default()` on `contextmenu` keeps the menu
 closed. For menus that you style yourself, the [component
