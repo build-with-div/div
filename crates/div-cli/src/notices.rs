@@ -400,16 +400,30 @@ pub struct Pending {
     pub name: &'static str,
     /// Its licence, as licensing/dependencies.toml records it.
     pub licence: &'static str,
+    /// What says so.
+    pub according_to: &'static str,
     /// Where an app author finds the text.
     pub text_at: &'static str,
 }
 
 pub const PENDING: &[Pending] = &[Pending {
     name: "ICU",
-    licence: "Unicode-3.0 (Unicode License v3)",
-    text_at: "the file LICENSE in ICU 74.2's release, \
+    licence: "Unicode-3.0",
+    according_to: "ICU's published licence",
+    text_at: "the file LICENSE of ICU 74.2's release, \
               https://github.com/unicode-org/icu/releases/tag/release-74-2",
 }];
+
+impl Pending {
+    /// What the notices and `div build`'s warning say about it.
+    pub fn statement(&self) -> String {
+        format!(
+            "{} is part of this app. Its licence is {} according to {}; its text is not \
+             included in this version of Div yet. It is in {}.",
+            self.name, self.licence, self.according_to, self.text_at
+        )
+    }
+}
 
 /// The entry of `PENDING` for the library `name`.
 pub fn pending(name: &str) -> Option<&'static Pending> {
@@ -591,10 +605,7 @@ fn native_components(out: &Path, source: &Path) -> Result<Vec<Component>> {
         let mut licence = None;
         if let (Some(pending), true) = (pending(known.name), texts.is_empty()) {
             licence = Some(pending.licence.to_owned());
-            remark = Some(format!(
-                "Built into Skia. Its full licence text is not included yet; it is {}.",
-                pending.text_at
-            ));
+            remark = Some(format!("Built into Skia. {}", pending.statement()));
         }
         found.insert(
             known.name,
@@ -722,8 +733,8 @@ fn render(app: &str, version: &str, components: &[Component]) -> String {
         if let Some(remark) = &component.remark {
             let _ = writeln!(entries, "    {remark}");
         }
-        if used.is_empty() && component.licence.is_some() && pending(&component.name).is_some() {
-            // Its remark says where the text is.
+        if used.is_empty() && pending(&component.name).is_some() {
+            // Its remark says why the text is missing and where it is.
         } else if used.is_empty() {
             entries.push_str("    Its licence text was not found when the app was built.\n");
         } else {
@@ -1040,11 +1051,11 @@ mod tests {
                 .unwrap();
             if pending(native.name).is_some() {
                 assert!(component.texts.is_empty(), "{}", native.name);
-                assert!(component
-                    .remark
-                    .as_ref()
-                    .unwrap()
-                    .contains("not included yet"));
+                let statement = PENDING[0].statement();
+                assert_eq!(
+                    component.remark.as_deref(),
+                    Some(format!("Built into Skia. {statement}").as_str())
+                );
             } else {
                 assert_eq!(files(component), native.files, "{}", native.name);
                 assert!(component
@@ -1057,6 +1068,22 @@ mod tests {
         for native in NATIVE {
             assert!(file.contains(native.name), "{}", native.name);
         }
+        let icu = file
+            .split("\nICU\n")
+            .nth(1)
+            .unwrap()
+            .split("\n\n")
+            .next()
+            .unwrap();
+        assert_eq!(
+            icu,
+            "    Licence: Unicode-3.0\n    Source: https://icu.unicode.org\n    Built into Skia. \
+             ICU is part of this app. Its licence is Unicode-3.0 according to ICU's published \
+             licence; its text is not included in this version of Div yet. It is in the file \
+             LICENSE of ICU 74.2's release, \
+             https://github.com/unicode-org/icu/releases/tag/release-74-2."
+        );
+        assert!(!file.contains("was not found"));
         if std::env::var_os("DIV_NOTICES_PRINT").is_some() {
             println!("{file}");
         }

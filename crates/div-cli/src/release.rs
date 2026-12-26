@@ -56,8 +56,8 @@ pub fn run(options: &BuildOptions) -> Result<()> {
         .filter_map(|name| crate::notices::pending(name))
     {
         eprintln!(
-            "div: warning: {file} does not include the full licence text of {}, which is part of this build: its licence is {}, and its text is {}. Add it before you ship",
-            pending.name, pending.licence, pending.text_at
+            "div: warning: {file}: {} Add it before you ship.",
+            pending.statement()
         );
     }
     if !missing.is_empty() {
