@@ -647,6 +647,9 @@ pub struct PopupFrame {
     pub frame: SoftwareFrame,
 }
 
+/// What draws one native window and gets its events. An implementation that
+/// wraps another must pass on every method: most have a default, which would
+/// answer instead of the wrapped application without an error.
 pub trait PlatformApplication: 'static {
     fn event(&mut self, event: PlatformEvent) -> Result<(), String>;
 
