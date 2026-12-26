@@ -614,11 +614,11 @@ impl Document {
     }
 
     /// Replace the text on the clipboard that [`Self::clipboard_text`] reads.
+    /// Fails if another program keeps using the system's clipboard.
     pub fn set_clipboard_text(&self, text: impl Into<String>) -> Result<(), Error> {
         let text = text.into();
         if crate::clipboard::is_native() {
-            crate::clipboard::write_text(text);
-            return Ok(());
+            return crate::clipboard::write_text(text);
         }
         *self
             .inner
@@ -650,7 +650,7 @@ impl Document {
 
     /// Copy the focused control's selection, and with `cut` delete it. With
     /// only a caret, or in a password field, the clipboard stays as it is and
-    /// nothing is deleted.
+    /// nothing is deleted. Text that the clipboard did not take stays too.
     pub(crate) fn copy_selection(&self, cut: bool) -> Result<(), Error> {
         if let Some(host) = self.focused_editing_host()? {
             let Some(text) =
@@ -672,15 +672,15 @@ impl Document {
             if !cut {
                 return self.set_clipboard_text(text);
             }
-            let mut changed = false;
+            let mut stored = Ok(());
             self.edit_host(host, InputType::DeleteByCut, None, |engine| {
-                changed = engine.cut_editing_host(host)?;
-                Ok(changed)
+                stored = self.set_clipboard_text(text);
+                if stored.is_err() {
+                    return Ok(false);
+                }
+                engine.cut_editing_host(host)
             })?;
-            if changed {
-                self.set_clipboard_text(text)?;
-            }
-            return Ok(());
+            return stored;
         }
         let Some(target) = self.focused_text_control()? else {
             return if cut { Ok(()) } else { self.copy_page_text() };

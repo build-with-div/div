@@ -354,7 +354,7 @@ pub struct Clipboard(std::rc::Weak<dyn ClipboardBackend>);
 
 pub(crate) trait ClipboardBackend {
     fn load(&self) -> Result<String, PlatformError>;
-    fn store(&self, text: String);
+    fn store(&self, text: String) -> Result<(), PlatformError>;
 }
 
 impl Clipboard {
@@ -375,12 +375,13 @@ impl Clipboard {
         self.0.upgrade().ok_or(PlatformError::Unavailable)?.load()
     }
 
-    /// Replace the clipboard's contents with `text`. Does nothing once the
-    /// runtime has ended.
-    pub fn write_text(&self, text: impl Into<String>) {
-        if let Some(backend) = self.0.upgrade() {
-            backend.store(text.into());
-        }
+    /// Replace the clipboard's contents with `text`. Fails if another program
+    /// keeps using the clipboard, or the runtime has ended.
+    pub fn write_text(&self, text: impl Into<String>) -> Result<(), PlatformError> {
+        self.0
+            .upgrade()
+            .ok_or(PlatformError::Unavailable)?
+            .store(text.into())
     }
 }
 

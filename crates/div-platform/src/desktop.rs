@@ -7,15 +7,15 @@ use crate::{
     WindowOptions, WindowStatus,
 };
 use accesskit_winit::{Adapter as AccessibilityAdapter, WindowEvent as AccessibilityEvent};
-use glutin::config::{ConfigTemplateBuilder, GlConfig};
+use glutin::config::{Config, ConfigTemplateBuilder, GlConfig};
 use glutin::context::{ContextApi, ContextAttributesBuilder, GlContext, PossiblyCurrentContext};
-use glutin::display::{GetGlDisplay, GlDisplay};
+use glutin::display::{Display, DisplayApiPreference, GetGlDisplay, GlDisplay};
 use glutin::prelude::{GlSurface, NotCurrentGlContext, PossiblyCurrentGlContext};
 use glutin::surface::{Surface as GlutinSurface, SwapInterval, WindowSurface};
-use glutin_winit::{DisplayBuilder, GlWindow};
+use glutin_winit::GlWindow;
 #[cfg(target_os = "linux")]
-use raw_window_handle::{HasDisplayHandle, RawDisplayHandle};
-use raw_window_handle::{HasWindowHandle, RawWindowHandle};
+use raw_window_handle::RawDisplayHandle;
+use raw_window_handle::{HasDisplayHandle, HasWindowHandle, RawWindowHandle};
 use softbuffer::{Context as SoftContext, Surface as SoftSurface};
 use std::ffi::CString;
 use std::num::NonZeroU32;
@@ -166,29 +166,75 @@ fn missing_gl_functions() -> Vec<&'static str> {
     )
 }
 
+/// The configuration with the fewest samples, the first of equals. A driver
+/// can answer the search without an error and still offer none, which `Auto`
+/// must be told to fall back to software presentation.
+fn pick_config<C>(
+    configs: impl Iterator<Item = C>,
+    samples: impl Fn(&C) -> u8,
+) -> Result<C, PlatformError> {
+    configs
+        .reduce(|selected, candidate| {
+            if samples(&candidate) < samples(&selected) {
+                candidate
+            } else {
+                selected
+            }
+        })
+        .ok_or_else(|| {
+            PlatformError::Initialization("OpenGL offers no configuration for the window".into())
+        })
+}
+
+/// Open a window that OpenGL can draw in, with its configuration.
+///
+/// `glutin_winit::DisplayBuilder` takes the same steps, but the function that
+/// picks its configuration cannot answer that there is none.
+fn open_gl_window(
+    event_loop: &ActiveEventLoop,
+    attributes: WindowAttributes,
+) -> Result<(Window, Config), PlatformError> {
+    fn failed(error: impl std::fmt::Display) -> PlatformError {
+        PlatformError::Initialization(error.to_string())
+    }
+    let template = ConfigTemplateBuilder::new().with_alpha_size(8);
+    let raw_display = event_loop.display_handle().map_err(failed)?.as_raw();
+
+    // WGL finds the full set of configurations only for an existing window.
+    #[cfg(target_os = "windows")]
+    let (window, template, api) = {
+        let window = event_loop.create_window(attributes).map_err(failed)?;
+        let raw_window = window.window_handle().map_err(failed)?.as_raw();
+        (
+            window,
+            template.compatible_with_native_window(raw_window),
+            DisplayApiPreference::Wgl(Some(raw_window)),
+        )
+    };
+    #[cfg(target_os = "linux")]
+    let api =
+        DisplayApiPreference::GlxThenEgl(Box::new(winit::platform::x11::register_xlib_error_hook));
+
+    // SAFETY: the display handle is the running event loop's, and the window
+    // handle that `api` holds on Windows is the live `window`'s.
+    let display = unsafe { Display::new(raw_display, api) }.map_err(failed)?;
+    // SAFETY: the window handle in `template`, if any, is the live `window`'s.
+    let configs = unsafe { display.find_configs(template.build()) }.map_err(failed)?;
+    let config = pick_config(configs, GlConfig::num_samples)?;
+
+    // On X11 the window is made for the configuration's visual.
+    #[cfg(target_os = "linux")]
+    let window = glutin_winit::finalize_window(event_loop, attributes, &config).map_err(failed)?;
+    Ok((window, config))
+}
+
 impl OpenGlPresenter {
     fn new(
         event_loop: &ActiveEventLoop,
         attributes: WindowAttributes,
     ) -> Result<(Arc<Window>, Self), PlatformError> {
-        let template = ConfigTemplateBuilder::new().with_alpha_size(8);
-        let display_builder = DisplayBuilder::new().with_window_attributes(Some(attributes));
-        let (window, config) = display_builder
-            .build(event_loop, template, |configs| {
-                configs
-                    .reduce(|selected, candidate| {
-                        if candidate.num_samples() < selected.num_samples() {
-                            candidate
-                        } else {
-                            selected
-                        }
-                    })
-                    .expect("glutin supplied no configuration to its mandatory picker")
-            })
-            .map_err(|error| PlatformError::Initialization(error.to_string()))?;
-        let window = Arc::new(window.ok_or_else(|| {
-            PlatformError::Window("glutin did not create the requested window".into())
-        })?);
+        let (window, config) = open_gl_window(event_loop, attributes)?;
+        let window = Arc::new(window);
         let raw_window = window
             .window_handle()
             .map_err(|error| PlatformError::Initialization(error.to_string()))?
@@ -617,8 +663,8 @@ impl ClipboardBackend for NativeClipboard {
         NativeClipboard::load(self)
     }
 
-    fn store(&self, text: String) {
-        NativeClipboard::store(self, text);
+    fn store(&self, text: String) -> Result<(), PlatformError> {
+        NativeClipboard::store(self, text)
     }
 }
 
@@ -667,14 +713,16 @@ impl NativeClipboard {
         }
     }
 
-    fn store(&self, text: String) {
+    fn store(&self, text: String) -> Result<(), PlatformError> {
         match self {
             #[cfg(target_os = "windows")]
-            Self::Windows(clipboard) => clipboard.store(text),
+            Self::Windows(clipboard) => clipboard.store(&text).map_err(PlatformError::Application),
             #[cfg(target_os = "linux")]
             Self::X11(clipboard) => {
                 let atoms = &clipboard.setter.atoms;
-                let _ = clipboard.store(atoms.clipboard, atoms.utf8_string, text.into_bytes());
+                clipboard
+                    .store(atoms.clipboard, atoms.utf8_string, text.into_bytes())
+                    .map_err(|error| PlatformError::Application(error.to_string()))
             }
         }
     }
@@ -991,7 +1039,7 @@ impl WindowState {
                     })
                 {
                     if let Some(popup) = self.popups.get(index) {
-                        popup.window.set_cursor(winit_cursor(icon));
+                        show_cursor(&popup.window, icon);
                     }
                 }
                 self.request_redraw();
@@ -1104,8 +1152,21 @@ impl WindowState {
         Ok(())
     }
 
+    /// Take the window and its popups off the screen before they are dropped.
+    /// Windows destroys a dropped window only when the event loop handles its
+    /// next message, and a loop that has ended handles none.
+    fn hide(&self) {
+        for popup in &self.popups {
+            popup.hide();
+        }
+        self.window.set_visible(false);
+    }
+
     fn resize(&mut self, physical: PhysicalSize<u32>) {
         self.retry_viewport = None;
+        if let Some(Presenter::Software { history, .. }) = &mut self.presenter {
+            history.window_sized(physical.width, physical.height);
+        }
         if let Some(viewport) = window_recovery::viewport(physical, self.scale_factor) {
             window_recovery::send(self.application.as_mut(), PlatformEvent::Resized(viewport));
             self.request_redraw();
@@ -1356,7 +1417,7 @@ impl WindowState {
                         app.cursor_icon(cursor.x as f32, cursor.y as f32)
                     })
                 {
-                    self.window.set_cursor(winit_cursor(icon));
+                    show_cursor(&self.window, icon);
                 }
                 self.request_redraw();
             }
@@ -1617,6 +1678,7 @@ impl<C: WindowController> Runtime<C> {
     /// Destroy a window, then tell the controller.
     fn close(&mut self, event_loop: &ActiveEventLoop, index: usize) {
         let id = self.windows[index].id;
+        self.windows[index].hide();
         drop(self.windows.remove(index));
         let result = self
             .controller
@@ -1671,6 +1733,13 @@ impl<C: WindowController> Runtime<C> {
 }
 
 impl<C: WindowController> ApplicationHandler<UserEvent> for Runtime<C> {
+    /// The windows still open leave the screen with the loop.
+    fn exiting(&mut self, _event_loop: &ActiveEventLoop) {
+        for window in &self.windows {
+            window.hide();
+        }
+    }
+
     fn resumed(&mut self, event_loop: &ActiveEventLoop) {
         if self.resumed {
             return;
@@ -2100,15 +2169,38 @@ fn pointer_button(button: MouseButton) -> PointerButton {
     }
 }
 
-fn winit_cursor(cursor: CursorIcon) -> WinitCursorIcon {
-    match cursor {
+/// Show `icon` while the pointer is over `window`, or no cursor at all.
+fn show_cursor(window: &Window, icon: CursorIcon) {
+    apply_cursor(
+        icon,
+        |visible| window.set_cursor_visible(visible),
+        |shape| window.set_cursor(shape),
+    );
+}
+
+/// The steps of [`show_cursor`]: a window keeps both its cursor's shape and
+/// whether it shows, so every icon sets the second.
+fn apply_cursor(
+    icon: CursorIcon,
+    set_visible: impl FnOnce(bool),
+    set_shape: impl FnOnce(WinitCursorIcon),
+) {
+    let shape = winit_cursor(icon);
+    set_visible(shape.is_some());
+    if let Some(shape) = shape {
+        set_shape(shape);
+    }
+}
+
+/// The system's cursor for `cursor`; none for [`CursorIcon::None`].
+fn winit_cursor(cursor: CursorIcon) -> Option<WinitCursorIcon> {
+    Some(match cursor {
+        CursorIcon::None => return None,
         CursorIcon::Default => WinitCursorIcon::Default,
         CursorIcon::Pointer => WinitCursorIcon::Pointer,
         CursorIcon::Text => WinitCursorIcon::Text,
         CursorIcon::Move => WinitCursorIcon::Move,
         CursorIcon::NotAllowed => WinitCursorIcon::NotAllowed,
-        // The window hides it (`set_cursor_visible`).
-        CursorIcon::None => WinitCursorIcon::Default,
         CursorIcon::ContextMenu => WinitCursorIcon::ContextMenu,
         CursorIcon::Help => WinitCursorIcon::Help,
         CursorIcon::Progress => WinitCursorIcon::Progress,
@@ -2138,7 +2230,7 @@ fn winit_cursor(cursor: CursorIcon) -> WinitCursorIcon {
         CursorIcon::AllScroll => WinitCursorIcon::AllScroll,
         CursorIcon::ZoomIn => WinitCursorIcon::ZoomIn,
         CursorIcon::ZoomOut => WinitCursorIcon::ZoomOut,
-    }
+    })
 }
 
 /// Copies `frame` into `buffer`, the software presenter's buffer for a
@@ -2197,6 +2289,37 @@ mod present_tests;
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Glutin hands over an empty list when the driver's search succeeds
+    /// without a match; `Auto` falls back on this error.
+    #[test]
+    fn no_opengl_configuration_is_an_initialization_error() {
+        let none = pick_config(std::iter::empty::<u8>(), |samples| *samples);
+        assert!(matches!(none, Err(PlatformError::Initialization(_))));
+    }
+
+    #[test]
+    fn the_first_configuration_with_the_fewest_samples_is_picked() {
+        let offered = [("a", 4), ("b", 0), ("c", 0), ("d", 8)];
+        let picked = pick_config(offered.into_iter(), |config| config.1);
+        assert_eq!(picked.unwrap().0, "b");
+    }
+
+    #[test]
+    fn cursor_none_hides_the_cursor_and_the_next_icon_shows_it_again() {
+        let steps = |icon| {
+            let steps = std::cell::RefCell::new(Vec::new());
+            apply_cursor(
+                icon,
+                |visible| steps.borrow_mut().push(format!("visible {visible}")),
+                |shape| steps.borrow_mut().push(format!("{shape:?}")),
+            );
+            steps.into_inner()
+        };
+        assert_eq!(steps(CursorIcon::None), ["visible false"]);
+        assert_eq!(steps(CursorIcon::Default), ["visible true", "Default"]);
+        assert_eq!(steps(CursorIcon::Text), ["visible true", "Text"]);
+    }
 
     #[test]
     fn ime_normalization_preserves_commit_after_the_synthetic_empty_preview() {

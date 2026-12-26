@@ -1,0 +1,11 @@
+# Windows clipboard, cursor, resize and close repairs (26 December 2026)
+
+- **Cut keeps text that the clipboard didn't take.** On Windows the clipboard is asked for up to 10 times, 5 ms apart, for reading and writing. If another program still has it open, writing now fails: `div::clipboard::write_text` and `div_platform::Clipboard::write_text` return a `Result`, and `Document::set_clipboard_text` passes the error on. Cut in a text field and in an editing host then deletes nothing and sends no `input` event. X11 reports a failed write in the same way.
+- **Editing hosts write before they delete,** inside the same edit. One result differs on success: if the selection can't be deleted, its text is on the clipboard all the same.
+- **Reading stops at the end of the clipboard's memory** when the program that wrote the text left out the zero after it.
+- **`Auto` with an OpenGL driver that offers no configuration** falls back to software. It panicked. The window and the display are now set up without the helper whose picker must return a configuration; the steps and their order are the same (WGL on Windows, GLX and then EGL on X11).
+- **`cursor: none` hides the cursor** over windows and over popups in windows of their own.
+- **Software presenting after a resize there and back:** a window that had another size since its last frame is presented whole, so the strip that Windows cut off doesn't stay black.
+- **Windows leave the screen with the event loop.** A window that closes, and every window and popup still open when the loop ends, is hidden first. Windows destroys a dropped window only with the loop's next message, so it stayed until the process ended.
+- **Verify:** `cargo test -p div-platform --features windows --lib`; `cargo test -p divui --lib clipboard`; `cargo test -p divui --test guides --test site_pages --test editing_host_keys_oracle --test text_entry_oracle --test window_events_oracle`. These need a desktop: `cargo test -p div-platform --features windows --test window_state` (checks that no window outlives the loop on the screen) and `--test clipboard`.
+- **Not run:** the two tests that need a desktop, and everything on Linux. No driver without a configuration was at hand; a unit test gives the picker an empty list.

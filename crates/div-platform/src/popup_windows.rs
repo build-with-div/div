@@ -223,6 +223,25 @@ fn show(window: &Window) {
 }
 
 impl PopupWindow {
+    /// Take the popup off the screen. winit doesn't know that `show` showed
+    /// it, so its own `set_visible(false)` would do nothing.
+    #[cfg(target_os = "windows")]
+    pub(crate) fn hide(&self) {
+        use windows_sys::Win32::UI::WindowsAndMessaging::{ShowWindow, SW_HIDE};
+        if let Ok(RawWindowHandle::Win32(handle)) =
+            self.window.window_handle().map(|handle| handle.as_raw())
+        {
+            // SAFETY: the handle is this live popup's own window.
+            unsafe { ShowWindow(handle.hwnd.get() as _, SW_HIDE) };
+        }
+    }
+
+    /// Take the popup off the screen.
+    #[cfg(not(target_os = "windows"))]
+    pub(crate) fn hide(&self) {
+        self.window.set_visible(false);
+    }
+
     /// Paint the last frame, again when the window system lost it.
     pub(crate) fn present(&mut self) -> Result<(), PlatformError> {
         let (width, height) = (self.frame.width.max(1), self.frame.height.max(1));

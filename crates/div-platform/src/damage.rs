@@ -95,6 +95,16 @@ impl DamageHistory {
         self.pending = false;
     }
 
+    /// Call when the window gets a size. The window system drops the pixels
+    /// that a smaller window cuts off, so once the window had another size
+    /// than the presented frame, that frame is no longer whole on screen,
+    /// even when the window is back at its size before the next frame.
+    pub(crate) fn window_sized(&mut self, width: u32, height: u32) {
+        if self.size.is_some_and(|size| size != (width, height)) {
+            self.clear();
+        }
+    }
+
     /// Forget every presented frame, so the next present is a full copy.
     pub(crate) fn clear(&mut self) {
         self.frames.clear();
@@ -302,6 +312,40 @@ mod tests {
         );
         // Only one frame's damage is kept.
         assert_eq!(history.region(&next, 3), None);
+    }
+
+    #[test]
+    fn a_window_that_was_another_size_between_two_frames_is_presented_whole() {
+        let damage = || Some(vec![rect(1, 1, 1, 1)]);
+        let mut history = DamageHistory::default();
+        history.window_sized(8, 6);
+        for seed in 0..2 {
+            history.start();
+            history.presented(&frame(8, 6, seed, damage()));
+        }
+
+        // The size it has already, as after a change of its scale factor.
+        history.window_sized(8, 6);
+        history.start();
+        assert_eq!(
+            history.region(&frame(8, 6, 2, damage()), 1),
+            damage(),
+            "nothing was cut off"
+        );
+        history.presented(&frame(8, 6, 2, damage()));
+
+        history.window_sized(8, 4);
+        history.window_sized(8, 6);
+        history.start();
+        assert_eq!(history.region(&frame(8, 6, 3, damage()), 1), None);
+        history.presented(&frame(8, 6, 3, damage()));
+
+        history.start();
+        assert_eq!(
+            history.region(&frame(8, 6, 4, damage()), 1),
+            damage(),
+            "the whole frame is on screen again"
+        );
     }
 
     #[test]
