@@ -46,8 +46,6 @@ R crates/div-style/src/computed.rs
 P crates/div-style/src/constructor_tokens.rs
 P crates/div-style/src/css_tokens.rs
 P crates/div-style/src/declaration_block.rs
-R crates/div-style/src/enums.rs
-R crates/div-style/src/font_types.rs
 P crates/div-style/src/generated_authored_fields.rs
 P crates/div-style/src/generated_computed_accessors.rs
 P crates/div-style/src/generated_properties.rs
@@ -69,7 +67,6 @@ P crates/div-style/src/transform_literal.rs
 P crates/div-style/src/typography.rs
 P crates/div-svg/src/arc.rs
 P crates/div-svg/src/lib.rs
-R crates/div-svg/src/text.rs
 P crates/div-text/src/emphasis.rs
 R crates/div-text/src/font/description.rs
 R crates/div-text/src/font/fallback.rs

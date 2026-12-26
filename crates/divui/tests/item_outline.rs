@@ -5,6 +5,8 @@
 //! tests/fidelity/fixtures/item-outline-v1, captured by
 //! tools/qualification/capture_item_outline_oracle.py.
 
+#![cfg(feature = "testing")]
+
 use div::{Document, Element, ViewportMetrics};
 
 const CASES: &str = include_str!("../../../tests/fidelity/fixtures/item-outline-v1/cases.txt");
