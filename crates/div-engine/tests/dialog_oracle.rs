@@ -34,7 +34,7 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use div_dom::ElementTag;
-use div_engine::{Engine, EngineError, FocusOrigin, NodeHandle, PointerEventKind, PressFocus};
+use div_engine::{Engine, EngineError, FocusAfterPress, FocusOrigin, NodeHandle, PointerEventKind};
 use div_geometry::{Length, ViewportMetrics};
 use div_style::Color;
 use serde_json::{json, Value};
@@ -293,18 +293,18 @@ impl Page {
             .unwrap();
         events.push(json!({"type": "mousedown", "target": self.target(down.target)}));
         if let Some(target) = down.target {
-            match self.engine.press_focus(target, x, y).unwrap() {
-                PressFocus::Focus(next) => {
+            match self.engine.focus_after_press(target, x, y).unwrap() {
+                FocusAfterPress::On(next) => {
                     self.engine
                         .focus_with_origin(next, FocusOrigin::Pointer)
                         .unwrap();
                 }
-                PressFocus::Clear => {
+                FocusAfterPress::Nowhere => {
                     if let Some(focused) = self.engine.focused() {
                         self.engine.blur(focused).unwrap();
                     }
                 }
-                PressFocus::Keep => {}
+                FocusAfterPress::Unchanged => {}
             }
         }
         let up = self

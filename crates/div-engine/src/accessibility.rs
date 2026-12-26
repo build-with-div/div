@@ -600,7 +600,7 @@ impl Engine {
                 if self.is_inert(*child)
                     && !self
                         .inert_scope()
-                        .is_some_and(|scope| self.is_inclusive_ancestor(*child, scope))
+                        .is_some_and(|scope| self.subtree_contains(*child, scope))
                 {
                     return false;
                 }
