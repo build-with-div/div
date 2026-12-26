@@ -425,10 +425,11 @@ impl Cases {
                 "auto-creation",
                 "OpenGL is available here, so Auto starts on it".into(),
             );
-            // A frame of the wrong size makes OpenGL's present fail after render.
-            frames
-                .borrow_mut()
-                .push_back(test_frame(width + 1, height, 20, None));
+            // A frame without its last row makes OpenGL's present fail. One of
+            // the wrong size would not: it is drawn again as a late resize.
+            let mut short = test_frame(width, height, 20, None);
+            short.pixels.truncate(short.stride * (height as usize - 1));
+            frames.borrow_mut().push_back(short);
             state.redraw(display, Instant::now())?;
             let fell_back = matches!(state.presenter, Some(Presenter::Software { .. }))
                 && backends.borrow().last() == Some(&BackendPreference::Software);
