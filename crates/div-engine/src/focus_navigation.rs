@@ -23,6 +23,8 @@
 //!   scroll container.
 //! - The starting point is the node pressed or focused last. It stays in place
 //!   when that node can no longer take focus or leaves the document.
+//! - The scroll buttons of a scroll container come right before it, in both
+//!   directions (`tests/fidelity/fixtures/tab-after-detach-v1/`, `tab_order`).
 
 use crate::{Engine, EngineError, NodeHandle};
 use div_dom::{ElementTag, NodeId};
@@ -512,7 +514,7 @@ impl NavigationStart {
     /// in document order. The node that it is at is in neither.
     ///
     /// `document_order` is a pre-order list of the nodes that navigation
-    /// considers, scroll buttons included. The result is `None` when the
+    /// considers, with scroll buttons before the element they scroll. The result is `None` when the
     /// starting point isn't among those nodes.
     pub(crate) fn split_order<'order>(
         self,
@@ -608,11 +610,11 @@ impl Engine {
         false
     }
 
-    /// The last node of the subtree at `node` in document order, scroll buttons
-    /// included.
+    /// The last node of the subtree at `node` in the order of navigation. That
+    /// is never a scroll button, which comes before the element it scrolls.
     fn last_in_subtree(&self, node: NodeHandle) -> NodeHandle {
         let mut last = node;
-        while let Ok([.., child]) = self.presentation_children(last).as_deref() {
+        while let Ok([.., child]) = self.children(last).as_deref() {
             last = *child;
         }
         last
@@ -1281,12 +1283,84 @@ mod tests {
         }
     }
 
+    /// The recorded Tab stops from `#a`, and those of Shift+Tab from `#z`. A
+    /// stop on a scroll button names the scroller, which then has no focus.
     #[test]
-    fn a_starting_point_after_a_scroller_is_after_its_scroll_buttons() {
+    fn scroll_buttons_come_before_their_scroller_in_the_tab_order() {
+        use ScrollButtonDirection::{Down, Left, Right, Up};
+        let recording: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../tests/fidelity/fixtures/tab-after-detach-v1/chromium-linux.json"
+        ))
+        .unwrap();
+        for (inside, shift) in [
+            ("text", false),
+            ("text", true),
+            ("button", false),
+            ("button", true),
+        ] {
+            let mut engine = engine();
+            let root = engine.root();
+            let a = add(&mut engine, root, ElementTag::Button, "");
+            let scroller = add(
+                &mut engine,
+                root,
+                ElementTag::Div,
+                "width: 160px; height: 60px; overflow: auto",
+            );
+            // The button in the container overflows it down as well.
+            let height = if inside == "text" { 20 } else { 63 };
+            let content = add(
+                &mut engine,
+                scroller,
+                ElementTag::Div,
+                &format!("width: 600px; height: {height}px"),
+            );
+            let within =
+                (inside == "button").then(|| add(&mut engine, content, ElementTag::Button, ""));
+            let b = add(&mut engine, root, ElementTag::Button, "");
+            let z = add(&mut engine, root, ElementTag::Button, "");
+            let buttons = [Left, Right, Up, Down]
+                .map(|direction| engine.create_scroll_button(scroller, direction).unwrap());
+            engine.focus(if shift { z } else { a }).unwrap();
+            let key = format!("{inside}/{}", if shift { "shift-tab" } else { "tab" });
+            for (index, stop) in recording["tab_order"]["stops"][&key]
+                .as_array()
+                .unwrap()
+                .iter()
+                // Beyond the ends, Chromium goes on to the page itself.
+                .take_while(|stop| stop[0] != "BODY")
+                .enumerate()
+            {
+                let next = engine
+                    .advance_focus(if shift { -1 } else { 1 })
+                    .unwrap()
+                    .unwrap();
+                let name = [
+                    (Some(a), "a"),
+                    (Some(b), "b"),
+                    (Some(z), "z"),
+                    (within, "in"),
+                ]
+                .into_iter()
+                .find(|(node, _)| *node == Some(next))
+                .map_or("sc", |(_, name)| name);
+                assert_eq!(stop[0], name, "{key} {index}");
+                assert_eq!(stop[1], next == scroller, "{key} {index}");
+                assert_eq!(
+                    name == "sc" && next != scroller,
+                    buttons.contains(&next),
+                    "{key} {index}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn a_starting_point_after_a_scroller_is_after_the_scroller_itself() {
         let mut engine = engine();
         let root = engine.root();
         let scroller = add(&mut engine, root, ElementTag::Div, SCROLLER);
-        add(&mut engine, scroller, ElementTag::Div, "height: 200px");
+        let content = add(&mut engine, scroller, ElementTag::Div, "height: 200px");
         let start = add(&mut engine, root, ElementTag::Div, "");
         let last = add(&mut engine, root, ElementTag::Button, "");
         let down = engine
@@ -1294,7 +1368,12 @@ mod tests {
             .unwrap();
         start_at(&mut engine, start);
         engine.remove(start).unwrap();
-        assert_eq!(neighbours(&mut engine), [Some(down), Some(last)]);
+        assert_eq!(neighbours(&mut engine), [Some(scroller), Some(last)]);
+        // The content is a stop now, so the scroller gives way to it.
+        engine.set_attribute(content, "tabindex", "0").unwrap();
+        assert_eq!(neighbours(&mut engine), [Some(content), Some(last)]);
+        engine.focus(scroller).unwrap();
+        assert_eq!(neighbours(&mut engine), [Some(down), Some(content)]);
     }
 
     #[test]

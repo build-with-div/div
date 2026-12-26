@@ -2166,11 +2166,15 @@ impl Engine {
         order: &mut usize,
         result: &mut Vec<(Option<i32>, usize, NodeHandle)>,
     ) -> Result<(), EngineError> {
+        // Scroll buttons come before the element they scroll.
+        for button in self.owned_button_handles(node)? {
+            self.collect_focus_candidates(button, order, result)?;
+        }
         if self.is_sequentially_focusable(node) {
             result.push((self.tabindex_value(node), *order, node));
         }
         *order += 1;
-        for child in self.presentation_children(node)? {
+        for child in self.children(node)? {
             self.collect_focus_candidates(child, order, result)?;
         }
         Ok(())
@@ -2181,8 +2185,11 @@ impl Engine {
         node: NodeHandle,
         result: &mut Vec<NodeHandle>,
     ) -> Result<(), EngineError> {
+        for button in self.owned_button_handles(node)? {
+            self.collect_focus_document_order(button, result)?;
+        }
         result.push(node);
-        for child in self.presentation_children(node)? {
+        for child in self.children(node)? {
             self.collect_focus_document_order(child, result)?;
         }
         Ok(())
