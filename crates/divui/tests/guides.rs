@@ -25,15 +25,15 @@ mod debounce;
 mod dialogs;
 #[path = "../../../examples/guides/cookbook/drag.rs"]
 mod drag;
+#[path = "../../../examples/guides/drag_and_drop.rs"]
+mod drag_and_drop;
+#[path = "../../../examples/guides/cookbook/drop_files.rs"]
+mod drop_files;
 #[cfg(feature = "http")]
 #[path = "../../../examples/guides/cookbook/fetch.rs"]
 mod fetch;
 #[path = "../../../examples/guides/cookbook/focus_on_open.rs"]
 mod focus_on_open;
-#[path = "../../../examples/guides/drag_and_drop.rs"]
-mod drag_and_drop;
-#[path = "../../../examples/guides/cookbook/drop_files.rs"]
-mod drop_files;
 #[path = "../../../examples/guides/forms.rs"]
 mod forms;
 #[path = "../../../examples/guides/cookbook/image_bytes.rs"]
