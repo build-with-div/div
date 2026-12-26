@@ -5,8 +5,9 @@ use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::rc::{Rc, Weak};
 
 use crate::document::DocumentInner;
+use crate::lifecycle_counts::LifecycleCounts;
 use crate::prelude::*;
-use crate::{App, LifecycleCounts, WindowOptions};
+use crate::{App, WindowOptions};
 
 fn app() -> HeadlessApp {
     HeadlessApp::new(ViewportMetrics::from_logical_size(200.0, 100.0, 1.0).unwrap()).unwrap()
