@@ -1169,12 +1169,7 @@ impl ResolvedTransformOperation {
                     z: c,
                     is_3d: i,
                 },
-                Self::Translate {
-                    x,
-                    y,
-                    z,
-                    is_3d: j,
-                },
+                Self::Translate { x, y, z, is_3d: j },
             ) => Some(Self::Translate {
                 x: TransformLengthExpression::Blend(Box::new(a.clone()), Box::new(x.clone()), p),
                 y: TransformLengthExpression::Blend(Box::new(b.clone()), Box::new(y.clone()), p),
@@ -1254,12 +1249,7 @@ impl ResolvedTransformOperation {
                     z: c,
                     is_3d: i,
                 },
-                Self::Translate {
-                    x,
-                    y,
-                    z,
-                    is_3d: j,
-                },
+                Self::Translate { x, y, z, is_3d: j },
             ) => Some(Self::Translate {
                 x: TransformLengthExpression::Add(Box::new(a.clone()), Box::new(x.clone())),
                 y: TransformLengthExpression::Add(Box::new(b.clone()), Box::new(y.clone())),
