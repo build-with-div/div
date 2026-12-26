@@ -98,12 +98,12 @@ that run such tests install `fonts-dejavu-core` and `fonts-dejavu-mono`.
 Skia draws system fonts with the machine's FreeType, where Chromium brings its
 own. The lists of `text_raster_oracle` were checked with the package of Ubuntu
 26.04, FreeType 2.14.2. `rust-parity` runs on Ubuntu 24.04, so its tests get that
-package's library from `.github/actions/tested-freetype`, which fails when the
-package has another version. Nothing is built with it or installed.
+package's library from `.github/actions/tested-freetype`, one version by its
+hash. Nothing is built with it or installed.
 
 Two frames of `everyday-css-paint-v1` have their own numbers on AMD CPUs, by the
 rule of `canvas-traces-v1`: the class comes from the CPU's reciprocal estimate,
-and an unknown class fails. The numbers were measured on Linux only.
+and an unknown class fails. The numbers are the same on Linux and on Windows.
 
 ## Compile settings
 
