@@ -27,13 +27,13 @@ const PAGES = path.join(ROOT, "pages")
 const ASSETS = path.join(ROOT, "..", "assets")
 const THEMES = ["light", "dark"]
 
-// The Lucide icons the new-york-v4 UI components import from lucide-react,
-// as lucide-static file names (shadcn 4.23.0, apps/v4/registry/new-york-v4/ui).
+// The Lucide icons the new-york-v4 UI components and examples import from
+// lucide-react, as lucide-static file names (shadcn 4.23.0).
 const LUCIDE_ICONS = [
   "arrow-down", "arrow-left", "arrow-right", "check", "chevron-down",
-  "chevron-left", "chevron-right", "chevron-up", "circle", "circle-check",
-  "grip-vertical", "info", "loader-2", "minus", "more-horizontal",
-  "octagon-x", "panel-left", "search", "triangle-alert", "x",
+  "chevron-left", "chevron-right", "chevron-up", "chevrons-up-down", "circle",
+  "circle-check", "grip-vertical", "info", "loader-2", "minus",
+  "more-horizontal", "octagon-x", "panel-left", "search", "triangle-alert", "x",
 ]
 
 // Each bundled file: its path under ../assets, its npm package and the path

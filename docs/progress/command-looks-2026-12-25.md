@@ -7,6 +7,5 @@
 - **Gallery:** "Command" and "Combobox" pages. The Combobox is opened in the pictures.
 - **Gaps:**
   - **Engine:** a flex column with `height: 100%` inside an auto-height block lays out 0px tall (CSS 2 §10.5 makes the height auto). So the Command's list collapses, on its page and inside the Combobox card. Reported to the engine lane with a repro. The test for it is ignored.
-  - **Icons:** the trigger's `ChevronsUpDown` is not drawn, because `chevrons-up-down.svg` is not vendored.
   - **Not built:** `CommandDialog`.
 - **Verify:** `div.py cargo --windows gallery-nav test -p div-components --lib`: 228 passed, 3 ignored. `test -p components-gallery`: the 9 gallery tests pass. `card_section` fails on `next` as well (`LegacyLines` vs `Lines`), which is not from this change.

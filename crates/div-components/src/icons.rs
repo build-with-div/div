@@ -24,6 +24,8 @@ pub enum Icon {
     ChevronRight,
     /// `chevron-up`
     ChevronUp,
+    /// `chevrons-up-down`
+    ChevronsUpDown,
     /// `circle`
     Circle,
     /// `circle-check`
@@ -69,6 +71,7 @@ impl Icon {
             Icon::ChevronDown => "chevron-down",
             Icon::ChevronRight => "chevron-right",
             Icon::ChevronUp => "chevron-up",
+            Icon::ChevronsUpDown => "chevrons-up-down",
             Icon::Circle => "circle",
             Icon::CircleCheck => "circle-check",
             Icon::Info => "info",
@@ -88,6 +91,7 @@ impl Icon {
             Icon::ChevronDown => &[Path("m6 9 6 6 6-6")],
             Icon::ChevronRight => &[Path("m9 18 6-6-6-6")],
             Icon::ChevronUp => &[Path("m18 15-6-6-6 6")],
+            Icon::ChevronsUpDown => &[Path("m7 15 5 5 5-5"), Path("m7 9 5-5 5 5")],
             Icon::Circle => &[Circle],
             Icon::CircleCheck => &[Circle, Path("m16 9-5.5 5.5L8 12")],
             Icon::Info => &[Circle, Path("M12 16v-4"), Path("M12 8h.01")],
@@ -127,7 +131,7 @@ pub(crate) fn icon_element(icon: Icon, size: f32) -> Element {
 
 /// `icon` as Lucide renders it, with its size in the `width` and `height`
 /// attributes, which any style rule outranks.
-fn unsized_icon(icon: Icon) -> Element {
+pub(crate) fn unsized_icon(icon: Icon) -> Element {
     let shapes = icon
         .shapes()
         .iter()
@@ -286,11 +290,12 @@ mod tests {
     /// `lucide-static` 1.70.0 set, in order.
     #[test]
     fn every_icon_matches_its_vendored_lucide_file() {
-        const ALL: [Icon; 14] = [
+        const ALL: [Icon; 15] = [
             Icon::Check,
             Icon::ChevronDown,
             Icon::ChevronRight,
             Icon::ChevronUp,
+            Icon::ChevronsUpDown,
             Icon::Circle,
             Icon::CircleCheck,
             Icon::Info,
