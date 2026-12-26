@@ -477,8 +477,16 @@ const NATIVE: &[NativeLibrary] = &[
         libraries: &["harfbuzz"],
         name: "HarfBuzz",
         source: "https://harfbuzz.github.io",
-        files: &["third_party/externals/harfbuzz/COPYING"],
-        copies: &[include_str!("licences/skia/LICENSE-harfbuzz")],
+        // The second is the licence of src/ms-use, Microsoft's data from
+        // which HarfBuzz generates its USE table (hb-ot-shaper-use-table.hh).
+        files: &[
+            "third_party/externals/harfbuzz/COPYING",
+            "third_party/externals/harfbuzz/src/ms-use/COPYING",
+        ],
+        copies: &[
+            include_str!("licences/skia/LICENSE-harfbuzz"),
+            include_str!("licences/skia/LICENSE-harfbuzz-ms-use"),
+        ],
     },
     NativeLibrary {
         libraries: &["icu"],
