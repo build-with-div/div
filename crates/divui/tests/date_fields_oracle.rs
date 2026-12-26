@@ -6,6 +6,9 @@
 //! that are shown, the part that is edited, the value, the events with the
 //! value they saw, and the focus.
 
+#[path = "support/recorded_fonts.rs"]
+mod recorded_fonts;
+
 use div::prelude::*;
 use div::StylePreset;
 use div::{FontFaceDescriptor, KeyEventType, Modifiers, PointerInput, PointerInputKind};

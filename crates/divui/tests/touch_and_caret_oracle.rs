@@ -10,6 +10,9 @@
 //! the focused element and the text controls' values. The steps in [`GAPS`]
 //! differ for a named reason and must keep differing until the gap is closed.
 
+#[path = "support/recorded_fonts.rs"]
+mod recorded_fonts;
+
 use div::prelude::*;
 use div::{FocusOptions, PointerInput, PointerInputKind, ScrollIntoViewOptions, ScrollToBehavior};
 use serde_json::{Map, Value};

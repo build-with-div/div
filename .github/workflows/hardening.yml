@@ -72,7 +72,8 @@ jobs:
             build-essential clang libclang-18-dev libfontconfig1-dev \
             libfreetype-dev libgl1-mesa-dev libx11-dev \
             libx11-xcb-dev libxcb1-dev libxkbcommon-dev mesa-utils \
-            ninja-build pkg-config python3 weston xwayland xvfb libxkbcommon-x11-0 dbus-daemon
+            ninja-build pkg-config python3 weston xwayland xvfb libxkbcommon-x11-0 dbus-daemon \
+            fonts-dejavu-core fonts-dejavu-mono
           rustup toolchain install 1.94.1 --profile minimal --component rustfmt
           rustup default 1.94.1
       # Not a cache of the target directory: at 4.7 GB for each pull request

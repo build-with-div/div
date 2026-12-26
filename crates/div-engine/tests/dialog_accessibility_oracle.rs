@@ -4,6 +4,10 @@
 //! accessibility tree of pinned Chromium 147 for a `<dialog>` in each state.
 //! This test builds the same page and, for each case, compares which nodes
 //! are exposed and the dialog's role, name, description and `modal` flag.
+
+#[path = "../../divui/tests/support/recorded_fonts.rs"]
+mod recorded_fonts;
+
 use accesskit::{Node, NodeId, Role};
 use div_dom::ElementTag;
 use div_engine::{Engine, NodeHandle};

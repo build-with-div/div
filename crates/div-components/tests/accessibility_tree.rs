@@ -9,6 +9,9 @@
 //! `DIV_WRITE_A11Y_CASES=1` and capture them:
 //! `capture_accessibility_tree_oracle.py --set components`.
 
+#[path = "../../divui/tests/support/recorded_fonts.rs"]
+mod recorded_fonts;
+
 use div::prelude::*;
 use div_components::primitives::{
     CheckboxOptions, CheckboxState, CheckedState, SwitchOptions, SwitchState, TabsOptions,

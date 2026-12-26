@@ -7,6 +7,9 @@
 //! file repeats on loopback.
 #![cfg(all(feature = "http", feature = "testing"))]
 
+#[path = "support/recorded_fonts.rs"]
+mod recorded_fonts;
+
 use div::prelude::*;
 use div::task::spawn_local;
 use div::{

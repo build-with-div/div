@@ -1,6 +1,9 @@
 //! The rule cascade: CSS Cascade 5 ordering of adopted style rules, and
 //! incremental restyles that equal a full re-cascade.
 
+#[path = "../../divui/tests/support/recorded_fonts.rs"]
+mod recorded_fonts;
+
 use div_dom::ElementTag;
 use div_engine::{
     AnimationTimeline, Engine, FocusOrigin, NodeHandle, PointerEventKind, StyleSheetError,

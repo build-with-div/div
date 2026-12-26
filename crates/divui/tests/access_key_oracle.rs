@@ -5,6 +5,9 @@
 //! the events and the state after must match. The `details` element's
 //! `toggle` comes from the queue, so the test runs a frame before reading.
 
+#[path = "support/recorded_fonts.rs"]
+mod recorded_fonts;
+
 use div::{Document, Element, Key, KeyEventType, Modifiers};
 use serde_json::{json, Value};
 use std::cell::RefCell;

@@ -50,6 +50,9 @@
 //!   WebIDL converts them to `DOMString` (`null` to `"null"`, `7` to
 //!   `"7"`); `close(undefined)` is `close(None)`.
 
+#[path = "support/recorded_fonts.rs"]
+mod recorded_fonts;
+
 use div::typed_style::Display;
 use div::{
     Document, Element, EngineError, Error, Key, KeyEventType, Modifiers, MouseButton,

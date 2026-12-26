@@ -1,3 +1,6 @@
+#[path = "../../divui/tests/support/recorded_fonts.rs"]
+mod recorded_fonts;
+
 use div_dom::ElementTag;
 use div_engine::{AnimationId, AnimationTimeline, AnimationTimelineSource, Engine, NodeHandle};
 use div_geometry::ViewportMetrics;

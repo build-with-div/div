@@ -9,6 +9,10 @@
 //! padding or border, is 300px tall and is a block formatting context), and
 //! compares every record. A record listed in `GAPS` must still
 //! differ from Chromium; every other record must equal it.
+
+#[path = "support/recorded_fonts.rs"]
+mod recorded_fonts;
+
 use div::prelude::*;
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
