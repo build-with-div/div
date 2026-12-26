@@ -1689,8 +1689,7 @@ impl Engine {
         let mut descendants = Vec::new();
         self.collect_subtree(node, &mut descendants);
         let former_parent = self.document.node(node).parent;
-        let former_place =
-            focus_navigation::NavigationStart::in_place_of(self, node, &descendants);
+        let former_place = focus_navigation::NavigationStart::in_place_of(self, node, &descendants);
         self.reset_subtree_scroll(node);
         self.move_selection_for_removal(node);
         let left = self.sibling_gap(node);
@@ -1805,8 +1804,7 @@ impl Engine {
         self.collect_subtree(node, &mut descendants);
         self.collect_marker_groups(&mut descendants);
         let former_parent = self.document.node(node).parent;
-        let former_place =
-            focus_navigation::NavigationStart::in_place_of(self, node, &descendants);
+        let former_place = focus_navigation::NavigationStart::in_place_of(self, node, &descendants);
         self.move_selection_for_removal(node);
         let left = self.sibling_gap(node);
         self.document.detach(node);
