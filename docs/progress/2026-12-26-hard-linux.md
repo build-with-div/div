@@ -35,8 +35,8 @@ With each repair switched off, 12 of these tests fail.
 
 **Not run.** Nothing here was built or run on Linux: no X server, portal, zenity
 or clipboard manager. The Linux code was type-checked on Windows with a stand-in
-for x11-clipboard, and the dialog tests for Linux passed that way. That zenity 3 needs the option and version 4 always asks is
-from its documented options.
+for x11-clipboard, and the dialog tests for Linux passed that way. That zenity 3
+needs the option and version 4 always asks is from its documented options.
 
 **Named gaps.**
 
