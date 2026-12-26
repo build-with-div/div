@@ -161,8 +161,9 @@ Names and descriptions follow the accessible-name rules: `aria-labelledby`,
 (`aria-expanded`, `aria-selected`, `aria-checked`, `aria-pressed`,
 `aria-current`, `aria-invalid` and the others), relations (`aria-controls`,
 `aria-owns`, `aria-activedescendant`, `aria-details`) and live regions are
-read too. `set_accessibility_role` and the other `set_accessibility_*`
-methods override what the attributes say.
+read too. The bridges to Windows and Linux do not pass all of them on: the
+[features page](/features/) says which. `set_accessibility_role` and the other
+`set_accessibility_*` methods override what the attributes say.
 
 A screen reader's actions arrive as events: "press" sends the pointer events
 and the `click`, "expand" presses the element that has `aria-expanded`, and
