@@ -89,36 +89,38 @@ const ROOT_PRESS_STEPS: &[(&str, usize, &[(&str, &str)])] = &[(
     &[("mousedown", "none"), ("mouseup", "none")],
 )];
 
-/// The UA `max-width` and `max-height` of a modal dialog,
-/// `calc(100% - 6px - 2em)`: Div's lengths cannot hold a percentage less a
-/// font-relative length, and RFC 0015's sheet leaves them out until they
-/// can.
-const CALC: &str = "engine 0.2 PR 2: calc() in width, height, min-* and max-*, with em and %";
+/// A modal dialog that its UA `max-width` or `max-height`
+/// (`calc(100% - 6px - 2em)`) limits scrolls, with 15px scrollbars. Chrome
+/// adds the scrollbar's thickness to the dialog's fit-content size and Div
+/// does not, so Div's box is 15px narrower (a tall dialog: 130px wide where
+/// Chrome's is 145px, client width 109 against 124) or 15px shorter (a wide
+/// one: 50px tall against 65px). The auto margins that centre the box then
+/// differ by half of that, 7.5px. A wide dialog in Div also gets a vertical
+/// scrollbar that Chrome's does not (client width 459 against 474 at 480px).
+const SCROLLBAR_IN_FIT_CONTENT: &str =
+    "layout: an auto-sized scroll container's fit-content size leaves out its scrollbars";
 
-/// Geometry records whose box that `max-width` or `max-height` limits, as
+/// Geometry records whose box `max-width` or `max-height` limits, as
 /// `(viewport width, dialog, modal)`, and the fields that therefore differ.
-/// A tall dialog is clamped and scrolls, which changes its width and both
-/// margins; a wide one fills the viewport either way, so only its height
-/// and top margin differ.
+/// A tall dialog differs in width and left margin, a wide one in height and
+/// top margin. At the other viewports the limit is not reached (`dTall` at
+/// 375px, `dWide` at 800px) and every field matches.
 const LIMITED: &[((u64, &str, bool), &[&str])] = &[
     ((480, "dTall", true), TALL),
     ((800, "dTall", true), TALL),
     ((480, "dWide", true), WIDE),
     ((375, "dWide", true), WIDE),
 ];
-const TALL: &[&str] = &["rect", "client", "marginTop", "marginLeft"];
+const TALL: &[&str] = &["rect", "client", "marginLeft"];
 const WIDE: &[&str] = &["rect", "client", "marginTop"];
 
 /// The owner of a geometry field still pending, if it is.
 fn geometry_pending(width: u64, dialog: &str, modal: bool, field: &str) -> Option<&'static str> {
-    if modal && matches!(field, "maxWidth" | "maxHeight") {
-        return Some(CALC);
-    }
     let limited = LIMITED
         .iter()
         .find(|(record, _)| *record == (width, dialog, modal));
     if limited.is_some_and(|(_, fields)| fields.contains(&field)) {
-        return Some(CALC);
+        return Some(SCROLLBAR_IN_FIT_CONTENT);
     }
     None
 }
@@ -455,9 +457,18 @@ impl Page {
         let bottom = bottom.unwrap_or(block_height - y - height - margin_bottom);
         let left = left.unwrap_or(x - margin_left);
         let right = right.unwrap_or_else(|| block_width - x - width);
+        // The resolved value as Chrome serialises it: `none`, or a
+        // percentage plus or minus pixels.
         let max = |length: Length| {
             if length.is_none() {
                 json!("none")
+            } else if length.is_calculated() {
+                let (sign, offset) = if length.calc_offset() < 0.0 {
+                    ("-", -length.calc_offset())
+                } else {
+                    ("+", length.calc_offset())
+                };
+                json!(format!("calc({}% {sign} {offset}px)", length.value()))
             } else {
                 json!(format!("{length:?}"))
             }
@@ -714,9 +725,9 @@ fn the_geometry_and_computed_style_match_chromium_field_by_field() {
         }
     }
     assert!(failures.is_empty(), "\n{}", failures.join("\n"));
-    // Nine modal records with two calc fields, and the limited boxes.
+    // Only the fields of the limited boxes are pending.
     let limited: usize = LIMITED.iter().map(|(_, fields)| fields.len()).sum();
-    assert_eq!(pending, 9 * 2 + limited);
+    assert_eq!(pending, limited);
 }
 
 /// Equal JSON, comparing numbers by value (`105` and `105.0`).

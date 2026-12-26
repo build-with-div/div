@@ -24,7 +24,9 @@
 //! the test below that runs it, or not translated, with the reason. A
 //! translated subtest keeps every assertion except the ones its row names,
 //! which have no `divui` surface; nothing is replaced by a near
-//! equivalent.
+//! equivalent. Where Chromium fails an assertion and Div gives Chromium's
+//! result, the test asserts that result there instead
+//! ([`Row::FailsAsChromium`]).
 //!
 //! How the pages map onto `divui`:
 //!
@@ -74,6 +76,10 @@ enum Row {
     /// it still differs there and stops, as the upstream subtest stops at
     /// its first failed assertion.
     Fails(&'static str, &'static str),
+    /// Run by the named test up to the assertion Chromium fails (the row's
+    /// [`Chromium::Fails`]). Div gives Chromium's result there, so the test
+    /// asserts that result in place of the upstream one and stops.
+    FailsAsChromium(&'static str),
     /// Not run, for the reason given.
     NotTranslated(&'static str),
 }
@@ -86,7 +92,8 @@ enum Chromium {
     Passes,
     /// Failed, at the point given. Div's target is Chrome's default
     /// behaviour, not the test's expectation, so where Div passes such a
-    /// row it differs from Chromium and the row is a [`Row::Fails`].
+    /// row it differs from Chromium and the row is a [`Row::Fails`]; where
+    /// Div fails it as Chromium does, the row is a [`Row::FailsAsChromium`].
     Fails(&'static str),
     /// Passed, but with input from the run's own test driver (a click,
     /// `bless`, Escape or pointer actions, in the subtest or its setup), so
@@ -96,11 +103,7 @@ enum Chromium {
 
 const CHROMIUM_D10_NOT_ON_TOP: &str = "after `d10`'s `open` attribute is removed and \
      `d10.showModal()` runs again, `elementFromPoint` still finds `d11`, where the test expects \
-     `d10`; Div finds `d10`";
-const DIV_D10_ON_TOP: &str = "Div ≠ Chromium: top-layer order after `removeAttribute('open')` + \
-     `showModal()`. Div puts `d10` on top, as the test expects; Chrome 147 keeps `d11` there. \
-     Owner: the rewrite lead, with the top layer (L3b). Possibly Chromium's web tests pass it \
-     only with experimental features enabled; not checked";
+     `d10`; Div finds `d11` too, because the dialog keeps its place in the top layer";
 const CHROMIUM_INERT_SHOW_FOCUS: &str = "`show()` on an `inert` dialog moves focus to `body`, \
      where the test expects focus to stay on `#outer-input`";
 
@@ -123,10 +126,26 @@ fn recorded_failure(test: &str) {
 /// The end of a test that has a failure path: it passed.
 fn passed(test: &str) {
     assert!(
-        !LEDGER
-            .iter()
-            .any(|(_, _, row, _)| matches!(row, Row::Fails(name, _) if *name == test)),
+        !LEDGER.iter().any(|(_, _, row, _)| matches!(
+            row,
+            Row::Fails(name, _) | Row::FailsAsChromium(name) if *name == test
+        )),
         "{test} passes now; update its ledger row"
+    );
+}
+
+/// The point where Chromium fails the upstream assertion, in the test of a
+/// [`Row::FailsAsChromium`] row: Div's result there must be Chromium's.
+fn fails_as_chromium(test: &str, div: &str, chromium: &str) {
+    assert!(
+        LEDGER
+            .iter()
+            .any(|(_, _, row, _)| matches!(row, Row::FailsAsChromium(name) if *name == test)),
+        "{test} has no FailsAsChromium row"
+    );
+    assert_eq!(
+        div, chromium,
+        "{test}: Div no longer gives Chromium's result here; update its ledger row"
     );
 }
 
@@ -189,7 +208,7 @@ const LEDGER: &[(&str, &str, Row, Chromium)] = &[
     (
         "dialog-showModal.html",
         "when opening multiple dialogs, the most recently opened is rendered on top",
-        Row::Fails("show_modal_most_recent_is_on_top", DIV_D10_ON_TOP),
+        Row::FailsAsChromium("show_modal_most_recent_is_on_top"),
         Chromium::Fails(CHROMIUM_D10_NOT_ON_TOP),
     ),
     (
@@ -498,6 +517,13 @@ fn the_ledger_covers_every_gate_file() {
         assert!(GATE_FILES.contains(file), "{file} is not a gate file");
         let (test, reason) = match *row {
             Row::Translated(test) => (Some(test), None),
+            Row::FailsAsChromium(test) => {
+                assert!(
+                    matches!(chromium, Chromium::Fails(_)),
+                    "{file}: {name} fails as Chromium does, but Chromium passes it"
+                );
+                (Some(test), None)
+            }
             Row::Partial(test, reason) | Row::Fails(test, reason) => (Some(test), Some(reason)),
             Row::NotTranslated(reason) => (None, Some(reason)),
         };
@@ -852,14 +878,9 @@ fn show_modal_most_recent_is_on_top() {
     d10.remove_attribute("open").unwrap();
     assert_eq!(top(), "d11");
     d10.show_modal().unwrap();
-    // Chrome 147 still finds `d11` here (the row's Chromium result); Div
-    // finds `d10`, as the test expects.
-    assert_eq!(
-        top(),
-        "d10",
-        "Div now keeps d11 on top, as Chrome 147 does; update the ledger row"
-    );
-    recorded_failure("show_modal_most_recent_is_on_top");
+    // The upstream test expects `d10` here. Chrome 147 still finds `d11`
+    // (the row's Chromium result), and so does Div.
+    fails_as_chromium("show_modal_most_recent_is_on_top", &top(), "d11");
 }
 
 #[test]
