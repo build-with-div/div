@@ -2,16 +2,21 @@
 
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
+    all(feature = "macos", target_os = "macos"),
     all(feature = "windows", target_os = "windows")
 ))]
 mod desktop;
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
+    all(feature = "macos", target_os = "macos"),
     all(feature = "windows", target_os = "windows")
 ))]
 mod key_names;
+#[cfg(all(feature = "macos", target_os = "macos"))]
+mod macos;
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
+    all(feature = "macos", target_os = "macos"),
     all(feature = "windows", target_os = "windows")
 ))]
 mod native_window_icon;
@@ -20,9 +25,12 @@ mod native_window_icon;
     all(feature = "windows", target_os = "windows")
 ))]
 mod popup_windows;
+#[cfg(all(feature = "macos", target_os = "macos"))]
+use macos::popup_windows;
 mod window_icon;
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
+    all(feature = "macos", target_os = "macos"),
     all(feature = "windows", target_os = "windows")
 ))]
 mod window_recovery;
@@ -31,37 +39,49 @@ pub use window_icon::WindowIcon;
 #[cfg(all(feature = "windows", target_os = "windows"))]
 mod windows_clipboard;
 
-#[cfg(all(feature = "dialog", any(target_os = "linux", target_os = "windows")))]
+#[cfg(all(
+    feature = "dialog",
+    any(
+        target_os = "linux",
+        all(feature = "macos", target_os = "macos"),
+        target_os = "windows"
+    )
+))]
 pub mod dialog;
 
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
+    all(feature = "macos", target_os = "macos"),
     all(feature = "windows", target_os = "windows")
 ))]
 pub use desktop::{run, run_windows};
 
-#[cfg(any(feature = "linux", feature = "windows"))]
+#[cfg(any(feature = "linux", feature = "macos", feature = "windows"))]
 pub use accesskit::{ActionRequest, TreeUpdate};
 
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
+    all(feature = "macos", target_os = "macos"),
     all(feature = "windows", target_os = "windows")
 ))]
 mod local_clock;
 /// Calls to the user's desktop and account, outside any window.
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
+    all(feature = "macos", target_os = "macos"),
     all(feature = "windows", target_os = "windows")
 ))]
 pub mod paths;
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
+    all(feature = "macos", target_os = "macos"),
     all(feature = "windows", target_os = "windows")
 ))]
 pub mod shell;
 mod time_zone;
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
+    all(feature = "macos", target_os = "macos"),
     all(feature = "windows", target_os = "windows")
 ))]
 pub use local_clock::utc_offset_seconds;
@@ -144,6 +164,7 @@ impl WindowOptions {
     /// smallest size wins, as in CSS.
     #[cfg(any(
         all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     ))]
     pub(crate) fn within_limits(&self, (width, height): (f64, f64)) -> (f64, f64) {
@@ -213,9 +234,16 @@ pub struct WindowStatus {
     pub focused: bool,
 }
 
-/// Whether [`WindowCommand::SetMenu`] shows a native menu bar: on Windows
-/// with the `menu` feature. Elsewhere the app draws its own.
-pub const NATIVE_MENU_BAR: bool = cfg!(all(feature = "menu", target_os = "windows"));
+/// Whether [`WindowCommand::SetMenu`] shows a native menu bar: on Windows, in
+/// the window, and on macOS, at the top of the screen, both with the `menu`
+/// feature. Elsewhere the app draws its own.
+pub const NATIVE_MENU_BAR: bool = cfg!(all(
+    feature = "menu",
+    any(
+        target_os = "windows",
+        all(feature = "macos", target_os = "macos")
+    )
+));
 
 /// One entry of a native menu bar.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -231,7 +259,8 @@ pub enum MenuEntry {
         id: u32,
         label: String,
         /// Shown beside the label, such as `Ctrl+N`. The app matches its
-        /// own shortcuts; the menu only displays them.
+        /// own shortcuts; the menu only displays them. On macOS the menu bar
+        /// also takes the keys itself and selects the item.
         accelerator: Option<String>,
         enabled: bool,
         /// `Some` for a check item.
@@ -306,6 +335,7 @@ pub struct NativeWindow(NativeHandle);
 enum NativeHandle {
     Win32(isize),
     X11(u64),
+    AppKit(isize),
     Other,
 }
 
@@ -313,6 +343,7 @@ enum NativeHandle {
 impl NativeWindow {
     #[cfg(any(
         all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     ))]
     pub(crate) fn from_raw(handle: raw_window_handle::RawWindowHandle) -> Self {
@@ -321,6 +352,10 @@ impl NativeWindow {
             RawWindowHandle::Win32(handle) => NativeHandle::Win32(handle.hwnd.get()),
             RawWindowHandle::Xlib(handle) => NativeHandle::X11(handle.window as u64),
             RawWindowHandle::Xcb(handle) => NativeHandle::X11(u64::from(handle.window.get())),
+            #[cfg(target_os = "macos")]
+            RawWindowHandle::AppKit(handle) => {
+                macos::window_number(&handle).map_or(NativeHandle::Other, NativeHandle::AppKit)
+            }
             _ => NativeHandle::Other,
         })
     }
@@ -337,6 +372,14 @@ impl NativeWindow {
     pub fn x11(self) -> Option<u64> {
         match self.0 {
             NativeHandle::X11(window) => Some(window),
+            _ => None,
+        }
+    }
+
+    /// The number macOS gave the window, `NSWindow.windowNumber`.
+    pub fn appkit_window_number(self) -> Option<isize> {
+        match self.0 {
+            NativeHandle::AppKit(number) => Some(number),
             _ => None,
         }
     }
@@ -361,6 +404,7 @@ impl Clipboard {
     #[cfg_attr(
         not(any(
             all(feature = "linux", target_os = "linux"),
+            all(feature = "macos", target_os = "macos"),
             all(feature = "windows", target_os = "windows")
         )),
         allow(dead_code)
@@ -715,10 +759,10 @@ pub trait PlatformApplication: 'static {
         Ok(CursorIcon::Default)
     }
 
-    #[cfg(any(feature = "linux", feature = "windows"))]
+    #[cfg(any(feature = "linux", feature = "macos", feature = "windows"))]
     fn accessibility_update(&mut self) -> Result<TreeUpdate, String>;
 
-    #[cfg(any(feature = "linux", feature = "windows"))]
+    #[cfg(any(feature = "linux", feature = "macos", feature = "windows"))]
     fn accessibility_action(&mut self, request: ActionRequest) -> Result<(), String>;
 }
 
@@ -808,13 +852,16 @@ mod accent_tests {
     }
 }
 
-#[cfg(all(test, not(any(feature = "linux", feature = "windows"))))]
+#[cfg(all(
+    test,
+    not(any(feature = "linux", feature = "macos", feature = "windows"))
+))]
 mod tests {
     use super::*;
 
     #[test]
     fn headless_build_has_no_native_default_feature() {
-        assert!(!cfg!(feature = "linux") && !cfg!(feature = "windows"));
+        assert!(!cfg!(feature = "linux") && !cfg!(feature = "macos") && !cfg!(feature = "windows"));
         assert_eq!(BackendPreference::default(), BackendPreference::Auto);
     }
 }

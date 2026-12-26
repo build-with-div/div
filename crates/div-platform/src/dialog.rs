@@ -1,7 +1,8 @@
 //! Native open, save and folder dialogs.
 //!
 //! [`show`] blocks until the user answers, so call it off the event-loop
-//! thread. On Windows it shows the system's common item dialog. On Linux it
+//! thread. On Windows it shows the system's common item dialog, on macOS an
+//! open or save panel, for which the event loop must be running. On Linux it
 //! asks the XDG desktop portal's file chooser over D-Bus and, where no
 //! portal is running, falls back to `zenity`.
 
@@ -67,9 +68,39 @@ pub fn show(
     {
         linux::show(dialog, parent)
     }
+    #[cfg(target_os = "macos")]
+    {
+        crate::macos::dialog::show(dialog, parent)
+    }
+}
+
+/// The extensions a macOS panel lets the user choose, or `None` for every
+/// file. A panel has no list of filters, so it gets those of all of them.
+#[cfg(any(target_os = "macos", test))]
+pub(crate) fn allowed_extensions(dialog: &FileDialog) -> Option<Vec<String>> {
+    if dialog.kind == DialogKind::Folder {
+        return None;
+    }
+    let mut extensions: Vec<String> = Vec::new();
+    for filter in &dialog.filters {
+        if filter.extensions.is_empty() {
+            return None;
+        }
+        for extension in &filter.extensions {
+            // A panel knows only the part behind the last dot: `gz` for
+            // `tar.gz`.
+            match extension.rsplit('.').next() {
+                None | Some("" | "*") => return None,
+                Some(last) if extensions.iter().any(|known| known == last) => {}
+                Some(last) => extensions.push(last.to_owned()),
+            }
+        }
+    }
+    (!extensions.is_empty()).then_some(extensions)
 }
 
 /// `*.txt;*.md`-style patterns for a filter's extensions.
+#[cfg(any(target_os = "linux", target_os = "windows", test))]
 fn patterns(filter: &FileFilter) -> Vec<String> {
     if filter.extensions.is_empty() {
         vec!["*".to_owned()]
@@ -534,6 +565,37 @@ mod linux {
 mod tests {
     use super::*;
     use std::path::Path;
+
+    #[test]
+    fn a_panel_allows_the_extensions_of_every_filter() {
+        let filter = |extensions: &[&str]| FileFilter {
+            name: "Files".into(),
+            extensions: extensions.iter().map(|&text| text.into()).collect(),
+        };
+        let allowed = |kind, filters: &[FileFilter]| {
+            let mut dialog = FileDialog::new(kind);
+            dialog.filters = filters.to_vec();
+            allowed_extensions(&dialog)
+        };
+        let texts = filter(&["txt", ".md"]);
+        assert_eq!(
+            allowed(
+                DialogKind::Open,
+                &[texts.clone(), filter(&["tar.gz", "md"])]
+            ),
+            Some(vec!["txt".into(), "md".into(), "gz".into()])
+        );
+        assert_eq!(
+            allowed(DialogKind::Save, std::slice::from_ref(&texts)),
+            Some(vec!["txt".into(), "md".into()])
+        );
+        // One filter for every file allows every file.
+        for all in [filter(&[]), filter(&["*"])] {
+            assert_eq!(allowed(DialogKind::Open, &[texts.clone(), all]), None);
+        }
+        assert_eq!(allowed(DialogKind::Open, &[]), None);
+        assert_eq!(allowed(DialogKind::Folder, &[texts]), None);
+    }
 
     fn text_filter() -> FileFilter {
         FileFilter {

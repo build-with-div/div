@@ -1,7 +1,8 @@
 //! Where an application keeps its files.
 //!
 //! Linux follows the XDG Base Directory Specification 0.8. Windows uses the
-//! Known Folders `RoamingAppData` and `LocalAppData`.
+//! Known Folders `RoamingAppData` and `LocalAppData`. macOS uses `Application
+//! Support` and `Caches` in the user's `Library`.
 
 use std::path::PathBuf;
 
@@ -57,7 +58,15 @@ pub fn app_folders(id: &str) -> Result<AppFolders, String> {
         let local = known_folder(false)?;
         Ok(windows_folders(id, &roaming, &local))
     }
-    #[cfg(not(target_os = "windows"))]
+    #[cfg(target_os = "macos")]
+    {
+        // In a sandboxed app this is the home of its container.
+        let home = std::env::var_os("HOME").map(PathBuf::from);
+        home.filter(|home| home.is_absolute())
+            .map(|home| mac_folders(id, &home))
+            .ok_or_else(|| "HOME is not set to an absolute path".to_owned())
+    }
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
     {
         xdg_folders(id, |name| std::env::var_os(name))
             .ok_or_else(|| "neither HOME nor the XDG folders are set to absolute paths".to_owned())
@@ -67,7 +76,7 @@ pub fn app_folders(id: &str) -> Result<AppFolders, String> {
 /// `$XDG_DATA_HOME`, `$XDG_CONFIG_HOME` and `$XDG_CACHE_HOME`, or their
 /// defaults under `$HOME`. "All paths set in these environment variables must
 /// be absolute"; a relative one is invalid and ignored.
-#[cfg(any(test, not(target_os = "windows")))]
+#[cfg(any(test, not(any(target_os = "macos", target_os = "windows"))))]
 fn xdg_folders(
     id: &str,
     variable: impl Fn(&str) -> Option<std::ffi::OsString>,
@@ -90,6 +99,20 @@ fn xdg_folders(
         config: folder("XDG_CONFIG_HOME", &[".config"])?,
         cache: folder("XDG_CACHE_HOME", &[".cache"])?,
     })
+}
+
+/// `Application Support` is for "data files and configuration files", so each
+/// has a folder of its own there; the system may empty `Caches`. `Preferences`
+/// holds only what the user defaults interface writes.
+#[cfg(any(test, target_os = "macos"))]
+fn mac_folders(id: &str, home: &std::path::Path) -> AppFolders {
+    let library = home.join("Library");
+    let support = library.join("Application Support").join(id);
+    AppFolders {
+        data: support.join("data"),
+        config: support.join("config"),
+        cache: library.join("Caches").join(id),
+    }
 }
 
 /// Data and settings follow a user between computers; a cache stays. The
@@ -197,6 +220,16 @@ mod tests {
             Path::new("/home/ada/.cache/dev.example.notes")
         );
         assert_eq!(with(&[("HOME", "home")]), None);
+    }
+
+    #[test]
+    fn mac_folders_are_in_the_users_library() {
+        let folders = mac_folders("dev.example.notes", std::path::Path::new("/Users/ada"));
+        let library = PathBuf::from("/Users/ada/Library");
+        let support = library.join("Application Support/dev.example.notes");
+        assert_eq!(folders.data, support.join("data"));
+        assert_eq!(folders.config, support.join("config"));
+        assert_eq!(folders.cache, library.join("Caches/dev.example.notes"));
     }
 
     #[test]

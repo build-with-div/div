@@ -24,7 +24,9 @@ impl DoubleClickLimits {
     /// (`GetDoubleClickTime`, `SM_CXDOUBLECLK`, `SM_CYDOUBLECLK`), as
     /// Chromium reads them for every mouse message
     /// (`ui/events/blink/web_input_event_builders_win.cc`), so a change in
-    /// Settings applies at once. Elsewhere they are Chromium's fixed Linux
+    /// Settings applies at once. On macOS the time is the user's
+    /// (`NSEvent.doubleClickInterval`); macOS tells no box, so it is the one
+    /// of Linux. Elsewhere they are Chromium's fixed Linux
     /// limits: Chromium on Linux does not read the desktop's settings.
     pub fn system() -> Self {
         #[cfg(all(feature = "windows", target_os = "windows"))]
@@ -48,7 +50,17 @@ impl DoubleClickLimits {
                 height: u32::try_from(height).unwrap_or(0),
             }
         }
-        #[cfg(not(all(feature = "windows", target_os = "windows")))]
+        #[cfg(all(feature = "macos", target_os = "macos"))]
+        {
+            Self {
+                time_ms: crate::macos::double_click_ms(),
+                ..Self::CHROMIUM_LINUX
+            }
+        }
+        #[cfg(not(any(
+            all(feature = "macos", target_os = "macos"),
+            all(feature = "windows", target_os = "windows")
+        )))]
         {
             Self::CHROMIUM_LINUX
         }
@@ -66,6 +78,8 @@ mod tests {
             // Windows clamps the time to 5000 ms and reports a positive box.
             assert!(limits.time_ms > 0 && limits.time_ms <= 5000, "{limits:?}");
             assert!(limits.width > 0 && limits.height > 0, "{limits:?}");
+        } else if cfg!(all(feature = "macos", target_os = "macos")) {
+            assert!(limits.time_ms > 0, "{limits:?}");
         } else {
             assert_eq!(limits, DoubleClickLimits::CHROMIUM_LINUX);
         }

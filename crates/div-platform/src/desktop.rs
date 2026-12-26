@@ -1,4 +1,9 @@
-use crate::damage::{clip, copy_frame_rects, DamageHistory, DamageRect};
+#[cfg(any(test, not(target_os = "macos")))]
+use crate::damage::copy_frame_rects;
+#[cfg(not(target_os = "macos"))]
+use crate::damage::{clip, DamageHistory, DamageRect};
+#[cfg(target_os = "macos")]
+use crate::macos::layer::LayerPresenter;
 use crate::window_recovery::{self, FrameFit, PresentationFailures};
 use crate::{
     BackendPreference, BackendStatus, Clipboard, ClipboardBackend, CursorIcon, KeyPhase, LoopWaker,
@@ -7,17 +12,28 @@ use crate::{
     WindowOptions, WindowStatus,
 };
 use accesskit_winit::{Adapter as AccessibilityAdapter, WindowEvent as AccessibilityEvent};
+#[cfg(not(target_os = "macos"))]
 use glutin::config::{ConfigTemplateBuilder, GlConfig};
+#[cfg(not(target_os = "macos"))]
 use glutin::context::{ContextApi, ContextAttributesBuilder, GlContext, PossiblyCurrentContext};
+#[cfg(not(target_os = "macos"))]
 use glutin::display::{GetGlDisplay, GlDisplay};
+#[cfg(not(target_os = "macos"))]
 use glutin::prelude::{GlSurface, NotCurrentGlContext, PossiblyCurrentGlContext};
+#[cfg(not(target_os = "macos"))]
 use glutin::surface::{Surface as GlutinSurface, SwapInterval, WindowSurface};
+#[cfg(not(target_os = "macos"))]
 use glutin_winit::{DisplayBuilder, GlWindow};
+use raw_window_handle::HasWindowHandle;
+#[cfg(not(target_os = "macos"))]
+use raw_window_handle::RawWindowHandle;
 #[cfg(target_os = "linux")]
 use raw_window_handle::{HasDisplayHandle, RawDisplayHandle};
-use raw_window_handle::{HasWindowHandle, RawWindowHandle};
+#[cfg(not(target_os = "macos"))]
 use softbuffer::{Context as SoftContext, Surface as SoftSurface};
+#[cfg(not(target_os = "macos"))]
 use std::ffi::CString;
+#[cfg(not(target_os = "macos"))]
 use std::num::NonZeroU32;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -49,6 +65,9 @@ enum UserEvent {
         window: crate::WindowId,
         item: u32,
     },
+    /// Quit was chosen in the app's own menu.
+    #[cfg(target_os = "macos")]
+    Quit,
     /// The operating system's settings changed: re-read the
     /// [`crate::SystemPreferences`].
     #[cfg_attr(not(all(feature = "windows", target_os = "windows")), allow(dead_code))]
@@ -72,9 +91,14 @@ enum NativeClipboard {
     X11(Box<x11_clipboard::Clipboard>),
     #[cfg(target_os = "windows")]
     Windows(crate::windows_clipboard::WindowsClipboard),
+    #[cfg(target_os = "macos")]
+    Mac(crate::macos::clipboard::MacClipboard),
 }
 
 enum Presenter {
+    #[cfg(target_os = "macos")]
+    Layer(LayerPresenter),
+    #[cfg(not(target_os = "macos"))]
     Software {
         _context: SoftContext<OwnedDisplayHandle>,
         surface: SoftSurface<OwnedDisplayHandle, Arc<Window>>,
@@ -82,9 +106,11 @@ enum Presenter {
         /// The window system keeps the window's pixels outside the damage.
         present_damage: bool,
     },
+    #[cfg(not(target_os = "macos"))]
     OpenGl(OpenGlPresenter),
 }
 
+#[cfg(not(target_os = "macos"))]
 struct OpenGlPresenter {
     surface: GlutinSurface<WindowSurface>,
     context: PossiblyCurrentContext,
@@ -97,6 +123,7 @@ struct OpenGlPresenter {
     _window: Arc<Window>,
 }
 
+#[cfg(not(target_os = "macos"))]
 impl Drop for OpenGlPresenter {
     fn drop(&mut self) {
         // Another window's context may be current; these names belong to
@@ -116,6 +143,7 @@ impl Drop for OpenGlPresenter {
 }
 
 /// The GL entry points the OpenGL presenter calls that failed to load.
+#[cfg(not(target_os = "macos"))]
 fn missing_gl_functions() -> Vec<&'static str> {
     macro_rules! missing {
         ($($name:ident),* $(,)?) => {{
@@ -166,6 +194,7 @@ fn missing_gl_functions() -> Vec<&'static str> {
     )
 }
 
+#[cfg(not(target_os = "macos"))]
 impl OpenGlPresenter {
     fn new(
         event_loop: &ActiveEventLoop,
@@ -348,6 +377,7 @@ impl OpenGlPresenter {
     }
 }
 
+#[cfg(not(target_os = "macos"))]
 fn initialize_gl_objects(gles: bool) -> Result<(u32, u32, u32, u32), PlatformError> {
     let vertex_source = if gles {
         "#version 300 es\nlayout(location=0) in vec2 position; layout(location=1) in vec2 uv; out vec2 texture_uv; void main(){ texture_uv=uv; gl_Position=vec4(position,0.0,1.0); }"
@@ -426,6 +456,7 @@ fn initialize_gl_objects(gles: bool) -> Result<(u32, u32, u32, u32), PlatformErr
     }
 }
 
+#[cfg(not(target_os = "macos"))]
 fn compile_shader(kind: u32, source: &str) -> Result<u32, PlatformError> {
     let source = CString::new(source).expect("shader source has no nul");
     // SAFETY: the context is current, `source` is NUL terminated, and GL owns
@@ -485,6 +516,7 @@ unsafe fn program_log(program: u32) -> String {
         .to_owned()
 }
 
+#[cfg(not(target_os = "macos"))]
 fn check_program(program: u32) -> Result<(), PlatformError> {
     let mut success = 0;
     // SAFETY: `program` was returned by the current GL context.
@@ -519,6 +551,16 @@ fn validate_frame(frame: &SoftwareFrame) -> Result<(), PlatformError> {
     }
 }
 
+/// macOS shows software frames through Core Animation.
+#[cfg(target_os = "macos")]
+fn software_presenter(
+    _display: &OwnedDisplayHandle,
+    window: Arc<Window>,
+) -> Result<Presenter, PlatformError> {
+    LayerPresenter::new(window).map(Presenter::Layer)
+}
+
+#[cfg(not(target_os = "macos"))]
 fn software_presenter(
     display: &OwnedDisplayHandle,
     window: Arc<Window>,
@@ -565,6 +607,13 @@ fn initialize_presenter(
         None => attributes,
     };
     let attributes = crate::native_window_icon::attributes(event_loop, options, attributes);
+    #[cfg(target_os = "macos")]
+    if options.backend == BackendPreference::OpenGl {
+        return Err(PlatformError::Initialization(
+            "Div has no OpenGL windows on macOS".into(),
+        ));
+    }
+    #[cfg(not(target_os = "macos"))]
     if options.backend != BackendPreference::Software {
         match OpenGlPresenter::new(event_loop, attributes.clone()) {
             Ok((window, presenter)) => {
@@ -628,6 +677,11 @@ impl NativeClipboard {
         Ok(Self::Windows(crate::windows_clipboard::WindowsClipboard))
     }
 
+    #[cfg(target_os = "macos")]
+    fn new(_display: &OwnedDisplayHandle) -> Result<Self, PlatformError> {
+        Ok(Self::Mac(crate::macos::clipboard::MacClipboard::general()))
+    }
+
     #[cfg(target_os = "linux")]
     fn new(display: &OwnedDisplayHandle) -> Result<Self, PlatformError> {
         let handle = display
@@ -648,6 +702,8 @@ impl NativeClipboard {
         match self {
             #[cfg(target_os = "windows")]
             Self::Windows(clipboard) => clipboard.load().map_err(PlatformError::Application),
+            #[cfg(target_os = "macos")]
+            Self::Mac(clipboard) => clipboard.load().map_err(PlatformError::Application),
             #[cfg(target_os = "linux")]
             Self::X11(clipboard) => {
                 let atoms = &clipboard.getter.atoms;
@@ -671,6 +727,8 @@ impl NativeClipboard {
         match self {
             #[cfg(target_os = "windows")]
             Self::Windows(clipboard) => clipboard.store(text),
+            #[cfg(target_os = "macos")]
+            Self::Mac(clipboard) => clipboard.store(&text),
             #[cfg(target_os = "linux")]
             Self::X11(clipboard) => {
                 let atoms = &clipboard.setter.atoms;
@@ -773,6 +831,10 @@ struct WindowState {
     /// The native menu bar, kept alive while it is attached.
     #[cfg(all(feature = "menu", target_os = "windows"))]
     menu: Option<muda::Menu>,
+    /// What the menu bar shows behind the app's own menu while this window
+    /// has the focus.
+    #[cfg(target_os = "macos")]
+    menu: Vec<crate::MenuEntry>,
 }
 
 impl WindowState {
@@ -827,6 +889,8 @@ impl WindowState {
                 drawn_round: 0,
                 #[cfg(all(feature = "menu", target_os = "windows"))]
                 menu: None,
+                #[cfg(target_os = "macos")]
+                menu: Vec::new(),
             },
             status,
         ))
@@ -1037,7 +1101,11 @@ impl WindowState {
                     .to_logical(self.scale_factor)
             })
         }
-        #[cfg(not(all(feature = "windows", target_os = "windows")))]
+        #[cfg(target_os = "macos")]
+        {
+            crate::macos::cursor_position(&self.window)
+        }
+        #[cfg(target_os = "linux")]
         {
             None
         }
@@ -1177,7 +1245,13 @@ impl WindowState {
             frame.damage = None;
         }
         let result = match self.presenter.as_mut() {
+            #[cfg(target_os = "macos")]
+            Some(Presenter::Layer(presenter)) => {
+                validate_frame(&frame).and_then(|()| presenter.present(frame, self.scale_factor))
+            }
+            #[cfg(not(target_os = "macos"))]
             Some(Presenter::OpenGl(presenter)) => presenter.present(&frame, physical),
+            #[cfg(not(target_os = "macos"))]
             Some(Presenter::Software {
                 surface,
                 history,
@@ -1204,6 +1278,10 @@ impl WindowState {
         };
         if let Err(error) = result {
             self.discarded_frame = true;
+            // macOS has no other backend to fall back to.
+            #[cfg(target_os = "macos")]
+            let _ = display;
+            #[cfg(not(target_os = "macos"))]
             if self.options.backend == BackendPreference::Auto
                 && matches!(self.presenter, Some(Presenter::OpenGl(_)))
             {
@@ -1481,6 +1559,8 @@ struct Runtime<C: WindowController> {
     wake_pending: Arc<AtomicBool>,
     /// The operating system's preferences, as last reported to the windows.
     preferences: crate::SystemPreferences,
+    #[cfg(target_os = "macos")]
+    menu_bar: crate::macos::menu::MenuBar,
 }
 
 /// A round ends early if a window has not drawn by then, so one window that
@@ -1609,15 +1689,63 @@ impl<C: WindowController> Runtime<C> {
                     self.check(event_loop, result);
                 }
             }
-            #[cfg(not(all(feature = "menu", target_os = "windows")))]
+            #[cfg(all(feature = "menu", target_os = "macos"))]
+            WindowCommand::SetMenu(id, entries) => {
+                if let Some(index) = self.index_of_id(id) {
+                    self.windows[index].menu = entries;
+                    if self.windows[index].window.has_focus() {
+                        self.show_menu_bar(event_loop, Some(index));
+                    }
+                }
+            }
+            #[cfg(not(all(feature = "menu", any(target_os = "macos", target_os = "windows"))))]
             WindowCommand::SetMenu(..) => {}
         }
+    }
+
+    /// Show the menus of the window `index` behind the app's own menu, or
+    /// the app's alone.
+    #[cfg(target_os = "macos")]
+    fn show_menu_bar(&mut self, event_loop: &ActiveEventLoop, index: Option<usize>) {
+        let (window, entries) = match index {
+            Some(index) => (self.windows[index].id, self.windows[index].menu.as_slice()),
+            None => (crate::WindowId(0), Default::default()),
+        };
+        let result = self.menu_bar.show(window, entries);
+        self.check(event_loop, result);
+    }
+
+    /// Ask every window to close, as its close button does, and end the app
+    /// unless one of them stays.
+    #[cfg(target_os = "macos")]
+    fn quit(&mut self, event_loop: &ActiveEventLoop) {
+        let ids: Vec<_> = self.windows.iter().map(|state| state.id).collect();
+        for id in ids {
+            let Some(index) = self.index_of_id(id) else {
+                continue;
+            };
+            let _ = self.windows[index].send(PlatformEvent::CloseRequested);
+            match self.controller.close_requested(id) {
+                Ok(true) => self.close(event_loop, index),
+                Ok(false) => return,
+                Err(error) => {
+                    self.windows[index]
+                        .application
+                        .report_application_error("a window close request", &error);
+                    return;
+                }
+            }
+        }
+        self.exit(event_loop);
     }
 
     /// Destroy a window, then tell the controller.
     fn close(&mut self, event_loop: &ActiveEventLoop, index: usize) {
         let id = self.windows[index].id;
         drop(self.windows.remove(index));
+        // The next window to get the focus brings its own menus.
+        #[cfg(target_os = "macos")]
+        self.show_menu_bar(event_loop, None);
         let result = self
             .controller
             .window_closed(id)
@@ -1676,6 +1804,8 @@ impl<C: WindowController> ApplicationHandler<UserEvent> for Runtime<C> {
             return;
         }
         self.resumed = true;
+        #[cfg(target_os = "macos")]
+        self.show_menu_bar(event_loop, None);
         self.apply_commands(event_loop);
         self.exit_if_requested(event_loop);
     }
@@ -1712,6 +1842,12 @@ impl<C: WindowController> ApplicationHandler<UserEvent> for Runtime<C> {
                     app.menu_selected(item)
                 });
                 state.request_redraw();
+                self.apply_commands(event_loop);
+                self.exit_if_requested(event_loop);
+            }
+            #[cfg(target_os = "macos")]
+            UserEvent::Quit => {
+                self.quit(event_loop);
                 self.apply_commands(event_loop);
                 self.exit_if_requested(event_loop);
             }
@@ -1774,6 +1910,21 @@ impl<C: WindowController> ApplicationHandler<UserEvent> for Runtime<C> {
         {
             let state = &mut self.windows[index];
             state.accessibility.process_event(&state.window, &event);
+        }
+        #[cfg(target_os = "macos")]
+        match event {
+            // The menu bar is the focused window's.
+            WindowEvent::Focused(true) => self.show_menu_bar(event_loop, Some(index)),
+            // Sent when the user, or the time of day, changes the appearance.
+            WindowEvent::ThemeChanged(theme) => {
+                let preferences = crate::SystemPreferences {
+                    dark: theme == winit::window::Theme::Dark,
+                    ..crate::SystemPreferences::system()
+                };
+                self.user_event(event_loop, UserEvent::PreferencesRead(preferences));
+                return;
+            }
+            _ => {}
         }
         match event {
             WindowEvent::CloseRequested => {
@@ -1906,7 +2057,11 @@ pub fn run<A: PlatformApplication>(
 pub fn run_windows<C: WindowController>(mut controller: C) -> Result<(), PlatformError> {
     #[cfg(target_os = "linux")]
     require_x11_display()?;
-    let event_loop = EventLoop::<UserEvent>::with_user_event()
+    let mut builder = EventLoop::<UserEvent>::with_user_event();
+    // Its Quit would end the process without asking the windows.
+    #[cfg(target_os = "macos")]
+    winit::platform::macos::EventLoopBuilderExtMacOS::with_default_menu(&mut builder, false);
+    let event_loop = builder
         .build()
         .map_err(|error| PlatformError::Initialization(error.to_string()))?;
     event_loop.set_control_flow(ControlFlow::Wait);
@@ -1934,6 +2089,27 @@ pub fn run_windows<C: WindowController>(mut controller: C) -> Result<(), Platfor
     controller.clipboard(Clipboard::new(weak));
     #[cfg(all(feature = "menu", target_os = "windows"))]
     native_menu::route_events_to(proxy.clone());
+    #[cfg(target_os = "macos")]
+    crate::macos::menu::route_choices_to({
+        let proxy = std::sync::Mutex::new(proxy.clone());
+        move |choice| {
+            use crate::macos::menu::Choice;
+            let event = match choice {
+                Choice::Item { window, item } => UserEvent::Menu { window, item },
+                Choice::Quit => UserEvent::Quit,
+            };
+            if let Ok(proxy) = proxy.lock() {
+                let _ = proxy.send_event(event);
+            }
+        }
+    });
+    #[cfg(target_os = "macos")]
+    let _accessibility_settings = crate::macos::preferences::Watch::start({
+        let proxy = proxy.clone();
+        move || {
+            let _ = proxy.send_event(UserEvent::SettingsChanged);
+        }
+    });
     // The XDG desktop portal's changes, read on a thread of their own. Its
     // first report covers any change since the app read the preferences.
     #[cfg(all(feature = "linux", target_os = "linux"))]
@@ -1958,6 +2134,8 @@ pub fn run_windows<C: WindowController>(mut controller: C) -> Result<(), Platfor
         frame_round_started: Instant::now(),
         wake_pending,
         preferences: crate::SystemPreferences::system(),
+        #[cfg(target_os = "macos")]
+        menu_bar: Default::default(),
     };
     event_loop
         .run_app(&mut runtime)
@@ -2143,6 +2321,7 @@ fn winit_cursor(cursor: CursorIcon) -> WinitCursorIcon {
 
 /// Copies `frame` into `buffer`, the software presenter's buffer for a
 /// `physical`-sized window, and presents it, whole or only its damage.
+#[cfg(not(target_os = "macos"))]
 fn present_software(
     mut buffer: softbuffer::Buffer<'_, OwnedDisplayHandle, Arc<Window>>,
     physical: PhysicalSize<u32>,
@@ -2168,6 +2347,7 @@ fn present_software(
 }
 
 /// `damage` as softbuffer rects, limited to the frame.
+#[cfg(not(target_os = "macos"))]
 fn softbuffer_rects(damage: &[DamageRect], width: u32, height: u32) -> Vec<softbuffer::Rect> {
     clip(damage, width, height)
         .into_iter()
@@ -2180,7 +2360,7 @@ fn softbuffer_rects(damage: &[DamageRect], width: u32, height: u32) -> Vec<softb
         .collect()
 }
 
-#[cfg(test)]
+#[cfg(all(test, not(target_os = "macos")))]
 fn empty_tree_update() -> accesskit::TreeUpdate {
     accesskit::TreeUpdate {
         nodes: Vec::new(),
@@ -2190,7 +2370,8 @@ fn empty_tree_update() -> accesskit::TreeUpdate {
     }
 }
 
-#[cfg(test)]
+// These run a real event loop on the test's own thread, which AppKit forbids.
+#[cfg(all(test, not(target_os = "macos")))]
 #[path = "present_tests.rs"]
 mod present_tests;
 
