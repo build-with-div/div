@@ -1754,22 +1754,19 @@ mod tests {
         }
     }
 
-    /// CSS Text 3 and 4, Appendix G: every small kana of the table and its full-size kana.
+    /// Small kana become their full-size letters, by the names in `UnicodeData.txt` (`... SMALL X` becomes `... X`),
+    /// as CSS Text 3 and 4, Appendix G defines; full-size kana and other letters stay as they are.
+    /// The full table is checked by `tools/unicode/gen_transform_tables.py --check`.
+    /// Chrome 147 does not support `full-size-kana`, so no Chrome capture covers it.
     #[test]
-    fn full_size_kana_follows_appendix_g() {
+    fn small_kana_become_their_full_size_letters() {
         let cases = [
-            ("ぁぃぅぇぉゕゖっゃゅょゎ", "あいうえおかけつやゆよわ"),
-            ("ァィゥェォヵヶッャュョヮ", "アイウエオカケツヤユヨワ"),
-            (
-                "ㇰㇱㇲㇳㇴㇵㇶㇷㇸㇹㇺㇻㇼㇽㇾㇿ",
-                "クシストヌハヒフヘホムラリルレロ",
-            ),
-            ("ｧｨｩｪｫｬｭｮｯ", "ｱｲｳｴｵﾔﾕﾖﾂ"),
-            (
-                "\u{1B132}\u{1B150}\u{1B151}\u{1B152}\u{1B155}\u{1B164}\u{1B165}\u{1B166}\u{1B167}",
-                "こゐゑをコヰヱヲン",
-            ),
-            ("あアつツ abc ｱ", "あアつツ abc ｱ"),
+            ("ぁ", "あ"),
+            ("ヶ", "ケ"),
+            ("ㇰ", "ク"),
+            ("ｧ", "ｱ"),
+            ("あ", "あ"),
+            ("A", "A"),
         ];
         for (input, expected) in cases {
             assert_eq!(
