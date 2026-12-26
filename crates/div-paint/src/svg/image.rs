@@ -10,9 +10,7 @@ use div_svg::length::{Axis, Unit};
 use div_svg::transform::Matrix;
 use div_svg::viewport::view_box_transform;
 use div_svg::Rect;
-use skia_safe::{
-    ClipOp, Color, FilterMode, Paint, PictureRecorder, Rect as SkRect, TileMode,
-};
+use skia_safe::{ClipOp, Color, FilterMode, Paint, PictureRecorder, Rect as SkRect, TileMode};
 
 use super::sheet::{style_tree, Sheet};
 use super::style::{color4f, Props, Source, Viewport};
