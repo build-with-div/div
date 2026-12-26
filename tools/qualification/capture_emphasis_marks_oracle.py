@@ -31,7 +31,9 @@ and `chromium-linux-capture-2.json` beside the fixture, with the same cells
 and colours. Set 1 holds more lone nonspacing marks, the punctuation the
 specifications list as symbols with their compatibility forms, and sequences
 of a base with marks; set 2 holds clusters of spacing and enclosing marks,
-keycaps, Thai, Hangul jamo, a skin-tone modifier and a flag. For each cell
+keycaps, Thai, Hangul jamo, a skin-tone modifier and a flag; `--set capture-3`
+holds lone Hangul vowel and final jamo, Thai sara am and a regional
+indicator, and those jamo after other characters. For each cell
 they also record the groups of pure blue pixels that touch (8-connected),
 with each group's horizontal extent in the cell: one group is one mark.
 """
@@ -189,6 +191,8 @@ CAPTURE_SETS = {
     "capture-1": [("Mn", [c]) for c in CAPTURE_1_MN] + [("Po", [c]) for c in CAPTURE_1_PO]
     + [("sequence", cps) for cps in CAPTURE_1_SEQUENCES],
     "capture-2": [("sequence", cps) for cps in CAPTURE_2_SEQUENCES],
+    "capture-3": [("Lo", [0x1161]), ("Lo", [0x11A8]), ("Lo", [0xE33]), ("So", [0x1F1F5]),
+                  ("sequence", [0x61, 0x1161]), ("sequence", [0xAC00, 0x11A8])],
 }
 
 GROUPS = """(async () => {
@@ -288,7 +292,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--chrome", type=Path, required=True)
     parser.add_argument("--output", type=Path)
-    parser.add_argument("--set", choices=("v1", "capture-1", "capture-2"), default="v1")
+    parser.add_argument("--set", choices=("v1", "capture-1", "capture-2", "capture-3"), default="v1")
     args = parser.parse_args()
     if args.set != "v1":
         output = args.output or FIXTURE.with_name(f"chromium-linux-{args.set}.json")
