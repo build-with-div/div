@@ -1,6 +1,7 @@
 //! Lists and conditions: `For` keeps one row per key, `Show` swaps views.
 
 use div::prelude::*;
+#[cfg(test)]
 use div::testing::TestApp;
 
 #[derive(Clone)]

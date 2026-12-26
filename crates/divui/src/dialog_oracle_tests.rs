@@ -499,7 +499,7 @@ fn invalid_state_errors_carry_divui_text_only() {
     );
     assert_eq!(
         format!("{error:?}"),
-        "InvalidState(\"show_modal() cannot open a dialog that is already open non-modally\")"
+        "InvalidState: show_modal() cannot open a dialog that is already open non-modally"
     );
     assert!(std::error::Error::source(&error).is_none());
     dialog.close(None).unwrap();

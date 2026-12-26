@@ -13,15 +13,18 @@ use syn::{braced, Expr, Ident, LitStr, Token};
 use crate::view_attribute::{
     element_statements, parse_directive, parse_event, parse_name, ElementStatements, ListenerFlags,
 };
+use crate::view_mistakes as mistakes;
 
 pub(crate) fn unknown_property(prop: &str) -> String {
-    format!("unknown Div style property `{prop}`")
+    div_style::advice::unknown_property(prop)
 }
 
 /// The longhands a static `style:prop="value"` sets, read as `style!` reads
 /// `prop: value`.
 pub(crate) fn static_style(prop: &str, value: &str) -> Result<div_style::Longhands, String> {
-    div_style::expand_declaration(prop, value).ok_or_else(|| unknown_property(prop))?
+    div_style::expand_declaration(prop, value)
+        .ok_or_else(|| unknown_property(prop))?
+        .map_err(|message| div_style::advice::invalid_value(prop, value, &message))
 }
 
 /// An expression that builds `value` under `::div::typed_style`.
@@ -287,14 +290,16 @@ impl Parse for ViewBody {
     fn parse(input: ParseStream) -> syn::Result<Self> {
         let mut nodes = Vec::new();
         while !input.is_empty() {
-            nodes.push(parse_node(input)?);
+            nodes.push(parse_node(input, None)?);
         }
         Ok(ViewBody { nodes })
     }
 }
 
 /// Parse a single view node: element, text literal, or dynamic expression.
-fn parse_node(input: ParseStream) -> syn::Result<ViewNode> {
+/// `cut_value` is the attribute whose value, written without braces, a `>`
+/// ended just before.
+fn parse_node(input: ParseStream, cut_value: Option<&str>) -> syn::Result<ViewNode> {
     if input.peek(Token![<]) {
         parse_element(input)
     } else if input.peek(LitStr) {
@@ -303,19 +308,26 @@ fn parse_node(input: ParseStream) -> syn::Result<ViewNode> {
     } else if input.peek(syn::token::Brace) {
         let content;
         let brace = braced!(content in input);
-        let expr: Expr = content.parse()?;
-        Ok(ViewNode::Dynamic {
-            expr,
-            span: brace.span.join(),
-        })
+        let span = brace.span.join();
+        let tokens: TokenStream = content.parse()?;
+        let expr: Expr = syn::parse2(tokens.clone())
+            .map_err(|error| mistakes::not_an_expression(&tokens, span, error))?;
+        if let Some(error) = mistakes::shows_nothing(&expr, span) {
+            return Err(error);
+        }
+        Ok(ViewNode::Dynamic { expr, span })
     } else {
-        Err(input.error("expected `<`, a string literal, or `{expression}`"))
+        Err(mistakes::not_a_node(input, cut_value))
     }
 }
 
 /// Parse an element: `<tag attrs...>children</tag>` or `<tag attrs... />`.
 fn parse_element(input: ParseStream) -> syn::Result<ViewNode> {
     let _lt: Token![<] = input.parse()?;
+
+    if !input.peek(Ident::peek_any) {
+        return Err(mistakes::not_a_tag(input));
+    }
 
     // Tag name (use parse_any to support keywords like `type` used as custom tags)
     let tag: Ident = input.call(Ident::parse_any)?;
@@ -324,6 +336,7 @@ fn parse_element(input: ParseStream) -> syn::Result<ViewNode> {
 
     // Attributes
     let mut attrs = Vec::new();
+    let mut last_attribute = None;
     loop {
         if input.peek(Token![>]) {
             break;
@@ -332,8 +345,15 @@ fn parse_element(input: ParseStream) -> syn::Result<ViewNode> {
             break;
         }
         if input.is_empty() {
-            return Err(syn::Error::new(tag.span(), "unclosed element tag"));
+            return Err(syn::Error::new(
+                tag.span(),
+                format!("the tag `<{tag}` is never closed; end it with `>` or `/>`"),
+            ));
         }
+        if !input.peek(Ident::peek_any) {
+            return Err(mistakes::not_an_attribute(input, &tag, attrs.is_empty()));
+        }
+        last_attribute = Some(input.fork());
         attrs.push(parse_attr(input)?);
     }
 
@@ -353,32 +373,28 @@ fn parse_element(input: ParseStream) -> syn::Result<ViewNode> {
     input.parse::<Token![>]>()?;
 
     // Parse children until `</tag>`
+    let cut_value = last_attribute.and_then(|attribute| unbraced_name(&attribute));
     let mut children = Vec::new();
     loop {
         if input.peek(Token![<]) && input.peek2(Token![/]) {
             break;
         }
         if input.is_empty() {
-            return Err(syn::Error::new(
-                tag.span(),
-                format!("unclosed element `<{}>` — expected `</{}>`", tag, tag),
-            ));
+            return Err(mistakes::unclosed(&tag));
         }
-        children.push(parse_node(input)?);
+        let cut_value = cut_value.as_deref().filter(|_| children.is_empty());
+        children.push(parse_node(input, cut_value)?);
     }
 
     // Closing tag `</tag>`
     input.parse::<Token![<]>()?;
     input.parse::<Token![/]>()?;
+    if !input.peek(Ident::peek_any) {
+        return Err(mistakes::unclosed(&tag));
+    }
     let close_tag: Ident = input.call(Ident::parse_any)?;
     if close_tag != tag {
-        return Err(syn::Error::new(
-            close_tag.span(),
-            format!(
-                "mismatched closing tag: expected `</{}>`, found `</{}>`",
-                tag, close_tag
-            ),
-        ));
+        return Err(mistakes::mismatched(&tag, &close_tag));
     }
     input.parse::<Token![>]>()?;
 
@@ -388,6 +404,18 @@ fn parse_element(input: ParseStream) -> syn::Result<ViewNode> {
         children,
         is_component,
     })
+}
+
+/// The name of the attribute that starts at `input`, if its value is neither
+/// in braces nor a string.
+fn unbraced_name(input: ParseStream) -> Option<String> {
+    let mut name = String::new();
+    while !input.is_empty() && !input.peek(Token![=]) {
+        name.push_str(&input.parse::<TokenTree>().ok()?.to_string());
+    }
+    input.parse::<Token![=]>().ok()?;
+    let marked = input.peek(LitStr) || input.peek(syn::token::Brace);
+    (!marked).then_some(name)
 }
 
 /// Parse a single attribute.
@@ -414,6 +442,9 @@ fn parse_attr(input: ParseStream) -> syn::Result<Attr> {
     if first_str == "style" && input.peek(Token![:]) {
         input.parse::<Token![:]>()?;
         let prop_str = parse_name(input)?;
+        if !input.peek(Token![=]) {
+            return Err(mistakes::no_equals(input, "style", &prop_str));
+        }
         input.parse::<Token![=]>()?;
 
         if input.peek(LitStr) {
@@ -485,7 +516,6 @@ pub(crate) fn parse_attr_value_expr(input: ParseStream) -> syn::Result<Expr> {
 
     // Collect tokens until boundary
     let mut tokens = TokenStream::new();
-    let start_span = input.span();
     let mut last_joint = false;
 
     while !input.is_empty() {
@@ -518,10 +548,10 @@ pub(crate) fn parse_attr_value_expr(input: ParseStream) -> syn::Result<Expr> {
     }
 
     if tokens.is_empty() {
-        return Err(syn::Error::new(start_span, "expected attribute value"));
+        return Err(mistakes::no_value(input));
     }
 
-    syn::parse2(tokens)
+    syn::parse2(tokens.clone()).map_err(|error| mistakes::cut_expression(&tokens, &error))
 }
 
 /// Check whether the next tokens look like the start of a new attribute
@@ -562,7 +592,11 @@ fn is_attr_boundary(input: ParseStream) -> bool {
 pub(crate) fn view_macro(input: TokenStream) -> TokenStream {
     match syn::parse2::<ViewBody>(input) {
         Ok(body) => generate(&body),
-        Err(err) => err.to_compile_error(),
+        Err(err) => {
+            // An expression takes one macro call; several errors need a block.
+            let errors = err.to_compile_error();
+            quote! {{ #errors ::div::ViewNode::Empty }}
+        }
     }
 }
 
@@ -616,8 +650,12 @@ fn gen_html_element(
     children: &[ViewNode],
     context: Context,
 ) -> TokenStream {
+    let errors = mistakes::check_element(tag, attrs, context);
+    // The attributes of a wrong element would only add errors of their own.
+    let attrs = if errors.is_empty() { attrs } else { &[] };
     let (create, context) = context.create(&tag.to_string(), tag.span());
     let span = tag.span();
+    let failed = format!("`view!` cannot create `<{tag}>`");
 
     let ElementStatements { before, after } = element_statements(attrs);
     let child_stmts: Vec<_> = children
@@ -626,9 +664,10 @@ fn gen_html_element(
         .collect();
 
     quote_spanned! {span=> {
+        #errors
         let __doc = ::div::current_document();
         #[allow(unused_variables)]
-        let __el = #create.expect("failed to create element");
+        let __el = #create.expect(#failed);
         #before
         #(#child_stmts)*
         #after
@@ -730,8 +769,12 @@ fn gen_child_html_element(
     children: &[ViewNode],
     context: Context,
 ) -> TokenStream {
+    let errors = mistakes::check_element(tag, attrs, context);
+    // The attributes of a wrong element would only add errors of their own.
+    let attrs = if errors.is_empty() { attrs } else { &[] };
     let (create, context) = context.create(&tag.to_string(), tag.span());
     let span = tag.span();
+    let failed = format!("`view!` cannot create `<{tag}>`");
 
     let ElementStatements { before, after } = element_statements(attrs);
     let child_stmts: Vec<_> = children
@@ -741,10 +784,11 @@ fn gen_child_html_element(
 
     // Inner block defines its own `__el`; outer block appends to parent `__el`.
     quote_spanned! {span=> {
+        #errors
         let __child = {
             let __doc = ::div::current_document();
             #[allow(unused_variables)]
-        let __el = #create.expect("failed to create element");
+        let __el = #create.expect(#failed);
         #before
             #(#child_stmts)*
             #after
@@ -808,6 +852,8 @@ fn gen_component_call_expr(
     let mut errors = TokenStream::new();
     let mut listeners = Vec::new();
     let mut given: Vec<&str> = Vec::new();
+    // Without these, a wrong prop is only a missing method of a hidden type.
+    let mut checks = Vec::new();
     for attr in attrs {
         let (Attr::Dynamic { name, span, .. } | Attr::Static { name, span, .. }) = attr else {
             continue;
@@ -815,9 +861,26 @@ fn gen_component_call_expr(
         if given.contains(&name.as_str()) {
             let message = format!("the prop `{name}` is given twice on `<{tag_str}>`");
             errors.extend(syn::Error::new(*span, message).to_compile_error());
+        } else if name.contains('-') {
+            let message = format!(
+                "`{name}` cannot be a prop of `<{tag_str}>`, as props have Rust names; give the \
+                 component a prop `{}`, or set the attribute on the element it renders",
+                name.replace('-', "_")
+            );
+            errors.extend(syn::Error::new(*span, message).to_compile_error());
         } else {
             given.push(name);
+            let message = format!("the component `<{tag_str}>` has no prop `{name}`");
+            checks.push(quote_spanned! {*span=>
+                const _: () = ::core::assert!(
+                    ::div::__props::has(#props_type::__PROPS, #name),
+                    #message
+                );
+            });
         }
+    }
+    if !errors.is_empty() {
+        return quote! {{ #errors ::div::ViewNode::Empty }};
     }
     let setters: Vec<_> = attrs
         .iter()
@@ -867,14 +930,16 @@ fn gen_component_call_expr(
             }
             Attr::StyleStatic { prop, span, .. } | Attr::StyleDynamic { prop, span, .. } => {
                 let message = format!(
-                    "`style:{prop}` does not apply to the component `<{tag_str}>`;                      style the element it renders, or give it a prop"
+                    "`style:{prop}` does not apply to the component `<{tag_str}>`; style the element \
+                     it renders, or give it a prop"
                 );
                 errors.extend(syn::Error::new(*span, message).to_compile_error());
                 None
             }
             Attr::Bool { name, span } => {
                 let message = format!(
-                    "the component prop `{name}` on `<{tag_str}>` needs a value,                      for example `{name}=true`"
+                    "the component prop `{name}` on `<{tag_str}>` needs a value, for example \
+                     `{name}=true`"
                 );
                 errors.extend(syn::Error::new(*span, message).to_compile_error());
                 None
@@ -907,6 +972,7 @@ fn gen_component_call_expr(
     // The props are built in the caller's scope; the component body runs in
     // a scope of its own (`__component`), so what it provides is its own.
     let call = quote! {{
+        #(#checks)*
         let __props = #props_type::__builder() #(#setters)* #children_setter .__build();
         ::div::__component(move || #tag(__props))
     }};

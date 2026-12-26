@@ -1,6 +1,7 @@
 //! `div dev`: build and run the app, then rebuild and restart it when its
 //! sources change. A failed build leaves the running app alone.
 
+use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::thread;
@@ -16,6 +17,8 @@ use crate::Result;
 const DEV_ENV: &str = "DIV_DEV";
 /// How long an app gets to exit after stdin closes before it is killed.
 const STOP_GRACE: Duration = Duration::from_secs(2);
+/// How many copies of one program may run at a time on Windows.
+const MAX_COPIES: u32 = 32;
 
 pub fn run(options: &DevOptions) -> Result<()> {
     let app = cargo::app(options.manifest_path.as_deref())?;
@@ -35,8 +38,9 @@ pub fn run(options: &DevOptions) -> Result<()> {
         // more build as soon as this one ends.
         let sources = watcher.snapshot();
         let started = Instant::now();
-        match cargo::build(&build) {
-            Ok(cargo::Built { executable, .. }) => {
+        let built = cargo::build(&build).and_then(|built| program(&built.executable));
+        match built {
+            Ok(executable) => {
                 if let Some(child) = running.take() {
                     stop(child);
                 }
@@ -64,6 +68,53 @@ fn watched_paths(directory: &Path, assets: &Path, extra: &[PathBuf]) -> Vec<Path
     paths.push(directory.join(assets));
     paths.extend(extra.iter().map(|path| directory.join(path)));
     paths
+}
+
+/// The file to start for the executable Cargo built.
+///
+/// Windows locks the file of a running program, and Cargo replaces its
+/// executable on every build. So that the app can stay open during a build,
+/// it runs from a copy there. Elsewhere it runs from Cargo's own file.
+fn program(executable: &Path) -> Result<PathBuf> {
+    if cfg!(windows) {
+        copy_beside(executable)
+    } else {
+        Ok(executable.to_path_buf())
+    }
+}
+
+/// Copy `app.exe` to `app.dev-1.exe`, or to the next number when that copy is
+/// running. The copy is in the same folder, where the app finds the DLLs and
+/// files a build script put next to it. A copy that no longer runs is
+/// replaced, so one session leaves at most two.
+fn copy_beside(executable: &Path) -> Result<PathBuf> {
+    let mut number = 1;
+    loop {
+        let copy = executable.with_extension(format!("dev-{number}.exe"));
+        match fs::copy(executable, &copy) {
+            Ok(_) => return Ok(copy),
+            Err(error) if in_use(&error) && number < MAX_COPIES => number += 1,
+            Err(error) => {
+                return Err(format!(
+                    "cannot copy {} to {}: {error}",
+                    executable.display(),
+                    copy.display()
+                ))
+            }
+        }
+    }
+}
+
+/// Whether Windows refused to write a file because a program runs from it or
+/// has it open.
+fn in_use(error: &std::io::Error) -> bool {
+    const ERROR_ACCESS_DENIED: i32 = 5;
+    const ERROR_SHARING_VIOLATION: i32 = 32;
+    const ERROR_USER_MAPPED_FILE: i32 = 1224;
+    matches!(
+        error.raw_os_error(),
+        Some(ERROR_ACCESS_DENIED | ERROR_SHARING_VIOLATION | ERROR_USER_MAPPED_FILE)
+    )
 }
 
 fn start(executable: &Path, directory: &Path, options: &DevOptions) -> Result<Child> {

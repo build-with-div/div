@@ -92,7 +92,10 @@ pub fn __forward_ref(
 ) -> crate::ViewNode {
     match &view {
         crate::ViewNode::Element(element) => reference.set_element(element),
-        _ => panic!("`<{component} ref=..>`: `{component}` does not return a single element"),
+        _ => panic!(
+            "`<{component} ref=..>`: `{component}` does not return a single element; put its \
+             content in one element, or give it a prop for the `NodeRef`"
+        ),
     }
     view
 }

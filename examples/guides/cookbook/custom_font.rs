@@ -1,6 +1,7 @@
 //! Ship a font file with the program and use it by family name.
 
 use div::prelude::*;
+#[cfg(test)]
 use div::testing::TestApp;
 
 /// Ahem, a test font whose glyphs are squares of one em. Use your own file.
