@@ -930,6 +930,32 @@ class ProvenanceTests(unittest.TestCase):
         self.commit()
         self.assertEqual(self.check()[0], 0)  # a deleted file holds nothing
 
+    def test_origins_of_files_that_left_earlier_can_be_recorded_from_a_revision(self):
+        # A file that left the baseline before origins were recorded is outside
+        # the every-run measure until its origin is recorded from a revision at
+        # which it was a class R entry. Only fingerprints are written.
+        entered = self.class_r_file()
+        reordered = "".join(reversed(self.LINES.splitlines(keepends=True)[:4]))
+        new = "".join(f"let fresh_value_{i} = new_calculation({i});\n" for i in range(40))
+        write(self.root, {"crates/plain/src/lib.rs": reordered + new})
+        self.leave_baseline()
+        (self.root / check_provenance.ORIGINS).write_text(check_provenance.ORIGINS_GRAMMAR)
+        self.commit()
+        self.assertEqual(self.check()[0], 0)  # no origin recorded: not measured
+        code, output = self.check("--fingerprint-at", f"{entered}~1", "crates/plain/src/lib.rs")
+        self.assertEqual(code, 1)  # at that revision the file was not a class R entry
+        self.assertIn("not a class R entry of the baseline at", output)
+        code, output = self.check("--fingerprint-at", entered, "crates/plain/src/lib.rs")
+        self.assertEqual(code, 0, output)
+        self.assertIn("1 origins recorded", output)
+        self.assertNotIn("compute_something", (self.root / check_provenance.ORIGINS).read_text())
+        self.assertEqual(len(check_provenance.read_origins(self.root)["crates/plain/src/lib.rs"]), 30)
+        self.commit()
+        self.assertIn("crates/plain/src/lib.rs: has left the baseline but holds 13%", self.check()[1])
+        code, output = self.check("--fingerprint-at", entered, "crates/plain/src/lib.rs")
+        self.assertEqual(code, 1)  # records only grow
+        self.assertIn("already has an origin record", output)
+
     def test_class_r_entries_leave_only_with_a_structured_approval(self):
         base = self.class_r_file()
         baseline, plain = self.root / check_provenance.BASELINE, self.root / check_provenance.BASELINE_TXT

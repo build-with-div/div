@@ -14,7 +14,7 @@ Open:
 
 - `licensing/package-texts.toml` lists the packages whose text waits for a decision, and `licensing/dependencies.toml` has three open rows about something in the programs. Until all are decided only a test package can be made.
 - ICU's row in `licensing/dependencies.toml` has no status, though its note calls the choice of its text open. The packing stops for ICU because of its entry in `licensing/package-texts.toml`.
-- Nothing checks `ships = false` for an npm package, or for a file inside a package that is not about a library in Skia.
+- Nothing checks `ships = false` for an npm package, nor for a file inside a package (`[[licence_file]]`, also when Cargo's graph links the package) or a `[[bundled]]` row that is not about a library in Skia.
 - Tailwind CSS 4.3.5 (M0002): its licence text is packed; its entry still waits for the decision.
 - Comments that name an origin without a copyright line are not found by the tool. Four packages with such comments have an entry, all pending: `skrifa` (FreeType, HarfBuzz), `fastrand` (an answer on Stack Overflow), `libc` (Linux kernel) and `zvariant` (GLib).
 - Closed: `wayland-protocols-plasma` and `wayland-protocols-misc` waited for a decision here. Div no longer depends on them or on any other Wayland package (`2026-12-26-linux-without-plasma.md`), so their entries are gone.

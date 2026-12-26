@@ -951,6 +951,10 @@ def main(argv: list[str] | None = None, root: Path = ROOT) -> int:
     parser.add_argument("--approval", default="", help="the approval recorded with --write-baseline")
     parser.add_argument("--fingerprint", nargs="+", metavar="PATH",
                         help=f"record the origin of these class R files in {ORIGINS} (existing records stay)")
+    parser.add_argument("--fingerprint-at", nargs="+", metavar=("REV", "PATH"),
+                        help=f"record in {ORIGINS} the origin of files that have left the baseline, as they were "
+                             f"at REV, where each must be a class R entry; for files that left before origins "
+                             f"were recorded")
     parser.add_argument("--root", type=Path, help="the checkout to check (default: the one holding this tool)")
     args = parser.parse_args(argv)
     if args.root:
@@ -1000,6 +1004,33 @@ def main(argv: list[str] | None = None, root: Path = ROOT) -> int:
             return 1
         added = record_origins(root, sorted(args.fingerprint))
         print(f"{ORIGINS}: {added} origins recorded, {len(args.fingerprint) - added} already there")
+        return 0
+
+    if args.fingerprint_at:
+        if len(args.fingerprint_at) < 2:
+            print("--fingerprint-at needs a revision and at least one path", file=sys.stderr)
+            return 2
+        revision, paths = args.fingerprint_at[0], args.fingerprint_at[1:]
+        then_raw = show(root, revision, BASELINE)
+        then = load_baseline(then_raw.decode("utf-8")) if then_raw is not None else {}
+        origins = read_origins(root)
+        problems = []
+        for path in paths:
+            if path in origins:
+                problems.append(f"{path}: already has an origin record; records only grow")
+            elif path in baseline:
+                problems.append(f"{path}: still in {BASELINE}; use --fingerprint")
+            elif then.get(path) is None or then[path].klass != "R":
+                problems.append(f"{path}: not a class R entry of the baseline at {revision}")
+            elif show(root, revision, path) is None:
+                problems.append(f"{path}: not at {revision}")
+        if problems:
+            print("\n".join(problems), file=sys.stderr)
+            return 1
+        for path in paths:
+            origins[path] = fingerprint_list(show(root, revision, path))
+        (root / ORIGINS).write_text(render_origins(origins), encoding="utf-8", newline="\n")
+        print(f"{ORIGINS}: {len(paths)} origins recorded from {revision}")
         return 0
 
     if args.shrink_baseline:

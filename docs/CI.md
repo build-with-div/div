@@ -279,14 +279,16 @@ whether it is about something inside the programs:
 
 - `ships = false`: it is not, for example a tool that only builds the site. The
   row is listed and does not stop the packing. A row without the field counts
-  as shipping. So does a row for a crates.io package that Cargo's graph links
-  into the programs, whatever it says.
+  as shipping. So does an `[[exception]]` row for a crates.io package that
+  Cargo's graph links into the programs, also with `ships = false`.
 - `skia_library = "libpng"`: it is about this library in Skia. `pack` looks
-  whether the library is in Skia's build, and that decides. `texts` runs before
-  the build, so there `ships` decides.
+  whether the library is in Skia's build, and that decides, whatever `ships`
+  says. `texts` runs before the build, so there the first rule holds.
 
-For anything else the packer relies on `ships`: nothing checks it for an npm
-package.
+In these rows, unless they have `skia_library`, nothing checks `ships = false`,
+and the packer relies on it: a row for an npm package; a `[[licence_file]]` row,
+which is about a file inside a package, even when Cargo's graph links that
+package into the programs; and a `[[bundled]]` row.
 
 **What the look inside the programs can find.** It searches each program for
 paths such as `index.crates.io-.../NAME-VERSION/`, which the compiler leaves

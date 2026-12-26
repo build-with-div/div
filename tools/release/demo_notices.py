@@ -168,7 +168,8 @@ class OpenRow:
     ships: bool | None = None
     # The name in SKIA_LIBRARIES of the library it is about.
     skia_library: str | None = None
-    # The Cargo package that the row is about, with its version.
+    # The Cargo package of an [[exception]], with its version. A row about a file
+    # inside a package has none: a linked package need not hold the file.
     package: tuple[str, str] | None = None
 
 
