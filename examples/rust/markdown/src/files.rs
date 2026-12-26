@@ -46,9 +46,11 @@ fn is_on_a_server(url: &str) -> bool {
         _ => ("", url),
     };
     let path = percent_decoded(path);
-    let mut start = path.chars().map(|letter| matches!(letter, '/' | '\\'));
+    let mut start = path.chars();
+    // Windows also takes `\??\UNC\host` for `\\host`.
     !(host.is_empty() || percent_decoded(host).eq_ignore_ascii_case("localhost"))
-        || start.next() == Some(true) && start.next() == Some(true)
+        || matches!(start.next(), Some('/' | '\\'))
+            && matches!(start.next(), Some('/' | '\\' | '?'))
 }
 
 /// The file an address without a scheme names, from the text's folder.
@@ -284,6 +286,7 @@ mod tests {
             "%2F%2fsome.host/share/x.png",
             "%5C%5Csome.host%5Cshare%5Cx.png",
             r"\\?\UNC\some.host\share\x.png",
+            "%5C%3F%3F%5CUNC%5Csome.host%5Cshare%5Cx.png",
         ] {
             assert!(is_on_a_server(url), "{url}");
             assert_eq!(beside(Some(text), url), None, "{url}");
@@ -296,6 +299,7 @@ mod tests {
             "file:///%5C%5Csome.host/share/x.png",
             r"file:\\some.host\share\x.png",
             "file:%2F%2Fsome.host/share/x.png",
+            "file:%5C%3F%3F%5CUNC%5Csome.host%5Cshare%5Cx.png",
         ] {
             assert!(is_on_a_server(url), "{url}");
         }
