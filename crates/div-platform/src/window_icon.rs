@@ -41,6 +41,12 @@ impl WindowIcon {
             .find(|(have, _)| f64::from(*have) >= size)
             .unwrap_or_else(|| self.0.last().expect("an icon has a picture"))
     }
+
+    /// Every picture, the smallest first.
+    #[cfg(all(feature = "tray", feature = "linux", target_os = "linux"))]
+    pub(crate) fn pictures(&self) -> &[(u32, Vec<u8>)] {
+        &self.0
+    }
 }
 
 #[cfg(test)]

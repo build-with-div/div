@@ -27,6 +27,7 @@ mod window_icon;
 ))]
 mod window_recovery;
 pub use window_icon::WindowIcon;
+pub mod tray;
 
 #[cfg(all(feature = "windows", target_os = "windows"))]
 mod windows_clipboard;
@@ -181,6 +182,8 @@ pub enum WindowCommand {
     /// earlier one; empty entries remove it. Ignored where
     /// [`NATIVE_MENU_BAR`] is false.
     SetMenu(WindowId, Vec<MenuEntry>),
+    /// Show, change or remove one of the app's tray icons.
+    Tray(tray::TrayId, tray::TrayCommand),
 }
 
 /// A change to an open window. Sizes are of the client area, in logical
@@ -269,6 +272,11 @@ impl std::fmt::Debug for WindowCommand {
                 .debug_tuple("SetMenu")
                 .field(id)
                 .field(entries)
+                .finish(),
+            Self::Tray(id, command) => formatter
+                .debug_tuple("Tray")
+                .field(id)
+                .field(command)
                 .finish(),
         }
     }
@@ -421,6 +429,12 @@ pub trait WindowController: 'static {
 
     /// `id` was destroyed and its application dropped.
     fn window_closed(&mut self, _id: WindowId) -> Result<(), String> {
+        Ok(())
+    }
+
+    /// Something happened to the tray icon `id`. An error is written to
+    /// stderr, and the loop goes on.
+    fn tray_event(&mut self, _id: tray::TrayId, _event: tray::TrayEvent) -> Result<(), String> {
         Ok(())
     }
 
