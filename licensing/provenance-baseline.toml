@@ -29,6 +29,12 @@ approval = "Orchestrator ruling 2026-12-09 (round 2): pending until the owner na
 [file.violations]
 
 [[file]]
+path = "crates/div-engine/src/dialog.rs"
+class = "P"
+approval = "Initial baseline from the licence programme, 2026-12-09"
+[file.violations]
+
+[[file]]
 path = "crates/div-engine/src/interaction.rs"
 class = "P"
 approval = "Initial baseline from the licence programme, 2026-12-09"
@@ -381,35 +387,6 @@ approval = "Orchestrator ruling 2026-12-09 (round 2): pending until the owner na
 "emphasis_mark_info.cc" = 1
 
 [[file]]
-path = "crates/div-text/src/font/description.rs"
-class = "R"
-approval = "Initial baseline from the licence programme, 2026-12-09"
-[file.violations]
-"<port claim without a file>" = 1
-"platform/fonts/font_description.h" = 1
-
-[[file]]
-path = "crates/div-text/src/font/fallback.rs"
-class = "R"
-approval = "Initial baseline from the licence programme, 2026-12-09"
-[file.violations]
-"platform/fonts/font_fallback_list.h" = 2
-
-[[file]]
-path = "crates/div-text/src/font/font.rs"
-class = "R"
-approval = "Initial baseline from the licence programme, 2026-12-09"
-[file.violations]
-"platform/fonts/font.h" = 2
-
-[[file]]
-path = "crates/div-text/src/font/metrics.rs"
-class = "R"
-approval = "Initial baseline from the licence programme, 2026-12-09"
-[file.violations]
-"platform/fonts/font_metrics.h" = 2
-
-[[file]]
 path = "crates/div-text/src/font/mod.rs"
 class = "P"
 approval = "Initial baseline from the licence programme, 2026-12-09"
@@ -506,32 +483,6 @@ owner = "setup"
 approval = "Orchestrator ruling 2026-12-09 (round 2): pending until the owner names the source or rewrites the wording"
 [file.violations]
 "<port claim without a file>" = 1
-
-[[file]]
-path = "tools/qualification/native_collapsed_tables/lower_guards.py"
-class = "R"
-approval = "Initial baseline from the licence programme, 2026-12-09"
-[file.violations]
-
-[[file]]
-path = "tools/qualification/native_collapsed_tables/pinned-source-receipt.json"
-class = "R"
-approval = "Initial baseline from the licence programme, 2026-12-09"
-[file.violations]
-"third_party/blink/renderer/core/dom/element.cc" = 2
-"third_party/blink/renderer/core/dom/element.h" = 2
-"third_party/blink/renderer/core/html/html_table_cell_element.cc" = 2
-"third_party/blink/renderer/core/html/html_table_cell_element.h" = 2
-"third_party/blink/renderer/core/html/html_table_cell_element.idl" = 2
-"third_party/blink/renderer/core/html/html_table_col_element.cc" = 2
-"third_party/blink/renderer/core/html/html_table_col_element.h" = 2
-"third_party/blink/renderer/core/html/html_table_col_element.idl" = 2
-"third_party/blink/renderer/core/html/parser/html_parser_idioms.cc" = 2
-"third_party/blink/renderer/core/html/parser/html_parser_idioms.h" = 2
-"third_party/blink/renderer/core/html/resources/html.css" = 2
-"third_party/blink/renderer/core/html/table_constants.h" = 2
-"third_party/blink/renderer/platform/wtf/text/string_to_number.cc" = 2
-"third_party/blink/renderer/platform/wtf/text/string_to_number.h" = 2
 
 [[file]]
 path = "tools/qualification/reproducers/oklch_chromium_emulation.py"

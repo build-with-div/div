@@ -15828,7 +15828,11 @@ fn text_has_subscript_ancestor(fragment: &Fragment, doc: &Document) -> bool {
     false
 }
 
-fn resolve_background_length(length: &div_geometry::Length, basis: f32, auto: f32) -> f32 {
+pub(crate) fn resolve_background_length(
+    length: &div_geometry::Length,
+    basis: f32,
+    auto: f32,
+) -> f32 {
     if length.is_fixed() {
         length.value()
     } else if length.is_percent() {

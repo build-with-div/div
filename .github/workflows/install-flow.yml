@@ -57,20 +57,21 @@ jobs:
           curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
           echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
 
+      # The report and the picture go to the checkout: in a container, the
+      # path that `runner.temp` gives a step is the host's, not this one's.
       - name: Install the command, create an app and build it
         run: >-
           python3 tools/framework/check_install_flow.py --rev "$COMMIT"
           --work "$RUNNER_TEMP/install-flow"
-          --report "$RUNNER_TEMP/install-flow.json"
-          --picture "$RUNNER_TEMP/first-frame.png"
+          --report install-flow.json --picture first-frame.png
 
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: install-flow-ubuntu-24.04
           path: |
-            ${{ runner.temp }}/install-flow.json
-            ${{ runner.temp }}/first-frame.png
+            install-flow.json
+            first-frame.png
           if-no-files-found: ignore
 
   windows:
@@ -110,14 +111,13 @@ jobs:
         run: >-
           python tools/framework/check_install_flow.py --rev "$COMMIT"
           --work "$RUNNER_TEMP/install-flow"
-          --report "$RUNNER_TEMP/install-flow.json"
-          --picture "$RUNNER_TEMP/first-frame.png"
+          --report install-flow.json --picture first-frame.png
 
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: install-flow-windows-2025
           path: |
-            ${{ runner.temp }}/install-flow.json
-            ${{ runner.temp }}/first-frame.png
+            install-flow.json
+            first-frame.png
           if-no-files-found: ignore

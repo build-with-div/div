@@ -1,6 +1,6 @@
 # Unsupported features
 
-What Div does not do today, 25 December 2026. The file ships in the native SDK
+What Div does not do today, 26 December 2026. The file ships in the native SDK
 as `UNSUPPORTED.md`. It lists what an app author would look for; the smaller
 differences from Chrome are named in the record of each change in
 [`docs/progress`](https://github.com/build-with-div/div/tree/main/docs/progress)
@@ -30,18 +30,18 @@ October and November 2026, is in this file's Git history.
 
 - Video and audio. Div will take video frames from the app but has no player of
   its own ([RFC 0023](../alpha/rfcs/0023-video-frames.md)).
-- Typing into a `contenteditable` element. It takes the focus and shows the
-  focus ring. `<input>` and `<textarea>` have full editing.
+- Commands that format text in a `contenteditable` element, such as Ctrl+B, and
+  pasting anything but plain text. Typing, Enter, deletion, cut, copy, undo and
+  input methods work there.
 - Images in the WebP, AVIF, BMP and ICO formats count as broken. A canvas asked
   for WebP gives PNG.
-- `<image>` and `foreignObject` inside an SVG are not drawn. SVG text cannot be
-  selected.
+- HTML in an SVG file that is shown as a picture is not drawn; in an SVG written
+  in the page, `foreignObject` and `<image>` are. SVG text cannot be selected.
 - `appearance: base-select`. The open lists and pickers of native controls have
   a look of Div's own.
 
 ## Styles
 
-- `touch-action` is read but does not change how touch behaves.
 - `:target`, `:dir()` and the `::-webkit-` pseudo-elements of native controls
   are not matched.
 - `text-wrap: balance` does nothing in a paragraph with a forced line break.
@@ -50,6 +50,8 @@ October and November 2026, is in this file's Git history.
 
 ## Browser interfaces
 
+- Pinch zoom, and a context menu from a long press. One finger scrolls and
+  flings, and `touch-action` decides where.
 - `MutationObserver`, `IntersectionObserver`, the Web Animations objects,
   `requestIdleCallback` and workers.
 

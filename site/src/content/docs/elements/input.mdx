@@ -12,7 +12,7 @@ single-line text field by default, or a checkbox, radio button, slider or
 picker. Div edits text itself (selection, undo, clipboard and IME) and draws
 every control itself.
 
-<ElementTable tags={['input']} links={false} />
+<ElementTable tags={['input', 'datalist']} links={false} />
 
 With [`StylePreset::BROWSER`](/elements/#two-starting-styles) every type has
 the browser's size and look. Without a preset, text fields have no border,
@@ -113,6 +113,13 @@ The field handles arrows, Home and End (with Shift to select, Ctrl for
 words), Backspace, Delete, Ctrl+A, Ctrl+Z, Ctrl+Y, Ctrl+C, Ctrl+X and
 Ctrl+V. Call `prevent_default()` in `keydown` to take a key over.
 
+### Suggestions
+
+A text, URL, phone or email field whose `list` attribute names a `<datalist>`
+suggests that list's options. Typing shows the options that contain the text,
+the arrow keys and the button in the field open the list, and Enter or a click
+takes one. The list has a look of Div's own.
+
 ## Checkbox, radio and range
 
 <Example name="el_input_choice" browser alt="A checked checkbox labeled Email me about new releases, two radio buttons Monthly (selected) and Yearly, and a Volume slider at 7 of 10" />
@@ -180,7 +187,7 @@ or `aria-labelledby`; a placeholder is the last resort.
 | --- | --- |
 | Always starts with the browser's size and look | Only with the browser preset |
 | The `value` attribute keeps the first value while the user types | It has the live value; a reset still goes back to the first |
-| `pattern`, suggestions from a `list`, `autocomplete` | None |
+| `pattern`, `autocomplete` | None |
 | Date fields follow the user's language | US English only |
 | Chrome's own color picker and calendar | Div's own design |
 | `type="image"` shows a picture | Not drawn |

@@ -179,7 +179,7 @@ pub(crate) fn compose(fields: &crate::ComputedStyleFields) -> Vec<BackgroundLaye
                 size: nth_or(&fields.mask_sizes, index, BackgroundSize::Auto),
                 origin: nth_or(&fields.mask_origins, index, BackgroundClip::BorderBox),
                 clip: nth_or(&fields.mask_clips, index, BackgroundClip::BorderBox),
-                attachment: BackgroundAttachment::Scroll,
+                attachment: BackgroundAttachment::default(),
             })
         })
         .collect()

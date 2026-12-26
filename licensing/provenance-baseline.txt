@@ -6,6 +6,7 @@
 P crates/div-canvas/src/lib.rs
 P crates/div-canvas/tests/support/rcpps.rs
 P crates/div-components/src/primitives/mod.rs
+P crates/div-engine/src/dialog.rs
 P crates/div-engine/src/interaction.rs
 P crates/div-engine/src/lib.rs
 P crates/div-engine/src/rule_cascade.rs
@@ -59,10 +60,6 @@ P crates/div-style/src/typography.rs
 P crates/div-svg/src/arc.rs
 P crates/div-svg/src/lib.rs
 P crates/div-text/src/emphasis.rs
-R crates/div-text/src/font/description.rs
-R crates/div-text/src/font/fallback.rs
-R crates/div-text/src/font/font.rs
-R crates/div-text/src/font/metrics.rs
 P crates/div-text/src/font/mod.rs
 P crates/div-text/src/hyphenation/mod.rs
 P crates/div-text/src/lib.rs
@@ -77,8 +74,6 @@ P include/divui_style_properties.h
 P tests/fidelity/fixtures/canvas-traces-v1/README.md
 P tests/wpt-script/src/runtime/input.rs
 P tools/accountability/generate_sp12_5_csv.py
-R tools/qualification/native_collapsed_tables/lower_guards.py
-R tools/qualification/native_collapsed_tables/pinned-source-receipt.json
 P tools/qualification/reproducers/oklch_chromium_emulation.py
 P tools/skia_prebuilt.py
 P tools/svg/paint_corpus.py

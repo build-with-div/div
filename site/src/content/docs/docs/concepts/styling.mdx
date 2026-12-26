@@ -71,6 +71,6 @@ in `src/main.rs`. See [Layout](/docs/concepts/layout/).
 ## When CSS does not do what you expect
 
 Parsing a value does not prove that every layout or paint case is
-implemented. For example, subgrid layout is not available and `touch-action`
-is parsed but does not change input handling. When porting a design, verify
+implemented. For example, `text-wrap: balance` does nothing in a paragraph with
+a forced line break. When porting a design, verify
 its actual combinations of properties and elements.

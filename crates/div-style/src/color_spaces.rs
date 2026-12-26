@@ -246,13 +246,13 @@ fn css_number(value: f64) -> String {
 
 /// The components, with zero for `none`.
 fn present(color: &Spaced) -> Triple {
-    std::array::from_fn(|index| {
-        if color.missing[index] {
-            0.0
-        } else {
-            color.values[index]
+    let mut values = color.values;
+    for (value, missing) in values.iter_mut().zip(color.missing) {
+        if missing {
+            *value = 0.0;
         }
-    })
+    }
+    values
 }
 
 fn parse(input: &str) -> Option<Spaced> {

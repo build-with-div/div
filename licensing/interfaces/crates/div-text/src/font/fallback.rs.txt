@@ -1,0 +1,14 @@
+pub struct FontFallbackList {
+impl FontFallbackList {
+pub fn new_in_collection(
+description: &FontDescription,
+collection: Arc<FontCollection>,
+pub fn new(description: &FontDescription) -> Self {
+pub fn collection(&self) -> &Arc<FontCollection> {
+pub(crate) fn resolved_from_font_aspect(&self) -> Option<f32> {
+pub fn primary(&self) -> Option<&Arc<FontPlatformData>> {
+pub fn iter(&self) -> impl Iterator<Item = &Arc<FontPlatformData>> {
+pub fn get(&self, index: usize) -> Option<&Arc<FontPlatformData>> {
+pub fn len(&self) -> usize {
+pub fn is_empty(&self) -> bool {
+impl std::fmt::Debug for FontFallbackList {
