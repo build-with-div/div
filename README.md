@@ -50,6 +50,8 @@ div new my-app
 
 Applications depend on the `divui` package and write `use div::…`.
 
+[The demos](docs/demos.md) show what an app looks like and how to start each one.
+
 ## Repository
 
 | Path | Contents |
