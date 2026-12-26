@@ -238,6 +238,12 @@ pub fn from_css_name(name: &str) -> Option<Self> {
         self.assertIn("width", known)
         self.assertIn("overflow", known)
 
+    def test_the_real_capability_table_agrees_with_the_real_property_table(self):
+        # `ledger.py --check` needs the WPT suites; this half of it does not.
+        ledger.check_css_capabilities(
+            ledger.load_json(ledger.TOOL / "capabilities.json"),
+            ledger.div_css_properties(ledger.PROPERTY_TABLE.read_text(encoding="utf-8")))
+
     def test_a_shorthand_that_lands_fails_until_its_row_is_updated(self):
         capabilities = {"_comment": "x", "css:width": {"feature": "S1", "divui": "Width"},
                         "css:background": {"feature": "gap:background-shorthand", "divui": None}}
