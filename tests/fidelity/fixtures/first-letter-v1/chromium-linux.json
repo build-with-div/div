@@ -1,0 +1,7233 @@
+{
+ "chromium": "147.0.7727.50",
+ "platform": "linux",
+ "method": "headless CDP at 400x300 and 1x, no input, no network; one block div per case holding one text node built by script, DejaVu Sans 10px, ::first-letter { font-size: 40px }",
+ "record": "input as code points in hexadecimal; marks has one letter per code point: L = in the first letter (box at least 30px tall), s = rendered outside it, - = not rendered",
+ "categories": "Unicode 16.0 general categories of the sweep samples",
+ "unicode_version": {
+  "u16_letter_is_letter": true,
+  "u17_letter_is_letter": false
+ },
+ "results": [
+  {
+   "kind": "sweep",
+   "category": "Cc",
+   "sample": "1",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "1",
+    "62",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Cc",
+   "sample": "1",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "1",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Cc",
+   "sample": "1",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "1",
+    "62"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Cc",
+   "sample": "7f",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "7f",
+    "62",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Cc",
+   "sample": "7f",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "7f",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Cc",
+   "sample": "7f",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "7f",
+    "62"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Cc",
+   "sample": "85",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "85",
+    "62",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Cc",
+   "sample": "85",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "85",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Cc",
+   "sample": "85",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "85",
+    "62"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Cf",
+   "sample": "ad",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "ad",
+    "62",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Cf",
+   "sample": "ad",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "ad",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Cf",
+   "sample": "ad",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "ad",
+    "62"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Cf",
+   "sample": "200b",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "200b",
+    "62",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Cf",
+   "sample": "200b",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "200b",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Cf",
+   "sample": "200b",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "200b",
+    "62"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Cf",
+   "sample": "200d",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "200d",
+    "62",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Cf",
+   "sample": "200d",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "200d",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Cf",
+   "sample": "200d",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "200d",
+    "62"
+   ],
+   "marks": "LLL"
+  },
+  {
+   "kind": "sweep",
+   "category": "Cf",
+   "sample": "2060",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "2060",
+    "62",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Cf",
+   "sample": "2060",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "2060",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Cf",
+   "sample": "2060",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "2060",
+    "62"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Cf",
+   "sample": "600",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "600",
+    "62",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Cf",
+   "sample": "600",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "600",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Cf",
+   "sample": "600",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "600",
+    "62"
+   ],
+   "marks": "LLL"
+  },
+  {
+   "kind": "sweep",
+   "category": "Cf",
+   "sample": "feff",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "feff",
+    "62",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Cf",
+   "sample": "feff",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "feff",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Cf",
+   "sample": "feff",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "feff",
+    "62"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Cf",
+   "sample": "110bd",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "110bd",
+    "62",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Cf",
+   "sample": "110bd",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "110bd",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Cf",
+   "sample": "110bd",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "110bd",
+    "62"
+   ],
+   "marks": "LLL"
+  },
+  {
+   "kind": "sweep",
+   "category": "Cn",
+   "sample": "378",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "378",
+    "62",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Cn",
+   "sample": "378",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "378",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Cn",
+   "sample": "378",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "378",
+    "62"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Co",
+   "sample": "e000",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "e000",
+    "62",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Co",
+   "sample": "e000",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "e000",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Co",
+   "sample": "e000",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "e000",
+    "62"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Ll",
+   "sample": "61",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "62",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Ll",
+   "sample": "61",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "61",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Ll",
+   "sample": "61",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "61",
+    "62"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Ll",
+   "sample": "df",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "df",
+    "62",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Ll",
+   "sample": "df",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "df",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Ll",
+   "sample": "df",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "df",
+    "62"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Ll",
+   "sample": "3b1",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "3b1",
+    "62",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Ll",
+   "sample": "3b1",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "3b1",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Ll",
+   "sample": "3b1",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "3b1",
+    "62"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Ll",
+   "sample": "10428",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "10428",
+    "62",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Ll",
+   "sample": "10428",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "10428",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Ll",
+   "sample": "10428",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "10428",
+    "62"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Lm",
+   "sample": "2b0",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "2b0",
+    "62",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Lm",
+   "sample": "2b0",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "2b0",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Lm",
+   "sample": "2b0",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "2b0",
+    "62"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Lm",
+   "sample": "3005",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "3005",
+    "62",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Lm",
+   "sample": "3005",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "3005",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Lm",
+   "sample": "3005",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "3005",
+    "62"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Lm",
+   "sample": "30fc",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "30fc",
+    "62",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Lm",
+   "sample": "30fc",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "30fc",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Lm",
+   "sample": "30fc",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "30fc",
+    "62"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Lm",
+   "sample": "ff70",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "ff70",
+    "62",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Lm",
+   "sample": "ff70",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "ff70",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Lm",
+   "sample": "ff70",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "ff70",
+    "62"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Lo",
+   "sample": "aa",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "aa",
+    "62",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Lo",
+   "sample": "aa",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "aa",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Lo",
+   "sample": "aa",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "aa",
+    "62"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Lo",
+   "sample": "5d0",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "5d0",
+    "62",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Lo",
+   "sample": "5d0",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "5d0",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Lo",
+   "sample": "5d0",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "5d0",
+    "62"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Lo",
+   "sample": "627",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "627",
+    "62",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Lo",
+   "sample": "627",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "627",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Lo",
+   "sample": "627",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "627",
+    "62"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Lo",
+   "sample": "4e00",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "4e00",
+    "62",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Lo",
+   "sample": "4e00",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "4e00",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Lo",
+   "sample": "4e00",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "4e00",
+    "62"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Lo",
+   "sample": "3042",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "3042",
+    "62",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Lo",
+   "sample": "3042",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "3042",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Lo",
+   "sample": "3042",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "3042",
+    "62"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Lo",
+   "sample": "ac00",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "ac00",
+    "62",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Lo",
+   "sample": "ac00",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "ac00",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Lo",
+   "sample": "ac00",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "ac00",
+    "62"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Lo",
+   "sample": "10000",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "10000",
+    "62",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Lo",
+   "sample": "10000",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "10000",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Lo",
+   "sample": "10000",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "10000",
+    "62"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Lt",
+   "sample": "1c5",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "1c5",
+    "62",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Lt",
+   "sample": "1c5",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "1c5",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Lt",
+   "sample": "1c5",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "1c5",
+    "62"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Lt",
+   "sample": "1f88",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "1f88",
+    "62",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Lt",
+   "sample": "1f88",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "1f88",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Lt",
+   "sample": "1f88",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "1f88",
+    "62"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Lu",
+   "sample": "41",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "41",
+    "62",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Lu",
+   "sample": "41",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "41",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Lu",
+   "sample": "41",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "41",
+    "62"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Lu",
+   "sample": "c9",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "c9",
+    "62",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Lu",
+   "sample": "c9",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "c9",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Lu",
+   "sample": "c9",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "c9",
+    "62"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Lu",
+   "sample": "10400",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "10400",
+    "62",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Lu",
+   "sample": "10400",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "10400",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Lu",
+   "sample": "10400",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "10400",
+    "62"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Mc",
+   "sample": "903",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "903",
+    "62",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Mc",
+   "sample": "903",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "903",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Mc",
+   "sample": "903",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "903",
+    "62"
+   ],
+   "marks": "LLL"
+  },
+  {
+   "kind": "sweep",
+   "category": "Mc",
+   "sample": "93e",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "93e",
+    "62",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Mc",
+   "sample": "93e",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "93e",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Mc",
+   "sample": "93e",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "93e",
+    "62"
+   ],
+   "marks": "LLL"
+  },
+  {
+   "kind": "sweep",
+   "category": "Me",
+   "sample": "20dd",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "20dd",
+    "62",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Me",
+   "sample": "20dd",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "20dd",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Me",
+   "sample": "20dd",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "20dd",
+    "62"
+   ],
+   "marks": "LLL"
+  },
+  {
+   "kind": "sweep",
+   "category": "Me",
+   "sample": "488",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "488",
+    "62",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Me",
+   "sample": "488",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "488",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Me",
+   "sample": "488",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "488",
+    "62"
+   ],
+   "marks": "LLL"
+  },
+  {
+   "kind": "sweep",
+   "category": "Mn",
+   "sample": "300",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "300",
+    "62",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Mn",
+   "sample": "300",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "300",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Mn",
+   "sample": "300",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "300",
+    "62"
+   ],
+   "marks": "LLL"
+  },
+  {
+   "kind": "sweep",
+   "category": "Mn",
+   "sample": "301",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "301",
+    "62",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Mn",
+   "sample": "301",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "301",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Mn",
+   "sample": "301",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "301",
+    "62"
+   ],
+   "marks": "LLL"
+  },
+  {
+   "kind": "sweep",
+   "category": "Mn",
+   "sample": "5b8",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "5b8",
+    "62",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Mn",
+   "sample": "5b8",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "5b8",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Mn",
+   "sample": "5b8",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "5b8",
+    "62"
+   ],
+   "marks": "LLL"
+  },
+  {
+   "kind": "sweep",
+   "category": "Mn",
+   "sample": "94d",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "94d",
+    "62",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Mn",
+   "sample": "94d",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "94d",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Mn",
+   "sample": "94d",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "94d",
+    "62"
+   ],
+   "marks": "LLL"
+  },
+  {
+   "kind": "sweep",
+   "category": "Nd",
+   "sample": "30",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "30",
+    "62",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Nd",
+   "sample": "30",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "30",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Nd",
+   "sample": "30",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "30",
+    "62"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Nd",
+   "sample": "660",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "660",
+    "62",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Nd",
+   "sample": "660",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "660",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Nd",
+   "sample": "660",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "660",
+    "62"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Nd",
+   "sample": "ff10",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "ff10",
+    "62",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Nd",
+   "sample": "ff10",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "ff10",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Nd",
+   "sample": "ff10",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "ff10",
+    "62"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Nd",
+   "sample": "104a0",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "104a0",
+    "62",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Nd",
+   "sample": "104a0",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "104a0",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Nd",
+   "sample": "104a0",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "104a0",
+    "62"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Nl",
+   "sample": "2160",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "2160",
+    "62",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Nl",
+   "sample": "2160",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "2160",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Nl",
+   "sample": "2160",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "2160",
+    "62"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Nl",
+   "sample": "3007",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "3007",
+    "62",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Nl",
+   "sample": "3007",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "3007",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Nl",
+   "sample": "3007",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "3007",
+    "62"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Nl",
+   "sample": "16ee",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "16ee",
+    "62",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Nl",
+   "sample": "16ee",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "16ee",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Nl",
+   "sample": "16ee",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "16ee",
+    "62"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "No",
+   "sample": "b2",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "b2",
+    "62",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "No",
+   "sample": "b2",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "b2",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "No",
+   "sample": "b2",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "b2",
+    "62"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "No",
+   "sample": "bd",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "bd",
+    "62",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "No",
+   "sample": "bd",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "bd",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "No",
+   "sample": "bd",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "bd",
+    "62"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "No",
+   "sample": "2460",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "2460",
+    "62",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "No",
+   "sample": "2460",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "2460",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "No",
+   "sample": "2460",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "2460",
+    "62"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "No",
+   "sample": "10107",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "10107",
+    "62",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "No",
+   "sample": "10107",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "10107",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "No",
+   "sample": "10107",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "10107",
+    "62"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Pc",
+   "sample": "5f",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "5f",
+    "62",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Pc",
+   "sample": "5f",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "5f",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Pc",
+   "sample": "5f",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "5f",
+    "62"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Pc",
+   "sample": "203f",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "203f",
+    "62",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Pc",
+   "sample": "203f",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "203f",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Pc",
+   "sample": "203f",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "203f",
+    "62"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Pc",
+   "sample": "ff3f",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "ff3f",
+    "62",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Pc",
+   "sample": "ff3f",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "ff3f",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Pc",
+   "sample": "ff3f",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "ff3f",
+    "62"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Pd",
+   "sample": "2d",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "2d",
+    "62",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Pd",
+   "sample": "2d",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "2d",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Pd",
+   "sample": "2d",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "2d",
+    "62"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Pd",
+   "sample": "2010",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "2010",
+    "62",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Pd",
+   "sample": "2010",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "2010",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Pd",
+   "sample": "2010",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "2010",
+    "62"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Pd",
+   "sample": "2014",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "2014",
+    "62",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Pd",
+   "sample": "2014",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "2014",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Pd",
+   "sample": "2014",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "2014",
+    "62"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Pd",
+   "sample": "301c",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "301c",
+    "62",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Pd",
+   "sample": "301c",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "301c",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Pd",
+   "sample": "301c",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "301c",
+    "62"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Pd",
+   "sample": "30a0",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "30a0",
+    "62",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Pd",
+   "sample": "30a0",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "30a0",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Pd",
+   "sample": "30a0",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "30a0",
+    "62"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Pe",
+   "sample": "29",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "29",
+    "62",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Pe",
+   "sample": "29",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "29",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Pe",
+   "sample": "29",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "29",
+    "62"
+   ],
+   "marks": "LLL"
+  },
+  {
+   "kind": "sweep",
+   "category": "Pe",
+   "sample": "5d",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "5d",
+    "62",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Pe",
+   "sample": "5d",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "5d",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Pe",
+   "sample": "5d",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "5d",
+    "62"
+   ],
+   "marks": "LLL"
+  },
+  {
+   "kind": "sweep",
+   "category": "Pe",
+   "sample": "7d",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "7d",
+    "62",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Pe",
+   "sample": "7d",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "7d",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Pe",
+   "sample": "7d",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "7d",
+    "62"
+   ],
+   "marks": "LLL"
+  },
+  {
+   "kind": "sweep",
+   "category": "Pe",
+   "sample": "300d",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "300d",
+    "62",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Pe",
+   "sample": "300d",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "300d",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Pe",
+   "sample": "300d",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "300d",
+    "62"
+   ],
+   "marks": "LLL"
+  },
+  {
+   "kind": "sweep",
+   "category": "Pe",
+   "sample": "ff09",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "ff09",
+    "62",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Pe",
+   "sample": "ff09",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "ff09",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Pe",
+   "sample": "ff09",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "ff09",
+    "62"
+   ],
+   "marks": "LLL"
+  },
+  {
+   "kind": "sweep",
+   "category": "Pf",
+   "sample": "bb",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "bb",
+    "62",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Pf",
+   "sample": "bb",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "bb",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Pf",
+   "sample": "bb",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "bb",
+    "62"
+   ],
+   "marks": "LLL"
+  },
+  {
+   "kind": "sweep",
+   "category": "Pf",
+   "sample": "2019",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "2019",
+    "62",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Pf",
+   "sample": "2019",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "2019",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Pf",
+   "sample": "2019",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "2019",
+    "62"
+   ],
+   "marks": "LLL"
+  },
+  {
+   "kind": "sweep",
+   "category": "Pf",
+   "sample": "201d",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "201d",
+    "62",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Pf",
+   "sample": "201d",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "201d",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Pf",
+   "sample": "201d",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "201d",
+    "62"
+   ],
+   "marks": "LLL"
+  },
+  {
+   "kind": "sweep",
+   "category": "Pi",
+   "sample": "ab",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "ab",
+    "62",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Pi",
+   "sample": "ab",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "ab",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Pi",
+   "sample": "ab",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "ab",
+    "62"
+   ],
+   "marks": "LLL"
+  },
+  {
+   "kind": "sweep",
+   "category": "Pi",
+   "sample": "2018",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "2018",
+    "62",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Pi",
+   "sample": "2018",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "2018",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Pi",
+   "sample": "2018",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "2018",
+    "62"
+   ],
+   "marks": "LLL"
+  },
+  {
+   "kind": "sweep",
+   "category": "Pi",
+   "sample": "201c",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "201c",
+    "62",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Pi",
+   "sample": "201c",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "201c",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Pi",
+   "sample": "201c",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "201c",
+    "62"
+   ],
+   "marks": "LLL"
+  },
+  {
+   "kind": "sweep",
+   "category": "Po",
+   "sample": "21",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "21",
+    "62",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Po",
+   "sample": "21",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "21",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Po",
+   "sample": "21",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "21",
+    "62"
+   ],
+   "marks": "LLL"
+  },
+  {
+   "kind": "sweep",
+   "category": "Po",
+   "sample": "22",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "22",
+    "62",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Po",
+   "sample": "22",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "22",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Po",
+   "sample": "22",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "22",
+    "62"
+   ],
+   "marks": "LLL"
+  },
+  {
+   "kind": "sweep",
+   "category": "Po",
+   "sample": "23",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "23",
+    "62",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Po",
+   "sample": "23",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "23",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Po",
+   "sample": "23",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "23",
+    "62"
+   ],
+   "marks": "LLL"
+  },
+  {
+   "kind": "sweep",
+   "category": "Po",
+   "sample": "25",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "25",
+    "62",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Po",
+   "sample": "25",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "25",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Po",
+   "sample": "25",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "25",
+    "62"
+   ],
+   "marks": "LLL"
+  },
+  {
+   "kind": "sweep",
+   "category": "Po",
+   "sample": "26",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "26",
+    "62",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Po",
+   "sample": "26",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "26",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Po",
+   "sample": "26",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "26",
+    "62"
+   ],
+   "marks": "LLL"
+  },
+  {
+   "kind": "sweep",
+   "category": "Po",
+   "sample": "27",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "27",
+    "62",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Po",
+   "sample": "27",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "27",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Po",
+   "sample": "27",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "27",
+    "62"
+   ],
+   "marks": "LLL"
+  },
+  {
+   "kind": "sweep",
+   "category": "Po",
+   "sample": "2a",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "2a",
+    "62",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Po",
+   "sample": "2a",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "2a",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Po",
+   "sample": "2a",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "2a",
+    "62"
+   ],
+   "marks": "LLL"
+  },
+  {
+   "kind": "sweep",
+   "category": "Po",
+   "sample": "2c",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "2c",
+    "62",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Po",
+   "sample": "2c",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "2c",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Po",
+   "sample": "2c",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "2c",
+    "62"
+   ],
+   "marks": "LLL"
+  },
+  {
+   "kind": "sweep",
+   "category": "Po",
+   "sample": "2e",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "2e",
+    "62",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Po",
+   "sample": "2e",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "2e",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Po",
+   "sample": "2e",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "2e",
+    "62"
+   ],
+   "marks": "LLL"
+  },
+  {
+   "kind": "sweep",
+   "category": "Po",
+   "sample": "3a",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "3a",
+    "62",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Po",
+   "sample": "3a",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "3a",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Po",
+   "sample": "3a",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "3a",
+    "62"
+   ],
+   "marks": "LLL"
+  },
+  {
+   "kind": "sweep",
+   "category": "Po",
+   "sample": "3f",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "3f",
+    "62",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Po",
+   "sample": "3f",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "3f",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Po",
+   "sample": "3f",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "3f",
+    "62"
+   ],
+   "marks": "LLL"
+  },
+  {
+   "kind": "sweep",
+   "category": "Po",
+   "sample": "40",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "40",
+    "62",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Po",
+   "sample": "40",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "40",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Po",
+   "sample": "40",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "40",
+    "62"
+   ],
+   "marks": "LLL"
+  },
+  {
+   "kind": "sweep",
+   "category": "Po",
+   "sample": "5c",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "5c",
+    "62",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Po",
+   "sample": "5c",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "5c",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Po",
+   "sample": "5c",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "5c",
+    "62"
+   ],
+   "marks": "LLL"
+  },
+  {
+   "kind": "sweep",
+   "category": "Po",
+   "sample": "a1",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "a1",
+    "62",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Po",
+   "sample": "a1",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "a1",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Po",
+   "sample": "a1",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "a1",
+    "62"
+   ],
+   "marks": "LLL"
+  },
+  {
+   "kind": "sweep",
+   "category": "Po",
+   "sample": "b7",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "b7",
+    "62",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Po",
+   "sample": "b7",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "b7",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Po",
+   "sample": "b7",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "b7",
+    "62"
+   ],
+   "marks": "LLL"
+  },
+  {
+   "kind": "sweep",
+   "category": "Po",
+   "sample": "bf",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "bf",
+    "62",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Po",
+   "sample": "bf",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "bf",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Po",
+   "sample": "bf",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "bf",
+    "62"
+   ],
+   "marks": "LLL"
+  },
+  {
+   "kind": "sweep",
+   "category": "Po",
+   "sample": "2022",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "2022",
+    "62",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Po",
+   "sample": "2022",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "2022",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Po",
+   "sample": "2022",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "2022",
+    "62"
+   ],
+   "marks": "LLL"
+  },
+  {
+   "kind": "sweep",
+   "category": "Po",
+   "sample": "2026",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "2026",
+    "62",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Po",
+   "sample": "2026",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "2026",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Po",
+   "sample": "2026",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "2026",
+    "62"
+   ],
+   "marks": "LLL"
+  },
+  {
+   "kind": "sweep",
+   "category": "Po",
+   "sample": "3001",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "3001",
+    "62",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Po",
+   "sample": "3001",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "3001",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Po",
+   "sample": "3001",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "3001",
+    "62"
+   ],
+   "marks": "LLL"
+  },
+  {
+   "kind": "sweep",
+   "category": "Po",
+   "sample": "3002",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "3002",
+    "62",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Po",
+   "sample": "3002",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "3002",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Po",
+   "sample": "3002",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "3002",
+    "62"
+   ],
+   "marks": "LLL"
+  },
+  {
+   "kind": "sweep",
+   "category": "Po",
+   "sample": "60c",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "60c",
+    "62",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Po",
+   "sample": "60c",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "60c",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Po",
+   "sample": "60c",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "60c",
+    "62"
+   ],
+   "marks": "LLL"
+  },
+  {
+   "kind": "sweep",
+   "category": "Po",
+   "sample": "5c3",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "5c3",
+    "62",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Po",
+   "sample": "5c3",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "5c3",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Po",
+   "sample": "5c3",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "5c3",
+    "62"
+   ],
+   "marks": "LLL"
+  },
+  {
+   "kind": "sweep",
+   "category": "Po",
+   "sample": "964",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "964",
+    "62",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Po",
+   "sample": "964",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "964",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Po",
+   "sample": "964",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "964",
+    "62"
+   ],
+   "marks": "LLL"
+  },
+  {
+   "kind": "sweep",
+   "category": "Po",
+   "sample": "10100",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "10100",
+    "62",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Po",
+   "sample": "10100",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "10100",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Po",
+   "sample": "10100",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "10100",
+    "62"
+   ],
+   "marks": "LLL"
+  },
+  {
+   "kind": "sweep",
+   "category": "Ps",
+   "sample": "28",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "62",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Ps",
+   "sample": "28",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "28",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Ps",
+   "sample": "28",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "28",
+    "62"
+   ],
+   "marks": "LLL"
+  },
+  {
+   "kind": "sweep",
+   "category": "Ps",
+   "sample": "5b",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "5b",
+    "62",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Ps",
+   "sample": "5b",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "5b",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Ps",
+   "sample": "5b",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "5b",
+    "62"
+   ],
+   "marks": "LLL"
+  },
+  {
+   "kind": "sweep",
+   "category": "Ps",
+   "sample": "7b",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "7b",
+    "62",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Ps",
+   "sample": "7b",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "7b",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Ps",
+   "sample": "7b",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "7b",
+    "62"
+   ],
+   "marks": "LLL"
+  },
+  {
+   "kind": "sweep",
+   "category": "Ps",
+   "sample": "201a",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "201a",
+    "62",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Ps",
+   "sample": "201a",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "201a",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Ps",
+   "sample": "201a",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "201a",
+    "62"
+   ],
+   "marks": "LLL"
+  },
+  {
+   "kind": "sweep",
+   "category": "Ps",
+   "sample": "201e",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "201e",
+    "62",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Ps",
+   "sample": "201e",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "201e",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Ps",
+   "sample": "201e",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "201e",
+    "62"
+   ],
+   "marks": "LLL"
+  },
+  {
+   "kind": "sweep",
+   "category": "Ps",
+   "sample": "300c",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "300c",
+    "62",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Ps",
+   "sample": "300c",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "300c",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Ps",
+   "sample": "300c",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "300c",
+    "62"
+   ],
+   "marks": "LLL"
+  },
+  {
+   "kind": "sweep",
+   "category": "Ps",
+   "sample": "ff08",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "ff08",
+    "62",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Ps",
+   "sample": "ff08",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "ff08",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Ps",
+   "sample": "ff08",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "ff08",
+    "62"
+   ],
+   "marks": "LLL"
+  },
+  {
+   "kind": "sweep",
+   "category": "Sc",
+   "sample": "24",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "24",
+    "62",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Sc",
+   "sample": "24",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "24",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Sc",
+   "sample": "24",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "24",
+    "62"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Sc",
+   "sample": "a2",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "a2",
+    "62",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Sc",
+   "sample": "a2",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "a2",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Sc",
+   "sample": "a2",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "a2",
+    "62"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Sc",
+   "sample": "20ac",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "20ac",
+    "62",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Sc",
+   "sample": "20ac",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "20ac",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Sc",
+   "sample": "20ac",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "20ac",
+    "62"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Sc",
+   "sample": "11fdd",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "11fdd",
+    "62",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Sc",
+   "sample": "11fdd",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "11fdd",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Sc",
+   "sample": "11fdd",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "11fdd",
+    "62"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Sk",
+   "sample": "5e",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "5e",
+    "62",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Sk",
+   "sample": "5e",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "5e",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Sk",
+   "sample": "5e",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "5e",
+    "62"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Sk",
+   "sample": "60",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "60",
+    "62",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Sk",
+   "sample": "60",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "60",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Sk",
+   "sample": "60",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "60",
+    "62"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Sk",
+   "sample": "a8",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "a8",
+    "62",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Sk",
+   "sample": "a8",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "a8",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Sk",
+   "sample": "a8",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "a8",
+    "62"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Sk",
+   "sample": "1f3fb",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "1f3fb",
+    "62",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Sk",
+   "sample": "1f3fb",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "1f3fb",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Sk",
+   "sample": "1f3fb",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "1f3fb",
+    "62"
+   ],
+   "marks": "LLL"
+  },
+  {
+   "kind": "sweep",
+   "category": "Sm",
+   "sample": "2b",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "2b",
+    "62",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Sm",
+   "sample": "2b",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "2b",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Sm",
+   "sample": "2b",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "2b",
+    "62"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Sm",
+   "sample": "3c",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "3c",
+    "62",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Sm",
+   "sample": "3c",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "3c",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Sm",
+   "sample": "3c",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "3c",
+    "62"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Sm",
+   "sample": "7e",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "7e",
+    "62",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Sm",
+   "sample": "7e",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "7e",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Sm",
+   "sample": "7e",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "7e",
+    "62"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Sm",
+   "sample": "2212",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "2212",
+    "62",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Sm",
+   "sample": "2212",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "2212",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Sm",
+   "sample": "2212",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "2212",
+    "62"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Sm",
+   "sample": "10d8e",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "10d8e",
+    "62",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Sm",
+   "sample": "10d8e",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "10d8e",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Sm",
+   "sample": "10d8e",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "10d8e",
+    "62"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "So",
+   "sample": "a6",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "a6",
+    "62",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "So",
+   "sample": "a6",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "a6",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "So",
+   "sample": "a6",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "a6",
+    "62"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "So",
+   "sample": "a9",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "a9",
+    "62",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "So",
+   "sample": "a9",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "a9",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "So",
+   "sample": "a9",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "a9",
+    "62"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "So",
+   "sample": "2190",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "2190",
+    "62",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "So",
+   "sample": "2190",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "2190",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "So",
+   "sample": "2190",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "2190",
+    "62"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "So",
+   "sample": "2600",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "2600",
+    "62",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "So",
+   "sample": "2600",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "2600",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "So",
+   "sample": "2600",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "2600",
+    "62"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "So",
+   "sample": "3012",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "3012",
+    "62",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "So",
+   "sample": "3012",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "3012",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "So",
+   "sample": "3012",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "3012",
+    "62"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "So",
+   "sample": "1f600",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "1f600",
+    "62",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "So",
+   "sample": "1f600",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "1f600",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "So",
+   "sample": "1f600",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "1f600",
+    "62"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Zl",
+   "sample": "2028",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "2028",
+    "62",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Zl",
+   "sample": "2028",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "2028",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Zl",
+   "sample": "2028",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "2028",
+    "62"
+   ],
+   "marks": "sss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Zp",
+   "sample": "2029",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "2029",
+    "62",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Zp",
+   "sample": "2029",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "2029",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Zp",
+   "sample": "2029",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "2029",
+    "62"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Zs",
+   "sample": "20",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "20",
+    "62",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Zs",
+   "sample": "20",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "20",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Zs",
+   "sample": "20",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "20",
+    "62"
+   ],
+   "marks": "sss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Zs",
+   "sample": "a0",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "a0",
+    "62",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Zs",
+   "sample": "a0",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "a0",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Zs",
+   "sample": "a0",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "a0",
+    "62"
+   ],
+   "marks": "sss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Zs",
+   "sample": "1680",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "1680",
+    "62",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Zs",
+   "sample": "1680",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "1680",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Zs",
+   "sample": "1680",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "1680",
+    "62"
+   ],
+   "marks": "sss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Zs",
+   "sample": "2003",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "2003",
+    "62",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Zs",
+   "sample": "2003",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "2003",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Zs",
+   "sample": "2003",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "2003",
+    "62"
+   ],
+   "marks": "sss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Zs",
+   "sample": "202f",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "202f",
+    "62",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Zs",
+   "sample": "202f",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "202f",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Zs",
+   "sample": "202f",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "202f",
+    "62"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Zs",
+   "sample": "3000",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "3000",
+    "62",
+    "63"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "sweep",
+   "category": "Zs",
+   "sample": "3000",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "3000",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "sweep",
+   "category": "Zs",
+   "sample": "3000",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "3000",
+    "62"
+   ],
+   "marks": "sss"
+  },
+  {
+   "kind": "named",
+   "name": "letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "62",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "named",
+   "name": "open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "61",
+    "62",
+    "63"
+   ],
+   "marks": "LLss"
+  },
+  {
+   "kind": "named",
+   "name": "open_paren_space",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "20",
+    "61",
+    "62",
+    "63"
+   ],
+   "marks": "sssss"
+  },
+  {
+   "kind": "named",
+   "name": "open_paren_nbsp",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "a0",
+    "61",
+    "62",
+    "63"
+   ],
+   "marks": "sssss"
+  },
+  {
+   "kind": "named",
+   "name": "open_paren_ideographic_space",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "3000",
+    "61",
+    "62",
+    "63"
+   ],
+   "marks": "sssss"
+  },
+  {
+   "kind": "named",
+   "name": "open_paren_tab",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "9",
+    "61",
+    "62",
+    "63"
+   ],
+   "marks": "sssss"
+  },
+  {
+   "kind": "named",
+   "name": "two_open",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "28",
+    "61",
+    "62",
+    "63"
+   ],
+   "marks": "LLLss"
+  },
+  {
+   "kind": "named",
+   "name": "quote_letter_quote",
+   "white_space": "normal",
+   "input": [
+    "22",
+    "61",
+    "22",
+    "20",
+    "62",
+    "63"
+   ],
+   "marks": "LLLsss"
+  },
+  {
+   "kind": "named",
+   "name": "guillemets",
+   "white_space": "normal",
+   "input": [
+    "ab",
+    "61",
+    "bb",
+    "20",
+    "62",
+    "63"
+   ],
+   "marks": "LLLsss"
+  },
+  {
+   "kind": "named",
+   "name": "single_quotes",
+   "white_space": "normal",
+   "input": [
+    "2018",
+    "61",
+    "2019",
+    "20",
+    "62",
+    "63"
+   ],
+   "marks": "LLLsss"
+  },
+  {
+   "kind": "named",
+   "name": "letter_period",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "2e",
+    "20",
+    "62",
+    "63"
+   ],
+   "marks": "LLsss"
+  },
+  {
+   "kind": "named",
+   "name": "letter_space_period",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "20",
+    "2e",
+    "20",
+    "62",
+    "63"
+   ],
+   "marks": "Lsssss"
+  },
+  {
+   "kind": "named",
+   "name": "letter_close_close_period",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "29",
+    "29",
+    "2e",
+    "20",
+    "62",
+    "63"
+   ],
+   "marks": "LLLLsss"
+  },
+  {
+   "kind": "named",
+   "name": "letter_close_space_period",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "29",
+    "29",
+    "20",
+    "2e",
+    "20",
+    "62",
+    "63"
+   ],
+   "marks": "LLLsssss"
+  },
+  {
+   "kind": "named",
+   "name": "letter_nbsp_close",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "a0",
+    "29",
+    "20",
+    "62",
+    "63"
+   ],
+   "marks": "Lsssss"
+  },
+  {
+   "kind": "named",
+   "name": "spaced_parens",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "20",
+    "61",
+    "20",
+    "29",
+    "20",
+    "62",
+    "63"
+   ],
+   "marks": "ssssssss"
+  },
+  {
+   "kind": "named",
+   "name": "period_space_letter",
+   "white_space": "normal",
+   "input": [
+    "2e",
+    "20",
+    "61",
+    "62",
+    "63"
+   ],
+   "marks": "sssss"
+  },
+  {
+   "kind": "named",
+   "name": "leading_spaces",
+   "white_space": "normal",
+   "input": [
+    "20",
+    "20",
+    "20",
+    "61",
+    "62",
+    "63"
+   ],
+   "marks": "LLLLss"
+  },
+  {
+   "kind": "named",
+   "name": "leading_nbsp",
+   "white_space": "normal",
+   "input": [
+    "a0",
+    "61",
+    "62",
+    "63"
+   ],
+   "marks": "LLss"
+  },
+  {
+   "kind": "named",
+   "name": "leading_ideographic_space",
+   "white_space": "normal",
+   "input": [
+    "3000",
+    "61",
+    "62",
+    "63"
+   ],
+   "marks": "LLss"
+  },
+  {
+   "kind": "named",
+   "name": "leading_tab",
+   "white_space": "normal",
+   "input": [
+    "9",
+    "61",
+    "62",
+    "63"
+   ],
+   "marks": "LLss"
+  },
+  {
+   "kind": "named",
+   "name": "leading_newline",
+   "white_space": "normal",
+   "input": [
+    "a",
+    "20",
+    "61",
+    "62",
+    "63"
+   ],
+   "marks": "LLLss"
+  },
+  {
+   "kind": "named",
+   "name": "punctuation_only",
+   "white_space": "normal",
+   "input": [
+    "2e",
+    "2e",
+    "2e"
+   ],
+   "marks": "sss"
+  },
+  {
+   "kind": "named",
+   "name": "ellipsis_only",
+   "white_space": "normal",
+   "input": [
+    "2026"
+   ],
+   "marks": "s"
+  },
+  {
+   "kind": "named",
+   "name": "open_paren_only",
+   "white_space": "normal",
+   "input": [
+    "28"
+   ],
+   "marks": "s"
+  },
+  {
+   "kind": "named",
+   "name": "question_only",
+   "white_space": "normal",
+   "input": [
+    "3f"
+   ],
+   "marks": "s"
+  },
+  {
+   "kind": "named",
+   "name": "ellipsis_letter",
+   "white_space": "normal",
+   "input": [
+    "2026",
+    "61",
+    "62",
+    "63"
+   ],
+   "marks": "LLss"
+  },
+  {
+   "kind": "named",
+   "name": "hyphen_letter",
+   "white_space": "normal",
+   "input": [
+    "2d",
+    "61",
+    "62",
+    "63"
+   ],
+   "marks": "Lsss"
+  },
+  {
+   "kind": "named",
+   "name": "em_dash_letter",
+   "white_space": "normal",
+   "input": [
+    "2014",
+    "61",
+    "62",
+    "63"
+   ],
+   "marks": "Lsss"
+  },
+  {
+   "kind": "named",
+   "name": "letter_hyphen_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "2d",
+    "62",
+    "63"
+   ],
+   "marks": "Lsss"
+  },
+  {
+   "kind": "named",
+   "name": "letter_em_dash",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "2014",
+    "20",
+    "62",
+    "63"
+   ],
+   "marks": "Lssss"
+  },
+  {
+   "kind": "named",
+   "name": "inverted_question",
+   "white_space": "normal",
+   "input": [
+    "bf",
+    "61",
+    "62",
+    "63",
+    "3f"
+   ],
+   "marks": "LLsss"
+  },
+  {
+   "kind": "named",
+   "name": "inverted_exclamation",
+   "white_space": "normal",
+   "input": [
+    "a1",
+    "61",
+    "62",
+    "63",
+    "21"
+   ],
+   "marks": "LLsss"
+  },
+  {
+   "kind": "named",
+   "name": "apostrophe_s",
+   "white_space": "normal",
+   "input": [
+    "27",
+    "73",
+    "20",
+    "61",
+    "62",
+    "63"
+   ],
+   "marks": "LLssss"
+  },
+  {
+   "kind": "named",
+   "name": "letter_apostrophe",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "27",
+    "20",
+    "62",
+    "63"
+   ],
+   "marks": "LLsss"
+  },
+  {
+   "kind": "named",
+   "name": "letter_apostrophe_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "27",
+    "62",
+    "63"
+   ],
+   "marks": "LLss"
+  },
+  {
+   "kind": "named",
+   "name": "letter_right_quote_s",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "2019",
+    "73",
+    "20",
+    "62",
+    "63"
+   ],
+   "marks": "LLssss"
+  },
+  {
+   "kind": "named",
+   "name": "digits",
+   "white_space": "normal",
+   "input": [
+    "31",
+    "73",
+    "74",
+    "20",
+    "70",
+    "6c",
+    "61",
+    "63",
+    "65"
+   ],
+   "marks": "Lssssssss"
+  },
+  {
+   "kind": "named",
+   "name": "digit_period",
+   "white_space": "normal",
+   "input": [
+    "31",
+    "2e",
+    "20",
+    "61",
+    "62",
+    "63"
+   ],
+   "marks": "LLssss"
+  },
+  {
+   "kind": "named",
+   "name": "dollar",
+   "white_space": "normal",
+   "input": [
+    "24",
+    "35",
+    "20",
+    "61",
+    "62",
+    "63"
+   ],
+   "marks": "Lsssss"
+  },
+  {
+   "kind": "named",
+   "name": "plus",
+   "white_space": "normal",
+   "input": [
+    "2b",
+    "61",
+    "62",
+    "63"
+   ],
+   "marks": "Lsss"
+  },
+  {
+   "kind": "named",
+   "name": "asterisk",
+   "white_space": "normal",
+   "input": [
+    "2a",
+    "61",
+    "62",
+    "63"
+   ],
+   "marks": "LLss"
+  },
+  {
+   "kind": "named",
+   "name": "hash",
+   "white_space": "normal",
+   "input": [
+    "23",
+    "61",
+    "62",
+    "63"
+   ],
+   "marks": "LLss"
+  },
+  {
+   "kind": "named",
+   "name": "at",
+   "white_space": "normal",
+   "input": [
+    "40",
+    "61",
+    "62",
+    "63"
+   ],
+   "marks": "LLss"
+  },
+  {
+   "kind": "named",
+   "name": "underscore",
+   "white_space": "normal",
+   "input": [
+    "5f",
+    "61",
+    "62",
+    "63"
+   ],
+   "marks": "Lsss"
+  },
+  {
+   "kind": "named",
+   "name": "percent",
+   "white_space": "normal",
+   "input": [
+    "25",
+    "61",
+    "62",
+    "63"
+   ],
+   "marks": "LLss"
+  },
+  {
+   "kind": "named",
+   "name": "ampersand",
+   "white_space": "normal",
+   "input": [
+    "26",
+    "61",
+    "62",
+    "63"
+   ],
+   "marks": "LLss"
+  },
+  {
+   "kind": "named",
+   "name": "letter_colon",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "3a",
+    "20",
+    "62",
+    "63"
+   ],
+   "marks": "LLsss"
+  },
+  {
+   "kind": "named",
+   "name": "letter_semicolon",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "3b",
+    "62",
+    "63"
+   ],
+   "marks": "LLss"
+  },
+  {
+   "kind": "named",
+   "name": "letter_comma",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "2c",
+    "62",
+    "63"
+   ],
+   "marks": "LLss"
+  },
+  {
+   "kind": "named",
+   "name": "quoted_paren",
+   "white_space": "normal",
+   "input": [
+    "22",
+    "28",
+    "61",
+    "29",
+    "22",
+    "20",
+    "62",
+    "63"
+   ],
+   "marks": "LLLLLsss"
+  },
+  {
+   "kind": "named",
+   "name": "zwsp_letter",
+   "white_space": "normal",
+   "input": [
+    "200b",
+    "61",
+    "62",
+    "63"
+   ],
+   "marks": "Lsss"
+  },
+  {
+   "kind": "named",
+   "name": "soft_hyphen_letter",
+   "white_space": "normal",
+   "input": [
+    "ad",
+    "61",
+    "62",
+    "63"
+   ],
+   "marks": "Lsss"
+  },
+  {
+   "kind": "named",
+   "name": "zwj_letter",
+   "white_space": "normal",
+   "input": [
+    "200d",
+    "61",
+    "62",
+    "63"
+   ],
+   "marks": "Lsss"
+  },
+  {
+   "kind": "named",
+   "name": "bom_letter",
+   "white_space": "normal",
+   "input": [
+    "feff",
+    "61",
+    "62",
+    "63"
+   ],
+   "marks": "Lsss"
+  },
+  {
+   "kind": "named",
+   "name": "emoji_letter",
+   "white_space": "normal",
+   "input": [
+    "1f600",
+    "61",
+    "62",
+    "63"
+   ],
+   "marks": "Lsss"
+  },
+  {
+   "kind": "named",
+   "name": "flag_letter",
+   "white_space": "normal",
+   "input": [
+    "1f1ef",
+    "1f1f5",
+    "61",
+    "62",
+    "63"
+   ],
+   "marks": "LLsss"
+  },
+  {
+   "kind": "named",
+   "name": "emoji_zwj_sequence",
+   "white_space": "normal",
+   "input": [
+    "1f468",
+    "200d",
+    "1f469",
+    "200d",
+    "1f467",
+    "20",
+    "61",
+    "62",
+    "63"
+   ],
+   "marks": "LLLLLssss"
+  },
+  {
+   "kind": "named",
+   "name": "emoji_modifier",
+   "white_space": "normal",
+   "input": [
+    "1f44d",
+    "1f3fd",
+    "20",
+    "61",
+    "62",
+    "63"
+   ],
+   "marks": "LLssss"
+  },
+  {
+   "kind": "named",
+   "name": "letter_combining",
+   "white_space": "normal",
+   "input": [
+    "65",
+    "301",
+    "78",
+    "79"
+   ],
+   "marks": "LLss"
+  },
+  {
+   "kind": "named",
+   "name": "letter_two_combining",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "308",
+    "301",
+    "62",
+    "63"
+   ],
+   "marks": "LLLss"
+  },
+  {
+   "kind": "named",
+   "name": "combining_first",
+   "white_space": "normal",
+   "input": [
+    "301",
+    "61",
+    "62",
+    "63"
+   ],
+   "marks": "Lsss"
+  },
+  {
+   "kind": "named",
+   "name": "enclosing_mark",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "20dd",
+    "20",
+    "62",
+    "63"
+   ],
+   "marks": "LLsss"
+  },
+  {
+   "kind": "named",
+   "name": "titlecase_digraph",
+   "white_space": "normal",
+   "input": [
+    "1c5",
+    "78",
+    "79"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "named",
+   "name": "ij_digraph",
+   "white_space": "normal",
+   "input": [
+    "133",
+    "78",
+    "79"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "named",
+   "name": "dutch_ij",
+   "white_space": "normal",
+   "input": [
+    "69",
+    "6a",
+    "73",
+    "6c",
+    "61",
+    "6e",
+    "64"
+   ],
+   "marks": "Lssssss"
+  },
+  {
+   "kind": "named",
+   "name": "fi_ligature",
+   "white_space": "normal",
+   "input": [
+    "fb01",
+    "78",
+    "79"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "named",
+   "name": "devanagari_conjunct",
+   "white_space": "normal",
+   "input": [
+    "915",
+    "94d",
+    "937",
+    "93f",
+    "20",
+    "61",
+    "62",
+    "63"
+   ],
+   "marks": "LLLLssss"
+  },
+  {
+   "kind": "named",
+   "name": "devanagari_vowel_sign",
+   "white_space": "normal",
+   "input": [
+    "915",
+    "93e",
+    "20",
+    "61",
+    "62",
+    "63"
+   ],
+   "marks": "LLssss"
+  },
+  {
+   "kind": "named",
+   "name": "thai",
+   "white_space": "normal",
+   "input": [
+    "e40",
+    "e01",
+    "20",
+    "61",
+    "62",
+    "63"
+   ],
+   "marks": "Lsssss"
+  },
+  {
+   "kind": "named",
+   "name": "thai_sara_am",
+   "white_space": "normal",
+   "input": [
+    "e01",
+    "e33",
+    "20",
+    "61",
+    "62",
+    "63"
+   ],
+   "marks": "LLssss"
+  },
+  {
+   "kind": "named",
+   "name": "hangul_syllable",
+   "white_space": "normal",
+   "input": [
+    "ac01",
+    "20",
+    "61",
+    "62",
+    "63"
+   ],
+   "marks": "Lssss"
+  },
+  {
+   "kind": "named",
+   "name": "hangul_jamo",
+   "white_space": "normal",
+   "input": [
+    "1100",
+    "1161",
+    "11a8",
+    "20",
+    "61",
+    "62",
+    "63"
+   ],
+   "marks": "LLLssss"
+  },
+  {
+   "kind": "named",
+   "name": "hebrew_point",
+   "white_space": "normal",
+   "input": [
+    "5d0",
+    "5b8",
+    "62",
+    "63"
+   ],
+   "marks": "LLss"
+  },
+  {
+   "kind": "named",
+   "name": "arabic",
+   "white_space": "normal",
+   "input": [
+    "627",
+    "644",
+    "639",
+    "631",
+    "628",
+    "64a",
+    "629"
+   ],
+   "marks": "Lssssss"
+  },
+  {
+   "kind": "named",
+   "name": "cjk",
+   "white_space": "normal",
+   "input": [
+    "65e5",
+    "672c",
+    "8a9e"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "named",
+   "name": "cjk_brackets",
+   "white_space": "normal",
+   "input": [
+    "300c",
+    "65e5",
+    "672c",
+    "300d"
+   ],
+   "marks": "LLss"
+  },
+  {
+   "kind": "named",
+   "name": "fullwidth_parens",
+   "white_space": "normal",
+   "input": [
+    "ff08",
+    "65e5",
+    "ff09",
+    "672c"
+   ],
+   "marks": "LLLs"
+  },
+  {
+   "kind": "named",
+   "name": "ideographic_full_stop",
+   "white_space": "normal",
+   "input": [
+    "65e5",
+    "3002",
+    "672c"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "named",
+   "name": "astral_letter",
+   "white_space": "normal",
+   "input": [
+    "10400",
+    "62",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "named",
+   "name": "private_use",
+   "white_space": "normal",
+   "input": [
+    "e000",
+    "62",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "named",
+   "name": "superscript_two",
+   "white_space": "normal",
+   "input": [
+    "b2",
+    "61",
+    "62",
+    "63"
+   ],
+   "marks": "Lsss"
+  },
+  {
+   "kind": "named",
+   "name": "low_quote",
+   "white_space": "normal",
+   "input": [
+    "201e",
+    "61",
+    "62",
+    "63",
+    "201c"
+   ],
+   "marks": "LLsss"
+  },
+  {
+   "kind": "named",
+   "name": "space_between_punctuation",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "20",
+    "28",
+    "20",
+    "61",
+    "62",
+    "63"
+   ],
+   "marks": "sssssss"
+  },
+  {
+   "kind": "named",
+   "name": "close_paren_first",
+   "white_space": "normal",
+   "input": [
+    "29",
+    "61",
+    "62",
+    "63"
+   ],
+   "marks": "LLss"
+  },
+  {
+   "kind": "named",
+   "name": "close_then_letter",
+   "white_space": "normal",
+   "input": [
+    "29",
+    "20",
+    "61",
+    "62",
+    "63"
+   ],
+   "marks": "sssss"
+  },
+  {
+   "kind": "named",
+   "name": "line_separator",
+   "white_space": "normal",
+   "input": [
+    "2028",
+    "61",
+    "62",
+    "63"
+   ],
+   "marks": "LLss"
+  },
+  {
+   "kind": "named",
+   "name": "letter",
+   "white_space": "pre",
+   "input": [
+    "61",
+    "62",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "named",
+   "name": "open_paren",
+   "white_space": "pre",
+   "input": [
+    "28",
+    "61",
+    "62",
+    "63"
+   ],
+   "marks": "LLss"
+  },
+  {
+   "kind": "named",
+   "name": "open_paren_space",
+   "white_space": "pre",
+   "input": [
+    "28",
+    "20",
+    "61",
+    "62",
+    "63"
+   ],
+   "marks": "sssss"
+  },
+  {
+   "kind": "named",
+   "name": "open_paren_nbsp",
+   "white_space": "pre",
+   "input": [
+    "28",
+    "a0",
+    "61",
+    "62",
+    "63"
+   ],
+   "marks": "sssss"
+  },
+  {
+   "kind": "named",
+   "name": "open_paren_ideographic_space",
+   "white_space": "pre",
+   "input": [
+    "28",
+    "3000",
+    "61",
+    "62",
+    "63"
+   ],
+   "marks": "sssss"
+  },
+  {
+   "kind": "named",
+   "name": "open_paren_tab",
+   "white_space": "pre",
+   "input": [
+    "28",
+    "9",
+    "61",
+    "62",
+    "63"
+   ],
+   "marks": "sssss"
+  },
+  {
+   "kind": "named",
+   "name": "two_open",
+   "white_space": "pre",
+   "input": [
+    "28",
+    "28",
+    "61",
+    "62",
+    "63"
+   ],
+   "marks": "LLLss"
+  },
+  {
+   "kind": "named",
+   "name": "quote_letter_quote",
+   "white_space": "pre",
+   "input": [
+    "22",
+    "61",
+    "22",
+    "20",
+    "62",
+    "63"
+   ],
+   "marks": "LLLsss"
+  },
+  {
+   "kind": "named",
+   "name": "guillemets",
+   "white_space": "pre",
+   "input": [
+    "ab",
+    "61",
+    "bb",
+    "20",
+    "62",
+    "63"
+   ],
+   "marks": "LLLsss"
+  },
+  {
+   "kind": "named",
+   "name": "single_quotes",
+   "white_space": "pre",
+   "input": [
+    "2018",
+    "61",
+    "2019",
+    "20",
+    "62",
+    "63"
+   ],
+   "marks": "LLLsss"
+  },
+  {
+   "kind": "named",
+   "name": "letter_period",
+   "white_space": "pre",
+   "input": [
+    "61",
+    "2e",
+    "20",
+    "62",
+    "63"
+   ],
+   "marks": "LLsss"
+  },
+  {
+   "kind": "named",
+   "name": "letter_space_period",
+   "white_space": "pre",
+   "input": [
+    "61",
+    "20",
+    "2e",
+    "20",
+    "62",
+    "63"
+   ],
+   "marks": "Lsssss"
+  },
+  {
+   "kind": "named",
+   "name": "letter_close_close_period",
+   "white_space": "pre",
+   "input": [
+    "61",
+    "29",
+    "29",
+    "2e",
+    "20",
+    "62",
+    "63"
+   ],
+   "marks": "LLLLsss"
+  },
+  {
+   "kind": "named",
+   "name": "letter_close_space_period",
+   "white_space": "pre",
+   "input": [
+    "61",
+    "29",
+    "29",
+    "20",
+    "2e",
+    "20",
+    "62",
+    "63"
+   ],
+   "marks": "LLLsssss"
+  },
+  {
+   "kind": "named",
+   "name": "letter_nbsp_close",
+   "white_space": "pre",
+   "input": [
+    "61",
+    "a0",
+    "29",
+    "20",
+    "62",
+    "63"
+   ],
+   "marks": "Lsssss"
+  },
+  {
+   "kind": "named",
+   "name": "spaced_parens",
+   "white_space": "pre",
+   "input": [
+    "28",
+    "20",
+    "61",
+    "20",
+    "29",
+    "20",
+    "62",
+    "63"
+   ],
+   "marks": "ssssssss"
+  },
+  {
+   "kind": "named",
+   "name": "period_space_letter",
+   "white_space": "pre",
+   "input": [
+    "2e",
+    "20",
+    "61",
+    "62",
+    "63"
+   ],
+   "marks": "sssss"
+  },
+  {
+   "kind": "named",
+   "name": "leading_spaces",
+   "white_space": "pre",
+   "input": [
+    "20",
+    "20",
+    "20",
+    "61",
+    "62",
+    "63"
+   ],
+   "marks": "LLLLss"
+  },
+  {
+   "kind": "named",
+   "name": "leading_nbsp",
+   "white_space": "pre",
+   "input": [
+    "a0",
+    "61",
+    "62",
+    "63"
+   ],
+   "marks": "LLss"
+  },
+  {
+   "kind": "named",
+   "name": "leading_ideographic_space",
+   "white_space": "pre",
+   "input": [
+    "3000",
+    "61",
+    "62",
+    "63"
+   ],
+   "marks": "LLss"
+  },
+  {
+   "kind": "named",
+   "name": "leading_tab",
+   "white_space": "pre",
+   "input": [
+    "9",
+    "61",
+    "62",
+    "63"
+   ],
+   "marks": "LLss"
+  },
+  {
+   "kind": "named",
+   "name": "leading_newline",
+   "white_space": "pre",
+   "input": [
+    "a",
+    "20",
+    "61",
+    "62",
+    "63"
+   ],
+   "marks": "sssss"
+  },
+  {
+   "kind": "named",
+   "name": "punctuation_only",
+   "white_space": "pre",
+   "input": [
+    "2e",
+    "2e",
+    "2e"
+   ],
+   "marks": "sss"
+  },
+  {
+   "kind": "named",
+   "name": "ellipsis_only",
+   "white_space": "pre",
+   "input": [
+    "2026"
+   ],
+   "marks": "s"
+  },
+  {
+   "kind": "named",
+   "name": "open_paren_only",
+   "white_space": "pre",
+   "input": [
+    "28"
+   ],
+   "marks": "s"
+  },
+  {
+   "kind": "named",
+   "name": "question_only",
+   "white_space": "pre",
+   "input": [
+    "3f"
+   ],
+   "marks": "s"
+  },
+  {
+   "kind": "named",
+   "name": "ellipsis_letter",
+   "white_space": "pre",
+   "input": [
+    "2026",
+    "61",
+    "62",
+    "63"
+   ],
+   "marks": "LLss"
+  },
+  {
+   "kind": "named",
+   "name": "hyphen_letter",
+   "white_space": "pre",
+   "input": [
+    "2d",
+    "61",
+    "62",
+    "63"
+   ],
+   "marks": "Lsss"
+  },
+  {
+   "kind": "named",
+   "name": "em_dash_letter",
+   "white_space": "pre",
+   "input": [
+    "2014",
+    "61",
+    "62",
+    "63"
+   ],
+   "marks": "Lsss"
+  },
+  {
+   "kind": "named",
+   "name": "letter_hyphen_letter",
+   "white_space": "pre",
+   "input": [
+    "61",
+    "2d",
+    "62",
+    "63"
+   ],
+   "marks": "Lsss"
+  },
+  {
+   "kind": "named",
+   "name": "letter_em_dash",
+   "white_space": "pre",
+   "input": [
+    "61",
+    "2014",
+    "20",
+    "62",
+    "63"
+   ],
+   "marks": "Lssss"
+  },
+  {
+   "kind": "named",
+   "name": "inverted_question",
+   "white_space": "pre",
+   "input": [
+    "bf",
+    "61",
+    "62",
+    "63",
+    "3f"
+   ],
+   "marks": "LLsss"
+  },
+  {
+   "kind": "named",
+   "name": "inverted_exclamation",
+   "white_space": "pre",
+   "input": [
+    "a1",
+    "61",
+    "62",
+    "63",
+    "21"
+   ],
+   "marks": "LLsss"
+  },
+  {
+   "kind": "named",
+   "name": "apostrophe_s",
+   "white_space": "pre",
+   "input": [
+    "27",
+    "73",
+    "20",
+    "61",
+    "62",
+    "63"
+   ],
+   "marks": "LLssss"
+  },
+  {
+   "kind": "named",
+   "name": "letter_apostrophe",
+   "white_space": "pre",
+   "input": [
+    "61",
+    "27",
+    "20",
+    "62",
+    "63"
+   ],
+   "marks": "LLsss"
+  },
+  {
+   "kind": "named",
+   "name": "letter_apostrophe_letter",
+   "white_space": "pre",
+   "input": [
+    "61",
+    "27",
+    "62",
+    "63"
+   ],
+   "marks": "LLss"
+  },
+  {
+   "kind": "named",
+   "name": "letter_right_quote_s",
+   "white_space": "pre",
+   "input": [
+    "61",
+    "2019",
+    "73",
+    "20",
+    "62",
+    "63"
+   ],
+   "marks": "LLssss"
+  },
+  {
+   "kind": "named",
+   "name": "digits",
+   "white_space": "pre",
+   "input": [
+    "31",
+    "73",
+    "74",
+    "20",
+    "70",
+    "6c",
+    "61",
+    "63",
+    "65"
+   ],
+   "marks": "Lssssssss"
+  },
+  {
+   "kind": "named",
+   "name": "digit_period",
+   "white_space": "pre",
+   "input": [
+    "31",
+    "2e",
+    "20",
+    "61",
+    "62",
+    "63"
+   ],
+   "marks": "LLssss"
+  },
+  {
+   "kind": "named",
+   "name": "dollar",
+   "white_space": "pre",
+   "input": [
+    "24",
+    "35",
+    "20",
+    "61",
+    "62",
+    "63"
+   ],
+   "marks": "Lsssss"
+  },
+  {
+   "kind": "named",
+   "name": "plus",
+   "white_space": "pre",
+   "input": [
+    "2b",
+    "61",
+    "62",
+    "63"
+   ],
+   "marks": "Lsss"
+  },
+  {
+   "kind": "named",
+   "name": "asterisk",
+   "white_space": "pre",
+   "input": [
+    "2a",
+    "61",
+    "62",
+    "63"
+   ],
+   "marks": "LLss"
+  },
+  {
+   "kind": "named",
+   "name": "hash",
+   "white_space": "pre",
+   "input": [
+    "23",
+    "61",
+    "62",
+    "63"
+   ],
+   "marks": "LLss"
+  },
+  {
+   "kind": "named",
+   "name": "at",
+   "white_space": "pre",
+   "input": [
+    "40",
+    "61",
+    "62",
+    "63"
+   ],
+   "marks": "LLss"
+  },
+  {
+   "kind": "named",
+   "name": "underscore",
+   "white_space": "pre",
+   "input": [
+    "5f",
+    "61",
+    "62",
+    "63"
+   ],
+   "marks": "Lsss"
+  },
+  {
+   "kind": "named",
+   "name": "percent",
+   "white_space": "pre",
+   "input": [
+    "25",
+    "61",
+    "62",
+    "63"
+   ],
+   "marks": "LLss"
+  },
+  {
+   "kind": "named",
+   "name": "ampersand",
+   "white_space": "pre",
+   "input": [
+    "26",
+    "61",
+    "62",
+    "63"
+   ],
+   "marks": "LLss"
+  },
+  {
+   "kind": "named",
+   "name": "letter_colon",
+   "white_space": "pre",
+   "input": [
+    "61",
+    "3a",
+    "20",
+    "62",
+    "63"
+   ],
+   "marks": "LLsss"
+  },
+  {
+   "kind": "named",
+   "name": "letter_semicolon",
+   "white_space": "pre",
+   "input": [
+    "61",
+    "3b",
+    "62",
+    "63"
+   ],
+   "marks": "LLss"
+  },
+  {
+   "kind": "named",
+   "name": "letter_comma",
+   "white_space": "pre",
+   "input": [
+    "61",
+    "2c",
+    "62",
+    "63"
+   ],
+   "marks": "LLss"
+  },
+  {
+   "kind": "named",
+   "name": "quoted_paren",
+   "white_space": "pre",
+   "input": [
+    "22",
+    "28",
+    "61",
+    "29",
+    "22",
+    "20",
+    "62",
+    "63"
+   ],
+   "marks": "LLLLLsss"
+  },
+  {
+   "kind": "named",
+   "name": "zwsp_letter",
+   "white_space": "pre",
+   "input": [
+    "200b",
+    "61",
+    "62",
+    "63"
+   ],
+   "marks": "Lsss"
+  },
+  {
+   "kind": "named",
+   "name": "soft_hyphen_letter",
+   "white_space": "pre",
+   "input": [
+    "ad",
+    "61",
+    "62",
+    "63"
+   ],
+   "marks": "Lsss"
+  },
+  {
+   "kind": "named",
+   "name": "zwj_letter",
+   "white_space": "pre",
+   "input": [
+    "200d",
+    "61",
+    "62",
+    "63"
+   ],
+   "marks": "Lsss"
+  },
+  {
+   "kind": "named",
+   "name": "bom_letter",
+   "white_space": "pre",
+   "input": [
+    "feff",
+    "61",
+    "62",
+    "63"
+   ],
+   "marks": "Lsss"
+  },
+  {
+   "kind": "named",
+   "name": "emoji_letter",
+   "white_space": "pre",
+   "input": [
+    "1f600",
+    "61",
+    "62",
+    "63"
+   ],
+   "marks": "Lsss"
+  },
+  {
+   "kind": "named",
+   "name": "flag_letter",
+   "white_space": "pre",
+   "input": [
+    "1f1ef",
+    "1f1f5",
+    "61",
+    "62",
+    "63"
+   ],
+   "marks": "LLsss"
+  },
+  {
+   "kind": "named",
+   "name": "emoji_zwj_sequence",
+   "white_space": "pre",
+   "input": [
+    "1f468",
+    "200d",
+    "1f469",
+    "200d",
+    "1f467",
+    "20",
+    "61",
+    "62",
+    "63"
+   ],
+   "marks": "LLLLLssss"
+  },
+  {
+   "kind": "named",
+   "name": "emoji_modifier",
+   "white_space": "pre",
+   "input": [
+    "1f44d",
+    "1f3fd",
+    "20",
+    "61",
+    "62",
+    "63"
+   ],
+   "marks": "LLssss"
+  },
+  {
+   "kind": "named",
+   "name": "letter_combining",
+   "white_space": "pre",
+   "input": [
+    "65",
+    "301",
+    "78",
+    "79"
+   ],
+   "marks": "LLss"
+  },
+  {
+   "kind": "named",
+   "name": "letter_two_combining",
+   "white_space": "pre",
+   "input": [
+    "61",
+    "308",
+    "301",
+    "62",
+    "63"
+   ],
+   "marks": "LLLss"
+  },
+  {
+   "kind": "named",
+   "name": "combining_first",
+   "white_space": "pre",
+   "input": [
+    "301",
+    "61",
+    "62",
+    "63"
+   ],
+   "marks": "Lsss"
+  },
+  {
+   "kind": "named",
+   "name": "enclosing_mark",
+   "white_space": "pre",
+   "input": [
+    "61",
+    "20dd",
+    "20",
+    "62",
+    "63"
+   ],
+   "marks": "LLsss"
+  },
+  {
+   "kind": "named",
+   "name": "titlecase_digraph",
+   "white_space": "pre",
+   "input": [
+    "1c5",
+    "78",
+    "79"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "named",
+   "name": "ij_digraph",
+   "white_space": "pre",
+   "input": [
+    "133",
+    "78",
+    "79"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "named",
+   "name": "dutch_ij",
+   "white_space": "pre",
+   "input": [
+    "69",
+    "6a",
+    "73",
+    "6c",
+    "61",
+    "6e",
+    "64"
+   ],
+   "marks": "Lssssss"
+  },
+  {
+   "kind": "named",
+   "name": "fi_ligature",
+   "white_space": "pre",
+   "input": [
+    "fb01",
+    "78",
+    "79"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "named",
+   "name": "devanagari_conjunct",
+   "white_space": "pre",
+   "input": [
+    "915",
+    "94d",
+    "937",
+    "93f",
+    "20",
+    "61",
+    "62",
+    "63"
+   ],
+   "marks": "LLLLssss"
+  },
+  {
+   "kind": "named",
+   "name": "devanagari_vowel_sign",
+   "white_space": "pre",
+   "input": [
+    "915",
+    "93e",
+    "20",
+    "61",
+    "62",
+    "63"
+   ],
+   "marks": "LLssss"
+  },
+  {
+   "kind": "named",
+   "name": "thai",
+   "white_space": "pre",
+   "input": [
+    "e40",
+    "e01",
+    "20",
+    "61",
+    "62",
+    "63"
+   ],
+   "marks": "Lsssss"
+  },
+  {
+   "kind": "named",
+   "name": "thai_sara_am",
+   "white_space": "pre",
+   "input": [
+    "e01",
+    "e33",
+    "20",
+    "61",
+    "62",
+    "63"
+   ],
+   "marks": "LLssss"
+  },
+  {
+   "kind": "named",
+   "name": "hangul_syllable",
+   "white_space": "pre",
+   "input": [
+    "ac01",
+    "20",
+    "61",
+    "62",
+    "63"
+   ],
+   "marks": "Lssss"
+  },
+  {
+   "kind": "named",
+   "name": "hangul_jamo",
+   "white_space": "pre",
+   "input": [
+    "1100",
+    "1161",
+    "11a8",
+    "20",
+    "61",
+    "62",
+    "63"
+   ],
+   "marks": "LLLssss"
+  },
+  {
+   "kind": "named",
+   "name": "hebrew_point",
+   "white_space": "pre",
+   "input": [
+    "5d0",
+    "5b8",
+    "62",
+    "63"
+   ],
+   "marks": "LLss"
+  },
+  {
+   "kind": "named",
+   "name": "arabic",
+   "white_space": "pre",
+   "input": [
+    "627",
+    "644",
+    "639",
+    "631",
+    "628",
+    "64a",
+    "629"
+   ],
+   "marks": "Lssssss"
+  },
+  {
+   "kind": "named",
+   "name": "cjk",
+   "white_space": "pre",
+   "input": [
+    "65e5",
+    "672c",
+    "8a9e"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "named",
+   "name": "cjk_brackets",
+   "white_space": "pre",
+   "input": [
+    "300c",
+    "65e5",
+    "672c",
+    "300d"
+   ],
+   "marks": "LLss"
+  },
+  {
+   "kind": "named",
+   "name": "fullwidth_parens",
+   "white_space": "pre",
+   "input": [
+    "ff08",
+    "65e5",
+    "ff09",
+    "672c"
+   ],
+   "marks": "LLLs"
+  },
+  {
+   "kind": "named",
+   "name": "ideographic_full_stop",
+   "white_space": "pre",
+   "input": [
+    "65e5",
+    "3002",
+    "672c"
+   ],
+   "marks": "LLs"
+  },
+  {
+   "kind": "named",
+   "name": "astral_letter",
+   "white_space": "pre",
+   "input": [
+    "10400",
+    "62",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "named",
+   "name": "private_use",
+   "white_space": "pre",
+   "input": [
+    "e000",
+    "62",
+    "63"
+   ],
+   "marks": "Lss"
+  },
+  {
+   "kind": "named",
+   "name": "superscript_two",
+   "white_space": "pre",
+   "input": [
+    "b2",
+    "61",
+    "62",
+    "63"
+   ],
+   "marks": "Lsss"
+  },
+  {
+   "kind": "named",
+   "name": "low_quote",
+   "white_space": "pre",
+   "input": [
+    "201e",
+    "61",
+    "62",
+    "63",
+    "201c"
+   ],
+   "marks": "LLsss"
+  },
+  {
+   "kind": "named",
+   "name": "space_between_punctuation",
+   "white_space": "pre",
+   "input": [
+    "28",
+    "20",
+    "28",
+    "20",
+    "61",
+    "62",
+    "63"
+   ],
+   "marks": "sssssss"
+  },
+  {
+   "kind": "named",
+   "name": "close_paren_first",
+   "white_space": "pre",
+   "input": [
+    "29",
+    "61",
+    "62",
+    "63"
+   ],
+   "marks": "LLss"
+  },
+  {
+   "kind": "named",
+   "name": "close_then_letter",
+   "white_space": "pre",
+   "input": [
+    "29",
+    "20",
+    "61",
+    "62",
+    "63"
+   ],
+   "marks": "sssss"
+  },
+  {
+   "kind": "named",
+   "name": "line_separator",
+   "white_space": "pre",
+   "input": [
+    "2028",
+    "61",
+    "62",
+    "63"
+   ],
+   "marks": "LLss"
+  }
+ ]
+}
