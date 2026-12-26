@@ -1,0 +1,46 @@
+#[derive(Debug, Clone)]
+pub struct FontDescription {
+pub family: FontFamilyList,
+pub stretch: FontStretch,
+pub style: FontStyleEnum,
+pub weight: FontWeight,
+pub specified_size: f32,
+pub size_adjust: FontSizeAdjust,
+pub(crate) resolved_from_font_aspect: Option<f32>,
+pub font_optical_sizing: FontOpticalSizing,
+pub font_synthesis_weight: FontSynthesis,
+pub font_synthesis_style: FontSynthesis,
+pub font_synthesis_small_caps: FontSynthesis,
+pub font_synthesis_position: FontSynthesis,
+pub locale: Option<String>,
+pub language_override: FontLanguageOverride,
+pub kerning: FontKerning,
+pub variant_ligatures: FontVariantLigatures,
+pub variant_position: FontVariantPosition,
+pub variant_caps: FontVariantCaps,
+pub variant_numeric: FontVariantNumeric,
+pub variant_alternates: FontVariantAlternates,
+pub variant_east_asian: FontVariantEastAsian,
+pub variation_settings: Vec<FontVariation>,
+pub feature_settings: Vec<FontFeature>,
+pub palette: FontPalette,
+pub variant_emoji: FontVariantEmoji,
+pub orientation: FontOrientation,
+pub word_spacing: f32,
+pub letter_spacing: f32,
+pub text_autospace: TextAutospace,
+pub text_spacing_trim: TextSpacingTrim,
+pub text_rendering: TextRendering,
+pub font_smoothing: FontSmoothing,
+pub device_scale_factor: f64,
+pub raster_configuration: RasterConfiguration,
+pub embedded_document_text: bool,
+pub native_control_text: bool,
+pub native_button_text_metrics: bool,
+impl Default for FontDescription {
+fn default() -> Self {
+impl FontDescription {
+pub fn with_family_and_size(family: FontFamilyList, size: f32) -> Self {
+pub fn new() -> Self {
+pub fn font_cache_size(size: f32, device_scale_factor: f64) -> f32 {
+pub fn font_cache_key_size(size: f32, device_scale_factor: f64) -> f32 {

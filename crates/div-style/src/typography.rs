@@ -286,7 +286,7 @@ pub enum TextAutospace {
 
 impl Default for TextAutospace {
     fn default() -> Self {
-        Self::Normal
+        Self::NoAutospace
     }
 }
 

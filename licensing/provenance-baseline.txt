@@ -59,10 +59,6 @@ P crates/div-style/src/typography.rs
 P crates/div-svg/src/arc.rs
 P crates/div-svg/src/lib.rs
 P crates/div-text/src/emphasis.rs
-R crates/div-text/src/font/description.rs
-R crates/div-text/src/font/fallback.rs
-R crates/div-text/src/font/font.rs
-R crates/div-text/src/font/metrics.rs
 P crates/div-text/src/font/mod.rs
 P crates/div-text/src/hyphenation/mod.rs
 P crates/div-text/src/lib.rs

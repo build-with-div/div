@@ -382,35 +382,6 @@ approval = "Orchestrator ruling 2026-12-09 (round 2): pending until the owner na
 "emphasis_mark_info.cc" = 1
 
 [[file]]
-path = "crates/div-text/src/font/description.rs"
-class = "R"
-approval = "Initial baseline from the licence programme, 2026-12-09"
-[file.violations]
-"<port claim without a file>" = 1
-"platform/fonts/font_description.h" = 1
-
-[[file]]
-path = "crates/div-text/src/font/fallback.rs"
-class = "R"
-approval = "Initial baseline from the licence programme, 2026-12-09"
-[file.violations]
-"platform/fonts/font_fallback_list.h" = 2
-
-[[file]]
-path = "crates/div-text/src/font/font.rs"
-class = "R"
-approval = "Initial baseline from the licence programme, 2026-12-09"
-[file.violations]
-"platform/fonts/font.h" = 2
-
-[[file]]
-path = "crates/div-text/src/font/metrics.rs"
-class = "R"
-approval = "Initial baseline from the licence programme, 2026-12-09"
-[file.violations]
-"platform/fonts/font_metrics.h" = 2
-
-[[file]]
 path = "crates/div-text/src/font/mod.rs"
 class = "P"
 approval = "Initial baseline from the licence programme, 2026-12-09"
