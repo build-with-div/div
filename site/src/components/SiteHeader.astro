@@ -1,0 +1,156 @@
+---
+// The header of the landing page and /features/: the wordmark, the site's
+// navigation, GitHub and the theme switch. The docs have Starlight's own.
+import Icon from './Icon.astro';
+import { base, nav, repo } from '../lib/site';
+// Copied from brand/ by scripts/sync-assets.mjs.
+import wordmark from '../assets/generated/brand/div-wordmark.svg?url';
+import wordmarkDark from '../assets/generated/brand/div-wordmark-dark.svg?url';
+
+interface Props {
+  /** The page's address below the site's, to mark it in the navigation. */
+  current?: string;
+}
+const { current } = Astro.props;
+---
+
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav">
+  <div class="container nav-inner">
+    <a class="brand" href={base} aria-label="Div home">
+      <img class="wordmark ou-light" src={wordmark} alt="" width="49" height="22" />
+      <img class="wordmark ou-dark" src={wordmarkDark} alt="" width="49" height="22" />
+      <span class="alpha">alpha</span>
+    </a>
+    <nav class="nav-links" aria-label="Site">
+      {nav.map((item) => <a class="nav-link" href={item.href} aria-current={item.href === `${base}${current}` ? 'page' : undefined}>{item.label}</a>)}
+      <a class="nav-icon" href={repo} aria-label="GitHub">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 0-.8.4-1.3.7-1.6-2.7-.3-5.5-1.3-5.5-6 0-1.2.5-2.3 1.3-3.1-.2-.4-.6-1.6 0-3.2 0 0 1-.3 3.4 1.2a11.5 11.5 0 0 1 6 0C17.3 4.6 18.3 5 18.3 5c.7 1.6.2 2.8.1 3.2.8.8 1.3 1.9 1.3 3.1 0 4.6-2.8 5.6-5.5 5.9.5.4.9 1.1.9 2.2v3.3c0 .3.1.7.8.6A12 12 0 0 0 12 .3"/></svg>
+      </a>
+      <button class="nav-icon theme-toggle" type="button" aria-label="Switch to light theme">
+        <Icon name="sun" size={18} class="when-dark" />
+        <Icon name="moon" size={18} class="when-light" />
+      </button>
+    </nav>
+  </div>
+</header>
+
+<script>
+  const toggle = document.querySelector<HTMLButtonElement>('.theme-toggle');
+  const label = () => {
+    const dark = document.documentElement.dataset.theme !== 'light';
+    toggle?.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
+  };
+  label();
+  toggle?.addEventListener('click', () => {
+    const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+    document.documentElement.dataset.theme = next;
+    try {
+      localStorage.setItem('starlight-theme', next);
+    } catch {}
+    label();
+  });
+</script>
+
+<style>
+  .skip {
+    position: absolute;
+    left: -9999px;
+  }
+  .skip:focus {
+    left: 16px;
+    top: 12px;
+    z-index: 100;
+    background: var(--ou-surface);
+    padding: 8px 12px;
+    border-radius: 8px;
+  }
+
+  /* Header */
+  .nav {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    border-bottom: 1px solid var(--ou-border);
+    background: color-mix(in srgb, var(--ou-bg) 80%, transparent);
+    backdrop-filter: blur(12px);
+  }
+  .nav-inner {
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .brand {
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 600;
+    text-decoration: none;
+    letter-spacing: -0.01em;
+  }
+  .brand .wordmark {
+    width: auto;
+    height: 22px;
+  }
+  .alpha {
+    font-family: var(--sl-font-mono);
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1;
+    padding: 4px 6px;
+    border-radius: 999px;
+    border: 1px solid var(--ou-border-strong);
+    color: var(--ou-muted);
+  }
+  .nav-links {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .nav-link {
+    font-size: 14px;
+    color: var(--ou-muted);
+    text-decoration: none;
+    padding: 6px 10px;
+    border-radius: 8px;
+  }
+  .nav-link:hover {
+    color: var(--ou-text);
+  }
+  .nav-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    color: var(--ou-muted);
+    background: none;
+    border: 0;
+    cursor: pointer;
+  }
+  .nav-icon:hover {
+    color: var(--ou-text);
+    background: var(--ou-accent-soft);
+  }
+  .nav-link[aria-current] {
+    color: var(--ou-text);
+  }
+
+  @media (max-width: 640px) {
+    .nav-link {
+      padding: 6px;
+    }
+    .nav-link:nth-child(n + 3) {
+      display: none;
+    }
+  }
+  @media (max-width: 359px) {
+    .nav-link:nth-child(n + 2) {
+      display: none;
+    }
+  }
+</style>

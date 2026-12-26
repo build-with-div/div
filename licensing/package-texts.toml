@@ -141,13 +141,12 @@ files = ["crates/div-cli/src/licences/MIT.txt"]
 status = "pending_user_decision"
 note = "The package on crates.io has no licence file. It names Nico Burns as its author and says that it is ported by hand from Google's woff2. Two of its source files have copyright lines of Google and say that they are distributed under the MIT licence. The text here is the common one of MIT."
 
-# M0002 in licensing/ledger.toml, which has no licence text. The repository
-# has none either.
+# M0002 in licensing/ledger.toml.
 [[text]]
 name = "Tailwind CSS"
 version = "4.3.5"
 licence = "MIT"
-files = []
+files = ["crates/div-components/licences/LICENSE-tailwindcss.txt"]
 status = "pending_user_decision"
 note = "The components' base style sheet follows its preflight."
 part_of = "div-components"
