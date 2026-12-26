@@ -4,7 +4,7 @@
 //! creating, cloning or mutating semantic DOM nodes. Public algorithm entries
 //! retain their Document signatures; internal algorithms share this context.
 use div_dom::{Document, ElementTag, NodeData, NodeId};
-use div_style::ComputedStyle;
+use div_style::{ComputedStyle, Display, Overflow};
 use div_text::{Font, FontCollection, FontDescription};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
@@ -19,10 +19,14 @@ pub(crate) struct LayoutChildren<'a> {
     document: &'a Document,
     next: NodeId,
     excluded: &'a [NodeId],
+    listed: Option<std::slice::Iter<'a, NodeId>>,
 }
 impl Iterator for LayoutChildren<'_> {
     type Item = NodeId;
     fn next(&mut self) -> Option<NodeId> {
+        if let Some(listed) = &mut self.listed {
+            return listed.find(|node| !self.excluded.contains(node)).copied();
+        }
         while !self.next.is_none() {
             let node = self.next;
             self.next = self.document.node(node).next_sibling;
@@ -51,13 +55,25 @@ pub(crate) trait LayoutDocument {
     fn excluded_children(&self) -> &[NodeId] {
         &[]
     }
+    /// The children of a box whose list of children is not the document's.
+    fn child_list(&self, _parent: NodeId) -> Option<&[NodeId]> {
+        None
+    }
     fn children(&self, parent: NodeId) -> LayoutChildren<'_> {
         let source = self.source_document();
+        let listed = self.child_list(parent);
         LayoutChildren {
             document: source,
-            next: source.node(parent).first_child,
+            next: match listed {
+                Some(_) => NodeId::NONE,
+                None => source.node(parent).first_child,
+            },
             excluded: self.excluded_children(),
+            listed: listed.map(|children| children.iter()),
         }
+    }
+    fn used_overflow_pair(&self, node: NodeId) -> (Overflow, Overflow) {
+        crate::used_overflow_pair(self.source_document(), node)
     }
     fn layout_box_role(&self, _node: NodeId) -> LayoutBoxRole {
         LayoutBoxRole::Authored
@@ -185,6 +201,15 @@ impl LayoutDocument for NodeStyleContext<'_> {
     fn excluded_children(&self) -> &[NodeId] {
         self.source.excluded_children()
     }
+    fn child_list(&self, parent: NodeId) -> Option<&[NodeId]> {
+        self.source.child_list(parent)
+    }
+    fn used_overflow_pair(&self, node: NodeId) -> (Overflow, Overflow) {
+        self.source.used_overflow_pair(node)
+    }
+    fn attribute(&self, node: NodeId, name: &str) -> Option<&str> {
+        self.source.attribute(node, name)
+    }
     fn layout_box_role(&self, node: NodeId) -> LayoutBoxRole {
         self.source.layout_box_role(node)
     }
@@ -247,11 +272,196 @@ impl LayoutDocument for FieldsetContentContext<'_> {
     fn excluded_children(&self) -> &[NodeId] {
         &self.excluded
     }
+    fn child_list(&self, parent: NodeId) -> Option<&[NodeId]> {
+        self.source.child_list(parent)
+    }
+    fn used_overflow_pair(&self, node: NodeId) -> (Overflow, Overflow) {
+        self.source.used_overflow_pair(node)
+    }
+    fn attribute(&self, node: NodeId, name: &str) -> Option<&str> {
+        self.source.attribute(node, name)
+    }
     fn layout_box_role(&self, node: NodeId) -> LayoutBoxRole {
         if node == self.owner {
             LayoutBoxRole::FieldsetContent
         } else {
             self.source.layout_box_role(node)
+        }
+    }
+}
+
+/// A block container whose children include parts of a table: each run of
+/// them is in an anonymous table (CSS Tables 3, section 2.2, "Generate
+/// missing parents"), which the layouts then see as one child.
+pub(crate) struct AnonymousTablesContext<'a> {
+    source: &'a dyn LayoutDocument,
+    container: NodeId,
+    children: Vec<NodeId>,
+    tables: Vec<AnonymousTable>,
+    id: u64,
+}
+struct AnonymousTable {
+    id: NodeId,
+    data: NodeData,
+    parts: Vec<NodeId>,
+}
+impl<'a> AnonymousTablesContext<'a> {
+    /// The context `container` needs, unless it is no block container, has
+    /// no part of a table among its children, or is in its context already.
+    pub(crate) fn new(source: &'a dyn LayoutDocument, container: NodeId) -> Option<Self> {
+        let data = source.node(container);
+        let is_part = |node: NodeId| {
+            let node = source.node(node);
+            node.tag != ElementTag::Text
+                && node.style.display.is_table_internal()
+                && node.style.float == div_style::Float::None
+                && !node.style.position.is_absolutely_positioned()
+        };
+        if !matches!(
+            data.style.display,
+            Display::Block
+                | Display::InlineBlock
+                | Display::FlowRoot
+                | Display::ListItem
+                | Display::TableCell
+                | Display::TableCaption
+        ) || data.tag == ElementTag::Text
+            || crate::multicol::ColumnLayoutAlgorithm::from_style(&data.style).is_some()
+            || source.child_list(container).is_some()
+            || !source.children(container).any(is_part)
+        {
+            return None;
+        }
+        let mut style = None;
+        let mut tables: Vec<AnonymousTable> = Vec::new();
+        let mut children = Vec::new();
+        // Children after a part, that go in its table if another part follows.
+        let mut between = Vec::new();
+        let mut in_table = false;
+        for child in source.children(container) {
+            let has_no_box = source.node(child).style.display == Display::None
+                || crate::table::is_space_between_parts(source, child);
+            if is_part(child) {
+                if !in_table {
+                    let style = style.get_or_insert_with(|| {
+                        ComputedStyle::for_anonymous_box(&data.style).derive(|table| {
+                            table.display = Display::Table;
+                            table.border_spacing = data.style.border_spacing.clone();
+                        })
+                    });
+                    let mut data = data.clone();
+                    data.style = style.clone();
+                    data.tag = ElementTag::Div;
+                    data.parent = container;
+                    data.pseudo_kind = None;
+                    data.form_control = None;
+                    data.replaced = None;
+                    data.attributes = Default::default();
+                    children.append(&mut between);
+                    children.push(child.anonymous_box());
+                    tables.push(AnonymousTable {
+                        id: child.anonymous_box(),
+                        data,
+                        parts: Vec::new(),
+                    });
+                    in_table = true;
+                }
+                let table = tables.last_mut().expect("the run's table");
+                table.parts.append(&mut between);
+                table.parts.push(child);
+            } else {
+                between.push(child);
+                in_table &= has_no_box;
+            }
+        }
+        children.append(&mut between);
+        Some(Self {
+            source,
+            container,
+            children,
+            tables,
+            id: next_context_id(),
+        })
+    }
+
+    fn table(&self, id: NodeId) -> Option<&AnonymousTable> {
+        self.tables.iter().find(|table| table.id == id)
+    }
+
+    /// Give the tables' fragments the container's identity, as helpers that
+    /// draw no box: outside this layout nothing knows the tables.
+    pub(crate) fn name_fragments(&self, fragment: &mut crate::Fragment) {
+        let known = |node: &mut NodeId| {
+            if self.table(*node).is_some() {
+                *node = self.container;
+            }
+        };
+        for candidate in &mut fragment.oof_candidates {
+            known(&mut candidate.containing_block_node);
+        }
+        for child in &mut fragment.children {
+            let is_table = self.table(child.node_id).is_some();
+            if is_table {
+                child.node_id = self.container;
+                child.box_ownership = crate::FragmentBoxOwnership::LayoutHelper;
+                child.skip_box_decoration = true;
+            }
+            if is_table || child.node_id.is_none() || child.node_id == self.container {
+                self.name_fragments(child);
+            }
+        }
+    }
+}
+impl LayoutDocument for AnonymousTablesContext<'_> {
+    fn source_document(&self) -> &Document {
+        self.source.source_document()
+    }
+    fn context_id(&self) -> u64 {
+        self.id
+    }
+    fn lays_out_like_document(&self, node: NodeId) -> bool {
+        self.table(node).is_none()
+            && is_below_override(
+                self.source,
+                self.container,
+                self.source.node(self.container),
+                node,
+            )
+    }
+    fn node(&self, node: NodeId) -> &NodeData {
+        match self.table(node) {
+            Some(table) => &table.data,
+            None => self.source.node(node),
+        }
+    }
+    fn excluded_children(&self) -> &[NodeId] {
+        self.source.excluded_children()
+    }
+    fn child_list(&self, parent: NodeId) -> Option<&[NodeId]> {
+        if parent == self.container {
+            return Some(&self.children);
+        }
+        match self.table(parent) {
+            Some(table) => Some(&table.parts),
+            None => self.source.child_list(parent),
+        }
+    }
+    fn used_overflow_pair(&self, node: NodeId) -> (Overflow, Overflow) {
+        match self.table(node) {
+            Some(_) => (Overflow::Visible, Overflow::Visible),
+            None => self.source.used_overflow_pair(node),
+        }
+    }
+    fn attribute(&self, node: NodeId, name: &str) -> Option<&str> {
+        match self.table(node) {
+            Some(_) => None,
+            None => self.source.attribute(node, name),
+        }
+    }
+    fn layout_box_role(&self, node: NodeId) -> LayoutBoxRole {
+        match self.table(node) {
+            Some(_) => LayoutBoxRole::Authored,
+            None => self.source.layout_box_role(node),
         }
     }
 }

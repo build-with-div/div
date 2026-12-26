@@ -95,12 +95,59 @@ impl Engine {
     /// Focusable for a reason other than scrolling: `tabindex`, a form
     /// control, `summary` or `dialog`.
     pub fn has_focus_semantics(&self, handle: NodeHandle) -> bool {
+        if self.is_link(handle) && self.tabindex(handle).is_none() && self.is_editable(handle) {
+            // A link in edited text is text: only its editing host has focus.
+            return self.is_editing_host(handle);
+        }
         self.tabindex(handle).is_some()
             || self.is_field_or_button(handle)
             || self.is_first_summary(handle)
             || self.is_summaryless_details(handle)
             || self.is_link(handle)
             || self.is_dialog(handle).unwrap_or(false)
+            || self.is_editing_host(handle)
+    }
+
+    /// Whether this is an editing host (HTML, "contenteditable"): editable by
+    /// its own attribute, in a parent that is not. Div focuses it as Chromium
+    /// does; it does not edit it.
+    pub fn is_editing_host(&self, handle: NodeHandle) -> bool {
+        self.own_editable(handle) == Some(true)
+            && !self
+                .parent(handle)
+                .is_ok_and(|parent| parent.is_some_and(|parent| self.is_editable(parent)))
+    }
+
+    /// The state of the element's own `contenteditable`; `None` inherits.
+    fn own_editable(&self, handle: NodeHandle) -> Option<bool> {
+        let value = self.attribute(handle, "contenteditable").ok().flatten()?;
+        let is = |name: &str| value.eq_ignore_ascii_case(name);
+        if value.is_empty() || is("true") || is("plaintext-only") {
+            Some(true)
+        } else {
+            is("false").then_some(false)
+        }
+    }
+
+    /// Whether the element's content is editable, by its own attribute or the
+    /// nearest ancestor's that has one.
+    fn is_editable(&self, handle: NodeHandle) -> bool {
+        let mut current = Some(handle);
+        while let Some(node) = current {
+            if let Some(editable) = self.own_editable(node) {
+                return editable;
+            }
+            current = self.parent(node).ok().flatten();
+        }
+        false
+    }
+
+    /// Whether a press on the element is one on the text its editing host
+    /// edits. A text field in there keeps its own focus.
+    fn is_edited_content(&self, handle: NodeHandle) -> bool {
+        self.is_editable(handle)
+            && !self.is_editing_host(handle)
+            && !self.may_trigger_virtual_keyboard(handle)
     }
 
     /// Whether this is the `summary` that opens a `details`: its first one.
@@ -167,6 +214,10 @@ impl Engine {
         self.update()?;
         let mut current = Some(target);
         while let Some(handle) = current {
+            if self.is_edited_content(handle) {
+                current = self.parent(handle)?;
+                continue;
+            }
             if self.is_mouse_focusable(handle) {
                 return Ok(PressFocus::Focus(handle));
             }

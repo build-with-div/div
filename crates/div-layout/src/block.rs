@@ -14,7 +14,7 @@
 //! 4. Position child using ComputeInflowPosition logic
 //! 5. After all children: compute intrinsic block size, apply CSS height
 
-use crate::layout_context::LayoutDocument;
+use crate::layout_context::{AnonymousTablesContext, LayoutDocument};
 use div_dom::{Document, ElementTag, NodeId, PseudoElementKind, ReplacedResourceKind};
 use div_geometry::{
     BfcOffset, BfcRect, BoxStrut, LayoutUnit, Length, LengthType, LogicalBoxStrut, LogicalOffset,
@@ -1642,6 +1642,11 @@ pub(crate) fn block_layout_contents(
         && doc.layout_box_role(node_id) == crate::layout_context::LayoutBoxRole::Authored
     {
         return crate::fieldset::layout(doc, node_id, space);
+    }
+    if let Some(tables) = AnonymousTablesContext::new(doc, node_id) {
+        let mut fragment = block_layout_contents(&tables, node_id, space);
+        tables.name_fragments(&mut fragment);
+        return fragment;
     }
 
     // SVG foreignObject width/height describe its viewport, including the
@@ -14358,8 +14363,7 @@ fn split_portions_have_finite_principal_source(
         || probe.fragmentation_visual_offset != PhysicalOffset::zero()
         || containing_block_height.is_indefinite()
         || containing_block_height <= LayoutUnit::zero()
-        || crate::used_overflow_pair(doc.source_document(), container_id)
-            != (Overflow::Visible, Overflow::Visible)
+        || doc.used_overflow_pair(container_id) != (Overflow::Visible, Overflow::Visible)
     {
         return false;
     }
@@ -16198,8 +16202,7 @@ fn project_completed_split_principal_rows(
         || style.has_paint_containment()
         || style.has_layout_containment()
         || style.has_block_size_containment()
-        || crate::used_overflow_pair(doc.source_document(), owner)
-            != (Overflow::Visible, Overflow::Visible)
+        || doc.used_overflow_pair(owner) != (Overflow::Visible, Overflow::Visible)
     {
         trace_completed_split_row_event(original, source_start, source_size, "reject-03");
         return None;
@@ -16308,8 +16311,7 @@ fn project_completed_split_principal_rows(
                     || cb_style.has_outline()
                     || cb_style.effective_border_top() != 0
                     || cb_style.effective_border_bottom() != 0
-                    || crate::used_overflow_pair(doc.source_document(), cb.node_id)
-                        != (Overflow::Visible, Overflow::Visible)
+                    || doc.used_overflow_pair(cb.node_id) != (Overflow::Visible, Overflow::Visible)
                     || !ordinary_source(doc, cb.node_id, direction)
                 {
                     trace_completed_split_row_event(
@@ -30147,7 +30149,7 @@ fn layout_multicol(
                             && !child_style.has_outline()
                             && child_frag.principal_box_rect.is_none()
                             && child_frag.multicol_fragmentation.is_some()
-                            && crate::used_overflow_pair(doc.source_document(), child_node_id)
+                            && doc.used_overflow_pair(child_node_id)
                                 == (Overflow::Visible, Overflow::Visible)
                             && !subtree_has_positioned_descendant(doc, child_node_id)
                             && !subtree_has_forced_break_descendant(doc, child_node_id)

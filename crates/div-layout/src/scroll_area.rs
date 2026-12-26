@@ -382,6 +382,81 @@ fn scrollable_child_offset(child: &Fragment) -> PhysicalOffset {
         })
 }
 
+/// The box a child takes in the flow, whose end the padding follows
+/// (`tests/fidelity/fixtures/padded-line-scroll-v1`): without a relative
+/// offset, and for a line as wide as what is in it.
+fn in_flow_bounds(
+    doc: &dyn LayoutDocument,
+    parent: &Fragment,
+    child: &Fragment,
+    offset: PhysicalOffset,
+) -> PhysicalRect {
+    let unmoved = |child: &Fragment, offset: PhysicalOffset| {
+        if child.node_id.is_none() || child.kind != FragmentKind::Box {
+            return offset;
+        }
+        let style = &doc.node(child.node_id).style;
+        if style.position != div_style::Position::Relative {
+            return offset;
+        }
+        let height = if doc.node(parent.node_id).style.height.is_auto() {
+            LayoutUnit::zero()
+        } else {
+            parent.size.height - parent.border.block_sum() - parent.padding.block_sum()
+        };
+        let width = parent.size.width - parent.border.inline_sum() - parent.padding.inline_sum();
+        let moved = crate::relative::compute_relative_offset(style, width, height);
+        PhysicalOffset::new(offset.left - moved.left, offset.top - moved.top)
+    };
+    let offset = unmoved(child, offset);
+    // Lines among blocks are in an anonymous block, as wide as its parent.
+    let is_among_blocks = || {
+        parent.children.iter().any(|child| {
+            !child.node_id.is_none() && {
+                let style = &doc.node(child.node_id).style;
+                child.owns_element_box()
+                    && style.float == div_style::Float::None
+                    && !style.position.is_absolutely_positioned()
+            }
+        })
+    };
+    if !child.node_id.is_none() || child.kind != FragmentKind::Box || is_among_blocks() {
+        return PhysicalRect::new(offset, child.size);
+    }
+    let width = parent.size.width - parent.border.inline_sum() - parent.padding.inline_sum();
+    let writing_mode = doc.node(parent.node_id).style.writing_mode;
+    let mut line: Option<PhysicalRect> = None;
+    for item in &child.children {
+        let at = unmoved(item, scrollable_child_offset(item));
+        let at = PhysicalOffset::new(offset.left + at.left, offset.top + at.top);
+        let is_atomic = item.kind == FragmentKind::Box
+            && !item.node_id.is_none()
+            && !item.is_inline_box_fragment;
+        let margin = if is_atomic {
+            crate::block::resolve_margins(&doc.node(item.node_id).style, width)
+        } else {
+            item.margin
+        };
+        let bounds = if writing_mode.is_horizontal() {
+            PhysicalRect::from_xywh(
+                at.left - margin.left,
+                offset.top,
+                item.size.width + margin.inline_sum(),
+                child.size.height,
+            )
+        } else {
+            PhysicalRect::from_xywh(
+                offset.left,
+                at.top - margin.top,
+                child.size.width,
+                item.size.height + margin.block_sum(),
+            )
+        };
+        line = Some(line.map_or(bounds, |line| union(line, bounds)));
+    }
+    line.unwrap_or(PhysicalRect::new(offset, child.size))
+}
+
 /// `eye` is the perspective the child is in, in its own coordinates.
 fn propagated(
     doc: &dyn LayoutDocument,
@@ -605,7 +680,7 @@ fn populate_with(
                 .position
                 .is_absolutely_positioned()
         {
-            let bounds = PhysicalRect::new(offset, child.size);
+            let bounds = in_flow_bounds(doc, fragment, child, offset);
             inflow = Some(inflow.map_or(bounds, |current| union(current, bounds)));
         }
     }

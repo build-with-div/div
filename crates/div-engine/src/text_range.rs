@@ -13,6 +13,7 @@ use div_compositor::SceneRect;
 use div_dom::{Document, ElementTag, NodeId};
 use div_layout::Fragment;
 use div_style::{ComputedStyle, TabSize, WhiteSpace};
+use div_text::FontDescription;
 
 /// One text fragment, in the coordinates of its own top-left corner.
 struct TextRun<'a> {
@@ -21,20 +22,46 @@ struct TextRun<'a> {
     world: WorldTransform,
     /// The run's left edge in its line, for tab stops.
     line_left: f32,
+    /// The top and height of the run's box, from the fragment's top edge.
+    top: f32,
+    height: f32,
+}
+
+/// The box of a run of text is its font's ascent and descent, each rounded to
+/// a whole pixel, around the baseline. The fragment keeps the fractions.
+fn text_box(document: &Document, fragment: &Fragment) -> (f32, f32) {
+    let style = &document.node(fragment.node_id).style;
+    let font = document.resolve_font(FontDescription::from_computed_style(style));
+    match font.font_metrics() {
+        Some(metrics) => {
+            let ascent = metrics.int_ascent();
+            (
+                fragment.baseline_offset - ascent,
+                ascent + metrics.int_descent(),
+            )
+        }
+        None => (0.0, fragment.size.height.to_f32()),
+    }
 }
 
 fn is_space(character: char) -> bool {
     matches!(character, ' ' | '\t' | '\n' | '\r' | '\u{c}')
 }
 
-/// Collect the text fragments below `fragment` in layout order.
+/// Collect the fragments of a text node below `fragment` in layout order.
+/// `path` holds the node and its ancestors: another element's fragment has
+/// none of them.
 fn collect<'a>(
     document: &Document,
+    path: &[NodeId],
     fragment: &'a Fragment,
     parent: WorldTransform,
     parent_left: f32,
     out: &mut Vec<TextRun<'a>>,
 ) {
+    if !fragment.node_id.is_none() && !path.contains(&fragment.node_id) {
+        return;
+    }
     let mut world = parent;
     for ancestor in &fragment.promoted_transform_ancestors {
         world = world
@@ -51,7 +78,10 @@ fn collect<'a>(
         !fragment.node_id.is_none() && document.node(fragment.node_id).tag == ElementTag::Text;
     let left = parent_left + fragment.offset.left.to_f32();
     if is_text && fragment.shape_result.is_some() && fragment.text_content.is_some() {
+        let (top, height) = text_box(document, fragment);
         out.push(TextRun {
+            top,
+            height,
             node: fragment.node_id,
             fragment,
             world,
@@ -82,7 +112,7 @@ fn collect<'a>(
         ));
     }
     for child in &fragment.children {
-        collect(document, child, world, child_left, out);
+        collect(document, path, child, world, child_left, out);
     }
 }
 
@@ -217,8 +247,11 @@ impl TextRun<'_> {
 
     fn rect(&self, from: f32, to: f32) -> SceneRect {
         self.world
-            .then(WorldTransform::translate(from.min(to) as f64, 0.0))
-            .map_rect((to - from).abs(), self.fragment.size.height.to_f32())
+            .then(WorldTransform::translate(
+                from.min(to) as f64,
+                self.top as f64,
+            ))
+            .map_rect((to - from).abs(), self.height)
     }
 }
 
@@ -295,14 +328,22 @@ impl Engine {
             return Ok(Vec::new());
         };
         let mut runs = Vec::new();
+        let mut path = vec![node];
+        while let Some(&last) = path.last() {
+            let parent = self.document.node(last).parent;
+            if parent.is_none() {
+                break;
+            }
+            path.push(parent);
+        }
         collect(
             &self.document,
+            &path,
             &root,
             WorldTransform::IDENTITY,
             0.0,
             &mut runs,
         );
-        runs.retain(|run| run.node == node);
         let offsets = source_offsets(&self.document, &data, &runs);
         let pieces = pieces(&self.document, &data, &runs, &offsets);
         let mut rects = Vec::new();

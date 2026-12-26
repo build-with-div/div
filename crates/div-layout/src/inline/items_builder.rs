@@ -1105,7 +1105,12 @@ impl<'a> InlineItemsBuilder<'a> {
                 }
             }
             ElementTag::Break => {
-                self.append_break(child_id, &node.style);
+                // A line break is as high as its parent's text: its own font
+                // and line height are not used
+                // (`tests/fidelity/fixtures/line-break-rects-v1`).
+                let parent = &self.doc.node(node.parent).style;
+                let style = parent.derive(|style| style.clear = node.style.clear);
+                self.append_break(child_id, &style);
             }
             ElementTag::WordBreak => {
                 self.append_word_break(child_id, &node.style);
@@ -1769,9 +1774,10 @@ impl<'a> InlineItemsBuilder<'a> {
             };
             let min = if self.inline_writing_direction.is_horizontal() {
                 let edges = div_geometry::LayoutUnit::from_f32(own_line_edges);
-                crate::compressible::min_content_width(self.doc, node_id, edges).map_or(min, |width| {
-                    (width - edges).clamp_negative_to_zero().to_f32()
-                })
+                crate::compressible::min_content_width(self.doc, node_id, edges)
+                    .map_or(min, |width| {
+                        (width - edges).clamp_negative_to_zero().to_f32()
+                    })
             } else {
                 min
             };

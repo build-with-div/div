@@ -7,9 +7,10 @@ use crate::{Engine, EngineError, NodeHandle};
 
 impl Engine {
     /// Whether `handle` matches `:focus-visible` even when a pointer focused
-    /// it: a `select`, as a drop-down, with `size` or with `multiple`.
+    /// it: a `select`, as a drop-down, with `size` or with `multiple`, or an
+    /// editing host (`tests/fidelity/fixtures/editing-host-focus-v1`).
     pub(crate) fn focus_visible_after_pointer(&self, handle: NodeHandle) -> bool {
-        self.element_tag(handle) == Ok(ElementTag::Select)
+        self.element_tag(handle) == Ok(ElementTag::Select) || self.is_editing_host(handle)
     }
 
     /// What a hit on `handle` hits: a closed drop-down `select` shows its

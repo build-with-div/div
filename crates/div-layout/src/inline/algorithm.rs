@@ -11,7 +11,9 @@
 
 use crate::layout_context::LayoutDocument;
 use div_dom::{Document, ElementTag, NodeId, PseudoElementKind};
-use div_geometry::{BoxStrut, LayoutUnit, PhysicalOffset, PhysicalSize, WritingModeConverter};
+use div_geometry::{
+    BoxStrut, LayoutUnit, PhysicalOffset, PhysicalRect, PhysicalSize, WritingModeConverter,
+};
 use div_style::{
     BoxDecorationBreak, Clear, ComputedStyle, Direction, Display, Float, FontFamily, LineHeight,
     TextAlign, TextAlignLast, TextBoxEdgeKeyword, TextBoxTrim, TextJustify, VerticalAlign,
@@ -717,8 +719,25 @@ fn inline_block_last_line_baseline(
     doc: &dyn LayoutDocument,
     fragment: &Fragment,
 ) -> Option<LayoutUnit> {
-    fn contains_anonymous_line(fragment: &Fragment) -> bool {
+    // A table gives the line none of its baselines
+    // (anonymous-table-rects-v1, cases `*-in-inline-block` and `*-and-*`).
+    fn is_table(fragment: &Fragment) -> bool {
+        fragment.table_part == Some(crate::FragmentTablePart::Table)
+    }
+
+    fn contains_table(doc: &dyn LayoutDocument, fragment: &Fragment) -> bool {
         fragment.children.iter().any(|child| {
+            is_table(child)
+                || (child.node_id.is_none()
+                    || !doc.node(child.node_id).style.display.is_flex()
+                        && !doc.node(child.node_id).style.display.is_grid())
+                    && contains_table(doc, child)
+        })
+    }
+
+    fn contains_anonymous_line(fragment: &Fragment) -> bool {
+        let boxes = fragment.children.iter().filter(|child| !is_table(child));
+        boxes.into_iter().any(|child| {
             (child.node_id.is_none()
                 && (child.last_baseline.is_some()
                     || child.first_baseline.is_some()
@@ -749,7 +768,7 @@ fn inline_block_last_line_baseline(
     // other inline-block, so descend through its contents instead.
     let is_fieldset =
         !fragment.node_id.is_none() && doc.node(fragment.node_id).tag == ElementTag::Fieldset;
-    if !is_fieldset {
+    if !is_fieldset && !contains_table(doc, fragment) {
         if let Some(baseline) = fragment.last_baseline.or(fragment.first_baseline) {
             return Some(baseline);
         }
@@ -758,6 +777,9 @@ fn inline_block_last_line_baseline(
     let writing_mode =
         (!fragment.node_id.is_none()).then(|| doc.node(fragment.node_id).style.writing_mode);
     for child in fragment.children.iter().rev() {
+        if is_table(child) {
+            continue;
+        }
         if !child.node_id.is_none()
             && writing_mode.is_some_and(|mode| doc.node(child.node_id).style.writing_mode != mode)
         {
@@ -1082,6 +1104,7 @@ struct InlineLineBox {
     has_left_edge: bool,
     has_right_edge: bool,
     children: Vec<InlineLineChild>,
+    forced_break: Option<(NodeId, PhysicalRect)>,
 }
 
 fn attach_inline_line_child(
@@ -1247,6 +1270,11 @@ fn materialize_inline_line_child(
             fragment.is_first_for_node = record.is_first;
             fragment.is_last_for_node = record.is_last;
             fragment.is_inline_box_fragment = true;
+            fragment.forced_break = record.forced_break.map(|(node, mut place)| {
+                place.offset.left = place.offset.left - record.border_start;
+                place.offset.top = place.offset.top - box_top;
+                Box::new((node, place))
+            });
             super::line_sides::apply_relative_offset(
                 &mut fragment,
                 style,
@@ -1543,7 +1571,10 @@ fn compute_text_align_offset(
     };
 
     match effective_align {
+        TextAlign::Left if direction == Direction::Rtl => remaining.min_of(LayoutUnit::zero()),
         TextAlign::Left => LayoutUnit::zero(),
+        // A line that is too long starts at its start (padded-line-scroll-v1).
+        TextAlign::Right if direction == Direction::Ltr => remaining.clamp_negative_to_zero(),
         TextAlign::Right => remaining,
         TextAlign::Center => {
             // CSS Text's default overflow alignment is safe: an overlong
@@ -1573,9 +1604,9 @@ fn compute_text_align_offset(
         }
         TextAlign::End => {
             if direction == Direction::Rtl {
-                LayoutUnit::zero()
+                remaining.min_of(LayoutUnit::zero())
             } else {
-                remaining
+                remaining.clamp_negative_to_zero()
             }
         }
     }
@@ -4400,9 +4431,8 @@ fn create_line_box(
                                     (ifc_baseline == FontBaseline::Alphabetic)
                                         .then_some(result.size.height)
                                 } else if style.display == Display::InlineBlock
-                                    && uses_deterministic_text_profile(style)
-                                    && style.overflow_x == div_style::Overflow::Visible
-                                    && style.overflow_y == div_style::Overflow::Visible
+                                    && !hides_its_baseline(doc, result, style)
+                                    && doc.node(result.node_id).form_control.is_none()
                                 {
                                     // CSS 2.1 §10.8.1: an inline-block exports the
                                     // baseline of its last in-flow line box.
@@ -4659,8 +4689,10 @@ fn create_line_box(
                             .relative_to_baseline(ifc_baseline);
                         compute_line_height_metrics(&metrics, &style.line_height, style.font_size)
                     };
-                    line_ascent = line_ascent.max(item_lh.ascent);
-                    line_descent = line_descent.max(item_lh.descent);
+                    // In a raised or lowered inline box the break moves with it.
+                    let shift = inline_shift_stack.last().unwrap_or(&0.0);
+                    line_ascent = line_ascent.max(item_lh.ascent - shift);
+                    line_descent = line_descent.max(item_lh.descent + shift);
                 }
             }
             // BlockInInline: handled separately in block layout.
@@ -4870,6 +4902,7 @@ fn create_line_box(
     let mut children: Vec<Fragment> = Vec::new();
     let mut line_oof_candidates: Vec<OutOfFlowCandidate> = Vec::new();
     let mut inline_boxes: Vec<InlineLineBox> = Vec::new();
+    let mut line_forced_break = None;
     let mut inline_box_roots: Vec<InlineLineChild> = Vec::new();
     let mut inline_box_record_stack: Vec<usize> = Vec::new();
     let physical_text_indent = physical_text_indent_offset(block_style.direction, text_indent);
@@ -4916,6 +4949,7 @@ fn create_line_box(
             has_left_edge: open_box.box_decoration_break == BoxDecorationBreak::Clone,
             has_right_edge: false,
             children: Vec::new(),
+            forced_break: None,
         });
         attach_inline_line_child(
             &inline_box_record_stack,
@@ -5200,6 +5234,7 @@ fn create_line_box(
                     has_left_edge,
                     has_right_edge: false,
                     children: Vec::new(),
+                    forced_break: None,
                 });
                 attach_inline_line_child(
                     &inline_box_record_stack,
@@ -5265,6 +5300,25 @@ fn create_line_box(
             }
             InlineItemType::Control => {
                 // <br> — no visual contribution, line break already handled.
+                // Its box is as high as its font and has no width.
+                if item.is_end_collapsible_newline
+                    && doc.node(item.node_id).tag == div_dom::ElementTag::Break
+                    && space.writing_direction.is_horizontal()
+                {
+                    let style = &items_data.styles[item.style_index];
+                    let metrics = collected_items::primary_font_metrics(doc, style);
+                    let (top, bottom) = inline_decoration_content_bounds(baseline, &metrics);
+                    let place = PhysicalRect::new(
+                        PhysicalOffset::new(inline_offset, top),
+                        PhysicalSize::new(LayoutUnit::zero(), bottom - top),
+                    );
+                    match inline_box_record_stack.last() {
+                        Some(&index) => {
+                            inline_boxes[index].forced_break = Some((item.node_id, place));
+                        }
+                        None => line_forced_break = Some((item.node_id, place)),
+                    }
+                }
                 // Reset inter-character tracking so no boundary gap is added
                 // between text items separated by a control.
                 inter_char_chars_before = 0;
@@ -5331,9 +5385,8 @@ fn create_line_box(
                                 (ifc_baseline == FontBaseline::Alphabetic)
                                     .then_some(result.size.height)
                             } else if style.display == Display::InlineBlock
-                                && uses_deterministic_text_profile(style)
-                                && style.overflow_x == div_style::Overflow::Visible
-                                && style.overflow_y == div_style::Overflow::Visible
+                                && !hides_its_baseline(doc, result, style)
+                                && doc.node(result.node_id).form_control.is_none()
                             {
                                 inline_block_last_line_baseline(doc, result)
                                     .or_else(|| {
@@ -5708,6 +5761,7 @@ fn create_line_box(
     line_fragment.offset = PhysicalOffset::new(LayoutUnit::zero(), block_offset);
     line_fragment.baseline_offset = baseline.to_f32();
     line_fragment.children = children;
+    line_fragment.forced_break = line_forced_break.map(Box::new);
     line_fragment.oof_candidates = line_oof_candidates;
     if !space.writing_direction.is_horizontal()
         && super::line_sides::is_mirrored(block_style.writing_mode)
@@ -7448,9 +7502,10 @@ mod tests {
     }
 
     #[test]
-    fn text_align_right_overflow_extends_toward_line_left() {
-        // Right alignment preserves the right edge even when the content is
-        // wider than the line, so overflow extends toward physical left.
+    fn text_align_right_overflow_starts_at_the_line_start() {
+        // In left-to-right text a line that is too long starts at its start
+        // whatever its alignment (`tests/fidelity/fixtures/padded-line-scroll-v1`,
+        // boxes `right`, `end` and `last-line-right`).
         let line = make_test_line_info(100.0, 150.0, TextAlign::Right, false);
         let offset = compute_text_align_offset(
             &line,
@@ -7458,7 +7513,7 @@ mod tests {
             Direction::Ltr,
             TextAlignLast::Auto,
         );
-        assert_eq!(offset, LayoutUnit::from_i32(-50));
+        assert_eq!(offset, LayoutUnit::zero());
     }
 
     #[test]

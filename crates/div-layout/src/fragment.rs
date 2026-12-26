@@ -457,6 +457,11 @@ pub struct Fragment {
     /// Computed during layout; used by paint to avoid recomputing from metrics.
     pub baseline_offset: f32,
 
+    /// The `br` that ends this line, on the line or on the inline box it is
+    /// in, with its box in this fragment's coordinates. Nothing paints it and
+    /// nothing hits it; it answers geometry queries.
+    pub forced_break: Option<Box<(NodeId, PhysicalRect)>>,
+
     /// Text-combine-upright (tate-chū-yoko) layout data.
     ///
     /// Present only on text fragments inside a vertical writing mode where
@@ -941,6 +946,7 @@ impl Fragment {
             text_style_is_the_nodes: false,
             is_line_clamp_marker: false,
             paint_background_color_override: None,
+            forced_break: None,
             baseline_offset: 0.0,
             text_combine: None,
             overflow_rect: None,
@@ -1026,6 +1032,7 @@ impl Fragment {
             text_style_is_the_nodes: false,
             is_line_clamp_marker: false,
             paint_background_color_override: None,
+            forced_break: None,
             baseline_offset: 0.0,
             text_combine: None,
             overflow_rect: None,
