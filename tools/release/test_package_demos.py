@@ -483,8 +483,8 @@ class Decisions(unittest.TestCase):
         # The tool does not find such comments; these were found by hand.
         folder = ROOT / "vendor/skrifa-v0_40/src"
         texts = "\n".join(path.read_text(encoding="utf-8") for path in sorted(folder.rglob("*.rs")))
-        freetype = r" <https://gitlab\.freedesktop\.org/freetype/freetype/"
-        self.assertEqual([len(re.findall(rf"{words}{freetype}", texts)) for words in ("[Bb]ased on", "Direct port of")],
+        freetype = r" o[fn] <https://gitlab\.freedesktop\.org/freetype/freetype/"
+        self.assertEqual([len(re.findall(rf"{words}{freetype}", texts)) for words in ("[Bb]ased", "Direct port")],
                          [10, 1])
         decisions = demo_notices.load_decisions()
         entries = {name: decisions[name, version] for name, version in
