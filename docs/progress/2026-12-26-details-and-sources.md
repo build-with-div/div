@@ -1,0 +1,7 @@
+# Details, image sources, lazy images and output (26 December 2026)
+
+- **`details` and `summary`:** Enter, Space and a click on an element inside the summary open it, unless that element is a button, a link, a label or a field. Of the `details` elements with one `name` in a tree, one is open at a time. Every change of `open` queues `toggle`, also from code and for one that is made open; a screen reader's Expand and Collapse no longer send `input` and `change` (`crates/divui/src/details_element.rs`, `crates/div-engine/src/details_summary.rs`).
+- **`srcset`, `sizes` and `picture`:** an `img` takes its file from the first fitting `source`, or from its own `srcset`, by `media`, `type`, density and width (`crates/divui/src/image_source_set.rs`). The natural size follows the density. `width` and `height` of the chosen `source` count for the image. A new window size, scale or color scheme chooses again, and the old picture stays until the new one is there.
+- **`loading="lazy"`:** an image starts to load when its box is within 1250 CSS pixels of the visible part of the page and of each scroller around it.
+- **`output`:** value, default value, form owner and form reset (`crates/divui/src/output_element.rs`). `Element::default_value` and `set_default_value` also read and set those of `input` and `textarea`.
+- **`<input type="hidden">`** has no box with any style preset and any author style.

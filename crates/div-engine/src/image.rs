@@ -16,6 +16,39 @@ impl Engine {
         })
     }
 
+    /// What `sizes`, `media` and the densities of a `srcset` are read with:
+    /// the window's size and scale, and the other answers to media queries.
+    pub fn image_environment(&self) -> div_style::media_query::MediaValues {
+        self.media_values()
+    }
+
+    /// Whether the element's box touches what can be seen of the page, with
+    /// the window and every scroller around the element made larger by
+    /// `margin` CSS pixels on each side. An element without a box is not
+    /// near anything.
+    pub fn is_near_view(&mut self, handle: NodeHandle, margin: f32) -> Result<bool, EngineError> {
+        let Some(bounds) = self.bounds(handle)? else {
+            return Ok(false);
+        };
+        let (mut left, mut top) = (bounds.x, bounds.y);
+        let (mut right, mut bottom) = (left + bounds.width, top + bounds.height);
+        let mut node = self.document.node(self.resolve(handle)?).parent;
+        while !node.is_none() {
+            if let Some((_, port)) = self.scrollport(node) {
+                left = left.max(port.x - margin);
+                top = top.max(port.y - margin);
+                right = right.min(port.x + port.width + margin);
+                bottom = bottom.min(port.y + port.height + margin);
+                // A box without an area can touch too.
+                if left > right || top > bottom {
+                    return Ok(false);
+                }
+            }
+            node = self.document.node(node).parent;
+        }
+        Ok(true)
+    }
+
     /// The source name of the image this element shows.
     pub fn image_source(&self, handle: NodeHandle) -> Option<&str> {
         let node = self.resolve(handle).ok()?;

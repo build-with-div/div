@@ -34,6 +34,7 @@ impl Document {
         listeners.remove_nodes(&removed, &mut retired);
         drop(listeners);
         self.forget_removed_image_elements(&removed);
+        self.forget_outputs(&removed);
         drop(retired);
         result
     }

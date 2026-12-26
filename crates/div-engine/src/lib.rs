@@ -2074,6 +2074,9 @@ impl Engine {
         }
         self.svg_attribute_changed(handle, name, Some(&value))?;
         self.sync_control_attribute(handle, name, &value);
+        if name == "type" {
+            self.input_type_changed(node)?;
+        }
         if name == "popover" {
             self.note_popover_attribute()?;
         }
@@ -2187,6 +2190,9 @@ impl Engine {
             }
             self.svg_attribute_changed(handle, name, None)?;
             self.remove_control_attribute(handle, name);
+            if name == "type" {
+                self.input_type_changed(node)?;
+            }
             let table_span = self.sync_table_span_attribute(node, name, None);
             self.restyle_for_selectors(SelectorChange::Attribute {
                 node,

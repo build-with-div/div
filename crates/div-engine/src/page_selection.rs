@@ -697,7 +697,7 @@ impl Engine {
     }
 
     /// A scroller's area and its client box in the viewport, in CSS pixels.
-    fn scrollport(&self, node: NodeId) -> Option<(div_layout::ScrollArea, SceneRect)> {
+    pub(crate) fn scrollport(&self, node: NodeId) -> Option<(div_layout::ScrollArea, SceneRect)> {
         let area = self.layout_scroll_area(node)?;
         if node != self.document.root() && !area.is_scroll_container() {
             return None;

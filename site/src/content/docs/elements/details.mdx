@@ -7,8 +7,8 @@ import ElementTable from '../../../components/ElementTable.astro';
 import Example from '../../../components/Example.astro';
 
 `<details>` hides its content behind a `<summary>`. While it is closed,
-only its first `<summary>` is shown; clicking the summary opens it and
-shows the rest. It suits FAQs, advanced settings and anything else that
+only its first `<summary>` is shown; clicking the summary, or Enter or Space
+while it has the focus, opens it and shows the rest. It suits FAQs, advanced settings and anything else that
 should stay out of the way until asked for.
 
 <Example name="el_details" browser alt="Two questions with rules between them, each after a small triangle. The first is open, with its answer below; the second is closed" />
@@ -20,12 +20,15 @@ should stay out of the way until asked for.
 | | Effect |
 | --- | --- |
 | `open` | Present means open; the default is closed. |
-| `Element::set_open(bool)`, `is_open()` | Open, close or read it from code (on the `<details>`). Fires no event. |
+| `name` | Of the `<details>` with the same name, one is open at a time: opening one closes the other. |
+| `Element::set_open(bool)`, `is_open()` | Open, close or read it from code (on the `<details>`). |
 
 ## Events
 
-A press on the summary changes `open` and then fires `toggle` **on the
-`<details>`**. Listen there:
+Every change of `open`, by the user or from code, fires `toggle` **on the
+`<details>`** a moment later, also for one that is made open. Several changes
+before the event make one event, whose `old_state` and `new_state` are the
+first and the last. Listen there:
 
 ```rust
 <details on:toggle={move |event: &Event| {
@@ -34,10 +37,23 @@ A press on the summary changes `open` and then fires `toggle` **on the
 }}>
 ```
 
-The summary takes the focus, but Enter and Space do not open it yet; a press
-does, and so does the accessibility Expand or Collapse action. A `<details>`
-without a `<summary>` shows a line "Details" of its own with the browser
-preset, and Enter opens that one.
+A `<details>` without a `<summary>` shows a line "Details" of its own with the
+browser preset, which a press, Enter or Space opens.
+
+## An accordion
+
+Give the parts one `name`, and at most one of them is open:
+
+```rust
+<details name="settings" open=true>
+    <summary>"General"</summary>
+    "Language and theme."
+</details>
+<details name="settings">
+    <summary>"Network"</summary>
+    "Proxy and limits."
+</details>
+```
 
 ## Styling
 
@@ -45,8 +61,9 @@ With `StylePreset::BROWSER` the summary is a list item whose marker is the
 triangle: `list-style: none` removes it, and `::marker` styles it. Without a
 preset both are plain blocks and there is no triangle.
 
-Keep the summary's content as text. A press on an element inside the summary,
-such as a `<span>`, does not open the `<details>` yet.
+The summary can hold other elements, such as an icon. A press on one opens the
+`<details>` too, unless the element does something itself: a button, a link, a
+label or a field.
 
 ## Accessibility
 
@@ -60,6 +77,5 @@ is not in the tree.
 | HTML | Div |
 | --- | --- |
 | A triangle marker before the summary | With `StylePreset::BROWSER` |
-| Enter and Space open and close it | Not yet: a press only |
-| A press on an element inside the summary opens it | Not yet |
-| `toggle` also after a change of `open` from code | Only after the user's press |
+| `::details-content` styles the part that opens | Not yet |
+| Searching the page opens a closed one | Not yet |

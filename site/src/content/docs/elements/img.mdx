@@ -41,12 +41,58 @@ While an image has no picture, because it is loading, absent or broken, its
 box is Chrome's for that state: a broken image shows its `alt` text and
 an icon.
 
+## Several files for one image
+
+List the files in `srcset`, and Div loads the one that fits the display. With
+`2x` after a name, the file has two pixels for each CSS pixel:
+
+```rust
+<img src="logo.png" srcset="logo@2x.png 2x" alt="Div" />
+```
+
+With a width such as `640w` after each name, Div compares the files with the
+width that the image will have. `sizes` tells it that width, for a condition
+on the window if you like; without it, it is the window's:
+
+```rust
+<img
+    srcset="lake-480.jpg 480w, lake-960.jpg 960w, lake-1920.jpg 1920w"
+    sizes="(max-width: 700px) 100vw, 640px"
+    src="lake-960.jpg"
+    alt="A lake"
+/>
+```
+
+In a `<picture>`, each `<source>` before the `<img>` can have a `media`
+condition or a `type`, and the first that fits gives the files. A `width` and
+`height` on it are the image's:
+
+```rust
+<picture>
+    <source media="(prefers-color-scheme: dark)" srcset="chart-dark.png" />
+    <img src="chart.png" alt="Sales by month" />
+</picture>
+```
+
+Div chooses again when the window's size, its scale or the color scheme
+changes, and shows the old file until the new one is there. `load` fires for
+each. `current_src()` is the chosen name, and `natural_width()` counts in CSS
+pixels, so a `2x` file has half its pixels.
+
+## Loading later
+
+With `loading="lazy"`, an image starts to load when it comes near the visible
+part of the page or of the scroller it is in. Give it a size, so that the page
+doesn't move when the picture arrives.
+
 ## Attributes and events
 
 | | |
 | --- | --- |
 | `alt` | The accessible name, and the text of a broken image. |
 | `src` | See above. |
+| `srcset`, `sizes` | See above. |
+| `loading` | `lazy` waits until the image is near. |
 | `width`, `height` | The size in pixels, and the ratio before the picture is there. |
 | `load`, `error` | Fire when the picture is ready, or couldn't be loaded. |
 
@@ -62,7 +108,7 @@ decorative and not in the tree.
 
 | HTML | Div |
 | --- | --- |
-| `srcset`, `sizes` and `<picture>` choose an image | None: set `src` |
 | WebP and AVIF | Not read |
-| `loading="lazy"`, `decoding`, `crossorigin` | None |
+| `sizes="auto"` gives an image without a size 300 by 150 pixels | It has no size until it loads |
+| `crossorigin`, `fetchpriority` | None |
 | Images can be dragged out of the page | Not by default |

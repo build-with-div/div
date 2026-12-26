@@ -1646,7 +1646,7 @@ impl Engine {
     }
 
     pub fn activate(&mut self, handle: NodeHandle) -> Result<ActivationResult, EngineError> {
-        let node = self.resolve(handle)?;
+        self.resolve(handle)?;
         if self.scroll_buttons.bindings.contains_key(&handle) {
             return self.activate_scroll_button(handle);
         }
@@ -1654,20 +1654,15 @@ impl Engine {
             return Ok(ActivationResult { changed: vec![] });
         }
         let Some(role) = self.controls.get(&handle.index).map(|state| state.role) else {
-            if self.document.node(node).tag == ElementTag::Summary {
-                if let Some(details) = self.parent(handle)? {
-                    if self.element_tag(details)? == ElementTag::Details {
-                        let open = self.attribute(details, "open")?.is_none();
-                        if open {
-                            self.set_attribute(details, "open", "")?;
-                        } else {
-                            self.remove_attribute(details, "open")?;
-                        }
-                        return Ok(ActivationResult {
-                            changed: vec![details],
-                        });
-                    }
+            if let Some(details) = self.details_of_summary(handle)? {
+                if self.attribute(details, "open")?.is_none() {
+                    self.set_attribute(details, "open", "")?;
+                } else {
+                    self.remove_attribute(details, "open")?;
                 }
+                return Ok(ActivationResult {
+                    changed: vec![details],
+                });
             }
             return Ok(ActivationResult { changed: vec![] });
         };
