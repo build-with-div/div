@@ -48,6 +48,7 @@ use div::prelude::{create_effect, current_document, Element, Signal, WeakElement
 use super::controllable::{Controllable, OnChange};
 use super::id::unique_id;
 use super::keys::Key;
+use super::popup::close_popups_within;
 use super::roving_focus::{is_target, listen, set_attribute};
 
 mod parts;
@@ -327,6 +328,7 @@ impl DialogState {
                 });
             }
         } else if !open && showing {
+            close_popups_within(&content);
             // A styled content may animate out (its `data-state` is
             // `closed` now): it stays in the top layer until that ends.
             let state = self.clone();

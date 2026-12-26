@@ -236,7 +236,7 @@ impl OpenGlPresenter {
         let missing = missing_gl_functions();
         if !missing.is_empty() {
             return Err(PlatformError::Initialization(format!(
-                "OpenGL context lacks {}",
+                "the OpenGL driver is too old, as it lacks {}",
                 missing.join(", ")
             )));
         }
@@ -543,6 +543,23 @@ fn software_presenter(
     })
 }
 
+/// `error`, of starting OpenGL, with what the user of the computer can do.
+fn with_driver_advice(error: PlatformError) -> PlatformError {
+    let advice = if cfg!(target_os = "windows") {
+        "install the graphics driver from the maker of the graphics card"
+    } else {
+        "install an OpenGL driver, such as Mesa's: the package libgl1-mesa-dri on Debian and \
+         Ubuntu, mesa-dri-drivers on Fedora"
+    };
+    match error {
+        PlatformError::Initialization(message) => PlatformError::Initialization(format!(
+            "OpenGL cannot be used: {message}. To use it, {advice}. The backends `Auto` and \
+             `Software` draw without it"
+        )),
+        other => other,
+    }
+}
+
 fn initialize_presenter(
     event_loop: &ActiveEventLoop,
     display: &OwnedDisplayHandle,
@@ -566,7 +583,7 @@ fn initialize_presenter(
     };
     let attributes = crate::native_window_icon::attributes(event_loop, options, attributes);
     if options.backend != BackendPreference::Software {
-        match OpenGlPresenter::new(event_loop, attributes.clone()) {
+        match OpenGlPresenter::new(event_loop, attributes.clone()).map_err(with_driver_advice) {
             Ok((window, presenter)) => {
                 return Ok((
                     window,
@@ -1884,7 +1901,8 @@ fn require_x11_display() -> Result<(), PlatformError> {
         "Div's windows need X11, and this Wayland session offers no X11 display \
          (DISPLAY is not set): install or turn on XWayland"
     } else {
-        "no display: DISPLAY is not set"
+        "no display: DISPLAY is not set. Start the app in a graphical session, or under a \
+         virtual one with `xvfb-run`; a headless document needs no display"
     };
     Err(PlatformError::Initialization(missing.into()))
 }

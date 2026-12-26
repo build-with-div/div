@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use div_dom::{ElementTag, NodeId};
+use div_dom::NodeId;
 use div_geometry::{LayoutUnit, WritingDirectionMode, INDEFINITE_SIZE};
 use div_style::{ComputedStyle, ItemPosition};
 
@@ -15,6 +15,7 @@ use super::container::{constrained_item_size, is_replaced_box, layout_parallel_c
 use super::ratio::{used_inline_size, InlineSpace, OwnArea};
 use super::self_alignment::item_alignment;
 use super::subgrid::{subgridded_axes, with_subgrid, SubgridSpace};
+use super::text_run::{layout_text_run, text_run_sizes};
 
 /// How an item sits in its area, in the axes of the grid.
 pub(super) struct ItemSpace {
@@ -121,10 +122,11 @@ impl ItemSpace {
     }
 }
 
-/// Lay out an item in its area.
+/// Lay out an item in its area. `text` is what an anonymous item holds.
 pub(super) fn layout_grid_child(
     doc: &dyn LayoutDocument,
     node: NodeId,
+    text: &[NodeId],
     parent_space: &ConstraintSpace,
     container: &ComputedStyle,
     area: (LayoutUnit, LayoutUnit),
@@ -186,6 +188,7 @@ pub(super) fn layout_grid_child(
             return layout_parallel_child(
                 doc,
                 node,
+                text,
                 parent_space,
                 item.available_inline,
                 available_block,
@@ -210,7 +213,10 @@ pub(super) fn layout_grid_child(
             own_inline = size;
             fixed_inline = true;
         } else if !stretch_block && inline_size.is_auto() && doc.node(node).replaced.is_none() {
-            let (min, max) = if own_direction.is_horizontal() {
+            let (min, max) = if !text.is_empty() {
+                let sizes = text_run_sizes(doc, node, text);
+                (sizes.min, sizes.max)
+            } else if own_direction.is_horizontal() {
                 let sizes =
                     crate::intrinsic_sizing::compute_intrinsic_inline_sizes_with_layout(doc, node);
                 (sizes.min, sizes.max)
@@ -244,8 +250,8 @@ pub(super) fn layout_grid_child(
         space.stretch_inline_size = stretch_block;
         space.is_fixed_block_size = stretch_inline;
         space.stretch_block_size = stretch_inline;
-        if doc.node(node).tag == ElementTag::Text {
-            return super::container::layout_grid_text(doc, node, &space);
+        if !text.is_empty() {
+            return layout_text_run(doc, node, text, &space);
         }
         block_layout_with_layout(doc, node, &space)
     })
