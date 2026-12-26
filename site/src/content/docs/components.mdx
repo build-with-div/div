@@ -502,11 +502,11 @@ selects are placed on the body, outside that part. Add
 `:root.dark { color-scheme: dark }` to your stylesheet for dark scroll bars;
 the template has it.
 
-For your own colors, set the variables again in a stylesheet. The variables of
-a shadcn/ui theme can be copied from its `globals.css`: the `:root` and `.dark`
-blocks, without `@theme`, `@apply` and `@import`. Rust can't
-read every hex color inside the macro (`#2563eb` is an error), so write `rgb(…)`
-there, or keep the rules in a CSS file with `stylesheet!(brand, "src/brand.css")`:
+For your own colors, set the variables again in a stylesheet. A shadcn/ui theme
+works as it is: take the `:root` and `.dark` blocks of its `globals.css`, without
+`@theme`, `@apply` and `@import`. Rust can't read every hex color inside the
+macro (`#2563eb` is an error), so write `rgb(…)` there, or keep the rules in a
+CSS file with `stylesheet!(brand, "src/brand.css")`:
 
 ```rust
 stylesheet!(brand {
