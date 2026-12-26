@@ -9,8 +9,9 @@
 # `note` is printed in the notices.
 #
 # [[text]]: the package carries no licence text, or something about its texts
-# is open. `files` are the texts to add, paths in this repository (for ICU, a
-# path in Skia's sources). `copyleft` names the files of the package under a
+# is open, also an origin that only a comment in its source files names: the
+# tool does not find those. `files` are the texts to add, paths in this
+# repository (for ICU, a path in Skia's sources). `copyleft` names the files of the package under a
 # copyleft licence that the decision takes into account; one that it does not
 # name stays a problem. `part_of` names the package that contains something
 # which is not a package of its own.
@@ -115,6 +116,41 @@ licence = "MIT"
 files = ["crates/div-cli/src/licences/MIT.txt"]
 status = "pending_user_decision"
 note = "The package on crates.io has no licence file. It names Nico Burns as its author and says that it is ported by hand from Google's woff2. Two of its source files have copyright lines of Google and say that they are distributed under the MIT licence. The text here is the common one of MIT."
+
+# From here to Tailwind: comments in the source files that name an origin
+# without a copyright line. FreeType's licence FTL is not one of those
+# LICENSING.md allows; see its record in licensing/dependencies.toml.
+[[text]]
+name = "skrifa"
+version = "0.40.0"
+licence = "MIT OR Apache-2.0"
+files = []
+status = "pending_user_decision"
+note = "Comments in its source files say of ten parts that they are based on FreeType's code and of one that it is a direct port of it, and of one more part that it is based on HarfBuzz. Its licence files name neither project."
+
+[[text]]
+name = "fastrand"
+version = "2.5.0"
+licence = "Apache-2.0 OR MIT"
+files = []
+status = "pending_user_decision"
+note = "A comment in its file src/lib.rs says that a part is adapted from an answer on Stack Overflow, https://stackoverflow.com/a/28904636."
+
+[[text]]
+name = "libc"
+version = "0.2.184"
+licence = "MIT OR Apache-2.0"
+files = []
+status = "pending_user_decision"
+note = "A comment in its file src/unix/linux_like/mod.rs says that a part is adapted from the file rust/kernel/ioctl.rs of the Linux kernel."
+
+[[text]]
+name = "zvariant"
+version = "5.9.0"
+licence = "MIT"
+files = []
+status = "pending_user_decision"
+note = "A comment in its file src/value.rs says that a part is based on the file glib/gvariant.c of GLib."
 
 # M0002 in licensing/ledger.toml.
 [[text]]
