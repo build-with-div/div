@@ -26,6 +26,8 @@ struct Context {
   bool failed = false;
   bool window_focused = false;
   bool textarea_focused = false;
+  bool needs_active_window = false;
+  bool started = false;
 };
 
 static bool check(Context& context, DivUiStatus status) {
@@ -103,7 +105,8 @@ extern "C" void on_platform(DivUiApp* app, const DivUiPlatformEvent* event, void
     on_window_focus(context, (event->flags & DIVUI_PLATFORM_FLAG_FOCUSED) != 0);
   if (event->event_type == DIVUI_PLATFORM_PRESENTED) {
     context.frames = event->frame_number;
-    if (context.frames == 1) {
+    if (!context.started && (context.window_focused || !context.needs_active_window)) {
+      context.started = true;
       check(context, divui_element_focus(context.textarea));
       check(context, divui_element_focus(context.textarea));
       check(context, divui_element_blur(context.textarea));
@@ -141,18 +144,26 @@ extern "C" void on_platform(DivUiApp* app, const DivUiPlatformEvent* event, void
       check(context, divui_element_edit_text_v1(context.textarea, &edit));
       if (context.input_events != 3)
         context.failed = true;
-    } else {
+    } else if (context.started) {
       check(context, divui_app_request_exit(app));
+    } else if (context.frames == 1) {
+      // The system activates a window after it appears, so often after its
+      // first frame. Getting the focus draws another one.
+      std::printf("native C++: waiting for the system's focus\n");
+      std::fflush(stdout);
     }
   }
   if (context.failed)
     divui_app_request_exit(app);
 }
 
+// window [BACKEND [active]]: with "active" the steps wait until the system
+// activates the window, however long that takes.
 int main(int argc, char** argv) {
   Context context;
   if (argc > 1)
     context.backend = static_cast<unsigned>(std::atoi(argv[1]));
+  context.needs_active_window = argc > 2 && std::strcmp(argv[2], "active") == 0;
   const char title[] = "Div native C++";
   DivUiAppConfig config{sizeof(config),
                         DIVUI_ABI_VERSION,

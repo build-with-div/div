@@ -11,16 +11,16 @@ failed on a hosted Ubuntu 24.04 runner. There were three causes.
   file with the eight DejaVu faces of the recordings and no other font. Without
   those faces the test ends with the packages to install. Programs and shipped
   crates do not have it.
-- **Another FreeType** (`text_raster_oracle`). 256 of the 268 rows of
-  the page of system fonts differed there: all LCD text, none of the gray rows and
-  no further row in a web font. It is not the font files, since every row is as
+- **Another FreeType** (`text_raster_oracle`). 256 of the 268 rows of the page
+  of system fonts differed there: all LCD text, none of the gray rows and no
+  further row in a web font. It is not the font files, since every row is as
   listed with another build of DejaVu 2.37. Skia draws LCD text in a system
-  font with the machine's FreeType, 2.13.2 there and 2.14.2 here. On one hosted
-  runner, in one job, every row is as listed with the library of Ubuntu 26.04,
-  and both tests of this file fail with the runner's own. Which difference
-  between the two builds matters is not known. `rust-parity` now gives its tests
-  Ubuntu 26.04's library. When the test fails with a version other than 2.14.2,
-  it names it.
+  font with the machine's FreeType: 2.13.2 there, and 2.14.2 where the lists
+  were checked. On one hosted runner, in one job, every row is as listed with
+  the library of Ubuntu 26.04, and both tests of this file fail with the
+  runner's own. Which difference between the two builds matters is not known.
+  `rust-parity` now gives its tests Ubuntu 26.04's library. When the test fails
+  with a version other than 2.14.2, it names it.
 - **Another maker of CPU** (`everyday_css_paint`). `blend-color` (25 pixels) and
   `blend-color-burn` (63) are one step off on that runner. That is the size and
   the kind of the difference in the CPU's reciprocal estimate, which

@@ -50,7 +50,9 @@ archived Open UI repository.
 `.github/workflows/hardening.yml` additionally runs the 43-scenario application
 suite, Linux C API tests, and real Rust/C/C++ windows under Xvfb with software
 and Mesa OpenGL presentation. A headless Weston session runs the Rust and
-C/C++ consumers through XWayland with software presentation.
+C/C++ consumers through XWayland with software presentation. Xvfb alone gives
+no window the system's focus; two more steps start openbox first and require
+it, for the C and C++ windows and for a page that xdotool clicks and types into.
 
 ## What a pull request runs
 

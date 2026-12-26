@@ -59,9 +59,9 @@ of the origin's lines kept on the list that are attribute, `impl` and derive
 lines; `names` is the share kept on the list that are type, variant, field,
 constant, method and function declarations. They add up to the listed share.
 The check reads them but does not measure them. The `approved_by` of a keep
-row records that the owner approved the general rule of 25 December 2026 for
-declarations that other code needs, under which the row is measured; it does
-not say that the owner looked at the file by itself.
+row records the approval of the general rule of 25 December 2026 for
+declarations that other code needs, under which the row is measured. It is
+not a review of the single file.
 A row with change = "exception" admits one of the files named in
 EXCEPTIONS, and no other, although its rest is over 10%. It states the
 measured shares (`kept`, `kept_in_order`, `listed`, `rest`,
