@@ -23,10 +23,10 @@ use super::steps;
 
 mod font_fallback;
 mod small_caps;
-use font_fallback::Replacement;
 use super::shape_result::{
     px_to_units, units_to_px, ShapeResult, ShapeResultCharacterData, ShapeResultRun, TextDirection,
 };
+use font_fallback::Replacement;
 
 /// Whether a Unicode script requires complex shaping (joining, reordering,
 /// or contextual forms) that makes cluster-boundary breaks unsafe.
