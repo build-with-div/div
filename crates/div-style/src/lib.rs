@@ -58,12 +58,22 @@ mod radius_axes;
 pub mod registered_property;
 pub mod selector;
 #[doc(hidden)]
+#[cfg(feature = "constructor-tokens")]
+pub mod selector_parser;
+// The same module without the feature: the engine always needs the parser.
+#[doc(hidden)]
+#[cfg(not(feature = "constructor-tokens"))]
 pub mod selector_parser;
 mod shadow_literal;
 mod shorthand;
 pub mod stylesheet;
 mod stylesheet_ingest;
 #[doc(hidden)]
+#[cfg(feature = "constructor-tokens")]
+pub mod stylesheet_parser;
+// The same module without the feature: the engine always needs the parser.
+#[doc(hidden)]
+#[cfg(not(feature = "constructor-tokens"))]
 pub mod stylesheet_parser;
 mod supports;
 mod svg_style;
