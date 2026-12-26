@@ -518,6 +518,10 @@ impl TextShaper {
         let mut result =
             self.shape_with_font_data(text, Arc::clone(&font_data), font.description(), direction);
 
+        // The deterministic profile's runs already hold one face each.
+        if !deterministic_text_profile {
+            self.apply_cluster_faces(&mut result, text, font, direction, &font_data);
+        }
         self.apply_unicode_ranges(&mut result, text, font, direction);
 
         // ── Font fallback for missing glyphs ────────────────────────────
@@ -583,6 +587,71 @@ impl TextShaper {
             &features,
         );
         ShapeCollector::new(Arc::clone(&font_data), direction, runs).into_shape_result(text)
+    }
+
+    /// Shape again, each with its own face, the grapheme clusters that a face
+    /// of the font other than `shaped_with` renders. The face of a cluster is
+    /// the first of the font's faces, in the order text tries them, whose
+    /// `unicode-range` and glyphs cover the whole cluster (CSS Fonts 4, §5.2
+    /// and §5.3 "Cluster matching"), so a web font restricted to some
+    /// characters draws only those, and a combining mark, joiner or variation
+    /// selector stays with its base. A cluster that no face of the font
+    /// covers is left to the missing-glyph fallback.
+    fn apply_cluster_faces(
+        &self,
+        result: &mut ShapeResult,
+        text: &str,
+        font: &Font,
+        direction: TextDirection,
+        shaped_with: &Arc<FontPlatformData>,
+    ) {
+        if font.fallback_count() < 2 {
+            return;
+        }
+        // (first character, end character, face index), adjacent clusters
+        // of one face joined.
+        let mut segments: Vec<(usize, usize, usize)> = Vec::new();
+        let mut start = 0;
+        for cluster in text.graphemes(true) {
+            let length = cluster.chars().count();
+            if let Some(index) = font.fallback_index_for_text(cluster) {
+                let other_face = font
+                    .fallback_list()
+                    .get(index)
+                    .is_some_and(|face| !Arc::ptr_eq(face, shaped_with));
+                if other_face {
+                    match segments.last_mut() {
+                        Some(last) if last.1 == start && last.2 == index => last.1 += length,
+                        _ => segments.push((start, start + length, index)),
+                    }
+                }
+            }
+            start += length;
+        }
+        if segments.is_empty() {
+            return;
+        }
+        for (start, end, index) in segments {
+            let Some(face) = font.fallback_list().get(index) else {
+                continue;
+            };
+            let byte_start = text
+                .char_indices()
+                .nth(start)
+                .map_or(text.len(), |(i, _)| i);
+            let byte_end = text.char_indices().nth(end).map_or(text.len(), |(i, _)| i);
+            let shaped = self.shape_with_font_data(
+                &text[byte_start..byte_end],
+                Arc::clone(face),
+                font.description(),
+                direction,
+            );
+            if !shaped.runs.is_empty() {
+                Self::splice_fallback_runs(result, start, end, shaped, Arc::clone(face));
+            }
+        }
+        Self::rebuild_character_data(result, text);
+        result.width = ShapeResult::width_of_inserted_runs(result.runs.iter());
     }
 
     /// Shape the characters again that belong to a face with a
@@ -1654,6 +1723,111 @@ impl std::fmt::Debug for TextShaper {
 mod tests {
     use super::*;
     use crate::font::{Font, FontDescription};
+
+    /// A collection with "Latin" (DejaVu Sans for U+20-7E), "Letters"
+    /// (DejaVu Sans for A-Z and a-z) and "Fb" (DejaVu Serif, every
+    /// character), as recorded with the pinned Chrome (record
+    /// docs/progress/2026-12-26-shaper-font-per-character.md).
+    fn composite_font(families: &[&str], size: f32) -> Font {
+        use crate::font::{FontCollection, FontFaceDescriptor, FontUnicodeRange};
+        let sans: Arc<[u8]> = Arc::from(&include_bytes!("../../fonts/DejaVuSans.ttf")[..]);
+        let serif: Arc<[u8]> = Arc::from(&include_bytes!("../../fonts/DejaVuSerif.ttf")[..]);
+        let collection = FontCollection::system();
+        let faces: [(&str, &Arc<[u8]>, &[(u32, u32)]); 3] = [
+            ("Latin", &sans, &[(0x20, 0x7e)]),
+            ("Letters", &sans, &[(0x41, 0x5a), (0x61, 0x7a)]),
+            ("Fb", &serif, &[]),
+        ];
+        for (family, bytes, ranges) in faces {
+            let mut descriptor = FontFaceDescriptor::new(family);
+            descriptor.unicode_ranges = ranges
+                .iter()
+                .map(|&(start, end)| FontUnicodeRange { start, end })
+                .collect();
+            collection
+                .register(Arc::clone(bytes), descriptor)
+                .expect("register a test face");
+        }
+        let mut description = FontDescription::default();
+        description.family = div_style::FontFamilyList {
+            families: families
+                .iter()
+                .map(|family| div_style::FontFamily::Named(family.to_string()))
+                .collect(),
+        };
+        description.size = size;
+        Font::new_in_collection(description, collection)
+    }
+
+    /// The family of the face that draws each character of `text`.
+    fn faces_per_character(result: &ShapeResult, text: &str) -> Vec<String> {
+        (0..text.chars().count())
+            .map(|index| {
+                result
+                    .runs
+                    .iter()
+                    .find(|run| {
+                        run.start_index <= index && index < run.start_index + run.num_characters
+                    })
+                    .map(|run| run.font_data.typeface().family_name())
+                    .unwrap_or_default()
+            })
+            .collect()
+    }
+
+    /// The face of each character and the width of mixed runs, as the
+    /// pinned Chrome 147 draws them at 20px and at 30 device pixels (scale
+    /// 1.5), widths in 1/64 px rounded up. "S" is DejaVu Sans, "F" DejaVu
+    /// Serif.
+    #[test]
+    fn each_cluster_takes_the_first_face_that_covers_it() {
+        let shaper = TextShaper::new();
+        let cases: [(&[&str], &str, &str, Option<(i32, i32)>); 6] = [
+            (
+                &["Latin", "Fb"],
+                "Abc \u{e9} xyz \u{3a9}",
+                "SSSSFSSSSSF",
+                Some((7619, 11428)),
+            ),
+            (
+                &["Latin", "Fb"],
+                "caf\u{e9} bar",
+                "SSSFSSSS",
+                Some((5227, 7840)),
+            ),
+            (
+                &["Letters", "Fb"],
+                "Hello w\u{f6}rld",
+                "SSSSSFSFSSS",
+                Some((7164, 10745)),
+            ),
+            (&["Letters", "Fb"], "Hello", "SSSSS", Some((3245, 4867))),
+            (&["Latin", "Fb"], "Abc xyz", "SSSSSSS", Some((4986, 7479))),
+            // Chrome keeps the kerning of "x" with the "e" it first shaped in
+            // DejaVu Sans; this width is a named gap.
+            (&["Latin", "Fb"], "xe\u{301}y", "SFFS", None),
+        ];
+        for (families, text, faces, widths) in cases {
+            for (index, size) in [20.0, 30.0].into_iter().enumerate() {
+                let font = composite_font(families, size);
+                let result = shaper.shape(text, &font, TextDirection::Ltr);
+                let actual: String = faces_per_character(&result, text)
+                    .iter()
+                    .map(|family| match family.as_str() {
+                        "DejaVu Sans" => 'S',
+                        "DejaVu Serif" => 'F',
+                        _ => '?',
+                    })
+                    .collect();
+                assert_eq!(actual, faces, "faces of {text:?} at {size}px");
+                if let Some(widths) = widths {
+                    let expected = if index == 0 { widths.0 } else { widths.1 };
+                    let width = (result.width * 64.0).ceil() as i32;
+                    assert_eq!(width, expected, "width of {text:?} at {size}px in 1/64 px");
+                }
+            }
+        }
+    }
 
     #[test]
     fn shape_basic_latin_produces_nonzero_glyphs() {
