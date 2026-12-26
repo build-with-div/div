@@ -7,6 +7,7 @@
 //! use none of them are not painted or laid out again.
 
 use crate::custom_properties::is_cascade_value;
+use crate::ink_changes::hover_follows_change;
 use crate::rule_cascade::StyleAttribute;
 use crate::{Engine, EngineError, NodeHandle};
 use div_dom::NodeId;
@@ -124,7 +125,9 @@ impl Engine {
         };
         let viewport = self.css_viewport();
         let mut changes = Vec::new();
+        let mut hover_moves = false;
         for update in &updates {
+            hover_moves |= hover_follows_change(update.old_style(self), &update.style);
             if update.node == node {
                 changes.extend(
                     written
@@ -145,7 +148,7 @@ impl Engine {
             }
         }
         self.publish_prepared_native_cascade(updates);
-        if written.contains(&StyleProperty::ClipPath) {
+        if hover_moves {
             self.scroll_motion.moved += 1;
         }
         self.dirty.hit_test |= !changes.is_empty();

@@ -36,6 +36,26 @@ pub(crate) fn is_ink(property: StyleProperty) -> bool {
     ) && property.metadata().invalidation == InvalidationClass::Paint
 }
 
+/// Whether the property is painted in place and still decides which box takes
+/// the pointer: a clip, and the order of the layers. A resting pointer follows
+/// a change at the next frame, as it follows a layout or a transform
+/// (`clip_path` and `z_index` in
+/// `tests/fidelity/fixtures/touch-and-caret-v1/hover.json`). It does not follow
+/// `visibility` and `pointer-events` (`invisible` and `no_pointer` there).
+pub(crate) fn hover_follows(property: StyleProperty) -> bool {
+    matches!(
+        property,
+        StyleProperty::ClipPath | StyleProperty::ClipPathInset | StyleProperty::ZIndex
+    )
+}
+
+/// Whether the two styles differ in a property that [`hover_follows`].
+pub(crate) fn hover_follows_change(before: &ComputedStyle, now: &ComputedStyle) -> bool {
+    before.clip_path != now.clip_path
+        || before.clip_path_inset != now.clip_path_inset
+        || before.z_index != now.z_index
+}
+
 /// Whether the two styles differ in nothing but [`is_ink`] properties and in
 /// the lines that ancestors draw on the text.
 pub(crate) fn differ_in_ink(before: &ComputedStyle, now: &ComputedStyle) -> bool {
@@ -81,8 +101,7 @@ impl Engine {
         } else {
             self.dirty.hit_test = true;
             self.mark_dirty_node(property.metadata().invalidation, node);
-            if property == StyleProperty::ClipPath {
-                // What is under a resting pointer can change with it.
+            if hover_follows(property) {
                 self.scroll_motion.moved += 1;
             }
         }

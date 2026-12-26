@@ -78,7 +78,7 @@ use div_style::{
 
 use crate::container_queries::ContainerTable;
 use crate::css_animations::CompiledKeyframes;
-use crate::ink_changes::differ_in_ink;
+use crate::ink_changes::{differ_in_ink, hover_follows};
 use crate::selector_match::{is_html_space, SelectorMatchError};
 use crate::{Engine, EngineError, NodeHandle};
 
@@ -1958,10 +1958,8 @@ impl Engine {
             if !classes.contains(&class) {
                 classes.push(class);
             }
-            if property == StyleProperty::ClipPath
-                && !classes.contains(&InvalidationClass::Composite)
-            {
-                // Hover follows a clip as it follows a transform.
+            if hover_follows(property) && !classes.contains(&InvalidationClass::Composite) {
+                // As it follows a transform.
                 classes.push(InvalidationClass::Composite);
             }
             for style in [&mut from_old, &mut from_new] {
