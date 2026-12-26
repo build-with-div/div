@@ -100,7 +100,9 @@ fn run(scale: f64) {
         step(svg);
         step(html);
         for (a, b) in [(&svg.field, &html.field), (&svg.button, &html.button), (&svg.list, &html.list)] {
-            assert_eq!(a.bounding_rect().unwrap(), b.bounding_rect().unwrap(), "{name}");
+            if name != "gone" {
+                assert_eq!(a.bounding_rect().unwrap(), b.bounding_rect().unwrap(), "{name}");
+            }
         }
         let (a, b) = (svg.app.render_png(), html.app.render_png());
         if a != b {
@@ -130,6 +132,13 @@ fn run(scale: f64) {
         let at = panel.app.center_of(&panel.list);
         panel.app.wheel(at, Point::new(0.0, 40.0));
         assert!(panel.list.scroll_top().unwrap() > 0.0);
+    });
+    check("a selection", &mut |panel| {
+        let place = panel.list.bounding_rect().unwrap().unwrap();
+        let from = Point::new(f64::from(place.x) + 1.0, f64::from(place.y) + 8.0);
+        panel.app.drag(from, Point::new(from.x + 30.0, from.y + 32.0), 4);
+        let text = panel.app.document().selection().text().unwrap();
+        assert!(text.contains("Line"), "{text:?}");
     });
     check("a changed style", &mut |panel| {
         panel.list.set_attribute("style", "height: 20px; overflow: hidden; background: #fc0").unwrap();

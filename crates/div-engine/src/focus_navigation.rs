@@ -236,8 +236,7 @@ impl Engine {
     fn hits_scrollbar(&self, target: NodeHandle, x: f32, y: f32) -> Result<bool, EngineError> {
         let node = self.resolve(target)?;
         let Some(fragment) = self
-            .latest_fragment
-            .as_ref()
+            .layout_of(node)
             .and_then(|root| root.find_scroll_box(node))
         else {
             return Ok(false);

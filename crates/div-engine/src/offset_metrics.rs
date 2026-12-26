@@ -125,7 +125,7 @@ impl Engine {
     }
 
     fn retained_offset_metrics(&self, node: NodeId) -> OffsetMetrics {
-        let Some(root_fragment) = self.latest_fragment.as_ref() else {
+        let Some(root_fragment) = self.layout_of(node) else {
             return OffsetMetrics::default();
         };
         let root = self.document.root();

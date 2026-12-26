@@ -81,9 +81,56 @@ fn find(fragment: &Fragment, node: NodeId) -> Option<&Fragment> {
 impl Engine {
     /// The box of `node`, on the page or in a `foreignObject`.
     pub(crate) fn laid_out_box(&self, node: NodeId) -> Option<&Fragment> {
-        find(self.latest_fragment.as_deref()?, node).or_else(|| {
-            let mut boxes = self.svg_html.boxes.values();
-            boxes.find_map(|fragment| find(fragment, node))
+        find(self.layout_of(node)?, node)
+    }
+
+    /// The layout `node` is in: that of the page or of a `foreignObject`.
+    pub(crate) fn layout_of(&self, node: NodeId) -> Option<&Arc<Fragment>> {
+        self.svg_html_around(node)
+            .and_then(|html| self.svg_html.boxes.get(&html))
+            .or(self.latest_fragment.as_ref())
+    }
+
+    /// Where the layout `node` is in starts on the page.
+    pub(crate) fn layout_world(&self, node: NodeId) -> WorldTransform {
+        self.svg_html_around(node)
+            .and_then(|html| self.fragment_box_worlds.get(&html).copied())
+            .unwrap_or(WorldTransform::IDENTITY)
+    }
+
+    /// The nearest `foreignObject` with a box around `node`, or `node`.
+    fn svg_html_around(&self, node: NodeId) -> Option<NodeId> {
+        if self.svg_html.boxes.is_empty() {
+            return None;
+        }
+        let mut current = node;
+        while !current.is_none() {
+            if self.svg_html.boxes.contains_key(&current) {
+                return Some(current);
+            }
+            current = self.document.node(current).parent;
+        }
+        None
+    }
+
+    /// The layouts of the page: its own, and those of the HTML in SVG, with
+    /// the place each starts at.
+    pub(crate) fn layouts(&self) -> impl Iterator<Item = (&Fragment, WorldTransform)> {
+        let page = self.latest_fragment.as_deref();
+        page.map(|page| (page, WorldTransform::IDENTITY))
+            .into_iter()
+            .chain(self.svg_html.boxes.iter().filter_map(|(node, html)| {
+                Some((&**html, *self.fragment_box_worlds.get(node)?))
+            }))
+    }
+
+    /// Bring the scrollable areas in SVG's HTML up to date after a change of
+    /// a transform. Returns whether that takes a layout.
+    pub(crate) fn svg_html_overflow_changed(&self) -> bool {
+        self.svg_html.boxes.values().any(|html| {
+            let mut html = Fragment::clone(html);
+            let update = div_layout::refresh_fragment_overflow(&self.document, &mut html);
+            update.requires_layout || update.transforms_changed || update.ranges_changed
         })
     }
 

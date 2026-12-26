@@ -3299,8 +3299,7 @@ impl Engine {
             false
         }
         let scroll_box = self
-            .latest_fragment
-            .as_ref()
+            .layout_of(node)
             .and_then(|root| root.find_scroll_box(node));
         let sticky = scroll_box.is_some_and(|box_| contains_sticky(box_, &self.document));
         // The root scroller's contents are one layer; a box fixed to the
@@ -3362,15 +3361,13 @@ impl Engine {
     /// effect or scroll property of its semantic owner.
     fn retained_scroll_style(&self, node: NodeId) -> &ComputedStyle {
         let authored = &self.document.node(node).style;
-        self.latest_fragment
-            .as_ref()
+        self.layout_of(node)
             .and_then(|root| root.find_scroll_box(node))
             .map_or(authored, |box_| box_.layout_style(authored))
     }
 
     fn layout_scroll_area(&self, node: NodeId) -> Option<div_layout::ScrollArea> {
-        self.latest_fragment
-            .as_ref()?
+        self.layout_of(node)?
             .find_scroll_box(node)?
             .scroll_area
     }
@@ -3417,7 +3414,7 @@ impl Engine {
         }
         let node = self.resolve(handle)?;
         self.update()?;
-        let Some((origin, area)) = self.latest_fragment.as_ref().and_then(|root| {
+        let Some((origin, area)) = self.layout_of(node).and_then(|root| {
             scroll_box_with_origin(root, node, div_geometry::PhysicalOffset::zero())
         }) else {
             return Ok(false);
@@ -3494,8 +3491,7 @@ impl Engine {
         while let Some(handle) = current {
             let owner = self.resolve(handle)?;
             let in_scroll_box = self
-                .latest_fragment
-                .as_ref()
+                .layout_of(owner)
                 .is_some_and(|root| root.scroll_box_contains_element(owner, target_node));
             if in_scroll_box && self.scroll_wheel_by(handle, delta_x, delta_y, granularity)? {
                 return Ok(true);

@@ -468,9 +468,11 @@ fn distance(run: &Run, x: f32) -> f32 {
 
 impl PageText {
     pub fn build(engine: &Engine) -> Option<Self> {
-        let fragment = engine.latest_fragment.as_ref()?;
+        engine.latest_fragment.as_ref()?;
         let mut collector = Collector::new(&engine.document);
-        collector.walk(fragment, WorldTransform::IDENTITY, None, None);
+        for (layout, world) in engine.layouts() {
+            collector.walk(layout, world, None, None);
+        }
         let mut builder = Builder {
             engine,
             lines: collector.lines,
