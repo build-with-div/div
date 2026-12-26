@@ -6,8 +6,7 @@ HTML's sequential focus navigation starts from the "sequential focus
 navigation starting point". When the node that holds it leaves the document,
 the point moves to where that node was. This oracle records what
 Chrome-for-Testing 147.0.7727.50 does when the removed node is a scroll
-container whose scroll buttons can take focus, so Div's behaviour comes from
-the standard and from observed behaviour, not from any engine's source.
+container whose scroll buttons can take focus.
 
 Run it in a network namespace whose only interface is loopback, which CDP
 needs: `unshare --user --map-root-user --net`, bring `lo` up, then run
