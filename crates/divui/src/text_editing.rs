@@ -1,4 +1,4 @@
-//! Editing in the focused text control: typing, deleting, undo, the
+//! Editing in the focused text control or HTML editing host: typing, deleting, undo, the
 //! clipboard, input methods, caret keys and the mouse.
 //!
 //! The events, their order and data, and what each action leaves in the value
@@ -10,9 +10,46 @@ use super::*;
 use div_engine::{CaretMove, TextEdit, TextEntry};
 
 impl Document {
-    /// Type `text` into the focused text control, as keys do.
+    /// Type `text` into the focused text control or editing host, as keys do.
     pub fn dispatch_text_input(&self, text: &str) -> Result<(), Error> {
+        if let Some(host) = self.focused_editing_host()? {
+            return self.type_in_editing_host(host, text);
+        }
         self.enter_text(text, TextEntry::Typed)
+    }
+
+    pub(super) fn focused_editing_host(&self) -> Result<Option<NodeHandle>, Error> {
+        self.with_engine(|engine| match engine.focused() {
+            Some(focused) => engine.editing_host_for_typing(focused),
+            None => Ok(None),
+        })?
+        .map_err(Into::into)
+    }
+
+    fn type_in_editing_host(&self, host: NodeHandle, text: &str) -> Result<(), Error> {
+        if text.is_empty() {
+            return Ok(());
+        }
+        let event = |name| {
+            Event::input(
+                name,
+                0,
+                Some(text),
+                Modifiers::NONE,
+                InputType::InsertText,
+                Some(text),
+                false,
+            )
+        };
+        let before = event("beforeinput");
+        self.dispatch_to(host, &before)?;
+        if !before.default_prevented()
+            && self.focused_editing_host()? == Some(host)
+            && self.with_engine_mut(|engine| engine.type_in_editing_host(host, text))?
+        {
+            self.dispatch_to(host, &event("input"))?;
+        }
+        Ok(())
     }
 
     /// The Enter key in a text area.

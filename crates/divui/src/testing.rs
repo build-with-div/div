@@ -513,6 +513,56 @@ impl TestApp {
         self.run_ready_tasks();
     }
 
+    /// Press `key` and keep it down while the test does something else, such
+    /// as clicking. `modifiers` are the other keys held down. End it with
+    /// [`Self::key_up`].
+    pub fn key_down(&mut self, modifiers: Modifiers, key: Key) {
+        let document = self.document().clone();
+        document
+            .dispatch_key(KeyEventType::Down, key, modifiers, false)
+            .expect("the key dispatches");
+        self.run_ready_tasks();
+    }
+
+    /// Release a key pressed with [`Self::key_down`].
+    pub fn key_up(&mut self, modifiers: Modifiers, key: Key) {
+        let document = self.document().clone();
+        document
+            .dispatch_key(KeyEventType::Up, key, modifiers, false)
+            .expect("the key dispatches");
+        self.run_ready_tasks();
+    }
+
+    /// Give the window another size in logical pixels, at the scale it has,
+    /// and run the frame that fires `resize`.
+    ///
+    /// # Panics
+    ///
+    /// Panics if the size is not a positive one.
+    #[track_caller]
+    pub fn resize(&mut self, size: LogicalSize) {
+        let document = self.document().clone();
+        // Listeners hear of a change from the size they were shown at.
+        self.advance_frame(0.0);
+        let scale = document.device_pixel_ratio().expect("the document answers");
+        let viewport = ViewportMetrics::from_logical_size(size.width, size.height, scale)
+            .expect("a positive, finite size");
+        document
+            .set_viewport(viewport)
+            .expect("the viewport changes");
+        self.advance_frame(0.0);
+    }
+
+    /// Minimize the window or show it again, as far as the document can tell:
+    /// `visibilitychange` fires.
+    pub fn set_visibility_state(&mut self, state: crate::VisibilityState) {
+        self.document()
+            .clone()
+            .set_visibility_state(state)
+            .expect("the event dispatches");
+        self.run_ready_tasks();
+    }
+
     /// Run the UI tasks that are ready now, without waiting for timers or
     /// background work. Input runs this after its events.
     pub fn run_ready_tasks(&mut self) {
@@ -811,6 +861,44 @@ pub fn sha256_hex(bytes: &[u8]) -> String {
 mod tests {
     use super::*;
     use crate::{create_signal, view};
+
+    /// A test resizes and hides the window and holds a key as a person does.
+    #[test]
+    fn an_app_hears_of_its_window_and_of_held_keys() {
+        let log = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+        let mut app = TestApp::new(LogicalSize::new(320.0, 200.0))
+            .scale(1.5)
+            .mount(|| view! { <p>"Page"</p> });
+        let document = app.document().clone();
+        for event_type in ["resize", "visibilitychange", "keydown", "keyup"] {
+            let (log, reader) = (log.clone(), document.clone());
+            document
+                .on(event_type, move |event| {
+                    let viewport = reader.viewport().unwrap();
+                    log.borrow_mut().push(format!(
+                        "{event_type} {} {} {} {:?}",
+                        viewport.logical_width(),
+                        viewport.device_scale_factor(),
+                        event.code(),
+                        reader.visibility_state()
+                    ));
+                })
+                .unwrap();
+        }
+        app.resize(LogicalSize::new(400.0, 200.0));
+        app.key_down(Modifiers::NONE, Key::Char('w'));
+        app.key_up(Modifiers::NONE, Key::Char('w'));
+        app.set_visibility_state(crate::VisibilityState::Hidden);
+        assert_eq!(
+            *log.borrow(),
+            [
+                "resize 400 1.5  Visible",
+                "keydown 400 1.5 KeyW Visible",
+                "keyup 400 1.5 KeyW Visible",
+                "visibilitychange 400 1.5  Hidden",
+            ]
+        );
+    }
 
     fn scratch(name: &str) -> PathBuf {
         let directory =

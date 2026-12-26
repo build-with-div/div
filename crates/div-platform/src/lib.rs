@@ -9,13 +9,18 @@ mod desktop;
     all(feature = "linux", target_os = "linux"),
     all(feature = "windows", target_os = "windows")
 ))]
+mod key_names;
+#[cfg(any(
+    all(feature = "linux", target_os = "linux"),
+    all(feature = "windows", target_os = "windows")
+))]
 mod native_window_icon;
-mod window_icon;
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
     all(feature = "windows", target_os = "windows")
 ))]
 mod popup_windows;
+mod window_icon;
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
     all(feature = "windows", target_os = "windows")
@@ -104,6 +109,9 @@ pub struct WindowOptions {
     pub max_size: Option<(f64, f64)>,
     pub resizable: bool,
     pub decorations: bool,
+    /// Open maximized, or filling the screen without a title bar.
+    pub maximized: bool,
+    pub fullscreen: bool,
     pub icon: Option<WindowIcon>,
     /// The app's reverse-DNS name. On Linux it is the window's class, by
     /// which a desktop finds the app's `.desktop` file and its icon.
@@ -121,9 +129,28 @@ impl Default for WindowOptions {
             max_size: None,
             resizable: true,
             decorations: true,
+            maximized: false,
+            fullscreen: false,
             icon: None,
             app_id: None,
         }
+    }
+}
+
+impl WindowOptions {
+    /// `size` brought within [`Self::min_size`] and [`Self::max_size`]; the
+    /// smallest size wins, as in CSS.
+    #[cfg(any(
+        all(feature = "linux", target_os = "linux"),
+        all(feature = "windows", target_os = "windows")
+    ))]
+    pub(crate) fn within_limits(&self, (width, height): (f64, f64)) -> (f64, f64) {
+        let (max_width, max_height) = self.max_size.unwrap_or((f64::INFINITY, f64::INFINITY));
+        let (min_width, min_height) = self.min_size.unwrap_or((0.0, 0.0));
+        (
+            width.min(max_width).max(min_width),
+            height.min(max_height).max(min_height),
+        )
     }
 }
 
@@ -146,10 +173,43 @@ pub enum WindowCommand {
     SetTitle(WindowId, String),
     /// Change the icon, or go back to the system's for `None`.
     SetIcon(WindowId, Option<WindowIcon>),
+    /// Change the window's size, limits or state.
+    Change(WindowId, WindowChange),
     /// Show `entries` as the window's native menu bar, replacing any
     /// earlier one; empty entries remove it. Ignored where
     /// [`NATIVE_MENU_BAR`] is false.
     SetMenu(WindowId, Vec<MenuEntry>),
+}
+
+/// A change to an open window. Sizes are of the client area, in logical
+/// pixels.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum WindowChange {
+    /// Ask for a size, within the limits. The system may give another, and
+    /// a maximized or fullscreen window may keep its own.
+    Size(f64, f64),
+    MinSize(Option<(f64, f64)>),
+    MaxSize(Option<(f64, f64)>),
+    /// Whether the user may resize the window.
+    Resizable(bool),
+    /// Whether the window has the system's title bar and borders.
+    Decorations(bool),
+    Maximize,
+    Minimize,
+    /// Leave the state on top: minimized, else fullscreen, else maximized.
+    Restore,
+    /// Fill the window's monitor without a title bar, or stop doing so.
+    Fullscreen(bool),
+}
+
+/// What the system shows of a window.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct WindowStatus {
+    pub maximized: bool,
+    /// Always false on Wayland, which does not tell a window.
+    pub minimized: bool,
+    pub fullscreen: bool,
+    pub focused: bool,
 }
 
 /// Whether [`WindowCommand::SetMenu`] shows a native menu bar: on Windows
@@ -198,6 +258,11 @@ impl std::fmt::Debug for WindowCommand {
                 .debug_tuple("SetIcon")
                 .field(id)
                 .field(icon)
+                .finish(),
+            Self::Change(id, change) => formatter
+                .debug_tuple("Change")
+                .field(id)
+                .field(change)
                 .finish(),
             Self::SetMenu(id, entries) => formatter
                 .debug_tuple("SetMenu")
@@ -496,9 +561,33 @@ pub enum PlatformEvent {
         time_ms: f64,
     },
     CloseRequested,
+    /// The window was maximized, minimized, made fullscreen, restored or
+    /// focused, by the user or the application. Sent when it opens and then
+    /// only when something changed.
+    StatusChanged(WindowStatus),
     /// The user changed the operating system's color scheme or motion
     /// preference. Carries all of them, as they are now.
     SystemPreferencesChanged(SystemPreferences),
+}
+
+/// Which of the keys with the same meaning was pressed, as the DOM's
+/// `KeyboardEvent.location`.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum KeyLocation {
+    #[default]
+    Standard,
+    Left,
+    Right,
+    Numpad,
+}
+
+/// The key that was pressed, whatever the keyboard layout makes of it.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct PhysicalKey {
+    /// The DOM's `KeyboardEvent.code`, such as `"KeyA"` or `"ShiftLeft"`;
+    /// empty when the system does not identify the key.
+    pub code: String,
+    pub location: KeyLocation,
 }
 
 /// A native key notification and its separately supplied committed text.
@@ -509,8 +598,11 @@ pub struct KeyboardInput {
     pub key_code: i32,
     pub key_text: Option<String>,
     pub text: Option<String>,
+    /// Includes the key itself: set on the keydown of Shift, clear on its
+    /// keyup.
     pub modifiers: Modifiers,
     pub repeat: bool,
+    pub physical: PhysicalKey,
 }
 
 impl KeyboardInput {

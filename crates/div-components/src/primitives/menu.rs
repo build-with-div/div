@@ -73,7 +73,7 @@ use super::collection::sort_in_tree_order;
 use super::controllable::{Controllable, OnChange};
 use super::id::unique_id;
 use super::keys::{Held, Key};
-use super::popup::{Popup, Side};
+use super::popup::{focus_in_view, Popup, Side};
 use super::roving_focus::{is_primary_press, listen, same, set_attribute};
 use crate::bool_prop::BoolProp;
 use crate::css::set;
@@ -530,7 +530,7 @@ impl MenuState {
         if self.is_open() {
             if entry == Entry::First {
                 if let Some(first) = self.enabled_items().first() {
-                    let _ = first.focus();
+                    focus_in_view(first);
                 }
             }
             return;
@@ -990,7 +990,7 @@ impl MenuState {
                     _ => last,
                 };
                 if current.is_some() || on_content {
-                    let _ = items[next].focus();
+                    focus_in_view(&items[next]);
                 }
                 return;
             }
@@ -1082,7 +1082,7 @@ impl MenuState {
             });
         if let Some(index) = found {
             if Some(index) != current {
-                let _ = items[index].focus();
+                focus_in_view(&items[index]);
             }
         }
     }
@@ -1127,7 +1127,7 @@ impl MenuState {
                     } else {
                         items.last()
                     };
-                    let _ = item.unwrap_or(&content).focus();
+                    focus_in_view(item.unwrap_or(&content));
                 }
             }
         } else if !open && popup.is_shown() {

@@ -620,6 +620,7 @@ impl div_platform::PlatformApplication for App {
                         .filter(|_| !matches!(*key_code, 8 | 9 | 13 | 27 | 33..=40 | 46)),
                     modifiers: *keys,
                     repeat: *repeat,
+                    physical: Default::default(),
                 });
             }
             PlatformEvent::TextInput(text) => self.document.dispatch_text_input(&text),
@@ -631,6 +632,13 @@ impl div_platform::PlatformApplication for App {
             PlatformEvent::Focused(focused) => self.document.set_window_focus(*focused),
             PlatformEvent::SystemPreferencesChanged(preferences) => {
                 apply_system_preferences(&self.document, *preferences)
+            }
+            PlatformEvent::StatusChanged(status) => {
+                self.document.set_visibility_state(if status.minimized {
+                    crate::VisibilityState::Hidden
+                } else {
+                    crate::VisibilityState::Visible
+                })
             }
             PlatformEvent::ScreenArea {
                 x,
@@ -661,8 +669,12 @@ impl div_platform::PlatformApplication for App {
             PlatformEvent::HoveredFile(path) => {
                 self.file_drag.hovered.push(path.clone());
                 let (x, y) = self.file_drag.point;
-                self.document
-                    .dispatch_file_drag_move(x, y, &self.file_drag.hovered, crate::Modifiers::NONE)
+                self.document.dispatch_file_drag_move(
+                    x,
+                    y,
+                    &self.file_drag.hovered,
+                    crate::Modifiers::NONE,
+                )
             }
             // The system sends one event per file, so the drop goes to the
             // document with the next pending events (dispatch_pending_events).
@@ -675,8 +687,7 @@ impl div_platform::PlatformApplication for App {
                 self.file_drag.dropped.clear();
                 self.document.dispatch_file_drag_cancel()
             }
-            PlatformEvent::Presented { .. }
-            | PlatformEvent::CloseRequested => Ok(()),
+            PlatformEvent::Presented { .. } | PlatformEvent::CloseRequested => Ok(()),
         };
         result.map_err(|error| error.to_string())?;
         if let Some(handler) = self.platform_event_handler.as_mut() {
@@ -691,8 +702,21 @@ impl div_platform::PlatformApplication for App {
 
     fn key_input(&mut self, input: div_platform::KeyboardInput) -> Result<(), String> {
         use div_platform::KeyPhase;
+        let physical = if input.physical == div_platform::PhysicalKey::default() {
+            crate::keyboard::PhysicalKey::on_us_keyboard(input.key_code, input.key_text.as_deref())
+        } else {
+            crate::keyboard::PhysicalKey {
+                code: input.physical.code.clone(),
+                location: match input.physical.location {
+                    div_platform::KeyLocation::Standard => crate::KeyLocation::Standard,
+                    div_platform::KeyLocation::Left => crate::KeyLocation::Left,
+                    div_platform::KeyLocation::Right => crate::KeyLocation::Right,
+                    div_platform::KeyLocation::Numpad => crate::KeyLocation::Numpad,
+                },
+            }
+        };
         self.document
-            .dispatch_key_input_repeat(
+            .dispatch_native_key(
                 match input.phase {
                     KeyPhase::Down => crate::KeyEventType::Down,
                     KeyPhase::Up => crate::KeyEventType::Up,
@@ -702,6 +726,7 @@ impl div_platform::PlatformApplication for App {
                 input.text.as_deref(),
                 platform_modifiers(input.modifiers),
                 input.repeat,
+                &physical,
             )
             .map_err(|error| error.to_string())?;
         if let Some(handler) = self.platform_event_handler.as_mut() {
@@ -1701,6 +1726,7 @@ mod tests {
                 text: None,
                 modifiers: div_platform::Modifiers::default(),
                 repeat,
+                physical: Default::default(),
             })
             .unwrap();
         }
@@ -1736,6 +1762,7 @@ mod tests {
             text: Some("a".into()),
             modifiers: div_platform::Modifiers::default(),
             repeat: false,
+            physical: Default::default(),
         })
         .unwrap();
         assert_eq!(input.control_value().unwrap().as_deref(), Some("callback"));
@@ -1766,6 +1793,7 @@ mod tests {
                 text: text.map(str::to_owned),
                 modifiers: div_platform::Modifiers::default(),
                 repeat: false,
+                physical: Default::default(),
             })
             .unwrap();
         }
@@ -1781,6 +1809,7 @@ mod tests {
             text: Some(" ".into()),
             modifiers: div_platform::Modifiers::default(),
             repeat: false,
+            physical: Default::default(),
         })
         .unwrap();
         assert!(
@@ -1794,6 +1823,7 @@ mod tests {
             text: None,
             modifiers: div_platform::Modifiers::default(),
             repeat: false,
+            physical: Default::default(),
         })
         .unwrap();
         assert!(checkbox.is_checked().unwrap());
@@ -1826,6 +1856,7 @@ mod tests {
             text: Some("\r".into()),
             modifiers: div_platform::Modifiers::default(),
             repeat: false,
+            physical: Default::default(),
         };
         app.key_input(enter()).unwrap();
         assert_eq!(

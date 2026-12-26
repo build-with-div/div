@@ -17,6 +17,7 @@ use std::rc::Rc;
 
 use div::prelude::*;
 
+use crate::bool_prop::BoolProp;
 use crate::css::set;
 use crate::dialog::part_button;
 use crate::icons::{icon_element, unsized_icon, Icon};
@@ -43,14 +44,17 @@ fn part_state(part: &str) -> (ComboboxState, Labels) {
 
 /// The combobox root: provides its state (`state`, else a new one) to the
 /// parts in `children`, as both a combobox and its popover. It renders no
-/// element.
+/// element. While `disabled` is true, its trigger is disabled and its list
+/// closed.
 #[allow(non_snake_case)]
 #[component]
 pub fn Combobox(
     #[prop(optional, into)] state: Option<ComboboxState>,
+    #[prop(optional, into)] disabled: BoolProp,
     children: Children,
 ) -> ViewNode {
     let state = state.unwrap_or_else(|| ComboboxState::new(ComboboxOptions::default()));
+    state.disable_while(disabled.or(crate::form::field_disabled()));
     provide_context(state.popover().clone());
     provide_context(state.clone());
     provide_context(Labels {
@@ -131,7 +135,7 @@ pub fn ComboboxItem(
     #[prop(into)] value: String,
     #[prop(into)] label: String,
     #[prop(optional, into)] keywords: Vec<&'static str>,
-    #[prop(optional)] disabled: bool,
+    #[prop(optional, into)] disabled: BoolProp,
     #[prop(optional, into)] on_select: Option<OnCommandSelect>,
 ) -> ViewNode {
     let (state, labels) = part_state("ComboboxItem");

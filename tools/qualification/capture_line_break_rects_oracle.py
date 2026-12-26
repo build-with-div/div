@@ -28,6 +28,7 @@ BASE = "font-family:Ahem;font-size:10px;line-height:16px;width:200px;margin:0 0 
 
 # A box's style and its content: text, or [tag, style, content].
 BR = ["br", "", []]
+TALL = ["br", "font-size:40px;line-height:40px", []]
 BOXES = {
     "alone": ["", [BR]],
     "after-text": ["", ["abc", BR]],
@@ -55,6 +56,10 @@ BOXES = {
     "styled": ["", ["ab", ["br", "border:3px solid;padding:4px;margin:5px;width:50px;height:50px", []], "c"]],
     "positioned": ["position:relative;left:9px", ["ab", ["br", "position:relative;left:3px", []], "c"]],
     "scaled": ["transform:scale(2);transform-origin:0 0;width:60px", ["ab", BR, BR]],
+    "tall-after-text": ["", ["a", TALL]],
+    "tall-alone": ["", [TALL]],
+    "tall-twice": ["", [TALL, TALL]],
+    "tall-before-text": ["", [TALL, "a"]],
 }
 MEASURE = """
 Array.from(document.querySelectorAll("[data-box]"), box => {

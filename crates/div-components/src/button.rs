@@ -65,7 +65,10 @@ pub enum ButtonSize {
 ///
 /// `disabled` and `invalid` (`aria-invalid="true"`) can follow a signal: see
 /// [`BoolProp`]. `label` names a button that holds only an icon
-/// (`aria-label`). A [`LucideIcon`](crate::LucideIcon) inside is as large as
+/// (`aria-label`). With an `href` it is a link, an `<a>` with the same look,
+/// as shadcn's `asChild` around one; while `disabled` it is a link without an
+/// `href`, which takes no focus and no clicks (HTML has no disabled links).
+/// A [`LucideIcon`](crate::LucideIcon) inside is as large as
 /// `size` makes it, unless it has a size of its own.
 #[allow(non_snake_case)]
 #[component]
@@ -77,11 +80,13 @@ pub fn Button(
     #[prop(optional, into)] label: String,
     #[prop(optional, into)] id: String,
     #[prop(default = "submit")] button_type: &'static str,
+    #[prop(optional, into)] href: Option<String>,
     children: Vec<ViewNode>,
 ) -> ViewNode {
-    let button = Element::create(&current_document(), "button").expect("create a button");
+    let tag = if href.is_some() { "a" } else { "button" };
+    let button = Element::create(&current_document(), tag).expect("create a button");
     // HTML's default type needs no attribute.
-    if button_type != "submit" {
+    if href.is_none() && button_type != "submit" {
         button
             .set_attribute("type", button_type)
             .expect("set the button's type");
@@ -92,7 +97,13 @@ pub fn Button(
     if !id.is_empty() {
         button.set_id(&id).expect("set the id");
     }
-    style_button(&button, "button", variant, size, disabled);
+    match href {
+        None => style_button(&button, "button", variant, size, disabled),
+        Some(href) => {
+            style_button(&button, "button", variant, size, false);
+            link_to(&button, href, disabled);
+        }
+    }
     invalid.attributes(&button, &[("aria-invalid", "true")]);
     for child in children {
         mount_view(&button, child);
@@ -100,8 +111,28 @@ pub fn Button(
     ViewNode::Element(button)
 }
 
-/// Give `button`, a `<button>`, the look of a [`Button`] of `variant` and
-/// `size` with `data-slot` `slot`: what shadcn's `asChild` does when a part
+/// Make `link`, an `<a>` with a button's look, lead to `href`, except while
+/// `disabled` is true.
+fn link_to(link: &Element, href: String, disabled: BoolProp) {
+    crate::landmark_parts::role(link, div::AccessibilityRole::Link);
+    StateRules::default()
+        .rule(&[When::Attribute("aria-disabled", "true")], |rule| {
+            rule.set("pointer-events", "none").set("opacity", "0.5")
+        })
+        .apply(link, "div-button-link-disabled");
+    disabled.follow(link, move |link, disabled| {
+        if disabled {
+            link.remove_attribute("href").map(|_| ())
+        } else {
+            link.set_attribute("href", &href)
+        }
+        .expect("change href");
+    });
+    disabled.attributes(link, &[("role", "link"), ("aria-disabled", "true")]);
+}
+
+/// Give `button`, a `<button>` or an `<a>`, the look of a [`Button`] of
+/// `variant` and `size` with `data-slot` `slot`: what shadcn's `asChild` does when a part
 /// such as a dialog's trigger renders through a `Button`.
 pub(crate) fn style_button(
     button: &Element,
@@ -134,9 +165,11 @@ pub(crate) fn style_button(
     let button = button.clone();
     // Chromium drops a button's native look once the author styles its
     // background or border; Div is told explicitly.
-    button
-        .set_native_appearance(false)
-        .expect("authored button appearance");
+    if button.local_name().ok().flatten().as_deref() == Some("button") {
+        button
+            .set_native_appearance(false)
+            .expect("authored button appearance");
+    }
     button
         .set_attribute("data-variant", variant.name())
         .expect("set data-variant");
@@ -170,7 +203,9 @@ pub(crate) fn style_button(
     // the `dark:` variants.
     let destructive_ring = |percent| ring(with_opacity(theme.destructive, percent));
     let mut shadow = Vec::new();
-    let mut rules = StateRules::default();
+    // A link loses its underline to preflight's `text-decoration: inherit`.
+    let mut rules =
+        StateRules::default().rule(&[], |rule| rule.set("text-decoration-line", "none"));
     rules = match variant {
         ButtonVariant::Default => rules
             .rule(&[], |rule| {

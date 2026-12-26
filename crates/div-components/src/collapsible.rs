@@ -2,6 +2,7 @@
 
 use div::prelude::*;
 
+use crate::bool_prop::BoolProp;
 use crate::css::styled;
 use crate::primitives::collapsible::CollapsibleState;
 
@@ -13,10 +14,16 @@ fn part(element: Element, slot: &str, children: Vec<ViewNode>) -> ViewNode {
     ViewNode::Element(element)
 }
 
-/// The disclosure root. Supplies state to the trigger and panel.
+/// The disclosure root. Supplies state to the trigger and panel. `disabled`
+/// disables the trigger, as the state's option does.
 #[allow(non_snake_case)]
 #[component]
-pub fn Collapsible(state: CollapsibleState, children: Children) -> ViewNode {
+pub fn Collapsible(
+    state: CollapsibleState,
+    #[prop(optional, into)] disabled: BoolProp,
+    children: Children,
+) -> ViewNode {
+    state.disable_while(disabled);
     let root = state.root();
     provide_context(state);
     part(root, "collapsible", children.build())
