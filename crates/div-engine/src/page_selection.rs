@@ -413,7 +413,7 @@ impl Engine {
         if self.is_in_control(node)
             || self.effective_user_select(node).0 == UserSelect::None
             || self.is_picture(node)
-            || self.hits_scrollbar_at(target, x, y)?
+            || self.is_on_scrollbar(node, x, y)
         {
             return Ok(None);
         }

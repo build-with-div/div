@@ -320,7 +320,7 @@ impl Engine {
         if let Some(previous) = state.previously_focused.take() {
             let focus_inside = self
                 .focused
-                .is_some_and(|focused| self.is_inclusive_ancestor(handle, focused));
+                .is_some_and(|focused| self.subtree_contains(handle, focused));
             if (was_modal || focus_inside) && self.resolve(previous).is_ok() {
                 // Blink's `Element::Focus` does nothing for an element that
                 // cannot take focus.
@@ -388,7 +388,7 @@ impl Engine {
         let Some(scope) = self.inert_scope() else {
             return false;
         };
-        !self.is_inclusive_ancestor(scope, self.public_event_target(handle))
+        !self.subtree_contains(scope, self.public_event_target(handle))
     }
 
     /// The top layer changed: `:modal`, inertness, the hit-test order and
@@ -423,7 +423,7 @@ impl Engine {
             .elements
             .iter()
             .copied()
-            .filter(|element| self.is_inclusive_ancestor(moved, *element))
+            .filter(|element| self.subtree_contains(moved, *element))
             .collect();
         self.note_top_layer_removal(&leaving);
     }

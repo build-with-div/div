@@ -35,14 +35,6 @@ approval = "Initial baseline from the licence programme, 2026-12-09"
 [file.violations]
 
 [[file]]
-path = "crates/div-engine/src/focus_navigation.rs"
-class = "R"
-approval = "Initial baseline from the licence programme, 2026-12-09"
-[file.violations]
-"document.cc" = 1
-"element.cc" = 1
-
-[[file]]
 path = "crates/div-engine/src/interaction.rs"
 class = "P"
 approval = "Initial baseline from the licence programme, 2026-12-09"

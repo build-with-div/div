@@ -350,7 +350,7 @@ impl<'a> Semantics<'a> {
         }
         self.handle(node).is_some_and(|handle| {
             self.document.node(node).style.display != Display::Contents
-                && self.engine.has_focus_semantics(handle)
+                && self.engine.qualifies_for_focus(handle)
                 && self.engine.is_focusable(handle)
         })
     }

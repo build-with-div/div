@@ -272,7 +272,7 @@ impl Semantics<'_> {
             let inert = engine.is_inert(child)
                 && !engine
                     .inert_scope()
-                    .is_some_and(|scope| engine.is_inclusive_ancestor(child, scope));
+                    .is_some_and(|scope| engine.subtree_contains(child, scope));
             let is_text = self.document.node(child_node).tag == ElementTag::Text;
             // The label of an option group is the group's name.
             if self.native_control(node) == Some(FormControlRole::OptGroup)
