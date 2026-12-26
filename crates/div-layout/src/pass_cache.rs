@@ -322,4 +322,56 @@ mod tests {
             "computations by depth 1 to 8: {counts:?}"
         );
     }
+
+    /// `depth` nested flex rows of automatic height, each the last item of
+    /// the one around it and after the text nodes `words `, `12`,
+    /// ` more`, laid out in `width`. Returns the computations.
+    fn row_computations(depth: usize, width: i32, min_height: Option<f32>) -> usize {
+        let mut doc = Document::new();
+        let mut parent = doc.root();
+        for _ in 0..=depth {
+            let row = doc.create_node(ElementTag::Div);
+            doc.update_resolved_style(row, |style| {
+                style.display = Display::Flex;
+                if let Some(height) = min_height {
+                    style.min_height = Length::px(height);
+                }
+            });
+            doc.append_child(parent, row);
+            for content in ["words ", "12", " more"] {
+                let text = doc.create_node(ElementTag::Text);
+                doc.node_mut(text).text = Some(content.to_string());
+                doc.update_resolved_style(text, |style| style.display = Display::Inline);
+                doc.append_child(row, text);
+            }
+            parent = row;
+        }
+        let space =
+            ConstraintSpace::for_root(LayoutUnit::from_i32(width), LayoutUnit::from_i32(600));
+        let before = COMPUTED.with(std::cell::Cell::get);
+        crate::block_layout(&doc, doc.root(), &space);
+        COMPUTED.with(std::cell::Cell::get) - before
+    }
+
+    /// Laying an item out before its minimum height applies adds no layouts
+    /// to those that rows without one need, at any depth. Past the outermost
+    /// rows, whose text may still fit, each level adds the same number.
+    #[test]
+    fn a_minimum_height_adds_no_layouts_to_nested_rows() {
+        for width in [60, 2000] {
+            let count = |min_height| -> Vec<usize> {
+                (1..=8)
+                    .map(|depth| row_computations(depth, width, min_height))
+                    .collect()
+            };
+            let without = count(None);
+            assert_eq!(count(Some(10.0)), without, "{width}");
+            assert_eq!(count(Some(0.0)), without, "{width}");
+            let steps: Vec<usize> = without.windows(2).map(|pair| pair[1] - pair[0]).collect();
+            assert!(
+                steps[2..].windows(2).all(|pair| pair[0] == pair[1]),
+                "computations by depth 1 to 8 at {width}: {without:?}"
+            );
+        }
+    }
 }
