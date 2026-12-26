@@ -1,5 +1,143 @@
 # Div C ABI v0.2
 
+Div for C and C++ programs: one library, `div_ffi`, and one header,
+`include/divui.h`, which works in both languages.
+
+## Quick start
+
+There is no download yet, so build the library from this repository. You need
+the tools of [the development guide](../../docs/DEVELOPMENT.md). All commands
+run in the repository's folder.
+
+**1. A picture, without a window.** On Windows, in a "Developer PowerShell for
+VS", with LLVM's `bin` folder on `PATH`:
+
+```powershell
+cargo build --locked -p div-ffi
+clang -std=c11 -Iinclude examples\c\hello.c target\debug\div_ffi.dll.lib "-Wl,/STACK:8388608" -o target\debug\hello_c.exe
+target\debug\hello_c.exe
+```
+
+On Linux:
+
+```bash
+cargo build --locked -p div-ffi
+ln -sf libdiv_ffi.so target/debug/libdivui.so.0
+cc -std=c11 -Iinclude examples/c/hello.c target/debug/libdiv_ffi.so -Wl,-rpath,"$PWD/target/debug" -o target/debug/hello_c
+target/debug/hello_c
+```
+
+The program prints `Hello from Div:` and the size of the picture it drew.
+`examples/c/hello.c` calls `divui_example_render` in `examples/c/common.h`,
+which has the whole way from an empty document to a PNG.
+
+At run time the system has to find the library. Windows looks beside the
+program. On Linux the library's own name is `libdivui.so.0`, hence the link. A
+debug build needs the larger stack that the Windows command reserves.
+
+**2. A window.** Build the library again with your system's window feature,
+`windows` or `linux`:
+
+```bash
+cargo build --locked -p div-ffi --features windows
+```
+
+Save this as `counter.c`, and compile and start it as above:
+
+```c
+#include <stdio.h>
+#include <string.h>
+
+#include "divui.h"
+
+static DivUiUtf8 utf8(const char* text) {
+  DivUiUtf8 result = {(const uint8_t*)text, strlen(text)};
+  return result;
+}
+
+/* Every call returns a status. After an error, the message says why. */
+static int ok(DivUiStatus status) {
+  char message[512] = "";
+  size_t length = 0;
+  if (status == DIVUI_OK)
+    return 1;
+  divui_error_copy_message((uint8_t*)message, sizeof(message) - 1, &length);
+  fprintf(stderr, "Div error %d: %s\n", (int)status, message);
+  return 0;
+}
+
+static void style(DivUiElement* element, DivUiStyleProperty property, const char* css) {
+  DivUiStyleValue value;
+  if (!ok(divui_style_value_parse(property, utf8(css), &value)))
+    return;
+  ok(divui_element_set_property(element, property, &value));
+  if (value.tag == DIVUI_STYLE_VALUE_COMPOUND)
+    ok(divui_style_compound_destroy((DivUiStyleCompound*)value.data.compound));
+}
+
+static void clicked(DivUiEvent* event, void* user_data) {
+  int* count = (int*)user_data;
+  char text[32];
+  snprintf(text, sizeof(text), "Clicked %d times", ++*count);
+  ok(divui_element_set_text(event->current_target, utf8(text)));
+}
+
+int main(void) {
+  DivUiAppConfig config = {
+      sizeof(config), DIVUI_ABI_VERSION, utf8("Counter"), 480, 240, DIVUI_BACKEND_AUTO, 0};
+  DivUiAppRunConfig run = {sizeof(run), DIVUI_ABI_VERSION, 0, 0, NULL, NULL};
+  DivUiApp* app = NULL;
+  DivUiDocument* document = NULL;
+  DivUiElement* body = NULL;
+  DivUiElement* button = NULL;
+  DivUiListener* listener = NULL;
+  int count = 0;
+
+  if (!ok(divui_app_create(&config, &app)) || !ok(divui_app_document(app, &document)) ||
+      !ok(divui_document_root(document, &body)) ||
+      !ok(divui_element_create(document, DIVUI_ELEMENT_BUTTON, &button)) ||
+      !ok(divui_element_set_text(button, utf8("Click me"))) ||
+      !ok(divui_element_append_child(body, button)) ||
+      !ok(divui_element_add_event_listener(button, DIVUI_EVENT_CLICK, 0, clicked, &count,
+                                           &listener)))
+    return 1;
+  style(button, DIVUI_STYLE_PROPERTY_FONT_SIZE, "24px");
+  style(button, DIVUI_STYLE_PROPERTY_BACKGROUND_COLOR, "#dbeafe");
+
+  /* Opens the window and returns when it is closed. */
+  int closed = ok(divui_app_run(app, &run));
+
+  divui_listener_destroy(listener);
+  divui_element_destroy(button);
+  divui_element_destroy(body);
+  divui_document_destroy(document);
+  divui_app_destroy(app);
+  return closed ? 0 : 1;
+}
+```
+
+For C++, save it as `counter.cc` and use `clang++ -std=c++17` or
+`c++ -std=c++17`.
+
+What to know before you write more:
+
+- Every call returns a `DivUiStatus`. After an error,
+  `divui_error_copy_message` has the text.
+- What a call hands you is yours to release: `divui_element_destroy` releases
+  the handle, not the element in the page.
+- `divui_document_root` is the page's `body`. Elements start without the
+  browser's styles.
+- Styles are set one property at a time, with the CSS text of the value through
+  `divui_style_value_parse`. The C ABI has no style sheets, no `view!` and no
+  signals, and `DivUiElementTag` lists the elements it can create.
+- All calls on a document belong to the thread that created it.
+
+More programs are in [`examples/c`](../../examples/c). To hand the library to
+others, [the SDK](../../docs/v02/packaging.md) packs it with its headers, a
+CMake package and, on Linux, a pkg-config file.
+
+## Reference
+
 `div-ffi` is the native `staticlib`/`cdylib` surface over the same retained
 Rust engine used by the safe `divui` crate. It has no dependency on the old
 Blink application backend.
@@ -16,7 +154,8 @@ schemas:
 Regenerate with `python3 tools/ffi/generate_ffi.py`, or verify without writing
 with `python3 tools/ffi/generate_ffi.py --check`. After building the crate,
 `python3 tools/ffi/verify_abi.py` checks exact exports, compiles C and C++
-consumers, and runs eleven headless C examples and five C++ consumers.
+consumers, and runs every C and C++ program in `examples/c`. On Windows pass
+`--library target\debug\div_ffi.dll`.
 
 All opaque handles are generation-checked and thread-affine. Strings are
 length-delimited UTF-8. Every status failure records a thread-local structured
@@ -160,13 +299,14 @@ thread, and permit reentrant callbacks. They are available in both headless
 and Linux builds. Application interaction uses native APIs; Div executes
 no JavaScript.
 
-## Native Linux windows
+## Native windows
 
-Build with `cargo build --locked -p div-ffi --features linux`. The packaged
-Linux SDK enables this feature. A default build keeps the headless ABI and
-returns `DIVUI_ERROR_INVALID_STATE` from `divui_app_run`.
+Build with `cargo build --locked -p div-ffi --features linux`, or with
+`--features windows` on Windows. The packaged SDKs enable the feature of their
+system. A default build keeps the headless ABI and returns
+`DIVUI_ERROR_INVALID_STATE` from `divui_app_run`.
 
-`divui_app_run(app, &config)` blocks in the same Linux event loop and Rust `App`
+`divui_app_run(app, &config)` blocks in the same event loop and Rust `App`
 used by native Rust applications. It uses the app's existing retained document,
 including C elements and listeners. Native controls, keyboard input, clipboard,
 IME, and accessibility actions enter that shared Rust document path.

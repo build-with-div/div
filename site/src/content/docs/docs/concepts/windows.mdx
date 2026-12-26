@@ -13,7 +13,8 @@ shows one view.
 <Snippet name="app_minimal" title="src/main.rs" />
 
 - `App::new(id)` starts the app. The id is a reverse-DNS name such as
-  `com.example.counter`; today it is used as the fallback window title.
+  `com.example.counter`. It names the app's folders in `div::paths`, and is the
+  window title if nothing else sets one.
 - `.name(…)` is the app's display name, and the title of any window that
   sets none.
 - `.window(spec, view)` declares a window: a `WindowSpec` with a key and
@@ -22,6 +23,12 @@ shows one view.
 - `.run()` opens the windows and blocks until the app exits. It needs a
   native runtime: enable the `desktop` feature (see below), or it returns
   `Error::PlatformUnavailable`.
+
+For an app with one window there is a shorter way, which the `minimal`
+template uses: `App::builder().title("Counter").size(LogicalSize::new(480.0,
+320.0)).build()?.run(counter)`. Both start from unstyled elements; call
+`.style_preset(StylePreset::BROWSER)` before `.run()` or `.build()` for the
+browser's own styles, as every template does in its way.
 
 ## Each window is its own document
 
@@ -57,10 +64,16 @@ The app exits when its last window closes (turn this off with
 | `http` | An HTTP client ([HTTP](/docs/services/http/)) |
 | `testing` | `TestApp` and snapshots, for dev-dependencies ([Testing](/docs/services/testing/)) |
 
+In a project made by `div new`, add features to the list that is there:
+
 ```toml
 [dependencies]
-divui = { git = "https://github.com/build-with-div/div", branch = "main", features = ["desktop"] }
+divui = { git = "https://github.com/build-with-div/div", rev = "…", features = ["desktop", "menu"] }
 ```
+
+Keep the `rev` that `div new` wrote. Div's packages have to come from one
+commit, and the project's `[patch.crates-io]` table belongs to it: a line with
+only the `divui` dependency, in a project of your own, is not enough.
 
 <Aside type="note">
 `windows` and `linux` are also features, but on their own they do not

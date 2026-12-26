@@ -30,7 +30,9 @@ div new my-app
 
 Creates `./my-app` from a template. The name must start with a letter and
 use only letters, digits, `-` and `_`; the directory must be empty or not
-exist.
+exist. The package in it, and so the program, gets `_` for each `-`:
+`my-app` becomes `my_app`. Make the app outside a copy of Div's repository,
+because Cargo takes a folder inside it for a part of Div's workspace.
 
 | Option | Effect |
 | --- | --- |
