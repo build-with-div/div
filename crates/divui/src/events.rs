@@ -484,6 +484,15 @@ impl Event {
         self.state.data_transfer.as_ref()
     }
 
+    /// Clipboard data carried by a copy, cut or paste event.
+    pub fn clipboard_data(&self) -> Option<&crate::drag_drop::DataTransfer> {
+        if matches!(self.event_type.as_str(), "copy" | "cut" | "paste") {
+            self.data_transfer()
+        } else {
+            None
+        }
+    }
+
     pub(crate) fn set_data_transfer(&mut self, data: crate::drag_drop::DataTransfer) {
         Rc::get_mut(&mut self.state)
             .expect("new event state")

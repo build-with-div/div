@@ -289,6 +289,232 @@ impl Engine {
         Ok(true)
     }
 
+    /// Read a selection confined to this host. Collapsed and external selections do not copy.
+    pub fn editing_host_selection_text(
+        &mut self,
+        host: NodeHandle,
+        copied: bool,
+    ) -> Result<Option<String>, EngineError> {
+        let root = self.resolve(host)?;
+        let Some(selection) = self.page_selection().filter(|s| !s.is_collapsed()) else {
+            return Ok(None);
+        };
+        if self.editing_root(self.resolve(selection.anchor.node)?) != Some(root)
+            || self.editing_root(self.resolve(selection.focus.node)?) != Some(root)
+        {
+            return Ok(None);
+        }
+        Ok(Some(self.page_selection_text(copied)?))
+    }
+
+    /// Remove a selection without deleting a neighboring character when it is collapsed.
+    pub fn cut_editing_host(&mut self, host: NodeHandle) -> Result<bool, EngineError> {
+        if self.editing_host_selection_text(host, true)?.is_none() {
+            return Ok(false);
+        }
+        self.change_editing_host(host, "", None)
+    }
+
+    /// Paste plain clipboard text, assigning paragraph structure in rich hosts.
+    pub fn paste_in_editing_host(
+        &mut self,
+        host: NodeHandle,
+        text: &str,
+    ) -> Result<bool, EngineError> {
+        if self.editing_host_is_plaintext(host)? || !text.contains('\n') {
+            return self.type_in_editing_host(host, text);
+        }
+        self.update()?;
+        let root = self.resolve(host)?;
+        if self.editing_host_selection_text(host, false)?.is_some()
+            && !self.cut_editing_host(host)?
+        {
+            return Ok(false);
+        }
+        let mut point = self.editing_host_caret(host, root);
+        let mut flow = HostFlow::default();
+        flow.walk(self, root, host);
+        let Some(at) = flow.index(point) else {
+            return Ok(false);
+        };
+        let block = flow.places[&point.node].block;
+        let before = flow.runs.iter().any(|run| {
+            run.block == block
+                && run.range.start < at
+                && at <= run.range.end
+                && matches!(run.kind, HostRunKind::Text(_))
+        });
+        let after = flow.runs.iter().any(|run| {
+            run.block == block
+                && run.range.start <= at
+                && at < run.range.end
+                && matches!(run.kind, HostRunKind::Text(_))
+        });
+        let lines: Vec<_> = text.split('\n').collect();
+        if before && after && lines.len() == 2 && !lines[0].is_empty() {
+            self.type_in_editing_host(host, lines[0])?;
+            self.break_in_editing_host(host, false)?;
+            self.type_in_editing_host(host, lines[1])?;
+            return Ok(true);
+        }
+        let keep_suffix_inline = block == host && after;
+        let mut block = block;
+        if block == host && !before {
+            let gap = self.split_editing_text(point)?;
+            let mut top = gap;
+            while top.node != host {
+                top = self.editing_gap_before(top.node)?;
+            }
+            let left = self.new_editing_paragraph(host, host)?;
+            let children = self.child_nodes(host)?;
+            self.insert_editing_node(top, left)?;
+            for &child in &children[top.offset..] {
+                if self
+                    .document
+                    .node(self.resolve(child)?)
+                    .style
+                    .display
+                    .is_block_level()
+                {
+                    break;
+                }
+                self.append_or_move_child(left, child)?;
+            }
+            point = self.editing_leading_point(left)?;
+            block = left;
+        }
+        self.set_page_selection(point, point)?;
+        for (index, line) in lines.iter().enumerate() {
+            let formatting = self.editing_inline_chain(point, block)?;
+            if !line.is_empty() {
+                self.type_in_editing_host(host, line)?;
+                point = self.editing_host_caret(host, root);
+            }
+            if index + 1 == lines.len() {
+                break;
+            }
+            let gap = self.split_editing_text(point)?;
+            let right = self.split_editing_paragraph(host, block, gap, false)?;
+            let before = self.editing_child_in_paragraph(right.node, host)?;
+            if index == 0
+                && line.is_empty()
+                && (block == host || before != block)
+                && self
+                    .child_nodes(block)?
+                    .iter()
+                    .any(|child| self.is_editing_text(*child))
+            {
+                let blank = self.new_editing_paragraph(host, block)?;
+                self.insert_editing_node(self.editing_gap_before(before)?, blank)?;
+                self.insert_editing_break(
+                    PagePoint {
+                        node: blank,
+                        offset: 0,
+                    },
+                    false,
+                )?;
+            }
+            block = before;
+            point = right;
+            // A pasted paragraph at the end of inline formatting inherits it
+            // unless the pasted text ended with a line feed.
+            if !lines[index + 1].is_empty()
+                && point.node == block
+                && !formatting.is_empty()
+                && self.child_nodes(block)?.len() == 1
+            {
+                let placeholder = self.child_nodes(block)?[0];
+                if self.document.node(self.resolve(placeholder)?).tag == ElementTag::Break {
+                    self.remove(placeholder)?;
+                    for wrapper in formatting {
+                        let shell = self.clone_authored(wrapper, false)?;
+                        self.append_child(point.node, shell)?;
+                        point = PagePoint {
+                            node: shell,
+                            offset: 0,
+                        };
+                    }
+                }
+            }
+            self.set_page_selection(point, point)?;
+        }
+        if keep_suffix_inline && block != host {
+            let gap = self.editing_gap_before(block)?;
+            let children = self.child_nodes(block)?;
+            let mut caret = point;
+            if caret.node == block {
+                caret = PagePoint {
+                    offset: gap.offset + caret.offset,
+                    ..gap
+                };
+            } else if self.is_editing_text(caret.node) {
+                let mut value = self.text_data(caret.node)?.to_owned();
+                if caret.offset > 0 && value[caret.offset..].starts_with('\u{a0}') {
+                    value.replace_range(caret.offset..caret.offset + '\u{a0}'.len_utf8(), " ");
+                    self.set_text(caret.node, value)?;
+                }
+            }
+            for child in children {
+                self.insert_before(gap.node, child, block)?;
+            }
+            self.remove(block)?;
+            self.set_page_selection(caret, caret)?;
+        }
+        self.reveal_editing_caret()?;
+        Ok(true)
+    }
+
+    fn editing_inline_chain(
+        &self,
+        point: PagePoint,
+        block: NodeHandle,
+    ) -> Result<Vec<NodeHandle>, EngineError> {
+        let mut current = if self.is_editing_text(point.node) {
+            self.editing_gap_before(point.node)?.node
+        } else {
+            point.node
+        };
+        let mut chain = Vec::new();
+        while current != block {
+            chain.push(current);
+            current = self.editing_gap_before(current)?.node;
+        }
+        chain.reverse();
+        Ok(chain)
+    }
+
+    fn editing_child_in_paragraph(
+        &self,
+        mut node: NodeHandle,
+        host: NodeHandle,
+    ) -> Result<NodeHandle, EngineError> {
+        while node != host
+            && !self
+                .document
+                .node(self.resolve(node)?)
+                .style
+                .display
+                .is_block_level()
+        {
+            node = self.editing_gap_before(node)?.node;
+        }
+        Ok(node)
+    }
+
+    fn editing_host_caret(&self, host: NodeHandle, root: NodeId) -> PagePoint {
+        self.page_selection()
+            .map(|s| s.focus)
+            .filter(|p| {
+                self.resolve(p.node)
+                    .is_ok_and(|id| self.editing_root(id) == Some(root))
+            })
+            .or_else(|| self.first_editing_point(root))
+            .unwrap_or(PagePoint {
+                node: host,
+                offset: 0,
+            })
+    }
+
     /// Whether paragraph keys insert a literal line feed instead of markup.
     pub fn editing_host_is_plaintext(&self, host: NodeHandle) -> Result<bool, EngineError> {
         Ok(self
@@ -314,18 +540,7 @@ impl Engine {
         {
             return Ok(false);
         }
-        let point = self
-            .page_selection()
-            .map(|s| s.focus)
-            .filter(|p| {
-                self.resolve(p.node)
-                    .is_ok_and(|id| self.editing_root(id) == Some(root))
-            })
-            .or_else(|| self.first_editing_point(root))
-            .unwrap_or(PagePoint {
-                node: host,
-                offset: 0,
-            });
+        let point = self.editing_host_caret(host, root);
         let mut flow = HostFlow::default();
         flow.walk(self, root, host);
         let Some(at) = flow.index(point) else {

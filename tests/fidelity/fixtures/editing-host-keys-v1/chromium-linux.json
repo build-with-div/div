@@ -11024,6 +11024,2851 @@
           ]
         }
       ]
+    },
+    "clipboard-rich": {
+      "mode": "true",
+      "markup": "abc def",
+      "children": [
+        "abc def"
+      ],
+      "initial": {
+        "html": "abc def",
+        "text": "abc def",
+        "rendered": "abc def",
+        "selection": [
+          [
+            [
+              0
+            ],
+            0
+          ],
+          [
+            [
+              0
+            ],
+            0
+          ]
+        ],
+        "events": []
+      },
+      "steps": [
+        {
+          "action": [
+            "select",
+            [
+              0
+            ],
+            0,
+            [
+              0
+            ],
+            3
+          ],
+          "html": "abc def",
+          "text": "abc def",
+          "rendered": "abc def",
+          "selection": [
+            [
+              [
+                0
+              ],
+              0
+            ],
+            [
+              [
+                0
+              ],
+              3
+            ]
+          ],
+          "events": []
+        },
+        {
+          "action": [
+            "key",
+            "Control+c"
+          ],
+          "html": "abc def",
+          "text": "abc def",
+          "rendered": "abc def",
+          "selection": [
+            [
+              [
+                0
+              ],
+              0
+            ],
+            [
+              [
+                0
+              ],
+              3
+            ]
+          ],
+          "events": [
+            {
+              "type": "copy",
+              "inputType": null,
+              "data": null,
+              "clipboard": "",
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "abc def",
+              "selection": [
+                [
+                  [
+                    0
+                  ],
+                  0
+                ],
+                [
+                  [
+                    0
+                  ],
+                  3
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "action": [
+            "prevent",
+            "deleteByCut"
+          ],
+          "html": "abc def",
+          "text": "abc def",
+          "rendered": "abc def",
+          "selection": [
+            [
+              [
+                0
+              ],
+              0
+            ],
+            [
+              [
+                0
+              ],
+              3
+            ]
+          ],
+          "events": []
+        },
+        {
+          "action": [
+            "key",
+            "Control+x"
+          ],
+          "html": "abc def",
+          "text": "abc def",
+          "rendered": "abc def",
+          "selection": [
+            [
+              [
+                0
+              ],
+              0
+            ],
+            [
+              [
+                0
+              ],
+              3
+            ]
+          ],
+          "events": [
+            {
+              "type": "cut",
+              "inputType": null,
+              "data": null,
+              "clipboard": "",
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "abc def",
+              "selection": [
+                [
+                  [
+                    0
+                  ],
+                  0
+                ],
+                [
+                  [
+                    0
+                  ],
+                  3
+                ]
+              ]
+            },
+            {
+              "type": "beforeinput",
+              "inputType": "deleteByCut",
+              "data": null,
+              "clipboard": null,
+              "composing": false,
+              "cancelable": true,
+              "prevented": true,
+              "html": "abc def",
+              "selection": [
+                [
+                  [
+                    0
+                  ],
+                  0
+                ],
+                [
+                  [
+                    0
+                  ],
+                  3
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "action": [
+            "prevent",
+            null
+          ],
+          "html": "abc def",
+          "text": "abc def",
+          "rendered": "abc def",
+          "selection": [
+            [
+              [
+                0
+              ],
+              0
+            ],
+            [
+              [
+                0
+              ],
+              3
+            ]
+          ],
+          "events": []
+        },
+        {
+          "action": [
+            "key",
+            "Control+x"
+          ],
+          "html": "&nbsp;def",
+          "text": " def",
+          "rendered": " def",
+          "selection": [
+            [
+              [
+                0
+              ],
+              0
+            ],
+            [
+              [
+                0
+              ],
+              0
+            ]
+          ],
+          "events": [
+            {
+              "type": "cut",
+              "inputType": null,
+              "data": null,
+              "clipboard": "",
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "abc def",
+              "selection": [
+                [
+                  [
+                    0
+                  ],
+                  0
+                ],
+                [
+                  [
+                    0
+                  ],
+                  3
+                ]
+              ]
+            },
+            {
+              "type": "beforeinput",
+              "inputType": "deleteByCut",
+              "data": null,
+              "clipboard": null,
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "abc def",
+              "selection": [
+                [
+                  [
+                    0
+                  ],
+                  0
+                ],
+                [
+                  [
+                    0
+                  ],
+                  3
+                ]
+              ]
+            },
+            {
+              "type": "input",
+              "inputType": "deleteByCut",
+              "data": null,
+              "clipboard": null,
+              "composing": false,
+              "cancelable": false,
+              "prevented": false,
+              "html": "&nbsp;def",
+              "selection": [
+                [
+                  [
+                    0
+                  ],
+                  0
+                ],
+                [
+                  [
+                    0
+                  ],
+                  0
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "action": [
+            "key",
+            "Control+v"
+          ],
+          "html": "abc&nbsp;def",
+          "text": "abc def",
+          "rendered": "abc def",
+          "selection": [
+            [
+              [
+                0
+              ],
+              3
+            ],
+            [
+              [
+                0
+              ],
+              3
+            ]
+          ],
+          "events": [
+            {
+              "type": "paste",
+              "inputType": null,
+              "data": null,
+              "clipboard": "abc",
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "&nbsp;def",
+              "selection": [
+                [
+                  [
+                    0
+                  ],
+                  0
+                ],
+                [
+                  [
+                    0
+                  ],
+                  0
+                ]
+              ]
+            },
+            {
+              "type": "beforeinput",
+              "inputType": "insertFromPaste",
+              "data": null,
+              "clipboard": "abc",
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "&nbsp;def",
+              "selection": [
+                [
+                  [
+                    0
+                  ],
+                  0
+                ],
+                [
+                  [
+                    0
+                  ],
+                  0
+                ]
+              ]
+            },
+            {
+              "type": "input",
+              "inputType": "insertFromPaste",
+              "data": null,
+              "clipboard": "abc",
+              "composing": false,
+              "cancelable": false,
+              "prevented": false,
+              "html": "abc&nbsp;def",
+              "selection": [
+                [
+                  [
+                    0
+                  ],
+                  3
+                ],
+                [
+                  [
+                    0
+                  ],
+                  3
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "action": [
+            "clipboard",
+            "x\ny\n\nz"
+          ],
+          "html": "abc&nbsp;def",
+          "text": "abc def",
+          "rendered": "abc def",
+          "selection": [
+            [
+              [
+                0
+              ],
+              3
+            ],
+            [
+              [
+                0
+              ],
+              3
+            ]
+          ],
+          "events": []
+        },
+        {
+          "action": [
+            "prevent",
+            "insertFromPaste"
+          ],
+          "html": "abc&nbsp;def",
+          "text": "abc def",
+          "rendered": "abc def",
+          "selection": [
+            [
+              [
+                0
+              ],
+              3
+            ],
+            [
+              [
+                0
+              ],
+              3
+            ]
+          ],
+          "events": []
+        },
+        {
+          "action": [
+            "key",
+            "Control+v"
+          ],
+          "html": "abc&nbsp;def",
+          "text": "abc def",
+          "rendered": "abc def",
+          "selection": [
+            [
+              [
+                0
+              ],
+              3
+            ],
+            [
+              [
+                0
+              ],
+              3
+            ]
+          ],
+          "events": [
+            {
+              "type": "paste",
+              "inputType": null,
+              "data": null,
+              "clipboard": "x\ny\n\nz",
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "abc&nbsp;def",
+              "selection": [
+                [
+                  [
+                    0
+                  ],
+                  3
+                ],
+                [
+                  [
+                    0
+                  ],
+                  3
+                ]
+              ]
+            },
+            {
+              "type": "beforeinput",
+              "inputType": "insertFromPaste",
+              "data": null,
+              "clipboard": "x\ny\n\nz",
+              "composing": false,
+              "cancelable": true,
+              "prevented": true,
+              "html": "abc&nbsp;def",
+              "selection": [
+                [
+                  [
+                    0
+                  ],
+                  3
+                ],
+                [
+                  [
+                    0
+                  ],
+                  3
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "action": [
+            "prevent",
+            null
+          ],
+          "html": "abc&nbsp;def",
+          "text": "abc def",
+          "rendered": "abc def",
+          "selection": [
+            [
+              [
+                0
+              ],
+              3
+            ],
+            [
+              [
+                0
+              ],
+              3
+            ]
+          ],
+          "events": []
+        },
+        {
+          "action": [
+            "key",
+            "Control+v"
+          ],
+          "html": "abcx<div>y</div><div><br></div>z def",
+          "text": "abcxyz def",
+          "rendered": "abcx\ny\n\n\nz def",
+          "selection": [
+            [
+              [
+                3
+              ],
+              1
+            ],
+            [
+              [
+                3
+              ],
+              1
+            ]
+          ],
+          "events": [
+            {
+              "type": "paste",
+              "inputType": null,
+              "data": null,
+              "clipboard": "x\ny\n\nz",
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "abc&nbsp;def",
+              "selection": [
+                [
+                  [
+                    0
+                  ],
+                  3
+                ],
+                [
+                  [
+                    0
+                  ],
+                  3
+                ]
+              ]
+            },
+            {
+              "type": "beforeinput",
+              "inputType": "insertFromPaste",
+              "data": null,
+              "clipboard": "x\ny\n\nz",
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "abc&nbsp;def",
+              "selection": [
+                [
+                  [
+                    0
+                  ],
+                  3
+                ],
+                [
+                  [
+                    0
+                  ],
+                  3
+                ]
+              ]
+            },
+            {
+              "type": "input",
+              "inputType": "insertFromPaste",
+              "data": null,
+              "clipboard": "x\ny\n\nz",
+              "composing": false,
+              "cancelable": false,
+              "prevented": false,
+              "html": "abcx<div>y</div><div><br></div>z def",
+              "selection": [
+                [
+                  [
+                    3
+                  ],
+                  1
+                ],
+                [
+                  [
+                    3
+                  ],
+                  1
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "clipboard-rich-copy": {
+      "mode": "true",
+      "markup": "abcd",
+      "children": [
+        "abcd"
+      ],
+      "initial": {
+        "html": "abcd",
+        "text": "abcd",
+        "rendered": "abcd",
+        "selection": [
+          [
+            [
+              0
+            ],
+            0
+          ],
+          [
+            [
+              0
+            ],
+            0
+          ]
+        ],
+        "events": []
+      },
+      "steps": [
+        {
+          "action": [
+            "select",
+            [
+              0
+            ],
+            1,
+            [
+              0
+            ],
+            3
+          ],
+          "html": "abcd",
+          "text": "abcd",
+          "rendered": "abcd",
+          "selection": [
+            [
+              [
+                0
+              ],
+              1
+            ],
+            [
+              [
+                0
+              ],
+              3
+            ]
+          ],
+          "events": []
+        },
+        {
+          "action": [
+            "key",
+            "Control+c"
+          ],
+          "html": "abcd",
+          "text": "abcd",
+          "rendered": "abcd",
+          "selection": [
+            [
+              [
+                0
+              ],
+              1
+            ],
+            [
+              [
+                0
+              ],
+              3
+            ]
+          ],
+          "events": [
+            {
+              "type": "copy",
+              "inputType": null,
+              "data": null,
+              "clipboard": "",
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "abcd",
+              "selection": [
+                [
+                  [
+                    0
+                  ],
+                  1
+                ],
+                [
+                  [
+                    0
+                  ],
+                  3
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "action": [
+            "select",
+            [
+              0
+            ],
+            4
+          ],
+          "html": "abcd",
+          "text": "abcd",
+          "rendered": "abcd",
+          "selection": [
+            [
+              [
+                0
+              ],
+              4
+            ],
+            [
+              [
+                0
+              ],
+              4
+            ]
+          ],
+          "events": []
+        },
+        {
+          "action": [
+            "key",
+            "Control+v"
+          ],
+          "html": "abcdbc",
+          "text": "abcdbc",
+          "rendered": "abcdbc",
+          "selection": [
+            [
+              [
+                0
+              ],
+              6
+            ],
+            [
+              [
+                0
+              ],
+              6
+            ]
+          ],
+          "events": [
+            {
+              "type": "paste",
+              "inputType": null,
+              "data": null,
+              "clipboard": "bc",
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "abcd",
+              "selection": [
+                [
+                  [
+                    0
+                  ],
+                  4
+                ],
+                [
+                  [
+                    0
+                  ],
+                  4
+                ]
+              ]
+            },
+            {
+              "type": "beforeinput",
+              "inputType": "insertFromPaste",
+              "data": null,
+              "clipboard": "bc",
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "abcd",
+              "selection": [
+                [
+                  [
+                    0
+                  ],
+                  4
+                ],
+                [
+                  [
+                    0
+                  ],
+                  4
+                ]
+              ]
+            },
+            {
+              "type": "input",
+              "inputType": "insertFromPaste",
+              "data": null,
+              "clipboard": "bc",
+              "composing": false,
+              "cancelable": false,
+              "prevented": false,
+              "html": "abcdbc",
+              "selection": [
+                [
+                  [
+                    0
+                  ],
+                  6
+                ],
+                [
+                  [
+                    0
+                  ],
+                  6
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "clipboard-rich-block": {
+      "mode": "true",
+      "markup": "<div><b>abc</b></div>",
+      "children": [
+        [
+          "div",
+          [
+            [
+              "b",
+              [
+                "abc"
+              ]
+            ]
+          ]
+        ]
+      ],
+      "initial": {
+        "html": "<div><b>abc</b></div>",
+        "text": "abc",
+        "rendered": "abc",
+        "selection": [
+          [
+            [
+              0,
+              0,
+              0
+            ],
+            0
+          ],
+          [
+            [
+              0,
+              0,
+              0
+            ],
+            0
+          ]
+        ],
+        "events": []
+      },
+      "steps": [
+        {
+          "action": [
+            "select",
+            [
+              0,
+              0,
+              0
+            ],
+            3
+          ],
+          "html": "<div><b>abc</b></div>",
+          "text": "abc",
+          "rendered": "abc",
+          "selection": [
+            [
+              [
+                0,
+                0,
+                0
+              ],
+              3
+            ],
+            [
+              [
+                0,
+                0,
+                0
+              ],
+              3
+            ]
+          ],
+          "events": []
+        },
+        {
+          "action": [
+            "clipboard",
+            "x\ny\n"
+          ],
+          "html": "<div><b>abc</b></div>",
+          "text": "abc",
+          "rendered": "abc",
+          "selection": [
+            [
+              [
+                0,
+                0,
+                0
+              ],
+              3
+            ],
+            [
+              [
+                0,
+                0,
+                0
+              ],
+              3
+            ]
+          ],
+          "events": []
+        },
+        {
+          "action": [
+            "key",
+            "Control+v"
+          ],
+          "html": "<div><b>abcx</b></div><div><b>y</b></div><div><br></div>",
+          "text": "abcxy",
+          "rendered": "abcx\ny\n\n",
+          "selection": [
+            [
+              [
+                2
+              ],
+              0
+            ],
+            [
+              [
+                2
+              ],
+              0
+            ]
+          ],
+          "events": [
+            {
+              "type": "paste",
+              "inputType": null,
+              "data": null,
+              "clipboard": "x\ny\n",
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "<div><b>abc</b></div>",
+              "selection": [
+                [
+                  [
+                    0,
+                    0,
+                    0
+                  ],
+                  3
+                ],
+                [
+                  [
+                    0,
+                    0,
+                    0
+                  ],
+                  3
+                ]
+              ]
+            },
+            {
+              "type": "beforeinput",
+              "inputType": "insertFromPaste",
+              "data": null,
+              "clipboard": "x\ny\n",
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "<div><b>abc</b></div>",
+              "selection": [
+                [
+                  [
+                    0,
+                    0,
+                    0
+                  ],
+                  3
+                ],
+                [
+                  [
+                    0,
+                    0,
+                    0
+                  ],
+                  3
+                ]
+              ]
+            },
+            {
+              "type": "input",
+              "inputType": "insertFromPaste",
+              "data": null,
+              "clipboard": "x\ny\n",
+              "composing": false,
+              "cancelable": false,
+              "prevented": false,
+              "html": "<div><b>abcx</b></div><div><b>y</b></div><div><br></div>",
+              "selection": [
+                [
+                  [
+                    2
+                  ],
+                  0
+                ],
+                [
+                  [
+                    2
+                  ],
+                  0
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "clipboard-rich-empty": {
+      "mode": "true",
+      "markup": "",
+      "children": [],
+      "initial": {
+        "html": "",
+        "text": "",
+        "rendered": "",
+        "selection": [
+          [
+            [],
+            0
+          ],
+          [
+            [],
+            0
+          ]
+        ],
+        "events": []
+      },
+      "steps": [
+        {
+          "action": [
+            "clipboard",
+            "x\ny"
+          ],
+          "html": "",
+          "text": "",
+          "rendered": "",
+          "selection": [
+            [
+              [],
+              0
+            ],
+            [
+              [],
+              0
+            ]
+          ],
+          "events": []
+        },
+        {
+          "action": [
+            "key",
+            "Control+v"
+          ],
+          "html": "<div>x</div><div>y</div>",
+          "text": "xy",
+          "rendered": "x\ny",
+          "selection": [
+            [
+              [
+                1,
+                0
+              ],
+              1
+            ],
+            [
+              [
+                1,
+                0
+              ],
+              1
+            ]
+          ],
+          "events": [
+            {
+              "type": "paste",
+              "inputType": null,
+              "data": null,
+              "clipboard": "x\ny",
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "",
+              "selection": [
+                [
+                  [],
+                  0
+                ],
+                [
+                  [],
+                  0
+                ]
+              ]
+            },
+            {
+              "type": "beforeinput",
+              "inputType": "insertFromPaste",
+              "data": null,
+              "clipboard": "x\ny",
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "",
+              "selection": [
+                [
+                  [],
+                  0
+                ],
+                [
+                  [],
+                  0
+                ]
+              ]
+            },
+            {
+              "type": "input",
+              "inputType": "insertFromPaste",
+              "data": null,
+              "clipboard": "x\ny",
+              "composing": false,
+              "cancelable": false,
+              "prevented": false,
+              "html": "<div>x</div><div>y</div>",
+              "selection": [
+                [
+                  [
+                    1,
+                    0
+                  ],
+                  1
+                ],
+                [
+                  [
+                    1,
+                    0
+                  ],
+                  1
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "clipboard-rich-0-pair": {
+      "mode": "true",
+      "markup": "abc",
+      "children": [
+        "abc"
+      ],
+      "initial": {
+        "html": "abc",
+        "text": "abc",
+        "rendered": "abc",
+        "selection": [
+          [
+            [
+              0
+            ],
+            0
+          ],
+          [
+            [
+              0
+            ],
+            0
+          ]
+        ],
+        "events": []
+      },
+      "steps": [
+        {
+          "action": [
+            "select",
+            [
+              0
+            ],
+            0
+          ],
+          "html": "abc",
+          "text": "abc",
+          "rendered": "abc",
+          "selection": [
+            [
+              [
+                0
+              ],
+              0
+            ],
+            [
+              [
+                0
+              ],
+              0
+            ]
+          ],
+          "events": []
+        },
+        {
+          "action": [
+            "clipboard",
+            "x\ny"
+          ],
+          "html": "abc",
+          "text": "abc",
+          "rendered": "abc",
+          "selection": [
+            [
+              [
+                0
+              ],
+              0
+            ],
+            [
+              [
+                0
+              ],
+              0
+            ]
+          ],
+          "events": []
+        },
+        {
+          "action": [
+            "key",
+            "Control+v"
+          ],
+          "html": "<div>x</div>yabc",
+          "text": "xyabc",
+          "rendered": "x\nyabc",
+          "selection": [
+            [
+              [
+                1
+              ],
+              1
+            ],
+            [
+              [
+                1
+              ],
+              1
+            ]
+          ],
+          "events": [
+            {
+              "type": "paste",
+              "inputType": null,
+              "data": null,
+              "clipboard": "x\ny",
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "abc",
+              "selection": [
+                [
+                  [
+                    0
+                  ],
+                  0
+                ],
+                [
+                  [
+                    0
+                  ],
+                  0
+                ]
+              ]
+            },
+            {
+              "type": "beforeinput",
+              "inputType": "insertFromPaste",
+              "data": null,
+              "clipboard": "x\ny",
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "abc",
+              "selection": [
+                [
+                  [
+                    0
+                  ],
+                  0
+                ],
+                [
+                  [
+                    0
+                  ],
+                  0
+                ]
+              ]
+            },
+            {
+              "type": "input",
+              "inputType": "insertFromPaste",
+              "data": null,
+              "clipboard": "x\ny",
+              "composing": false,
+              "cancelable": false,
+              "prevented": false,
+              "html": "<div>x</div>yabc",
+              "selection": [
+                [
+                  [
+                    1
+                  ],
+                  1
+                ],
+                [
+                  [
+                    1
+                  ],
+                  1
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "clipboard-rich-0-trailing": {
+      "mode": "true",
+      "markup": "abc",
+      "children": [
+        "abc"
+      ],
+      "initial": {
+        "html": "abc",
+        "text": "abc",
+        "rendered": "abc",
+        "selection": [
+          [
+            [
+              0
+            ],
+            0
+          ],
+          [
+            [
+              0
+            ],
+            0
+          ]
+        ],
+        "events": []
+      },
+      "steps": [
+        {
+          "action": [
+            "select",
+            [
+              0
+            ],
+            0
+          ],
+          "html": "abc",
+          "text": "abc",
+          "rendered": "abc",
+          "selection": [
+            [
+              [
+                0
+              ],
+              0
+            ],
+            [
+              [
+                0
+              ],
+              0
+            ]
+          ],
+          "events": []
+        },
+        {
+          "action": [
+            "clipboard",
+            "x\n"
+          ],
+          "html": "abc",
+          "text": "abc",
+          "rendered": "abc",
+          "selection": [
+            [
+              [
+                0
+              ],
+              0
+            ],
+            [
+              [
+                0
+              ],
+              0
+            ]
+          ],
+          "events": []
+        },
+        {
+          "action": [
+            "key",
+            "Control+v"
+          ],
+          "html": "<div>x</div>abc",
+          "text": "xabc",
+          "rendered": "x\nabc",
+          "selection": [
+            [
+              [
+                1
+              ],
+              0
+            ],
+            [
+              [
+                1
+              ],
+              0
+            ]
+          ],
+          "events": [
+            {
+              "type": "paste",
+              "inputType": null,
+              "data": null,
+              "clipboard": "x\n",
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "abc",
+              "selection": [
+                [
+                  [
+                    0
+                  ],
+                  0
+                ],
+                [
+                  [
+                    0
+                  ],
+                  0
+                ]
+              ]
+            },
+            {
+              "type": "beforeinput",
+              "inputType": "insertFromPaste",
+              "data": null,
+              "clipboard": "x\n",
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "abc",
+              "selection": [
+                [
+                  [
+                    0
+                  ],
+                  0
+                ],
+                [
+                  [
+                    0
+                  ],
+                  0
+                ]
+              ]
+            },
+            {
+              "type": "input",
+              "inputType": "insertFromPaste",
+              "data": null,
+              "clipboard": "x\n",
+              "composing": false,
+              "cancelable": false,
+              "prevented": false,
+              "html": "<div>x</div>abc",
+              "selection": [
+                [
+                  [
+                    1
+                  ],
+                  0
+                ],
+                [
+                  [
+                    1
+                  ],
+                  0
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "clipboard-rich-0-leading": {
+      "mode": "true",
+      "markup": "abc",
+      "children": [
+        "abc"
+      ],
+      "initial": {
+        "html": "abc",
+        "text": "abc",
+        "rendered": "abc",
+        "selection": [
+          [
+            [
+              0
+            ],
+            0
+          ],
+          [
+            [
+              0
+            ],
+            0
+          ]
+        ],
+        "events": []
+      },
+      "steps": [
+        {
+          "action": [
+            "select",
+            [
+              0
+            ],
+            0
+          ],
+          "html": "abc",
+          "text": "abc",
+          "rendered": "abc",
+          "selection": [
+            [
+              [
+                0
+              ],
+              0
+            ],
+            [
+              [
+                0
+              ],
+              0
+            ]
+          ],
+          "events": []
+        },
+        {
+          "action": [
+            "clipboard",
+            "\nx"
+          ],
+          "html": "abc",
+          "text": "abc",
+          "rendered": "abc",
+          "selection": [
+            [
+              [
+                0
+              ],
+              0
+            ],
+            [
+              [
+                0
+              ],
+              0
+            ]
+          ],
+          "events": []
+        },
+        {
+          "action": [
+            "key",
+            "Control+v"
+          ],
+          "html": "<div><br></div>xabc",
+          "text": "xabc",
+          "rendered": "\n\nxabc",
+          "selection": [
+            [
+              [
+                1
+              ],
+              1
+            ],
+            [
+              [
+                1
+              ],
+              1
+            ]
+          ],
+          "events": [
+            {
+              "type": "paste",
+              "inputType": null,
+              "data": null,
+              "clipboard": "\nx",
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "abc",
+              "selection": [
+                [
+                  [
+                    0
+                  ],
+                  0
+                ],
+                [
+                  [
+                    0
+                  ],
+                  0
+                ]
+              ]
+            },
+            {
+              "type": "beforeinput",
+              "inputType": "insertFromPaste",
+              "data": null,
+              "clipboard": "\nx",
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "abc",
+              "selection": [
+                [
+                  [
+                    0
+                  ],
+                  0
+                ],
+                [
+                  [
+                    0
+                  ],
+                  0
+                ]
+              ]
+            },
+            {
+              "type": "input",
+              "inputType": "insertFromPaste",
+              "data": null,
+              "clipboard": "\nx",
+              "composing": false,
+              "cancelable": false,
+              "prevented": false,
+              "html": "<div><br></div>xabc",
+              "selection": [
+                [
+                  [
+                    1
+                  ],
+                  1
+                ],
+                [
+                  [
+                    1
+                  ],
+                  1
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "clipboard-rich-1-pair": {
+      "mode": "true",
+      "markup": "abc",
+      "children": [
+        "abc"
+      ],
+      "initial": {
+        "html": "abc",
+        "text": "abc",
+        "rendered": "abc",
+        "selection": [
+          [
+            [
+              0
+            ],
+            0
+          ],
+          [
+            [
+              0
+            ],
+            0
+          ]
+        ],
+        "events": []
+      },
+      "steps": [
+        {
+          "action": [
+            "select",
+            [
+              0
+            ],
+            1
+          ],
+          "html": "abc",
+          "text": "abc",
+          "rendered": "abc",
+          "selection": [
+            [
+              [
+                0
+              ],
+              1
+            ],
+            [
+              [
+                0
+              ],
+              1
+            ]
+          ],
+          "events": []
+        },
+        {
+          "action": [
+            "clipboard",
+            "x\ny"
+          ],
+          "html": "abc",
+          "text": "abc",
+          "rendered": "abc",
+          "selection": [
+            [
+              [
+                0
+              ],
+              1
+            ],
+            [
+              [
+                0
+              ],
+              1
+            ]
+          ],
+          "events": []
+        },
+        {
+          "action": [
+            "key",
+            "Control+v"
+          ],
+          "html": "ax<br>ybc",
+          "text": "axybc",
+          "rendered": "ax\nybc",
+          "selection": [
+            [
+              [
+                2
+              ],
+              1
+            ],
+            [
+              [
+                2
+              ],
+              1
+            ]
+          ],
+          "events": [
+            {
+              "type": "paste",
+              "inputType": null,
+              "data": null,
+              "clipboard": "x\ny",
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "abc",
+              "selection": [
+                [
+                  [
+                    0
+                  ],
+                  1
+                ],
+                [
+                  [
+                    0
+                  ],
+                  1
+                ]
+              ]
+            },
+            {
+              "type": "beforeinput",
+              "inputType": "insertFromPaste",
+              "data": null,
+              "clipboard": "x\ny",
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "abc",
+              "selection": [
+                [
+                  [
+                    0
+                  ],
+                  1
+                ],
+                [
+                  [
+                    0
+                  ],
+                  1
+                ]
+              ]
+            },
+            {
+              "type": "input",
+              "inputType": "insertFromPaste",
+              "data": null,
+              "clipboard": "x\ny",
+              "composing": false,
+              "cancelable": false,
+              "prevented": false,
+              "html": "ax<br>ybc",
+              "selection": [
+                [
+                  [
+                    2
+                  ],
+                  1
+                ],
+                [
+                  [
+                    2
+                  ],
+                  1
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "clipboard-rich-1-trailing": {
+      "mode": "true",
+      "markup": "abc",
+      "children": [
+        "abc"
+      ],
+      "initial": {
+        "html": "abc",
+        "text": "abc",
+        "rendered": "abc",
+        "selection": [
+          [
+            [
+              0
+            ],
+            0
+          ],
+          [
+            [
+              0
+            ],
+            0
+          ]
+        ],
+        "events": []
+      },
+      "steps": [
+        {
+          "action": [
+            "select",
+            [
+              0
+            ],
+            1
+          ],
+          "html": "abc",
+          "text": "abc",
+          "rendered": "abc",
+          "selection": [
+            [
+              [
+                0
+              ],
+              1
+            ],
+            [
+              [
+                0
+              ],
+              1
+            ]
+          ],
+          "events": []
+        },
+        {
+          "action": [
+            "clipboard",
+            "x\n"
+          ],
+          "html": "abc",
+          "text": "abc",
+          "rendered": "abc",
+          "selection": [
+            [
+              [
+                0
+              ],
+              1
+            ],
+            [
+              [
+                0
+              ],
+              1
+            ]
+          ],
+          "events": []
+        },
+        {
+          "action": [
+            "key",
+            "Control+v"
+          ],
+          "html": "ax<br>bc",
+          "text": "axbc",
+          "rendered": "ax\nbc",
+          "selection": [
+            [
+              [
+                2
+              ],
+              0
+            ],
+            [
+              [
+                2
+              ],
+              0
+            ]
+          ],
+          "events": [
+            {
+              "type": "paste",
+              "inputType": null,
+              "data": null,
+              "clipboard": "x\n",
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "abc",
+              "selection": [
+                [
+                  [
+                    0
+                  ],
+                  1
+                ],
+                [
+                  [
+                    0
+                  ],
+                  1
+                ]
+              ]
+            },
+            {
+              "type": "beforeinput",
+              "inputType": "insertFromPaste",
+              "data": null,
+              "clipboard": "x\n",
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "abc",
+              "selection": [
+                [
+                  [
+                    0
+                  ],
+                  1
+                ],
+                [
+                  [
+                    0
+                  ],
+                  1
+                ]
+              ]
+            },
+            {
+              "type": "input",
+              "inputType": "insertFromPaste",
+              "data": null,
+              "clipboard": "x\n",
+              "composing": false,
+              "cancelable": false,
+              "prevented": false,
+              "html": "ax<br>bc",
+              "selection": [
+                [
+                  [
+                    2
+                  ],
+                  0
+                ],
+                [
+                  [
+                    2
+                  ],
+                  0
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "clipboard-rich-1-leading": {
+      "mode": "true",
+      "markup": "abc",
+      "children": [
+        "abc"
+      ],
+      "initial": {
+        "html": "abc",
+        "text": "abc",
+        "rendered": "abc",
+        "selection": [
+          [
+            [
+              0
+            ],
+            0
+          ],
+          [
+            [
+              0
+            ],
+            0
+          ]
+        ],
+        "events": []
+      },
+      "steps": [
+        {
+          "action": [
+            "select",
+            [
+              0
+            ],
+            1
+          ],
+          "html": "abc",
+          "text": "abc",
+          "rendered": "abc",
+          "selection": [
+            [
+              [
+                0
+              ],
+              1
+            ],
+            [
+              [
+                0
+              ],
+              1
+            ]
+          ],
+          "events": []
+        },
+        {
+          "action": [
+            "clipboard",
+            "\nx"
+          ],
+          "html": "abc",
+          "text": "abc",
+          "rendered": "abc",
+          "selection": [
+            [
+              [
+                0
+              ],
+              1
+            ],
+            [
+              [
+                0
+              ],
+              1
+            ]
+          ],
+          "events": []
+        },
+        {
+          "action": [
+            "key",
+            "Control+v"
+          ],
+          "html": "a<div><br></div>xbc",
+          "text": "axbc",
+          "rendered": "a\n\n\nxbc",
+          "selection": [
+            [
+              [
+                2
+              ],
+              1
+            ],
+            [
+              [
+                2
+              ],
+              1
+            ]
+          ],
+          "events": [
+            {
+              "type": "paste",
+              "inputType": null,
+              "data": null,
+              "clipboard": "\nx",
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "abc",
+              "selection": [
+                [
+                  [
+                    0
+                  ],
+                  1
+                ],
+                [
+                  [
+                    0
+                  ],
+                  1
+                ]
+              ]
+            },
+            {
+              "type": "beforeinput",
+              "inputType": "insertFromPaste",
+              "data": null,
+              "clipboard": "\nx",
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "abc",
+              "selection": [
+                [
+                  [
+                    0
+                  ],
+                  1
+                ],
+                [
+                  [
+                    0
+                  ],
+                  1
+                ]
+              ]
+            },
+            {
+              "type": "input",
+              "inputType": "insertFromPaste",
+              "data": null,
+              "clipboard": "\nx",
+              "composing": false,
+              "cancelable": false,
+              "prevented": false,
+              "html": "a<div><br></div>xbc",
+              "selection": [
+                [
+                  [
+                    2
+                  ],
+                  1
+                ],
+                [
+                  [
+                    2
+                  ],
+                  1
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "clipboard-rich-3-pair": {
+      "mode": "true",
+      "markup": "abc",
+      "children": [
+        "abc"
+      ],
+      "initial": {
+        "html": "abc",
+        "text": "abc",
+        "rendered": "abc",
+        "selection": [
+          [
+            [
+              0
+            ],
+            0
+          ],
+          [
+            [
+              0
+            ],
+            0
+          ]
+        ],
+        "events": []
+      },
+      "steps": [
+        {
+          "action": [
+            "select",
+            [
+              0
+            ],
+            3
+          ],
+          "html": "abc",
+          "text": "abc",
+          "rendered": "abc",
+          "selection": [
+            [
+              [
+                0
+              ],
+              3
+            ],
+            [
+              [
+                0
+              ],
+              3
+            ]
+          ],
+          "events": []
+        },
+        {
+          "action": [
+            "clipboard",
+            "x\ny"
+          ],
+          "html": "abc",
+          "text": "abc",
+          "rendered": "abc",
+          "selection": [
+            [
+              [
+                0
+              ],
+              3
+            ],
+            [
+              [
+                0
+              ],
+              3
+            ]
+          ],
+          "events": []
+        },
+        {
+          "action": [
+            "key",
+            "Control+v"
+          ],
+          "html": "abcx<div>y</div>",
+          "text": "abcxy",
+          "rendered": "abcx\ny",
+          "selection": [
+            [
+              [
+                1,
+                0
+              ],
+              1
+            ],
+            [
+              [
+                1,
+                0
+              ],
+              1
+            ]
+          ],
+          "events": [
+            {
+              "type": "paste",
+              "inputType": null,
+              "data": null,
+              "clipboard": "x\ny",
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "abc",
+              "selection": [
+                [
+                  [
+                    0
+                  ],
+                  3
+                ],
+                [
+                  [
+                    0
+                  ],
+                  3
+                ]
+              ]
+            },
+            {
+              "type": "beforeinput",
+              "inputType": "insertFromPaste",
+              "data": null,
+              "clipboard": "x\ny",
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "abc",
+              "selection": [
+                [
+                  [
+                    0
+                  ],
+                  3
+                ],
+                [
+                  [
+                    0
+                  ],
+                  3
+                ]
+              ]
+            },
+            {
+              "type": "input",
+              "inputType": "insertFromPaste",
+              "data": null,
+              "clipboard": "x\ny",
+              "composing": false,
+              "cancelable": false,
+              "prevented": false,
+              "html": "abcx<div>y</div>",
+              "selection": [
+                [
+                  [
+                    1,
+                    0
+                  ],
+                  1
+                ],
+                [
+                  [
+                    1,
+                    0
+                  ],
+                  1
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "clipboard-rich-3-trailing": {
+      "mode": "true",
+      "markup": "abc",
+      "children": [
+        "abc"
+      ],
+      "initial": {
+        "html": "abc",
+        "text": "abc",
+        "rendered": "abc",
+        "selection": [
+          [
+            [
+              0
+            ],
+            0
+          ],
+          [
+            [
+              0
+            ],
+            0
+          ]
+        ],
+        "events": []
+      },
+      "steps": [
+        {
+          "action": [
+            "select",
+            [
+              0
+            ],
+            3
+          ],
+          "html": "abc",
+          "text": "abc",
+          "rendered": "abc",
+          "selection": [
+            [
+              [
+                0
+              ],
+              3
+            ],
+            [
+              [
+                0
+              ],
+              3
+            ]
+          ],
+          "events": []
+        },
+        {
+          "action": [
+            "clipboard",
+            "x\n"
+          ],
+          "html": "abc",
+          "text": "abc",
+          "rendered": "abc",
+          "selection": [
+            [
+              [
+                0
+              ],
+              3
+            ],
+            [
+              [
+                0
+              ],
+              3
+            ]
+          ],
+          "events": []
+        },
+        {
+          "action": [
+            "key",
+            "Control+v"
+          ],
+          "html": "abcx<div><br></div>",
+          "text": "abcx",
+          "rendered": "abcx\n\n",
+          "selection": [
+            [
+              [
+                1
+              ],
+              0
+            ],
+            [
+              [
+                1
+              ],
+              0
+            ]
+          ],
+          "events": [
+            {
+              "type": "paste",
+              "inputType": null,
+              "data": null,
+              "clipboard": "x\n",
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "abc",
+              "selection": [
+                [
+                  [
+                    0
+                  ],
+                  3
+                ],
+                [
+                  [
+                    0
+                  ],
+                  3
+                ]
+              ]
+            },
+            {
+              "type": "beforeinput",
+              "inputType": "insertFromPaste",
+              "data": null,
+              "clipboard": "x\n",
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "abc",
+              "selection": [
+                [
+                  [
+                    0
+                  ],
+                  3
+                ],
+                [
+                  [
+                    0
+                  ],
+                  3
+                ]
+              ]
+            },
+            {
+              "type": "input",
+              "inputType": "insertFromPaste",
+              "data": null,
+              "clipboard": "x\n",
+              "composing": false,
+              "cancelable": false,
+              "prevented": false,
+              "html": "abcx<div><br></div>",
+              "selection": [
+                [
+                  [
+                    1
+                  ],
+                  0
+                ],
+                [
+                  [
+                    1
+                  ],
+                  0
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "clipboard-rich-3-leading": {
+      "mode": "true",
+      "markup": "abc",
+      "children": [
+        "abc"
+      ],
+      "initial": {
+        "html": "abc",
+        "text": "abc",
+        "rendered": "abc",
+        "selection": [
+          [
+            [
+              0
+            ],
+            0
+          ],
+          [
+            [
+              0
+            ],
+            0
+          ]
+        ],
+        "events": []
+      },
+      "steps": [
+        {
+          "action": [
+            "select",
+            [
+              0
+            ],
+            3
+          ],
+          "html": "abc",
+          "text": "abc",
+          "rendered": "abc",
+          "selection": [
+            [
+              [
+                0
+              ],
+              3
+            ],
+            [
+              [
+                0
+              ],
+              3
+            ]
+          ],
+          "events": []
+        },
+        {
+          "action": [
+            "clipboard",
+            "\nx"
+          ],
+          "html": "abc",
+          "text": "abc",
+          "rendered": "abc",
+          "selection": [
+            [
+              [
+                0
+              ],
+              3
+            ],
+            [
+              [
+                0
+              ],
+              3
+            ]
+          ],
+          "events": []
+        },
+        {
+          "action": [
+            "key",
+            "Control+v"
+          ],
+          "html": "abc<div><br></div><div>x</div>",
+          "text": "abcx",
+          "rendered": "abc\n\n\nx",
+          "selection": [
+            [
+              [
+                2,
+                0
+              ],
+              1
+            ],
+            [
+              [
+                2,
+                0
+              ],
+              1
+            ]
+          ],
+          "events": [
+            {
+              "type": "paste",
+              "inputType": null,
+              "data": null,
+              "clipboard": "\nx",
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "abc",
+              "selection": [
+                [
+                  [
+                    0
+                  ],
+                  3
+                ],
+                [
+                  [
+                    0
+                  ],
+                  3
+                ]
+              ]
+            },
+            {
+              "type": "beforeinput",
+              "inputType": "insertFromPaste",
+              "data": null,
+              "clipboard": "\nx",
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "abc",
+              "selection": [
+                [
+                  [
+                    0
+                  ],
+                  3
+                ],
+                [
+                  [
+                    0
+                  ],
+                  3
+                ]
+              ]
+            },
+            {
+              "type": "input",
+              "inputType": "insertFromPaste",
+              "data": null,
+              "clipboard": "\nx",
+              "composing": false,
+              "cancelable": false,
+              "prevented": false,
+              "html": "abc<div><br></div><div>x</div>",
+              "selection": [
+                [
+                  [
+                    2,
+                    0
+                  ],
+                  1
+                ],
+                [
+                  [
+                    2,
+                    0
+                  ],
+                  1
+                ]
+              ]
+            }
+          ]
+        }
+      ]
     }
   }
 }

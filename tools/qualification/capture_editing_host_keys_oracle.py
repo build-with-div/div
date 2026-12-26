@@ -97,7 +97,31 @@ CASES['enter-prevented'] = ('true', '<span>abc</span><b>def</b>', [
     ['prevent', None], ['key', 'Enter'],
 ])
 
-SETUP = r"""(mode, markup) => {
+CASES['clipboard-rich'] = ('true', 'abc def', [
+    ['select', [0], 0, [0], 3], ['key', 'Control+c'],
+    ['prevent', 'deleteByCut'], ['key', 'Control+x'], ['prevent', None],
+    ['key', 'Control+x'], ['key', 'Control+v'],
+    ['clipboard', 'x\ny\n\nz'], ['prevent', 'insertFromPaste'], ['key', 'Control+v'],
+    ['prevent', None], ['key', 'Control+v'],
+])
+CASES['clipboard-rich-copy'] = ('true', 'abcd', [
+    ['select', [0], 1, [0], 3], ['key', 'Control+c'],
+    ['select', [0], 4], ['key', 'Control+v'],
+])
+CASES['clipboard-rich-block'] = ('true', '<div><b>abc</b></div>', [
+    ['select', [0, 0, 0], 3], ['clipboard', 'x\ny\n'], ['key', 'Control+v'],
+])
+CASES['clipboard-rich-empty'] = ('true', '', [
+    ['clipboard', 'x\ny'], ['key', 'Control+v'],
+])
+
+for position in [0, 1, 3]:
+    for name, pasted in [('pair', 'x\ny'), ('trailing', 'x\n'), ('leading', '\nx')]:
+        CASES[f'clipboard-rich-{position}-{name}'] = ('true', 'abc', [
+            ['select', [0], position], ['clipboard', pasted], ['key', 'Control+v'],
+        ])
+
+SETUP = r"""(mode, markup, recordCopy) => {
   const host = document.createElement('div');
   host.contentEditable = mode;
   host.innerHTML = markup;
@@ -128,7 +152,7 @@ SETUP = r"""(mode, markup) => {
     window.restoreHost = () => { box.remove(); host.focus(); s.setBaseAndExtent(...ends); };
   };
   for (const type of ['beforeinput', 'input', 'paste', 'cut', 'compositionstart',
-                      'compositionupdate', 'compositionend']) {
+                      'compositionupdate', 'compositionend', ...(recordCopy ? ['copy'] : [])]) {
     host.addEventListener(type, e => {
       if (type === 'beforeinput' && window.preventInput === e.inputType) e.preventDefault();
       events.push({type, inputType: e.inputType ?? null, data: e.data ?? null,
@@ -146,7 +170,7 @@ def capture(browser):
     for name, (mode, markup, steps) in CASES.items():
         browser.open([], [], False)
         try:
-            browser.evaluate(f'({SETUP})(...{json.dumps([mode, markup])})')
+            browser.evaluate(f'({SETUP})(...{json.dumps([mode, markup, name.startswith('clipboard-rich')])})')
             initial = browser.evaluate('snapshot()')
             tree = browser.evaluate('hostTree()')
             taken = []

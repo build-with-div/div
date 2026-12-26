@@ -15,3 +15,7 @@ Original work.
 ### Follow-up: paragraph and line-break keys
 
 Enter splits rich paragraphs and list items; Shift+Enter inserts a hard break. In plaintext-only hosts both keys insert text-node line feeds. The oracle adds pinned Chrome splits of plain text, nested spans, blocks, items, breaks, whitespace and empty hosts, including canceled edits across inline nodes. All 17 original recordings are unchanged. Two Chrome captures agreed; script SHA-256 `c68ad21e777c95476d2b606263f20e0f968fb750819bd1121719d704377398d9`, fixture `89bfe79ef9f926c34e0b408d54a1de9547bb86dd49e6c334482926c0e77e7a9d`. Windows `editing_host_keys_oracle`: 1 passed. Authored-style preservation at unrecorded paragraph boundaries and visual caret/scroll geometry in empty lines are not yet qualified.
+
+### Follow-up: plain-text clipboard
+
+Hosts use the text-control clipboard backend. Copy does not edit, cut sends `deleteByCut`, and paste sends `insertFromPaste` with `data` in plaintext-only and a text transfer in rich hosts. Pinned Chrome recordings cover literal line feeds in plaintext-only and rich insertion at paragraph edges, inside text and in inline formatting, including canceled cut and paste. Both capture passes matched; all earlier cases stayed unchanged. Script `f0055c55f769f47cd62a28a854f762be2fbb7b273833d788313f33b7fedc6300`, fixture `b329c4441c3270c03a71da0b26e3a14c78c83cfe43868a819c4c990c30007ee4`. Windows `editing_host_keys_oracle`: 1 passed. Rich HTML clipboard formats and newline handling in unrecorded mixed block/inline contexts are not qualified.

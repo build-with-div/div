@@ -130,7 +130,6 @@ fn press(document: &Document, chord: &str) {
 // Stop a case at its first unsupported operation so follow-on steps don't
 // replay against a different tree. A later typed key may depend on that edit.
 const GAPS: &[(&str, &str, &str)] = &[
-    ("clipboard", "Control+x", "editing-host-clipboard"),
     ("history", "Control+z", "editing-host-history"),
     ("ime", "compose", "editing-host-composition"),
 ];
@@ -160,7 +159,7 @@ fn editing_host_keys_match_chromium() {
             .unwrap();
         let events = Rc::new(RefCell::new(Vec::new()));
         let prevent: Rc<RefCell<Option<String>>> = Rc::default();
-        for event_type in ["beforeinput", "input"] {
+        for event_type in ["beforeinput", "input", "copy", "cut", "paste"] {
             let (host, document, events, prevent) = (
                 host.clone(),
                 document.clone(),
@@ -168,13 +167,13 @@ fn editing_host_keys_match_chromium() {
                 prevent.clone(),
             );
             host.clone().on(event_type, move |event| {
-                let input = event.input_info().unwrap();
-                if event_type == "beforeinput" && prevent.borrow().as_deref() == Some(input.input_type().as_str()) {
+                let input = event.input_info();
+                if event_type == "beforeinput" && input.is_some_and(|i| prevent.borrow().as_deref() == Some(i.input_type().as_str())) {
                     event.prevent_default();
                 }
                 events.borrow_mut().push(json!({
-                    "type": event_type, "inputType": input.input_type().as_str(), "data": input.data(),
-                    "clipboard": null, "composing": input.is_composing(), "cancelable": event.cancelable(),
+                    "type": event_type, "inputType": input.map(|i| i.input_type().as_str()), "data": input.and_then(|i| i.data()),
+                    "clipboard": event.data_transfer().map(|data| data.get_data("text/plain")), "composing": input.is_some_and(|i| i.is_composing()), "cancelable": event.cancelable(),
                     "prevented": event.default_prevented(), "html": html(&host),
                     "selection": selection(&document, &host),
                 }));
@@ -214,6 +213,9 @@ fn editing_host_keys_match_chromium() {
                         .unwrap();
                 }
                 "prevent" => *prevent.borrow_mut() = action[1].as_str().map(str::to_owned),
+                "clipboard" => document
+                    .set_clipboard_text(action[1].as_str().unwrap())
+                    .unwrap(),
                 "key" => press(&document, key),
                 _ => panic!("unexpected operation {action:?}"),
             }
