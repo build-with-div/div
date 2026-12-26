@@ -213,11 +213,18 @@ fn application_view(selected: Signal<usize>) -> ViewNode {
 
 #[cfg(any(feature = "linux", feature = "windows"))]
 fn main() -> Result<(), Error> {
-    App::builder()
-        .title("Div charts")
-        .size(LogicalSize::new(SIZE.0, SIZE.1))
-        .build()?
-        .run(|| application_view(create_signal(1)))
+    // The charts have a fixed width; see chart-dashboard for charts that
+    // follow the window.
+    App::new("build.div.examples.charts")
+        .name("Div charts")
+        .window(
+            div::window::WindowSpec::new("main")
+                .title("Div charts")
+                .size(SIZE.0, SIZE.1)
+                .min_size(SIZE.0, 400.0),
+            || application_view(create_signal(1)),
+        )
+        .run()
 }
 
 #[cfg(not(any(feature = "linux", feature = "windows")))]

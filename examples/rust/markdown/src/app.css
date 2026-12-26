@@ -105,24 +105,15 @@
     font-size: 12px;
 }
 .message { flex: 1 1 auto; }
-.shade {
-    display: flex;
-    position: fixed;
-    top: 0;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    align-items: center;
-    justify-content: center;
-    background-color: rgba(0, 0, 0, 0.4);
-}
 .question {
     width: 380px;
     padding: 20px;
     border: 1px solid var(--rule);
     border-radius: 12px;
     background-color: var(--surface);
+    color: var(--ink);
 }
+.question::backdrop { background-color: rgba(0, 0, 0, 0.4); }
 .question-title { margin: 0; font-size: 16px; font-weight: 600; line-height: 24px; }
 .question-text { margin: 6px 0 20px; color: var(--faint); }
 .answers { display: flex; justify-content: flex-end; gap: 8px; }
