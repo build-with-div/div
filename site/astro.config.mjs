@@ -67,6 +67,7 @@ export default defineConfig({
             { label: 'Dialogs', link: '/docs/guides/dialogs/' },
             { label: 'Theming', link: '/docs/guides/theming/' },
             { label: 'Packaging', link: '/docs/guides/packaging/' },
+            { label: 'Ship your app', link: '/docs/guides/ship-your-app/' },
             { label: 'Cookbook', link: '/docs/cookbook/' },
           ],
         },

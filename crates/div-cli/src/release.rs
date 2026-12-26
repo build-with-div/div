@@ -1,6 +1,7 @@
 //! `div build`: a release binary, its assets and the notices of its
 //! third-party code in a `dist/` folder.
 
+use std::ffi::OsStr;
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -12,6 +13,9 @@ pub fn run(options: &BuildOptions) -> Result<()> {
     let app = cargo::app(options.manifest_path.as_deref())?;
     crate::skia::adapt_config(app.directory(), std::env::consts::OS)?;
     let bin = app.bin(options.bin.as_deref())?;
+    if let Some(name) = &options.folder {
+        check_folder_name(name)?;
+    }
     let built = cargo::build(&Build {
         app: &app,
         bin: &bin,
@@ -23,22 +27,31 @@ pub fn run(options: &BuildOptions) -> Result<()> {
         .out
         .clone()
         .unwrap_or_else(|| app.directory().join("dist"));
-    let folder = out.join(dist_name(
-        &app.name,
-        &app.version,
-        std::env::consts::OS,
-        std::env::consts::ARCH,
-    ));
+    let folder = out.join(options.folder.clone().unwrap_or_else(|| {
+        dist_name(
+            &app.name,
+            &app.version,
+            std::env::consts::OS,
+            std::env::consts::ARCH,
+        )
+    }));
+    let file_name = built
+        .executable
+        .file_name()
+        .ok_or_else(|| format!("{} has no file name", built.executable.display()))?;
+    if options.folder.is_some() && !replaceable(&folder, file_name)? {
+        return Err(format!(
+            "{} has files in it and not this app's program, so `div build` does not replace it; \
+             choose another --folder or empty it yourself",
+            folder.display()
+        ));
+    }
     if folder.exists() {
         fs::remove_dir_all(&folder)
             .map_err(|error| format!("cannot replace {}: {error}", folder.display()))?;
     }
     fs::create_dir_all(&folder)
         .map_err(|error| format!("cannot create {}: {error}", folder.display()))?;
-    let file_name = built
-        .executable
-        .file_name()
-        .ok_or_else(|| format!("{} has no file name", built.executable.display()))?;
     let packaged = folder.join(file_name);
     copy_file(&built.executable, &packaged)?;
     crate::icon::apply(&app, &folder, &packaged)?;
@@ -78,6 +91,35 @@ fn dist_name(name: &str, version: &str, os: &str, arch: &str) -> String {
     format!("{name}-{version}-{os}-{arch}")
 }
 
+/// The value of `--folder` is the name of one folder, so that it cannot lead
+/// out of the output directory or name the directory itself.
+fn check_folder_name(name: &str) -> Result<()> {
+    let valid = name.starts_with(|first: char| first.is_ascii_alphanumeric())
+        && !name.ends_with('.')
+        && name
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b'.'));
+    if valid {
+        Ok(())
+    } else {
+        Err(format!(
+            "`{name}` is not a folder name for --folder: use ASCII letters, digits, `-`, `_` and `.`, \
+             starting with a letter or digit; --out chooses where the folder is"
+        ))
+    }
+}
+
+/// Whether `folder`, which the author named, can be deleted and made again:
+/// it is missing or empty, or an earlier build put `program` into it.
+fn replaceable(folder: &Path, program: &OsStr) -> Result<bool> {
+    if !folder.exists() || folder.join(program).is_file() {
+        return Ok(true);
+    }
+    let mut entries = fs::read_dir(folder)
+        .map_err(|error| format!("cannot read {}: {error}", folder.display()))?;
+    Ok(entries.next().is_none())
+}
+
 fn copy_file(from: &Path, to: &Path) -> Result<()> {
     fs::copy(from, to).map(drop).map_err(|error| {
         format!(
@@ -115,6 +157,33 @@ mod tests {
             dist_name("notes", "0.1.0", "windows", "x86_64"),
             "notes-0.1.0-windows-x86_64"
         );
+    }
+
+    #[test]
+    fn a_folder_option_is_one_name() {
+        for name in ["app", "notes-beta_2", "1.0"] {
+            assert!(check_folder_name(name).is_ok(), "{name}");
+        }
+        for name in [
+            "", ".", "..", "app.", "../app", "a/b", "a\\b", "/app", "C:", "my app",
+        ] {
+            assert!(check_folder_name(name).is_err(), "{name}");
+        }
+    }
+
+    #[test]
+    fn only_a_folder_of_an_earlier_build_is_replaced() {
+        let root = std::env::temp_dir().join(format!("div-folder-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        let (program, folder) = (OsStr::new("notes.exe"), root.join("app"));
+        assert!(replaceable(&folder, program).unwrap());
+        fs::create_dir_all(&folder).unwrap();
+        assert!(replaceable(&folder, program).unwrap());
+        fs::write(folder.join("main.rs"), "fn main() {}").unwrap();
+        assert!(!replaceable(&folder, program).unwrap());
+        fs::write(folder.join(program), "program").unwrap();
+        assert!(replaceable(&folder, program).unwrap());
+        fs::remove_dir_all(&root).unwrap();
     }
 
     #[test]

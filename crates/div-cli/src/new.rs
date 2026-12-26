@@ -28,7 +28,7 @@ pub fn run(options: &NewOptions) -> Result<()> {
         None => FrameworkSource::Git(template::FRAMEWORK_COMMIT),
     };
     let crate_name = options.name.replace('-', "_");
-    let app_id = format!("com.example.{crate_name}");
+    let app_id = example_id(&options.name);
     let dependency = source.dependency();
     let framework_source = source.source();
     let components_source = source.components_source();
@@ -85,6 +85,12 @@ pub fn run(options: &NewOptions) -> Result<()> {
         println!("\n{}", template.next_steps);
     }
     Ok(())
+}
+
+/// The id a new app starts with. Its last part has `-` for `_`: installers and
+/// app bundles take ids of letters, digits, `-` and `.` only.
+fn example_id(name: &str) -> String {
+    format!("com.example.{}", name.replace('_', "-"))
 }
 
 /// Package names Cargo accepts, kept to ASCII so the name is also a safe
@@ -147,7 +153,7 @@ pub fn sample_values() -> Vec<(&'static str, &'static str)> {
     vec![
         ("name", "sample-app"),
         ("crate_name", "sample_app"),
-        ("app_id", "com.example.sample_app"),
+        ("app_id", "com.example.sample-app"),
         ("framework_dependency", "divui = { path = 'x' }"),
         ("framework_source", "path = 'x'"),
         ("components_source", "path = 'y'"),
@@ -167,6 +173,12 @@ mod tests {
         for name in ["", "2app", "-app", "my app", "app/x", "café"] {
             assert!(validate_name(name).is_err(), "{name}");
         }
+    }
+
+    #[test]
+    fn example_ids_have_no_underscore() {
+        assert_eq!(example_id("my_app-2"), "com.example.my-app-2");
+        assert!(sample_values().contains(&("app_id", example_id("sample-app").as_str())));
     }
 
     #[test]

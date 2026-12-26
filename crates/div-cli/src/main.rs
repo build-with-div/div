@@ -10,6 +10,8 @@ mod host;
 mod icon;
 mod new;
 mod notices;
+#[cfg(test)]
+mod packager;
 mod release;
 mod skia;
 mod template;

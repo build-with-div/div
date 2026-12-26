@@ -22,6 +22,39 @@ watch = []
 id = "{{app_id}}"
 name = "{{name}}"
 
+# Installers: off until you remove the first `# ` of each line in the block
+# below. The guide "Ship your app" explains them. `cargo packager --release` then makes a setup
+# program on Windows, and a deb package, an AppImage and a Pacman package on
+# Linux. It is another project's tool, which you install yourself:
+# `cargo install cargo-packager --locked`. Set `icon` above first.
+
+# [package.metadata.packager]
+# product-name = "{{name}}"
+# # The same as `id` above. No underscores.
+# identifier = "{{app_id}}"
+# before-packaging-command = "div build --locked --folder app"
+# binaries-dir = "dist/app"
+# binaries = [{ path = "{{crate_name}}", main = true }]
+# out-dir = "dist/installers"
+# icons = ["assets/icon.*"]
+# resources = [
+#     { src = "dist/app/THIRD-PARTY-NOTICES.txt", target = "THIRD-PARTY-NOTICES.txt" },
+# ]
+#
+# [package.metadata.packager.nsis]
+# # `div build` makes this file on Windows.
+# installer-icon = "dist/app/{{app_id}}.ico"
+# # The folders of `div::paths`, which the uninstaller offers to delete.
+# appdata-paths = ["$APPDATA/$IDENTIFIER", "$LOCALAPPDATA/$IDENTIFIER"]
+#
+# [package.metadata.packager.deb]
+# depends = [
+#     "libc6", "libegl1", "libfontconfig1", "libfreetype6", "libgcc-s1",
+#     "libgl1", "libstdc++6", "libx11-6", "libx11-xcb1", "libxcb1",
+#     "libxcursor1", "libxi6", "libxkbcommon0", "libxkbcommon-x11-0",
+#     "libxrandr2", "libxrender1",
+# ]
+
 # Fast incremental builds: the app stays unoptimized while the framework it
 # depends on runs optimized.
 [profile.dev.package."*"]

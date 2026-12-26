@@ -22,6 +22,7 @@ Commands:
       --debug                  Use the dev profile
       --locked                 Require Cargo.lock to be up to date
       --out <dir>              Output directory (default: <app>/dist)
+      --folder <name>          Folder to make in it, with the same name every time
       --bin <name>             Binary to package when the package has several
       --manifest-path <file>   Cargo.toml of the app (default: ./Cargo.toml)
       --allow-incomplete-notices
@@ -63,6 +64,8 @@ THIRD-PARTY-NOTICES.txt beside it holds the licences of the code in the app.
   --debug                  Use the dev profile
   --locked                 Require Cargo.lock to be up to date
   --out <dir>              Output directory (default: <app>/dist)
+  --folder <name>          Folder to make in the output directory (default:
+                           <name>-<version>-<os>-<arch>)
   --bin <name>             Binary to package when the package has several
   --manifest-path <file>   Cargo.toml of the app (default: ./Cargo.toml)
   --allow-incomplete-notices
@@ -108,6 +111,7 @@ pub struct BuildOptions {
     pub debug: bool,
     pub locked: bool,
     pub out: Option<PathBuf>,
+    pub folder: Option<String>,
     pub bin: Option<String>,
     pub manifest_path: Option<PathBuf>,
     pub allow_incomplete_notices: bool,
@@ -192,6 +196,7 @@ fn parse_build(mut args: impl Iterator<Item = OsString>) -> Result<Command, Stri
             "--locked" => options.locked = true,
             "--allow-incomplete-notices" => options.allow_incomplete_notices = true,
             "--out" => options.out = Some(PathBuf::from(os_value(&mut args, "--out")?)),
+            "--folder" => options.folder = Some(value(&mut args, "--folder")?),
             "--bin" => options.bin = Some(value(&mut args, "--bin")?),
             "--manifest-path" => {
                 options.manifest_path = Some(PathBuf::from(os_value(&mut args, "--manifest-path")?))
@@ -299,12 +304,15 @@ mod tests {
                 "--locked",
                 "--out",
                 "out",
+                "--folder",
+                "app",
                 "--allow-incomplete-notices"
             ]),
             Ok(Command::Build(BuildOptions {
                 debug: true,
                 locked: true,
                 out: Some(PathBuf::from("out")),
+                folder: Some("app".into()),
                 allow_incomplete_notices: true,
                 ..BuildOptions::default()
             }))

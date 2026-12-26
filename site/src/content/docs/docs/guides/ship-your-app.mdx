@@ -1,0 +1,355 @@
+---
+title: "Guide: ship your app"
+description: From a finished app to an installer for Windows and packages for Linux.
+---
+
+import Guide from '../../../../components/Guide.astro';
+import { Aside } from '@astrojs/starlight/components';
+
+[`div build`](/docs/guides/packaging/) gives you a folder with your program
+in it. This page turns that folder into something people can install: a setup
+program or an MSI file on Windows, a deb package or an AppImage on Linux.
+
+Div makes no installers itself. The page uses
+[cargo-packager](https://docs.crabnebula.dev/packager/), a separate open source
+tool that runs as a Cargo command. Your app does not depend on it.
+
+<Aside type="caution" title="Not tried yet">
+The settings here were checked against the documentation of cargo-packager
+0.11.8. The Div project has not made an installer with them yet, so test
+yours on a clean machine before you publish it.
+</Aside>
+
+## 1. Settle the name, id, version and icon
+
+These end up in file names, folders and system settings, so choose them before
+the first release and keep the id for good.
+
+| What | Where | Notes |
+| --- | --- | --- |
+| Id | `App::new("…")` and `id` in `[package.metadata.div]` | A name of your own, such as `dev.example.notes`. For installers use only letters, digits, `-` and `.`; an underscore is not allowed. |
+| Name | `.name("…")` and `name` in `[package.metadata.div]` | What people see. It is used in file names too, so leave out `/ \ : * ? " < > \|`. |
+| Version | `version` in `[package]` | Three numbers, `1.2.3`. Raise it for every release. |
+| Icon | `icon` in `[package.metadata.div]` | A square PNG, best 256 pixels or more. |
+
+```toml
+[package.metadata.div]
+assets = "assets"
+icon = "assets/icon.png"
+id = "dev.example.notes"
+name = "Notes"
+```
+
+From the PNG, `div build` puts the icon into the Windows program and writes
+`<id>.ico` beside it for the installer. On Linux it writes `<id>.png` and
+`<id>.desktop`.
+
+## 2. Add the settings for the installers
+
+Apps made with the `default` template have them in `Cargo.toml` as comments.
+Remove the first `# ` of each line to turn them on. In another app, add this and
+change the names. TOML allows each table once in a file, so add the later examples
+on this page to the tables you already have.
+
+```toml
+[package.metadata.packager]
+product-name = "Notes"
+identifier = "dev.example.notes"
+before-packaging-command = "div build --locked --folder app"
+binaries-dir = "dist/app"
+binaries = [{ path = "notes", main = true }]
+out-dir = "dist/installers"
+icons = ["assets/icon.*"]
+resources = [
+    { src = "dist/app/THIRD-PARTY-NOTICES.txt", target = "THIRD-PARTY-NOTICES.txt" },
+]
+```
+
+- `before-packaging-command` builds the app first. `--folder app` makes
+  `div build` write to `dist/app` each time, instead of a folder with the
+  version in its name, so the packager never picks up an old build.
+- `binaries` has the name of your program without `.exe`.
+- `icons` takes every picture named `icon` in `assets`. The packager's
+  documentation does not say which kind each package needs. If one shows no icon
+  on Windows, copy the `.ico` file from `dist/app` to `assets/icon.ico`.
+- `resources` are the files installed with the program. Keep the notices in it.
+
+These settings are optional and make the package look finished:
+
+```toml
+[package.metadata.packager]
+description = "Notes that stay on your computer"
+homepage = "https://notes.example"
+authors = ["Example Studio"]
+publisher = "Example Studio"
+copyright = "Copyright 2026 Example Studio"
+license-file = "LICENSE"
+category = "Productivity"
+```
+
+Every setting is listed in cargo-packager's
+[configuration reference](https://docs.crabnebula.dev/packager/configuration/)
+and, for exactly this version, in its
+[Rust documentation](https://docs.rs/cargo-packager/0.11.8/cargo_packager/config/struct.Config.html).
+The first writes `productName`, as in JSON; in `Cargo.toml` it is `product-name`.
+
+## 3. Make the installers
+
+Install the tool once, then run it in your app's folder:
+
+```bash
+cargo install cargo-packager --version 0.11.8 --locked
+cargo packager --release
+```
+
+The results are in `dist/installers`. Do this on each system you ship for. The
+tool downloads files it needs, so be online the first time.
+
+Without a `formats` setting you get a setup program on Windows, and a deb
+package, an AppImage and a Pacman package on Linux. To choose, list the
+[formats](https://docs.rs/cargo-packager/0.11.8/cargo_packager/enum.PackageFormat.html)
+you want:
+
+```toml
+[package.metadata.packager]
+formats = ["nsis", "wix"]   # on Linux: "deb", "appimage", "pacman"
+```
+
+## Windows
+
+### Setup program or MSI?
+
+| | `nsis` | `wix` |
+| --- | --- | --- |
+| File | `.exe` | `.msi` |
+| Made with | [NSIS](https://nsis.sourceforge.io/) | [WiX Toolset](https://docs.firegiant.com/wix3/) |
+| Good for | Most apps: by default it installs for one person, without administrator rights | Companies that install software with Windows Installer |
+| Version | `1.2.3` | `1.2.3`, with [limits](https://learn.microsoft.com/en-us/windows/win32/msi/productversion): the first two numbers go to 255, the third to 65535 |
+
+If you are not sure, take `nsis`. These are the settings that matter most:
+
+```toml
+[package.metadata.packager.nsis]
+installer-icon = "dist/app/dev.example.notes.ico"
+install-mode = "currentUser"   # or "perMachine", or "both"
+appdata-paths = ["$APPDATA/$IDENTIFIER", "$LOCALAPPDATA/$IDENTIFIER"]
+```
+
+`appdata-paths` lets the uninstaller offer to delete the app's own files. The
+two folders are the ones that `div::paths` uses on Windows, if the identifier is
+the id you give `App::new`. More:
+[NSIS settings](https://docs.rs/cargo-packager/0.11.8/cargo_packager/config/struct.NsisConfig.html),
+[MSI settings](https://docs.rs/cargo-packager/0.11.8/cargo_packager/config/struct.WixConfig.html).
+
+### The Visual C++ runtime
+
+A Div app built with Microsoft's tools needs `msvcp140.dll` and
+`vcruntime140.dll`. Many PCs have them; a new Windows does not, and then the app
+does not start. You can:
+
+- ask people to install Microsoft's
+  [Visual C++ Redistributable](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist)
+  first, with a link on your download page;
+- run it from the setup program, in a section of your own
+  ([`preinstall-section`](https://docs.rs/cargo-packager/0.11.8/cargo_packager/config/struct.NsisConfig.html));
+- add the DLLs to `resources`, which puts them beside the program. Microsoft
+  allows this but does not recommend it, because Windows then cannot update them.
+
+Microsoft explains the choices and their terms in
+[Redistributing Visual C++ files](https://learn.microsoft.com/en-us/cpp/windows/redistributing-visual-cpp-files).
+
+## Linux
+
+Build on the oldest system you want to support. A program built on a new
+system often does not start on an older one, because it asks for a newer C
+library. This holds for both formats; AppImage's
+[best practices](https://docs.appimage.org/reference/best-practices.html)
+explain it.
+
+### deb
+
+A deb package names the packages it needs, and the system installs them with it:
+
+```toml
+[package.metadata.packager.deb]
+section = "utils"
+depends = [
+    "libc6", "libegl1", "libfontconfig1", "libfreetype6", "libgcc-s1",
+    "libgl1", "libstdc++6", "libx11-6", "libx11-xcb1", "libxcb1",
+    "libxcursor1", "libxi6", "libxkbcommon0", "libxkbcommon-x11-0",
+    "libxrandr2", "libxrender1",
+]
+```
+
+These are the libraries that Div's own demos use, by their names in Debian and
+Ubuntu. Add what your own code needs. If your app opens file dialogs, add
+`"xdg-desktop-portal | zenity"`: Div asks the first and falls back to the second.
+
+To find the C library that your program needs, run this and write the newest
+version it prints into the list, as in `"libc6 (>= 2.35)"`:
+
+```bash
+objdump -T dist/app/notes | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -n 1
+```
+
+The desktop connects a window with its menu entry by the window's class, which
+in a Div app is the id. The packager's own entry does not have that line. To add
+it, save this as `packaging/notes.desktop`. It is a short form of the packager's
+default text, with `StartupWMClass` added:
+
+```text
+[Desktop Entry]
+Type=Application
+Name={{name}}
+Exec={{exec}} {{exec_arg}}
+Icon={{icon}}
+Categories={{categories}}
+StartupWMClass=dev.example.notes
+Terminal=false
+```
+
+```toml
+[package.metadata.packager.deb]
+desktop-template = "packaging/notes.desktop"
+```
+
+More: [deb settings](https://docs.rs/cargo-packager/0.11.8/cargo_packager/config/struct.DebianConfig.html).
+
+### AppImage
+
+An AppImage is one file that runs without being installed. It carries libraries
+from the machine it was made on. Its settings are all optional: `libs` adds a
+library and `excluded-libs` leaves one out. More:
+[AppImage settings](https://docs.rs/cargo-packager/0.11.8/cargo_packager/config/struct.AppImageConfig.html).
+
+## Files your app reads while it runs
+
+The easiest way is to have none: put pictures, fonts and styles into the program
+with `include_bytes!` and `include_str!`. Then there is nothing to install and
+nothing to find.
+
+If the files must stay separate, install them and look for them. On Windows they
+go beside the program. On Linux you choose a folder:
+
+```toml
+[package.metadata.packager]
+resources = [
+    { src = "dist/app/THIRD-PARTY-NOTICES.txt", target = "THIRD-PARTY-NOTICES.txt" },
+    { src = "dist/app/assets", target = "assets" },
+]
+
+[package.metadata.packager.deb.files]
+"dist/app/assets" = "usr/lib/notes/assets"
+
+[package.metadata.packager.appimage.files]
+"dist/app/assets" = "usr/lib/notes/assets"
+```
+
+`resources` counts for every format, so the Linux packages hold these files
+twice. If they are large, keep a second configuration for Linux and choose it
+with `--config`.
+
+This finds the folder in all of these places:
+
+<Guide name="ship_your_app" />
+
+## Licences
+
+`div build` writes `THIRD-PARTY-NOTICES.txt`: the licences of the code inside
+your program. It warns when a text is missing; add that text before you ship. The
+settings above install the file with the app.
+
+It does not know about anything that is added later or by you:
+
+- your own fonts, pictures and sounds;
+- the libraries copied into an AppImage;
+- Microsoft's runtime, if you ship it;
+- the installer around your app. See the licences of
+  [NSIS](https://nsis.sourceforge.io/License) and
+  [WiX](https://github.com/wixtoolset/wix3/blob/develop/LICENSE.TXT). In NSIS
+  they differ by compression method: `lzma`, the default, has another licence
+  than `zlib`, which you can choose with `compression` in the `nsis` table.
+
+Read those licences and add what they ask for. Debian also wants a
+[copyright file](https://www.debian.org/doc/debian-policy/ch-docs.html#copyright-information)
+in packages for its own archive; `files` in the `deb` table can install one.
+
+## Signing
+
+A signature shows who made the file and that nobody changed it. It is your step:
+the certificate has your name on it, so neither Div nor the packager can supply
+it.
+
+**Windows.** Windows warns about downloaded programs it does not know. A
+signature shows your name in that warning, and lets the trust your app earns
+carry over to its next version; it does not make the warning disappear at once.
+Microsoft explains this in
+[SmartScreen reputation](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation).
+You can buy a code signing certificate or use a service such as
+[Azure Artifact Signing](https://learn.microsoft.com/en-us/azure/artifact-signing/overview).
+With a certificate in Windows' own store:
+
+```toml
+[package.metadata.packager.windows]
+certificate-thumbprint = "<the SHA-1 thumbprint of your certificate>"
+digest-algorithm = "sha256"
+timestamp-url = "<your provider's time stamp server>"
+tsp = true   # if that server speaks RFC 3161
+```
+
+For a service or another tool, set `sign-command` instead; `%1` in it stands for
+the file. Then check the setup program and the installed program with
+[SignTool](https://learn.microsoft.com/en-us/windows/win32/seccrypto/signtool):
+
+```bash
+signtool verify /pa /v "Notes setup.exe"
+```
+
+More: [Windows settings](https://docs.rs/cargo-packager/0.11.8/cargo_packager/config/struct.WindowsConfig.html).
+
+**Linux.** For deb packages it is usually the repository that is signed, not the
+file; see Debian's [SecureApt](https://wiki.debian.org/SecureApt). An AppImage
+can [carry a signature](https://docs.appimage.org/packaging-guide/optional/signatures.html).
+If you offer plain downloads, publish their SHA-256 sums beside them.
+
+Keep keys and passwords out of `Cargo.toml` and out of Git.
+
+## Updates
+
+Div does not check for updates or install them. What fits depends on how people
+get your app:
+
+- **A package manager or shop** does it for you: an apt repository, or
+  [WinGet](https://learn.microsoft.com/en-us/windows/package-manager/package/repository)
+  on Windows.
+- **The app itself** can do it with a crate.
+  [cargo-packager-updater](https://docs.rs/cargo-packager-updater/latest/cargo_packager_updater/)
+  belongs to cargo-packager and covers setup programs, MSI files and AppImages,
+  but not deb packages. It needs a server for the files and a key of its own,
+  which is not your code signing certificate; its
+  [guide](https://docs.crabnebula.dev/packager/updater/) shows how to make one.
+- **A link** to your download page is enough for a small app.
+
+Decide before the first release. A version without an updater cannot update
+itself later.
+
+## Before your first release
+
+- [ ] The id is your own, has no underscore and is the same in `App::new`,
+      `[package.metadata.div]` and `[package.metadata.packager]`.
+- [ ] The version is new, and the name of the installer shows it.
+- [ ] The icon is right in the installer, the start menu, the task bar and the
+      window.
+- [ ] `cargo test` passes, and you built with `--locked`.
+- [ ] `div build` gave no warning about notices, or you added the missing texts.
+- [ ] `THIRD-PARTY-NOTICES.txt` is there after installing, and so are the
+      licences of your fonts, pictures and added libraries.
+- [ ] You installed it on a clean machine: a Windows without developer tools,
+      and the oldest Linux you support.
+- [ ] The installed app starts from the menu, finds its files and saves its data.
+- [ ] Installing a newer version over an older one keeps the data.
+- [ ] Uninstalling removes the program, and the data only if asked.
+- [ ] The files are signed and the signatures check out, or your download page
+      says that they are not signed.
+- [ ] You know how people will get the next version.
+- [ ] You kept the exact source: a Git tag and `Cargo.lock`.
