@@ -240,6 +240,25 @@ def enqueue(path: Path, command: list[str]) -> Path:
             return ticket
 
 
+def unlink_record(path: Path) -> None:
+    """Remove a lock or ticket, allowing a Windows reader time to close it."""
+    deadline = None
+    while True:
+        try:
+            path.unlink(missing_ok=True)
+            return
+        except PermissionError as error:
+            if os.name != "nt" or error.winerror not in (5, 32):
+                raise
+            now = time.monotonic()
+            if deadline is None:
+                deadline = now + 0.25
+            remaining = deadline - now
+            if remaining <= 0:
+                raise
+            time.sleep(min(0.025, remaining))
+
+
 def read_queue(path: Path) -> list[tuple[Path, dict]]:
     """The live tickets, oldest first. A ticket of a dead waiter on this
     system is dropped; an unreadable ticket keeps its place."""
@@ -250,7 +269,7 @@ def read_queue(path: Path) -> list[tuple[Path, dict]]:
             continue
         if holder_is_stale(waiter):
             print(f"census_lock: dropping the ticket of dead {describe(waiter)}", file=sys.stderr)
-            ticket.unlink(missing_ok=True)
+            unlink_record(ticket)
             continue
         queue.append((ticket, waiter))
     return queue
@@ -259,7 +278,7 @@ def read_queue(path: Path) -> list[tuple[Path, dict]]:
 def release(path: Path) -> None:
     holder = read_holder(path)
     if holder and holder.get("pid") == os.getpid() and holder.get("system") == system_name():
-        path.unlink(missing_ok=True)
+        unlink_record(path)
 
 
 def live_holder(path: Path) -> dict | None:
@@ -267,7 +286,7 @@ def live_holder(path: Path) -> dict | None:
     holder = read_holder(path)
     if holder is not None and holder_is_stale(holder):
         print(f"census_lock: reclaiming the lock of dead {describe(holder)}", file=sys.stderr)
-        path.unlink(missing_ok=True)
+        unlink_record(path)
         return None
     return holder
 
@@ -301,7 +320,7 @@ def acquire(path: Path, command: list[str], wait: bool) -> None:
                 announced = state
             time.sleep(POLL_SECONDS)
     finally:
-        ticket.unlink(missing_ok=True)
+        unlink_record(ticket)
 
 
 def disk_floors() -> dict[str, float]:
@@ -479,11 +498,11 @@ def main(argv: list[str] | None = None) -> int:
         if waiter is None:
             raise SystemExit(f"census_lock: no ticket {ticket.name} in {queue_dir(path)}")
         print(f"census_lock: removing the ticket of {describe(waiter)}", file=sys.stderr)
-        ticket.unlink(missing_ok=True)
+        unlink_record(ticket)
         return 0
     if holder is not None:
         print(f"census_lock: removing the lock of {describe(holder)}", file=sys.stderr)
-        path.unlink(missing_ok=True)
+        unlink_record(path)
     return 0
 
 
