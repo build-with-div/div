@@ -88,7 +88,7 @@ pub struct CanvasImage {
 
 impl CanvasImage {
     /// The bitmap as it is. `None` for an empty one.
-    pub(crate) fn from_bitmap(image: Image) -> Option<Self> {
+    pub fn from_bitmap(image: Image) -> Option<Self> {
         let size = (image.width() as f32, image.height() as f32);
         (size.0 > 0.0 && size.1 > 0.0).then_some(Self {
             kind: ImageKind::Bitmap(image),

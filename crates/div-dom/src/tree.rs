@@ -54,6 +54,8 @@ pub enum ReplacedResourceKind {
     PackagedDocument(ImageResourceId),
     /// A `<canvas>` element's slot in the document's frame table.
     Canvas(CanvasSlotId),
+    /// A `video` element's own frame, [`Document::video_frame`] of the node.
+    VideoFrame,
     /// An outer `svg` element, painted from its own subtree.
     InlineSvg,
     /// An `img` element without a source: an outline.
@@ -579,6 +581,8 @@ pub struct Document {
     pub(crate) image_resources: ImageRegistry,
     /// Each canvas slot's current frame, indexed by [`CanvasSlotId`].
     canvas_frames: Vec<Option<CanvasFrame>>,
+    /// The frame each `video` element shows.
+    pub(crate) video_frames: std::collections::HashMap<NodeId, CanvasFrame>,
     /// Whether the root element's `color-scheme` is dark, which makes the
     /// canvas under its background dark (CSS Color Adjustment 1, 2.3).
     pub dark_canvas: bool,
@@ -629,6 +633,7 @@ impl Document {
             root: NodeId::NONE,
             image_resources: ImageRegistry::default(),
             canvas_frames: Vec::new(),
+            video_frames: std::collections::HashMap::new(),
             dark_canvas: false,
             prefers_dark: false,
             legacy_canvas_body: None,

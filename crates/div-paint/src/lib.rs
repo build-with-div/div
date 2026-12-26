@@ -42,8 +42,10 @@ mod svg;
 pub mod text_painter;
 mod theme_zoom;
 mod top_layer;
+mod video_frame;
 
 pub use canvas_frame::{canvas_frame, opaque_black_canvas_frame};
+pub use video_frame::{video_frame, video_frame_image};
 pub use content_layer::RecordedContentLayer;
 pub use layered_program::*;
 pub use paint_program::{

@@ -169,6 +169,7 @@ fn image_of(content: ReplacedContent) -> Option<ImageResourceId> {
         | ReplacedResourceKind::PackagedDocument(id) => Some(id),
         ReplacedResourceKind::TransparentCanvas
         | ReplacedResourceKind::Canvas(_)
+        | ReplacedResourceKind::VideoFrame
         | ReplacedResourceKind::InlineSvg
         | ReplacedResourceKind::MissingImage
         | ReplacedResourceKind::BrokenImageIcon => None,

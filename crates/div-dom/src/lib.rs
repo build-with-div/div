@@ -20,6 +20,7 @@ mod namespace;
 mod selected_text;
 mod top_layer;
 mod tree;
+mod video_frames;
 
 pub use attributes::{Attribute, Attributes};
 pub use browser_control::{

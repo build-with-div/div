@@ -2671,6 +2671,10 @@ fn paint_media_element(
     if node.tag != ElementTag::Video {
         return;
     }
+    // The application that makes the frames also draws the buttons.
+    if doc.video_frame(fragment.node_id).is_some() {
+        return;
+    }
 
     let content_rect = resource_content_rect(fragment, abs_offset);
     if content_rect.width() <= 0.0 || content_rect.height() <= 0.0 {
@@ -6322,6 +6326,16 @@ fn canvas_draws_background_on_layer(
     object.contains(background)
 }
 
+/// The bitmap an element shows as it is: a canvas's, or a frame of video.
+fn shown_bitmap(doc: &Document, node: NodeId) -> Option<&Image> {
+    let frame = match doc.node(node).replaced?.resource {
+        ReplacedResourceKind::Canvas(slot) => doc.canvas_frame(slot),
+        ReplacedResourceKind::VideoFrame => doc.video_frame(node),
+        _ => None,
+    };
+    crate::canvas_frame::canvas_frame_image(frame?)
+}
+
 /// A drawn canvas whose compositor layer is opaque and covers the element's
 /// background hides it: cc culls the occluded background, so it adds no second
 /// antialiased edge. cc tracks occlusion only through axis-aligned transforms.
@@ -6333,17 +6347,7 @@ fn canvas_layer_occludes_background(
     abs_offset: PhysicalOffset,
     opacity_multiplier: f32,
 ) -> bool {
-    let Some(ReplacedResourceKind::Canvas(slot)) = doc
-        .node(fragment.node_id)
-        .replaced
-        .map(|replaced| replaced.resource)
-    else {
-        return false;
-    };
-    let Some(image) = doc
-        .canvas_frame(slot)
-        .and_then(crate::canvas_frame::canvas_frame_image)
-    else {
+    let Some(image) = shown_bitmap(doc, fragment.node_id) else {
         return false;
     };
     let content_rect = resource_content_rect(fragment, abs_offset);
@@ -6368,19 +6372,15 @@ fn canvas_layer_occludes_background(
     ) && (image.alpha_type() == skia_safe::AlphaType::Opaque || style.background_color.is_opaque())
 }
 
-fn paint_canvas_slot(
+fn paint_shown_bitmap(
     canvas: &Canvas,
     fragment: &Fragment,
     doc: &Document,
     style: &ComputedStyle,
     abs_offset: PhysicalOffset,
     opacity_multiplier: f32,
-    slot: div_dom::CanvasSlotId,
 ) {
-    let Some(image) = doc
-        .canvas_frame(slot)
-        .and_then(crate::canvas_frame::canvas_frame_image)
-    else {
+    let Some(image) = shown_bitmap(doc, fragment.node_id) else {
         return;
     };
     let content_rect = resource_content_rect(fragment, abs_offset);
@@ -6608,16 +6608,8 @@ fn paint_replaced_content(
             crate::svg::paint_inline_svg(canvas, doc, fragment, abs_offset, opacity_multiplier);
             return;
         }
-        ReplacedResourceKind::Canvas(slot) => {
-            paint_canvas_slot(
-                canvas,
-                fragment,
-                doc,
-                style,
-                abs_offset,
-                opacity_multiplier,
-                slot,
-            );
+        ReplacedResourceKind::Canvas(_) | ReplacedResourceKind::VideoFrame => {
+            paint_shown_bitmap(canvas, fragment, doc, style, abs_offset, opacity_multiplier);
             return;
         }
     };

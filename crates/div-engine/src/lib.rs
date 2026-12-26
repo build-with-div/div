@@ -92,6 +92,7 @@ mod text_range;
 mod text_runs;
 mod textarea_value;
 mod top_layer;
+mod video_element;
 mod window_focus;
 mod zoom;
 use rule_cascade::SelectorChange;
@@ -101,6 +102,7 @@ pub use scroll_button::{
 };
 
 pub use canvas_element::{CanvasContextSettings, CanvasSource};
+pub use video_element::{VideoPicture, VideoPoster};
 pub use focus_navigation::FocusAfterPress;
 pub use form_validation::Validity;
 pub use forms::{ClickActivation, EnterKeyAction, ImplicitSubmission};
@@ -1616,6 +1618,7 @@ impl Engine {
                 self.document.install_computed_style(duplicate_node, base);
             }
             self.finish_canvas_clone(duplicate_node, fresh_replaced);
+            self.finish_video_clone(duplicate_node);
             if let Some(reason) = self.missing_image(original) {
                 self.show_missing_image(duplicate, reason)?;
             }
@@ -2970,6 +2973,12 @@ impl Engine {
                         // or stale id would alias another canvas.
                         ReplacedResourceKind::Canvas(slot) => {
                             if self.canvas_slot(node) != Some(slot) {
+                                return Err(EngineError::UnknownResource);
+                            }
+                            None
+                        }
+                        ReplacedResourceKind::VideoFrame => {
+                            if self.document.video_frame(node).is_none() {
                                 return Err(EngineError::UnknownResource);
                             }
                             None
