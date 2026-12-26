@@ -18,7 +18,7 @@ impl Document {
         self.enter_text(text, TextEntry::Typed)
     }
 
-    pub(super) fn focused_editing_host(&self) -> Result<Option<NodeHandle>, Error> {
+    pub(crate) fn focused_editing_host(&self) -> Result<Option<NodeHandle>, Error> {
         self.with_engine(|engine| match engine.focused() {
             Some(focused) => engine.editing_host_for_typing(focused),
             None => Ok(None),
@@ -68,6 +68,10 @@ impl Document {
             }
             event
         };
+        let history = matches!(input_type, InputType::HistoryUndo | InputType::HistoryRedo);
+        if !history && !self.with_engine_mut(|engine| engine.editing_host_takes_edits(host))? {
+            return Ok(());
+        }
         let before = event("beforeinput", input_type);
         self.dispatch_to(host, &before)?;
         if before.default_prevented() || self.focused_editing_host()? != Some(host) {
@@ -140,7 +144,10 @@ impl Document {
         } else if key_code == 46 || key.eq_ignore_ascii_case("Delete") {
             TextDirection::Forward
         } else {
-            return Ok(false);
+            return match self.focused_editing_host()? {
+                Some(host) => self.host_caret_key(host, key_code, key, modifiers),
+                None => Ok(false),
+            };
         };
         if modifiers.contains(Modifiers::ALT) || modifiers.contains(Modifiers::META) {
             return Ok(false);

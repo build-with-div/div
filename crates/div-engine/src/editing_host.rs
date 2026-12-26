@@ -11,6 +11,11 @@ use std::{collections::HashMap, ops::Range};
 mod history;
 pub use history::HostEditKind;
 pub(super) use history::HostHistory;
+#[path = "editing_joins.rs"]
+mod joins;
+#[path = "editing_moves.rs"]
+mod moves;
+pub use moves::{HostMove, HostMovePlan};
 
 /// The element's explicit contenteditable state, not its inherited state.
 pub(crate) fn editable_attribute(document: &Document, node: NodeId) -> Option<bool> {
@@ -54,6 +59,11 @@ impl Engine {
         })
     }
 
+    /// The editing host that a node is in.
+    pub(super) fn editing_root_of(&self, node: NodeId) -> Option<NodeId> {
+        self.editing_root(node)
+    }
+
     fn editing_root(&self, mut node: NodeId) -> Option<NodeId> {
         let mut root = None;
         while !node.is_none() {
@@ -92,6 +102,15 @@ impl Engine {
         self.page_point((root, 0))
     }
 
+    /// Whether an edit would find a place in the host. It does not while the
+    /// selection starts before the host.
+    pub fn editing_host_takes_edits(&mut self, host: NodeHandle) -> Result<bool, EngineError> {
+        self.update()?;
+        let root = self.resolve(host)?;
+        let flow = self.host_flow(root, host);
+        Ok(self.host_ends(&flow, root, host)?.is_some())
+    }
+
     /// Insert committed text at the caret, replacing the host's selection.
     pub fn type_in_editing_host(
         &mut self,
@@ -128,34 +147,20 @@ impl Engine {
             return Ok(false);
         }
         self.update()?;
-        let mut flow = HostFlow::default();
-        flow.walk(self, root, host);
-        let fallback = || {
-            let point = self.first_editing_point(root).unwrap_or(PagePoint {
-                node: host,
-                offset: 0,
-            });
-            (flow.index(point).unwrap_or(0), point)
+        let flow = self.host_flow(root, host);
+        let Some([(from, anchor), (to, focus)]) = self.host_ends(&flow, root, host)? else {
+            return Ok(false);
         };
-        let (start, mut range) = match self.page_selection() {
-            Some(selection) => match (flow.index(selection.anchor), flow.index(selection.focus)) {
-                (Some(a), Some(b)) if a <= b => (selection.anchor, a..b),
-                (Some(a), Some(b)) => (selection.focus, b..a),
-                (None, None)
-                    if self.editing_root(self.resolve(selection.focus.node)?) != Some(root) =>
-                {
-                    let (at, point) = fallback();
-                    (point, at..at)
-                }
-                _ => return Ok(false),
-            },
-            None => {
-                let (at, point) = fallback();
-                (point, at..at)
-            }
+        let (start, mut range) = if from <= to {
+            (anchor, from..to)
+        } else {
+            (focus, to..from)
         };
         if let Some((direction, unit)) = delete {
             if range.is_empty() {
+                if direction == TextDirection::Backward && self.leave_blank_block(host, &flow)? {
+                    return Ok(true);
+                }
                 let at = range.start;
                 let forward = direction == TextDirection::Forward;
                 let toward_break = if forward {
@@ -177,45 +182,35 @@ impl Engine {
                 return Ok(false);
             }
         }
+        // The lines at both ends of the range, and the one that stays.
+        let (first, last) = (flow.line_at(range.start), flow.line_at(range.end));
+        let keep = self.kept_host_line(&flow, &mut range, (first, last))?;
         let covered: Vec<_> = flow
             .runs
             .iter()
             .filter(|run| run.range.start < range.end && range.start < run.range.end)
             .collect();
-        let mut joins = Vec::new();
-        let mut removed_boundary = false;
-        for run in &covered {
-            match run.kind {
-                HostRunKind::Barrier => return Ok(false),
-                HostRunKind::Join(left, right) => {
-                    // Join sibling blocks while retaining the first block's attributes.
-                    if left == host
-                        || right == host
-                        || self.parent(left)? != self.parent(right)?
-                        || flow.placeholders.contains_key(&left)
-                        || flow.placeholders.contains_key(&right)
-                    {
-                        return Ok(false);
-                    }
-                    joins.push((left, right));
-                    removed_boundary = true;
-                }
-                HostRunKind::Break(_) => removed_boundary = true,
-                HostRunKind::Text(_) => {}
-            }
-        }
-        let (mut caret, block) = if range.is_empty() {
-            (
-                start,
-                flow.places
-                    .get(&start.node)
-                    .map_or(host, |place| place.block),
-            )
+        let atoms = covered
+            .iter()
+            .any(|run| matches!(run.kind, HostRunKind::Atom(_)));
+        let removed_boundary = covered
+            .iter()
+            .any(|run| matches!(run.kind, HostRunKind::Join | HostRunKind::Break(_)));
+        let (mut caret, mut block) = if range.is_empty() {
+            let place = flow.places.get(&start.node);
+            (start, place.map_or(host, |place| place.block))
         } else {
-            flow.point_at(range.start).unwrap_or((
-                start,
-                flow.places.get(&start.node).map_or(host, |p| p.block),
-            ))
+            let at = if keep == first {
+                range.start
+            } else {
+                range.end
+            };
+            let mut point = self.host_line_caret(&flow, keep, at)?.unwrap_or(start);
+            if keep != first && self.is_editing_text(point.node) {
+                // The text before it is deleted.
+                point.offset = 0;
+            }
+            (point, flow.lines[keep].block)
         };
         let mut remove = Vec::new();
         for run in covered {
@@ -232,7 +227,8 @@ impl Engine {
                     }
                 }
                 HostRunKind::Break(node) => remove.push((node, false)),
-                _ => {}
+                HostRunKind::Atom(node) => remove.push((node, true)),
+                HostRunKind::Join => {}
             }
         }
         if !text.is_empty() {
@@ -274,23 +270,34 @@ impl Engine {
                 self.host_edit_remove(node)?;
             }
         }
-        let mut merged = HashMap::new();
-        for (left, right) in joins {
-            let left = merged.get(&left).copied().unwrap_or(left);
-            for child in self.child_nodes(right)? {
-                self.host_edit_append(left, child)?;
+        if first < last {
+            block = self.join_host_lines(host, &flow, (first, last), keep, !text.is_empty())?;
+            let line = &flow.lines[first];
+            if !text.is_empty()
+                && keep == first
+                && range.start == line.start
+                && self
+                    .next_sibling(caret.node)?
+                    .is_some_and(|next| self.is_editing_block(next))
+            {
+                // Typed in place of lines beside a block, which keeps the
+                // break that a deletion would have left.
+                let gap = self.editing_gap_before(caret.node)?;
+                let after = PagePoint {
+                    offset: gap.offset + 1,
+                    ..gap
+                };
+                self.insert_editing_break(after, false)?;
             }
-            self.host_edit_remove(right)?;
-            merged.insert(right, left);
         }
         caret = self
             .page_selection()
             .map_or(caret, |selection| selection.focus);
         let caret = self.finish_editing_deletion(
             root,
-            merged.get(&block).copied().unwrap_or(block),
+            block,
             caret,
-            removed_boundary,
+            (removed_boundary, atoms),
             text.is_empty().then_some((
                 range.start == 0 || flow.text[..range.start].ends_with('\n'),
                 range.end == flow.text.len() || flow.text[range.end..].starts_with('\n'),
@@ -338,14 +345,11 @@ impl Engine {
         }
         self.update()?;
         let root = self.resolve(host)?;
-        if self.editing_host_selection_text(host, false)?.is_some()
-            && !self.cut_editing_host(host)?
-        {
+        if !self.empty_host_selection(host, root)? {
             return Ok(false);
         }
         let mut point = self.editing_host_caret(host, root);
-        let mut flow = HostFlow::default();
-        flow.walk(self, root, host);
+        let flow = self.host_flow(root, host);
         let Some(at) = flow.index(point) else {
             return Ok(false);
         };
@@ -543,31 +547,24 @@ impl Engine {
     ) -> Result<bool, EngineError> {
         self.update()?;
         let root = self.resolve(host)?;
-        if self.page_selection().is_some_and(|s| {
-            s.anchor != s.focus
-                && self
-                    .resolve(s.focus.node)
-                    .is_ok_and(|id| self.editing_root(id) == Some(root))
-        }) && !self.change_editing_host(host, "", None)?
-        {
+        if !self.empty_host_selection(host, root)? {
             return Ok(false);
         }
         let point = self.editing_host_caret(host, root);
-        let mut flow = HostFlow::default();
-        flow.walk(self, root, host);
+        let flow = self.host_flow(root, host);
         let Some(at) = flow.index(point) else {
             return Ok(false);
         };
         let block = flow.places[&point.node].block;
         let following = flow.runs.iter().find(|run| {
             run.block == block
-                && !matches!(run.kind, HostRunKind::Join(..))
+                && !matches!(run.kind, HostRunKind::Join)
                 && run.range.start <= at
                 && at < run.range.end
         });
         let preceding = flow.runs.iter().find(|run| {
             run.block == block
-                && !matches!(run.kind, HostRunKind::Join(..))
+                && !matches!(run.kind, HostRunKind::Join)
                 && run.range.start < at
                 && at <= run.range.end
         });
@@ -907,16 +904,16 @@ impl Engine {
         root: NodeId,
         block: NodeHandle,
         mut caret: PagePoint,
-        removed_boundary: bool,
+        (removed_boundary, removed_atoms): (bool, bool),
         deletion_edges: Option<(bool, bool)>,
     ) -> Result<PagePoint, EngineError> {
         if self.child_nodes(block)?.is_empty() {
-            let placeholder = self.create_element(ElementTag::Break)?;
-            self.host_edit_append(block, placeholder)?;
-            return Ok(PagePoint {
-                node: block,
-                offset: 0,
-            });
+            return self.fill_emptied_block(root, block, removed_atoms);
+        }
+        if deletion_edges.is_some() && self.host_line_is_empty(caret)? {
+            // Only the text beside a block was in the line.
+            self.insert_editing_break(caret, false)?;
+            return Ok(caret);
         }
         if !self.is_editing_text(caret.node) {
             let children = self.child_nodes(caret.node)?;
@@ -947,6 +944,21 @@ impl Engine {
                 self.host_edit_remove(next)?;
             }
         }
+        if removed_boundary && caret.offset == 0 {
+            if let Some(before) = self
+                .previous_sibling(caret.node)?
+                .filter(|node| self.is_editing_text(*node))
+            {
+                let left = self.text_data(before)?.to_owned();
+                let joined = format!("{left}{}", self.text_data(caret.node)?);
+                self.host_edit_set_text(before, joined)?;
+                self.host_edit_remove(caret.node)?;
+                caret = PagePoint {
+                    node: before,
+                    offset: left.len(),
+                };
+            }
+        }
         let id = self.resolve(caret.node)?;
         if let Some((at_start, at_end)) = deletion_edges.filter(|_| {
             self.document.node(id).style.white_space_collapse == WhiteSpaceCollapse::Collapse
@@ -973,14 +985,26 @@ impl Engine {
 }
 
 /// The authored text of one host, with explicit and structural hard breaks.
-/// An inline boundary costs nothing; a noneditable island blocks a mutation.
+/// An inline boundary costs nothing, and content that can't be edited or that
+/// is no text is one character.
 #[derive(Default)]
 struct HostFlow {
     text: String,
     runs: Vec<HostRun>,
     places: HashMap<NodeHandle, HostPlace>,
+    /// The `<br>` that alone gives a block its line.
     placeholders: HashMap<NodeHandle, NodeHandle>,
-    last_block: Option<NodeHandle>,
+    /// The blocks' own lines. A hard break inside one starts no other.
+    lines: Vec<HostLine>,
+    /// White space of the source between two blocks, with the line before it.
+    gaps: Vec<(usize, NodeHandle)>,
+}
+
+struct HostLine {
+    start: usize,
+    block: NodeHandle,
+    /// The children of the block that make the line.
+    nodes: Vec<NodeHandle>,
 }
 
 struct HostPlace {
@@ -999,8 +1023,10 @@ struct HostRun {
 enum HostRunKind {
     Text(NodeHandle),
     Break(NodeHandle),
-    Join(NodeHandle, NodeHandle),
-    Barrier,
+    /// An image, a control or a noneditable element inside a line.
+    Atom(NodeHandle),
+    /// Between two lines.
+    Join,
 }
 
 impl HostFlow {
@@ -1015,13 +1041,16 @@ impl HostFlow {
     }
 
     fn begin_block(&mut self, block: NodeHandle) {
-        if let Some(previous) = self
-            .last_block
-            .replace(block)
-            .filter(|previous| *previous != block)
-        {
-            self.push(previous, HostRunKind::Join(previous, block), "\n");
+        match self.lines.last().map(|line| line.block) {
+            Some(previous) if previous == block => return,
+            Some(previous) => self.push(previous, HostRunKind::Join, "\n"),
+            None => {}
         }
+        self.lines.push(HostLine {
+            start: self.text.len(),
+            block,
+            nodes: Vec::new(),
+        });
     }
 
     fn walk(&mut self, engine: &Engine, id: NodeId, block: NodeHandle) {
@@ -1032,69 +1061,82 @@ impl HostFlow {
         if data.tag != ElementTag::Text && data.style.display == Display::None {
             return;
         }
-        if editable_attribute(&engine.document, id) == Some(false)
-            || data.form_control.is_some()
-            || data.replaced.is_some()
-        {
-            self.begin_block(block);
-            self.push(block, HostRunKind::Barrier, "\u{fffc}");
+        let own_line = data.tag != ElementTag::Text && data.style.display.is_block_level();
+        if engine.is_editing_atom(id) {
+            if own_line {
+                self.begin_block(node);
+            } else {
+                self.begin_block(block);
+                self.push(block, HostRunKind::Atom(node), "\u{fffc}");
+            }
             return;
         }
         if data.tag == ElementTag::Text {
-            self.begin_block(block);
+            let source = data.text.as_deref().unwrap_or_default();
             let start = self.text.len();
+            if engine.is_space_between_blocks(id) {
+                if let Some(before) = self.lines.len().checked_sub(1) {
+                    self.gaps.push((before, node));
+                }
+                self.places.insert(
+                    node,
+                    HostPlace {
+                        block,
+                        offsets: vec![start; source.len() + 1],
+                        text: false,
+                    },
+                );
+                return;
+            }
+            self.begin_block(block);
             self.places.insert(
                 node,
                 HostPlace {
                     block,
-                    offsets: vec![start],
+                    offsets: vec![self.text.len()],
                     text: true,
                 },
             );
-            self.push(
-                block,
-                HostRunKind::Text(node),
-                data.text.as_deref().unwrap_or_default(),
-            );
+            self.push(block, HostRunKind::Text(node), source);
             return;
         }
-        let block = if data.style.display.is_block_level() {
-            node
-        } else {
-            block
-        };
+        let block = if own_line { node } else { block };
+        let entered = self.lines.len();
         let children: Vec<_> = authored_children(&engine.document, id).collect();
         if data.tag == ElementTag::Break {
+            if self.placeholders.get(&block) == Some(&node) {
+                return;
+            }
             self.begin_block(block);
             self.push(block, HostRunKind::Break(node), "\n");
         }
-        if children.is_empty() && block == node {
-            self.begin_block(block);
-        }
-        let placeholder = children.len() == 1
-            && block == node
-            && engine.document.node(children[0]).tag == ElementTag::Break;
-        if placeholder {
-            self.begin_block(block);
-            if let Some(point) = engine.page_point((children[0], 0)) {
+        if own_line {
+            let placeholder = engine
+                .only_break(id)
+                .and_then(|only| engine.page_point((only, 0)));
+            if let Some(point) = placeholder {
                 self.placeholders.insert(block, point.node);
+            }
+            if placeholder.is_some() || children.is_empty() {
+                self.begin_block(block);
             }
         }
         let mut offsets = vec![self.text.len()];
         for child in children {
-            if !placeholder {
-                self.walk(engine, child, block);
+            self.walk(engine, child, block);
+            let inline = engine.document.node(child).tag == ElementTag::Text
+                || !engine.document.node(child).style.display.is_block_level();
+            if own_line && inline && !engine.is_space_between_blocks(child) {
+                if let Some(line) = self.lines.last_mut().filter(|line| line.block == node) {
+                    line.nodes
+                        .extend(engine.page_point((child, 0)).map(|point| point.node));
+                }
             }
             offsets.push(self.text.len());
         }
         // A point at the start of a block is after the incoming separator.
-        if let Some(join) = self
-            .runs
-            .iter()
-            .rev()
-            .find(|run| matches!(run.kind, HostRunKind::Join(_, right) if right == node))
-        {
-            offsets[0] = offsets[0].max(join.range.end);
+        if let Some(line) = self.lines.get(entered).filter(|_| own_line) {
+            offsets[0] = offsets[0].max(line.start);
         }
         self.places.insert(
             node,
@@ -1115,15 +1157,31 @@ impl HostFlow {
         }
     }
 
-    fn point_at(&self, at: usize) -> Option<(PagePoint, NodeHandle)> {
+    /// The line that holds a place in the text.
+    fn line_at(&self, at: usize) -> usize {
+        self.lines
+            .partition_point(|line| line.start <= at)
+            .saturating_sub(1)
+    }
+
+    /// The place in a line's text nodes, after the one that ends there.
+    fn text_point(&self, line: usize, at: usize) -> Option<PagePoint> {
+        let from = self.lines.get(line)?.start;
+        let to = self
+            .lines
+            .get(line + 1)
+            .map_or(usize::MAX, |next| next.start);
         self.runs.iter().find_map(|run| match run.kind {
-            HostRunKind::Text(node) if run.range.start <= at && at <= run.range.end => Some((
-                PagePoint {
+            HostRunKind::Text(node)
+                if (from..to).contains(&run.range.start)
+                    && run.range.start <= at
+                    && at <= run.range.end =>
+            {
+                Some(PagePoint {
                     node,
                     offset: at - run.range.start,
-                },
-                run.block,
-            )),
+                })
+            }
             _ => None,
         })
     }

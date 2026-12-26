@@ -96,7 +96,8 @@ impl Engine {
                 && last.after == before
                 && before.is_collapsed()
                 && match (last.kind, kind) {
-                    (HostEditKind::Typing, HostEditKind::Typing) => true,
+                    // What is typed after a deletion is undone with it.
+                    (_, HostEditKind::Typing) => last.kind != HostEditKind::Other,
                     (HostEditKind::Delete(..), HostEditKind::Delete(_, TextUnit::Grapheme)) => {
                         last.kind == kind
                             || matches!(last.kind, HostEditKind::Delete(_, TextUnit::Word))
@@ -110,6 +111,10 @@ impl Engine {
             match (last.kind, kind) {
                 (HostEditKind::Delete(_, TextUnit::Word), HostEditKind::Delete(direction, _)) => {
                     HostEditKind::Delete(direction, TextUnit::Word)
+                }
+                (_, HostEditKind::Typing) => {
+                    last.kind = kind;
+                    kind
                 }
                 _ => kind,
             }
@@ -192,7 +197,26 @@ impl Engine {
                     .resolve(s.focus.node)
                     .is_ok_and(|node| self.editing_root(node) == Some(root))
         }) {
-            return Ok(selection);
+            let PageSelection { anchor, focus } = selection;
+            if selection.is_collapsed() {
+                let point = self.history_point(anchor, false);
+                return Ok(PageSelection {
+                    anchor: point,
+                    focus: point,
+                });
+            }
+            let flow = self.host_flow(root, host);
+            return Ok(if flow.index(anchor) < flow.index(focus) {
+                PageSelection {
+                    anchor,
+                    focus: self.history_point(focus, true),
+                }
+            } else {
+                PageSelection {
+                    anchor: self.history_point(anchor, true),
+                    focus,
+                }
+            });
         }
         let point = self.editing_host_caret(host, root);
         Ok(PageSelection {

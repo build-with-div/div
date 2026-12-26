@@ -15,7 +15,7 @@ mod editing_caret;
 #[path = "editing_host.rs"]
 mod editing_host;
 pub(crate) use editing_host::editable_attribute;
-pub use editing_host::HostEditKind;
+pub use editing_host::{HostEditKind, HostMove, HostMovePlan};
 
 /// How near to a scroller's edge a dragged selection scrolls it, in CSS
 /// pixels (`autoscroll` in the captures).
@@ -109,6 +109,9 @@ pub(crate) struct PageSelectionState {
     scrolling: bool,
     /// Where Up and Down stay, in device pixels.
     column: Option<f32>,
+    /// The focus, while its caret is at the end of a line that wraps there
+    /// and not at the start of the next one.
+    upstream: Option<PagePoint>,
     /// `selectionchange` is due.
     changed: bool,
 }
@@ -294,6 +297,9 @@ impl Engine {
     }
 
     fn replace_page_selection(&mut self, selection: Option<PageSelection>) -> bool {
+        if self.page_selection.upstream.take().is_some() {
+            self.mark_dirty_flags(InvalidationClass::Paint);
+        }
         if self.page_selection.selection == selection {
             return false;
         }
@@ -627,6 +633,16 @@ impl Engine {
     fn select_to(&mut self, origin: &Origin, (x, y): (f32, f32)) -> Result<bool, EngineError> {
         let target = self.hit_test(x, y)?;
         let target = target.and_then(|target| self.resolve(target).ok());
+        // A selection that began in an editing host does not leave it: with
+        // the pointer elsewhere it is what the press selected.
+        let host = self.resolve(origin.start.node);
+        let host = host.ok().and_then(|node| self.editing_root_of(node));
+        if host.is_some() && target.and_then(|target| self.editing_root_of(target)) != host {
+            return Ok(self.replace_page_selection(Some(PageSelection {
+                anchor: origin.start,
+                focus: origin.end,
+            })));
+        }
         let Some(page) = PageText::build(self) else {
             return Ok(false);
         };

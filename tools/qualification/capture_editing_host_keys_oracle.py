@@ -8,6 +8,7 @@ keyboard, clipboard keyboard shortcuts or CDP composition input.
 import argparse
 import hashlib
 import json
+import time
 from pathlib import Path
 
 from capture_touch_and_caret_oracle import Browser, VERSION
@@ -156,11 +157,252 @@ CASES['ime-inline'] = ('true', '<span>abc</span><b>def</b>', [
     ['compose', 'n'], ['compose', 'に'], ['commit', '日本'], ['key', 'Control+z'],
 ])
 
-SETUP = r"""(mode, markup, recordCopy) => {
+# Caret keys, block joins and selections that start or end outside the host,
+# in a fixture of their own (`--moves-output`). A case can add options: blocks
+# `before` and `after` the host, its `dir` and `style`, more `events`.
+MOVES = {}
+
+
+def move(name, markup, steps, mode='true', **options):
+    MOVES[name] = (mode, markup, [['key', step] if isinstance(step, str) else step
+                                  for step in steps], {'names': True, **options})
+
+
+AROUND = {'before': '<h1>Title</h1>', 'after': '<p>After</p>'}
+LINES = 'hello<div>hello</div><div><br></div><div>hello</div>'
+
+# The caret by itself, in each kind of line boundary.
+move('caret-text', 'one two three', [
+    ['select', [0], 13], 'ArrowLeft', 'ArrowRight', 'ArrowRight', 'Home', 'ArrowLeft', 'End',
+    'Control+ArrowLeft', 'Control+ArrowLeft', 'Control+ArrowRight', 'ArrowUp', 'ArrowDown',
+    'Control+Home', 'Control+End', ['select', [0], 5], 'ArrowUp',
+    ['select', [0], 5], 'ArrowDown', ['select', [0], 5], 'Home', ['select', [0], 5], 'End', 'x',
+], **AROUND)
+move('caret-grapheme', 'Aé👩‍💻B', [
+    ['select', [0], 0], 'ArrowRight', 'ArrowRight', 'ArrowRight', 'ArrowLeft'])
+move('caret-lines', LINES, [
+    ['select', [0], 2], 'ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowUp', 'ArrowUp',
+    'Home', 'ArrowLeft', 'ArrowRight', 'End', 'ArrowRight', 'ArrowRight', 'ArrowLeft', 'ArrowLeft',
+    'Control+Home', 'Control+End', ['select', [2], 0], 'Home', 'End',
+    'Control+ArrowRight', 'Control+ArrowRight', 'Control+ArrowLeft', 'Control+ArrowLeft',
+], **AROUND)
+move('caret-paragraph-keys', LINES, [
+    ['select', [0], 2], 'Control+ArrowDown', 'Control+ArrowDown', 'Control+ArrowDown',
+    'Control+ArrowDown', 'Control+ArrowUp', 'Control+ArrowUp', 'Control+ArrowUp',
+    'Control+ArrowUp'], **AROUND)
+move('caret-page-keys', LINES, [
+    ['select', [0], 2], 'PageDown', 'PageUp', 'Shift+PageDown'], **AROUND)
+move('caret-breaks', 'hello<br><br>hello<br>', [
+    ['select', [0], 5], 'ArrowRight', 'ArrowRight', 'ArrowLeft', 'ArrowLeft', 'ArrowDown',
+    'ArrowDown', 'End', 'ArrowDown', 'ArrowUp', 'Home', 'Control+End'], **AROUND)
+move('caret-inline', '<span>abc</span><b>def</b>', [
+    ['select', [0, 0], 2], 'ArrowRight', 'ArrowRight', 'ArrowLeft', 'ArrowLeft', 'End', 'Home'])
+move('caret-list', '<ul><li>hello</li><li>hello</li></ul>', [
+    ['select', [0, 0, 0], 5], 'ArrowRight', 'ArrowLeft', 'ArrowDown', 'Home', 'ArrowUp'])
+move('caret-wrap', 'aaa bbb', [
+    ['select', [0], 0], 'End', 'ArrowRight', 'ArrowLeft', 'ArrowDown', 'Home', 'ArrowUp',
+    'ArrowDown', 'End', 'ArrowLeft', 'End', 'ArrowUp', 'End', ['select', [0], 7], 'ArrowUp',
+    ['select', [0], 0], 'Shift+End', ['select', [0], 0], 'End', 'Shift+ArrowRight',
+    ['select', [0], 0], 'End', 'Shift+ArrowLeft', ['select', [0], 0], 'End', 'x'],
+     style='width:min-content')
+move('caret-plaintext', 'ab\nab\n\nab', [
+    ['select', [0], 1], 'ArrowDown', 'ArrowDown', 'ArrowDown', 'Home', 'ArrowLeft', 'ArrowLeft',
+    'End', 'ArrowUp', 'Control+Home', 'Control+End'], mode='plaintext-only', **AROUND)
+move('caret-empty', '', ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End',
+                         'Shift+ArrowLeft'], **AROUND)
+move('caret-island', 'ab<span contenteditable="false">X</span>cd', [
+    ['select', [0], 1], 'ArrowRight', 'ArrowRight', 'ArrowRight', 'ArrowLeft', 'ArrowLeft'])
+for name, text, direction in [('rtl', 'אבג דהו', 'rtl'), ('latin-in-rtl', 'abc def', 'rtl'),
+                              ('hebrew-in-ltr', 'אבג דהו', 'ltr')]:
+    move(f'caret-{name}', text, [
+        ['select', [0], 1], 'ArrowLeft', 'ArrowRight', 'ArrowRight', ['select', [0], 1],
+        'Control+ArrowLeft', 'Control+ArrowRight', 'Home', 'End', ['select', [0], 2],
+        'Shift+ArrowLeft', 'ArrowLeft', ['select', [0], 2], 'Shift+ArrowLeft', 'ArrowRight',
+    ], dir=direction)
+
+# Shift extends from the caret; without Shift a selection collapses.
+move('extend-text', 'one two three', [
+    ['select', [0], 7], 'Shift+ArrowLeft', 'Shift+ArrowLeft', 'ArrowLeft', 'Shift+ArrowRight',
+    'Shift+ArrowRight', 'ArrowRight', 'Control+Shift+ArrowLeft', 'ArrowRight', 'Shift+Home',
+    'ArrowLeft', 'Shift+End', 'Home', 'Shift+End', 'End', 'Control+Shift+Home', 'ArrowRight',
+    ['select', [0], 3], 'Shift+ArrowUp', 'ArrowRight', 'Shift+ArrowDown', 'ArrowDown',
+    ['select', [0], 0], 'Shift+ArrowLeft', 'Control+Shift+End', 'Backspace',
+], events=['selectstart'], **AROUND)
+move('extend-lines', LINES, [
+    ['select', [0], 2], 'Shift+ArrowDown', 'Shift+ArrowDown', 'Shift+ArrowDown',
+    'Shift+ArrowDown', 'Shift+ArrowUp', 'ArrowUp', ['select', [1, 0], 5], 'Shift+ArrowRight',
+    'Shift+ArrowRight', 'Shift+ArrowLeft', ['select', [0], 2], 'Shift+ArrowDown', 'ArrowDown',
+    ['select', [0], 2], 'Control+Shift+End', ['select', [0], 2], 'Control+Shift+ArrowDown',
+], events=['selectstart'], **AROUND)
+
+# A key without Shift, on a selection of several lines in both directions.
+for name, ends in [('forward', ([0], 2, [1, 0], 3)), ('backward', ([1, 0], 3, [0], 2))]:
+    move(f'collapse-{name}', LINES, [
+        step for key in ['ArrowUp', 'ArrowDown', 'Home', 'End', 'Control+ArrowLeft',
+                         'Control+ArrowRight', 'Control+Home', 'Control+End', 'Control+ArrowUp',
+                         'Control+ArrowDown', 'PageUp', 'PageDown']
+        for step in [['select', *ends], key]], **AROUND)
+
+# At the ends of the host, the keys that scroll the page elsewhere.
+move('caret-scroll', 'hello', [
+    'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowRight', 'End', 'Control+End', 'PageDown',
+    'PageDown', 'ArrowUp', 'ArrowUp', 'Control+Home', 'PageUp', 'Shift+ArrowUp', 'Shift+PageUp',
+], scroll=True, before='<h1>Title</h1>', after='<p style="height:3000px">After</p>')
+
+# A line break that Enter made, and that Backspace or Delete takes away.
+for name, markup, path, offset in [
+    ('bare', 'abc', [0], 3), ('paragraph', '<p>abc</p>', [0, 0], 3),
+    ('middle', 'abcdef', [0], 3), ('start', 'abc', [0], 0)]:
+    move(f'join-enter-{name}', markup, [
+        ['select', path, offset], 'Enter', 'Backspace', 'x', 'Enter', 'Enter', 'Backspace',
+        'Backspace', 'Backspace'])
+# A second Enter in a list would leave it: not covered here.
+move('join-enter-item', '<ul><li>abc</li></ul>', [
+    ['select', [0, 0, 0], 3], 'Enter', 'Backspace', 'x', 'Enter', 'y', 'Backspace', 'Backspace',
+    'Backspace'])
+move('join-blank-inline', '<b>abc</b><div><b><br></b></div><div><b><br></b></div>', [
+    ['select', [2, 0], 0], 'Backspace', 'Backspace', 'x'])
+move('join-typed', '', ['a', 'Enter', 'b', 'Enter', 'c', 'Backspace', 'Backspace', 'Backspace',
+                        'Backspace', 'Backspace', 'Backspace'])
+for name, markup, before, after in [
+    ('bare-block', 'abc<div>def</div><div>ghi</div>', ([0], 3), ([1, 0], 0)),
+    ('block-bare', '<div>abc</div>def<div>ghi</div>', ([0, 0], 3), ([1], 0)),
+    ('block-bare-inline', '<div>abc</div>de<b>f</b>', ([0, 0], 3), ([1], 0)),
+    ('bare-empty', 'abc<div><br></div><div>def</div>', ([0], 3), ([1], 0)),
+    ('block-empty', '<div>abc</div><div><br></div><div>def</div>', ([0, 0], 3), ([1], 0)),
+    ('empty-block', '<div><br></div><div>abc</div>', ([0], 0), ([1, 0], 0)),
+    ('empty-empty', '<div><br></div><div><br></div>', ([0], 0), ([1], 0)),
+    ('blank-between', 'abc<div><br></div><div><br></div>', ([1], 0), ([2], 0)),
+    ('inline-tail', '<div><b>abc</b></div><div><i>def</i>g</div>', ([0, 0, 0], 3), ([1, 0, 0], 0)),
+    ('nested-inner', '<div>abc<div>def</div></div><div>ghi</div>', ([0, 0], 3), ([0, 1, 0], 0)),
+    ('nested-outer', '<div><div>abc</div>def</div>', ([0, 0, 0], 3), ([0, 1], 0)),
+    ('into-list', '<div>abc</div><ul><li>def</li><li>ghi</li></ul>', ([0, 0], 3), ([1, 0, 0], 0)),
+    ('from-list', '<ul><li>abc</li><li>def</li></ul><div>ghi</div>', ([0, 1, 0], 3), ([1, 0], 0)),
+    ('from-list-bare', '<ul><li>abc</li></ul>def', ([0, 0, 0], 3), ([1], 0)),
+    ('from-quote', '<blockquote><p>abc</p></blockquote><p>def</p>', ([0, 0, 0], 3), ([1, 0], 0)),
+    ('into-quote', '<p>abc</p><blockquote><p>def</p></blockquote>', ([0, 0], 3), ([1, 0, 0], 0)),
+    ('empty-into-list', '<div><br></div><ul><li>def</li></ul>', ([0], 0), ([1, 0, 0], 0)),
+    ('list-to-empty', '<ul><li>abc</li></ul><div><br></div>', ([0, 0, 0], 3), ([1], 0)),
+]:
+    move(f'join-{name}-Backspace', markup, [['select', *after], 'Backspace', 'x', 'Control+z',
+                                            'Control+z'])
+    move(f'join-{name}-Delete', markup, [['select', *before], 'Delete', 'x'])
+for name, markup, ends in [
+    ('bare', 'abc<div>def</div><div>ghi</div>', ([0], 1, [1, 0], 2)),
+    ('bare-whole', 'abc<div>def</div>', ([0], 0, [1, 0], 3)),
+    ('bare-line', 'abc<div>def</div><div>ghi</div>', ([0], 3, [2, 0], 0)),
+    ('over-empty', '<div>abc</div><div><br></div><div>def</div>', ([0, 0], 1, [2, 0], 2)),
+    ('to-empty', '<div>abc</div><div><br></div><div>def</div>', ([0, 0], 1, [1], 0)),
+    ('from-empty', '<div><br></div><div>abc</div>', ([0], 0, [1, 0], 2)),
+    ('empties', 'abc<div><br></div><div><br></div>', ([1], 0, [2], 0)),
+    ('into-list', '<div>abc</div><ul><li>def</li><li>ghi</li></ul>', ([0, 0], 1, [1, 0, 0], 2)),
+    ('from-list', '<ul><li>abc</li><li>def</li></ul><div>ghi</div>', ([0, 0, 0], 1, [1, 0], 2)),
+    ('backwards', 'abc<div>def</div>', ([1, 0], 2, [0], 1)),
+    ('bare-start', 'abc<div>def</div><div>ghi</div>', ([0], 0, [1, 0], 2)),
+    ('bare-start-only', 'abc<div>def</div>', ([0], 0, [1, 0], 2)),
+    ('bare-start-far', 'abc<div>def</div><div>ghi</div>', ([0], 0, [2, 0], 2)),
+    ('bare-start-line', 'abc<div>def</div><div>ghi</div>', ([0], 0, [1, 0], 3)),
+    ('bare-start-boundary', 'abc<div>def</div>', ([0], 0, [1, 0], 0)),
+    ('bare-start-item', 'abc<ul><li>def</li><li>ghi</li></ul>', ([0], 0, [1, 0, 0], 2)),
+    ('bare-start-class', 'abc<p>def</p>', ([0], 0, [1, 0], 3)),
+]:
+    move(f'range-{name}-type', markup, [['select', *ends], 'x', 'y', 'Control+z'])
+    move(f'range-{name}-Delete', markup, [['select', *ends], 'Delete', 'x'])
+# Two kinds of block, to tell which of them a deletion keeps.
+MIXED, BLANK = '<p>abc</p><h2>def</h2>', '<p><br></p><h2>def</h2>'
+for key in ['Delete', 'x']:
+    move(f'mixed-start-{key}', MIXED, [['select', [0, 0], 0, [1, 0], 1], key, 'y'])
+    move(f'mixed-all-{key}', MIXED, [['select', [0, 0], 0, [1, 0], 3], key, 'y'])
+    move(f'mixed-tail-{key}', MIXED, [['select', [0, 0], 1, [1, 0], 3], key, 'y'])
+    move(f'mixed-line-{key}', MIXED, [['select', [0, 0], 0, [1, 0], 0], key, 'y'])
+    move(f'mixed-blank-{key}', BLANK, [['select', [0], 0, [1, 0], 1], key, 'y'])
+move('mixed-blank-Delete-key', BLANK, [['select', [0], 0], 'Delete'])
+move('mixed-blank-Backspace', BLANK, [['select', [1, 0], 0], 'Backspace'])
+move('mixed-to-blank-Backspace', '<h2>def</h2><p><br></p>', [['select', [1], 0], 'Backspace'])
+move('mixed-bare-blank', 'ab<p><br></p>cd', [['select', [1], 0], 'Backspace', 'Enter', 'Delete'])
+move('first-blank-Backspace', '<div><br></div><div>abc</div>', [['select', [0], 0], 'Backspace'])
+move('first-item-Backspace', '<ul><li>abc</li><li>def</li></ul>', [['select', [0, 0, 0], 0], 'Backspace'])
+move('only-item-Backspace', '<ul><li><br></li></ul>', [['select', [0, 0], 0], 'Backspace', 'x'])
+move('middle-item-Backspace', '<ul><li>ab</li><li><br></li><li>cd</li></ul>', [
+    ['select', [0, 1], 0], 'Backspace', 'x'])
+move('source-lines', '\n  <p>abc</p>\n  <p>def</p>\n', [
+    ['select', [3, 0], 0], 'ArrowLeft', 'ArrowRight', 'Backspace', 'Control+a', 'Backspace'])
+
+BLANK_END = '<p>abc</p><h2><br></h2>'
+for key in ['Delete', 'x']:
+    move(f'mixed-to-blank-all-{key}', BLANK_END, [['select', [0, 0], 0, [1], 0], key, 'y'])
+for tag in ['div', 'p', 'div class="x"', 'h1']:
+    move(f'single-{tag[:3]}{len(tag)}-Backspace', f'<{tag}>a</{tag.split()[0]}>', [
+        ['select', [0, 0], 1], 'Backspace', 'x', 'Control+a', 'Backspace', 'y'])
+move('bare-first-emptied', 'a<div>def</div>', [['select', [0], 1], 'Backspace', 'x'])
+move('bare-first-selected', 'ab<div>def</div>', [['select', [0], 0, [0], 2], 'Delete', 'x'])
+move('bare-between', 'ab<div>cd</div>ef', [['select', [1, 0], 0], 'Backspace', 'x'])
+for name, markup in [('block', '<div>abc</div><div>de<br>fg</div>'), ('bare', 'abc<div>de<br>fg</div>')]:
+    path = [0, 0] if name == 'block' else [0]
+    move(f'break-after-{name}', markup, [['select', [1, 0], 0], 'Backspace', 'x'])
+    move(f'break-range-{name}', markup, [['select', path, 1, [1, 2], 1], 'x'])
+move('break-before', '<div>abc<br></div><div>def</div>', [['select', [1, 0], 0], 'Backspace', 'x'])
+move('rule-bare', 'abc<hr>def', [['select', [2], 0], 'Backspace', 'x'])
+move('rule-blocks', '<p>abc</p><hr><p>def</p>', [['select', [2, 0], 0], 'Backspace', 'x'])
+
+# Content that is not text and not editable, with a caret stop on each side.
+for name, thing in [('island', '<span contenteditable="false">X</span>'),
+                    ('image', '<img width="10" height="10">')]:
+    move(f'atom-{name}-keys', f'ab{thing}cd', [
+        ['select', [0], 1], 'ArrowRight', 'ArrowRight', 'ArrowRight', 'ArrowLeft', 'ArrowLeft'])
+    move(f'atom-{name}-Backspace', f'ab{thing}cd', [['select', [2], 0], 'Backspace', 'x', 'Control+z'])
+    move(f'atom-{name}-Delete', f'ab{thing}cd', [['select', [0], 2], 'Delete', 'x'])
+    move(f'atom-{name}-range', f'ab{thing}cd', [['select', [0], 1, [2], 1], 'x'])
+    move(f'atom-{name}-all', f'ab{thing}', ['Control+a', 'Backspace', 'x'], **AROUND)
+move('range-bare-cut', 'abc<div>def</div>', [['select', [0], 1, [1, 0], 2], 'Control+x', 'Control+v'])
+move('range-bare-paste', 'abc<div>def</div>', [
+    ['select', [0], 0, [1, 0], 2], ['clipboard', 'xy'], 'Control+v'])
+move('range-bare-enter', 'abc<div>def</div>', [['select', [0], 1, [1, 0], 2], 'Enter'])
+
+# Ctrl+A in the host, with text around it.
+for name, markup in [('text', 'Hello'), ('lines', LINES), ('blocks', '<div>abc</div><p>def</p>'),
+                     ('empty', ''), ('blank', '<div><br></div>'), ('blank-end', 'ab<div><br></div>'),
+                     ('inline', '<b>abc</b><i>def</i>'), ('list', '<ul><li>ab</li><li>cd</li></ul>')]:
+    move(f'all-{name}-type', markup, ['Control+a', 'x', 'y'], events=['selectstart'], **AROUND)
+    # Typing after `<b>` was deleted whole continues in bold: not covered here.
+    move(f'all-{name}-Backspace', markup,
+         ['Control+a', 'Backspace', *([] if name == 'inline' else ['x'])], **AROUND)
+move('all-plaintext', 'ab\ncd', ['Control+a', 'x', 'Control+z'], mode='plaintext-only', **AROUND)
+move('all-move', 'Hello', ['Control+a', 'ArrowLeft', 'Control+a', 'ArrowRight', 'Control+a',
+                           'Shift+ArrowLeft', 'Control+a', 'Control+x'], **AROUND)
+
+# A selection that leaves the host, by the pointer or by a script.
+for end in ['before', 'after']:
+    move(f'drag-{end}', '<div>hello</div><div>hello</div>', [
+        ['select', [0, 0], 0], ['drag', 'end' if end == 'before' else 'start', end], 'x'], **AROUND)
+    move(f'drag-over-{end}', '<div>hello</div><div>hello</div>', [
+        ['select', [0, 0], 0], ['drag', 'end' if end == 'before' else 'start', 'other', end],
+        'x'], **AROUND)
+    move(f'script-into-{end}', 'hello', [
+        ['select', [0], 2], ['outside', end, 2, True], 'x', 'Backspace', 'ArrowRight'], **AROUND)
+    move(f'script-{end}', 'hello', [['select', [0], 2], ['outside', end, 2], 'x'], **AROUND)
+
+for end in ['margin', 'below']:
+    for name, around in [('alone', {}), ('around', AROUND)]:
+        move(f'drag-{end}-{name}', '<div>hello</div><div>hello</div>', [
+            ['select', [0, 0], 0], ['drag', 'start', 'other', end], 'x'], **around)
+
+ISLAND = 'ab<span contenteditable="false">XXXXXX</span>cd'
+for part in ['island-left', 'island-right']:
+    move(f'drag-{part}', ISLAND, [['select', [0], 0], ['drag', 'start', part], 'x'])
+    move(f'drag-{part}-back', ISLAND, [['select', [0], 0], ['drag', 'end', part], 'x'])
+    move(f'click-{part}', ISLAND, [['select', [0], 0], ['drag', part, part], 'x'])
+
+SETUP = r"""(mode, markup, recordCopy, options = {}) => {
   const host = document.createElement('div');
   host.contentEditable = mode;
   host.innerHTML = markup;
-  document.body.replaceChildren(host);
+  if (options.dir) host.dir = options.dir;
+  if (options.style) host.style.cssText = options.style;
+  document.body.innerHTML = options.before ?? '';
+  document.body.append(host);
+  host.insertAdjacentHTML('afterend', options.after ?? '');
+  const outside = {before: host.previousElementSibling, after: host.nextElementSibling};
   const events = [];
   const path = node => node === host ? [] : node?.parentNode && host.contains(node)
     ? [...path(node.parentNode), Array.from(node.parentNode.childNodes).indexOf(node)] : null;
@@ -173,9 +415,38 @@ SETUP = r"""(mode, markup, recordCopy) => {
     getSelection().setBaseAndExtent(node(a), i, node(f), j);
   };
   const tree = node => node.nodeType === Node.TEXT_NODE ? node.data
-    : [node.localName, Array.from(node.childNodes, tree)];
+    : [node.localName, Array.from(node.childNodes, tree), ...(node.attributes.length
+      ? [Object.fromEntries(Array.from(node.attributes, a => [a.name, a.value]))] : [])];
+  // The replay compares elements and text, not the attributes of a case.
+  const html = () => options.names ? host.innerHTML.replace(/<(\w+)[^>]*>/g, '<$1>') : host.innerHTML;
   window.hostTree = () => Array.from(host.childNodes, tree);
-  window.snapshot = () => ({html: host.innerHTML, text: host.textContent,
+  window.outsideTree = () => Object.fromEntries(Object.entries(outside)
+    .filter(([, element]) => element).map(([name, element]) => [name, tree(element)]));
+  // `into` starts the selection outside and ends it at its old anchor.
+  window.selectOutside = (end, i, into) => {
+    const s = getSelection(), node = outside[end].firstChild;
+    if (into) s.setBaseAndExtent(node, i, s.anchorNode, s.anchorOffset); else s.extend(node, i);
+  };
+  window.dragPoints = names => names.map(name => {
+    const own = host.getBoundingClientRect();
+    if (name === 'start') return [own.left + 1, own.top + 5];
+    if (name === 'end') return [own.right - 2, own.bottom - 5];
+    // The middle line of the other end of the host.
+    if (name === 'other') return names[0] === 'start' ? [own.right - 2, own.bottom - 5]
+      : [own.left + 1, own.top + 5];
+    // Beside the last line and well below it, where there is no element.
+    if (name === 'margin') return [own.left - 4, own.bottom - 5];
+    if (name === 'below') return [own.right - 2, own.bottom + 150];
+    // The left or right part of the noneditable element in the host.
+    if (name.startsWith('island')) {
+      const island = host.querySelector('[contenteditable=false]').getBoundingClientRect();
+      const part = name === 'island-left' ? 0.2 : 0.8;
+      return [island.left + island.width * part, island.top + island.height / 2];
+    }
+    const to = outside[name].getBoundingClientRect();
+    return [name === 'before' ? to.left + 1 : to.right - 2, to.top + to.height / 2];
+  });
+  window.snapshot = () => ({...(options.scroll ? {scroll: scrollY} : {}), html: html(), text: host.textContent,
     rendered: host.innerText, selection: selection(), events: events.splice(0)});
   window.setHostText = (path, text) => {
     path.reduce((parent, child) => parent.childNodes[child], host).data = text;
@@ -190,27 +461,30 @@ SETUP = r"""(mode, markup, recordCopy) => {
     window.restoreHost = () => { box.remove(); host.focus(); s.setBaseAndExtent(...ends); };
   };
   for (const type of ['beforeinput', 'input', 'paste', 'cut', 'compositionstart',
-                      'compositionupdate', 'compositionend', ...(recordCopy ? ['copy'] : [])]) {
+                      'compositionupdate', 'compositionend', ...(recordCopy ? ['copy'] : []),
+                      ...(options.events ?? [])]) {
     host.addEventListener(type, e => {
       if (type === 'beforeinput' && window.preventInput === e.inputType) e.preventDefault();
       events.push({type, inputType: e.inputType ?? null, data: e.data ?? null,
         clipboard: (e.clipboardData ?? e.dataTransfer)?.getData('text/plain') ?? null,
         composing: e.isComposing ?? false, cancelable: e.cancelable,
-        prevented: e.defaultPrevented, html: host.innerHTML, selection: selection()});
+        prevented: e.defaultPrevented, html: html(), selection: selection()});
     });
   }
   host.focus();
 }"""
 
 
-def capture(browser):
+def capture(browser, cases):
     result = {}
-    for name, (mode, markup, steps) in CASES.items():
+    for name, (mode, markup, steps, *rest) in cases.items():
+        options = rest[0] if rest else {}
         browser.open([], [], False)
         try:
-            browser.evaluate(f'({SETUP})(...{json.dumps([mode, markup, name.startswith('clipboard-rich')])})')
+            browser.evaluate(f'({SETUP})(...{json.dumps([mode, markup, name.startswith('clipboard-rich'), options])})')
             initial = browser.evaluate('snapshot()')
             tree = browser.evaluate('hostTree()')
+            outside = browser.evaluate('outsideTree()')
             taken = []
             for action in steps:
                 kind, *args = action
@@ -220,6 +494,15 @@ def capture(browser):
                     browser.evaluate(f'void (window.preventInput = {json.dumps(args[0])})')
                 elif kind == 'key':
                     browser.press(args[0])
+                elif kind == 'outside':
+                    browser.evaluate(f'selectOutside(...{json.dumps(args)})')
+                elif kind == 'drag':
+                    first, *rest_points = browser.evaluate(f'dragPoints({json.dumps(args)})')
+                    browser.held = False
+                    for phase, point in [('move', first), ('down', first),
+                                         *(('move', point) for point in rest_points),
+                                         ('up', rest_points[-1])]:
+                        browser.step(['mouse', phase, *point])
                 elif kind == 'set-text':
                     browser.evaluate(f'setHostText(...{json.dumps(args)})')
                 elif kind == 'clipboard':
@@ -238,8 +521,12 @@ def capture(browser):
                     })
                 elif kind == 'commit':
                     browser.call('Input.insertText', {'text': args[0]})
+                if options.get('scroll'):
+                    time.sleep(0.6)
                 taken.append({'action': action, **browser.evaluate('snapshot()')})
             result[name] = {'mode': mode, 'markup': markup, 'children': tree, 'initial': initial, 'steps': taken}
+            if rest:
+                result[name] |= {'options': options, 'outside': outside}
         finally:
             browser.shut()
     return result
@@ -314,6 +601,7 @@ def main():
     parser.add_argument('--chrome', type=Path, required=True)
     parser.add_argument('--output', type=Path, default=OUTPUT)
     parser.add_argument('--caret-output', type=Path)
+    parser.add_argument('--moves-output', type=Path)
     args = parser.parse_args()
     digest = hashlib.sha256(args.chrome.read_bytes()).hexdigest()
     browser = Browser(str(args.chrome), 1)
@@ -327,7 +615,8 @@ def main():
             encoded = base64.b64encode(font).decode('ascii')
             first, second = capture_carets(browser, encoded), capture_carets(browser, encoded)
         else:
-            first, second = capture(browser), capture(browser)
+            cases = MOVES if args.moves_output else CASES
+            first, second = capture(browser, cases), capture(browser, cases)
     finally:
         browser.close()
     if first != second:
@@ -338,6 +627,12 @@ def main():
                    'style': CARET_STYLE, 'host_style': CARET_HOST_STYLE,
                    'width': CARET_WIDTH, 'height': CARET_HEIGHT, 'cases': first}
         args.caret_output.write_text(json.dumps(fixture, separators=(',', ':')) + '\n', encoding='utf-8')
+        return
+    if args.moves_output:
+        lines = ',\n'.join(f'{json.dumps(name)}: {json.dumps(case, ensure_ascii=False, separators=(",", ":"))}'
+                           for name, case in first.items())
+        header = json.dumps({'chromium': VERSION, 'chrome_sha256': digest})[:-1]
+        args.moves_output.write_text(f'{header}, "cases": {{\n{lines}\n}}}}\n', encoding='utf-8')
         return
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps({'chromium': VERSION, 'chrome_sha256': digest, 'cases': first},

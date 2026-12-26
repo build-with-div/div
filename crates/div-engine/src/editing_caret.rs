@@ -66,11 +66,24 @@ impl Engine {
         let is_text = self.document.node(id).tag == ElementTag::Text;
         if let Some(page) = PageText::build(self) {
             if let Some(gap) = self.page_gap(&page, point) {
-                for (item, trailing) in [
-                    (page.items.get(gap), false),
-                    (gap.checked_sub(1).and_then(|i| page.items.get(i)), true),
+                // At the end of a line that wraps, beside its last character.
+                let above = (self.page_selection.upstream == Some(point))
+                    .then(|| {
+                        (0..gap)
+                            .rev()
+                            .find(|index| page.items[*index].run != usize::MAX)
+                    })
+                    .flatten();
+                for (index, trailing) in [
+                    (above, true),
+                    (Some(gap), false),
+                    (gap.checked_sub(1), true),
                 ] {
-                    let Some(item) = item else { continue };
+                    let Some((index, item)) =
+                        index.and_then(|index| Some((index, page.items.get(index)?)))
+                    else {
+                        continue;
+                    };
                     if item.node.is_none() || !shown(item.node) {
                         continue;
                     }
@@ -130,7 +143,7 @@ impl Engine {
                     let Some(piece) = &run.piece else { continue };
                     let glyph = if trailing {
                         page.items
-                            .get(gap)
+                            .get(index + 1)
                             .filter(|next| next.run == item.run)
                             .map_or(piece.characters, |next| next.glyph)
                     } else {
@@ -237,6 +250,16 @@ impl Engine {
             .filter(|selection| self.point_is_in_editing_host(host, selection.focus))
             .and_then(|selection| self.page_caret_geometry(host, selection.focus))
             .map(|value| self.css_rect(value.viewport)))
+    }
+
+    /// The caret at a point of a host, in the viewport's device pixels.
+    pub(super) fn host_caret_bounds(
+        &self,
+        host: NodeHandle,
+        point: PagePoint,
+    ) -> Option<SceneRect> {
+        let geometry = self.page_caret_geometry(host, point)?;
+        Some(geometry.viewport)
     }
 
     pub(super) fn editing_caret_line(&self, point: PagePoint) -> Option<(NodeId, SceneRect)> {

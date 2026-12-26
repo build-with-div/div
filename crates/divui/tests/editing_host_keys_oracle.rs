@@ -6,12 +6,16 @@
 mod recorded_fonts;
 
 use div::prelude::*;
-use div::{Key, KeyEventType, Modifiers, StylePreset};
+use div::{Key, KeyEventType, Modifiers, MouseButton, PointerInput, PointerInputKind, StylePreset};
 use serde_json::{json, Value};
 use std::{cell::RefCell, rc::Rc};
 
 const ORACLE: &str =
     include_str!("../../../tests/fidelity/fixtures/editing-host-keys-v1/chromium-linux.json");
+
+/// Caret keys, joins of lines, Ctrl+A and selections that leave the host.
+const MOVES: &str =
+    include_str!("../../../tests/fidelity/fixtures/editing-host-keys-v1/moves-linux.json");
 
 fn append(document: &Document, parent: &Element, spec: &Value) {
     if let Some(text) = spec.as_str() {
@@ -19,6 +23,11 @@ fn append(document: &Document, parent: &Element, spec: &Value) {
     } else {
         let name = spec[0].as_str().unwrap();
         let element = Element::create(document, name).unwrap();
+        for (name, value) in spec[2].as_object().into_iter().flatten() {
+            element
+                .set_attribute(name, value.as_str().unwrap())
+                .unwrap();
+        }
         parent.append_child(&element).unwrap();
         for child in spec[1].as_array().unwrap() {
             append(document, &element, child);
@@ -43,7 +52,7 @@ fn markup(node: &Node, out: &mut String) {
         for child in node.child_nodes().unwrap() {
             markup(&child, out);
         }
-        if name != "br" {
+        if !matches!(name.as_str(), "br" | "img" | "hr") {
             out.push_str(&format!("</{name}>"));
         }
     }
@@ -115,6 +124,14 @@ fn press(document: &Document, chord: &str) {
         "Backspace" => Key::Backspace,
         "Delete" => Key::Delete,
         "Enter" => Key::Enter,
+        "ArrowLeft" => Key::ArrowLeft,
+        "ArrowRight" => Key::ArrowRight,
+        "ArrowUp" => Key::ArrowUp,
+        "ArrowDown" => Key::ArrowDown,
+        "Home" => Key::Home,
+        "End" => Key::End,
+        "PageUp" => Key::PageUp,
+        "PageDown" => Key::PageDown,
         " " => Key::Space,
         key => Key::Char(key.chars().next().unwrap()),
     };
@@ -130,10 +147,92 @@ fn press(document: &Document, chord: &str) {
     }
 }
 
+/// Drag with the primary button through points named as in the capture script.
+fn drag(document: &Document, host: &Element, outside: &[Option<Element>; 2], names: &[Value]) {
+    let points: Vec<(f32, f32)> = names
+        .iter()
+        .map(|name| {
+            let own = host.bounding_rect().unwrap().unwrap();
+            let (left, right) = (own.x + 1.0, own.x + own.width - 2.0);
+            let (top, bottom) = (own.y + 5.0, own.y + own.height - 5.0);
+            match name.as_str().unwrap() {
+                "start" => (left, top),
+                "end" => (right, bottom),
+                "other" if names[0] == "start" => (right, bottom),
+                "other" => (left, top),
+                "margin" => (own.x - 4.0, bottom),
+                "below" => (right, own.y + own.height + 150.0),
+                "island-left" | "island-right" => {
+                    let island = host.child_nodes().unwrap().remove(1);
+                    let own = island.as_element().unwrap().bounding_rect().unwrap();
+                    let own = own.unwrap();
+                    let part = if name == "island-left" { 0.2 } else { 0.8 };
+                    (own.x + own.width * part, own.y + own.height / 2.0)
+                }
+                name => {
+                    let element = outside[usize::from(name == "after")].as_ref();
+                    let to = element.unwrap().bounding_rect().unwrap().unwrap();
+                    let x = if name == "before" {
+                        to.x + 1.0
+                    } else {
+                        to.x + to.width - 2.0
+                    };
+                    (x, to.y + to.height / 2.0)
+                }
+            }
+        })
+        .collect();
+    let send = |kind, (x, y): (f32, f32)| {
+        let mut input = PointerInput::mouse(kind, x, y);
+        if kind != PointerInputKind::Move {
+            input = input.with_button(MouseButton::Main).with_click_count(1);
+        }
+        document.dispatch_pointer_input(input).unwrap();
+    };
+    send(PointerInputKind::Move, points[0]);
+    send(PointerInputKind::Down, points[0]);
+    for &point in &points[1..] {
+        send(PointerInputKind::Move, point);
+    }
+    send(PointerInputKind::Up, points[points.len() - 1]);
+}
+
 #[test]
 fn editing_host_keys_match_chromium() {
-    let fixture: Value = serde_json::from_str(ORACLE).unwrap();
+    replay(ORACLE);
+}
+
+#[test]
+fn caret_keys_joined_lines_and_select_all_match_chromium() {
+    replay(MOVES);
+}
+
+fn replay(oracle: &str) {
+    let fixture: Value = serde_json::from_str(oracle).unwrap();
+    let mut failures = Vec::new();
     for (name, case) in fixture["cases"].as_object().unwrap() {
+        if let Err(failure) = replay_case(name, case) {
+            failures.push(failure);
+        }
+    }
+    let count = failures.len();
+    assert!(
+        failures.is_empty(),
+        "{count} cases:\n{}",
+        failures.join("\n")
+    );
+}
+
+/// Replay one case up to its first difference from Chromium.
+fn replay_case(name: &str, case: &Value) -> Result<(), String> {
+    let same = |what: &str, got: Value, expected: &Value| {
+        if got == *expected {
+            Ok(())
+        } else {
+            Err(format!("{what}\n  got      {got}\n  expected {expected}"))
+        }
+    };
+    {
         let document = Document::new(800, 600).unwrap();
         document.set_style_preset(StylePreset::BROWSER).unwrap();
         let host = Element::create(&document, "div").unwrap();
@@ -142,7 +241,21 @@ fn editing_host_keys_match_chromium() {
         for child in case["children"].as_array().unwrap() {
             append(&document, &host, child);
         }
-        document.body().append_child(&host).unwrap();
+        let options = &case["options"];
+        for name in ["dir", "style"] {
+            if let Some(value) = options[name].as_str() {
+                host.set_attribute(name, value).unwrap();
+            }
+        }
+        let body = document.body();
+        let outside = |end: &str| {
+            let spec = case["outside"].get(end)?;
+            append(&document, &body, spec);
+            body.child_nodes().unwrap().last()?.as_element().cloned()
+        };
+        let before = outside("before");
+        body.append_child(&host).unwrap();
+        let outside = [before, outside("after")];
         host.focus().unwrap();
         document.begin_frame(0.0).unwrap();
         let initial = &case["initial"]["selection"];
@@ -154,6 +267,9 @@ fn editing_host_keys_match_chromium() {
             .unwrap();
         let events = Rc::new(RefCell::new(Vec::new()));
         let prevent: Rc<RefCell<Option<String>>> = Rc::default();
+        let top = host.bounding_rect().unwrap().unwrap().y;
+        let mut frame = 0.0;
+        let more_events = options["events"].as_array().into_iter().flatten();
         for event_type in [
             "beforeinput",
             "input",
@@ -163,14 +279,18 @@ fn editing_host_keys_match_chromium() {
             "compositionstart",
             "compositionupdate",
             "compositionend",
-        ] {
+        ]
+        .into_iter()
+        .chain(more_events.map(|name| name.as_str().unwrap()))
+        {
             let (host, document, events, prevent) = (
                 host.clone(),
                 document.clone(),
                 events.clone(),
                 prevent.clone(),
             );
-            host.clone().on(event_type, move |event| {
+            let event_type = event_type.to_owned();
+            host.clone().on(&event_type.clone(), move |event| {
                 let input = event.input_info();
                 if event_type == "beforeinput" && input.is_some_and(|i| prevent.borrow().as_deref() == Some(i.input_type().as_str())) {
                     event.prevent_default();
@@ -185,7 +305,7 @@ fn editing_host_keys_match_chromium() {
         }
         assert_eq!(
             html(&host),
-            case["markup"].as_str().unwrap(),
+            case["initial"]["html"].as_str().unwrap(),
             "{name} setup"
         );
         for (index, step) in case["steps"].as_array().unwrap().iter().enumerate() {
@@ -209,6 +329,22 @@ fn editing_host_keys_match_chromium() {
                         .set_base_and_extent(a, i, f, j)
                         .unwrap();
                 }
+                "outside" => {
+                    let end = usize::from(action[1] == "after");
+                    let text: Node = outside[end].as_ref().unwrap().clone().into();
+                    let text = text.child_nodes().unwrap().remove(0);
+                    let offset = action[2].as_u64().unwrap() as usize;
+                    let selection = document.selection();
+                    if action[3] == true {
+                        let old = selection.anchor().unwrap().unwrap();
+                        selection
+                            .set_base_and_extent(text, offset, old.node, old.offset)
+                            .unwrap();
+                    } else {
+                        selection.extend(text, offset).unwrap();
+                    }
+                }
+                "drag" => drag(&document, &host, &outside, &action.as_array().unwrap()[1..]),
                 "prevent" => *prevent.borrow_mut() = action[1].as_str().map(str::to_owned),
                 "set-text" => {
                     let (node, _) = decode(&host, &action[1], &json!(0));
@@ -236,24 +372,120 @@ fn editing_host_keys_match_chromium() {
                 _ => panic!("unexpected operation {action:?}"),
             }
             let label = format!("{name}, step {index}: {action}");
-            assert_eq!(
-                html(&host),
-                step["html"].as_str().unwrap(),
-                "markup: {label}"
-            );
-            assert_eq!(
-                host.text_content().unwrap(),
-                step["text"].as_str().unwrap(),
-                "text: {label}"
-            );
-            assert_eq!(
-                selection(&document, &host),
-                step["selection"],
-                "selection: {label}"
-            );
             let got = json!(std::mem::take(&mut *events.borrow_mut()));
-            assert_eq!(got, step["events"], "events: {label}");
+            same(
+                &format!("markup: {label}"),
+                json!(html(&host)),
+                &step["html"],
+            )?;
+            same(
+                &format!("text: {label}"),
+                json!(host.text_content().unwrap()),
+                &step["text"],
+            )?;
+            same(
+                &format!("selection: {label}"),
+                selection(&document, &host),
+                &step["selection"],
+            )?;
+            same(&format!("events: {label}"), got, &step["events"])?;
+            // How far a page scrolls depends on the size of the window.
+            if let Some(scroll) = step["scroll"].as_f64() {
+                for _ in 0..60 {
+                    frame += 1.0 / 60.0;
+                    document.begin_frame(frame).unwrap();
+                }
+                let scrolled = host.bounding_rect().unwrap().unwrap().y != top;
+                same(
+                    &format!("scrolled: {label}"),
+                    json!(scrolled),
+                    &json!(scroll != 0.0),
+                )?;
+            }
         }
+    }
+    Ok(())
+}
+
+/// A host with one text node, focused and with no selection set.
+fn focused_host(text: &str) -> (Document, Element) {
+    let document = Document::new(800, 600).unwrap();
+    document.set_style_preset(StylePreset::BROWSER).unwrap();
+    let host = Element::create(&document, "div").unwrap();
+    host.set_attribute("contenteditable", "true").unwrap();
+    host.append_text_node(text).unwrap();
+    document.body().append_child(&host).unwrap();
+    host.focus().unwrap();
+    document.begin_frame(0.0).unwrap();
+    (document, host)
+}
+
+/// Focus alone puts the caret at the start (every `initial` in the
+/// recordings), and the first key moves on from there.
+#[test]
+fn a_caret_key_works_before_anything_was_selected() {
+    let (document, host) = focused_host("hello");
+    press(&document, "ArrowRight");
+    assert_eq!(
+        selection(&document, &host),
+        json!([[[0], 1], [[0], 1]]),
+        "ArrowRight after focus()"
+    );
+}
+
+/// The end of a line that wraps and the start of the next one are one place in
+/// the text (`caret-wrap`). End shows the caret on the line it was on.
+#[test]
+fn the_caret_at_the_end_of_a_wrapped_line_is_painted_on_that_line() {
+    let (document, host) = focused_host("aaa bbb");
+    let ahem = include_bytes!("../../div-text/fonts/Ahem.ttf").as_slice();
+    document
+        .register_font_face(
+            std::sync::Arc::<[u8]>::from(ahem),
+            div::FontFaceDescriptor::new("Ahem"),
+        )
+        .unwrap();
+    document.body().set_attribute("style", "margin:0").unwrap();
+    host.set_attribute(
+        "style",
+        "outline:none;width:80px;font:20px/32px Ahem;color:black;caret-color:red",
+    )
+    .unwrap();
+    let caret = |key: &str| {
+        press(&document, key);
+        let bitmap = document.render_to_bitmap().unwrap();
+        let red = bitmap
+            .pixels()
+            .chunks_exact(4)
+            .position(|pixel| pixel == [255, 0, 0, 255]);
+        let at = red.expect("a caret") as u32;
+        (at % 800, at / 800 / 32)
+    };
+    assert_eq!(caret("Home"), (0, 0), "at the start");
+    assert_eq!(caret("End"), (60, 0), "at the end of the first line");
+    assert_eq!(caret("ArrowRight"), (20, 1), "in the second line");
+    assert_eq!(caret("Home"), (0, 1), "at the start of the second line");
+    // The line no longer wraps, and the caret is between the words.
+    caret("Home");
+    caret("ArrowUp");
+    assert_eq!(caret("End"), (60, 0), "at the end of the first line again");
+    host.set_style("width", "300px").unwrap();
+    assert_eq!(caret("ArrowRight"), (100, 0), "after the first b");
+    assert_eq!(caret("End"), (140, 0), "at the end of the only line");
+}
+
+/// `selectstart` can be canceled (Selection API, "user interactions"): then
+/// the selection does not begin.
+#[test]
+fn a_refused_selectstart_keeps_the_caret_and_the_selection() {
+    let (document, host) = focused_host("hello");
+    press(&document, "End");
+    let caret = selection(&document, &host);
+    host.on("selectstart", |event| event.prevent_default())
+        .unwrap();
+    for key in ["Shift+ArrowLeft", "Shift+Home", "Control+a"] {
+        press(&document, key);
+        assert_eq!(selection(&document, &host), caret, "{key}");
     }
 }
 
