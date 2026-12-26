@@ -1633,6 +1633,7 @@
       "consumers": [
         "crates/div-layout/src/grid/template.rs",
         "crates/div-layout/src/resolved_table_borders.rs",
+        "crates/div-paint/src/image_memory.rs",
         "crates/div-paint/src/image_resource.rs",
         "crates/div-paint/src/painter.rs",
         "crates/div-paint/src/svg/bounds.rs",
@@ -2509,6 +2510,7 @@
         "crates/div-paint/src/effects.rs",
         "crates/div-paint/src/focus_ring.rs",
         "crates/div-paint/src/image_decoding.rs",
+        "crates/div-paint/src/image_memory.rs",
         "crates/div-paint/src/image_probe.rs",
         "crates/div-paint/src/image_resource.rs",
         "crates/div-paint/src/offscreen.rs",
@@ -5596,6 +5598,7 @@
         "crates/div-paint/src/emphasis_painter.rs",
         "crates/div-paint/src/focus_ring.rs",
         "crates/div-paint/src/image_decoding.rs",
+        "crates/div-paint/src/image_memory.rs",
         "crates/div-paint/src/image_probe.rs",
         "crates/div-paint/src/image_resource.rs",
         "crates/div-paint/src/list_marker.rs",
