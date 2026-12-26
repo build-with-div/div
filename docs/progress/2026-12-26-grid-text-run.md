@@ -16,17 +16,21 @@
 - **Tests:** `crates/div-layout/tests/grid_text_run_tests.rs` (positions and sizes that follow from the standard with a
   font of square glyphs) and `crates/divui/tests/grid_text_run.rs` (a view paints a label and a value as it paints one
   text node with the same content, also after the value changed, and every text of the item has its rectangles).
-- **Verified on Windows:** without the repair 13 of the 14 layout tests and the 3 view tests that compare pictures fail; with it all pass. Also
-  passed: `grid_layout_oracle` (6), `grid_tracks_oracle` (8), `box_layout_oracle` (2), `oof_layout_oracle` (1),
-  `button_layout_oracle` (1), four other grid test files of `div-layout` (11), `sp13r_multicol_tests` (116),
-  `sp18_generated_text_tests` (4), two grid test files of `div-engine` (3) and `div-layout --lib grid` (17). Whole suites
-  and a pixel comparison were not run.
+- **Verified on Windows:** without the repair 13 of the 14 layout tests and the 3 view tests that compare pictures fail;
+  with it all pass. Also passed: `grid_layout_oracle` (6), `grid_tracks_oracle` (8), `box_layout_oracle` (2),
+  `oof_layout_oracle` (1), `button_layout_oracle` (1), four other grid test files of `div-layout` (11),
+  `sp13r_multicol_tests` (116), `sp18_generated_text_tests` (4), two grid test files of `div-engine` (3), `div-layout
+  --lib grid` (17), `editor_oracle` (2), `text_selection_oracle` (6) and `touch_and_caret_oracle` (11). Whole suites and a
+  pixel comparison were not run.
 - **Evidence:** the standard. A search of the recorded fixtures found none with text around a `<br>`, `<wbr>` or `<span>`
   directly in a grid container.
 - **Left:**
   - A positioned element between two texts ends the item. That is not recorded in Chrome, and no test holds it.
   - A text item that isn't stretched is never wider than its area, so a word longer than its column starts at the
     column's edge instead of overflowing on both sides when it is centred. This was so for a single text node before.
+  - The item takes its inherited style from its first text, not from the container. They differ only if that text is in an
+    element with `display: contents` that has a style of its own.
+  - `compute_text_run_intrinsic_sizes` and the flex container's measure of a run are to become one function.
   - Flex containers (`crates/div-layout/src/flex/algorithm.rs`) lose text: in `a<span style="display:none"></span>b` the
     `b`, and in `<br>b` everything.
 - **Needs census:** yes, pages with several text nodes or a `<br>` directly in a grid container change.
