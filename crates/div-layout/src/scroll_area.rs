@@ -26,6 +26,10 @@ pub struct ScrollArea {
     pub overflow_y: Overflow,
     pub negative_x: bool,
     pub negative_y: bool,
+    /// The scrollbar gutters of a table, which `client_rect` leaves out but its
+    /// scroll range does not: a table scrolls less far than its client size
+    /// says (`tests/fidelity/fixtures/c-example-geometry-v1`). Zero otherwise.
+    pub table_gutters: PhysicalSize,
     /// The pinned Chromium element scrollport rounds logical offsets. The
     /// root-frame viewport retains precision for its subviewports.
     pub integer_offsets: bool,
@@ -139,7 +143,7 @@ impl ScrollArea {
                 self.content_rect.x(),
                 self.content_rect.width(),
                 self.client_rect.x(),
-                self.client_rect.width(),
+                self.client_rect.width() + self.table_gutters.width,
                 self.contents_snap_origin.left,
                 self.overflow_x,
             ),
@@ -147,7 +151,7 @@ impl ScrollArea {
                 self.content_rect.y(),
                 self.content_rect.height(),
                 self.client_rect.y(),
-                self.client_rect.height(),
+                self.client_rect.height() + self.table_gutters.height,
                 self.contents_snap_origin.top,
                 self.overflow_y,
             ),
@@ -628,6 +632,7 @@ fn populate_with(
             overflow_y: viewport.overflow_y,
             negative_x: viewport.negative_x,
             negative_y: viewport.negative_y,
+            table_gutters: PhysicalSize::zero(),
             integer_offsets: false,
         });
         return;
@@ -739,6 +744,11 @@ fn populate_with(
         overflow_y,
         negative_x,
         negative_y,
+        table_gutters: if style.display.is_table_wrapper() {
+            PhysicalSize::new(gutters.inline_sum(), gutters.block_sum())
+        } else {
+            PhysicalSize::zero()
+        },
         integer_offsets: true,
     });
 }
@@ -983,6 +993,7 @@ mod tests {
                 overflow_y: Overflow::Auto,
                 negative_x: false,
                 negative_y: false,
+                table_gutters: PhysicalSize::zero(),
                 integer_offsets: true,
             };
             assert_eq!(area.limits(), (expected_ltr, (0.0, 79.0)));
@@ -1008,6 +1019,7 @@ mod tests {
             overflow_y: Overflow::Auto,
             negative_x: false,
             negative_y: false,
+            table_gutters: PhysicalSize::zero(),
             integer_offsets: true,
         };
         // Actual ClientLeft=.5 snaps180.75 to180; the caption/box position23

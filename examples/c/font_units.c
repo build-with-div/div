@@ -78,7 +78,7 @@ static void native_font_units(double scale) {
   const float coefficients[] = {2.0f, 2.5f, 2.0f};
   /* 2.5lh at 16px and at 32px as Chromium 147 gives it
      (tests/fidelity/fixtures/font-relative-units-v1). On Linux the zero of Ahem
-     is a little narrower than its em at 20, 24 and 40 device pixels. */
+     is a little narrower than its em at most sizes above 16 device pixels. */
   float before[] = {80.0f, 80.0f, 120.0f};
   float after[] = {160.0f, 160.0f, 240.0f};
 #if defined(__linux__)
@@ -87,6 +87,10 @@ static void native_font_units(double scale) {
     after[0] = 159.9875030517578f;
   } else if (scale == 1.5) {
     before[0] = 79.98958587646484f;
+  } else if (scale == 2.0) {
+    after[0] = 159.9921875f;
+  } else if (scale == 3.0) {
+    after[0] = 159.9947967529297f;
   }
 #endif
   DivUiRect owned[3];

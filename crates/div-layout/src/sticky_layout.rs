@@ -577,6 +577,7 @@ mod tests {
             negative_x: false,
             negative_y: false,
             contents_snap_origin: div_geometry::PhysicalOffset::zero(),
+            table_gutters: div_geometry::PhysicalSize::zero(),
             integer_offsets: true,
         });
         fragment

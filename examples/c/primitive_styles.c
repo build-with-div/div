@@ -6,6 +6,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "device_pixels.h"
 #include "divui.h"
 
 static DivUiUtf8 utf8(const char* value) {
@@ -110,7 +111,12 @@ static void native_styles(double scale) {
   DivUiRect original;
   assert(divui_element_get_bounds(card, &original) == DIVUI_OK);
   assert(original.x == 40.0f && original.y == 24.0f);
-  assert(original.width == 85.0f && original.height == 45.0f);
+  /* 80px and 40px with borders of 2px and 3px, and of 4px and 1px. */
+  const float width = css_pixels(
+      80.0 * scale + border_device(2.0, scale) + border_device(3.0, scale), scale);
+  const float height = css_pixels(
+      40.0 * scale + border_device(4.0, scale) + border_device(1.0, scale), scale);
+  assert(original.width == width && original.height == height);
   DivUiBitmap before = {sizeof(before), DIVUI_ABI_VERSION, 0, 0, 0, NULL};
   assert(divui_document_render_rgba(document, &before) == DIVUI_OK);
   CallbackState state = {card, 0};
@@ -126,7 +132,7 @@ static void native_styles(double scale) {
   assert(state.calls == 1);
   DivUiRect changed;
   assert(divui_element_get_bounds(card, &changed) == DIVUI_OK && changed.x == 80.0f);
-  assert(changed.y == 24.0f && changed.width == 85.0f && changed.height == 45.0f);
+  assert(changed.y == 24.0f && changed.width == width && changed.height == height);
   DivUiBitmap after = {sizeof(after), DIVUI_ABI_VERSION, 0, 0, 0, NULL};
   assert(divui_document_render_rgba(document, &after) == DIVUI_OK);
   assert(before.width == after.width && before.height == after.height);
@@ -141,7 +147,7 @@ static void native_styles(double scale) {
             pixels[sample + 1], pixels[sample + 2], pixels[sample + 3]);
   assert(pixels[sample] == 0 && pixels[sample + 1] == 0 && pixels[sample + 2] == 255 &&
          pixels[sample + 3] == 255);
-  assert(original.x == 40.0f && original.width == 85.0f);
+  assert(original.x == 40.0f && original.width == width);
   assert(divui_listener_destroy(listener) == DIVUI_OK);
   assert(divui_element_destroy(card) == DIVUI_OK);
   assert(divui_element_destroy(root) == DIVUI_OK);

@@ -2,9 +2,9 @@
 """Capture widths in `ch`, `ex` and `lh` in pinned Chromium 147 at real scale factors.
 
 For Ahem at two font sizes, with a line height in each unit, the widths of
-boxes as `getBoundingClientRect` gives them. A zero of Ahem at 20 and 24
-device pixels is a little narrower than its em, so some widths lie one 64th
-of a device pixel under the whole number. `crates/divui/tests/font_relative_units.rs`
+boxes as `getBoundingClientRect` gives them. On Linux a zero of Ahem is a
+little narrower than its em at most sizes above 16 device pixels, so some
+widths lie one 64th of a device pixel under the whole number. `crates/divui/tests/font_relative_units.rs`
 and `examples/c/font_units.c` expect these widths.
 
 Run it on Linux, where the pinned Chrome has no network (`unshare --user
