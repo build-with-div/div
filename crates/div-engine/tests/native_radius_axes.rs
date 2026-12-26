@@ -15,6 +15,7 @@ fn set(e: &mut Engine, n: NodeHandle, p: StyleProperty, v: impl Into<StyleValue>
 fn fixture(scale: f64) -> (Engine, NodeHandle) {
     let mut e =
         Engine::new(ViewportMetrics::from_logical_size(200.0, 180.0, scale).unwrap()).unwrap();
+    e.set_retained_scene_enabled(true);
     let root = e.root();
     set(&mut e, root, StyleProperty::BackgroundColor, Color::WHITE);
     let n = e.create_native_element(ElementTag::Div).unwrap();

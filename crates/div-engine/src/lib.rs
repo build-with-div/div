@@ -43,6 +43,7 @@ pub use div_paint::data_url::{data_url_bytes, percent_decode, strip_scheme};
 pub use div_paint::RecordingReuseMode;
 pub use image::{image_as_icon, probe_image, DecodeRequest, DecodedPicture, ImageFile};
 pub use image_fallback::MissingImage;
+mod ink_changes;
 mod interaction;
 mod keyboard_scroll;
 mod native_pickers;
@@ -79,6 +80,7 @@ mod select_keys;
 mod selected_paint;
 mod selector_match;
 mod sibling_index;
+mod sibling_rules;
 mod svg_html;
 mod svg_presentation;
 mod table_spans;
@@ -475,6 +477,8 @@ struct HitEntry {
 struct DirtyState {
     layout: bool,
     paint: bool,
+    /// Something is drawn in another color, and that is all of it.
+    ink: bool,
     compositing: bool,
     accessibility: bool,
     hit_test: bool,
@@ -482,7 +486,13 @@ struct DirtyState {
 
 impl DirtyState {
     fn visual(self) -> bool {
-        self.layout || self.paint || self.compositing
+        self.layout || self.ink || self.may_move_ink()
+    }
+
+    /// Whether transforms, clips or scroll ranges may differ in the same
+    /// layout.
+    fn may_move_ink(self) -> bool {
+        self.paint || self.compositing
     }
 }
 
@@ -548,6 +558,7 @@ pub struct Engine {
     latest_scene: Option<SceneSnapshot>,
     scene_registry: compositor_scene::SceneIdentityRegistry,
     layered_paint_capture_enabled: bool,
+    retained_scene_enabled: bool,
     paint_changes: PaintChanges,
     recording_reuse: div_paint::RecordingReuse,
     hit_test: Vec<HitEntry>,
@@ -694,6 +705,7 @@ impl Engine {
             dirty: DirtyState {
                 layout: true,
                 paint: true,
+                ink: true,
                 compositing: true,
                 accessibility: true,
                 hit_test: true,
@@ -704,6 +716,7 @@ impl Engine {
             latest_scene: None,
             scene_registry: compositor_scene::SceneIdentityRegistry::default(),
             layered_paint_capture_enabled: false,
+            retained_scene_enabled: false,
             paint_changes: PaintChanges::default(),
             recording_reuse: div_paint::RecordingReuse::default(),
             hit_test: Vec::new(),
@@ -1204,6 +1217,7 @@ impl Engine {
             });
             index
         };
+        self.rule_set.forget_state(index);
         self.node_slots.insert(node, index);
         let handle = self.handle_for_slot(index);
         self.css_animations.note_created(handle);
@@ -1242,12 +1256,17 @@ impl Engine {
         self.move_selection_for_insertion(child_node);
         self.note_css_subtree(child_node);
         self.relocate_owned_scroll_buttons()?;
-        self.refresh_inherited_styles(child_node)?;
+        let restyles = restyle_parent && !self.rule_set.is_empty();
+        if !restyles {
+            self.refresh_inherited_styles(child_node)?;
+        }
         self.reconcile_radio_subtree(child_node)?;
-        if restyle_parent {
+        if restyles {
             self.restyle_for_selectors(SelectorChange::Children {
                 parent: parent_node,
                 placed: Some(child_node),
+                moved: None,
+                left: None,
             })?;
         }
         self.text_children_changed(parent_node)?;
@@ -1418,6 +1437,7 @@ impl Engine {
             self.forget_css_effects(&moved);
         }
         self.move_selection_for_removal(child_node);
+        let left = self.sibling_gap(child_node);
         self.document.detach(child_node);
         self.remove_radio_subtree(child_node)?;
         if before.is_none() {
@@ -1431,18 +1451,27 @@ impl Engine {
         // Among its siblings a child inherits what it did, and matches what
         // it did unless a selector reads its place.
         let new_parent = former_parent != parent_node;
-        if new_parent {
+        if new_parent && self.rule_set.is_empty() {
             self.refresh_inherited_styles(child_node)?;
         }
         self.reconcile_radio_subtree(child_node)?;
+        let (left_here, left_there) = if new_parent {
+            (None, left)
+        } else {
+            (left, None)
+        };
         self.restyle_for_selectors(SelectorChange::Children {
             parent: parent_node,
             placed: new_parent.then_some(child_node),
+            moved: (!new_parent).then_some(child_node),
+            left: left_here,
         })?;
         if !former_parent.is_none() && former_parent != parent_node {
             self.restyle_for_selectors(SelectorChange::Children {
                 parent: former_parent,
                 placed: None,
+                moved: None,
+                left: left_there,
             })?;
         }
         if !former_parent.is_none() {
@@ -1642,6 +1671,7 @@ impl Engine {
         let former_next = self.document.node(node).next_sibling;
         self.reset_subtree_scroll(node);
         self.move_selection_for_removal(node);
+        let left = self.sibling_gap(node);
         self.document.detach(node);
         self.text_children_changed(former_parent)?;
         self.relocate_owned_scroll_buttons()?;
@@ -1656,6 +1686,8 @@ impl Engine {
         self.restyle_for_selectors(SelectorChange::Children {
             parent: former_parent,
             placed: None,
+            moved: None,
+            left,
         })?;
         self.note_selector_state_change();
         self.mark_dirty(InvalidationClass::Subtree);
@@ -1759,6 +1791,7 @@ impl Engine {
         let former_parent = self.document.node(node).parent;
         let former_next = self.next_sibling_outside(node, &descendants);
         self.move_selection_for_removal(node);
+        let left = self.sibling_gap(node);
         self.document.detach(node);
         let removed_handles: Vec<_> = descendants
             .iter()
@@ -1806,6 +1839,8 @@ impl Engine {
                 self.restyle_for_selectors(SelectorChange::Children {
                     parent: former_parent,
                     placed: None,
+                    moved: None,
+                    left,
                 })?;
             }
             self.text_children_changed(former_parent)?;
@@ -1841,6 +1876,8 @@ impl Engine {
             self.restyle_for_selectors(SelectorChange::Children {
                 parent,
                 placed: Some(node),
+                moved: None,
+                left: None,
             })?;
         }
         self.text_children_changed(parent)?;
@@ -1886,6 +1923,8 @@ impl Engine {
                     self.restyle_for_selectors(SelectorChange::Children {
                         parent: node,
                         placed: None,
+                        moved: None,
+                        left: None,
                     })?;
                 }
                 return result;
@@ -1978,7 +2017,7 @@ impl Engine {
                 return Ok(());
             }
         }
-        self.note_generated_attribute(node);
+        self.note_generated_attribute(node, name);
         let attributes = &mut self.document.node_mut(node).attributes;
         if attributes.get_ns(namespace, name) == Some(&value) {
             if namespace == AttributeNamespace::None {
@@ -2093,7 +2132,7 @@ impl Engine {
     ) -> Result<bool, EngineError> {
         let node = self.resolve(handle)?;
         if namespace == AttributeNamespace::None {
-            self.note_generated_attribute(node);
+            self.note_generated_attribute(node, name);
             self.note_control_default(handle, name, None);
             if name == "value" && self.value_attribute_is_default(handle) {
                 return Ok(true);
@@ -2171,8 +2210,7 @@ impl Engine {
         }) {
             return Ok(());
         }
-        self.dirty.hit_test = true;
-        self.mark_dirty_node(property.metadata().invalidation, node);
+        self.mark_property_dirty(property, node);
         Ok(())
     }
 
@@ -2204,8 +2242,7 @@ impl Engine {
             div_style::value_from_computed(self.document.node(node).computed_style(), property)
                 == *old
         }) {
-            self.dirty.hit_test = true;
-            self.mark_dirty_node(property.metadata().invalidation, node);
+            self.mark_property_dirty(property, node);
         }
         Ok(true)
     }
@@ -2284,8 +2321,7 @@ impl Engine {
                 return Ok(());
             }
         }
-        self.dirty.hit_test = true;
-        self.mark_dirty_node(property.metadata().invalidation, node);
+        self.mark_property_dirty(property, node);
         Ok(())
     }
 
@@ -2540,7 +2576,7 @@ impl Engine {
             .then(|| self.native_font_length_metrics(parent));
         // Font size is computed against the parent, and all other
         // em lengths use the final cascaded size of this element.
-        let mut font_style = style.clone();
+        let mut font_style = None;
         for contribution in declarations {
             let property = &contribution.property();
             let value = contribution.value();
@@ -2557,14 +2593,17 @@ impl Engine {
                     parent_metrics,
                 );
                 contribution
-                    .project_resolved(&mut font_style, &value, viewport)
+                    .project_resolved(
+                        font_style.get_or_insert_with(|| style.clone()),
+                        &value,
+                        viewport,
+                    )
                     .map_err(|_| EngineError::PropertyType {
                         property: *property,
                     })?;
             }
         }
-        let font_size = font_rule.size(font_style.font_size);
-        font_style.update_derived(|fields| fields.font_size = font_size);
+        let font_size = font_rule.size(font_style.as_ref().unwrap_or(&style).font_size);
         style.update_derived(|fields| fields.font_size = font_size);
         // Metric-dependent lengths see every final font/line-height property,
         // even when width or padding was declared before the font family.
@@ -2573,7 +2612,8 @@ impl Engine {
             .iter()
             .any(|contribution| contribution.value().depends_on_font_metrics())
         {
-            let mut metric_style = font_style.clone();
+            let mut metric_style = font_style.unwrap_or_else(|| style.clone());
+            metric_style.update_derived(|fields| fields.font_size = font_size);
             let mut authored_line_height = false;
             for contribution in declarations {
                 let property = &contribution.property();
@@ -3655,12 +3695,12 @@ impl Engine {
         if let Some(phase) = phase {
             self.phase_times.style += phase.elapsed();
         }
-        // Text is painted with the style its fragment has from layout. Its
-        // geometry stays, so the layout generation does too.
-        if !self.dirty.layout && self.dirty.visual() && self.document.text_paint_changed() {
+        // Where layout makes text a style of its own, only layout can renew
+        // it. The geometry stays, so the layout generation does too.
+        if !self.dirty.layout && self.dirty.visual() && self.document.layout_copies_text_paint() {
             self.dirty.layout = true;
         }
-        if !self.dirty.layout && self.dirty.visual() {
+        if !self.dirty.layout && self.dirty.may_move_ink() {
             fn source_policy_changed(document: &NativeDocument, fragment: &Fragment) -> bool {
                 fragment
                     .authored_projection
@@ -3849,20 +3889,28 @@ impl Engine {
             width: width as f32,
             height: height as f32,
         }];
-        let retained = self.retained_scene_plan(&fragment, &recording)?;
-        let scene = if let Some(capture) = capture {
-            let capture = self.bind_layered_paint_capture(capture, &retained)?;
+        // Presenting a frame reads none of the retained scene's identities.
+        let retained = (self.retained_scene_enabled || capture.is_some())
+            .then(|| self.retained_scene_plan(&fragment, &recording))
+            .transpose()?;
+        let scene = if let Some((capture, retained)) = capture.zip(retained.as_ref()) {
+            let capture = self.bind_layered_paint_capture(capture, retained)?;
             SceneSnapshot::new_with_layered_capture(generation, capture, fragment, damage)
         } else {
             SceneSnapshot::new(generation, recording, fragment, damage)
         }
-        .with_presentation(self.viewport, self.raster_configuration)
-        .with_retained_scene(retained)
-        .map_err(|error| match error {
-            div_compositor::RetainedSceneError::AllocationFailure => EngineError::AllocationFailure,
-            other => EngineError::Render(other.to_string()),
-        })?;
-        self.latest_scene = Some(scene);
+        .with_presentation(self.viewport, self.raster_configuration);
+        self.latest_scene = Some(match retained {
+            None => scene,
+            Some(retained) => scene
+                .with_retained_scene(retained)
+                .map_err(|error| match error {
+                    div_compositor::RetainedSceneError::AllocationFailure => {
+                        EngineError::AllocationFailure
+                    }
+                    other => EngineError::Render(other.to_string()),
+                })?,
+        });
         if let Some(phase) = phase {
             self.phase_times.scene += phase.elapsed();
         }
@@ -3873,6 +3921,18 @@ impl Engine {
             ..DirtyState::default()
         };
         Ok(self.latest_scene.as_ref().expect("scene assigned"))
+    }
+
+    /// Give each scene from the next visual update on the identities of its
+    /// layers, effects, clips and scroll boxes
+    /// ([`SceneSnapshot::retained_scene`]). They name every box of the page,
+    /// and nothing that shows a frame reads them, so they are off by default.
+    pub fn set_retained_scene_enabled(&mut self, enabled: bool) {
+        if self.retained_scene_enabled == enabled {
+            return;
+        }
+        self.retained_scene_enabled = enabled;
+        self.mark_dirty(InvalidationClass::Paint);
     }
 
     /// Opt in to owned diagnostic paint partitions on the next visual update.
@@ -4500,9 +4560,9 @@ impl Engine {
                 }
             }
         }
-        let mut entries = Vec::new();
-        let mut rects = HashMap::new();
-        let mut box_worlds = HashMap::new();
+        let mut entries = Vec::with_capacity(self.hit_test.len());
+        let mut rects = HashMap::with_capacity(self.fragment_rects.len());
+        let mut box_worlds = HashMap::with_capacity(self.fragment_box_worlds.len());
         let svg_html_styles = self.use_svg_html_styles();
         walk(
             &self.document,

@@ -62,6 +62,7 @@ fn equal_replay(scene: &SceneSnapshot) -> div_compositor::Frame {
 fn default_canonical_opt_in_and_unchanged_capture_preserve_zero_work() {
     let mut e =
         Engine::new(ViewportMetrics::from_logical_size(160.0, 96.0, 1.25).unwrap()).unwrap();
+    e.set_retained_scene_enabled(true);
     let root = e.root();
     let n = box_(&mut e, root, ElementTag::Div, 60.0, 40.0);
     set(&mut e, n, StyleProperty::BackgroundColor, Color::GREEN);
@@ -108,6 +109,7 @@ fn canonical_and_layered_replay_share_effect_clip_scroll_tiles_and_helper_roles(
             let mut e =
                 Engine::new(ViewportMetrics::from_logical_size(width, 240.0, scale).unwrap())
                     .unwrap();
+            e.set_retained_scene_enabled(true);
             e.set_layered_paint_capture_enabled(true);
             let root = e.root();
             let outer = box_(&mut e, root, ElementTag::Div, width as f32, 64.0);
@@ -204,6 +206,7 @@ fn canonical_and_layered_replay_share_effect_clip_scroll_tiles_and_helper_roles(
 #[test]
 fn live_ids_survive_mutation_hidden_reattach_and_retire_generations() {
     let mut e = Engine::new(ViewportMetrics::from_logical_size(160.0, 96.0, 1.0).unwrap()).unwrap();
+    e.set_retained_scene_enabled(true);
     e.set_layered_paint_capture_enabled(true);
     let root = e.root();
     let n = box_(&mut e, root, ElementTag::Div, 60.0, 40.0);
@@ -244,6 +247,7 @@ fn live_ids_survive_mutation_hidden_reattach_and_retire_generations() {
     );
     let mut other =
         Engine::new(ViewportMetrics::from_logical_size(160.0, 96.0, 1.0).unwrap()).unwrap();
+    other.set_retained_scene_enabled(true);
     other.set_layered_paint_capture_enabled(true);
     let root = other.root();
     let n = box_(&mut other, root, ElementTag::Div, 60.0, 40.0);
@@ -257,6 +261,7 @@ fn immutable_sources_survive_font_image_engine_drop_and_cross_thread_replay() {
     for scale in SCALES {
         let mut e =
             Engine::new(ViewportMetrics::from_logical_size(160.0, 96.0, scale).unwrap()).unwrap();
+        e.set_retained_scene_enabled(true);
         e.set_layered_paint_capture_enabled(true);
         let root = e.root();
         e.register_font_face(
@@ -361,6 +366,7 @@ fn immutable_sources_survive_font_image_engine_drop_and_cross_thread_replay() {
 fn opaque_viewport_sources_and_query_operands_do_not_claim_layer_admission() {
     let mut e =
         Engine::new(ViewportMetrics::from_logical_size(160.0, 96.0, 1.25).unwrap()).unwrap();
+    e.set_retained_scene_enabled(true);
     e.set_layered_paint_capture_enabled(true);
     let root = e.root();
     set(&mut e, root, StyleProperty::Overflow, Overflow::Scroll);

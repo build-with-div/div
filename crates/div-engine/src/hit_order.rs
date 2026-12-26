@@ -4,6 +4,7 @@
 //! nearest stacking context around it, by `z-index` and then by the order of
 //! the document, no matter which box lays it out (CSS 2.2, appendix E).
 
+use std::cell::OnceCell;
 use std::collections::HashMap;
 use std::sync::Arc;
 
@@ -26,6 +27,12 @@ pub(crate) struct Layer {
     context: Arc<[Place]>,
     /// The places from the root to the layer itself.
     own: Arc<[Place]>,
+    /// The key of the boxes that the layer holds, its own box aside.
+    content: Arc<[Place]>,
+}
+
+fn with(places: &[Place], last: Place) -> Arc<[Place]> {
+    places.iter().copied().chain([last]).collect()
 }
 
 impl Layer {
@@ -34,17 +41,19 @@ impl Layer {
         Layer {
             context: root.clone(),
             own: root,
+            content: with(&[], CONTENT),
         }
     }
 
     fn inside(&self, place: Place, is_context: bool) -> Self {
-        let own: Arc<[Place]> = self.context.iter().copied().chain([place]).collect();
+        let own = with(&self.context, place);
         Layer {
             context: if is_context {
                 own.clone()
             } else {
                 self.context.clone()
             },
+            content: with(&own, CONTENT),
             own,
         }
     }
@@ -67,7 +76,7 @@ impl Layer {
         let ordered =
             style.position != Position::Static || paint_order::is_item_with_z_index(node, doc);
         let z = style.z_index.filter(|_| ordered).unwrap_or(0);
-        let rank = ranks.0.get(&node).copied().unwrap_or(usize::MAX);
+        let rank = ranks.of(node);
         (self.inside((z, true, rank), is_context), true)
     }
 
@@ -78,23 +87,41 @@ impl Layer {
 
     /// The key of a box: boxes with greater keys lie above.
     pub(crate) fn key(&self, starts_layer: bool) -> Arc<[Place]> {
-        let last = if starts_layer { OWN_BOX } else { CONTENT };
-        self.own.iter().copied().chain([last]).collect()
+        if starts_layer {
+            with(&self.own, OWN_BOX)
+        } else {
+            self.content.clone()
+        }
     }
 }
 
 /// The position of every node in the document, with the items of flex
-/// containers and grids in their `order`.
-pub(crate) struct SourceRanks(HashMap<NodeId, usize>);
+/// containers and grids in their `order`. They are counted when a box starts
+/// a layer, which few pages' boxes do.
+pub(crate) struct SourceRanks<'a> {
+    doc: &'a Document,
+    ranks: OnceCell<HashMap<NodeId, usize>>,
+}
 
-impl SourceRanks {
-    pub(crate) fn new(doc: &Document) -> Self {
-        let mut ranks = HashMap::new();
-        let mut pending = vec![doc.root()];
-        while let Some(node) = pending.pop() {
-            ranks.insert(node, ranks.len());
-            pending.extend(paint_order::source_children(doc, node).into_iter().rev());
+impl<'a> SourceRanks<'a> {
+    pub(crate) fn new(doc: &'a Document) -> Self {
+        SourceRanks {
+            doc,
+            ranks: OnceCell::new(),
         }
-        SourceRanks(ranks)
+    }
+
+    fn of(&self, node: NodeId) -> usize {
+        let ranks = self.ranks.get_or_init(|| {
+            let mut ranks = HashMap::with_capacity(self.doc.node_count());
+            let mut pending = vec![self.doc.root()];
+            while let Some(node) = pending.pop() {
+                ranks.insert(node, ranks.len());
+                let children = paint_order::source_children(self.doc, node);
+                pending.extend(children.into_iter().rev());
+            }
+            ranks
+        });
+        ranks.get(&node).copied().unwrap_or(usize::MAX)
     }
 }

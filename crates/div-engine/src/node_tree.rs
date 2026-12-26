@@ -9,7 +9,7 @@ use div_dom::NodeData;
 
 impl Engine {
     /// The handle of `node`, unless it is a generated node or a scroll button.
-    fn authored_handle(&self, node: NodeId) -> Option<NodeHandle> {
+    pub(crate) fn authored_handle(&self, node: NodeId) -> Option<NodeHandle> {
         if self.document.node(node).pseudo_kind.is_some() {
             return None;
         }
