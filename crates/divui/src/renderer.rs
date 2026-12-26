@@ -15,7 +15,7 @@ use crate::context::current_document;
 use crate::effect::create_effect;
 use crate::error_boundary::build_region;
 use crate::region::{Content, Region};
-use crate::runtime::{create_scope_in, current_scope, ScopeId};
+use crate::runtime::{create_scope_in, current_scope, FirstPanic, ScopeId};
 use crate::scope::{create_kept_scope, dispose_scope};
 use crate::view_node::{IntoView, ViewNode};
 
@@ -352,19 +352,24 @@ where
 
     create_effect(move || {
         // The last content ends here and not with the run that made it: its
-        // elements have to leave before its signals do.
-        region.end(scope_cell.take());
-        let Some(document) = region.document() else {
-            return;
-        };
-        // The signals `f` reads are this effect's.
-        let (scope, content) = build_region(
-            &document,
-            |build| create_scope_in(owner, build),
-            || f().into_view(),
-        );
-        scope_cell.set(Some(scope));
-        region.show(content);
+        // elements have to leave before its signals do. A panic there waits
+        // for the new content: this effect follows only what `f` reads.
+        let mut panics = FirstPanic::default();
+        panics.run(|| region.end(scope_cell.take()));
+        panics.run(|| {
+            let Some(document) = region.document() else {
+                return;
+            };
+            // The signals `f` reads are this effect's.
+            let (scope, content) = build_region(
+                &document,
+                |build| create_scope_in(owner, build),
+                || f().into_view(),
+            );
+            scope_cell.set(Some(scope));
+            region.show(content);
+        });
+        panics.resume();
     });
 
     ViewNode::Region(shown)

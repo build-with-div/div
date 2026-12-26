@@ -320,3 +320,37 @@ fn a_dyn_child_frees_each_content_once() {
     app.mount(|| ViewNode::Empty).unwrap();
     assert_eq!(cleanups(&log), 5);
 }
+
+/// A `DynChild` whose last content panics in a cleanup or a last event still
+/// builds the next one: without that run it would follow no signal any more.
+#[test]
+fn a_dyn_child_goes_on_after_a_panic_in_its_last_content() {
+    let shown_after_a_panic = |from_cleanup: bool| {
+        let mut app = headless();
+        let step = create_signal(0);
+        app.mount(move || {
+            DynChild(move || {
+                let now = step.get();
+                if from_cleanup && now == 0 {
+                    on_cleanup(|| panic!("last"));
+                }
+                view! {
+                    <p>{format!("step {now}")}</p>
+                    <input id="field" on:blur={move |_| assert!(from_cleanup || now > 0, "last")} />
+                }
+            })
+        })
+        .unwrap();
+        app.advance_frame(16.0).unwrap();
+        find(&app, "field").unwrap().focus().unwrap();
+        let change = std::panic::AssertUnwindSafe(|| step.set(1));
+        let panic = std::panic::catch_unwind(change).unwrap_err();
+        assert_eq!(*panic.downcast_ref::<&str>().unwrap(), "last");
+        let first = app.document().body().text_content().unwrap();
+        step.set(2);
+        (first, app.document().body().text_content().unwrap())
+    };
+    let expected = ("step 1".to_owned(), "step 2".to_owned());
+    let shown = [true, false].map(shown_after_a_panic);
+    assert_eq!(shown, [expected.clone(), expected]);
+}

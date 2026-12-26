@@ -702,10 +702,10 @@ impl Default for Runtime {
 /// Runs several pieces of user code and keeps the first panic, so that one
 /// panicking does not keep the others from running.
 #[derive(Default)]
-struct FirstPanic(Option<Panic>);
+pub(crate) struct FirstPanic(Option<Panic>);
 
 impl FirstPanic {
-    fn run(&mut self, f: impl FnOnce()) {
+    pub(crate) fn run(&mut self, f: impl FnOnce()) {
         self.keep(catch_unwind(AssertUnwindSafe(f)));
     }
 
@@ -716,7 +716,7 @@ impl FirstPanic {
     }
 
     /// Continue the first panic, if there was one.
-    fn resume(self) {
+    pub(crate) fn resume(self) {
         if let Some(panic) = self.0 {
             resume_unwind(panic);
         }

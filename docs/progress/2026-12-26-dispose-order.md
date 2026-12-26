@@ -13,7 +13,9 @@ the title was not saved. `DynChild`, `PresenceFor`, `PresenceShow`,
   its signals and memos are freed last. If a listener or a cleanup puts the
   focus back inside, those last events find the state too. `DynChild` now keeps
   its content in a scope of its own, as `Show` does. A cleanup that panics no
-  longer leaves the old elements on the page.
+  longer leaves the old elements on the page. When a last event or a cleanup
+  panics, a `DynChild` still builds its next content, and a `Show` shows
+  nothing until its condition changes again.
 - *Order an app can see.* The last events now come before `on_cleanup`; it was
   the other way round. In a `For`, a cleanup still finds its row removed; in the
   others the elements are still there, as before.
@@ -33,7 +35,7 @@ and `"Press "<kbd>"Enter"</kbd>" to save"` read "Press  to saveEnter".
 - *The others.* Collapsible, Dialog, Sheet, Popover, HoverCard, Tooltip and
   DropdownMenu are in the test and were right. Accordion, NavigationMenu,
   Sidebar, Resizable, AlertDialog, Select, ContextMenu and Menubar hide or move
-  their content as a whole; that is read in the code, not tested.
+  their content as a whole; that was partly read in the code and not tested.
 - *Test.* `div-components/tests/hidden_content.rs`.
 
 Verify: `cargo test -p divui --features testing --test leaving_events` and
@@ -41,7 +43,9 @@ Verify: `cargo test -p divui --features testing --test leaving_events` and
 
 Left:
 - The children of a hidden tab, like a closed popup, are outside the document
-  and are not destroyed when the component goes away.
+  and are not destroyed when the component goes away. New with this change: the
+  empty `div` that holds them stays too, one for each `TabsContent`, also for a
+  tab that was never hidden.
 - The primitives' checkbox and radio `indicator` builds its content in the run of
   an effect. State made there ends when a checkbox goes from indeterminate to
   checked, though the indicator stays. The styled parts have no state in it.
