@@ -32,7 +32,7 @@ fn view() -> ViewNode {
     }
 }
 
-#[cfg(any(feature = "windows", feature = "linux"))]
+#[cfg(any(feature = "linux", feature = "macos", feature = "windows"))]
 fn main() -> Result<(), Error> {
     let app = App::builder()
         .title("Motion playground")
@@ -42,7 +42,7 @@ fn main() -> Result<(), Error> {
     app.run(view)
 }
 
-#[cfg(not(any(feature = "windows", feature = "linux")))]
+#[cfg(not(any(feature = "linux", feature = "macos", feature = "windows")))]
 fn main() -> Result<(), Error> {
     let mut app = HeadlessApp::new(ViewportMetrics::from_logical_size(SIZE.0, SIZE.1, 1.0)?)?;
     app.document().adopt_stylesheet(&sheet::SHEET)?;

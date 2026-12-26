@@ -147,7 +147,7 @@ pub fn save(state: &State, elsewhere: bool, then: Option<Pending>) {
     }
 }
 
-#[cfg(any(feature = "linux", feature = "windows"))]
+#[cfg(any(feature = "linux", feature = "macos", feature = "windows"))]
 mod dialogs {
     use div::dialog;
     use div::task::spawn_local;
@@ -214,7 +214,7 @@ mod dialogs {
     }
 }
 
-#[cfg(not(any(feature = "linux", feature = "windows")))]
+#[cfg(not(any(feature = "linux", feature = "macos", feature = "windows")))]
 mod dialogs {
     use super::*;
 

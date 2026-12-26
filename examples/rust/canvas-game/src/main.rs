@@ -210,7 +210,7 @@ fn draw(context: &CanvasRenderingContext2d, game: &Game, alpha: f64) {
     context.fill_text(&lines[2], middle, top + 112.0, None);
 }
 
-#[cfg(any(feature = "linux", feature = "windows"))]
+#[cfg(any(feature = "linux", feature = "macos", feature = "windows"))]
 fn main() -> Result<(), Error> {
     App::builder()
         .title("Ember Catch")
@@ -219,7 +219,7 @@ fn main() -> Result<(), Error> {
         .run(|| application_view(Rc::new(RefCell::new(Game::new(SEED)))))
 }
 
-#[cfg(not(any(feature = "linux", feature = "windows")))]
+#[cfg(not(any(feature = "linux", feature = "macos", feature = "windows")))]
 fn main() -> Result<(), Error> {
     let mut app = HeadlessApp::new(ViewportMetrics::from_logical_size(SIZE.0, SIZE.1, 1.0)?)?;
     app.mount(|| application_view(Rc::new(RefCell::new(Game::new(SEED)))))?;

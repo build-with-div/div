@@ -189,7 +189,7 @@ fn dashboard(theme: Theme) -> ViewNode {
     }
 }
 
-#[cfg(any(feature = "linux", feature = "windows"))]
+#[cfg(any(feature = "linux", feature = "macos", feature = "windows"))]
 fn main() -> Result<(), Error> {
     App::builder()
         .title("Chart dashboard")
@@ -200,7 +200,7 @@ fn main() -> Result<(), Error> {
 
 /// `--frame-times`: what one frame costs while the sales chart's tooltip
 /// follows the pointer, split by phase, as the window draws it.
-#[cfg(not(any(feature = "linux", feature = "windows")))]
+#[cfg(not(any(feature = "linux", feature = "macos", feature = "windows")))]
 fn frame_times() -> Result<(), Error> {
     use std::time::{Duration, Instant};
     const FRAMES: usize = 60;
@@ -297,7 +297,7 @@ fn frame_times() -> Result<(), Error> {
     Ok(())
 }
 
-#[cfg(not(any(feature = "linux", feature = "windows")))]
+#[cfg(not(any(feature = "linux", feature = "macos", feature = "windows")))]
 fn main() -> Result<(), Error> {
     if std::env::args().any(|argument| argument == "--frame-times") {
         return frame_times();

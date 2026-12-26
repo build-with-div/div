@@ -8,6 +8,7 @@ build = "../stack_reserve.rs"
 [features]
 default = []
 linux = ["divui/linux", "divui/dialog", "divui/menu"]
+macos = ["divui/macos", "divui/dialog", "divui/menu"]
 windows = ["divui/windows", "divui/dialog", "divui/menu"]
 
 [dependencies]

@@ -40,7 +40,7 @@ fn app_view() -> ViewNode {
     }
 }
 
-#[cfg(any(feature = "linux", feature = "windows"))]
+#[cfg(any(feature = "linux", feature = "macos", feature = "windows"))]
 fn main() -> Result<(), Error> {
     App::new("build.div.examples.clipboard")
         .name("Clipboard")
@@ -49,7 +49,7 @@ fn main() -> Result<(), Error> {
         .run()
 }
 
-#[cfg(not(any(feature = "linux", feature = "windows")))]
+#[cfg(not(any(feature = "linux", feature = "macos", feature = "windows")))]
 fn main() -> Result<(), Error> {
     let mut app = HeadlessApp::new(ViewportMetrics::from_logical_size(420.0, 220.0, 1.0)?)?;
     app.document().set_style_preset(div::StylePreset::BROWSER)?;

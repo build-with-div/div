@@ -313,7 +313,7 @@ fn count_words(views: &[View]) -> usize {
 }
 
 /// The page alone, as a browser shows the exported one.
-#[cfg(not(any(feature = "linux", feature = "windows")))]
+#[cfg(not(any(feature = "linux", feature = "macos", feature = "windows")))]
 pub fn page_view(source: &str) -> ViewNode {
     let document = current_document();
     document
