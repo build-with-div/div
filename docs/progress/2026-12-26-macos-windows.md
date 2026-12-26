@@ -1,0 +1,53 @@
+# macOS: windows, menus and dialogs
+
+26 December 2026
+
+`div-platform` has a runtime for macOS, behind the feature `macos` and
+`cfg(target_os = "macos")`. The guide is [Windows on macOS](../macos-windows.md).
+
+## What changed
+
+- The winit runtime (`desktop.rs`) also builds for macOS. OpenGL and softbuffer
+  are left out there.
+- New, in `crates/div-platform/src/macos/`: `layer.rs` (frames as images in a
+  `CALayer`), `clipboard.rs`, `dialog.rs`, `menu.rs`, `preferences.rs` and
+  `popup_windows.rs` (says that popups stay inside).
+- `shell.rs`, `paths.rs`, `time_zone.rs`, `local_clock.rs`, `click.rs` and
+  `wheel.rs` have an answer for macOS.
+- `divui`, `div-ffi` and the 21 Rust examples have a feature `macos`;
+  `divui/desktop` includes it. `Modifiers::PRIMARY` is Command on macOS.
+- One new package in the lockfile, block2 0.6.2 (MIT), for macOS only.
+
+Frames do not go through softbuffer because its images carry the display's own
+color space, not sRGB: a display with a wide gamut would show CSS colors too
+saturated. That follows from the color space it names, not from a measurement.
+
+## Verification
+
+@@VERIFICATION@@
+
+## Not checked on a Mac
+
+Each call follows the documentation and the bindings of its crate. Nobody has
+seen it run:
+
+| File | Calls |
+|---|---|
+| `macos.rs` | `NSView.window`, `NSWindow.windowNumber`, `NSApplication.windowWithWindowNumber:`, `NSWindow.mouseLocationOutsideOfEventStream`, `NSView.convertPoint:fromView:`, `NSEvent.doubleClickInterval` |
+| `layer.rs` | `NSView.wantsLayer` and `layer`, `CALayer.addSublayer:`, `contentsAreFlipped`, `bounds`, `frame`, `contentsScale`, `contents`, `opaque`, `removeFromSuperlayer`, `CATransaction`, `CGColorSpaceCreateWithName`, `CGDataProviderCreateWithData` and its release callback, `CGImageCreate` |
+| `clipboard.rs` | `NSPasteboard.generalPasteboard`, `clearContents`, `setString:forType:`, `stringForType:` |
+| `dialog.rs` | `NSOpenPanel`, `NSSavePanel` and their setters, `setAllowedFileTypes:` (deprecated since macOS 12), `beginSheetModalForWindow:completionHandler:`, `beginWithCompletionHandler:`, `runModal`, `URL`, `URLs`, the main dispatch queue |
+| `menu.rs` | muda's menus, its predefined items and `init_for_nsapp`, `NSRunningApplication.localizedName` |
+| `preferences.rs` | `NSUserDefaults` `AppleInterfaceStyle`, `accessibilityDisplayShouldReduceMotion`, the notification of its change |
+| `desktop.rs` | winit's loop without its default menu, `ThemeChanged`, input methods, AccessKit's adapter |
+| `shell.rs` | `/usr/bin/open` with a link and with `-R` |
+
+To look at first on a Mac: whether a frame is upright, sharp and at the top
+left while the window is resized; whether a sheet answers when its window
+closes first; whether a check item keeps the state the app gave it; whether
+`/etc/localtime` is a file of version 2, which `local_clock.rs` needs.
+
+## Named gaps
+
+Those under "What is missing" in the guide. The time box of a double click is
+Linux's, 4 by 4 pixels, because macOS names none.
