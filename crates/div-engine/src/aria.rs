@@ -164,7 +164,7 @@ pub(crate) struct Semantics<'a> {
 fn scrollers(engine: &Engine) -> HashSet<DomNodeId> {
     let mut found = HashSet::new();
     let mut stack: Vec<&div_layout::Fragment> =
-        engine.latest_fragment.as_deref().into_iter().collect();
+        engine.layouts().map(|(layout, _)| layout).collect();
     while let Some(fragment) = stack.pop() {
         if fragment
             .scroll_area

@@ -1539,6 +1539,8 @@ impl Document {
     pub fn render_to_bitmap(&self) -> Result<Bitmap, Error> {
         let scene = self.with_engine_mut(|engine| engine.scene())?;
         self.dispatch_animation_events()?;
+        #[cfg(feature = "async")]
+        self.start_image_decodes()?;
         let frame = self
             .inner
             .compositor
@@ -1796,7 +1798,10 @@ impl Document {
         // frame (`focus-fixup-v1`), so not when script reads layout. Focus
         // moves to the viewport and the sequential focus navigation starting
         // point stays where the element was.
-        self.settle_focus_eligibility()
+        self.settle_focus_eligibility()?;
+        #[cfg(feature = "async")]
+        self.start_image_decodes()?;
+        Ok(())
     }
 
     pub(crate) fn dispatch_animation_events(&self) -> Result<(), Error> {

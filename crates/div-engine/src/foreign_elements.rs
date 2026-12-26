@@ -168,8 +168,8 @@ impl Engine {
     }
 
     /// Whether a node is, or is inside, HTML or MathML content of an SVG
-    /// element. Such content has no box, so it takes no focus and is not in
-    /// the accessibility tree. SVG's own elements are not counted: they are
+    /// element other than a rendered `foreignObject`. Such content has no box,
+    /// so it takes no focus and is not in the accessibility tree. SVG's own elements are not counted: they are
     /// rendered without a CSS box.
     pub(crate) fn is_unboxed_svg_content(&self, node: NodeId) -> bool {
         let mut other_content = false;
@@ -177,9 +177,10 @@ impl Engine {
         while !current.is_none() {
             let data = self.document.node(current);
             if data.namespace == Namespace::Svg {
-                if other_content {
+                if other_content && !self.has_svg_html_box(current) {
                     return true;
                 }
+                other_content = false;
             } else if data.local_name().is_some() {
                 other_content = true;
             }
@@ -199,16 +200,21 @@ impl Engine {
     /// boxes.
     pub(crate) fn hide_unboxed_svg_content(&mut self) -> Vec<(NodeId, Display)> {
         let mut unboxed = Vec::new();
+        let mut html = Vec::new();
         for node in self.slots.iter().filter_map(|slot| slot.node) {
             let data = self.document.node(node);
             if data.namespace != Namespace::Svg || data.parent.is_none() {
                 continue;
             }
             let parent = self.document.node(data.parent);
+            if data.local_name() == Some("foreignObject") && parent.namespace == Namespace::Svg {
+                html.push(node);
+            }
             if data.local_name() != Some("svg") && parent.namespace != Namespace::Svg {
                 unboxed.push(node);
             }
         }
+        self.set_svg_html_nodes(html);
         let mut hidden = Vec::new();
         for node in unboxed {
             let display = self.document.node(node).style.display;

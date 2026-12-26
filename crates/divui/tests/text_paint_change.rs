@@ -126,6 +126,20 @@ fn image(main: &'static str, inner: &'static str) -> ViewNode {
     .into_view()
 }
 
+/// HTML in SVG has a layout of its own (SVG 2, section 12.3).
+fn in_svg(main: &'static str, inner: &'static str) -> ViewNode {
+    view! {
+        <main id="main" class={main}>
+            <svg width="180" height="80">
+                <foreignObject width="180" height="80">
+                    <p id="p" class={inner}>"Some text in here"</p>
+                </foreignObject>
+            </svg>
+        </main>
+    }
+    .into_view()
+}
+
 const PLACES: &[Place] = &[
     ("first line", "p::first-line { font-weight: bold }", plain),
     (
@@ -181,6 +195,12 @@ const PLACES: &[Place] = &[
     ),
     ("columns", "main { columns: 2 }", plain),
     ("vertical text", "p { writing-mode: vertical-rl }", plain),
+    ("HTML in SVG", "", in_svg),
+    (
+        "first line of HTML in SVG",
+        "p::first-line { font-weight: bold }",
+        in_svg,
+    ),
 ];
 
 #[test]
@@ -209,6 +229,9 @@ fn a_text_with_a_style_from_layout_takes_its_new_paint() {
                 let before = ui.render_png();
                 ui.by_id(on).add_class("on").unwrap();
                 let after = ui.render_png();
+                if change == CHANGES[0] {
+                    assert_ne!(before, after, "{name}: a color on {on} shows nothing");
+                }
                 if after != mounted(Some(on)).render_png() {
                     stale.push(format!(
                         "{name}: {change} on {on} (changed: {})",

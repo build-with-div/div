@@ -4,9 +4,18 @@ use crate::{Engine, EngineError, NodeHandle};
 use div_dom::{ReplacedContent, ReplacedResourceKind};
 use div_style::{ImageResourceId, InvalidationClass};
 
+pub use div_paint::image_decoding::{DecodeRequest, DecodedPicture};
 pub use div_paint::image_probe::{probe as probe_image, square_rgba as image_as_icon, ImageFile};
 
 impl Engine {
+    /// Whether this is SVG's `image` element.
+    pub fn is_svg_image(&self, handle: NodeHandle) -> bool {
+        self.resolve(handle).is_ok_and(|node| {
+            let data = self.document.node(node);
+            data.namespace == div_dom::Namespace::Svg && data.local_name() == Some("image")
+        })
+    }
+
     /// The source name of the image this element shows.
     pub fn image_source(&self, handle: NodeHandle) -> Option<&str> {
         let node = self.resolve(handle).ok()?;
@@ -34,6 +43,7 @@ impl Engine {
         let resource = self
             .document
             .register_shown_image(source, file.mime_type, sha256, bytes);
+        self.restart_image(handle, resource);
         self.show_image(handle, Some((resource, file)))
     }
 

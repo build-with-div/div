@@ -179,6 +179,15 @@ impl Engine {
         reason: MissingImage,
     ) -> Result<(), EngineError> {
         let node = self.resolve(handle)?;
+        if self.is_svg_image(handle) {
+            // Only a picture that failed shows a sign (`image-broken` in
+            // `svg-embedded-v1`).
+            let broken = matches!(reason, MissingImage::Broken);
+            let sign = broken.then(|| replaced_box(ReplacedResourceKind::BrokenImageIcon, 0.0));
+            self.document.set_replaced_content(node, sign.flatten());
+            self.mark_dirty(InvalidationClass::Paint);
+            return Ok(());
+        }
         if self.document.node(node).tag != ElementTag::Image {
             return Err(EngineError::InvalidInput("not an img element"));
         }
