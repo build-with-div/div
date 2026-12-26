@@ -2,10 +2,9 @@
 
 use crate::{ActivationResult, ControlAdjustment, Engine, EngineError, FocusOrigin, NodeHandle};
 use accesskit::{
-    Action, ActionData, ActionRequest, Live, Node, NodeId, Rect, Role, TextPosition, TextSelection,
-    Toggled, TreeId, TreeInfo, TreeUpdate,
+    Action, ActionData, ActionRequest, Live, Node, NodeId, Rect, Role, TreeId, TreeInfo, TreeUpdate,
 };
-use div_dom::{ElementTag, FormControlRole, Namespace, NodeId as DomNodeId};
+use div_dom::{ElementTag, FormControlRole, NodeId as DomNodeId};
 use std::collections::HashMap;
 
 pub use accesskit::{
@@ -598,7 +597,10 @@ impl Engine {
         Ok((handle, action))
     }
 
-    pub(crate) fn handle_from_accessibility_id(&self, id: NodeId) -> Result<NodeHandle, EngineError> {
+    pub(crate) fn handle_from_accessibility_id(
+        &self,
+        id: NodeId,
+    ) -> Result<NodeHandle, EngineError> {
         // The top bits mark the nodes that stand for a part of an element:
         // its first text run, a list item's marker, or a further run.
         let handle = if id.0 >> 62 == 3 {
@@ -664,7 +666,11 @@ impl Engine {
     }
 }
 
-pub(crate) fn inferred_role(tag: ElementTag, control: Option<FormControlRole>, is_root: bool) -> Role {
+pub(crate) fn inferred_role(
+    tag: ElementTag,
+    control: Option<FormControlRole>,
+    is_root: bool,
+) -> Role {
     if is_root {
         return Role::Window;
     }
@@ -771,7 +777,11 @@ pub(crate) fn named_role(local_name: &str) -> Option<Role> {
 /// Only a dialog role has the flag. `aria-modal` changes the flag and nothing
 /// else: inertness follows `showModal()` alone. An empty value is no value,
 /// `false` is matched without case, and any other value counts as true.
-pub(crate) fn dialog_reports_modal(role: Role, in_modal_state: bool, aria_modal: Option<&str>) -> bool {
+pub(crate) fn dialog_reports_modal(
+    role: Role,
+    in_modal_state: bool,
+    aria_modal: Option<&str>,
+) -> bool {
     if !matches!(role, Role::Dialog | Role::AlertDialog) {
         return false;
     }
@@ -796,6 +806,7 @@ pub(crate) fn text_node_id(handle: NodeHandle) -> NodeId {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use accesskit::{TextPosition, TextSelection, Toggled};
     use div_style::{Display, LengthValue, StyleProperty};
 
     fn mounted_control(engine: &mut Engine, tag: ElementTag) -> NodeHandle {

@@ -99,8 +99,7 @@ fn fixture_image(file: &str) -> Option<Vec<u8>> {
 
 /// Traces with no capture yet on one platform: named gaps, reported and not
 /// compared there. An entry fails once that capture exists.
-const AWAITING_CAPTURE: &[(&str, &str)] = &[
-];
+const AWAITING_CAPTURE: &[(&str, &str)] = &[];
 
 /// Canvases (`trace.canvas`) and observations (`trace#index`) known to
 /// differ from one platform's Chromium, each with its cause. They are still

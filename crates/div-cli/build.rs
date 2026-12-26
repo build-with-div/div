@@ -20,6 +20,15 @@ fn main() {
         return;
     };
     println!("cargo:rustc-env=DIV_CLI_COMMIT={commit}");
+    // `cargo install --git` builds in Cargo's own folder of checkouts, and
+    // Cargo never looks for changes there. With one target folder for all
+    // builds, the next commit's CLI would keep this commit. A missing file
+    // elsewhere makes the script run in each build.
+    if is_cargo_checkout(Path::new(&std::env::var("CARGO_MANIFEST_DIR").unwrap())) {
+        let missing = Path::new(&std::env::var("OUT_DIR").unwrap()).join("run-again");
+        println!("cargo:rerun-if-changed={}", missing.display());
+        return;
+    }
     // `HEAD` changes with the branch, its log with every commit. Cargo
     // builds again each time if a file it is told about is missing.
     for name in ["HEAD", "logs/HEAD"] {
@@ -29,6 +38,14 @@ fn main() {
             }
         }
     }
+}
+
+/// Whether a package lies in `$CARGO_HOME/git/checkouts`.
+fn is_cargo_checkout(package: &Path) -> bool {
+    let parts: Vec<_> = package.components().map(|part| part.as_os_str()).collect();
+    parts
+        .windows(2)
+        .any(|pair| pair[0] == "git" && pair[1] == "checkouts")
 }
 
 /// What `git` prints in this package's folder, or `None` if it fails.

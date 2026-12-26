@@ -1,0 +1,2197 @@
+{
+ "chromium": "147.0.7727.50",
+ "platform": "linux",
+ "method": "headless CDP at 1x, no input, no network; colours from screenshots",
+ "page": {
+  "head": "<!doctype html><meta charset=utf-8><style>html,body{margin:0;padding:0;background:#fff}td{padding:0}</style>",
+  "first_colour": [
+   200,
+   0,
+   0
+  ],
+  "second_colour": [
+   0,
+   0,
+   200
+  ],
+  "contents": {
+   "empty": "",
+   "empty-tbody": "<tbody></tbody>",
+   "empty-tr": "<tr></tr>",
+   "caption-only": "<caption><div style=\"width:40px;height:19px\"></div></caption>",
+   "colgroup-col": "<colgroup><col></colgroup>",
+   "one-empty-cell": "<tr><td></td></tr>"
+  },
+  "sizes": {
+   "auto": "",
+   "100x50": "width:100px;height:50px;"
+  }
+ },
+ "conflict": {
+  "record": "the cell whose colour the shared edge shows: first (red, left or top cell), second (blue), mixed or none; key: orientation/width/first style-second style",
+  "cases": {
+   "side-by-side/12px/inset-ridge": "first",
+   "side-by-side/12px/ridge-inset": "first",
+   "side-by-side/12px/inset-groove": "first",
+   "side-by-side/12px/groove-inset": "second",
+   "side-by-side/12px/inset-outset": "first",
+   "side-by-side/12px/outset-inset": "second",
+   "side-by-side/12px/outset-ridge": "second",
+   "side-by-side/12px/ridge-outset": "first",
+   "side-by-side/12px/outset-groove": "first",
+   "side-by-side/12px/groove-outset": "first",
+   "side-by-side/12px/inset-solid": "second",
+   "side-by-side/12px/solid-inset": "first",
+   "side-by-side/12px/inset-double": "second",
+   "side-by-side/12px/double-inset": "first",
+   "side-by-side/12px/inset-dashed": "second",
+   "side-by-side/12px/dashed-inset": "first",
+   "side-by-side/12px/inset-dotted": "second",
+   "side-by-side/12px/dotted-inset": "first",
+   "side-by-side/12px/outset-solid": "second",
+   "side-by-side/12px/solid-outset": "first",
+   "side-by-side/12px/outset-double": "second",
+   "side-by-side/12px/double-outset": "first",
+   "side-by-side/12px/outset-dashed": "second",
+   "side-by-side/12px/dashed-outset": "first",
+   "side-by-side/12px/outset-dotted": "second",
+   "side-by-side/12px/dotted-outset": "first",
+   "side-by-side/12px/ridge-groove": "first",
+   "side-by-side/12px/groove-ridge": "second",
+   "side-by-side/12px/ridge-solid": "second",
+   "side-by-side/12px/solid-ridge": "first",
+   "side-by-side/12px/groove-solid": "second",
+   "side-by-side/12px/solid-groove": "first",
+   "side-by-side/3px/inset-ridge": "first",
+   "side-by-side/3px/ridge-inset": "first",
+   "side-by-side/3px/inset-groove": "first",
+   "side-by-side/3px/groove-inset": "second",
+   "side-by-side/3px/inset-outset": "first",
+   "side-by-side/3px/outset-inset": "second",
+   "side-by-side/3px/outset-ridge": "second",
+   "side-by-side/3px/ridge-outset": "first",
+   "side-by-side/3px/outset-groove": "first",
+   "side-by-side/3px/groove-outset": "first",
+   "side-by-side/3px/inset-solid": "second",
+   "side-by-side/3px/solid-inset": "first",
+   "side-by-side/3px/inset-double": "second",
+   "side-by-side/3px/double-inset": "first",
+   "side-by-side/3px/inset-dashed": "second",
+   "side-by-side/3px/dashed-inset": "first",
+   "side-by-side/3px/inset-dotted": "second",
+   "side-by-side/3px/dotted-inset": "first",
+   "side-by-side/3px/outset-solid": "second",
+   "side-by-side/3px/solid-outset": "first",
+   "side-by-side/3px/outset-double": "second",
+   "side-by-side/3px/double-outset": "first",
+   "side-by-side/3px/outset-dashed": "second",
+   "side-by-side/3px/dashed-outset": "first",
+   "side-by-side/3px/outset-dotted": "second",
+   "side-by-side/3px/dotted-outset": "first",
+   "side-by-side/3px/ridge-groove": "first",
+   "side-by-side/3px/groove-ridge": "second",
+   "side-by-side/3px/ridge-solid": "second",
+   "side-by-side/3px/solid-ridge": "first",
+   "side-by-side/3px/groove-solid": "second",
+   "side-by-side/3px/solid-groove": "first",
+   "stacked/12px/inset-ridge": "first",
+   "stacked/12px/ridge-inset": "first",
+   "stacked/12px/inset-groove": "first",
+   "stacked/12px/groove-inset": "second",
+   "stacked/12px/inset-outset": "first",
+   "stacked/12px/outset-inset": "second",
+   "stacked/12px/outset-ridge": "second",
+   "stacked/12px/ridge-outset": "first",
+   "stacked/12px/outset-groove": "first",
+   "stacked/12px/groove-outset": "first",
+   "stacked/12px/inset-solid": "second",
+   "stacked/12px/solid-inset": "first",
+   "stacked/12px/inset-double": "second",
+   "stacked/12px/double-inset": "first",
+   "stacked/12px/inset-dashed": "second",
+   "stacked/12px/dashed-inset": "first",
+   "stacked/12px/inset-dotted": "second",
+   "stacked/12px/dotted-inset": "first",
+   "stacked/12px/outset-solid": "second",
+   "stacked/12px/solid-outset": "first",
+   "stacked/12px/outset-double": "second",
+   "stacked/12px/double-outset": "first",
+   "stacked/12px/outset-dashed": "second",
+   "stacked/12px/dashed-outset": "first",
+   "stacked/12px/outset-dotted": "second",
+   "stacked/12px/dotted-outset": "first",
+   "stacked/12px/ridge-groove": "first",
+   "stacked/12px/groove-ridge": "second",
+   "stacked/12px/ridge-solid": "second",
+   "stacked/12px/solid-ridge": "first",
+   "stacked/12px/groove-solid": "second",
+   "stacked/12px/solid-groove": "first",
+   "stacked/3px/inset-ridge": "first",
+   "stacked/3px/ridge-inset": "first",
+   "stacked/3px/inset-groove": "first",
+   "stacked/3px/groove-inset": "second",
+   "stacked/3px/inset-outset": "first",
+   "stacked/3px/outset-inset": "second",
+   "stacked/3px/outset-ridge": "second",
+   "stacked/3px/ridge-outset": "first",
+   "stacked/3px/outset-groove": "first",
+   "stacked/3px/groove-outset": "first",
+   "stacked/3px/inset-solid": "second",
+   "stacked/3px/solid-inset": "first",
+   "stacked/3px/inset-double": "second",
+   "stacked/3px/double-inset": "first",
+   "stacked/3px/inset-dashed": "second",
+   "stacked/3px/dashed-inset": "first",
+   "stacked/3px/inset-dotted": "second",
+   "stacked/3px/dotted-inset": "first",
+   "stacked/3px/outset-solid": "second",
+   "stacked/3px/solid-outset": "first",
+   "stacked/3px/outset-double": "second",
+   "stacked/3px/double-outset": "first",
+   "stacked/3px/outset-dashed": "second",
+   "stacked/3px/dashed-outset": "first",
+   "stacked/3px/outset-dotted": "second",
+   "stacked/3px/dotted-outset": "first",
+   "stacked/3px/ridge-groove": "first",
+   "stacked/3px/groove-ridge": "second",
+   "stacked/3px/ridge-solid": "second",
+   "stacked/3px/solid-ridge": "first",
+   "stacked/3px/groove-solid": "second",
+   "stacked/3px/solid-groove": "first"
+  }
+ },
+ "drawing": {
+  "record": "RGB of each pixel from the outer edge of the table's own border inwards, at the middle of each side; key: style/width",
+  "cases": {
+   "inset/12px": {
+    "top": [
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ]
+    ],
+    "right": [
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ]
+    ],
+    "bottom": [
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ]
+    ],
+    "left": [
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ]
+    ]
+   },
+   "inset/3px": {
+    "top": [
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ]
+    ],
+    "right": [
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ]
+    ],
+    "bottom": [
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ]
+    ],
+    "left": [
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ]
+    ]
+   },
+   "ridge/12px": {
+    "top": [
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ]
+    ],
+    "right": [
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ]
+    ],
+    "bottom": [
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ]
+    ],
+    "left": [
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ]
+    ]
+   },
+   "ridge/3px": {
+    "top": [
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ]
+    ],
+    "right": [
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ]
+    ],
+    "bottom": [
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ]
+    ],
+    "left": [
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ]
+    ]
+   },
+   "outset/12px": {
+    "top": [
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ]
+    ],
+    "right": [
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ]
+    ],
+    "bottom": [
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ]
+    ],
+    "left": [
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ]
+    ]
+   },
+   "outset/3px": {
+    "top": [
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ]
+    ],
+    "right": [
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ]
+    ],
+    "bottom": [
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ]
+    ],
+    "left": [
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ]
+    ]
+   },
+   "groove/12px": {
+    "top": [
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ]
+    ],
+    "right": [
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ]
+    ],
+    "bottom": [
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ]
+    ],
+    "left": [
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ]
+    ]
+   },
+   "groove/3px": {
+    "top": [
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ]
+    ],
+    "right": [
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ]
+    ],
+    "bottom": [
+     [
+      200,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ]
+    ],
+    "left": [
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      116,
+      0,
+      0
+     ],
+     [
+      200,
+      0,
+      0
+     ]
+    ]
+   }
+  }
+ },
+ "without_cells": {
+  "record": "rect [x, y, width, height], offset [width, height], client [left, top, width, height], computed border widths [top, right, bottom, left], cell rect if any, and red pixels painted inwards from the middle of each side; key: border-collapse/content/size",
+  "cases": {
+   "collapse/empty/auto": {
+    "rect": [
+     20,
+     20,
+     0,
+     0
+    ],
+    "offset": [
+     0,
+     0
+    ],
+    "client": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "computed": [
+     "10px",
+     "10px",
+     "10px",
+     "10px"
+    ],
+    "painted": {
+     "top": 0,
+     "right": 0,
+     "bottom": 0,
+     "left": 0
+    }
+   },
+   "collapse/empty/100x50": {
+    "rect": [
+     20,
+     20,
+     100,
+     50
+    ],
+    "offset": [
+     100,
+     50
+    ],
+    "client": [
+     0,
+     0,
+     100,
+     50
+    ],
+    "computed": [
+     "10px",
+     "10px",
+     "10px",
+     "10px"
+    ],
+    "painted": {
+     "top": 0,
+     "right": 0,
+     "bottom": 0,
+     "left": 0
+    }
+   },
+   "collapse/empty-tbody/auto": {
+    "rect": [
+     20,
+     20,
+     0,
+     0
+    ],
+    "offset": [
+     0,
+     0
+    ],
+    "client": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "computed": [
+     "10px",
+     "10px",
+     "10px",
+     "10px"
+    ],
+    "painted": {
+     "top": 0,
+     "right": 0,
+     "bottom": 0,
+     "left": 0
+    }
+   },
+   "collapse/empty-tbody/100x50": {
+    "rect": [
+     20,
+     20,
+     100,
+     50
+    ],
+    "offset": [
+     100,
+     50
+    ],
+    "client": [
+     0,
+     0,
+     100,
+     50
+    ],
+    "computed": [
+     "10px",
+     "10px",
+     "10px",
+     "10px"
+    ],
+    "painted": {
+     "top": 0,
+     "right": 0,
+     "bottom": 0,
+     "left": 0
+    }
+   },
+   "collapse/empty-tr/auto": {
+    "rect": [
+     20,
+     20,
+     0,
+     0
+    ],
+    "offset": [
+     0,
+     0
+    ],
+    "client": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "computed": [
+     "10px",
+     "10px",
+     "10px",
+     "10px"
+    ],
+    "painted": {
+     "top": 0,
+     "right": 0,
+     "bottom": 0,
+     "left": 0
+    }
+   },
+   "collapse/empty-tr/100x50": {
+    "rect": [
+     20,
+     20,
+     100,
+     50
+    ],
+    "offset": [
+     100,
+     50
+    ],
+    "client": [
+     0,
+     0,
+     100,
+     50
+    ],
+    "computed": [
+     "10px",
+     "10px",
+     "10px",
+     "10px"
+    ],
+    "painted": {
+     "top": 0,
+     "right": 0,
+     "bottom": 0,
+     "left": 0
+    }
+   },
+   "collapse/caption-only/auto": {
+    "rect": [
+     20,
+     20,
+     40,
+     19
+    ],
+    "offset": [
+     40,
+     19
+    ],
+    "client": [
+     0,
+     0,
+     40,
+     19
+    ],
+    "computed": [
+     "10px",
+     "10px",
+     "10px",
+     "10px"
+    ],
+    "painted": {
+     "top": 0,
+     "right": 0,
+     "bottom": 0,
+     "left": 0
+    }
+   },
+   "collapse/caption-only/100x50": {
+    "rect": [
+     20,
+     20,
+     100,
+     69
+    ],
+    "offset": [
+     100,
+     69
+    ],
+    "client": [
+     0,
+     0,
+     100,
+     69
+    ],
+    "computed": [
+     "10px",
+     "10px",
+     "10px",
+     "10px"
+    ],
+    "painted": {
+     "top": 0,
+     "right": 0,
+     "bottom": 0,
+     "left": 0
+    }
+   },
+   "collapse/colgroup-col/auto": {
+    "rect": [
+     20,
+     20,
+     0,
+     0
+    ],
+    "offset": [
+     0,
+     0
+    ],
+    "client": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "computed": [
+     "10px",
+     "10px",
+     "10px",
+     "10px"
+    ],
+    "painted": {
+     "top": 0,
+     "right": 0,
+     "bottom": 0,
+     "left": 0
+    }
+   },
+   "collapse/colgroup-col/100x50": {
+    "rect": [
+     20,
+     20,
+     100,
+     50
+    ],
+    "offset": [
+     100,
+     50
+    ],
+    "client": [
+     0,
+     0,
+     100,
+     50
+    ],
+    "computed": [
+     "10px",
+     "10px",
+     "10px",
+     "10px"
+    ],
+    "painted": {
+     "top": 0,
+     "right": 0,
+     "bottom": 0,
+     "left": 0
+    }
+   },
+   "collapse/one-empty-cell/auto": {
+    "rect": [
+     20,
+     20,
+     20,
+     20
+    ],
+    "offset": [
+     20,
+     20
+    ],
+    "client": [
+     5,
+     5,
+     20,
+     20
+    ],
+    "computed": [
+     "10px",
+     "10px",
+     "10px",
+     "10px"
+    ],
+    "cell": [
+     25,
+     25,
+     10,
+     10
+    ],
+    "painted": {
+     "top": 20,
+     "right": 20,
+     "bottom": 20,
+     "left": 20
+    }
+   },
+   "collapse/one-empty-cell/100x50": {
+    "rect": [
+     20,
+     20,
+     100,
+     50
+    ],
+    "offset": [
+     100,
+     50
+    ],
+    "client": [
+     5,
+     5,
+     100,
+     50
+    ],
+    "computed": [
+     "10px",
+     "10px",
+     "10px",
+     "10px"
+    ],
+    "cell": [
+     25,
+     25,
+     90,
+     40
+    ],
+    "painted": {
+     "top": 10,
+     "right": 10,
+     "bottom": 10,
+     "left": 10
+    }
+   },
+   "separate/empty/auto": {
+    "rect": [
+     20,
+     20,
+     20,
+     20
+    ],
+    "offset": [
+     20,
+     20
+    ],
+    "client": [
+     10,
+     10,
+     20,
+     20
+    ],
+    "computed": [
+     "10px",
+     "10px",
+     "10px",
+     "10px"
+    ],
+    "painted": {
+     "top": 20,
+     "right": 20,
+     "bottom": 20,
+     "left": 20
+    }
+   },
+   "separate/empty/100x50": {
+    "rect": [
+     20,
+     20,
+     100,
+     50
+    ],
+    "offset": [
+     100,
+     50
+    ],
+    "client": [
+     10,
+     10,
+     100,
+     50
+    ],
+    "computed": [
+     "10px",
+     "10px",
+     "10px",
+     "10px"
+    ],
+    "painted": {
+     "top": 10,
+     "right": 10,
+     "bottom": 10,
+     "left": 10
+    }
+   },
+   "separate/empty-tbody/auto": {
+    "rect": [
+     20,
+     20,
+     20,
+     20
+    ],
+    "offset": [
+     20,
+     20
+    ],
+    "client": [
+     10,
+     10,
+     20,
+     20
+    ],
+    "computed": [
+     "10px",
+     "10px",
+     "10px",
+     "10px"
+    ],
+    "painted": {
+     "top": 20,
+     "right": 20,
+     "bottom": 20,
+     "left": 20
+    }
+   },
+   "separate/empty-tbody/100x50": {
+    "rect": [
+     20,
+     20,
+     100,
+     50
+    ],
+    "offset": [
+     100,
+     50
+    ],
+    "client": [
+     10,
+     10,
+     100,
+     50
+    ],
+    "computed": [
+     "10px",
+     "10px",
+     "10px",
+     "10px"
+    ],
+    "painted": {
+     "top": 10,
+     "right": 10,
+     "bottom": 10,
+     "left": 10
+    }
+   },
+   "separate/empty-tr/auto": {
+    "rect": [
+     20,
+     20,
+     20,
+     20
+    ],
+    "offset": [
+     20,
+     20
+    ],
+    "client": [
+     10,
+     10,
+     20,
+     20
+    ],
+    "computed": [
+     "10px",
+     "10px",
+     "10px",
+     "10px"
+    ],
+    "painted": {
+     "top": 20,
+     "right": 20,
+     "bottom": 20,
+     "left": 20
+    }
+   },
+   "separate/empty-tr/100x50": {
+    "rect": [
+     20,
+     20,
+     100,
+     50
+    ],
+    "offset": [
+     100,
+     50
+    ],
+    "client": [
+     10,
+     10,
+     100,
+     50
+    ],
+    "computed": [
+     "10px",
+     "10px",
+     "10px",
+     "10px"
+    ],
+    "painted": {
+     "top": 10,
+     "right": 10,
+     "bottom": 10,
+     "left": 10
+    }
+   },
+   "separate/caption-only/auto": {
+    "rect": [
+     20,
+     20,
+     40,
+     39
+    ],
+    "offset": [
+     40,
+     39
+    ],
+    "client": [
+     10,
+     10,
+     40,
+     39
+    ],
+    "computed": [
+     "10px",
+     "10px",
+     "10px",
+     "10px"
+    ],
+    "painted": {
+     "top": 0,
+     "right": 40,
+     "bottom": 20,
+     "left": 40
+    }
+   },
+   "separate/caption-only/100x50": {
+    "rect": [
+     20,
+     20,
+     100,
+     69
+    ],
+    "offset": [
+     100,
+     69
+    ],
+    "client": [
+     10,
+     10,
+     100,
+     69
+    ],
+    "computed": [
+     "10px",
+     "10px",
+     "10px",
+     "10px"
+    ],
+    "painted": {
+     "top": 0,
+     "right": 10,
+     "bottom": 10,
+     "left": 10
+    }
+   },
+   "separate/colgroup-col/auto": {
+    "rect": [
+     20,
+     20,
+     20,
+     20
+    ],
+    "offset": [
+     20,
+     20
+    ],
+    "client": [
+     10,
+     10,
+     20,
+     20
+    ],
+    "computed": [
+     "10px",
+     "10px",
+     "10px",
+     "10px"
+    ],
+    "painted": {
+     "top": 20,
+     "right": 20,
+     "bottom": 20,
+     "left": 20
+    }
+   },
+   "separate/colgroup-col/100x50": {
+    "rect": [
+     20,
+     20,
+     100,
+     50
+    ],
+    "offset": [
+     100,
+     50
+    ],
+    "client": [
+     10,
+     10,
+     100,
+     50
+    ],
+    "computed": [
+     "10px",
+     "10px",
+     "10px",
+     "10px"
+    ],
+    "painted": {
+     "top": 10,
+     "right": 10,
+     "bottom": 10,
+     "left": 10
+    }
+   },
+   "separate/one-empty-cell/auto": {
+    "rect": [
+     20,
+     20,
+     24,
+     24
+    ],
+    "offset": [
+     24,
+     24
+    ],
+    "client": [
+     10,
+     10,
+     24,
+     24
+    ],
+    "computed": [
+     "10px",
+     "10px",
+     "10px",
+     "10px"
+    ],
+    "cell": [
+     32,
+     32,
+     0,
+     0
+    ],
+    "painted": {
+     "top": 10,
+     "right": 10,
+     "bottom": 10,
+     "left": 10
+    }
+   },
+   "separate/one-empty-cell/100x50": {
+    "rect": [
+     20,
+     20,
+     100,
+     50
+    ],
+    "offset": [
+     100,
+     50
+    ],
+    "client": [
+     10,
+     10,
+     100,
+     50
+    ],
+    "computed": [
+     "10px",
+     "10px",
+     "10px",
+     "10px"
+    ],
+    "cell": [
+     32,
+     32,
+     76,
+     26
+    ],
+    "painted": {
+     "top": 10,
+     "right": 10,
+     "bottom": 10,
+     "left": 10
+    }
+   }
+  }
+ }
+}

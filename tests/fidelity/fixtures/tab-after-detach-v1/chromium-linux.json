@@ -1,0 +1,385 @@
+{
+ "chromium": "147.0.7727.50",
+ "platform": "linux",
+ "method": "headless CDP, real key and mouse input, no network",
+ "page": {
+  "style": "<style>\nbody{margin:0;font:16px sans-serif} button{display:block;margin:4px}\n.sc{overflow:auto;width:160px;height:60px;white-space:nowrap;border:1px solid #000}\n.sc::scroll-button(left){content:\"<\"} .sc::scroll-button(right){content:\">\"}\n.sc::scroll-button(up){content:\"^\"} .sc::scroll-button(down){content:\"v\"}\n.wide{display:inline-block;width:600px}\n</style>",
+  "layouts": {
+   "between": "<div id=p><button id=a>a</button><div class=sc id=sc>{inside}</div><button id=b>b</button></div><button id=z>z</button>",
+   "last-child": "<div id=p><button id=a>a</button><div class=sc id=sc>{inside}</div></div><button id=z>z</button>",
+   "first-child": "<button id=y>y</button><div id=p><div class=sc id=sc>{inside}</div><button id=b>b</button></div><button id=z>z</button>"
+  },
+  "inside": {
+   "text": "<span id=t class=wide>plain text</span>",
+   "button": "<button id=in>in</button><span class=wide>w</span>"
+  }
+ },
+ "after_removal": {
+  "between/text/click-text/tab": {
+   "focused_before_removal": "body",
+   "focused_after_removal": "body",
+   "focused_after_key": "#b"
+  },
+  "between/text/click-text/shift-tab": {
+   "focused_before_removal": "body",
+   "focused_after_removal": "body",
+   "focused_after_key": "#a"
+  },
+  "between/text/tab-to-scroll-button/tab": {
+   "focused_before_removal": "#sc",
+   "focused_after_removal": "body",
+   "focused_after_key": "#b"
+  },
+  "between/text/tab-to-scroll-button/shift-tab": {
+   "focused_before_removal": "#sc",
+   "focused_after_removal": "body",
+   "focused_after_key": "#a"
+  },
+  "between/button/focus-inner/tab": {
+   "focused_before_removal": "#in",
+   "focused_after_removal": "body",
+   "focused_after_key": "#b"
+  },
+  "between/button/focus-inner/shift-tab": {
+   "focused_before_removal": "#in",
+   "focused_after_removal": "body",
+   "focused_after_key": "#a"
+  },
+  "between/button/tab-to-scroll-button/tab": {
+   "focused_before_removal": "#sc",
+   "focused_after_removal": "body",
+   "focused_after_key": "#b"
+  },
+  "between/button/tab-to-scroll-button/shift-tab": {
+   "focused_before_removal": "#sc",
+   "focused_after_removal": "body",
+   "focused_after_key": "#a"
+  },
+  "last-child/text/click-text/tab": {
+   "focused_before_removal": "body",
+   "focused_after_removal": "body",
+   "focused_after_key": "#z"
+  },
+  "last-child/text/click-text/shift-tab": {
+   "focused_before_removal": "body",
+   "focused_after_removal": "body",
+   "focused_after_key": "#a"
+  },
+  "last-child/text/tab-to-scroll-button/tab": {
+   "focused_before_removal": "#sc",
+   "focused_after_removal": "body",
+   "focused_after_key": "#z"
+  },
+  "last-child/text/tab-to-scroll-button/shift-tab": {
+   "focused_before_removal": "#sc",
+   "focused_after_removal": "body",
+   "focused_after_key": "#a"
+  },
+  "last-child/button/focus-inner/tab": {
+   "focused_before_removal": "#in",
+   "focused_after_removal": "body",
+   "focused_after_key": "#z"
+  },
+  "last-child/button/focus-inner/shift-tab": {
+   "focused_before_removal": "#in",
+   "focused_after_removal": "body",
+   "focused_after_key": "#a"
+  },
+  "last-child/button/tab-to-scroll-button/tab": {
+   "focused_before_removal": "#sc",
+   "focused_after_removal": "body",
+   "focused_after_key": "#z"
+  },
+  "last-child/button/tab-to-scroll-button/shift-tab": {
+   "focused_before_removal": "#sc",
+   "focused_after_removal": "body",
+   "focused_after_key": "#a"
+  },
+  "first-child/text/click-text/tab": {
+   "focused_before_removal": "body",
+   "focused_after_removal": "body",
+   "focused_after_key": "#b"
+  },
+  "first-child/text/click-text/shift-tab": {
+   "focused_before_removal": "body",
+   "focused_after_removal": "body",
+   "focused_after_key": "#y"
+  },
+  "first-child/text/tab-to-scroll-button/tab": {
+   "focused_before_removal": "#sc",
+   "focused_after_removal": "body",
+   "focused_after_key": "#b"
+  },
+  "first-child/text/tab-to-scroll-button/shift-tab": {
+   "focused_before_removal": "#sc",
+   "focused_after_removal": "body",
+   "focused_after_key": "#y"
+  },
+  "first-child/button/focus-inner/tab": {
+   "focused_before_removal": "#in",
+   "focused_after_removal": "body",
+   "focused_after_key": "#b"
+  },
+  "first-child/button/focus-inner/shift-tab": {
+   "focused_before_removal": "#in",
+   "focused_after_removal": "body",
+   "focused_after_key": "#y"
+  },
+  "first-child/button/tab-to-scroll-button/tab": {
+   "focused_before_removal": "#sc",
+   "focused_after_removal": "body",
+   "focused_after_key": "#b"
+  },
+  "first-child/button/tab-to-scroll-button/shift-tab": {
+   "focused_before_removal": "#sc",
+   "focused_after_removal": "body",
+   "focused_after_key": "#y"
+  }
+ },
+ "tab_sequence": {
+  "record": "per Tab from #a on between/button: [active element id or tag, #sc matches :focus, #sc scrollLeft]",
+  "stops": [
+   [
+    "sc",
+    false,
+    0
+   ],
+   [
+    "sc",
+    false,
+    0
+   ],
+   [
+    "in",
+    false,
+    0
+   ],
+   [
+    "b",
+    false,
+    0
+   ],
+   [
+    "z",
+    false,
+    0
+   ],
+   [
+    "BODY",
+    false,
+    0
+   ],
+   [
+    "a",
+    false,
+    0
+   ]
+  ]
+ },
+ "tab_order": {
+  "record": "per Tab from #a, or Shift+Tab from #z, on the between layout: as in tab_sequence",
+  "stops": {
+   "text/tab": [
+    [
+     "sc",
+     false,
+     0
+    ],
+    [
+     "sc",
+     true,
+     0
+    ],
+    [
+     "b",
+     false,
+     0
+    ],
+    [
+     "z",
+     false,
+     0
+    ],
+    [
+     "BODY",
+     false,
+     0
+    ],
+    [
+     "a",
+     false,
+     0
+    ],
+    [
+     "sc",
+     false,
+     0
+    ]
+   ],
+   "text/shift-tab": [
+    [
+     "b",
+     false,
+     0
+    ],
+    [
+     "sc",
+     true,
+     0
+    ],
+    [
+     "sc",
+     false,
+     0
+    ],
+    [
+     "a",
+     false,
+     0
+    ],
+    [
+     "BODY",
+     false,
+     0
+    ],
+    [
+     "z",
+     false,
+     0
+    ],
+    [
+     "b",
+     false,
+     0
+    ]
+   ],
+   "button/tab": [
+    [
+     "sc",
+     false,
+     0
+    ],
+    [
+     "sc",
+     false,
+     0
+    ],
+    [
+     "in",
+     false,
+     0
+    ],
+    [
+     "b",
+     false,
+     0
+    ],
+    [
+     "z",
+     false,
+     0
+    ],
+    [
+     "BODY",
+     false,
+     0
+    ],
+    [
+     "a",
+     false,
+     0
+    ]
+   ],
+   "button/shift-tab": [
+    [
+     "b",
+     false,
+     0
+    ],
+    [
+     "in",
+     false,
+     0
+    ],
+    [
+     "sc",
+     false,
+     0
+    ],
+    [
+     "sc",
+     false,
+     0
+    ],
+    [
+     "a",
+     false,
+     0
+    ],
+    [
+     "BODY",
+     false,
+     0
+    ],
+    [
+     "z",
+     false,
+     0
+    ]
+   ]
+  }
+ },
+ "which_button": {
+  "record": "[active element id or tag, scrollLeft, scrollTop, max scrollLeft, max scrollTop]",
+  "cases": {
+   "start/stop1": {
+    "before_enter": [
+     "sc",
+     0,
+     0,
+     455,
+     3
+    ],
+    "after_enter": [
+     "sc",
+     126,
+     0,
+     455,
+     3
+    ]
+   },
+   "start/stop2": {
+    "before_enter": [
+     "sc",
+     0,
+     0,
+     455,
+     3
+    ],
+    "after_enter": [
+     "BODY",
+     0,
+     3,
+     455,
+     3
+    ]
+   },
+   "scrolled-to-end/stop1": {
+    "before_enter": [
+     "sc",
+     455,
+     0,
+     455,
+     3
+    ],
+    "after_enter": [
+     "sc",
+     329,
+     0,
+     455,
+     3
+    ]
+   }
+  }
+ }
+}

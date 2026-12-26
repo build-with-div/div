@@ -1,0 +1,102 @@
+name: api-reference
+
+# The API reference of the crates an app uses, with every rustdoc warning as
+# an error: a link to an item that was renamed, an invalid code block, a public
+# item that links to a private one. The pages are an artifact of the run.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "crates/**"
+      - "vendor/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - ".github/workflows/api-reference.yml"
+      - ".github/actions/skia-ninja/**"
+      - "tools/ci/skia_ninja**"
+  pull_request:
+    paths:
+      - "crates/**"
+      - "vendor/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - ".github/workflows/api-reference.yml"
+      - ".github/actions/skia-ninja/**"
+      - "tools/ci/skia_ninja**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: api-reference-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  api-reference:
+    name: api-reference
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      # The same compile settings as ci.yml, rust-parity, so that both share
+      # one compiled Skia (docs/CI.md, "Compiled Skia").
+      BINDGEN_EXTRA_CLANG_ARGS: ""
+      CARGO_INCREMENTAL: "0"
+      CARGO_PROFILE_DEV_DEBUG: line-tables-only
+      CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUSTFLAGS: ""
+      CC: clang
+      CLANGCC: clang
+      CLANGCXX: clang++
+      CXX: clang++
+      CXXFLAGS: ""
+      FORCE_SKIA_BUILD: "1"
+      LIBCLANG_PATH: /usr/lib/llvm-18/lib
+      PKG_CONFIG_SYSROOT_DIR: ""
+      RUSTDOCFLAGS: -D warnings
+      SKIA_GN_ARGS: >-
+        extra_cflags += [ "-DSK_SUPPORT_LEGACY_CONIC_CHOP",
+        "-DSK_ENABLE_LEGACY_SHADERCONTEXT", "-USK_ENABLE_AVX512_OPTS",
+        "-DSK_AVOID_SLOW_RASTER_PIPELINE_BLURS", "-DSK_SUPPORT_LEGACY_ANISOTROPIC_MIPMAP_SCALE",
+        "-DSK_SUPPORT_LEGACY_RRECT_TRANSFORM", "-DSK_LEGACY_INITWITHPREV_LAYER_SIZING",
+        "-DSK_USE_FREETYPE_EMBOLDEN", "-DSK_GAMMA_EXPONENT=1.2",
+        "-DSK_GAMMA_CONTRAST=0.2", "-USK_GAMMA_APPLY_TO_A8", "-fno-strict-aliasing", "-msse3",
+        "-O2" ]
+      SKIA_NINJA_COMMAND: ninja
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Install Rust and Skia build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends \
+            build-essential clang curl libclang-18-dev libfontconfig1-dev \
+            libfreetype-dev libgl1-mesa-dev libwayland-dev libx11-dev \
+            libx11-xcb-dev libxcb1-dev libxkbcommon-dev ninja-build \
+            pkg-config python3
+          rustup toolchain install 1.94.1 --profile minimal
+          rustup default 1.94.1
+
+      - uses: ./.github/actions/skia-ninja
+        with:
+          flags: dev
+
+      # `desktop` is what `div new` gives an app; the rest are the optional
+      # services with public items of their own.
+      - name: Build the API reference
+        run: >-
+          cargo --config 'target.x86_64-unknown-linux-gnu.rustflags=[]'
+          doc --locked --no-deps --package divui --package div-components --package div-macros
+          --features divui/desktop,divui/dialog,divui/menu,divui/http,divui/testing
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: api-reference
+          path: target/doc
+          if-no-files-found: error
+
+      - name: Report and keep the compiled Skia libraries
+        if: always()
+        uses: ./.github/actions/skia-ninja/save
+        with:
+          flags: dev

@@ -550,6 +550,8 @@ struct Inner {
     globals: RefCell<Vec<(Rc<str>, Cell)>>,
     /// `on_event(window, "load", callback)`'s callbacks, in order.
     load_callbacks: RefCell<Vec<Value>>,
+    /// Every `img` the page created.
+    images: RefCell<Vec<Element>>,
     /// The page's path from the WPT root; relative URLs resolve against it.
     page_path: RefCell<String>,
     /// Resource files checked against the manifest, by the `src` that named
@@ -609,6 +611,7 @@ impl Rt {
             pending_input: RefCell::new(VecDeque::new()),
             globals: RefCell::new(Vec::new()),
             load_callbacks: RefCell::new(Vec::new()),
+            images: RefCell::new(Vec::new()),
             page_path: RefCell::new(String::new()),
             resources: Rc::new(RefCell::new(std::collections::HashMap::new())),
             missing_resources: RefCell::new(std::collections::HashMap::new()),
@@ -628,8 +631,7 @@ impl Rt {
     /// has finished or the timeout passes.
     pub fn run_page(&self, page: impl FnOnce(&Rt)) -> PageResult {
         page(self);
-        // The document has no resource to wait for once its scripts ran:
-        // the window's load event is the next task.
+        self.finish_image_loads();
         let callbacks = std::mem::take(&mut *self.0.load_callbacks.borrow_mut());
         if !callbacks.is_empty() {
             let event = Value::record("Event", vec![("type", Value::str("load"))]);
@@ -667,6 +669,25 @@ impl Rt {
             unsupported: self.0.unsupported.borrow().clone(),
             stopped,
         }
+    }
+
+    /// The images of the page load or fail before its window's load event,
+    /// which they delay (HTML, "Updating the image data"). No other resource
+    /// does here.
+    fn finish_image_loads(&self) {
+        let images = self.0.images.borrow().clone();
+        if images.iter().any(|image| !image.complete().unwrap_or(true)) {
+            self.0.app.borrow_mut().run_until_idle();
+        }
+    }
+
+    /// A new element of the page's document, attached or not.
+    fn new_element(&self, tag: &str) -> Result<Element, div::Error> {
+        let element = Element::create(self.document(), tag)?;
+        if tag.eq_ignore_ascii_case("img") {
+            self.0.images.borrow_mut().push(element.clone());
+        }
+        Ok(element)
     }
 
     /// The page loaded the intrinsic helper at `path`.
@@ -1590,7 +1611,8 @@ impl Rt {
         attributes: &[(&str, &str)],
         parent: Option<&Element>,
     ) -> Result<Element, Throw> {
-        let element = Element::create(self.document(), tag)
+        let element = self
+            .new_element(tag)
             .map_err(|error| Throw::unsupported(format!("markup:{tag} ({error:?})")))?;
         for (name, value) in attributes {
             // A markup image whose file cannot be loaded stays broken; only a

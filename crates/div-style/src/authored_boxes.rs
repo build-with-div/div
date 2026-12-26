@@ -56,11 +56,13 @@ impl ComputedStyle {
                 .iter()
                 .any(|name| names.contains(&name.as_str()))
         };
-        if will_change(&["transform", "translate", "rotate", "scale", "perspective"]) {
+        let moves = will_change(&["transform", "translate", "rotate", "scale", "perspective"]);
+        let filters = will_change(&["filter", "backdrop-filter"]);
+        if moves {
             fields.will_change_transform = true;
             fields.establishes_transform_containing_block = true;
         }
-        if will_change(&["filter", "backdrop-filter"])
+        if filters
             || !fields.filter.is_empty()
             || !fields.perspective.is_none()
             || fields.transform_style == crate::TransformStyle::Preserve3d

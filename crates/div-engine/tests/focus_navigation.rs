@@ -4,7 +4,7 @@
 //! Chromium 147. Every scroller here is 100x60 with 80px-wide content, so
 //! one that overflows vertically has a 15px vertical scrollbar only.
 use div_dom::ElementTag;
-use div_engine::{Engine, NodeHandle, PointerEventKind, PressFocus};
+use div_engine::{Engine, FocusAfterPress, NodeHandle, PointerEventKind};
 use div_geometry::ViewportMetrics;
 use div_style::{Display, Edges, LengthValue, Overflow, Position, StyleProperty, StyleValue};
 
@@ -158,18 +158,18 @@ fn a_press_focuses_a_mouse_focusable_ancestor_else_clears_unless_on_a_scrollbar(
         .unwrap();
     // Content (85px client width): no element a click can focus.
     assert_eq!(
-        engine.press_focus(plain_content, 50.0, 40.0).unwrap(),
-        PressFocus::Clear
+        engine.focus_after_press(plain_content, 50.0, 40.0).unwrap(),
+        FocusAfterPress::Nowhere
     );
     // The scrollbar, x 105 to 120: focus stays.
     assert_eq!(
-        engine.press_focus(plain, 112.0, 40.0).unwrap(),
-        PressFocus::Keep
+        engine.focus_after_press(plain, 112.0, 40.0).unwrap(),
+        FocusAfterPress::Unchanged
     );
     // `tabindex` makes the scroller mouse focusable.
     assert_eq!(
-        engine.press_focus(neg_content, 170.0, 40.0).unwrap(),
-        PressFocus::Focus(neg_scroller)
+        engine.focus_after_press(neg_content, 170.0, 40.0).unwrap(),
+        FocusAfterPress::On(neg_scroller)
     );
 }
 

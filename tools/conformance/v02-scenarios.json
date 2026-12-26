@@ -50,7 +50,7 @@
     { "id": "ime_commits_final_text_after_platform_clears_preview_as_one_undo_step", "domains": ["editing", "events", "text"] },
     { "id": "ime_cancel_restores_selection_pixels_and_existing_redo", "domains": ["editing", "events", "text"] },
     { "id": "ime_ignores_noneditable_controls_and_cancels_when_disabled", "domains": ["editing", "controls"] },
-    { "id": "ime_commit_can_be_canceled_by_a_native_beforeinput_callback", "domains": ["editing", "events"] },
+    { "id": "ime_edits_cannot_be_canceled_by_callbacks", "domains": ["editing", "events"] },
     { "id": "ime_callbacks_cannot_redirect_an_edit_to_a_different_focused_control", "domains": ["editing", "events", "lifecycle"] },
     { "id": "ime_callback_restarting_the_same_control_keeps_the_new_edit", "domains": ["editing", "events", "lifecycle"] },
     { "id": "ime_callbacks_may_remove_the_target_without_terminating_input_dispatch", "domains": ["editing", "events", "lifecycle"] },

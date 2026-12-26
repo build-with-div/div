@@ -109,7 +109,8 @@ impl<'a> Measure<'a> {
 }
 
 /// Whether `overflow` makes the automatic minimum size of a replaced box zero.
-/// Its computed value counts, although such a box is no scroll container.
+/// Its computed value counts, although such a box is no scroll container;
+/// form controls are the exception (see the caller).
 fn clips_by_computed_value(style: &ComputedStyle) -> bool {
     let (x, y) = crate::scroll_area::overflow_pair(style);
     [x, y]
@@ -666,8 +667,12 @@ impl<'a> Grid<'a> {
             Minimum::Definite(floor)
         } else if minimum.is_auto() {
             Minimum::Automatic {
+                // A form control keeps its content-based minimum whatever
+                // its overflow: the pinned Chrome lays out an `input` with
+                // `overflow: auto`, `scroll` or `hidden` as with `visible`
+                // (record docs/progress/2026-12-26-grid-form-control-minimum.md).
                 scroll_container: if replaced {
-                    clips_by_computed_value(style)
+                    clips_by_computed_value(style) && self.doc.node(node).form_control.is_none()
                 } else {
                     crate::scroll_area::is_scroll_container(self.doc, node)
                 },
@@ -689,7 +694,6 @@ impl<'a> Grid<'a> {
         measure: &mut Measure<'_>,
     ) -> Contribution {
         let node = item.node_id;
-        let style = &self.doc.node(node).style;
         let (start, span) = if columns {
             (item.column_start, item.column_span)
         } else {

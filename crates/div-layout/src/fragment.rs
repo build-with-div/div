@@ -581,10 +581,10 @@ pub struct Fragment {
     pub collapsed_border_segments: Vec<CollapsedBorderSegment>,
     /// Resolved full-width table paint sources, owned once by the table.
     /// Geometry clients use each cell's already-resolved Fragment::border.
-    pub collapsed_table_border_data: Option<std::sync::Arc<crate::CollapsedTableBorderData>>,
+    pub collapsed_table_border_data: Option<std::sync::Arc<crate::CollapsedGrid>>,
     /// Actual source rows and local boundaries of this section continuation.
     /// The full resolved graph remains owned once by the enclosing table.
-    pub collapsed_table_section: Option<crate::resolved_table_borders::CollapsedTableSectionData>,
+    pub collapsed_table_section: Option<crate::resolved_table_borders::FragmentRows>,
     /// This grid participant's authored border is painted by the table's
     /// resolved graph, independently of its used layout border strut.
     pub collapsed_table_border_participant: bool,

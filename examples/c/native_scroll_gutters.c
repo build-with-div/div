@@ -1,6 +1,6 @@
 /* Public C/C++ consumers of retained native scrollbar and overflow geometry.
  * Run after the shared layout implementation and runtime ABI gate are built.
- * Logical dimensions must be independent of raster scale. */
+ * Scrollbars and borders are whole device pixels at every scale. */
 #ifdef NDEBUG
 #undef NDEBUG
 #endif
@@ -8,6 +8,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "device_pixels.h"
 #include "divui.h"
 
 static DivUiUtf8 utf8(const char* text) {
@@ -54,15 +55,22 @@ static void dimensions(DivUiElement* element,
   }
 }
 
+/* Device pixels from the start to the end of content in a box with a scrollbar. */
+static double furthest(double content, double box, double scale) {
+  return rounded_device(content, scale) -
+         (double)(int64_t)(box * scale - rounded_device(15.0, scale) + 0.5);
+}
+
 static DivUiRect bounds(DivUiElement* element) {
   DivUiRect value;
   assert(divui_element_get_bounds(element, &value) == DIVUI_OK);
   return value;
 }
 
-static void size(DivUiElement* element, float width, float height) {
+/* The expected width and height are in device pixels. */
+static void size(DivUiElement* element, double width, double height, double scale) {
   DivUiRect value = bounds(element);
-  assert(value.width == width && value.height == height);
+  assert(value.width == css_pixels(width, scale) && value.height == css_pixels(height, scale));
 }
 
 static DivUiScrollMetricsV1 raw_metrics(DivUiElement* element) {
@@ -109,22 +117,33 @@ static void consumer(const char* display, double scale) {
   property(child, DIVUI_STYLE_PROPERTY_MIN_WIDTH, "0px");
   property(child, DIVUI_STYLE_PROPERTY_MIN_HEIGHT, "0px");
   property(child, DIVUI_STYLE_PROPERTY_FLEX_SHRINK, "0");
-  dimensions(container, 85, 65, 85, 65);
-  size(container, 100.0f, 80.0f);
-  size(child, 85.0f, 65.0f);
+  /* The box, a scrollbar and a border in device pixels. */
+  const double box_width = 100.0 * scale, box_height = 80.0 * scale;
+  const double bar = rounded_device(15.0, scale), thin = rounded_device(10.0, scale);
+  const double border = border_device(2.0, scale), padding = 5.0 * scale;
+  const int32_t inner_width = whole_pixels(box_width - bar, scale);
+  const int32_t inner_height = whole_pixels(box_height - bar, scale);
+  dimensions(container, inner_width, inner_height, inner_width, inner_height);
+  size(container, box_width, box_height, scale);
+  size(child, box_width - bar, box_height - bar, scale);
 
   property(container, DIVUI_STYLE_PROPERTY_SCROLLBAR_WIDTH, "none");
   dimensions(container, 100, 80, 100, 80);
-  size(child, 100.0f, 80.0f);
+  size(child, box_width, box_height, scale);
   property(container, DIVUI_STYLE_PROPERTY_SCROLLBAR_WIDTH, "thin");
-  dimensions(container, 90, 70, 90, 70);
-  size(child, 90.0f, 70.0f);
+  dimensions(container, whole_pixels(box_width - thin, scale),
+             whole_pixels(box_height - thin, scale), whole_pixels(box_width - thin, scale),
+             whole_pixels(box_height - thin, scale));
+  size(child, box_width - thin, box_height - thin, scale);
   property(container, DIVUI_STYLE_PROPERTY_SCROLLBAR_WIDTH, "auto");
   property(container, DIVUI_STYLE_PROPERTY_PADDING, "5px");
   property(container, DIVUI_STYLE_PROPERTY_BORDER, "2px solid black");
-  dimensions(container, 95, 75, 95, 75);
-  size(container, 114.0f, 94.0f);
-  size(child, 85.0f, 65.0f);
+  const double padded_width = box_width + 2.0 * padding, padded_height = box_height + 2.0 * padding;
+  dimensions(container, whole_pixels(padded_width - bar, scale),
+             whole_pixels(padded_height - bar, scale), whole_pixels(padded_width - bar, scale),
+             whole_pixels(padded_height - bar, scale));
+  size(container, padded_width + 2.0 * border, padded_height + 2.0 * border, scale);
+  size(child, box_width - bar, box_height - bar, scale);
 
   /* Retain fractional layout metrics separately from the integer DOM-style API.
    */
@@ -132,10 +151,14 @@ static void consumer(const char* display, double scale) {
   property(container, DIVUI_STYLE_PROPERTY_BORDER, "0px solid black");
   property(container, DIVUI_STYLE_PROPERTY_WIDTH, "100.25px");
   property(container, DIVUI_STYLE_PROPERTY_HEIGHT, "80.5px");
-  dimensions(container, 85, 66, 85, 66);
+  const double fraction_width = 100.25 * scale - bar, fraction_height = 80.5 * scale - bar;
+  const int32_t fraction_x = whole_pixels(fraction_width, scale);
+  const int32_t fraction_y = whole_pixels(fraction_height, scale);
+  dimensions(container, fraction_x, fraction_y, fraction_x, fraction_y);
   DivUiScrollMetricsV1 fractional = raw_metrics(container);
-  assert(fractional.client_width == 85.25 && fractional.client_height == 65.5);
-  size(child, 85.25f, 65.5f);
+  assert(fractional.client_width == fraction_width / scale &&
+         fractional.client_height == fraction_height / scale);
+  size(child, fraction_width, fraction_height, scale);
   DivUiTransformOperation operations[2];
   memset(operations, 0, sizeof(operations));
   operations[0].kind = 1;
@@ -153,7 +176,7 @@ static void consumer(const char* display, double scale) {
   assert(divui_element_set_property(container, DIVUI_STYLE_PROPERTY_TRANSFORM, &transform_value) ==
          DIVUI_OK);
   assert(divui_style_compound_destroy(transform) == DIVUI_OK);
-  dimensions(container, 85, 66, 85, 66);
+  dimensions(container, fraction_x, fraction_y, fraction_x, fraction_y);
   property(container, DIVUI_STYLE_PROPERTY_TRANSFORM, "none");
   property(container, DIVUI_STYLE_PROPERTY_WIDTH, "100px");
   property(container, DIVUI_STYLE_PROPERTY_HEIGHT, "80px");
@@ -167,8 +190,8 @@ static void consumer(const char* display, double scale) {
   property(absolute, DIVUI_STYLE_PROPERTY_TOP, "0px");
   property(absolute, DIVUI_STYLE_PROPERTY_WIDTH, "100%");
   property(absolute, DIVUI_STYLE_PROPERTY_HEIGHT, "100%");
-  dimensions(container, 85, 65, 85, 65);
-  size(absolute, 85.0f, 65.0f);
+  dimensions(container, inner_width, inner_height, inner_width, inner_height);
+  size(absolute, box_width - bar, box_height - bar, scale);
   assert(divui_element_detach(absolute) == DIVUI_OK);
 
   /* Auto overflow must relayout percentage descendants and clamp retained
@@ -176,9 +199,10 @@ static void consumer(const char* display, double scale) {
   property(container, DIVUI_STYLE_PROPERTY_OVERFLOW, "auto");
   property(child, DIVUI_STYLE_PROPERTY_WIDTH, "150px");
   property(child, DIVUI_STYLE_PROPERTY_HEIGHT, "120px");
-  dimensions(container, 85, 65, 150, 120);
+  dimensions(container, inner_width, inner_height, 150, 120);
   assert(divui_element_scroll_to(container, 1000.0, 1000.0) == DIVUI_OK);
-  offset(container, 65.0, 55.0);
+  offset(container, css_offset(furthest(150.0, 100.0, scale), scale),
+         css_offset(furthest(120.0, 80.0, scale), scale));
   property(child, DIVUI_STYLE_PROPERTY_WIDTH, "20px");
   property(child, DIVUI_STYLE_PROPERTY_HEIGHT, "20px");
   dimensions(container, 100, 80, 100, 80);
@@ -186,41 +210,46 @@ static void consumer(const char* display, double scale) {
   property(child, DIVUI_STYLE_PROPERTY_WIDTH, "100%");
   property(child, DIVUI_STYLE_PROPERTY_HEIGHT, "100%");
   dimensions(container, 100, 80, 100, 80);
-  size(child, 100.0f, 80.0f);
+  size(child, box_width, box_height, scale);
 
   /* Stable gutters survive absent overflow and follow writing direction. */
   property(container, DIVUI_STYLE_PROPERTY_OVERFLOW, "hidden");
   property(container, DIVUI_STYLE_PROPERTY_DIRECTION, "rtl");
   property(container, DIVUI_STYLE_PROPERTY_SCROLLBAR_GUTTER, "stable");
-  dimensions(container, 85, 80, 85, 80);
-  size(child, 85.0f, 80.0f);
-  assert(bounds(child).x == bounds(container).x + 15.0f);
+  dimensions(container, inner_width, 80, inner_width, 80);
+  size(child, box_width - bar, box_height, scale);
+  /* The container is 20 CSS pixels from both edges. */
+  const float after_bar = css_pixels(20.0 * scale + bar, scale);
+  assert(bounds(child).x == after_bar);
   property(container, DIVUI_STYLE_PROPERTY_SCROLLBAR_GUTTER, "stable both-edges");
-  dimensions(container, 70, 80, 70, 80);
-  size(child, 70.0f, 80.0f);
-  assert(bounds(child).x == bounds(container).x + 15.0f);
+  const int32_t between_x = whole_pixels(box_width - 2.0 * bar, scale);
+  const int32_t between_y = whole_pixels(box_height - 2.0 * bar, scale);
+  dimensions(container, between_x, 80, between_x, 80);
+  size(child, box_width - 2.0 * bar, box_height, scale);
+  assert(bounds(child).x == after_bar);
   property(container, DIVUI_STYLE_PROPERTY_DIRECTION, "ltr");
   property(container, DIVUI_STYLE_PROPERTY_WRITING_MODE, "vertical-rl");
   property(container, DIVUI_STYLE_PROPERTY_SCROLLBAR_GUTTER, "stable");
-  dimensions(container, 100, 65, 100, 65);
-  size(child, 100.0f, 65.0f);
+  dimensions(container, 100, inner_height, 100, inner_height);
+  size(child, box_width, box_height - bar, scale);
   assert(bounds(child).y == bounds(container).y);
   property(container, DIVUI_STYLE_PROPERTY_SCROLLBAR_GUTTER, "stable both-edges");
-  dimensions(container, 100, 50, 100, 50);
-  size(child, 100.0f, 50.0f);
-  assert(bounds(child).y == bounds(container).y + 15.0f);
+  dimensions(container, 100, between_y, 100, between_y);
+  size(child, box_width, box_height - 2.0 * bar, scale);
+  assert(bounds(child).y == after_bar);
 
   /* No-box transitions use the API's zero dimensions, then recover live
    * geometry. */
   property(container, DIVUI_STYLE_PROPERTY_DISPLAY, "none");
   dimensions(container, 0, 0, 0, 0);
   property(container, DIVUI_STYLE_PROPERTY_DISPLAY, display);
-  dimensions(container, 100, 50, 100, 50);
+  dimensions(container, 100, between_y, 100, between_y);
   assert(divui_element_detach(container) == DIVUI_OK);
   dimensions(container, 0, 0, 0, 0);
   assert(divui_element_append_child(root, container) == DIVUI_OK);
-  dimensions(container, 100, 50, 100, 50);
-  assert(fractional.client_width == 85.25 && fractional.client_height == 65.5);
+  dimensions(container, 100, between_y, 100, between_y);
+  assert(fractional.client_width == fraction_width / scale &&
+         fractional.client_height == fraction_height / scale);
 
   assert(divui_element_destroy(absolute) == DIVUI_OK);
   assert(divui_element_destroy(child) == DIVUI_OK);
@@ -269,11 +298,13 @@ static void table_consumer(double scale) {
   }
   /* Hidden/hidden keeps table scrolling; columns retain authored grid width. */
   property(table, DIVUI_STYLE_PROPERTY_OVERFLOW, "hidden");
-  dimensions(table, 85, 80, 100, 80);
+  const double bar = rounded_device(15.0, scale);
+  dimensions(table, whole_pixels(100.0 * scale - bar, scale), 80, 100, 80);
   dimensions(cell, 100, 80, 100, 80);
-  size(table, 100.0f, 80.0f);
+  size(table, 100.0 * scale, 80.0 * scale, scale);
+  /* The gutter takes from the client size, but gives a table nothing to scroll. */
   assert(divui_element_scroll_to(table, 1000.0, 1000.0) == DIVUI_OK);
-  offset(table, 15.0, 0.0);
+  offset(table, 0.0, 0.0);
   /* A mixed hidden/auto table normalizes both axes to visible. */
   property(table, DIVUI_STYLE_PROPERTY_OVERFLOW_Y, "auto");
   dimensions(table, 100, 80, 100, 80);
@@ -308,22 +339,26 @@ static void replaced_consumer(double scale) {
   dimensions(image, 100, 80, 100, 80);
   property(image, DIVUI_STYLE_PROPERTY_OVERFLOW, "hidden");
   property(image, DIVUI_STYLE_PROPERTY_SCROLLBAR_GUTTER, "stable");
-  dimensions(image, 85, 80, 85, 80);
-  size(image, 100.0f, 80.0f);
+  const double bar = rounded_device(15.0, scale);
+  const int32_t inner_width = whole_pixels(100.0 * scale - bar, scale);
+  const int32_t inner_height = whole_pixels(80.0 * scale - bar, scale);
+  const int32_t between_x = whole_pixels(100.0 * scale - 2.0 * bar, scale);
+  const int32_t between_y = whole_pixels(80.0 * scale - 2.0 * bar, scale);
+  dimensions(image, inner_width, 80, inner_width, 80);
+  size(image, 100.0 * scale, 80.0 * scale, scale);
   property(image, DIVUI_STYLE_PROPERTY_DIRECTION, "rtl");
-  dimensions(image, 85, 80, 85, 80);
+  dimensions(image, inner_width, 80, inner_width, 80);
   property(image, DIVUI_STYLE_PROPERTY_SCROLLBAR_GUTTER, "stable both-edges");
-  dimensions(image, 70, 80, 70, 80);
+  dimensions(image, between_x, 80, between_x, 80);
   assert(divui_element_scroll_to(image, -1000.0, 1000.0) == DIVUI_OK);
   offset(image, 0.0, 0.0);
   property(image, DIVUI_STYLE_PROPERTY_DIRECTION, "ltr");
   property(image, DIVUI_STYLE_PROPERTY_WRITING_MODE, "vertical-rl");
   property(image, DIVUI_STYLE_PROPERTY_SCROLLBAR_GUTTER, "stable");
-  dimensions(image, 100, 65, 100, 65);
+  dimensions(image, 100, inner_height, 100, inner_height);
   property(image, DIVUI_STYLE_PROPERTY_SCROLLBAR_GUTTER, "stable both-edges");
-  /* The leading gutter is not additional scroll height: content is 50px high.
-   */
-  dimensions(image, 100, 50, 100, 50);
+  /* The leading gutter is not additional scroll height. */
+  dimensions(image, 100, between_y, 100, between_y);
   assert(divui_element_scroll_to(image, 1000.0, 1000.0) == DIVUI_OK);
   offset(image, 0.0, 0.0);
   property(image, DIVUI_STYLE_PROPERTY_SCROLLBAR_WIDTH, "none");
@@ -351,15 +386,20 @@ static void body_consumer(double scale) {
   property(content, DIVUI_STYLE_PROPERTY_HEIGHT, "120px");
   property(body, DIVUI_STYLE_PROPERTY_OVERFLOW, "scroll");
   /* The document element's client and scroll sizes are the viewport's. */
-  dimensions(html, 305, 225, 305, 225);
+  const double bar = rounded_device(15.0, scale);
+  const int32_t page_width = whole_pixels(320.0 * scale - bar, scale);
+  const int32_t page_height = whole_pixels(240.0 * scale - bar, scale);
+  dimensions(html, page_width, page_height, page_width, page_height);
   dimensions(body, 100, 80, 150, 120);
   assert(divui_element_scroll_to(body, 1000.0, 1000.0) == DIVUI_OK);
   offset(body, 0.0, 0.0);
   /* Disabling propagation transfers actual scroll ownership to the body. */
   property(html, DIVUI_STYLE_PROPERTY_OVERFLOW, "hidden");
-  dimensions(body, 85, 65, 150, 120);
+  dimensions(body, whole_pixels(100.0 * scale - bar, scale),
+             whole_pixels(80.0 * scale - bar, scale), 150, 120);
   assert(divui_element_scroll_to(body, 1000.0, 1000.0) == DIVUI_OK);
-  offset(body, 65.0, 55.0);
+  offset(body, css_offset(furthest(150.0, 100.0, scale), scale),
+         css_offset(furthest(120.0, 80.0, scale), scale));
   property(html, DIVUI_STYLE_PROPERTY_OVERFLOW, "visible");
   dimensions(body, 100, 80, 150, 120);
   offset(body, 0.0, 0.0);

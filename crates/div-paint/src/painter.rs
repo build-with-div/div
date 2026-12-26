@@ -3979,6 +3979,7 @@ mod overflow_controls_frame_guards {
             negative_x: false,
             negative_y: false,
             contents_snap_origin: PhysicalOffset::zero(),
+            table_gutters: div_geometry::PhysicalSize::zero(),
             integer_offsets: true,
         });
         let geometry = native_overflow_controls_geometry(
@@ -27727,6 +27728,7 @@ mod tests {
             negative_x: false,
             negative_y: false,
             contents_snap_origin: div_geometry::PhysicalOffset::zero(),
+            table_gutters: div_geometry::PhysicalSize::zero(),
             integer_offsets: false,
         });
         assert_eq!(
@@ -27783,6 +27785,7 @@ mod tests {
             negative_x: false,
             negative_y: false,
             contents_snap_origin: div_geometry::PhysicalOffset::zero(),
+            table_gutters: div_geometry::PhysicalSize::zero(),
             integer_offsets: true,
         });
         let offset = PhysicalOffset::new(LayoutUnit::from_f32(10.25), LayoutUnit::from_f32(20.25));

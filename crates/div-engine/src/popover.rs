@@ -413,9 +413,9 @@ impl Engine {
                 let Some(popover) = self.popover_target_element(node)? else {
                     return Ok(None);
                 };
-                let inside = self.is_inclusive_ancestor(popover, target)
+                let inside = self.subtree_contains(popover, target)
                     && popover != node
-                    && self.is_inclusive_ancestor(node, popover);
+                    && self.subtree_contains(node, popover);
                 return Ok((!inside).then_some((node, popover)));
             }
             current = self.parent(node)?;
@@ -587,7 +587,7 @@ impl Engine {
     ) -> Result<(), EngineError> {
         let focus_inside = self
             .focused
-            .is_some_and(|focused| self.is_inclusive_ancestor(popover, focused));
+            .is_some_and(|focused| self.subtree_contains(popover, focused));
         if focus_inside && self.resolve(previous).is_ok() {
             match self.focus_with_origin(previous, FocusOrigin::Script) {
                 Ok(_) | Err(EngineError::NotFocusable) => {}
@@ -703,7 +703,7 @@ impl Engine {
             .showing
             .iter()
             .map(|(popover, _)| *popover)
-            .filter(|popover| self.is_inclusive_ancestor(moved, *popover))
+            .filter(|popover| self.subtree_contains(moved, *popover))
             .collect();
         for popover in leaving.into_iter().rev() {
             let _ = self.hide_popover_without_events(popover, false);

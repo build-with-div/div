@@ -426,13 +426,17 @@ def style_inventory() -> dict[str, object]:
     # Include those consumers after moving snap resolution out of block layout;
     # every previously inventoried author field remains consumed, with thirteen
     # additional native interaction fields and typed text fill color now
-    # covered by the same strict gate, and thirty of the SVG properties (all
-    # but `text-anchor` and `dominant-baseline`, which SVG text will read).
+    # covered by the same strict gate, and the thirty-two SVG properties.
     # The fourteen transition and animation longhands are read by the engine.
     # Filters, blending, `isolation`, `color-scheme` and the individual
-    # transforms make eight more.
-    if public_count != 269:
-        raise ValueError(f"expected 269 consumed author fields, found {public_count}")
+    # transforms make eight more. Twenty-one others: the three-dimensional
+    # transform properties (`perspective`, `perspective-origin`,
+    # `transform-style`, `transform-box`, `backface-visibility`), the caret,
+    # accent and text stroke, `appearance`, `field-sizing`, `zoom`, the
+    # scroll and touch behaviours, `user-select`, `image-rendering`,
+    # `background-blend-mode`, `container-name` and the legacy box display.
+    if public_count != 292:
+        raise ValueError(f"expected 292 consumed author fields, found {public_count}")
     return {
         "schema_version": 1,
         "source": COMPUTED.relative_to(ROOT).as_posix(),

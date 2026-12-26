@@ -127,8 +127,8 @@ def desktop_name() -> str:
     return buffer.value
 
 
-def run_on_private_desktop(arguments: list[str], script: Path = Path(__file__)) -> int:
-    """Run a script again, with the browser it starts, on its own desktop."""
+def run_on_private_desktop(arguments: list[str], script: str | Path = __file__) -> int:
+    """Run the script again, with the browser it starts, on its own desktop."""
     desktop = user32.CreateDesktopW(DESKTOP, None, None, 0, 0x10000000, None)
     if not desktop:
         raise ctypes.WinError(ctypes.get_last_error())
@@ -136,7 +136,7 @@ def run_on_private_desktop(arguments: list[str], script: Path = Path(__file__)) 
     startup = StartupInfo(cb=ctypes.sizeof(StartupInfo), lpDesktop="winsta0\\" + DESKTOP)
     process = ProcessInformation()
     command = ctypes.create_unicode_buffer(subprocess.list2cmdline(
-        [sys.executable, str(script.resolve()), "--log", str(log), *arguments]))
+        [sys.executable, str(Path(script).resolve()), "--log", str(log), *arguments]))
     if not kernel32.CreateProcessW(None, command, None, None, False, 0x08000000, None, None,
                                    ctypes.byref(startup), ctypes.byref(process)):
         raise ctypes.WinError(ctypes.get_last_error())

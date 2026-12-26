@@ -11,7 +11,6 @@ use crate::{Error, Event, Modifiers};
 /// How far Page Up and Page Down go in a closed select.
 const SELECT_PAGE: isize = 3;
 
-
 /// How long a held arrow of a number field waits before it steps again, and
 /// how often it steps then (form-extras-v1, `number`: steps at 2ms, 258ms,
 /// then about every 50ms).

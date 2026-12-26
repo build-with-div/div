@@ -100,7 +100,7 @@ pub use scroll_button::{
 };
 
 pub use canvas_element::{CanvasContextSettings, CanvasSource};
-pub use focus_navigation::PressFocus;
+pub use focus_navigation::FocusAfterPress;
 pub use form_validation::Validity;
 pub use forms::{ClickActivation, EnterKeyAction, ImplicitSubmission};
 pub use keyboard_scroll::ScrollGranularity;
@@ -590,7 +590,7 @@ pub struct Engine {
     mouse_press_node: Option<NodeHandle>,
     scroll_motion: scroll_motion::ScrollMotion,
     /// The sequential focus navigation starting point (`focus_navigation.rs`).
-    focus_start: Option<focus_navigation::FocusStart>,
+    navigation_start: Option<focus_navigation::NavigationStart>,
     controls: HashMap<u32, ControlState>,
     canvases: canvas_element::CanvasTable,
     scroll_buttons: scroll_button::ScrollButtons,
@@ -738,7 +738,7 @@ impl Engine {
             active_chains: HashMap::new(),
             mouse_press_node: None,
             scroll_motion: scroll_motion::ScrollMotion::default(),
-            focus_start: None,
+            navigation_start: None,
             controls: HashMap::new(),
             canvases: Default::default(),
             scroll_buttons: scroll_button::ScrollButtons::default(),
@@ -1701,7 +1701,7 @@ impl Engine {
         let mut descendants = Vec::new();
         self.collect_subtree(node, &mut descendants);
         let former_parent = self.document.node(node).parent;
-        let former_next = self.document.node(node).next_sibling;
+        let former_place = focus_navigation::NavigationStart::in_place_of(self, node, &descendants);
         self.reset_subtree_scroll(node);
         self.move_selection_for_removal(node);
         let left = self.sibling_gap(node);
@@ -1713,7 +1713,7 @@ impl Engine {
             .filter_map(|node| self.node_slots.get(node))
             .map(|index| self.handle_for_slot(*index))
             .collect();
-        self.clear_subtree_presentation_state(&detached_handles, former_parent, former_next);
+        self.clear_subtree_presentation_state(&detached_handles, former_parent, former_place);
         self.refresh_inherited_styles(node)?;
         self.remove_radio_subtree(node)?;
         self.restyle_for_selectors(SelectorChange::Children {
@@ -1731,10 +1731,12 @@ impl Engine {
         &mut self,
         handles: &[NodeHandle],
         former_parent: NodeId,
-        former_next: NodeId,
+        former_place: Option<focus_navigation::NavigationStart>,
     ) {
         self.cancel_animations_for_handles(handles);
-        self.note_focus_start_removal(handles, former_parent, former_next);
+        self.navigation_start = self
+            .navigation_start
+            .and_then(|start| start.after_removal(handles, former_place));
         // Blink's `HandleRemoveSubtree` moves the press node to the
         // removed subtree's parent, which stays connected.
         if self
@@ -1814,7 +1816,7 @@ impl Engine {
         self.collect_subtree(node, &mut descendants);
         self.collect_marker_groups(&mut descendants);
         let former_parent = self.document.node(node).parent;
-        let former_next = self.next_sibling_outside(node, &descendants);
+        let former_place = focus_navigation::NavigationStart::in_place_of(self, node, &descendants);
         self.move_selection_for_removal(node);
         let left = self.sibling_gap(node);
         self.document.detach(node);
@@ -1823,7 +1825,7 @@ impl Engine {
             .filter_map(|node| self.node_slots.get(node))
             .map(|index| self.handle_for_slot(*index))
             .collect();
-        self.clear_subtree_presentation_state(&removed_handles, former_parent, former_next);
+        self.clear_subtree_presentation_state(&removed_handles, former_parent, former_place);
         self.forget_scroll_button_handles(&removed_handles);
         self.remove_radio_subtree(node)?;
         let laid_out: Vec<_> = descendants
@@ -2808,14 +2810,6 @@ impl Engine {
             }
         }
         Ok(origin)
-    }
-
-    fn refresh_inherited_descendants(&mut self, parent: NodeId) -> Result<(), EngineError> {
-        let children: Vec<_> = self.document.children(parent).collect();
-        for child in children {
-            self.refresh_inherited_styles(child)?;
-        }
-        Ok(())
     }
 
     fn resolve_native_lengths(

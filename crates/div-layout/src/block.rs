@@ -9543,7 +9543,7 @@ fn retain_monolithic_descendants_for_slice_with_atomic_nodes(
             {
                 let crop_start = intersection_start - child_source_start;
                 if let Some(rows) = child.collapsed_table_section.as_mut() {
-                    rows.project_block_slice(crop_start, intersection_end - intersection_start);
+                    rows.narrow_to_slice(crop_start, intersection_end - intersection_start);
                 }
                 child.offset.top = intersection_start - ancestor_source_offset;
                 child.size.height = intersection_end - intersection_start;
@@ -9879,7 +9879,7 @@ fn project_collapsed_table_sections(table: &mut Fragment) {
     let Some(data) = table.collapsed_table_border_data.as_ref() else {
         return;
     };
-    let direction = data.writing_direction;
+    let direction = data.flow;
     let table_converter = WritingModeConverter::new(direction, table.size);
     let table_block_size = table_converter.to_logical_size(table.size).block_size;
     for section in &mut table.children {
@@ -9898,7 +9898,7 @@ fn project_collapsed_table_sections(table: &mut Fragment) {
             continue;
         }
         if let Some(rows) = section.collapsed_table_section.as_mut() {
-            rows.project_block_slice(consumed, visible_size);
+            rows.narrow_to_slice(consumed, visible_size);
         }
         let old_converter = WritingModeConverter::new(direction, section.size);
         let mut visible_rect = source_rect;
@@ -10436,7 +10436,7 @@ fn prepare_captioned_repeated_table_slice(
                 let visible_end = source_end.min_of(body_consumed + body_capacity);
                 let crop_start = (visible_start - source_start).clamp_negative_to_zero();
                 if let Some(rows) = child.collapsed_table_section.as_mut() {
-                    rows.project_block_slice(
+                    rows.narrow_to_slice(
                         crop_start,
                         (visible_end - visible_start).clamp_negative_to_zero(),
                     );
@@ -10575,7 +10575,7 @@ fn clip_repeated_table_body_slice(
         let visible_size = (visible_end - visible_start).clamp_negative_to_zero();
         let crop_start = (visible_start - source_start).clamp_negative_to_zero();
         if let Some(rows) = child.collapsed_table_section.as_mut() {
-            rows.project_block_slice(crop_start, visible_size);
+            rows.narrow_to_slice(crop_start, visible_size);
         }
         child.offset.top = sections.header + visible_start - body_consumed + flow_translation;
         child.size.height = visible_size;
@@ -15454,7 +15454,7 @@ fn slice_translated_fragment_descendants(
             }
         } else {
             if let Some(rows) = descendant.collapsed_table_section.as_mut() {
-                rows.project_block_slice(
+                rows.narrow_to_slice(
                     descendant_source_start,
                     intersection_end - intersection_start,
                 );
@@ -15538,7 +15538,7 @@ fn materialize_nontranslated_transform_slice(
         let source_offset =
             previous_slice.map_or(LayoutUnit::zero(), |slice| slice.source_block_offset) + consumed;
         if let Some(rows) = child.collapsed_table_section.as_mut() {
-            rows.project_block_slice(consumed, visible_end - visible_start);
+            rows.narrow_to_slice(consumed, visible_end - visible_start);
         }
         for descendant in &mut child.children {
             descendant.offset.top = descendant.offset.top - consumed;
@@ -37177,10 +37177,10 @@ mod tests {
             .find(|child| child.collapsed_table_section.is_some())
             .unwrap();
         let rows = section.collapsed_table_section.as_ref().unwrap();
-        assert_eq!(rows.global_start_row, 1);
-        assert_eq!(rows.row_offsets, [0, 5, 10].map(LayoutUnit::from_i32));
-        assert!(rows.is_start_row_fragmented);
-        assert!(rows.is_end_row_fragmented);
+        assert_eq!(rows.first_row, 1);
+        assert_eq!(rows.boundaries, [0, 5, 10].map(LayoutUnit::from_i32));
+        assert!(rows.first_row_is_cut);
+        assert!(rows.last_row_is_cut);
         assert_eq!(section.offset.top, LayoutUnit::zero());
         assert_eq!(section.size.height, LayoutUnit::from_i32(10));
         assert_eq!(section.children[1].offset.top, LayoutUnit::from_i32(-5));
@@ -37189,7 +37189,7 @@ mod tests {
             &graph,
             table.collapsed_table_border_data.as_ref().unwrap()
         ));
-        assert_eq!(graph.rows.len(), 3);
+        assert_eq!(graph.row_tracks.len(), 3);
         let retained_rows = rows.clone();
         project_collapsed_table_sections(&mut table);
         assert_eq!(

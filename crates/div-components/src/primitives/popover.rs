@@ -9,7 +9,7 @@
 //! - The content has `role="dialog"`, an id, `tabindex="-1"`, `data-state`
 //!   and `popover="manual"`: while open it is in the top layer, above
 //!   everything, dialogs included. A press outside it and its trigger, or
-//!   Escape, closes it ([`super::dismiss`], Radix's documented
+//!   Escape, closes it (`dismiss.rs`, Radix's documented
 //!   `DismissableLayer`), through its state, so a styled content animates
 //!   out first; focus inside then returns to the trigger. Opening moves
 //!   focus to its first focusable element, else to the content.

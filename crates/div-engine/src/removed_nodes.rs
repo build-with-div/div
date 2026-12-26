@@ -105,16 +105,6 @@ impl Engine {
             index += 1;
         }
     }
-
-    /// The first sibling after `node` that is not `removed`, or
-    /// [`NodeId::NONE`].
-    pub(crate) fn next_sibling_outside(&self, node: NodeId, removed: &[NodeId]) -> NodeId {
-        let mut next = self.document.node(node).next_sibling;
-        while !next.is_none() && removed.contains(&next) {
-            next = self.document.node(next).next_sibling;
-        }
-        next
-    }
 }
 
 #[cfg(test)]

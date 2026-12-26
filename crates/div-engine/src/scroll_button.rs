@@ -1106,16 +1106,21 @@ impl Engine {
         handle: NodeHandle,
     ) -> Result<Vec<NodeHandle>, EngineError> {
         let mut children = self.children(handle)?;
-        children.extend(
-            self.owned_buttons(self.resolve(handle)?)
-                .into_iter()
-                .filter_map(|node| {
-                    self.node_slots
-                        .get(&node)
-                        .map(|index| self.handle_for_slot(*index))
-                }),
-        );
+        children.extend(self.owned_button_handles(handle)?);
         Ok(children)
+    }
+
+    /// The scroll buttons of `origin`, in the order of their boxes.
+    pub(crate) fn owned_button_handles(
+        &self,
+        origin: NodeHandle,
+    ) -> Result<Vec<NodeHandle>, EngineError> {
+        Ok(self
+            .owned_buttons(self.resolve(origin)?)
+            .into_iter()
+            .filter_map(|node| self.node_slots.get(&node))
+            .map(|index| self.handle_for_slot(*index))
+            .collect())
     }
 
     pub(crate) fn relocate_owned_scroll_buttons(&mut self) -> Result<(), EngineError> {

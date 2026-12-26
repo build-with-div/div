@@ -1,9 +1,7 @@
-//! Typed CSS style properties — extracted from Blink's `ComputedStyle`.
+//! Typed CSS values, computed styles and property metadata for Div.
 //!
-//! Properties are set programmatically through typed Rust APIs. Native literal
-//! helpers admit documented value subsets; they do not parse stylesheets.
-//! Every enum, every initial value, every type is extracted character-by-character
-//! from Blink's generated `computed_style_base.h` and `computed_style_constants.h`.
+//! The property tables are generated from `property-schema.csv` and its
+//! companion files by `tools/style/generate_properties.py`.
 
 mod animation;
 mod animation_value;
@@ -17,8 +15,8 @@ mod color;
 mod color_function;
 mod color_spaces;
 mod computed;
-#[cfg(feature = "constructor-tokens")]
 #[doc(hidden)]
+#[cfg(feature = "constructor-tokens")]
 pub mod constructor_tokens;
 #[doc(hidden)]
 pub mod container_query;
@@ -59,54 +57,42 @@ mod radius_axes;
 #[doc(hidden)]
 pub mod registered_property;
 pub mod selector;
+#[doc(hidden)]
 #[cfg(feature = "constructor-tokens")]
-#[doc(hidden)]
 pub mod selector_parser;
-// The same module without the feature: the selector parser is always
-// compiled. The gated declaration above stays until this file is replaced.
-#[cfg(not(feature = "constructor-tokens"))]
+// The same module without the feature: the engine always needs the parser.
 #[doc(hidden)]
+#[cfg(not(feature = "constructor-tokens"))]
 pub mod selector_parser;
 mod shadow_literal;
 mod shorthand;
 pub mod stylesheet;
 mod stylesheet_ingest;
+#[doc(hidden)]
 #[cfg(feature = "constructor-tokens")]
-#[doc(hidden)]
 pub mod stylesheet_parser;
-mod text_limits_literal;
-// The same module without the feature: the style sheet parser is always
-// compiled. The gated declaration above stays until this file is replaced.
-#[cfg(not(feature = "constructor-tokens"))]
+// The same module without the feature: the engine always needs the parser.
 #[doc(hidden)]
+#[cfg(not(feature = "constructor-tokens"))]
 pub mod stylesheet_parser;
 mod supports;
 mod svg_style;
 mod system_colors;
+mod text_limits_literal;
 mod transform_composition;
 mod transform_literal;
 mod typography;
 mod ui_properties;
 mod value_parts;
 mod zoom;
-pub use authored_boxes::any_style_blends;
-pub use clip_path::ClipShape;
-pub use color_spaces::{parse_css_color_in_space, SpacedColor};
-pub use contextual::{ContextualValue, LengthContext};
-pub use filter::FilterOperation;
-pub use hue_path::{HueDirection, PolarColorSpace};
-pub use image_url::{image_for_url, url_of_image};
-pub use logical::settle as settle_virtual_properties;
-#[doc(hidden)]
-pub use stylesheet_ingest::report as sheet_report;
-pub use stylesheet_ingest::{DropReport, SheetProblem};
-pub use ui_properties::*;
-pub use zoom::zoomed_length;
 
 pub use animation::*;
 pub use animation_value::*;
+pub use authored_boxes::any_style_blends;
 pub use authored_style::*;
+pub use clip_path::ClipShape;
 pub use color::{Color, StyleColor};
+pub use color_spaces::{parse_css_color_in_space, SpacedColor};
 pub use computed::{
     AspectRatio, BackgroundLayer, BackgroundPosition, BackgroundRepeat, BackgroundSize,
     BlockEllipsis, BorderImage, BorderImageLength, BorderImageRepeat, BoxShadow, ComputedStyle,
@@ -116,21 +102,31 @@ pub use computed::{
     PositionArea, QuotePair, RadialGradient, RadialGradientShape, RadialGradientSize,
     WebkitBoxOrient,
 };
+pub use contextual::{ContextualValue, LengthContext};
 pub use css_animations::*;
 pub use custom_property::*;
 pub use decorations::{TextDecoration, TextDecorations};
 pub use div_geometry::Length;
 pub use enums::*;
+pub use filter::FilterOperation;
 pub use font_size_keywords::*;
 pub use font_types::*;
+pub use hue_path::{HueDirection, PolarColorSpace};
+pub use image_url::{image_for_url, url_of_image};
 pub use inline_style::*;
 pub use interpolate_css::*;
 pub use layout_systems::*;
+pub use logical::settle as settle_virtual_properties;
 pub use property::*;
 pub use radius_axes::*;
 #[doc(hidden)]
 pub use shorthand::{expand as expand_declaration, longhand as longhand_named};
 pub use shorthand::{Longhands, Shorthand};
+#[doc(hidden)]
+pub use stylesheet_ingest::report as sheet_report;
+pub use stylesheet_ingest::{DropReport, SheetProblem};
 pub use svg_style::*;
 pub use transform_composition::*;
 pub use typography::*;
+pub use ui_properties::*;
+pub use zoom::zoomed_length;
