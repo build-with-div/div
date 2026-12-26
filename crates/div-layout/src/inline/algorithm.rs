@@ -719,8 +719,25 @@ fn inline_block_last_line_baseline(
     doc: &dyn LayoutDocument,
     fragment: &Fragment,
 ) -> Option<LayoutUnit> {
-    fn contains_anonymous_line(fragment: &Fragment) -> bool {
+    // A table gives the line none of its baselines
+    // (anonymous-table-rects-v1, cases `*-in-inline-block` and `*-and-*`).
+    fn is_table(fragment: &Fragment) -> bool {
+        fragment.table_part == Some(crate::FragmentTablePart::Table)
+    }
+
+    fn contains_table(doc: &dyn LayoutDocument, fragment: &Fragment) -> bool {
         fragment.children.iter().any(|child| {
+            is_table(child)
+                || (child.node_id.is_none()
+                    || !doc.node(child.node_id).style.display.is_flex()
+                        && !doc.node(child.node_id).style.display.is_grid())
+                    && contains_table(doc, child)
+        })
+    }
+
+    fn contains_anonymous_line(fragment: &Fragment) -> bool {
+        let boxes = fragment.children.iter().filter(|child| !is_table(child));
+        boxes.into_iter().any(|child| {
             (child.node_id.is_none()
                 && (child.last_baseline.is_some()
                     || child.first_baseline.is_some()
@@ -751,7 +768,7 @@ fn inline_block_last_line_baseline(
     // other inline-block, so descend through its contents instead.
     let is_fieldset =
         !fragment.node_id.is_none() && doc.node(fragment.node_id).tag == ElementTag::Fieldset;
-    if !is_fieldset {
+    if !is_fieldset && !contains_table(doc, fragment) {
         if let Some(baseline) = fragment.last_baseline.or(fragment.first_baseline) {
             return Some(baseline);
         }
@@ -760,6 +777,9 @@ fn inline_block_last_line_baseline(
     let writing_mode =
         (!fragment.node_id.is_none()).then(|| doc.node(fragment.node_id).style.writing_mode);
     for child in fragment.children.iter().rev() {
+        if is_table(child) {
+            continue;
+        }
         if !child.node_id.is_none()
             && writing_mode.is_some_and(|mode| doc.node(child.node_id).style.writing_mode != mode)
         {
@@ -4408,9 +4428,8 @@ fn create_line_box(
                                     (ifc_baseline == FontBaseline::Alphabetic)
                                         .then_some(result.size.height)
                                 } else if style.display == Display::InlineBlock
-                                    && uses_deterministic_text_profile(style)
-                                    && style.overflow_x == div_style::Overflow::Visible
-                                    && style.overflow_y == div_style::Overflow::Visible
+                                    && !hides_its_baseline(doc, result, style)
+                                    && doc.node(result.node_id).form_control.is_none()
                                 {
                                     // CSS 2.1 §10.8.1: an inline-block exports the
                                     // baseline of its last in-flow line box.
@@ -5361,9 +5380,8 @@ fn create_line_box(
                                 (ifc_baseline == FontBaseline::Alphabetic)
                                     .then_some(result.size.height)
                             } else if style.display == Display::InlineBlock
-                                && uses_deterministic_text_profile(style)
-                                && style.overflow_x == div_style::Overflow::Visible
-                                && style.overflow_y == div_style::Overflow::Visible
+                                && !hides_its_baseline(doc, result, style)
+                                && doc.node(result.node_id).form_control.is_none()
                             {
                                 inline_block_last_line_baseline(doc, result)
                                     .or_else(|| {

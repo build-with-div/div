@@ -218,7 +218,7 @@ pub(crate) fn is_css_space(character: char) -> bool {
 
 /// White space between table parts, which makes no anonymous cell
 /// (CSS Tables 3, section 2.2 "Fixup", step 1).
-fn is_space_between_parts(doc: &dyn LayoutDocument, node: NodeId) -> bool {
+pub(crate) fn is_space_between_parts(doc: &dyn LayoutDocument, node: NodeId) -> bool {
     let node = doc.node(node);
     node.tag == ElementTag::Text
         && node

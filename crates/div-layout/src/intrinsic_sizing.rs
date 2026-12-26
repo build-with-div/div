@@ -971,6 +971,9 @@ fn compute_intrinsic_block_sizes_uncached(
     node_id: NodeId,
     used_border: Option<BoxStrut>,
 ) -> IntrinsicSizes {
+    if let Some(tables) = crate::layout_context::AnonymousTablesContext::new(doc, node_id) {
+        return compute_intrinsic_block_sizes_uncached(&tables, node_id, used_border);
+    }
     let node = doc.node(node_id);
     let style = &node.style;
     let tag = node.tag;
@@ -2892,6 +2895,9 @@ fn compute_logical_intrinsic_inline_sizes_uncached(
     node_id: NodeId,
     definite_border_box_block_size: Option<LayoutUnit>,
 ) -> MinMaxSizes {
+    if let Some(tables) = crate::layout_context::AnonymousTablesContext::new(doc, node_id) {
+        return compute_logical_intrinsic_inline_sizes_uncached(&tables, node_id, definite_border_box_block_size);
+    }
     let node = doc.node(node_id);
     let logical_contained_size = || {
         crate::containment::logical_inline_fallback(&node.style).map(|fallback| {
@@ -3120,6 +3126,9 @@ fn compute_intrinsic_inline_sizes_with_block_size_uncached(
     border_box_block_size: LayoutUnit,
     containing_inline_size: LayoutUnit,
 ) -> MinMaxSizes {
+    if let Some(tables) = crate::layout_context::AnonymousTablesContext::new(doc, node_id) {
+        return compute_intrinsic_inline_sizes_with_block_size_uncached(&tables, node_id, border_box_block_size, containing_inline_size);
+    }
     let style = &doc.node(node_id).style;
     if doc.node(node_id).replaced.is_some() {
         // Replaced boxes have no descendant contribution to walk. Measure the

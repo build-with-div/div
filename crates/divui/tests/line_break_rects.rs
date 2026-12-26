@@ -10,8 +10,12 @@ const ORACLE: &str =
     include_str!("../../../tests/fidelity/fixtures/line-break-rects-v1/chromium-linux.json");
 
 /// The text before the break ends a 64th of a pixel off Chrome's in these
-/// boxes, and the break with it.
-const GAPS: [&str; 2] = ["space-before", "clear"];
+/// boxes, and the break with it. Which ones depends on the platform's fonts.
+const GAPS: [&str; 2] = if cfg!(target_os = "linux") {
+    ["space-before", "clear"]
+} else {
+    ["size-13", "size-12.5"]
+};
 
 fn append(document: &Document, parent: &Element, content: &Value, breaks: &mut Vec<Element>) {
     for part in content.as_array().unwrap() {
@@ -84,7 +88,7 @@ fn line_breaks_have_the_rectangles_chrome_gives_them() {
                 .map(numbers)
                 .collect();
             let expected: Vec<[f64; 4]> = serde_json::from_value(expected[1].clone()).unwrap();
-            if GAPS.contains(&case["box"].as_str().unwrap()) {
+            if i == 0 && GAPS.contains(&case["box"].as_str().unwrap()) {
                 let mut near = expected.clone();
                 near[0][0] = found[0][0];
                 assert_eq!((found[0][0] - expected[0][0]).abs(), 1.0 / 64.0);

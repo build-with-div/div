@@ -159,6 +159,15 @@ impl NodeId {
     pub fn index(self) -> usize {
         self.0 as usize
     }
+
+    /// A number for an anonymous box that starts at this node. No node has
+    /// it, so it means something only to the layout that made the box.
+    pub fn anonymous_box(self) -> Self {
+        debug_assert!(self.0 < Self::ANONYMOUS, "a node of a document");
+        Self(self.0 | Self::ANONYMOUS)
+    }
+
+    const ANONYMOUS: u32 = 1 << 31;
 }
 
 /// What kind of element this node represents.

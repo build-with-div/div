@@ -156,6 +156,7 @@ fn different_fields(retained: &Fragment, full: &Fragment) -> Vec<String> {
         is_inline_box_fragment,
         float_resolved_bfc,
         float_exclusions,
+        forced_break,
     ] [
         shape_result,
         text_combine,
