@@ -71,6 +71,9 @@ pub(crate) struct PointerStates {
     /// sends a removed node no `pointerout`
     /// (`BoundaryEventDispatchTracksNodeRemoval`).
     pub(crate) hover_target_removed: HashSet<u64>,
+    /// Pointers that don't hover: fingers. Their elements match `:hover` only
+    /// after a tap, by the mouse events it makes.
+    pub(crate) touches: HashSet<u64>,
 }
 
 impl Default for PointerStates {
@@ -80,6 +83,7 @@ impl Default for PointerStates {
             lost_to_root: HashSet::new(),
             buttons: HashMap::from([(MOUSE_POINTER_ID, 0)]),
             hover_target_removed: HashSet::new(),
+            touches: HashSet::new(),
         }
     }
 }
@@ -597,7 +601,10 @@ impl Engine {
         }
         self.pointers.buttons.insert(pointer_id, buttons);
         let capture_changes = self.process_pending_capture(pointer_id);
-        let mut update = self.route_pointer(pointer_id, x, y, kind == PointerEventKind::Cancel)?;
+        // A cancelled mouse is forgotten here. Another pointer leaves its
+        // hover path after `pointercancel`, as a lifted touch does.
+        let clear = kind == PointerEventKind::Cancel && pointer_id == MOUSE_POINTER_ID;
+        let mut update = self.route_pointer(pointer_id, x, y, clear)?;
         update.capture_changes = capture_changes;
         let target = update.target;
 
@@ -759,6 +766,20 @@ impl Engine {
         self.route_pointer(pointer_id, x, y, false)
     }
 
+    /// [`Self::pointer_rehover`] after the content moved under a resting
+    /// pointer, with the capture that a removal ended or a script asked for.
+    pub fn pointer_content_moved(
+        &mut self,
+        pointer_id: u64,
+        x: f32,
+        y: f32,
+    ) -> Result<PointerUpdate, EngineError> {
+        let capture_changes = self.process_pending_capture(pointer_id);
+        let mut update = self.pointer_rehover(pointer_id, x, y)?;
+        update.capture_changes = capture_changes;
+        Ok(update)
+    }
+
     /// Forget a pointer that is no longer active, such as a lifted touch.
     /// Its hover path is not reported; call [`Self::pointer_leave`] first.
     /// The mouse stays active, with no buttons pressed.
@@ -771,6 +792,7 @@ impl Engine {
         self.pointers.pending_capture.remove(&pointer_id);
         self.pointers.lost_to_root.remove(&pointer_id);
         self.pointers.hover_target_removed.remove(&pointer_id);
+        self.pointers.touches.remove(&pointer_id);
         self.pointer_capture.remove(&pointer_id);
         self.active_pointers.remove(&pointer_id);
         self.active_chains.remove(&pointer_id);
@@ -1861,11 +1883,24 @@ impl Engine {
         Ok(())
     }
 
+    /// Say that `pointer_id` is a finger, until [`Self::forget_pointer`].
+    pub fn note_touch_pointer(&mut self, pointer_id: u64) {
+        self.pointers.touches.insert(pointer_id);
+    }
+
+    /// The hover paths of the pointers that hover.
+    pub(crate) fn hovering_paths(&self) -> impl Iterator<Item = &Vec<NodeHandle>> {
+        self.hover_paths
+            .iter()
+            .filter(|(pointer_id, _)| !self.pointers.touches.contains(pointer_id))
+            .map(|(_, path)| path)
+    }
+
     /// `:hover` covers the elements under a pointer and, for each label among
     /// them, the label's control.
     pub fn is_hovered(&self, handle: NodeHandle) -> Result<bool, EngineError> {
         self.resolve(handle)?;
-        for path in self.hover_paths.values() {
+        for path in self.hovering_paths() {
             if path.contains(&handle) || self.is_labeled_by_any(handle, path)? {
                 return Ok(true);
             }

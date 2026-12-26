@@ -50,17 +50,7 @@ const TOUCH: PointerId = PointerId(2);
 
 /// Steps (scenario, step index) that differ from Chromium, with the gap's
 /// name and owner.
-const GAPS: &[(&str, usize, &str)] = &[
-    // Chromium updates hover after the captor's removal without input and
-    // fires `lostpointercapture` then; Div does both at the pointer's next
-    // event.
-    ("capture_removed", 2, "hover-after-dom-change (framework)"),
-    ("capture_removed", 4, "hover-after-dom-change (framework)"),
-    // `touch-action: auto` pans on a touch move, which cancels the pointer;
-    // Div has no `touch-action` or touch panning.
-    ("touch_move", 1, "touch-action-pan (engine and framework)"),
-    ("touch_move", 2, "touch-action-pan (engine and framework)"),
-];
+const GAPS: &[(&str, usize, &str)] = &[];
 
 const EVENTS: &[&str] = &[
     "pointerover",
@@ -355,15 +345,19 @@ fn send(page: &Page, scenario: &str, input: &[Value]) {
             number(2),
             number(3),
         ),
-        // The oracle's timer: `capture_removed` removes the captor.
         "wait" => {
             assert_eq!(scenario, "capture_removed");
-            page.element("inner").remove().unwrap();
             return;
         }
         other => panic!("unknown input {other}"),
     };
     page.document.dispatch_pointer_input(pointer).unwrap();
+    if scenario == "capture_removed" && kind == "move" && number(1) == 300.0 {
+        // The page's timer removes the captor after this move, before the
+        // capture reads the step's events, and a frame follows.
+        page.element("inner").remove().unwrap();
+        page.document.begin_frame(16.0).unwrap();
+    }
 }
 
 /// The entries with numbers as floats and without pressure.

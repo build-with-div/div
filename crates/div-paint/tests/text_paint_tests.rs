@@ -1122,7 +1122,7 @@ fn paint_text_fragment_no_shape_result() {
         text_start: 0,
         text_run_orientation: div_layout::TextRunOrientation::Horizontal,
         inherited_style: None,
-        text_style_is_the_nodes: false,
+        text_style_source: div_dom::NodeId::NONE,
         is_line_clamp_marker: false,
         paint_background_color_override: None,
         forced_break: None,
@@ -1533,7 +1533,7 @@ fn paint_ellipsis_hidden_visibility_no_output() {
             s.update_derived(|computed| computed.visibility = Visibility::Hidden);
             s
         })),
-        text_style_is_the_nodes: false,
+        text_style_source: div_dom::NodeId::NONE,
         is_line_clamp_marker: false,
         paint_background_color_override: None,
         forced_break: None,

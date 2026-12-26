@@ -121,4 +121,53 @@ fn scroll_area_thumb_drag_uses_the_native_scroll_port() {
             .unwrap();
     }
     assert_eq!(port.scroll_top().unwrap(), 160.0);
+    // A finger on the bar drags the thumb and doesn't pan the port.
+    for (kind, y) in [
+        (PointerInputKind::Down, y + 53.0),
+        (PointerInputKind::Move, y + 30.0),
+        (PointerInputKind::Move, y - 100.0),
+        (PointerInputKind::Up, y - 100.0),
+    ] {
+        doc.dispatch_pointer_input(PointerInput::touch(div::PointerId(7), kind, x, y))
+            .unwrap();
+    }
+    assert_eq!(port.scroll_top().unwrap(), 0.0);
+}
+
+#[test]
+fn a_finger_moves_a_slider_thumb() {
+    use div::{PointerInput, PointerInputKind};
+    let doc = page(|| {
+        use div_components::primitives::slider::{SliderOptions, SliderState};
+        use div_components::*;
+        let state = SliderState::new(SliderOptions {
+            default_value: vec![50.0],
+            ..Default::default()
+        });
+        view! { <Slider state={state} labels={vec!["Volume".into()]} /> }
+    });
+    let root = doc.body().first_child().unwrap().unwrap();
+    let thumb = root.first_child().unwrap().unwrap().next_sibling();
+    let thumb = thumb.unwrap().unwrap();
+    let bounds = thumb.bounding_rect().unwrap().unwrap();
+    let (x, y) = (
+        bounds.x + bounds.width / 2.0,
+        bounds.y + bounds.height / 2.0,
+    );
+    let mut values = Vec::new();
+    for (kind, x) in [
+        (PointerInputKind::Down, x),
+        (PointerInputKind::Move, x + 40.0),
+        (PointerInputKind::Move, x + 80.0),
+        (PointerInputKind::Move, x + 1000.0),
+        (PointerInputKind::Up, x + 1000.0),
+    ] {
+        doc.dispatch_pointer_input(PointerInput::touch(div::PointerId(7), kind, x, y))
+            .unwrap();
+        let value = thumb.get_attribute("aria-valuenow").unwrap().unwrap();
+        values.push(value.parse::<f64>().unwrap());
+    }
+    // A pan would have ended the drag at the first movement.
+    assert!(values.is_sorted() && values[2] > values[1], "{values:?}");
+    assert_eq!(values[4], 100.0);
 }

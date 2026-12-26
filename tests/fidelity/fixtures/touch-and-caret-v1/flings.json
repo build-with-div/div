@@ -1,0 +1,214 @@
+{
+"chromium": "147.0.7727.50",
+"platform": "linux",
+"input": "cdp",
+"chrome_sha256": "0ba87684df0afc11faaea40ac57bd2f1d68b67191443b38215a36b90e6f08848",
+"page": [
+["spacer", "body", "div", "position:absolute;box-sizing:border-box;margin:0;left:0px;top:0px;width:1200px;height:2000px;", {}, null],
+["outer", "body", "div", "position:absolute;box-sizing:border-box;margin:0;left:20px;top:20px;width:200px;height:200px;scrollbar-width:none;overflow:auto", {}, null],
+["outerContent", "outer", "div", "position:absolute;box-sizing:border-box;margin:0;left:0px;top:0px;width:600px;height:900px;", {}, null],
+["inner", "outerContent", "div", "position:absolute;box-sizing:border-box;margin:0;left:20px;top:20px;width:120px;height:120px;scrollbar-width:none;overflow:auto", {}, null],
+["innerContent", "inner", "div", "position:absolute;box-sizing:border-box;margin:0;left:0px;top:0px;width:400px;height:400px;", {}, null],
+["contain", "body", "div", "position:absolute;box-sizing:border-box;margin:0;left:240px;top:20px;width:150px;height:150px;scrollbar-width:none;overflow:auto;overscroll-behavior:contain", {}, null],
+["containContent", "contain", "div", "position:absolute;box-sizing:border-box;margin:0;left:0px;top:0px;width:150px;height:400px;", {}, null],
+["none", "body", "div", "position:absolute;box-sizing:border-box;margin:0;left:410px;top:20px;width:150px;height:150px;scrollbar-width:none;overflow:auto;overscroll-behavior-y:none", {}, null],
+["noneContent", "none", "div", "position:absolute;box-sizing:border-box;margin:0;left:0px;top:0px;width:400px;height:400px;", {}, null],
+["fits", "body", "div", "position:absolute;box-sizing:border-box;margin:0;left:580px;top:20px;width:150px;height:150px;scrollbar-width:none;overflow:auto;overscroll-behavior:contain", {}, null],
+["fitsContent", "fits", "div", "position:absolute;box-sizing:border-box;margin:0;left:0px;top:0px;width:100px;height:100px;", {}, null],
+["plain", "body", "div", "position:absolute;box-sizing:border-box;margin:0;left:20px;top:240px;width:200px;height:200px;scrollbar-width:none;overflow:auto", {}, null],
+["plainContent", "plain", "div", "position:absolute;box-sizing:border-box;margin:0;left:0px;top:0px;width:600px;height:900px;", {}, null],
+["act", "plainContent", "div", "position:absolute;box-sizing:border-box;margin:0;left:20px;top:20px;width:150px;height:150px;", {}, null],
+["btn", "body", "button", "position:absolute;box-sizing:border-box;margin:0;left:240px;top:240px;width:100px;height:40px;", {}, "b"],
+["area", "body", "textarea", "position:absolute;box-sizing:border-box;margin:0;left:360px;top:240px;width:150px;height:80px;scrollbar-width:none;font:16px/20px monospace;padding:0;border:0", {}, "line 0\nline 1\nline 2\nline 3\nline 4\nline 5\nline 6\nline 7\nline 8\nline 9\nline 10\nline 11"],
+["range", "body", "input", "position:absolute;box-sizing:border-box;margin:0;left:540px;top:240px;width:160px;height:20px;", {"type": "range"}, null],
+["clipped", "body", "div", "position:absolute;box-sizing:border-box;margin:0;left:240px;top:340px;width:100px;height:100px;overflow:hidden", {}, null],
+["clippedContent", "clipped", "div", "position:absolute;box-sizing:border-box;margin:0;left:0px;top:0px;width:100px;height:400px;", {}, null],
+["wide", "body", "div", "position:absolute;box-sizing:border-box;margin:0;left:360px;top:340px;width:150px;height:100px;scrollbar-width:none;overflow-x:auto;overflow-y:hidden", {}, null],
+["wideContent", "wide", "div", "position:absolute;box-sizing:border-box;margin:0;left:0px;top:0px;width:600px;height:100px;", {}, null]
+],
+"events": ["pointerover", "pointerenter", "pointerdown", "pointermove", "pointerup", "pointercancel", "pointerout", "pointerleave", "gotpointercapture", "lostpointercapture", "mouseover", "mouseenter", "mousedown", "mousemove", "mouseup", "mouseout", "mouseleave", "click"],
+"viewports": {
+"1": [800, 457, 1]
+},
+"scales": {
+"1": {
+"hold_15": [
+{"action": ["flick", 80, 130, 0, -2000, 15], "events": ["pointerover:innerContent", "pointerenter:document", "pointerenter:html", "pointerenter:body", "pointerenter:outer", "pointerenter:outerContent", "pointerenter:inner", "pointerenter:innerContent", "pointerdown:innerContent", "gotpointercapture:innerContent", "pointercancel:innerContent", "lostpointercapture:innerContent", "pointerout:innerContent", "pointerleave:innerContent", "pointerleave:inner", "pointerleave:outerContent", "pointerleave:outer", "pointerleave:body", "pointerleave:html", "pointerleave:document"], "focused": "body"},
+{"action": ["wait", 2500], "offsets": {"inner": [0, 280]}, "focused": "body"}
+],
+"hold_30": [
+{"action": ["flick", 80, 130, 0, -2000, 30], "events": ["pointerover:innerContent", "pointerenter:document", "pointerenter:html", "pointerenter:body", "pointerenter:outer", "pointerenter:outerContent", "pointerenter:inner", "pointerenter:innerContent", "pointerdown:innerContent", "gotpointercapture:innerContent", "pointercancel:innerContent", "lostpointercapture:innerContent", "pointerout:innerContent", "pointerleave:innerContent", "pointerleave:inner", "pointerleave:outerContent", "pointerleave:outer", "pointerleave:body", "pointerleave:html", "pointerleave:document"], "focused": "body"},
+{"action": ["wait", 2500], "offsets": {"inner": [0, 280]}, "focused": "body"}
+],
+"hold_45": [
+{"action": ["flick", 80, 130, 0, -2000, 45], "events": ["pointerover:innerContent", "pointerenter:document", "pointerenter:html", "pointerenter:body", "pointerenter:outer", "pointerenter:outerContent", "pointerenter:inner", "pointerenter:innerContent", "pointerdown:innerContent", "gotpointercapture:innerContent", "pointercancel:innerContent", "lostpointercapture:innerContent", "pointerout:innerContent", "pointerleave:innerContent", "pointerleave:inner", "pointerleave:outerContent", "pointerleave:outer", "pointerleave:body", "pointerleave:html", "pointerleave:document"], "focused": "body"},
+{"action": ["wait", 2500], "offsets": {"inner": [0, 280]}, "focused": "body"}
+],
+"hold_60": [
+{"action": ["flick", 80, 130, 0, -2000, 60], "events": ["pointerover:innerContent", "pointerenter:document", "pointerenter:html", "pointerenter:body", "pointerenter:outer", "pointerenter:outerContent", "pointerenter:inner", "pointerenter:innerContent", "pointerdown:innerContent", "gotpointercapture:innerContent", "pointercancel:innerContent", "lostpointercapture:innerContent", "pointerout:innerContent", "pointerleave:innerContent", "pointerleave:inner", "pointerleave:outerContent", "pointerleave:outer", "pointerleave:body", "pointerleave:html", "pointerleave:document"], "focused": "body"},
+{"action": ["wait", 2500], "offsets": {"inner": [0, 280]}, "focused": "body"}
+],
+"hold_63": [
+{"action": ["flick", 80, 130, 0, -2000, 63], "events": ["pointerover:innerContent", "pointerenter:document", "pointerenter:html", "pointerenter:body", "pointerenter:outer", "pointerenter:outerContent", "pointerenter:inner", "pointerenter:innerContent", "pointerdown:innerContent", "gotpointercapture:innerContent", "pointercancel:innerContent", "lostpointercapture:innerContent", "pointerout:innerContent", "pointerleave:innerContent", "pointerleave:inner", "pointerleave:outerContent", "pointerleave:outer", "pointerleave:body", "pointerleave:html", "pointerleave:document"], "focused": "body"},
+{"action": ["wait", 2500], "offsets": {"inner": [0, 280]}, "focused": "body"}
+],
+"hold_66": [
+{"action": ["flick", 80, 130, 0, -2000, 66], "events": ["pointerover:innerContent", "pointerenter:document", "pointerenter:html", "pointerenter:body", "pointerenter:outer", "pointerenter:outerContent", "pointerenter:inner", "pointerenter:innerContent", "pointerdown:innerContent", "gotpointercapture:innerContent", "pointercancel:innerContent", "lostpointercapture:innerContent", "pointerout:innerContent", "pointerleave:innerContent", "pointerleave:inner", "pointerleave:outerContent", "pointerleave:outer", "pointerleave:body", "pointerleave:html", "pointerleave:document"], "focused": "body"},
+{"action": ["wait", 2500], "offsets": {"inner": [0, 280]}, "focused": "body"}
+],
+"hold_69": [
+{"action": ["flick", 80, 130, 0, -2000, 69], "events": ["pointerover:innerContent", "pointerenter:document", "pointerenter:html", "pointerenter:body", "pointerenter:outer", "pointerenter:outerContent", "pointerenter:inner", "pointerenter:innerContent", "pointerdown:innerContent", "gotpointercapture:innerContent", "pointercancel:innerContent", "lostpointercapture:innerContent", "pointerout:innerContent", "pointerleave:innerContent", "pointerleave:inner", "pointerleave:outerContent", "pointerleave:outer", "pointerleave:body", "pointerleave:html", "pointerleave:document"], "focused": "body"},
+{"action": ["wait", 2500], "offsets": {"inner": [0, 280]}, "focused": "body"}
+],
+"hold_72": [
+{"action": ["flick", 80, 130, 0, -2000, 72], "events": ["pointerover:innerContent", "pointerenter:document", "pointerenter:html", "pointerenter:body", "pointerenter:outer", "pointerenter:outerContent", "pointerenter:inner", "pointerenter:innerContent", "pointerdown:innerContent", "gotpointercapture:innerContent", "pointercancel:innerContent", "lostpointercapture:innerContent", "pointerout:innerContent", "pointerleave:innerContent", "pointerleave:inner", "pointerleave:outerContent", "pointerleave:outer", "pointerleave:body", "pointerleave:html", "pointerleave:document"], "focused": "body"},
+{"action": ["wait", 2500], "offsets": {"inner": [0, 280]}, "focused": "body"}
+],
+"hold_75": [
+{"action": ["flick", 80, 130, 0, -2000, 75], "events": ["pointerover:innerContent", "pointerenter:document", "pointerenter:html", "pointerenter:body", "pointerenter:outer", "pointerenter:outerContent", "pointerenter:inner", "pointerenter:innerContent", "pointerdown:innerContent", "gotpointercapture:innerContent", "pointercancel:innerContent", "lostpointercapture:innerContent", "pointerout:innerContent", "pointerleave:innerContent", "pointerleave:inner", "pointerleave:outerContent", "pointerleave:outer", "pointerleave:body", "pointerleave:html", "pointerleave:document"], "focused": "body"},
+{"action": ["wait", 2500], "offsets": {"inner": [0, 280]}, "focused": "body"}
+],
+"hold_78": [
+{"action": ["flick", 80, 130, 0, -2000, 78], "events": ["pointerover:innerContent", "pointerenter:document", "pointerenter:html", "pointerenter:body", "pointerenter:outer", "pointerenter:outerContent", "pointerenter:inner", "pointerenter:innerContent", "pointerdown:innerContent", "gotpointercapture:innerContent", "pointercancel:innerContent", "lostpointercapture:innerContent", "pointerout:innerContent", "pointerleave:innerContent", "pointerleave:inner", "pointerleave:outerContent", "pointerleave:outer", "pointerleave:body", "pointerleave:html", "pointerleave:document"], "focused": "body"},
+{"action": ["wait", 2500], "offsets": {"inner": [0, 280]}, "focused": "body"}
+],
+"hold_81": [
+{"action": ["flick", 80, 130, 0, -2000, 81], "events": ["pointerover:innerContent", "pointerenter:document", "pointerenter:html", "pointerenter:body", "pointerenter:outer", "pointerenter:outerContent", "pointerenter:inner", "pointerenter:innerContent", "pointerdown:innerContent", "gotpointercapture:innerContent", "pointercancel:innerContent", "lostpointercapture:innerContent", "pointerout:innerContent", "pointerleave:innerContent", "pointerleave:inner", "pointerleave:outerContent", "pointerleave:outer", "pointerleave:body", "pointerleave:html", "pointerleave:document"], "focused": "body"},
+{"action": ["wait", 2500], "offsets": {"inner": [0, 115]}, "focused": "body"}
+],
+"hold_90": [
+{"action": ["flick", 80, 130, 0, -2000, 90], "events": ["pointerover:innerContent", "pointerenter:document", "pointerenter:html", "pointerenter:body", "pointerenter:outer", "pointerenter:outerContent", "pointerenter:inner", "pointerenter:innerContent", "pointerdown:innerContent", "gotpointercapture:innerContent", "pointercancel:innerContent", "lostpointercapture:innerContent", "pointerout:innerContent", "pointerleave:innerContent", "pointerleave:inner", "pointerleave:outerContent", "pointerleave:outer", "pointerleave:body", "pointerleave:html", "pointerleave:document"], "focused": "body"},
+{"action": ["wait", 2500], "offsets": {"inner": [0, 115]}, "focused": "body"}
+],
+"hold_100": [
+{"action": ["flick", 80, 130, 0, -2000, 100], "events": ["pointerover:innerContent", "pointerenter:document", "pointerenter:html", "pointerenter:body", "pointerenter:outer", "pointerenter:outerContent", "pointerenter:inner", "pointerenter:innerContent", "pointerdown:innerContent", "gotpointercapture:innerContent", "pointercancel:innerContent", "lostpointercapture:innerContent", "pointerout:innerContent", "pointerleave:innerContent", "pointerleave:inner", "pointerleave:outerContent", "pointerleave:outer", "pointerleave:body", "pointerleave:html", "pointerleave:document"], "focused": "body"},
+{"action": ["wait", 2500], "offsets": {"inner": [0, 115]}, "focused": "body"}
+],
+"path_faster": [
+{"action": ["style", "outerContent", "height", "9000px"], "focused": "body", "events": []},
+{"action": ["path", 40, 210, [2, 4, 8, 12, 16, 20]], "events": ["pointerover:outerContent", "pointerenter:document", "pointerenter:html", "pointerenter:body", "pointerenter:outer", "pointerenter:outerContent", "pointerdown:outerContent", "gotpointercapture:outerContent", "pointercancel:outerContent", "lostpointercapture:outerContent", "pointerout:outerContent", "pointerleave:outerContent", "pointerleave:outer", "pointerleave:body", "pointerleave:html", "pointerleave:document"], "focused": "body"},
+{"action": ["wait", 2500], "offsets": {"outer": [0, 931]}, "focused": "body"}
+],
+"path_slower": [
+{"action": ["style", "outerContent", "height", "9000px"], "focused": "body", "events": []},
+{"action": ["path", 40, 210, [20, 16, 12, 8, 4, 2]], "events": ["pointerover:outerContent", "pointerenter:document", "pointerenter:html", "pointerenter:body", "pointerenter:outer", "pointerenter:outerContent", "pointerdown:outerContent", "gotpointercapture:outerContent", "pointercancel:outerContent", "lostpointercapture:outerContent", "pointerout:outerContent", "pointerleave:outerContent", "pointerleave:outer", "pointerleave:body", "pointerleave:html", "pointerleave:document"], "focused": "body"},
+{"action": ["wait", 2500], "offsets": {"outer": [0, 48]}, "focused": "body"}
+],
+"path_long": [
+{"action": ["style", "outerContent", "height", "9000px"], "focused": "body", "events": []},
+{"action": ["path", 40, 210, [10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10]], "events": ["pointerover:outerContent", "pointerenter:document", "pointerenter:html", "pointerenter:body", "pointerenter:outer", "pointerenter:outerContent", "pointerdown:outerContent", "gotpointercapture:outerContent", "pointercancel:outerContent", "lostpointercapture:outerContent", "pointerout:outerContent", "pointerleave:outerContent", "pointerleave:outer", "pointerleave:body", "pointerleave:html", "pointerleave:document"], "focused": "body"},
+{"action": ["wait", 2500], "offsets": {"outer": [0, 329]}, "focused": "body"}
+],
+"path_sudden": [
+{"action": ["style", "outerContent", "height", "9000px"], "focused": "body", "events": []},
+{"action": ["path", 40, 210, [2, 2, 2, 2, 20, 20]], "events": ["pointerover:outerContent", "pointerenter:document", "pointerenter:html", "pointerenter:body", "pointerenter:outer", "pointerenter:outerContent", "pointerdown:outerContent", "gotpointercapture:outerContent", "pointercancel:outerContent", "lostpointercapture:outerContent", "pointerout:outerContent", "pointerleave:outerContent", "pointerleave:outer", "pointerleave:body", "pointerleave:html", "pointerleave:document"], "focused": "body"},
+{"action": ["wait", 2500], "offsets": {"outer": [0, 789]}, "focused": "body"}
+],
+"path_braked": [
+{"action": ["style", "outerContent", "height", "9000px"], "focused": "body", "events": []},
+{"action": ["path", 40, 210, [20, 20, 20, 2, 2, 2]], "events": ["pointerover:outerContent", "pointerenter:document", "pointerenter:html", "pointerenter:body", "pointerenter:outer", "pointerenter:outerContent", "pointerdown:outerContent", "gotpointercapture:outerContent", "pointercancel:outerContent", "lostpointercapture:outerContent", "pointerout:outerContent", "pointerleave:outerContent", "pointerleave:outer", "pointerleave:body", "pointerleave:html", "pointerleave:document"], "focused": "body"},
+{"action": ["wait", 2500], "offsets": {"outer": [0, 55]}, "focused": "body"}
+],
+"path_two": [
+{"action": ["style", "outerContent", "height", "9000px"], "focused": "body", "events": []},
+{"action": ["path", 40, 210, [20, 20]], "events": ["pointerover:outerContent", "pointerenter:document", "pointerenter:html", "pointerenter:body", "pointerenter:outer", "pointerenter:outerContent", "pointerdown:outerContent", "gotpointercapture:outerContent", "pointercancel:outerContent", "lostpointercapture:outerContent", "pointerout:outerContent", "pointerleave:outerContent", "pointerleave:outer", "pointerleave:body", "pointerleave:html", "pointerleave:document"], "focused": "body"},
+{"action": ["wait", 2500], "offsets": {"outer": [0, 781]}, "focused": "body"}
+],
+"path_one": [
+{"action": ["style", "outerContent", "height", "9000px"], "focused": "body", "events": []},
+{"action": ["path", 40, 210, [40]], "events": ["pointerover:outerContent", "pointerenter:document", "pointerenter:html", "pointerenter:body", "pointerenter:outer", "pointerenter:outerContent", "pointerdown:outerContent", "gotpointercapture:outerContent", "pointercancel:outerContent", "lostpointercapture:outerContent", "pointerout:outerContent", "pointerleave:outerContent", "pointerleave:outer", "pointerleave:body", "pointerleave:html", "pointerleave:document"], "focused": "body"},
+{"action": ["wait", 2500], "offsets": {"outer": [0, 1396]}, "focused": "body"}
+],
+"path_bump": [
+{"action": ["style", "outerContent", "height", "9000px"], "focused": "body", "events": []},
+{"action": ["path", 40, 210, [5, 20, 5, 20, 5, 20]], "events": ["pointerover:outerContent", "pointerenter:document", "pointerenter:html", "pointerenter:body", "pointerenter:outer", "pointerenter:outerContent", "pointerdown:outerContent", "gotpointercapture:outerContent", "pointercancel:outerContent", "lostpointercapture:outerContent", "pointerout:outerContent", "pointerleave:outerContent", "pointerleave:outer", "pointerleave:body", "pointerleave:html", "pointerleave:document"], "focused": "body"},
+{"action": ["wait", 2500], "offsets": {"outer": [0, 475]}, "focused": "body"}
+],
+"path_long_faster": [
+{"action": ["style", "outerContent", "height", "9000px"], "focused": "body", "events": []},
+{"action": ["path", 40, 210, [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 16, 16, 16, 16, 16]], "events": ["pointerover:outerContent", "pointerenter:document", "pointerenter:html", "pointerenter:body", "pointerenter:outer", "pointerenter:outerContent", "pointerdown:outerContent", "gotpointercapture:outerContent", "pointercancel:outerContent", "lostpointercapture:outerContent", "pointerout:outerContent", "pointerleave:outerContent", "pointerleave:outer", "pointerleave:body", "pointerleave:html", "pointerleave:document"], "focused": "body"},
+{"action": ["wait", 2500], "offsets": {"outer": [0, 945]}, "focused": "body"}
+],
+"path_long_slower": [
+{"action": ["style", "outerContent", "height", "9000px"], "focused": "body", "events": []},
+{"action": ["path", 40, 210, [16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 4, 4, 4, 4, 4]], "events": ["pointerover:outerContent", "pointerenter:document", "pointerenter:html", "pointerenter:body", "pointerenter:outer", "pointerenter:outerContent", "pointerdown:outerContent", "gotpointercapture:outerContent", "pointercancel:outerContent", "lostpointercapture:outerContent", "pointerout:outerContent", "pointerleave:outerContent", "pointerleave:outer", "pointerleave:body", "pointerleave:html", "pointerleave:document"], "focused": "body"},
+{"action": ["wait", 2500], "offsets": {"outer": [0, 167]}, "focused": "body"}
+],
+"path_three": [
+{"action": ["style", "outerContent", "height", "9000px"], "focused": "body", "events": []},
+{"action": ["path", 40, 210, [20, 20, 20]], "events": ["pointerover:outerContent", "pointerenter:document", "pointerenter:html", "pointerenter:body", "pointerenter:outer", "pointerenter:outerContent", "pointerdown:outerContent", "gotpointercapture:outerContent", "pointercancel:outerContent", "lostpointercapture:outerContent", "pointerout:outerContent", "pointerleave:outerContent", "pointerleave:outer", "pointerleave:body", "pointerleave:html", "pointerleave:document"], "focused": "body"},
+{"action": ["wait", 2500], "offsets": {"outer": [0, 811]}, "focused": "body"}
+],
+"path_turn": [
+{"action": ["style", "outerContent", "height", "9000px"], "focused": "body", "events": []},
+{"action": ["path", 40, 210, [20, 20, 20, -5, -5]], "events": ["pointerover:outerContent", "pointerenter:document", "pointerenter:html", "pointerenter:body", "pointerenter:outer", "pointerenter:outerContent", "pointerdown:outerContent", "gotpointercapture:outerContent", "pointercancel:outerContent", "lostpointercapture:outerContent", "pointerout:outerContent", "pointerleave:outerContent", "pointerleave:outer", "pointerleave:body", "pointerleave:html", "pointerleave:document"], "focused": "body"},
+{"action": ["wait", 2500], "offsets": {"outer": [0, 33]}, "focused": "body"}
+],
+"inner": [
+{"action": ["flick", 80, 130, 0, -2000], "events": ["pointerover:innerContent", "pointerenter:document", "pointerenter:html", "pointerenter:body", "pointerenter:outer", "pointerenter:outerContent", "pointerenter:inner", "pointerenter:innerContent", "pointerdown:innerContent", "gotpointercapture:innerContent", "pointercancel:innerContent", "lostpointercapture:innerContent", "pointerout:innerContent", "pointerleave:innerContent", "pointerleave:inner", "pointerleave:outerContent", "pointerleave:outer", "pointerleave:body", "pointerleave:html", "pointerleave:document"], "focused": "body"},
+{"action": ["wait", 2500], "offsets": {"inner": [0, 280]}, "focused": "body"}
+],
+"chain_at_end": [
+{"action": ["scrollTo", "inner", 0, 280], "focused": "body", "events": []},
+{"action": ["flick", 80, 130, 0, -2000], "events": ["pointerover:innerContent", "pointerenter:document", "pointerenter:html", "pointerenter:body", "pointerenter:outer", "pointerenter:outerContent", "pointerenter:inner", "pointerenter:innerContent", "pointerdown:innerContent", "gotpointercapture:innerContent", "pointercancel:innerContent", "lostpointercapture:innerContent", "pointerout:innerContent", "pointerleave:innerContent", "pointerleave:inner", "pointerleave:outerContent", "pointerleave:outer", "pointerleave:body", "pointerleave:html", "pointerleave:document"], "focused": "body"},
+{"action": ["wait", 2500], "offsets": {"outer": [0, 700], "inner": [0, 280]}, "focused": "body"}
+],
+"contain": [
+{"action": ["scrollTo", "contain", 0, 240], "focused": "body", "events": []},
+{"action": ["flick", 300, 160, 0, -2000], "events": ["pointerover:containContent", "pointerenter:document", "pointerenter:html", "pointerenter:body", "pointerenter:contain", "pointerenter:containContent", "pointerdown:containContent", "gotpointercapture:containContent", "pointercancel:containContent", "lostpointercapture:containContent", "pointerout:containContent", "pointerleave:containContent", "pointerleave:contain", "pointerleave:body", "pointerleave:html", "pointerleave:document"], "focused": "body"},
+{"action": ["wait", 2500], "offsets": {"contain": [0, 250]}, "focused": "body"}
+],
+"horizontal": [
+{"action": ["flick", 130, 80, -2000, 0], "events": ["pointerover:innerContent", "pointerenter:document", "pointerenter:html", "pointerenter:body", "pointerenter:outer", "pointerenter:outerContent", "pointerenter:inner", "pointerenter:innerContent", "pointerdown:innerContent", "gotpointercapture:innerContent", "pointercancel:innerContent", "lostpointercapture:innerContent", "pointerout:innerContent", "pointerleave:innerContent", "pointerleave:inner", "pointerleave:outerContent", "pointerleave:outer", "pointerleave:body", "pointerleave:html", "pointerleave:document"], "focused": "body"},
+{"action": ["wait", 2500], "offsets": {"inner": [280, 0]}, "focused": "body"}
+],
+"rail": [
+{"action": ["flick", 130, 130, -400, -2000], "events": ["pointerover:innerContent", "pointerenter:document", "pointerenter:html", "pointerenter:body", "pointerenter:outer", "pointerenter:outerContent", "pointerenter:inner", "pointerenter:innerContent", "pointerdown:innerContent", "gotpointercapture:innerContent", "pointercancel:innerContent", "lostpointercapture:innerContent", "pointerout:innerContent", "pointerleave:innerContent", "pointerleave:inner", "pointerleave:outerContent", "pointerleave:outer", "pointerleave:body", "pointerleave:html", "pointerleave:document"], "focused": "body"},
+{"action": ["wait", 2500], "offsets": {"inner": [0, 280]}, "focused": "body"}
+],
+"diagonal": [
+{"action": ["flick", 130, 130, -1900, -2000], "events": ["pointerover:innerContent", "pointerenter:document", "pointerenter:html", "pointerenter:body", "pointerenter:outer", "pointerenter:outerContent", "pointerenter:inner", "pointerenter:innerContent", "pointerdown:innerContent", "gotpointercapture:innerContent", "pointercancel:innerContent", "lostpointercapture:innerContent", "pointerout:innerContent", "pointerleave:innerContent", "pointerleave:inner", "pointerleave:outerContent", "pointerleave:outer", "pointerleave:body", "pointerleave:html", "pointerleave:document"], "focused": "body"},
+{"action": ["wait", 2500], "offsets": {"inner": [280, 280]}, "focused": "body"}
+],
+"pan_x_action": [
+{"action": ["style", "innerContent", "touch-action", "pan-x"], "focused": "body", "events": []},
+{"action": ["flick", 130, 130, -2000, -1800], "events": ["pointerover:innerContent", "pointerenter:document", "pointerenter:html", "pointerenter:body", "pointerenter:outer", "pointerenter:outerContent", "pointerenter:inner", "pointerenter:innerContent", "pointerdown:innerContent", "gotpointercapture:innerContent", "pointercancel:innerContent", "lostpointercapture:innerContent", "pointerout:innerContent", "pointerleave:innerContent", "pointerleave:inner", "pointerleave:outerContent", "pointerleave:outer", "pointerleave:body", "pointerleave:html", "pointerleave:document"], "focused": "body"},
+{"action": ["wait", 2500], "offsets": {"inner": [280, 0]}, "focused": "body"}
+],
+"tap_stops": [
+{"action": ["style", "outerContent", "height", "9000px"], "focused": "body", "events": []},
+{"action": ["flick", 40, 210, 0, -2500], "events": ["pointerover:outerContent", "pointerenter:document", "pointerenter:html", "pointerenter:body", "pointerenter:outer", "pointerenter:outerContent", "pointerdown:outerContent", "gotpointercapture:outerContent", "pointercancel:outerContent", "lostpointercapture:outerContent", "pointerout:outerContent", "pointerleave:outerContent", "pointerleave:outer", "pointerleave:body", "pointerleave:html", "pointerleave:document"], "focused": "body"},
+{"action": ["wait", 200], "focused": "body", "events": []},
+{"action": ["tap", 40, 100], "events": ["pointerover:outerContent", "pointerenter:document", "pointerenter:html", "pointerenter:body", "pointerenter:outer", "pointerenter:outerContent", "pointerdown:outerContent", "gotpointercapture:outerContent", "pointerup:outerContent", "lostpointercapture:outerContent", "pointerout:outerContent", "pointerleave:outerContent", "pointerleave:outer", "pointerleave:body", "pointerleave:html", "pointerleave:document"], "focused": "body"},
+{"action": ["mark"], "focused": "body", "events": []},
+{"action": ["wait", 500], "focused": "body", "events": []},
+{"action": ["moved"], "events": ["still"], "focused": "body"}
+],
+"press_stops": [
+{"action": ["style", "outerContent", "height", "9000px"], "focused": "body", "events": []},
+{"action": ["flick", 40, 210, 0, -2500], "events": ["pointerover:outerContent", "pointerenter:document", "pointerenter:html", "pointerenter:body", "pointerenter:outer", "pointerenter:outerContent", "pointerdown:outerContent", "gotpointercapture:outerContent", "pointercancel:outerContent", "lostpointercapture:outerContent", "pointerout:outerContent", "pointerleave:outerContent", "pointerleave:outer", "pointerleave:body", "pointerleave:html", "pointerleave:document"], "focused": "body"},
+{"action": ["wait", 200], "focused": "body", "events": []},
+{"action": ["touch", "start", 40, 100], "events": ["pointerover:outerContent", "pointerenter:document", "pointerenter:html", "pointerenter:body", "pointerenter:outer", "pointerenter:outerContent", "pointerdown:outerContent"], "focused": "body"},
+{"action": ["mark"], "focused": "body", "events": []},
+{"action": ["wait", 500], "focused": "body", "events": []},
+{"action": ["moved"], "events": ["still"], "focused": "body"},
+{"action": ["touch", "end"], "events": ["gotpointercapture:outerContent", "pointerup:outerContent", "lostpointercapture:outerContent", "pointerout:outerContent", "pointerleave:outerContent", "pointerleave:outer", "pointerleave:body", "pointerleave:html", "pointerleave:document"], "focused": "body"}
+],
+"script_during": [
+{"action": ["style", "outerContent", "height", "9000px"], "focused": "body", "events": []},
+{"action": ["flick", 40, 210, 0, -2500], "events": ["pointerover:outerContent", "pointerenter:document", "pointerenter:html", "pointerenter:body", "pointerenter:outer", "pointerenter:outerContent", "pointerdown:outerContent", "gotpointercapture:outerContent", "pointercancel:outerContent", "lostpointercapture:outerContent", "pointerout:outerContent", "pointerleave:outerContent", "pointerleave:outer", "pointerleave:body", "pointerleave:html", "pointerleave:document"], "focused": "body"},
+{"action": ["wait", 200], "focused": "body", "events": []},
+{"action": ["scrollTo", "outer", 0, 20], "focused": "body", "events": []},
+{"action": ["mark"], "focused": "body", "events": []},
+{"action": ["wait", 1500], "focused": "body", "events": []},
+{"action": ["moved"], "events": ["moved"], "focused": "body"}
+],
+"slow": [
+{"action": ["flick", 80, 130, 0, -270], "events": ["pointerover:innerContent", "pointerenter:document", "pointerenter:html", "pointerenter:body", "pointerenter:outer", "pointerenter:outerContent", "pointerenter:inner", "pointerenter:innerContent", "pointerdown:innerContent", "gotpointercapture:innerContent", "pointercancel:innerContent", "lostpointercapture:innerContent", "pointerout:innerContent", "pointerleave:innerContent", "pointerleave:inner", "pointerleave:outerContent", "pointerleave:outer", "pointerleave:body", "pointerleave:html", "pointerleave:document"], "focused": "body"},
+{"action": ["mark"], "focused": "body", "events": []},
+{"action": ["wait", 2500], "focused": "body", "events": []},
+{"action": ["moved"], "events": ["moved"], "focused": "body"}
+]
+}
+}
+}

@@ -10,7 +10,7 @@ use std::cell::Cell;
 use std::ops::{Index, IndexMut};
 
 use crate::{Attribute, BrowserControl, ControlPart, Document, NodeData, NodeId};
-use div_style::{ComputedStyle, FieldSizing, ListStylePosition, ListStyleType};
+use div_style::{ComputedStyle, Display, FieldSizing, LineClamp, ListStylePosition, ListStyleType};
 
 /// Which layout results a changed node can alter, besides its own and those
 /// of its ancestors.
@@ -22,9 +22,12 @@ pub enum LayoutChange {
     /// Only its scroll offsets. The positions of sticky boxes follow them,
     /// and those are resolved in the finished tree of every layout.
     Scroll,
-    /// The size, the edges or the paint of the node's own box, or its list
-    /// of children. Descendants see such a change only through the space
-    /// they are given; the node's children may also read it directly.
+    /// Only which children it has. Those it had before see that through the
+    /// space they are given, in the boxes that place one child after another.
+    Children,
+    /// The size, the edges or the paint of the node's own box. Descendants
+    /// see such a change only through the space they are given; the node's
+    /// children may also read it directly.
     Box,
     /// Anything else, such as its display type or its text: every
     /// descendant's result can depend on it.
@@ -266,12 +269,14 @@ fn same_attributes(before: &NodeData, now: &NodeData) -> bool {
 fn with_paint_of(before: &ComputedStyle, now: &ComputedStyle) -> ComputedStyle {
     let mut style = before.clone();
     // A box with an opacity below 1 paints as a group, and one with an
-    // opaque or a transparent background may be fragmented differently.
-    // Layout asks no more of these values than that.
+    // opaque or a transparent background may be fragmented differently in
+    // columns. Outside of them only an inline box with a background is
+    // another one, to the blocks inside. Layout asks no more of these values
+    // than that.
     let same_group = (before.opacity < 1.0) == (now.opacity < 1.0);
     let [is, was] = [now.background_color, before.background_color];
-    let same_fill =
-        is.is_transparent() == was.is_transparent() && is.is_opaque() == was.is_opaque();
+    let same_fill = now.display != Display::Inline
+        || is.is_transparent() == was.is_transparent() && is.is_opaque() == was.is_opaque();
     style.update_derived(|style| {
         if same_group {
             style.opacity = now.opacity;
@@ -293,33 +298,55 @@ fn with_paint_of(before: &ComputedStyle, now: &ComputedStyle) -> ComputedStyle {
     style
 }
 
+macro_rules! text_paint {
+    ($with:ident) => {
+        $with!(
+            color,
+            text_fill_color,
+            text_stroke_color,
+            text_stroke_width,
+            text_decoration_line,
+            text_decoration_style,
+            text_decoration_color,
+            text_decoration_thickness,
+            text_decoration_skip_ink,
+            text_underline_offset,
+            text_underline_position,
+            text_emphasis_mark,
+            text_emphasis_fill,
+            text_emphasis_position,
+            text_emphasis_color,
+            text_shadow,
+            font_palette,
+            paint_order,
+            visibility,
+        )
+    };
+}
+
 /// Whether text looks the same in both styles, as far as a change of these
 /// values asks for no layout.
 fn same_text_paint(before: &ComputedStyle, now: &ComputedStyle) -> bool {
     macro_rules! same {
         ($($field:ident),* $(,)?) => { $(before.$field == now.$field)&&* };
     }
-    same!(
-        color,
-        text_fill_color,
-        text_stroke_color,
-        text_stroke_width,
-        text_decoration_line,
-        text_decoration_style,
-        text_decoration_color,
-        text_decoration_thickness,
-        text_decoration_skip_ink,
-        text_underline_offset,
-        text_underline_position,
-        text_emphasis_mark,
-        text_emphasis_fill,
-        text_emphasis_position,
-        text_emphasis_color,
-        text_shadow,
-        font_palette,
-        paint_order,
-        visibility,
-    )
+    text_paint!(same)
+}
+
+/// `kept`, a style that layout made for a box of its own out of an earlier
+/// style of a node, with the values that only paint reads as they are `now`.
+#[doc(hidden)]
+pub fn with_current_paint(kept: &ComputedStyle, now: &ComputedStyle) -> ComputedStyle {
+    let mut style = with_paint_of(kept, now);
+    style.update_derived(|style| {
+        macro_rules! copy {
+            ($($field:ident),* $(,)?) => { $(style.$field = now.$field.clone();)* };
+        }
+        text_paint!(copy);
+        style.scrollbar_thumb_color = now.scrollbar_thumb_color.clone();
+        style.scrollbar_track_color = now.scrollbar_track_color.clone();
+    });
+    style
 }
 
 /// `before` with the values of its own box, which a descendant's layout does
@@ -414,7 +441,8 @@ fn compare(before: &NodeData, now: &NodeData) -> Option<LayoutChange> {
         container_query_rules,
         parent,
         first_child,
-        last_child,
+        // The children that came or went name their parents.
+        last_child: _,
         next_sibling: _,
         prev_sibling: _,
         text,
@@ -460,12 +488,9 @@ fn compare(before: &NodeData, now: &NodeData) -> Option<LayoutChange> {
             LayoutChange::Subtree
         });
     }
-    if before.first_child != *first_child || before.last_child != *last_child {
-        return Some(LayoutChange::Box);
-    }
     // What scrolls in a box without child boxes is text of its own, such as a
     // field's value, which only paint puts in its place.
-    let scrolled = !first_child.is_none()
+    let scrolled = !(first_child.is_none() && before.first_child.is_none())
         && (before.scroll_left != *scroll_left || before.scroll_top != *scroll_top);
     if scrolled && same_style {
         Some(LayoutChange::Scroll)
@@ -497,18 +522,37 @@ impl Document {
         });
     }
 
-    /// Whether text may have to be painted in another style than at the last
-    /// layout. A text fragment keeps the style that layout found, which may
-    /// be of a first line or a first letter, so only layout can renew it.
+    /// Whether text changed its paint where layout made it a style of its
+    /// own, so that only layout can renew it: under a `::first-line` or a
+    /// `::first-letter`, for a clamp marker on a line without text, and
+    /// where an ellipsis comes or goes. All other text is painted in the
+    /// style its node has now.
     #[doc(hidden)]
-    pub fn text_paint_changed(&self) -> bool {
+    pub fn layout_copies_text_paint(&self) -> bool {
         self.nodes.journal.as_ref().is_some_and(|journal| {
             journal.before.iter().any(|(index, before)| {
                 before.as_ref().is_some_and(|before| {
-                    !same_text_paint(&before.style, &self.nodes[*index as usize].style)
+                    let now = &self.nodes[*index as usize];
+                    before.style.text_overflow != now.style.text_overflow
+                        || !same_text_paint(&before.style, &now.style)
+                            && self.text_has_a_copied_style(now)
                 })
             })
         })
+    }
+
+    fn text_has_a_copied_style(&self, node: &NodeData) -> bool {
+        if node.style.line_clamp != LineClamp::None || node.style.legacy_webkit_line_clamp {
+            return true;
+        }
+        let mut around = Some(node);
+        while let Some(node) = around {
+            if node.style.first_line_style.is_some() || node.style.first_letter_style.is_some() {
+                return true;
+            }
+            around = (!node.parent.is_none()).then(|| &self.nodes[node.parent.index()]);
+        }
+        false
     }
 
     /// The nodes whose layout inputs differ from what they were at the last
@@ -553,7 +597,7 @@ impl Document {
             parents
                 .into_iter()
                 .filter(|parent| !parent.is_none())
-                .map(|parent| (parent, LayoutChange::Box)),
+                .map(|parent| (parent, LayoutChange::Children)),
         );
         changes.extend(
             self.items_with_laid_out_numbers(numbered)
@@ -625,7 +669,7 @@ impl Document {
 
 #[cfg(test)]
 mod tests {
-    use super::LayoutChange::{Box, Paint, Scroll, Subtree};
+    use super::LayoutChange::{Box, Children, Paint, Scroll, Subtree};
     use crate::{
         BrowserControl, ControlPart, Document, ElementTag, FormControlRole, LocalName, NodeId,
         TopLayerBox,
@@ -881,7 +925,7 @@ mod tests {
         doc.detach(third);
         doc.insert_before(second, third);
         let changes = doc.take_layout_changes().unwrap();
-        assert!(changes.contains(&(root, Box)), "{changes:?}");
+        assert!(changes.contains(&(root, Children)), "{changes:?}");
     }
 
     #[test]
@@ -896,7 +940,7 @@ mod tests {
         let last = doc.node(to).last_child;
         doc.insert_before(last, nodes[1]);
         let changes = doc.take_layout_changes().unwrap();
-        for expected in [(nodes[1], Subtree), (from, Box), (to, Box)] {
+        for expected in [(nodes[1], Subtree), (from, Children), (to, Children)] {
             assert!(changes.contains(&expected), "{expected:?} in {changes:?}");
         }
         assert!(changes
@@ -911,7 +955,7 @@ mod tests {
         doc.take_layout_changes();
         let new = child(&mut doc, root);
         let changes = doc.take_layout_changes().unwrap();
-        assert!(changes.contains(&(root, Box)) && changes.contains(&(new, Subtree)));
+        assert!(changes.contains(&(root, Children)) && changes.contains(&(new, Subtree)));
         // A released entry can come back at the same place in the tree.
         doc.detach(new);
         assert!(doc.release_detached_node(new));

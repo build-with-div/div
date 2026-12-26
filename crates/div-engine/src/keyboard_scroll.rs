@@ -15,8 +15,8 @@
 //!   (`cc::ScrollUtils::CalculatePageStep` of the pixel-snapped visible
 //!   scroll snapport), and a document is the whole scroll range.
 //!
-//! Chromium animates the scroll; Div applies it at once. Neither
-//! `overscroll-behavior` nor scroll snapping applies yet.
+//! Chromium animates the scroll; Div applies it at once. Scroll snapping does
+//! not apply yet. `overscroll-behavior` ends the chain.
 
 use crate::scroll_button::{
     page_step, physical_direction, scroll_snapport, visible_snapport_length,
@@ -76,9 +76,28 @@ impl Engine {
             if in_scroll_box && self.scroll_one_logical(handle, direction, granularity)? {
                 return Ok(true);
             }
+            if in_scroll_box && self.keeps_key_scroll(owner, direction) {
+                return Ok(false);
+            }
             current = self.parent(handle)?;
         }
         Ok(false)
+    }
+
+    /// Whether `overscroll-behavior` ends the chain at `node`: a scroller
+    /// keeps what it has no room for (`keyboard-scroll-v1`, `contain`).
+    fn keeps_key_scroll(&self, node: div_dom::NodeId, direction: ScrollButtonDirection) -> bool {
+        let style = self.retained_scroll_style(node);
+        let axis = physical_direction(
+            direction,
+            style.direction.writing_direction(style.writing_mode),
+        )
+        .axis();
+        let mut delta = [0.0, 0.0];
+        delta[axis] = 1.0;
+        let [dx, dy] = &mut delta;
+        self.keep_overscroll(node, dx, dy);
+        delta == [0.0, 0.0]
     }
 
     fn scroll_one_logical(

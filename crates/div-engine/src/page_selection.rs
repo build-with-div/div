@@ -804,6 +804,24 @@ impl Engine {
         Ok(Some(changed))
     }
 
+    /// Reveal the line containing the editing host's current caret.
+    pub(crate) fn reveal_editing_caret(&mut self) -> Result<(), EngineError> {
+        self.update()?;
+        let Some(selection) = self.page_selection() else {
+            return Ok(());
+        };
+        let Some(page) = PageText::build(self) else {
+            return Ok(());
+        };
+        let line = self
+            .page_gap(&page, selection.focus)
+            .and_then(|gap| page.line_of(gap));
+        if let Some(run) = page.runs.iter().find(|run| Some(run.line) == line) {
+            self.reveal_page_line(run.node, self.css_rect(run.bounds))?;
+        }
+        Ok(())
+    }
+
     /// Scroll the line that a key moved the focus to into view.
     fn reveal_page_line(&mut self, node: NodeId, line: SceneRect) -> Result<(), EngineError> {
         let mut top = line.y;

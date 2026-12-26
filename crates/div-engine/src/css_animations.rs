@@ -225,15 +225,15 @@ impl Engine {
     }
 
     /// Note that `handle`'s style is replaced, before it is.
-    pub(crate) fn note_css_style_change(&mut self, handle: NodeHandle, before: ComputedStyle) {
+    pub(crate) fn note_css_style_change(&mut self, handle: NodeHandle, node: NodeId) {
         let css = &mut self.css_animations;
         if css.settled.contains(&handle) {
             return;
         }
         let rendered = !css.unrendered.contains(&handle);
-        css.changed
-            .entry(handle)
-            .or_insert_with(|| rendered.then(|| Box::new(before)));
+        css.changed.entry(handle).or_insert_with(|| {
+            rendered.then(|| Box::new(self.document.node(node).computed_style().clone()))
+        });
     }
 
     /// Look at `node` and its descendants in the next style change event.

@@ -165,7 +165,8 @@ fn tree(markup: &str) -> Node {
 }
 
 /// An element's specified properties: presentation attributes, then the
-/// `style` attribute.
+/// `style` attribute. `xml:space="preserve"` stands for `white-space: pre`,
+/// unless `white-space` is set (SVG 2 §11.10.3.2, §11.10.3.3).
 fn declared(node: &Node) -> BTreeMap<String, String> {
     let mut out: BTreeMap<String, String> = node
         .attrs
@@ -175,6 +176,10 @@ fn declared(node: &Node) -> BTreeMap<String, String> {
         .collect();
     if let Some(style) = node.attrs.get("style") {
         out.extend(style_map(style));
+    }
+    if node.attrs.get("xml:space").is_some_and(|v| v == "preserve") {
+        out.entry("white-space".into())
+            .or_insert_with(|| "pre".into());
     }
     out
 }
@@ -256,10 +261,10 @@ fn span(node: &Node, inherited: &BTreeMap<String, String>, cx: &Context<'_>) -> 
             .get("baseline-shift")
             .and_then(|v| BaselineShift::parse(v))
             .unwrap_or_default(),
-        white_space: match props.get("white-space").map(|v| v.as_str()) {
-            Some("pre") => WhiteSpace::Preserve,
-            _ => WhiteSpace::Collapse,
-        },
+        white_space: props
+            .get("white-space")
+            .and_then(|v| WhiteSpace::parse(v))
+            .unwrap_or_default(),
     };
     let lengths = LengthContext {
         viewport_width: cx.viewport.0,

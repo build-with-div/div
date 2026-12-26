@@ -1,0 +1,104 @@
+//! A frame leaves out what its scrollers and the viewport cut off, and shows
+//! the same pixels as a recording of the whole page.
+
+use div_dom::ElementTag;
+use div_engine::{Engine, NodeHandle, ViewportMetrics};
+use div_style::stylesheet::StyleSheet;
+
+const PAGE: &str = "\
+    #scroller { width: 200px; height: 120px; overflow: auto; margin: 10px }\n\
+    span { display: block; font-size: 13px; padding: 2px; border-bottom: 1px solid rgb(200, 0, 0) }\n\
+    .em { font-size: 12px }\n";
+
+/// What the rows look like: each reaches out of its box in its own way.
+const ROWS: &[&str] = &[
+    "",
+    "span { box-shadow: 0 30px 4px 10px rgb(0, 0, 255) }",
+    "span { box-shadow: 0 -60px 20px rgb(0, 128, 0) }",
+    "span { outline: 6px solid rgb(0, 0, 255); outline-offset: 24px }",
+    ".em { font-size: 60px; line-height: 4px }",
+    ".em { text-shadow: 0 50px 3px rgb(0, 0, 255) }",
+    ".em { text-decoration: underline; text-underline-offset: 40px }",
+    ".em { text-decoration: line-through 30px rgb(0, 200, 0) }",
+    ".em { position: relative; top: 45px }",
+    "span { position: relative } .em { position: absolute; top: -50px; left: 90px }",
+    ".em { display: block; transform: translateY(70px) rotate(20deg) }",
+    "span { transform: translateY(-80px) }",
+    "span { margin-bottom: -14px; height: 40px }",
+    ".em { display: block; margin-top: -40px }",
+    "span { filter: blur(6px) }",
+    "span { opacity: 0.5 } .em { filter: drop-shadow(0 40px 0 rgb(0, 0, 255)) }",
+    "span { overflow: hidden; height: 20px } .em { display: block; transform: scale(3) }",
+    "#scroller { display: flex; flex-direction: column } span { flex: none; order: 1 }",
+    "#scroller { display: flex; width: 300px } span { flex: none; width: 60px }",
+    "#scroller { display: grid; grid-template-columns: 1fr 1fr }",
+    "#scroller { overflow: hidden; border-radius: 30px; padding: 12px; border: 3px solid }",
+    "#scroller { transform: rotate(8deg) }",
+    "#scroller { filter: blur(3px) }",
+    "#scroller { overflow: visible; filter: drop-shadow(0 -300px 0 rgb(0, 0, 255)) }",
+    "#scroller { overflow: clip; overflow-clip-margin: 40px }",
+    "#scroller { overflow: visible }",
+    "#scroller { overflow: visible; transform: translateY(-300px) }",
+    "#scroller { columns: 2; height: 300px }",
+    "span { position: sticky; top: 0 }",
+    "span { z-index: -1; position: relative }",
+    "span { float: left; width: 50% }",
+    "span { display: list-item; margin-left: 30px }",
+    "#scroller { writing-mode: vertical-rl }",
+    "#scroller { direction: rtl; display: flex }",
+];
+
+fn node(engine: &mut Engine, parent: NodeHandle, tag: ElementTag, text: &str) -> NodeHandle {
+    let node = engine.create_element(tag).unwrap();
+    if !text.is_empty() {
+        let text = engine.create_text(text).unwrap();
+        engine.append_child(node, text).unwrap();
+    }
+    engine.append_child(parent, node).unwrap();
+    node
+}
+
+fn pixels(engine: &mut Engine) -> Vec<u8> {
+    let mut compositor = div_compositor::SoftwareCompositor::default();
+    compositor.render(&engine.scene().unwrap()).unwrap().pixels
+}
+
+#[test]
+fn a_frame_shows_what_the_whole_page_does() {
+    let mut different = Vec::new();
+    for scale in [1.0, 1.5] {
+        for rows in ROWS {
+            let viewport = ViewportMetrics::from_logical_size(320.0, 200.0, scale).unwrap();
+            let mut engine = Engine::new(viewport).unwrap();
+            let (sheet, report) = StyleSheet::from_css(&format!("{PAGE}{rows}"));
+            assert!(report.is_empty(), "{report}");
+            engine.adopt_style_sheet(&sheet).unwrap();
+            let root = engine.root();
+            let scroller = node(&mut engine, root, ElementTag::Div, "");
+            engine.set_attribute(scroller, "id", "scroller").unwrap();
+            for index in 0..60 {
+                let row = node(
+                    &mut engine,
+                    scroller,
+                    ElementTag::Span,
+                    &format!("Row {index} "),
+                );
+                let inner = node(&mut engine, row, ElementTag::Legend, "fg\u{e9}\u{301}");
+                engine.set_attribute(inner, "class", "em").unwrap();
+            }
+            engine.update().unwrap();
+            for top in [0.0, 37.0, 400.0, 100_000.0] {
+                engine.scroll_to(scroller, top, top).unwrap();
+                let shown = pixels(&mut engine);
+                // The diagnostic capture records every box of the page.
+                engine.set_layered_paint_capture_enabled(true);
+                let whole = pixels(&mut engine);
+                engine.set_layered_paint_capture_enabled(false);
+                if shown != whole {
+                    different.push(format!("{rows} at {scale}x, scrolled to {top}"));
+                }
+            }
+        }
+    }
+    assert!(different.is_empty(), "{}", different.join("\n"));
+}

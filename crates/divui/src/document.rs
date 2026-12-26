@@ -48,6 +48,8 @@ mod scroll_notification_tests;
 mod selection_tasks;
 #[path = "text_editing.rs"]
 mod text_editing;
+#[path = "touch_pan.rs"]
+mod touch_pan;
 
 pub use form_data::FormData;
 
@@ -1459,6 +1461,16 @@ impl Document {
         self.with_engine_mut(|engine| Ok(engine.take_phase_times()))
     }
 
+    /// Layouts and paint recordings so far. For measuring frame costs; not
+    /// stable API.
+    #[doc(hidden)]
+    pub fn update_counts(&self) -> Result<(u64, u64), Error> {
+        self.with_engine_mut(|engine| {
+            let stats = engine.stats();
+            Ok((stats.layouts, stats.paints))
+        })
+    }
+
     /// Partially rastered frames, their tiles and their pixels so far, and
     /// the damaged physical area of the last render (`None`: all of it).
     /// For measuring frame costs; not stable API.
@@ -1760,6 +1772,7 @@ impl Document {
     /// ([`request_animation_frame`](Self::request_animation_frame)), then
     /// style and layout, repeated with the resize observations
     /// ([`ResizeObserver`](crate::ResizeObserver)) while they change sizes,
+    /// then the hover of a resting mouse where the content moved under it,
     /// and last the focus fixup: a focused element that can no longer take
     /// focus, because it stopped being rendered or became hidden, disabled
     /// or inert, is blurred, with `blur` and `focusout` and no related
@@ -1778,6 +1791,9 @@ impl Document {
         self.run_animation_frame_callbacks(time_ms);
         self.update_all()?;
         self.broadcast_resize_observations()?;
+        if self.refresh_hover()? {
+            self.update_all()?;
+        }
         self.with_engine_mut(|engine| {
             engine.set_between_frames(true);
             Ok(())
@@ -2259,6 +2275,9 @@ impl Document {
         }
         if modifiers == Modifiers::SHIFT && older(false) {
             return self.copy_selection(true).map(|_| KeyDefault::Handled);
+        }
+        if self.editing_host_key(key_code, key, modifiers)? {
+            return Ok(KeyDefault::Handled);
         }
         if self.date_field_key(target, key_code, key, modifiers)? {
             return Ok(KeyDefault::Handled);
@@ -2758,6 +2777,20 @@ impl Document {
         for node in nodes {
             self.validate_document_root_move(*node)?;
         }
+        for node in nodes {
+            if self.target_is_live(*node)? {
+                // `blur` and `focusout` come while it is still in the document.
+                self.blur_subtree_before_move(*node)?;
+            }
+        }
+        // Their listeners can have removed some themselves.
+        let mut live = Vec::with_capacity(nodes.len());
+        for node in nodes {
+            if self.target_is_live(*node)? {
+                live.push(*node);
+            }
+        }
+        let nodes = &live[..];
         let mut handles = Vec::new();
         for node in nodes {
             self.popup_owner_leaves(*node)?;

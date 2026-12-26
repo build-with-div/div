@@ -1,0 +1,166 @@
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub enum GenericFontFamily {
+impl Default for GenericFontFamily {
+fn default() -> Self {
+#[derive(Debug, Clone, PartialEq)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub enum FontFamily {
+Generic(GenericFontFamily),
+#[derive(Debug, Clone, PartialEq)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub struct FontFamilyList {
+pub families: Vec<FontFamily>,
+impl FontFamilyList {
+pub fn new(families: impl IntoIterator<Item = FontFamily>) -> Option<Self> {
+pub fn single(name: impl Into<String>) -> Self {
+pub fn generic(family: GenericFontFamily) -> Self {
+pub fn default_list() -> Self {
+pub fn push_generic(mut self, family: GenericFontFamily) -> Self {
+pub fn len(&self) -> usize {
+pub fn is_empty(&self) -> bool {
+impl Default for FontFamilyList {
+fn default() -> Self {
+#[derive(Debug, Clone, Copy, PartialEq)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub struct FontWeight(pub f32);
+impl FontWeight {
+impl Default for FontWeight {
+fn default() -> Self {
+#[derive(Debug, Clone, Copy, PartialEq)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub struct FontStretch(pub f32);
+impl FontStretch {
+impl Default for FontStretch {
+fn default() -> Self {
+#[derive(Debug, Clone, Copy, PartialEq)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub enum FontStyleEnum {
+impl Default for FontStyleEnum {
+fn default() -> Self {
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub enum FontSynthesis {
+impl Default for FontSynthesis {
+fn default() -> Self {
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub enum FontOpticalSizing {
+impl Default for FontOpticalSizing {
+fn default() -> Self {
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub enum FontSmoothing {
+impl Default for FontSmoothing {
+fn default() -> Self {
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub enum TextRendering {
+impl Default for TextRendering {
+fn default() -> Self {
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub enum LigatureState {
+impl Default for LigatureState {
+fn default() -> Self {
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub struct FontVariantLigatures {
+pub common: LigatureState,
+pub discretionary: LigatureState,
+pub historical: LigatureState,
+pub contextual: LigatureState,
+impl FontVariantLigatures {
+impl Default for FontVariantLigatures {
+fn default() -> Self {
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub enum FontVariantPosition {
+impl Default for FontVariantPosition {
+fn default() -> Self {
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub enum FontVariantCaps {
+impl Default for FontVariantCaps {
+fn default() -> Self {
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub enum NumericFigure {
+impl Default for NumericFigure {
+fn default() -> Self {
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub enum NumericSpacing {
+impl Default for NumericSpacing {
+fn default() -> Self {
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub enum NumericFraction {
+impl Default for NumericFraction {
+fn default() -> Self {
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub struct FontVariantNumeric {
+pub figure: NumericFigure,
+pub spacing: NumericSpacing,
+pub fraction: NumericFraction,
+pub ordinal: bool,
+pub slashed_zero: bool,
+impl FontVariantNumeric {
+pub const NORMAL: Self = Self {
+impl Default for FontVariantNumeric {
+fn default() -> Self {
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub enum FontVariantAlternates {
+impl Default for FontVariantAlternates {
+fn default() -> Self {
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub enum EastAsianForm {
+impl Default for EastAsianForm {
+fn default() -> Self {
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub enum EastAsianWidth {
+impl Default for EastAsianWidth {
+fn default() -> Self {
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub struct FontVariantEastAsian {
+pub form: EastAsianForm,
+pub width: EastAsianWidth,
+impl FontVariantEastAsian {
+pub const NORMAL: Self = Self {
+impl Default for FontVariantEastAsian {
+fn default() -> Self {
+#[derive(Debug, Clone, PartialEq)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub struct FontFeature {
+#[derive(Debug, Clone, PartialEq)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub struct FontVariation {

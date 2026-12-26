@@ -696,6 +696,10 @@ pub(crate) struct ScrollAnimationInstance {
     start_time_ms: f64,
     duration_ms: f64,
     easing: div_style::Easing,
+    /// Started by a script's scroll or a reveal, by `scroll-behavior`.
+    pub(crate) by_script: bool,
+    /// Its time starts with the next frame, not with the last one.
+    awaits_frame: bool,
 }
 
 impl Engine {
@@ -754,6 +758,8 @@ impl Engine {
                 start_time_ms: self.animation_time_ms,
                 duration_ms,
                 easing,
+                by_script: false,
+                awaits_frame: false,
             },
         );
         Ok(id)
@@ -1670,6 +1676,7 @@ impl Engine {
         self.css_animations.has_events()
             || self.has_moving_bar()
             || (!self.reduced_motion && !self.scroll_animations.is_empty())
+            || self.is_flinging()
             || self.animations.values().any(|animation| {
                 // Reduced motion reaches CSS effects as a media query only.
                 (!self.reduced_motion || animation.css.is_some())
@@ -1910,7 +1917,7 @@ impl Engine {
         };
         for update in updates {
             assert!(
-                update.style == update.old_style,
+                update.style == *update.old_style(self),
                 "RFC 0006 B: targeted animation sampling left slot {} unequal to a full cascade",
                 update.index
             );
@@ -1918,7 +1925,7 @@ impl Engine {
             if self.animations.has_target(target) {
                 if let Some(base) = &self.slots[update.index as usize].animation_base_style {
                     assert!(
-                        *base == update.base,
+                        Some(base) == update.base.as_ref(),
                         "RFC 0006 B: targeted animation sampling left slot {}'s base style unequal to a full cascade",
                         update.index
                     );
@@ -2104,7 +2111,21 @@ impl Engine {
         (snapshot, changed, planned_events)
     }
 
+    /// Let a scroll that a script asked for start with the next frame.
+    pub(crate) fn start_scroll_at_next_frame(&mut self, id: ScrollAnimationId) {
+        if let Some(animation) = self.scroll_animations.get_mut(&id) {
+            animation.by_script = true;
+            animation.awaits_frame = true;
+        }
+    }
+
     pub(crate) fn sample_scroll_animations(&mut self) -> Result<(), EngineError> {
+        let now = self.animation_time_ms;
+        for animation in self.scroll_animations.values_mut() {
+            if std::mem::take(&mut animation.awaits_frame) {
+                animation.start_time_ms = now;
+            }
+        }
         let samples = self
             .scroll_animations
             .iter()

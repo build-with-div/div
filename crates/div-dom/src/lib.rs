@@ -26,7 +26,7 @@ pub use browser_control::{
     moving_bar_start, BrowserControl, ControlPart, ControlPicker, PROGRESS_ROUND, PROGRESS_STEP,
 };
 pub use date_field::{DateField, DateKey, DateKind, DatePart, DateSteps, DateUnit};
-pub use layout_changes::{while_laying_out, LayoutChange};
+pub use layout_changes::{while_laying_out, with_current_paint, LayoutChange};
 pub use namespace::{
     attribute_name_parts, element_name_parts, is_valid_element_name, AttributeNamespace, NameError,
     Namespace,

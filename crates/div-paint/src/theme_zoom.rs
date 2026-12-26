@@ -15,6 +15,14 @@ pub(crate) fn line_width(doc: &Document) -> f32 {
     (doc.zoom().floor() as f32).max(1.0)
 }
 
+/// The device-pixel corner radius of a button or text field frame, two CSS
+/// pixels zoomed and rounded down to whole device pixels: the pinned Chrome
+/// draws the same corner at 1.25 as at 1, and at 1.75 as at 1.5 (record
+/// docs/progress/2026-12-26-theme-corner-radius.md).
+pub(crate) fn frame_corner_radius(doc: &Document) -> f32 {
+    doc.zoomed(2.0).floor()
+}
+
 /// Draws a part whose motif is given in CSS pixels, magnified around a point
 /// that keeps its device position. Nothing is recorded at a zoom of 1.
 pub(crate) struct ThemeScale<'a> {

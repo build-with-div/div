@@ -1,0 +1,177 @@
+#!/usr/bin/env python3
+"""Record editing-host keyboard defaults in pinned Linux Chrome 147 over CDP.
+
+Run under `unshare --user --map-root-user --net`, with loopback up. The only
+scripted actions are setup, selection placement and observation; edits are
+keyboard, clipboard keyboard shortcuts or CDP composition input.
+"""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+
+from capture_touch_and_caret_oracle import Browser, VERSION
+
+OUTPUT = (Path(__file__).resolve().parents[2]
+          / 'tests/fidelity/fixtures/editing-host-keys-v1/chromium-linux.json')
+CASES = {
+    'characters': ('true', 'Aé👩‍💻B', [
+        ['select', [0], 7], ['key', 'Backspace'], ['key', 'Delete'],
+        ['prevent', 'deleteContentBackward'], ['key', 'Backspace'], ['prevent', None],
+        ['key', 'Backspace'], ['key', 'Backspace'], ['key', 'Backspace'], ['key', 'Delete'],
+    ]),
+    'words': ('true', 'one two, three', [
+        ['select', [0], 7], ['key', 'Control+Backspace'], ['key', 'Control+Delete'],
+        ['key', 'Control+Delete'], ['key', 'Control+Backspace'],
+    ]),
+    'spans-backward': ('true', '<span>abc</span><b>def</b>', [
+        ['select', [1, 0], 0], ['key', 'Backspace'], ['key', 'Control+Backspace'],
+    ]),
+    'spans-forward': ('true', '<span>abc</span><b>def</b>', [
+        ['select', [0, 0], 3], ['key', 'Delete'], ['key', 'Control+Delete'],
+    ]),
+    'blocks': ('true', '<div>abc</div><div>def</div>', [
+        ['select', [1, 0], 0], ['key', 'Backspace'], ['key', 'Control+Delete'],
+    ]),
+    'word-across-inline': ('true', '<span>ab</span><b>cd ef</b>', [
+        ['select', [1, 0], 2], ['key', 'Control+Backspace'],
+    ]),
+    'word-across-block': ('true', '<div>abc</div><div>def</div>', [
+        ['select', [0, 0], 3], ['key', 'Control+Delete'],
+    ]),
+    'plaintext-deletion': ('plaintext-only', 'one two xyz', [
+        ['select', [0], 7], ['key', 'Control+Backspace'], ['key', 'Delete'],
+        ['select', [0], 0, [0], 4], ['key', 'Backspace'], ['key', 'Control+Delete'],
+    ]),
+    'replace-selection': ('true', '<span>abc</span><i>mid</i><b>def</b>', [
+        ['select', [1, 0], 2, [0, 0], 1], ['prevent', 'insertText'], ['key', 'x'],
+        ['prevent', None], ['key', 'x'],
+    ]),
+    'delete-selection': ('true', '<div>abc</div><div>mid</div><div>def</div>', [
+        ['select', [0, 0], 1, [2, 0], 2], ['key', 'Delete'],
+    ]),
+    'linebreak': ('true', 'abc<br>def', [
+        ['select', [2], 0], ['key', 'Backspace'], ['key', 'Shift+Enter'], ['key', 'Enter'],
+    ]),
+    'list': ('true', '<ul><li>abc</li><li>def</li></ul>', [
+        ['select', [0, 1, 0], 0], ['key', 'Backspace'], ['key', 'Enter'],
+    ]),
+    'empty': ('true', '', [['key', 'Backspace'], ['key', 'Enter'], ['key', 'Shift+Enter']]),
+    'trailing-space': ('true', 'one two&nbsp;', [
+        ['select', [0], 8], ['key', 'Control+Backspace'], ['key', 'Enter'], ['key', ' '],
+    ]),
+    'clipboard': ('plaintext-only', 'abc def', [
+        ['select', [0], 0, [0], 3], ['key', 'Control+x'], ['key', 'Control+v'],
+        ['clipboard', 'a\nb'], ['key', 'Control+v'], ['key', 'Enter'], ['key', 'Shift+Enter'],
+    ]),
+    'history': ('true', 'abc', [
+        ['select', [0], 3], ['key', 'x'], ['key', 'y'], ['key', 'Backspace'],
+        ['key', 'Control+z'], ['key', 'Control+Shift+z'],
+    ]),
+    'ime': ('true', 'abc', [
+        ['select', [0], 1, [0], 2], ['compose', 'n'], ['compose', 'に'], ['commit', '日本'],
+    ]),
+}
+SETUP = r"""(mode, markup) => {
+  const host = document.createElement('div');
+  host.contentEditable = mode;
+  host.innerHTML = markup;
+  document.body.replaceChildren(host);
+  const events = [];
+  const path = node => node === host ? [] : node?.parentNode && host.contains(node)
+    ? [...path(node.parentNode), Array.from(node.parentNode.childNodes).indexOf(node)] : null;
+  const selection = () => {
+    const s = getSelection();
+    return [[path(s.anchorNode), s.anchorOffset], [path(s.focusNode), s.focusOffset]];
+  };
+  window.selectHost = (a, i, f = a, j = i) => {
+    const node = path => path.reduce((parent, child) => parent.childNodes[child], host);
+    getSelection().setBaseAndExtent(node(a), i, node(f), j);
+  };
+  const tree = node => node.nodeType === Node.TEXT_NODE ? node.data
+    : [node.localName, Array.from(node.childNodes, tree)];
+  window.hostTree = () => Array.from(host.childNodes, tree);
+  window.snapshot = () => ({html: host.innerHTML, text: host.textContent,
+    rendered: host.innerText, selection: selection(), events: events.splice(0)});
+  window.seedClipboard = text => {
+    const box = document.createElement('textarea');
+    box.value = text;
+    document.body.append(box);
+    const s = getSelection();
+    const ends = [s.anchorNode, s.anchorOffset, s.focusNode, s.focusOffset];
+    box.focus(); box.select();
+    window.restoreHost = () => { box.remove(); host.focus(); s.setBaseAndExtent(...ends); };
+  };
+  for (const type of ['beforeinput', 'input', 'paste', 'cut', 'compositionstart',
+                      'compositionupdate', 'compositionend']) {
+    host.addEventListener(type, e => {
+      if (type === 'beforeinput' && window.preventInput === e.inputType) e.preventDefault();
+      events.push({type, inputType: e.inputType ?? null, data: e.data ?? null,
+        clipboard: (e.clipboardData ?? e.dataTransfer)?.getData('text/plain') ?? null,
+        composing: e.isComposing ?? false, cancelable: e.cancelable,
+        prevented: e.defaultPrevented, html: host.innerHTML, selection: selection()});
+    });
+  }
+  host.focus();
+}"""
+
+
+def capture(browser):
+    result = {}
+    for name, (mode, markup, steps) in CASES.items():
+        browser.open([], [], False)
+        try:
+            browser.evaluate(f'({SETUP})(...{json.dumps([mode, markup])})')
+            initial = browser.evaluate('snapshot()')
+            tree = browser.evaluate('hostTree()')
+            taken = []
+            for action in steps:
+                kind, *args = action
+                if kind == 'select':
+                    browser.evaluate(f'selectHost(...{json.dumps(args)})')
+                elif kind == 'prevent':
+                    browser.evaluate(f'void (window.preventInput = {json.dumps(args[0])})')
+                elif kind == 'key':
+                    browser.press(args[0])
+                elif kind == 'clipboard':
+                    browser.evaluate(f'seedClipboard({json.dumps(args[0])})')
+                    browser.press('Control+c')
+                    browser.evaluate('restoreHost()')
+                elif kind == 'compose':
+                    text = args[0]
+                    end = len(text.encode('utf-16-le')) // 2
+                    browser.call('Input.imeSetComposition', {
+                        'text': text, 'selectionStart': end, 'selectionEnd': end,
+                    })
+                elif kind == 'commit':
+                    browser.call('Input.insertText', {'text': args[0]})
+                taken.append({'action': action, **browser.evaluate('snapshot()')})
+            result[name] = {'mode': mode, 'markup': markup, 'children': tree, 'initial': initial, 'steps': taken}
+        finally:
+            browser.shut()
+    return result
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--chrome', type=Path, required=True)
+    parser.add_argument('--output', type=Path, default=OUTPUT)
+    args = parser.parse_args()
+    digest = hashlib.sha256(args.chrome.read_bytes()).hexdigest()
+    browser = Browser(str(args.chrome), 1)
+    try:
+        product = browser.call('Browser.getVersion')['product']
+        if product != f'Chrome/{VERSION}':
+            raise SystemExit(f'expected Chrome/{VERSION}, found {product}')
+        first, second = capture(browser), capture(browser)
+    finally:
+        browser.close()
+    if first != second:
+        raise SystemExit(f'unstable cases: {[name for name in first if first[name] != second[name]]}')
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_text(json.dumps({'chromium': VERSION, 'chrome_sha256': digest, 'cases': first},
+                                      ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+
+
+if __name__ == '__main__':
+    main()

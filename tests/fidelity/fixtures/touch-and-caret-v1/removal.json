@@ -1,0 +1,154 @@
+{
+"chromium": "147.0.7727.50",
+"platform": "linux",
+"input": "cdp",
+"chrome_sha256": "0ba87684df0afc11faaea40ac57bd2f1d68b67191443b38215a36b90e6f08848",
+"page": [
+["outer", "body", "div", "position:absolute;box-sizing:border-box;margin:0;left:20px;top:20px;width:300px;height:200px;", {"tabindex": "0"}, null],
+["parent", "outer", "div", "position:absolute;box-sizing:border-box;margin:0;left:0px;top:0px;width:200px;height:150px;", {}, null],
+["child", "parent", "input", "position:absolute;box-sizing:border-box;margin:0;left:10px;top:10px;width:100px;height:24px;", {"value": "text"}, null],
+["sibling", "parent", "button", "position:absolute;box-sizing:border-box;margin:0;left:10px;top:50px;width:100px;height:24px;", {}, "s"],
+["inside", "sibling", "div", "position:absolute;box-sizing:border-box;margin:0;left:0px;top:0px;width:10px;height:10px;", {"tabindex": "0"}, null],
+["other", "body", "input", "position:absolute;box-sizing:border-box;margin:0;left:400px;top:20px;width:100px;height:24px;", {"value": "text"}, null],
+["away", "body", "div", "position:absolute;box-sizing:border-box;margin:0;left:400px;top:100px;width:100px;height:100px;", {}, null]
+],
+"events": ["focus", "blur", "focusin", "focusout", "change", "input"],
+"viewports": {
+"1": [800, 457, 1]
+},
+"scales": {
+"1": {
+"child_remove": [
+{"action": ["focus", "child"], "events": ["focus:child related=null active=child connected=true", "focusin:child related=null active=child connected=true"], "focused": "child"},
+{"action": ["remove", "child"], "events": ["blur:child related=null active=body connected=true", "focusout:child related=null active=body connected=true"], "focused": "body"},
+{"action": ["focus", "other"], "events": ["focus:other related=null active=other connected=true", "focusin:other related=null active=other connected=true"], "focused": "other"}
+],
+"child_remove_parent": [
+{"action": ["focus", "child"], "events": ["focus:child related=null active=child connected=true", "focusin:child related=null active=child connected=true"], "focused": "child"},
+{"action": ["remove", "parent"], "events": ["blur:child related=null active=body connected=true", "focusout:child related=null active=body connected=true"], "focused": "body"}
+],
+"child_clear": [
+{"action": ["focus", "child"], "events": ["focus:child related=null active=child connected=true", "focusin:child related=null active=child connected=true"], "focused": "child"},
+{"action": ["clear", "parent"], "events": ["blur:child related=null active=body connected=true", "focusout:child related=null active=body connected=true"], "focused": "body"}
+],
+"child_move": [
+{"action": ["focus", "child"], "events": ["focus:child related=null active=child connected=true", "focusin:child related=null active=child connected=true"], "focused": "child"},
+{"action": ["append", "child", "away"], "events": ["blur:child related=null active=body connected=true", "focusout:child related=null active=body connected=true"], "focused": "body"},
+{"action": ["focus", "other"], "events": ["focus:other related=null active=other connected=true", "focusin:other related=null active=other connected=true"], "focused": "other"}
+],
+"child_replace": [
+{"action": ["focus", "child"], "events": ["focus:child related=null active=child connected=true", "focusin:child related=null active=child connected=true"], "focused": "child"},
+{"action": ["replace", "child", "away"], "events": ["blur:child related=null active=body connected=true", "focusout:child related=null active=body connected=true"], "focused": "body"}
+],
+"child_hide": [
+{"action": ["focus", "child"], "events": ["focus:child related=null active=child connected=true", "focusin:child related=null active=child connected=true"], "focused": "child"},
+{"action": ["style", "child", "display", "none"], "events": ["blur:child related=null active=body connected=true", "focusout:child related=null active=body connected=true"], "focused": "body"},
+{"action": ["focus", "other"], "events": ["focus:other related=null active=other connected=true", "focusin:other related=null active=other connected=true"], "focused": "other"}
+],
+"child_hide_parent": [
+{"action": ["focus", "child"], "events": ["focus:child related=null active=child connected=true", "focusin:child related=null active=child connected=true"], "focused": "child"},
+{"action": ["style", "parent", "display", "none"], "events": ["blur:child related=null active=body connected=true", "focusout:child related=null active=body connected=true"], "focused": "body"}
+],
+"sibling_remove": [
+{"action": ["focus", "sibling"], "events": ["focus:sibling related=null active=sibling connected=true", "focusin:sibling related=null active=sibling connected=true"], "focused": "sibling"},
+{"action": ["remove", "sibling"], "events": ["blur:sibling related=null active=body connected=true", "focusout:sibling related=null active=body connected=true"], "focused": "body"},
+{"action": ["focus", "other"], "events": ["focus:other related=null active=other connected=true", "focusin:other related=null active=other connected=true"], "focused": "other"}
+],
+"sibling_remove_parent": [
+{"action": ["focus", "sibling"], "events": ["focus:sibling related=null active=sibling connected=true", "focusin:sibling related=null active=sibling connected=true"], "focused": "sibling"},
+{"action": ["remove", "parent"], "events": ["blur:sibling related=null active=body connected=true", "focusout:sibling related=null active=body connected=true"], "focused": "body"}
+],
+"sibling_clear": [
+{"action": ["focus", "sibling"], "events": ["focus:sibling related=null active=sibling connected=true", "focusin:sibling related=null active=sibling connected=true"], "focused": "sibling"},
+{"action": ["clear", "parent"], "events": ["blur:sibling related=null active=body connected=true", "focusout:sibling related=null active=body connected=true"], "focused": "body"}
+],
+"sibling_move": [
+{"action": ["focus", "sibling"], "events": ["focus:sibling related=null active=sibling connected=true", "focusin:sibling related=null active=sibling connected=true"], "focused": "sibling"},
+{"action": ["append", "sibling", "away"], "events": ["blur:sibling related=null active=body connected=true", "focusout:sibling related=null active=body connected=true"], "focused": "body"},
+{"action": ["focus", "other"], "events": ["focus:other related=null active=other connected=true", "focusin:other related=null active=other connected=true"], "focused": "other"}
+],
+"sibling_replace": [
+{"action": ["focus", "sibling"], "events": ["focus:sibling related=null active=sibling connected=true", "focusin:sibling related=null active=sibling connected=true"], "focused": "sibling"},
+{"action": ["replace", "sibling", "away"], "events": ["blur:sibling related=null active=body connected=true", "focusout:sibling related=null active=body connected=true"], "focused": "body"}
+],
+"sibling_hide": [
+{"action": ["focus", "sibling"], "events": ["focus:sibling related=null active=sibling connected=true", "focusin:sibling related=null active=sibling connected=true"], "focused": "sibling"},
+{"action": ["style", "sibling", "display", "none"], "events": ["blur:sibling related=null active=body connected=true", "focusout:sibling related=null active=body connected=true"], "focused": "body"},
+{"action": ["focus", "other"], "events": ["focus:other related=null active=other connected=true", "focusin:other related=null active=other connected=true"], "focused": "other"}
+],
+"sibling_hide_parent": [
+{"action": ["focus", "sibling"], "events": ["focus:sibling related=null active=sibling connected=true", "focusin:sibling related=null active=sibling connected=true"], "focused": "sibling"},
+{"action": ["style", "parent", "display", "none"], "events": ["blur:sibling related=null active=body connected=true", "focusout:sibling related=null active=body connected=true"], "focused": "body"}
+],
+"inside_remove": [
+{"action": ["focus", "inside"], "events": ["focus:inside related=null active=inside connected=true", "focusin:inside related=null active=inside connected=true"], "focused": "inside"},
+{"action": ["remove", "inside"], "events": ["blur:inside related=null active=body connected=true", "focusout:inside related=null active=body connected=true"], "focused": "body"},
+{"action": ["focus", "other"], "events": ["focus:other related=null active=other connected=true", "focusin:other related=null active=other connected=true"], "focused": "other"}
+],
+"inside_remove_parent": [
+{"action": ["focus", "inside"], "events": ["focus:inside related=null active=inside connected=true", "focusin:inside related=null active=inside connected=true"], "focused": "inside"},
+{"action": ["remove", "parent"], "events": ["blur:inside related=null active=body connected=true", "focusout:inside related=null active=body connected=true"], "focused": "body"}
+],
+"inside_clear": [
+{"action": ["focus", "inside"], "events": ["focus:inside related=null active=inside connected=true", "focusin:inside related=null active=inside connected=true"], "focused": "inside"},
+{"action": ["clear", "parent"], "events": ["blur:inside related=null active=body connected=true", "focusout:inside related=null active=body connected=true"], "focused": "body"}
+],
+"inside_move": [
+{"action": ["focus", "inside"], "events": ["focus:inside related=null active=inside connected=true", "focusin:inside related=null active=inside connected=true"], "focused": "inside"},
+{"action": ["append", "inside", "away"], "events": ["blur:inside related=null active=body connected=true", "focusout:inside related=null active=body connected=true"], "focused": "body"},
+{"action": ["focus", "other"], "events": ["focus:other related=null active=other connected=true", "focusin:other related=null active=other connected=true"], "focused": "other"}
+],
+"inside_replace": [
+{"action": ["focus", "inside"], "events": ["focus:inside related=null active=inside connected=true", "focusin:inside related=null active=inside connected=true"], "focused": "inside"},
+{"action": ["replace", "inside", "away"], "events": ["blur:inside related=null active=body connected=true", "focusout:inside related=null active=body connected=true"], "focused": "body"}
+],
+"inside_hide": [
+{"action": ["focus", "inside"], "events": ["focus:inside related=null active=inside connected=true", "focusin:inside related=null active=inside connected=true"], "focused": "inside"},
+{"action": ["style", "inside", "display", "none"], "events": ["blur:inside related=null active=body connected=true", "focusout:inside related=null active=body connected=true"], "focused": "body"},
+{"action": ["focus", "other"], "events": ["focus:other related=null active=other connected=true", "focusin:other related=null active=other connected=true"], "focused": "other"}
+],
+"inside_hide_parent": [
+{"action": ["focus", "inside"], "events": ["focus:inside related=null active=inside connected=true", "focusin:inside related=null active=inside connected=true"], "focused": "inside"},
+{"action": ["style", "parent", "display", "none"], "events": ["blur:inside related=null active=body connected=true", "focusout:inside related=null active=body connected=true"], "focused": "body"}
+],
+"typed_remove": [
+{"action": ["focus", "child"], "events": ["focus:child related=null active=child connected=true", "focusin:child related=null active=child connected=true"], "focused": "child"},
+{"action": ["key", "a"], "events": ["input:child"], "focused": "child", "values": {"child": "atext"}},
+{"action": ["remove", "child"], "events": ["change:child", "blur:child related=null active=body connected=true", "focusout:child related=null active=body connected=true"], "focused": "body", "values": {"child": "atext"}}
+],
+"typed_blur": [
+{"action": ["focus", "child"], "events": ["focus:child related=null active=child connected=true", "focusin:child related=null active=child connected=true"], "focused": "child"},
+{"action": ["key", "a"], "events": ["input:child"], "focused": "child", "values": {"child": "atext"}},
+{"action": ["focus", "other"], "events": ["change:child", "blur:child related=other active=body connected=true", "focusout:child related=other active=body connected=true", "focus:other related=child active=other connected=true", "focusin:other related=child active=other connected=true"], "focused": "other", "values": {"child": "atext"}}
+],
+"disable": [
+{"action": ["focus", "child"], "events": ["focus:child related=null active=child connected=true", "focusin:child related=null active=child connected=true"], "focused": "child"},
+{"action": ["attribute", "child", "disabled", ""], "events": ["blur:child related=null active=body connected=true", "focusout:child related=null active=body connected=true"], "focused": "body"}
+],
+"outer_remove_child": [
+{"action": ["focus", "outer"], "events": ["focus:outer related=null active=outer connected=true", "focusin:outer related=null active=outer connected=true"], "focused": "outer"},
+{"action": ["remove", "parent"], "focused": "outer"}
+],
+"focus_in_focusout": [
+{"action": ["focus", "child"], "events": ["focus:child related=null active=child connected=true", "focusin:child related=null active=child connected=true"], "focused": "child"},
+{"action": ["focusOn", "focusout", "other"], "focused": "child"},
+{"action": ["remove", "child"], "events": ["blur:child related=null active=body connected=true", "focus:other related=null active=other connected=true", "focusin:other related=null active=other connected=true", "focusout:child related=null active=other connected=true"], "focused": "other"}
+],
+"focus_in_blur": [
+{"action": ["focus", "child"], "events": ["focus:child related=null active=child connected=true", "focusin:child related=null active=child connected=true"], "focused": "child"},
+{"action": ["focusOn", "blur", "other"], "focused": "child"},
+{"action": ["remove", "child"], "events": ["focus:other related=null active=other connected=true", "focusin:other related=null active=other connected=true", "blur:child related=null active=other connected=true", "focusout:child related=null active=other connected=true"], "focused": "other"}
+],
+"remove_in_blur": [
+{"action": ["focus", "child"], "events": ["focus:child related=null active=child connected=true", "focusin:child related=null active=child connected=true"], "focused": "child"},
+{"action": ["removeOn", "blur", "child"], "focused": "child"},
+{"action": ["focus", "other"], "events": ["blur:child related=other active=body connected=false", "focusout:child related=other active=body connected=false", "focus:other related=child active=other connected=true", "focusin:other related=child active=other connected=true"], "focused": "other"}
+],
+"remove_twice": [
+{"action": ["focus", "child"], "events": ["focus:child related=null active=child connected=true", "focusin:child related=null active=child connected=true"], "focused": "child"},
+{"action": ["removeOn", "focusout", "parent"], "focused": "child"},
+{"action": ["remove", "child"], "events": ["blur:child related=null active=body connected=true", "focusout:child related=null active=body connected=false"], "focused": "body"}
+]
+}
+}
+}

@@ -147,7 +147,7 @@ impl Results {
                         pending.extend(doc.children(node));
                     }
                 }
-            } else {
+            } else if change != LayoutChange::Children || !places_children_in_turn(doc, node) {
                 // The boxes directly inside, which `display: contents` can put
                 // further down the tree.
                 let mut pending: Vec<_> = doc.children(node).collect();
@@ -160,6 +160,34 @@ impl Results {
             }
         }
     }
+}
+
+/// Whether the children of the node's box are laid out by nothing but their
+/// own styles, this box's style and the space it gives them. In a table, a
+/// fieldset or a box that the browser draws, what one child is depends on
+/// the others.
+fn places_children_in_turn(doc: &Document, node: NodeId) -> bool {
+    let data = doc.node(node);
+    matches!(
+        data.tag,
+        ElementTag::Viewport
+            | ElementTag::Html
+            | ElementTag::Body
+            | ElementTag::Div
+            | ElementTag::Span
+            | ElementTag::Form
+    ) && data.form_control.is_none()
+        && matches!(
+            data.style.display,
+            Display::Block
+                | Display::FlowRoot
+                | Display::ListItem
+                | Display::InlineBlock
+                | Display::Flex
+                | Display::InlineFlex
+                | Display::Grid
+                | Display::InlineGrid
+        )
 }
 
 fn is_columns(doc: &Document, node: NodeId) -> bool {
