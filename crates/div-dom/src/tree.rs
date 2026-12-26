@@ -592,6 +592,7 @@ pub struct Document {
     platform_accent_color: Option<Color>,
     mouse_available: bool,
     pub(crate) top_layer: Vec<crate::top_layer::TopLayerBox>,
+    pub(crate) page_caret: Option<crate::PageCaret>,
     pub(crate) selected_text: crate::selected_text::SelectedPieces,
     pub(crate) field_selection: Option<(NodeId, crate::SelectionColors)>,
 }
@@ -638,6 +639,7 @@ impl Document {
             platform_accent_color: None,
             mouse_available: true,
             top_layer: Vec::new(),
+            page_caret: None,
             selected_text: Default::default(),
             field_selection: None,
         };
