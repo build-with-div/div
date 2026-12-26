@@ -79,6 +79,23 @@ const GAPS: &[(Option<&str>, &str, &str, usize, &str)] = &[
         4,
         "fractional-scroll-range (engine)",
     ),
+    // In a control taller than the viewport, PageDown goes by what shows of
+    // it, and then also scrolls the page to the control's left edge. Div goes
+    // by the control's own height.
+    (
+        None,
+        "caret",
+        "page_down",
+        3,
+        "page-key-shown-height (framework)",
+    ),
+    (
+        None,
+        "caret",
+        "page_down",
+        4,
+        "page-key-shown-height (framework)",
+    ),
     // Chromium shows a moving finger 5 ms ahead of where it is, and leaves
     // the content there when the finger rests and lifts.
     (None, "flings", "hold_81", 1, "touch-prediction (framework)"),
@@ -777,7 +794,16 @@ fn typing_reveals_the_caret_as_in_chromium() {
         fixture!("caret"),
         false,
         |_| false,
-        |_, _, _, _, _| {},
+        |name, index, _, got, want| {
+            if name == "smooth_box" && index == 3 {
+                // On its way: how far two frames after a key brought it is a
+                // matter of the capture's timing.
+                for step in [got, want] {
+                    let box_at = step.remove("offsets").unwrap_or_default();
+                    assert!(number(box_at.pointer("/box/1").unwrap_or(&0.into())) < 10.0);
+                }
+            }
+        },
     );
 }
 

@@ -966,20 +966,10 @@ impl Engine {
     /// show its caret, which [`Self::reveal_caret`] brought into the control's
     /// own view.
     pub fn reveal_caret_in_page(&mut self, control: NodeHandle) -> Result<(), EngineError> {
-        self.reveal_caret(control)?;
-        let node = self.resolve(control)?;
-        self.update()?;
-        let Some(caret) = self.caret_world_rect(control)? else {
+        let Some(exposed) = self.expose_caret(control)? else {
             return Ok(());
         };
-        // Chromium looks for a caret one device pixel wide at a whole pixel.
-        let top = caret.y.round();
-        let exposed = SceneRect {
-            x: caret.x.floor(),
-            y: top,
-            width: 1.0,
-            height: (caret.y + caret.height).round() - top,
-        };
+        let node = self.resolve(control)?;
         let nearest = [(ScrollAlignment::Nearest, false); 2];
         let plan = self.reveal_plan(
             node,
