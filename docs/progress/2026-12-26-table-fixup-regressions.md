@@ -33,19 +33,32 @@ layout and added one fault in inline layout.
    the deterministic text profile sit on their last line and exempted every
    form control. Pinned Chrome puts a button on its last line too (two lines
    of 20px Ahem: baseline 36px from its top), and an empty button on the end
-   of its content box. Repair: only controls other than buttons keep a
-   baseline of their own; a button without lines uses its content box's end.
-   Pages: `css_multicol/multicol-span-all-button-001` and its `-ref`.
+   of its content box. Repair: a `<button>` element sits on its last line,
+   and without lines on its content box's end; other controls keep a
+   baseline of their own. Pages: `css_multicol/multicol-span-all-button-001`
+   and its `-ref`.
+
+   The first version of this repair (5d4bbd86) applied to every control
+   with the button role, so an `<input type=submit>` sat on its content
+   box's end too; `div-components` `preset_oracle` showed it 7px too high
+   under shadcn/ui's style sheet. Pinned Chrome puts such an input on its
+   own text's baseline (16px down in 20px Ahem, 36px in a 60px high input,
+   23px with 2px border and 5px padding above), and the same for
+   `type=button` and `type=reset`. A `<button>` with `display: inline-flex`
+   or `inline-grid` sits on its first line in Chrome; that is the flex and
+   grid baseline, not this rule. The repair now names the `<button>`
+   element instead of the role.
 
 New tests, each failing on e24f9d9e and passing with the repair:
 `crates/divui/tests/table_cell_contents.rs`
 (`a_table_places_a_cell_with_columns_once`,
 `a_rows_children_that_are_no_cells_share_one_cell`) and
-`crates/divui/tests/button_baseline.rs` (`a_button_sits_on_its_last_line`).
+`crates/divui/tests/button_baseline.rs` (`a_button_sits_on_its_last_line`,
+and `a_button_input_sits_on_its_text`, which fails with 5d4bbd86).
 Their numbers come from pinned Chromium 147.0.7727.50, recorded offline at
-1x and 1.25x on 26 December 2026 (experiment scripts `chrome_table_fixes2.py`
-and `chrome_button_baseline.py`, kept outside the repository with the
-fidelity lane's notes). The table tests use inline blocks of fixed sizes,
+1x and 1.25x on 26 December 2026 (experiment scripts `chrome_table_fixes2.py`,
+`chrome_button_baseline.py` and `chrome_submit_baseline.py`, which are not
+part of the repository). The table tests use inline blocks of fixed sizes,
 not text: on Linux, Div makes 16px and 20px Ahem text 1/64px wider than
 Chrome does (112.03125 against 112 for seven glyphs), a text gap of its own
 that these tests are not about.
