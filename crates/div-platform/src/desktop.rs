@@ -1220,16 +1220,6 @@ impl WindowState {
         Ok(())
     }
 
-    /// Take the window and its popups off the screen before they are dropped.
-    /// Windows destroys a dropped window only when the event loop handles its
-    /// next message, and a loop that has ended handles none.
-    fn hide(&self) {
-        for popup in &self.popups {
-            popup.hide();
-        }
-        self.window.set_visible(false);
-    }
-
     fn resize(&mut self, physical: PhysicalSize<u32>) {
         self.retry_viewport = None;
         if let Some(Presenter::Software { history, .. }) = &mut self.presenter {
@@ -1777,7 +1767,6 @@ impl<C: WindowController> Runtime<C> {
     /// Destroy a window, then tell the controller.
     fn close(&mut self, event_loop: &ActiveEventLoop, index: usize) {
         let id = self.windows[index].id;
-        self.windows[index].hide();
         drop(self.windows.remove(index));
         let result = self
             .controller
@@ -1840,13 +1829,6 @@ impl<C: WindowController> Runtime<C> {
 }
 
 impl<C: WindowController> ApplicationHandler<UserEvent> for Runtime<C> {
-    /// The windows still open leave the screen with the loop.
-    fn exiting(&mut self, _event_loop: &ActiveEventLoop) {
-        for window in &self.windows {
-            window.hide();
-        }
-    }
-
     fn resumed(&mut self, event_loop: &ActiveEventLoop) {
         if self.resumed {
             return;
