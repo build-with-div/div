@@ -6583,7 +6583,27 @@ fn paint_replaced_content(
         };
         (None, size)
     } else {
-        let Ok(image) = crate::image_resource::decode_image_resource(doc, image_id) else {
+        // `decoding="sync"` waits for the pixels (HTML Standard, "The img
+        // element").
+        let at_once = doc
+            .attribute(fragment.node_id, "decoding")
+            .is_some_and(|decoding| decoding.eq_ignore_ascii_case("sync"));
+        let image = crate::image_decoding::decode_for_element(doc, image_id, at_once);
+        let Ok(image) = image else {
+            // The pixels come in the background, for the size drawn here.
+            let place = resource_content_rect(fragment, abs_offset);
+            let scale = style.device_scale_factor.max(f64::EPSILON) as f32;
+            let natural = replaced.intrinsic_width.zip(replaced.intrinsic_height);
+            let (width, height) = natural.unwrap_or((place.width(), place.height()));
+            let (_, _, width, height) = replaced_object_rect(style, place, width, height);
+            crate::image_decoding::expect_draw_size(
+                doc,
+                image_id,
+                (
+                    (width.round() * scale).round() as i32,
+                    (height.round() * scale).round() as i32,
+                ),
+            );
             return;
         };
         let size = (image.width() as f32, image.height() as f32);

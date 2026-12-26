@@ -60,6 +60,12 @@ pub(crate) struct ImageElements {
     versions: Cell<u64>,
     /// How many states and names to keep before looking for dead ones.
     prune_at: Cell<usize>,
+    /// When a window last drew a frame, and the document time of it.
+    #[cfg(any(
+        all(feature = "linux", target_os = "linux"),
+        all(feature = "windows", target_os = "windows")
+    ))]
+    pub(crate) drawn: Cell<Option<(std::time::Instant, f64)>>,
 }
 
 /// What one `img` element shows.
@@ -462,9 +468,32 @@ impl Document {
                 .get_mut(&target)
                 .filter(|state| loaded && state.version == version)
                 .map(|state| std::mem::take(&mut state.decodes));
-            for decode in decodes.unwrap_or_default() {
-                decode.settle(Ok(()));
-            }
+            self.settle_decodes(target, decodes.unwrap_or_default())?;
+        }
+        Ok(())
+    }
+
+    /// Settle the promises for the image `target` shows, once its pixels are
+    /// there in a document that decodes them in the background.
+    fn settle_decodes(&self, target: NodeHandle, decodes: Vec<ImageDecode>) -> Result<(), Error> {
+        if decodes.is_empty() {
+            return Ok(());
+        }
+        #[cfg(feature = "async")]
+        if let Some(request) =
+            self.with_engine(|engine| engine.request_image_decode(target))??
+        {
+            self.decode_image_later(request, move |is_decoded| {
+                for decode in decodes {
+                    decode.settle(is_decoded.then_some(()).ok_or(DomException::ENCODING));
+                }
+            });
+            return Ok(());
+        }
+        #[cfg(not(feature = "async"))]
+        let _ = target;
+        for decode in decodes {
+            decode.settle(Ok(()));
         }
         Ok(())
     }
@@ -636,7 +665,9 @@ impl Element {
         })
     }
 
-    /// Wait until the image is there, as the DOM's `decode()`. It fails with
+    /// Wait until the image is there and its pixels are decoded, so that a
+    /// large picture is in the first frame that shows it, as the DOM's
+    /// `decode()`. It fails with
     /// [`DomException::ENCODING`] when there is no image, when it does not
     /// load, and when `src` changes first.
     ///
@@ -661,10 +692,13 @@ impl Element {
         let has_image = states
             .get(&self.handle)
             .is_some_and(|state| state.image.is_some());
-        Ok(ImageDecode::settled(if has_image {
-            Ok(())
-        } else {
-            Err(DomException::ENCODING)
-        }))
+        drop(states);
+        if !has_image {
+            return Ok(ImageDecode::settled(Err(DomException::ENCODING)));
+        }
+        let decode = ImageDecode::waiting();
+        self.document
+            .settle_decodes(self.handle, vec![decode.clone()])?;
+        Ok(decode)
     }
 }

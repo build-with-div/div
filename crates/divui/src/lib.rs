@@ -187,6 +187,7 @@ pub mod element;
 mod element_names;
 pub mod events;
 mod image;
+mod image_decoding;
 mod image_element;
 mod image_source;
 mod keyboard;

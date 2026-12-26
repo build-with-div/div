@@ -569,7 +569,7 @@ pub struct Document {
     /// Whether each arena entry is in `free_nodes`, by index.
     released: Vec<bool>,
     root: NodeId,
-    image_resources: ImageRegistry,
+    pub(crate) image_resources: ImageRegistry,
     /// Each canvas slot's current frame, indexed by [`CanvasSlotId`].
     canvas_frames: Vec<Option<CanvasFrame>>,
     /// Whether the root element's `color-scheme` is dark, which makes the

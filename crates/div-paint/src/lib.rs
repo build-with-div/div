@@ -18,6 +18,7 @@ pub mod decoration_painter;
 mod effects;
 pub mod emphasis_painter;
 mod focus_ring;
+pub mod image_decoding;
 pub mod image_probe;
 pub mod image_resource;
 mod layer_blending;

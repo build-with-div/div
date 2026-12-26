@@ -35,11 +35,12 @@ mod hit_order;
 mod html_hints;
 mod image;
 mod image_fallback;
+mod image_playback;
 mod subtree_walk;
 pub use css_images::LoadedImage;
 #[doc(hidden)]
 pub use div_paint::RecordingReuseMode;
-pub use image::{image_as_icon, probe_image, ImageFile};
+pub use image::{image_as_icon, probe_image, DecodeRequest, DecodedPicture, ImageFile};
 pub use image_fallback::MissingImage;
 mod interaction;
 mod keyboard_scroll;
@@ -597,6 +598,7 @@ pub struct Engine {
     backdrops: top_layer::Backdrops,
     generated: generated_boxes::GeneratedBoxes,
     css_images: css_images::CssImages,
+    image_playback: image_playback::ImagePlayback,
     animation_time_ms: f64,
     css_animations: css_animations::CssAnimations,
     animations: animation_store::AnimationStore,
@@ -733,6 +735,7 @@ impl Engine {
             backdrops: top_layer::Backdrops::default(),
             generated: Default::default(),
             css_images: Default::default(),
+            image_playback: Default::default(),
             animation_time_ms: 0.0,
             css_animations: Default::default(),
             animations: animation_store::AnimationStore::default(),
@@ -3594,6 +3597,7 @@ impl Engine {
             ));
         }
         self.animation_time_ms = time_ms;
+        self.advance_image_playback();
         self.start_awaiting_css_effects();
         self.sample_animations()?;
         self.sample_scroll_animations()?;
@@ -3824,6 +3828,7 @@ impl Engine {
         self.restore_image_styles(image_styles);
         self.restore_unboxed_svg_content(unboxed_svg_content);
         self.restore_closed_details_content(hidden_details_content);
+        self.note_painted_images();
         let (recording, capture) = recording.map_err(EngineError::Render)?;
         if let Some(phase) = phase {
             self.phase_times.paint_recording += phase.elapsed();

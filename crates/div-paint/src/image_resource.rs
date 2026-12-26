@@ -33,15 +33,17 @@ type RecordedCanvas = dyn crate::paint_record::PaintCanvas;
 
 /// A decoded image: the SHA-256 of its encoded bytes and how it was decoded.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
-struct DecodedImageKey {
-    sha256: String,
-    form: DecodedForm,
+pub(crate) struct DecodedImageKey {
+    pub(crate) sha256: String,
+    pub(crate) form: DecodedForm,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-enum DecodedForm {
+pub(crate) enum DecodedForm {
     /// At its intrinsic size.
     Intrinsic,
+    /// A frame after the first of an animated image.
+    Frame(usize),
     /// A vector image rasterized at this size.
     Rasterized(i32, i32),
     /// A mip level of this size.
@@ -51,7 +53,7 @@ enum DecodedForm {
 }
 
 impl DecodedImageKey {
-    fn new(resource: &EncodedImageResource, form: DecodedForm) -> Self {
+    pub(crate) fn new(resource: &EncodedImageResource, form: DecodedForm) -> Self {
         Self {
             sha256: resource.sha256.clone(),
             form,
@@ -63,6 +65,7 @@ impl DecodedImageKey {
 pub(crate) fn begin_paint() {
     IMAGE_CACHE.with(|cache| cache.borrow_mut().begin_paint());
     SVG_CACHE.with(|cache| cache.borrow_mut().begin_paint());
+    crate::image_decoding::begin_paint();
 }
 
 /// Thread-local cache entry counts (decoded raster images and parsed SVGs).
@@ -81,11 +84,11 @@ pub(crate) fn paints_begun() -> u64 {
     IMAGE_CACHE.with(|cache| cache.borrow().paints())
 }
 
-fn cached_image(key: &DecodedImageKey) -> Option<Image> {
+pub(crate) fn cached_image(key: &DecodedImageKey) -> Option<Image> {
     IMAGE_CACHE.with(|cache| cache.borrow_mut().reuse(key))
 }
 
-fn cache_image(key: DecodedImageKey, image: &Image) {
+pub(crate) fn cache_image(key: DecodedImageKey, image: &Image) {
     // An image that Skia decodes on demand holds its encoded bytes; Skia
     // bounds the pixels it decodes from them itself.
     let bytes = image.encoded_data().map_or_else(
@@ -125,8 +128,36 @@ pub fn decode_raster_resource_for_draw(
         return Ok(image);
     }
 
-    let source_width = image.width();
-    let source_height = image.height();
+    let Some((width, height)) = mip_size(
+        (image.width(), image.height()),
+        (requested_width, requested_height),
+    ) else {
+        return Ok(image);
+    };
+    let key = DecodedImageKey::new(resource, DecodedForm::Mip(width, height));
+    if let Some(decoded) = cached_image(&key) {
+        return Ok(decoded);
+    }
+    if crate::image_decoding::leave_for_later(
+        doc,
+        resource,
+        (image.width(), image.height()),
+        crate::image_decoding::Wanted::Mip(image.clone(), (width, height)),
+    ) {
+        return Err(format!("image resource {} is being decoded", id.0));
+    }
+    let decoded = make_mip(&image, (width, height))
+        .map_err(|error| format!("{error} for image resource {}", id.0))?;
+    cache_image(key, &decoded);
+    Ok(decoded)
+}
+
+/// The size of the mip an image is drawn from at the requested size, or none
+/// when it is drawn from its own pixels.
+pub(crate) fn mip_size(
+    (source_width, source_height): (i32, i32),
+    (requested_width, requested_height): (i32, i32),
+) -> Option<(i32, i32)> {
     let mut level = 0_u32;
     loop {
         let next_level = level + 1;
@@ -142,17 +173,18 @@ pub fn decode_raster_resource_for_draw(
         }
     }
     if level == 0 {
-        return Ok(image);
+        return None;
     }
 
     let round = (1_i64 << level) - 1;
     let width = ((source_width as i64 + round) >> level).max(1) as i32;
     let height = ((source_height as i64 + round) >> level).max(1) as i32;
-    let key = DecodedImageKey::new(resource, DecodedForm::Mip(width, height));
-    if let Some(decoded) = cached_image(&key) {
-        return Ok(decoded);
-    }
+    Some((width, height))
+}
 
+/// Scale an image to the size [`mip_size`] chose.
+pub(crate) fn make_mip(image: &Image, (width, height): (i32, i32)) -> Result<Image, String> {
+    let (source_width, source_height) = (image.width(), image.height());
     // Retain the encoded image's color space through the intermediate cache.
     // Tagging profiled source pixels as sRGB here would bypass the color
     // conversion that occurs when the cached image reaches the sRGB canvas.
@@ -168,7 +200,7 @@ pub fn decode_raster_resource_for_draw(
         (0, 0),
         CachingHint::Allow,
     ) {
-        return Err(format!("failed to read image resource {}", id.0));
+        return Err("failed to read the pixels".into());
     }
     let source_pixmap = skia_safe::Pixmap::new(&source_info, &mut source_pixels, source_row_bytes)
         .ok_or_else(|| "failed to create raster source pixmap".to_string())?;
@@ -204,7 +236,7 @@ pub fn decode_raster_resource_for_draw(
                 skia_safe::MipmapMode::Nearest,
             ),
         ) {
-            return Err(format!("failed to build image mip for resource {}", id.0));
+            return Err("failed to build a mip".into());
         }
         mip_pixmap.scale_pixels(
             &mut pixmap,
@@ -215,12 +247,10 @@ pub fn decode_raster_resource_for_draw(
         )
     };
     if !scaled {
-        return Err(format!("failed to scale image resource {}", id.0));
+        return Err("failed to scale".into());
     }
-    let decoded = skia_safe::images::raster_from_data(&info, Data::new_copy(&pixels), row_bytes)
-        .ok_or_else(|| format!("failed to retain scaled image resource {}", id.0))?;
-    cache_image(key, &decoded);
-    Ok(decoded)
+    skia_safe::images::raster_from_data(&info, Data::new_copy(&pixels), row_bytes)
+        .ok_or_else(|| "failed to retain the scaled pixels".to_string())
 }
 
 /// Decode one registered raster, decoded media frame, or limited static SVG
@@ -232,15 +262,30 @@ pub fn decode_image_resource(doc: &Document, id: ImageResourceId) -> Result<Imag
     let resource = doc
         .image_resource(id)
         .ok_or_else(|| format!("missing image resource {}", id.0))?;
+    if resource.mime_type == "image/gif" {
+        crate::image_decoding::note_painted(doc, id);
+        let frame = doc.image_frame(id);
+        if frame > 0 {
+            return crate::image_decoding::frame_for_paint(doc, resource, frame);
+        }
+    }
     let key = DecodedImageKey::new(resource, DecodedForm::Intrinsic);
     if let Some(image) = cached_image(&key) {
         return Ok(image);
     }
 
-    let mut image = match resource.mime_type.as_str() {
+    let image = match resource.mime_type.as_str() {
         "image/png" | "image/jpeg" | "image/gif" => {
-            Image::from_encoded(Data::new_copy(&resource.bytes))
-                .ok_or_else(|| format!("failed to decode raster resource {}", resource.source))?
+            let image = encoded_image(&resource.mime_type, &resource.source, &resource.bytes)?;
+            if crate::image_decoding::leave_for_later(
+                doc,
+                resource,
+                (image.width(), image.height()),
+                crate::image_decoding::Wanted::Picture { draw: None },
+            ) {
+                return Err(format!("{} is being decoded", resource.source));
+            }
+            image
         }
         "image/x-openui-rgba8" => decode_rgba8_resource(resource)?,
         "image/svg+xml" => {
@@ -254,25 +299,25 @@ pub fn decode_image_resource(doc: &Document, id: ImageResourceId) -> Result<Imag
             ));
         }
     };
+    cache_image(key, &image);
+    Ok(image)
+}
+
+/// The image in an encoded raster file, which Skia decodes when it is drawn.
+pub(crate) fn encoded_image(mime_type: &str, source: &str, bytes: &[u8]) -> Result<Image, String> {
+    let mut image = Image::from_encoded(Data::new_copy(bytes))
+        .ok_or_else(|| format!("failed to decode raster resource {source}"))?;
     // Chromium's SkPngRustCodec omits a custom profile when gAMA is neutral
     // and no higher-precedence profile or chromaticity is present. Blink then
     // tags those decoded source samples as sRGB. The libpng codec used by
     // rust-skia otherwise gives these same bytes a power-2.2 profile, changing
     // their colors at draw time. Reinterpret the source metadata, retaining
     // the encoded channel values rather than converting them first.
-    if resource.mime_type == "image/png"
-        && png_has_neutral_gamma_without_color_profile(&resource.bytes)
-    {
+    if mime_type == "image/png" && png_has_neutral_gamma_without_color_profile(bytes) {
         image = image
             .reinterpret_color_space(ColorSpace::new_srgb())
-            .ok_or_else(|| {
-                format!(
-                    "failed to retain PNG source color space {}",
-                    resource.source
-                )
-            })?;
+            .ok_or_else(|| format!("failed to retain PNG source color space {source}"))?;
     }
-    cache_image(key, &image);
     Ok(image)
 }
 

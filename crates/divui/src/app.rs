@@ -715,6 +715,11 @@ impl div_platform::PlatformApplication for App {
     }
 
     fn render(&mut self, time_ms: f64) -> Result<div_platform::SoftwareFrame, String> {
+        #[cfg(feature = "async")]
+        self.document
+            .set_background_image_decoding(true)
+            .map_err(|error| error.to_string())?;
+        self.document.note_frame_time(time_ms);
         self.document
             .begin_frame(time_ms)
             .map_err(|error| error.to_string())?;
@@ -761,6 +766,10 @@ impl div_platform::PlatformApplication for App {
                 }
             }));
         }
+        #[cfg(feature = "async")]
+        self.document
+            .start_image_decodes()
+            .map_err(|error| error.to_string())?;
         self.rendered_generations.set(Some(
             self.document
                 .with_engine(visual_generations)
@@ -781,11 +790,15 @@ impl div_platform::PlatformApplication for App {
     }
 
     fn next_wakeup(&mut self) -> Option<std::time::Instant> {
-        self.caret_blink.advance(
+        let caret = self.caret_blink.advance(
             &self.document,
             std::time::Instant::now(),
             div_platform::caret_blink_interval,
-        )
+        );
+        caret
+            .into_iter()
+            .chain(self.document.image_frame_wakeup())
+            .min()
     }
 
     fn text_input_area(&mut self) -> Result<Option<div_platform::TextInputArea>, String> {
@@ -824,6 +837,7 @@ impl div_platform::PlatformApplication for App {
             .with_engine(visual_generations)
             .is_ok_and(|generations| self.rendered_generations.get() != Some(generations))
             || self.document.popups_need_redraw()
+            || self.document.image_frame_is_due()
             || self
                 .document
                 .with_engine(|engine| engine.has_uncommitted_canvas_frames())

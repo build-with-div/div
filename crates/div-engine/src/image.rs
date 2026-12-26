@@ -4,6 +4,7 @@ use crate::{Engine, EngineError, NodeHandle};
 use div_dom::{ReplacedContent, ReplacedResourceKind};
 use div_style::{ImageResourceId, InvalidationClass};
 
+pub use div_paint::image_decoding::{DecodeRequest, DecodedPicture};
 pub use div_paint::image_probe::{probe as probe_image, square_rgba as image_as_icon, ImageFile};
 
 impl Engine {
@@ -34,6 +35,7 @@ impl Engine {
         let resource = self
             .document
             .register_shown_image(source, file.mime_type, sha256, bytes);
+        self.restart_image(handle, resource);
         self.show_image(handle, Some((resource, file)))
     }
 
