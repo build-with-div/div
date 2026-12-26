@@ -394,9 +394,27 @@ struct NativeLibrary {
 /// workspace pins, so that an update of Skia cannot leave old texts behind.
 const COPIES_REVISION: &str = "a31b86ba3b767344d39af3b8c30043003d8fc991";
 
-/// Libraries whose licence text `div build` does not carry yet. A build that
-/// lacks their text only warns; any other missing text is an error.
-pub const PENDING: &[&str] = &["ICU"];
+/// A library whose licence text `div build` does not carry yet: a build that
+/// lacks its text only warns, while any other missing text is an error.
+pub struct Pending {
+    pub name: &'static str,
+    /// Its licence, as licensing/dependencies.toml records it.
+    pub licence: &'static str,
+    /// Where an app author finds the text.
+    pub text_at: &'static str,
+}
+
+pub const PENDING: &[Pending] = &[Pending {
+    name: "ICU",
+    licence: "Unicode-3.0 (Unicode License v3)",
+    text_at: "the file LICENSE in ICU 74.2's release, \
+              https://github.com/unicode-org/icu/releases/tag/release-74-2",
+}];
+
+/// The entry of `PENDING` for the library `name`.
+pub fn pending(name: &str) -> Option<&'static Pending> {
+    PENDING.iter().find(|pending| pending.name == name)
+}
 
 /// What Skia's build makes a static library for. Skia links them all into one.
 const NATIVE: &[NativeLibrary] = &[
@@ -553,7 +571,7 @@ fn native_components(out: &Path, source: &Path) -> Result<Vec<Component>> {
             continue;
         }
         let files: Vec<PathBuf> = known.files.iter().map(|file| source.join(file)).collect();
-        let texts = if files.iter().all(|file| file.is_file()) {
+        let texts: Vec<Text> = if files.iter().all(|file| file.is_file()) {
             files
                 .iter()
                 .map(|file| read(source, file))
@@ -569,12 +587,22 @@ fn native_components(out: &Path, source: &Path) -> Result<Vec<Component>> {
                 })
                 .collect()
         };
+        let mut remark = (known.name != "Skia").then(|| "Built into Skia.".to_owned());
+        let mut licence = None;
+        if let (Some(pending), true) = (pending(known.name), texts.is_empty()) {
+            licence = Some(pending.licence.to_owned());
+            remark = Some(format!(
+                "Built into Skia. Its full licence text is not included yet; it is {}.",
+                pending.text_at
+            ));
+        }
         found.insert(
             known.name,
             Component {
                 name: known.name.to_owned(),
+                licence,
                 source: Some(known.source.to_owned()),
-                remark: (known.name != "Skia").then(|| "Built into Skia.".to_owned()),
+                remark,
                 texts,
                 ..Component::default()
             },
@@ -694,7 +722,9 @@ fn render(app: &str, version: &str, components: &[Component]) -> String {
         if let Some(remark) = &component.remark {
             let _ = writeln!(entries, "    {remark}");
         }
-        if used.is_empty() {
+        if used.is_empty() && component.licence.is_some() && pending(&component.name).is_some() {
+            // Its remark says where the text is.
+        } else if used.is_empty() {
             entries.push_str("    Its licence text was not found when the app was built.\n");
         } else {
             let used: Vec<String> = used.iter().map(usize::to_string).collect();
@@ -986,7 +1016,7 @@ mod tests {
              copy the texts of the new revision and change COPIES_REVISION"
         );
         for native in NATIVE {
-            let expected = if PENDING.contains(&native.name) {
+            let expected = if pending(native.name).is_some() {
                 0
             } else {
                 native.files.len()
@@ -1008,8 +1038,13 @@ mod tests {
                 .iter()
                 .find(|native| native.name == component.name)
                 .unwrap();
-            if PENDING.contains(&native.name) {
+            if pending(native.name).is_some() {
                 assert!(component.texts.is_empty(), "{}", native.name);
+                assert!(component
+                    .remark
+                    .as_ref()
+                    .unwrap()
+                    .contains("not included yet"));
             } else {
                 assert_eq!(files(component), native.files, "{}", native.name);
                 assert!(component
