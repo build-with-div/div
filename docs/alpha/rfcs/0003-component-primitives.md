@@ -1,6 +1,7 @@
 # RFC 0003: Component primitives
 
-Status: proposed, 10 November 2026. Owner: components track
+Status: implemented in `crates/div-components/src/primitives`, with the
+amendments below. Proposed 10 November 2026. Owner: components track
 (Workstream C, unit C2). Consumers: shadcn components (C3). Requests to: the
 framework track (`divui`, events and context) and the engine track (A1 data
 attributes, A3 top layer). Updated 12 November 2026 for the Div import:
@@ -363,7 +364,7 @@ framework PRs it needs are on `main`:
 - **PR B:** `Children`, built when the component calls `build()`. Until
   children are built lazily, a root's parts are built before the root's body
   runs, so they cannot see what it provides. PR B also adds two things this
-  amendment relies on, both approved by the orchestrator:
+  amendment relies on:
   - `#[prop(into)]`, opt-in per prop: the setter takes `impl Into<T>`;
   - `From<Vec<ViewNode>> for Children<'_>`, with a children setter that
     takes `impl Into<Children>`.
@@ -477,3 +478,99 @@ New tests:
 
 Context is read only in component bodies; the listeners keep the clones
 they take there, as RFC 0003 already says.
+
+## Amendment, 25 December 2026: reactive ownership and re-entrancy
+
+The primitives are built on signals, memos, effects and scopes. This amendment
+fixes the rules those follow. It replaces "an effect re-runs in the scope that
+created it" in "Agreed framework API": a re-run now has a scope of its own
+inside that one, so it still finds the same context.
+
+**Ownership.**
+
+- A signal, memo, effect, cleanup, context value or nested scope belongs to the
+  scope that was current when it was created, and is freed with it. A component
+  has its own scope. What is created with no current scope (in `main`, in a
+  listener, in an async task or in a cleanup) lives as long as the thread.
+- Each run of an effect has its own scope, disposed before the next run. So what
+  a run creates ends there, and an `on_cleanup` in an effect runs before every
+  re-run. `Show` and `For` keep their content between runs of their own
+  effect and dispose it when the condition or the list says so.
+- Each run of a memo has its own scope too, and it lives as long as the value the
+  run computed, because that value may hold signals created with it. It is
+  disposed when a different value replaces that one. A run whose result is equal,
+  or that panics, stores nothing, so its scope is disposed at once.
+- Disposal stops all effects of the scope and the scopes in it, then runs the
+  cleanups (nested scopes first, each in the order they were registered), then
+  stops the memos and drops the values. A cleanup can therefore read and write
+  the scope's signals. Cleanups, and the `Drop` of whatever the runtime drops,
+  run with no current scope and no current effect: the effect that causes a drop
+  does not depend on what that reads.
+- An effect may dispose its own scope while it runs. The run goes on to its end;
+  what it creates after that is freed when it ends.
+
+**A handle that outlives its scope.** `Signal` and `Memo` are `Copy`, so this
+cannot be a compile error.
+
+| Operation | When the scope is gone |
+| --- | --- |
+| `get`, `with`, `get_untracked`, `with_untracked`, `update` | panics, naming the line that created the signal |
+| `try_get` | `None` |
+| `Resource::get`, `Resource::loading` | panic, naming the line that created the resource |
+| `set`, `SignalSender::send`, `Resource::refetch` | does nothing, because a task may outlive its component |
+| `dispose_scope` | does nothing; an id is never reused |
+
+State that several components or windows share belongs in the scope that outlives
+them all, or in `main`.
+
+**Order.**
+
+- A write outside any effect runs the effects it triggers before it returns. A
+  write inside an effect, a memo, a cleanup, `batch`, or the closure of `update`
+  or `with` queues them until that is over. Effects never run inside each other, except that a new
+  effect makes its first run at once.
+- Triggered effects run in the order they were created. One that is triggered
+  again after its turn runs again after the others. An effect that is out of
+  date runs before the effects created inside it, which it may be about to end.
+- An effect runs once for one change. A memo it reads is up to date; a memo
+  computes once for one change, and its readers run only if its value differs.
+  Inside `batch` a memo is computed when it is read.
+- An effect that is still triggered after 100 runs for one change is stopped and
+  reported to `Document::on_error` (standard error without a document or a
+  handler), naming the line that created it. It runs again when something it
+  read changes later. A memo is stopped after 100 runs with no queued effect
+  running in between, because each effect may rightly make it compute again. So
+  the size of the app does not matter, with one exception: a memo that creates
+  the effects which trigger it is stopped after 100 runs for each live effect.
+
+**User code.** The runtime is never borrowed while it runs effects, memos,
+cleanups, `update` closures, or the `Clone`, `PartialEq` and `Drop` of values and
+captured data, so all of them may use it. Two uses have no meaning and panic with
+a message naming the signal: using a signal inside its own `update` closure
+(or updating it inside its own `with` closure), and a memo that reads itself.
+An effect that a `with` closure triggers may update that signal, because it runs
+after the closure.
+
+**Panics.** The current scope, the current effect and the batch are restored. The
+writes made before the panic still trigger their effects, the other queued
+effects and cleanups still run, and then the first panic continues to the
+caller. A scope or an effect whose first run panics is removed. A memo that
+panics has no value. It is not computed again until a dependency changes: its
+first reader meets the panic itself, and later ones panic with a message naming
+the memo. Every change after which it fails again runs its readers again. If no
+reader meets the panic, it goes to whoever made the change.
+
+**New API.** `with`, `with_untracked`, `get_untracked` and `try_get` on `Signal`
+and `Memo`, and `untrack(f)`.
+
+**Migration.**
+
+| Change | Breaks existing code? | Migration |
+| --- | --- | --- |
+| Signals and memos end with their scope | Yes, where a handle leaves the component, row or effect run that created it | Create it in a scope that lives as long as its readers |
+| A scope or effect created in an effect ends before the next run | Yes, where it was meant to outlive the run | Create it outside the effect |
+| A write in an effect queues its effects | Yes, where the rest of the effect relied on them having run | Read a memo, or move the rest into an effect |
+
+**Verification.** `crates/divui/tests/reactive_reentrancy.rs` and
+`crates/divui/tests/reactive_ownership.rs`; the second counts live signals,
+effects and scopes over thousands of mounts.

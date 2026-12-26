@@ -16,12 +16,10 @@ use skia_safe::{
 };
 use std::sync::Arc;
 
-use crate::painter::paint_document_fragments;
-
 // Chromium 147's cc::LayerTreeSettings::max_untiled_layer_size.
 const MAX_UNTILED_LAYER_SIZE: i32 = 512;
 pub(crate) const RASTER_TILE_SIZE_PX: i32 = 256;
-const RASTER_TILE_STEP_PX: i32 = RASTER_TILE_SIZE_PX - 2;
+pub(crate) const RASTER_TILE_STEP_PX: i32 = RASTER_TILE_SIZE_PX - 2;
 
 fn should_replay_untiled(
     direct_replay: bool,
@@ -116,6 +114,74 @@ impl RecordedPicture {
     /// whole viewport is safe: a different viewport, scale, raster
     /// configuration or raster strategy, or chunks that cannot be compared
     /// (RFC 0006 A1).
+    /// Like [`Self::damage_since`], but content that moved as a whole (a
+    /// scroll) comes back as one shift, `([x, y, width, height] of the
+    /// clip, [dx, dy])`, beside the damage, instead of as damage: inside the
+    /// clip, a pixel no damage rect covers equals the previous recording's
+    /// pixel `[dx, dy]` before it.
+    #[doc(hidden)]
+    pub fn damage_and_shift_since(
+        &self,
+        previous: &RecordedPicture,
+    ) -> Option<(Vec<[f32; 4]>, Option<([f32; 4], [f32; 2])>)> {
+        if self.viewport != previous.viewport
+            || self.raster_configuration != previous.raster_configuration
+            || self.lcd_surface != previous.lcd_surface
+            || self.direct_replay != previous.direct_replay
+            || self.content_requires_tiling != previous.content_requires_tiling
+        {
+            return None;
+        }
+        let viewport = Rect::from_wh(
+            self.viewport.logical_width() as f32,
+            self.viewport.logical_height() as f32,
+        );
+        let (mut rects, mut shift) = self.chunks.damage_and_shift_since(&previous.chunks)?;
+        // Moved pixels equal fresh ones only where a pixel's bytes don't
+        // depend on where it lies. Dither does: its pattern starts at each
+        // tile's corner (tiles step by 254 pixels, not a multiple of the
+        // pattern's 8), and inside a layer at the layer's.
+        let dithered =
+            |chunks: &crate::damage::PaintChunks| chunks.clip_sensitive || chunks.dithered;
+        if dithered(&self.chunks) || dithered(&previous.chunks) {
+            if let Some(moved) = shift.take() {
+                rects.push(moved.clip);
+            }
+        }
+        // Some draws' pixels depend on where a tile's edge cuts them (see
+        // `ClipDependent`): a moved one that a tile's edge cuts before or
+        // after the move is rastered again.
+        if let Some(moved) = &shift {
+            let scale = self.viewport.device_scale_factor() as f32;
+            let (dx, dy) = moved.delta;
+            for dependent in &self.chunks.dependent {
+                let now = dependent.bounds;
+                let before = now.with_offset((-dx, -dy));
+                let meets = |rect: &Rect| Rect::intersects(rect, &moved.clip);
+                if (meets(&now) || meets(&before))
+                    && (cut_by_tiles(&now, scale) || cut_by_tiles(&before, scale))
+                {
+                    rects.push(now);
+                }
+            }
+        }
+        let rects = rects
+            .into_iter()
+            .filter_map(|mut rect| {
+                rect.intersect(viewport)
+                    .then(|| [rect.left, rect.top, rect.width(), rect.height()])
+            })
+            .collect();
+        let shift = shift.map(|shift| {
+            let clip = shift.clip;
+            (
+                [clip.left, clip.top, clip.width(), clip.height()],
+                [shift.delta.0, shift.delta.1],
+            )
+        });
+        Some((rects, shift))
+    }
+
     pub fn damage_since(&self, previous: &RecordedPicture) -> Option<Vec<[f32; 4]>> {
         if self.viewport != previous.viewport
             || self.raster_configuration != previous.raster_configuration
@@ -487,7 +553,9 @@ fn rebuild_owned_recording(
         canonical.viewport.logical_height() as f32,
     );
     let mut recorder = PictureRecorder::new();
-    let canvas = recorder.begin_recording(bounds, false);
+    // A bounding-box hierarchy lets a tile's playback skip what it doesn't
+    // show (see `replay_tiles`).
+    let canvas = recorder.begin_recording(bounds, true);
     replay_content(canvas)?;
     let content = recorder
         .finish_recording_as_picture(None)
@@ -556,12 +624,12 @@ pub fn record_fragment(
     record_fragment_impl(doc, fragment, viewport, false).map(|(picture, _, _)| picture)
 }
 
-/// Records like [`record_fragment`], and with `reuse` in
-/// [`RecordingReuseMode::DryRun`](crate::RecordingReuseMode) also decides
-/// which fragment recordings could have been reused from the previous frame
-/// and checks each against its fresh recording (RFC 0006 A4). The picture is
-/// always recorded fresh. `layout_generation` must change whenever the
-/// fragment tree does. Not stable API.
+/// Records like [`record_fragment`], reusing the previous frame's fragment
+/// recordings as `reuse`'s [`RecordingReuseMode`](crate::RecordingReuseMode)
+/// says (RFC 0006 A4): `DryRun` decides which could have been reused and
+/// checks each against its fresh recording, `On` replays them, and `Verify`
+/// records both ways and reports every difference. `layout_generation` must
+/// change whenever the fragment tree does. Not stable API.
 #[doc(hidden)]
 pub fn record_fragment_with_reuse(
     doc: &Document,
@@ -580,9 +648,12 @@ pub fn record_fragment_with_reuse(
         raster: doc.raster_configuration(),
         layout_generation,
     };
-    crate::recording_reuse::with_session(reuse, doc, frame, changes, || {
-        record_fragment_impl(doc, fragment, viewport, true).map(|(picture, _, _)| picture)
-    })
+    let record =
+        || record_fragment_impl(doc, fragment, viewport, true).map(|(picture, _, _)| picture);
+    if reuse.mode() == crate::RecordingReuseMode::Verify {
+        return crate::recording_reuse::verify(reuse, doc, frame, changes, record);
+    }
+    crate::recording_reuse::with_session(reuse, doc, frame, changes, record)
 }
 
 fn record_fragment_impl(
@@ -600,6 +671,8 @@ fn record_fragment_impl(
 > {
     crate::initialize_skia();
     crate::painter::reset_picture_paint_state();
+    let _walk = crate::painter::FragmentTreeWalk::start();
+    crate::image_resource::begin_paint();
     div_text::blob_fingerprint::clear_text_blob_fingerprints();
     crate::damage::clear_registered_pictures();
     let width = logical_dimension(viewport.logical_width())?;
@@ -623,8 +696,10 @@ fn record_fragment_impl(
         content_requires_tiling,
     ));
     let mut recorder = PictureRecorder::new();
+    // A bounding-box hierarchy lets a tile's playback skip what it doesn't
+    // show (see `replay_tiles`).
     let recording_canvas: &dyn crate::paint_record::PaintCanvas =
-        recorder.begin_recording(bounds, false);
+        recorder.begin_recording(bounds, true);
     let chunk_scope = crate::damage::ChunkScope::new(recording_canvas.raw_tracking_target(), false);
     let program_scope = capture_program.then(|| {
         crate::paint_program::PaintProgramScope::new(recording_canvas.raw_tracking_target())
@@ -639,6 +714,13 @@ fn record_fragment_impl(
         lcd_text_contents.draws_text,
         lcd_text_contents.has_save_layer,
     );
+    // The programs name every box of the page, the picture what it shows.
+    let shown = if capture_program {
+        None
+    } else {
+        crate::offscreen::without_offscreen(doc, fragment, width as f32, height as f32)
+    };
+    let fragment = shown.as_ref().unwrap_or(fragment);
     recording_canvas.clear(SkColor::WHITE);
     if fragment.viewport_scrollport.is_none() {
         crate::painter::paint_canvas_background(
@@ -651,11 +733,12 @@ fn record_fragment_impl(
     } else {
         crate::painter::set_paint_viewport_size(width as f32, height as f32);
     }
-    paint_document_fragments(
+    crate::top_layer::paint_page_and_top_layer(
         recording_canvas,
         fragment,
         doc,
-        div_geometry::PhysicalOffset::zero(),
+        width as f32,
+        height as f32,
     );
     drop(lcd_text_layer);
     let viewport_content_layer = crate::painter::take_viewport_content_layer();
@@ -756,7 +839,7 @@ pub fn rasterize_picture(recording: &RecordedPicture) -> Result<Surface, String>
             .draw_picture(&recording.picture, None, None);
         return Ok(surface);
     }
-    replay_tiles(recording, &mut surface, &|_| true, false)?;
+    replay_tiles(recording, &mut surface, &|visible| vec![visible], false)?;
     compose_viewport_overlay(recording, &mut surface);
     Ok(surface)
 }
@@ -799,6 +882,22 @@ pub(crate) fn viewport_surface(recording: &RecordedPicture) -> Result<Surface, S
     Ok(surface)
 }
 
+/// Whether more than one raster tile shows part of `rect`, which is in
+/// logical pixels.
+fn cut_by_tiles(rect: &Rect, scale: f32) -> bool {
+    // The first tile shows pixels 0 to 254, each later one 254 more.
+    let tile = |pixel: i32| {
+        if pixel < RASTER_TILE_STEP_PX + 1 {
+            0
+        } else {
+            (pixel - 1) / RASTER_TILE_STEP_PX
+        }
+    };
+    let first = |edge: f32| tile((edge * scale).floor() as i32);
+    let last = |edge: f32| tile((edge * scale).ceil() as i32 - 1);
+    first(rect.left) != last(rect.right) || first(rect.top) != last(rect.bottom)
+}
+
 /// Replays the document content tile by tile into `surface`. Every
 /// physical pixel belongs to exactly one tile's visible rect; a tile is
 /// rastered only when `select` accepts that rect. With `refill`, each
@@ -808,12 +907,19 @@ pub(crate) fn viewport_surface(recording: &RecordedPicture) -> Result<Surface, S
 pub(crate) fn replay_tiles(
     recording: &RecordedPicture,
     surface: &mut Surface,
-    select: &dyn Fn(IRect) -> bool,
+    select: &dyn Fn(IRect) -> Vec<IRect>,
     refill: bool,
 ) -> Result<Vec<IRect>, String> {
     let (width, height, scale) = raster_size(recording)?;
     let canvas_color = SkColor::WHITE;
     let mut drawn = Vec::new();
+    let mut tile = create_raster_surface(
+        RASTER_TILE_SIZE_PX,
+        RASTER_TILE_SIZE_PX,
+        recording.raster_configuration,
+        recording.lcd_surface,
+    )
+    .ok_or_else(|| "Failed to create raster tile".to_string())?;
     for tile_y in (0..height).step_by(RASTER_TILE_STEP_PX as usize) {
         for tile_x in (0..width).step_by(RASTER_TILE_STEP_PX as usize) {
             let crop_left = if tile_x == 0 { 0 } else { 1 };
@@ -829,21 +935,38 @@ pub(crate) fn replay_tiles(
             }
             let visible =
                 IRect::from_xywh(destination_x, destination_y, visible_width, visible_height);
-            if !select(visible) {
+            // The parts of this tile to raster again, in surface pixels.
+            let parts: Vec<IRect> = select(visible)
+                .into_iter()
+                .filter_map(|part| IRect::intersect(&part, &visible))
+                .filter(|part| !part.is_empty())
+                .collect();
+            if parts.is_empty() {
                 continue;
             }
-            let mut tile = create_raster_surface(
-                RASTER_TILE_SIZE_PX,
-                RASTER_TILE_SIZE_PX,
-                recording.raster_configuration,
-                recording.lcd_surface,
-            )
-            .ok_or_else(|| "Failed to create raster tile".to_string())?;
-            tile.canvas().clear(canvas_color);
-            tile.canvas().translate((-tile_x as f32, -tile_y as f32));
-            tile.canvas().scale((scale, scale));
-            tile.canvas()
-                .draw_picture(&recording.content_picture, None, None);
+            let whole = parts.iter().any(|part| *part == visible);
+            // One rect around the parts: under a clip of several rects,
+            // Skia's anti-aliasing of a path can give its edge pixels other
+            // coverage than the whole tile does, even inside the clip.
+            let bounds = crate::partial_raster::bounds(&parts);
+            let region = skia_safe::Region::from_rect(bounds);
+            // The tile is rastered as it always is: the same tile origin,
+            // matrix and picture. Only its clip shrinks to the parts, which
+            // are whole device pixels, so every pixel inside them gets the
+            // bytes the whole tile would give it. The recording's
+            // bounding-box hierarchy skips draws outside the clip.
+            let canvas = tile.canvas();
+            canvas.save();
+            if !whole {
+                let mut tile_region = region.clone();
+                tile_region.translate((-tile_x, -tile_y));
+                canvas.clip_region(&tile_region, ClipOp::Intersect);
+            }
+            canvas.clear(canvas_color);
+            canvas.translate((-tile_x as f32, -tile_y as f32));
+            canvas.scale((scale, scale));
+            canvas.draw_picture(&recording.content_picture, None, None);
+            canvas.restore();
 
             let image = tile.image_snapshot();
             let source = Rect::from_xywh(
@@ -858,15 +981,19 @@ pub(crate) fn replay_tiles(
                 visible_width as f32,
                 visible_height as f32,
             );
+            let target = surface.canvas();
+            target.save();
+            if whole {
+                target.clip_irect(visible, ClipOp::Intersect);
+            } else {
+                target.clip_region(&region, ClipOp::Intersect);
+            }
             if refill {
                 // A retained surface holds the previous frame here; the full
                 // raster draws each tile over the cleared surface instead.
-                surface.canvas().save();
-                surface.canvas().clip_irect(visible, ClipOp::Intersect);
-                surface.canvas().clear(canvas_color);
-                surface.canvas().restore();
+                target.clear(canvas_color);
             }
-            surface.canvas().draw_image_rect_with_sampling_options(
+            target.draw_image_rect_with_sampling_options(
                 image,
                 Some((&source, SrcRectConstraint::Strict)),
                 destination,
@@ -876,7 +1003,12 @@ pub(crate) fn replay_tiles(
                 SamplingOptions::from(FilterMode::Nearest),
                 &Paint::default(),
             );
-            drawn.push(visible);
+            target.restore();
+            if whole {
+                drawn.push(visible);
+            } else {
+                drawn.push(bounds);
+            }
         }
     }
     Ok(drawn)

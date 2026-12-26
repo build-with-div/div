@@ -223,14 +223,11 @@ fn matched_declarations_inherit() {
 }
 
 #[test]
-fn sheets_with_unmatched_state_or_bad_values_are_rejected() {
-    let mut engine = engine();
+fn validity_is_a_state_that_rules_read() {
     let sheet =
         StyleSheet::new(CascadeOrigin::Author).with_rule(rule("div:not(:invalid)", opacity(0.5)));
-    assert_eq!(
-        engine.adopt_style_sheet(&sheet),
-        Err(StyleSheetError::UnsupportedPseudoClass("invalid"))
-    );
+    let (engine, target) = engine_with(&sheet);
+    assert_eq!(engine.computed_style(target).unwrap().opacity, 0.5);
 }
 
 #[test]
@@ -1015,4 +1012,84 @@ fn engine_with_width_rule() -> Engine {
     engine.adopt_style_sheet(&sheet).unwrap();
     engine.update().unwrap();
     engine
+}
+
+#[test]
+fn replacing_nonempty_text_retires_the_child_without_recascading_the_tree() {
+    let mut engine = engine();
+    let root = engine.root();
+    let container = element(&mut engine, root, ElementTag::Div);
+    let title = element(&mut engine, container, ElementTag::Div);
+    engine.set_attribute(container, "class", "card").unwrap();
+    engine.set_attribute(title, "class", "title").unwrap();
+    engine.set_text_content(title, "old title").unwrap();
+    let old = engine.children(title).unwrap()[0];
+    let sheet = StyleSheet::new(CascadeOrigin::Author)
+        .with_rule(rule(".title", Style::default().color(Color::BLUE)))
+        .with_rule(rule(".card:has(> .title:empty)", opacity(0.5)));
+    engine.adopt_style_sheet(&sheet).unwrap();
+    engine.update().unwrap();
+    engine.record_selector_restyles();
+
+    engine.set_text_content(title, "new title").unwrap();
+    assert!(
+        engine.text_data(old).is_err(),
+        "replacement retires the old handle"
+    );
+    let new = engine.children(title).unwrap()[0];
+    assert_eq!(engine.text_data(new).unwrap(), "new title");
+    assert_eq!(*engine.computed_style(new).unwrap().color(), Color::BLUE);
+    assert_eq!(opacity_of(&engine, container), 1.0);
+    assert!(!engine.take_selector_restyles().contains(&container));
+
+    // Selectors 4 :empty can affect ancestors through :has. The real
+    // transition to and from empty must still recascade.
+    engine.set_text_content(title, "").unwrap();
+    assert_eq!(opacity_of(&engine, container), 0.5);
+    assert!(engine.take_selector_restyles().contains(&container));
+    engine.set_text_content(title, "again").unwrap();
+    assert_eq!(opacity_of(&engine, container), 1.0);
+}
+
+/// `:disabled ~ span` (Selectors 4, sections 15.2 and 11.4) sees the state
+/// however the element itself was restyled before the next update.
+#[test]
+fn a_state_restyle_reaches_siblings_after_the_element_was_restyled() {
+    let sheet = StyleSheet::new(CascadeOrigin::Author)
+        .with_rule(rule("button:disabled ~ span", opacity(0.5)))
+        .with_rule(rule("button[lang]", opacity(0.9)));
+    let (mut engine, body) = engine_with(&sheet);
+    let button = element(&mut engine, body, ElementTag::Button);
+    let label = element(&mut engine, body, ElementTag::Span);
+    engine.update().unwrap();
+    assert_eq!(opacity_of(&engine, label), 1.0);
+
+    // A write to the style attribute.
+    engine.set_attribute(button, "disabled", "").unwrap();
+    engine
+        .set_attribute(button, "style", "opacity: 0.3")
+        .unwrap();
+    engine.update().unwrap();
+    assert_eq!(opacity_of(&engine, label), 0.5);
+    engine.remove_attribute(button, "disabled").unwrap();
+    engine
+        .set_attribute(button, "style", "opacity: 0.4")
+        .unwrap();
+    engine.update().unwrap();
+    assert_eq!(opacity_of(&engine, label), 1.0);
+
+    // Another attribute that a rule reads.
+    engine.set_attribute(button, "disabled", "").unwrap();
+    engine.set_attribute(button, "lang", "en").unwrap();
+    engine.update().unwrap();
+    assert_eq!(opacity_of(&engine, label), 0.5);
+
+    // Back before the update.
+    engine.remove_attribute(button, "disabled").unwrap();
+    engine
+        .set_attribute(button, "style", "opacity: 0.2")
+        .unwrap();
+    engine.set_attribute(button, "disabled", "").unwrap();
+    engine.update().unwrap();
+    assert_eq!(opacity_of(&engine, label), 0.5);
 }

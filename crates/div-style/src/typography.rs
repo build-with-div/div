@@ -285,6 +285,9 @@ pub enum TextAutospace {
 }
 
 impl Default for TextAutospace {
+    /// The initial value as pinned Chrome 147 computes it: `no-autospace`
+    /// (`tests/fidelity/fixtures/style-facts-v1`, `initial_computed`), which
+    /// the style schema's initial value follows.
     fn default() -> Self {
         Self::NoAutospace
     }

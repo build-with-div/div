@@ -190,6 +190,13 @@ fn html_dialog_backdrop_dynamic_style_change(viewport: ViewportMetrics) -> Resul
     doc.set_author_literal(n2, "box-sizing", "content-box");
     doc.set_author_literal(n2, "visibility", "hidden");
     doc.show_modal(n2);
+    doc.set_backdrop_literal(n2, "visibility", "visible");
+    doc.set_backdrop_literal(n2, "position", "absolute");
+    doc.set_backdrop_literal(n2, "top", "100px");
+    doc.set_backdrop_literal(n2, "left", "100px");
+    doc.set_backdrop_literal(n2, "height", "100px");
+    doc.set_backdrop_literal(n2, "width", "100px");
+    doc.set_backdrop_literal(n2, "background-color", "green");
     Ok(doc.into_engine())
 }
 
@@ -304,7 +311,21 @@ fn html_dialog_backdrop_in_flow(viewport: ViewportMetrics) -> Result<Engine, Eng
     doc.set_author_literal(n3, "box-sizing", "content-box");
     doc.set_author_literal(n3, "visibility", "hidden");
     doc.show_modal(n2);
+    doc.set_backdrop_literal(n2, "visibility", "visible");
+    doc.set_backdrop_literal(n2, "height", "100px");
+    doc.set_backdrop_literal(n2, "width", "50px");
+    doc.set_backdrop_literal(n2, "position", "static");
+    doc.set_backdrop_literal(n2, "top", "100px");
+    doc.set_backdrop_literal(n2, "left", "100px");
+    doc.set_backdrop_literal(n2, "background-color", "green");
     doc.show_modal(n3);
+    doc.set_backdrop_literal(n3, "visibility", "visible");
+    doc.set_backdrop_literal(n3, "height", "100px");
+    doc.set_backdrop_literal(n3, "width", "50px");
+    doc.set_backdrop_literal(n3, "position", "relative");
+    doc.set_backdrop_literal(n3, "background-color", "green");
+    doc.set_backdrop_literal(n3, "top", "100px");
+    doc.set_backdrop_literal(n3, "left", "150px");
     Ok(doc.into_engine())
 }
 
@@ -396,6 +417,12 @@ fn html_dialog_backdrop_inherits(viewport: ViewportMetrics) -> Result<Engine, En
     doc.set_author_literal(n2, "box-sizing", "content-box");
     doc.set_author_literal(n2, "visibility", "hidden");
     doc.show_modal(n2);
+    doc.set_backdrop_literal(n2, "position", "absolute");
+    doc.set_backdrop_literal(n2, "top", "100px");
+    doc.set_backdrop_literal(n2, "left", "100px");
+    doc.set_backdrop_literal(n2, "height", "100px");
+    doc.set_backdrop_literal(n2, "width", "100px");
+    doc.set_backdrop_literal(n2, "visibility", "visible");
     Ok(doc.into_engine())
 }
 
@@ -688,8 +715,26 @@ fn html_dialog_backdrop_stacking_order(viewport: ViewportMetrics) -> Result<Engi
     doc.set_author_literal(n4, "width", "250px");
     doc.set_author_literal(n4, "background-color", "rgb(0, 90, 0)");
     doc.show_modal(n4);
+    doc.set_backdrop_literal(n4, "top", "100px");
+    doc.set_backdrop_literal(n4, "left", "100px");
+    doc.set_backdrop_literal(n4, "height", "300px");
+    doc.set_backdrop_literal(n4, "width", "300px");
+    doc.set_backdrop_literal(n4, "background-color", "rgb(0, 50, 0)");
+    doc.set_backdrop_literal(n4, "z-index", "100");
     doc.show_modal(n3);
+    doc.set_backdrop_literal(n3, "top", "150px");
+    doc.set_backdrop_literal(n3, "left", "150px");
+    doc.set_backdrop_literal(n3, "height", "200px");
+    doc.set_backdrop_literal(n3, "width", "200px");
+    doc.set_backdrop_literal(n3, "background-color", "rgb(0, 130, 0)");
+    doc.set_backdrop_literal(n3, "z-index", "-100");
     doc.show_modal(n2);
+    doc.set_backdrop_literal(n2, "top", "200px");
+    doc.set_backdrop_literal(n2, "left", "200px");
+    doc.set_backdrop_literal(n2, "height", "100px");
+    doc.set_backdrop_literal(n2, "width", "100px");
+    doc.set_backdrop_literal(n2, "background-color", "rgb(0, 210, 0)");
+    doc.set_backdrop_literal(n2, "z-index", "0");
     Ok(doc.into_engine())
 }
 
@@ -1428,7 +1473,20 @@ fn html_dialog_dialogs_with_no_backdrop(viewport: ViewportMetrics) -> Result<Eng
     doc.set_author_literal(n6, "padding", "0");
     doc.set_author_literal(n6, "box-sizing", "content-box");
     doc.show_modal(n3);
+    doc.set_backdrop_literal(n3, "position", "absolute");
+    doc.set_backdrop_literal(n3, "top", "100px");
+    doc.set_backdrop_literal(n3, "left", "100px");
+    doc.set_backdrop_literal(n3, "height", "100px");
+    doc.set_backdrop_literal(n3, "width", "100px");
+    doc.set_backdrop_literal(n3, "background-color", "red");
     doc.show_modal(n5);
+    doc.set_backdrop_literal(n5, "position", "absolute");
+    doc.set_backdrop_literal(n5, "top", "100px");
+    doc.set_backdrop_literal(n5, "left", "100px");
+    doc.set_backdrop_literal(n5, "height", "100px");
+    doc.set_backdrop_literal(n5, "width", "100px");
+    doc.set_backdrop_literal(n5, "background-color", "red");
+    doc.set_backdrop_literal(n5, "display", "none");
     Ok(doc.into_engine())
 }
 
@@ -1895,6 +1953,7 @@ fn html_dialog_fixed_position_child_with_contain_ancestor(viewport: ViewportMetr
     doc.set_author_literal(n2, "box-sizing", "content-box");
     doc.set_author_literal(n2, "outline-style", "none");
     doc.show_modal(n2);
+    doc.set_backdrop_literal(n2, "display", "none");
     Ok(doc.into_engine())
 }
 
@@ -1992,17 +2051,9 @@ fn html_dialog_fixed_position_child_with_fo_ancestor(viewport: ViewportMetrics) 
     doc.set_style(vp, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
     doc.set_style(vp, RendererStyleValue::FontFamily(font_families_0()));
     doc.set_style(vp, RendererStyleValue::ListStyleType(ListStyleType::None));
-    let n1 = doc.create_node(ElementTag::Svg);
+    let n1 = doc.create_svg_element("svg");
     doc.set_style(n1, RendererStyleValue::FontFamily(font_families_0()));
     doc.set_style(n1, RendererStyleValue::ListStyleType(ListStyleType::None));
-    doc.set_style(n1, RendererStyleValue::Position(Position::Relative));
-    doc.set_style(n1, RendererStyleValue::Display(Display::InlineBlock));
-    doc.set_style(n1, RendererStyleValue::OverflowX(Overflow::Hidden));
-    doc.set_style(n1, RendererStyleValue::OverflowY(Overflow::Hidden));
-    doc.set_style(n1, RendererStyleValue::OverflowClipBox(OverflowClipBox::ContentBox));
-    doc.set_style(n1, RendererStyleValue::Position(Position::Relative));
-    doc.set_style(n1, RendererStyleValue::Width(Length::px(300.0)));
-    doc.set_style(n1, RendererStyleValue::Height(Length::px(150.0)));
     doc.set_style(n1, RendererStyleValue::MarginTop(Length::px(0.0)));
     doc.set_style(n1, RendererStyleValue::MarginRight(Length::px(0.0)));
     doc.set_style(n1, RendererStyleValue::MarginBottom(Length::px(0.0)));
@@ -2014,21 +2065,10 @@ fn html_dialog_fixed_position_child_with_fo_ancestor(viewport: ViewportMetrics) 
     doc.set_style(n1, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
     doc.set_style(n1, RendererStyleValue::FontFamily(font_families_0()));
     doc.append_child(vp, n1);
-        let n2 = doc.create_node(ElementTag::Div);
-        doc.set_style(n2, RendererStyleValue::FontFamily(font_families_0()));
-        doc.set_style(n2, RendererStyleValue::ListStyleType(ListStyleType::None));
-        doc.set_style(n2, RendererStyleValue::Display(Display::Block));
-        doc.set_node_state(n2, RendererNodeState::SvgForeignObject(true));
-        doc.set_style(n2, RendererStyleValue::MarginTop(Length::px(0.0)));
-        doc.set_style(n2, RendererStyleValue::MarginRight(Length::px(0.0)));
-        doc.set_style(n2, RendererStyleValue::MarginBottom(Length::px(0.0)));
-        doc.set_style(n2, RendererStyleValue::MarginLeft(Length::px(0.0)));
-        doc.set_style(n2, RendererStyleValue::PaddingTop(Length::px(0.0)));
-        doc.set_style(n2, RendererStyleValue::PaddingRight(Length::px(0.0)));
-        doc.set_style(n2, RendererStyleValue::PaddingBottom(Length::px(0.0)));
-        doc.set_style(n2, RendererStyleValue::PaddingLeft(Length::px(0.0)));
-        doc.set_style(n2, RendererStyleValue::BoxSizing(BoxSizing::ContentBox));
-        doc.set_style(n2, RendererStyleValue::FontFamily(font_families_0()));
+        let n2 = doc.create_svg_element("foreignObject");
+        doc.set_author_declaration(n2, "margin", "0");
+        doc.set_author_declaration(n2, "padding", "0");
+        doc.set_author_declaration(n2, "box-sizing", "content-box");
         doc.append_child(n1, n2);
             let n3 = doc.create_dialog();
             doc.set_style(n3, RendererStyleValue::FontFamily(font_families_0()));
@@ -2085,6 +2125,7 @@ fn html_dialog_fixed_position_child_with_fo_ancestor(viewport: ViewportMetrics) 
     doc.set_author_literal(n3, "box-sizing", "content-box");
     doc.set_author_literal(n3, "outline-style", "none");
     doc.show_modal(n3);
+    doc.set_backdrop_literal(n3, "display", "none");
     Ok(doc.into_engine())
 }
 
@@ -2176,6 +2217,7 @@ doc.set_internal_style(n1, RendererInternalStyleValue::WillChangeTransform(true)
     doc.set_author_literal(n2, "box-sizing", "content-box");
     doc.set_author_literal(n2, "outline-style", "none");
     doc.show_modal(n2);
+    doc.set_backdrop_literal(n2, "display", "none");
     Ok(doc.into_engine())
 }
 
@@ -2379,6 +2421,7 @@ fn html_dialog_inert_node_is_not_highlighted_ref(viewport: ViewportMetrics) -> R
     doc.set_author_literal(n6, "padding", "0");
     doc.set_author_literal(n6, "box-sizing", "content-box");
     doc.show_modal(n6);
+    doc.set_backdrop_literal(n6, "display", "none");
     Ok(doc.into_engine())
 }
 
@@ -2485,6 +2528,7 @@ fn html_dialog_inert_node_is_not_highlighted(viewport: ViewportMetrics) -> Resul
     doc.set_author_literal(n6, "padding", "0");
     doc.set_author_literal(n6, "box-sizing", "content-box");
     doc.show_modal(n6);
+    doc.set_backdrop_literal(n6, "display", "none");
     Ok(doc.into_engine())
 }
 
@@ -2606,6 +2650,8 @@ fn html_dialog_modal_dialog_backdrop_opacity(viewport: ViewportMetrics) -> Resul
     doc.set_author_literal(n1, "padding", "0");
     doc.set_author_literal(n1, "box-sizing", "content-box");
     doc.show_modal(n1);
+    doc.set_backdrop_literal(n1, "background-color", "rgb(0, 128, 0)");
+    doc.set_backdrop_literal(n1, "opacity", "0.5");
     Ok(doc.into_engine())
 }
 
@@ -2900,6 +2946,12 @@ fn html_dialog_modal_dialog_generated_content(viewport: ViewportMetrics) -> Resu
     doc.set_author_literal(n2, "background-color", "green");
     doc.set_author_literal(n2, "outline-style", "none");
     doc.show_modal(n2);
+    doc.set_backdrop_literal(n2, "position", "absolute");
+    doc.set_backdrop_literal(n2, "top", "100px");
+    doc.set_backdrop_literal(n2, "left", "300px");
+    doc.set_backdrop_literal(n2, "height", "100px");
+    doc.set_backdrop_literal(n2, "width", "100px");
+    doc.set_backdrop_literal(n2, "background-color", "green");
     doc.materialize_generated_content();
     Ok(doc.into_engine())
 }
@@ -3081,6 +3133,7 @@ fn html_dialog_pass_dialog_ref(viewport: ViewportMetrics) -> Result<Engine, Engi
     doc.set_author_literal(n1, "padding", "0");
     doc.set_author_literal(n1, "box-sizing", "content-box");
     doc.show_modal(n1);
+    doc.set_backdrop_literal(n1, "background-color", "black");
     Ok(doc.into_engine())
 }
 
@@ -3335,6 +3388,7 @@ fn html_dialog_removed_element_is_removed_from_top_layer(viewport: ViewportMetri
     doc.set_author_literal(n7, "background-color", "blue");
     doc.set_author_literal(n7, "top", "231px");
     doc.show_modal(n6);
+    doc.set_backdrop_literal(n6, "display", "none");
     let mut engine = doc.into_engine();
     // The audited layout reads do not influence later control flow.
     // Flush the final Engine state through its geometry/scene API.
@@ -3845,8 +3899,11 @@ fn html_dialog_top_layer_containing_block(viewport: ViewportMetrics) -> Result<E
     doc.set_author_literal(n10, "width", "90%");
     doc.set_author_literal(n10, "background-color", "yellow");
     doc.show_modal(n10);
+    doc.set_backdrop_literal(n10, "display", "none");
     doc.show_modal(n7);
+    doc.set_backdrop_literal(n7, "display", "none");
     doc.show_modal(n4);
+    doc.set_backdrop_literal(n4, "display", "none");
     Ok(doc.into_engine())
 }
 
@@ -4147,10 +4204,15 @@ fn html_dialog_top_layer_display_none(viewport: ViewportMetrics) -> Result<Engin
     doc.set_author_literal(n8, "top", "100px");
     doc.set_author_literal(n8, "left", "50px");
     doc.show_modal(n2);
+    doc.set_backdrop_literal(n2, "display", "none");
     doc.show_modal(n5);
+    doc.set_backdrop_literal(n5, "display", "none");
     doc.show_modal(n6);
+    doc.set_backdrop_literal(n6, "display", "none");
     doc.show_modal(n7);
+    doc.set_backdrop_literal(n7, "display", "none");
     doc.show_modal(n8);
+    doc.set_backdrop_literal(n8, "display", "none");
     Ok(doc.into_engine())
 }
 
@@ -4460,9 +4522,13 @@ fn html_dialog_top_layer_nesting(viewport: ViewportMetrics) -> Result<Engine, En
     doc.set_author_literal(n6, "top", "250px");
     doc.set_author_literal(n6, "left", "0px");
     doc.show_modal(n6);
+    doc.set_backdrop_literal(n6, "display", "none");
     doc.show_modal(n4);
+    doc.set_backdrop_literal(n4, "display", "none");
     doc.show_modal(n3);
+    doc.set_backdrop_literal(n3, "display", "none");
     doc.show_modal(n2);
+    doc.set_backdrop_literal(n2, "display", "none");
     Ok(doc.into_engine())
 }
 
@@ -4543,6 +4609,9 @@ fn html_dialog_top_layer_parent_filter(viewport: ViewportMetrics) -> Result<Engi
     doc.set_author_literal(n2, "position", "absolute");
     doc.set_author_literal(n2, "outline-style", "none");
     doc.show_modal(n2);
+    doc.set_backdrop_literal(n2, "background-color", "green");
+    doc.set_backdrop_literal(n2, "position", "absolute");
+    doc.set_backdrop_literal(n2, "outline-style", "none");
     Ok(doc.into_engine())
 }
 
@@ -4620,6 +4689,8 @@ fn html_dialog_top_layer_parent_mask(viewport: ViewportMetrics) -> Result<Engine
     doc.set_author_literal(n2, "background-color", "green");
     doc.set_author_literal(n2, "outline-style", "none");
     doc.show_modal(n2);
+    doc.set_backdrop_literal(n2, "background-color", "green");
+    doc.set_backdrop_literal(n2, "outline-style", "none");
     Ok(doc.into_engine())
 }
 
@@ -4697,6 +4768,8 @@ fn html_dialog_top_layer_parent_opacity(viewport: ViewportMetrics) -> Result<Eng
     doc.set_author_literal(n2, "background-color", "green");
     doc.set_author_literal(n2, "outline-style", "none");
     doc.show_modal(n2);
+    doc.set_backdrop_literal(n2, "background-color", "green");
+    doc.set_backdrop_literal(n2, "outline-style", "none");
     Ok(doc.into_engine())
 }
 
@@ -4782,6 +4855,9 @@ fn html_dialog_top_layer_parent_overflow_clip(viewport: ViewportMetrics) -> Resu
     doc.set_author_literal(n2, "position", "absolute");
     doc.set_author_literal(n2, "outline-style", "none");
     doc.show_modal(n2);
+    doc.set_backdrop_literal(n2, "background-color", "green");
+    doc.set_backdrop_literal(n2, "position", "absolute");
+    doc.set_backdrop_literal(n2, "outline-style", "none");
     Ok(doc.into_engine())
 }
 
@@ -4865,6 +4941,8 @@ fn html_dialog_top_layer_parent_overflow_hidden(viewport: ViewportMetrics) -> Re
     doc.set_author_literal(n2, "background-color", "green");
     doc.set_author_literal(n2, "outline-style", "none");
     doc.show_modal(n2);
+    doc.set_backdrop_literal(n2, "background-color", "green");
+    doc.set_backdrop_literal(n2, "outline-style", "none");
     Ok(doc.into_engine())
 }
 
@@ -4950,6 +5028,9 @@ fn html_dialog_top_layer_parent_overflow_scroll(viewport: ViewportMetrics) -> Re
     doc.set_author_literal(n2, "position", "absolute");
     doc.set_author_literal(n2, "outline-style", "none");
     doc.show_modal(n2);
+    doc.set_backdrop_literal(n2, "background-color", "green");
+    doc.set_backdrop_literal(n2, "position", "absolute");
+    doc.set_backdrop_literal(n2, "outline-style", "none");
     Ok(doc.into_engine())
 }
 
@@ -5028,6 +5109,8 @@ fn html_dialog_top_layer_parent_transform(viewport: ViewportMetrics) -> Result<E
     doc.set_author_literal(n2, "background-color", "green");
     doc.set_author_literal(n2, "outline-style", "none");
     doc.show_modal(n2);
+    doc.set_backdrop_literal(n2, "background-color", "green");
+    doc.set_backdrop_literal(n2, "outline-style", "none");
     Ok(doc.into_engine())
 }
 
@@ -5530,7 +5613,9 @@ fn html_dialog_top_layer_stacking_correct_order_remove_readd(viewport: ViewportM
     doc.set_author_literal(n7, "background-color", "blue");
     doc.set_author_literal(n7, "top", "100px");
     doc.show_modal(n7);
+    doc.set_backdrop_literal(n7, "display", "none");
     doc.show_modal(n6);
+    doc.set_backdrop_literal(n6, "display", "none");
     let mut engine = doc.into_engine();
     // The audited layout reads do not influence later control flow.
     // Flush the final Engine state through its geometry/scene API.
@@ -5708,7 +5793,9 @@ fn html_dialog_top_layer_stacking_dynamic(viewport: ViewportMetrics) -> Result<E
     doc.set_author_literal(n3, "background-color", "blue");
     doc.set_author_literal(n3, "top", "50px");
     doc.show_modal(n3);
+    doc.set_backdrop_literal(n3, "display", "none");
     doc.show_modal(n2);
+    doc.set_backdrop_literal(n2, "display", "none");
     Ok(doc.into_engine())
 }
 
@@ -6296,8 +6383,11 @@ fn html_dialog_top_layer_stacking_tentative(viewport: ViewportMetrics) -> Result
     doc.set_author_literal(n6, "width", "75%");
     doc.set_author_literal(n6, "height", "400px");
     doc.show_modal(n6);
+    doc.set_backdrop_literal(n6, "display", "none");
     doc.show_modal(n3);
+    doc.set_backdrop_literal(n3, "display", "none");
     doc.show_modal(n1);
+    doc.set_backdrop_literal(n1, "display", "none");
     Ok(doc.into_engine())
 }
 

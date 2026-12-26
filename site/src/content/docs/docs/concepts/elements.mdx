@@ -23,28 +23,37 @@ page covers what they share.
   reads a tag as one word, so a hyphenated name needs `Element::create`. A
   few names Div has no behavior for, such as `<script>`, compile and then
   panic when the view is built.
-- **Tags are kinds.** `h1`, `p`, `section` and `nav` all create the same
-  block element, and `strong`, `em` and `a` the same inline element. The
-  tag picks the kind and its default `display`; the name is kept, and
-  `Element::local_name` returns it.
-- **Unstyled by default.** Every element starts from a clean slate,
-  CSS's initial values, with no margin, padding or border and 16px black
-  `sans-serif` text, so nothing shows up that you didn't write. Style
-  elements yourself, or start from the [component library](/components/).
-  With no browser stylesheet underneath, headings are the size of body
-  text and links look like the text around them until you style them.
-- **No selectors.** Styles are set on each element, with `style:` in
-  `view!` or with setters from code. `class` and `id` are stored for
-  lookup only.
+- **Tags have a kind.** `h1`, `p`, `section` and `nav` are block elements, and
+  `strong`, `em` and `a` inline ones. The tag gives the element its role and
+  its behavior, and `Element::local_name` returns its name.
+- **You choose the starting style.** A document starts without any: no margin,
+  padding or border, and 16px black `sans-serif` text. With
+  `StylePreset::BROWSER` headings, lists, links, tables and controls look as in
+  Chrome. The [reference](/elements/#two-starting-styles) shows both.
 - **Behavior is built in, not scripted.** Text fields edit, checkboxes
-  toggle and `<details>` opens on its own; your code listens to events and
-  reads values. Some HTML behaviors are not there yet, and each element's
-  page says which.
+  toggle, labels click their control, forms submit and `<details>` opens on its
+  own; your code listens to events and reads values. Each element's page says
+  what differs from HTML.
 
 ## Getting hold of an element
 
-`view!` returns a `ViewNode`. When its root is an element, match it to get
-the `Element` handle, then keep or use the handle:
+Write `ref` on the element, and read the reference later, in an effect or an
+event handler. It is empty before the element exists and after it is gone:
+
+```rust
+let field = create_node_ref();
+view! {
+    <input ref={field} placeholder="Search" />
+    <button on:click=move |_| {
+        if let Some(input) = field.get() { input.focus().unwrap(); }
+    }>"Search"</button>
+}
+```
+
+`ref={|element: &Element| ..}` runs a closure on the new element instead.
+
+`view!` returns a `ViewNode`. When its root is an element, you can also match
+it to get the `Element` handle:
 
 ```rust
 let field = view! { <input placeholder="Search" /> };
@@ -65,7 +74,9 @@ component prop. A one-line component does it:
 fn Slot(child: ViewNode) -> ViewNode {
     child
 }
+```
 
+```rust
 view! { <div><Slot child={field} /></div> }
 ```
 
@@ -82,14 +93,16 @@ Every method returns `Result<_, div::Error>`. The main groups:
 | Attributes | `set_attribute`, `get_attribute`, `remove_attribute`, `set_id`, `set_class`, `add_class`, `remove_class`, `has_class` |
 | Text | `set_text`, `text_content`, `append_text_node`, `create_text_child` |
 | Tree | `append_child`, `insert_before`, `remove_child`, `remove`, `detach`, `clone_subtree`, `parent`, `first_child`, `next_sibling`, `remove_all_children` |
-| Style | 258 `set_<property>` setters, one for each of the 238 properties (for example `set_width`, `set_color`) and 20 with no CSS name (for example `set_border_top_left_radius_x`, `set_filter_blur`), `set_property`, `remove_property`, `apply_style`, `computed_style`, `set_pseudo_style` |
+| Style | [`set_style`, `remove_style`, `set_custom_property`](/docs/concepts/styling/#setting-styles-in-rust), a `set_<property>` setter for each CSS property (for example `set_width`, `set_color`), `set_property`, `remove_property`, `apply_style`, `computed_style`, `set_pseudo_style` |
 | Geometry | `bounding_rect`, `client_rects`, `width`, `height`, `client_width`, `scroll_width`, `scroll_metrics` |
 | Scrolling | `scroll_to`, `scroll_by`, `scroll_left`, `scroll_top`, `scroll_into_view`, `smooth_scroll_to` |
-| Controls | `control_value`, `set_control_value`, `is_checked`, `set_checked`, `set_indeterminate`, `is_open`, `set_open`, `is_selected`, `selection`, `set_selection_range`, `edit_text` |
+| Controls | `control_value`, `set_control_value`, `is_checked`, `set_checked`, `set_indeterminate`, `is_open`, `set_open`, `is_selected`, `selection`, `set_selection_range`, `edit_text`, `files`, `show_picker`, `step_up`, `value_as_number` |
+| Forms | `form_data`, `request_submit`, `reset`, `check_validity`, `validation_message`, `set_custom_validity`, `on_form_reset`, `associated_form`, `labeled_control` |
+| Dialogs and popovers | `show_modal`, `show`, `close`, `request_close`, `return_value`, `show_popover`, `hide_popover`, `toggle_popover` |
 | State | `focus`, `blur`, `has_focus`, `is_hovered`, `is_active`, `is_own_disabled`, `is_effectively_disabled`, `is_connected` |
 | Events | `on`, `on_capture`, `remove_event`, `click`, `dispatch_click_event`, `set_pointer_capture` |
 | Accessibility | `set_accessibility_role`, `set_accessibility_label`, `set_accessibility_description`, `set_accessibility_value`, `set_accessibility_live`, `set_accessibility_hidden`, `set_accessibility_relation`, `perform_accessibility_action` |
-| Images | `set_image_resource` |
+| Images | [`set_image`](/docs/services/images/), `complete`, `natural_width`, `natural_height`, `current_src`, `decode` |
 | Animation | `animate`, `transition`, `animate_on_scroll`, `animate_on_view` |
 
 <Aside type="note" title="Setting values from code fires no events">
@@ -99,24 +112,58 @@ without firing `input` or `change`. Update your own state at the same time.
 
 ## Attributes
 
-Attributes are strings. In `view!`, `name="value"` and `name={expr}` set an
-attribute once, when the view is built. A boolean attribute such as
-`disabled` or `checked` counts as present whatever its value, so
-`disabled={false}` still disables; to switch one, call `set_attribute` or
-`remove_attribute`. Which attributes do something is listed on each
+In `view!`, `name="value"` sets an attribute once. `name={expr}` follows the
+signals `expr` reads:
+
+```rust
+<button
+    disabled={busy}
+    title={move || format!("{} left", left.get())}
+    aria-expanded={open.get()}
+    class="row" class:selected={move || chosen.get() == id}
+/>
+```
+
+- Text and numbers become the attribute's text.
+- `true` writes an empty attribute and `false` removes it, so
+  `disabled={false}` leaves the button enabled. The attributes whose values
+  are words get the word: `aria-*`, `data-*`, `draggable`, `spellcheck`.
+- `Some(value)` writes the value and `None` removes the attribute.
+- Your own type can be a value too: implement `AttributeValue`.
+
+`class:name={..}` adds one class while its value is `true`, next to the ones
+in `class`.
+
+For a form control, `value` and `checked` are what a form reset goes back to.
+`prop:value={text}`, `prop:checked` and `prop:indeterminate` set what the
+control shows now, also after the user has edited it.
+
+Which attributes do something is listed on each
 element's page, and the [attributes every element takes](/elements/#attributes-every-element-takes)
 are on the index.
 
 ## Accessibility
 
 Div builds an accessibility tree from the elements and exposes it
-through UI Automation on Windows and AT-SPI on Linux. Controls get their
-roles and states from what they are. Tags do not carry meaning, so a
-`<h2>` or `<nav>` is a generic container until you set a role:
+through UI Automation on Windows and AT-SPI on Linux. Tags carry the roles
+HTML gives them, so an `<h2>` is a heading and a `<nav>` navigation, and the
+`role` attribute gives any element another role of WAI-ARIA 1.2:
 
 ```rust
-heading.set_accessibility_role(AccessibilityRole::Heading).unwrap();
+let on = create_signal(false);
+view! {
+    <div role="switch" tabindex="0" aria-checked={on.get()} aria-label="Wi-Fi" />
+}
 ```
 
-In markup, `aria-label`, `aria-description` and `aria-hidden="true"` are
-read; other `aria-*` attributes are not.
+Names and descriptions follow the accessible-name rules: `aria-labelledby`,
+`aria-label`, a `<label>`, the element's own text, then `title`. States
+(`aria-expanded`, `aria-selected`, `aria-checked`, `aria-pressed`,
+`aria-current`, `aria-invalid` and the others), relations (`aria-controls`,
+`aria-owns`, `aria-activedescendant`, `aria-details`) and live regions are
+read too. `set_accessibility_role` and the other `set_accessibility_*`
+methods override what the attributes say.
+
+A screen reader's actions arrive as events: "press" sends the pointer events
+and the `click`, "expand" presses the element that has `aria-expanded`, and
+"increase" on a `role="slider"` presses its arrow key.

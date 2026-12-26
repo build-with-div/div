@@ -19,42 +19,8 @@ const ORACLE: &str =
 /// Records Div does not yet match, as (reason, scenario/step/id). Each comes
 /// from style or layout, not from the offset metrics themselves.
 const GAPS: &[(&str, &[&str])] = &[
-    // div-style rejects the `layout` keyword of `contain` in a style
-    // attribute, so the element has no containment.
-    (
-        "style-contain-literal",
-        &["walk/initial/inContain", "walk/scrolled/inContain"],
-    ),
-    // Chromium rounds a border width between 0 and 1px up to 1px; Div's
-    // 0.5px border is 0px wide.
-    (
-        "style-subpixel-border-width",
-        &["rounding/initial/m3", "rounding/initial/flow"],
-    ),
-    // An inline box with `font-size: 0` and `line-height: 0` is 1px tall in
-    // Div and 0px in Chromium.
-    (
-        "layout-zero-font-inline-height",
-        &[
-            "inline/initial/wrap",
-            "walk/initial/relSpan",
-            "walk/scrolled/relSpan",
-            "walk/initial/inSpan",
-            "walk/scrolled/inSpan",
-        ],
-    ),
-    // Div starts the padded inline box at the end of the second line and
-    // its content on the third; Chromium moves the whole box to the third.
-    (
-        "layout-break-before-inline-start",
-        &[
-            "inline/initial/padded",
-            "inline/initial/p1",
-            "inline/initial/ib",
-            "inline/initial/empty",
-        ],
-    ),
-    // The `th`'s content is 1px higher than Chromium's middle alignment.
+    // The default style sheet centres a cell's content (`tables.css`). This
+    // document has none, so the cell stands on the row's baseline, 1px higher.
     (
         "layout-table-cell-middle",
         &["walk/initial/inTh", "walk/scrolled/inTh"],

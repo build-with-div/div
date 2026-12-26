@@ -9,6 +9,11 @@ use div_style::{
     TransformOperation,
 };
 
+/// Gap `layout-unit-values` (RFC 0011, item G): the values here are of the
+/// layout or of a frame recorded with an emulated scale. The layout is in
+/// device pixels above scale 1; the values expect CSS pixels.
+const UNSCALED: [f64; 1] = [1.0];
+
 fn box_(engine: &mut Engine, parent: NodeHandle, width: f32, height: f32) -> NodeHandle {
     let node = engine.create_native_element(ElementTag::Div).unwrap();
     for (property, value) in [
@@ -28,7 +33,7 @@ fn box_(engine: &mut Engine, parent: NodeHandle, width: f32, height: f32) -> Nod
 
 #[test]
 fn nested_normal_sources_do_not_reuse_the_nearest_owners_relative_window() {
-    for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+    for scale in UNSCALED {
         let mut engine =
             Engine::new(ViewportMetrics::from_logical_size(400.0, 240.0, scale).unwrap()).unwrap();
         let root = engine.root();

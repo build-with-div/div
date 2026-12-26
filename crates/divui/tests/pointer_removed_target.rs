@@ -7,16 +7,8 @@
 //! target removes the target or its parent during the named event. Enter and
 //! leave events are not recorded, so they are not compared.
 //!
-//! Two differences are named gaps, and the comparison fails if either closes:
-//!
-//! - `focusout-on-removal` (framework): Chromium fires `focusout` when the
-//!   focused element is removed. Div clears focus without an event, so
-//!   [`FOCUSOUT_GAP`] is left out of the expected sequence.
-//! - `hover-after-dom-change` (framework, see `pointer_events_oracle.rs`):
-//!   after a mouse release that removed the target, Chromium fires
-//!   `pointerover` and `mouseover` at the surviving element without new
-//!   input. Div fires them at the pointer's next event, so [`expected`]
-//!   checks that those two entries end the recording and leaves them out.
+//! After a release that removed the target, Chromium fires `pointerover` and
+//! `mouseover` at the surviving element without new input: at the next frame.
 
 use div::prelude::*;
 use div::{PointerInput, PointerInputKind};
@@ -26,7 +18,6 @@ use std::rc::Rc;
 const ORACLE: &str =
     include_str!("../../../tests/fidelity/fixtures/pointer-removed-target-v1/chromium-linux.json");
 const TOUCH: PointerId = PointerId(2);
-const FOCUSOUT_GAP: &str = "focusout:child";
 
 /// The event types `page.html` records.
 const EVENTS: &[&str] = &[
@@ -80,35 +71,6 @@ fn scenarios(group: &str, count: usize) -> Vec<Scenario> {
             }
         })
         .collect()
-}
-
-/// Chromium's sequence without the two named gaps.
-fn expected(scenario: &Scenario, touch: bool) -> Vec<String> {
-    let mut log: Vec<String> = scenario
-        .log
-        .iter()
-        .filter(|entry| *entry != FOCUSOUT_GAP)
-        .cloned()
-        .collect();
-    if !touch && matches!(scenario.when.as_str(), "pointerup" | "mouseup") {
-        let survivor = if scenario.remove == "child" {
-            "parent"
-        } else {
-            "grand"
-        };
-        let hover = log.split_off(log.len() - 2);
-        assert_eq!(
-            hover,
-            [
-                format!("pointerover:{survivor}"),
-                format!("mouseover:{survivor}")
-            ],
-            "the hover-after-dom-change gap in {} removing {}",
-            scenario.when,
-            scenario.remove
-        );
-    }
-    log
 }
 
 fn focusable_box(document: &Document, parent: &Element) -> Element {
@@ -175,6 +137,7 @@ fn run(scenario: &Scenario, touch: bool) -> (Vec<String>, &'static str) {
             })
             .unwrap();
     }
+    let frame = Cell::new(0.0);
     let send = |kind| {
         let input = if touch {
             PointerInput::touch(TOUCH, kind, 50.0, 25.0)
@@ -182,6 +145,8 @@ fn run(scenario: &Scenario, touch: bool) -> (Vec<String>, &'static str) {
             PointerInput::mouse(kind, 50.0, 25.0)
         };
         document.dispatch_pointer_input(input).unwrap();
+        frame.set(frame.get() + 16.0);
+        document.begin_frame(frame.get()).unwrap();
     };
     if !touch {
         send(PointerInputKind::Move);
@@ -203,9 +168,9 @@ fn run(scenario: &Scenario, touch: bool) -> (Vec<String>, &'static str) {
 fn compare(scenarios: &[Scenario], touch: bool) {
     let mut failures = Vec::new();
     for scenario in scenarios {
-        let expected = expected(scenario, touch);
+        let expected = &scenario.log;
         let (log, focus) = run(scenario, touch);
-        if log != expected || focus != scenario.focus {
+        if log != *expected || focus != scenario.focus {
             failures.push(format!(
                 "{} removing {}:\n  expected {:?} focus {}\n  got      {:?} focus {}",
                 scenario.when, scenario.remove, expected, scenario.focus, log, focus

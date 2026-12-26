@@ -8,8 +8,8 @@ adds it), so locals used in the children stay usable afterwards. A
 `children: Vec<ViewNode>` prop takes them built, at its setter in the
 caller's scope, as before.
 
-Two additions the orchestrator approved for the components track's RFC 0003
-amendment (parts keep an optional `state` override):
+Two additions for the components track's RFC 0003 amendment
+(parts keep an optional `state` override):
 
 - `#[prop(into)]`, opt-in per prop: the setter takes `impl Into<T>`, so
   `#[prop(optional, into)] state: Option<TabsState>` takes
@@ -24,7 +24,7 @@ Changes: `crates/divui/src/children.rs` (new), `lib.rs`, `prelude.rs` and
 `component.rs` (`into`, the children lifetime, a lifetime marker on the
 builder) and `lib.rs` (docs); `crates/divui/tests/children.rs` (new, 8).
 
-Verification (Windows, MSVC, through the swarm build kit; this branch on
+Verification (Windows, MSVC; this branch on
 main with #200 to #204 ahead of it, in queue order):
 
 - Workspace `check --all-targets`: clean.

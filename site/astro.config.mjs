@@ -48,7 +48,26 @@ export default defineConfig({
           label: 'Start here',
           items: [
             { label: 'Introduction', link: '/docs/' },
+            { label: 'Features: what works today', link: '/features/' },
             { label: 'Getting started', link: '/docs/getting-started/' },
+            { label: 'Tutorial: a small app', link: '/docs/tutorial/' },
+            { label: 'Coming from the web', link: '/docs/coming-from-the-web/' },
+          ],
+        },
+        {
+          label: 'Guides',
+          items: [
+            { label: 'Styling', link: '/docs/guides/styling/' },
+            { label: 'State', link: '/docs/guides/state/' },
+            { label: 'Forms', link: '/docs/guides/forms/' },
+            { label: 'Lists', link: '/docs/guides/lists/' },
+            { label: 'Async work', link: '/docs/guides/async/' },
+            { label: 'Canvas', link: '/docs/guides/canvas/' },
+            { label: 'SVG', link: '/docs/guides/svg/' },
+            { label: 'Dialogs', link: '/docs/guides/dialogs/' },
+            { label: 'Theming', link: '/docs/guides/theming/' },
+            { label: 'Packaging', link: '/docs/guides/packaging/' },
+            { label: 'Cookbook', link: '/docs/cookbook/' },
           ],
         },
         {
@@ -102,6 +121,7 @@ export default defineConfig({
             { label: 'Properties', link: '/reference/properties/' },
             { label: 'Values, units and colors', link: '/reference/values/' },
             { label: 'Selectors and states', link: '/reference/selectors/' },
+            { label: 'What is measured', link: '/reference/support/' },
           ],
         },
         {
@@ -111,6 +131,8 @@ export default defineConfig({
             { label: 'Menus', link: '/docs/services/menus/' },
             { label: 'File dialogs', link: '/docs/services/dialogs/' },
             { label: 'Clipboard', link: '/docs/services/clipboard/' },
+            { label: 'Images and icons', link: '/docs/services/images/' },
+            { label: 'Links, folders and system', link: '/docs/services/desktop/' },
             { label: 'HTTP', link: '/docs/services/http/' },
             { label: 'Async tasks', link: '/docs/services/async/' },
             { label: 'Testing', link: '/docs/services/testing/' },

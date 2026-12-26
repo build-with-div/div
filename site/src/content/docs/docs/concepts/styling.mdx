@@ -1,91 +1,76 @@
 ---
 title: Styling
-description: Set CSS properties on each element, as checked literals or as typed values that follow your state.
+description: Stylesheets, the cascade, design tokens and typed styles in Div.
 ---
 
-import { Aside } from '@astrojs/starlight/components';
 import Example from '../../../../components/Example.astro';
+import Guide from '../../../../components/Guide.astro';
 
-Div styles elements with CSS properties and CSS values, computed the
-way Chromium computes them. What it does not have is the stylesheet: there
-are no selectors, no classes that style and no cascade between rules, and
-elements start unstyled. Each element carries its own declarations, which you set
-in `view!` or from code.
+Start with a stylesheet for the app. Use classes to share declarations and
+an inline style when a value is specific to one element, such as a progress
+bar's width.
 
-<Example name="cc_styling" alt="A bordered row reading Build #418, Failed in red, and a Retry button" />
+<Guide name="styling" />
 
-## Three ways to set a style
+## Stylesheets and the cascade
 
-**A literal in `view!`.** `style:prop="value"` takes the CSS text you would
-write in a stylesheet. The macro parses it **when you compile**, so an
-unknown property or an unsupported value is a compile error, not a silent
-no-op:
+`stylesheet!` checks CSS at compile time. Give it an inline block or a CSS
+file path. `Document::adopt_stylesheet` adds its rules to a document; adopt
+it in the root view, not in each component. A stylesheet may contain custom
+properties, cascade layers and media queries. If Rust cannot tokenize a
+value in an inline block, use a CSS file or spell the value another way,
+such as `rgb(37, 99, 235)` for a hex color.
 
-```rust
-<div style:padding="12px 16px" style:border="1px solid #e4e4e7" />
-```
+- Rules in a **layer** are useful for base and component styles. For normal
+  declarations, later layers override earlier layers and unlayered rules
+  override layered rules, regardless of selector specificity. Important
+  declarations reverse layer precedence.
+- Within the same precedence, specificity and source order resolve
+  conflicting selectors. See [Selectors](/reference/selectors/).
+- Set **tokens** such as `--accent` on a common ancestor; use `var(--accent)`
+  in declarations on its descendants. Inherited CSS properties, such as
+  `color` and `font-family`, also flow down from their parent. See
+  [Theming](/docs/guides/theming/) for a color-scheme query and a runtime token
+  override.
+- Put compact and wide variants under **`@media`** in the same sheet. For
+  example, an app can change flex direction based on viewport width. Use
+  `Document::match_media` when Rust needs to read the media condition.
 
-**A typed value in `view!`.** `style:prop={expr}` takes a Rust value of the
-property's type, and updates whenever the signals in `expr` change. In the
-example above, `style:color={tone()}` turns red or green as `failed`
-changes:
+## Setting styles in Rust
 
-```rust
-let tone = move || if failed.get() { Color::from_hex(0xb91c1c, false) } else { Color::from_hex(0x15803d, false) };
-<span style:color={tone()}>…</span>
-```
+| Tool | Use it for |
+| --- | --- |
+| `style:prop="value"` | A CSS literal checked when `view!` compiles. |
+| `style:prop={expr}` | A typed value, such as `Color` or `LengthValue`, backed by a signal. |
+| `style!` | A checked declaration block that you can pass to `Element::apply_style`. |
+| `css!` | Declarations and local rules, such as `&:hover`, attached as an element's `class` in `view!`. |
+| `Element::set_property` or `set_width`, `set_color`, etc. | Typed writes to an element you already have. |
+| `Element::set_style` | CSS text known only at runtime; invalid values return an error. |
+| `Element::set_custom_properties` | Change a set of tokens together. |
 
-The type must match exactly: `Color` for `color`, `LengthValue` for
-`width`, `f32` for `opacity`, `Display` for `display`. The
-[properties reference](/reference/properties/) lists each type.
+Inline styles that follow a signal look like this:
 
-**A setter from code.** Every property has a typed setter on `Element`,
-such as `set_width(LengthValue::px(200.0))` or
-`set_background_color(Color::WHITE)`. Use setters for properties that
-have no literal form, such as `box-shadow` and `grid-column`, and when you
-style elements you hold as handles.
+<Example name="cc_styling" alt="A row with the text Build #418, a red Failed, and a Retry button at its end" />
 
-## What is supported
+Use the typed API for derived values when possible. Do not assume a CSS
+value works in every form: a runtime setter, a stylesheet and a checked
+inline declaration take different paths. See [Values](/reference/values/)
+and the [property samples](/reference/properties/).
 
-- 238 properties, 187 of them with a literal form. Each is listed, with the
-  values it accepts, in the [properties reference](/reference/properties/).
-- Lengths in `px`, `%`, `em`, `rem`, `vw`, `vh`, `vmin`, `vmax`, `ch`,
-  `ex` and `lh`.
-- Colors as hex, `rgb()`, named colors, `oklch()`, `oklab()` and
-  `color-mix()`. See [values and units](/reference/values/).
-- Shorthands for `margin`, `padding`, `border`, `border-radius`, `font`,
-  `white-space`, `text-decoration` and others.
+## Defaults
 
-<Aside type="caution" title="Not yet">
-- `calc()`, `var()` and custom properties.
-- `hsl()`, `hwb()`, `lab()` and `lch()` colors.
-- The `flex`, `background`, `outline` and `inset` shorthands: use the
-  longhands, such as `flex-grow` and `flex-basis`.
-- Selectors and pseudo-classes such as `:hover` and `:focus`. Style state
-  changes from event handlers; see [selectors and state](/reference/selectors/).
-</Aside>
+`StylePreset::NONE` is the starting preset; it does not install a general
+browser stylesheet. It still has defaults needed by native elements, for
+example the block display of a `div`. To opt into browser rules for
+headings, lists, controls and other HTML elements, set
+`AppSpec::style_preset(StylePreset::BROWSER)` or call
+`Document::set_style_preset` on an existing document. Your author sheet can
+override ordinary preset defaults. Projects made with `div new` set a preset
+in `src/main.rs`. See [Layout](/docs/concepts/layout/).
 
-## Inheritance
+## When CSS does not do what you expect
 
-Inherited properties such as `color`, `font-family`, `font-size` and
-`line-height` pass from parent to child as in CSS, so set them once on a
-container. The properties reference marks which properties inherit.
-
-## Styling state
-
-Without `:hover` or `:focus`, state styles come from your own state: keep
-a signal, set it in `on:mouseenter`, `on:mouseleave`, `on:focus` or
-`on:blur`, and use it in a dynamic `style:`:
-
-```rust
-let hovered = create_signal(false);
-view! {
-    <button
-        style:background-color={if hovered.get() { Color::from_hex(0xf4f4f5, false) } else { Color::WHITE }}
-        on:mouseenter={move |_| hovered.set(true)}
-        on:mouseleave={move |_| hovered.set(false)}
-    >
-        "Hover me"
-    </button>
-}
-```
+Parsing a value does not prove that every layout or paint case is
+implemented. For example, `text-wrap: balance` does nothing in a paragraph with
+a forced line break. When porting a design, verify
+its actual combinations of properties and elements.

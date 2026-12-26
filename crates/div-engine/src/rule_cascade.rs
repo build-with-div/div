@@ -2,9 +2,8 @@
 //!
 //! Adopted [`StyleSheet`]s become a [`RuleSet`]. Rules are bucketed by the
 //! rightmost compound of each selector (id, then class, then local name,
-//! then everything else), as Blink's `RuleSet` buckets them, so an element
-//! tests only the rules its id, classes and name can select, as in Blink's
-//! `ElementRuleCollector`.
+//! then everything else), so an element tests only the rules its id, classes
+//! and name can select.
 //!
 //! The declarations that match an element are applied in ascending
 //! precedence:
@@ -14,7 +13,9 @@
 //! 3. author normal rules;
 //! 4. the `style` attribute's normal declarations, then the element's own
 //!    declarations (`view!`'s `style:` and the typed setters), which rank
-//!    with the `style` attribute and override it;
+//!    with the `style` attribute and override it. A write or removal of one
+//!    also takes the property out of the attribute's declarations, important
+//!    ones included, because a page has one block for both;
 //! 5. author `!important` rules;
 //! 6. the `style` attribute's `!important` declarations;
 //! 7. user-agent `!important` rules.
@@ -26,8 +27,7 @@
 //! reverses the layer order. Animations apply above normal declarations and
 //! below `!important` ones.
 //!
-//! Invalidation follows Blink's rule invalidation data
-//! (`core/css/invalidation/`) at its coarsest. An [`InvalidationIndex`]
+//! Invalidation is coarse. An [`InvalidationIndex`]
 //! records, for each class, id, attribute name and state pseudo-class the
 //! adopted selectors read, where it occurs: in a subject compound, in a
 //! compound an ancestor matches, in a compound a preceding sibling (or one
@@ -45,8 +45,8 @@
 //! candidates. A restyle compares each element's old and new computed style
 //! and marks only the invalidation classes of the properties that changed,
 //! so a hover color change repaints without layout. Inserting or removing
-//! children restyles the parent's subtree, or the document when a rule uses
-//! `:has()`. Nothing here runs until a sheet is adopted.
+//! children restyles the inserted ones; the parent's subtree when a rule
+//! depends on siblings, or the document when a rule uses `:has()`. Nothing here runs until a sheet is adopted.
 //!
 //! A rule inside `@media` applies while its query lists match (Media
 //! Queries 4, as Blink's `MediaQueryEvaluator` reads them). The rule set
@@ -55,13 +55,18 @@
 //! evaluated again, and if any result flipped the document restyles at the
 //! next `update()`. Nothing is evaluated while no rule is inside `@media`.
 
+use crate::sibling_rules::{self, PlaceMarks, SiblingGap, SiblingRules};
 use std::borrow::Cow;
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap, HashSet};
 
-use div_dom::NodeId;
-use div_style::media_query::{ColorScheme, MediaQueryListData, MediaValues};
+use div_dom::{ElementTag, Namespace, NodeId};
+use div_style::container_query::ContainerQuery;
+use div_style::media_query::{
+    ColorScheme, HoverCapability, MediaQueryListData, MediaValues, PointerAccuracy,
+};
+use div_style::registered_property::PropertyRegistration;
 use div_style::selector::{
-    Combinator, Compound, PseudoClass, Selector, SimpleSelector, Specificity,
+    Combinator, Compound, PseudoClass, PseudoElement, Selector, SimpleSelector, Specificity,
 };
 use div_style::stylesheet::{CascadeOrigin, StyleSheet};
 use div_style::{
@@ -69,6 +74,9 @@ use div_style::{
     DroppedDeclaration, InvalidationClass, Style, StyleProperty, StyleValue,
 };
 
+use crate::container_queries::ContainerTable;
+use crate::css_animations::CompiledKeyframes;
+use crate::ink_changes::{differ_in_ink, hover_follows};
 use crate::selector_match::{is_html_space, SelectorMatchError};
 use crate::{Engine, EngineError, NodeHandle};
 
@@ -125,13 +133,29 @@ struct CompiledRule {
     media: Vec<MediaQueryListData>,
     /// Index into the rule set's media table; `None` without `@media`.
     media_slot: Option<u32>,
+    /// The rule's container conditions, and their places in the rule set's
+    /// container table.
+    containers: Vec<ContainerQuery>,
+    container_slots: Vec<u32>,
 }
 
-struct AdoptedSheet {
+pub(crate) struct AdoptedSheet {
     id: StyleSheetId,
-    origin: CascadeOrigin,
+    pub(crate) origin: CascadeOrigin,
     layers: Vec<String>,
+    /// Where layers are declared: `StyleSheet::layer_order`.
+    layer_order: Vec<(usize, Vec<MediaQueryListData>)>,
+    properties: Vec<CompiledRegistration>,
     rules: Vec<CompiledRule>,
+    keyframes: Vec<CompiledKeyframes>,
+    pub(crate) font_faces: Vec<crate::font_face_sheet::SheetFontFace>,
+}
+
+/// An `@property` rule of an adopted sheet.
+struct CompiledRegistration {
+    rule: PropertyRegistration,
+    layer: Option<usize>,
+    media: Vec<MediaQueryListData>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -141,17 +165,23 @@ struct RuleRef {
     selector: u32,
 }
 
-#[derive(Debug, Clone, Copy, Default)]
+#[derive(Debug, Clone, Default)]
 pub(crate) struct RuleFlags {
-    /// Some selector uses `:has()`.
+    /// Some selector uses `:has()` in a way a change of children anywhere can
+    /// affect.
     pub(crate) relational: bool,
-    /// Some selector depends on siblings: a sibling combinator or a
-    /// structural pseudo-class.
-    pub(crate) sibling_dependent: bool,
+    /// Some `:has()` reads only the descendants of its element:
+    /// [`Engine::has_anchors`] finds the elements it is asked of.
+    pub(crate) has_below: bool,
+    /// Whether an attribute or a state matters to earlier siblings:
+    /// `:nth-last-child(1 of .a)`.
+    pub(crate) counts_later_siblings: bool,
+    /// Some selector uses `:empty`.
+    pub(crate) empty: bool,
 }
 
 /// The state pseudo-classes, each one bit of an element's selector state.
-const STATE_PSEUDO_CLASSES: [PseudoClass; 15] = [
+const STATE_PSEUDO_CLASSES: [PseudoClass; 19] = [
     PseudoClass::Hover,
     PseudoClass::Active,
     PseudoClass::Focus,
@@ -167,6 +197,10 @@ const STATE_PSEUDO_CLASSES: [PseudoClass; 15] = [
     PseudoClass::Required,
     PseudoClass::Open,
     PseudoClass::Modal,
+    PseudoClass::PopoverOpen,
+    PseudoClass::Optional,
+    PseudoClass::Valid,
+    PseudoClass::Invalid,
 ];
 
 fn state_bit(pseudo: &PseudoClass) -> Option<usize> {
@@ -223,6 +257,10 @@ impl Positions {
         self.0 & position.bit() != 0
     }
 
+    fn without(self, position: Position) -> Self {
+        Self(self.0 & !position.bit())
+    }
+
     /// What a change to a feature at these positions restyles.
     fn scope(self) -> Option<RestyleScope> {
         if self.contains(Position::Relational) {
@@ -237,6 +275,14 @@ impl Positions {
             None
         }
     }
+}
+
+/// What the difference of two styles of a node invalidates.
+enum StyleChange {
+    None,
+    /// The colors of what is there.
+    Ink,
+    Classes(Vec<InvalidationClass>),
 }
 
 /// What a change to one element restyles.
@@ -269,7 +315,7 @@ pub(crate) struct InvalidationIndex {
 /// The properties no other property's fields are a strict subset of. A
 /// shorthand (`border-top`, say) is left out: its longhands account for
 /// every change it would, with their own invalidation classes.
-fn longhand_properties() -> &'static [StyleProperty] {
+pub(crate) fn longhand_properties() -> &'static [StyleProperty] {
     static LONGHANDS: std::sync::OnceLock<Vec<StyleProperty>> = std::sync::OnceLock::new();
     LONGHANDS.get_or_init(|| {
         let all: Vec<(StyleProperty, CanonicalStyleFields)> = (1u16..)
@@ -335,6 +381,27 @@ impl InvalidationIndex {
                             );
                         }
                     }
+                    // Here it moves its earlier siblings' indices, which
+                    // only the relational scope reaches.
+                    PseudoClass::NthLastChild { of, .. } => {
+                        for selector in of.iter().flatten() {
+                            self.add_selector(selector, Position::Relational);
+                        }
+                    }
+                    PseudoClass::Link => self
+                        .attributes
+                        .entry("href".to_owned())
+                        .or_default()
+                        .insert(position),
+                    // An element takes the language of its nearest ancestor
+                    // with a `lang`.
+                    PseudoClass::Lang(_) => {
+                        for name in ["lang", "xml:lang"] {
+                            let positions = self.attributes.entry(name.to_owned()).or_default();
+                            positions.insert(position);
+                            positions.insert(position.left_of(Combinator::Descendant));
+                        }
+                    }
                     PseudoClass::Has(list) => {
                         for relative in list {
                             self.add_selector(&relative.selector, Position::Relational);
@@ -352,7 +419,7 @@ impl InvalidationIndex {
     }
 
     /// The state bits some selector reads.
-    fn state_mask(&self) -> u16 {
+    fn state_mask(&self) -> u32 {
         self.states
             .iter()
             .enumerate()
@@ -360,7 +427,7 @@ impl InvalidationIndex {
             .fold(0, |mask, (bit, _)| mask | 1 << bit)
     }
 
-    fn state_positions(&self, changed: u16) -> Positions {
+    fn state_positions(&self, changed: u32) -> Positions {
         self.states
             .iter()
             .enumerate()
@@ -402,10 +469,16 @@ impl InvalidationIndex {
 /// The adopted sheets and their derived buckets.
 #[derive(Default)]
 pub(crate) struct RuleSet {
-    sheets: Vec<AdoptedSheet>,
+    pub(crate) sheets: Vec<AdoptedSheet>,
+    /// How many of the first sheets are the document's base sheets.
+    pub(crate) base_count: usize,
+    /// Whether the browser's defaults outside its sheet apply.
+    pub(crate) browser_defaults: bool,
+    /// Whether controls have a `BrowserControl` from an earlier update.
+    pub(crate) browser_controls: bool,
     next_id: u64,
     /// Per sheet, the origin-wide rank of each of its layers.
-    layer_ranks: Vec<Vec<u32>>,
+    pub(crate) layer_ranks: Vec<Vec<u32>>,
     /// Distinct layers per origin: user agent, author.
     layer_counts: [u32; 2],
     by_id: HashMap<String, Vec<RuleRef>>,
@@ -413,11 +486,13 @@ pub(crate) struct RuleSet {
     by_tag: HashMap<String, Vec<RuleRef>>,
     universal: Vec<RuleRef>,
     pub(crate) flags: RuleFlags,
+    /// What the selectors read of an element's siblings.
+    pub(crate) siblings: SiblingRules,
     index: InvalidationIndex,
     /// The state bits some selector reads.
-    state_mask: u16,
+    state_mask: u32,
     /// Per slot, the state bits the element's style was last resolved with.
-    state_cache: HashMap<u32, u16>,
+    state_cache: Vec<Option<u32>>,
     /// Restyles queued for the next `update()`.
     pending: Vec<(NodeId, RestyleScope)>,
     /// The slots selector restyles resolved, while a test records them.
@@ -425,6 +500,52 @@ pub(crate) struct RuleSet {
     /// Each distinct stack of media query lists the rules use, and whether
     /// it matched when last evaluated.
     media_table: Vec<(Vec<MediaQueryListData>, bool)>,
+    /// The `@container` conditions the rules use, and their answers.
+    pub(crate) containers: ContainerTable,
+    /// The `@property` registration of each custom property.
+    pub(crate) registered: BTreeMap<String, PropertyRegistration>,
+    /// The pseudo-elements some rule styles.
+    pseudo_elements: Vec<PseudoElement>,
+}
+
+/// The layers of an origin, each with its sublayers in order.
+#[derive(Default)]
+struct LayerTree {
+    children: Vec<(String, LayerTree)>,
+}
+
+impl LayerTree {
+    fn declare(&mut self, name: &str) {
+        let (first, rest) = match name.split_once('.') {
+            Some((first, rest)) => (first, Some(rest)),
+            None => (name, None),
+        };
+        let index = match self.children.iter().position(|(child, _)| child == first) {
+            Some(index) => index,
+            None => {
+                self.children.push((first.to_owned(), LayerTree::default()));
+                self.children.len() - 1
+            }
+        };
+        if let Some(rest) = rest {
+            self.children[index].1.declare(rest);
+        }
+    }
+
+    /// Number the layers below this one, sublayers first.
+    fn rank(&self, prefix: &str, ranks: &mut HashMap<String, u32>) {
+        for (name, tree) in &self.children {
+            let full = format!("{prefix}{name}");
+            tree.rank(&format!("{full}."), ranks);
+            ranks.insert(full, ranks.len() as u32);
+        }
+    }
+}
+
+/// An anonymous layer is one of its own in each sheet, so its name, U+0000
+/// and a number, gets the sheet's id.
+fn own_layer_name(name: &str, sheet: u64) -> String {
+    name.replace('\0', &format!("\0{sheet}:"))
 }
 
 /// Where a change can alter which rules match.
@@ -436,11 +557,43 @@ pub(crate) enum SelectorChange<'a> {
         old: Option<&'a str>,
         new: Option<&'a str>,
     },
-    /// The children of a node.
-    Children(NodeId),
+    /// The children of `parent`. `placed` came to its place there and has no
+    /// style for it yet; `moved` came from another place among them. `left`
+    /// is where a child was that went or moved.
+    Children {
+        parent: NodeId,
+        placed: Option<NodeId>,
+        moved: Option<NodeId>,
+        left: Option<SiblingGap>,
+    },
 }
 
-fn origin_index(origin: CascadeOrigin) -> usize {
+/// What several edits of children change for selectors, restyled once when
+/// the last one is done.
+#[derive(Default)]
+pub(crate) struct ChildEdits {
+    /// Nodes to restyle with their descendants.
+    subtrees: Vec<NodeId>,
+    /// Children that came to their place.
+    placed: Vec<NodeId>,
+    /// The places that changed, by parent.
+    marks: Vec<(NodeId, PlaceMarks)>,
+    /// Elements around the edits that a `:has()` is asked of.
+    anchors: Vec<(NodeId, RestyleScope)>,
+    parents: HashMap<NodeId, usize>,
+}
+
+impl ChildEdits {
+    fn marks_of(&mut self, parent: NodeId) -> &mut PlaceMarks {
+        let index = *self.parents.entry(parent).or_insert(self.marks.len());
+        if index == self.marks.len() {
+            self.marks.push((parent, PlaceMarks::default()));
+        }
+        &mut self.marks[index].1
+    }
+}
+
+pub(crate) fn origin_index(origin: CascadeOrigin) -> usize {
     match origin {
         CascadeOrigin::UserAgent => 0,
         CascadeOrigin::Author => 1,
@@ -453,7 +606,6 @@ fn unsupported_pseudo_class(selector: &Selector) -> Option<&'static str> {
     for simple in compounds.flat_map(|compound| compound.simple.iter()) {
         if let SimpleSelector::PseudoClass(pseudo) = simple {
             let found = match pseudo {
-                PseudoClass::Invalid => Some("invalid"),
                 PseudoClass::Is(list) | PseudoClass::Where(list) | PseudoClass::Not(list) => {
                     list.iter().find_map(unsupported_pseudo_class)
                 }
@@ -473,25 +625,38 @@ fn unsupported_pseudo_class(selector: &Selector) -> Option<&'static str> {
     None
 }
 
+/// Whether the selector reads its element's siblings, or any `:has()`.
+fn reads_beyond_ancestors(selector: &Selector) -> bool {
+    let mut flags = RuleFlags::default();
+    add_flags(selector, &mut flags);
+    flags.relational
+        || flags.empty
+        || flags.has_below
+        || sibling_rules::holds_ancestors(selector)
+        || sibling_rules::reads_place(selector)
+}
+
 fn add_flags(selector: &Selector, flags: &mut RuleFlags) {
-    if selector.ancestors.iter().any(|(combinator, _)| {
-        matches!(
-            combinator,
-            Combinator::NextSibling | Combinator::SubsequentSibling
-        )
-    }) {
-        flags.sibling_dependent = true;
-    }
-    let compounds =
-        std::iter::once(&selector.subject).chain(selector.ancestors.iter().map(|(_, c)| c));
-    for simple in compounds.flat_map(|compound| compound.simple.iter()) {
+    let left = selector.ancestors.iter().map(|(_, compound)| compound);
+    for simple in left
+        .chain([&selector.subject])
+        .flat_map(|compound| &compound.simple)
+    {
         let SimpleSelector::PseudoClass(pseudo) = simple else {
             continue;
         };
         match pseudo {
             PseudoClass::Has(list) => {
-                flags.relational = true;
                 for relative in list {
+                    let below = matches!(
+                        relative.combinator,
+                        Combinator::Child | Combinator::Descendant
+                    );
+                    if below && !reads_beyond_ancestors(&relative.selector) {
+                        flags.has_below = true;
+                    } else {
+                        flags.relational = true;
+                    }
                     add_flags(&relative.selector, flags);
                 }
             }
@@ -500,15 +665,14 @@ fn add_flags(selector: &Selector, flags: &mut RuleFlags) {
                     add_flags(selector, flags);
                 }
             }
-            PseudoClass::NthChild { of, .. } => {
-                flags.sibling_dependent = true;
+            PseudoClass::NthChild { of, .. } | PseudoClass::NthLastChild { of, .. } => {
+                flags.counts_later_siblings |=
+                    of.is_some() && matches!(pseudo, PseudoClass::NthLastChild { .. });
                 for selector in of.iter().flatten() {
                     add_flags(selector, flags);
                 }
             }
-            PseudoClass::FirstChild | PseudoClass::LastChild | PseudoClass::OnlyChild => {
-                flags.sibling_dependent = true;
-            }
+            PseudoClass::Empty => flags.empty = true,
             _ => {}
         }
     }
@@ -543,7 +707,7 @@ fn bucket_key(selector: &Selector) -> Option<(u8, &str)> {
 /// earlier origins, and `revert-layer` to `layer_base`, the earlier layers
 /// of its origin. Fields neither holds keep the native source, which plays
 /// the user-agent origin's part for engine defaults.
-fn fold(
+pub(crate) fn fold(
     declarations: &AuthoredStyleDeclarations,
     out: &mut AuthoredStyleDeclarations,
     origin_base: &AuthoredStyleDeclarations,
@@ -585,11 +749,16 @@ fn compile_declarations(style: &Style) -> Result<AuthoredStyleDeclarations, Styl
 }
 
 impl RuleSet {
+    /// Whether some rule is for this pseudo-element.
+    pub(crate) fn styles_pseudo_element(&self, pseudo: PseudoElement) -> bool {
+        self.pseudo_elements.contains(&pseudo)
+    }
+
     pub(crate) fn is_empty(&self) -> bool {
         self.sheets.is_empty()
     }
 
-    fn compile(&mut self, sheet: &StyleSheet) -> Result<AdoptedSheet, StyleSheetError> {
+    pub(crate) fn compile(&mut self, sheet: &StyleSheet) -> Result<AdoptedSheet, StyleSheetError> {
         let mut rules = Vec::new();
         for rule in sheet.rules() {
             for selector in rule.selectors() {
@@ -611,20 +780,106 @@ impl RuleSet {
                     .map(|index| index.expect("a pushed rule declares its layer")),
                 media: rule.media().to_vec(),
                 media_slot: None,
+                containers: rule.containers().to_vec(),
+                container_slots: Vec::new(),
+            });
+        }
+        let mut keyframes = Vec::new();
+        for layered in sheet.keyframes() {
+            keyframes.push(CompiledKeyframes {
+                name: layered.rule.name().to_owned(),
+                frames: layered
+                    .rule
+                    .frames()
+                    .iter()
+                    .map(|frame| Ok((frame.offsets.clone(), compile_declarations(&frame.style)?)))
+                    .collect::<Result<_, StyleSheetError>>()?,
+                layer: layered
+                    .layer
+                    .as_ref()
+                    .and_then(|name| sheet.layers().iter().position(|layer| layer == name)),
+                media: layered.media.clone(),
             });
         }
         self.next_id += 1;
         Ok(AdoptedSheet {
+            font_faces: sheet
+                .font_faces()
+                .iter()
+                .map(|face| {
+                    let layer = face.layer.as_ref();
+                    let layer = layer
+                        .and_then(|name| sheet.layers().iter().position(|layer| layer == name));
+                    crate::font_face_sheet::SheetFontFace::new(face, layer)
+                })
+                .collect(),
+            keyframes,
             id: StyleSheetId(self.next_id),
             origin: sheet.origin(),
-            layers: sheet.layers().to_vec(),
+            layers: sheet
+                .layers()
+                .iter()
+                .map(|name| own_layer_name(name, self.next_id))
+                .collect(),
+            layer_order: sheet.layer_order().to_vec(),
+            properties: sheet
+                .properties()
+                .iter()
+                .map(|property| CompiledRegistration {
+                    rule: property.rule.clone(),
+                    layer: property
+                        .layer
+                        .as_ref()
+                        .and_then(|name| sheet.layers().iter().position(|layer| layer == name)),
+                    media: property.media.clone(),
+                })
+                .collect(),
             rules,
         })
     }
 
+    /// The `@keyframes` rule a name stands for: the last one in cascade
+    /// order whose media queries match.
+    pub(crate) fn keyframes(&self, name: &str, media: &MediaValues) -> Option<&CompiledKeyframes> {
+        let mut found: Option<((usize, u32), &CompiledKeyframes)> = None;
+        for (index, sheet) in self.sheets.iter().enumerate() {
+            for rule in &sheet.keyframes {
+                if rule.name != name || !rule.media.iter().all(|list| list.matches(media)) {
+                    continue;
+                }
+                let rank = (
+                    origin_index(sheet.origin),
+                    rule.layer
+                        .map_or(u32::MAX, |layer| self.layer_ranks[index][layer]),
+                );
+                if found.as_ref().is_none_or(|(best, _)| rank >= *best) {
+                    found = Some((rank, rule));
+                }
+            }
+        }
+        found.map(|(_, rule)| rule)
+    }
+
+    /// Record a slot's state bits and return those recorded before.
+    fn cache_state(&mut self, index: u32, bits: u32) -> Option<u32> {
+        let index = index as usize;
+        if self.state_cache.len() <= index {
+            self.state_cache.resize(index + 1, None);
+        }
+        self.state_cache[index].replace(bits)
+    }
+
+    /// The slot's element is new, or new at its place: its state did not
+    /// change there.
+    pub(crate) fn forget_state(&mut self, index: u32) {
+        if let Some(state) = self.state_cache.get_mut(index as usize) {
+            *state = None;
+        }
+    }
+
     /// Recompute layer ranks, buckets, flags and media results from the
     /// adopted sheets.
-    fn rebuild(&mut self, media: &MediaValues) {
+    pub(crate) fn rebuild(&mut self, media: &MediaValues) {
         let mut table: Vec<(Vec<MediaQueryListData>, bool)> = Vec::new();
         for sheet in &mut self.sheets {
             for rule in &mut sheet.rules {
@@ -642,31 +897,38 @@ impl RuleSet {
             }
         }
         self.media_table = table;
-        let mut names: [Vec<&str>; 2] = [Vec::new(), Vec::new()];
-        self.layer_ranks = self
+        let mut queries: Vec<ContainerQuery> = Vec::new();
+        for rule in self.sheets.iter_mut().flat_map(|sheet| &mut sheet.rules) {
+            rule.container_slots.clear();
+            for query in &rule.containers {
+                let slot = queries.iter().position(|other| other == query);
+                rule.container_slots
+                    .push(slot.unwrap_or(queries.len()) as u32);
+                if slot.is_none() {
+                    queries.push(query.clone());
+                }
+            }
+        }
+        self.containers.set_queries(queries);
+        self.rank_layers(media);
+        self.register_properties(media);
+        self.pseudo_elements.clear();
+        let selectors = self
             .sheets
             .iter()
-            .map(|sheet| {
-                let names = &mut names[origin_index(sheet.origin)];
-                sheet
-                    .layers
-                    .iter()
-                    .map(|layer| match names.iter().position(|name| name == layer) {
-                        Some(rank) => rank as u32,
-                        None => {
-                            names.push(layer);
-                            (names.len() - 1) as u32
-                        }
-                    })
-                    .collect()
-            })
-            .collect();
-        self.layer_counts = [names[0].len() as u32, names[1].len() as u32];
+            .flat_map(|sheet| &sheet.rules)
+            .flat_map(|rule| &rule.selectors);
+        for pseudo in selectors.filter_map(|(selector, _)| selector.pseudo_element) {
+            if !self.pseudo_elements.contains(&pseudo) {
+                self.pseudo_elements.push(pseudo);
+            }
+        }
         self.by_id.clear();
         self.by_class.clear();
         self.by_tag.clear();
         self.universal.clear();
         self.flags = RuleFlags::default();
+        self.siblings = SiblingRules::default();
         self.index = InvalidationIndex::default();
         self.state_cache.clear();
         self.pending.clear();
@@ -674,6 +936,7 @@ impl RuleSet {
             for (rule_index, rule) in sheet.rules.iter().enumerate() {
                 for (selector_index, (selector, _)) in rule.selectors.iter().enumerate() {
                     add_flags(selector, &mut self.flags);
+                    self.siblings.add(selector);
                     self.index.add_selector(selector, Position::Subject);
                     let reference = RuleRef {
                         sheet: sheet_index as u32,
@@ -693,6 +956,15 @@ impl RuleSet {
         self.state_mask = self.index.state_mask();
     }
 
+    /// Whether anything but `@keyframes` and `@font-face` is under `@media`.
+    fn reads_media(&self) -> bool {
+        !self.media_table.is_empty()
+            || self.sheets.iter().any(|sheet| {
+                sheet.layer_order.iter().any(|(_, media)| !media.is_empty())
+                    || sheet.properties.iter().any(|one| !one.media.is_empty())
+            })
+    }
+
     /// Evaluate every media query list stack again. Whether any result
     /// changed.
     fn evaluate_media(&mut self, media: &MediaValues) -> bool {
@@ -702,7 +974,69 @@ impl RuleSet {
             flipped |= now != *matches;
             *matches = now;
         }
-        flipped
+        let ranks = std::mem::take(&mut self.layer_ranks);
+        self.rank_layers(media);
+        let registered = std::mem::take(&mut self.registered);
+        self.register_properties(media);
+        flipped || ranks != self.layer_ranks || registered != self.registered
+    }
+
+    /// The order of each origin's layers (CSS Cascade 5, 6.4.4): a layer
+    /// ranks where it is first declared among the layers of its parent, and
+    /// a layer's own rules rank above those of its sublayers. A declaration
+    /// whose media queries don't match does not count.
+    fn rank_layers(&mut self, media: &MediaValues) {
+        let mut trees = [LayerTree::default(), LayerTree::default()];
+        for sheet in &self.sheets {
+            let tree = &mut trees[origin_index(sheet.origin)];
+            for (layer, under) in &sheet.layer_order {
+                if under.iter().all(|list| list.matches(media)) {
+                    tree.declare(&sheet.layers[*layer]);
+                }
+            }
+        }
+        let ranks = trees.map(|tree| {
+            let mut ranks = HashMap::new();
+            tree.rank("", &mut ranks);
+            ranks
+        });
+        self.layer_ranks = self
+            .sheets
+            .iter()
+            .map(|sheet| {
+                let ranks = &ranks[origin_index(sheet.origin)];
+                // A layer without a rank is declared nowhere that applies,
+                // so none of its rules do.
+                let rank = |name| ranks.get(name).copied().unwrap_or(0);
+                sheet.layers.iter().map(rank).collect()
+            })
+            .collect();
+        self.layer_counts = [ranks[0].len() as u32, ranks[1].len() as u32];
+    }
+
+    /// The last `@property` rule of each name, in cascade order.
+    fn register_properties(&mut self, media: &MediaValues) {
+        let mut found: BTreeMap<&str, ((usize, u32), &PropertyRegistration)> = BTreeMap::new();
+        for (index, sheet) in self.sheets.iter().enumerate() {
+            for property in &sheet.properties {
+                if !property.media.iter().all(|list| list.matches(media)) {
+                    continue;
+                }
+                let layer = property.layer;
+                let rank = (
+                    origin_index(sheet.origin),
+                    layer.map_or(u32::MAX, |layer| self.layer_ranks[index][layer]),
+                );
+                let name = property.rule.name.as_str();
+                if found.get(name).is_none_or(|(best, _)| rank >= *best) {
+                    found.insert(name, (rank, &property.rule));
+                }
+            }
+        }
+        self.registered = found
+            .into_iter()
+            .map(|(name, (_, rule))| (name.to_owned(), rule.clone()))
+            .collect();
     }
 
     /// Whether the rule's media queries match, or it has none.
@@ -739,6 +1073,34 @@ pub(crate) struct StyleAttribute {
     normal: AuthoredStyleDeclarations,
     important: AuthoredStyleDeclarations,
     dropped: Vec<DroppedDeclaration>,
+    /// A setter took declarations out, so the attribute's text says more than
+    /// what applies. Assigning the same text again is then a change.
+    rewritten: bool,
+}
+
+impl StyleAttribute {
+    /// Take the declarations of `properties` and `custom` out, of either
+    /// importance. Returns whether there were any.
+    fn remove(&mut self, properties: &[StyleProperty], custom: &[&str]) -> bool {
+        let mut removed = false;
+        for block in [&mut self.normal, &mut self.important] {
+            for &property in properties {
+                removed |= block.remove(property);
+            }
+            for name in custom {
+                removed |= block.remove_custom(name);
+            }
+        }
+        self.rewritten |= removed;
+        removed
+    }
+}
+
+/// The element's own declarations and its `style` attribute's, as they were
+/// before [`Engine::replace_inline_block`].
+pub(crate) struct PreviousInlineBlock {
+    authored: AuthoredStyleDeclarations,
+    attribute: Option<Option<Box<StyleAttribute>>>,
 }
 
 /// An element's cascaded declarations, and the fields `!important`
@@ -746,6 +1108,8 @@ pub(crate) struct StyleAttribute {
 pub(crate) struct Cascaded<'a> {
     pub(crate) declarations: Cow<'a, AuthoredStyleDeclarations>,
     pub(crate) important: CanonicalStyleFields,
+    /// Whether an author sets this control's background or border.
+    pub(crate) author_frame: bool,
 }
 
 impl Engine {
@@ -765,9 +1129,13 @@ impl Engine {
         self.rule_set.sheets.push(adopted);
         let media = self.media_values();
         self.rule_set.rebuild(&media);
-        if let Err(error) = self.restyle_document_for_rules() {
-            self.rule_set.sheets.pop();
+        if let Err(error) = self
+            .sync_font_faces()
+            .and_then(|()| self.restyle_document_for_rules())
+        {
+            let failed = self.rule_set.sheets.pop();
             self.rule_set.rebuild(&media);
+            self.release_font_faces(&failed.map_or_else(Vec::new, |sheet| sheet.font_faces))?;
             return Err(error.into());
         }
         Ok(id)
@@ -789,6 +1157,7 @@ impl Engine {
             self.rule_set.rebuild(&media);
             return Err(error.into());
         }
+        self.release_font_faces(&removed.font_faces)?;
         Ok(())
     }
 
@@ -834,6 +1203,30 @@ impl Engine {
         }
         self.replace_presentational_hints(handle, node, candidate)?;
         Ok(true)
+    }
+
+    /// [`Engine::set_presentational_hint`] for a parsed attribute, whose value
+    /// may also be a CSS-wide keyword or have a `var()`.
+    pub(crate) fn set_attribute_hint(
+        &mut self,
+        handle: NodeHandle,
+        property: StyleProperty,
+        value: StyleValue,
+    ) -> Result<(), EngineError> {
+        if !crate::custom_properties::is_cascade_value(&value) {
+            return self.set_presentational_hint(handle, property, value);
+        }
+        let node = self.resolve(handle)?;
+        let mut candidate = self.slots[handle.index as usize]
+            .presentational_hints
+            .clone();
+        if !candidate
+            .try_set_validated(property, value)
+            .map_err(|_| EngineError::AllocationFailure)?
+        {
+            return Ok(());
+        }
+        self.replace_presentational_hints(handle, node, candidate)
     }
 
     fn replace_presentational_hints(
@@ -921,6 +1314,57 @@ impl Engine {
         Ok(())
     }
 
+    /// The `style` attribute without the declarations of `properties` and
+    /// `custom`, or `None` if it has none of them. `setProperty` and
+    /// `removeProperty` edit the block the attribute was parsed into: a new
+    /// value replaces an `!important` one too.
+    pub(crate) fn style_attribute_without(
+        &self,
+        handle: NodeHandle,
+        properties: &[StyleProperty],
+        custom: &[&str],
+    ) -> Option<Box<StyleAttribute>> {
+        let attribute = self.slots[handle.index as usize].style_attribute.as_ref()?;
+        let mut candidate = attribute.clone();
+        candidate.remove(properties, custom).then_some(candidate)
+    }
+
+    /// Store the element's own declarations and, if a write edited it, its
+    /// `style` attribute's.
+    pub(crate) fn replace_inline_block(
+        &mut self,
+        handle: NodeHandle,
+        authored: AuthoredStyleDeclarations,
+        attribute: Option<Box<StyleAttribute>>,
+    ) -> PreviousInlineBlock {
+        let slot = &mut self.slots[handle.index as usize];
+        PreviousInlineBlock {
+            authored: std::mem::replace(&mut slot.authored, authored),
+            attribute: attribute.map(|edited| slot.style_attribute.replace(edited)),
+        }
+    }
+
+    pub(crate) fn restore_inline_block(
+        &mut self,
+        handle: NodeHandle,
+        previous: PreviousInlineBlock,
+    ) {
+        let slot = &mut self.slots[handle.index as usize];
+        slot.authored = previous.authored;
+        if let Some(attribute) = previous.attribute {
+            slot.style_attribute = attribute;
+        }
+    }
+
+    /// Whether setters took declarations out of the `style` attribute since
+    /// its text was assigned.
+    pub(crate) fn style_attribute_is_rewritten(&self, handle: NodeHandle) -> bool {
+        self.slots[handle.index as usize]
+            .style_attribute
+            .as_ref()
+            .is_some_and(|attribute| attribute.rewritten)
+    }
+
     /// The declarations the element's `style` attribute dropped, in source
     /// order, each with the reason. Chromium drops the same declarations
     /// silently, except where Div lacks a property or value Chromium has.
@@ -935,9 +1379,10 @@ impl Engine {
             .map_or(&[], |attribute| &attribute.dropped))
     }
 
-    fn restyle_document_for_rules(&mut self) -> Result<(), EngineError> {
+    pub(crate) fn restyle_document_for_rules(&mut self) -> Result<(), EngineError> {
         self.selector_restyle_pending = false;
         self.publish_native_cascade(self.document.root())?;
+        self.note_css_keyframes_change();
         self.dirty.hit_test = true;
         self.mark_dirty(InvalidationClass::Subtree);
         Ok(())
@@ -953,36 +1398,194 @@ impl Engine {
             return Ok(());
         }
         match change {
+            SelectorChange::Attribute { node, name, .. } if self.is_html_hint(node, name) => {
+                self.publish_native_cascade(node)?;
+                self.dirty.hit_test = true;
+                self.mark_dirty(InvalidationClass::Subtree);
+                Ok(())
+            }
             SelectorChange::Attribute {
                 node,
                 name,
                 old,
                 new,
-            } => match self
-                .rule_set
-                .index
-                .attribute_positions(name, old, new)
-                .scope()
-            {
-                Some(scope) => self.restyle_scoped(vec![(node, scope)]),
-                None => Ok(()),
-            },
-            SelectorChange::Children(node) => {
-                let flags = self.rule_set.flags;
-                let root = if flags.relational {
-                    self.document.root()
-                } else {
-                    node
-                };
-                if root == self.document.root() {
-                    return self.restyle_document_for_rules();
+            } => {
+                let positions = self.rule_set.index.attribute_positions(name, old, new);
+                let mut candidates = Vec::new();
+                self.add_candidates(node, positions, &mut candidates);
+                if candidates.is_empty() {
+                    return Ok(());
                 }
-                self.publish_native_cascade(root)?;
-                self.dirty.hit_test = true;
-                self.mark_dirty(InvalidationClass::Subtree);
-                Ok(())
+                self.restyle_scoped(candidates)?;
+                self.note_backdrop_changes()
+            }
+            SelectorChange::Children {
+                parent,
+                placed,
+                moved,
+                left,
+            } => {
+                let mut edits = self.child_edits.take();
+                let waits = edits.is_some();
+                self.note_child_edit(edits.get_or_insert_default(), parent, placed, moved, left);
+                if waits {
+                    self.child_edits = edits;
+                    return Ok(());
+                }
+                self.restyle_child_edits(edits.unwrap_or_default())
             }
         }
+    }
+
+    /// What a change of a feature of `node` restyles, which selectors read
+    /// at `positions`.
+    fn add_candidates(
+        &self,
+        node: NodeId,
+        mut positions: Positions,
+        candidates: &mut Vec<(NodeId, RestyleScope)>,
+    ) {
+        let flags = &self.rule_set.flags;
+        if positions.contains(Position::Relational)
+            && !flags.relational
+            && !flags.counts_later_siblings
+        {
+            self.has_anchors(node, candidates);
+            positions = positions.without(Position::Relational);
+        }
+        candidates.extend(positions.scope().map(|scope| (node, scope)));
+    }
+
+    fn note_child_edit(
+        &self,
+        edits: &mut ChildEdits,
+        parent: NodeId,
+        placed: Option<NodeId>,
+        moved: Option<NodeId>,
+        left: Option<SiblingGap>,
+    ) {
+        let flags = &self.rule_set.flags;
+        edits.placed.extend(placed);
+        // A child that alone fills its parent, or the last one that went,
+        // changes whether the parent matches `:empty`.
+        let emptiness = flags.empty && self.is_empty_without(parent, placed.or(moved));
+        if !flags.relational {
+            self.has_anchors(parent, &mut edits.anchors);
+        }
+        let subtree = if flags.relational {
+            Some(self.document.root())
+        } else if emptiness {
+            // `:empty + p` reads the parent from its sibling.
+            let above = self.document.node(parent).parent;
+            let read = self.rule_set.siblings.empty_is_read_by_siblings;
+            Some(if read && !above.is_none() {
+                above
+            } else {
+                parent
+            })
+        } else {
+            None
+        };
+        if let Some(root) = subtree.filter(|root| !edits.subtrees.contains(root)) {
+            edits.subtrees.push(root);
+        }
+        let fills = placed.or(moved).and_then(|node| self.sibling_gap(node));
+        if left.is_some() || fills.is_some() {
+            let moved = moved
+                .filter(|_| fills.is_some())
+                .and_then(|node| self.node_slots.get(&node))
+                .map(|index| self.handle_for_slot(*index));
+            let marks = edits.marks_of(parent);
+            left.iter()
+                .chain(&fills)
+                .for_each(|gap| marks.note_gap(gap));
+            if let Some(moved) = moved {
+                marks.note_moved(moved);
+            }
+        }
+    }
+
+    /// Whether `parent` has no children but `child` and empty text.
+    fn is_empty_without(&self, parent: NodeId, child: Option<NodeId>) -> bool {
+        self.document
+            .children(parent)
+            .filter(|node| Some(*node) != child)
+            .all(|node| {
+                let node = self.document.node(node);
+                node.pseudo_kind.is_some()
+                    || node.tag == ElementTag::Text
+                        && node.text.as_deref().is_none_or(str::is_empty)
+            })
+    }
+
+    /// Run several edits of children and restyle once after the last. No
+    /// code of the app runs in between, so no style is read too early.
+    pub(crate) fn edit_children(
+        &mut self,
+        edit: impl FnOnce(&mut Self) -> Result<(), EngineError>,
+    ) -> Result<(), EngineError> {
+        debug_assert!(self.child_edits.is_none(), "one group of edits at a time");
+        self.child_edits = Some(ChildEdits::default());
+        let edited = edit(self);
+        let edits = self.child_edits.take().unwrap_or_default();
+        self.restyle_child_edits(edits)?;
+        edited
+    }
+
+    fn restyle_child_edits(&mut self, edits: ChildEdits) -> Result<(), EngineError> {
+        let ChildEdits {
+            mut subtrees,
+            mut placed,
+            marks,
+            parents: _,
+            anchors,
+        } = edits;
+        // A node that several edits placed, or that a later one removed.
+        subtrees.retain(|node| self.node_slots.contains_key(node));
+        let mut seen = HashSet::new();
+        placed.retain(|node| self.node_slots.contains_key(node) && seen.insert(*node));
+        // The marks and anchors cover what depends on the placed nodes.
+        if self.rule_set.state_mask != 0 {
+            let mut stack = placed.clone();
+            while let Some(node) = stack.pop() {
+                if let Some(index) = self.node_slots.get(&node) {
+                    self.rule_set.forget_state(*index);
+                }
+                stack.extend(self.document.children(node));
+            }
+        }
+        if subtrees.contains(&self.document.root()) {
+            self.restyle_document_for_rules()?;
+            // What is left is in detached trees.
+            subtrees = vec![self.document.root()];
+        }
+        let above: HashSet<NodeId> = subtrees.iter().copied().collect();
+        let document_is_done = above.contains(&self.document.root());
+        let mut roots: Vec<NodeId> = Vec::new();
+        if !document_is_done {
+            let inner = |root: &NodeId| !self.strictly_within_any(*root, &above);
+            roots.extend(subtrees.iter().copied().filter(inner));
+        }
+        placed.retain(|node| !self.within_any(*node, &above));
+        roots.append(&mut placed);
+        if !roots.is_empty() {
+            let updates = self.prepare_native_cascade_roots(&roots)?;
+            self.publish_prepared_native_cascade(updates);
+            self.dirty.hit_test = true;
+            self.mark_dirty(InvalidationClass::Subtree);
+        }
+        let done: HashSet<NodeId> = above.into_iter().chain(roots).collect();
+        let mut candidates = anchors;
+        candidates.retain(|(node, _)| self.node_slots.contains_key(node));
+        for (parent, marks) in &marks {
+            if self.node_slots.contains_key(parent) && !self.within_any(*parent, &done) {
+                self.siblings_to_restyle(*parent, marks, &mut candidates);
+            }
+        }
+        candidates.retain(|(node, scope)| {
+            *scope == RestyleScope::Parent || !self.within_any(*node, &done)
+        });
+        self.restyle_scoped(candidates)
     }
 
     /// The marker attributes the engine writes on elements for its own state.
@@ -998,7 +1601,7 @@ impl Engine {
     ];
 
     /// Write an attribute the engine keeps itself: a control's `value`, the
-    /// `open` and `selected` it mirrors, and its `data-divui-` markers.
+    /// `open` and `selected` it reflects, and its `data-divui-` markers.
     /// `None` removes it. Rules that read the attribute restyle at the next
     /// `update()`.
     pub(crate) fn write_engine_attribute(&mut self, node: NodeId, name: &str, value: Option<&str>) {
@@ -1031,27 +1634,46 @@ impl Engine {
         if let Some(scope) = scope {
             self.rule_set.pending.push((node, scope));
             self.selector_restyle_pending = true;
-            self.dirty.paint = true;
+            self.dirty.ink = true;
         }
     }
 
     /// What media queries are evaluated against: the viewport in CSS pixels,
     /// the device scale factor, the color scheme and the reduced-motion
-    /// preference, with a desktop mouse until the platform reports other
-    /// input devices (RFC 0014).
+    /// preference, and whether the platform reports a desktop mouse.
     pub(crate) fn media_values(&self) -> MediaValues {
         let (width, height) = self.viewport.logical_size();
-        MediaValues {
-            color_scheme: self.color_scheme,
-            reduced_motion: self.reduced_motion,
-            ..MediaValues::screen(width, height, self.viewport.device_scale_factor())
+        let mut values = MediaValues::screen(width, height, self.viewport.device_scale_factor());
+        values.color_scheme = self.color_scheme;
+        values.reduced_motion = self.reduced_motion;
+        if !self.document.mouse_available() {
+            values.hover = HoverCapability::None;
+            values.pointer = PointerAccuracy::None;
+            values.any_hover = false;
+            values.any_hover_none = true;
+            values.any_pointer_fine = false;
+            values.any_pointer_none = true;
         }
+        values
     }
 
     /// An input of media queries changed. If any rule's result flipped, the
     /// document restyles at the next `update()`.
     pub(crate) fn note_media_change(&mut self) {
-        if self.rule_set.media_table.is_empty() {
+        // It fails only if memory runs out while styles are computed, which
+        // the next update does again.
+        let _ = self.sync_font_faces();
+        if self
+            .rule_set
+            .sheets
+            .iter()
+            .any(|sheet| sheet.keyframes.iter().any(|rule| !rule.media.is_empty()))
+        {
+            self.note_css_keyframes_change();
+            self.dirty.compositing = true;
+            self.dirty_generations.compositing += 1;
+        }
+        if !self.rule_set.reads_media() {
             return;
         }
         let media = self.media_values();
@@ -1061,7 +1683,7 @@ impl Engine {
             self.selector_restyle_pending = true;
             // Bump the generation too: a frame loop that compares generations
             // must see the flip before anything else asks for a frame.
-            self.dirty.paint = true;
+            self.dirty.ink = true;
             self.dirty_generations.paint += 1;
         }
     }
@@ -1072,11 +1694,39 @@ impl Engine {
     }
 
     /// Set the color scheme media queries see. Rules whose
-    /// `prefers-color-scheme` result changes apply at the next `update()`.
+    /// `prefers-color-scheme` result changes apply at the next `update()`, as
+    /// do the colors of elements whose `color-scheme` follows the user.
     pub fn set_color_scheme(&mut self, scheme: ColorScheme) {
         if self.color_scheme != scheme {
             self.color_scheme = scheme;
             self.note_media_change();
+            self.note_preferred_scheme_change();
+        }
+    }
+
+    /// The user now prefers light or dark. Elements whose `color-scheme`
+    /// allows both use the other one (CSS Color Adjustment 1, section 2.2), and
+    /// with it the other colours of `light-dark()`, of the system colours and
+    /// of the browser's own look. They restyle at the next `update()`.
+    fn note_preferred_scheme_change(&mut self) {
+        let mut follows = false;
+        let mut stack = vec![self.document.root()];
+        while let Some(node) = stack.pop() {
+            let scheme = self.document.node(node).style.color_scheme;
+            if scheme.is_dark(true) != scheme.is_dark(false) {
+                // What is inside restyles with it.
+                self.rule_set.pending.push((node, RestyleScope::Subtree));
+                follows = true;
+            } else {
+                stack.extend(self.document.children(node));
+            }
+        }
+        if follows {
+            self.selector_restyle_pending = true;
+            // A frame loop that compares generations must see the change
+            // before anything else asks for a frame.
+            self.dirty.ink = true;
+            self.dirty_generations.paint += 1;
         }
     }
 
@@ -1085,12 +1735,12 @@ impl Engine {
     pub(crate) fn note_selector_state_change(&mut self) {
         if self.rule_set.state_mask != 0 {
             self.selector_restyle_pending = true;
-            self.dirty.paint = true;
+            self.dirty.ink = true;
         }
     }
 
     /// The element's state bits that some adopted selector reads.
-    pub(crate) fn selector_state_bits(&self, handle: NodeHandle) -> u16 {
+    pub(crate) fn selector_state_bits(&self, handle: NodeHandle) -> u32 {
         let mask = self.rule_set.state_mask;
         let mut bits = 0;
         for (bit, pseudo) in STATE_PSEUDO_CLASSES.iter().enumerate() {
@@ -1101,14 +1751,42 @@ impl Engine {
         bits
     }
 
-    /// Record the state bits a slot's style is being resolved with.
+    /// Record the state bits a slot's style is being resolved with. If they
+    /// are new, the next state restyle would find no change here, so what
+    /// else depends on them (`:disabled ~ label`) is queued for it.
     pub(crate) fn note_resolved_selector_state(&mut self, index: u32) {
         if self.rule_set.state_mask != 0 {
             let bits = self.selector_state_bits(self.handle_for_slot(index));
-            self.rule_set.state_cache.insert(index, bits);
+            let old = self.rule_set.cache_state(index, bits);
+            let changed = old.map_or(0, |old| old ^ bits);
+            if changed != 0 {
+                self.queue_state_dependents(index, changed);
+            }
         }
         if let Some(log) = &mut self.rule_set.restyle_log {
             log.push(index);
+        }
+    }
+
+    /// Queue what depends on the changed state bits of a slot's element,
+    /// besides the element, which is being resolved. Nothing outside a
+    /// detached tree depends on it, and all of the tree is resolved when it
+    /// is placed.
+    fn queue_state_dependents(&mut self, index: u32, changed: u32) {
+        let Some(node) = self.slots[index as usize].node else {
+            return;
+        };
+        if !self.node_is_connected(node) {
+            return;
+        }
+        let positions = self.rule_set.index.state_positions(changed);
+        let mut candidates = Vec::new();
+        self.add_candidates(node, positions, &mut candidates);
+        candidates.retain(|candidate| *candidate != (node, RestyleScope::Element));
+        if !candidates.is_empty() {
+            self.rule_set.pending.append(&mut candidates);
+            self.selector_restyle_pending = true;
+            self.dirty.ink = true;
         }
     }
 
@@ -1124,26 +1802,28 @@ impl Engine {
             while let Some(node) = stack.pop() {
                 if let Some(index) = self.node_slots.get(&node).copied() {
                     let bits = self.selector_state_bits(self.handle_for_slot(index));
-                    let changed = match self.rule_set.state_cache.get(&index) {
-                        Some(old) => old ^ bits,
-                        // Not resolved since the sheets changed.
-                        None => mask,
-                    };
+                    let cached = self.rule_set.state_cache.get(index as usize);
+                    // `None`: not resolved since the sheets changed.
+                    let old = cached.copied().flatten();
+                    let changed = old.map_or(mask, |old| old ^ bits);
                     if changed != 0 {
                         let positions = self.rule_set.index.state_positions(changed);
-                        if let Some(scope) = positions.scope() {
-                            candidates.push((node, scope));
-                        }
+                        self.add_candidates(node, positions, &mut candidates);
                     }
-                    current.push((index, bits));
+                    if old != Some(bits) {
+                        current.push((index, bits));
+                    }
                 }
                 stack.extend(self.document.children(node));
             }
         }
-        self.restyle_scoped(candidates)?;
+        // The candidates cover what depends on the changes, so resolving them
+        // finds no new state.
         for (index, bits) in current {
-            self.rule_set.state_cache.insert(index, bits);
+            self.rule_set.cache_state(index, bits);
         }
+        self.restyle_scoped(candidates)?;
+        self.note_backdrop_changes()?;
         self.selector_restyle_pending = false;
         Ok(())
     }
@@ -1152,7 +1832,7 @@ impl Engine {
     /// candidate is resolved alone first and takes its subtree along only if
     /// its own style changed. The invalidation classes marked are those of
     /// the properties whose computed values changed.
-    fn restyle_scoped(
+    pub(crate) fn restyle_scoped(
         &mut self,
         candidates: Vec<(NodeId, RestyleScope)>,
     ) -> Result<(), EngineError> {
@@ -1177,8 +1857,11 @@ impl Engine {
                 RestyleScope::Element => elements.push(node),
             }
         }
+        let mut known: HashSet<NodeId> = roots.iter().copied().collect();
+        let mut kept = Vec::new();
+        let places = self.sibling_index.keep();
         for node in elements {
-            if self.within_any(node, &roots) {
+            if self.within_any(node, &known) {
                 continue;
             }
             let Some(update) = self.prepare_native_cascade_element(node)? else {
@@ -1187,51 +1870,57 @@ impl Engine {
             let animated_base_changed = self.slots[update.index as usize]
                 .animation_base_style
                 .as_ref()
-                .is_some_and(|base| *base != update.base);
-            if update.style != update.old_style || animated_base_changed {
+                .is_some_and(|base| Some(base) != update.base.as_ref());
+            if update.style != *update.old_style(self)
+                || animated_base_changed
+                || self.has_box_rules(node)?
+            {
                 roots.push(node);
+                known.insert(node);
             } else {
-                self.note_resolved_selector_state(update.index);
+                kept.push(update.index);
             }
         }
-        let roots: Vec<NodeId> = roots
-            .iter()
-            .copied()
-            .enumerate()
-            .filter(|(position, root)| {
-                !roots[..*position].contains(root) && !self.strictly_within_any(*root, &roots)
-            })
-            .map(|(_, root)| root)
-            .collect();
+        drop(places);
+        for index in kept {
+            self.note_resolved_selector_state(index);
+        }
+        let mut seen = HashSet::new();
+        roots.retain(|root| seen.insert(*root) && !self.strictly_within_any(*root, &known));
         if roots.is_empty() {
             return Ok(());
         }
         let updates = self.prepare_native_cascade_roots(&roots)?;
-        let mut changed = Vec::new();
-        for update in &updates {
-            for class in self.style_change_classes(&update.old_style, &update.style) {
-                if !changed.contains(&(class, update.node)) {
-                    changed.push((class, update.node));
+        let changed: Vec<_> = updates
+            .iter()
+            .map(|update| {
+                let change = self.style_change(update.old_style(self), &update.style);
+                (update.node, change)
+            })
+            .collect();
+        self.publish_prepared_native_cascade(updates);
+        for (node, change) in changed {
+            match change {
+                StyleChange::None => {}
+                StyleChange::Ink => self.mark_ink_dirty(node),
+                StyleChange::Classes(classes) => {
+                    self.dirty.hit_test = true;
+                    for class in classes {
+                        self.mark_dirty_node(class, node);
+                    }
                 }
             }
-        }
-        self.publish_prepared_native_cascade(updates);
-        if !changed.is_empty() {
-            self.dirty.hit_test = true;
-        }
-        for (class, node) in changed {
-            self.mark_dirty_node(class, node);
         }
         Ok(())
     }
 
     /// Whether `node` is one of `roots` or a descendant of one.
-    fn within_any(&self, node: NodeId, roots: &[NodeId]) -> bool {
+    fn within_any(&self, node: NodeId, roots: &HashSet<NodeId>) -> bool {
         roots.contains(&node) || self.strictly_within_any(node, roots)
     }
 
     /// Whether `node` is a descendant of one of `roots`.
-    fn strictly_within_any(&self, node: NodeId, roots: &[NodeId]) -> bool {
+    fn strictly_within_any(&self, node: NodeId, roots: &HashSet<NodeId>) -> bool {
         let mut current = self.document.node(node).parent;
         while !current.is_none() {
             if roots.contains(&current) {
@@ -1242,23 +1931,20 @@ impl Engine {
         false
     }
 
-    /// The invalidation classes of the properties whose computed values
-    /// differ, none when the styles are equal. To find a difference the
-    /// properties do not account for (a pseudo-element style, say), the
-    /// changed properties' new values are written into copies of both
-    /// styles, which must then be equal; otherwise the change is `Subtree`.
-    fn style_change_classes(
-        &self,
-        old: &ComputedStyle,
-        new: &ComputedStyle,
-    ) -> Vec<InvalidationClass> {
+    /// What the properties whose computed values differ invalidate. To find
+    /// a difference the properties do not account for (a pseudo-element
+    /// style, say), the changed properties' new values are written into
+    /// copies of both styles, which must then be equal; otherwise the change
+    /// is `Subtree`.
+    fn style_change(&self, old: &ComputedStyle, new: &ComputedStyle) -> StyleChange {
         if old == new {
-            return Vec::new();
+            return StyleChange::None;
         }
-        let viewport = (
-            self.viewport.logical_width() as f32,
-            self.viewport.logical_height() as f32,
-        );
+        if differ_in_ink(old, new) {
+            return StyleChange::Ink;
+        }
+        let subtree = || StyleChange::Classes(vec![InvalidationClass::Subtree]);
+        let viewport = self.css_viewport();
         let mut classes = Vec::new();
         let (mut from_old, mut from_new) = (old.clone(), new.clone());
         for &property in longhand_properties() {
@@ -1270,18 +1956,30 @@ impl Engine {
             if !classes.contains(&class) {
                 classes.push(class);
             }
+            if hover_follows(property) && !classes.contains(&InvalidationClass::Composite) {
+                // As it follows a transform.
+                classes.push(InvalidationClass::Composite);
+            }
             for style in [&mut from_old, &mut from_new] {
                 if div_style::apply_to_computed(style, property, &value, viewport).is_err() {
-                    return vec![InvalidationClass::Subtree];
+                    return subtree();
                 }
             }
         }
         from_old.resolve_current_color_dependencies();
         from_new.resolve_current_color_dependencies();
-        if from_old != from_new || classes.is_empty() {
-            return vec![InvalidationClass::Subtree];
+        // The lines drawn on the text, its ancestors' included, are no
+        // property's value.
+        if from_old.decorations != from_new.decorations {
+            if !classes.contains(&InvalidationClass::Paint) {
+                classes.push(InvalidationClass::Paint);
+            }
+            from_old.update_derived(|style| style.decorations = from_new.decorations.clone());
         }
-        classes
+        if from_old != from_new || classes.is_empty() {
+            return subtree();
+        }
+        StyleChange::Classes(classes)
     }
 
     /// Start recording the elements selector restyles resolve, for restyle
@@ -1304,15 +2002,21 @@ impl Engine {
             .collect()
     }
 
-    fn matched_rules(&self, handle: NodeHandle) -> Result<Vec<Matched>, EngineError> {
+    /// The rules whose selectors match `handle`'s element, or with
+    /// `pseudo_element` its pseudo-element of that kind.
+    fn matched_rules(
+        &self,
+        handle: NodeHandle,
+        pseudo_element: Option<PseudoElement>,
+    ) -> Result<Vec<Matched>, EngineError> {
         let rules = &self.rule_set;
         let node = self.resolve(handle)?;
         let data = self.document.node(node);
         let mut candidates: Vec<RuleRef> = rules.universal.clone();
-        if let Some(id) = data.attributes.get("id") {
-            candidates.extend(rules.by_id.get(id.as_str()).into_iter().flatten());
+        if let Some(id) = data.plain_attribute("id") {
+            candidates.extend(rules.by_id.get(id).into_iter().flatten());
         }
-        if let Some(classes) = data.attributes.get("class") {
+        if let Some(classes) = data.plain_attribute("class") {
             for class in classes
                 .split(is_html_space)
                 .filter(|token| !token.is_empty())
@@ -1320,8 +2024,16 @@ impl Engine {
                 candidates.extend(rules.by_class.get(class).into_iter().flatten());
             }
         }
+        let is_html = data.namespace == Namespace::Html;
         if let Some(name) = data.local_name() {
-            candidates.extend(rules.by_tag.get(name).into_iter().flatten());
+            // Type selectors are kept in lowercase, and match the names of
+            // elements outside the HTML namespace in any case.
+            let rules = if is_html {
+                rules.by_tag.get(name)
+            } else {
+                rules.by_tag.get(&name.to_ascii_lowercase())
+            };
+            candidates.extend(rules.into_iter().flatten());
         }
         let mut matched: Vec<Matched> = Vec::new();
         for reference in candidates {
@@ -1329,7 +2041,18 @@ impl Engine {
             if !rules.media_applies(rule) {
                 continue;
             }
+            // The user-agent sheet is HTML's: `p` or `[hidden]` in it says
+            // nothing about an SVG element.
+            let origin = rules.sheets[reference.sheet as usize].origin;
+            if !is_html && origin == CascadeOrigin::UserAgent {
+                continue;
+            }
             let (selector, specificity) = &rule.selectors[reference.selector as usize];
+            if selector.pseudo_element != pseudo_element
+                || !self.containers_match(node, pseudo_element.is_some(), &rule.container_slots)
+            {
+                continue;
+            }
             let matches = match self.matches_selector(handle, selector) {
                 Ok(matches) => matches,
                 Err(SelectorMatchError::Engine(error)) => return Err(error),
@@ -1354,6 +2077,79 @@ impl Engine {
         Ok(matched)
     }
 
+    /// Whether some rule matches this pseudo-element of `handle`'s element.
+    pub(crate) fn matches_pseudo_element(
+        &self,
+        handle: NodeHandle,
+        pseudo: PseudoElement,
+    ) -> Result<bool, EngineError> {
+        Ok(!self.matched_rules(handle, Some(pseudo))?.is_empty())
+    }
+
+    /// `base`, then what the rules for this pseudo-element of `handle`'s
+    /// element declare, with `declared` between the normal and the important
+    /// declarations. `revert` goes back to `base`, the user agent's. `None`
+    /// when no rule matches.
+    pub(crate) fn pseudo_element_declarations(
+        &self,
+        handle: NodeHandle,
+        pseudo: PseudoElement,
+        base: AuthoredStyleDeclarations,
+        declared: Option<&AuthoredStyleDeclarations>,
+    ) -> Result<Option<AuthoredStyleDeclarations>, EngineError> {
+        Ok(self
+            .cascade_pseudo_element(handle, pseudo, base, declared)?
+            .map(|(declarations, _)| declarations))
+    }
+
+    /// A carried pseudo's declarations and the fields owned by important rules.
+    pub(crate) fn cascade_pseudo_element(
+        &self,
+        handle: NodeHandle,
+        pseudo: PseudoElement,
+        base: AuthoredStyleDeclarations,
+        declared: Option<&AuthoredStyleDeclarations>,
+    ) -> Result<Option<(AuthoredStyleDeclarations, CanonicalStyleFields)>, EngineError> {
+        let rules = &self.rule_set;
+        let mut matched = self.matched_rules(handle, Some(pseudo))?;
+        if matched.is_empty() {
+            return Ok(None);
+        }
+        let none = AuthoredStyleDeclarations::default();
+        let mut out = base.clone();
+        let mut important_fields = CanonicalStyleFields::EMPTY;
+        for important in [false, true] {
+            // The user agent's rules come first, and last when important.
+            matched.sort_by_key(|m| {
+                let sheet = &rules.sheets[m.sheet as usize];
+                let rule = &sheet.rules[m.rule as usize];
+                (
+                    (sheet.origin == CascadeOrigin::Author) != important,
+                    rules.layer_rank(m.sheet, rule, important),
+                    m.specificity,
+                    m.sheet,
+                    m.rule,
+                )
+            });
+            for m in &matched {
+                let rule = &rules.sheets[m.sheet as usize].rules[m.rule as usize];
+                let declarations = if important {
+                    &rule.important
+                } else {
+                    &rule.normal
+                };
+                let fields = fold(declarations, &mut out, &base, &none)?;
+                if important {
+                    important_fields = important_fields.union(fields);
+                }
+            }
+            if let (Some(declared), false) = (declared, important) {
+                fold(declared, &mut out, &base, &none)?;
+            }
+        }
+        Ok(Some((out, important_fields)))
+    }
+
     /// The declarations the cascade gives the element in `index`'s slot,
     /// before animations.
     pub(crate) fn cascaded_declarations(&self, index: u32) -> Result<Cascaded<'_>, EngineError> {
@@ -1365,12 +2161,19 @@ impl Engine {
             return Ok(Cascaded {
                 declarations: Cow::Borrowed(&slot.authored),
                 important: CanonicalStyleFields::EMPTY,
+                author_frame: false,
             });
         }
         let matched = if self.rule_set.is_empty() {
             Vec::new()
         } else {
-            self.matched_rules(self.handle_for_slot(index))?
+            match slot.node.and_then(|node| self.generated_box(node)) {
+                Some((origin, pseudo)) => {
+                    let origin = self.handle_for_slot(self.node_slots[&origin]);
+                    self.matched_rules(origin, Some(pseudo))?
+                }
+                None => self.matched_rules(self.handle_for_slot(index), None)?,
+            }
         };
         let rules = &self.rule_set;
         let ordered = |origin: CascadeOrigin, important: bool| {
@@ -1388,6 +2191,19 @@ impl Engine {
                 )
             });
             list
+        };
+        let author_frame = self.controls.contains_key(&index) && {
+            let sets_frame = crate::browser_controls::sets_frame;
+            sets_frame(&slot.authored)
+                || slot.style_attribute.as_ref().is_some_and(|attribute| {
+                    sets_frame(&attribute.normal) || sets_frame(&attribute.important)
+                })
+                || matched.iter().any(|m| {
+                    let sheet = &rules.sheets[m.sheet as usize];
+                    let rule = &sheet.rules[m.rule as usize];
+                    sheet.origin == CascadeOrigin::Author
+                        && (sets_frame(&rule.normal) || sets_frame(&rule.important))
+                })
         };
         let mut out = AuthoredStyleDeclarations::default();
         let mut important = CanonicalStyleFields::EMPTY;
@@ -1414,6 +2230,9 @@ impl Engine {
             origin_base,
             origin_base,
         )?;
+        if let Some(hints) = self.html_hints(self.resolve(self.handle_for_slot(index))?)? {
+            fold(&hints, &mut out, origin_base, origin_base)?;
+        }
         let mut layer: Option<(u32, Option<AuthoredStyleDeclarations>)> = None;
         for m in ordered(CascadeOrigin::Author, false) {
             let rank = rules.layer_rank(m.sheet, rule(m), false);
@@ -1473,6 +2292,7 @@ impl Engine {
         Ok(Cascaded {
             declarations: Cow::Owned(out),
             important,
+            author_frame,
         })
     }
 }

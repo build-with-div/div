@@ -92,6 +92,7 @@ fn app_view() -> ViewNode {
 fn main() -> Result<(), Error> {
     App::new("build.div.examples.tasks")
         .name("Tasks")
+        .style_preset(div::StylePreset::BROWSER)
         .window(WindowSpec::new("main").size(420.0, 260.0), app_view)
         .run()
 }
@@ -99,6 +100,7 @@ fn main() -> Result<(), Error> {
 #[cfg(not(any(feature = "linux", feature = "windows")))]
 fn main() -> Result<(), Error> {
     let mut app = HeadlessApp::new(ViewportMetrics::from_logical_size(420.0, 260.0, 1.0)?)?;
+    app.document().set_style_preset(div::StylePreset::BROWSER)?;
     app.mount(app_view)?;
     // The clock never finishes, so run only until the other work is done.
     for _ in 0..50 {

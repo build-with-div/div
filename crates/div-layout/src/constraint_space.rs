@@ -186,6 +186,8 @@ pub struct ConstraintSpace {
     /// cells receive resolved winning half widths before sizing. The owner
     /// prevents cloned constraints from overriding ordinary descendant boxes.
     pub element_used_border: Option<(div_dom::NodeId, div_geometry::BoxStrut)>,
+    /// The tracks that a subgrid takes from its parent grid.
+    pub(crate) subgrid: Option<(div_dom::NodeId, Arc<crate::grid::SubgridSpace>)>,
     // ── Coordinate system ───────────────────────────────────────────
     /// Writing direction that defines the inline/block axes of every logical
     /// size and offset stored in this space.
@@ -304,6 +306,7 @@ impl ConstraintSpace {
             writing_direction,
             element_scrollbars: None,
             element_used_border: None,
+            subgrid: None,
             available_inline_size: inline_size,
             available_block_size: block_size,
             percentage_resolution_inline_size: inline_size,
@@ -360,6 +363,7 @@ impl ConstraintSpace {
             writing_direction,
             element_scrollbars: None,
             element_used_border: None,
+            subgrid: None,
             available_inline_size,
             available_block_size,
             percentage_resolution_inline_size: percentage_inline,
@@ -453,6 +457,7 @@ impl ConstraintSpace {
             writing_direction,
             element_scrollbars: None,
             element_used_border: None,
+            subgrid: None,
             available_inline_size,
             available_block_size,
             percentage_resolution_inline_size: percentage_inline,

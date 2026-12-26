@@ -505,7 +505,7 @@ fn quantize8(value: f32) -> f32 {
     ((value * f32::from_bits(256.0f32.to_bits() - 1)) as i32) as f32 / 255.0
 }
 
-fn css_dark(color: Color) -> Color {
+pub(crate) fn css_dark(color: Color) -> Color {
     if color == Color::WHITE {
         return Color::from_rgba8(171, 171, 171, 255);
     }
@@ -553,7 +553,7 @@ fn luminance(color: Color) -> f32 {
     0.2126 * linearize(color.r) + 0.7152 * linearize(color.g) + 0.0722 * linearize(color.b)
 }
 
-fn css_light_side(color: Color) -> Color {
+pub(crate) fn css_light_side(color: Color) -> Color {
     if color.r >= 150.0 / 255.0 || color.g >= 92.0 / 255.0 {
         return color;
     }

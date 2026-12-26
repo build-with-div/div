@@ -1,0 +1,123 @@
+name: install-flow
+
+# Follows the install section of the getting-started guide on machines that
+# hold nothing of Div: the CLI at one commit, `div doctor`, `div new`,
+# `div build`, and the app's first frame as a picture. Nothing is
+# cached, so the times are a newcomer's. docs/CI.md, "Install flow".
+
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: The commit of Div to install, 40 digits (default, the head of the chosen branch)
+        required: false
+        default: ""
+  schedule:
+    - cron: "43 5 * * 2"
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/install-flow.yml"
+      - "crates/div-cli/**"
+      - "site/src/content/docs/docs/getting-started.md"
+      - "tools/framework/check_install_flow.py"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: install-flow-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  COMMIT: ${{ inputs.commit || github.sha }}
+
+jobs:
+  linux:
+    name: install-flow (ubuntu-24.04)
+    runs-on: ubuntu-24.04
+    # The runner's own image has compilers and libraries; this one has none.
+    container: ubuntu:24.04
+    timeout-minutes: 120
+    steps:
+      - name: Install Git and what fetches Rust
+        run: |
+          apt-get update
+          apt-get install --yes --no-install-recommends ca-certificates curl git python3
+
+      - uses: actions/checkout@v6
+
+      - name: Install the packages the guide lists
+        run: |
+          packages=$(python3 tools/framework/check_install_flow.py --linux-packages)
+          DEBIAN_FRONTEND=noninteractive apt-get install --yes $packages
+
+      - name: Install Rust as its site says
+        run: |
+          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+
+      # The report and the picture go to the checkout: in a container, the
+      # path that `runner.temp` gives a step is the host's, not this one's.
+      - name: Install the command, create an app and build it
+        run: >-
+          python3 tools/framework/check_install_flow.py --rev "$COMMIT"
+          --work "$RUNNER_TEMP/install-flow"
+          --report install-flow.json --picture first-frame.png
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: install-flow-ubuntu-24.04
+          path: |
+            install-flow.json
+            first-frame.png
+          if-no-files-found: ignore
+
+  windows:
+    name: install-flow (windows-2025)
+    runs-on: windows-2025
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: bash
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - name: Let Git use long paths, as the guide says
+        run: git config --global core.longpaths true
+
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # The image has Git, Visual Studio and LLVM. Its newest MSVC toolset can
+      # need a newer clang than its LLVM, which `div doctor` reports; the
+      # toolset that its clang supports is chosen as in ci.yml, cli-template.
+      - name: Install Rust and Ninja, and choose the MSVC toolset
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          python -m pip install ninja==1.13.0
+          echo 'VCToolsVersion=14.44.35207' >> "$GITHUB_ENV"
+          echo 'VCToolsInstallDir=C:\Program Files\Microsoft Visual Studio\18\Enterprise\VC\Tools\MSVC\14.44.35207\' >> "$GITHUB_ENV"
+
+      - name: Give Skia the same toolset
+        run: python tools/ci/msvc_toolset.py skia-vc
+
+      - name: Install the command, create an app and build it
+        run: >-
+          python tools/framework/check_install_flow.py --rev "$COMMIT"
+          --work "$RUNNER_TEMP/install-flow"
+          --report install-flow.json --picture first-frame.png
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: install-flow-windows-2025
+          path: |
+            install-flow.json
+            first-frame.png
+          if-no-files-found: ignore

@@ -4,6 +4,9 @@
 //! macro output and the live DOM.
 
 use crate::element::Element;
+use crate::region::Region;
+use crate::text_node::TextNode;
+use crate::view_traversal::Root;
 
 /// A renderable node in the UI tree.
 pub enum ViewNode {
@@ -13,11 +16,16 @@ pub enum ViewNode {
     Text(String),
     /// Multiple sibling nodes.
     Fragment(Vec<ViewNode>),
+    /// A text node, for text that changes.
+    TextNode(TextNode),
+    /// Content that changes, as `Show` and `For` return it: its nodes sit
+    /// straight in the parent, with an empty text node behind them.
+    Region(Region),
     /// Nothing — used for conditional rendering.
     Empty,
     /// Deferred mount action — a closure that runs with the parent element
-    /// during [`mount_view`]. Used for dynamic text nodes that need a parent
-    /// to create the text child on.
+    /// during [`mount_view`]. Inside changing content the parent is a
+    /// temporary one, whose children then go to their place.
     MountFn(Box<dyn FnOnce(&Element)>),
 }
 
@@ -48,6 +56,12 @@ impl IntoView for String {
 impl IntoView for Element {
     fn into_view(self) -> ViewNode {
         ViewNode::Element(self)
+    }
+}
+
+impl IntoView for TextNode {
+    fn into_view(self) -> ViewNode {
+        ViewNode::TextNode(self)
     }
 }
 
@@ -86,8 +100,9 @@ pub fn __component<V>(component: impl FnOnce() -> V) -> V {
 /// `view!` calls this for `<Component on:event=handler>`. The listener goes
 /// on the component's root element, or on each top-level element of a
 /// fragment, so events from inside the component bubble to it as they do to
-/// a listener on that element. (`Show`, `For` and `DynChild` render a
-/// `display: contents` container, which receives it.) A view with no element
+/// a listener on that element. Of `Show`, `For` and other changing content
+/// each top-level element gets it when it is shown; text there has no
+/// element, so a click on it goes only to the parent. A view with no element
 /// to receive it (only text, nothing, or dynamic text) panics naming the
 /// component, rather than dropping the listener.
 #[doc(hidden)]
@@ -95,27 +110,30 @@ pub fn __forward_listener(
     view: ViewNode,
     component: &str,
     event_type: &str,
+    options: crate::ListenerOptions,
     handler: impl Fn(&crate::Event) + 'static,
 ) -> ViewNode {
-    fn roots<'a>(view: &'a ViewNode, found: &mut Vec<&'a Element>) {
-        match view {
-            ViewNode::Element(element) => found.push(element),
-            ViewNode::Fragment(nodes) => nodes.iter().for_each(|node| roots(node, found)),
-            ViewNode::Text(_) | ViewNode::Empty | ViewNode::MountFn(_) => {}
-        }
-    }
-    let mut elements = Vec::new();
-    roots(&view, &mut elements);
+    let roots = crate::view_traversal::roots(&view);
     assert!(
-        !elements.is_empty(),
-        "`<{component} on:{event_type}>`: `{component}` returns no element to          attach the listener to; give it a handler prop instead"
+        !roots.is_empty(),
+        "`<{component} on:{event_type}>`: `{component}` returns no element to \
+         attach the listener to; give it a handler prop instead"
     );
-    let handler = std::rc::Rc::new(handler);
-    for element in elements {
-        let handler = handler.clone();
+    // Bound here: a region adds it to later elements from a scope of its own.
+    let document = crate::context::current_document();
+    let callback = crate::error_boundary::bind_listener(&document, std::rc::Rc::new(handler));
+    let event_type = event_type.to_owned();
+    let listen: crate::region::EachElement = std::rc::Rc::new(move |element: &Element| {
         element
-            .on(event_type, move |event| handler(event))
+            .document
+            .add_bound_listener(element.handle, &event_type, options, callback.clone())
             .expect("forward a component listener");
+    });
+    for root in roots {
+        match root {
+            Root::Element(element) => listen(element),
+            Root::Region(region) => region.for_each_element(listen.clone()),
+        }
     }
     view
 }
@@ -125,19 +143,5 @@ pub fn __forward_listener(
 /// Elements are appended and then "forgotten" (ownership transfers to the
 /// DOM tree). Text nodes are appended as proper DOM `Text` nodes.
 pub fn mount_view(parent: &Element, view: ViewNode) {
-    match view {
-        ViewNode::Element(el) => {
-            parent.append_child(&el).expect("mount element");
-        }
-        ViewNode::Text(text) => {
-            parent.append_text_node(&text).expect("mount text");
-        }
-        ViewNode::Fragment(nodes) => {
-            for node in nodes {
-                mount_view(parent, node);
-            }
-        }
-        ViewNode::Empty => {}
-        ViewNode::MountFn(f) => f(parent),
-    }
+    crate::view_traversal::mount(parent, view);
 }

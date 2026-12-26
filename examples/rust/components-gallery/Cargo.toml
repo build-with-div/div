@@ -1,0 +1,17 @@
+[package]
+name = "components-gallery"
+version = "0.2.0"
+edition = "2021"
+publish = false
+build = "../stack_reserve.rs"
+
+[features]
+default = []
+linux = ["divui/linux"]
+windows = ["divui/windows"]
+# `--frame-times --reuse`: measure with recording reuse, not on by default.
+testing = ["divui/testing"]
+
+[dependencies]
+divui = { version = "=0.2.0", path = "../../../crates/divui" }
+div-components = { path = "../../../crates/div-components" }

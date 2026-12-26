@@ -133,7 +133,7 @@ fn stitched_overflow(
     combined
 }
 
-fn dimensions_for_boxes(boxes: &[&Fragment], style: &div_style::ComputedStyle) -> [i32; 4] {
+fn dimensions_for_boxes(boxes: &[&Fragment], style: &div_style::ComputedStyle) -> [LayoutUnit; 4] {
     let first = boxes[0];
     let mode = style.writing_mode;
     let parts = source_parts(boxes, mode == WritingMode::HorizontalTb);
@@ -217,17 +217,15 @@ fn dimensions_for_boxes(boxes: &[&Fragment], style: &div_style::ComputedStyle) -
                 border.inline_sum()
             } else {
                 LayoutUnit::zero()
-            })
-        .round_i32(),
+            }),
         (client.height
             + if table {
                 border.block_sum()
             } else {
                 LayoutUnit::zero()
-            })
-        .round_i32(),
-        scroll.width.clamp_negative_to_zero().round_i32(),
-        scroll.height.clamp_negative_to_zero().round_i32(),
+            }),
+        scroll.width.clamp_negative_to_zero(),
+        scroll.height.clamp_negative_to_zero(),
     ]
 }
 
@@ -258,7 +256,13 @@ impl Engine {
             return Ok([0; 4]);
         }
         self.update()?;
-        Ok(self.retained_element_dimensions(node))
+        let mut dimensions = self.retained_element_dimensions(node);
+        if let Some((left, right)) = self.text_line_scroll_range(node) {
+            dimensions[2] += self
+                .css_layout_unit(node, LayoutUnit::from_f32(right - left))
+                .round_i32();
+        }
+        Ok(dimensions)
     }
 
     /// Actual authored source-box size for AX paging, before transforms and
@@ -266,13 +270,11 @@ impl Engine {
     pub(crate) fn retained_authored_box_size(&self, node: NodeId) -> Option<PhysicalSize> {
         if node == self.document.root() {
             return self.latest_fragment.as_ref().map(|_| {
-                PhysicalSize::new(
-                    LayoutUnit::from_f64(self.viewport.logical_width()),
-                    LayoutUnit::from_f64(self.viewport.logical_height()),
-                )
+                let (width, height) = self.device_viewport().logical_size();
+                PhysicalSize::new(LayoutUnit::from_f64(width), LayoutUnit::from_f64(height))
             });
         }
-        let root = self.latest_fragment.as_ref()?;
+        let root = self.layout_of(node)?;
         let mut boxes = Vec::new();
         collect_boxes(root, node, &mut boxes);
         if boxes.is_empty() {
@@ -288,7 +290,7 @@ impl Engine {
     /// AX scrolling belongs to the authored layout box, not an anonymous box
     /// delegated by element programmatic scrolling (such as fieldset content).
     pub(crate) fn retained_authored_scroll_area(&self, node: NodeId) -> Option<ScrollArea> {
-        let root = self.latest_fragment.as_ref()?;
+        let root = self.layout_of(node)?;
         let mut boxes = Vec::new();
         collect_boxes(root, node, &mut boxes);
         let first = *boxes.first()?;
@@ -315,7 +317,7 @@ impl Engine {
         } else {
             node
         };
-        let Some(root) = self.latest_fragment.as_ref() else {
+        let Some(root) = self.layout_of(metric_node) else {
             return [0; 4];
         };
         let mut boxes = Vec::new();
@@ -323,16 +325,19 @@ impl Engine {
         let Some(&first) = boxes.first() else {
             return [0; 4];
         };
+        // CSSOM rounds the size in CSS pixels.
+        let css = |size: LayoutUnit| self.css_layout_unit(node, size).round_i32();
         if viewport_element {
             let Some(area) = first.scroll_area else {
                 return [0; 4];
             };
             return [
-                area.client_rect.width().round_i32(),
-                area.client_rect.height().round_i32(),
-                area.content_rect.width().round_i32(),
-                area.content_rect.height().round_i32(),
-            ];
+                area.client_rect.width(),
+                area.client_rect.height(),
+                area.content_rect.width(),
+                area.content_rect.height(),
+            ]
+            .map(css);
         }
         let style = &self.document.node(node).style;
         let mut dimensions = dimensions_for_boxes(&boxes, style);
@@ -361,7 +366,7 @@ impl Engine {
                 dimensions[3] = inner[3];
             }
         }
-        dimensions
+        dimensions.map(css)
     }
 }
 
@@ -409,6 +414,11 @@ mod tests {
         ]
     }
 
+    /// Gap `emulated-scale-values` (RFC 0011, item G): the values here for 1.25,
+    /// 1.5 and 1.75 were recorded with an emulated scale, which lays out in CSS
+    /// pixels. Real zoom rounds to device pixels.
+    const WHOLE_SCALES: [f64; 2] = [1.0, 2.0];
+
     #[test]
     fn native_border_collapse_literals_preserve_captioned_table_dimensions_and_owned_layout() {
         use div_compositor::SoftwareCompositor;
@@ -441,7 +451,7 @@ mod tests {
             }
             (engine, [table, caption, group, row, cell])
         }
-        for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+        for scale in WHOLE_SCALES {
             let (mut engine, [table, caption, group, row, cell]) = fixture(scale);
             let (mut typed, [typed_table, typed_caption, _, _, typed_cell]) = fixture(scale);
             assert_eq!(dimensions(&mut engine, table), [120, 36, 118, 32]);
@@ -611,7 +621,7 @@ mod tests {
 
     #[test]
     fn native_table_dimensions_follow_used_overflow_without_shrinking_cell_tracks() {
-        for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+        for scale in WHOLE_SCALES {
             let mut engine = engine(scale);
             let table = engine.create_native_element(ElementTag::Table).unwrap();
             let row = engine.create_native_element(ElementTag::TableRow).unwrap();
@@ -656,8 +666,11 @@ mod tests {
                 .unwrap();
             assert_eq!(dimensions(&mut engine, table), [85, 80, 100, 80]);
             assert_eq!(dimensions(&mut engine, cell), [100, 80, 100, 80]);
+            // The gutter takes from the client size, but gives a table nothing
+            // to scroll: `gutters_table` in
+            // `tests/fidelity/fixtures/c-example-geometry-v1`.
             engine.scroll_to(table, 1000.0, 1000.0).unwrap();
-            assert_eq!(engine.scroll_offset(table).unwrap(), (15.0, 0.0));
+            assert_eq!(engine.scroll_offset(table).unwrap(), (0.0, 0.0));
             engine
                 .set_property(table, StyleProperty::OverflowY, Overflow::Auto.into())
                 .unwrap();
@@ -668,7 +681,7 @@ mod tests {
 
     #[test]
     fn native_replaced_dimensions_keep_stable_gutters_without_scroll_ownership() {
-        for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+        for scale in WHOLE_SCALES {
             let mut engine = engine(scale);
             let image = engine.create_native_element(ElementTag::Image).unwrap();
             // An image without a resource uses block fallback layout. Keep
@@ -768,7 +781,7 @@ mod tests {
 
     #[test]
     fn native_body_dimensions_follow_viewport_overflow_propagation_changes() {
-        for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+        for scale in WHOLE_SCALES {
             let mut engine = engine(scale);
             let root = engine.root();
             let html = engine.create_native_element(ElementTag::Html).unwrap();

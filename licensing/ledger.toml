@@ -45,6 +45,11 @@ name = "softbuffer (Rust crate)"
 url = "https://docs.rs/softbuffer/{revision}/softbuffer/{path}"
 revisions = ["0.4.8"]
 
+[upstream.skia]
+name = "Skia, as rust-skia's skia submodule"
+url = "https://github.com/rust-skia/skia/blob/{revision}/{path}"
+revisions = ["2b5c647f2843dae179b02e10e267403e6e80ce29"]
+
 [scan]
 # Tracked files the citation scan skips, with the reason. Licence texts and
 # the generated notice files are skipped by name (tools/licensing/citations.py).
@@ -128,6 +133,12 @@ description = ""
 id = "chromium-canvas-rendering-context-2d-cc"
 spdx = "BSD-2-Clause"
 file = "licensing/notices/chromium-canvas-rendering-context-2d-cc.txt"
+description = ""
+
+[[notice]]
+id = "chromium-draw-looper-builder-cc"
+spdx = "BSD-3-Clause"
+file = "licensing/notices/chromium-draw-looper-builder-cc.txt"
 description = ""
 
 [[notice]]
@@ -263,6 +274,60 @@ file = "crates/div-text/fonts/certification/LICENSE-WPT.md"
 description = "web-platform-tests' LICENSE.md."
 
 [[notice]]
+id = "skia-sk-path-builder-cpp"
+spdx = "BSD-3-Clause"
+file = "licensing/notices/skia-sk-path-builder-cpp.txt"
+description = "The header of `src/core/SkPathBuilder.cpp` as read at the revision above, then Skia's LICENSE, to which the header points. The revision is the one read; the revision the port was made from is not recorded."
+
+[[notice]]
+id = "skia-sk-scan-antihair-cpp"
+spdx = "BSD-3-Clause"
+file = "licensing/notices/skia-sk-scan-antihair-cpp.txt"
+description = "The header of `src/core/SkScan_Antihair.cpp` as read at the revision above, then Skia's LICENSE, to which the header points. The revision is the one read; the revision the port was made from is not recorded."
+
+[[notice]]
+id = "skia-skcms-cc"
+spdx = "BSD-3-Clause"
+file = "licensing/notices/skia-skcms-cc.txt"
+description = "The header of `modules/skcms/skcms.cc` as read at the revision above, then Skia's LICENSE, to which the header points. The revision is the one read; the revision the port was made from is not recorded."
+
+[[notice]]
+id = "skia-sk-shaper-harfbuzz-cpp"
+spdx = "BSD-3-Clause"
+file = "licensing/notices/skia-sk-shaper-harfbuzz-cpp.txt"
+description = "The header of `modules/skshaper/src/SkShaper_harfbuzz.cpp` as read at the revision above, then Skia's LICENSE, to which the header points. The revision is the one read; the revision the port was made from is not recorded."
+
+[[notice]]
+id = "skia-sk-typeface-fontations-cpp"
+spdx = "BSD-3-Clause"
+file = "licensing/notices/skia-sk-typeface-fontations-cpp.txt"
+description = "The header of `src/ports/SkTypeface_fontations.cpp` as read at the revision above, then Skia's LICENSE, to which the header points. The revision is the one read; the revision the port was made from is not recorded."
+
+[[notice]]
+id = "skia-fontations-hinting-rs"
+spdx = "BSD-3-Clause"
+file = "licensing/notices/skia-fontations-hinting-rs.txt"
+description = "The header of `src/ports/fontations/src/hinting.rs` as read at the revision above, then Skia's LICENSE, to which the header points. The revision is the one read; the revision the port was made from is not recorded."
+
+[[notice]]
+id = "skia-sk-raster-pipeline-opts-h"
+spdx = "BSD-3-Clause"
+file = "licensing/notices/skia-sk-raster-pipeline-opts-h.txt"
+description = "The header of `src/opts/SkRasterPipeline_opts.h` as read at the revision above, then Skia's LICENSE, to which the header points."
+
+[[notice]]
+id = "skia-gn-buildconfig-gn"
+spdx = "BSD-3-Clause"
+file = "licensing/notices/skia-gn-buildconfig-gn.txt"
+description = "The header of `gn/BUILDCONFIG.gn` as read at the revision above, then Skia's LICENSE, to which the header points."
+
+[[notice]]
+id = "chromium-hyphenator-aosp"
+spdx = "Apache-2.0"
+file = "licensing/notices/chromium-hyphenator-aosp.txt"
+description = "`hyphenator_aosp.cc` and `hyphenator_aosp.h` both carry this header. Div changed them; the full text of the Apache License, Version 2.0 follows."
+
+[[notice]]
 id = "whatwg-html"
 spdx = "BSD-3-Clause"
 file = "licensing/notices/whatwg-html.txt"
@@ -336,6 +401,8 @@ copyright = "2017 The Chromium Authors"
 note = "`DrawArcImpl`"
 ported_to = [
     "crates/div-canvas/src/context.rs",
+    "crates/div-canvas/src/context/image_methods.rs",
+    "crates/div-canvas/src/image.rs",
 ]
 referenced_by = []
 
@@ -347,7 +414,9 @@ revision = "147.0.7727.50"
 spdx = "BSD-3-Clause"
 notice = "chromium-147"
 licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-10 (out/chromium-ref/SOURCES-fetch-upstream.txt)"
-ported_to = []
+ported_to = [
+    "crates/div-canvas/src/image.rs",
+]
 referenced_by = [
     "crates/div-svg/src/paint_server.rs",
     "tests/fidelity/fixtures/svg-paint-v4/known-gaps.txt",
@@ -498,8 +567,6 @@ notice = "chromium-147"
 licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:17; licence header check of 2026-11-23; tools/svg/licence-audit-147.0.7727.50.tsv:4"
 ported_to = []
 referenced_by = [
-    "crates/div-layout/src/resolved_table_borders.rs",
-    "crates/div-style/src/computed.rs",
     "tools/style/generate_properties.py",
 ]
 
@@ -675,6 +742,7 @@ ported_to = []
 referenced_by = [
     "crates/div-engine/src/dialog.rs",
 ]
+retired_in = "f3ef9b344649a50667e0c371e489dd2b7749671f"
 
 [[source]]
 id = "L0031"
@@ -1349,7 +1417,6 @@ notice = "chromium-147"
 licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:63; licence header check of 2026-11-23"
 ported_to = []
 referenced_by = [
-    "crates/div-layout/src/resolved_table_borders.rs",
     "crates/div-layout/src/table.rs",
 ]
 
@@ -1687,7 +1754,9 @@ licence_evidence = "crates/div-canvas/THIRD_PARTY.md (canvas lane, 2026-11)"
 copyright = "2025 The Chromium Authors"
 ported_to = [
     "crates/div-canvas/src/context.rs",
+    "crates/div-canvas/src/context/image_methods.rs",
     "crates/div-canvas/src/context/path2d_methods.rs",
+    "crates/div-canvas/src/image.rs",
 ]
 referenced_by = []
 
@@ -1702,6 +1771,7 @@ licence_evidence = "crates/div-canvas/THIRD_PARTY.md (canvas lane, 2026-11)"
 copyright = "2025 The Chromium Authors"
 ported_to = [
     "crates/div-canvas/src/context.rs",
+    "crates/div-canvas/src/shadow.rs",
 ]
 referenced_by = []
 
@@ -1768,6 +1838,9 @@ notice = "chromium-147"
 licence_evidence = "out/chromium-ref/SOURCES.txt:124; crates/div-canvas/THIRD_PARTY.md (canvas lane, 2026-11)"
 copyright = "2015 The Chromium Authors"
 ported_to = [
+    "crates/div-canvas/src/context/shadow_methods.rs",
+    "crates/div-canvas/src/image.rs",
+    "crates/div-canvas/src/shadow.rs",
     "crates/div-canvas/src/state.rs",
     "crates/div-canvas/src/text.rs",
 ]
@@ -2088,7 +2161,6 @@ ported_to = [
     "crates/div-canvas/src/text.rs",
 ]
 referenced_by = [
-    "crates/div-text/src/font/metrics.rs",
     "crates/div-text/tests/sp11_round21_fix_tests.rs",
     "crates/div-text/tests/sp11_round29_fix_tests.rs",
 ]
@@ -2668,8 +2740,10 @@ revision = "147.0.7727.50"
 spdx = "BSD-3-Clause"
 notice = "chromium-147"
 licence_evidence = "fetch_upstream.py --classify-only, 2026-12-09: BSD-3-Clause (LICENSE file)"
+copyright = "2018 The Chromium Authors"
 ported_to = [
     "crates/div-layout/src/flex/algorithm.rs",
+    "crates/div-layout/src/flex/alignment.rs",
     "crates/div-layout/src/flex/intrinsic.rs",
     "crates/div-layout/src/flex/mod.rs",
 ]
@@ -2725,6 +2799,7 @@ licence_evidence = "The HTML Standard's licence statement (text under CC BY 4.0;
 copyright = "WHATWG (Apple, Google, Mozilla, Microsoft)"
 note = "section 15, Rendering"
 ported_to = [
+    "crates/div-engine/src/dialog.rs",
     "crates/divui/src/user_agent/html.css",
 ]
 referenced_by = []
@@ -2739,6 +2814,8 @@ notice = "chromium-147"
 licence_evidence = "fetch_upstream.py --classify-only, 2026-12-10: BSD-3-Clause (LICENSE file)"
 copyright = "2012 The Chromium Authors"
 ported_to = [
+    "crates/div-canvas/src/image.rs",
+    "crates/div-canvas/src/shadow.rs",
     "crates/div-canvas/src/text.rs",
 ]
 referenced_by = []
@@ -2753,6 +2830,8 @@ notice = "chromium-147"
 licence_evidence = "fetch_upstream.py --classify-only, 2026-12-10: BSD-3-Clause (LICENSE file)"
 copyright = "2012 The Chromium Authors"
 ported_to = [
+    "crates/div-canvas/src/image.rs",
+    "crates/div-canvas/src/shadow.rs",
     "crates/div-canvas/src/text.rs",
 ]
 referenced_by = []
@@ -3177,7 +3256,7 @@ path = "third_party/blink/renderer/core/layout/min_max_sizes.h"
 revision = "147.0.7727.50"
 spdx = "BSD-3-Clause"
 notice = "chromium-147"
-licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-24 (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-24: the file at revision 147.0.7727.50 of chromium/src on chromium.googlesource.com (3817 bytes, sha256 71ff1af1bcc7cfa608e6f7aa76605a12cb15f6cace7111b21f2d050caae967a2); its leading comment block refers to the BSD-style licence in Chromium's LICENSE file (BSD-3-Clause)"
 cited_as = [
     "third_party/blink/renderer/core/layout/geometry/min_max_sizes.h",
 ]
@@ -3194,7 +3273,7 @@ path = "third_party/blink/renderer/platform/geometry/physical_offset.h"
 revision = "147.0.7727.50"
 spdx = "BSD-3-Clause"
 notice = "chromium-147"
-licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-24 (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-24: the file at revision 147.0.7727.50 of chromium/src on chromium.googlesource.com (5171 bytes, sha256 334ba070f9618a4cc51db081c1d1f89e4ee8513d5373ae03dac7495b33f83732); its leading comment block refers to the BSD-style licence in Chromium's LICENSE file (BSD-3-Clause)"
 cited_as = [
     "third_party/blink/renderer/core/layout/geometry/physical_offset.h",
 ]
@@ -3211,7 +3290,7 @@ path = "third_party/blink/renderer/platform/geometry/physical_size.h"
 revision = "147.0.7727.50"
 spdx = "BSD-3-Clause"
 notice = "chromium-147"
-licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-24 (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-24: the file at revision 147.0.7727.50 of chromium/src on chromium.googlesource.com (5042 bytes, sha256 a40ae7ef120805d83a25eceeda604c51b83522d67453b7c74fae7bb71446ec34); its leading comment block refers to the BSD-style licence in Chromium's LICENSE file (BSD-3-Clause)"
 cited_as = [
     "third_party/blink/renderer/core/layout/geometry/physical_size.h",
 ]
@@ -3238,6 +3317,7 @@ referenced_by = [
     "crates/div-layout/src/ruby/layout.rs",
     "crates/div-layout/src/ruby/mod.rs",
 ]
+retired_in = "6bc9ae35ad426b778da9211b08c5b514bf485e1a"
 
 [[source]]
 id = "L0215"
@@ -3246,7 +3326,7 @@ path = "ui/gfx/font_render_params_linux.cc"
 revision = "147.0.7727.50"
 spdx = "BSD-3-Clause"
 notice = "chromium-147"
-licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-24 (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-24: the file at revision 147.0.7727.50 of chromium/src on chromium.googlesource.com (10699 bytes, sha256 832a76be963c77ed46843e1bb1d860cea313d06d722e99ad2bb89fd826cf27bc); its leading comment block refers to the BSD-style licence in Chromium's LICENSE file (BSD-3-Clause)"
 ported_to = []
 referenced_by = [
     "crates/div-text/src/font/platform.rs",
@@ -3312,8 +3392,1094 @@ ported_to = [
 ]
 referenced_by = []
 
+[[source]]
+id = "L0230"
+upstream = "chromium"
+path = "third_party/blink/renderer/modules/canvas/canvas2d/canvas_rendering_context_2d_state.h"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: BSD-3-Clause (LICENSE file)"
+copyright = "2015 The Chromium Authors"
+ported_to = [
+    "crates/div-canvas/src/shadow.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0231"
+upstream = "chromium"
+path = "third_party/blink/renderer/platform/graphics/draw_looper_builder.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-draw-looper-builder-cc"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: BSD-3-Clause (header)"
+copyright = "2013 Google Inc."
+ported_to = [
+    "crates/div-canvas/src/shadow.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0232"
+upstream = "chromium"
+path = "cc/paint/draw_looper.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: BSD-3-Clause (LICENSE file)"
+copyright = "2024 The Chromium Authors"
+ported_to = [
+    "crates/div-canvas/src/shadow.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0233"
+upstream = "chromium"
+path = "cc/paint/draw_looper.h"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: BSD-3-Clause (LICENSE file)"
+copyright = "2024 The Chromium Authors"
+ported_to = [
+    "crates/div-canvas/src/shadow.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0234"
+upstream = "chromium"
+path = "cc/paint/paint_flags.h"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: BSD-3-Clause (LICENSE file)"
+copyright = "2017 The Chromium Authors"
+ported_to = [
+    "crates/div-canvas/src/image.rs",
+    "crates/div-canvas/src/shadow.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0235"
+upstream = "chromium"
+path = "ui/gfx/geometry/rect_f.h"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: BSD-3-Clause (LICENSE file)"
+copyright = "2012 The Chromium Authors"
+ported_to = [
+    "crates/div-canvas/src/image.rs",
+    "crates/div-canvas/src/shadow.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0245"
+upstream = "chromium"
+path = "cc/paint/paint_flags.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "tools/licensing/fetch_upstream.py, 2026-12-25: BSD-3-Clause (LICENSE file); line 10 of the log of the canvas fetches"
+copyright = "2017 The Chromium Authors"
+ported_to = [
+    "crates/div-canvas/src/image.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0246"
+upstream = "chromium"
+path = "cc/paint/draw_image.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "tools/licensing/fetch_upstream.py, 2026-12-25: BSD-3-Clause (LICENSE file); line 17 of the log of the canvas fetches"
+copyright = "2015 The Chromium Authors"
+ported_to = [
+    "crates/div-canvas/src/image.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0247"
+upstream = "chromium"
+path = "cc/paint/paint_filter.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "tools/licensing/fetch_upstream.py, 2026-12-25: BSD-3-Clause (LICENSE file); line 25 of the log of the canvas fetches"
+copyright = "2017 The Chromium Authors"
+ported_to = [
+    "crates/div-canvas/src/shadow.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0248"
+upstream = "chromium"
+path = "cc/tiles/mipmap_util.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "tools/licensing/fetch_upstream.py, 2026-12-25: BSD-3-Clause (LICENSE file); line 22 of the log of the canvas fetches"
+copyright = "2016 The Chromium Authors"
+ported_to = [
+    "crates/div-canvas/src/image.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0249"
+upstream = "chromium"
+path = "cc/tiles/software_image_decode_cache.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "tools/licensing/fetch_upstream.py, 2026-12-25: BSD-3-Clause (LICENSE file); line 20 of the log of the canvas fetches"
+copyright = "2015 The Chromium Authors"
+ported_to = [
+    "crates/div-canvas/src/image.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0250"
+upstream = "chromium"
+path = "cc/tiles/software_image_decode_cache_utils.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "tools/licensing/fetch_upstream.py, 2026-12-25: BSD-3-Clause (LICENSE file); line 15 of the log of the canvas fetches"
+copyright = "2018 The Chromium Authors"
+ported_to = [
+    "crates/div-canvas/src/image.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0251"
+upstream = "wpt"
+path = "css/css-color/parsing/color-computed-hsl.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (399883 bytes, sha256 46058727f153a03e2fbc82a9da059c71ab5de3428835ba7d0116677e94138379); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
+ported_to = [
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0252"
+upstream = "wpt"
+path = "css/css-color/parsing/color-valid-hsl.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (5497 bytes, sha256 8580f452f052e4e14ff63a6a437b15c983b4dcad3a1cb5e346482439ad160f81); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
+ported_to = [
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0253"
+upstream = "wpt"
+path = "css/css-color/parsing/color-invalid-hsl.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (2670 bytes, sha256 226a9cf581fb22d70b2d0b7e27de9330b5e9b8886c20a07a3af19da3d7d525b9); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
+ported_to = [
+    "crates/div-canvas/src/context/color_parse_tests.rs",
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0254"
+upstream = "wpt"
+path = "css/css-sizing/abspos-auto-sizing-fit-content-percentage-005.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (1552 bytes, sha256 bd6e63185a71fb791150bd4ffc9b67d5708e9e9a81a87f866c47a1e50e6ad6a1); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
+cited_as = [
+    "css/css-sizing/abspos-auto-sizing-fit-content-percentage-005",
+]
+ported_to = [
+    "crates/div-layout/tests/abspos_keyword_height_percent_tests.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0255"
+upstream = "wpt"
+path = "css/css-sizing/abspos-auto-sizing-fit-content-percentage-007.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (1100 bytes, sha256 febbef8af8da8c09fd4c14cf4045112365b647be97f715866ea615ab889e5a1f); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
+ported_to = [
+    "crates/div-layout/tests/abspos_keyword_height_percent_tests.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0256"
+upstream = "wpt"
+path = "css/css-sizing/abspos-auto-sizing-fit-content-percentage-008.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (1100 bytes, sha256 8c858db28ec7e674b96960f7e4ba263e678e620389db50893b22c10793cd9475); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
+ported_to = [
+    "crates/div-layout/tests/abspos_keyword_height_percent_tests.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0257"
+upstream = "wpt"
+path = "html/canvas/element/text/2d.text.drawing.style.font-relative.spacing.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (1447 bytes, sha256 ce7ae008e1d4eee7cd81ef7555002144433b5956ccc956f95b526a69e14e9d50); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
+ported_to = [
+    "crates/div-canvas/src/context/text_spacing_caps_tests.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0258"
+upstream = "wpt"
+path = "html/canvas/element/text/2d.text.fontVariantCaps2.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (1166 bytes, sha256 299aeb7de60f75c46a3549623b38a4d81ce7b3c30d43732b9f8d04a8862f58a3); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
+ported_to = [
+    "crates/div-canvas/src/context/text_spacing_caps_tests.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0261"
+upstream = "wpt"
+path = "html/canvas/tools/yaml/fill-and-stroke-styles.yaml"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (81698 bytes, sha256 229b1083dea80a361d3de484b8d6099fc3917ce5ef267585c28de2ee8cfdebe3); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
+cited_as = [
+    "html/canvas/element/fill-and-stroke-styles",
+]
+note = "The source of the generated `html/canvas/element/fill-and-stroke-styles` pages."
+ported_to = [
+    "crates/div-canvas/src/context/color_parse_tests.rs",
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = [
+    "crates/div-style/src/color_spaces.rs",
+]
+
+[[source]]
+id = "L0262"
+upstream = "wpt"
+path = "html/canvas/resources/canvas-tests.js"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (6644 bytes, sha256 51d5be9a7132587197e2a1dd2ef20ae0e00cf9d7dfa0d44c5d0b89e062fb5322); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
+ported_to = [
+    "tests/wpt-script/tests/canvas/helper.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0263"
+upstream = "wpt"
+path = "html/canvas/element/canvas-host/2d.canvas.host.size.attributes.idl.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (1360 bytes, sha256 2cccf110623b3c4c632a9f287f08f8609053cdd7f59f9a8fca3193bab86d5826); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
+cited_as = [
+    "2d.canvas.host.size.attributes.idl",
+]
+ported_to = [
+    "tests/wpt-script/tests/canvas/canvas_host.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0264"
+upstream = "wpt"
+path = "html/canvas/element/canvas-host/2d.canvas.host.size.invalid.attributes.idl.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (1228 bytes, sha256 a0e29463c763466db2cb3a565d48744a265b00074a794ed76f759d40029a36e8); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
+cited_as = [
+    "2d.canvas.host.size.invalid.attributes.idl",
+]
+ported_to = [
+    "tests/wpt-script/tests/canvas/canvas_host.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0265"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-hsl-1.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (1066 bytes, sha256 ce3280b955347afc81a34aa8d507def71eb48685f60f21752db43c962af6a544); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-canvas/src/context/color_parse_tests.rs",
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0266"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-hsl-2.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (1071 bytes, sha256 0ea24a560777c1804f14f900dceeddabdc486bdd731555dffbfcc040e6c2b625); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-canvas/src/context/color_parse_tests.rs",
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0267"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-hsl-3.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (1074 bytes, sha256 2525adf9b7abc71e8cbaa798f48556b59b420ec053aaf1a977e4fec2304f090e); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0268"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-hsl-4.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (1074 bytes, sha256 603aac3c15e9b55cc0a30db8071b367e6dc32d5518952de5490c63ea8485bbaa); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-canvas/src/context/color_parse_tests.rs",
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0269"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-hsl-5.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (1075 bytes, sha256 79b08984b1ad15cace22cc78c7db31d3234998faa69546e9f14dafb4cd7fbdc0); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0270"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-hsl-6.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (1071 bytes, sha256 c201612580283a493aad51c121aca7b4c4defec05d2e3e592d421e197fe27fc2); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-canvas/src/context/color_parse_tests.rs",
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0271"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-hsl-7.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (1081 bytes, sha256 e4f1c7abee641a64462e7497d237036c30d74a3992ec01675f57ee96107638fb); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0272"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-hsl-8.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (1080 bytes, sha256 b83feb061be958f68c7e6a55f075d49518c8d5f790852d87cc1a732b5a772b93); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0273"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-4-hsl-9.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (1081 bytes, sha256 63146d0e8490408b22a2727eed3743d97a9cda781524fc6c979cb3bff2008d24); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-canvas/src/context/color_parse_tests.rs",
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0274"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsl-1.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (1028 bytes, sha256 8dd46bb7d53d6a5c2ee4731e2a2efbf1f4489f591776d4bf475b29346e2cbd92); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0275"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsl-2.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (1033 bytes, sha256 c5da57132225315d25f00fbeec55d08a4c95e0023bfd2b5759f51932d679a4e2); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0276"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsl-3.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (1031 bytes, sha256 356b1ca240b94abe74b94df7a0cd351c92f80451525facc1548458817d501d65); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0277"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsl-4.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (1032 bytes, sha256 dce05f6dc377025eb9ece6f991dba15a157dd45085fa1f8278dae586aee7bb9e); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-canvas/src/context/color_parse_tests.rs",
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0278"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsl-5.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (1034 bytes, sha256 bde0978ccf45cc05bb6e43919e064ad027199956cb8c909ef2c27e13263245c1); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0279"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsl-6.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (1031 bytes, sha256 afa4690cdeee01ae2a958ad3e74d50445bf621cfaab7d9e8acd09edfce3ae087); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0280"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsl-clamp-negative-saturation.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (1107 bytes, sha256 5ed2398a1e7bba7500b426edc7a44e3e1784193f21558588e4f6b01f41ada7b4); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-canvas/src/context/color_parse_tests.rs",
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0281"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsla-clamp-negative-saturation.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (1114 bytes, sha256 a6c413fa01b7c80b6a857099adb0ecd9633560ae11d203f64df12aa99ef9f518); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0282"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsla-1.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (1039 bytes, sha256 571398b26e3e0ea520a6060ace3ab15d95cce2eff3948cd5b3d52e98562cff89); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-canvas/src/context/color_parse_tests.rs",
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0283"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsla-2.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (1046 bytes, sha256 72202eba04d78e4a8c6ca05aaf7b371f1cd4c930bb716434a34adc5105f0de87); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0284"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsla-clamp-alpha-1.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (1071 bytes, sha256 0c86065e34d9cc5b1353326397772aac28c40820c3ebc95c0820b285a06ff145); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0285"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsla-clamp-alpha-2.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (1067 bytes, sha256 dfe135f2ae72eadf23ce93631583894418b5491fb8db880c0e2daeee437bfd4d); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-canvas/src/context/color_parse_tests.rs",
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0286"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.rgb-eof.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (1028 bytes, sha256 b68e183266e6a6d57213181f91089b141526078b923130ef7a5cf2884c0d123f); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-canvas/src/context/color_parse_tests.rs",
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0287"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.rgba-eof.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (1035 bytes, sha256 23ae08cb17c2aa45f3789fadcb19cf38f4014f92c327c20822dd019697c7bf4d); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0288"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.rgba-solid-3.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (1061 bytes, sha256 a80ed879deb050d41206661b3c9f38358093093ecd15ad9ad76580e637e7d177); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-canvas/src/context/color_parse_tests.rs",
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0289"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.rgba-solid-4.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (1061 bytes, sha256 bf659933a10420fb4ca0509356a1ad888fa3eab1aa06fd3545ddcbd129f8c3f2); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0290"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.rgba-num-1.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (1058 bytes, sha256 d0eef045a7c795253342eb24838d90595206920e48beedd4fcd7e1c400ef261c); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0291"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.rgb-clamp-3.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (1133 bytes, sha256 0d00d5816beedf8da8fc8488f7aadfa2e7695f8f8967958f926d8a2c13cef540); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0292"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.rgb-clamp-4.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (1213 bytes, sha256 b9657367e73f3e7773bfe59b41584e08ba5645139f8f0f59dbfa764f0807865f); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0293"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.rgb-clamp-5.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (2026 bytes, sha256 0bd8b2aa836597a43f81247ce3e36339b5ea098ee5e6bab864642cd70174a63a); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-style/src/hsl_color.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0294"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.colormix.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (1110 bytes, sha256 e2bd14f9cb15cd1859ce7d3efd9a15ec65551f66359cdfc8cbe5fabb09fa4a1e); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-canvas/src/context/color_parse_tests.rs",
+    "crates/div-style/src/color_spaces.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0295"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.colormix.currentcolor.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (1243 bytes, sha256 ef1e385f468c50d6e63db70017fc73ab328d79fb055973dccf0397d40719b374); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-canvas/src/context/color_parse_tests.rs",
+    "crates/div-style/src/color_spaces.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0296"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.relativecolor.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (1160 bytes, sha256 1e8aead5bb908c5cb27bb3eb90d36da33c51f72c7211ffd43de3e79086d60c95); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-canvas/src/context/color_parse_tests.rs",
+    "crates/div-style/src/color_spaces.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0297"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.relativecolor.currentcolor.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (1225 bytes, sha256 74122c225d6eb83c446092f8765da0e6ecb8c0f51aa22a142bcba49e57ca425d); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-canvas/src/context/color_parse_tests.rs",
+    "crates/div-style/src/color_spaces.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0298"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.gradient.colormix.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (1187 bytes, sha256 b35ca14a3ca77a1fea474d248752526528493446ee3b5688711630ac8428ca54); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-canvas/src/context/color_parse_tests.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0299"
+upstream = "wpt"
+path = "html/canvas/element/fill-and-stroke-styles/2d.gradient.relativecolor.html"
+revision = "09d377d9438dc95267369f74a073acd81bdde38f"
+spdx = "BSD-3-Clause"
+notice = "wpt"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (1193 bytes, sha256 8c1f0474c3cd702ec7342f2cd49cb371d02e75572f72aced2b8ed27eb1422537); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
+note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
+ported_to = [
+    "crates/div-canvas/src/context/color_parse_tests.rs",
+]
+referenced_by = []
+
 # Crates whose THIRD_PARTY.md carries hand-written framing around the
 # generated tables. Other crates get the default framing.
+
+[[source]]
+id = "L0300"
+upstream = "skia"
+path = "src/core/SkPathBuilder.cpp"
+revision = "2b5c647f2843dae179b02e10e267403e6e80ce29"
+spdx = "BSD-3-Clause"
+notice = "skia-sk-path-builder-cpp"
+licence_evidence = "Read on 2026-12-26 in the skia submodule of rust-skia a31b86ba (skia at 2b5c647f2843dae179b02e10e267403e6e80ce29), the Skia sources Div's builds use: src/core/SkPathBuilder.cpp (38438 bytes, sha256 b2e2f71536c57599f5e30b46455cb2ea213fc1b5df49c21a753d2c391d9f54e2) has a leading comment block with the line Copyright 2015 Google Inc. and a pointer to the BSD-style licence in Skia's LICENSE file; LICENSE (1507 bytes, sha256 5f787c1dee3c56547f09ccc2906ab5f5293c4d8dd6c8654e573216c38e908dbd) is BSD-3-Clause and identical to crates/div-cli/src/licences/skia/LICENSE-skia"
+copyright = "2015 Google Inc."
+note = "the revision is the one read; the port's own revision is not recorded"
+ported_to = [
+    "crates/div-svg/src/arc.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0301"
+upstream = "chromium"
+path = "ui/gfx/geometry/matrix44.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "tools/licensing/fetch_upstream.py, 2026-12-26: the file at revision 147.0.7727.50 of chromium/src on chromium.googlesource.com (22998 bytes, sha256 b564c4e773b9f74e7a573445fcaef6d9c734f661d0bcab1de344f228d02ff31a); its leading comment block refers to the BSD-style licence in Chromium's LICENSE file (BSD-3-Clause)"
+copyright = "2022 The Chromium Authors"
+note = "defines Matrix44::Flatten, Matrix44::Decompose and Matrix44::Zoom"
+ported_to = [
+    "crates/div-style/src/transform_composition.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0302"
+upstream = "chromium"
+path = "ui/gfx/geometry/transform.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "tools/licensing/fetch_upstream.py, 2026-12-26: the file at revision 147.0.7727.50 of chromium/src on chromium.googlesource.com (35769 bytes, sha256 de65241a8d36423ffbd7411f81ecf5a76f7c57c6e2b029646c139ee261749cc1); its leading comment block refers to the BSD-style licence in Chromium's LICENSE file (BSD-3-Clause)"
+copyright = "2012 The Chromium Authors"
+note = "defines Transform::Scale3d, Decompose, Compose, Blend and Accumulate; the zero-box matrix decomposition that the Div file names for a mismatched suffix is not placed in the files read"
+ported_to = [
+    "crates/div-style/src/transform_composition.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0303"
+upstream = "chromium"
+path = "ui/gfx/geometry/quaternion.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "tools/licensing/fetch_upstream.py, 2026-12-26: the file at revision 147.0.7727.50 of chromium/src on chromium.googlesource.com (3920 bytes, sha256 4792c9e7fceec87246ea35f5c34485859cfd99e1bd0b22a19f00ae3ece32669e); its leading comment block refers to the BSD-style licence in Chromium's LICENSE file (BSD-3-Clause)"
+copyright = "2017 The Chromium Authors"
+note = "defines Quaternion::Slerp and Quaternion::Lerp"
+ported_to = [
+    "crates/div-style/src/transform_composition.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0304"
+upstream = "chromium"
+path = "ui/gfx/geometry/transform_util.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "tools/licensing/fetch_upstream.py, 2026-12-26: the file at revision 147.0.7727.50 of chromium/src on chromium.googlesource.com (6483 bytes, sha256 f0f97f95f8b221777aafaae5bce39195aee7d8d8cbd49e8e36bdc4f6567fa514); its leading comment block refers to the BSD-style licence in Chromium's LICENSE file (BSD-3-Clause)"
+copyright = "2012 The Chromium Authors"
+note = "defines BlendDecomposedTransforms, which Transform::Blend calls"
+ported_to = [
+    "crates/div-style/src/transform_composition.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0305"
+upstream = "chromium"
+path = "ui/gfx/geometry/decomposed_transform.h"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "tools/licensing/fetch_upstream.py, 2026-12-26: the file at revision 147.0.7727.50 of chromium/src on chromium.googlesource.com (1277 bytes, sha256 7f51207746c4c47c99ad7a9348e8181b1ed3f672d4b940b4528a7c99117224f2); its leading comment block refers to the BSD-style licence in Chromium's LICENSE file (BSD-3-Clause)"
+copyright = "2022 The Chromium Authors"
+note = "defines the DecomposedTransform components"
+ported_to = [
+    "crates/div-style/src/transform_composition.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0306"
+upstream = "skia"
+path = "src/core/SkScan_Antihair.cpp"
+revision = "2b5c647f2843dae179b02e10e267403e6e80ce29"
+spdx = "BSD-3-Clause"
+notice = "skia-sk-scan-antihair-cpp"
+licence_evidence = "Read on 2026-12-26 in the skia submodule of rust-skia a31b86ba (skia at 2b5c647f2843dae179b02e10e267403e6e80ce29), the Skia sources Div's builds use: src/core/SkScan_Antihair.cpp (33491 bytes, sha256 6afc8b13dc9771f7d94178b53fc4a771b83fbe4cf6c4ec48e18889c582314ab8) has a leading comment block with the line Copyright 2011 The Android Open Source Project and a pointer to the BSD-style licence in Skia's LICENSE file; LICENSE (1507 bytes, sha256 5f787c1dee3c56547f09ccc2906ab5f5293c4d8dd6c8654e573216c38e908dbd) is BSD-3-Clause and identical to crates/div-cli/src/licences/skia/LICENSE-skia"
+copyright = "2011 The Android Open Source Project"
+note = "the revision is the one read; the port's own revision is not recorded"
+ported_to = [
+    "crates/div-paint/src/image_resource.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0307"
+upstream = "skia"
+path = "modules/skcms/skcms.cc"
+revision = "2b5c647f2843dae179b02e10e267403e6e80ce29"
+spdx = "BSD-3-Clause"
+notice = "skia-skcms-cc"
+licence_evidence = "Read on 2026-12-26 in the skia submodule of rust-skia a31b86ba (skia at 2b5c647f2843dae179b02e10e267403e6e80ce29), the Skia sources Div's builds use: modules/skcms/skcms.cc (118843 bytes, sha256 387caff32b85332fc5f6ac2cc6ded70f042cb71a8e0885b78e753ffcb9075c84) has a leading comment block with the line Copyright 2018 Google Inc. and a pointer to the BSD-style licence in Skia's LICENSE file; LICENSE (1507 bytes, sha256 5f787c1dee3c56547f09ccc2906ab5f5293c4d8dd6c8654e573216c38e908dbd) is BSD-3-Clause and identical to crates/div-cli/src/licences/skia/LICENSE-skia"
+copyright = "2018 Google Inc."
+note = "the revision is the one read; the port's own revision is not recorded"
+ported_to = [
+    "crates/div-style/src/color_function.rs",
+    "tools/qualification/reproducers/oklch_chromium_emulation.py",
+]
+referenced_by = []
+
+[[source]]
+id = "L0308"
+upstream = "skia"
+path = "modules/skshaper/src/SkShaper_harfbuzz.cpp"
+revision = "2b5c647f2843dae179b02e10e267403e6e80ce29"
+spdx = "BSD-3-Clause"
+notice = "skia-sk-shaper-harfbuzz-cpp"
+licence_evidence = "Read on 2026-12-26 in the skia submodule of rust-skia a31b86ba (skia at 2b5c647f2843dae179b02e10e267403e6e80ce29), the Skia sources Div's builds use: modules/skshaper/src/SkShaper_harfbuzz.cpp (60400 bytes, sha256 17b22163bf71731997098cab880a0a41cd6fdae8beee48e1f229ddb50b132e3e) has a leading comment block with the line Copyright 2016 Google Inc. and a pointer to the BSD-style licence in Skia's LICENSE file; LICENSE (1507 bytes, sha256 5f787c1dee3c56547f09ccc2906ab5f5293c4d8dd6c8654e573216c38e908dbd) is BSD-3-Clause and identical to crates/div-cli/src/licences/skia/LICENSE-skia"
+copyright = "2016 Google Inc."
+note = "the revision is the one read; the port's own revision is not recorded"
+ported_to = [
+    "crates/div-text/src/shaping/harfbuzz.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0309"
+upstream = "skia"
+path = "src/ports/SkTypeface_fontations.cpp"
+revision = "2b5c647f2843dae179b02e10e267403e6e80ce29"
+spdx = "BSD-3-Clause"
+notice = "skia-sk-typeface-fontations-cpp"
+licence_evidence = "Read on 2026-12-26 in the skia submodule of rust-skia a31b86ba (skia at 2b5c647f2843dae179b02e10e267403e6e80ce29), the Skia sources Div's builds use: src/ports/SkTypeface_fontations.cpp (74603 bytes, sha256 0507775ddd5047dd51ea2f8317f1161541fa54c61ea72d066172c47bf109789e) has a leading comment block with the line Copyright 2023 Google Inc. and a pointer to the BSD-style licence in Skia's LICENSE file; LICENSE (1507 bytes, sha256 5f787c1dee3c56547f09ccc2906ab5f5293c4d8dd6c8654e573216c38e908dbd) is BSD-3-Clause and identical to crates/div-cli/src/licences/skia/LICENSE-skia"
+copyright = "2023 Google Inc."
+note = "the revision is the one read; the port's own revision is not recorded"
+ported_to = [
+    "crates/div-text/src/shaping/web_font_outlines.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0310"
+upstream = "skia"
+path = "src/ports/fontations/src/hinting.rs"
+revision = "2b5c647f2843dae179b02e10e267403e6e80ce29"
+spdx = "BSD-3-Clause"
+notice = "skia-fontations-hinting-rs"
+licence_evidence = "Read on 2026-12-26 in the skia submodule of rust-skia a31b86ba (skia at 2b5c647f2843dae179b02e10e267403e6e80ce29), the Skia sources Div's builds use: src/ports/fontations/src/hinting.rs (4649 bytes, sha256 714fbd0851e097ada077616be4d52e4e81d764e64462266ee59afba523e32d34) has a leading comment block with the line Copyright 2023 Google LLC and a pointer to the BSD-style licence in Skia's LICENSE file; LICENSE (1507 bytes, sha256 5f787c1dee3c56547f09ccc2906ab5f5293c4d8dd6c8654e573216c38e908dbd) is BSD-3-Clause and identical to crates/div-cli/src/licences/skia/LICENSE-skia"
+copyright = "2023 Google LLC"
+note = "the revision is the one read; the port's own revision is not recorded"
+ported_to = [
+    "crates/div-text/src/shaping/web_font_outlines.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0311"
+upstream = "skia"
+path = "src/opts/SkRasterPipeline_opts.h"
+revision = "2b5c647f2843dae179b02e10e267403e6e80ce29"
+spdx = "BSD-3-Clause"
+notice = "skia-sk-raster-pipeline-opts-h"
+licence_evidence = "Read on 2026-12-26 in the skia submodule of rust-skia a31b86ba (skia at 2b5c647f2843dae179b02e10e267403e6e80ce29), the Skia sources Div's builds use: src/opts/SkRasterPipeline_opts.h (273497 bytes, sha256 f2f5979f437e1b9e2d50d42838756cfd638c646ed452a71e177e94e140049ed5) has a leading comment block with the line Copyright 2018 Google Inc. and a pointer to the BSD-style licence in Skia's LICENSE file; LICENSE (1507 bytes, sha256 5f787c1dee3c56547f09ccc2906ab5f5293c4d8dd6c8654e573216c38e908dbd) is BSD-3-Clause and identical to crates/div-cli/src/licences/skia/LICENSE-skia"
+copyright = "2018 Google Inc."
+ported_to = []
+referenced_by = [
+    "crates/div-canvas/tests/support/rcpps.rs",
+    "tests/fidelity/fixtures/canvas-traces-v1/README.md",
+]
+
+[[source]]
+id = "L0312"
+upstream = "skia"
+path = "gn/BUILDCONFIG.gn"
+revision = "2b5c647f2843dae179b02e10e267403e6e80ce29"
+spdx = "BSD-3-Clause"
+notice = "skia-gn-buildconfig-gn"
+licence_evidence = "Read on 2026-12-26 in the skia submodule of rust-skia a31b86ba (skia at 2b5c647f2843dae179b02e10e267403e6e80ce29), the Skia sources Div's builds use: gn/BUILDCONFIG.gn (6509 bytes, sha256 24099d4e70684bba6ff6797c2a0968b560d49a23cf8186bac385e66c9179889b) has a leading comment block with the line Copyright 2016 Google Inc. and a pointer to the BSD-style licence in Skia's LICENSE file; LICENSE (1507 bytes, sha256 5f787c1dee3c56547f09ccc2906ab5f5293c4d8dd6c8654e573216c38e908dbd) is BSD-3-Clause and identical to crates/div-cli/src/licences/skia/LICENSE-skia"
+copyright = "2016 Google Inc."
+ported_to = []
+referenced_by = [
+    "tools/skia_prebuilt.py",
+]
+
+[[source]]
+id = "L0313"
+upstream = "chromium"
+path = "third_party/blink/renderer/platform/text/hyphenation/hyphenator_aosp.cc"
+revision = "147.0.7727.50"
+spdx = "Apache-2.0"
+notice = "chromium-hyphenator-aosp"
+licence_evidence = "tools/licensing/fetch_upstream.py, 2026-12-26: the file at revision 147.0.7727.50 of chromium/src on chromium.googlesource.com (8643 bytes, sha256 9d46406e49af32415b86f35feb49429f71de6435f3636c3829ec88ff5f2ed243); its leading comment block has the line Copyright (C) 2015 The Android Open Source Project and the Apache License, Version 2.0 notice"
+copyright = "(C) 2015 The Android Open Source Project"
+note = "Chromium's copy of the Android Open Source Project's hyphenator; Div changed it"
+ported_to = [
+    "crates/div-text/src/hyphenation/mod.rs",
+    "crates/div-text/src/hyphenation/trie.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0314"
+upstream = "chromium"
+path = "third_party/blink/renderer/platform/text/hyphenation/hyphenator_aosp.h"
+revision = "147.0.7727.50"
+spdx = "Apache-2.0"
+notice = "chromium-hyphenator-aosp"
+licence_evidence = "tools/licensing/fetch_upstream.py, 2026-12-26: the file at revision 147.0.7727.50 of chromium/src on chromium.googlesource.com (3743 bytes, sha256 f5e2cb183784e9ff8c76f3337aa4a9794ee4788f57830e141b95927eb185b5d7); its leading comment block has the line Copyright (C) 2015 The Android Open Source Project and the Apache License, Version 2.0 notice"
+copyright = "(C) 2015 The Android Open Source Project"
+note = "Chromium's copy of the Android Open Source Project's hyphenator; Div changed it"
+ported_to = [
+    "crates/div-text/src/hyphenation/mod.rs",
+    "crates/div-text/src/hyphenation/trie.rs",
+]
+referenced_by = []
+
+[[crate]]
+path = "crates/div-components"
+title = "Third-party material in `components/`"
+outro = "The fonts are under the SIL Open Font License 1.1: they may be bundled and\nredistributed with their license, but not sold by themselves, and a modified\nfont (subsetting counts) may not keep the Reserved Font Name. They are\ntherefore bundled unmodified, byte for byte as published; `build.mjs --check`\nand `tests/fidelity/components/assets/manifest.json` hold their SHA-256 digests, and\n`.gitattributes` keeps git from converting the CRLF line endings of the\nlicense and SVG files."
+
+[[crate]]
+path = "crates/div-components"
+title = "Third-party material in `components/`"
+outro = "The fonts are under the SIL Open Font License 1.1: they may be bundled and\nredistributed with their license, but not sold by themselves, and a modified\nfont (subsetting counts) may not keep the Reserved Font Name. They are\ntherefore bundled unmodified, byte for byte as published; `build.mjs --check`\nand `tests/fidelity/components/assets/manifest.json` hold their SHA-256 digests, and\n`.gitattributes` keeps git from converting the CRLF line endings of the\nlicense and SVG files."
+
 [[crate]]
 path = "crates/div-components"
 title = "Third-party material in `components/`"
@@ -3332,8 +4498,8 @@ version = "`shadcn@4.23.0` (`96da9cc`)"
 spdx = "MIT"
 licence_display = "MIT"
 notice = "tests/fidelity/components/reference/shadcn/LICENSE.md"
-where = "`reference/shadcn/` with [LICENSE.md](../../tests/fidelity/components/reference/shadcn/LICENSE.md)"
-use = "Vendored; rendered into the reference pages. The Rust components are reimplementations of the same designs."
+where = "`reference/shadcn/` with [LICENSE.md](../../tests/fidelity/components/reference/shadcn/LICENSE.md); an unmodified copy of that file at [licences/LICENSE-shadcn-ui.md](licences/LICENSE-shadcn-ui.md) in this crate, which `div build` puts into an app's notices"
+use = "Vendored; some are rendered into the reference pages. The Rust components are reimplementations of the same designs. The demo texts and sample data of `examples/rust/components-gallery` (alert, alert dialog, dialog, sheet, dropdown menu, progress, select, skeleton, table, tabs, toast, tooltip) follow the shadcn/ui documentation examples of the same repository (`apps/v4/registry/new-york-v4/examples/`), which are not vendored apart from `combobox-demo.tsx`."
 crates = ["crates/div-components"]
 
 [[material]]
@@ -3342,10 +4508,10 @@ kind = "material"
 name = "Tailwind CSS (preflight and theme)"
 version = "4.3.5"
 spdx = "MIT"
-licence_display = "MIT"
-notice = ""
-where = "compiled into `reference/pages/reference.css`"
-use = "Build tool; its generated CSS is committed in the reference pages."
+licence_display = "MIT, Copyright (c) Tailwind Labs, Inc."
+notice = "crates/div-components/licences/LICENSE-tailwindcss.txt"
+where = "npm; compiled into `reference/pages/reference.css`, and its preflight into [src/base.css](src/base.css). [licences/LICENSE-tailwindcss.txt](licences/LICENSE-tailwindcss.txt) in this crate is identical to `LICENSE` of tailwindlabs/tailwindcss at tag v4.3.5 (https://raw.githubusercontent.com/tailwindlabs/tailwindcss/v4.3.5/LICENSE, 1,071 bytes, sha256 60e0b68c0f35c078eef3a5d29419d0b03ff84ec1df9c3f9d6e39a519a5ae7985), for an app's notices"
+use = "Build tool; its generated CSS is committed in the reference pages, and its preflight is part of `src/base.css`, which apps include."
 crates = ["crates/div-components"]
 
 [[material]]
@@ -3379,9 +4545,9 @@ name = "Radix UI (`radix-ui`)"
 version = "1.8.1 (`@radix-ui/react-tabs` and `react-roving-focus` 1.2.1, `react-switch` and `react-checkbox` 1.4.1)"
 spdx = "MIT"
 licence_display = "MIT, Copyright (c) 2022 WorkOS"
-notice = ""
-where = "npm"
-use = "The primitives shadcn's components render. Bundled, minified, into `reference/pages/interactive.js` with a license banner. `crates/div-components/src/primitives/` ports the behavior of its tabs, roving focus, switch and checkbox to Rust."
+notice = "crates/div-components/licences/LICENSE-radix-ui.txt"
+where = "npm; [licences/LICENSE-radix-ui.txt](licences/LICENSE-radix-ui.txt) in this crate is identical to `package/LICENSE` of `radix-ui` 1.8.1 (https://registry.npmjs.org/radix-ui/-/radix-ui-1.8.1.tgz, integrity sha512-HPfpVGizO9xANlsFSauruLhRe/3+iOt3vPX0MXYle/UQi3gorQrSYtBcdiv0BZYewcl2rvL59qrIuLFMGAmUrw==; the file is 1,063 bytes, sha256 0e80a2d229d2fd4fc7e8636142ec5d0ff0bc031f14c15b682e2ac01dfd5b5138), for an app's notices. The licence file is compared for `radix-ui` 1.8.1 only; the `@radix-ui` packages named in the version are as recorded"
+use = "The primitives shadcn's components render. Bundled, minified, into `reference/pages/interactive.js` with a license banner. `crates/div-components/src/primitives/` ports the behavior of its tabs, roving focus, switch and checkbox to Rust. `tests/fidelity/components/render/src/fixtures/switch.rs` and `checkbox.rs` rebuild the hidden form input that its switch and checkbox render next to the button (3 attributes and 5 style values). The other primitives and components are written from the WAI-ARIA Authoring Practices and the HTML Standard; they keep Radix's public option names and its `data-state`, `data-orientation` and `data-disabled` attributes, which shadcn's classes select, and `crates/div-components/src/navigation_menu.rs` keeps Radix NavigationMenu's default timing: a mouse pointer opens it after 200 ms and leaving closes it after 150 ms."
 crates = ["crates/div-components"]
 
 [[material]]
@@ -3428,7 +4594,7 @@ version = "1.9.2"
 spdx = "OFL-1.1"
 licence_display = "SIL OFL 1.1"
 notice = "tests/fidelity/components/assets/fonts/geist/OFL.txt"
-where = "`assets/fonts/geist/` with [OFL.txt](../../tests/fidelity/components/assets/fonts/geist/OFL.txt)"
+where = "`assets/fonts/geist/` with [OFL.txt](../../tests/fidelity/components/assets/fonts/geist/OFL.txt); unmodified copies of the same three files in this crate's [assets/fonts/geist/](assets/fonts/geist/OFL.txt), which `div-components` compiles in and `div build` puts into an app's notices"
 use = "Bundled: `Geist-Variable.woff2` and `GeistMono-Variable.woff2`, unmodified. Loaded by the reference pages and compiled into `div-components`."
 crates = ["crates/div-components"]
 
@@ -3440,7 +4606,7 @@ version = "4.1.1"
 spdx = "OFL-1.1"
 licence_display = "SIL OFL 1.1"
 notice = "tests/fidelity/components/assets/fonts/inter/OFL.txt"
-where = "`assets/fonts/inter/` with [OFL.txt](../../tests/fidelity/components/assets/fonts/inter/OFL.txt)"
+where = "`assets/fonts/inter/` with [OFL.txt](../../tests/fidelity/components/assets/fonts/inter/OFL.txt); unmodified copies of the same two files in this crate's [assets/fonts/inter/](assets/fonts/inter/OFL.txt), which `div-components` compiles in and `div build` puts into an app's notices"
 use = "Bundled: `InterVariable.woff2`, unmodified. As for Geist."
 crates = ["crates/div-components"]
 
@@ -3461,11 +4627,11 @@ id = "M0012"
 kind = "material"
 name = "Lucide icons (`lucide-static`)"
 version = "1.70.0"
-spdx = "ISC"
-licence_display = "ISC"
+spdx = "ISC AND MIT"
+licence_display = "ISC; MIT for the icons derived from Feather"
 notice = "tests/fidelity/components/assets/icons/lucide/LICENSE"
-where = "`assets/icons/lucide/` with [LICENSE](../../tests/fidelity/components/assets/icons/lucide/LICENSE)"
-use = "Bundled: the 20 icons the new-york-v4 components import, unmodified. Not drawn by Div yet."
+where = "`assets/icons/lucide/` with [LICENSE](../../tests/fidelity/components/assets/icons/lucide/LICENSE); `tests/fidelity/fixtures/svg-lucide-v1/` and `tests/fidelity/fixtures/svg-paint-v1/`; an unmodified copy of the LICENSE at [assets/icons/lucide/LICENSE](assets/icons/lucide/LICENSE) in this crate, which `div build` puts into an app's notices"
+use = "Bundled: 21 icons the new-york-v4 components and examples import, unmodified. The shapes of 15 of them (check, chevron-down, chevron-right, chevron-up, chevrons-up-down, circle, circle-check, info, loader-2, more-horizontal, octagon-x, panel-left, search, triangle-alert, x) are copied unmodified into `crates/div-components/src/icons.rs`, which draws them as inline SVG; `crates/div-components/src/radio_group.rs` draws the circle as the radio's dot. `examples/rust/charts/src/icons.rs` copies the shapes of arrow-left, arrow-right and check unmodified. The SVG fixtures in `tests/fidelity/fixtures/svg-lucide-v1/` and `tests/fidelity/fixtures/svg-paint-v1/` embed the 20 originally captured icons' markup without the `@license` comment in their JSON, and their PNGs are renders of it; the notice is at tests/fidelity/components/assets/icons/lucide/LICENSE. Lucide is ISC; the icons its LICENSE lists as derived from Feather are also under Feather's MIT licence, whose text is in the same file."
 crates = ["crates/div-components"]
 
 [[material]]
@@ -3564,6 +4730,18 @@ where = "`tools/wpt/fixtures/upstream/`, the tests generated by `tools/wpt` and 
 use = "Tests converted into Div tests and fixtures."
 crates = []
 
+[[material]]
+id = "M0021"
+kind = "material"
+name = "tw-animate-css"
+version = "1.4.0 (`c20dc32`)"
+spdx = "MIT"
+licence_display = "MIT"
+notice = "tests/fidelity/components/reference/tw-animate-css/LICENSE.md"
+where = "`reference/tw-animate-css/` with [LICENSE.md](../../tests/fidelity/components/reference/tw-animate-css/LICENSE.md)"
+use = "Vendored, not compiled in. The popup animations of the Rust components are reimplementations of its utilities."
+crates = ["crates/div-components"]
+
 [[fact]]
 id = "F0001"
 kind = "interface"
@@ -3626,3 +4804,677 @@ used_by = [
     "tools/qualification/capture_ua_sheet_oracle.py",
 ]
 note = "Lists the captures whose measured values are written into shipped code. Test-only oracle fixtures, such as the document-root geometry, are covered by the existing fixture treatment and are not listed."
+
+[[fact]]
+id = "F0005"
+kind = "observed"
+subject = "Scrollbar thickness and scroll offsets of the pinned Chrome 147 at real zoom"
+facts = [
+    "a classic scrollbar is 15 CSS pixels times the device scale, rounded to whole device pixels: 19 at 1.25 and 23 at 1.5",
+    "a scroll offset rests on a whole device pixel: 50 CSS pixels at 1.25 become 63 device pixels, read as 50.400001525878906",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 (tools/qualification/capture_scroll_metrics_oracle.py, tools/qualification/capture_keyboard_scroll_oracle.py, tools/qualification/capture_wheel_oracle.py and tools/qualification/capture_device_pixel_boxes_oracle.py)."
+used_by = [
+    "crates/div-engine/src/lib.rs",
+    "crates/div-engine/src/zoom.rs",
+    "crates/div-layout/src/scrollbars.rs",
+    "tests/fidelity/fixtures/device-pixel-boxes-v1",
+    "tests/fidelity/fixtures/keyboard-scroll-v1",
+    "tests/fidelity/fixtures/scroll-metrics-v1",
+    "tests/fidelity/fixtures/wheel-limit-v1",
+    "tools/qualification/capture_device_pixel_boxes_oracle.py",
+    "tools/qualification/capture_keyboard_scroll_oracle.py",
+    "tools/qualification/capture_scroll_metrics_oracle.py",
+    "tools/qualification/capture_wheel_oracle.py",
+]
+
+[[fact]]
+id = "F0006"
+kind = "observed"
+subject = "How the pinned Chrome 147 reads geometry and scroll progress back at real zoom"
+facts = [
+    "client rectangles are single precision products of the device value and the scale's single precision reciprocal: 50 CSS pixels at 1.75 read 50.000003814697266",
+    "ResizeObserver box sizes and content rectangles are truncated to 1/64 CSS pixel",
+    "scroll offsets are single precision",
+    "a scroll timeline's clock counts whole microseconds of device pixels, 16 for each",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 (tools/qualification/capture_device_pixel_boxes_oracle.py, tools/qualification/capture_resize_observer_root_oracle.py and tools/qualification/capture_scroll_metrics_oracle.py)."
+used_by = [
+    "crates/div-engine/src/animation_timeline.rs",
+    "crates/div-engine/src/resize_observation.rs",
+    "crates/div-engine/src/zoom.rs",
+    "tests/fidelity/fixtures/device-pixel-boxes-v1",
+    "tests/fidelity/fixtures/resize-observer-root-v1",
+    "tests/fidelity/fixtures/scroll-metrics-v1",
+    "tools/qualification/capture_device_pixel_boxes_oracle.py",
+    "tools/qualification/capture_resize_observer_root_oracle.py",
+    "tools/qualification/capture_scroll_metrics_oracle.py",
+]
+
+[[fact]]
+id = "F0007"
+kind = "observed"
+subject = "What the pinned Chrome 147 does when a window loses the focus and gets it back"
+facts = [
+    "losing it fires change for an edit, blur and focusout on the focused element, blur on the window, then compositionend, and keeps the composition's text",
+    "getting it back fires focus on the window, then focus and focusin on the focused element",
+    "while it is away the focused element stays, and nothing matches :focus, :focus-visible or :focus-within",
+    "a pressed button stops matching :active for good and its ancestors do not; a held Space key makes the button alone match :active, until the window loses the focus",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 (tools/qualification/capture_app_services_oracle.py)."
+used_by = [
+    "crates/div-engine/src/window_focus.rs",
+    "crates/divui/src/window_focus.rs",
+    "tests/fidelity/fixtures/app-services-v1",
+    "tools/qualification/capture_app_services_oracle.py",
+]
+
+[[fact]]
+id = "F0008"
+kind = "observed"
+subject = "Default selection colours of the pinned Chrome 147"
+facts = [
+    "with no ::selection rule, selected page text is painted white on a highlight of rgba(0, 65, 198, 0.8), which shows as #3367d1 over a white page; text keeps no colour of its own, so a green span is white too",
+    "once a ::selection rule applies, the highlight is transparent unless the rule sets a background, and the text keeps its own colour unless the rule sets one: color: rgb(0, 0, 255) alone gives blue text on no highlight, background-color: rgb(0, 160, 0) alone gives that green behind black and green text",
+    "the selection in a focused text field or text area is white text on #3367d1 on Linux",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 (tools/qualification/capture_text_selection_oracle.py and tools/qualification/capture_text_control_oracle.py)."
+used_by = [
+    "crates/div-engine/src/selected_paint.rs",
+    "crates/div-paint/src/text_control_painter.rs",
+    "tests/fidelity/fixtures/text-control-v1",
+    "tests/fidelity/fixtures/text-selection-v1",
+    "tools/qualification/capture_text_control_oracle.py",
+    "tools/qualification/capture_text_selection_oracle.py",
+]
+
+[[fact]]
+id = "F0009"
+kind = "observed"
+subject = "How far the pinned Chrome 147 scrolls a scroller while a text selection is dragged at its edge"
+facts = [
+    "a drag that selects text scrolls the nearest scroller that can scroll once the pointer is within 20 CSS pixels of its edge or beyond it, and keeps scrolling while the button is held until the scroller reaches its end",
+    "each step scrolls by the pointer's distance past the line 20 pixels inside the edge: in a 100px tall scroller at the top of the page, a pointer at y 130 scrolls 51 pixels a step, at y 97 18 pixels, and at y -10 30 pixels up",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 (tools/qualification/capture_text_selection_oracle.py)."
+used_by = [
+    "crates/div-engine/src/page_selection.rs",
+    "tests/fidelity/fixtures/text-selection-v1",
+    "tools/qualification/capture_text_selection_oracle.py",
+]
+
+[[fact]]
+id = "F0010"
+kind = "observed"
+subject = "How the pinned Chrome 147 evaluates SVG conditional processing attributes"
+facts = [
+    "requiredExtensions holds only when it lists at least one extension and every one is the XHTML or the MathML namespace URI, compared case-sensitively; an empty or blank value, the SVG namespace or any other URI fails",
+    "systemLanguage compares only the primary language subtag, ignoring case, with the user's language, whose primary subtag is en when Chrome runs without a language setting: en, en-US, en-GB, EN-us, en-US-x-a, en- and \"en \" hold; e, eng, en_US, fr and fr-en do not",
+    "systemLanguage takes commas and spaces as separators (\"fr, en\", \"fr,en\" and \"fr en\" hold), and a value that is empty, is *, or starts with a comma or a space fails",
+    "requiredFeatures is ignored",
+    "a switch shows only its first SVG child whose conditions hold, and shows nothing when that child is not displayed (display: none, a title, a defs or an unknown element) or when no child qualifies",
+    "a shape, group, nested svg, use, use target or symbol whose conditions fail is not painted",
+    "a nested svg with a transform is transformed about its top left corner: scale(.5) on a 20px nested svg covers 0 to 10",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 (tools/qualification/capture_area_paint_oracle.py)."
+used_by = [
+    "crates/div-paint/src/svg/mod.rs",
+    "crates/div-paint/src/svg/style.rs",
+    "tests/fidelity/fixtures/area-paint-v1",
+    "tools/qualification/capture_area_paint_oracle.py",
+]
+
+[[fact]]
+id = "F0011"
+kind = "observed"
+subject = "What the pinned Chrome 147 shows and fires for an img element without a picture"
+facts = [
+    "while its image loads, an img shows nothing and keeps only the size its style gives: 0 by 0 without one, 100 by 60 with width: 100px and height: 60px, also with alt text",
+    "an image that failed to load, with no alt attribute and no size, shows a 16 by 16 icon",
+    "with alt text, a failed image, an empty src or no src shows the 16px icon followed by the text on the same line, and ignores its width and height: alt 'XXX X' in 10px Ahem gives a box 66 by 16, alt 'XXX' with width: 100px and height: 60px one 46 by 16; an empty alt shows nothing",
+    "with no alt and both a width and a height, or one of them and an aspect ratio, a failed image or an empty src keeps its size, drawn with a 1px silver (192, 192, 192) border and 1px padding, with the icon at the top left inside them",
+    "that border and icon are left out when a fixed width or height is below 18px: a 17 by 17 box is blank, an 18 by 18 one has both",
+    "load and error neither bubble nor can be cancelled, and fire in a later task than the one that set src; only the last src set in a task fires, an empty src fires error, an image removed in the same task fires nothing, and the old picture stays while a new one loads",
+    "decode() is rejected before error for a failed image, resolves after load for a raster image and before load for an SVG image",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 (tools/qualification/capture_image_element_oracle.py)."
+used_by = [
+    "crates/div-engine/src/image_fallback.rs",
+    "crates/divui/src/image_element.rs",
+    "tests/fidelity/fixtures/image-element-v1",
+    "tools/qualification/capture_image_element_oracle.py",
+]
+note = "The observed facts cover layout, not the artwork. Div draws its own sign in the observed slot; its tests compare with captures in which Chrome's sign is hidden (image-element-v1, *-without-sign-linux.png), and the difference inside the slot is a named gap (docs/progress/2026-12-25-broken-image.md)."
+
+[[fact]]
+id = "F0012"
+kind = "observed"
+subject = "Label activation, implicit submission and reset in the pinned Chrome 147"
+facts = [
+    "a click on a label first finishes the label's own click, then focuses its control, then clicks the control with the pointer's position and modifiers and detail 0; stopping the first click's propagation does not stop this, cancelling it does",
+    "the second click of a series clicks the control again but does not focus it",
+    "a label does nothing when its control is disabled or when the click is on interactive content inside it, such as a link with href or an img with usemap; a tabindex, or a link without href, does not count as interactive",
+    "Enter in a text field acts on its keypress: the field fires beforeinput, then change when it holds an edit, then the form's first submit button gets a click, also when it is not rendered, and the form's submit follows; cancelling keydown or keypress stops all of it",
+    "a disabled first submit button submits nothing; a form without submit buttons submits from its only text field, with no submitter, and not when it has two",
+    "submit bubbles and can be cancelled and comes after the submit button's click; reset bubbles and can be cancelled, and the controls it changes fire neither input nor change",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 (tools/qualification/capture_forms_activation_oracle.py)."
+used_by = [
+    "crates/div-engine/src/forms.rs",
+    "crates/divui/src/form_submission.rs",
+    "crates/divui/src/label_activation.rs",
+    "tests/fidelity/fixtures/forms-activation-v1",
+    "tools/qualification/capture_forms_activation_oracle.py",
+]
+
+[[fact]]
+id = "F0013"
+kind = "observed"
+subject = "Scroll offsets of a tree that is removed or inserted again in the pinned Chrome 147"
+facts = [
+    "removing an element, or inserting or replacing it where it already is, sets the scroll offsets of it and every element inside it to 0, and no scroll event reports the change: a box scrolled to 60 reads 0 at once and no scroll event follows",
+    "the scroll offsets of other elements stay, and moving an element with moveBefore keeps its offset of 60",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 (tools/qualification/capture_dom_nodes_oracle.py)."
+used_by = [
+    "crates/div-engine/src/node_tree.rs",
+    "tests/fidelity/fixtures/dom-nodes-v1",
+    "tools/qualification/capture_dom_nodes_oracle.py",
+]
+
+[[fact]]
+id = "F0014"
+kind = "observed"
+subject = "Default text, list, table and font-size values of the pinned Chrome 147"
+facts = [
+    "absolute font-size keywords xx-small to xxx-large are 9, 10, 13, 16, 18, 24, 32 and 48 px, and 9, 10, 12, 13, 16, 20, 26 and 39 px in the generic monospace family, whose medium size is 13px",
+    "the extra space of a line is split with the part above the text rounded down to a whole pixel; sub and sup keep the inherited line-height",
+    "an hr has a 1px gray inset border and 8px block margins; a size attribute N above 1 gives a height of N minus 2 pixels, and size 0 or 1 removes the bottom border",
+    "a table's border colour is gray, its cells take that colour, its border spacing is 2px, and a hidden row is not displayed",
+    "a list item's text-align is inherited; ordinals follow start, reversed and value, and numbered markers end with a full stop and a space",
+    "the size of list markers and their distance from the text for font sizes from 8px to 32px, and the position and thickness of automatic text decorations, follow the captured boxes and pixels",
+    "an inline-block scroll container sits on the line by its margin edge, a checkbox or radio button by its border box",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 (tools/qualification/capture_ua_defaults_oracle.py)."
+used_by = [
+    "crates/div-dom/src/list_ordinals.rs",
+    "crates/div-engine/src/html_hints.rs",
+    "crates/div-layout/src/inline/algorithm.rs",
+    "crates/div-layout/src/list_marker.rs",
+    "crates/div-paint/src/applied_decorations.rs",
+    "crates/div-style/src/font_size_keywords.rs",
+    "crates/div-text/src/font/relative.rs",
+    "crates/divui/src/user_agent/html.css",
+    "crates/divui/src/user_agent/lists.css",
+    "crates/divui/src/user_agent/tables.css",
+    "tests/fidelity/fixtures/ua-defaults-v1",
+    "tools/qualification/capture_ua_defaults_oracle.py",
+]
+
+[[fact]]
+id = "F0015"
+kind = "observed"
+subject = "Default look and size of the form controls, date fields and focus ring of the pinned Chrome 147"
+facts = [
+    "on Linux a button, a select and a fieldset border use rgb(239, 239, 239) and control edges rgb(118, 118, 118); on Windows buttons and fieldset borders use rgb(240, 240, 240) and a select is white; the dark cases have their own values",
+    "a disabled control's edge and face use 0.3 alpha",
+    "a checkbox or radio button is 13 by 13 CSS pixels and its focus outline stands off 2px",
+    "a focused element gets an auto outline in rgb(16, 16, 16), 1px wide",
+    "the focus ring is drawn 2 CSS pixels wide whatever outline-width says, with a 1px ring around it, white in a light scheme and dark in a dark one",
+    "the frame, label and state colours of each control and rounded borders of several colours follow the captured pixels",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 (tools/qualification/capture_ua_defaults_oracle.py)."
+used_by = [
+    "crates/div-engine/src/browser_controls.rs",
+    "crates/div-layout/src/browser_control.rs",
+    "crates/div-layout/src/date_control.rs",
+    "crates/div-paint/src/browser_controls.rs",
+    "crates/div-paint/src/date_fields.rs",
+    "crates/div-paint/src/focus_ring.rs",
+    "crates/div-paint/src/painter.rs",
+    "crates/div-paint/src/rounded_sides.rs",
+    "crates/divui/src/user_agent/forms.css",
+    "crates/divui/src/user_agent/html.css",
+    "crates/divui/src/user_agent/windows.css",
+    "tests/fidelity/fixtures/ua-defaults-v1",
+    "tools/qualification/capture_ua_defaults_oracle.py",
+]
+note = "The clock and calendar pictures drawn in crates/div-paint/src/date_fields.rs are not facts and are not covered by this row."
+
+[[fact]]
+id = "F0016"
+kind = "observed"
+subject = "Parts and keyboard editing of date and time fields in the pinned Chrome 147, English (United States)"
+facts = [
+    "empty fields show mm/dd/yyyy for a date, --------- ---- for a month, Week --, ---- for a week and --:-- -- for a time",
+    "between a date and a time is a comma and a space on Linux and a space on Windows; before AM or PM is U+202F on Linux and a space on Windows",
+    "a year takes up to 6 digits, keeps the digits typed last and shows at least 4; 999999 leaves the value empty",
+    "letters typed 0.7 s apart choose a month name together, and a letter 1.3 s later starts again; digits typed 3 s apart still form one number",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 (tools/qualification/capture_date_fields_oracle.py)."
+used_by = [
+    "crates/div-dom/src/date_field.rs",
+    "tests/fidelity/fixtures/date-fields-v1",
+    "tools/qualification/capture_date_fields_oracle.py",
+]
+
+[[fact]]
+id = "F0017"
+kind = "observed"
+subject = "The moving bar of a progress element without a value in the pinned Chrome 147"
+facts = [
+    "the bar is one fifth of the track: 40 of 200, 80 of 400 and 4 of 20 pixels",
+    "it starts at the near end when the element is shown, reaches the far end after about 1.25 s and is back after about 2.5 s, again and again",
+    "it moves in jumps of about one tenth of its path, 15 to 19 of 160 pixels, about 125 ms apart",
+    "in a right-to-left element it starts from the right",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 (tools/qualification/capture_progress_motion.py)."
+used_by = [
+    "crates/div-dom/src/browser_control.rs",
+    "crates/div-engine/src/progress_motion.rs",
+    "crates/div-paint/src/browser_controls.rs",
+    "tests/fidelity/fixtures/progress-motion-v1",
+    "tools/qualification/capture_progress_motion.py",
+]
+
+[[fact]]
+id = "F0018"
+kind = "observed"
+subject = "Static positions and flexible track sizes in grid containers of the pinned Chrome 147"
+facts = [
+    "when a grid container is the containing block of a positioned child with no insets, the child sits at the start of its grid area, and of the padding box on each side where its placement is auto: with a 4px left and 1px top border, 17px and 5px padding, a 30px first column, a 20px first row and 4px and 6px gaps, it is at (4, 1) unplaced, (55, 1) in column 2, (55, 32) in column 2 row 2, and (148, 1) in a right-to-left grid 160px wide",
+    "when the grid container is not its containing block, such a child sits at the start of the grid's content box whatever its placement: (28, 13) inside a containing block with 7px padding",
+    "flexible tracks are sized in 1/64 pixel units, truncated, and what truncation takes from one track goes to the next, summed in single precision: three 1fr tracks in 100px are 33.328125 each, in 200px they are 66.65625, 66.671875 and 66.65625",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 (tools/qualification/capture_box_layout_oracle.py and tools/qualification/capture_grid_tracks_oracle.py)."
+used_by = [
+    "crates/div-layout/src/grid.rs",
+    "crates/div-layout/src/grid/track_sizing.rs",
+    "tests/fidelity/fixtures/grid-abspos-v1",
+    "tests/fidelity/fixtures/grid-tracks-v1",
+    "tools/qualification/capture_box_layout_oracle.py",
+    "tools/qualification/capture_grid_tracks_oracle.py",
+]
+
+[[fact]]
+id = "F0019"
+kind = "observed"
+subject = "Computed values of everyday CSS in the pinned Chrome 147: system colours, font-size keywords, colour precision and the infinite length"
+facts = [
+    "system colours in a light colour scheme: ActiveText rgb(255, 0, 0); ButtonBorder, ButtonText, CanvasText, FieldText and MarkText rgb(0, 0, 0); ButtonFace rgb(239, 239, 239); Canvas, Field, HighlightText and SelectedItemText rgb(255, 255, 255); GrayText rgb(128, 128, 128); Highlight rgba(0, 65, 198, 0.8); LinkText rgb(0, 0, 238); Mark rgb(255, 255, 0); SelectedItem rgb(25, 103, 210); VisitedText rgb(85, 26, 139)",
+    "in a dark colour scheme: Canvas rgb(18, 18, 18); ButtonFace rgb(107, 107, 107); Field rgb(59, 59, 59); ButtonBorder, ButtonText, CanvasText, FieldText and HighlightText rgb(255, 255, 255); LinkText rgb(158, 158, 255); SelectedItem rgb(153, 200, 255); SelectedItemText rgb(59, 59, 59); VisitedText rgb(208, 173, 240); GrayText, Highlight, Mark, MarkText and ActiveText keep their light values",
+    "font-size keywords compute to xx-small 9px, x-small 10px, small 13px, medium 16px, large 18px, x-large 24px, xx-large 32px and xxx-large 48px; larger is 120% and smaller 1/1.2 of the parent's size (24px and 16.6667px from 20px)",
+    "calc(infinity * 1px) computes to 3.35544e+07px for lengths such as width, margin-top and border-radius",
+    "an hsl() colour has 8 bits per channel: hsl(120, 100%, 25%) computes to rgb(0, 128, 0)",
+    "a computed colour in another colour space is printed with six significant digits: color-mix(in lab, red, blue) computes to lab(41.9277 74.5607 -21.0676)",
+    "-webkit-margin-start and -webkit-padding-end are read as margin-inline-start and padding-inline-end, word-wrap as overflow-wrap, -webkit-background-clip and -webkit-user-select as background-clip and user-select",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 (tools/qualification/capture_everyday_css_oracle.py)."
+used_by = [
+    "crates/div-style/src/color_spaces.rs",
+    "crates/div-style/src/css_math.rs",
+    "crates/div-style/src/hsl_color.rs",
+    "crates/div-style/src/literals_components.rs",
+    "crates/div-style/src/shorthand.rs",
+    "crates/div-style/src/system_colors.rs",
+    "tests/fidelity/fixtures/everyday-css-v1",
+    "tools/qualification/capture_everyday_css_oracle.py",
+]
+
+[[fact]]
+id = "F0020"
+kind = "observed"
+subject = "How the pinned Chrome 147 paints a contained background image and a soft shadow under a rounded opaque background"
+facts = [
+    "with background-size: contain, the side of the image that follows its aspect ratio is a whole number of pixels: a 24 by 16 image contained in a 50 by 70 box is painted 50 by 33",
+    "an outer box-shadow behind a rounded box with an opaque background shows through the background's 1px antialiased edge",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 (tools/qualification/capture_everyday_css_paint_oracle.py)."
+used_by = [
+    "crates/div-paint/src/painter.rs",
+    "tests/fidelity/fixtures/everyday-css-paint-v1",
+    "tools/qualification/capture_everyday_css_paint_oracle.py",
+]
+
+[[fact]]
+id = "F0021"
+kind = "observed"
+subject = "Which characters the pinned Chrome 147 applies letter-spacing and word-spacing to"
+facts = [
+    "letter spacing is added once after each glyph cluster, so a ligature that stays joined gets one spacing",
+    "text in Arabic, Hanifi Rohingya, Mandaic, Mongolian, NKo, Phags-pa and Syriac gets no letter spacing; Hebrew, Thaana, Samaritan, Adlam, Manichaean, Sogdian, Chorasmian, Latin, Greek, Indic, Thai, Tibetan, Han and Hangul text does",
+    "letter spacing turns optional ligatures off even under font-variant-ligatures: common-ligatures; only font-feature-settings 'liga' 1 keeps them (DejaVu Sans fi at 10px spacing: 63 wide plain, 83 with spacing or common-ligatures, 73 with 'liga' 1)",
+    "word spacing is added after a space (U+0020) and a no-break space (U+00A0) only, also when the text starts with one; other separators such as U+2002, U+3000, U+1361 or U+10100 get none",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 (tools/qualification/capture_text_spacing_oracle.py)."
+used_by = [
+    "crates/div-text/src/font/features.rs",
+    "crates/div-text/src/shaping/spacing.rs",
+    "tests/fidelity/fixtures/text-spacing-v1",
+    "tools/qualification/capture_text_spacing_oracle.py",
+]
+
+[[fact]]
+id = "F0022"
+kind = "observed"
+subject = "How the pinned Chrome 147 activates links and sends contextmenu"
+facts = [
+    "a click on an a or area element with href focuses it, and one on an a without href leaves the focus on the body",
+    "on a focused link, Enter fires keydown, click and keyup, and Space fires no click",
+    "on Windows, a secondary-button press sends contextmenu on release, after auxclick, to the element under the release point, which may differ from the press target and from the auxclick target",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 (tools/qualification/capture_click_focus_oracle.py and tools/qualification/capture_contextmenu_oracle.py)."
+used_by = [
+    "crates/div-engine/src/links.rs",
+    "crates/divui/src/pointer_dispatch.rs",
+    "tests/fidelity/fixtures/click-focus-v1",
+    "tests/fidelity/fixtures/contextmenu-v1",
+    "tools/qualification/capture_click_focus_oracle.py",
+    "tools/qualification/capture_contextmenu_oracle.py",
+]
+
+[[fact]]
+id = "F0023"
+kind = "observed"
+subject = "CSS transition and animation events and inherited transitions in the pinned Chrome 147"
+facts = [
+    "transitionrun, transitionstart, transitionend, transitioncancel, animationstart, animationiteration, animationend and animationcancel all bubble and are cancelable",
+    "when a parent and its child both have a 1 s linear colour transition and the parent's colour changes, the child keeps its old colour at 100 ms and at 200 ms shows the colour the parent showed at 100 ms",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 (tools/qualification/capture_css_animations_oracle.py)."
+used_by = [
+    "crates/div-engine/src/css_animations.rs",
+    "crates/divui/src/events.rs",
+    "tests/fidelity/fixtures/css-animations-v1",
+    "tools/qualification/capture_css_animations_oracle.py",
+]
+
+[[fact]]
+id = "F0024"
+kind = "observed"
+subject = "English constraint validation messages of the pinned Chrome 147"
+facts = [
+    "missing values: Please fill out this field. / Please check this box if you want to proceed. / Please select one of these options. / Please select a file. / Please select an item in the list.",
+    "type mismatches: Please enter a URL. / Please enter an email address. / Please enter a non-empty email address. / Please include an '@' in the email address. '<text>' is missing an '@'. / Please enter a part followed by '@'. '<text>' is incomplete. / Please enter a part following '@'. '<text>' is incomplete. / A part followed by '@' should not contain the symbol '<c>'. / A part following '@' should not contain the symbol '<c>'. / '.' is used at a wrong position in '<domain>'.",
+    "bad input: Please enter a number.; lengths: Please shorten this text to <n> characters or less (you are currently using <m> characters). and the matching lengthen ... or more form, with character for one",
+    "ranges: Value must be greater than or equal to <n>. / Value must be less than or equal to <n>. / Value must be <date> or later. / ... or earlier., with dates shown as 12/25/2026, February 2026, Week 02, 2026 and 5:00 PM (U+202F before PM)",
+    "steps: Please enter a valid value. The two nearest valid values are <a> and <b>. or ... The nearest valid value is <a>.",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 (tools/qualification/capture_form_data_oracle.py)."
+used_by = [
+    "crates/div-engine/src/form_validation.rs",
+    "crates/divui/src/form_data.rs",
+    "tests/fidelity/fixtures/form-data-v1",
+    "tools/qualification/capture_form_data_oracle.py",
+]
+
+[[fact]]
+id = "F0025"
+kind = "observed"
+subject = "Popover light dismiss and Escape in the pinned Chrome 147"
+facts = [
+    "a press outside an open auto popover fires pointerdown, mousedown and any focus change, then the popover's beforetoggle, then pointerup, mouseup and click; its toggle event comes after",
+    "Escape with no user activation since two nested auto popovers opened hides both in one press, the inner one first",
+    "showPopover() followed at once by hidePopover() gives one toggle event, from closed to closed",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 (tools/qualification/capture_popover_oracle.py)."
+used_by = [
+    "crates/div-engine/src/popover.rs",
+    "crates/divui/src/popover_element.rs",
+    "tests/fidelity/fixtures/popover-v1",
+    "tools/qualification/capture_popover_oracle.py",
+]
+
+[[fact]]
+id = "F0026"
+kind = "observed"
+subject = "Text control editing, caret and painting in the pinned Chrome 147"
+facts = [
+    "the placeholder colour is #757575 and the caret is 1 CSS pixel wide",
+    "PageDown and PageUp in a text area move the caret by seven eighths of the visible height, in whole lines: 5 lines of 10px in a 66px box, 9 in 106px, 2 in 30px",
+    "focusing a single-line field whose caret is out of view scrolls the caret to the middle: scrollLeft 151 for a caret at offset 20 of 10px glyphs in a 106px field",
+    "pasting into a single-line field turns each line break (CR LF counts as one) into a space and drops those at the end: a CR LF b LF c becomes a b c; a text area keeps them as LF",
+    "an email field drops the spaces around a typed or pasted value; copy and cut do nothing in a password field",
+    "typing ab cd is one undo step; a cancelled beforeinput or compositionstart does not stop composition text, and losing the focus during composition commits it and fires compositionend, then change",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 (tools/qualification/capture_text_control_oracle.py and tools/qualification/capture_text_entry_oracle.py)."
+used_by = [
+    "crates/div-engine/src/text_caret.rs",
+    "crates/div-engine/src/text_entry.rs",
+    "crates/div-layout/src/text_control.rs",
+    "crates/div-paint/src/text_control_painter.rs",
+    "crates/divui/src/text_editing.rs",
+    "tests/fidelity/fixtures/text-control-v1",
+    "tests/fidelity/fixtures/text-entry-v1",
+    "tools/qualification/capture_text_control_oracle.py",
+    "tools/qualification/capture_text_entry_oracle.py",
+]
+
+[[fact]]
+id = "F0027"
+kind = "observed"
+subject = "Which keys the pinned Chrome 147 follows with a keypress event"
+facts = [
+    "a key that commits text without Ctrl or Meta, the space bar, and Enter also with Shift or Ctrl are followed by keypress; Shift+1 gives a keypress for !",
+    "Escape, Backspace and Ctrl+A get no keypress; on Linux (X11) Delete gets one",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 (tools/qualification/capture_keyboard_scroll_oracle.py)."
+used_by = [
+    "crates/divui/src/document.rs",
+    "tests/fidelity/fixtures/keyboard-scroll-v1",
+    "tools/qualification/capture_keyboard_scroll_oracle.py",
+]
+
+[[fact]]
+id = "F0028"
+kind = "interface"
+subject = "Public names of the cmdk 1 command menu that shadcn/ui's Command styles"
+facts = [
+    "the parts carry the attributes cmdk-root, cmdk-input, cmdk-list, cmdk-group, cmdk-group-heading, cmdk-group-items, cmdk-item, cmdk-empty and cmdk-separator, which shadcn/ui's command classes select",
+    "the option vimBindings, on by default, makes Ctrl+N and Ctrl+J move down and Ctrl+P and Ctrl+K move up",
+]
+basis = "The public attribute and option names of cmdk 1 (MIT), as its documentation and shadcn/ui's vendored command.tsx use them. No cmdk code is used; the scorer and the rest of the behaviour are Div's own."
+used_by = [
+    "crates/div-components/src/primitives/command.rs",
+]
+
+[[fact]]
+id = "F0029"
+kind = "observed"
+subject = "Default JPEG quality of canvas exports in the pinned Chrome 147"
+facts = [
+    "toDataURL and toBlob with image/jpeg and a quality that is missing, not a number or outside 0 to 1 write the same file, byte for byte, as with quality 0.92",
+    "OffscreenCanvas convertToBlob with image/jpeg and no valid quality writes a file with quality-100 quantisation tables and no chroma subsampling, which only a quality from 0.995 up gives; Div uses 1.0",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 on Linux (tools/canvas/capture_canvas_export.py)."
+used_by = [
+    "crates/divui/src/canvas/export.rs",
+    "crates/divui/src/canvas/offscreen.rs",
+    "tests/fidelity/fixtures/canvas-export-v1",
+    "tools/canvas/capture_canvas_export.py",
+]
+
+[[fact]]
+id = "F0030"
+kind = "observed"
+subject = "The arrows of a number field in the pinned Chrome 147"
+facts = [
+    "a number field shows its two arrows only while the pointer is over it or it has the focus, and not when it is disabled or read-only",
+    "the arrows' button is 15 CSS px wide at the end of the value's box (at the left in right-to-left), as high as the value's line, split into an upper and a lower half; a pixel the button covers in part belongs to it",
+    "light: the button face is (252, 252, 252), an arrow (139, 139, 139) and a pressed arrow (99, 99, 99); dark: (44, 44, 44), (159, 159, 159) and (209, 209, 209); all on whole pixels without anti-aliasing",
+    "each arrow is centred in its half and widens by 2 px per 1 px row from an apex 1 px wide on an odd base or 2 px on an even one",
+    "on a button 15 px wide, half heights 4, 5, 6, 7, 8, 9, 10, 12, 14, 16, 17, 20 and 29 px give bases 6, 5, 7, 7, 8, 9, 8, 8, 8, 9, 9, 11 and 15 px, with the apex 0, 1, 0, 1, 2, 2, 3, 4, 5, 5, 6, 6 and 9 px from the button's outer edge; at 16 and 20 the lower arrow sits 1 px further in; on a button 30 px wide with 15 px halves the base is 15 px and the apex 2 px in",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 on Linux (tools/qualification/capture_native_popups_oracle.py, cases `boxes` and `spins`)."
+used_by = [
+    "crates/div-engine/src/native_pickers.rs",
+    "crates/div-layout/src/spin_button.rs",
+    "crates/div-paint/src/browser_controls.rs",
+    "crates/div-paint/src/spin_button.rs",
+    "tests/fidelity/fixtures/native-popups-v1",
+    "tools/qualification/capture_native_popups_oracle.py",
+]
+
+[[fact]]
+id = "F0031"
+kind = "observed"
+subject = "Keys and events of selects, number, range and date fields in the pinned Chrome 147"
+facts = [
+    "in a select whose list was opened with the keyboard, a choice moved with the arrow keys is committed by Enter or Tab (input, change, then click on the select) and also by Escape (input and change, no click); space does not commit it",
+    "removing a select whose list is open after the choice moved fires input and change",
+    "pressing the lower arrow of a number field steps the value down with input at the press; the release fires change, then click",
+    "in a range field the arrow keys step by 1, Page Up and Page Down by 10, End and Home go to the maximum and minimum, each with input then change",
+    "a date field whose picker is opened with Alt+ArrowDown changes its value with input as the picker moves; the first Escape restores the old value with input and the second does nothing",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 on Linux (tools/qualification/capture_native_popups_oracle.py, cases `controls` and `pickers`)."
+used_by = [
+    "crates/div-engine/src/native_pickers.rs",
+    "crates/divui/src/native_popup.rs",
+    "tests/fidelity/fixtures/native-popups-v1",
+    "tools/qualification/capture_native_popups_oracle.py",
+]
+
+[[fact]]
+id = "F0032"
+kind = "observed"
+subject = "Drag and drop inside a page in the pinned Chrome 147 on Windows"
+facts = [
+    "a main-button press on a draggable element arms a drag; the move that takes the pointer 4 CSS px or more from the press on either axis is dispatched, then dragstart goes to the element with the press's point, and cancelling it leaves the mouse as it was",
+    "otherwise the pointer is cancelled (pointercancel at the source, its point and buttons zero) and no pointer or mouse event follows until the drag ends",
+    "each later move fires drag at the source, then dragenter at a new element under the pointer and dragleave at the one before, then dragover at the element under the pointer; a cancelled dragover accepts the drop with its dropEffect, or the first of copy, move and link that the source allows",
+    "the release fires drop at the element under the pointer when the last dragover accepted it, else dragleave there, then dragend at the source with the operation done; Escape fires dragend with none and no dragleave",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 on Windows (tools/qualification/capture_drag_drop_oracle.py)."
+used_by = [
+    "crates/divui/src/drag_drop.rs",
+    "tests/fidelity/fixtures/drag-drop-v1",
+    "tools/qualification/capture_drag_drop_oracle.py",
+]
+
+[[fact]]
+id = "F0033"
+kind = "observed"
+subject = "Access keys in the pinned Chrome 147 on Windows"
+facts = [
+    "Alt, or Alt with Shift, and a letter or digit that an element's accesskey names, in either case, runs the access key after the key's keydown, even a cancelled one; no keypress follows",
+    "when several elements share the key, the last in tree order runs",
+    "a label focuses its control; a text field or a select takes focus only; any other element that can take focus takes it as from the keyboard and is clicked with detail 0 at (0, 0); an element that can't take focus is only clicked; a disabled control does nothing",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 on Windows (tools/qualification/capture_access_key_oracle.py)."
+used_by = [
+    "crates/divui/src/access_key.rs",
+    "tests/fidelity/fixtures/access-key-v1",
+    "tools/qualification/capture_access_key_oracle.py",
+]
+
+[[fact]]
+id = "F0034"
+kind = "observed"
+subject = "Aspect-ratio limits and percentage padding of grid and positioned items in the pinned Chrome 147"
+facts = [
+    "an item with aspect-ratio 2 / 1, box-sizing: border-box, min-width: 90px and 18 px of inline and 14 px of block padding and border is at least 45 px high (`grid-ratio-v1`, case `fixed-edges-start-9`)",
+    "an absolutely positioned box with vertical lines resolves its percentage padding against the containing block's width for its own size, and against the height inside the containing block for its content (`content-sized-items-v1`)",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 on Linux (tools/qualification/capture_grid_ratio_oracle.py and tools/qualification/capture_content_sized_items_oracle.py)."
+used_by = [
+    "crates/div-layout/src/aspect_ratio_limits.rs",
+    "crates/div-layout/src/out_of_flow.rs",
+    "tests/fidelity/fixtures/content-sized-items-v1",
+    "tests/fidelity/fixtures/grid-ratio-v1",
+    "tools/qualification/capture_content_sized_items_oracle.py",
+    "tools/qualification/capture_grid_ratio_oracle.py",
+]
+
+[[fact]]
+id = "F0035"
+kind = "observed"
+subject = "Frame delays and repetitions of animated GIFs in the pinned Chrome 147"
+facts = [
+    "a GIF frame whose delay is 0 or 1 hundredths of a second is shown for 100 ms; a delay of 2 hundredths or more is shown as written (recorded for 0, 1, 2, 3, 4, 5, 6, 8, 10, 11 and 15 hundredths: `delays`)",
+    "a GIF without a NETSCAPE loop extension plays once, and one whose loop extension asks for n repetitions plays n + 1 times (recorded for no extension and for 1, 2 and 4 repetitions: `plays`); a loop count of 0, for ever, is not part of the recording",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 on Linux (tools/qualification/capture_animated_image_oracle.py), in tests/fidelity/fixtures/animated-image-v1/chromium-linux.json."
+used_by = [
+    "crates/div-paint/src/image_decoding.rs",
+    "tests/fidelity/fixtures/animated-image-v1",
+    "tools/qualification/capture_animated_image_oracle.py",
+]
+
+[[fact]]
+id = "F0036"
+kind = "observed"
+subject = "Touch panning, flings and smooth scrolls in the pinned Chrome 147"
+facts = [
+    "a finger that moves more than 15 CSS px from where it went down pans instead of tapping (`touch.json`, cases `slop_*`)",
+    "a pan that starts with 30 px or more to the side is free; otherwise it stays on its axis while the movement ahead is more than 1.25 times that to the side, until the finger is about 46.875 px to the side, which was measured between 46.8 and 46.9 (`rails.json`, cases `first_*` and `first_across_*`)",
+    "a fling takes its speed from the last 100 ms of the finger's movement, and a finger that rested for more than about 80 ms, measured between 78 and 81, lets go without speed (`flings.json`, cases `hold_*` and `path_*`)",
+    "a fling at v CSS px a second lasts v / 2300 seconds, at most 2, and goes 1000 px times the square of v / 2300 (the time before that limit), on cubic-bezier(0.2, min(0.2 * slope, 1), 0.55, 1), where the slope makes it start at the finger's speed (`curves.json`, `flung`, speeds 280 to 6000 px/s)",
+    "a fling goes at most three times the layout viewport's size on its axis, in the page and in a 160 px inner scroller alike; the finger's drag before it comes on top (`curves.json`, `fling_limits`, viewport heights 180, 457, 1500 and 3000)",
+    "a scripted smooth scroll lasts the square root of its longer side in device pixels divided by 60, in seconds, on cubic-bezier(0.4, 0, 0, 1) (`curves.json`, `scripted` and `scripted_at_2`; `smooth.json`)",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 on Linux with CDP input (tools/qualification/capture_touch_and_caret_oracle.py), in tests/fidelity/fixtures/touch-and-caret-v1."
+used_by = [
+    "crates/div-engine/src/scroll_motion.rs",
+    "crates/divui/src/touch_pan.rs",
+    "crates/divui/tests/touch_and_caret_oracle.rs",
+    "tests/fidelity/fixtures/touch-and-caret-v1",
+    "tools/qualification/capture_touch_and_caret_oracle.py",
+]
+
+[[fact]]
+id = "F0037"
+kind = "observed"
+subject = "Editing in an HTML editing host in the pinned Chrome 147"
+facts = [
+    "a deletion first sends a cancelable `beforeinput` with the deletion's input type, then changes the tree, and sends a non-cancelable `input` with the same type only when something changed (`chromium-linux.json`, events of each step)",
+    "where a deletion in a `contenteditable=\"true\"` host leaves a space that whitespace collapsing would trim or merge with its new neighbour, that space becomes U+00A0 (cases `words`, `word-across-inline`)",
+    "in a `contenteditable=\"plaintext-only\"` host the same deletion keeps ordinary spaces (case `plaintext-deletion`)",
+    "Enter sends `insertParagraph` and Shift+Enter `insertLineBreak` in a `contenteditable=\"true\"` host; in a `plaintext-only` host both send `insertLineBreak` and insert a line feed into the text",
+    "cut sends `deleteByCut` without data; paste sends `insertFromPaste`, with `data` in a `plaintext-only` host and with a data transfer in a `contenteditable=\"true\"` host",
+    "undo and redo send cancelable `historyUndo` and `historyRedo`",
+    "composition sends non-cancelable `beforeinput` and `input` of type `insertCompositionText`",
+    "a `plaintext-only` host computes `white-space: pre-wrap` (`carets-linux.json`)",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 on Linux with CDP input (tools/qualification/capture_editing_host_keys_oracle.py), in tests/fidelity/fixtures/editing-host-keys-v1 (chromium-linux.json, carets-linux.json)."
+used_by = [
+    "crates/div-engine/src/editing_history.rs",
+    "crates/div-engine/src/editing_host.rs",
+    "crates/divui/src/text_editing.rs",
+    "crates/divui/src/user_agent/html.css",
+    "crates/divui/tests/editing_host_keys_oracle.rs",
+    "tests/fidelity/fixtures/editing-host-keys-v1",
+    "tools/qualification/capture_editing_host_keys_oracle.py",
+]
+
+[[fact]]
+id = "F0038"
+kind = "observed"
+subject = "Border colour of shadcn/ui's outline button in the dark theme in the pinned Chrome 147"
+facts = [
+    "with shadcn/ui's class lists in the dark theme, an outline button's border colour is oklch(1 0 0 / 0.15) when plain, focused, invalid, and focused and invalid: the `dark:` border colour wins over the focus and invalid border colours (cases `button-outline-plain-dark`, `button-outline-focus-dark`, `button-outline-invalid-dark`, `button-outline-focus-invalid-dark`)",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 on Linux (tools/qualification/capture_component_states_oracle.py), in tests/fidelity/fixtures/component-states-v1/chromium-linux.json."
+used_by = [
+    "crates/div-components/src/button.rs",
+    "crates/div-components/tests/component_states.rs",
+    "tests/fidelity/fixtures/component-states-v1",
+    "tools/qualification/capture_component_states_oracle.py",
+]
+
+[[fact]]
+id = "F0039"
+kind = "observed"
+subject = "Exceptions from HTMLDialogElement's show(), showModal(), close() and requestClose() in the pinned Chrome 147"
+facts = [
+    "`showModal()` on a dialog that is not in a document throws InvalidStateError: \"Failed to execute 'showModal' on 'HTMLDialogElement': The element is not in a Document.\"; `show()` there throws nothing",
+    "`showModal()` after `show()` throws InvalidStateError: \"Failed to execute 'showModal' on 'HTMLDialogElement': The dialog is already open as a non-modal dialog, and therefore cannot be opened as a modal dialog.\"",
+    "`show()` after `showModal()` throws InvalidStateError: \"Failed to execute 'show' on 'HTMLDialogElement': The dialog is already open as a modal dialog, and therefore cannot be opened as a non-modal dialog.\"",
+    "`showModal()` on a dialog showing as a popover throws InvalidStateError: \"Failed to execute 'showModal' on 'HTMLDialogElement': The dialog is already open as a Popover, and therefore cannot be opened as a modal dialog.\"; `show()` there throws nothing",
+    "`close()` and `requestClose()` on a closed dialog in the document throw nothing",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 on Linux (tools/qualification/capture_dialog_messages_oracle.py), in tests/fidelity/fixtures/dialog-messages-v1/chromium-linux.json."
+used_by = [
+    "crates/div-engine/src/dialog.rs",
+    "tests/fidelity/fixtures/dialog-messages-v1",
+    "tools/qualification/capture_dialog_messages_oracle.py",
+]

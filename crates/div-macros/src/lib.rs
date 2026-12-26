@@ -3,10 +3,14 @@
 use proc_macro::TokenStream;
 
 mod component;
+mod css_macro;
+mod font_face_tokens;
 mod style_macro;
 mod stylesheet_macro;
+mod svg_names;
 mod typed_style_cases;
 mod view;
+mod view_attribute;
 
 /// JSX-like declarative UI macro.
 ///
@@ -80,6 +84,13 @@ pub fn view(input: TokenStream) -> TokenStream {
 /// nothing is parsed at run time. An unknown property or an invalid value is
 /// a compile error.
 ///
+/// A shorthand such as `margin`, `flex` or `border` expands into its
+/// longhands, and resets those the value does not mention to their initial
+/// values. As in CSS, a later declaration of a longhand wins over an earlier
+/// one, whichever shorthand it came from. `div::typed_style::Shorthand` lists
+/// the shorthands; `tests/fidelity/fixtures/shorthands-v1/div-gaps.json` in
+/// Div's repository lists the values Chrome reads otherwise.
+///
 /// ```ignore
 /// let card = style! { display: flex; justify-content: space-between; padding: 8px 16px };
 /// element.apply_style(&card)?;
@@ -98,7 +109,8 @@ pub fn style(input: TokenStream) -> TokenStream {
 /// CSS style rules compiled to a typed `div::typed_style::stylesheet::StyleSheet`.
 ///
 /// Selectors and values are parsed at compile time, with the same grammar as
-/// `style!`, and emitted as constructors, so nothing is parsed at run time.
+/// `style!` (shorthands included), and emitted as constructors, so nothing is
+/// parsed at run time.
 /// The macro defines a module holding the sheet, as `SHEET`, and a `classes`
 /// module with one `ClassId` per class the selectors use.
 /// An unknown property, an invalid value, an unsupported selector or
@@ -121,6 +133,34 @@ pub fn style(input: TokenStream) -> TokenStream {
 pub fn stylesheet(input: TokenStream) -> TokenStream {
     let source = proc_macro::Span::call_site().source_text();
     stylesheet_macro::expand(input.into(), source).into()
+}
+
+/// A block of CSS with a class of its own, as a `div::ScopedStyle`.
+///
+/// The block is read at compile time with `stylesheet!`'s grammar: nested
+/// rules, where `&` is the element the block is given to, and `@media` work,
+/// and an unknown property or an invalid value is a compile error.
+///
+/// ```ignore
+/// static BUTTON: ScopedStyle = css! {
+///     padding: 8px 16px;
+///     background-color: var(--primary);
+///     &:hover { opacity: 0.9 }
+///     @media (max-width: 600px) { padding: 6px 12px }
+/// };
+///
+/// view! { <button class={BUTTON}>"Save"</button> }
+/// element.apply_scoped(&BUTTON)?;
+/// ```
+///
+/// A document adopts the block's rules the first time it is used there. The
+/// class name comes from the text, so it is the same in every build. Write
+/// CSS that Rust cannot read as tokens, or a block inside another macro, as
+/// a string: `css!("color: #3e3")`.
+#[proc_macro]
+pub fn css(input: TokenStream) -> TokenStream {
+    let source = proc_macro::Span::call_site().source_text();
+    css_macro::expand(input.into(), source).into()
 }
 
 /// Component attribute macro.

@@ -1,4 +1,5 @@
-//! `div build`: a release binary and its assets in a `dist/` folder.
+//! `div build`: a release binary, its assets and the notices of its
+//! third-party code in a `dist/` folder.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -9,8 +10,9 @@ use crate::Result;
 
 pub fn run(options: &BuildOptions) -> Result<()> {
     let app = cargo::app(options.manifest_path.as_deref())?;
+    crate::skia::adapt_config(app.directory(), std::env::consts::OS)?;
     let bin = app.bin(options.bin.as_deref())?;
-    let executable = cargo::build(&Build {
+    let built = cargo::build(&Build {
         app: &app,
         bin: &bin,
         release: !options.debug,
@@ -33,13 +35,40 @@ pub fn run(options: &BuildOptions) -> Result<()> {
     }
     fs::create_dir_all(&folder)
         .map_err(|error| format!("cannot create {}: {error}", folder.display()))?;
-    let file_name = executable
+    let file_name = built
+        .executable
         .file_name()
-        .ok_or_else(|| format!("{} has no file name", executable.display()))?;
-    copy_file(&executable, &folder.join(file_name))?;
+        .ok_or_else(|| format!("{} has no file name", built.executable.display()))?;
+    let packaged = folder.join(file_name);
+    copy_file(&built.executable, &packaged)?;
+    crate::icon::apply(&app, &folder, &packaged)?;
     let assets = app.directory().join(&app.assets);
     if assets.is_dir() {
         copy_tree(&assets, &folder.join(&app.assets))?;
+    }
+    let file = crate::notices::FILE;
+    let (pending, missing): (Vec<_>, Vec<_>) =
+        crate::notices::write(&app, &built, options.locked, &folder)?
+            .into_iter()
+            .partition(|name| crate::notices::pending(name).is_some());
+    for pending in pending
+        .iter()
+        .filter_map(|name| crate::notices::pending(name))
+    {
+        eprintln!(
+            "div: warning: {file}: {} Add it before you ship.",
+            pending.statement()
+        );
+    }
+    if !missing.is_empty() {
+        let names = missing.join(", ");
+        if !options.allow_incomplete_notices {
+            return Err(format!(
+                "{file} lacks the licence text of {names}; build where their sources are, or pass --allow-incomplete-notices and add the texts before you ship"
+            )
+            .into());
+        }
+        eprintln!("div: warning: {file} lacks the licence text of {names}; add it before you ship");
     }
     println!("{}", folder.display());
     Ok(())

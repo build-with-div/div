@@ -1,6 +1,6 @@
 //! Native reveal operations over the retained fragment geometry.
 
-use crate::{Engine, EngineError, NodeHandle, ScrollAnimationId, WorldTransform};
+use crate::{Engine, EngineError, NodeHandle, ScrollAnimationId, ScrollToBehavior, WorldTransform};
 use div_compositor::SceneRect;
 use div_dom::NodeId;
 use div_geometry::PhysicalOffset;
@@ -14,6 +14,9 @@ pub enum ScrollAlignment {
     Center,
     End,
     Nearest,
+    /// How `focus()` scrolls: nothing when the target is in view, its nearest
+    /// edge when a part of it is, its centre when none is.
+    CenterIfNeeded,
 }
 
 #[cfg(test)]
@@ -900,6 +903,15 @@ fn alignment_delta(
             }
         }
         ScrollAlignment::Center => (low + high) / 2.0,
+        ScrollAlignment::CenterIfNeeded => {
+            let hidden = end <= client_start || start >= client_end;
+            let alignment = if hidden {
+                ScrollAlignment::Center
+            } else {
+                ScrollAlignment::Nearest
+            };
+            alignment_delta(start, end, client_start, client_end, alignment, reversed)
+        }
         ScrollAlignment::Nearest => {
             // Fully contained and oversized rectangles spanning both edges
             // already expose as much as this scrollport can show.
@@ -933,8 +945,41 @@ impl Engine {
         target: NodeHandle,
         options: ScrollIntoViewOptions,
     ) -> Result<(), EngineError> {
+        self.scroll_into_view_with(target, options, ScrollToBehavior::Auto)
+    }
+
+    /// [`Self::scroll_into_view`], animated or not: by default each scroller
+    /// moves as its own `scroll-behavior` says.
+    pub fn scroll_into_view_with(
+        &mut self,
+        target: NodeHandle,
+        options: ScrollIntoViewOptions,
+        behavior: ScrollToBehavior,
+    ) -> Result<(), EngineError> {
         for (ancestor, x, y) in self.scroll_into_view_plan(target, options)? {
-            self.scroll_to_resolved(ancestor, x as f32, y as f32)?;
+            self.scroll_for_reveal(ancestor, x, y, behavior)?;
+        }
+        Ok(())
+    }
+
+    /// Scroll the scrollers around a text control as little as it takes to
+    /// show its caret, which [`Self::reveal_caret`] brought into the control's
+    /// own view.
+    pub fn reveal_caret_in_page(&mut self, control: NodeHandle) -> Result<(), EngineError> {
+        let Some(exposed) = self.expose_caret(control)? else {
+            return Ok(());
+        };
+        let node = self.resolve(control)?;
+        let nearest = [(ScrollAlignment::Nearest, false); 2];
+        let plan = self.reveal_plan(
+            node,
+            exposed,
+            [0.0; 4],
+            nearest,
+            ScrollIntoViewContainer::All,
+        )?;
+        for (ancestor, x, y) in plan {
+            self.scroll_for_reveal(ancestor, x, y, ScrollToBehavior::Auto)?;
         }
         Ok(())
     }
@@ -979,7 +1024,7 @@ impl Engine {
         self.scroll_into_view_plan(target, options)?
             .into_iter()
             .map(|(ancestor, x, y)| {
-                self.smooth_scroll_to(ancestor, x, y, duration_ms, easing.clone())
+                self.smooth_scroll_to_device(ancestor, x, y, duration_ms, easing.clone())
             })
             .collect()
     }
@@ -991,16 +1036,14 @@ impl Engine {
             }
             fragment.children.iter().find_map(|child| find(child, node))
         }
-        self.latest_fragment
-            .as_ref()
-            .and_then(|root| find(root, node))
+        self.layout_of(node).and_then(|root| find(root, node))
     }
 
     /// Client rectangles include the principal border-box origin, while the
     /// input world map already starts at that origin. Recover fragment space
     /// before comparing either the client rect or its padding-reduced snapport.
     fn reveal_scroll_geometry(&self, node: NodeId) -> Option<(ScrollArea, WorldTransform)> {
-        let fragment = self.latest_fragment.as_ref()?.find_scroll_box(node)?;
+        let fragment = self.layout_of(node)?.find_scroll_box(node)?;
         let area = fragment.scroll_area?;
         let authored = self.reveal_fragment(node)?;
         let principal = authored.border_box_rect().offset;
@@ -1051,6 +1094,7 @@ impl Engine {
         (!source.parent.is_none()).then_some(source.parent)
     }
 
+    /// The scrollers to move and their new offsets, in device pixels.
     fn scroll_into_view_plan(
         &mut self,
         target: NodeHandle,
@@ -1061,7 +1105,7 @@ impl Engine {
             return Ok(Vec::new());
         }
         self.update()?;
-        let Some(mut exposed) = self.node_bounds(target_node) else {
+        let Some(exposed) = self.node_bounds(target_node) else {
             return Ok(Vec::new());
         };
         // Blink resolves logical alignment using the target's writing mode.
@@ -1080,6 +1124,26 @@ impl Engine {
                 inline_reversed,
             )
         };
+        self.reveal_plan(
+            target_node,
+            exposed,
+            margin,
+            [(x_align, x_reversed), (y_align, y_reversed)],
+            options.container,
+        )
+    }
+
+    /// The scrollers around `target_node` to move, and their new offsets, to
+    /// show the rectangle `exposed` of the viewport. `margin` is the target's
+    /// scroll margin; the alignments are along x and y.
+    fn reveal_plan(
+        &mut self,
+        target_node: NodeId,
+        mut exposed: SceneRect,
+        margin: [f32; 4],
+        [(x_align, x_reversed), (y_align, y_reversed)]: [(ScrollAlignment, bool); 2],
+        container: ScrollIntoViewContainer,
+    ) -> Result<Vec<(NodeHandle, f64, f64)>, EngineError> {
         // Chromium gives degenerate expose rectangles one logical pixel.
         if exposed.width <= 0.0 {
             exposed.width = 1.0;
@@ -1096,8 +1160,7 @@ impl Engine {
             };
             let handle = self.handle_for_slot(index);
             if self
-                .latest_fragment
-                .as_ref()
+                .layout_of(node)
                 .and_then(|root| root.find_scroll_box(node))
                 .is_some_and(|box_| {
                     box_.anonymous_layout_box.is_some() && !box_.contains_element_box(target_node)
@@ -1133,7 +1196,7 @@ impl Engine {
             // CSS pixel, when scroll-padding leaves no positive snapport size.
             snapport[2] = snapport[2].max(1.0 / 64.0);
             snapport[3] = snapport[3].max(1.0 / 64.0);
-            let (x, y) = self.scroll_offset(handle)?;
+            let (x, y) = self.device_scroll_offset(handle)?;
             let (new_x, new_y) = area.clamp_offset(
                 (x + alignment_delta(
                     local.x - margin[0],
@@ -1195,7 +1258,7 @@ impl Engine {
             {
                 plan.push((handle, new_x as f64, new_y as f64));
             }
-            if options.container == ScrollIntoViewContainer::Nearest {
+            if container == ScrollIntoViewContainer::Nearest {
                 break;
             }
         }

@@ -7,7 +7,6 @@
 use div_compositor::SceneRect;
 use div_geometry::LayoutUnit;
 use div_style::AppliedTransform;
-#[cfg(test)]
 use div_style::TransformMatrix;
 
 #[derive(Debug, Clone, Copy)]
@@ -44,6 +43,14 @@ impl WorldTransform {
 
     #[cfg(test)]
     fn from_matrix(matrix: TransformMatrix) -> Self {
+        Self(AppliedTransform::from_matrix(matrix))
+    }
+
+    /// The matrix `matrix(a, b, c, d, e, f)` of CSS.
+    pub(crate) fn affine([a, b, c, d, e, f]: [f64; 6]) -> Self {
+        let mut matrix = TransformMatrix::IDENTITY;
+        (matrix.0[0], matrix.0[1], matrix.0[4], matrix.0[5]) = (a, b, c, d);
+        (matrix.0[12], matrix.0[13]) = (e, f);
         Self(AppliedTransform::from_matrix(matrix))
     }
 

@@ -897,6 +897,65 @@ class ProvenanceTests(unittest.TestCase):
         text = approvals.read_text(encoding="utf-8") if approvals.is_file() else "schema = 1\n"
         approvals.write_text(text + "\n[[approval]]\n" + body, encoding="utf-8")
 
+    def leave_baseline(self):
+        baseline = self.root / check_provenance.BASELINE
+        baseline.write_text(baseline.read_text().split("[[file]]")[0].rstrip() + "\n")
+        (self.root / check_provenance.BASELINE_TXT).write_text(check_provenance.BASELINE_TXT_GRAMMAR)
+
+    def test_files_that_left_the_baseline_are_measured_on_every_run(self):
+        # A file that left the baseline under an older rule, or by a route the
+        # ratchet did not see, is measured against its origin on every run,
+        # with or without --base: at most 10% of the lines it had when it
+        # entered, in any order, unless a keep, exception or remove row admits it.
+        self.class_r_file()
+        reordered = "".join(reversed(self.LINES.splitlines(keepends=True)[:4]))
+        new = "".join(f"let fresh_value_{i} = new_calculation({i});\n" for i in range(40))
+        write(self.root, {"crates/plain/src/lib.rs": reordered + new})
+        self.leave_baseline()
+        self.commit()
+        code, output = self.check()  # 4 of 30 lines, out of order: 13%
+        self.assertEqual(code, 1, output)
+        self.assertIn("crates/plain/src/lib.rs: has left the baseline but holds 13% of the substantive lines it "
+                      "had when it entered", output)
+        self.assertNotIn("compute_something", output)
+        write(self.root, {"crates/plain/src/lib.rs": reordered[: reordered.index("\n") + 1] + new})
+        self.commit()
+        self.assertEqual(self.check()[0], 0)  # 1 of 30 lines: 3%
+        write(self.root, {"crates/plain/src/lib.rs": reordered + new})
+        self.approve("crates/plain/src/lib.rs", "remove")
+        self.commit()
+        self.assertEqual(self.check()[0], 0)  # a remove row admits it
+        (self.root / "crates/plain/src/lib.rs").unlink()
+        (self.root / check_provenance.APPROVALS).unlink()
+        self.commit()
+        self.assertEqual(self.check()[0], 0)  # a deleted file holds nothing
+
+    def test_origins_of_files_that_left_earlier_can_be_recorded_from_a_revision(self):
+        # A file that left the baseline before origins were recorded is outside
+        # the every-run measure until its origin is recorded from a revision at
+        # which it was a class R entry. Only fingerprints are written.
+        entered = self.class_r_file()
+        reordered = "".join(reversed(self.LINES.splitlines(keepends=True)[:4]))
+        new = "".join(f"let fresh_value_{i} = new_calculation({i});\n" for i in range(40))
+        write(self.root, {"crates/plain/src/lib.rs": reordered + new})
+        self.leave_baseline()
+        (self.root / check_provenance.ORIGINS).write_text(check_provenance.ORIGINS_GRAMMAR)
+        self.commit()
+        self.assertEqual(self.check()[0], 0)  # no origin recorded: not measured
+        code, output = self.check("--fingerprint-at", f"{entered}~1", "crates/plain/src/lib.rs")
+        self.assertEqual(code, 1)  # at that revision the file was not a class R entry
+        self.assertIn("not a class R entry of the baseline at", output)
+        code, output = self.check("--fingerprint-at", entered, "crates/plain/src/lib.rs")
+        self.assertEqual(code, 0, output)
+        self.assertIn("1 origins recorded", output)
+        self.assertNotIn("compute_something", (self.root / check_provenance.ORIGINS).read_text())
+        self.assertEqual(len(check_provenance.read_origins(self.root)["crates/plain/src/lib.rs"]), 30)
+        self.commit()
+        self.assertIn("crates/plain/src/lib.rs: has left the baseline but holds 13%", self.check()[1])
+        code, output = self.check("--fingerprint-at", entered, "crates/plain/src/lib.rs")
+        self.assertEqual(code, 1)  # records only grow
+        self.assertIn("already has an origin record", output)
+
     def test_class_r_entries_leave_only_with_a_structured_approval(self):
         base = self.class_r_file()
         baseline, plain = self.root / check_provenance.BASELINE, self.root / check_provenance.BASELINE_TXT
@@ -1016,6 +1075,85 @@ class ProvenanceTests(unittest.TestCase):
         self.assertEqual(code, 0, output)
         self.assertIn(f"{self.PATH}: keeps 23% of its substantive lines in any order (23% in order); 23% are on "
                       f"its interface list; the rest is 0% in any order (0% in order)", output)
+
+    def commit_on(self, day):
+        stamp = f"{day}T12:00:00+00:00"
+        git(self.root, "add", "-A")
+        subprocess.run(["git", "-c", "user.name=test", "-c", "user.email=test@example.invalid", "-c",
+                        "commit.gpgsign=false", "commit", "-q", "--allow-empty", "-m", "state"], cwd=self.root,
+                       check=True, capture_output=True,
+                       env={**os.environ, "GIT_COMMITTER_DATE": stamp, "GIT_AUTHOR_DATE": stamp})
+        return subprocess.run(["git", "rev-parse", "HEAD"], cwd=self.root, capture_output=True,
+                              text=True, check=True).stdout.strip()
+
+    def left_on(self, day, kept_body=0):
+        """The class R file is rewritten and leaves the baseline on `day`,
+        keeping its 23 declarations: 23% of its origin, in its order."""
+        self.interface_file()
+        self.rewrite(kept_body=kept_body)
+        self.leave_baseline()
+        return self.commit_on(day)
+
+    def admit_later(self, day, **fields):
+        self.keep_with_list((line.strip() for line in self.DECLARATIONS if line != "}"),
+                            admitted_later=day, **fields)
+
+    def test_a_file_that_left_before_the_every_run_measure_may_be_admitted_later_by_a_keep_row(self):
+        base = self.left_on("2026-12-25")
+        code, output = self.check()
+        self.assertEqual(code, 1)
+        self.assertIn(f"{self.PATH}: has left the baseline but holds 23%", output)
+        self.admit_later("2026-12-25", record="#216")
+        self.commit()
+        code, output = self.check("--base", base)
+        self.assertEqual(code, 0, output)
+        self.assertIn(f"{self.PATH}: keeps 23% of its substantive lines in any order (23% in order); 23% are on "
+                      f"its interface list; the rest is 0% in any order (0% in order)", output)
+        self.assertEqual(self.check()[0], 0)  # admitted: no longer reported on every run
+
+    def test_a_row_admitted_later_states_the_date_the_file_left(self):
+        base = self.left_on("2026-12-24")
+        self.admit_later("2026-12-25")
+        self.commit()
+        self.assertIn(f"{self.PATH}: the keep row states admitted_later = 2026-12-25; the file left the baseline "
+                      f"on 2026-12-24", self.check("--base", base)[1])
+
+    def test_a_file_that_leaves_from_the_every_run_measure_on_is_not_admitted_later(self):
+        base = self.left_on("2026-12-26")
+        self.admit_later("2026-12-26")
+        self.commit()
+        code, output = self.check("--base", base)
+        self.assertEqual(code, 1)
+        self.assertIn(f"{self.PATH}: left the baseline on 2026-12-26; only files that left before 2026-12-26 may be "
+                      f"admitted later", output)
+
+    def test_a_file_admitted_later_still_keeps_at_most_ten_percent_beyond_its_list(self):
+        base = self.left_on("2026-12-25", kept_body=11)
+        self.admit_later("2026-12-25", rest="11")
+        self.commit()
+        code, output = self.check("--base", base)
+        self.assertEqual(code, 1)
+        self.assertIn("rest is 11; it may be at most 10%", output)
+        self.assertIn(f"{self.PATH}: the rest beyond its interface list is 11% in any order and 11% in order", output)
+
+    def test_only_a_keep_row_without_an_earlier_row_is_admitted_later(self):
+        base = self.left_on("2026-12-25")
+        self.approve(self.PATH, "exception", admitted_later="2026-12-25")
+        self.commit()
+        self.assertIn("only a keep row is admitted later", self.check("--base", base)[1])
+        (self.root / check_provenance.APPROVALS).unlink()
+        self.approve(self.PATH, "remove")
+        base = self.commit()
+        self.admit_later("2026-12-25")
+        self.commit()
+        self.assertIn(f"{self.PATH}: admitted_later is for a file with no earlier row", self.check("--base", base)[1])
+
+    def test_a_keep_row_without_admitted_later_still_needs_a_class_r_entry(self):
+        base = self.left_on("2026-12-25")
+        self.keep_with_list(line.strip() for line in self.DECLARATIONS if line != "}")
+        self.commit()
+        self.assertIn(f"{self.PATH}: a keep or exception row admits a class R entry of the base's baseline",
+                      self.check("--base", base)[1])
 
     def test_the_rest_beyond_the_list_is_at_most_ten_percent(self):
         base = self.interface_file()
@@ -1415,6 +1553,82 @@ class DependencyLicenceTests(unittest.TestCase):
         self.assertNotIn("vendor/x", text)
         self.assertIn("npm none 4.0.0", text)
         self.assertIn("exception npm none 4.0.1 matches no dependency", text)
+
+    def test_names_of_the_gpl_family(self):
+        matches = check_dependency_licences.GPL_FAMILY.search
+        for name in ("LGPL-2.1-or-later.txt", "GPL-3.0.txt", "LICENSE-GPL", "LICENSE.AGPLv3", "LicenseLGPL.md",
+                     "gpl.txt", "gplv2", "lgpl-3.0", "GPLv2.TXT", "COPYING.LIB", "COPYING.LESSER", "COPYING3",
+                     "COPYING3.LIB", "LICENSE.GNU", "license-lesser.txt"):
+            self.assertTrue(matches(name), name)
+        for name in ("LICENSE", "COPYING", "COPYING.txt", "LICENSE-MIT", "stringplus.rs", "imgplane.c", "libgplx.so",
+                     "license_signup.rs", "simplelib.rs", "gnu.rs", "lesser.rs", "COPYING2020.md"):
+            self.assertFalse(matches(name), name)
+
+    def test_files_of_the_gpl_family_need_a_row(self):
+        home = self.root / "cargo-home"
+        original = os.environ.get("CARGO_HOME")
+        os.environ["CARGO_HOME"] = str(home)
+        self.addCleanup(lambda: os.environ.pop("CARGO_HOME") if original is None
+                        else os.environ.__setitem__("CARGO_HOME", original))
+        source = '"registry+https://github.com/rust-lang/crates.io-index"'
+        write(self.root, {
+            "vendor/x/Cargo.lock": "".join(
+                f'[[package]]\nname = "{name}"\nversion = "{version}"\nsource = {source}\n\n'
+                for name, version in (("protocols", "0.3.12"), ("clean", "1.0.0"), ("absent", "2.0.0"))),
+            "cargo-home/registry/src/index/protocols-0.3.12/LICENSE.txt": "MIT",
+            "cargo-home/registry/src/index/protocols-0.3.12/data/LICENSES/LGPL-2.1-or-later.txt": "",
+            "cargo-home/registry/src/index/clean-1.0.0/LICENSE.txt": "MIT",
+            "cargo-home/registry/src/index/unlocked-1.0.0/COPYING.LIB": "",
+            "site/node_modules/ok/gpl/notice.txt": "",
+        })
+
+        def found(extra=""):
+            errors, counts, used = self.data(extra)
+            return ([e for e in errors if "GPL family" in e or "licence file row" in e], counts, used)
+
+        def row(ecosystem, name, version, path, status="approved", more=""):
+            return (f'[[licence_file]]\necosystem = "{ecosystem}"\nname = "{name}"\nversion = "{version}"\n'
+                    f'path = "{path}"\nreason = "test"\nstatus = "{status}"\n{more}')
+
+        errors, counts, _ = found()
+        self.assertEqual(len(errors), 2, errors)
+        self.assertIn("cargo protocols 0.3.12 (vendor/x/Cargo.lock): holds data/LICENSES/LGPL-2.1-or-later.txt",
+                      errors[0] + errors[1])
+        self.assertIn("npm ok 1.0.0 (site/package-lock.json): holds gpl/notice.txt", errors[0] + errors[1])
+        self.assertEqual(counts["packages searched for file names of the GPL family"], 3)
+        self.assertEqual(counts["locked packages not on this disk"], 4)
+
+        rows = (row("cargo", "protocols", "0.3.12", "data/LICENSES/LGPL-2.1-or-later.txt", "pending_user_decision")
+                + row("npm", "ok", "1.0.0", "gpl/notice.txt"))
+        errors, _, used = found(rows)
+        self.assertEqual(errors, [])
+        self.assertEqual(used, ["cargo protocols 0.3.12 data/LICENSES/LGPL-2.1-or-later.txt "
+                                "(licence file, pending_user_decision)",
+                                "npm ok 1.0.0 gpl/notice.txt (licence file, approved)"])
+        # Another version, a file that is gone and one only a build fetches.
+        errors, _, _ = found(rows.replace("0.3.12", "0.3.13") + row("cargo", "clean", "1.0.0", "COPYING.LIB")
+                             + row("cargo", "clean", "1.0.0", "fetched/GPLv2.TXT", more="fetched_by_build = true\n")
+                             + row("cargo", "absent", "2.0.0", "COPYING.LIB"))
+        text = "\n".join(errors)
+        self.assertEqual(len(errors), 3, errors)
+        self.assertIn("cargo protocols 0.3.12 (vendor/x/Cargo.lock): holds", text)
+        self.assertIn("licence file row: cargo protocols 0.3.13 is no locked package", text)
+        self.assertIn("licence file row: cargo clean 1.0.0 has no file COPYING.LIB", text)
+        with self.assertRaises(ValueError):
+            self.data(row("cargo", "clean", "1.0.0", "COPYING.LIB", "fine"))
+
+    def test_a_bundled_licence_off_the_allowlist_needs_a_status(self):
+        def record(licence, status=None):
+            return (f'[[bundled]]\nname = "Lib (in Skia)"\nsource = "test"\nlicence = "{licence}"\nnote = "test"\n'
+                    + (f'status = "{status}"\n' if status else ""))
+
+        self.assertEqual(self.data(record("MIT (its manifest)"))[2], [])
+        for status in ("pending_user_decision", "approved"):
+            self.assertEqual(self.data(record("IJG AND Zlib (its README)", status))[2],
+                             [f"Lib (in Skia): IJG AND Zlib (bundled, {status})"])
+        for rows in (record("IJG AND Zlib (its README)"), record("FTL"), record("FTL", "fine"), record("MIT", "fine")):
+            with self.assertRaisesRegex(ValueError, "bundled record Lib"):
+                self.data(rows)
 
     def test_pinned_parsing(self):
         self.assertEqual(check_dependency_licences.pinned("npm", ["--prefix", "$P", "--no-save", "acorn@8.14.0"]),

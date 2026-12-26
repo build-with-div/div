@@ -43,66 +43,7 @@ const ORACLE: (&str, &str) = if cfg!(target_os = "windows") {
 
 /// Steps (scale, scenario, step indices) that differ from Chromium, with the
 /// gap's name and owner. A scale of `None` means both scales.
-const GAPS: &[(Option<&str>, &str, &[usize], &str)] = &[
-    // `overscroll-behavior: contain` ends the scroll chain at `contain`;
-    // Div's style system has no `overscroll-behavior`, so the keys go on to
-    // the root.
-    (None, "contain", &[2, 3], "overscroll-behavior (engine)"),
-    // Typing a space into the textarea scrolled off the top reveals the
-    // caret, scrolling the root to it; Div edits without revealing.
-    (None, "textarea", &[4], "edit-caret-reveal (framework)"),
-    // At 1.25 Chromium's scrollbars are 19 device pixels (15.2 CSS) and
-    // offsets land on device pixels; Div's are 15 CSS pixels with CSS-pixel
-    // offsets (RFC 0011).
-    (
-        Some("1.25"),
-        "root",
-        &[6],
-        "device-scale-scroll-offset (engine)",
-    ),
-    (
-        Some("1.25"),
-        "press_inner",
-        &[4, 5, 6, 7, 8, 9],
-        "device-scale-scroll-offset (engine)",
-    ),
-    (
-        Some("1.25"),
-        "contain",
-        &[1],
-        "device-scale-scroll-offset (engine)",
-    ),
-    (
-        Some("1.25"),
-        "removed_press_target",
-        &[3],
-        "device-scale-scroll-offset (engine)",
-    ),
-    (
-        Some("1.25"),
-        "removed_press_ancestor",
-        &[3],
-        "device-scale-scroll-offset (engine)",
-    ),
-    (
-        Some("1.25"),
-        "hscroll",
-        &[5],
-        "device-scale-scroll-offset (engine)",
-    ),
-    (
-        Some("1.25"),
-        "padded",
-        &[1, 2, 3],
-        "device-scale-scroll-offset (engine)",
-    ),
-    (
-        Some("1.25"),
-        "modifiers",
-        &[3],
-        "device-scale-scroll-offset (engine)",
-    ),
-];
+const GAPS: &[(Option<&str>, &str, &[usize], &str)] = &[];
 
 const EVENTS: &[&str] = &["keydown", "keypress", "keyup", "click"];
 const MODIFIER_KEYS: &[&str] = &["Shift", "Control", "Alt", "Meta"];
@@ -191,8 +132,14 @@ fn scroller(document: &Document, parent: &Element, spec: &Value) -> (Element, El
             "overflow-x" => set(&element, StyleProperty::OverflowX, value),
             "overflow-y" => set(&element, StyleProperty::OverflowY, value),
             "scroll-padding-top" => set(&element, StyleProperty::ScrollPaddingTop, value),
-            // Div has no `overscroll-behavior`: gap overscroll-behavior.
-            "overscroll-behavior" => {}
+            "overscroll-behavior" => {
+                for axis in [
+                    StyleProperty::OverscrollBehaviorX,
+                    StyleProperty::OverscrollBehaviorY,
+                ] {
+                    set(&element, axis, value);
+                }
+            }
             other => panic!("unknown scroller style {other}"),
         }
     }

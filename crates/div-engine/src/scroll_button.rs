@@ -229,7 +229,7 @@ fn length_pixels(length: Length, reference: f32) -> f32 {
     let value = match length.length_type() {
         LengthType::Fixed => length.value(),
         LengthType::Percent => length.value() * reference / 100.0,
-        LengthType::Calculated => length.calc_offset() + length.value() * reference / 100.0,
+        LengthType::Calculated => length.calculated(reference),
         _ => 0.0,
     };
     value
@@ -1106,16 +1106,21 @@ impl Engine {
         handle: NodeHandle,
     ) -> Result<Vec<NodeHandle>, EngineError> {
         let mut children = self.children(handle)?;
-        children.extend(
-            self.owned_buttons(self.resolve(handle)?)
-                .into_iter()
-                .filter_map(|node| {
-                    self.node_slots
-                        .get(&node)
-                        .map(|index| self.handle_for_slot(*index))
-                }),
-        );
+        children.extend(self.owned_button_handles(handle)?);
         Ok(children)
+    }
+
+    /// The scroll buttons of `origin`, in the order of their boxes.
+    pub(crate) fn owned_button_handles(
+        &self,
+        origin: NodeHandle,
+    ) -> Result<Vec<NodeHandle>, EngineError> {
+        Ok(self
+            .owned_buttons(self.resolve(origin)?)
+            .into_iter()
+            .filter_map(|node| self.node_slots.get(&node))
+            .map(|index| self.handle_for_slot(*index))
+            .collect())
     }
 
     pub(crate) fn relocate_owned_scroll_buttons(&mut self) -> Result<(), EngineError> {
@@ -1235,10 +1240,8 @@ impl Engine {
             (ranges.0 .1 - ranges.0 .0) as f32,
             (ranges.1 .1 - ranges.1 .0) as f32,
         ];
-        let current = [
-            state.current_offset.0 as f32 - minimum[0],
-            state.current_offset.1 as f32 - minimum[1],
-        ];
+        let data = self.document.node(node);
+        let current = [data.scroll_left - minimum[0], data.scroll_top - minimum[1]];
         let port = scroll_snapport(style, area);
         let page = visible_snapport_length(area, port, current[axis] + minimum[axis], axis);
         let mut position = current;
@@ -1247,7 +1250,8 @@ impl Engine {
             state.snap_targets = [None, None];
         }
         if snap_axes(style)[axis] {
-            let Some(root) = self.latest_fragment.as_ref() else {
+            let owner = self.resolve(binding.origin).ok();
+            let Some(root) = owner.and_then(|owner| self.layout_of(owner)) else {
                 return state;
             };
             let geometry = match self.snap_geometry(root, binding.origin) {
@@ -1304,7 +1308,10 @@ impl Engine {
             (position[0] + minimum[0]) as f64,
             (position[1] + minimum[1]) as f64,
         );
-        state.target_offset = Some((target.0 as f64, target.1 as f64));
+        state.target_offset = Some((
+            self.css_scroll(target.0 as f64),
+            self.css_scroll(target.1 as f64),
+        ));
         if self
             .controls
             .get(&binding.button.index())
@@ -1629,7 +1636,7 @@ impl Engine {
         dx: f64,
         dy: f64,
     ) -> Result<(f32, f32), EngineError> {
-        let old = self.scroll_offset(origin)?;
+        let old = self.device_scroll_offset(origin)?;
         let requested = (old.0 + dx, old.1 + dy);
         if !requested.0.is_finite() || !requested.1.is_finite() {
             return Err(EngineError::InvalidInput("scroll endpoint must be finite"));
@@ -1655,7 +1662,7 @@ impl Engine {
         if self.retained_scroll_style(node).scroll_snap_axis == ScrollSnapAxis::None {
             return Ok((x, y));
         }
-        let Some(root) = self.latest_fragment.as_ref() else {
+        let Some(root) = self.layout_of(node) else {
             return Ok((x, y));
         };
         let geometry = self
@@ -1664,7 +1671,7 @@ impl Engine {
         let Some(geometry) = geometry else {
             return Ok((x, y));
         };
-        let old_offset = self.scroll_offset(origin)?;
+        let old_offset = self.device_scroll_offset(origin)?;
         let axes = [0, 1]
             .map(|axis| geometry.axes[axis] && displacement.is_none_or(|delta| delta[axis] != 0.0));
         let current = if displacement.is_some() {
@@ -1704,9 +1711,9 @@ impl Engine {
     /// End a native scrolling operation at the nearest authored snap state.
     /// This consumes retained layout data, not application-provided point lists.
     pub fn settle_native_scroll_snap(&mut self, origin: NodeHandle) -> Result<bool, EngineError> {
-        self.resolve(origin)?;
+        let node = self.resolve(origin)?;
         self.update()?;
-        let Some(root) = self.latest_fragment.as_ref() else {
+        let Some(root) = self.layout_of(node) else {
             return Ok(false);
         };
         let Some(geometry) = self
@@ -1718,7 +1725,7 @@ impl Engine {
         if geometry.axes == [false, false] {
             return Ok(false);
         }
-        let before = self.scroll_offset(origin)?;
+        let before = self.device_scroll_offset(origin)?;
         let current = [
             before.0 as f32 - geometry.minimum[0],
             before.1 as f32 - geometry.minimum[1],
@@ -1766,8 +1773,9 @@ impl Engine {
             .collect();
         for origin in origins {
             let geometry = self
-                .latest_fragment
-                .as_ref()
+                .resolve(origin)
+                .ok()
+                .and_then(|owner| self.layout_of(owner))
                 .and_then(|root| self.snap_geometry(root, origin).ok().flatten());
             let targets = self
                 .scroll_buttons
@@ -1850,7 +1858,8 @@ impl Engine {
         // Focus while the activation-time eligibility snapshot remains valid;
         // the subsequent post-layout snapshot may disable the endpoint button.
         self.focus_with_origin(button, FocusOrigin::Script)?;
-        self.scroll_to_resolved(state.origin, x as f32, y as f32)?;
+        let (x, y) = (self.device_px(x) as f32, self.device_px(y) as f32);
+        self.scroll_to_resolved(state.origin, x, y)?;
         self.scroll_buttons
             .snap_targets
             .insert(state.origin, state.snap_targets);

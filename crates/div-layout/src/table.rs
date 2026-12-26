@@ -23,6 +23,7 @@ use crate::constraint_space::ConstraintSpace;
 use crate::fragment::{
     Fragment, FragmentBoxOwnership, FragmentTablePart, TableColumnBackgroundPositioning,
 };
+use crate::fragment_changes::FragmentChanges;
 use crate::intrinsic_sizing::{
     compute_intrinsic_block_sizes_with_layout, compute_intrinsic_block_sizes_with_used_border,
     compute_intrinsic_inline_sizes_with_layout, IntrinsicSizes,
@@ -33,6 +34,11 @@ use crate::resolved_table_borders::{
     locate_cell, CollapsedBorders, CollapsedGrid, ColumnTrack, FragmentRows, GridArea,
     GridDimensions, RowTrack, TableBox, TableBoxKind,
 };
+use crate::table_columns::{
+    distribute, distribute_fixed, fixed_min_width, include_cell, limit_percentages, max_width,
+    max_width_with_percentages, min_width, Column, FixedColumn,
+};
+use crate::table_rows::{grow_rows, Row};
 
 #[derive(Clone)]
 struct TableRow {
@@ -204,15 +210,31 @@ fn is_authored_row_group(doc: &dyn LayoutDocument, node_id: NodeId) -> bool {
         )
 }
 
+/// White space CSS collapses; a no-break space is content.
+pub(crate) fn is_css_space(character: char) -> bool {
+    matches!(character, ' ' | '\t' | '\n' | '\r' | '\x0c')
+}
+
+/// White space between table parts, which makes no anonymous cell
+/// (CSS Tables 3, section 2.2 "Fixup", step 1).
+pub(crate) fn is_space_between_parts(doc: &dyn LayoutDocument, node: NodeId) -> bool {
+    let node = doc.node(node);
+    node.tag == ElementTag::Text
+        && node
+            .text
+            .as_deref()
+            .is_some_and(|text| text.chars().all(is_css_space))
+}
+
 fn collect_row_cells(doc: &dyn LayoutDocument, row_id: NodeId, cells: &mut Vec<NodeId>) {
     for child in doc.children(row_id) {
         let display = doc.node(child).style.display;
-        if display == Display::None {
+        if display == Display::None || is_space_between_parts(doc, child) {
             continue;
         }
         if display == Display::Contents {
             collect_row_cells(doc, child, cells);
-        } else if display == Display::TableCell || !display.is_table_internal() {
+        } else if display == Display::TableCell || !display.is_table_part() {
             cells.push(child);
         }
     }
@@ -228,7 +250,7 @@ fn collect_group_rows(
     if direct_children.len() > 1
         && direct_children.iter().all(|child| {
             let display = doc.node(*child).style.display;
-            display == Display::None || !display.is_table_internal()
+            display == Display::None || !display.is_table_part()
         })
     {
         // A run of improper children in a row group is wrapped together in
@@ -271,7 +293,7 @@ fn collect_group_rows(
         anonymous_cells: &mut Vec<NodeId>,
     ) {
         let display = doc.node(child).style.display;
-        if display == Display::None {
+        if display == Display::None || is_space_between_parts(doc, child) {
             return;
         }
         if display == Display::Contents {
@@ -295,7 +317,7 @@ fn collect_group_rows(
                 cells,
                 anonymous: false,
             });
-        } else if display == Display::TableCell || !display.is_table_internal() {
+        } else if display == Display::TableCell || !display.is_table_part() {
             anonymous_cells.push(child);
         }
     }
@@ -307,6 +329,19 @@ fn collect_group_rows(
     flush_anonymous(group_id, rows, &mut anonymous_cells);
 }
 
+fn html_column_span(node: &div_dom::NodeData) -> usize {
+    // HTML span belongs to col/colgroup. Either can generate a CSS column
+    // or column-group box; otherwise the span defaults to one.
+    if matches!(
+        node.tag,
+        ElementTag::TableColumn | ElementTag::TableColumnGroup
+    ) {
+        node.table_col_span.max(1) as usize
+    } else {
+        1
+    }
+}
+
 fn collect_columns(doc: &dyn LayoutDocument, node_id: NodeId, model: &mut TableModel) {
     let node = doc.node(node_id);
     if node.style.display == Display::None {
@@ -314,7 +349,7 @@ fn collect_columns(doc: &dyn LayoutDocument, node_id: NodeId, model: &mut TableM
     }
     let start = model.columns.len();
     if node.style.display == Display::TableColumn {
-        let span = node.table_col_span.max(1) as usize;
+        let span = html_column_span(node);
         model.columns.extend(std::iter::repeat_n(node_id, span));
         model.column_sources.push(ColumnSource {
             node_id,
@@ -328,7 +363,7 @@ fn collect_columns(doc: &dyn LayoutDocument, node_id: NodeId, model: &mut TableM
     }
     if node.style.display == Display::TableColumnGroup {
         if start == model.columns.len() {
-            let span = node.table_col_span.max(1) as usize;
+            let span = html_column_span(node);
             model.columns.extend(std::iter::repeat_n(node_id, span));
         }
         model.column_group_sources.push(ColumnSource {
@@ -381,7 +416,7 @@ fn collect_table_model(doc: &dyn LayoutDocument, table_id: NodeId) -> TableModel
         saw_footer: &mut bool,
     ) {
         let display = doc.node(node_id).style.display;
-        if display == Display::None {
+        if display == Display::None || is_space_between_parts(doc, node_id) {
             return;
         }
         match display {
@@ -533,13 +568,21 @@ fn place_cells(doc: &dyn LayoutDocument, rows: &[TableRow]) -> (Vec<CellSlot>, u
                 column += 1;
             }
             let cell = doc.node(cell_id);
-            let column_span = cell.table_col_span.max(1) as usize;
-            let row_span = if cell.table_row_span == 0 {
-                group_end(rows, row_index) - row_index
+            // HTML colspan and rowspan belong to td/th, not all table-cell boxes.
+            let (column_span, row_span) = if matches!(
+                cell.tag,
+                ElementTag::TableCell | ElementTag::TableHeaderCell
+            ) {
+                let remaining_rows = group_end(rows, row_index) - row_index;
+                let row_span = if cell.table_row_span == 0 {
+                    remaining_rows
+                } else {
+                    (cell.table_row_span as usize).min(remaining_rows)
+                };
+                (cell.table_col_span.max(1) as usize, row_span)
             } else {
-                (cell.table_row_span as usize).min(group_end(rows, row_index) - row_index)
-            }
-            .max(1);
+                (1, 1)
+            };
             if occupied_until.len() < column + column_span {
                 occupied_until.resize(column + column_span, 0);
             }
@@ -735,36 +778,6 @@ fn measure_cell_intrinsic_sizes(
     sizes
 }
 
-fn add_spanning_contribution(
-    tracks: &mut [TrackContribution],
-    start: usize,
-    span: usize,
-    min: LayoutUnit,
-    max: LayoutUnit,
-    inline_spacing: LayoutUnit,
-) {
-    if tracks.is_empty() || start >= tracks.len() {
-        return;
-    }
-    let end = (start + span).min(tracks.len());
-    let internal_spacing =
-        inline_spacing * LayoutUnit::from_i32((end - start).saturating_sub(1) as i32);
-    let min = (min - internal_spacing).clamp_negative_to_zero();
-    let max = (max - internal_spacing).clamp_negative_to_zero();
-    for track in &mut tracks[start..end] {
-        track.max = track.max.max_of(track.min);
-    }
-    let distributed_min = distribute_auto_tracks(&tracks[start..end], min);
-    for (track, distributed) in tracks[start..end].iter_mut().zip(distributed_min) {
-        track.min = track.min.max_of(distributed);
-        track.max = track.max.max_of(track.min);
-    }
-    let distributed_max = distribute_auto_tracks(&tracks[start..end], max);
-    for (track, distributed) in tracks[start..end].iter_mut().zip(distributed_max) {
-        track.max = track.max.max_of(distributed).max_of(track.min);
-    }
-}
-
 fn measure_tracks(
     doc: &dyn LayoutDocument,
     table_id: NodeId,
@@ -773,31 +786,33 @@ fn measure_tracks(
     column_count: usize,
     writing_direction: WritingDirectionMode,
     resolved: Option<&CollapsedBorders>,
-) -> Vec<TrackContribution> {
-    let mut tracks = vec![TrackContribution::default(); column_count];
+) -> Vec<Column> {
+    let mut tracks = vec![Column::default(); column_count];
     let inline_spacing = resolved_spacing(doc, table_id, LayoutUnit::zero()).0;
     for (index, &column_id) in model.columns.iter().take(column_count).enumerate() {
         let style = &doc.node(column_id).style;
-        let inline_size = logical_inline_length(style, writing_direction);
-        if inline_size.length_type() == LengthType::Fixed {
-            let width = resolve_length(
-                inline_size,
-                LayoutUnit::zero(),
-                LayoutUnit::zero(),
-                LayoutUnit::zero(),
-            );
-            tracks[index].min = tracks[index].min.max_of(width);
-            tracks[index].max = tracks[index].max.max_of(width);
-        }
+        let (length, percent) =
+            plain_length_or_percent(logical_inline_length(style, writing_direction));
+        let min = plain_length_or_percent(logical_min_inline_length(style, writing_direction)).0;
+        let min = min.unwrap_or_default();
+        tracks[index] = Column {
+            min,
+            max: length.unwrap_or_default().max_of(min),
+            percent,
+            is_fixed: length.is_some(),
+            has_cells: false,
+        };
     }
     // Blink establishes originating single-column constraints before it
     // redistributes colspan cells over those columns. DOM-order interleaving
     // changes both the proportional shares and which final column receives
     // the fixed-point rounding remainder.
+    let mut spanning: Vec<_> = slots.iter().filter(|slot| slot.column_span > 1).collect();
+    spanning.sort_by_key(|slot| slot.column_span);
     for slot in slots
         .iter()
         .filter(|slot| slot.column_span == 1)
-        .chain(slots.iter().filter(|slot| slot.column_span > 1))
+        .chain(spanning)
     {
         let used_border = cell_used_border(resolved, *slot, writing_direction);
         let sizes = measure_cell_intrinsic_sizes(doc, *slot, used_border);
@@ -821,16 +836,17 @@ fn measure_tracks(
             });
         let own_edges = own_border.inline_sum()
             + logical_padding(cell_style, LayoutUnit::zero(), writing_direction).inline_sum();
-        let specified =
-            authored_inline_size(doc, slot.node_id, LayoutUnit::zero(), writing_direction).map(
-                |width| {
-                    if cell_style.box_sizing == BoxSizing::BorderBox {
-                        width.max_of(own_edges) + wrapper_edges
-                    } else {
-                        width + own_edges + wrapper_edges
-                    }
-                },
-            );
+        let outer_size = |length: &div_geometry::Length| {
+            plain_length_or_percent(length).0.map(|width| {
+                if cell_style.box_sizing == BoxSizing::BorderBox {
+                    width.max_of(own_edges) + wrapper_edges
+                } else {
+                    width + own_edges + wrapper_edges
+                }
+            })
+        };
+        let inline_size = logical_inline_length(cell_style, writing_direction);
+        let specified = outer_size(inline_size);
         // A non-internal child is wrapped in an anonymous table cell. Its
         // definite outer inline size is the anonymous cell's intrinsic
         // contribution; using the child's unconstrained flex/block max-
@@ -839,31 +855,79 @@ fn measure_tracks(
         let anonymous_definite = (cell_style.display != Display::TableCell)
             .then_some(specified)
             .flatten();
-        let min_contribution = anonymous_definite.unwrap_or_else(|| {
-            specified.map_or(sizes.min_content_inline_size, |width| {
-                sizes.min_content_inline_size.max_of(width)
-            })
-        });
-        let max_contribution = anonymous_definite.unwrap_or_else(|| {
-            specified.map_or(sizes.max_content_inline_size, |width| {
-                // A definite cell width is its preferred contribution. It
-                // still cannot compress below unbreakable content, but soft
-                // opportunities between atomic inline children are allowed
-                // to wrap instead of forcing the table to their one-line
-                // max-content sum.
-                sizes.min_content_inline_size.max_of(width)
-            })
-        });
-        add_spanning_contribution(
-            &mut tracks,
-            slot.column,
-            slot.column_span,
-            min_contribution,
-            max_contribution,
-            inline_spacing,
-        );
+        let mut contribution = Column {
+            min: anonymous_definite.unwrap_or(sizes.min_content_inline_size),
+            max: anonymous_definite.unwrap_or(sizes.max_content_inline_size),
+            ..Column::default()
+        };
+        if authored_cell {
+            contribution.percent = plain_length_or_percent(inline_size).1;
+            let upper = outer_size(logical_max_inline_length(cell_style, writing_direction))
+                .unwrap_or(LayoutUnit::max());
+            let lower = outer_size(logical_min_inline_length(cell_style, writing_direction))
+                .unwrap_or_default();
+            contribution.min = contribution.min.min_of(upper).max_of(lower);
+            contribution.max = specified
+                .unwrap_or(contribution.max)
+                .min_of(upper)
+                .max_of(contribution.min);
+            contribution.is_fixed = specified.is_some();
+        }
+        let end = (slot.column + slot.column_span).min(column_count);
+        if let Some(columns) = tracks.get_mut(slot.column..end) {
+            include_cell(columns, contribution, inline_spacing);
+        }
     }
+    limit_percentages(&mut tracks);
     tracks
+}
+
+/// The two ways in which a column or cell can say its width: a length, which
+/// a calculation without a percentage is too, or a plain percentage.
+fn plain_length_or_percent(length: &div_geometry::Length) -> (Option<LayoutUnit>, Option<f32>) {
+    match length.length_type() {
+        LengthType::Percent => (None, Some(length.value().max(0.0))),
+        LengthType::Calculated if length.calculated(0.0) != length.calculated(1024.0) => {
+            (None, None)
+        }
+        LengthType::Fixed | LengthType::Calculated => {
+            let zero = LayoutUnit::zero();
+            let size = resolve_length(length, zero, zero, zero);
+            (Some(size.clamp_negative_to_zero()), None)
+        }
+        _ => (None, None),
+    }
+}
+
+/// How many columns the grid has: those with cells and the `<col>`s, but not
+/// the `<col>`s behind the last cell that ask for nothing.
+fn used_column_count(
+    doc: &dyn LayoutDocument,
+    table_id: NodeId,
+    model: &TableModel,
+    cell_columns: usize,
+    writing_direction: WritingDirectionMode,
+) -> usize {
+    let all = model.columns.len();
+    if uses_fixed_layout(&doc.node(table_id).style, writing_direction) {
+        return cell_columns.max(all);
+    }
+    let last = model.columns.iter().rposition(|&column| {
+        let style = &doc.node(column).style;
+        plain_length_or_percent(logical_inline_length(style, writing_direction)) != (None, None)
+            || plain_length_or_percent(logical_min_inline_length(style, writing_direction))
+                != (None, None)
+    });
+    cell_columns.max(last.map_or(0, |last| last + 1))
+}
+
+/// Whether the first row and the `<col>`s decide the column widths.
+fn uses_fixed_layout(
+    style: &div_style::ComputedStyle,
+    writing_direction: WritingDirectionMode,
+) -> bool {
+    style.table_layout == TableLayout::Fixed
+        && !logical_inline_length(style, writing_direction).is_auto()
 }
 
 fn sum_tracks(tracks: &[TrackContribution], max_content: bool) -> LayoutUnit {
@@ -914,15 +978,76 @@ fn resolved_spacing(
     )
 }
 
+/// The grid's max-content width as its containers see it: inside a flex or
+/// grid container, at any depth, percentages don't widen a table.
+fn preferred_grid_width(
+    doc: &dyn LayoutDocument,
+    table_id: NodeId,
+    tracks: &[Column],
+) -> LayoutUnit {
+    if crate::containing_blocks::containing_blocks(doc, table_id).any(|block| {
+        let display = doc.node(block).style.display;
+        display.is_flex() || display.is_grid()
+    }) {
+        max_width(tracks)
+    } else {
+        max_width_with_percentages(tracks)
+    }
+}
+
+/// What the columns add to the table's min-content and max-content widths.
+fn intrinsic_grid_widths(
+    doc: &dyn LayoutDocument,
+    table_id: NodeId,
+    tracks: &[Column],
+    fixed: Option<&[FixedColumn]>,
+    writing_direction: WritingDirectionMode,
+    fits_itself: bool,
+) -> (LayoutUnit, LayoutUnit) {
+    let node = doc.node(table_id);
+    let min = fixed.map_or_else(|| min_width(tracks), fixed_min_width);
+    let max =
+        if fixed.is_some() && logical_inline_length(&node.style, writing_direction).is_percent() {
+            // The contents say nothing about such a table, so it takes the room.
+            LayoutUnit::max()
+        } else if fits_itself {
+            max_width_with_percentages(tracks)
+        } else {
+            preferred_grid_width(doc, table_id, tracks)
+        };
+    (min, max.max_of(min))
+}
+
+/// The table's min-content and max-content border boxes, as for every other
+/// box: the caller adds the margins.
 pub(crate) fn compute_table_intrinsic_sizes_with_layout(
     doc: &dyn LayoutDocument,
     table_id: NodeId,
+) -> IntrinsicSizes {
+    table_intrinsic_sizes(doc, table_id, false)
+}
+
+/// The border-box widths between which a table with `width: auto` fits
+/// itself into its place. They count percentages in flex and grid containers
+/// too, whose own sizes leave them out.
+pub(crate) fn fit_content_inline_sizes(
+    doc: &dyn LayoutDocument,
+    table_id: NodeId,
+) -> div_geometry::MinMaxSizes {
+    let sizes = table_intrinsic_sizes(doc, table_id, true);
+    div_geometry::MinMaxSizes::new(sizes.min_content_inline_size, sizes.max_content_inline_size)
+}
+
+fn table_intrinsic_sizes(
+    doc: &dyn LayoutDocument,
+    table_id: NodeId,
+    fits_itself: bool,
 ) -> IntrinsicSizes {
     let style = &doc.node(table_id).style;
     let writing_direction = style.writing_mode.to_writing_direction(style.direction);
     let model = collect_table_model(doc, table_id);
     let (slots, column_count) = place_cells(doc, &model.rows);
-    let column_count = column_count.max(model.columns.len());
+    let column_count = used_column_count(doc, table_id, &model, column_count, writing_direction);
     let resolved = resolve_collapsed_grid(
         doc,
         table_id,
@@ -952,12 +1077,31 @@ pub(crate) fn compute_table_intrinsic_sizes_with_layout(
         },
     );
     let padding = logical_padding(style, LayoutUnit::zero(), writing_direction);
-    let margins = logical_margins(style, LayoutUnit::zero(), writing_direction);
     let horizontal_edges = border.inline_sum() + padding.inline_sum();
     let vertical_edges = border.block_sum() + padding.block_sum();
     let gaps_inline = inline_spacing * LayoutUnit::from_i32((column_count + 1) as i32);
-    let mut min_inline = sum_tracks(&tracks, false) + gaps_inline + horizontal_edges;
-    let mut max_inline = sum_tracks(&tracks, true) + gaps_inline + horizontal_edges;
+    let (min_grid, max_grid) = intrinsic_grid_widths(
+        doc,
+        table_id,
+        &tracks,
+        uses_fixed_layout(style, writing_direction)
+            .then(|| {
+                fixed_columns(
+                    doc,
+                    &model,
+                    &slots,
+                    column_count,
+                    inline_spacing,
+                    writing_direction,
+                    resolved.as_ref(),
+                )
+            })
+            .as_deref(),
+        writing_direction,
+        fits_itself,
+    );
+    let mut min_inline = min_grid + gaps_inline + horizontal_edges;
+    let mut max_inline = max_grid + gaps_inline + horizontal_edges;
     let mut caption_min = LayoutUnit::zero();
     let mut caption_max = LayoutUnit::zero();
     let mut caption_block = LayoutUnit::zero();
@@ -1028,10 +1172,10 @@ pub(crate) fn compute_table_intrinsic_sizes_with_layout(
         + vertical_edges
         + caption_block;
     IntrinsicSizes {
-        min_content_inline_size: min_inline + margins.inline_sum(),
-        max_content_inline_size: max_inline + margins.inline_sum(),
-        min_content_block_size: min_block + margins.block_sum(),
-        max_content_block_size: max_block + margins.block_sum(),
+        min_content_inline_size: min_inline,
+        max_content_inline_size: max_inline,
+        min_content_block_size: min_block,
+        max_content_block_size: max_block,
     }
 }
 
@@ -1071,6 +1215,23 @@ pub(crate) fn compute_table_caption_block_size(
             margin.top + caption.size.height + margin.bottom
         })
         .fold(LayoutUnit::zero(), |sum, size| sum + size)
+}
+
+fn distribute_columns(columns: &[Column], target: LayoutUnit) -> Vec<LayoutUnit> {
+    if columns
+        .iter()
+        .any(|column| !column.is_auto() || !column.has_cells)
+    {
+        return distribute(columns, target);
+    }
+    let tracks: Vec<_> = columns
+        .iter()
+        .map(|column| TrackContribution {
+            min: column.min,
+            max: column.max,
+        })
+        .collect();
+    distribute_auto_tracks(&tracks, target)
 }
 
 fn distribute_auto_tracks(tracks: &[TrackContribution], target: LayoutUnit) -> Vec<LayoutUnit> {
@@ -1137,76 +1298,77 @@ fn authored_inline_size(
         .then(|| resolve_length(inline_size, base, LayoutUnit::zero(), LayoutUnit::zero()))
 }
 
-fn distribute_fixed_tracks(
+/// What the `<col>`s and the first row of a fixed table layout ask for.
+fn fixed_columns(
     doc: &dyn LayoutDocument,
     model: &TableModel,
     slots: &[CellSlot],
     column_count: usize,
-    target: LayoutUnit,
+    inline_spacing: LayoutUnit,
     writing_direction: WritingDirectionMode,
     resolved: Option<&CollapsedBorders>,
-) -> Vec<LayoutUnit> {
-    if column_count == 0 {
-        return Vec::new();
+) -> Vec<FixedColumn> {
+    let mut columns = vec![FixedColumn::Auto; column_count];
+    for (column, &column_id) in columns.iter_mut().zip(&model.columns) {
+        let style = &doc.node(column_id).style;
+        let edges = LayoutUnit::zero();
+        *column = match plain_length_or_percent(logical_inline_length(style, writing_direction)) {
+            (Some(width), _) => FixedColumn::Length(width),
+            (None, Some(percent)) => FixedColumn::Percent { percent, edges },
+            (None, None) => FixedColumn::Auto,
+        };
     }
-    let mut widths = vec![None; column_count];
-    for (index, &column_id) in model.columns.iter().take(column_count).enumerate() {
-        widths[index] = authored_inline_size(doc, column_id, target, writing_direction);
-    }
-    if let Some(first_row) = model.rows.first() {
-        for slot in slots.iter().filter(|slot| slot.row == 0) {
-            if !first_row.cells.contains(&slot.node_id) {
-                continue;
+    let first_row = model.rows.first();
+    for slot in slots.iter().filter(|slot| slot.row == 0) {
+        let style = &doc.node(slot.node_id).style;
+        if style.display != Display::TableCell
+            || !first_row.is_some_and(|row| row.cells.contains(&slot.node_id))
+        {
+            continue;
+        }
+        let border = cell_used_border(resolved, *slot, writing_direction).map_or_else(
+            || logical_border(style, writing_direction),
+            |border| logical_box_strut(border, writing_direction),
+        );
+        let all_edges = border.inline_sum()
+            + logical_padding(style, LayoutUnit::zero(), writing_direction).inline_sum();
+        let edges = if style.box_sizing == BoxSizing::ContentBox {
+            all_edges
+        } else {
+            LayoutUnit::zero()
+        };
+        let end = (slot.column + slot.column_span).min(column_count);
+        let span = slot.column_span as i32;
+        let spacing = inline_spacing * LayoutUnit::from_i32(span - 1);
+        let max = logical_max_inline_length(style, writing_direction);
+        let wanted = match plain_length_or_percent(logical_inline_length(style, writing_direction))
+        {
+            (Some(width), _) => {
+                let upper = plain_length_or_percent(max).0.unwrap_or(LayoutUnit::max());
+                let width = (width.min_of(upper) + edges).max_of(all_edges);
+                FixedColumn::Length((width - spacing).clamp_negative_to_zero() / span)
             }
-            if let Some(width) = authored_inline_size(doc, slot.node_id, target, writing_direction)
-            {
-                let cell_style = &doc.node(slot.node_id).style;
-                let border = cell_used_border(resolved, *slot, writing_direction).map_or_else(
-                    || logical_border(cell_style, writing_direction),
-                    |border| logical_box_strut(border, writing_direction),
-                );
-                let width = if cell_style.box_sizing == BoxSizing::ContentBox {
-                    width
-                        + border.inline_sum()
-                        + logical_padding(cell_style, target, writing_direction).inline_sum()
-                } else {
-                    width.max_of(border.inline_sum())
-                };
-                let share = width / LayoutUnit::from_i32(slot.column_span as i32);
-                for track in
-                    &mut widths[slot.column..(slot.column + slot.column_span).min(column_count)]
-                {
-                    if track.is_none() {
-                        *track = Some(share);
-                    }
-                }
+            (None, Some(percent)) => FixedColumn::Percent {
+                percent: percent / span as f32,
+                edges,
+            },
+            (None, None) => continue,
+        };
+        for column in columns.iter_mut().take(end).skip(slot.column) {
+            if *column == FixedColumn::Auto {
+                *column = wanted;
             }
         }
     }
-    let specified = widths
-        .iter()
-        .flatten()
-        .copied()
-        .fold(LayoutUnit::zero(), |a, b| a + b);
-    let unspecified = widths.iter().filter(|width| width.is_none()).count();
-    let share = if unspecified == 0 {
-        LayoutUnit::zero()
-    } else {
-        LayoutUnit::from_f32(
-            (target - specified).clamp_negative_to_zero().to_f32() / unspecified as f32,
-        )
-    };
-    widths
-        .into_iter()
-        .map(|width| width.unwrap_or(share))
-        .collect()
+    columns
 }
 
 fn resolve_table_grid_width(
     doc: &dyn LayoutDocument,
     table_id: NodeId,
     space: &ConstraintSpace,
-    tracks: &[TrackContribution],
+    tracks: &[Column],
+    fixed: Option<&[FixedColumn]>,
     column_count: usize,
     inline_spacing: LayoutUnit,
     writing_direction: WritingDirectionMode,
@@ -1221,8 +1383,8 @@ fn resolve_table_grid_width(
     );
     let edges = border.inline_sum() + padding.inline_sum();
     let gaps = inline_spacing * LayoutUnit::from_i32((column_count + 1) as i32);
-    let min_grid = sum_tracks(tracks, false);
-    let max_grid = sum_tracks(tracks, true).max_of(min_grid);
+    let min_grid = fixed.map_or_else(|| min_width(tracks), fixed_min_width);
+    let max_grid = max_width_with_percentages(tracks).max_of(min_grid);
     let inline_size = logical_inline_length(style, writing_direction);
     let min_inline_size = logical_min_inline_length(style, writing_direction);
     let max_inline_size = logical_max_inline_length(style, writing_direction);
@@ -1230,7 +1392,7 @@ fn resolve_table_grid_width(
     let mut grid = if inline_size.length_type() == LengthType::MinContent {
         min_grid
     } else if inline_size.length_type() == LengthType::MaxContent {
-        max_grid
+        max_width(tracks).max_of(min_grid)
     } else if inline_size.length_type() == LengthType::FitContent {
         if space.available_inline_size.is_indefinite() {
             max_grid
@@ -1256,12 +1418,18 @@ fn resolve_table_grid_width(
         };
         (content - gaps).clamp_negative_to_zero()
     } else if space.available_inline_size.is_indefinite() {
-        max_grid
+        preferred_grid_width(doc, table_id, tracks).max_of(min_grid)
     } else {
         let available = (space.available_inline_size - edges - gaps).clamp_negative_to_zero();
         max_grid.min_of(available).max_of(min_grid)
     };
 
+    // The edges that `min-width` and `max-width` include.
+    let sized_edges = if style.box_sizing == BoxSizing::BorderBox {
+        edges
+    } else {
+        LayoutUnit::zero()
+    };
     if !min_inline_size.is_auto() {
         let min_width = resolve_length(
             min_inline_size,
@@ -1269,7 +1437,7 @@ fn resolve_table_grid_width(
             LayoutUnit::zero(),
             LayoutUnit::zero(),
         );
-        grid = grid.max_of((min_width - edges - gaps).clamp_negative_to_zero());
+        grid = grid.max_of((min_width - sized_edges - gaps).clamp_negative_to_zero());
     }
     if !max_inline_size.is_none() && !max_inline_size.is_auto() {
         let max_width = resolve_length(
@@ -1278,23 +1446,9 @@ fn resolve_table_grid_width(
             LayoutUnit::max(),
             LayoutUnit::max(),
         );
-        grid = grid.min_of((max_width - edges - gaps).clamp_negative_to_zero());
+        grid = grid.min_of((max_width - sized_edges - gaps).clamp_negative_to_zero());
     }
-    if style.table_layout == TableLayout::Fixed
-        && (authored_inline_size(
-            doc,
-            table_id,
-            space.percentage_resolution_inline_size,
-            writing_direction,
-        )
-        .is_some()
-            || space.is_fixed_inline_size
-            || space.stretch_inline_size)
-    {
-        grid
-    } else {
-        grid.max_of(min_grid)
-    }
+    grid.max_of(min_grid)
 }
 
 struct LaidCell {
@@ -1313,6 +1467,19 @@ fn table_cell_alignment_height(fragment: &Fragment) -> LayoutUnit {
         .max()
         .unwrap_or(fragment.border.top + fragment.padding.top);
     content_bottom + fragment.padding.bottom + fragment.border.bottom
+}
+
+/// Whether a child that stands for an anonymous cell is a block with a width
+/// of its own, which the cell around it doesn't change.
+fn keeps_own_inline_size(
+    style: &div_style::ComputedStyle,
+    writing_direction: WritingDirectionMode,
+) -> bool {
+    matches!(style.display, Display::Block | Display::FlowRoot)
+        && matches!(
+            logical_inline_length(style, writing_direction).length_type(),
+            LengthType::Fixed | LengthType::Percent | LengthType::Calculated
+        )
 }
 
 fn layout_cell(
@@ -1341,10 +1508,10 @@ fn layout_cell(
         true,
         direction,
     );
-    if direction.is_horizontal() == table_space.writing_direction.is_horizontal() {
-        cell_space.is_fixed_inline_size = true;
-    } else {
+    if direction.is_horizontal() != table_space.writing_direction.is_horizontal() {
         cell_space.is_fixed_block_size = true;
+    } else {
+        cell_space.is_fixed_inline_size = !keeps_own_inline_size(style, direction);
     }
     if let Some(border) = used_border.filter(|_| authored_cell) {
         cell_space.element_used_border = Some((slot.node_id, border));
@@ -1373,11 +1540,7 @@ fn layout_cell(
         // Format that one-node inline sequence through a detached anonymous
         // block, then remap its text fragment back to the source node so paint
         // and hit testing retain DOM identity.
-        let mut anonymous_doc = Document::new_with_raster_configuration(
-            doc.font_collection().clone(),
-            doc.raster_configuration(),
-            doc.device_scale_factor(),
-        );
+        let mut anonymous_doc = doc.source_document().detached();
         let wrapper = anonymous_doc.create_node(ElementTag::Div);
         let mut wrapper_style = div_style::ComputedStyleBuilder::from(style);
         wrapper_style.display = Display::Block;
@@ -1584,61 +1747,68 @@ fn resolve_table_box_oof(doc: &dyn LayoutDocument, fragment: &mut Fragment) {
         (fragment.size.height - fragment.border.block_sum() - gutters.block_sum())
             .clamp_negative_to_zero(),
     );
+    let border = fragment.border;
+    let hold = |candidate: &mut crate::out_of_flow::OutOfFlowCandidate| {
+        if !crate::out_of_flow::held_by(doc, node_id, candidate.node_id) {
+            return false;
+        }
+        if candidate.has_inline_containing_block {
+            return true;
+        }
+        let captures = if candidate.style.position == div_style::Position::Fixed {
+            captures_fixed
+        } else {
+            captures_abs
+        };
+        if captures {
+            candidate.containing_block_size = cb_size;
+            candidate.containing_block_border = border;
+            candidate.containing_block_offset = PhysicalOffset::new(gutters.left, gutters.top);
+            candidate.containing_block_direction = style.direction;
+            candidate.containing_block_node = node_id;
+        }
+        captures
+    };
     let mut pending = Vec::new();
     let mut deferred = Vec::new();
     for mut candidate in std::mem::take(&mut fragment.oof_candidates) {
-        let captures = candidate.has_inline_containing_block
-            || if candidate.style.position == div_style::Position::Fixed {
-                captures_fixed
-            } else {
-                captures_abs
-            };
-        if captures {
-            if !candidate.has_inline_containing_block {
-                candidate.containing_block_size = cb_size;
-                candidate.containing_block_border = fragment.border;
-                candidate.containing_block_offset = PhysicalOffset::new(gutters.left, gutters.top);
-                candidate.containing_block_direction = style.direction;
-                candidate.containing_block_node = node_id;
-            }
+        if hold(&mut candidate) {
             pending.push(candidate);
         } else {
             deferred.push(candidate);
         }
     }
-
-    while !pending.is_empty() {
-        let laid_out = crate::out_of_flow::layout_out_of_flow_children_with_layout(doc, &pending);
-        pending = Vec::new();
-        for mut positioned in laid_out {
-            let positioned_offset = positioned.offset;
-            for mut nested in std::mem::take(&mut positioned.oof_candidates) {
-                nested.static_position.left = nested.static_position.left + positioned_offset.left;
-                nested.static_position.top = nested.static_position.top + positioned_offset.top;
-                let captures = nested.has_inline_containing_block
-                    || if nested.style.position == div_style::Position::Fixed {
-                        captures_fixed
-                    } else {
-                        captures_abs
-                    };
-                if captures {
-                    if !nested.has_inline_containing_block {
-                        nested.containing_block_size = cb_size;
-                        nested.containing_block_border = fragment.border;
-                        nested.containing_block_offset =
-                            PhysicalOffset::new(gutters.left, gutters.top);
-                        nested.containing_block_direction = style.direction;
-                        nested.containing_block_node = node_id;
-                    }
-                    pending.push(nested);
-                } else {
-                    deferred.push(nested);
-                }
-            }
-            fragment.children.push(positioned);
-        }
-    }
+    let positioned = crate::out_of_flow::layout_held_children(doc, pending, &mut deferred, hold);
+    fragment.children.extend(positioned);
     fragment.oof_candidates = deferred;
+}
+
+/// The least width a table's captions need: their widest unbreakable content
+/// or their own `width`, with borders, padding and margins.
+fn caption_min_width(
+    doc: &dyn LayoutDocument,
+    model: &TableModel,
+    space: &ConstraintSpace,
+    writing_direction: WritingDirectionMode,
+) -> LayoutUnit {
+    let percentage_base = space.percentage_resolution_inline_size;
+    let mut widest = LayoutUnit::zero();
+    for caption in model.captions.iter().copied() {
+        let style = &doc.node(caption).style;
+        let mut width =
+            compute_intrinsic_block_sizes_with_layout(doc, caption).min_content_inline_size;
+        if let Some(own) = authored_inline_size(doc, caption, percentage_base, writing_direction) {
+            width = width.max_of(if style.box_sizing == BoxSizing::BorderBox {
+                own
+            } else {
+                own + logical_border(style, writing_direction).inline_sum()
+                    + logical_padding(style, percentage_base, writing_direction).inline_sum()
+            });
+        }
+        let margin = logical_margins(style, percentage_base, writing_direction);
+        widest = widest.max_of(width + margin.inline_sum());
+    }
+    widest
 }
 
 /// Lay out a table wrapper and its caption/table-grid contents.
@@ -1659,7 +1829,7 @@ pub(crate) fn table_layout_contents(
     let writing_direction = space.writing_direction;
     let model = collect_table_model(doc, table_id);
     let (slots, column_count) = place_cells(doc, &model.rows);
-    let column_count = column_count.max(model.columns.len());
+    let column_count = used_column_count(doc, table_id, &model, column_count, writing_direction);
     let resolved = resolve_collapsed_grid(
         doc,
         table_id,
@@ -1694,42 +1864,50 @@ pub(crate) fn table_layout_contents(
         space.percentage_resolution_inline_size,
         column_count,
     );
+    let fixed = uses_fixed_layout(style, writing_direction).then(|| {
+        fixed_columns(
+            doc,
+            &model,
+            &slots,
+            column_count,
+            inline_spacing,
+            writing_direction,
+            resolved.as_ref(),
+        )
+    });
     let grid_width = resolve_table_grid_width(
         doc,
         table_id,
         space,
         &tracks,
+        fixed.as_deref(),
         column_count,
         inline_spacing,
         writing_direction,
         used_table_border,
     );
-    let track_grid_width =
-        (grid_width - collapsed_structural_inline_track_reduction).clamp_negative_to_zero();
-    let track_widths = if style.table_layout == TableLayout::Fixed
-        && (authored_inline_size(
-            doc,
-            table_id,
+    // A caption that needs more room than the columns widens them (CSS Tables
+    // 3, "Computing the table width": CAPMIN).
+    let caption_min_outer_width = caption_min_width(doc, &model, space, writing_direction);
+    let grid_width = if space.is_fixed_inline_size || space.stretch_inline_size {
+        grid_width
+    } else {
+        let border = used_table_border.unwrap_or_else(|| logical_border(style, writing_direction));
+        let padding = logical_padding(
+            style,
             space.percentage_resolution_inline_size,
             writing_direction,
-        )
-        .is_some()
-            || space.is_fixed_inline_size
-            || space.stretch_inline_size
-            || logical_inline_length(style, writing_direction).is_stretch())
-    {
-        distribute_fixed_tracks(
-            doc,
-            &model,
-            &slots,
-            column_count,
-            track_grid_width,
-            writing_direction,
-            resolved.as_ref(),
-        )
-    } else {
-        distribute_auto_tracks(&tracks, track_grid_width)
+        );
+        let spacing = inline_spacing * LayoutUnit::from_i32((column_count + 1) as i32);
+        grid_width
+            .max_of(caption_min_outer_width - border.inline_sum() - padding.inline_sum() - spacing)
     };
+    let track_grid_width =
+        (grid_width - collapsed_structural_inline_track_reduction).clamp_negative_to_zero();
+    let track_widths = fixed.map_or_else(
+        || distribute_columns(&tracks, track_grid_width),
+        |fixed| distribute_fixed(&fixed, track_grid_width),
+    );
     let mut track_widths = track_widths;
     let collapsed_columns: Vec<_> = (0..column_count)
         .map(|index| {
@@ -1879,52 +2057,6 @@ pub(crate) fn table_layout_contents(
     let grid_outer_width = actual_grid_width
         + inline_spacing * LayoutUnit::from_i32((column_count + 1) as i32)
         + collapsed_structural_inline_track_reduction;
-    let (caption_min_outer_width, _caption_max_outer_width) = model
-        .captions
-        .iter()
-        .copied()
-        .map(|caption_id| {
-            let caption_style = &doc.node(caption_id).style;
-            let intrinsic = compute_intrinsic_block_sizes_with_layout(doc, caption_id);
-            let caption_border = logical_border(caption_style, writing_direction);
-            let caption_padding = logical_padding(
-                caption_style,
-                space.percentage_resolution_inline_size,
-                writing_direction,
-            );
-            let caption_margin = logical_margins(
-                caption_style,
-                space.percentage_resolution_inline_size,
-                writing_direction,
-            );
-            let edges = caption_border.inline_sum() + caption_padding.inline_sum();
-            let authored_border_box = authored_inline_size(
-                doc,
-                caption_id,
-                space.percentage_resolution_inline_size,
-                writing_direction,
-            )
-            .map(|width| {
-                if caption_style.box_sizing == BoxSizing::BorderBox {
-                    width
-                } else {
-                    width + edges
-                }
-            });
-            let minimum = authored_border_box.map_or(intrinsic.min_content_inline_size, |width| {
-                intrinsic.min_content_inline_size.max_of(width)
-            }) + caption_margin.inline_sum();
-            let maximum = authored_border_box.map_or(intrinsic.max_content_inline_size, |width| {
-                intrinsic.max_content_inline_size.max_of(width)
-            }) + caption_margin.inline_sum();
-            (minimum, maximum)
-        })
-        .fold(
-            (LayoutUnit::zero(), LayoutUnit::zero()),
-            |(min_width, max_width), (caption_min, caption_max)| {
-                (min_width.max_of(caption_min), max_width.max_of(caption_max))
-            },
-        );
     let grid_border_box_width =
         geometry_border.inline_sum() + padding.inline_sum() + grid_outer_width;
     let border_box_width = if space.is_fixed_inline_size || space.stretch_inline_size {
@@ -2107,28 +2239,38 @@ pub(crate) fn table_layout_contents(
         if expandable_rows.is_empty() {
             expandable_rows.extend(0..row_heights.len());
         }
-        let natural_rows_height = expandable_rows
+        let rows: Vec<_> = expandable_rows
             .iter()
-            .map(|&index| row_heights[index])
-            .fold(LayoutUnit::zero(), |sum, height| sum + height);
-        let row_count = expandable_rows.len();
-        let mut distributed = LayoutUnit::zero();
-        let last = row_count - 1;
-        for (offset, &index) in expandable_rows.iter().enumerate() {
-            let addition = if offset == last {
-                surplus - distributed
-            } else if natural_rows_height > LayoutUnit::zero() {
-                let proportional = LayoutUnit::from_f32(
-                    surplus.to_f32() * row_heights[index].to_f32() / natural_rows_height.to_f32(),
-                );
-                distributed = distributed + proportional;
-                proportional
-            } else {
-                let equal = surplus / LayoutUnit::from_i32(row_count as i32);
-                distributed = distributed + equal;
-                equal
-            };
-            row_heights[index] = row_heights[index] + addition;
+            .map(|&index| {
+                let mut row = Row {
+                    height: row_heights[index],
+                    ..Row::default()
+                };
+                let source = &model.rows[index];
+                let own = (!source.anonymous).then_some(source.node_id);
+                let cells = slots
+                    .iter()
+                    .filter(|slot| slot.row == index && slot.row_span == 1)
+                    .map(|slot| slot.node_id)
+                    .filter(|&cell| doc.node(cell).style.display == Display::TableCell);
+                for node_id in own.into_iter().chain(cells) {
+                    let style = &doc.node(node_id).style;
+                    let (length, percent) =
+                        plain_length_or_percent(logical_block_length(style, writing_direction));
+                    row.is_fixed |= length.is_some();
+                    if let Some(percent) = percent {
+                        row.percent = Some(row.percent.unwrap_or(0.0).max(percent));
+                    }
+                }
+                row
+            })
+            .collect();
+        let between = block_spacing * LayoutUnit::from_i32(rows.len() as i32 - 1);
+        for (index, height) in expandable_rows
+            .into_iter()
+            .zip(grow_rows(&rows, surplus, between))
+        {
+            row_heights[index] = height;
         }
         natural_grid_height = requested_grid_height;
     }
@@ -2498,7 +2640,7 @@ pub(crate) fn table_layout_contents(
                         - group_top
                 },
             );
-            row.children = std::mem::take(&mut row_cells[index]);
+            row.children = std::mem::take(&mut row_cells[index]).into();
             row.oof_candidates = adopt_child_oof_candidates(&mut row.children);
             row.first_baseline =
                 (row_baselines[index] > LayoutUnit::zero()).then_some(row_baselines[index]);
@@ -2549,7 +2691,7 @@ pub(crate) fn table_layout_contents(
                 writing_direction,
             );
             group.offset = PhysicalOffset::new(table_content_left, group_top);
-            group.children = row_fragments;
+            group.children = row_fragments.into();
             group.oof_candidates = adopt_child_oof_candidates(&mut group.children);
             crate::relative::apply_relative_offset(
                 &mut group,
@@ -2590,7 +2732,7 @@ pub(crate) fn table_layout_contents(
             section.collapsed_table_border_participant = true;
             section.collapsed_table_section = Some(section_data);
             section.offset = PhysicalOffset::new(table_content_left, group_top);
-            section.children = row_fragments;
+            section.children = row_fragments.into();
             section.oof_candidates = adopt_child_oof_candidates(&mut section.children);
             children.push(section);
         } else {
@@ -2642,7 +2784,7 @@ pub(crate) fn table_layout_contents(
     table.margin = margin;
     table.element_scrollbars = element_scrollbars;
     table.table_part = Some(FragmentTablePart::Table);
-    table.children = children;
+    table.children = children.into();
     table.skip_box_decoration = !model.captions.is_empty();
     table.collapsed_table_border_participant = resolved.is_some();
     if let Some(borders) = resolved {
@@ -2788,31 +2930,6 @@ pub(crate) fn populate_column_background_positioning(
             collect(doc, child, sequences, open, occurrences);
         }
     }
-    fn assign(
-        fragment: &mut Fragment,
-        sequences: &[Sequence],
-        occurrences: &[Occurrence],
-        next: &mut usize,
-    ) {
-        if fragment.table_part == Some(FragmentTablePart::Table) && fragment.owns_element_box() {
-            let occurrence = &occurrences[*next];
-            *next += 1;
-            fragment.table_column_background_positioning =
-                sequences[occurrence.sequence].columns_rect.map(|mut rect| {
-                    rect.offset.block_offset =
-                        rect.offset.block_offset - occurrence.stitched_block_offset;
-                    let converter =
-                        WritingModeConverter::new(occurrence.writing_direction, fragment.size);
-                    TableColumnBackgroundPositioning {
-                        rect: converter.to_physical_rect(rect),
-                        writing_direction: occurrence.writing_direction,
-                    }
-                });
-        }
-        for child in &mut fragment.children {
-            assign(child, sequences, occurrences, next);
-        }
-    }
     let mut sequences = Vec::new();
     let mut occurrences = Vec::new();
     collect(
@@ -2822,7 +2939,28 @@ pub(crate) fn populate_column_background_positioning(
         &mut std::collections::HashMap::new(),
         &mut occurrences,
     );
-    assign(root, &sequences, &occurrences, &mut 0);
+    if occurrences.is_empty() {
+        return;
+    }
+    let mut occurrences = occurrences.iter();
+    let assigned = FragmentChanges::find(root, |fragment| {
+        if fragment.table_part != Some(FragmentTablePart::Table) || !fragment.owns_element_box() {
+            return None;
+        }
+        let occurrence = occurrences.next().expect("collected in the same order");
+        let positioning = sequences[occurrence.sequence].columns_rect.map(|mut rect| {
+            rect.offset.block_offset = rect.offset.block_offset - occurrence.stitched_block_offset;
+            let converter = WritingModeConverter::new(occurrence.writing_direction, fragment.size);
+            TableColumnBackgroundPositioning {
+                rect: converter.to_physical_rect(rect),
+                writing_direction: occurrence.writing_direction,
+            }
+        });
+        (fragment.table_column_background_positioning != positioning).then_some(positioning)
+    });
+    assigned.apply(root, |fragment, positioning| {
+        fragment.table_column_background_positioning = positioning;
+    });
 }
 
 #[cfg(test)]
@@ -3068,8 +3206,10 @@ mod tests {
         assert_eq!(first_used.left, LayoutUnit::from_f32(0.5));
         assert_eq!(first_used.right, LayoutUnit::from_f32(3.5));
         let tracks = measure_tracks(&doc, table, &model, &slots, columns, direction, Some(&grid));
-        assert_eq!(tracks[0].min, LayoutUnit::from_i32(24));
-        assert_eq!(tracks[1].min, LayoutUnit::from_i32(24));
+        for track in &tracks[..2] {
+            assert_eq!(track.min, LayoutUnit::from_i32(4));
+            assert_eq!(track.max, LayoutUnit::from_i32(24));
+        }
         let space = ConstraintSpace::for_root(LayoutUnit::from_i32(200), LayoutUnit::from_i32(100));
         let cell = layout_cell(
             &doc,
@@ -3134,6 +3274,45 @@ mod tests {
         assert_eq!(model.column_group_sources.len(), 1);
         assert_eq!(model.column_group_sources[0].node_id, group);
         assert_eq!(model.column_group_sources[0].span, 3);
+    }
+
+    #[test]
+    fn colgroup_displayed_as_cell_does_not_span() {
+        let mut doc = Document::new();
+        let table = doc.create_node(ElementTag::Table);
+        let group = doc.create_node(ElementTag::TableColumnGroup);
+        doc.append_child(doc.root(), table);
+        doc.append_child(table, group);
+        doc.update_resolved_style(table, |style| style.display = Display::Table);
+        doc.update_resolved_style(group, |style| style.display = Display::TableCell);
+        // The element supplies span="2"; colspan="2" cannot make it a td/th.
+        doc.node_mut(group).table_col_span = 2;
+
+        let model = collect_table_model(&doc, table);
+        let (slots, column_count) = place_cells(&doc, &model.rows);
+        assert_eq!(slots.len(), 1);
+        assert_eq!(slots[0].node_id, group);
+        assert_eq!(slots[0].column_span, 1);
+        assert_eq!(column_count, 1);
+    }
+
+    #[test]
+    fn column_span_is_specific_to_the_html_column_element() {
+        for display in [Display::TableColumn, Display::TableColumnGroup] {
+            for (tag, span) in [
+                (ElementTag::TableColumn, 2),
+                (ElementTag::TableColumnGroup, 2),
+                (ElementTag::TableCell, 1),
+            ] {
+                let mut doc = Document::new();
+                let node = doc.create_node(tag);
+                doc.update_resolved_style(node, |style| style.display = display);
+                doc.node_mut(node).table_col_span = 2;
+                let mut model = TableModel::default();
+                collect_columns(&doc, node, &mut model);
+                assert_eq!(model.columns, vec![node; span], "{tag:?} as {display:?}");
+            }
+        }
     }
 
     #[test]
@@ -3383,7 +3562,7 @@ mod tests {
         let mut replay = root.children[0].clone();
         replay.is_first_for_node = true;
         replay.is_last_for_node = true;
-        root.children = vec![replay.clone(), replay];
+        root.children = vec![replay.clone(), replay].into();
         populate_column_background_positioning(&doc, &mut root);
         for replay in &root.children {
             assert_eq!(
@@ -3848,15 +4027,9 @@ mod tests {
         doc.update_resolved_style(col, |style| style.width = Length::px(40.0));
         doc.append_child(table, col);
         let model = collect_table_model(&doc, table);
-        let widths = distribute_fixed_tracks(
-            &doc,
-            &model,
-            &[],
-            2,
-            LayoutUnit::from_i32(100),
-            WritingDirectionMode::horizontal_ltr(),
-            None,
-        );
+        let direction = WritingDirectionMode::horizontal_ltr();
+        let columns = fixed_columns(&doc, &model, &[], 2, LayoutUnit::zero(), direction, None);
+        let widths = distribute_fixed(&columns, LayoutUnit::from_i32(100));
         assert_eq!(widths[0].to_i32(), 40);
         assert_eq!(widths[1].to_i32(), 60);
     }

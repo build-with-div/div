@@ -10,10 +10,6 @@
 //! so it can receive special properties (font-size, float, margins, etc.)
 //! that don't apply to the rest of the text.
 
-use crate::inline::items_builder::style_to_font_description;
-use div_style::ComputedStyle;
-use div_text::Font;
-
 /// Result of extracting the first typographic letter unit from text.
 ///
 /// Contains the byte ranges separating the first-letter portion from the
@@ -29,8 +25,6 @@ pub struct FirstLetterExtraction {
     /// Byte offset where the first-letter portion ends (exclusive).
     /// This includes any leading punctuation + the letter + trailing punctuation.
     pub first_letter_end: usize,
-    /// Whether any actual letter content was found.
-    pub has_letter: bool,
 }
 
 /// Unicode categories considered punctuation for `::first-letter`.
@@ -193,7 +187,6 @@ pub fn extract_first_letter(text: &str) -> Option<FirstLetterExtraction> {
     Some(FirstLetterExtraction {
         first_letter_start,
         first_letter_end: offset,
-        has_letter: true,
     })
 }
 
@@ -213,105 +206,6 @@ fn is_combining_mark(ch: char) -> bool {
         || (0xFE20..=0xFE2F).contains(&cp) // Combining Half Marks
 }
 
-/// Style properties applicable to `::first-letter`.
-///
-/// CSS 2.1 §5.12.2 allows: font, color, background, text-decoration,
-/// text-transform, letter-spacing, word-spacing, line-height,
-/// vertical-align (if float is none), margin, padding, border, float.
-///
-/// This is a superset of `::first-line` properties, plus box-model and float.
-#[derive(Debug, Clone)]
-pub struct FirstLetterStyle {
-    /// The complete style for the first-letter pseudo-element.
-    /// In practice, authors typically set font-size, float, and margin.
-    pub style: ComputedStyle,
-}
-
-impl FirstLetterStyle {
-    /// Create a first-letter style from a base style with overrides.
-    pub fn new(base: &ComputedStyle) -> Self {
-        Self {
-            style: base.clone(),
-        }
-    }
-
-    /// Apply common drop-cap styling: large font, left float, right margin.
-    pub fn with_drop_cap(base: &ComputedStyle, font_size: f32, margin_right: f32) -> Self {
-        let style = base.derive(|style| {
-            style.font_size = font_size;
-            style.float = div_style::Float::Left;
-            style.margin_right = div_geometry::Length::px(margin_right);
-        });
-        Self { style }
-    }
-}
-
-/// Compute the first-letter box dimensions based on the letter's metrics.
-///
-/// The first-letter box is an inline box (or floated box if `float` is set)
-/// containing only the first letter. Its dimensions come from the font
-/// metrics at the specified font-size.
-#[derive(Debug, Clone, Copy)]
-pub struct FirstLetterMetrics {
-    /// Width of the first letter in pixels.
-    pub width: f32,
-    /// Height (ascent + descent) of the first letter in pixels.
-    pub height: f32,
-    /// Ascent from the baseline in pixels.
-    pub ascent: f32,
-    /// Descent below the baseline in pixels.
-    pub descent: f32,
-}
-
-impl FirstLetterMetrics {
-    /// Compute metrics for a first letter using the given style.
-    ///
-    /// Queries actual font metrics from the resolved font to ensure pixel-
-    /// perfect accuracy. The width uses the font's `zero_width` (ch unit)
-    /// as a representative character width; the height uses real ascent and
-    /// descent from the font tables.
-    pub fn from_style(style: &ComputedStyle) -> Self {
-        let font_desc = style_to_font_description(style);
-        let font = Font::new(font_desc);
-        let metrics = font.font_metrics().copied().unwrap_or_default();
-        Self {
-            width: metrics.zero_width.max(metrics.cap_height * 0.7),
-            height: metrics.ascent + metrics.descent,
-            ascent: metrics.ascent,
-            descent: metrics.descent,
-        }
-    }
-
-    /// Compute metrics for a first letter at the given font size.
-    ///
-    /// Queries actual font metrics from the default font at the requested
-    /// size. Prefer `from_style()` when a `ComputedStyle` is available.
-    pub fn from_font_size(font_size: f32) -> Self {
-        let style = ComputedStyle::default().derive(|style| style.font_size = font_size);
-        Self::from_style(&style)
-    }
-}
-
-/// Determine if a text node starts with content eligible for `::first-letter`.
-///
-/// Returns `true` if the text begins with (optional punctuation +) a letter.
-/// Returns `false` for text that starts with whitespace-only or has no letters.
-pub fn has_first_letter_content(text: &str) -> bool {
-    extract_first_letter(text).is_some()
-}
-
-/// Split text into the first-letter portion and the remainder.
-///
-/// Returns `(first_letter_text, remainder_text)`. Leading whitespace before
-/// the first letter is excluded from the first-letter portion (CSS 2.1 §5.12.2).
-pub fn split_first_letter(text: &str) -> Option<(&str, &str)> {
-    let extraction = extract_first_letter(text)?;
-    Some((
-        &text[extraction.first_letter_start..extraction.first_letter_end],
-        &text[extraction.first_letter_end..],
-    ))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -320,28 +214,24 @@ mod tests {
     fn simple_letter() {
         let result = extract_first_letter("Hello").unwrap();
         assert_eq!(result.first_letter_end, 1); // "H"
-        assert!(result.has_letter);
     }
 
     #[test]
     fn letter_with_leading_punctuation() {
         let result = extract_first_letter("\"Hello").unwrap();
         assert_eq!(result.first_letter_end, 2); // "\"H"
-        assert!(result.has_letter);
     }
 
     #[test]
     fn letter_with_trailing_punctuation() {
         let result = extract_first_letter("A.bc").unwrap();
         assert_eq!(result.first_letter_end, 2); // "A."
-        assert!(result.has_letter);
     }
 
     #[test]
     fn letter_with_both_punctuation() {
         let result = extract_first_letter("\"A\"rest").unwrap();
         assert_eq!(result.first_letter_end, 3); // "\"A\""
-        assert!(result.has_letter);
     }
 
     #[test]
@@ -383,80 +273,18 @@ mod tests {
     fn multibyte_letter() {
         let result = extract_first_letter("Über").unwrap();
         assert_eq!(&"Über"[..result.first_letter_end], "Ü");
-        assert!(result.has_letter);
     }
 
     #[test]
     fn cjk_character() {
         let result = extract_first_letter("漢字").unwrap();
         assert_eq!(&"漢字"[..result.first_letter_end], "漢");
-        assert!(result.has_letter);
-    }
-
-    #[test]
-    fn split_first_letter_basic() {
-        let (first, rest) = split_first_letter("Hello").unwrap();
-        assert_eq!(first, "H");
-        assert_eq!(rest, "ello");
-    }
-
-    #[test]
-    fn split_first_letter_with_punctuation() {
-        let (first, rest) = split_first_letter("\"Hello\"").unwrap();
-        assert_eq!(first, "\"H");
-        assert_eq!(rest, "ello\"");
-    }
-
-    #[test]
-    fn has_first_letter_content_true() {
-        assert!(has_first_letter_content("Hello"));
-        assert!(has_first_letter_content("\"X\""));
-        assert!(has_first_letter_content("  A"));
-    }
-
-    #[test]
-    fn has_first_letter_content_false() {
-        assert!(!has_first_letter_content(""));
-        assert!(!has_first_letter_content("   "));
-    }
-
-    #[test]
-    fn first_letter_metrics_from_font_size() {
-        let m = FirstLetterMetrics::from_font_size(48.0);
-        // Uses real font metrics, so values depend on the actual default font.
-        // Assert positive, sensible values rather than hardcoded approximations.
-        assert!(m.ascent > 0.0, "ascent should be positive: {}", m.ascent);
-        assert!(m.descent > 0.0, "descent should be positive: {}", m.descent);
-        assert!(
-            (m.height - (m.ascent + m.descent)).abs() < 0.01,
-            "height = ascent + descent"
-        );
-        assert!(m.width > 0.0, "width should be positive: {}", m.width);
-        // Sanity: metrics scale with font size
-        let m2 = FirstLetterMetrics::from_font_size(96.0);
-        assert!(
-            m2.ascent > m.ascent,
-            "larger font should have larger ascent"
-        );
-        assert!(
-            m2.height > m.height,
-            "larger font should have larger height"
-        );
-    }
-
-    #[test]
-    fn first_letter_style_drop_cap() {
-        let base = ComputedStyle::initial();
-        let fls = FirstLetterStyle::with_drop_cap(&base, 48.0, 4.0);
-        assert_eq!(fls.style.font_size, 48.0);
-        assert_eq!(fls.style.float, div_style::Float::Left);
     }
 
     #[test]
     fn number_as_first_letter() {
         let result = extract_first_letter("1st").unwrap();
         assert_eq!(result.first_letter_end, 1); // "1"
-        assert!(result.has_letter);
     }
 
     #[test]
@@ -464,6 +292,5 @@ mod tests {
         let result = extract_first_letter("(A)bc").unwrap();
         // "(" is Ps (open punctuation), "A" is letter, ")" is Pe (close)
         assert_eq!(result.first_letter_end, 3); // "(A)"
-        assert!(result.has_letter);
     }
 }

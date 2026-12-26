@@ -14,9 +14,9 @@
 //! its subtests is translated.
 //!
 //! Chromium's results are measured, not assumed: on 10 December 2026 the
-//! components lane ran the 16 files once in the pinned Chrome 147
+//! components track ran the 16 files once in the pinned Chrome 147
 //! (`147.0.7727.50`), headless, in a loopback-only network namespace, with
-//! WPT's `testharness.js` and the lane's own test driver and reporter
+//! WPT's `testharness.js` and a test driver and reporter
 //! (RFC 0015's amendment of that date has the kit and its hashes). Each
 //! row records that result as [`Chromium`].
 //!
@@ -106,12 +106,6 @@ const CHROMIUM_D10_NOT_ON_TOP: &str = "after `d10`'s `open` attribute is removed
      `d10`; Div finds `d11` too, because the dialog keeps its place in the top layer";
 const CHROMIUM_INERT_SHOW_FOCUS: &str = "`show()` on an `inert` dialog moves focus to `body`, \
      where the test expects focus to stay on `#outer-input`";
-
-const DIALOG_SHORT_BOX: &str = "`blessTopLayer` clicks an empty `<button>` added to the dialog \
-     after its `<p>`. Div gives an open `<dialog>` whose block child is followed by inline \
-     content a box too short to hold that content (the dialog is 89px tall here; the button \
-     starts 9px below it), so the click lands outside the dialog, on inert content, and the \
-     page gets no user activation. Owner: engine (the open dialog's block size)";
 
 /// The test `test` reached the point its [`Row::Fails`] row records.
 fn recorded_failure(test: &str) {
@@ -266,16 +260,13 @@ const LEDGER: &[(&str, &str, Row, Chromium)] = &[
     (
         "dialog-cancel-events.html",
         "Test cancel event is fired when the dialog is closed by user close requests",
-        Row::Fails(
-            "escape_fires_cancel_then_close",
-            DIALOG_SHORT_BOX,
-        ),
+        Row::Translated("escape_fires_cancel_then_close"),
         Chromium::DriverDependent,
     ),
     (
         "dialog-cancel-preventDefault.html",
         "Test cancel event with preventDefault on cancel event for dialog element",
-        Row::Fails("cancel_prevent_default_keeps_dialog_open", DIALOG_SHORT_BOX),
+        Row::Translated("cancel_prevent_default_keeps_dialog_open"),
         Chromium::DriverDependent,
     ),
     (
@@ -1491,8 +1482,9 @@ fn ancestors_of_a_modal_dialog_are_inert() {
     )
     .unwrap();
     let dialog = page.add(&div, "dialog", "dialog");
-    // `dialog::backdrop { display: none }`: divui draws no backdrop yet
-    // (RFC 0015 PR 4).
+    dialog
+        .set_backdrop_style(&div::style! { display: none })
+        .unwrap();
     dialog
         .set_attribute(
             "style",

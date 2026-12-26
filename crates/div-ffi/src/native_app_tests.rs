@@ -142,6 +142,7 @@ mod linux {
                 text: Some("a".into()),
                 modifiers: Modifiers::default(),
                 repeat: false,
+                physical: Default::default(),
             })
             .unwrap();
         assert_eq!(
@@ -200,6 +201,7 @@ mod linux {
                 text: Some("b".into()),
                 modifiers: Modifiers::default(),
                 repeat: false,
+                physical: Default::default(),
             })
             .unwrap();
         assert_eq!(

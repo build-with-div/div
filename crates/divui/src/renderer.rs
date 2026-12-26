@@ -7,16 +7,17 @@
 #![allow(non_snake_case)]
 
 use std::cell::{Cell, RefCell};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::hash::Hash;
+use std::rc::Rc;
 
 use crate::context::current_document;
 use crate::effect::create_effect;
-use crate::element::{Element, WeakElement};
-use crate::runtime::ScopeId;
-use crate::scope::{create_scope, dispose_scope};
-use crate::view_node::{mount_view, IntoView, ViewNode};
-use div_style::{Display, StyleProperty};
+use crate::error_boundary::build_region;
+use crate::region::{Content, Region};
+use crate::runtime::{current_scope, ScopeId};
+use crate::scope::{create_kept_scope, create_scope, dispose_scope};
+use crate::view_node::{IntoView, ViewNode};
 
 /// Conditionally render content based on a reactive boolean expression.
 ///
@@ -26,8 +27,8 @@ use div_style::{Display, StyleProperty};
 /// scope (tearing down any effects created by the old branch) and mounts
 /// fresh content.
 ///
-/// The container element uses `display: contents` so it does not affect
-/// layout.
+/// The branch goes straight into the parent, with no element around it: in a
+/// `ul`, a branch that is a `li` is a child of the list.
 ///
 /// # Example
 ///
@@ -39,6 +40,7 @@ use div_style::{Display, StyleProperty};
 ///     move || view! { <p>"Content is visible!"</p> },
 /// )
 /// ```
+#[track_caller]
 pub fn Show<W, F, CF, FV, V>(when: W, fallback: F, children: CF) -> ViewNode
 where
     W: Fn() -> bool + 'static,
@@ -47,15 +49,11 @@ where
     CF: Fn() -> V + 'static,
     V: IntoView,
 {
-    let doc = current_document();
-    let container = Element::create(&doc, "div").expect("Show: failed to create container");
-    container
-        .set_property(StyleProperty::Display, Display::Contents.into())
-        .expect("Show: set transparent layout");
-
-    let weak = container.downgrade();
+    let region = Region::new(&current_document());
+    let shown = region.clone();
     let scope_cell: Cell<Option<ScopeId>> = Cell::new(None);
     let showing_cell: Cell<Option<bool>> = Cell::new(None);
+    let owner = current_scope();
 
     create_effect(move || {
         let show = when();
@@ -64,34 +62,35 @@ where
         if showing_cell.get() == Some(show) {
             return;
         }
-        showing_cell.set(Some(show));
-
-        // Dispose previous branch scope (tears down effects + cleanups).
-        if let Some(old) = scope_cell.get() {
-            dispose_scope(old);
-        }
-
-        let Some(container_ref) = weak.upgrade() else {
+        let Some(document) = region.document() else {
             return;
         };
-        let scope_id = create_scope(|| {
-            container_ref
-                .remove_all_children()
-                .expect("Show: clear prior branch");
 
-            if show {
-                let view = children().into_view();
-                mount_view(&container_ref, view);
-            } else {
-                let view = fallback().into_view();
-                mount_view(&container_ref, view);
-            }
-        });
+        // Dispose previous branch scope (tears down effects + cleanups).
+        // Until the new branch is there, none is shown: a cleanup may panic.
+        showing_cell.set(None);
+        if let Some(old) = scope_cell.take() {
+            dispose_scope(old);
+        }
+        region.clear();
+        showing_cell.set(Some(show));
 
+        let (scope_id, content) = build_region(
+            &document,
+            |build| create_kept_scope(owner, build),
+            || {
+                if show {
+                    children().into_view()
+                } else {
+                    fallback().into_view()
+                }
+            },
+        );
         scope_cell.set(Some(scope_id));
+        region.show(content);
     });
 
-    ViewNode::Element(container)
+    ViewNode::Region(shown)
 }
 
 /// Render a reactive list of items with keyed reconciliation.
@@ -102,8 +101,16 @@ where
 /// - **Creates** new DOM elements for newly-appearing keys.
 /// - **Reorders** existing DOM elements to match the new order.
 ///
-/// Each item is wrapped in a transparent `<div style="display:contents">`
-/// container to simplify tracking.
+/// The rows go straight into the parent, with no element around them, so a
+/// `ul` holds its `li` and `:first-child`, `:nth-child()` and `li + li` match
+/// as written. A row that moves keeps its focus, scroll offsets and running
+/// animations; only the rows that have to move do, since text selected in a
+/// row that moves is no longer selected, as in the browser.
+///
+/// Keys must be unique. Items with the same key are all shown, and the
+/// document reports it once ([`Document::on_error`](crate::Document::on_error)).
+/// An item whose key stays is not built again when its data changes: put
+/// what changes in signals, or make it part of the key.
 ///
 /// # Example
 ///
@@ -115,6 +122,7 @@ where
 ///     |item| view! { <li>{item}</li> },
 /// )
 /// ```
+#[track_caller]
 pub fn For<T, K, E, KF, CF, V>(each: E, key: KF, children: CF) -> ViewNode
 where
     T: 'static,
@@ -124,92 +132,207 @@ where
     CF: Fn(T) -> V + 'static,
     V: IntoView,
 {
-    let doc = current_document();
-    let container = Element::create(&doc, "div").expect("For: failed to create container");
-    container
-        .set_property(StyleProperty::Display, Display::Contents.into())
-        .expect("For: set transparent layout");
-
-    let weak = container.downgrade();
-
-    // Ordered state: (key, scope_id, weak wrapper) for each item currently
-    // in the DOM.
-    let state: RefCell<Vec<(K, ScopeId, WeakElement)>> = RefCell::new(Vec::new());
+    let region = Region::new(&current_document());
+    let shown = region.clone();
+    let rows: RefCell<Vec<Row<K>>> = RefCell::new(Vec::new());
+    let owner = current_scope();
+    let created_at = std::panic::Location::caller();
+    let reported_duplicates = Cell::new(false);
 
     create_effect(move || {
-        let new_data = each();
-
-        let Some(container_ref) = weak.upgrade() else {
+        let items = each();
+        let Some(document) = region.document() else {
             return;
         };
 
-        let mut old_state = state.borrow_mut();
+        // Items that share a key are told apart by their order.
+        let mut occurrences: HashMap<K, usize> = HashMap::new();
+        let keys: Vec<(K, usize)> = items
+            .iter()
+            .map(|item| {
+                let key = key(item);
+                let count = occurrences.entry(key.clone()).or_default();
+                *count += 1;
+                (key, *count - 1)
+            })
+            .collect();
+        let duplicates = keys.len() - occurrences.len();
+        if duplicates > 0 && !reported_duplicates.replace(true) {
+            document.report_error(&format!(
+                "`For` at {created_at}: {duplicates} of {} items have the key of an earlier \
+                 item. They are all shown, but give each item a key of its own, or an update \
+                 may show an item's old content in another's place.",
+                keys.len()
+            ));
+        }
 
-        // Build the new key list and a fast lookup set.
-        let new_keys: Vec<K> = new_data.iter().map(&key).collect();
-        let new_key_set: HashMap<K, ()> = new_keys.iter().map(|k| (k.clone(), ())).collect();
-
-        // Partition old items into kept (reusable) and removed.
-        let mut kept: HashMap<K, (ScopeId, WeakElement)> = HashMap::new();
-        for (k, scope_id, element) in old_state.drain(..) {
-            if new_key_set.contains_key(&k) {
-                kept.insert(k, (scope_id, element));
-            } else {
-                dispose_scope(scope_id);
-                if let Some(element) = element.upgrade() {
-                    element.remove().expect("For: remove obsolete item");
-                }
+        // No borrow is held while code of the app runs. Whatever happens
+        // there, the rows that exist are written back.
+        let mut update = Update {
+            rows: &rows,
+            region: &region,
+            next: Vec::with_capacity(items.len()),
+            kept: rows
+                .take()
+                .into_iter()
+                .enumerate()
+                .map(|(position, row)| (row.key.clone(), (position, row)))
+                .collect(),
+            stored: false,
+        };
+        let wanted: HashSet<&(K, usize)> = keys.iter().collect();
+        let mut gone: Vec<(usize, (K, usize), Rc<Content>)> = update
+            .kept
+            .iter()
+            .filter(|(key, _)| !wanted.contains(key))
+            .map(|(key, (position, row))| (*position, key.clone(), row.content.clone()))
+            .collect();
+        drop(wanted);
+        // In the order they were shown in.
+        gone.sort_unstable_by_key(|(position, ..)| *position);
+        let contents: Vec<_> = gone.iter().map(|(.., content)| content.clone()).collect();
+        if !contents.is_empty() {
+            region.remove(&document, &contents);
+        }
+        for (_, key, _) in gone {
+            if let Some((_, row)) = update.kept.remove(&key) {
+                dispose_scope(row.scope);
             }
         }
 
-        // Build new state: reuse kept items and create new ones, appending in
-        // order. `append_child` on an already-attached child moves it, which
-        // gives us correct ordering for free.
-        let mut new_state = Vec::with_capacity(new_data.len());
-        for (item, k) in new_data.into_iter().zip(new_keys.into_iter()) {
-            if let Some((scope_id, element)) = kept.remove(&k) {
-                // Re-use existing element — move to end via append_child.
-                if let Some(element_ref) = element.upgrade() {
-                    container_ref
-                        .append_child(&element_ref)
-                        .expect("For: reorder item");
-                    new_state.push((k, scope_id, element));
+        for (item, key) in items.into_iter().zip(keys) {
+            if let Some((position, row)) = update.kept.remove(&key) {
+                if !row.content.is_gone(&document) {
+                    update.next.push((Some(position), row));
+                    continue;
                 }
-            } else {
-                // Create a new wrapper + content.
-                let wrapper = Element::create(&current_document(), "div")
-                    .expect("For: failed to create item wrapper");
-                wrapper
-                    .set_property(StyleProperty::Display, Display::Contents.into())
-                    .expect("For: set item layout");
-                let wrapper_weak = wrapper.downgrade();
-
-                let scope_id = create_scope(|| {
-                    let view = children(item).into_view();
-                    mount_view(&wrapper, view);
-                });
-
-                container_ref
-                    .append_child(&wrapper)
-                    .expect("For: append item");
-                new_state.push((k, scope_id, wrapper_weak));
+                dispose_scope(row.scope);
             }
+            let mut item = Some(item);
+            let (scope, content) = build_region(
+                &document,
+                |build| create_kept_scope(owner, build),
+                || match item.take() {
+                    Some(item) => children(item).into_view(),
+                    None => ViewNode::Empty,
+                },
+            );
+            let content = Rc::new(content);
+            region.add(&document, content.clone());
+            update.next.push((
+                None,
+                Row {
+                    key,
+                    scope,
+                    content,
+                },
+            ));
         }
-
-        *old_state = new_state;
+        update.finish().expect("For: place the items");
     });
 
-    ViewNode::Element(container)
+    ViewNode::Region(shown)
+}
+
+/// One item of a [`For`]: its key and occurrence, its scope and its nodes.
+struct Row<K> {
+    key: (K, usize),
+    scope: ScopeId,
+    content: Rc<Content>,
+}
+
+/// The rows of a [`For`] while it updates. Dropping it stores and places
+/// them, also when code of the app panics half-way; rows not looked at yet
+/// then stay, behind the others.
+struct Update<'a, K> {
+    rows: &'a RefCell<Vec<Row<K>>>,
+    region: &'a Region,
+    /// The rows in their new order, with the old position of each old one.
+    next: Vec<(Option<usize>, Row<K>)>,
+    kept: HashMap<(K, usize), (usize, Row<K>)>,
+    stored: bool,
+}
+
+impl<K> Update<'_, K> {
+    fn finish(mut self) -> Result<(), crate::Error> {
+        let contents = self.store();
+        match self.region.document() {
+            Some(document) => self.region.arrange(&document, contents),
+            None => Ok(()),
+        }
+    }
+
+    /// Write the rows back, and tell which of them need not move: the most
+    /// rows that are in order already. The cost of a small change so does
+    /// not grow with the list, and those rows keep the selection in them.
+    fn store(&mut self) -> Vec<(Rc<Content>, bool)> {
+        self.stored = true;
+        let mut rest: Vec<_> = std::mem::take(&mut self.kept).into_values().collect();
+        rest.sort_unstable_by_key(|(position, _)| *position);
+        let mut next = std::mem::take(&mut self.next);
+        next.extend(
+            rest.into_iter()
+                .map(|(position, row)| (Some(position), row)),
+        );
+        let old: Vec<usize> = next.iter().filter_map(|(position, _)| *position).collect();
+        let mut in_order = longest_increasing(&old).into_iter();
+        let contents = next
+            .iter()
+            .map(|(position, row)| {
+                let stays = position.is_some() && in_order.next().unwrap_or(false);
+                (row.content.clone(), stays)
+            })
+            .collect();
+        self.rows
+            .replace(next.into_iter().map(|(_, row)| row).collect());
+        contents
+    }
+}
+
+impl<K> Drop for Update<'_, K> {
+    fn drop(&mut self) {
+        if !self.stored {
+            let contents = self.store();
+            self.region.arrange_unwinding(contents);
+        }
+    }
+}
+
+/// Mark a longest strictly increasing subsequence of `values`, which are
+/// distinct: the rows that need not move.
+pub(crate) fn longest_increasing(values: &[usize]) -> Vec<bool> {
+    // `ends[n]` is the index of the smallest value that ends an increasing
+    // subsequence of length n + 1.
+    let mut ends: Vec<usize> = Vec::new();
+    let mut before: Vec<Option<usize>> = Vec::with_capacity(values.len());
+    for (index, value) in values.iter().enumerate() {
+        let length = ends.partition_point(|&end| values[end] < *value);
+        before.push(length.checked_sub(1).map(|last| ends[last]));
+        if length == ends.len() {
+            ends.push(index);
+        } else {
+            ends[length] = index;
+        }
+    }
+    let mut marked = vec![false; values.len()];
+    let mut next = ends.last().copied();
+    while let Some(index) = next {
+        marked[index] = true;
+        next = before[index];
+    }
+    marked
 }
 
 /// Render a dynamic child that re-renders whenever its reactive
 /// dependencies change.
 ///
-/// This is the primitive that the `view!` macro uses for `{expression}`
-/// children — any expression whose result depends on reactive signals is
-/// wrapped in a `DynChild` so the DOM updates automatically.
+/// `f` runs again whenever a signal it read changes, and its view replaces
+/// the previous one, whose scope is disposed. Use it for a child whose
+/// structure changes. The `view!` macro does not add it: an `{expression}`
+/// child there is either text, which updates in place, or a view that is
+/// built once.
 ///
-/// The container is a `<span>` element to keep inline flow.
+/// The view goes straight into the parent, with no element around it.
 ///
 /// # Example
 ///
@@ -217,39 +340,26 @@ where
 /// let count = create_signal(0);
 /// DynChild(move || format!("Count is {}", count.get()))
 /// ```
+#[track_caller]
 pub fn DynChild<F, V>(f: F) -> ViewNode
 where
     F: Fn() -> V + 'static,
     V: IntoView,
 {
-    let doc = current_document();
-    let container = Element::create(&doc, "span").expect("DynChild: failed to create container");
+    let region = Region::new(&current_document());
+    let shown = region.clone();
 
-    let weak = container.downgrade();
-    let scope_cell: Cell<Option<ScopeId>> = Cell::new(None);
-
+    // The content belongs to the run that made it, so it ends before the next.
     create_effect(move || {
-        // Dispose previous content scope.
-        if let Some(old) = scope_cell.get() {
-            dispose_scope(old);
-        }
-
-        let Some(container_ref) = weak.upgrade() else {
+        let Some(document) = region.document() else {
             return;
         };
-        let scope_id = create_scope(|| {
-            container_ref
-                .remove_all_children()
-                .expect("DynChild: clear prior content");
-
-            let view = f().into_view();
-            mount_view(&container_ref, view);
-        });
-
-        scope_cell.set(Some(scope_id));
+        region.clear();
+        let (_, content) = build_region(&document, |build| create_scope(build), || f().into_view());
+        region.show(content);
     });
 
-    ViewNode::Element(container)
+    ViewNode::Region(shown)
 }
 
 // ═══════════════════════════════════════════════════════════════════════
@@ -260,6 +370,7 @@ where
 mod tests {
     use super::*;
     use crate::runtime::reset_runtime;
+    use crate::scope::create_scope;
     use crate::signal::{create_signal, Signal};
     use std::cell::Cell;
     use std::rc::Rc;

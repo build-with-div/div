@@ -1151,6 +1151,11 @@ impl MathFunction {
         Some(Self { root })
     }
 
+    /// The value of a calculation that gives a `<number>`.
+    pub fn number(&self, resolver: &MathResolver) -> Option<f64> {
+        (self.category() == MathCategory::Number).then(|| compute_double(&self.root, resolver))
+    }
+
     pub fn category(&self) -> MathCategory {
         self.root.category()
     }
@@ -1217,6 +1222,35 @@ impl MathFunction {
                     (clamp_float(pixels), clamp_float(percent))
                 };
                 Some(Length::calc_percent_px(percent, pixels).with_non_negative_calc())
+            }
+            MathCategory::Number | MathCategory::Intermediate => None,
+        }
+    }
+
+    /// The computed value of a length property: signed for the SVG
+    /// coordinates and `stroke-dashoffset`, else non-negative.
+    #[doc(hidden)]
+    pub fn length_for(
+        &self,
+        property: crate::StyleProperty,
+        resolver: &MathResolver,
+    ) -> Option<Length> {
+        if !property.is_signed_svg_length() {
+            return self.sizing_length(resolver);
+        }
+        match self.category() {
+            MathCategory::Length => Some(Length::px(clamp_double(compute_double(
+                &self.root, resolver,
+            )) as f32)),
+            MathCategory::Percent => Some(Length::percent(clamp_double(compute_double(
+                &self.root, resolver,
+            )) as f32)),
+            MathCategory::LengthPercent => {
+                let (pixels, percent) = to_pixels_and_percent(&self.root, resolver)?;
+                Some(Length::calc_percent_px(
+                    clamp_float(percent),
+                    clamp_float(pixels),
+                ))
             }
             MathCategory::Number | MathCategory::Intermediate => None,
         }

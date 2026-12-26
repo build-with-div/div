@@ -14,9 +14,10 @@
 //! computations are pure functions of the document, the box and the inputs
 //! in their keys, so a hit returns exactly what the computation would return
 //! again. Spaces that carry shared mutable state (line-clamp and first-line
-//! contexts), float exclusions or fragmentation, and documents seen through
-//! a style-overriding context, are never cached.
+//! contexts) or fragmentation, and documents seen through a style-overriding
+//! context, are never cached.
 use crate::constraint_space::ConstraintSpace;
+use crate::exclusions::ExclusionSpace;
 use crate::fragment::Fragment;
 use crate::intrinsic_sizing::IntrinsicSizes;
 use crate::layout_context::LayoutDocument;
@@ -24,11 +25,12 @@ use div_dom::{Document, NodeId};
 use div_geometry::{BfcOffset, BoxStrut, LayoutUnit, WritingDirectionMode};
 use std::cell::RefCell;
 use std::collections::HashMap;
+use std::sync::Arc;
 
 /// The parts of a [`ConstraintSpace`] a layout reads, for spaces with no
 /// shared state.
 #[derive(Clone, PartialEq)]
-struct SpaceKey {
+pub(crate) struct SpaceKey {
     element_scrollbars: Option<(NodeId, crate::ElementScrollbars)>,
     element_used_border: Option<(NodeId, BoxStrut)>,
     writing_direction: WritingDirectionMode,
@@ -38,6 +40,7 @@ struct SpaceKey {
     percentage_resolution_block_size: LayoutUnit,
     bfc_offset: BfcOffset,
     floats_bfc_block_offset: Option<LayoutUnit>,
+    exclusion_space: Option<Arc<ExclusionSpace>>,
     is_new_formatting_context: bool,
     is_fixed_inline_size: bool,
     is_fixed_block_size: bool,
@@ -49,12 +52,13 @@ struct SpaceKey {
 }
 
 impl SpaceKey {
-    fn new(space: &ConstraintSpace) -> Option<Self> {
+    pub(crate) fn new(space: &ConstraintSpace) -> Option<Self> {
         // Every field of `ConstraintSpace` is either part of the key or
         // excluded here; destructuring keeps a new field from being missed.
         let ConstraintSpace {
             element_scrollbars,
             element_used_border,
+            subgrid,
             writing_direction,
             available_inline_size,
             available_block_size,
@@ -78,7 +82,7 @@ impl SpaceKey {
             line_clamp_context,
             first_line_context,
         } = space;
-        if exclusion_space.is_some()
+        if subgrid.is_some()
             || line_clamp_context.is_some()
             || first_line_context.is_some()
             || *fragmentainer_block_size != LayoutUnit::zero()
@@ -98,6 +102,7 @@ impl SpaceKey {
             percentage_resolution_block_size: *percentage_resolution_block_size,
             bfc_offset: *bfc_offset,
             floats_bfc_block_offset: *floats_bfc_block_offset,
+            exclusion_space: exclusion_space.clone(),
             is_new_formatting_context: *is_new_formatting_context,
             is_fixed_inline_size: *is_fixed_inline_size,
             is_fixed_block_size: *is_fixed_block_size,
@@ -110,7 +115,9 @@ impl SpaceKey {
     }
 }
 
-type BoxId = (*const Document, NodeId);
+/// The document's identity and the box. Not the document's address: a pass
+/// lays out short-lived documents too, one after another in the same place.
+type BoxId = (u64, NodeId);
 
 #[derive(Default)]
 struct Memo {
@@ -151,12 +158,12 @@ impl Drop for Scope {
 /// The box in the plain document, when `doc` is one. Wrapping contexts
 /// override styles or children, so their results are not the document's.
 fn plain_box(doc: &dyn LayoutDocument, node: NodeId) -> Option<BoxId> {
-    let source: *const Document = doc.source_document();
+    let source = doc.source_document();
     std::ptr::eq(
         doc as *const dyn LayoutDocument as *const u8,
-        source as *const u8,
+        source as *const Document as *const u8,
     )
-    .then_some((source, node))
+    .then(|| (source.identity(), node))
 }
 
 /// Lays a flex item out through the memo when one is active.
@@ -166,6 +173,9 @@ pub(crate) fn flex_item(
     space: &ConstraintSpace,
     layout: impl FnOnce() -> Fragment,
 ) -> Fragment {
+    if doc.node(node).tag != div_dom::ElementTag::Text && crate::retained::keeps(doc, node) {
+        return computed(layout);
+    }
     let Some((id, space_key)) =
         plain_box(doc, node).and_then(|id| Some((id, SpaceKey::new(space)?)))
     else {
@@ -202,6 +212,9 @@ pub(crate) fn intrinsic_block_sizes(
     used_border: Option<BoxStrut>,
     compute: impl FnOnce() -> IntrinsicSizes,
 ) -> IntrinsicSizes {
+    if crate::retained::keeps(doc, node) {
+        return computed(compute);
+    }
     let Some(id) = plain_box(doc, node) else {
         return computed(compute);
     };

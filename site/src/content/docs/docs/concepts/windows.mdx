@@ -70,6 +70,8 @@ you build.
 
 ## Platforms
 
-Windows and Linux (X11 and Wayland) are supported on `main`. macOS is not
-yet. On Linux the menu bar is drawn by Div inside the window; on
+Windows and Linux are supported on `main`. macOS is not yet. On Linux, Div
+opens X11 windows; on a Wayland desktop they need XWayland. At fractional
+display scales such a desktop may scale them itself, so they can look less
+sharp. On Linux the menu bar is drawn by Div inside the window; on
 Windows it is the native menu bar.

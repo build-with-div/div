@@ -22,7 +22,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--library", type=Path, default=DEFAULT_LIBRARY)
     parser.add_argument("--backend", choices=("software", "opengl"), default="software")
-    parser.add_argument("--protocol", choices=("x11", "wayland", "win32"), required=True)
+    parser.add_argument("--protocol", choices=("x11", "xwayland", "win32"), required=True)
     parser.add_argument("--report", type=Path, help="write a source-bound functional smoke report")
     args = parser.parse_args()
     cc, cxx, c_flags, cxx_flags, link_flags = compilers()
@@ -30,16 +30,16 @@ def main() -> None:
         raise SystemExit("a C/C++ compiler is required")
     environment = dict(os.environ)
     if (args.protocol == "win32") != WINDOWS:
-        raise SystemExit("the win32 protocol runs on Windows; x11 and wayland on Linux")
+        raise SystemExit("the win32 protocol runs on Windows; x11 and xwayland on Linux")
     if args.protocol == "x11":
         if not environment.get("DISPLAY"):
             raise SystemExit("X11 smoke requires DISPLAY")
         environment.pop("WAYLAND_DISPLAY", None)
         environment.pop("WAYLAND_SOCKET", None)
-    elif args.protocol == "wayland":
-        if not environment.get("WAYLAND_DISPLAY") or not environment.get("XDG_RUNTIME_DIR"):
-            raise SystemExit("Wayland smoke requires WAYLAND_DISPLAY and XDG_RUNTIME_DIR")
-        environment.pop("DISPLAY", None)
+    elif args.protocol == "xwayland":
+        # A Wayland session's environment, as a user's app gets it.
+        if not all(environment.get(name) for name in ("DISPLAY", "WAYLAND_DISPLAY", "XDG_RUNTIME_DIR")):
+            raise SystemExit("XWayland smoke requires DISPLAY, WAYLAND_DISPLAY and XDG_RUNTIME_DIR")
     revision = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, check=True,
                               capture_output=True, text=True).stdout.strip()
     dirty = subprocess.run(["git", "status", "--porcelain", "--untracked-files=all"],

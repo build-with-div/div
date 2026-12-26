@@ -1,0 +1,1307 @@
+{
+"chromium": "147.0.7727.50",
+"platform": "linux",
+"input": "cdp",
+"chrome_sha256": "0ba87684df0afc11faaea40ac57bd2f1d68b67191443b38215a36b90e6f08848",
+"page": [
+["spacer", "body", "div", "position:absolute;box-sizing:border-box;margin:0;left:0px;top:0px;width:1200px;height:2000px;", {}, null],
+["outer", "body", "div", "position:absolute;box-sizing:border-box;margin:0;left:20px;top:20px;width:200px;height:200px;scrollbar-width:none;overflow:auto", {}, null],
+["outerContent", "outer", "div", "position:absolute;box-sizing:border-box;margin:0;left:0px;top:0px;width:600px;height:900px;", {}, null],
+["inner", "outerContent", "div", "position:absolute;box-sizing:border-box;margin:0;left:20px;top:20px;width:120px;height:120px;scrollbar-width:none;overflow:auto", {}, null],
+["innerContent", "inner", "div", "position:absolute;box-sizing:border-box;margin:0;left:0px;top:0px;width:400px;height:400px;", {}, null],
+["contain", "body", "div", "position:absolute;box-sizing:border-box;margin:0;left:240px;top:20px;width:150px;height:150px;scrollbar-width:none;overflow:auto;overscroll-behavior:contain", {}, null],
+["containContent", "contain", "div", "position:absolute;box-sizing:border-box;margin:0;left:0px;top:0px;width:150px;height:400px;", {}, null],
+["none", "body", "div", "position:absolute;box-sizing:border-box;margin:0;left:410px;top:20px;width:150px;height:150px;scrollbar-width:none;overflow:auto;overscroll-behavior-y:none", {}, null],
+["noneContent", "none", "div", "position:absolute;box-sizing:border-box;margin:0;left:0px;top:0px;width:400px;height:400px;", {}, null],
+["fits", "body", "div", "position:absolute;box-sizing:border-box;margin:0;left:580px;top:20px;width:150px;height:150px;scrollbar-width:none;overflow:auto;overscroll-behavior:contain", {}, null],
+["fitsContent", "fits", "div", "position:absolute;box-sizing:border-box;margin:0;left:0px;top:0px;width:100px;height:100px;", {}, null],
+["plain", "body", "div", "position:absolute;box-sizing:border-box;margin:0;left:20px;top:240px;width:200px;height:200px;scrollbar-width:none;overflow:auto", {}, null],
+["plainContent", "plain", "div", "position:absolute;box-sizing:border-box;margin:0;left:0px;top:0px;width:600px;height:900px;", {}, null],
+["act", "plainContent", "div", "position:absolute;box-sizing:border-box;margin:0;left:20px;top:20px;width:150px;height:150px;", {}, null],
+["btn", "body", "button", "position:absolute;box-sizing:border-box;margin:0;left:240px;top:240px;width:100px;height:40px;", {}, "b"],
+["area", "body", "textarea", "position:absolute;box-sizing:border-box;margin:0;left:360px;top:240px;width:150px;height:80px;scrollbar-width:none;font:16px/20px monospace;padding:0;border:0", {}, "line 0\nline 1\nline 2\nline 3\nline 4\nline 5\nline 6\nline 7\nline 8\nline 9\nline 10\nline 11"],
+["range", "body", "input", "position:absolute;box-sizing:border-box;margin:0;left:540px;top:240px;width:160px;height:20px;", {"type": "range"}, null],
+["clipped", "body", "div", "position:absolute;box-sizing:border-box;margin:0;left:240px;top:340px;width:100px;height:100px;overflow:hidden", {}, null],
+["clippedContent", "clipped", "div", "position:absolute;box-sizing:border-box;margin:0;left:0px;top:0px;width:100px;height:400px;", {}, null],
+["wide", "body", "div", "position:absolute;box-sizing:border-box;margin:0;left:360px;top:340px;width:150px;height:100px;scrollbar-width:none;overflow-x:auto;overflow-y:hidden", {}, null],
+["wideContent", "wide", "div", "position:absolute;box-sizing:border-box;margin:0;left:0px;top:0px;width:600px;height:100px;", {}, null]
+],
+"events": [],
+"viewports": {
+"1": [800, 457, 1]
+},
+"scales": {
+"1": {
+"first_0": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 140, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 139, 99], "offsets": {"inner": [0, 26]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [0, 26]}, "focused": "body"}
+],
+"first_across_0": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 100, 140], "offsets": {"inner": [25, 0]}, "focused": "body"},
+{"action": ["touch", "move", 99, 139], "offsets": {"inner": [26, 0]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [26, 0]}, "focused": "body"}
+],
+"first_4": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 136, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 135, 99], "offsets": {"inner": [0, 26]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [0, 26]}, "focused": "body"}
+],
+"first_across_4": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 100, 136], "offsets": {"inner": [25, 0]}, "focused": "body"},
+{"action": ["touch", "move", 99, 135], "offsets": {"inner": [26, 0]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [26, 0]}, "focused": "body"}
+],
+"first_8": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 132, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 131, 99], "offsets": {"inner": [0, 26]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [0, 26]}, "focused": "body"}
+],
+"first_across_8": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 100, 132], "offsets": {"inner": [25, 0]}, "focused": "body"},
+{"action": ["touch", "move", 99, 131], "offsets": {"inner": [26, 0]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [26, 0]}, "focused": "body"}
+],
+"first_10": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 130, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 129, 99], "offsets": {"inner": [0, 26]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [0, 26]}, "focused": "body"}
+],
+"first_across_10": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 100, 130], "offsets": {"inner": [25, 0]}, "focused": "body"},
+{"action": ["touch", "move", 99, 129], "offsets": {"inner": [26, 0]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [26, 0]}, "focused": "body"}
+],
+"first_12": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 128, 100], "offsets": {"inner": [0, 26]}, "focused": "body"},
+{"action": ["touch", "move", 127, 99], "offsets": {"inner": [0, 27]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [0, 27]}, "focused": "body"}
+],
+"first_across_12": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 100, 128], "offsets": {"inner": [26, 0]}, "focused": "body"},
+{"action": ["touch", "move", 99, 127], "offsets": {"inner": [27, 0]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [27, 0]}, "focused": "body"}
+],
+"first_14": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 126, 100], "offsets": {"inner": [0, 26]}, "focused": "body"},
+{"action": ["touch", "move", 125, 99], "offsets": {"inner": [0, 27]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [0, 27]}, "focused": "body"}
+],
+"first_across_14": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 100, 126], "offsets": {"inner": [26, 0]}, "focused": "body"},
+{"action": ["touch", "move", 99, 125], "offsets": {"inner": [27, 0]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [27, 0]}, "focused": "body"}
+],
+"first_15": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 125, 100], "offsets": {"inner": [0, 26]}, "focused": "body"},
+{"action": ["touch", "move", 124, 99], "offsets": {"inner": [0, 27]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [0, 27]}, "focused": "body"}
+],
+"first_across_15": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 100, 125], "offsets": {"inner": [26, 0]}, "focused": "body"},
+{"action": ["touch", "move", 99, 124], "offsets": {"inner": [27, 0]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [27, 0]}, "focused": "body"}
+],
+"first_16": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 124, 100], "offsets": {"inner": [0, 26]}, "focused": "body"},
+{"action": ["touch", "move", 123, 99], "offsets": {"inner": [0, 27]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [0, 27]}, "focused": "body"}
+],
+"first_across_16": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 100, 124], "offsets": {"inner": [26, 0]}, "focused": "body"},
+{"action": ["touch", "move", 99, 123], "offsets": {"inner": [27, 0]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [27, 0]}, "focused": "body"}
+],
+"first_17": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 123, 100], "offsets": {"inner": [0, 26]}, "focused": "body"},
+{"action": ["touch", "move", 122, 99], "offsets": {"inner": [0, 27]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [0, 27]}, "focused": "body"}
+],
+"first_across_17": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 100, 123], "offsets": {"inner": [26, 0]}, "focused": "body"},
+{"action": ["touch", "move", 99, 122], "offsets": {"inner": [27, 0]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [27, 0]}, "focused": "body"}
+],
+"first_18": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 122, 100], "offsets": {"inner": [0, 26]}, "focused": "body"},
+{"action": ["touch", "move", 121, 99], "offsets": {"inner": [0, 27]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [0, 27]}, "focused": "body"}
+],
+"first_across_18": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 100, 122], "offsets": {"inner": [26, 0]}, "focused": "body"},
+{"action": ["touch", "move", 99, 121], "offsets": {"inner": [27, 0]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [27, 0]}, "focused": "body"}
+],
+"first_20": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 120, 100], "offsets": {"inner": [0, 27]}, "focused": "body"},
+{"action": ["touch", "move", 119, 99], "offsets": {"inner": [0, 28]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [0, 28]}, "focused": "body"}
+],
+"first_across_20": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 100, 120], "offsets": {"inner": [27, 0]}, "focused": "body"},
+{"action": ["touch", "move", 99, 119], "offsets": {"inner": [28, 0]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [28, 0]}, "focused": "body"}
+],
+"first_24": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 116, 100], "offsets": {"inner": [0, 27]}, "focused": "body"},
+{"action": ["touch", "move", 115, 99], "offsets": {"inner": [0, 28]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [0, 28]}, "focused": "body"}
+],
+"first_across_24": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 100, 116], "offsets": {"inner": [27, 0]}, "focused": "body"},
+{"action": ["touch", "move", 99, 115], "offsets": {"inner": [28, 0]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [28, 0]}, "focused": "body"}
+],
+"first_28": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 112, 100], "offsets": {"inner": [0, 28]}, "focused": "body"},
+{"action": ["touch", "move", 111, 99], "offsets": {"inner": [0, 29]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [0, 29]}, "focused": "body"}
+],
+"first_across_28": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 100, 112], "offsets": {"inner": [28, 0]}, "focused": "body"},
+{"action": ["touch", "move", 99, 111], "offsets": {"inner": [29, 0]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [29, 0]}, "focused": "body"}
+],
+"first_30": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 110, 100], "offsets": {"inner": [21, 28]}, "focused": "body"},
+{"action": ["touch", "move", 109, 99], "offsets": {"inner": [22, 29]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [22, 29]}, "focused": "body"}
+],
+"first_across_30": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 100, 110], "offsets": {"inner": [28, 21]}, "focused": "body"},
+{"action": ["touch", "move", 99, 109], "offsets": {"inner": [29, 22]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [29, 22]}, "focused": "body"}
+],
+"first_31": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 109, 100], "offsets": {"inner": [22, 28]}, "focused": "body"},
+{"action": ["touch", "move", 108, 99], "offsets": {"inner": [23, 29]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [23, 29]}, "focused": "body"}
+],
+"first_across_31": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 100, 109], "offsets": {"inner": [28, 22]}, "focused": "body"},
+{"action": ["touch", "move", 99, 108], "offsets": {"inner": [29, 23]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [29, 23]}, "focused": "body"}
+],
+"first_32": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 108, 100], "offsets": {"inner": [23, 28]}, "focused": "body"},
+{"action": ["touch", "move", 107, 99], "offsets": {"inner": [24, 29]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [24, 29]}, "focused": "body"}
+],
+"first_across_32": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 100, 108], "offsets": {"inner": [28, 23]}, "focused": "body"},
+{"action": ["touch", "move", 99, 107], "offsets": {"inner": [29, 24]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [29, 24]}, "focused": "body"}
+],
+"first_33": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 107, 100], "offsets": {"inner": [23, 28]}, "focused": "body"},
+{"action": ["touch", "move", 106, 99], "offsets": {"inner": [24, 29]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [24, 29]}, "focused": "body"}
+],
+"first_across_33": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 100, 107], "offsets": {"inner": [28, 23]}, "focused": "body"},
+{"action": ["touch", "move", 99, 106], "offsets": {"inner": [29, 24]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [29, 24]}, "focused": "body"}
+],
+"first_34": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 106, 100], "offsets": {"inner": [24, 29]}, "focused": "body"},
+{"action": ["touch", "move", 105, 99], "offsets": {"inner": [25, 30]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [25, 30]}, "focused": "body"}
+],
+"first_across_34": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 100, 106], "offsets": {"inner": [29, 24]}, "focused": "body"},
+{"action": ["touch", "move", 99, 105], "offsets": {"inner": [30, 25]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [30, 25]}, "focused": "body"}
+],
+"first_36": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 104, 100], "offsets": {"inner": [26, 29]}, "focused": "body"},
+{"action": ["touch", "move", 103, 99], "offsets": {"inner": [27, 30]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [27, 30]}, "focused": "body"}
+],
+"first_across_36": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 100, 104], "offsets": {"inner": [29, 26]}, "focused": "body"},
+{"action": ["touch", "move", 99, 103], "offsets": {"inner": [30, 27]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [30, 27]}, "focused": "body"}
+],
+"first_40": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 100, 100], "offsets": {"inner": [29, 29]}, "focused": "body"},
+{"action": ["touch", "move", 99, 99], "offsets": {"inner": [30, 30]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [30, 30]}, "focused": "body"}
+],
+"first_across_40": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 100, 100], "offsets": {"inner": [29, 29]}, "focused": "body"},
+{"action": ["touch", "move", 99, 99], "offsets": {"inner": [30, 30]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [30, 30]}, "focused": "body"}
+],
+"first_29": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 111, 100], "offsets": {"inner": [0, 28]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [0, 28]}, "focused": "body"}
+],
+"first_twice_29": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 82, 60], "offsets": {"inner": [49, 68]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [49, 68]}, "focused": "body"}
+],
+"first_29.75": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 110.25, 100], "offsets": {"inner": [0, 28]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [0, 28]}, "focused": "body"}
+],
+"first_twice_29.75": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 80.5, 60], "offsets": {"inner": [51, 68]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [51, 68]}, "focused": "body"}
+],
+"first_29.8": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 110.2, 100], "offsets": {"inner": [0, 28]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [0, 28]}, "focused": "body"}
+],
+"first_twice_29.8": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 80.4, 60], "offsets": {"inner": [51, 68]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [51, 68]}, "focused": "body"}
+],
+"first_29.85": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 110.15, 100], "offsets": {"inner": [0, 28]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [0, 28]}, "focused": "body"}
+],
+"first_twice_29.85": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 80.3, 60], "offsets": {"inner": [51, 68]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [51, 68]}, "focused": "body"}
+],
+"first_29.9": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 110.1, 100], "offsets": {"inner": [0, 28]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [0, 28]}, "focused": "body"}
+],
+"first_twice_29.9": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 80.2, 60], "offsets": {"inner": [51, 68]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [51, 68]}, "focused": "body"}
+],
+"first_29.95": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 110.05, 100], "offsets": {"inner": [0, 28]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [0, 28]}, "focused": "body"}
+],
+"first_twice_29.95": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 80.1, 60], "offsets": {"inner": [51, 68]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [51, 68]}, "focused": "body"}
+],
+"first_29.98": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 110.02, 100], "offsets": {"inner": [0, 28]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [0, 28]}, "focused": "body"}
+],
+"first_twice_29.98": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 80.03999999999999, 60], "offsets": {"inner": [51, 68]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [51, 68]}, "focused": "body"}
+],
+"first_30.05": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 109.95, 100], "offsets": {"inner": [21, 28]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [21, 28]}, "focused": "body"}
+],
+"first_twice_30.05": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 79.9, 60], "offsets": {"inner": [51, 68]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [51, 68]}, "focused": "body"}
+],
+"first_big_30_60": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 110, 80], "offsets": {"inner": [23, 47]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [23, 47]}, "focused": "body"}
+],
+"first_big_30_100": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 110, 40], "offsets": {"inner": [26, 86]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [26, 86]}, "focused": "body"}
+],
+"first_big_40_100": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 100, 40], "offsets": {"inner": [34, 86]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [34, 86]}, "focused": "body"}
+],
+"first_big_29_100": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 111, 40], "offsets": {"inner": [0, 86]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [0, 86]}, "focused": "body"}
+],
+"first_big_60_120": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 80, 20], "offsets": {"inner": [53, 107]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [53, 107]}, "focused": "body"}
+],
+"across_by_1": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 140, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 139, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 138, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 137, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 136, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 135, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 134, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 133, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 132, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 131, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 130, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 129, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 128, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 127, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 126, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 125, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 124, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 123, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 122, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 121, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 120, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 119, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 118, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 117, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 116, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 115, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 114, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 113, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 112, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 111, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 110, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 109, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 108, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 107, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 106, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 105, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 104, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 103, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 102, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 101, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 100, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 99, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 98, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 97, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 96, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 95, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 94, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 93, 100], "offsets": {"inner": [1, 25]}, "focused": "body"},
+{"action": ["touch", "move", 92, 100], "offsets": {"inner": [2, 25]}, "focused": "body"},
+{"action": ["touch", "move", 91, 100], "offsets": {"inner": [3, 25]}, "focused": "body"},
+{"action": ["touch", "move", 90, 100], "offsets": {"inner": [4, 25]}, "focused": "body"},
+{"action": ["touch", "move", 89, 100], "offsets": {"inner": [5, 25]}, "focused": "body"},
+{"action": ["touch", "move", 88, 100], "offsets": {"inner": [6, 25]}, "focused": "body"},
+{"action": ["touch", "move", 87, 100], "offsets": {"inner": [7, 25]}, "focused": "body"},
+{"action": ["touch", "move", 86, 100], "offsets": {"inner": [8, 25]}, "focused": "body"},
+{"action": ["touch", "move", 85, 100], "offsets": {"inner": [9, 25]}, "focused": "body"},
+{"action": ["touch", "move", 84, 100], "offsets": {"inner": [10, 25]}, "focused": "body"},
+{"action": ["touch", "move", 83, 100], "offsets": {"inner": [11, 25]}, "focused": "body"},
+{"action": ["touch", "move", 82, 100], "offsets": {"inner": [12, 25]}, "focused": "body"},
+{"action": ["touch", "move", 81, 100], "offsets": {"inner": [13, 25]}, "focused": "body"},
+{"action": ["touch", "move", 80, 100], "offsets": {"inner": [14, 25]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [14, 25]}, "focused": "body"}
+],
+"across_by_7": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 140, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 133, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 126, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 119, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 112, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 105, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 98, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 91, 100], "offsets": {"inner": [7, 25]}, "focused": "body"},
+{"action": ["touch", "move", 84, 100], "offsets": {"inner": [14, 25]}, "focused": "body"},
+{"action": ["touch", "move", 77, 100], "offsets": {"inner": [21, 25]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [21, 25]}, "focused": "body"}
+],
+"across_after_more": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 140, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 140, 40], "offsets": {"inner": [0, 85]}, "focused": "body"},
+{"action": ["touch", "move", 139, 40], "offsets": {"inner": [0, 85]}, "focused": "body"},
+{"action": ["touch", "move", 138, 40], "offsets": {"inner": [0, 85]}, "focused": "body"},
+{"action": ["touch", "move", 137, 40], "offsets": {"inner": [0, 85]}, "focused": "body"},
+{"action": ["touch", "move", 136, 40], "offsets": {"inner": [0, 85]}, "focused": "body"},
+{"action": ["touch", "move", 135, 40], "offsets": {"inner": [0, 85]}, "focused": "body"},
+{"action": ["touch", "move", 134, 40], "offsets": {"inner": [0, 85]}, "focused": "body"},
+{"action": ["touch", "move", 133, 40], "offsets": {"inner": [0, 85]}, "focused": "body"},
+{"action": ["touch", "move", 132, 40], "offsets": {"inner": [0, 85]}, "focused": "body"},
+{"action": ["touch", "move", 131, 40], "offsets": {"inner": [0, 85]}, "focused": "body"},
+{"action": ["touch", "move", 130, 40], "offsets": {"inner": [0, 85]}, "focused": "body"},
+{"action": ["touch", "move", 129, 40], "offsets": {"inner": [0, 85]}, "focused": "body"},
+{"action": ["touch", "move", 128, 40], "offsets": {"inner": [0, 85]}, "focused": "body"},
+{"action": ["touch", "move", 127, 40], "offsets": {"inner": [0, 85]}, "focused": "body"},
+{"action": ["touch", "move", 126, 40], "offsets": {"inner": [0, 85]}, "focused": "body"},
+{"action": ["touch", "move", 125, 40], "offsets": {"inner": [0, 85]}, "focused": "body"},
+{"action": ["touch", "move", 124, 40], "offsets": {"inner": [0, 85]}, "focused": "body"},
+{"action": ["touch", "move", 123, 40], "offsets": {"inner": [0, 85]}, "focused": "body"},
+{"action": ["touch", "move", 122, 40], "offsets": {"inner": [0, 85]}, "focused": "body"},
+{"action": ["touch", "move", 121, 40], "offsets": {"inner": [0, 85]}, "focused": "body"},
+{"action": ["touch", "move", 120, 40], "offsets": {"inner": [0, 85]}, "focused": "body"},
+{"action": ["touch", "move", 119, 40], "offsets": {"inner": [0, 85]}, "focused": "body"},
+{"action": ["touch", "move", 118, 40], "offsets": {"inner": [0, 85]}, "focused": "body"},
+{"action": ["touch", "move", 117, 40], "offsets": {"inner": [0, 85]}, "focused": "body"},
+{"action": ["touch", "move", 116, 40], "offsets": {"inner": [0, 85]}, "focused": "body"},
+{"action": ["touch", "move", 115, 40], "offsets": {"inner": [0, 85]}, "focused": "body"},
+{"action": ["touch", "move", 114, 40], "offsets": {"inner": [0, 85]}, "focused": "body"},
+{"action": ["touch", "move", 113, 40], "offsets": {"inner": [0, 85]}, "focused": "body"},
+{"action": ["touch", "move", 112, 40], "offsets": {"inner": [0, 85]}, "focused": "body"},
+{"action": ["touch", "move", 111, 40], "offsets": {"inner": [0, 85]}, "focused": "body"},
+{"action": ["touch", "move", 110, 40], "offsets": {"inner": [0, 85]}, "focused": "body"},
+{"action": ["touch", "move", 109, 40], "offsets": {"inner": [0, 85]}, "focused": "body"},
+{"action": ["touch", "move", 108, 40], "offsets": {"inner": [0, 85]}, "focused": "body"},
+{"action": ["touch", "move", 107, 40], "offsets": {"inner": [0, 85]}, "focused": "body"},
+{"action": ["touch", "move", 106, 40], "offsets": {"inner": [0, 85]}, "focused": "body"},
+{"action": ["touch", "move", 105, 40], "offsets": {"inner": [0, 85]}, "focused": "body"},
+{"action": ["touch", "move", 104, 40], "offsets": {"inner": [0, 85]}, "focused": "body"},
+{"action": ["touch", "move", 103, 40], "offsets": {"inner": [0, 85]}, "focused": "body"},
+{"action": ["touch", "move", 102, 40], "offsets": {"inner": [0, 85]}, "focused": "body"},
+{"action": ["touch", "move", 101, 40], "offsets": {"inner": [0, 85]}, "focused": "body"},
+{"action": ["touch", "move", 100, 40], "offsets": {"inner": [0, 85]}, "focused": "body"},
+{"action": ["touch", "move", 99, 40], "offsets": {"inner": [0, 85]}, "focused": "body"},
+{"action": ["touch", "move", 98, 40], "offsets": {"inner": [0, 85]}, "focused": "body"},
+{"action": ["touch", "move", 97, 40], "offsets": {"inner": [0, 85]}, "focused": "body"},
+{"action": ["touch", "move", 96, 40], "offsets": {"inner": [0, 85]}, "focused": "body"},
+{"action": ["touch", "move", 95, 40], "offsets": {"inner": [0, 85]}, "focused": "body"},
+{"action": ["touch", "move", 94, 40], "offsets": {"inner": [0, 85]}, "focused": "body"},
+{"action": ["touch", "move", 93, 40], "offsets": {"inner": [1, 85]}, "focused": "body"},
+{"action": ["touch", "move", 92, 40], "offsets": {"inner": [2, 85]}, "focused": "body"},
+{"action": ["touch", "move", 91, 40], "offsets": {"inner": [3, 85]}, "focused": "body"},
+{"action": ["touch", "move", 90, 40], "offsets": {"inner": [4, 85]}, "focused": "body"},
+{"action": ["touch", "move", 89, 40], "offsets": {"inner": [5, 85]}, "focused": "body"},
+{"action": ["touch", "move", 88, 40], "offsets": {"inner": [6, 85]}, "focused": "body"},
+{"action": ["touch", "move", 87, 40], "offsets": {"inner": [7, 85]}, "focused": "body"},
+{"action": ["touch", "move", 86, 40], "offsets": {"inner": [8, 85]}, "focused": "body"},
+{"action": ["touch", "move", 85, 40], "offsets": {"inner": [9, 85]}, "focused": "body"},
+{"action": ["touch", "move", 84, 40], "offsets": {"inner": [10, 85]}, "focused": "body"},
+{"action": ["touch", "move", 83, 40], "offsets": {"inner": [11, 85]}, "focused": "body"},
+{"action": ["touch", "move", 82, 40], "offsets": {"inner": [12, 85]}, "focused": "body"},
+{"action": ["touch", "move", 81, 40], "offsets": {"inner": [13, 85]}, "focused": "body"},
+{"action": ["touch", "move", 80, 40], "offsets": {"inner": [14, 85]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [14, 85]}, "focused": "body"}
+],
+"across_after_side": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 120, 100], "offsets": {"inner": [0, 27]}, "focused": "body"},
+{"action": ["touch", "move", 119, 100], "offsets": {"inner": [0, 27]}, "focused": "body"},
+{"action": ["touch", "move", 118, 100], "offsets": {"inner": [0, 27]}, "focused": "body"},
+{"action": ["touch", "move", 117, 100], "offsets": {"inner": [0, 27]}, "focused": "body"},
+{"action": ["touch", "move", 116, 100], "offsets": {"inner": [0, 27]}, "focused": "body"},
+{"action": ["touch", "move", 115, 100], "offsets": {"inner": [0, 27]}, "focused": "body"},
+{"action": ["touch", "move", 114, 100], "offsets": {"inner": [0, 27]}, "focused": "body"},
+{"action": ["touch", "move", 113, 100], "offsets": {"inner": [0, 27]}, "focused": "body"},
+{"action": ["touch", "move", 112, 100], "offsets": {"inner": [0, 27]}, "focused": "body"},
+{"action": ["touch", "move", 111, 100], "offsets": {"inner": [0, 27]}, "focused": "body"},
+{"action": ["touch", "move", 110, 100], "offsets": {"inner": [0, 27]}, "focused": "body"},
+{"action": ["touch", "move", 109, 100], "offsets": {"inner": [0, 27]}, "focused": "body"},
+{"action": ["touch", "move", 108, 100], "offsets": {"inner": [0, 27]}, "focused": "body"},
+{"action": ["touch", "move", 107, 100], "offsets": {"inner": [0, 27]}, "focused": "body"},
+{"action": ["touch", "move", 106, 100], "offsets": {"inner": [0, 27]}, "focused": "body"},
+{"action": ["touch", "move", 105, 100], "offsets": {"inner": [0, 27]}, "focused": "body"},
+{"action": ["touch", "move", 104, 100], "offsets": {"inner": [0, 27]}, "focused": "body"},
+{"action": ["touch", "move", 103, 100], "offsets": {"inner": [0, 27]}, "focused": "body"},
+{"action": ["touch", "move", 102, 100], "offsets": {"inner": [0, 27]}, "focused": "body"},
+{"action": ["touch", "move", 101, 100], "offsets": {"inner": [0, 27]}, "focused": "body"},
+{"action": ["touch", "move", 100, 100], "offsets": {"inner": [0, 27]}, "focused": "body"},
+{"action": ["touch", "move", 99, 100], "offsets": {"inner": [0, 27]}, "focused": "body"},
+{"action": ["touch", "move", 98, 100], "offsets": {"inner": [0, 27]}, "focused": "body"},
+{"action": ["touch", "move", 97, 100], "offsets": {"inner": [0, 27]}, "focused": "body"},
+{"action": ["touch", "move", 96, 100], "offsets": {"inner": [0, 27]}, "focused": "body"},
+{"action": ["touch", "move", 95, 100], "offsets": {"inner": [0, 27]}, "focused": "body"},
+{"action": ["touch", "move", 94, 100], "offsets": {"inner": [0, 27]}, "focused": "body"},
+{"action": ["touch", "move", 93, 100], "offsets": {"inner": [0, 27]}, "focused": "body"},
+{"action": ["touch", "move", 92, 100], "offsets": {"inner": [0, 27]}, "focused": "body"},
+{"action": ["touch", "move", 91, 100], "offsets": {"inner": [0, 27]}, "focused": "body"},
+{"action": ["touch", "move", 90, 100], "offsets": {"inner": [0, 27]}, "focused": "body"},
+{"action": ["touch", "move", 89, 100], "offsets": {"inner": [0, 27]}, "focused": "body"},
+{"action": ["touch", "move", 88, 100], "offsets": {"inner": [0, 27]}, "focused": "body"},
+{"action": ["touch", "move", 87, 100], "offsets": {"inner": [0, 27]}, "focused": "body"},
+{"action": ["touch", "move", 86, 100], "offsets": {"inner": [1, 27]}, "focused": "body"},
+{"action": ["touch", "move", 85, 100], "offsets": {"inner": [2, 27]}, "focused": "body"},
+{"action": ["touch", "move", 84, 100], "offsets": {"inner": [3, 27]}, "focused": "body"},
+{"action": ["touch", "move", 83, 100], "offsets": {"inner": [4, 27]}, "focused": "body"},
+{"action": ["touch", "move", 82, 100], "offsets": {"inner": [5, 27]}, "focused": "body"},
+{"action": ["touch", "move", 81, 100], "offsets": {"inner": [6, 27]}, "focused": "body"},
+{"action": ["touch", "move", 80, 100], "offsets": {"inner": [7, 27]}, "focused": "body"},
+{"action": ["touch", "move", 79, 100], "offsets": {"inner": [8, 27]}, "focused": "body"},
+{"action": ["touch", "move", 78, 100], "offsets": {"inner": [9, 27]}, "focused": "body"},
+{"action": ["touch", "move", 77, 100], "offsets": {"inner": [10, 27]}, "focused": "body"},
+{"action": ["touch", "move", 76, 100], "offsets": {"inner": [11, 27]}, "focused": "body"},
+{"action": ["touch", "move", 75, 100], "offsets": {"inner": [12, 27]}, "focused": "body"},
+{"action": ["touch", "move", 74, 100], "offsets": {"inner": [13, 27]}, "focused": "body"},
+{"action": ["touch", "move", 73, 100], "offsets": {"inner": [14, 27]}, "focused": "body"},
+{"action": ["touch", "move", 72, 100], "offsets": {"inner": [15, 27]}, "focused": "body"},
+{"action": ["touch", "move", 71, 100], "offsets": {"inner": [16, 27]}, "focused": "body"},
+{"action": ["touch", "move", 70, 100], "offsets": {"inner": [17, 27]}, "focused": "body"},
+{"action": ["touch", "move", 69, 100], "offsets": {"inner": [18, 27]}, "focused": "body"},
+{"action": ["touch", "move", 68, 100], "offsets": {"inner": [19, 27]}, "focused": "body"},
+{"action": ["touch", "move", 67, 100], "offsets": {"inner": [20, 27]}, "focused": "body"},
+{"action": ["touch", "move", 66, 100], "offsets": {"inner": [21, 27]}, "focused": "body"},
+{"action": ["touch", "move", 65, 100], "offsets": {"inner": [22, 27]}, "focused": "body"},
+{"action": ["touch", "move", 64, 100], "offsets": {"inner": [23, 27]}, "focused": "body"},
+{"action": ["touch", "move", 63, 100], "offsets": {"inner": [24, 27]}, "focused": "body"},
+{"action": ["touch", "move", 62, 100], "offsets": {"inner": [25, 27]}, "focused": "body"},
+{"action": ["touch", "move", 61, 100], "offsets": {"inner": [26, 27]}, "focused": "body"},
+{"action": ["touch", "move", 60, 100], "offsets": {"inner": [27, 27]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [27, 27]}, "focused": "body"}
+],
+"across_and_back": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 140, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 130, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 140, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 130, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 140, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 130, 100], "offsets": {"inner": [10, 25]}, "focused": "body"},
+{"action": ["touch", "move", 140, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 130, 100], "offsets": {"inner": [10, 25]}, "focused": "body"},
+{"action": ["touch", "move", 140, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 130, 100], "offsets": {"inner": [10, 25]}, "focused": "body"},
+{"action": ["touch", "move", 140, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 130, 100], "offsets": {"inner": [10, 25]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [10, 25]}, "focused": "body"}
+],
+"across_then_ahead": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 140, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 130, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 120, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 110, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 100, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 100, 90], "offsets": {"inner": [0, 35]}, "focused": "body"},
+{"action": ["touch", "move", 100, 80], "offsets": {"inner": [0, 45]}, "focused": "body"},
+{"action": ["touch", "move", 100, 70], "offsets": {"inner": [0, 55]}, "focused": "body"},
+{"action": ["touch", "move", 100, 60], "offsets": {"inner": [0, 65]}, "focused": "body"},
+{"action": ["touch", "move", 90, 60], "offsets": {"inner": [0, 65]}, "focused": "body"},
+{"action": ["touch", "move", 80, 60], "offsets": {"inner": [0, 65]}, "focused": "body"},
+{"action": ["touch", "move", 70, 60], "offsets": {"inner": [0, 65]}, "focused": "body"},
+{"action": ["touch", "move", 60, 60], "offsets": {"inner": [0, 65]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [0, 65]}, "focused": "body"}
+],
+"released_then_ahead": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 140, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 130, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 120, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 110, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 100, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 90, 100], "offsets": {"inner": [10, 25]}, "focused": "body"},
+{"action": ["touch", "move", 80, 100], "offsets": {"inner": [20, 25]}, "focused": "body"},
+{"action": ["touch", "move", 79, 95], "offsets": {"inner": [21, 30]}, "focused": "body"},
+{"action": ["touch", "move", 78, 90], "offsets": {"inner": [22, 35]}, "focused": "body"},
+{"action": ["touch", "move", 77, 85], "offsets": {"inner": [23, 40]}, "focused": "body"},
+{"action": ["touch", "move", 76, 80], "offsets": {"inner": [24, 45]}, "focused": "body"},
+{"action": ["touch", "move", 75, 75], "offsets": {"inner": [25, 50]}, "focused": "body"},
+{"action": ["touch", "move", 74, 70], "offsets": {"inner": [26, 55]}, "focused": "body"},
+{"action": ["touch", "move", 73, 65], "offsets": {"inner": [27, 60]}, "focused": "body"},
+{"action": ["touch", "move", 72, 60], "offsets": {"inner": [28, 65]}, "focused": "body"},
+{"action": ["touch", "move", 71, 55], "offsets": {"inner": [29, 70]}, "focused": "body"},
+{"action": ["touch", "move", 70, 50], "offsets": {"inner": [30, 75]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [30, 75]}, "focused": "body"}
+],
+"across_1": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 140, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 130, 99], "offsets": {"inner": [0, 26]}, "focused": "body"},
+{"action": ["touch", "move", 120, 98], "offsets": {"inner": [0, 27]}, "focused": "body"},
+{"action": ["touch", "move", 110, 97], "offsets": {"inner": [0, 28]}, "focused": "body"},
+{"action": ["touch", "move", 100, 96], "offsets": {"inner": [0, 29]}, "focused": "body"},
+{"action": ["touch", "move", 90, 95], "offsets": {"inner": [10, 30]}, "focused": "body"},
+{"action": ["touch", "move", 80, 94], "offsets": {"inner": [20, 31]}, "focused": "body"},
+{"action": ["touch", "move", 70, 93], "offsets": {"inner": [30, 32]}, "focused": "body"},
+{"action": ["touch", "move", 60, 92], "offsets": {"inner": [40, 33]}, "focused": "body"},
+{"action": ["touch", "move", 50, 91], "offsets": {"inner": [50, 34]}, "focused": "body"},
+{"action": ["touch", "move", 40, 90], "offsets": {"inner": [60, 35]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [60, 35]}, "focused": "body"}
+],
+"back_1": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 140, 40], "offsets": {"inner": [0, 85]}, "focused": "body"},
+{"action": ["touch", "move", 130, 41], "offsets": {"inner": [0, 84]}, "focused": "body"},
+{"action": ["touch", "move", 120, 42], "offsets": {"inner": [0, 83]}, "focused": "body"},
+{"action": ["touch", "move", 110, 43], "offsets": {"inner": [0, 82]}, "focused": "body"},
+{"action": ["touch", "move", 100, 44], "offsets": {"inner": [0, 81]}, "focused": "body"},
+{"action": ["touch", "move", 90, 45], "offsets": {"inner": [10, 80]}, "focused": "body"},
+{"action": ["touch", "move", 80, 46], "offsets": {"inner": [20, 79]}, "focused": "body"},
+{"action": ["touch", "move", 70, 47], "offsets": {"inner": [30, 78]}, "focused": "body"},
+{"action": ["touch", "move", 60, 48], "offsets": {"inner": [40, 77]}, "focused": "body"},
+{"action": ["touch", "move", 50, 49], "offsets": {"inner": [50, 76]}, "focused": "body"},
+{"action": ["touch", "move", 40, 50], "offsets": {"inner": [60, 75]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [60, 75]}, "focused": "body"}
+],
+"across_2": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 140, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 130, 98], "offsets": {"inner": [0, 27]}, "focused": "body"},
+{"action": ["touch", "move", 120, 96], "offsets": {"inner": [0, 29]}, "focused": "body"},
+{"action": ["touch", "move", 110, 94], "offsets": {"inner": [0, 31]}, "focused": "body"},
+{"action": ["touch", "move", 100, 92], "offsets": {"inner": [0, 33]}, "focused": "body"},
+{"action": ["touch", "move", 90, 90], "offsets": {"inner": [10, 35]}, "focused": "body"},
+{"action": ["touch", "move", 80, 88], "offsets": {"inner": [20, 37]}, "focused": "body"},
+{"action": ["touch", "move", 70, 86], "offsets": {"inner": [30, 39]}, "focused": "body"},
+{"action": ["touch", "move", 60, 84], "offsets": {"inner": [40, 41]}, "focused": "body"},
+{"action": ["touch", "move", 50, 82], "offsets": {"inner": [50, 43]}, "focused": "body"},
+{"action": ["touch", "move", 40, 80], "offsets": {"inner": [60, 45]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [60, 45]}, "focused": "body"}
+],
+"back_2": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 140, 40], "offsets": {"inner": [0, 85]}, "focused": "body"},
+{"action": ["touch", "move", 130, 42], "offsets": {"inner": [0, 83]}, "focused": "body"},
+{"action": ["touch", "move", 120, 44], "offsets": {"inner": [0, 81]}, "focused": "body"},
+{"action": ["touch", "move", 110, 46], "offsets": {"inner": [0, 79]}, "focused": "body"},
+{"action": ["touch", "move", 100, 48], "offsets": {"inner": [0, 77]}, "focused": "body"},
+{"action": ["touch", "move", 90, 50], "offsets": {"inner": [10, 75]}, "focused": "body"},
+{"action": ["touch", "move", 80, 52], "offsets": {"inner": [20, 73]}, "focused": "body"},
+{"action": ["touch", "move", 70, 54], "offsets": {"inner": [30, 71]}, "focused": "body"},
+{"action": ["touch", "move", 60, 56], "offsets": {"inner": [40, 69]}, "focused": "body"},
+{"action": ["touch", "move", 50, 58], "offsets": {"inner": [50, 67]}, "focused": "body"},
+{"action": ["touch", "move", 40, 60], "offsets": {"inner": [60, 65]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [60, 65]}, "focused": "body"}
+],
+"across_3": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 140, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 130, 97], "offsets": {"inner": [0, 28]}, "focused": "body"},
+{"action": ["touch", "move", 120, 94], "offsets": {"inner": [0, 31]}, "focused": "body"},
+{"action": ["touch", "move", 110, 91], "offsets": {"inner": [0, 34]}, "focused": "body"},
+{"action": ["touch", "move", 100, 88], "offsets": {"inner": [0, 37]}, "focused": "body"},
+{"action": ["touch", "move", 90, 85], "offsets": {"inner": [10, 40]}, "focused": "body"},
+{"action": ["touch", "move", 80, 82], "offsets": {"inner": [20, 43]}, "focused": "body"},
+{"action": ["touch", "move", 70, 79], "offsets": {"inner": [30, 46]}, "focused": "body"},
+{"action": ["touch", "move", 60, 76], "offsets": {"inner": [40, 49]}, "focused": "body"},
+{"action": ["touch", "move", 50, 73], "offsets": {"inner": [50, 52]}, "focused": "body"},
+{"action": ["touch", "move", 40, 70], "offsets": {"inner": [60, 55]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [60, 55]}, "focused": "body"}
+],
+"back_3": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 140, 40], "offsets": {"inner": [0, 85]}, "focused": "body"},
+{"action": ["touch", "move", 130, 43], "offsets": {"inner": [0, 82]}, "focused": "body"},
+{"action": ["touch", "move", 120, 46], "offsets": {"inner": [0, 79]}, "focused": "body"},
+{"action": ["touch", "move", 110, 49], "offsets": {"inner": [0, 76]}, "focused": "body"},
+{"action": ["touch", "move", 100, 52], "offsets": {"inner": [0, 73]}, "focused": "body"},
+{"action": ["touch", "move", 90, 55], "offsets": {"inner": [10, 70]}, "focused": "body"},
+{"action": ["touch", "move", 80, 58], "offsets": {"inner": [20, 67]}, "focused": "body"},
+{"action": ["touch", "move", 70, 61], "offsets": {"inner": [30, 64]}, "focused": "body"},
+{"action": ["touch", "move", 60, 64], "offsets": {"inner": [40, 61]}, "focused": "body"},
+{"action": ["touch", "move", 50, 67], "offsets": {"inner": [50, 58]}, "focused": "body"},
+{"action": ["touch", "move", 40, 70], "offsets": {"inner": [60, 55]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [60, 55]}, "focused": "body"}
+],
+"across_4": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 140, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 130, 96], "offsets": {"inner": [0, 29]}, "focused": "body"},
+{"action": ["touch", "move", 120, 92], "offsets": {"inner": [0, 33]}, "focused": "body"},
+{"action": ["touch", "move", 110, 88], "offsets": {"inner": [0, 37]}, "focused": "body"},
+{"action": ["touch", "move", 100, 84], "offsets": {"inner": [0, 41]}, "focused": "body"},
+{"action": ["touch", "move", 90, 80], "offsets": {"inner": [10, 45]}, "focused": "body"},
+{"action": ["touch", "move", 80, 76], "offsets": {"inner": [20, 49]}, "focused": "body"},
+{"action": ["touch", "move", 70, 72], "offsets": {"inner": [30, 53]}, "focused": "body"},
+{"action": ["touch", "move", 60, 68], "offsets": {"inner": [40, 57]}, "focused": "body"},
+{"action": ["touch", "move", 50, 64], "offsets": {"inner": [50, 61]}, "focused": "body"},
+{"action": ["touch", "move", 40, 60], "offsets": {"inner": [60, 65]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [60, 65]}, "focused": "body"}
+],
+"back_4": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 140, 40], "offsets": {"inner": [0, 85]}, "focused": "body"},
+{"action": ["touch", "move", 130, 44], "offsets": {"inner": [0, 81]}, "focused": "body"},
+{"action": ["touch", "move", 120, 48], "offsets": {"inner": [0, 77]}, "focused": "body"},
+{"action": ["touch", "move", 110, 52], "offsets": {"inner": [0, 73]}, "focused": "body"},
+{"action": ["touch", "move", 100, 56], "offsets": {"inner": [0, 69]}, "focused": "body"},
+{"action": ["touch", "move", 90, 60], "offsets": {"inner": [10, 65]}, "focused": "body"},
+{"action": ["touch", "move", 80, 64], "offsets": {"inner": [20, 61]}, "focused": "body"},
+{"action": ["touch", "move", 70, 68], "offsets": {"inner": [30, 57]}, "focused": "body"},
+{"action": ["touch", "move", 60, 72], "offsets": {"inner": [40, 53]}, "focused": "body"},
+{"action": ["touch", "move", 50, 76], "offsets": {"inner": [50, 49]}, "focused": "body"},
+{"action": ["touch", "move", 40, 80], "offsets": {"inner": [60, 45]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [60, 45]}, "focused": "body"}
+],
+"across_5": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 140, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 130, 95], "offsets": {"inner": [0, 30]}, "focused": "body"},
+{"action": ["touch", "move", 120, 90], "offsets": {"inner": [0, 35]}, "focused": "body"},
+{"action": ["touch", "move", 110, 85], "offsets": {"inner": [0, 40]}, "focused": "body"},
+{"action": ["touch", "move", 100, 80], "offsets": {"inner": [0, 45]}, "focused": "body"},
+{"action": ["touch", "move", 90, 75], "offsets": {"inner": [10, 50]}, "focused": "body"},
+{"action": ["touch", "move", 80, 70], "offsets": {"inner": [20, 55]}, "focused": "body"},
+{"action": ["touch", "move", 70, 65], "offsets": {"inner": [30, 60]}, "focused": "body"},
+{"action": ["touch", "move", 60, 60], "offsets": {"inner": [40, 65]}, "focused": "body"},
+{"action": ["touch", "move", 50, 55], "offsets": {"inner": [50, 70]}, "focused": "body"},
+{"action": ["touch", "move", 40, 50], "offsets": {"inner": [60, 75]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [60, 75]}, "focused": "body"}
+],
+"back_5": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 140, 40], "offsets": {"inner": [0, 85]}, "focused": "body"},
+{"action": ["touch", "move", 130, 45], "offsets": {"inner": [0, 80]}, "focused": "body"},
+{"action": ["touch", "move", 120, 50], "offsets": {"inner": [0, 75]}, "focused": "body"},
+{"action": ["touch", "move", 110, 55], "offsets": {"inner": [0, 70]}, "focused": "body"},
+{"action": ["touch", "move", 100, 60], "offsets": {"inner": [0, 65]}, "focused": "body"},
+{"action": ["touch", "move", 90, 65], "offsets": {"inner": [10, 60]}, "focused": "body"},
+{"action": ["touch", "move", 80, 70], "offsets": {"inner": [20, 55]}, "focused": "body"},
+{"action": ["touch", "move", 70, 75], "offsets": {"inner": [30, 50]}, "focused": "body"},
+{"action": ["touch", "move", 60, 80], "offsets": {"inner": [40, 45]}, "focused": "body"},
+{"action": ["touch", "move", 50, 85], "offsets": {"inner": [50, 40]}, "focused": "body"},
+{"action": ["touch", "move", 40, 90], "offsets": {"inner": [60, 35]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [60, 35]}, "focused": "body"}
+],
+"across_6": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 140, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 130, 94], "offsets": {"inner": [0, 31]}, "focused": "body"},
+{"action": ["touch", "move", 120, 88], "offsets": {"inner": [0, 37]}, "focused": "body"},
+{"action": ["touch", "move", 110, 82], "offsets": {"inner": [0, 43]}, "focused": "body"},
+{"action": ["touch", "move", 100, 76], "offsets": {"inner": [0, 49]}, "focused": "body"},
+{"action": ["touch", "move", 90, 70], "offsets": {"inner": [0, 55]}, "focused": "body"},
+{"action": ["touch", "move", 80, 64], "offsets": {"inner": [0, 61]}, "focused": "body"},
+{"action": ["touch", "move", 70, 58], "offsets": {"inner": [0, 67]}, "focused": "body"},
+{"action": ["touch", "move", 60, 52], "offsets": {"inner": [0, 73]}, "focused": "body"},
+{"action": ["touch", "move", 50, 46], "offsets": {"inner": [10, 79]}, "focused": "body"},
+{"action": ["touch", "move", 40, 40], "offsets": {"inner": [20, 85]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [20, 85]}, "focused": "body"}
+],
+"back_6": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 140, 40], "offsets": {"inner": [0, 85]}, "focused": "body"},
+{"action": ["touch", "move", 130, 46], "offsets": {"inner": [0, 79]}, "focused": "body"},
+{"action": ["touch", "move", 120, 52], "offsets": {"inner": [0, 73]}, "focused": "body"},
+{"action": ["touch", "move", 110, 58], "offsets": {"inner": [0, 67]}, "focused": "body"},
+{"action": ["touch", "move", 100, 64], "offsets": {"inner": [0, 61]}, "focused": "body"},
+{"action": ["touch", "move", 90, 70], "offsets": {"inner": [10, 55]}, "focused": "body"},
+{"action": ["touch", "move", 80, 76], "offsets": {"inner": [20, 49]}, "focused": "body"},
+{"action": ["touch", "move", 70, 82], "offsets": {"inner": [30, 43]}, "focused": "body"},
+{"action": ["touch", "move", 60, 88], "offsets": {"inner": [40, 37]}, "focused": "body"},
+{"action": ["touch", "move", 50, 94], "offsets": {"inner": [50, 31]}, "focused": "body"},
+{"action": ["touch", "move", 40, 100], "offsets": {"inner": [60, 25]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [60, 25]}, "focused": "body"}
+],
+"across_7": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 140, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 130, 93], "offsets": {"inner": [0, 32]}, "focused": "body"},
+{"action": ["touch", "move", 120, 86], "offsets": {"inner": [0, 39]}, "focused": "body"},
+{"action": ["touch", "move", 110, 79], "offsets": {"inner": [0, 46]}, "focused": "body"},
+{"action": ["touch", "move", 100, 72], "offsets": {"inner": [0, 53]}, "focused": "body"},
+{"action": ["touch", "move", 90, 65], "offsets": {"inner": [0, 60]}, "focused": "body"},
+{"action": ["touch", "move", 80, 58], "offsets": {"inner": [0, 67]}, "focused": "body"},
+{"action": ["touch", "move", 70, 51], "offsets": {"inner": [0, 74]}, "focused": "body"},
+{"action": ["touch", "move", 60, 44], "offsets": {"inner": [0, 81]}, "focused": "body"},
+{"action": ["touch", "move", 50, 37], "offsets": {"inner": [10, 88]}, "focused": "body"},
+{"action": ["touch", "move", 40, 30], "offsets": {"inner": [20, 95]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [20, 95]}, "focused": "body"}
+],
+"back_7": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 140, 40], "offsets": {"inner": [0, 85]}, "focused": "body"},
+{"action": ["touch", "move", 130, 47], "offsets": {"inner": [0, 78]}, "focused": "body"},
+{"action": ["touch", "move", 120, 54], "offsets": {"inner": [0, 71]}, "focused": "body"},
+{"action": ["touch", "move", 110, 61], "offsets": {"inner": [0, 64]}, "focused": "body"},
+{"action": ["touch", "move", 100, 68], "offsets": {"inner": [0, 57]}, "focused": "body"},
+{"action": ["touch", "move", 90, 75], "offsets": {"inner": [10, 50]}, "focused": "body"},
+{"action": ["touch", "move", 80, 82], "offsets": {"inner": [20, 43]}, "focused": "body"},
+{"action": ["touch", "move", 70, 89], "offsets": {"inner": [30, 36]}, "focused": "body"},
+{"action": ["touch", "move", 60, 96], "offsets": {"inner": [40, 29]}, "focused": "body"},
+{"action": ["touch", "move", 50, 103], "offsets": {"inner": [50, 22]}, "focused": "body"},
+{"action": ["touch", "move", 40, 110], "offsets": {"inner": [60, 15]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [60, 15]}, "focused": "body"}
+],
+"across_7.5": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 140, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 130, 92.5], "offsets": {"inner": [0, 33]}, "focused": "body"},
+{"action": ["touch", "move", 120, 85.0], "offsets": {"inner": [0, 40]}, "focused": "body"},
+{"action": ["touch", "move", 110, 77.5], "offsets": {"inner": [0, 48]}, "focused": "body"},
+{"action": ["touch", "move", 100, 70.0], "offsets": {"inner": [0, 55]}, "focused": "body"},
+{"action": ["touch", "move", 90, 62.5], "offsets": {"inner": [0, 63]}, "focused": "body"},
+{"action": ["touch", "move", 80, 55.0], "offsets": {"inner": [0, 70]}, "focused": "body"},
+{"action": ["touch", "move", 70, 47.5], "offsets": {"inner": [0, 78]}, "focused": "body"},
+{"action": ["touch", "move", 60, 40.0], "offsets": {"inner": [10, 85]}, "focused": "body"},
+{"action": ["touch", "move", 50, 32.5], "offsets": {"inner": [20, 93]}, "focused": "body"},
+{"action": ["touch", "move", 40, 25.0], "offsets": {"inner": [30, 100]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [30, 100]}, "focused": "body"}
+],
+"back_7.5": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 140, 40], "offsets": {"inner": [0, 85]}, "focused": "body"},
+{"action": ["touch", "move", 130, 47.5], "offsets": {"inner": [0, 78]}, "focused": "body"},
+{"action": ["touch", "move", 120, 55.0], "offsets": {"inner": [0, 70]}, "focused": "body"},
+{"action": ["touch", "move", 110, 62.5], "offsets": {"inner": [0, 63]}, "focused": "body"},
+{"action": ["touch", "move", 100, 70.0], "offsets": {"inner": [0, 55]}, "focused": "body"},
+{"action": ["touch", "move", 90, 77.5], "offsets": {"inner": [10, 48]}, "focused": "body"},
+{"action": ["touch", "move", 80, 85.0], "offsets": {"inner": [20, 40]}, "focused": "body"},
+{"action": ["touch", "move", 70, 92.5], "offsets": {"inner": [30, 33]}, "focused": "body"},
+{"action": ["touch", "move", 60, 100.0], "offsets": {"inner": [40, 25]}, "focused": "body"},
+{"action": ["touch", "move", 50, 107.5], "offsets": {"inner": [50, 18]}, "focused": "body"},
+{"action": ["touch", "move", 40, 115.0], "offsets": {"inner": [60, 10]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [60, 10]}, "focused": "body"}
+],
+"across_8": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 140, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 130, 92], "offsets": {"inner": [0, 33]}, "focused": "body"},
+{"action": ["touch", "move", 120, 84], "offsets": {"inner": [0, 41]}, "focused": "body"},
+{"action": ["touch", "move", 110, 76], "offsets": {"inner": [0, 49]}, "focused": "body"},
+{"action": ["touch", "move", 100, 68], "offsets": {"inner": [0, 57]}, "focused": "body"},
+{"action": ["touch", "move", 90, 60], "offsets": {"inner": [0, 65]}, "focused": "body"},
+{"action": ["touch", "move", 80, 52], "offsets": {"inner": [0, 73]}, "focused": "body"},
+{"action": ["touch", "move", 70, 44], "offsets": {"inner": [0, 81]}, "focused": "body"},
+{"action": ["touch", "move", 60, 36], "offsets": {"inner": [10, 89]}, "focused": "body"},
+{"action": ["touch", "move", 50, 28], "offsets": {"inner": [20, 97]}, "focused": "body"},
+{"action": ["touch", "move", 40, 20], "offsets": {"inner": [30, 105]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [30, 105]}, "focused": "body"}
+],
+"back_8": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 140, 40], "offsets": {"inner": [0, 85]}, "focused": "body"},
+{"action": ["touch", "move", 130, 48], "offsets": {"inner": [0, 77]}, "focused": "body"},
+{"action": ["touch", "move", 120, 56], "offsets": {"inner": [0, 69]}, "focused": "body"},
+{"action": ["touch", "move", 110, 64], "offsets": {"inner": [0, 61]}, "focused": "body"},
+{"action": ["touch", "move", 100, 72], "offsets": {"inner": [0, 53]}, "focused": "body"},
+{"action": ["touch", "move", 90, 80], "offsets": {"inner": [10, 45]}, "focused": "body"},
+{"action": ["touch", "move", 80, 88], "offsets": {"inner": [20, 37]}, "focused": "body"},
+{"action": ["touch", "move", 70, 96], "offsets": {"inner": [30, 29]}, "focused": "body"},
+{"action": ["touch", "move", 60, 104], "offsets": {"inner": [40, 21]}, "focused": "body"},
+{"action": ["touch", "move", 50, 112], "offsets": {"inner": [50, 13]}, "focused": "body"},
+{"action": ["touch", "move", 40, 120], "offsets": {"inner": [60, 5]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [60, 5]}, "focused": "body"}
+],
+"across_9": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 140, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 130, 91], "offsets": {"inner": [0, 34]}, "focused": "body"},
+{"action": ["touch", "move", 120, 82], "offsets": {"inner": [0, 43]}, "focused": "body"},
+{"action": ["touch", "move", 110, 73], "offsets": {"inner": [0, 52]}, "focused": "body"},
+{"action": ["touch", "move", 100, 64], "offsets": {"inner": [0, 61]}, "focused": "body"},
+{"action": ["touch", "move", 90, 55], "offsets": {"inner": [0, 70]}, "focused": "body"},
+{"action": ["touch", "move", 80, 46], "offsets": {"inner": [0, 79]}, "focused": "body"},
+{"action": ["touch", "move", 70, 37], "offsets": {"inner": [0, 88]}, "focused": "body"},
+{"action": ["touch", "move", 60, 28], "offsets": {"inner": [10, 97]}, "focused": "body"},
+{"action": ["touch", "move", 50, 19], "offsets": {"inner": [20, 106]}, "focused": "body"},
+{"action": ["touch", "move", 40, 10], "offsets": {"inner": [30, 115]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [30, 115]}, "focused": "body"}
+],
+"back_9": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 140, 40], "offsets": {"inner": [0, 85]}, "focused": "body"},
+{"action": ["touch", "move", 130, 49], "offsets": {"inner": [0, 76]}, "focused": "body"},
+{"action": ["touch", "move", 120, 58], "offsets": {"inner": [0, 67]}, "focused": "body"},
+{"action": ["touch", "move", 110, 67], "offsets": {"inner": [0, 58]}, "focused": "body"},
+{"action": ["touch", "move", 100, 76], "offsets": {"inner": [0, 49]}, "focused": "body"},
+{"action": ["touch", "move", 90, 85], "offsets": {"inner": [10, 40]}, "focused": "body"},
+{"action": ["touch", "move", 80, 94], "offsets": {"inner": [20, 31]}, "focused": "body"},
+{"action": ["touch", "move", 70, 103], "offsets": {"inner": [30, 22]}, "focused": "body"},
+{"action": ["touch", "move", 60, 112], "offsets": {"inner": [40, 13]}, "focused": "body"},
+{"action": ["touch", "move", 50, 121], "offsets": {"inner": [50, 4]}, "focused": "body"},
+{"action": ["touch", "move", 40, 130], "offsets": {"inner": [60, 0]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [60, 0]}, "focused": "body"}
+],
+"across_10": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 140, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 130, 90], "offsets": {"inner": [0, 35]}, "focused": "body"},
+{"action": ["touch", "move", 120, 80], "offsets": {"inner": [0, 45]}, "focused": "body"},
+{"action": ["touch", "move", 110, 70], "offsets": {"inner": [0, 55]}, "focused": "body"},
+{"action": ["touch", "move", 100, 60], "offsets": {"inner": [0, 65]}, "focused": "body"},
+{"action": ["touch", "move", 90, 50], "offsets": {"inner": [0, 75]}, "focused": "body"},
+{"action": ["touch", "move", 80, 40], "offsets": {"inner": [0, 85]}, "focused": "body"},
+{"action": ["touch", "move", 70, 30], "offsets": {"inner": [0, 95]}, "focused": "body"},
+{"action": ["touch", "move", 60, 20], "offsets": {"inner": [10, 105]}, "focused": "body"},
+{"action": ["touch", "move", 50, 10], "offsets": {"inner": [20, 115]}, "focused": "body"},
+{"action": ["touch", "move", 40, 0], "offsets": {"inner": [30, 125]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [30, 125]}, "focused": "body"}
+],
+"back_10": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 140, 40], "offsets": {"inner": [0, 85]}, "focused": "body"},
+{"action": ["touch", "move", 130, 50], "offsets": {"inner": [0, 75]}, "focused": "body"},
+{"action": ["touch", "move", 120, 60], "offsets": {"inner": [0, 65]}, "focused": "body"},
+{"action": ["touch", "move", 110, 70], "offsets": {"inner": [0, 55]}, "focused": "body"},
+{"action": ["touch", "move", 100, 80], "offsets": {"inner": [0, 45]}, "focused": "body"},
+{"action": ["touch", "move", 90, 90], "offsets": {"inner": [10, 35]}, "focused": "body"},
+{"action": ["touch", "move", 80, 100], "offsets": {"inner": [20, 25]}, "focused": "body"},
+{"action": ["touch", "move", 70, 110], "offsets": {"inner": [30, 15]}, "focused": "body"},
+{"action": ["touch", "move", 60, 120], "offsets": {"inner": [40, 5]}, "focused": "body"},
+{"action": ["touch", "move", 50, 130], "offsets": {"inner": [50, 0]}, "focused": "body"},
+{"action": ["touch", "move", 40, 140], "offsets": {"inner": [60, 0]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [60, 0]}, "focused": "body"}
+],
+"at_once_40": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 140, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 100, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 99, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 98, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [0, 25]}, "focused": "body"}
+],
+"at_once_with_5_40": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 140, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 100, 95], "offsets": {"inner": [0, 30]}, "focused": "body"},
+{"action": ["touch", "move", 99, 95], "offsets": {"inner": [0, 30]}, "focused": "body"},
+{"action": ["touch", "move", 98, 95], "offsets": {"inner": [0, 30]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [0, 30]}, "focused": "body"}
+],
+"at_once_44": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 140, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 96, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 95, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 94, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [0, 25]}, "focused": "body"}
+],
+"at_once_with_5_44": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 140, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 96, 95], "offsets": {"inner": [0, 30]}, "focused": "body"},
+{"action": ["touch", "move", 95, 95], "offsets": {"inner": [0, 30]}, "focused": "body"},
+{"action": ["touch", "move", 94, 95], "offsets": {"inner": [0, 30]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [0, 30]}, "focused": "body"}
+],
+"at_once_45": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 140, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 95, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 94, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 93, 100], "offsets": {"inner": [1, 25]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [1, 25]}, "focused": "body"}
+],
+"at_once_with_5_45": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 140, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 95, 95], "offsets": {"inner": [0, 30]}, "focused": "body"},
+{"action": ["touch", "move", 94, 95], "offsets": {"inner": [0, 30]}, "focused": "body"},
+{"action": ["touch", "move", 93, 95], "offsets": {"inner": [1, 30]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [1, 30]}, "focused": "body"}
+],
+"at_once_46": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 140, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 94, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 93, 100], "offsets": {"inner": [1, 25]}, "focused": "body"},
+{"action": ["touch", "move", 92, 100], "offsets": {"inner": [2, 25]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [2, 25]}, "focused": "body"}
+],
+"at_once_with_5_46": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 140, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 94, 95], "offsets": {"inner": [0, 30]}, "focused": "body"},
+{"action": ["touch", "move", 93, 95], "offsets": {"inner": [1, 30]}, "focused": "body"},
+{"action": ["touch", "move", 92, 95], "offsets": {"inner": [2, 30]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [2, 30]}, "focused": "body"}
+],
+"at_once_46.3": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 140, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 93.7, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 92.7, 100], "offsets": {"inner": [1, 25]}, "focused": "body"},
+{"action": ["touch", "move", 91.7, 100], "offsets": {"inner": [2, 25]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [2, 25]}, "focused": "body"}
+],
+"at_once_with_5_46.3": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 140, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 93.7, 95], "offsets": {"inner": [0, 30]}, "focused": "body"},
+{"action": ["touch", "move", 92.7, 95], "offsets": {"inner": [1, 30]}, "focused": "body"},
+{"action": ["touch", "move", 91.7, 95], "offsets": {"inner": [2, 30]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [2, 30]}, "focused": "body"}
+],
+"at_once_46.4": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 140, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 93.6, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 92.6, 100], "offsets": {"inner": [1, 25]}, "focused": "body"},
+{"action": ["touch", "move", 91.6, 100], "offsets": {"inner": [2, 25]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [2, 25]}, "focused": "body"}
+],
+"at_once_with_5_46.4": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 140, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 93.6, 95], "offsets": {"inner": [0, 30]}, "focused": "body"},
+{"action": ["touch", "move", 92.6, 95], "offsets": {"inner": [1, 30]}, "focused": "body"},
+{"action": ["touch", "move", 91.6, 95], "offsets": {"inner": [2, 30]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [2, 30]}, "focused": "body"}
+],
+"at_once_46.5": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 140, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 93.5, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 92.5, 100], "offsets": {"inner": [1, 25]}, "focused": "body"},
+{"action": ["touch", "move", 91.5, 100], "offsets": {"inner": [2, 25]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [2, 25]}, "focused": "body"}
+],
+"at_once_with_5_46.5": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 140, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 93.5, 95], "offsets": {"inner": [0, 30]}, "focused": "body"},
+{"action": ["touch", "move", 92.5, 95], "offsets": {"inner": [1, 30]}, "focused": "body"},
+{"action": ["touch", "move", 91.5, 95], "offsets": {"inner": [2, 30]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [2, 30]}, "focused": "body"}
+],
+"at_once_46.6": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 140, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 93.4, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 92.4, 100], "offsets": {"inner": [1, 25]}, "focused": "body"},
+{"action": ["touch", "move", 91.4, 100], "offsets": {"inner": [2, 25]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [2, 25]}, "focused": "body"}
+],
+"at_once_with_5_46.6": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 140, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 93.4, 95], "offsets": {"inner": [0, 30]}, "focused": "body"},
+{"action": ["touch", "move", 92.4, 95], "offsets": {"inner": [1, 30]}, "focused": "body"},
+{"action": ["touch", "move", 91.4, 95], "offsets": {"inner": [2, 30]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [2, 30]}, "focused": "body"}
+],
+"at_once_46.7": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 140, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 93.3, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 92.3, 100], "offsets": {"inner": [1, 25]}, "focused": "body"},
+{"action": ["touch", "move", 91.3, 100], "offsets": {"inner": [2, 25]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [2, 25]}, "focused": "body"}
+],
+"at_once_with_5_46.7": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 140, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 93.3, 95], "offsets": {"inner": [0, 30]}, "focused": "body"},
+{"action": ["touch", "move", 92.3, 95], "offsets": {"inner": [1, 30]}, "focused": "body"},
+{"action": ["touch", "move", 91.3, 95], "offsets": {"inner": [2, 30]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [2, 30]}, "focused": "body"}
+],
+"at_once_46.8": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 140, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 93.2, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 92.2, 100], "offsets": {"inner": [1, 25]}, "focused": "body"},
+{"action": ["touch", "move", 91.2, 100], "offsets": {"inner": [2, 25]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [2, 25]}, "focused": "body"}
+],
+"at_once_with_5_46.8": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 140, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 93.2, 95], "offsets": {"inner": [0, 30]}, "focused": "body"},
+{"action": ["touch", "move", 92.2, 95], "offsets": {"inner": [1, 30]}, "focused": "body"},
+{"action": ["touch", "move", 91.2, 95], "offsets": {"inner": [2, 30]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [2, 30]}, "focused": "body"}
+],
+"at_once_46.9": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 140, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 93.1, 100], "offsets": {"inner": [47, 25]}, "focused": "body"},
+{"action": ["touch", "move", 92.1, 100], "offsets": {"inner": [48, 25]}, "focused": "body"},
+{"action": ["touch", "move", 91.1, 100], "offsets": {"inner": [49, 25]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [49, 25]}, "focused": "body"}
+],
+"at_once_with_5_46.9": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 140, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 93.1, 95], "offsets": {"inner": [47, 30]}, "focused": "body"},
+{"action": ["touch", "move", 92.1, 95], "offsets": {"inner": [48, 30]}, "focused": "body"},
+{"action": ["touch", "move", 91.1, 95], "offsets": {"inner": [49, 30]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [49, 30]}, "focused": "body"}
+],
+"at_once_47": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 140, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 93, 100], "offsets": {"inner": [47, 25]}, "focused": "body"},
+{"action": ["touch", "move", 92, 100], "offsets": {"inner": [48, 25]}, "focused": "body"},
+{"action": ["touch", "move", 91, 100], "offsets": {"inner": [49, 25]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [49, 25]}, "focused": "body"}
+],
+"at_once_with_5_47": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 140, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 93, 95], "offsets": {"inner": [47, 30]}, "focused": "body"},
+{"action": ["touch", "move", 92, 95], "offsets": {"inner": [48, 30]}, "focused": "body"},
+{"action": ["touch", "move", 91, 95], "offsets": {"inner": [49, 30]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [49, 30]}, "focused": "body"}
+],
+"at_once_48": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 140, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 92, 100], "offsets": {"inner": [48, 25]}, "focused": "body"},
+{"action": ["touch", "move", 91, 100], "offsets": {"inner": [49, 25]}, "focused": "body"},
+{"action": ["touch", "move", 90, 100], "offsets": {"inner": [50, 25]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [50, 25]}, "focused": "body"}
+],
+"at_once_with_5_48": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 140, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 92, 95], "offsets": {"inner": [48, 30]}, "focused": "body"},
+{"action": ["touch", "move", 91, 95], "offsets": {"inner": [49, 30]}, "focused": "body"},
+{"action": ["touch", "move", 90, 95], "offsets": {"inner": [50, 30]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [50, 30]}, "focused": "body"}
+],
+"at_once_50": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 140, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 90, 100], "offsets": {"inner": [50, 25]}, "focused": "body"},
+{"action": ["touch", "move", 89, 100], "offsets": {"inner": [51, 25]}, "focused": "body"},
+{"action": ["touch", "move", 88, 100], "offsets": {"inner": [52, 25]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [52, 25]}, "focused": "body"}
+],
+"at_once_with_5_50": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 140, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 90, 95], "offsets": {"inner": [50, 30]}, "focused": "body"},
+{"action": ["touch", "move", 89, 95], "offsets": {"inner": [51, 30]}, "focused": "body"},
+{"action": ["touch", "move", 88, 95], "offsets": {"inner": [52, 30]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [52, 30]}, "focused": "body"}
+],
+"at_once_60": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 140, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 80, 100], "offsets": {"inner": [60, 25]}, "focused": "body"},
+{"action": ["touch", "move", 79, 100], "offsets": {"inner": [61, 25]}, "focused": "body"},
+{"action": ["touch", "move", 78, 100], "offsets": {"inner": [62, 25]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [62, 25]}, "focused": "body"}
+],
+"at_once_with_5_60": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 140, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 80, 95], "offsets": {"inner": [60, 30]}, "focused": "body"},
+{"action": ["touch", "move", 79, 95], "offsets": {"inner": [61, 30]}, "focused": "body"},
+{"action": ["touch", "move", 78, 95], "offsets": {"inner": [62, 30]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [62, 30]}, "focused": "body"}
+],
+"at_once_80": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 140, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 60, 100], "offsets": {"inner": [80, 25]}, "focused": "body"},
+{"action": ["touch", "move", 59, 100], "offsets": {"inner": [81, 25]}, "focused": "body"},
+{"action": ["touch", "move", 58, 100], "offsets": {"inner": [82, 25]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [82, 25]}, "focused": "body"}
+],
+"at_once_with_5_80": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 140, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 60, 95], "offsets": {"inner": [80, 30]}, "focused": "body"},
+{"action": ["touch", "move", 59, 95], "offsets": {"inner": [81, 30]}, "focused": "body"},
+{"action": ["touch", "move", 58, 95], "offsets": {"inner": [82, 30]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [82, 30]}, "focused": "body"}
+],
+"slope_4_5": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 136, 135], "focused": "body"},
+{"action": ["touch", "move", 132, 130], "focused": "body"},
+{"action": ["touch", "move", 128, 125], "offsets": {"inner": [3, 3]}, "focused": "body"},
+{"action": ["touch", "move", 124, 120], "offsets": {"inner": [7, 8]}, "focused": "body"},
+{"action": ["touch", "move", 120, 115], "offsets": {"inner": [11, 13]}, "focused": "body"},
+{"action": ["touch", "move", 116, 110], "offsets": {"inner": [15, 18]}, "focused": "body"},
+{"action": ["touch", "move", 112, 105], "offsets": {"inner": [19, 23]}, "focused": "body"},
+{"action": ["touch", "move", 108, 100], "offsets": {"inner": [23, 28]}, "focused": "body"},
+{"action": ["touch", "move", 104, 95], "offsets": {"inner": [27, 33]}, "focused": "body"},
+{"action": ["touch", "move", 100, 90], "offsets": {"inner": [31, 38]}, "focused": "body"},
+{"action": ["touch", "move", 96, 85], "offsets": {"inner": [35, 43]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [35, 43]}, "focused": "body"}
+],
+"slope_3_5": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 137, 135], "focused": "body"},
+{"action": ["touch", "move", 134, 130], "focused": "body"},
+{"action": ["touch", "move", 131, 125], "offsets": {"inner": [0, 2]}, "focused": "body"},
+{"action": ["touch", "move", 128, 120], "offsets": {"inner": [0, 7]}, "focused": "body"},
+{"action": ["touch", "move", 125, 115], "offsets": {"inner": [0, 12]}, "focused": "body"},
+{"action": ["touch", "move", 122, 110], "offsets": {"inner": [0, 17]}, "focused": "body"},
+{"action": ["touch", "move", 119, 105], "offsets": {"inner": [0, 22]}, "focused": "body"},
+{"action": ["touch", "move", 116, 100], "offsets": {"inner": [0, 27]}, "focused": "body"},
+{"action": ["touch", "move", 113, 95], "offsets": {"inner": [0, 32]}, "focused": "body"},
+{"action": ["touch", "move", 110, 90], "offsets": {"inner": [0, 37]}, "focused": "body"},
+{"action": ["touch", "move", 107, 85], "offsets": {"inner": [0, 42]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [0, 42]}, "focused": "body"}
+],
+"slope_2_5": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 138, 135], "focused": "body"},
+{"action": ["touch", "move", 136, 130], "focused": "body"},
+{"action": ["touch", "move", 134, 125], "offsets": {"inner": [0, 1]}, "focused": "body"},
+{"action": ["touch", "move", 132, 120], "offsets": {"inner": [0, 6]}, "focused": "body"},
+{"action": ["touch", "move", 130, 115], "offsets": {"inner": [0, 11]}, "focused": "body"},
+{"action": ["touch", "move", 128, 110], "offsets": {"inner": [0, 16]}, "focused": "body"},
+{"action": ["touch", "move", 126, 105], "offsets": {"inner": [0, 21]}, "focused": "body"},
+{"action": ["touch", "move", 124, 100], "offsets": {"inner": [0, 26]}, "focused": "body"},
+{"action": ["touch", "move", 122, 95], "offsets": {"inner": [0, 31]}, "focused": "body"},
+{"action": ["touch", "move", 120, 90], "offsets": {"inner": [0, 36]}, "focused": "body"},
+{"action": ["touch", "move", 118, 85], "offsets": {"inner": [0, 41]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [0, 41]}, "focused": "body"}
+],
+"slope_1_5": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 139, 135], "focused": "body"},
+{"action": ["touch", "move", 138, 130], "focused": "body"},
+{"action": ["touch", "move", 137, 125], "focused": "body"},
+{"action": ["touch", "move", 136, 120], "offsets": {"inner": [0, 5]}, "focused": "body"},
+{"action": ["touch", "move", 135, 115], "offsets": {"inner": [0, 10]}, "focused": "body"},
+{"action": ["touch", "move", 134, 110], "offsets": {"inner": [0, 15]}, "focused": "body"},
+{"action": ["touch", "move", 133, 105], "offsets": {"inner": [0, 20]}, "focused": "body"},
+{"action": ["touch", "move", 132, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},
+{"action": ["touch", "move", 131, 95], "offsets": {"inner": [0, 30]}, "focused": "body"},
+{"action": ["touch", "move", 130, 90], "offsets": {"inner": [0, 35]}, "focused": "body"},
+{"action": ["touch", "move", 129, 85], "offsets": {"inner": [0, 40]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [0, 40]}, "focused": "body"}
+],
+"slope_9_10": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 131, 130], "focused": "body"},
+{"action": ["touch", "move", 122, 120], "offsets": {"inner": [8, 9]}, "focused": "body"},
+{"action": ["touch", "move", 113, 110], "offsets": {"inner": [17, 19]}, "focused": "body"},
+{"action": ["touch", "move", 104, 100], "offsets": {"inner": [26, 29]}, "focused": "body"},
+{"action": ["touch", "move", 95, 90], "offsets": {"inner": [35, 39]}, "focused": "body"},
+{"action": ["touch", "move", 86, 80], "offsets": {"inner": [44, 49]}, "focused": "body"},
+{"action": ["touch", "move", 77, 70], "offsets": {"inner": [53, 59]}, "focused": "body"},
+{"action": ["touch", "move", 68, 60], "offsets": {"inner": [62, 69]}, "focused": "body"},
+{"action": ["touch", "move", 59, 50], "offsets": {"inner": [71, 79]}, "focused": "body"},
+{"action": ["touch", "move", 50, 40], "offsets": {"inner": [80, 89]}, "focused": "body"},
+{"action": ["touch", "move", 41, 30], "offsets": {"inner": [89, 99]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [89, 99]}, "focused": "body"}
+]
+}
+}
+}

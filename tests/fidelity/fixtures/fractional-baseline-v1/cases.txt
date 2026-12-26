@@ -1,0 +1,22 @@
+# Text at fractional heights: one row per case, one column per offset.
+# Read by tools/qualification/capture_fractional_baseline_oracle.py (Chromium)
+# and crates/divui/tests/fractional_baseline.rs (Div).
+#
+# Each cell is a 70px column at (70 * column, 40 * row): a box as high as the
+# offset, then the case's nested boxes, the text in the innermost.
+offsets: 0 0.25 0.40625 0.5 0.59375 0.75 0.984375
+#
+# name | box; box; ... each "tag declarations", separated by " > "
+block          | div
+grid           | div display: grid > div
+flex row       | div display: flex > div
+flex column    | div display: flex; flex-direction: column > div
+flex centred   | div display: flex; align-items: center; height: 27px > div
+flex 1.55      | div display: flex; line-height: 1.55 > div
+flex 14 1.43   | div display: flex; font-size: 14px; line-height: 1.43 > div
+flow root      | div display: flow-root > div
+list item      | div display: list-item; list-style-type: none
+list item 1.7  | div display: list-item; list-style-type: none; line-height: 1.7
+padded inline  | div > span padding: 0 2px; background-color: #eeeeee
+padded 1.6     | div line-height: 1.6 > span padding: 1.5px 2px; background-color: #eeeeee
+bordered inline| div > span border: 1px solid #cccccc

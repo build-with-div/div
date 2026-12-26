@@ -5,7 +5,11 @@
 //! functions from HarfBuzz's stable public API are declared. The run
 //! segmentation, buffer setup and run order follow Skia's `SkShaper`
 //! (`modules/skshaper/src/SkShaper_harfbuzz.cpp`, `ShapeThenWrap` with an
-//! infinite width), which Div used before. The font follows Blink
+//! infinite width), which Div used before; that file (ledger L0308) is used
+//! under Skia's BSD-3-Clause LICENSE, and its header has the line:
+//! Copyright 2016 Google Inc.
+//!
+//! The font follows Blink
 //! (`harfbuzz_face.cc`, `skia_text_metrics.cc`, Chromium 147):
 //!
 //! - advances and glyph extents convert to HarfBuzz's 16.16 units by
@@ -20,6 +24,7 @@ use std::ffi::{c_char, c_int, c_uint, c_void};
 use std::ops::Range;
 use std::sync::{Mutex, OnceLock};
 
+use super::bidi_runs::BidiRuns;
 use skia_safe::shaper::{self, RunIterator};
 use skia_safe::{Font as SkFont, GlyphId, Typeface};
 
@@ -705,24 +710,14 @@ struct Segment {
 /// bidi and script runs (the font and language runs cover the whole text).
 fn segments(text: &str, level: u8) -> Vec<Segment> {
     let mut script = shaper::Shaper::new_hb_icu_script_run_iterator(text);
-    match shaper::Shaper::new_icu_bidi_run_iterator(text, level) {
-        Some(mut bidi) => intersect_runs(&mut bidi, &mut script),
-        None => {
-            #[allow(deprecated)]
-            let mut bidi = shaper::Shaper::new_trivial_bidi_run_iterator(level, text.len());
-            intersect_runs(&mut bidi, &mut script)
-        }
-    }
+    intersect_runs(&mut BidiRuns::new(text, level), &mut script)
 }
 
 /// `RunIteratorQueue::advanceRuns` over the bidi and script iterators. Every
 /// iterator starts at end 0, so the first step consumes both; each later
 /// step consumes every iterator ending at the least end, and the queue stops
 /// once the iterator ending first is exhausted.
-fn intersect_runs(
-    bidi: &mut shaper::BiDiRunIterator,
-    script: &mut shaper::ScriptRunIterator,
-) -> Vec<Segment> {
+fn intersect_runs(bidi: &mut BidiRuns, script: &mut shaper::ScriptRunIterator) -> Vec<Segment> {
     let mut out = Vec::new();
     let mut start = 0;
     loop {

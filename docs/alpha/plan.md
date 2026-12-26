@@ -1,7 +1,8 @@
-# Alpha plan: parallel workstreams (draft for review)
+# Alpha plan: parallel workstreams
 
-Status: draft, 9 November 2026, revised after the feasibility review below.
-D1–D5 are decided (D5: the name is Div); D6 (version line) is open.
+Status: written on 9 November 2026 and revised after the feasibility review
+below. D1–D5 are decided (D5: the name is Div); D6 (version line) is open.
+The states in the alpha.1 definition were last checked on 25 December 2026.
 The [alpha.1 definition](#alpha1-definition-16-november-2026) was
 rewritten on 16 November 2026 around the
 [web platform plan](platform-plan.md); the 9 November definition is kept
@@ -18,24 +19,31 @@ component libraries (shadcn/ui, Tailwind) port with little change.
 We ship an **alpha soon**, iterate with users, and do not freeze the API
 before we have to.
 
-## What we already have
+## What we had on 9 November 2026
+
+The starting point of this plan, kept as history. For today, read the
+[alpha.1 definition](#alpha1-definition-16-november-2026) and
+[status](../status.md).
 
 | Asset | State |
 | --- | --- |
-| Rendering engine (style, layout, paint, text, Skia) | 94.9% pixel-exact across 23,728 comparisons in 10 CSS areas. Grid measured once at 52.8% in a separate coverage suite (zhuowcui/open-ui#88). Text, tables, transforms and others are unmeasured. |
+| Rendering engine (style, layout, paint, text, Skia) | 94.9% pixel-exact across 23,728 comparisons in 10 CSS areas. Grid measured once at 52.8% in a separate coverage suite (open-ui#88). Text, tables, transforms and others are unmeasured. |
 | Chromium comparison harness | Ports WPT tests, captures pinned Chromium 147, compares pixel for pixel at four scales. This is our strongest asset: we can *prove* fidelity. |
 | App authoring model | `view!` macro (JSX-like), `#[component]`, fine-grained signals and effects, `For`/`Show`, typed events (`on:click`). Inline `style:` properties only. |
 | Native element API | `Document`/`Element`: tree mutation, attributes, classes (for lookup), focus, scrolling, form controls, animations and transitions. |
 | Platforms | Linux: window, input, accessibility (AT-SPI), X11 and Wayland. Windows: builds and passes tests, DirectWrite text, experimental Win32 window. macOS: none. |
 | C ABI | 131 exports, C and C++ consumers pass. |
 | Examples | counter, todo, dashboard, accessibility, hello. |
-| Alpha RFCs | RFC 0001, typed style rules (zhuowcui/open-ui#89), and RFC 0002, CLI and app layout (zhuowcui/open-ui#90), are merged under `docs/alpha/rfcs/`. |
-| CLI | `div-cli` (binary `openui`) landed in zhuowcui/open-ui#93: `new` writes a minimal app, `dev` rebuilds and restarts it on change, `build` packages a release into `dist/` and `doctor` checks the toolchain. A `cli-template` CI job on Linux and Windows builds the template with `div build` and with plain `cargo build` and requires identical first frames. |
-| Colors (A2) | `oklch()`, `oklab()` and `color-mix()` parse and convert as Chromium 147 does, and paint no longer clamps color channels before Skia (zhuowcui/open-ui#95): 54 of 54 swatches exact against pinned Chromium on Linux and Windows. |
-| App services (B1) | Several windows on one event loop (zhuowcui/open-ui#96), an async runtime on the UI thread and in the background (zhuowcui/open-ui#98), clipboard text (zhuowcui/open-ui#99), native open, save and folder dialogs (zhuowcui/open-ui#100), and an app menu with accelerators and a native Windows bar (zhuowcui/open-ui#101), drawn in the window where the platform has no menu bar (zhuowcui/open-ui#103), and an HTTP client over rustls and the system roots (zhuowcui/open-ui#105). |
-| Components | The shadcn/ui reference harness and the separator (zhuowcui/open-ui#91), and button, badge, card and label (zhuowcui/open-ui#102), are measured with the font fixtures against shadcn/ui in pinned Chromium at the four census profiles: 16 of 192 comparisons exact, 176 different, 0 errors, measured at Open UI `916d2735` with fonts loading ([components track](../progress/tracks/components.md)). Every separator is exact. Every page with text still differs inside the text (A6), and the card and font layouts differ in column flex and grid layout, which the engine fixes in #12, #13 and #14 address. Geist, Inter and the Lucide icons are bundled (C4, zhuowcui/open-ui#94), and the theme tokens are shadcn's own `oklch()` values. |
+| Alpha RFCs | RFC 0001, typed style rules (open-ui#89), and RFC 0002, CLI and app layout (open-ui#90), are merged under `docs/alpha/rfcs/`. |
+| CLI | `div-cli` (binary `openui`) landed in open-ui#93: `new` writes a minimal app, `dev` rebuilds and restarts it on change, `build` packages a release into `dist/` and `doctor` checks the toolchain. A `cli-template` CI job on Linux and Windows builds the template with `div build` and with plain `cargo build` and requires identical first frames. |
+| Colors (A2) | `oklch()`, `oklab()` and `color-mix()` parse and convert as Chromium 147 does, and paint no longer clamps color channels before Skia (open-ui#95): 54 of 54 swatches exact against pinned Chromium on Linux and Windows. |
+| App services (B1) | Several windows on one event loop (open-ui#96), an async runtime on the UI thread and in the background (open-ui#98), clipboard text (open-ui#99), native open, save and folder dialogs (open-ui#100), and an app menu with accelerators and a native Windows bar (open-ui#101), drawn in the window where the platform has no menu bar (open-ui#103), and an HTTP client over rustls and the system roots (open-ui#105). |
+| Components | The shadcn/ui reference harness and the separator (open-ui#91), and button, badge, card and label (open-ui#102), are measured with the font fixtures against shadcn/ui in pinned Chromium at the four census profiles: 16 of 192 comparisons exact, 176 different, 0 errors, measured at Open UI `916d2735` with fonts loading ([components track](../progress/tracks/components.md)). Every separator is exact. Every page with text still differs inside the text (A6), and the card and font layouts differ in column flex and grid layout, which the engine fixes in #12, #13 and #14 address. Geist, Inter and the Lucide icons are bundled (C4, open-ui#94), and the theme tokens are shadcn's own `oklch()` values. |
 
-### Gaps that block porting shadcn/Tailwind
+### Gaps that blocked porting shadcn/Tailwind then
+
+Of this list, only tray, notifications, global shortcuts, live reload and
+devtools are still open.
 
 - No stylesheet cascade: no class or attribute selectors, no `:hover`,
   `:focus-visible`, `:active` or `[data-state=open]` styling.
@@ -53,7 +61,7 @@ before we have to.
   window the hovered path loses hover without receiving `pointerleave`.
   `:active` matches only the pressed element, while Chromium's also covers
   its ancestors.
-- Real fonts. WOFF2 fonts load since zhuowcui/open-ui#97, but glyphs sit at a different
+- Real fonts. WOFF2 fonts load since open-ui#97, but glyphs sit at a different
   height from Chromium's, so every component page with text differs (A6).
 - App services: no tray, notifications or global shortcuts.
 - No hot reload (the CLI's `dev` rebuilds and restarts the app), no devtools,
@@ -93,7 +101,7 @@ use the narrower alpha.1 this review recommends.
    interactive component.
 3. **Tailwind v4 colors.** `oklch()` and `color-mix()` must be parsed and
    converted exactly as Chromium does (including gamut mapping), or no themed
-   component can be exact. Added to A2, and landed in zhuowcui/open-ui#95.
+   component can be exact. Added to A2, and landed in open-ui#95.
 4. **Overlays.** There is no top layer or anchor positioning. alpha.1 keeps
    one overlay (dialog); menus, select, tooltip and toast move to alpha.2.
 5. **Hot reload.** Rust has no cheap code reload. alpha.1 `dev` is a fast
@@ -103,21 +111,19 @@ use the narrower alpha.1 this review recommends.
      host's 64 GB RAM, 24 logical cores). Only one can run at a time, so per-PR
      full census does not scale beyond one engine track.
    - Each worktree builds its own Skia and a 50 GB target directory.
-   - Session usage limits were already reached once in this project; eight
-     leads with subagents multiply spend.
-   - Plan for 3–4 concurrent leads, a shared prebuilt Skia, focused tests per
+   - Plan for three or four tracks at a time, a shared prebuilt Skia, focused tests per
      PR and a queued full census for engine merges.
 7. **macOS from day one.** It needs Mac hardware (or hosted macOS runners) and
    a macOS Chromium oracle. Neither exists, so B4 cannot start until that is
    decided.
 8. **Performance claims.** Startup, idle memory and frame time against
-   Electron or Tauri are unmeasured. Raster is CPU Skia; the Ganesh GPU path
+   GPUI and iced are unmeasured. Raster is CPU Skia; the Ganesh GPU path
    is unpromoted (408/640 focused exact). Offscreen culling is unproven:
    `div-paint/src/paint_program.rs` notes that geometry cull bounds "have
    not been proven conservative". A5 measures before the website publishes any
    benchmark.
-9. **Domains and trademarks.** Agents can check availability, but buying a
-   domain or creating organizations is yours to do.
+9. **Domains and trademarks.** Availability has to be checked, then domains
+   bought and organizations created.
 
 ## Decisions needed
 
@@ -198,22 +204,24 @@ fidelity baseline, and the samples as proof. The platform items, their
 tiers and the design decisions behind them are in the
 [web platform plan](platform-plan.md).
 
-States are measured facts on `main` at `c140fc0` and in open PRs on
-16 November 2026: **done** (merged), **in progress** (a PR is open or part
-of the item is merged) or **not started**. No dates are promised. `#N` links
-are build-with-div/div PRs; `open-ui#N` links are PRs in the archived
-zhuowcui/open-ui repository.
+States were checked against the code, tests and records in this repository on
+25 December 2026: **done** (merged, with the test or record named), **partly**
+(what is missing is named) or **not started**. **Waiting** marks a number that
+the final measurement of alpha.1 will give. No dates are promised. `#N` links
+are build-with-div/div PRs; `open-ui#N` names a PR in Open UI, the archived
+repository that Div was imported from, without a link. Test names without a path are files in
+`crates/divui/tests`; records are in [`docs/progress`](../progress).
 
 #### 1. Developer experience
 
-| Item | Owner | State |
-| --- | --- | --- |
-| CLI: `new`, `dev` (rebuild and restart), `build` (release binary for Windows and Linux) and `doctor` | framework | Done, [open-ui#93](https://github.com/zhuowcui/open-ui/pull/93) |
-| A project template with test utilities (headless render, snapshot and pixel tests) | framework | Done: the `default` template, [open-ui#106](https://github.com/zhuowcui/open-ui/pull/106). A shadcn template is not started |
-| App services: several windows, async runtime, clipboard, file dialogs, app menu, HTTP client | framework | Done: [open-ui#96](https://github.com/zhuowcui/open-ui/pull/96), [#98](https://github.com/zhuowcui/open-ui/pull/98), [#99](https://github.com/zhuowcui/open-ui/pull/99), [#100](https://github.com/zhuowcui/open-ui/pull/100), [#101](https://github.com/zhuowcui/open-ui/pull/101), [#103](https://github.com/zhuowcui/open-ui/pull/103), [#105](https://github.com/zhuowcui/open-ui/pull/105) (open-ui) |
-| Docs: getting started, a tutorial, "coming from the web" and the API reference (`docs/guide/`) | docs (later) | Not started |
-| A CSS support matrix generated from the census and coverage evidence | docs, from the fidelity data | Not started |
-| Installing with `cargo install` | release (F) | Not started: the name is decided (Div, D5), but the crates are not published and their crates.io names are not checked yet |
+| Item | Owner | State | Behind it |
+| --- | --- | --- | --- |
+| CLI: `new`, `dev` (rebuild and restart), `build` (release binary for Windows and Linux) and `doctor` | framework | Done. `build` also writes the third-party notices beside the app | open-ui#93, the tests in `crates/div-cli`, [record](../progress/2026-12-25-shipping-and-testing-apps.md) |
+| Project templates with test utilities (headless render, snapshot and pixel tests) | framework | Done: `minimal`, `default` and `shadcn`, all with a browser look, a style sheet, and light and dark | open-ui#106, [record](../progress/2026-12-25-new-project-look.md); `test_app_queries.rs`, `test_app_scale.rs`, `test_app_dialogs.rs` |
+| App services: several windows, async runtime, clipboard, file dialogs, app menu, HTTP client | framework | Done. Since then also context menus, icons, window size and state, opening URLs and app folders. The system's own file dialog has no automatic test | open-ui#96, open-ui#98, open-ui#99, open-ui#100, open-ui#101, open-ui#103, open-ui#105; `app_services.rs`, `http.rs`, `tasks.rs`, `window_events_oracle.rs`, the tests in `crates/div-platform/tests` |
+| Docs: getting started, a tutorial, "coming from the web" and the API reference | docs | Partly: the first three, ten guides and the element pages are written, in `site/`. The Rust API has its documentation comments; no hosted API reference is published | `guides.rs`, `site_pages.rs` and `element_pages.rs` compile the code the pages show; records of the [guides](../progress/2026-12-25-app-developer-guides.md), [pages](../progress/2026-12-25-docs-pages-true.md) and [API](../progress/2026-12-25-rust-api-documentation.md) |
+| A CSS support matrix generated from the census and coverage evidence | docs, from the fidelity data | Partly: generated, from the measurement of 10 December. **Waiting** for the final numbers | `tools/site/support_matrix.py` and its test, [`support.json`](../../site/src/data/support.json) |
+| Installing with `cargo install` | release (F) | Partly: from Git (`cargo install --locked --git …`). The crates are not published, their crates.io names are not checked, and an install on a clean machine is not recorded | the `cli-template` CI job builds a generated app |
 
 #### 2. Web platform foundations
 
@@ -221,28 +229,37 @@ All of [Tier 0](platform-plan.md#tier-0-foundations), keyboard scrolling,
 and three items from Tiers 1 and 2: V1 inline SVG core, C2 Canvas 2D core
 (with the C1 `<canvas>` element it draws into) and web fonts.
 
-| # | Item | Owner | State |
-| --- | --- | --- | --- |
-| 0.1 | S1 cascade and selectors (A1) | engine | In progress: typed selectors with Blink specificity [#16](https://github.com/build-with-div/div/pull/16) and matching on the element tree [#17](https://github.com/build-with-div/div/pull/17) done; interaction pseudo-classes [#18](https://github.com/build-with-div/div/pull/18), form pseudo-classes [#19](https://github.com/build-with-div/div/pull/19) and `:active` on ancestors [#15](https://github.com/build-with-div/div/pull/15) open; the cascade itself (`stylesheet!`, `css!`) not started |
-| 0.2 | S7 literals | engine | Not started |
-| 0.3 | S6 element identity and the `html`/`body` root | engine | Designed in [#37](https://github.com/build-with-div/div/pull/37); not started |
-| 0.4 | S5 UA stylesheet | engine | Designed in [#37](https://github.com/build-with-div/div/pull/37); not started |
-| 0.5 | S3/S4 custom properties and media (A2 tokens and media) | engine | Not started |
-| 0.6 | R7 per-box cost and shaping cache | engine | Not started; its prerequisite, the nested-flex measure cache, is done in [#33](https://github.com/build-with-div/div/pull/33) |
-| 0.7 | R4 damage and partial raster, R5 targeted sampling | engine | Designed in RFC 0006, [#35](https://github.com/build-with-div/div/pull/35); not started |
-| 0.8 | Scheduled framework items | framework | In progress: `{expr}` children [#30](https://github.com/build-with-div/div/pull/30) and the zbus pins [#31](https://github.com/build-with-div/div/pull/31) done, RFC 0003 requests 7 and 2 done ([#25](https://github.com/build-with-div/div/pull/25), [#27](https://github.com/build-with-div/div/pull/27)); `current_document`, RFC 0003 requests 3 and 1, and headless pointer events and capture not started |
-| 0.9 | I3 wheel direction, lines per notch, `deltaMode` | framework | Not started |
-| 0.10 | R1 `requestAnimationFrame` and T1 frame advance | framework | Done, [#47](https://github.com/build-with-div/div/pull/47) |
-| 0.11 | O1 `ResizeObserver` | framework | Done, [#52](https://github.com/build-with-div/div/pull/52) |
-| 0.12 | I1 Pointer Events and T1 test input | framework | Not started |
-| 0.13 | T3 WPT script translation | components, for the engine tools | Designed in RFC 0005, [#32](https://github.com/build-with-div/div/pull/32); not started |
-| I2 | Keyboard scrolling (sample-markdown MD-23) | framework | Not started |
-| 1.4 | V1 inline SVG core, painted Chromium's way | SVG lane | In progress: RFC 0009 [#42](https://github.com/build-with-div/div/pull/42) done; the `div-svg` geometry crate [#49](https://github.com/build-with-div/div/pull/49) open |
-| 1.6, 2.1 | C1 `<canvas>` element and C2 Canvas 2D core (`div-canvas`) | Canvas 2D lane | In progress: RFC 0008 [#43](https://github.com/build-with-div/div/pull/43) and core state, paths, fill, stroke and transforms [#48](https://github.com/build-with-div/div/pull/48) done |
-| — | Web fonts | fidelity lane (rasterization), engine (`@font-face`) | In progress: WOFF and WOFF2 decoding done ([open-ui#97](https://github.com/zhuowcui/open-ui/pull/97)); Linux web fonts rasterize from skrifa outlines ([#51](https://github.com/build-with-div/div/pull/51)); `@font-face` rules in stylesheets not started |
+| # | Item | Owner | State | Behind it |
+| --- | --- | --- | --- | --- |
+| 0.1 | S1 cascade and selectors (A1) | engine | Done: `stylesheet!`, `style!`, `css!`, sheets read at run time, layers, states and their invalidation | [#16](https://github.com/build-with-div/div/pull/16) to [#19](https://github.com/build-with-div/div/pull/19), [#70](https://github.com/build-with-div/div/pull/70), [#77](https://github.com/build-with-div/div/pull/77), [#84](https://github.com/build-with-div/div/pull/84), [#107](https://github.com/build-with-div/div/pull/107); `cascade_oracle.rs`, `style_sheets.rs`, [record](../progress/2026-12-25-style-sheets.md) |
+| 0.2 | S7 literals | engine | Done: `calc()`, shorthands, colors and the logical properties | [#115](https://github.com/build-with-div/div/pull/115), [#174](https://github.com/build-with-div/div/pull/174); `calc_oracle.rs`, `shorthands_oracle.rs`, `everyday_css_oracle.rs`, [record](../progress/2026-12-25-shorthand-core.md) |
+| 0.3 | S6 element identity and the `html`/`body` root | engine | Done | [#117](https://github.com/build-with-div/div/pull/117), [#122](https://github.com/build-with-div/div/pull/122), [#200](https://github.com/build-with-div/div/pull/200); `element_names_oracle.rs`, `document_root_oracle.rs` |
+| 0.4 | S5 UA stylesheet | engine | Done, as `StylePreset::BROWSER`: the library's default is no preset, and the templates turn it on | [#129](https://github.com/build-with-div/div/pull/129), [#194](https://github.com/build-with-div/div/pull/194); `ua_defaults_oracle.rs`, `ua_form_controls_oracle.rs`, `ua_text_sections_oracle.rs`, [record](../progress/2026-12-25-defaults.md) |
+| 0.5 | S3/S4 custom properties and media (A2 tokens and media) | engine | Done, with `matchMedia` and its change events | [#149](https://github.com/build-with-div/div/pull/149), [#154](https://github.com/build-with-div/div/pull/154), [#159](https://github.com/build-with-div/div/pull/159), [custom properties](../progress/custom-properties-2026-11-27.md); `custom_properties_oracle.rs`, `media_oracle.rs`, `match_media_oracle.rs` |
+| 0.6 | R7 per-box cost and shaping cache | engine | Done: a shaping cache, smaller layout frames, and layout of only what changed | [#33](https://github.com/build-with-div/div/pull/33), [#165](https://github.com/build-with-div/div/pull/165); records of [inline cost](../progress/2026-12-25-inline-cost.md) and [incremental layout](../progress/2026-12-25-incremental-layout.md) |
+| 0.7 | R4 damage and partial raster, R5 targeted sampling | engine | Done. Reuse of recordings between frames exists but is off by default | [#146](https://github.com/build-with-div/div/pull/146), [#158](https://github.com/build-with-div/div/pull/158), [#161](https://github.com/build-with-div/div/pull/161), [#176](https://github.com/build-with-div/div/pull/176); `present_damage.rs`, and `partial_raster.rs`, `paint_damage.rs` and `targeted_sampling.rs` in `crates/div-engine/tests` |
+| 0.8 | Scheduled framework items | framework | Done | [#25](https://github.com/build-with-div/div/pull/25), [#27](https://github.com/build-with-div/div/pull/27), [#30](https://github.com/build-with-div/div/pull/30), [#31](https://github.com/build-with-div/div/pull/31), [#72](https://github.com/build-with-div/div/pull/72), [#171](https://github.com/build-with-div/div/pull/171), [#196](https://github.com/build-with-div/div/pull/196), [#201](https://github.com/build-with-div/div/pull/201) |
+| 0.9 | I3 wheel direction, lines per notch, `deltaMode` | framework | Done | [#63](https://github.com/build-with-div/div/pull/63); `wheel_events.rs` |
+| 0.10 | R1 `requestAnimationFrame` and T1 frame advance | framework | Done | [#47](https://github.com/build-with-div/div/pull/47); `animation_frames.rs` |
+| 0.11 | O1 `ResizeObserver` | framework | Done | [#52](https://github.com/build-with-div/div/pull/52); `resize_observer.rs` |
+| 0.12 | I1 Pointer Events and T1 test input | framework | Done | [#68](https://github.com/build-with-div/div/pull/68), [#72](https://github.com/build-with-div/div/pull/72); `pointer_events_oracle.rs` |
+| 0.13 | T3 WPT script translation | components, for the engine tools | Done for animation frames, resize-observer, pointerevents, web-animations, CSS animations, transitions and easing, and the 2D canvas. The ledger of each suite lists its tests and their state | [#32](https://github.com/build-with-div/div/pull/32), [#113](https://github.com/build-with-div/div/pull/113), [#116](https://github.com/build-with-div/div/pull/116), [#124](https://github.com/build-with-div/div/pull/124); `tests/wpt-script/ledgers`, [canvas record](../progress/2026-12-25-wpt-canvas.md) |
+| I2 | Keyboard scrolling (sample-markdown MD-23) | framework | Done | [#86](https://github.com/build-with-div/div/pull/86), [#89](https://github.com/build-with-div/div/pull/89); `keyboard_scroll_oracle.rs` |
+| 1.4 | V1 inline SVG core, painted Chromium's way | SVG | Done, with text, `<image>` and `foreignObject`. Missing: chart labels do not have Chromium's antialiasing yet | [#49](https://github.com/build-with-div/div/pull/49), [#71](https://github.com/build-with-div/div/pull/71), [#97](https://github.com/build-with-div/div/pull/97), [#104](https://github.com/build-with-div/div/pull/104); `inline_svg_corpus.rs`, `inline_svg_oracle.rs`, `inline_svg_text.rs`, `svg_label_text.rs`, records of [SVG](../progress/svg-apps-2026-12-25.md) and [its text](../progress/2026-12-25-svg-text-in-document.md) |
+| 1.6, 2.1 | C1 `<canvas>` element and C2 Canvas 2D core (`div-canvas`) | Canvas 2D | Done, with images, patterns, filters, text, export and `OffscreenCanvas`. WebP export gives PNG | [#48](https://github.com/build-with-div/div/pull/48), [#118](https://github.com/build-with-div/div/pull/118), [#126](https://github.com/build-with-div/div/pull/126), [#191](https://github.com/build-with-div/div/pull/191); `canvas_api.rs`, `canvas_export_bitmaps.rs`, `canvas_fallback.rs`, `chromium_traces.rs` in `crates/div-canvas/tests` |
+| — | Web fonts | fidelity (rasterization), engine (`@font-face`) | Done: WOFF and WOFF2, `@font-face` in sheets, `unicode-range` | open-ui#97, [#51](https://github.com/build-with-div/div/pull/51), [#100](https://github.com/build-with-div/div/pull/100), [#103](https://github.com/build-with-div/div/pull/103); `font_face_rule.rs`, `native_webfont_fontations.rs`, [record](../progress/2026-12-24-text-fonts.md) |
 
-Moved to alpha.2 or later: everything else in Tiers 1–3 of the
-[platform plan](platform-plan.md#2-recommended-order).
+Items of Tiers 1–3 that were planned for later and are already here: UI
+Events, ARIA mapping, `@keyframes` and transitions from rules,
+`::before`/`::after`, cursors, SVG text, paint servers and clips, `Selection`,
+`user-select`, list markers, tables, form controls with pickers, `popover`,
+`inert`, `toDataURL`, `<img>`, links, drag and drop, and `OffscreenCanvas`.
+Their tests and named gaps are in the records of 24 and 25 December in
+[`docs/progress`](../progress).
+
+As decided on 16 November, moved to alpha.2 or later: everything else in
+Tiers 1–3 of the [platform plan](platform-plan.md#2-recommended-order). The
+list is kept as it was; see the paragraph above for what came earlier.
 
 - Tier 1:
   - I2 UI Events completeness;
@@ -277,32 +294,40 @@ Ten shadcn components in light and dark themes: button, input, label,
 card, badge, separator, checkbox, switch, tabs and dialog, with the dialog
 on a top layer. Each is compared with shadcn rendered in pinned Chromium
 by the components harness at the four census profiles, and its exact result
-per profile is published. Results below are at `6fc0c1a7` on
-12 November 2026, from
+per profile is published. The numbers below are from
 [`reference-v1.json`](../../tests/fidelity/components/evidence/reference-v1.json),
-before the real-zoom oracle.
+measured at `5c227193` on 26 November 2026 at real zoom, before layout in
+device pixels and most of the later component work. The numbers for alpha.1
+are **waiting** for the final measurement.
 
-| Component | Owner | State | Exact |
-| --- | --- | --- | --- |
-| separator | components | Done, [open-ui#91](https://github.com/zhuowcui/open-ui/pull/91) | 16 of 16 |
-| button | components | Done, [open-ui#102](https://github.com/zhuowcui/open-ui/pull/102) | 0 of 80 |
-| badge | components | Done, [open-ui#102](https://github.com/zhuowcui/open-ui/pull/102) | 0 of 48 |
-| card | components | Done, [open-ui#102](https://github.com/zhuowcui/open-ui/pull/102) | 0 of 16 |
-| label | components | Done, [open-ui#102](https://github.com/zhuowcui/open-ui/pull/102) | 0 of 8 |
-| tabs | components | Done, [#23](https://github.com/build-with-div/div/pull/23) | 0 of 24; 4 of 5 behavior traces the same as Radix |
-| switch | components | In progress, [#56](https://github.com/build-with-div/div/pull/56) | — |
-| input | components | Not started | — |
-| checkbox | components | Not started | — |
-| dialog | components, on the engine's A3 top layer | Not started; A3 (top layer, modal dialog, focus trap) not started | — |
+| Component | Owner | State | Exact on 26 November | alpha.1 |
+| --- | --- | --- | --- | --- |
+| separator | components | Done, open-ui#91 | 8 of 16 | Waiting |
+| button | components | Done, open-ui#102, [record](../progress/2026-12-25-component-props.md) | 19 of 80 | Waiting; the new icon sizes have no reference page |
+| badge | components | Done, open-ui#102 | 10 of 48 | Waiting |
+| card | components | Done, open-ui#102 | 0 of 16 | Waiting |
+| label | components | Done, open-ui#102 | 2 of 8 | Waiting |
+| tabs | components | Done, [#23](https://github.com/build-with-div/div/pull/23) | 3 of 24; 4 of 5 behavior traces the same as Radix | Waiting |
+| switch | components | Done, [#56](https://github.com/build-with-div/div/pull/56) | 1 of 48; 3 of 3 traces | Waiting |
+| input | components | Done, [#60](https://github.com/build-with-div/div/pull/60) | 0 of 32; 3 of 3 traces | Waiting |
+| checkbox | components | Done, [#81](https://github.com/build-with-div/div/pull/81) | 12 of 40; 3 of 3 traces | Waiting |
+| dialog | components, on the engine's A3 top layer | Done: [#190](https://github.com/build-with-div/div/pull/190), [record](../progress/dialog-2026-12-25.md); top layer, modal dialog and focus in `dialog_oracle.rs`, `dialog_wpt.rs` and `top_layer_paint.rs` | Not in the comparison | Not in the comparison yet: it needs a new reference page |
+
+`crates/div-components/tests/component_states.rs` compares the hover, focus,
+pressed, disabled and invalid styles of the controls with values recorded in
+Chromium 147. Components beyond these ten are listed in the
+[crate's README](../../crates/div-components/README.md); they have tests, but
+no pixel comparison with shadcn/ui.
 
 #### 4. Fidelity
 
-| Item | Owner | State |
-| --- | --- | --- |
-| Real-zoom oracle above scale 1 (RFC 0010) | fidelity lane | In progress: RFC 0010 [#55](https://github.com/build-with-div/div/pull/55) done; the launcher change [#59](https://github.com/build-with-div/div/pull/59) open |
-| A published real-zoom baseline per CSS area: the census and CSS Grid coverage at the four profiles | fidelity lane, engine | In progress: the first real-zoom census and coverage are measured in [#59](https://github.com/build-with-div/div/pull/59), not yet merged |
-| Each owner's non-1x oracles recaptured at real zoom ([the RFC 0010 inventory](rfcs/0010-real-zoom-oracle.md#affected-tracks)) | each oracle's owner | Not started |
-| No census or coverage regression on any engine change (D4), measured from the real-zoom baseline once it exists | every engine change | Gate in force |
+| Item | Owner | State | Behind it |
+| --- | --- | --- | --- |
+| Real-zoom oracle above scale 1 (RFC 0010) | fidelity | Done | [#55](https://github.com/build-with-div/div/pull/55), [#59](https://github.com/build-with-div/div/pull/59) |
+| A published real-zoom baseline per CSS area: the census and CSS Grid coverage at the four profiles | fidelity, engine | Done for 10 December 2026: 16,300 of 23,728 and 1,492 of 4,204 exact. **Waiting** for alpha.1 | [`support.json`](../../site/src/data/support.json), [status](../status.md#measured-against-chrome) |
+| Layout in device pixels (RFC 0011), brought forward from alpha.2 | engine | Done | [record](../progress/2026-12-24-device-pixel-layout.md) |
+| Each owner's non-1x oracles recaptured at real zoom ([the RFC 0010 inventory](rfcs/0010-real-zoom-oracle.md#affected-tracks)) | each oracle's owner | Partly: text, web fonts, the showcase and the components. The rest of the inventory is open | [#62](https://github.com/build-with-div/div/pull/62), [#64](https://github.com/build-with-div/div/pull/64), [#65](https://github.com/build-with-div/div/pull/65), [#73](https://github.com/build-with-div/div/pull/73) |
+| No census or coverage regression on any engine change (D4), measured from the real-zoom baseline | every engine change | Gate in force. **Waiting**: the final measurement names each page that got worse than the baseline | [regressions record](../progress/regressions-2026-12-25.md) |
 
 Exactness is the target, not the release condition. alpha.1 publishes
 the measured exact counts; it does not require them to reach a number.
@@ -318,15 +343,30 @@ with an npm original. The samples are evidence that
 the platform items above are enough; they are not alpha.1 deliverables
 themselves.
 
-| Item | Owner | State |
-| --- | --- | --- |
-| Phase 1: each sample's packages, probes and gaps measured against Div at `565db46a` ([platform plan, section 4](platform-plan.md#4-measurements-reported-by-the-samples)) | each sample's lane | Done |
-| Each sample's main scenario on Div, measured against its npm original | each sample's lane | Not recorded in this repository yet |
-| sample-git (dogfood): the framework gaps it found ([framework track](../progress/tracks/framework.md#dogfood-gaps-sample-git)) | framework | In progress: gaps 1, 2 and 6 fixed ([#29](https://github.com/build-with-div/div/pull/29), [#30](https://github.com/build-with-div/div/pull/30), [#31](https://github.com/build-with-div/div/pull/31)); 3, 4 and 5 not started; 7 folded into RFC 0009 |
+The definition did not say what a main scenario is. These are the seven:
 
-Moved to alpha.2 or later, as before: dropdown-menu, tooltip, select,
-toast, scroll-area, live reload of styles and markup, notifications,
-installers and macOS.
+| Sample | Main scenario | State | What it added to Div |
+| --- | --- | --- | --- |
+| motion | Motion's `animate()`, stagger and sequences, frame by frame against Motion | Runs on a development copy | [Record](../progress/2026-12-25-samples-motion-interactions.md); `pointer_movement.rs`, `focus_options.rs` |
+| interactions | A react-resizable-panels group: drag, collapse, keys, nesting | Runs on a development copy | The same record; `item_outline.rs` |
+| editor | CodeMirror's page: line numbers, scrolling, cursor, selection and key commands. Typing is not part of it: `contenteditable` input is planned for alpha.2 | Runs on a development copy | [Record](../progress/2026-12-25-editor-markdown.md); `editing_host_focus.rs`, `line_break_rects.rs`, `padded_line_scroll.rs` |
+| markdown | A README page with the unchanged github-markdown-css | Runs on a development copy | The same record; `anonymous_table_rects.rs`, `number_line_height.rs` |
+| canvas | An Excalidraw-style board with rough.js's sketched shapes, on `<canvas>` | Runs on a development copy | [Record](../progress/2026-12-25-samples-canvas-charts.md); `text_selection_oracle.rs` |
+| charts | shadcn's bar, line and area charts, animation off | Runs on a development copy. The antialiasing of the axis labels differs from Chromium | The same record; `svg_label_text.rs` |
+| git | The app itself: status, stage, commit, history, branches, remotes. It has no original | Not brought to the current Div yet | [Framework gaps it found](../progress/tracks/framework.md#dogfood-gaps-sample-git) |
+
+"Development copy" means that the sample builds against an unpublished commit
+of Div. Its repository gets the final version, with the measured numbers, when
+that commit is on `main`: the numbers are **waiting**.
+
+This repository also has apps of its own in `examples/rust`: `editor`,
+`markdown`, `chart-dashboard`, `canvas-board`, `canvas-game`, `motion` and
+others. Each has headless tests; none is compared with an npm original.
+
+Moved to alpha.2 or later: live reload of styles and markup, notifications,
+installers and macOS. Dropdown-menu, tooltip, select, toast and scroll-area
+were on this list too; they exist now
+([components track](../progress/tracks/components.md)).
 
 Not promised in alpha.1: API stability, Windows accessibility behavior,
 signed installers, auto-update.
@@ -360,8 +400,7 @@ installers, auto-update.
 
 ## Workstreams
 
-Each track has a lead session. The lead fans out subagents for the
-independent units listed. "Owns" means no other track edits those paths
+Each track is split into the independent units listed. "Owns" means no other track edits those paths
 without an RFC.
 
 ### A. Engine: rendering and web-platform mapping
@@ -374,8 +413,8 @@ Owns `div-style`, `div-layout`, `div-paint`, `div-text`,
 | A1 Typed style rules (D1) | `css!`/`style!` macros with compile-time validation and conflict detection; `stylesheet!` compiling selectors and variants to typed conditions; typed values emitted without runtime re-parsing; style invalidation on state change; `pointerleave` when the pointer leaves the window and `:active` on ancestors; cascade order and specificity checked against Chromium | One owner; critical path and the largest unit |
 | A2 Tokens, colors and media | Typed theme tokens for `var()`; `oklch()` and `color-mix()` converted exactly as Chromium does; typed media conditions (width, `prefers-color-scheme`, `prefers-reduced-motion`) | Colors start now; tokens and media after A1's data model |
 | A3 Top layer and dialog | Top layer, modal dialog, focus trap, dismissal and z-order for alpha.1. Popover and anchor positioning for menus and tooltips in alpha.2 | Parallel with A1 |
-| A4 Conformance by area | For alpha.1, only the areas the 10 components use. Other coverage suites (grid, merged in zhuowcui/open-ui#88; tables, transforms) after alpha.1. Merges are serialized where areas share `block.rs` | Low priority until alpha.1 |
-| A5 Performance and resources | Benchmark harness against Electron and Tauri (startup, idle RSS, frame time). Prove or add offscreen culling. List virtualization primitive. Results gate any published benchmark | Parallel; measure in week 0 |
+| A4 Conformance by area | For alpha.1, only the areas the 10 components use. Other coverage suites (grid, merged in open-ui#88; tables, transforms) after alpha.1. Merges are serialized where areas share `block.rs` | Low priority until alpha.1 |
+| A5 Performance and resources | Benchmark harness against GPUI and iced (startup, idle RSS, frame time). Prove or add offscreen culling. List virtualization primitive. Results gate any published benchmark | Parallel; measure in week 0 |
 | A6 Real-font text | Baseline Geist and Inter at shadcn's sizes and weights on Linux and Windows against Chromium; repair the installed-font advance and the largest real-font differences | Parallel; on the critical path for component exactness |
 
 ### B. Application framework
@@ -385,7 +424,7 @@ devtools crates.
 
 | Unit | Deliverable | Parallel? |
 | --- | --- | --- |
-| B1 OS services | Integrate existing crates where possible. alpha.1: multi-window, app menu, file dialogs, clipboard, async runtime, HTTP client. Later: tray, notifications, drag and drop, global shortcuts, single instance, deep links | Parallel; one agent each |
+| B1 OS services | Integrate existing crates where possible. alpha.1: multi-window, app menu, file dialogs, clipboard, async runtime, HTTP client. Later: tray, notifications, drag and drop, global shortcuts, single instance, deep links | Parallel |
 | B2 App architecture | Router and navigation, async resources and suspense, forms and validation, global state and stores, error boundaries, i18n, asset pipeline (fonts, images, icons) | Mostly parallel |
 | B3 Tooling | CLI (`new`, `dev` as rebuild and restart, `build`), project templates and test utilities (headless render, snapshot and pixel tests) for alpha.1. Live reload of styles and markup, `bundle` and the devtools inspector in alpha.2 | Parallel after the CLI skeleton |
 | B4 Platform adapters | macOS adapter (window, input, text through CoreText, accessibility); Windows IME, drag and drop and packaging checks | macOS is the largest unit; blocked on hardware and a macOS oracle (D3) |
@@ -397,8 +436,8 @@ New `components/` workspace (or repo), consuming the public crate only.
 | Unit | Deliverable | Parallel? |
 | --- | --- | --- |
 | C1 Tailwind bridge | Compile-time mapping of Tailwind v4 utility classes and variants to A1's typed rules (unknown class fails the build); shadcn theme as typed tokens | After A1 lands |
-| C2 Primitives | Radix-equivalent behaviors in Rust. alpha.1: dialog, tabs, roving focus, dismissable layer. alpha.2: popover, menu, select, tooltip, collapsible, portal | One agent each; dialog needs A3 |
-| C3 shadcn components | One agent per component. Each is compared against shadcn rendered in Chromium with our harness and its result published | Static ones (button, card, badge, separator, label) can start now with inline styles and sRGB stand-ins for theme colors |
+| C2 Primitives | Radix-equivalent behaviors in Rust. alpha.1: dialog, tabs, roving focus, dismissable layer. alpha.2: popover, menu, select, tooltip, collapsible, portal | Independent of each other; dialog needs A3 |
+| C3 shadcn components | Each component is compared against shadcn rendered in Chromium with our harness and its result published | Static ones (button, card, badge, separator, label) can start now with inline styles and sRGB stand-ins for theme colors |
 | C4 Assets | Lucide icons; Geist and Inter fonts bundled | Parallel |
 | C5 Port assistant | Tool that translates React plus Tailwind JSX into `view!` code, to port more libraries at scale | Later in alpha |
 
@@ -409,7 +448,7 @@ Owns `docs/guide/` (new) and the API reference.
 - Getting started, tutorial (build a notes app) and core concepts.
 - **Coming from the web**, a translation guide (see below).
 - A CSS support matrix generated from census and coverage evidence.
-- A cookbook, and migrating from Electron or Tauri.
+- A cookbook.
 - Every unit is parallel by section. The guide needs engine facts from A5.
 
 ### E. Brand and web presence
@@ -417,8 +456,8 @@ Owns `docs/guide/` (new) and the API reference.
 Own repo for the website.
 
 - Name (D5, decided: Div), logo and visual identity, domain, GitHub org, crates.io names.
-- Landing page: benchmarks against Electron and Tauri, a live side-by-side
-  pixel diff with Chromium, and a component gallery.
+- Landing page: a live side-by-side pixel diff with Chromium, a component
+  gallery, and benchmarks against GPUI and iced once they are measured.
 - Docs site infrastructure (a static site generator plus rustdoc), community
   channel (Discord or GitHub Discussions), and a launch post.
 
@@ -428,7 +467,7 @@ Own repo for the website.
   templates and a release checklist. Cadence: an alpha every two weeks.
 - Feedback: issue templates, a "missing CSS feature" report that names the
   WPT area, and an opt-in crash report.
-- **Dogfood apps**, built by agents with only the public API: a notes app, a
+- **Dogfood apps**, built with only the public API: a notes app, a
   settings and dashboard app, and a chat client. Each gap they hit becomes a
   tracked issue for A, B or C.
 
@@ -457,7 +496,7 @@ Phases:
    and the CLI layout. Two measurements before building: A5's startup,
    memory and frame-time baseline, and A6's Geist and Inter baseline at
    shadcn sizes.
-2. **Build.** 3–4 concurrent lead sessions, each fanning out subagents:
+2. **Build.** Three or four tracks at a time:
    - A: A1, then A2 and A3 (one engine lead, so engine merges stay serial);
    - B: B1 and B3;
    - C: C3 static components, then C1 and C2;
@@ -492,7 +531,8 @@ check (A5) before publication.
 
 - **Scope.** "Batteries included" is large. Keep alpha.1 to the definition
   above and let dogfood apps choose the next batteries.
-- **Engine capacity (16 November 2026).** One engine lane carries, in
+- **Engine capacity (16 November 2026; the items are done, see sections 2
+  to 4).** One engine track carried, in
   series: the Tier 0 engine items (0.1–0.7, with 0.13's tools), A3 top
   layer and dialog, RFC 0011 (layout in device pixels, not yet written),
   the engine's real-zoom oracle recaptures under RFC 0010, and the layout
@@ -511,8 +551,7 @@ check (A5) before publication.
 - **macOS.** CoreText text must match Chromium's macOS rendering, and that
   needs Mac hardware and a macOS oracle as Windows needed one.
 - **Capacity.** One full census at a time (about 75 minutes), 50 GB per
-  worktree target directory and session usage limits cap useful parallelism
-  at 3–4 leads. Add leads only after measuring spend.
+  worktree target directory cap useful parallelism at three or four tracks.
 - **Performance claims.** Nothing is published until A5 measures it; CPU
   raster at high DPI may lose frame-time comparisons until the GPU path is
   promoted.
@@ -520,5 +559,5 @@ check (A5) before publication.
   the claims honest.
 - **Process.** AGENTS.md's single-PR rule must change before tracks run in
   parallel (D2).
-- **Owner-only steps.** Buying domains, creating the GitHub organization and
-  trademark filings are yours; agents prepare the shortlist and checks.
+- **Steps outside the repository.** Buying domains, creating the GitHub
+  organization and trademark filings.

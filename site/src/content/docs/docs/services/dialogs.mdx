@@ -35,14 +35,16 @@ Await the result inside `spawn_local`, as above, and read the file with
 `spawn_blocking` so the UI thread does not wait on the disk. See
 [Async tasks](/docs/services/async/).
 
+In a test no dialog opens: [`answer_file_dialog`](/docs/services/testing/#file-dialogs)
+prepares the choice.
+
 ## Platforms
 
 On **Windows**, the system's common file dialog. On **Linux**, the desktop
-portal's file chooser, or `zenity` when no portal answers; on Wayland the
-chooser opens without a parent window.
+portal's file chooser, or `zenity` when no portal answers.
 
 <Aside type="caution" title="Not yet">
-- There are no message, alert or confirm dialogs. Build one as a window
-  with `window::open`.
-- Tests cannot show or fake a file dialog.
+- There are no system message, alert or confirm boxes. Use a
+  [`<dialog>`](/elements/dialog/) in the page, or a window with
+  `window::open`.
 </Aside>

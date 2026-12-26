@@ -48,6 +48,7 @@
 //! |------|---------|
 //! | [`Document`] | Native retained document and rendering context |
 //! | [`Element`] | A node in the retained document tree |
+//! | [`Node`] | An element or text node, for walking and editing children with the DOM's rules |
 //! | [`TextNode`] | Native text data that can be created, edited, attached, and moved |
 //! | [`AnimationFrameHandle`] | A callback from [`Document::request_animation_frame`], run at the next frame |
 //! | [`ListenerHandle`] | One event listener from [`Element::on`] or [`Element::on_with`], removable on its own |
@@ -77,10 +78,50 @@
 //! | [`with_document`] | Set the render context document |
 //! | [`current_document`] | Access the current render context document |
 
+//! Div does not embed a browser or run JavaScript. Tags such as `iframe`,
+//! `video`, `audio`, `object` and `embed` do not load pages or play media.
+//!
+//! ## Build and mount a styled component
+//!
+//! A document does not require a desktop backend. Adopt styles once, build
+//! the view inside a document context, then mount it in that document:
+//!
+//! ```
+//! use div::prelude::*;
+//! use div::{component, css, style, stylesheet, with_document};
+//!
+//! stylesheet!(theme {
+//!     .heading { color: rgb(37, 99, 235) }
+//! });
+//!
+//! #[component]
+//! fn Heading(title: String) -> ViewNode {
+//!     let space = style!("padding: 8px 16px");
+//!     let local = css!("&:hover { opacity: 0.9 }");
+//!     view! {
+//!         <h1 class="heading" style={space}>
+//!             <span class={local}>{title}</span>
+//!         </h1>
+//!     }
+//! }
+//!
+//! # fn main() -> Result<(), Error> {
+//! let doc = Document::new(360, 180)?;
+//! doc.adopt_stylesheet(&theme::SHEET)?;
+//! let heading = with_document(&doc, || view! { <Heading title="Notes" /> });
+//! div::mount_view(&doc.body(), heading);
+//! assert_eq!(doc.body().text_content()?, "Notes");
+//! # Ok(())
+//! # }
+//! ```
+
+#![deny(missing_docs)]
+
 extern crate self as div;
 
 // ─── Reactive runtime modules ───────────────────────────────
 
+mod accessibility_actions;
 pub mod effect;
 mod reactive_context;
 pub mod runtime;
@@ -91,10 +132,26 @@ pub mod signal;
 
 // ─── DOM wrapper modules ────────────────────────────────────
 
+#[doc(hidden)]
+#[path = "attribute.rs"]
+pub mod __attribute;
 mod animation_frame;
+pub use __attribute::{AttributeValue, ClassValue};
 pub use animation_frame::AnimationFrameHandle;
+mod error_boundary;
+#[cfg(feature = "testing")]
+mod lifecycle_counts;
+mod listener_store;
+mod panics;
 mod reported_error;
+mod resource_provider;
+mod text_replacement;
+mod view_traversal;
+pub use error_boundary::{use_error_boundary, ErrorBoundary, ErrorBoundaryHandle};
+pub use panics::PanicPolicy;
 pub use reported_error::ReportedError;
+mod focus_options;
+pub use focus_options::FocusOptions;
 mod resize_observer;
 pub use resize_observer::{
     ResizeObserver, ResizeObserverBox, ResizeObserverEntry, ResizeObserverSize,
@@ -104,16 +161,52 @@ pub use animation_timeline::AnimationTimelineBinding;
 mod media_query_list;
 pub use media_query_list::{MediaQueryList, MediaQueryListEvent};
 
+mod access_key;
+mod backdrop;
+pub mod canvas;
+#[cfg(any(
+    test,
+    all(feature = "linux", target_os = "linux"),
+    all(feature = "windows", target_os = "windows")
+))]
+mod caret_blink;
 pub mod click_count;
+mod date_fields;
 mod dialog_element;
+mod dom_exception;
+mod drag_drop;
+mod find;
+mod popover_element;
+mod search_field;
+mod select_keys;
+pub use dom_exception::DomException;
+pub use drag_drop::{DataTransfer, DroppedFile};
+pub use find::FindOptions;
 pub mod document;
 pub mod element;
+mod element_names;
 pub mod events;
+mod image;
+mod image_decoding;
+mod image_element;
+mod image_source;
 mod keyboard;
+pub mod native_popup;
+pub use native_popup::FileChooserRequest;
+mod node;
+mod node_ref;
+mod sha256;
+#[doc(hidden)]
+pub use node_ref::{__call_ref, __forward_ref};
+pub use node_ref::{create_node_ref, ElementRef, NodeRef};
 pub mod pointer;
+mod runtime_style;
+mod scoped_style;
 pub mod scroll_button;
+pub mod selection;
 pub mod style;
 mod style_preset;
+pub mod text_geometry;
 pub mod text_node;
 
 // ─── View system modules ────────────────────────────────────
@@ -123,6 +216,10 @@ pub mod text_node;
 pub mod __view_child;
 mod children;
 pub mod context;
+mod presence;
+pub(crate) mod region;
+pub use presence::{use_presence, Presence, PresenceFor, PresenceHold, PresenceMode, PresenceShow};
+pub use region::Region;
 pub mod renderer;
 pub mod view_node;
 
@@ -133,6 +230,8 @@ mod generated_style_setters;
 pub mod app;
 mod app_spec;
 pub mod clipboard;
+#[cfg(feature = "menu")]
+mod context_menu;
 #[cfg(all(feature = "dialog", any(target_os = "linux", target_os = "windows")))]
 pub mod dialog;
 #[cfg(feature = "http")]
@@ -141,20 +240,24 @@ pub mod http;
 pub mod menu;
 #[cfg(feature = "menu")]
 mod menu_bar;
+pub mod paths;
 #[cfg(feature = "async")]
 mod resource;
+pub mod shell;
 #[cfg(feature = "async")]
 pub mod task;
 #[cfg(feature = "testing")]
 pub mod testing;
+mod viewport;
 pub mod window;
+mod window_focus;
 
 /// Convenience prelude for common imports.
 pub mod prelude;
 
 // ─── Re-exports: reactive primitives ────────────────────────
 
-pub use effect::{batch, create_effect};
+pub use effect::{batch, create_effect, untrack};
 pub use reactive_context::{expect_context, provide_context, use_context};
 #[cfg(feature = "async")]
 pub use resource::{create_resource, Resource};
@@ -166,25 +269,34 @@ pub use signal::{create_memo, create_signal, Memo, Signal};
 
 // ─── Re-exports: DOM wrappers ───────────────────────────────
 
+pub use canvas::{
+    CanvasRenderingContext2d, CanvasRenderingContext2dSettings, FrameLoop, HtmlCanvasElement,
+    PredefinedColorSpace,
+};
 pub use click_count::{ClickCountRule, ClickCounter, ClickInput, DoubleClickSettings, TapCounter};
-pub use div_dom::ElementTag;
-pub use document::Document;
+pub use div_dom::{AttributeNamespace, ElementTag, Namespace};
+pub use document::{Document, FormData};
 pub use element::{Element, WeakElement};
 pub use events::{
-    Event, EventPhase, InputEventInfo, InputType, KeyEventType, ListenerHandle, ListenerOptions,
-    Modifiers, MouseButton, MouseEventType, WheelDeltaMode,
+    AnimationEventInfo, Event, EventPhase, InputEventInfo, InputType, KeyEventType, ListenerHandle,
+    ListenerOptions, Modifiers, MouseButton, MouseEventType, WheelDeltaMode,
 };
-pub use keyboard::Key;
+pub use keyboard::{Key, KeyLocation};
+pub use node::{Node, NodeType};
 pub use pointer::{
     Buttons, MouseInfo, Point, PointerId, PointerInfo, PointerInput, PointerInputKind, PointerType,
 };
+pub use scoped_style::ScopedStyle;
 pub use scroll_button::{
     ScrollButton, ScrollButtonAvailability, ScrollButtonDirection, ScrollButtonState,
     ScrollSnapStrictness,
 };
+pub use selection::{Selection, SelectionPoint, SelectionType};
 pub use style::{Bitmap, Error, Rect};
 pub use style_preset::{StylePreset, UserAgentStyle};
+pub use text_geometry::CaretPosition;
 pub use text_node::{TextNode, WeakTextNode};
+pub use viewport::VisibilityState;
 
 /// Canonical typed style values shared with the engine, macro, and C schema.
 pub mod typed_style {
@@ -230,11 +342,12 @@ pub use div_engine::{
     AccessibilityScrollDirection, AccessibilityTreeUpdate, AnimationAttachmentSnapshot,
     AnimationEvent, AnimationEventKind, AnimationId, AnimationResolvedTimelineRanges,
     AnimationState, AnimationTimelineSnapshot, AnimationTimelineSource, ControlAdjustment,
-    EditCommand, EngineError, EngineOptions, FocusOrigin, PointerEventKind, RangeSelectionMode,
-    RasterBackend, RasterConfiguration, RasterPixelGeometry, ScrollAlignment, ScrollAnimationId,
-    ScrollIntoViewContainer, ScrollIntoViewOptions, ScrollMetrics, SelectionDirection,
-    TextDirection, TextEdging, TextHinting, TextRasterConfiguration, TextUnit, ViewportAuthority,
-    ViewportMetrics, ViewportMetricsError,
+    EditCommand, EngineError, EngineOptions, FocusOrigin, PhaseTimes, PointerEventKind,
+    RangeSelectionMode, RasterBackend, RasterConfiguration, RasterPixelGeometry, ScrollAlignment,
+    ScrollAnimationId, ScrollIntoViewContainer, ScrollIntoViewOptions, ScrollMetrics,
+    ScrollToBehavior, SelectionDirection, TextDirection, TextEdging, TextHinting,
+    TextRasterConfiguration, TextUnit, Validity, ViewportAuthority, ViewportMetrics,
+    ViewportMetricsError,
 };
 pub use div_engine::{StyleSheetError, StyleSheetId};
 #[cfg(any(
@@ -242,10 +355,14 @@ pub use div_engine::{StyleSheetError, StyleSheetId};
     all(feature = "windows", target_os = "windows")
 ))]
 pub use div_platform::{KeyboardInput, PlatformEvent};
+pub use div_style::stylesheet::StyleSheet;
+pub use image::Image;
+pub use image_element::ImageDecode;
+pub use shell::system_time_zone;
 
 // ─── Re-exports: proc macros ────────────────────────────────
 
-pub use div_macros::{component, style, stylesheet, view};
+pub use div_macros::{component, css, style, stylesheet, view};
 
 #[cfg(test)]
 mod dialog_oracle_tests;

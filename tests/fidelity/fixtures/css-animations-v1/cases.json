@@ -1,0 +1,249 @@
+{
+ "transition-values": {
+  "nodes": [["t", null]],
+  "probes": ["background-color", "width", "transform", "opacity"],
+  "steps": [
+   {"at": 0, "class": {"t": "on"}},
+   {"at": 50, "read": true},
+   {"at": 100, "read": true},
+   {"at": 250, "read": true},
+   {"at": 500, "read": true},
+   {"at": 750, "read": true},
+   {"at": 1000, "read": true}
+  ]
+ },
+ "transition-first-style": {
+  "nodes": [["t", null]],
+  "probes": ["width"],
+  "steps": [
+   {"at": 0, "read": true},
+   {"at": 500, "read": true}
+  ]
+ },
+ "transition-reversed": {
+  "nodes": [["t", null]],
+  "probes": ["width"],
+  "steps": [
+   {"at": 0, "class": {"t": "on"}},
+   {"at": 400, "read": true},
+   {"at": 400, "class": {"t": ""}},
+   {"at": 400, "read": true},
+   {"at": 500, "read": true},
+   {"at": 600, "class": {"t": "on"}},
+   {"at": 600, "read": true},
+   {"at": 700, "read": true},
+   {"at": 1000, "read": true},
+   {"at": 1400, "read": true},
+   {"at": 1500, "read": true}
+  ]
+ },
+ "transition-reversed-eased": {
+  "nodes": [["t", null]],
+  "probes": ["margin-left"],
+  "steps": [
+   {"at": 0, "class": {"t": "on"}},
+   {"at": 100, "read": true},
+   {"at": 500, "read": true},
+   {"at": 500, "class": {"t": ""}},
+   {"at": 600, "read": true},
+   {"at": 800, "read": true},
+   {"at": 1000, "read": true},
+   {"at": 1200, "read": true},
+   {"at": 1600, "read": true}
+  ]
+ },
+ "transition-retargeted": {
+  "nodes": [["t", null]],
+  "probes": ["width", "color"],
+  "steps": [
+   {"at": 0, "class": {"t": "a"}},
+   {"at": 300, "read": true},
+   {"at": 300, "class": {"t": "b"}},
+   {"at": 300, "read": true},
+   {"at": 600, "read": true},
+   {"at": 1000, "read": true},
+   {"at": 1300, "read": true},
+   {"at": 1400, "read": true}
+  ]
+ },
+ "transition-not-interpolable": {
+  "nodes": [["t", null]],
+  "probes": ["height", "justify-content"],
+  "steps": [
+   {"at": 0, "class": {"t": "on"}},
+   {"at": 250, "read": true},
+   {"at": 1000, "read": true}
+  ]
+ },
+ "transition-allow-discrete": {
+  "nodes": [["t", null]],
+  "probes": ["justify-content"],
+  "steps": [
+   {"at": 0, "class": {"t": "on"}},
+   {"at": 250, "read": true},
+   {"at": 499, "read": true},
+   {"at": 500, "read": true},
+   {"at": 1000, "read": true}
+  ]
+ },
+ "transition-shadow": {
+  "nodes": [["t", null]],
+  "probes": ["box-shadow", "visibility"],
+  "steps": [
+   {"at": 0, "class": {"t": "on"}},
+   {"at": 0, "read": true},
+   {"at": 50, "read": true},
+   {"at": 100, "read": true},
+   {"at": 200, "read": true}
+  ]
+ },
+ "transition-shorthand-names": {
+  "nodes": [["t", null]],
+  "probes": ["border-top-color", "border-left-color", "border-top-left-radius", "padding-top", "padding-left"],
+  "steps": [
+   {"at": 0, "class": {"t": "on"}},
+   {"at": 250, "read": true},
+   {"at": 1000, "read": true}
+  ]
+ },
+ "transition-over-important": {
+  "nodes": [["t", null]],
+  "probes": ["width"],
+  "steps": [
+   {"at": 0, "class": {"t": "on"}},
+   {"at": 250, "read": true},
+   {"at": 1000, "read": true}
+  ]
+ },
+ "transition-inherited": {
+  "nodes": [["p", null], ["t", "p"]],
+  "probes": ["color"],
+  "steps": [
+   {"at": 0, "class": {"p": "on"}},
+   {"at": 0, "read": true},
+   {"at": 100, "read": true},
+   {"at": 200, "read": true}
+  ]
+ },
+ "animation-values": {
+  "nodes": [["t", null]],
+  "probes": ["width", "color"],
+  "steps": [
+   {"at": 0, "read": true},
+   {"at": 125, "read": true},
+   {"at": 250, "read": true},
+   {"at": 500, "read": true},
+   {"at": 750, "read": true},
+   {"at": 1000, "read": true}
+  ]
+ },
+ "animation-pulse": {
+  "nodes": [["t", null]],
+  "probes": ["opacity"],
+  "steps": [
+   {"at": 0, "read": true},
+   {"at": 250, "read": true},
+   {"at": 500, "read": true},
+   {"at": 1000, "read": true},
+   {"at": 1500, "read": true},
+   {"at": 2000, "read": true},
+   {"at": 5250, "read": true}
+  ]
+ },
+ "animation-two": {
+  "nodes": [["t", null]],
+  "probes": ["width", "opacity", "margin-left"],
+  "steps": [
+   {"at": 0, "read": true},
+   {"at": 250, "read": true},
+   {"at": 500, "read": true},
+   {"at": 750, "read": true},
+   {"at": 1000, "read": true},
+   {"at": 1500, "read": true},
+   {"at": 2500, "read": true}
+  ]
+ },
+ "animation-direction-fill": {
+  "nodes": [["t", null], ["u", null]],
+  "probes": ["margin-left"],
+  "steps": [
+   {"at": 0, "read": true},
+   {"at": 750, "read": true},
+   {"at": 1250, "read": true},
+   {"at": 1750, "read": true},
+   {"at": 2750, "read": true},
+   {"at": 3500, "read": true}
+  ]
+ },
+ "animation-var-em-inherit": {
+  "nodes": [["p", null], ["t", "p"]],
+  "probes": ["width", "padding-left", "color"],
+  "steps": [
+   {"at": 0, "read": true},
+   {"at": 500, "read": true}
+  ]
+ },
+ "animation-important": {
+  "nodes": [["t", null]],
+  "probes": ["width", "height"],
+  "steps": [
+   {"at": 500, "read": true}
+  ]
+ },
+ "animation-and-transition": {
+  "nodes": [["t", null]],
+  "probes": ["width"],
+  "steps": [
+   {"at": 0, "read": true},
+   {"at": 500, "class": {"t": "on"}},
+   {"at": 500, "read": true},
+   {"at": 1000, "read": true},
+   {"at": 2100, "read": true}
+  ]
+ },
+ "animation-rename": {
+  "nodes": [["t", null]],
+  "probes": ["width"],
+  "steps": [
+   {"at": 0, "read": true},
+   {"at": 500, "read": true},
+   {"at": 500, "class": {"t": "dur"}},
+   {"at": 500, "read": true},
+   {"at": 1000, "read": true},
+   {"at": 1000, "class": {"t": "b"}},
+   {"at": 1000, "read": true},
+   {"at": 1500, "read": true}
+  ]
+ },
+ "animation-composition": {
+  "nodes": [["t", null]],
+  "probes": ["margin-left", "transform"],
+  "steps": [
+   {"at": 0, "read": true},
+   {"at": 500, "read": true}
+  ]
+ },
+ "display-none": {
+  "nodes": [["p", null], ["t", "p"]],
+  "probes": ["height", "width"],
+  "steps": [
+   {"at": 0, "class": {"t": "on"}},
+   {"at": 500, "read": true},
+   {"at": 500, "class": {"p": "off"}},
+   {"at": 700, "class": {"t": ""}},
+   {"at": 800, "class": {"p": ""}},
+   {"at": 800, "read": true},
+   {"at": 1000, "read": true}
+  ]
+ },
+ "linear-function": {
+  "nodes": [["t", null], ["u", null]],
+  "probes": ["margin-left"],
+  "steps": [
+   {"at": 0, "class": {"t": "on", "u": "on"}},
+   {"at": 125, "read": true},
+   {"at": 500, "read": true},
+   {"at": 900, "read": true}
+  ]
+ }
+}

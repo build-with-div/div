@@ -18,7 +18,7 @@ name = "div"
 default = []
 linux = ["dep:div-platform", "div-platform/linux"]
 windows = ["dep:div-platform", "div-platform/windows"]
-# The native runtime of the host: Win32 on Windows, X11 and Wayland on Linux.
+# The native runtime of the host: Win32 on Windows, X11 on Linux.
 # Platform code is gated on both the feature and the target, so enabling
 # both platform features selects the host one.
 desktop = ["linux", "windows", "async"]
@@ -41,6 +41,7 @@ async-task = { version = "=4.7.1", optional = true }
 blocking = { version = "=1.7.0", optional = true }
 futures-lite = { version = "=2.6.1", optional = true }
 div-compositor = { version = "=0.2.0", path = "../div-compositor" }
+div-canvas = { version = "=0.2.0", path = "../div-canvas" }
 div-dom = { version = "=0.2.0", path = "../div-dom" }
 div-engine = { version = "=0.2.0", path = "../div-engine" }
 div-macros = { version = "=0.2.0", path = "../div-macros" }
@@ -56,4 +57,14 @@ serde_json = { version = "=1.0.157", optional = true }
 ureq = { version = "=3.5.1", optional = true, default-features = false, features = ["gzip", "platform-verifier", "rustls-no-provider"] }
 
 [dev-dependencies]
+# Reads the accessibility tree as the platform adapters do.
+accesskit_consumer = "=0.39.0"
+# The tests parse selectors at run time.
+div-style = { version = "=0.2.0", path = "../div-style", features = ["constructor-tokens"] }
 serde_json = "1.0"
+
+# Reads an app through UI Automation, as a Windows screen reader does.
+[target.'cfg(target_os = "windows")'.dev-dependencies]
+accesskit = "=0.25.0"
+accesskit_windows = "=0.35.0"
+windows = { version = "=0.62.2", features = ["Win32_Foundation", "Win32_System_Com", "Win32_System_LibraryLoader", "Win32_UI_Accessibility", "Win32_UI_WindowsAndMessaging"] }

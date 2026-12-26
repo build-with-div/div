@@ -1,6 +1,6 @@
-//! The grid auto-placement cursor follows Blink's
-//! `GridPlacement::RunAutoPlacementAlgorithm`: items placed in steps 1 and 2
-//! do not move the step 4 cursor, a definite column behind the cursor moves
+//! The grid auto-placement cursor, as measured on pinned Chrome 147
+//! (tools/qualification/capture_grid_placement_oracle.py): items placed in
+//! steps 1 and 2 do not move the step 4 cursor, a definite column behind the cursor moves
 //! it to the next row, and items locked to a row pack after the last one
 //! placed in that row.
 //!

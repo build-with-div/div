@@ -1,0 +1,138 @@
+# Demos
+
+The programs in `examples/rust` show what an app made with Div looks like and
+does. Everything on screen is drawn by Div: there is no web view and no
+JavaScript.
+
+## How to start one
+
+There is no download yet, so a demo is built from source. You need a copy of
+this repository and the tools that [Development](DEVELOPMENT.md) lists. Then
+one command, in the repository's folder, builds a demo and starts it. Name the
+demo and your system's window feature:
+
+```
+cargo run --locked --release --package components-gallery --features windows
+cargo run --locked --release --package components-gallery --features linux
+```
+
+For another demo, put its name (in brackets in the headings below) in place of
+`components-gallery`.
+
+`--release` matters: a debug build works, but it is several times slower.
+The first build takes a while, because it compiles the graphics library.
+On Windows such a build opens no console window beside the demo's own.
+Without a feature most demos open no window. They write a picture of
+themselves to the current folder instead, or say which feature they need.
+
+## The ones to start with
+
+### Components gallery (`components-gallery`)
+
+The shadcn/ui components, light and dark side by side: buttons, forms, menus,
+dialogs, a command palette, tables, toasts and more. Choose a component on the
+left; the switch above the list shows one theme or both.
+
+- Known limits: links inside the examples (breadcrumb, pagination, navigation
+  menu) lead nowhere. Shortcuts written beside menu items are labels; the
+  gallery does not act on them. In the view with both themes a light
+  toast appears on the left, over the component list.
+
+### Chart dashboard (`chart-dashboard`)
+
+A page of figures with area, bar, line and ring charts. Point at a chart to
+read its values, choose another year or period, stack or group the bars, and
+switch the theme. The page changes from two columns to one with the window's
+width.
+
+- Known limits: the figures are made up.
+
+### Markdown (`markdown`)
+
+An editor with the finished page beside it. It has a toolbar, tasks that you
+can tick in the page, highlighted code, light and dark, and HTML export. Give
+a file's path to open it: append `-- README.md` to the command.
+
+- Known limits: scrolling the text moves the page along, but scrolling the page
+  leaves the text where it is. The text itself is not coloured.
+
+### Canvas board (`canvas-board`)
+
+A drawing board: rectangles, ellipses, lines, a pen and text, with undo and
+redo, zoom with the wheel and moving with the middle button. "Save PNG" writes
+the drawing to a file.
+
+- Known limits: always light. Shapes can be moved and deleted, not resized.
+
+### Motion (`motion`)
+
+Small animations that can be interrupted at any time: a keyframe sequence, a
+spring that you can drag, list rows that glide to their new places, and a
+message that fades out before it goes.
+
+- Known limits: always dark. With reduced motion switched on in the system, things
+  change at once, on purpose.
+
+### Sign up (`signup`)
+
+One form with everything a form needs: checks with messages at the fields,
+a list, radio buttons, a switch and full use from the keyboard. The address
+`taken@example.com` shows an answer from the "server".
+
+- Known limits: always light. Nothing is sent anywhere.
+
+## More demos
+
+### Editor (`editor`)
+
+A plain text editor with line numbers, find, undo, a system menu and open and
+save dialogs. It asks before it throws changes away.
+
+- Known limits: always light, no coloured code and no line wrapping.
+
+### Canvas game (`canvas-game`)
+
+Ember Catch: catch the embers and dodge the cinders with the arrow keys or A
+and D. Space starts a round.
+
+- Known limits: no sound, no pause.
+
+### Todo (`todo`)
+
+The usual list in about 150 lines, with plain CSS. It follows the system's
+light or dark theme.
+
+- Known limits: the list is gone when the window closes.
+
+### Charts (`charts`)
+
+An earlier, smaller chart page, useful to read as code: the charts are written
+as SVG by hand.
+
+- Known limits: always light, and the charts have a fixed width. The chart dashboard
+  is the one to look at.
+
+## One feature each
+
+These are short programs to read, with the browser's plain look.
+
+| Demo | What it shows | Known limits |
+|---|---|---|
+| `multi-window` | Several windows that share one value; a window that can refuse to close | |
+| `tasks` | Background work, timers and data that loads, while the window stays alive | |
+| `dialogs` | The system's open, save and folder dialogs | |
+| `menus` | The app menu with shortcuts, a check mark and the edit commands | |
+| `clipboard` | Reading and writing the system clipboard's text | Text only |
+| `fetch` | A web request without blocking the window | Loads `https://example.com/`; set `DIV_FETCH_URL` for another address |
+
+## The demos as programs
+
+The workflow "Demo package" builds eight of them for Windows and Linux and
+packs them with a README and the licence texts of everything in them:
+[Continuous integration](CI.md#demo-package). Nothing has been published from it.
+
+## Your own app
+
+`div new my-app` makes a new project. `--template minimal` is one window and
+one button in a single file, `default` adds a menu, state and tests, and
+`shadcn` starts with the components of the gallery.

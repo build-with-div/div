@@ -24,8 +24,9 @@
 //! - Any other expression is evaluated by value on each run.
 
 use std::cell::Cell;
+use std::rc::Rc;
 
-use crate::{Element, IntoView, ViewNode};
+use crate::{IntoView, ViewNode};
 
 /// A `{expr}` value that is text.
 pub struct Text(pub String);
@@ -125,24 +126,29 @@ pub trait __ChildText {
 }
 
 impl<F: Fn() -> Text + 'static> __ChildText for &Child<F> {
+    #[track_caller]
     fn __into_view(&self) -> ViewNode {
         let evaluate = self.take();
-        ViewNode::MountFn(Box::new(move |parent: &Element| {
-            let text_node = parent
-                .create_text_child(&evaluate().0)
-                .expect("create dynamic text node");
-            let text_weak = text_node.downgrade();
-            // The enclosing scope owns the text: its cleanup removes the
-            // node. (Dropping a `TextNode` handle leaves the node in place.)
-            crate::on_cleanup(move || {
-                let _ = text_node.remove();
-            });
-            crate::create_effect(move || {
-                if let Some(node) = text_weak.upgrade() {
-                    node.set_data(&evaluate().0).expect("update dynamic text");
-                }
-            });
-        }))
+        let created_at = std::panic::Location::caller();
+        // Only the text's own effect below subscribes to what it reads,
+        // not an effect that is building this view.
+        let text_node = crate::current_document()
+            .create_text_node(&crate::untrack(|| evaluate().0))
+            .expect("create dynamic text node");
+        let text_weak = text_node.downgrade();
+        // The enclosing scope owns the text: its cleanup removes the
+        // node. (Dropping a `TextNode` handle leaves the node in place.)
+        let owned = text_node.clone();
+        crate::on_cleanup(move || {
+            let _ = owned.remove();
+        });
+        let update = move || {
+            if let Some(node) = text_weak.upgrade() {
+                node.set_data(&evaluate().0).expect("update dynamic text");
+            }
+        };
+        crate::runtime::create_computation(Rc::new(update), None, created_at);
+        ViewNode::TextNode(text_node)
     }
 }
 

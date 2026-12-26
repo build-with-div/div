@@ -4,7 +4,9 @@
 //! adds child overflow, then includes padding around in-flow bounds. The
 //! border box used for painting is not the native scroll content size.
 
+use crate::fragment_children::Stage;
 use crate::layout_context::LayoutDocument;
+use crate::perspective::Perspective;
 use crate::{Fragment, FragmentKind, FragmentTablePart};
 use div_dom::{Document, ElementTag, NodeId};
 use div_geometry::{BoxStrut, LayoutUnit, PhysicalOffset, PhysicalRect, PhysicalSize};
@@ -24,6 +26,10 @@ pub struct ScrollArea {
     pub overflow_y: Overflow,
     pub negative_x: bool,
     pub negative_y: bool,
+    /// The scrollbar gutters of a table, which `client_rect` leaves out but its
+    /// scroll range does not: a table scrolls less far than its client size
+    /// says (`tests/fidelity/fixtures/c-example-geometry-v1`). Zero otherwise.
+    pub table_gutters: PhysicalSize,
     /// The pinned Chromium element scrollport rounds logical offsets. The
     /// root-frame viewport retains precision for its subviewports.
     pub integer_offsets: bool,
@@ -137,7 +143,7 @@ impl ScrollArea {
                 self.content_rect.x(),
                 self.content_rect.width(),
                 self.client_rect.x(),
-                self.client_rect.width(),
+                self.client_rect.width() + self.table_gutters.width,
                 self.contents_snap_origin.left,
                 self.overflow_x,
             ),
@@ -145,7 +151,7 @@ impl ScrollArea {
                 self.content_rect.y(),
                 self.content_rect.height(),
                 self.client_rect.y(),
-                self.client_rect.height(),
+                self.client_rect.height() + self.table_gutters.height,
                 self.contents_snap_origin.top,
                 self.overflow_y,
             ),
@@ -285,6 +291,11 @@ pub(crate) fn is_replaced_layout_box(doc: &dyn LayoutDocument, node: NodeId) -> 
         )
 }
 
+/// A textarea is sized like a replaced box but scrolls the text it edits.
+pub(crate) fn scrolls_own_text(doc: &dyn LayoutDocument, node: NodeId) -> bool {
+    doc.node(node).form_control == Some(div_dom::FormControlRole::TextArea)
+}
+
 pub(crate) fn viewport_defining_element(doc: &dyn LayoutDocument) -> Option<NodeId> {
     if doc.body_overflow_is_propagated() {
         doc.body_element()
@@ -318,7 +329,7 @@ pub(crate) fn used_overflow_pair_with_layout(
         return (Overflow::Visible, Overflow::Visible);
     }
     let pair = overflow_pair(&item.style);
-    if is_replaced_layout_box(doc, node) {
+    if is_replaced_layout_box(doc, node) && !scrolls_own_text(doc, node) {
         let clip = |value| {
             if value == Overflow::Visible {
                 value
@@ -375,7 +386,87 @@ fn scrollable_child_offset(child: &Fragment) -> PhysicalOffset {
         })
 }
 
-fn propagated(doc: &dyn LayoutDocument, child: &Fragment) -> PhysicalRect {
+/// The box a child takes in the flow, whose end the padding follows
+/// (`tests/fidelity/fixtures/padded-line-scroll-v1`): without a relative
+/// offset, and for a line as wide as what is in it.
+fn in_flow_bounds(
+    doc: &dyn LayoutDocument,
+    parent: &Fragment,
+    child: &Fragment,
+    offset: PhysicalOffset,
+) -> PhysicalRect {
+    let unmoved = |child: &Fragment, offset: PhysicalOffset| {
+        if child.node_id.is_none() || child.kind != FragmentKind::Box {
+            return offset;
+        }
+        let style = &doc.node(child.node_id).style;
+        if style.position != div_style::Position::Relative {
+            return offset;
+        }
+        let height = if doc.node(parent.node_id).style.height.is_auto() {
+            LayoutUnit::zero()
+        } else {
+            parent.size.height - parent.border.block_sum() - parent.padding.block_sum()
+        };
+        let width = parent.size.width - parent.border.inline_sum() - parent.padding.inline_sum();
+        let moved = crate::relative::compute_relative_offset(style, width, height);
+        PhysicalOffset::new(offset.left - moved.left, offset.top - moved.top)
+    };
+    let offset = unmoved(child, offset);
+    // Lines among blocks are in an anonymous block, as wide as its parent.
+    let is_among_blocks = || {
+        parent.children.iter().any(|child| {
+            !child.node_id.is_none() && {
+                let style = &doc.node(child.node_id).style;
+                child.owns_element_box()
+                    && style.float == div_style::Float::None
+                    && !style.position.is_absolutely_positioned()
+            }
+        })
+    };
+    if !child.node_id.is_none() || child.kind != FragmentKind::Box || is_among_blocks() {
+        return PhysicalRect::new(offset, child.size);
+    }
+    let width = parent.size.width - parent.border.inline_sum() - parent.padding.inline_sum();
+    let writing_mode = doc.node(parent.node_id).style.writing_mode;
+    let mut line: Option<PhysicalRect> = None;
+    for item in &child.children {
+        let at = unmoved(item, scrollable_child_offset(item));
+        let at = PhysicalOffset::new(offset.left + at.left, offset.top + at.top);
+        let is_atomic = item.kind == FragmentKind::Box
+            && !item.node_id.is_none()
+            && !item.is_inline_box_fragment;
+        let margin = if is_atomic {
+            crate::block::resolve_margins(&doc.node(item.node_id).style, width)
+        } else {
+            item.margin
+        };
+        let bounds = if writing_mode.is_horizontal() {
+            PhysicalRect::from_xywh(
+                at.left - margin.left,
+                offset.top,
+                item.size.width + margin.inline_sum(),
+                child.size.height,
+            )
+        } else {
+            PhysicalRect::from_xywh(
+                offset.left,
+                at.top - margin.top,
+                child.size.width,
+                item.size.height + margin.block_sum(),
+            )
+        };
+        line = Some(line.map_or(bounds, |line| union(line, bounds)));
+    }
+    line.unwrap_or(PhysicalRect::new(offset, child.size))
+}
+
+/// `eye` is the perspective the child is in, in its own coordinates.
+fn propagated(
+    doc: &dyn LayoutDocument,
+    child: &Fragment,
+    eye: Option<Perspective>,
+) -> PhysicalRect {
     let border = child.border_box_rect();
     let Some(area) = child.scroll_area else {
         let mut rect = child.scrollable_overflow();
@@ -385,8 +476,9 @@ fn propagated(doc: &dyn LayoutDocument, child: &Fragment) -> PhysicalRect {
             // node or scroll area; propagate their descendants in the same
             // physical coordinates instead of treating that size as a clip.
             for descendant in &child.children {
-                let mut overflow = propagated(doc, descendant);
                 let offset = scrollable_child_offset(descendant);
+                let eye = eye.map(|eye| eye.from_child(offset));
+                let mut overflow = propagated(doc, descendant, eye);
                 overflow.offset.left = overflow.offset.left + offset.left;
                 overflow.offset.top = overflow.offset.top + offset.top;
                 rect = union(rect, overflow);
@@ -477,7 +569,7 @@ fn propagated(doc: &dyn LayoutDocument, child: &Fragment) -> PhysicalRect {
         rect = union(rect, content);
     }
     if owned && style.has_transform() {
-        let used = crate::resolved_fragment_transform(child, style);
+        let used = crate::perspective::seen(child, style, eye);
         rect = crate::transform::transformed_overflow_rect(used.local_applied, rect);
     }
     rect
@@ -503,9 +595,25 @@ pub(crate) fn client_rect(fragment: &Fragment, gutters: BoxStrut) -> PhysicalRec
 }
 
 pub(crate) fn populate(doc: &dyn LayoutDocument, fragment: &mut Fragment) {
-    for child in &mut fragment.children {
-        populate(doc, child);
-    }
+    populate_with(doc, fragment, None, crate::retained::keeps_stages(doc));
+}
+
+/// `eye` is the perspective the fragment is in, in its own coordinates.
+fn populate_with(
+    doc: &dyn LayoutDocument,
+    fragment: &mut Fragment,
+    eye: Option<Perspective>,
+    keeps: bool,
+) {
+    let eye = Perspective::for_children(doc, fragment, eye);
+    // What an eye sees depends on more than the tree of the children.
+    let settles = keeps && eye.is_none();
+    fragment
+        .children
+        .settle(Stage::ScrollAreas, settles, |child| {
+            let eye = eye.map(|eye| eye.from_child(scrollable_child_offset(child)));
+            populate_with(doc, child, eye, keeps);
+        });
     if let Some(mut viewport) = fragment.viewport_scrollport {
         viewport.content_rect = viewport_content_rect(
             doc,
@@ -524,6 +632,7 @@ pub(crate) fn populate(doc: &dyn LayoutDocument, fragment: &mut Fragment) {
             overflow_y: viewport.overflow_y,
             negative_x: viewport.negative_x,
             negative_y: viewport.negative_y,
+            table_gutters: PhysicalSize::zero(),
             integer_offsets: false,
         });
         return;
@@ -560,8 +669,9 @@ pub(crate) fn populate(doc: &dyn LayoutDocument, fragment: &mut Fragment) {
         if matches!(child.table_part, Some(FragmentTablePart::GridDecoration)) {
             continue;
         }
-        let mut child_rect = propagated(doc, child);
         let offset = scrollable_child_offset(child);
+        let eye = eye.map(|eye| eye.from_child(offset));
+        let mut child_rect = propagated(doc, child, eye);
         child_rect.offset.left = child_rect.offset.left + offset.left;
         child_rect.offset.top = child_rect.offset.top + offset.top;
         content = union(
@@ -575,9 +685,31 @@ pub(crate) fn populate(doc: &dyn LayoutDocument, fragment: &mut Fragment) {
                 .position
                 .is_absolutely_positioned()
         {
-            let bounds = PhysicalRect::new(offset, child.size);
+            let bounds = in_flow_bounds(doc, fragment, child, offset);
             inflow = Some(inflow.map_or(bounds, |current| union(current, bounds)));
         }
+    }
+    if let Some((left, right, height)) =
+        crate::text_control::textarea_extent(doc.source_document(), fragment)
+    {
+        // The editor box fills the content width; its lines may overflow it.
+        let padding = ScrollArea::used_padding(fragment);
+        let height = LayoutUnit::from_f32(height);
+        let editor = PhysicalRect::from_xywh(
+            client.x(),
+            client.y(),
+            client.width(),
+            height + padding.top + padding.bottom,
+        );
+        let left = LayoutUnit::from_f32(left);
+        let lines = PhysicalRect::from_xywh(
+            client.x() + padding.left + left,
+            client.y() + padding.top,
+            LayoutUnit::from_f32(right) - left,
+            height,
+        );
+        content = union(content, reachable(editor, client, negative_x, negative_y));
+        content = union(content, reachable(lines, client, negative_x, negative_y));
     }
     if is_scrollable_pair((overflow_x, overflow_y)) {
         if let Some(inflow) = inflow {
@@ -612,6 +744,11 @@ pub(crate) fn populate(doc: &dyn LayoutDocument, fragment: &mut Fragment) {
         overflow_y,
         negative_x,
         negative_y,
+        table_gutters: if style.display.is_table_wrapper() {
+            PhysicalSize::new(gutters.inline_sum(), gutters.block_sum())
+        } else {
+            PhysicalSize::zero()
+        },
         integer_offsets: true,
     });
 }
@@ -634,6 +771,7 @@ pub(crate) fn viewport_content_rect(
     let root = doc.root();
     let root_establishes_transform_containing_block =
         doc.node(root).style.has_transform_containing_block();
+    let eye = Perspective::for_children(doc, fragment, None);
     for child in &fragment.children {
         // Chromium ScrollableOverflowCalculator::AddChild excludes a fixed
         // direct child of the view. Resolve that ownership from the actual
@@ -646,8 +784,9 @@ pub(crate) fn viewport_content_rect(
                 continue;
             }
         }
-        let mut rect = propagated(doc, child);
         let offset = scrollable_child_offset(child);
+        let eye = eye.map(|eye| eye.from_child(offset));
+        let mut rect = propagated(doc, child, eye);
         rect.offset.left = rect.offset.left + offset.left;
         rect.offset.top = rect.offset.top + offset.top;
         content = union(content, reachable(rect, client, negative_x, negative_y));
@@ -672,10 +811,15 @@ pub fn refresh_fragment_overflow(
     document: &Document,
     fragment: &mut Fragment,
 ) -> RetainedOverflowUpdate {
-    fn transforms(document: &Document, fragment: &Fragment, update: &mut RetainedOverflowUpdate) {
+    fn transforms(
+        document: &Document,
+        fragment: &Fragment,
+        eye: Option<Perspective>,
+        update: &mut RetainedOverflowUpdate,
+    ) {
         if fragment.owns_element_box() {
             let style = &document.node(fragment.node_id).style;
-            let resolved = crate::resolved_fragment_transform(fragment, style);
+            let resolved = crate::perspective::seen(fragment, style, eye);
             if fragment.resolved_transform != Some(resolved) {
                 update.transforms_changed = true;
                 if !resolved.local_applied.is_2d()
@@ -691,8 +835,10 @@ pub fn refresh_fragment_overflow(
                 }
             }
         }
+        let eye = Perspective::for_children(document, fragment, eye);
         for child in &fragment.children {
-            transforms(document, child, update);
+            let eye = eye.map(|eye| eye.from_child(child.offset));
+            transforms(document, child, eye, update);
         }
     }
     fn old_areas(fragment: &Fragment, values: &mut Vec<Option<ScrollArea>>) {
@@ -730,7 +876,7 @@ pub fn refresh_fragment_overflow(
         }
     }
     let mut update = RetainedOverflowUpdate::default();
-    transforms(document, fragment, &mut update);
+    transforms(document, fragment, None, &mut update);
     let mut previous = Vec::new();
     old_areas(fragment, &mut previous);
     crate::finalize_fragment_transforms(document, fragment);
@@ -743,6 +889,56 @@ pub fn refresh_fragment_overflow(
 mod tests {
     use super::*;
     use crate::FragmentBoxOwnership;
+    use div_geometry::Length;
+    use div_style::{TransformList, TransformOperation};
+
+    /// A child 50px nearer than the eye's 100px plane looks twice as large
+    /// around the middle, so 50px of it stick out on each side. Chromium 147
+    /// gives `scrollWidth` and `scrollHeight` 150 for the same page.
+    #[test]
+    fn a_layout_scrolls_to_what_perspective_enlarges() {
+        let mut doc = Document::new();
+        let scroller = doc.create_node(ElementTag::Div);
+        let child = doc.create_node(ElementTag::Div);
+        let root = doc.root();
+        doc.append_child(root, scroller);
+        doc.append_child(scroller, child);
+        for node in [scroller, child] {
+            doc.update_resolved_style(node, |style| {
+                style.display = Display::Block;
+                (style.width, style.height) = (Length::px(100.0), Length::px(100.0));
+            });
+        }
+        doc.update_resolved_style(scroller, |style| {
+            (style.overflow_x, style.overflow_y) = (Overflow::Hidden, Overflow::Hidden);
+            style.perspective = Length::px(100.0);
+        });
+        doc.update_resolved_style(child, |style| {
+            let nearer = TransformOperation::Translate3d(
+                Length::zero().into(),
+                Length::zero().into(),
+                Length::px(50.0).into(),
+            );
+            style.native_transform = Some(TransformList(vec![nearer]));
+        });
+        let viewport = LayoutUnit::from_i32(400);
+        let space = crate::ConstraintSpace::for_root(viewport, viewport);
+        let mut fragment = crate::block_layout(&doc, root, &space);
+        crate::finalize_fragment_transforms(&doc, &mut fragment);
+        fn area(fragment: &Fragment, node: div_dom::NodeId) -> Option<ScrollArea> {
+            let own = fragment.scroll_area.filter(|_| fragment.node_id == node);
+            own.or_else(|| fragment.children.iter().find_map(|child| area(child, node)))
+        }
+        let content = area(&fragment, scroller).unwrap().content_rect;
+        assert_eq!(
+            (content.right(), content.bottom()),
+            (LayoutUnit::from_i32(150), LayoutUnit::from_i32(150))
+        );
+        assert_eq!(
+            refresh_fragment_overflow(&doc, &mut fragment),
+            RetainedOverflowUpdate::default()
+        );
+    }
 
     #[test]
     fn retained_refresh_traverses_borrowed_helpers_without_duplicate_transforms() {
@@ -797,6 +993,7 @@ mod tests {
                 overflow_y: Overflow::Auto,
                 negative_x: false,
                 negative_y: false,
+                table_gutters: PhysicalSize::zero(),
                 integer_offsets: true,
             };
             assert_eq!(area.limits(), (expected_ltr, (0.0, 79.0)));
@@ -822,6 +1019,7 @@ mod tests {
             overflow_y: Overflow::Auto,
             negative_x: false,
             negative_y: false,
+            table_gutters: PhysicalSize::zero(),
             integer_offsets: true,
         };
         // Actual ClientLeft=.5 snaps180.75 to180; the caption/box position23

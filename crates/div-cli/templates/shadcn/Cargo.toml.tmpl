@@ -1,0 +1,31 @@
+[package]
+name = "{{crate_name}}"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+# Div's crates here and in `[patch.crates-io]` below have to come from the same
+# commit. To move to a newer Div, change all of them together.
+[dependencies]
+divui = { {{framework_source}}, features = ["desktop"] }
+# shadcn/ui's components, built on Div.
+div-components = { {{components_source}} }
+
+[dev-dependencies]
+divui = { {{framework_source}}, features = ["testing"] }
+
+# Fast incremental builds: the app stays unoptimized while the framework it
+# depends on runs optimized.
+[profile.dev.package."*"]
+opt-level = 2
+
+# On Linux, rust-skia compiles Skia at this package's opt-level, which is
+# part of the rendering configuration. Keep it equal in every profile so dev
+# and release builds draw the same pixels.
+[profile.dev.package.skia-bindings]
+opt-level = 3
+
+[profile.release.package.skia-bindings]
+opt-level = 3
+
+{{patch_table}}

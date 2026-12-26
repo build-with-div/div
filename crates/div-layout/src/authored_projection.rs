@@ -5,6 +5,7 @@
 //! authored layout boxes. Provenance is recorded before rebasing; publication
 //! is admitted only after the selected producer path has finished.
 
+use crate::fragment_changes::FragmentChanges;
 use crate::layout_context::LayoutDocument;
 use crate::{Fragment, FragmentKind};
 use div_dom::{Document, NodeId};
@@ -273,10 +274,11 @@ fn eligible_parent(
         && style.box_decoration_break != BoxDecorationBreak::Clone
         && !style.has_transform()
         && style.opacity >= 1.0
+        && !style.has_compositing_effect()
         && style.filter_blur <= 0.0
         && style.filter_grayscale <= 0.0
-        && style.clip_path_inset.is_none()
-        && style.mask_layers.is_empty()
+        && !style.has_clip_path()
+        && !style.has_mask()
         && !style.has_paint_containment()
         && !style.has_layout_containment()
         && !style.has_block_size_containment()
@@ -334,10 +336,11 @@ fn eligible_subtree(
             || style.direction.writing_direction(style.writing_mode) != direction
             || style.box_decoration_break == BoxDecorationBreak::Clone
             || style.opacity < 1.0
+            || style.has_compositing_effect()
             || style.filter_blur > 0.0
             || style.filter_grayscale > 0.0
-            || style.clip_path_inset.is_some()
-            || !style.mask_layers.is_empty()
+            || style.has_clip_path()
+            || style.has_mask()
             || style.has_paint_containment()
             || style.has_layout_containment()
             || style.has_block_size_containment()
@@ -643,8 +646,8 @@ pub(crate) fn finalize(doc: &dyn LayoutDocument, root: &mut Fragment) {
         group.valid &= point_owners == 1
             && (group.source.extent == LayoutUnit::zero() || positive_pieces == 1);
     }
-    fn apply(doc: &dyn LayoutDocument, fragment: &mut Fragment, groups: &[Group]) {
-        if let Some(p) = &fragment.authored_projection {
+    let published = FragmentChanges::find(root, |fragment| {
+        fragment.authored_projection.as_ref().map(|p| {
             let record = match p.record.as_ref() {
                 Record::Copy {
                     source,
@@ -691,13 +694,12 @@ pub(crate) fn finalize(doc: &dyn LayoutDocument, root: &mut Fragment) {
                         && eligible_subtree(fragment, doc, true, *direction),
                 }),
             };
-            fragment.authored_projection = record.map(|record| AuthoredProjection {
+            record.map(|record| AuthoredProjection {
                 record: Arc::new(record),
-            });
-        }
-        for child in &mut fragment.children {
-            apply(doc, child, groups);
-        }
-    }
-    apply(doc, root, &groups);
+            })
+        })
+    });
+    published.apply(root, |fragment, projection| {
+        fragment.authored_projection = projection;
+    });
 }

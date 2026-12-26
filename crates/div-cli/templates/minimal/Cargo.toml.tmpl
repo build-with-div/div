@@ -4,10 +4,12 @@ version = "0.1.0"
 edition = "2021"
 publish = false
 
+# Div's crates here and in `[patch.crates-io]` below have to come from the same
+# commit. To move to a newer Div, change all of them together.
 [dependencies]
 {{framework_dependency}}
 
-# Read by the `divui` CLI: `build` copies `assets`, `dev` watches it and
+# Read by the `div` CLI: `build` copies `assets`, `dev` watches it and
 # any extra `watch` paths.
 [package.metadata.div]
 assets = "assets"

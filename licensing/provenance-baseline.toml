@@ -17,9 +17,8 @@ approval = "Initial baseline from the licence programme, 2026-12-09"
 path = "crates/div-canvas/tests/support/rcpps.rs"
 class = "P"
 owner = "canvas"
-approval = "Orchestrator ruling 2026-12-09 (round 2): pending a Skia fetch source (user decision), then ledger rows"
+approval = "Ruling of 2026-12-09 (round 2), settled by the ruling of 2026-12-26: Skia source read from rust-skia's skia submodule, ledger records"
 [file.violations]
-"SkRasterPipeline_opts.h" = 1
 
 [[file]]
 path = "crates/div-components/src/primitives/mod.rs"
@@ -27,14 +26,12 @@ class = "P"
 owner = "components"
 approval = "Orchestrator ruling 2026-12-09 (round 2): pending until the owner names the source or rewrites the wording; Radix needs a fetch source (user decision)"
 [file.violations]
-"<port claim without a file>" = 1
 
 [[file]]
 path = "crates/div-engine/src/interaction.rs"
 class = "P"
 approval = "Initial baseline from the licence programme, 2026-12-09"
 [file.violations]
-"<port claim without a file>" = 2
 
 [[file]]
 path = "crates/div-engine/src/lib.rs"
@@ -48,7 +45,6 @@ class = "P"
 owner = "engine"
 approval = "Orchestrator ruling 2026-12-09 (round 2): pending until the owner names the source or rewrites the wording"
 [file.violations]
-"<port claim without a file>" = 2
 
 [[file]]
 path = "crates/div-engine/src/selector_match.rs"
@@ -56,7 +52,6 @@ class = "P"
 owner = "engine"
 approval = "Orchestrator ruling 2026-12-09 (round 2): pending until the owner names the source or rewrites the wording"
 [file.violations]
-"<port claim without a file>" = 1
 
 [[file]]
 path = "crates/div-engine/tests/native_scrollbar_arrow_chromium_oracles/README.md"
@@ -64,7 +59,6 @@ class = "P"
 owner = "engine"
 approval = "Orchestrator ruling 2026-12-09 (round 2): pending until the owner names the source or rewrites the wording"
 [file.violations]
-"<port claim without a file>" = 1
 
 [[file]]
 path = "crates/div-ffi/src/generated.rs"
@@ -86,7 +80,6 @@ path = "crates/div-layout/src/flex/alignment.rs"
 class = "P"
 approval = "Initial baseline from the licence programme, 2026-12-09"
 [file.violations]
-"<port claim without a file>" = 1
 
 [[file]]
 path = "crates/div-layout/src/fragment.rs"
@@ -100,7 +93,6 @@ class = "P"
 owner = "engine"
 approval = "Orchestrator ruling 2026-12-09 (round 2): pending until the owner names the source or rewrites the wording"
 [file.violations]
-"<port claim without a file>" = 1
 
 [[file]]
 path = "crates/div-layout/src/inline/first_letter.rs"
@@ -129,22 +121,12 @@ class = "P"
 owner = "engine"
 approval = "Orchestrator ruling 2026-12-09 (round 2): pending until the owner names the source or rewrites the wording"
 [file.violations]
-"<port claim without a file>" = 1
 
 [[file]]
 path = "crates/div-layout/src/lib.rs"
 class = "P"
 approval = "Initial baseline from the licence programme, 2026-12-09"
 [file.violations]
-
-[[file]]
-path = "crates/div-layout/src/ruby/mod.rs"
-class = "P"
-approval = "Initial baseline from the licence programme, 2026-12-09"
-[file.violations]
-"core/layout/layout_ruby_base.cc" = 1
-"core/layout/layout_ruby_run.cc" = 1
-"core/layout/layout_ruby_text.cc" = 1
 
 [[file]]
 path = "crates/div-layout/src/scroll_area.rs"
@@ -158,15 +140,13 @@ class = "P"
 owner = "engine"
 approval = "Orchestrator ruling 2026-12-09 (round 2): pending until the owner names the source or rewrites the wording"
 [file.violations]
-"<port claim without a file>" = 1
 
 [[file]]
 path = "crates/div-paint/src/image_resource.rs"
 class = "P"
 owner = "fidelity"
-approval = "Orchestrator ruling 2026-12-09 (round 2): pending a Skia fetch source (user decision), then ledger rows"
+approval = "Ruling of 2026-12-09 (round 2), settled by the ruling of 2026-12-26: Skia source read from rust-skia's skia submodule, ledger records"
 [file.violations]
-"SkScan_Antihair.cpp" = 1
 
 [[file]]
 path = "crates/div-paint/src/lib.rs"
@@ -221,7 +201,6 @@ path = "crates/div-style/src/color_function.rs"
 class = "P"
 approval = "Initial baseline from the licence programme, 2026-12-09"
 [file.violations]
-"skcms.cc" = 1
 
 [[file]]
 path = "crates/div-style/src/color_function_tests.rs"
@@ -345,7 +324,6 @@ path = "crates/div-style/src/transform_composition.rs"
 class = "P"
 approval = "Initial baseline from the licence programme, 2026-12-09"
 [file.violations]
-"<port claim without a file>" = 1
 
 [[file]]
 path = "crates/div-style/src/transform_literal.rs"
@@ -363,9 +341,8 @@ approval = "Initial baseline from the licence programme, 2026-12-09"
 path = "crates/div-svg/src/arc.rs"
 class = "P"
 owner = "svg"
-approval = "Orchestrator ruling 2026-12-09 (round 2): pending a Skia fetch source (user decision), then ledger rows"
+approval = "Ruling of 2026-12-09 (round 2), settled by the ruling of 2026-12-26: Skia source read from rust-skia's skia submodule, ledger L0300"
 [file.violations]
-"src/core/SkPathBuilder.cpp" = 1
 
 [[file]]
 path = "crates/div-svg/src/lib.rs"
@@ -392,7 +369,6 @@ path = "crates/div-text/src/hyphenation/mod.rs"
 class = "P"
 approval = "Initial baseline from the licence programme, 2026-12-09"
 [file.violations]
-"external/minikin/libs/minikin/Hyphenator.cpp" = 1
 
 [[file]]
 path = "crates/div-text/src/lib.rs"
@@ -405,8 +381,6 @@ path = "crates/div-text/src/shaping/harfbuzz.rs"
 class = "P"
 approval = "Initial baseline from the licence programme, 2026-12-09"
 [file.violations]
-"SkShaper_harfbuzz.cpp" = 1
-"modules/skshaper/src/SkShaper_harfbuzz.cpp" = 1
 
 [[file]]
 path = "crates/div-text/src/shaping/mod.rs"
@@ -418,10 +392,8 @@ approval = "Initial baseline from the licence programme, 2026-12-09"
 path = "crates/div-text/src/shaping/web_font_outlines.rs"
 class = "P"
 owner = "fidelity"
-approval = "Orchestrator ruling 2026-12-09 (round 2): pending a Skia fetch source (user decision), then ledger rows"
+approval = "Ruling of 2026-12-09 (round 2), settled by the ruling of 2026-12-26: Skia source read from rust-skia's skia submodule, ledger records"
 [file.violations]
-"SkTypeface_fontations.cpp" = 1
-"src/ports/SkTypeface_fontations.cpp" = 1
 
 [[file]]
 path = "crates/div-text/src/transform.rs"
@@ -459,9 +431,8 @@ approval = "Initial baseline from the licence programme, 2026-12-09"
 path = "tests/fidelity/fixtures/canvas-traces-v1/README.md"
 class = "P"
 owner = "canvas"
-approval = "Orchestrator ruling 2026-12-09 (round 2): pending a Skia fetch source (user decision), then ledger rows"
+approval = "Ruling of 2026-12-09 (round 2), settled by the ruling of 2026-12-26: Skia source read from rust-skia's skia submodule, ledger records"
 [file.violations]
-"SkRasterPipeline_opts.h" = 1
 
 [[file]]
 path = "tests/wpt-script/src/runtime/input.rs"
@@ -477,23 +448,20 @@ class = "P"
 owner = "setup"
 approval = "Orchestrator ruling 2026-12-09 (round 2): pending until the owner names the source or rewrites the wording"
 [file.violations]
-"<port claim without a file>" = 1
 
 [[file]]
 path = "tools/qualification/reproducers/oklch_chromium_emulation.py"
 class = "P"
 owner = "fidelity"
-approval = "Orchestrator ruling 2026-12-09 (round 2): pending a Skia fetch source (user decision), then ledger rows"
+approval = "Ruling of 2026-12-09 (round 2), settled by the ruling of 2026-12-26: Skia source read from rust-skia's skia submodule, ledger records"
 [file.violations]
-"skcms.cc" = 1
 
 [[file]]
 path = "tools/skia_prebuilt.py"
 class = "P"
 owner = "setup"
-approval = "Orchestrator ruling 2026-12-09 (round 2): pending a Skia fetch source (user decision), then ledger rows"
+approval = "Ruling of 2026-12-09 (round 2), settled by the ruling of 2026-12-26: Skia source read from rust-skia's skia submodule, ledger records"
 [file.violations]
-"gn/BUILDCONFIG.gn" = 1
 
 [[file]]
 path = "tools/svg/paint_corpus.py"
@@ -501,7 +469,6 @@ class = "P"
 owner = "svg"
 approval = "Orchestrator ruling 2026-12-09 (round 2): pending until the owner names the source or rewrites the wording"
 [file.violations]
-"<port claim without a file>" = 1
 
 [[file]]
 path = "tools/svg/text_corpus.py"
@@ -509,7 +476,6 @@ class = "P"
 owner = "svg"
 approval = "Orchestrator ruling 2026-12-09 (round 2): pending until the owner names the source or rewrites the wording"
 [file.violations]
-"<port claim without a file>" = 1
 
 [[file]]
 path = "tools/wpt/port_wpt.py"
@@ -517,7 +483,6 @@ class = "P"
 owner = "components"
 approval = "Orchestrator ruling 2026-12-09 (round 2): pending until the owner names the source or rewrites the wording"
 [file.violations]
-"<port claim without a file>" = 1
 
 [[file]]
 path = "tools/wpt_script/capture_chromium_subtests.py"

@@ -6,19 +6,22 @@
 //! `CanvasGradient`'s `colorInterpolationMethod`, `hueInterpolationMethod` and
 //! `premultipliedAlpha` are behind the experimental `CanvasGradientCSSColor4`
 //! feature in Chromium 147, so script cannot reach them and they are not
-//! ported: every gradient interpolates unpremultiplied in sRGB.
+//! ported: every gradient interpolates unpremultiplied, in sRGB when all its
+//! stops are legacy sRGB colours and in OKLab otherwise (CSS Color 4 section
+//! 12.1, the default for colours that are not all legacy).
 
 use std::cell::RefCell;
 use std::fmt;
 use std::rc::Rc;
 
-use div_style::Color;
+use div_style::SpacedColor;
 use skia_safe::{
     gradient::{self, interpolation, Interpolation},
     shaders, Color4f, Matrix, Paint, Point, Shader, TileMode,
 };
 
-use crate::context::{parse_canvas_color, serialize_canvas_color};
+use crate::context::{parse_canvas_color, serialize_canvas_style_color};
+use crate::image::{CanvasPattern, FilterQuality};
 use crate::CanvasError;
 
 /// `gfx::ClampFloatGeometry`: NaN becomes 0, and the value is kept within
@@ -36,8 +39,10 @@ fn clamp_point(point: (f32, f32)) -> Point {
     Point::new(clamp_float_geometry(point.0), clamp_float_geometry(point.1))
 }
 
-/// `Color::ToGradientStopSkColor4f` for a legacy sRGB colour.
-fn stop_color(color: Color) -> Color4f {
+/// A stop's colour as the gradient interpolates it: unclamped sRGB floats,
+/// with a legacy `hsl()` or `hwb()` colour unrounded.
+fn stop_color(color: &SpacedColor) -> Color4f {
+    let color = color.gradient_stop_color();
     Color4f::new(color.r, color.g, color.b, color.a)
 }
 
@@ -63,7 +68,7 @@ enum GradientKind {
 #[derive(Debug, Clone, Copy)]
 struct ColorStop {
     stop: f64,
-    color: Color,
+    color: SpacedColor,
 }
 
 /// `blink::Gradient` as `CanvasGradient` constructs it: pad spread,
@@ -120,13 +125,13 @@ impl Gradient {
             }
             Some(first) if first.stop > 0.0 => {
                 positions.push(0.0);
-                colors.push(stop_color(first.color));
+                colors.push(stop_color(&first.color));
             }
             Some(_) => {}
         }
         for stop in &self.stops {
             positions.push(clamp_float_geometry(stop.stop as f32));
-            colors.push(stop_color(stop.color));
+            colors.push(stop_color(&stop.color));
         }
         if positions.last().is_some_and(|&last| last < 1.0) {
             positions.push(1.0);
@@ -139,12 +144,18 @@ impl Gradient {
     fn create_shader(&mut self) -> Option<Shader> {
         self.sort_stops_if_necessary();
         let (colors, positions) = self.skia_stops();
-        // `ResolveSkInterpolation` for legacy colours.
+        // CSS Color 4 section 12.1: legacy sRGB colours interpolate in sRGB,
+        // and a gradient with any other colour in OKLab.
+        let color_space = if self.stops.iter().all(|stop| stop.color.is_legacy()) {
+            interpolation::ColorSpace::SRGB
+        } else {
+            interpolation::ColorSpace::OKLab
+        };
         let sk_gradient = gradient::Gradient::new(
             gradient::Colors::new(&colors, Some(positions.as_slice()), TileMode::Clamp, None),
             Interpolation {
                 in_premul: interpolation::InPremul::No,
-                color_space: interpolation::ColorSpace::SRGB,
+                color_space,
                 hue_method: interpolation::HueMethod::Shorter,
             },
         );
@@ -262,20 +273,24 @@ pub enum CanvasStyleValue {
     Color(String),
     /// The same gradient object that was assigned.
     Gradient(CanvasGradient),
+    /// The same pattern object that was assigned.
+    Pattern(CanvasPattern),
 }
 
 /// `blink::CanvasStyle`.
 #[derive(Clone)]
 pub(crate) enum CanvasStyle {
-    Color(Color),
+    Color(SpacedColor),
     Gradient(CanvasGradient),
+    Pattern(CanvasPattern),
 }
 
 impl CanvasStyle {
     pub fn value(&self) -> CanvasStyleValue {
         match self {
-            Self::Color(color) => CanvasStyleValue::Color(serialize_canvas_color(*color)),
+            Self::Color(color) => CanvasStyleValue::Color(serialize_canvas_style_color(color)),
             Self::Gradient(gradient) => CanvasStyleValue::Gradient(gradient.clone()),
+            Self::Pattern(pattern) => CanvasStyleValue::Pattern(pattern.clone()),
         }
     }
 
@@ -286,9 +301,21 @@ impl CanvasStyle {
     /// Blink leaves dither set on its flags after a gradient is replaced by
     /// a colour. Skia ignores dither on a solid colour without a mask or
     /// image filter, and this crate has neither yet.
-    pub fn apply_to_paint(&self, paint: &mut Paint, global_alpha: f32) {
+    ///
+    /// A pattern, like a gradient, draws through a black paint with the
+    /// global alpha; its image is sampled for `quality` under `ctm`. A
+    /// pattern without a shader (its image scaled to nothing, or a transform
+    /// that cannot be inverted) paints nothing, so its paint is transparent.
+    pub fn apply_to_paint(
+        &self,
+        paint: &mut Paint,
+        global_alpha: f32,
+        quality: FilterQuality,
+        ctm: &skia_safe::Matrix,
+    ) {
         match self {
             Self::Color(color) => {
+                let color = color.color();
                 paint.set_color4f(
                     Color4f::new(color.r, color.g, color.b, color.a * global_alpha),
                     None,
@@ -299,6 +326,12 @@ impl CanvasStyle {
                 paint.set_dither(true);
                 paint.set_color4f(Color4f::new(0.0, 0.0, 0.0, global_alpha), None);
             }
+            Self::Pattern(pattern) => {
+                let shader = pattern.shader(quality, ctm);
+                let alpha = if shader.is_some() { global_alpha } else { 0.0 };
+                paint.set_shader(shader);
+                paint.set_color4f(Color4f::new(0.0, 0.0, 0.0, alpha), None);
+            }
         }
     }
 }
@@ -306,6 +339,22 @@ impl CanvasStyle {
 #[cfg(test)]
 mod tests {
     use crate::{CanvasError, CanvasRenderingContext2D, CanvasStyleValue};
+
+    /// Pinned Chromium paints `hsl(30 100% 50%)` and `color(srgb 1 0.5 0)`
+    /// stops identically (`gradient-conic-more`), so the legacy `hsl()` and
+    /// `hwb()` stops keep their unrounded channels, while `rgb()` keeps bytes.
+    #[test]
+    fn hsl_and_hwb_stops_keep_unrounded_channels() {
+        let stop = |text: &str| {
+            let color = crate::context::parse_canvas_color(text).expect("a colour");
+            let c = super::stop_color(&color);
+            [c.r, c.g, c.b, c.a]
+        };
+        assert_eq!(stop("hsl(30 100% 50%)"), [1.0, 0.5, 0.0, 1.0]);
+        assert_eq!(stop("hsl(30 100% 50%)"), stop("color(srgb 1 0.5 0)"));
+        assert_eq!(stop("hwb(120 10% 20%)"), stop("color(srgb 0.1 0.8 0.1)"));
+        assert_eq!(stop("rgb(255 128 0)")[1], 128.0 / 255.0);
+    }
 
     /// The factories' own finiteness checks. Script cannot reach them, because
     /// the bindings throw a `TypeError` first, so the traces cannot either.

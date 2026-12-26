@@ -1,8 +1,10 @@
 use crate::damage::{clip, copy_frame_rects, DamageHistory, DamageRect};
+use crate::window_recovery::{self, FrameFit, PresentationFailures};
 use crate::{
     BackendPreference, BackendStatus, Clipboard, ClipboardBackend, CursorIcon, KeyPhase, LoopWaker,
     Modifiers, PlatformApplication, PlatformError, PlatformEvent, PointerButton, PointerPhase,
-    SoftwareFrame, WheelDeltas, WheelSettings, WindowCommand, WindowController, WindowOptions,
+    SoftwareFrame, WheelDeltas, WheelSettings, WindowChange, WindowCommand, WindowController,
+    WindowOptions, WindowStatus,
 };
 use accesskit_winit::{Adapter as AccessibilityAdapter, WindowEvent as AccessibilityEvent};
 use glutin::config::{ConfigTemplateBuilder, GlConfig};
@@ -29,8 +31,9 @@ use winit::event::{ElementState, Ime, MouseButton, MouseScrollDelta, TouchPhase,
 use winit::event_loop::{
     ActiveEventLoop, ControlFlow, EventLoop, EventLoopProxy, OwnedDisplayHandle,
 };
-use winit::keyboard::{Key, NamedKey};
-use winit::window::{CursorIcon as WinitCursorIcon, Window, WindowAttributes, WindowId};
+use winit::window::{
+    CursorIcon as WinitCursorIcon, Fullscreen, Window, WindowAttributes, WindowId,
+};
 
 #[derive(Debug)]
 enum UserEvent {
@@ -66,8 +69,6 @@ impl From<accesskit_winit::Event> for UserEvent {
 
 enum NativeClipboard {
     #[cfg(target_os = "linux")]
-    Wayland(Box<smithay_clipboard::Clipboard>),
-    #[cfg(target_os = "linux")]
     X11(Box<x11_clipboard::Clipboard>),
     #[cfg(target_os = "windows")]
     Windows(crate::windows_clipboard::WindowsClipboard),
@@ -92,7 +93,8 @@ struct OpenGlPresenter {
     texture_size: Option<(u32, u32)>,
     vertex_array: u32,
     vertex_buffer: u32,
-    window: Arc<Window>,
+    // Keep the native handle valid until the GL surface is dropped.
+    _window: Arc<Window>,
 }
 
 impl Drop for OpenGlPresenter {
@@ -254,16 +256,16 @@ impl OpenGlPresenter {
                 texture_size: None,
                 vertex_array,
                 vertex_buffer,
-                window,
+                _window: window,
             },
         ))
     }
 
-    fn present(&mut self, frame: &SoftwareFrame) -> Result<(), PlatformError> {
-        let physical = self.window.inner_size();
-        if physical.width == 0 || physical.height == 0 {
-            return Ok(());
-        }
+    fn present(
+        &mut self,
+        frame: &SoftwareFrame,
+        physical: PhysicalSize<u32>,
+    ) -> Result<(), PlatformError> {
         self.draw(frame, physical)?;
         self.surface
             .swap_buffers(&self.context)
@@ -281,7 +283,11 @@ impl OpenGlPresenter {
         self.context
             .make_current(&self.surface)
             .map_err(|error| PlatformError::Presentation(error.to_string()))?;
-        self.window.resize_surface(&self.surface, &self.context);
+        self.surface.resize(
+            &self.context,
+            NonZeroU32::new(physical.width).expect("nonzero width checked"),
+            NonZeroU32::new(physical.height).expect("nonzero height checked"),
+        );
         validate_frame(frame)?;
         if (frame.width, frame.height) != (physical.width, physical.height) {
             return Err(PlatformError::Presentation(format!(
@@ -519,13 +525,13 @@ fn software_presenter(
 ) -> Result<Presenter, PlatformError> {
     let context = SoftContext::new(display.clone())
         .map_err(|error| PlatformError::Initialization(error.to_string()))?;
-    // Win32 (composited by DWM) and Wayland keep a window's pixels outside
-    // the damage. An X11 window without a compositing manager loses the
-    // pixels of a region another window uncovers, and its redraw cannot be
-    // told from Div's own, so X11 presents the whole buffer each time.
+    // Win32 (composited by DWM) keeps a window's pixels outside the damage.
+    // An X11 window without a compositing manager loses the pixels of a
+    // region another window uncovers, and its redraw cannot be told from
+    // Div's own, so X11 presents the whole buffer each time.
     let present_damage = matches!(
         window.window_handle().map(|handle| handle.as_raw()),
-        Ok(RawWindowHandle::Win32(_) | RawWindowHandle::Wayland(_))
+        Ok(RawWindowHandle::Win32(_))
     );
     let surface = SoftSurface::new(&context, window)
         .map_err(|error| PlatformError::Presentation(error.to_string()))?;
@@ -547,6 +553,8 @@ fn initialize_presenter(
         .with_inner_size(LogicalSize::new(options.width, options.height))
         .with_resizable(options.resizable)
         .with_decorations(options.decorations)
+        .with_maximized(options.maximized)
+        .with_fullscreen(options.fullscreen.then_some(Fullscreen::Borderless(None)))
         .with_visible(false);
     let attributes = match options.min_size {
         Some((width, height)) => attributes.with_min_inner_size(LogicalSize::new(width, height)),
@@ -556,6 +564,7 @@ fn initialize_presenter(
         Some((width, height)) => attributes.with_max_inner_size(LogicalSize::new(width, height)),
         None => attributes,
     };
+    let attributes = crate::native_window_icon::attributes(event_loop, options, attributes);
     if options.backend != BackendPreference::Software {
         match OpenGlPresenter::new(event_loop, attributes.clone()) {
             Ok((window, presenter)) => {
@@ -625,13 +634,6 @@ impl NativeClipboard {
             .display_handle()
             .map_err(|error| PlatformError::Initialization(error.to_string()))?;
         match handle.as_raw() {
-            RawDisplayHandle::Wayland(handle) => {
-                // SAFETY: the winit owned display handle is retained by the runtime's
-                // softbuffer context and event loop, both of which outlive this clipboard.
-                Ok(Self::Wayland(Box::new(unsafe {
-                    smithay_clipboard::Clipboard::new(handle.display.as_ptr())
-                })))
-            }
             RawDisplayHandle::Xlib(_) | RawDisplayHandle::Xcb(_) => x11_clipboard::Clipboard::new()
                 .map(Box::new)
                 .map(Self::X11)
@@ -646,10 +648,6 @@ impl NativeClipboard {
         match self {
             #[cfg(target_os = "windows")]
             Self::Windows(clipboard) => clipboard.load().map_err(PlatformError::Application),
-            #[cfg(target_os = "linux")]
-            Self::Wayland(clipboard) => clipboard
-                .load()
-                .map_err(|error| PlatformError::Application(error.to_string())),
             #[cfg(target_os = "linux")]
             Self::X11(clipboard) => {
                 let atoms = &clipboard.getter.atoms;
@@ -674,8 +672,6 @@ impl NativeClipboard {
             #[cfg(target_os = "windows")]
             Self::Windows(clipboard) => clipboard.store(text),
             #[cfg(target_os = "linux")]
-            Self::Wayland(clipboard) => clipboard.store(text),
-            #[cfg(target_os = "linux")]
             Self::X11(clipboard) => {
                 let atoms = &clipboard.setter.atoms;
                 let _ = clipboard.store(atoms.clipboard, atoms.utf8_string, text.into_bytes());
@@ -692,12 +688,12 @@ struct ImeState {
 }
 
 impl ImeState {
-    fn focus_changed(&mut self, focused: bool) -> Option<PlatformEvent> {
+    /// The application ends a composition itself when its window loses the
+    /// focus; what the input method still sends for it is dropped here.
+    fn focus_changed(&mut self, focused: bool) {
         self.focused = focused;
-        if !focused && std::mem::take(&mut self.composing) {
-            Some(PlatformEvent::CompositionEnd(String::new()))
-        } else {
-            None
+        if !focused {
+            self.composing = false;
         }
     }
 
@@ -750,11 +746,28 @@ struct WindowState {
     window: Arc<Window>,
     presenter: Option<Presenter>,
     accessibility: AccessibilityAdapter,
+    accessibility_active: bool,
     cursor: LogicalPosition<f64>,
+    /// Files dragged in from outside hover over the window.
+    file_hover: bool,
+    /// The popups shown in windows of their own.
+    popups: Vec<crate::popup_windows::PopupWindow>,
+    /// The work area last sent as [`PlatformEvent::ScreenArea`].
+    screen_area: Option<(f32, f32, f32, f32)>,
     scale_factor: f64,
     modifiers: Modifiers,
+    held_modifiers: crate::key_names::HeldModifiers,
+    /// The state last sent as [`PlatformEvent::StatusChanged`].
+    status: Option<WindowStatus>,
     ime: ImeState,
+    /// Where the focused text field's caret was at the last frame.
+    text_input: Option<crate::TextInputArea>,
     presented_frames: u64,
+    presentation_failures: PresentationFailures,
+    /// Damage after a discarded frame is not relative to the visible frame.
+    discarded_frame: bool,
+    /// A retry was already requested for a stale frame at this size/scale.
+    retry_viewport: Option<div_geometry::ViewportMetrics>,
     /// The last frame round this window drew in.
     drawn_round: u64,
     /// The native menu bar, kept alive while it is attached.
@@ -787,7 +800,6 @@ impl WindowState {
         // AccessKit requires its adapter before the window is first shown.
         let accessibility =
             AccessibilityAdapter::with_event_loop_proxy(event_loop, &window, proxy.clone());
-        window.set_ime_allowed(true);
         window.set_visible(true);
         Ok((
             Self {
@@ -798,10 +810,20 @@ impl WindowState {
                 window,
                 presenter: Some(presenter),
                 accessibility,
+                accessibility_active: false,
                 cursor: LogicalPosition::new(0.0, 0.0),
+                file_hover: false,
+                popups: Vec::new(),
+                screen_area: None,
                 modifiers: Modifiers::default(),
+                held_modifiers: Default::default(),
+                status: None,
                 ime: ImeState::default(),
+                text_input: None,
                 presented_frames: 0,
+                presentation_failures: PresentationFailures::default(),
+                discarded_frame: false,
+                retry_viewport: None,
                 drawn_round: 0,
                 #[cfg(all(feature = "menu", target_os = "windows"))]
                 menu: None,
@@ -814,15 +836,241 @@ impl WindowState {
     fn start(&mut self, status: BackendStatus) -> Result<(), PlatformError> {
         self.send(PlatformEvent::BackendChanged(status))?;
         let physical = self.window.inner_size();
-        self.send(self.resized(physical.width, physical.height))?;
-        self.request_redraw();
+        self.resize(physical);
+        self.send_screen_area();
+        self.send_status();
         Ok(())
     }
 
+    /// Tell the application how the system shows the window, when that
+    /// changed.
+    fn send_status(&mut self) {
+        let status = WindowStatus {
+            maximized: self.window.is_maximized(),
+            minimized: self.window.is_minimized() == Some(true),
+            fullscreen: self.window.fullscreen().is_some(),
+            focused: self.window.has_focus(),
+        };
+        if self.status != Some(status) {
+            self.status = Some(status);
+            window_recovery::send(
+                self.application.as_mut(),
+                PlatformEvent::StatusChanged(status),
+            );
+            self.request_redraw();
+        }
+    }
+
+    fn request_size(&mut self, (width, height): (f64, f64)) {
+        let size = LogicalSize::<f64>::new(width, height);
+        // Some systems apply the size at once and send no event.
+        if let Some(size) = self.window.request_inner_size(size) {
+            self.resize(size);
+        }
+    }
+
+    /// Bring the window within new limits. Windows applies them only while
+    /// the user drags an edge.
+    fn keep_limits(&mut self) {
+        if self.window.is_maximized() || self.window.fullscreen().is_some() {
+            return;
+        }
+        let size = self
+            .window
+            .inner_size()
+            .to_logical::<f64>(self.scale_factor);
+        let size = (size.width, size.height);
+        let limited = self.options.within_limits(size);
+        if size.0 > 0.0 && limited != size {
+            self.request_size(limited);
+        }
+    }
+
+    fn change(&mut self, change: WindowChange) {
+        let logical = |(width, height)| LogicalSize::<f64>::new(width, height);
+        let window = self.window.clone();
+        match change {
+            WindowChange::Size(width, height) => {
+                self.request_size(self.options.within_limits((width, height)));
+            }
+            WindowChange::MinSize(size) => {
+                self.options.min_size = size;
+                window.set_min_inner_size(size.map(logical));
+                self.keep_limits();
+            }
+            WindowChange::MaxSize(size) => {
+                self.options.max_size = size;
+                window.set_max_inner_size(size.map(logical));
+                self.keep_limits();
+            }
+            WindowChange::Resizable(resizable) => window.set_resizable(resizable),
+            WindowChange::Decorations(decorations) => window.set_decorations(decorations),
+            WindowChange::Maximize => window.set_maximized(true),
+            WindowChange::Minimize => window.set_minimized(true),
+            WindowChange::Restore => {
+                if window.is_minimized() == Some(true) {
+                    window.set_minimized(false);
+                } else if window.fullscreen().is_some() {
+                    window.set_fullscreen(None);
+                } else {
+                    window.set_maximized(false);
+                }
+            }
+            WindowChange::Fullscreen(fullscreen) => {
+                window.set_fullscreen(fullscreen.then_some(Fullscreen::Borderless(None)));
+            }
+        }
+        self.send_status();
+    }
+
+    /// Tell the application where popups may go, when that changed.
+    fn send_screen_area(&mut self) {
+        let area = crate::popup_windows::screen_area(&self.window, self.scale_factor);
+        if area.is_none() || area == self.screen_area {
+            return;
+        }
+        self.screen_area = area;
+        if let Some((x, y, width, height)) = area {
+            let _ = self.send(PlatformEvent::ScreenArea {
+                x,
+                y,
+                width,
+                height,
+            });
+        }
+    }
+
+    /// Show the popups the application has after a frame.
+    fn sync_popups(&mut self, event_loop: &ActiveEventLoop, display: &OwnedDisplayHandle) {
+        let Some(Some(frames)) =
+            window_recovery::call(self.application.as_mut(), "popup frames", |app| {
+                app.popup_frames()
+            })
+        else {
+            return;
+        };
+        let result = crate::popup_windows::sync(
+            &mut self.popups,
+            frames,
+            &self.window,
+            self.scale_factor,
+            event_loop,
+            display,
+        );
+        if let Err(error) = result {
+            self.popups.clear();
+            self.application
+                .report_application_error("showing a popup", &error.to_string());
+        }
+    }
+
+    /// An event of the popup window `index`. The pointer over it reaches the
+    /// application in the owner's coordinates; the keyboard stays with the
+    /// owner, which keeps the focus.
+    fn popup_event(
+        &mut self,
+        index: usize,
+        event: WindowEvent,
+        display: &OwnedDisplayHandle,
+        started: Instant,
+    ) -> Result<(), PlatformError> {
+        match event {
+            WindowEvent::RedrawRequested => self.popups[index].present(),
+            WindowEvent::CursorMoved { position, .. } => {
+                let local = position.to_logical::<f64>(self.scale_factor);
+                let popup = &self.popups[index];
+                self.cursor = LogicalPosition::new(
+                    f64::from(popup.x) + local.x,
+                    f64::from(popup.y) + local.y,
+                );
+                self.pointer(PointerPhase::Move, PointerButton::Other(0))?;
+                let cursor = self.cursor;
+                if let Some(icon) =
+                    window_recovery::call(self.application.as_mut(), "cursor lookup", |app| {
+                        app.cursor_icon(cursor.x as f32, cursor.y as f32)
+                    })
+                {
+                    if let Some(popup) = self.popups.get(index) {
+                        popup.window.set_cursor(winit_cursor(icon));
+                    }
+                }
+                self.request_redraw();
+                Ok(())
+            }
+            event @ (WindowEvent::MouseInput { .. } | WindowEvent::MouseWheel { .. }) => {
+                self.handle_event(event, display, started)
+            }
+            // The pointer goes back to the owner or elsewhere: the owner's
+            // own events and a press outside, which closes the popup, tell.
+            _ => Ok(()),
+        }
+    }
+
     fn send(&mut self, event: PlatformEvent) -> Result<(), PlatformError> {
-        self.application
-            .event(event)
-            .map_err(PlatformError::Application)
+        window_recovery::send(self.application.as_mut(), event);
+        Ok(())
+    }
+
+    /// Where the system's cursor is over this window, in logical pixels.
+    /// The system's drag loop sends the window no mouse moves while files
+    /// are dragged over it, so the cursor is asked for.
+    fn system_cursor(&self) -> Option<LogicalPosition<f64>> {
+        #[cfg(all(feature = "windows", target_os = "windows"))]
+        {
+            use windows_sys::Win32::Foundation::POINT;
+            use windows_sys::Win32::Graphics::Gdi::ScreenToClient;
+            use windows_sys::Win32::UI::WindowsAndMessaging::GetCursorPos;
+            let Ok(raw_window_handle::RawWindowHandle::Win32(handle)) =
+                self.window.window_handle().map(|handle| handle.as_raw())
+            else {
+                return None;
+            };
+            let mut point = POINT { x: 0, y: 0 };
+            // SAFETY: both calls write only the `POINT` passed, and the
+            // window handle is this live window's.
+            let found = unsafe {
+                GetCursorPos(&mut point) != 0
+                    && ScreenToClient(handle.hwnd.get() as _, &mut point) != 0
+            };
+            found.then(|| {
+                winit::dpi::PhysicalPosition::new(f64::from(point.x), f64::from(point.y))
+                    .to_logical(self.scale_factor)
+            })
+        }
+        #[cfg(not(all(feature = "windows", target_os = "windows")))]
+        {
+            None
+        }
+    }
+
+    /// Tell the application where dragged files are: the system's cursor
+    /// where it can be read, else the last pointer position.
+    fn send_file_drag_point(&mut self) {
+        if let Some(cursor) = self.system_cursor() {
+            self.cursor = cursor;
+        }
+        let _ = self.send(PlatformEvent::FileDragMoved {
+            x: self.cursor.x as f32,
+            y: self.cursor.y as f32,
+        });
+    }
+
+    /// While files hover, follow the cursor. Returns whether to look again.
+    fn poll_file_drag(&mut self) -> bool {
+        if !self.file_hover {
+            return false;
+        }
+        if let Some(cursor) = self.system_cursor() {
+            if cursor != self.cursor {
+                self.cursor = cursor;
+                let _ = self.send(PlatformEvent::FileDragMoved {
+                    x: cursor.x as f32,
+                    y: cursor.y as f32,
+                });
+                self.request_redraw();
+            }
+        }
+        true
     }
 
     /// Replace the window's native menu bar with `entries`.
@@ -856,11 +1104,12 @@ impl WindowState {
         Ok(())
     }
 
-    fn resized(&self, width: u32, height: u32) -> PlatformEvent {
-        PlatformEvent::Resized(
-            div_geometry::ViewportMetrics::from_physical_size(width, height, self.scale_factor)
-                .expect("winit returned validated window metrics"),
-        )
+    fn resize(&mut self, physical: PhysicalSize<u32>) {
+        self.retry_viewport = None;
+        if let Some(viewport) = window_recovery::viewport(physical, self.scale_factor) {
+            window_recovery::send(self.application.as_mut(), PlatformEvent::Resized(viewport));
+            self.request_redraw();
+        }
     }
 
     fn request_redraw(&self) {
@@ -878,17 +1127,16 @@ impl WindowState {
     }
 
     fn update_accessibility(&mut self) -> Result<(), PlatformError> {
-        let mut error = None;
-        let application = &mut self.application;
-        self.accessibility
-            .update_if_active(|| match application.accessibility_update() {
-                Ok(update) => update,
-                Err(message) => {
-                    error = Some(PlatformError::Application(message));
-                    empty_tree_update()
-                }
-            });
-        error.map_or(Ok(()), Err)
+        if self.accessibility_active {
+            if let Some(update) = window_recovery::call(
+                self.application.as_mut(),
+                "accessibility tree update",
+                |app| app.accessibility_update(),
+            ) {
+                self.accessibility.update_if_active(|| update);
+            }
+        }
+        Ok(())
     }
 
     fn redraw(
@@ -896,17 +1144,40 @@ impl WindowState {
         display: &OwnedDisplayHandle,
         started: Instant,
     ) -> Result<(), PlatformError> {
-        let physical = self.window.inner_size();
-        if physical.width == 0 || physical.height == 0 {
+        if window_recovery::viewport(self.window.inner_size(), self.scale_factor).is_none() {
             return Ok(());
         }
         let elapsed_ms = started.elapsed().as_secs_f64() * 1000.0;
+        let Some(mut frame) =
+            window_recovery::call(self.application.as_mut(), "rendering a frame", |app| {
+                app.render(elapsed_ms)
+            })
+        else {
+            self.discarded_frame = true;
+            return Ok(());
+        };
+        let physical = self.window.inner_size();
+        match window_recovery::frame_fit(&frame, physical, self.scale_factor) {
+            FrameFit::Hidden => {
+                self.discarded_frame = true;
+                return Ok(());
+            }
+            FrameFit::Stale(viewport) => {
+                self.discarded_frame = true;
+                if self.retry_viewport != Some(viewport) {
+                    self.retry_viewport = Some(viewport);
+                    self.send(PlatformEvent::Resized(viewport))?;
+                    self.request_redraw();
+                }
+                return Ok(());
+            }
+            FrameFit::Fits => self.retry_viewport = None,
+        }
+        if self.discarded_frame {
+            frame.damage = None;
+        }
         let result = match self.presenter.as_mut() {
-            Some(Presenter::OpenGl(presenter)) => self
-                .application
-                .render(elapsed_ms)
-                .map_err(PlatformError::Application)
-                .and_then(|frame| presenter.present(&frame)),
+            Some(Presenter::OpenGl(presenter)) => presenter.present(&frame, physical),
             Some(Presenter::Software {
                 surface,
                 history,
@@ -914,32 +1185,31 @@ impl WindowState {
                 ..
             }) => {
                 history.start();
-                self.application
-                    .render(elapsed_ms)
-                    .map_err(PlatformError::Application)
-                    .and_then(|frame| {
-                        surface
-                            .resize(
-                                NonZeroU32::new(physical.width).expect("nonzero width checked"),
-                                NonZeroU32::new(physical.height).expect("nonzero height checked"),
-                            )
-                            .map_err(|error| PlatformError::Presentation(error.to_string()))?;
-                        let buffer = surface
-                            .buffer_mut()
-                            .map_err(|error| PlatformError::Presentation(error.to_string()))?;
-                        present_software(buffer, physical, frame, history, *present_damage)
-                    })
+                (|| {
+                    surface
+                        .resize(
+                            NonZeroU32::new(physical.width).expect("nonzero width checked"),
+                            NonZeroU32::new(physical.height).expect("nonzero height checked"),
+                        )
+                        .map_err(|error| PlatformError::Presentation(error.to_string()))?;
+                    let buffer = surface
+                        .buffer_mut()
+                        .map_err(|error| PlatformError::Presentation(error.to_string()))?;
+                    present_software(buffer, physical, frame, history, *present_damage)
+                })()
             }
             None => Err(PlatformError::Presentation(
                 "presentation backend is unavailable".into(),
             )),
         };
         if let Err(error) = result {
+            self.discarded_frame = true;
             if self.options.backend == BackendPreference::Auto
                 && matches!(self.presenter, Some(Presenter::OpenGl(_)))
             {
                 self.presenter.take();
                 self.presenter = Some(software_presenter(display, self.window.clone())?);
+                self.presentation_failures.reset();
                 let status = BackendStatus {
                     active: BackendPreference::Software,
                     fallback_reason: Some(error.to_string()),
@@ -948,9 +1218,16 @@ impl WindowState {
                 self.request_redraw();
                 return Ok(());
             }
-            return Err(error);
+            if self.presentation_failures.fatal() {
+                return Err(error);
+            }
+            self.request_redraw();
+            return Ok(());
         }
+        self.presentation_failures.reset();
+        self.discarded_frame = false;
         self.presented_frames = self.presented_frames.saturating_add(1);
+        self.update_text_input()?;
         self.send(PlatformEvent::Presented {
             frame_number: self.presented_frames,
             time_ms: elapsed_ms,
@@ -959,41 +1236,53 @@ impl WindowState {
         self.update_accessibility()
     }
 
-    fn handle_key(
-        &mut self,
-        clipboard: &NativeClipboard,
-        event: winit::event::KeyEvent,
-    ) -> Result<(), PlatformError> {
-        let pressed = event.state == ElementState::Pressed;
-        let key_text = logical_key_text(&event.logical_key);
-        let shortcut = key_text.as_deref().map(str::to_ascii_lowercase);
-        let command_modifier = self.modifiers.control || self.modifiers.meta;
-        if pressed && command_modifier && shortcut.as_deref() == Some("v") {
-            if let Ok(text) = clipboard.load() {
-                self.application
-                    .set_clipboard_text(text)
-                    .map_err(PlatformError::Application)?;
-            }
+    /// Turn input methods on for the focused text field, and put their window
+    /// at its caret.
+    fn update_text_input(&mut self) -> Result<(), PlatformError> {
+        let Some(area) = window_recovery::call(self.application.as_mut(), "IME geometry", |app| {
+            app.text_input_area()
+        }) else {
+            return Ok(());
+        };
+        if area == self.text_input {
+            return Ok(());
         }
-        self.application
-            .key_input(crate::KeyboardInput {
+        let allowed = |area: Option<crate::TextInputArea>| area.is_some_and(|area| !area.password);
+        if allowed(area) != allowed(self.text_input) {
+            self.window.set_ime_allowed(allowed(area));
+        }
+        if let Some(area) = area {
+            self.window.set_ime_cursor_area(
+                LogicalPosition::new(area.x, area.y),
+                winit::dpi::LogicalSize::new(area.width, area.height),
+            );
+        }
+        self.text_input = area;
+        Ok(())
+    }
+
+    fn handle_key(&mut self, event: winit::event::KeyEvent) -> Result<(), PlatformError> {
+        let pressed = event.state == ElementState::Pressed;
+        let key_text = crate::key_names::event_key_text(&event, self.modifiers.shift);
+        let physical = crate::key_names::physical(&event.physical_key, event.location);
+        let modifiers =
+            self.held_modifiers
+                .apply(key_text.as_deref(), &physical, pressed, self.modifiers);
+        window_recovery::call(self.application.as_mut(), "a keyboard event", |app| {
+            app.key_input(crate::KeyboardInput {
                 phase: if pressed {
                     KeyPhase::Down
                 } else {
                     KeyPhase::Up
                 },
-                key_code: key_code(&event.logical_key),
+                key_code: crate::key_names::key_code(&event),
                 key_text,
                 text: event.text.as_ref().map(ToString::to_string),
-                modifiers: self.modifiers,
+                modifiers,
                 repeat: event.repeat,
+                physical,
             })
-            .map_err(PlatformError::Application)?;
-        if pressed && command_modifier && matches!(shortcut.as_deref(), Some("c") | Some("x")) {
-            if let Ok(text) = self.application.clipboard_text() {
-                clipboard.store(text);
-            }
-        }
+        });
         self.request_redraw();
         Ok(())
     }
@@ -1003,15 +1292,23 @@ impl WindowState {
         event: AccessibilityEvent,
     ) -> Result<(), PlatformError> {
         match event {
-            AccessibilityEvent::InitialTreeRequested => self.update_accessibility(),
+            AccessibilityEvent::InitialTreeRequested => {
+                self.accessibility_active = true;
+                self.update_accessibility()
+            }
             AccessibilityEvent::ActionRequested(request) => {
-                self.application
-                    .accessibility_action(request)
-                    .map_err(PlatformError::Application)?;
+                window_recovery::call(
+                    self.application.as_mut(),
+                    "an accessibility action",
+                    |app| app.accessibility_action(request),
+                );
                 self.request_redraw();
                 Ok(())
             }
-            AccessibilityEvent::AccessibilityDeactivated => Ok(()),
+            AccessibilityEvent::AccessibilityDeactivated => {
+                self.accessibility_active = false;
+                Ok(())
+            }
         }
     }
 
@@ -1030,31 +1327,37 @@ impl WindowState {
     fn handle_event(
         &mut self,
         event: WindowEvent,
-        clipboard: &NativeClipboard,
         display: &OwnedDisplayHandle,
         started: Instant,
     ) -> Result<(), PlatformError> {
         match event {
             WindowEvent::Resized(physical) => {
-                if physical.width > 0 && physical.height > 0 {
-                    self.send(self.resized(physical.width, physical.height))?;
-                    self.request_redraw();
-                }
+                self.resize(physical);
+                self.send_screen_area();
+                self.send_status();
             }
+            WindowEvent::Moved(_) => {
+                self.send_screen_area();
+                self.send_status();
+            }
+            // On X11 a minimized window keeps its size, but stops showing.
+            WindowEvent::Occluded(_) => self.send_status(),
             WindowEvent::ScaleFactorChanged { scale_factor, .. } => {
                 self.scale_factor = scale_factor;
-                let physical = self.window.inner_size();
-                self.send(self.resized(physical.width, physical.height))?;
-                self.request_redraw();
+                self.resize(self.window.inner_size());
+                self.send_screen_area();
             }
             WindowEvent::CursorMoved { position, .. } => {
                 self.cursor = position.to_logical(self.scale_factor);
                 self.pointer(PointerPhase::Move, PointerButton::Other(0))?;
-                let icon = self
-                    .application
-                    .cursor_icon(self.cursor.x as f32, self.cursor.y as f32)
-                    .map_err(PlatformError::Application)?;
-                self.window.set_cursor(winit_cursor(icon));
+                let cursor = self.cursor;
+                if let Some(icon) =
+                    window_recovery::call(self.application.as_mut(), "cursor lookup", |app| {
+                        app.cursor_icon(cursor.x as f32, cursor.y as f32)
+                    })
+                {
+                    self.window.set_cursor(winit_cursor(icon));
+                }
                 self.request_redraw();
             }
             WindowEvent::CursorLeft { .. } => {
@@ -1108,7 +1411,7 @@ impl WindowState {
                 })?;
                 self.request_redraw();
             }
-            WindowEvent::KeyboardInput { event, .. } => self.handle_key(clipboard, event)?,
+            WindowEvent::KeyboardInput { event, .. } => self.handle_key(event)?,
             WindowEvent::ModifiersChanged(modifiers) => {
                 let state = modifiers.state();
                 self.modifiers = Modifiers {
@@ -1125,22 +1428,30 @@ impl WindowState {
                 }
             }
             WindowEvent::Focused(focused) => {
-                if let Some(event) = self.ime.focus_changed(focused) {
-                    self.send(event)?;
-                }
+                self.ime.focus_changed(focused);
+                self.held_modifiers.clear();
                 self.send(PlatformEvent::Focused(focused))?;
+                self.send_status();
                 self.request_redraw();
             }
             WindowEvent::DroppedFile(path) => {
                 // Like the other file notifications, a failing handler does
                 // not end the app.
+                self.file_hover = false;
+                self.send_file_drag_point();
                 let _ = self.send(PlatformEvent::DroppedFile(path));
+                self.request_redraw();
             }
             WindowEvent::HoveredFile(path) => {
+                self.file_hover = true;
+                self.send_file_drag_point();
                 let _ = self.send(PlatformEvent::HoveredFile(path));
+                self.request_redraw();
             }
             WindowEvent::HoveredFileCancelled => {
+                self.file_hover = false;
                 let _ = self.send(PlatformEvent::HoveredFileCancelled);
+                self.request_redraw();
             }
             WindowEvent::RedrawRequested => self.redraw(display, started)?,
             _ => {}
@@ -1154,7 +1465,8 @@ impl WindowState {
 struct Runtime<C: WindowController> {
     windows: Vec<WindowState>,
     controller: C,
-    clipboard: Rc<NativeClipboard>,
+    /// Only owned here: controllers hold weak handles to it.
+    _clipboard: Rc<NativeClipboard>,
     display: OwnedDisplayHandle,
     proxy: EventLoopProxy<UserEvent>,
     started: Instant,
@@ -1279,6 +1591,17 @@ impl<C: WindowController> Runtime<C> {
                     self.windows[index].options.title = title;
                 }
             }
+            WindowCommand::SetIcon(id, icon) => {
+                if let Some(index) = self.index_of_id(id) {
+                    crate::native_window_icon::set(&self.windows[index].window, icon.as_ref());
+                    self.windows[index].options.icon = icon;
+                }
+            }
+            WindowCommand::Change(id, change) => {
+                if let Some(index) = self.index_of_id(id) {
+                    self.windows[index].change(change);
+                }
+            }
             #[cfg(all(feature = "menu", target_os = "windows"))]
             WindowCommand::SetMenu(id, entries) => {
                 if let Some(index) = self.index_of_id(id) {
@@ -1323,11 +1646,11 @@ impl<C: WindowController> Runtime<C> {
     }
 
     /// Run one turn of queued UI tasks; true if more are queued.
-    fn run_tasks(&mut self, event_loop: &ActiveEventLoop) -> bool {
+    fn run_tasks(&mut self) -> bool {
         match self.controller.run_tasks() {
             Ok(more) => more,
             Err(error) => {
-                self.fail(event_loop, PlatformError::Application(error));
+                window_recovery::stderr("running UI tasks", &error);
                 false
             }
         }
@@ -1374,7 +1697,7 @@ impl<C: WindowController> ApplicationHandler<UserEvent> for Runtime<C> {
                 // Clear first, so a wake from a task that runs now posts
                 // another event.
                 self.wake_pending.store(false, Ordering::Release);
-                if self.run_tasks(event_loop) {
+                if self.run_tasks() {
                     event_loop.set_control_flow(ControlFlow::Poll);
                 }
                 self.apply_commands(event_loop);
@@ -1385,15 +1708,12 @@ impl<C: WindowController> ApplicationHandler<UserEvent> for Runtime<C> {
                     return;
                 };
                 let state = &mut self.windows[index];
-                let result = state
-                    .application
-                    .menu_selected(item)
-                    .map_err(PlatformError::Application);
+                window_recovery::call(state.application.as_mut(), "a menu action", |app| {
+                    app.menu_selected(item)
+                });
                 state.request_redraw();
-                if self.check(event_loop, result) {
-                    self.apply_commands(event_loop);
-                    self.exit_if_requested(event_loop);
-                }
+                self.apply_commands(event_loop);
+                self.exit_if_requested(event_loop);
             }
             event @ (UserEvent::SettingsChanged | UserEvent::PreferencesRead(_)) => {
                 // Windows broadcasts one message per top-level window and
@@ -1434,6 +1754,21 @@ impl<C: WindowController> ApplicationHandler<UserEvent> for Runtime<C> {
         event: WindowEvent,
     ) {
         let Some(index) = self.index_of(window_id) else {
+            let owner = self.windows.iter().enumerate().find_map(|(index, state)| {
+                let popup = state
+                    .popups
+                    .iter()
+                    .position(|popup| popup.owns(window_id))?;
+                Some((index, popup))
+            });
+            if let Some((index, popup)) = owner {
+                let result =
+                    self.windows[index].popup_event(popup, event, &self.display, self.started);
+                if self.check(event_loop, result) {
+                    self.apply_commands(event_loop);
+                    self.exit_if_requested(event_loop);
+                }
+            }
             return;
         };
         {
@@ -1448,7 +1783,9 @@ impl<C: WindowController> ApplicationHandler<UserEvent> for Runtime<C> {
                 match self.controller.close_requested(id) {
                     Ok(true) => self.close(event_loop, index),
                     Ok(false) => {}
-                    Err(error) => return self.fail(event_loop, PlatformError::Application(error)),
+                    Err(error) => self.windows[index]
+                        .application
+                        .report_application_error("a window close request", &error),
                 }
             }
             WindowEvent::Destroyed => {
@@ -1458,10 +1795,10 @@ impl<C: WindowController> ApplicationHandler<UserEvent> for Runtime<C> {
             event => {
                 let redraw = matches!(event, WindowEvent::RedrawRequested);
                 let state = &mut self.windows[index];
-                let result =
-                    state.handle_event(event, &self.clipboard, &self.display, self.started);
+                let result = state.handle_event(event, &self.display, self.started);
                 if redraw {
                     state.drawn_round = self.frame_round;
+                    state.sync_popups(event_loop, &self.display);
                 }
                 if !self.check(event_loop, result) {
                     return;
@@ -1485,25 +1822,39 @@ impl<C: WindowController> ApplicationHandler<UserEvent> for Runtime<C> {
         }
         // The preceding platform/default-action borrows have ended. Rust and
         // C applications use this same adapter and retained Document queue.
-        let mut pending = self.run_tasks(event_loop);
+        let mut pending = self.run_tasks();
         if event_loop.exiting() {
             return;
         }
-        for index in 0..self.windows.len() {
-            match self.windows[index].application.dispatch_pending_events() {
-                Ok(more) => pending |= more,
-                Err(error) => return self.fail(event_loop, PlatformError::Application(error)),
-            }
+        for window in &mut self.windows {
+            pending |= window_recovery::call(
+                window.application.as_mut(),
+                "pending document events",
+                |app| app.dispatch_pending_events(),
+            )
+            .unwrap_or(false);
         }
         self.apply_commands(event_loop);
         if self.exit_if_requested(event_loop) {
             return;
         }
+        let mut file_drag = false;
+        for window in &mut self.windows {
+            file_drag |= window.poll_file_drag();
+        }
         self.request_frames();
-        event_loop.set_control_flow(if pending {
-            ControlFlow::Poll
-        } else {
-            ControlFlow::Wait
+        let wakeup = self
+            .windows
+            .iter_mut()
+            .filter_map(|window| window.application.next_wakeup())
+            .chain(
+                file_drag.then(|| std::time::Instant::now() + std::time::Duration::from_millis(16)),
+            )
+            .min();
+        event_loop.set_control_flow(match wakeup {
+            _ if pending => ControlFlow::Poll,
+            Some(at) => ControlFlow::WaitUntil(at),
+            None => ControlFlow::Wait,
         });
     }
 }
@@ -1515,6 +1866,27 @@ impl WindowController for SingleWindow {
     fn take_commands(&mut self) -> Result<Vec<WindowCommand>, String> {
         Ok(self.0.take().into_iter().collect())
     }
+}
+
+/// Div's Linux windows need an X11 display and the keyboard library for it.
+/// Without a display winit would advise to turn on a feature of its own, which
+/// an app's user cannot do; without the library it would panic.
+#[cfg(target_os = "linux")]
+fn require_x11_display() -> Result<(), PlatformError> {
+    let set = |name| std::env::var_os(name).is_some_and(|value| !value.is_empty());
+    let missing = if set("DISPLAY") {
+        if xkbcommon_dl::x11::xkbcommon_x11_option().is_some() {
+            return Ok(());
+        }
+        "the library libxkbcommon-x11.so.0 is not installed; on Debian and Ubuntu it is in \
+         the package libxkbcommon-x11-0, on Fedora in libxkbcommon-x11"
+    } else if set("WAYLAND_DISPLAY") || set("WAYLAND_SOCKET") {
+        "Div's windows need X11, and this Wayland session offers no X11 display \
+         (DISPLAY is not set): install or turn on XWayland"
+    } else {
+        "no display: DISPLAY is not set"
+    };
+    Err(PlatformError::Initialization(missing.into()))
 }
 
 /// Run one window until it closes or the application requests exit.
@@ -1532,6 +1904,8 @@ pub fn run<A: PlatformApplication>(
 /// Run the native event loop with the windows `controller` opens, until it
 /// asks to exit, by default after its last window closes.
 pub fn run_windows<C: WindowController>(mut controller: C) -> Result<(), PlatformError> {
+    #[cfg(target_os = "linux")]
+    require_x11_display()?;
     let event_loop = EventLoop::<UserEvent>::with_user_event()
         .build()
         .map_err(|error| PlatformError::Initialization(error.to_string()))?;
@@ -1574,7 +1948,7 @@ pub fn run_windows<C: WindowController>(mut controller: C) -> Result<(), Platfor
     let mut runtime = Runtime {
         windows: Vec::new(),
         controller,
-        clipboard,
+        _clipboard: clipboard,
         display,
         proxy,
         started: Instant::now(),
@@ -1733,80 +2107,37 @@ fn winit_cursor(cursor: CursorIcon) -> WinitCursorIcon {
         CursorIcon::Text => WinitCursorIcon::Text,
         CursorIcon::Move => WinitCursorIcon::Move,
         CursorIcon::NotAllowed => WinitCursorIcon::NotAllowed,
-    }
-}
-
-fn logical_key_text(key: &Key) -> Option<String> {
-    match key {
-        Key::Character(value) => Some(value.to_string()),
-        Key::Named(value) => Some(named_key_name(*value).to_owned()),
-        Key::Dead(value) => value.map(|value| value.to_string()),
-        Key::Unidentified(_) => None,
-    }
-}
-
-fn named_key_name(key: NamedKey) -> &'static str {
-    match key {
-        NamedKey::Tab => "Tab",
-        NamedKey::Enter => "Enter",
-        NamedKey::Space => " ",
-        NamedKey::ArrowLeft => "ArrowLeft",
-        NamedKey::ArrowRight => "ArrowRight",
-        NamedKey::ArrowUp => "ArrowUp",
-        NamedKey::ArrowDown => "ArrowDown",
-        NamedKey::Home => "Home",
-        NamedKey::End => "End",
-        NamedKey::PageUp => "PageUp",
-        NamedKey::PageDown => "PageDown",
-        NamedKey::Backspace => "Backspace",
-        NamedKey::Delete => "Delete",
-        NamedKey::Escape => "Escape",
-        _ => "",
-    }
-}
-
-fn key_code(key: &Key) -> i32 {
-    match key {
-        Key::Named(NamedKey::Tab) => 9,
-        Key::Named(NamedKey::Enter) => 13,
-        Key::Named(NamedKey::Space) => 32,
-        Key::Named(NamedKey::PageUp) => 33,
-        Key::Named(NamedKey::PageDown) => 34,
-        Key::Named(NamedKey::End) => 35,
-        Key::Named(NamedKey::Home) => 36,
-        Key::Named(NamedKey::ArrowLeft) => 37,
-        Key::Named(NamedKey::ArrowUp) => 38,
-        Key::Named(NamedKey::ArrowRight) => 39,
-        Key::Named(NamedKey::ArrowDown) => 40,
-        Key::Named(NamedKey::Delete) => 46,
-        Key::Named(NamedKey::Backspace) => 8,
-        Key::Named(NamedKey::Escape) => 27,
-        Key::Named(NamedKey::F1) => 112,
-        Key::Named(NamedKey::F2) => 113,
-        Key::Named(NamedKey::F3) => 114,
-        Key::Named(NamedKey::F4) => 115,
-        Key::Named(NamedKey::F5) => 116,
-        Key::Named(NamedKey::F6) => 117,
-        Key::Named(NamedKey::F7) => 118,
-        Key::Named(NamedKey::F8) => 119,
-        Key::Named(NamedKey::F9) => 120,
-        Key::Named(NamedKey::F10) => 121,
-        Key::Named(NamedKey::F11) => 122,
-        Key::Named(NamedKey::F12) => 123,
-        // Character code points collide with the navigation/control codes.
-        // Letters and digits keep their conventional codes; other characters
-        // carry their identity in key_text and committed text.
-        Key::Character(value) => {
-            let mut characters = value.chars();
-            characters.next().map_or(0, |character| {
-                if character.is_ascii_alphanumeric() && characters.next().is_none() {
-                    character.to_ascii_uppercase() as i32
-                } else {
-                    0
-                }
-            })
-        }
-        _ => 0,
+        // The window hides it (`set_cursor_visible`).
+        CursorIcon::None => WinitCursorIcon::Default,
+        CursorIcon::ContextMenu => WinitCursorIcon::ContextMenu,
+        CursorIcon::Help => WinitCursorIcon::Help,
+        CursorIcon::Progress => WinitCursorIcon::Progress,
+        CursorIcon::Wait => WinitCursorIcon::Wait,
+        CursorIcon::Cell => WinitCursorIcon::Cell,
+        CursorIcon::Crosshair => WinitCursorIcon::Crosshair,
+        CursorIcon::VerticalText => WinitCursorIcon::VerticalText,
+        CursorIcon::Alias => WinitCursorIcon::Alias,
+        CursorIcon::Copy => WinitCursorIcon::Copy,
+        CursorIcon::NoDrop => WinitCursorIcon::NoDrop,
+        CursorIcon::Grab => WinitCursorIcon::Grab,
+        CursorIcon::Grabbing => WinitCursorIcon::Grabbing,
+        CursorIcon::EResize => WinitCursorIcon::EResize,
+        CursorIcon::NResize => WinitCursorIcon::NResize,
+        CursorIcon::NeResize => WinitCursorIcon::NeResize,
+        CursorIcon::NwResize => WinitCursorIcon::NwResize,
+        CursorIcon::SResize => WinitCursorIcon::SResize,
+        CursorIcon::SeResize => WinitCursorIcon::SeResize,
+        CursorIcon::SwResize => WinitCursorIcon::SwResize,
+        CursorIcon::WResize => WinitCursorIcon::WResize,
+        CursorIcon::EwResize => WinitCursorIcon::EwResize,
+        CursorIcon::NsResize => WinitCursorIcon::NsResize,
+        CursorIcon::NeswResize => WinitCursorIcon::NeswResize,
+        CursorIcon::NwseResize => WinitCursorIcon::NwseResize,
+        CursorIcon::ColResize => WinitCursorIcon::ColResize,
+        CursorIcon::RowResize => WinitCursorIcon::RowResize,
+        CursorIcon::AllScroll => WinitCursorIcon::AllScroll,
+        CursorIcon::ZoomIn => WinitCursorIcon::ZoomIn,
+        CursorIcon::ZoomOut => WinitCursorIcon::ZoomOut,
     }
 }
 
@@ -1849,6 +2180,7 @@ fn softbuffer_rects(damage: &[DamageRect], width: u32, height: u32) -> Vec<softb
         .collect()
 }
 
+#[cfg(test)]
 fn empty_tree_update() -> accesskit::TreeUpdate {
     accesskit::TreeUpdate {
         nodes: Vec::new(),
@@ -1890,15 +2222,12 @@ mod tests {
     }
 
     #[test]
-    fn ime_focus_loss_and_disable_cancel_without_inserting_a_late_commit() {
+    fn ime_focus_loss_and_disable_end_the_edit_without_a_late_commit() {
         let mut state = ImeState::default();
         state.focus_changed(true);
         state.events(Ime::Enabled);
         state.events(Ime::Preedit("preview".into(), Some((0, 0))));
-        assert!(matches!(
-            state.focus_changed(false),
-            Some(PlatformEvent::CompositionEnd(text)) if text.is_empty()
-        ));
+        state.focus_changed(false);
         assert!(state.events(Ime::Commit("late".into())).is_empty());
         state.focus_changed(true);
         assert!(matches!(
@@ -1913,21 +2242,6 @@ mod tests {
         assert!(state
             .events(Ime::Preedit("late".into(), Some((0, 0))))
             .is_empty());
-    }
-
-    #[test]
-    fn character_keys_do_not_alias_navigation_and_editing_keys() {
-        for text in ["!", "\"", "#", "$", "%", "&", "'", "(", ".", "é", "é"] {
-            assert_eq!(key_code(&Key::Character(text.into())), 0, "{text}");
-        }
-        assert_eq!(key_code(&Key::Character("a".into())), 65);
-        assert_eq!(key_code(&Key::Character("1".into())), 49);
-        assert_eq!(key_code(&Key::Named(NamedKey::Delete)), 46);
-        assert_eq!(key_code(&Key::Named(NamedKey::ArrowLeft)), 37);
-        assert_eq!(
-            logical_key_text(&Key::Named(NamedKey::Escape)).as_deref(),
-            Some("Escape")
-        );
     }
 
     #[test]

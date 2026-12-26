@@ -1,0 +1,14 @@
+Hyphenation patterns for American English
+
+crates/div-text/src/hyphenation/patterns.rs holds the patterns of hyph-en-us.tex
+from the pattern collection hyphenation/tex-hyphen
+(https://github.com/hyphenation/tex-hyphen, commit
+5684c0f51c0b81133db2efbe60a408b4155a3ff5, file
+hyph-utf8/tex/generic/hyph-utf8/patterns/tex/hyph-en-us.tex). That file's
+header states its copyright line and its terms, word for word:
+
+Copyright (C) 1990, 2004, 2005 Gerard D.C. Kuiken
+
+Copying and distribution of this file, with or without modification,
+are permitted in any medium without royalty provided the copyright
+notice and this notice are preserved.

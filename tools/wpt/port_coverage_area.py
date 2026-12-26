@@ -142,9 +142,15 @@ def dialog_user_agent_guard(source: str | None = None) -> None:
     if source is None:
         source = port_wpt.DIALOG_RS.read_text(encoding="utf-8")
     try:
-        selectors, _inherited = port_wpt.parse_dialog_user_agent_rules(source)
+        selectors, inherited = port_wpt.parse_dialog_user_agent_rules(source)
     except ValueError as error:
         raise SystemExit(str(error)) from None
+    color = inherited.get("color")
+    if color is not None and port_wpt.parse_color(color) is None:
+        raise SystemExit(
+            f"DIALOG_USER_AGENT_RULES gives dialogs `color: {color}`, which the "
+            "porter cannot pass to their children"
+        )
     others = [selector for selector in selectors if not re.match(r"dialog(?![-\w])", selector)]
     if others:
         raise SystemExit(
@@ -286,7 +292,8 @@ def port_one(
     ``mutation_ir`` is the area IR entry's analysis for a scripted file. A
     lowerable one is applied by the porter; any other keeps its specific
     rejection reason. ``notes`` receives ``backdrop_rules_dropped`` when a
-    ported file's ``::backdrop`` rules style nothing here (RFC 0015 PR 4).
+    ported file has a ``::backdrop`` selector or declaration the porter
+    cannot carry to the fixture's backdrop.
     """
     port_wpt.set_porter_profile(
         port_wpt.PorterProfile.DETERMINISTIC_AHEM, retain_text=True
@@ -319,7 +326,12 @@ def port_one(
         rust = port_wpt.generate_rust_fn(
             fn_name, parser.root, parser.html_styles, root_aware=root_aware
         )
-        if notes is not None and parser.backdrop_rules:
+        if notes is not None and any(
+            unported
+            for _declarations, unported in getattr(
+                parser.root, "backdrop_declarations", {}
+            ).values()
+        ):
             notes["backdrop_rules_dropped"] = True
         # The module is exempt from rustfmt, as the census modules are. Leaving
         # the porter's text unformatted keeps the output identical on every host.
@@ -498,8 +510,8 @@ def generate(area: str, module: str) -> dict[Path, str]:
         report["selection"] = SELECTION_RULE
         report["excluded"] = excluded
     if config is not None and config["dialog_elements"]:
-        # Ported tests whose ::backdrop rules style nothing until RFC 0015
-        # PR 4: Chromium's capture shows a backdrop that Div does not draw.
+        # Ported tests with a ::backdrop selector or declaration the porter
+        # cannot carry: Chromium's capture styles a backdrop Div does not.
         report["backdrop_rules_dropped"] = sorted(backdrop_dropped)
     if config is not None and config.get("fixtures"):
         # Div's own pages, measured like the WPT files; they are not WPT.

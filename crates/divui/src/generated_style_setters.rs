@@ -6,778 +6,2014 @@ use crate::Element;
 
 #[rustfmt::skip]
 impl Element {
+    /// Set the inline `display` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_display(&self, value: Display) -> Result<(), Error> {
         self.set_property(StyleProperty::Display, value.into())
     }
+    /// Set the inline `position` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_position(&self, value: Position) -> Result<(), Error> {
         self.set_property(StyleProperty::Position, value.into())
     }
+    /// Set the inline `overflow` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_overflow(&self, value: Overflow) -> Result<(), Error> {
         self.set_property(StyleProperty::Overflow, value.into())
     }
+    /// Set the inline `width` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_width(&self, value: LengthValue) -> Result<(), Error> {
         self.set_property(StyleProperty::Width, value.into())
     }
+    /// Set the inline `height` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_height(&self, value: LengthValue) -> Result<(), Error> {
         self.set_property(StyleProperty::Height, value.into())
     }
+    /// Set the inline `min-width` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_min_width(&self, value: LengthValue) -> Result<(), Error> {
         self.set_property(StyleProperty::MinWidth, value.into())
     }
+    /// Set the inline `min-height` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_min_height(&self, value: LengthValue) -> Result<(), Error> {
         self.set_property(StyleProperty::MinHeight, value.into())
     }
+    /// Set the inline `max-width` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_max_width(&self, value: LengthValue) -> Result<(), Error> {
         self.set_property(StyleProperty::MaxWidth, value.into())
     }
+    /// Set the inline `max-height` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_max_height(&self, value: LengthValue) -> Result<(), Error> {
         self.set_property(StyleProperty::MaxHeight, value.into())
     }
+    /// Set the inline `margin` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_margin(&self, value: Edges<LengthValue>) -> Result<(), Error> {
         self.set_property(StyleProperty::Margin, value.into())
     }
+    /// Set the inline `margin-top` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_margin_top(&self, value: LengthValue) -> Result<(), Error> {
         self.set_property(StyleProperty::MarginTop, value.into())
     }
+    /// Set the inline `margin-right` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_margin_right(&self, value: LengthValue) -> Result<(), Error> {
         self.set_property(StyleProperty::MarginRight, value.into())
     }
+    /// Set the inline `margin-bottom` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_margin_bottom(&self, value: LengthValue) -> Result<(), Error> {
         self.set_property(StyleProperty::MarginBottom, value.into())
     }
+    /// Set the inline `margin-left` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_margin_left(&self, value: LengthValue) -> Result<(), Error> {
         self.set_property(StyleProperty::MarginLeft, value.into())
     }
+    /// Set the inline `padding` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_padding(&self, value: Edges<LengthValue>) -> Result<(), Error> {
         self.set_property(StyleProperty::Padding, value.into())
     }
+    /// Set the inline `padding-top` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_padding_top(&self, value: LengthValue) -> Result<(), Error> {
         self.set_property(StyleProperty::PaddingTop, value.into())
     }
+    /// Set the inline `padding-right` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_padding_right(&self, value: LengthValue) -> Result<(), Error> {
         self.set_property(StyleProperty::PaddingRight, value.into())
     }
+    /// Set the inline `padding-bottom` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_padding_bottom(&self, value: LengthValue) -> Result<(), Error> {
         self.set_property(StyleProperty::PaddingBottom, value.into())
     }
+    /// Set the inline `padding-left` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_padding_left(&self, value: LengthValue) -> Result<(), Error> {
         self.set_property(StyleProperty::PaddingLeft, value.into())
     }
+    /// Set the inline `background-color` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_background_color(&self, value: Color) -> Result<(), Error> {
         self.set_property(StyleProperty::BackgroundColor, value.into())
     }
+    /// Set the inline `color` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_color(&self, value: Color) -> Result<(), Error> {
         self.set_property(StyleProperty::Color, value.into())
     }
+    /// Set the inline `opacity` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_opacity(&self, value: f32) -> Result<(), Error> {
         self.set_property(StyleProperty::Opacity, value.into())
     }
+    /// Set the inline `z-index` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_z_index(&self, value: i32) -> Result<(), Error> {
         self.set_property(StyleProperty::ZIndex, value.into())
     }
+    /// Set the inline `flex-direction` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_flex_direction(&self, value: FlexDirection) -> Result<(), Error> {
         self.set_property(StyleProperty::FlexDirection, value.into())
     }
+    /// Set the inline `flex-wrap` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_flex_wrap(&self, value: FlexWrap) -> Result<(), Error> {
         self.set_property(StyleProperty::FlexWrap, value.into())
     }
+    /// Set the inline `flex-grow` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_flex_grow(&self, value: f32) -> Result<(), Error> {
         self.set_property(StyleProperty::FlexGrow, value.into())
     }
+    /// Set the inline `flex-shrink` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_flex_shrink(&self, value: f32) -> Result<(), Error> {
         self.set_property(StyleProperty::FlexShrink, value.into())
     }
+    /// Set the inline `flex-basis` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_flex_basis(&self, value: LengthValue) -> Result<(), Error> {
         self.set_property(StyleProperty::FlexBasis, value.into())
     }
+    /// Set the inline `align-items` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_align_items(&self, value: ItemAlignment) -> Result<(), Error> {
         self.set_property(StyleProperty::AlignItems, value.into())
     }
+    /// Set the inline `justify-content` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_justify_content(&self, value: ContentAlignment) -> Result<(), Error> {
         self.set_property(StyleProperty::JustifyContent, value.into())
     }
+    /// Set the inline `gap` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_gap(&self, value: Gap) -> Result<(), Error> {
         self.set_property(StyleProperty::Gap, value.into())
     }
+    /// Set the inline `row-gap` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_row_gap(&self, value: LengthValue) -> Result<(), Error> {
         self.set_property(StyleProperty::RowGap, value.into())
     }
+    /// Set the inline `column-gap` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_column_gap(&self, value: LengthValue) -> Result<(), Error> {
         self.set_property(StyleProperty::ColumnGap, value.into())
     }
+    /// Set the inline `font-family` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_font_family(&self, value: FontFamilyList) -> Result<(), Error> {
         self.set_property(StyleProperty::FontFamily, value.into())
     }
+    /// Set the inline `font-size` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_font_size(&self, value: LengthValue) -> Result<(), Error> {
         self.set_property(StyleProperty::FontSize, value.into())
     }
+    /// Set the inline `font-weight` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_font_weight(&self, value: FontWeight) -> Result<(), Error> {
         self.set_property(StyleProperty::FontWeight, value.into())
     }
+    /// Set the inline `border` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_border(&self, value: Border) -> Result<(), Error> {
         self.set_property(StyleProperty::Border, value.into())
     }
+    /// Set the inline `border-top` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_border_top(&self, value: Border) -> Result<(), Error> {
         self.set_property(StyleProperty::BorderTop, value.into())
     }
+    /// Set the inline `border-right` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_border_right(&self, value: Border) -> Result<(), Error> {
         self.set_property(StyleProperty::BorderRight, value.into())
     }
+    /// Set the inline `border-bottom` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_border_bottom(&self, value: Border) -> Result<(), Error> {
         self.set_property(StyleProperty::BorderBottom, value.into())
     }
+    /// Set the inline `border-left` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_border_left(&self, value: Border) -> Result<(), Error> {
         self.set_property(StyleProperty::BorderLeft, value.into())
     }
+    /// Set the inline `border-radius` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_border_radius(&self, value: CornerRadii) -> Result<(), Error> {
         self.set_property(StyleProperty::BorderRadius, value.into())
     }
+    /// Set the inline `cursor` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_cursor(&self, value: Cursor) -> Result<(), Error> {
         self.set_property(StyleProperty::Cursor, value.into())
     }
+    /// Set the inline `list-style` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_list_style(&self, value: ListStyleType) -> Result<(), Error> {
         self.set_property(StyleProperty::ListStyleType, value.into())
     }
+    /// Set the inline `transform` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_transform(&self, value: TransformList) -> Result<(), Error> {
         self.set_property(StyleProperty::Transform, value.into())
     }
+    /// Set the inline `pointer-events` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_pointer_events(&self, value: PointerEvents) -> Result<(), Error> {
         self.set_property(StyleProperty::PointerEvents, value.into())
     }
+    /// Set the inline `direction` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_direction(&self, value: Direction) -> Result<(), Error> {
         self.set_property(StyleProperty::Direction, value.into())
     }
+    /// Set the inline `font-kerning` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_font_kerning(&self, value: FontKerning) -> Result<(), Error> {
         self.set_property(StyleProperty::FontKerning, value.into())
     }
+    /// Set the inline `font-optical-sizing` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_font_optical_sizing(&self, value: FontOpticalSizing) -> Result<(), Error> {
         self.set_property(StyleProperty::FontOpticalSizing, value.into())
     }
+    /// Set the inline `font-palette` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_font_palette(&self, value: FontPalette) -> Result<(), Error> {
         self.set_property(StyleProperty::FontPalette, value.into())
     }
+    /// Set the inline `font-size-adjust` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_font_size_adjust(&self, value: FontSizeAdjust) -> Result<(), Error> {
         self.set_property(StyleProperty::FontSizeAdjust, value.into())
     }
+    /// Set the inline `font-stretch` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_font_stretch(&self, value: FontStretch) -> Result<(), Error> {
         self.set_property(StyleProperty::FontStretch, value.into())
     }
+    /// Set the inline `font-style` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_font_style(&self, value: FontStyleEnum) -> Result<(), Error> {
         self.set_property(StyleProperty::FontStyle, value.into())
     }
+    /// Set the inline `font-variant-ligatures` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_font_variant_ligatures(&self, value: FontVariantLigatures) -> Result<(), Error> {
         self.set_property(StyleProperty::FontVariantLigatures, value.into())
     }
+    /// Set the inline `font-variant-caps` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_font_variant_caps(&self, value: FontVariantCaps) -> Result<(), Error> {
         self.set_property(StyleProperty::FontVariantCaps, value.into())
     }
+    /// Set the inline `font-variant-east-asian` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_font_variant_east_asian(&self, value: FontVariantEastAsian) -> Result<(), Error> {
         self.set_property(StyleProperty::FontVariantEastAsian, value.into())
     }
+    /// Set the inline `font-variant-numeric` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_font_variant_numeric(&self, value: FontVariantNumeric) -> Result<(), Error> {
         self.set_property(StyleProperty::FontVariantNumeric, value.into())
     }
+    /// Set the inline `font-variant-alternates` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_font_variant_alternates(&self, value: FontVariantAlternates) -> Result<(), Error> {
         self.set_property(StyleProperty::FontVariantAlternates, value.into())
     }
+    /// Set the inline `font-variant-position` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_font_variant_position(&self, value: FontVariantPosition) -> Result<(), Error> {
         self.set_property(StyleProperty::FontVariantPosition, value.into())
     }
+    /// Set the inline `font-variant-emoji` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_font_variant_emoji(&self, value: FontVariantEmoji) -> Result<(), Error> {
         self.set_property(StyleProperty::FontVariantEmoji, value.into())
     }
+    /// Set the inline `font-synthesis-weight` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_font_synthesis_weight(&self, value: FontSynthesis) -> Result<(), Error> {
         self.set_property(StyleProperty::FontSynthesisWeight, value.into())
     }
+    /// Set the inline `font-synthesis-style` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_font_synthesis_style(&self, value: FontSynthesis) -> Result<(), Error> {
         self.set_property(StyleProperty::FontSynthesisStyle, value.into())
     }
+    /// Set the inline `font-synthesis-small-caps` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_font_synthesis_small_caps(&self, value: FontSynthesis) -> Result<(), Error> {
         self.set_property(StyleProperty::FontSynthesisSmallCaps, value.into())
     }
+    /// Set the inline `font-synthesis-position` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_font_synthesis_position(&self, value: FontSynthesis) -> Result<(), Error> {
         self.set_property(StyleProperty::FontSynthesisPosition, value.into())
     }
+    /// Set the inline `font-feature-settings` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_font_feature_settings(&self, value: OpenTypeFeatureList) -> Result<(), Error> {
         self.set_property(StyleProperty::FontFeatureSettings, value.into())
     }
+    /// Set the inline `font-variation-settings` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_font_variation_settings(&self, value: FontVariationList) -> Result<(), Error> {
         self.set_property(StyleProperty::FontVariationSettings, value.into())
     }
+    /// Set the inline `font-language-override` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_font_language_override(&self, value: FontLanguageOverride) -> Result<(), Error> {
         self.set_property(StyleProperty::FontLanguageOverride, value.into())
     }
+    /// Set the inline `line-height` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_line_height(&self, value: LineHeight) -> Result<(), Error> {
         self.set_property(StyleProperty::LineHeight, value.into())
     }
+    /// Set the inline `letter-spacing` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_letter_spacing(&self, value: f32) -> Result<(), Error> {
         self.set_property(StyleProperty::LetterSpacing, value.into())
     }
+    /// Set the inline `word-spacing` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_word_spacing(&self, value: f32) -> Result<(), Error> {
         self.set_property(StyleProperty::WordSpacing, value.into())
     }
+    /// Set the inline `text-indent` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_text_indent(&self, value: LengthValue) -> Result<(), Error> {
         self.set_property(StyleProperty::TextIndent, value.into())
     }
+    /// Set the inline `text-align` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_text_align(&self, value: TextAlign) -> Result<(), Error> {
         self.set_property(StyleProperty::TextAlign, value.into())
     }
+    /// Set the inline `text-align-last` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_text_align_last(&self, value: TextAlignLast) -> Result<(), Error> {
         self.set_property(StyleProperty::TextAlignLast, value.into())
     }
+    /// Set the inline `text-justify` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_text_justify(&self, value: TextJustify) -> Result<(), Error> {
         self.set_property(StyleProperty::TextJustify, value.into())
     }
+    /// Set the inline `word-break` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_word_break(&self, value: WordBreak) -> Result<(), Error> {
         self.set_property(StyleProperty::WordBreak, value.into())
     }
+    /// Set the inline `overflow-wrap` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_overflow_wrap(&self, value: OverflowWrap) -> Result<(), Error> {
         self.set_property(StyleProperty::OverflowWrap, value.into())
     }
+    /// Set the inline `word-wrap` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_word_wrap(&self, value: OverflowWrap) -> Result<(), Error> {
         self.set_property(StyleProperty::WordWrap, value.into())
     }
+    /// Set the inline `line-break` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_line_break(&self, value: LineBreak) -> Result<(), Error> {
         self.set_property(StyleProperty::LineBreak, value.into())
     }
+    /// Set the inline `hyphens` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_hyphens(&self, value: Hyphens) -> Result<(), Error> {
         self.set_property(StyleProperty::Hyphens, value.into())
     }
+    /// Set the inline `hyphenate-limit-chars` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_hyphenate_limit_chars(&self, value: HyphenationLimits) -> Result<(), Error> {
         self.set_property(StyleProperty::HyphenateLimitChars, value.into())
     }
+    /// Set the inline `hyphenate-character` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_hyphenate_character(&self, value: HyphenateCharacter) -> Result<(), Error> {
         self.set_property(StyleProperty::HyphenateCharacter, value.into())
     }
+    /// Set the inline `white-space-collapse` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_white_space_collapse(&self, value: WhiteSpaceCollapse) -> Result<(), Error> {
         self.set_property(StyleProperty::WhiteSpaceCollapse, value.into())
     }
+    /// Set the inline `text-wrap-mode` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_text_wrap_mode(&self, value: TextWrapMode) -> Result<(), Error> {
         self.set_property(StyleProperty::TextWrapMode, value.into())
     }
+    /// Set the inline `text-wrap-style` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_text_wrap_style(&self, value: TextWrapStyle) -> Result<(), Error> {
         self.set_property(StyleProperty::TextWrapStyle, value.into())
     }
+    /// Set the inline `text-autospace` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_text_autospace(&self, value: TextAutospace) -> Result<(), Error> {
         self.set_property(StyleProperty::TextAutospace, value.into())
     }
+    /// Set the inline `text-spacing-trim` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_text_spacing_trim(&self, value: TextSpacingTrim) -> Result<(), Error> {
         self.set_property(StyleProperty::TextSpacingTrim, value.into())
     }
+    /// Set the inline `tab-size` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_tab_size(&self, value: TabSize) -> Result<(), Error> {
         self.set_property(StyleProperty::TabSize, value.into())
     }
+    /// Set the inline `text-transform` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_text_transform(&self, value: TextTransform) -> Result<(), Error> {
         self.set_property(StyleProperty::TextTransform, value.into())
     }
+    /// Set the inline `text-decoration-line` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_text_decoration_line(&self, value: TextDecorationLine) -> Result<(), Error> {
         self.set_property(StyleProperty::TextDecorationLine, value.into())
     }
+    /// Set the inline `text-decoration-style` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_text_decoration_style(&self, value: TextDecorationStyle) -> Result<(), Error> {
         self.set_property(StyleProperty::TextDecorationStyle, value.into())
     }
+    /// Set the inline `text-decoration-color` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_text_decoration_color(&self, value: StyleColor) -> Result<(), Error> {
         self.set_property(StyleProperty::TextDecorationColor, value.into())
     }
+    /// Set the inline `text-decoration-thickness` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_text_decoration_thickness(&self, value: TextDecorationThickness) -> Result<(), Error> {
         self.set_property(StyleProperty::TextDecorationThickness, value.into())
     }
+    /// Set the inline `text-decoration-skip-ink` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_text_decoration_skip_ink(&self, value: TextDecorationSkipInk) -> Result<(), Error> {
         self.set_property(StyleProperty::TextDecorationSkipInk, value.into())
     }
+    /// Set the inline `text-underline-offset` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_text_underline_offset(&self, value: LengthValue) -> Result<(), Error> {
         self.set_property(StyleProperty::TextUnderlineOffset, value.into())
     }
+    /// Set the inline `text-underline-position` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_text_underline_position(&self, value: TextUnderlinePosition) -> Result<(), Error> {
         self.set_property(StyleProperty::TextUnderlinePosition, value.into())
     }
+    /// Set the inline `text-emphasis-style` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_text_emphasis_style(&self, value: TextEmphasisStyle) -> Result<(), Error> {
         self.set_property(StyleProperty::TextEmphasisStyle, value.into())
     }
+    /// Set the inline `text-emphasis-position` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_text_emphasis_position(&self, value: TextEmphasisPosition) -> Result<(), Error> {
         self.set_property(StyleProperty::TextEmphasisPosition, value.into())
     }
+    /// Set the inline `text-emphasis-color` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_text_emphasis_color(&self, value: StyleColor) -> Result<(), Error> {
         self.set_property(StyleProperty::TextEmphasisColor, value.into())
     }
+    /// Set the inline `text-shadow` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_text_shadow(&self, value: TextShadowList) -> Result<(), Error> {
         self.set_property(StyleProperty::TextShadow, value.into())
     }
+    /// Set the inline `text-overflow` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_text_overflow(&self, value: TextOverflow) -> Result<(), Error> {
         self.set_property(StyleProperty::TextOverflow, value.into())
     }
+    /// Set the inline `text-size-adjust` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_text_size_adjust(&self, value: TextSizeAdjust) -> Result<(), Error> {
         self.set_property(StyleProperty::TextSizeAdjust, value.into())
     }
+    /// Set the inline `text-combine-upright` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_text_combine_upright(&self, value: TextCombineUpright) -> Result<(), Error> {
         self.set_property(StyleProperty::TextCombineUpright, value.into())
     }
+    /// Set the inline `writing-mode` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_writing_mode(&self, value: WritingMode) -> Result<(), Error> {
         self.set_property(StyleProperty::WritingMode, value.into())
     }
+    /// Set the inline `text-orientation` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_text_orientation(&self, value: TextOrientation) -> Result<(), Error> {
         self.set_property(StyleProperty::TextOrientation, value.into())
     }
+    /// Set the inline `unicode-bidi` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_unicode_bidi(&self, value: UnicodeBidi) -> Result<(), Error> {
         self.set_property(StyleProperty::UnicodeBidi, value.into())
     }
+    /// Set the inline `vertical-align` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_vertical_align(&self, value: VerticalAlign) -> Result<(), Error> {
         self.set_property(StyleProperty::VerticalAlign, value.into())
     }
+    /// Set the inline `ruby-align` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_ruby_align(&self, value: RubyAlign) -> Result<(), Error> {
         self.set_property(StyleProperty::RubyAlign, value.into())
     }
+    /// Set the inline `ruby-position` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_ruby_position(&self, value: RubyPosition) -> Result<(), Error> {
         self.set_property(StyleProperty::RubyPosition, value.into())
     }
+    /// Set the inline `ruby-overhang` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_ruby_overhang(&self, value: RubyOverhang) -> Result<(), Error> {
         self.set_property(StyleProperty::RubyOverhang, value.into())
     }
+    /// Set the inline `hanging-punctuation` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_hanging_punctuation(&self, value: HangingPunctuation) -> Result<(), Error> {
         self.set_property(StyleProperty::HangingPunctuation, value.into())
     }
+    /// Set the inline `initial-letter` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_initial_letter(&self, value: InitialLetterValue) -> Result<(), Error> {
         self.set_property(StyleProperty::InitialLetter, value.into())
     }
+    /// Set the inline `text-rendering` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_text_rendering(&self, value: TextRendering) -> Result<(), Error> {
         self.set_property(StyleProperty::TextRendering, value.into())
     }
+    /// Set the inline `-webkit-font-smoothing` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_webkit_font_smoothing(&self, value: FontSmoothing) -> Result<(), Error> {
         self.set_property(StyleProperty::WebkitFontSmoothing, value.into())
     }
+    /// Set the inline `line-clamp` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_line_clamp(&self, value: LineClamp) -> Result<(), Error> {
         self.set_property(StyleProperty::LineClamp, value.into())
     }
+    /// Set the inline `block-ellipsis` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_block_ellipsis(&self, value: BlockEllipsis) -> Result<(), Error> {
         self.set_property(StyleProperty::BlockEllipsis, value.into())
     }
+    /// Set the inline `text-box-edge` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_text_box_edge(&self, value: TextBoxEdge) -> Result<(), Error> {
         self.set_property(StyleProperty::TextBoxEdge, value.into())
     }
+    /// Set the inline `text-box-trim` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_text_box_trim(&self, value: TextBoxTrim) -> Result<(), Error> {
         self.set_property(StyleProperty::TextBoxTrim, value.into())
     }
+    /// Set the inline `font` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_font(&self, value: FontShorthand) -> Result<(), Error> {
         self.set_property(StyleProperty::Font, value.into())
     }
+    /// Set the inline `font-variant` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_font_variant(&self, value: FontVariantShorthand) -> Result<(), Error> {
         self.set_property(StyleProperty::FontVariant, value.into())
     }
+    /// Set the inline `font-synthesis` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_font_synthesis(&self, value: FontSynthesisShorthand) -> Result<(), Error> {
         self.set_property(StyleProperty::FontSynthesis, value.into())
     }
+    /// Set the inline `white-space` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_white_space(&self, value: WhiteSpaceShorthand) -> Result<(), Error> {
         self.set_property(StyleProperty::WhiteSpace, value.into())
     }
+    /// Set the inline `text-wrap` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_text_wrap(&self, value: TextWrapShorthand) -> Result<(), Error> {
         self.set_property(StyleProperty::TextWrap, value.into())
     }
+    /// Set the inline `text-decoration` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_text_decoration(&self, value: TextDecorationShorthand) -> Result<(), Error> {
         self.set_property(StyleProperty::TextDecoration, value.into())
     }
+    /// Set the inline `text-emphasis` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_text_emphasis(&self, value: TextEmphasisShorthand) -> Result<(), Error> {
         self.set_property(StyleProperty::TextEmphasis, value.into())
     }
+    /// Set the inline `text-box` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_text_box(&self, value: TextBoxShorthand) -> Result<(), Error> {
         self.set_property(StyleProperty::TextBox, value.into())
     }
+    /// Set the inline `align-content` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_align_content(&self, value: ContentAlignment) -> Result<(), Error> {
         self.set_property(StyleProperty::AlignContent, StyleValue::Renderer(RendererStyleValue::AlignContent(value)))
     }
+    /// Set the inline `align-self` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_align_self(&self, value: ItemAlignment) -> Result<(), Error> {
         self.set_property(StyleProperty::AlignSelf, StyleValue::Renderer(RendererStyleValue::AlignSelf(value)))
     }
+    /// Set the inline `aspect-ratio` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_aspect_ratio(&self, value: Option<AspectRatio>) -> Result<(), Error> {
         self.set_property(StyleProperty::AspectRatio, StyleValue::Renderer(RendererStyleValue::AspectRatio(value)))
     }
+    /// Set the inline `background-attachment` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_background_attachment(&self, value: BackgroundAttachment) -> Result<(), Error> {
         self.set_property(StyleProperty::BackgroundAttachment, StyleValue::Renderer(RendererStyleValue::BackgroundAttachment(value)))
     }
+    /// Set the inline `background-clip` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_background_clip(&self, value: BackgroundClip) -> Result<(), Error> {
         self.set_property(StyleProperty::BackgroundClip, StyleValue::Renderer(RendererStyleValue::BackgroundClip(value)))
     }
+    /// Set the inline `background-layers` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_background_layers(&self, value: Vec<BackgroundLayer>) -> Result<(), Error> {
         self.set_property(StyleProperty::BackgroundLayers, StyleValue::Renderer(RendererStyleValue::BackgroundLayers(value)))
     }
+    /// Set the inline `background-linear-gradient` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_background_linear_gradient(&self, value: Option<LinearGradient>) -> Result<(), Error> {
         self.set_property(StyleProperty::BackgroundLinearGradient, StyleValue::Renderer(RendererStyleValue::BackgroundLinearGradient(value)))
     }
+    /// Set the inline `border-bottom-color` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_border_bottom_color(&self, value: StyleColor) -> Result<(), Error> {
         self.set_property(StyleProperty::BorderBottomColor, StyleValue::Renderer(RendererStyleValue::BorderBottomColor(value)))
     }
+    /// Set the inline `border-bottom-left-radius` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_border_bottom_left_radius(&self, value: (f32, f32)) -> Result<(), Error> {
         self.set_property(StyleProperty::BorderBottomLeftRadius, StyleValue::Renderer(RendererStyleValue::BorderBottomLeftRadius(value)))
     }
+    /// Set the inline `border-bottom-right-radius` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_border_bottom_right_radius(&self, value: (f32, f32)) -> Result<(), Error> {
         self.set_property(StyleProperty::BorderBottomRightRadius, StyleValue::Renderer(RendererStyleValue::BorderBottomRightRadius(value)))
     }
+    /// Set the inline `border-bottom-style` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_border_bottom_style(&self, value: BorderStyle) -> Result<(), Error> {
         self.set_property(StyleProperty::BorderBottomStyle, StyleValue::Renderer(RendererStyleValue::BorderBottomStyle(value)))
     }
+    /// Set the inline `border-bottom-width` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_border_bottom_width(&self, value: i32) -> Result<(), Error> {
         self.set_property(StyleProperty::BorderBottomWidth, StyleValue::Renderer(RendererStyleValue::BorderBottomWidth(value)))
     }
+    /// Set the inline `border-collapse` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_border_collapse(&self, value: BorderCollapse) -> Result<(), Error> {
         self.set_property(StyleProperty::BorderCollapse, StyleValue::Renderer(RendererStyleValue::BorderCollapse(value)))
     }
+    /// Set the inline `border-image` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_border_image(&self, value: Option<BorderImage>) -> Result<(), Error> {
         self.set_property(StyleProperty::BorderImage, StyleValue::Renderer(RendererStyleValue::BorderImage(value)))
     }
+    /// Set the inline `border-left-color` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_border_left_color(&self, value: StyleColor) -> Result<(), Error> {
         self.set_property(StyleProperty::BorderLeftColor, StyleValue::Renderer(RendererStyleValue::BorderLeftColor(value)))
     }
+    /// Set the inline `border-left-style` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_border_left_style(&self, value: BorderStyle) -> Result<(), Error> {
         self.set_property(StyleProperty::BorderLeftStyle, StyleValue::Renderer(RendererStyleValue::BorderLeftStyle(value)))
     }
+    /// Set the inline `border-left-width` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_border_left_width(&self, value: i32) -> Result<(), Error> {
         self.set_property(StyleProperty::BorderLeftWidth, StyleValue::Renderer(RendererStyleValue::BorderLeftWidth(value)))
     }
+    /// Set the inline `border-radius-percent` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_border_radius_percent(&self, value: [(bool, bool); 4]) -> Result<(), Error> {
         self.set_property(StyleProperty::BorderRadiusPercent, StyleValue::Renderer(RendererStyleValue::BorderRadiusPercent(value)))
     }
+    /// Set the inline `border-right-color` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_border_right_color(&self, value: StyleColor) -> Result<(), Error> {
         self.set_property(StyleProperty::BorderRightColor, StyleValue::Renderer(RendererStyleValue::BorderRightColor(value)))
     }
+    /// Set the inline `border-right-style` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_border_right_style(&self, value: BorderStyle) -> Result<(), Error> {
         self.set_property(StyleProperty::BorderRightStyle, StyleValue::Renderer(RendererStyleValue::BorderRightStyle(value)))
     }
+    /// Set the inline `border-right-width` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_border_right_width(&self, value: i32) -> Result<(), Error> {
         self.set_property(StyleProperty::BorderRightWidth, StyleValue::Renderer(RendererStyleValue::BorderRightWidth(value)))
     }
+    /// Set the inline `border-spacing` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_border_spacing(&self, value: (Length, Length)) -> Result<(), Error> {
         self.set_property(StyleProperty::BorderSpacing, StyleValue::Renderer(RendererStyleValue::BorderSpacing(value)))
     }
+    /// Set the inline `border-top-color` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_border_top_color(&self, value: StyleColor) -> Result<(), Error> {
         self.set_property(StyleProperty::BorderTopColor, StyleValue::Renderer(RendererStyleValue::BorderTopColor(value)))
     }
+    /// Set the inline `border-top-left-radius` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_border_top_left_radius(&self, value: (f32, f32)) -> Result<(), Error> {
         self.set_property(StyleProperty::BorderTopLeftRadius, StyleValue::Renderer(RendererStyleValue::BorderTopLeftRadius(value)))
     }
+    /// Set the inline `border-top-right-radius` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_border_top_right_radius(&self, value: (f32, f32)) -> Result<(), Error> {
         self.set_property(StyleProperty::BorderTopRightRadius, StyleValue::Renderer(RendererStyleValue::BorderTopRightRadius(value)))
     }
+    /// Set the inline `border-top-style` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_border_top_style(&self, value: BorderStyle) -> Result<(), Error> {
         self.set_property(StyleProperty::BorderTopStyle, StyleValue::Renderer(RendererStyleValue::BorderTopStyle(value)))
     }
+    /// Set the inline `border-top-width` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_border_top_width(&self, value: i32) -> Result<(), Error> {
         self.set_property(StyleProperty::BorderTopWidth, StyleValue::Renderer(RendererStyleValue::BorderTopWidth(value)))
     }
+    /// Set the inline `bottom` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_bottom(&self, value: Length) -> Result<(), Error> {
         self.set_property(StyleProperty::Bottom, StyleValue::Renderer(RendererStyleValue::Bottom(value)))
     }
+    /// Set the inline `box-decoration-break` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_box_decoration_break(&self, value: BoxDecorationBreak) -> Result<(), Error> {
         self.set_property(StyleProperty::BoxDecorationBreak, StyleValue::Renderer(RendererStyleValue::BoxDecorationBreak(value)))
     }
+    /// Set the inline `box-shadow` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_box_shadow(&self, value: Vec<BoxShadow>) -> Result<(), Error> {
         self.set_property(StyleProperty::BoxShadow, StyleValue::Renderer(RendererStyleValue::BoxShadow(value)))
     }
+    /// Set the inline `box-sizing` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_box_sizing(&self, value: BoxSizing) -> Result<(), Error> {
         self.set_property(StyleProperty::BoxSizing, StyleValue::Renderer(RendererStyleValue::BoxSizing(value)))
     }
+    /// Set the inline `break-after` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_break_after(&self, value: BreakValue) -> Result<(), Error> {
         self.set_property(StyleProperty::BreakAfter, StyleValue::Renderer(RendererStyleValue::BreakAfter(value)))
     }
+    /// Set the inline `break-before` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_break_before(&self, value: BreakValue) -> Result<(), Error> {
         self.set_property(StyleProperty::BreakBefore, StyleValue::Renderer(RendererStyleValue::BreakBefore(value)))
     }
+    /// Set the inline `break-inside` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_break_inside(&self, value: BreakInside) -> Result<(), Error> {
         self.set_property(StyleProperty::BreakInside, StyleValue::Renderer(RendererStyleValue::BreakInside(value)))
     }
+    /// Set the inline `caption-side` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_caption_side(&self, value: CaptionSide) -> Result<(), Error> {
         self.set_property(StyleProperty::CaptionSide, StyleValue::Renderer(RendererStyleValue::CaptionSide(value)))
     }
+    /// Set the inline `clear` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_clear(&self, value: Clear) -> Result<(), Error> {
         self.set_property(StyleProperty::Clear, StyleValue::Renderer(RendererStyleValue::Clear(value)))
     }
+    /// Set the inline `clip-path-inset` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_clip_path_inset(&self, value: Option<[Length; 4]>) -> Result<(), Error> {
         self.set_property(StyleProperty::ClipPathInset, StyleValue::Renderer(RendererStyleValue::ClipPathInset(value)))
     }
+    /// Set the inline `column-count` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_column_count(&self, value: Option<u32>) -> Result<(), Error> {
         self.set_property(StyleProperty::ColumnCount, StyleValue::Renderer(RendererStyleValue::ColumnCount(value)))
     }
+    /// Set the inline `column-fill` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_column_fill(&self, value: ColumnFill) -> Result<(), Error> {
         self.set_property(StyleProperty::ColumnFill, StyleValue::Renderer(RendererStyleValue::ColumnFill(value)))
     }
+    /// Set the inline `column-height` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_column_height(&self, value: Option<Length>) -> Result<(), Error> {
         self.set_property(StyleProperty::ColumnHeight, StyleValue::Renderer(RendererStyleValue::ColumnHeight(value)))
     }
+    /// Set the inline `column-rule-color` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_column_rule_color(&self, value: StyleColor) -> Result<(), Error> {
         self.set_property(StyleProperty::ColumnRuleColor, StyleValue::Renderer(RendererStyleValue::ColumnRuleColor(value)))
     }
+    /// Set the inline `column-rule-style` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_column_rule_style(&self, value: BorderStyle) -> Result<(), Error> {
         self.set_property(StyleProperty::ColumnRuleStyle, StyleValue::Renderer(RendererStyleValue::ColumnRuleStyle(value)))
     }
+    /// Set the inline `column-rule-width` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_column_rule_width(&self, value: i32) -> Result<(), Error> {
         self.set_property(StyleProperty::ColumnRuleWidth, StyleValue::Renderer(RendererStyleValue::ColumnRuleWidth(value)))
     }
+    /// Set the inline `column-span` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_column_span(&self, value: ColumnSpan) -> Result<(), Error> {
         self.set_property(StyleProperty::ColumnSpan, StyleValue::Renderer(RendererStyleValue::ColumnSpan(value)))
     }
+    /// Set the inline `column-width` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_column_width(&self, value: Option<Length>) -> Result<(), Error> {
         self.set_property(StyleProperty::ColumnWidth, StyleValue::Renderer(RendererStyleValue::ColumnWidth(value)))
     }
+    /// Set the inline `column-wrap` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_column_wrap(&self, value: ColumnWrap) -> Result<(), Error> {
         self.set_property(StyleProperty::ColumnWrap, StyleValue::Renderer(RendererStyleValue::ColumnWrap(value)))
     }
+    /// Set the inline `contain` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_contain(&self, value: Containment) -> Result<(), Error> {
         self.set_property(StyleProperty::Contain, StyleValue::Renderer(RendererStyleValue::Contain(value)))
     }
+    /// Set the inline `contain-intrinsic-height` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_contain_intrinsic_height(&self, value: ContainIntrinsicLength) -> Result<(), Error> {
         self.set_property(StyleProperty::ContainIntrinsicHeight, StyleValue::Renderer(RendererStyleValue::ContainIntrinsicHeight(value)))
     }
+    /// Set the inline `contain-intrinsic-width` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_contain_intrinsic_width(&self, value: ContainIntrinsicLength) -> Result<(), Error> {
         self.set_property(StyleProperty::ContainIntrinsicWidth, StyleValue::Renderer(RendererStyleValue::ContainIntrinsicWidth(value)))
     }
+    /// Set the inline `container-type` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_container_type(&self, value: ContainerType) -> Result<(), Error> {
         self.set_property(StyleProperty::ContainerType, StyleValue::Renderer(RendererStyleValue::ContainerType(value)))
     }
+    /// Set the inline `content` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_content(&self, value: Option<Vec<GeneratedContentItem>>) -> Result<(), Error> {
         self.set_property(StyleProperty::Content, StyleValue::Renderer(RendererStyleValue::Content(value)))
     }
+    /// Set the inline `filter-blur` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_filter_blur(&self, value: f32) -> Result<(), Error> {
         self.set_property(StyleProperty::FilterBlur, StyleValue::Renderer(RendererStyleValue::FilterBlur(value)))
     }
+    /// Set the inline `filter-grayscale` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_filter_grayscale(&self, value: f32) -> Result<(), Error> {
         self.set_property(StyleProperty::FilterGrayscale, StyleValue::Renderer(RendererStyleValue::FilterGrayscale(value)))
     }
+    /// Set the inline `float` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_float(&self, value: Float) -> Result<(), Error> {
         self.set_property(StyleProperty::Float, StyleValue::Renderer(RendererStyleValue::Float(value)))
     }
+    /// Set the inline `grid-auto-columns` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_grid_auto_columns(&self, value: Vec<GridTrackSize>) -> Result<(), Error> {
         self.set_property(StyleProperty::GridAutoColumns, StyleValue::Renderer(RendererStyleValue::GridAutoColumns(value)))
     }
+    /// Set the inline `grid-auto-flow` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_grid_auto_flow(&self, value: GridAutoFlow) -> Result<(), Error> {
         self.set_property(StyleProperty::GridAutoFlow, StyleValue::Renderer(RendererStyleValue::GridAutoFlow(value)))
     }
+    /// Set the inline `grid-auto-rows` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_grid_auto_rows(&self, value: Vec<GridTrackSize>) -> Result<(), Error> {
         self.set_property(StyleProperty::GridAutoRows, StyleValue::Renderer(RendererStyleValue::GridAutoRows(value)))
     }
+    /// Set the inline `grid-column` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_grid_column(&self, value: GridPlacement) -> Result<(), Error> {
         self.set_property(StyleProperty::GridColumn, StyleValue::Renderer(RendererStyleValue::GridColumn(value)))
     }
+    /// Set the inline `grid-row` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_grid_row(&self, value: GridPlacement) -> Result<(), Error> {
         self.set_property(StyleProperty::GridRow, StyleValue::Renderer(RendererStyleValue::GridRow(value)))
     }
+    /// Set the inline `grid-template-areas` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_grid_template_areas(&self, value: GridTemplateAreas) -> Result<(), Error> {
         self.set_property(StyleProperty::GridTemplateAreas, StyleValue::Renderer(RendererStyleValue::GridTemplateAreas(value)))
     }
+    /// Set the inline `grid-template-columns` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_grid_template_columns(&self, value: GridTrackList) -> Result<(), Error> {
         self.set_property(StyleProperty::GridTemplateColumns, StyleValue::Renderer(RendererStyleValue::GridTemplateColumns(value)))
     }
+    /// Set the inline `grid-template-rows` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_grid_template_rows(&self, value: GridTrackList) -> Result<(), Error> {
         self.set_property(StyleProperty::GridTemplateRows, StyleValue::Renderer(RendererStyleValue::GridTemplateRows(value)))
     }
+    /// Set the inline `justify-items` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_justify_items(&self, value: ItemAlignment) -> Result<(), Error> {
         self.set_property(StyleProperty::JustifyItems, StyleValue::Renderer(RendererStyleValue::JustifyItems(value)))
     }
+    /// Set the inline `justify-self` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_justify_self(&self, value: ItemAlignment) -> Result<(), Error> {
         self.set_property(StyleProperty::JustifySelf, StyleValue::Renderer(RendererStyleValue::JustifySelf(value)))
     }
+    /// Set the inline `left` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_left(&self, value: Length) -> Result<(), Error> {
         self.set_property(StyleProperty::Left, StyleValue::Renderer(RendererStyleValue::Left(value)))
     }
+    /// Set the inline `list-style-position` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_list_style_position(&self, value: ListStylePosition) -> Result<(), Error> {
         self.set_property(StyleProperty::ListStylePosition, StyleValue::Renderer(RendererStyleValue::ListStylePosition(value)))
     }
+    /// Set the inline `locale` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_locale(&self, value: Option<String>) -> Result<(), Error> {
         self.set_property(StyleProperty::Locale, StyleValue::Renderer(RendererStyleValue::Locale(value)))
     }
+    /// Set the inline `margin-trim` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_margin_trim(&self, value: MarginTrim) -> Result<(), Error> {
         self.set_property(StyleProperty::MarginTrim, StyleValue::Renderer(RendererStyleValue::MarginTrim(value)))
     }
+    /// Set the inline `mask-layers` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_mask_layers(&self, value: Vec<BackgroundLayer>) -> Result<(), Error> {
         self.set_property(StyleProperty::MaskLayers, StyleValue::Renderer(RendererStyleValue::MaskLayers(value)))
     }
+    /// Set the inline `object-fit` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_object_fit(&self, value: ObjectFit) -> Result<(), Error> {
         self.set_property(StyleProperty::ObjectFit, StyleValue::Renderer(RendererStyleValue::ObjectFit(value)))
     }
+    /// Set the inline `object-position` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_object_position(&self, value: ObjectPosition) -> Result<(), Error> {
         self.set_property(StyleProperty::ObjectPosition, StyleValue::Renderer(RendererStyleValue::ObjectPosition(value)))
     }
+    /// Set the inline `order` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_order(&self, value: i32) -> Result<(), Error> {
         self.set_property(StyleProperty::Order, StyleValue::Renderer(RendererStyleValue::Order(value)))
     }
+    /// Set the inline `orphans` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_orphans(&self, value: u32) -> Result<(), Error> {
         self.set_property(StyleProperty::Orphans, StyleValue::Renderer(RendererStyleValue::Orphans(value)))
     }
+    /// Set the inline `outline-color` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_outline_color(&self, value: StyleColor) -> Result<(), Error> {
         self.set_property(StyleProperty::OutlineColor, StyleValue::Renderer(RendererStyleValue::OutlineColor(value)))
     }
+    /// Set the inline `outline-offset` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_outline_offset(&self, value: i32) -> Result<(), Error> {
         self.set_property(StyleProperty::OutlineOffset, StyleValue::Renderer(RendererStyleValue::OutlineOffset(value)))
     }
+    /// Set the inline `outline-style` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_outline_style(&self, value: BorderStyle) -> Result<(), Error> {
         self.set_property(StyleProperty::OutlineStyle, StyleValue::Renderer(RendererStyleValue::OutlineStyle(value)))
     }
+    /// Set the inline `overflow-clip-box` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_overflow_clip_box(&self, value: OverflowClipBox) -> Result<(), Error> {
         self.set_property(StyleProperty::OverflowClipBox, StyleValue::Renderer(RendererStyleValue::OverflowClipBox(value)))
     }
+    /// Set the inline `overflow-clip-margin` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_overflow_clip_margin(&self, value: f32) -> Result<(), Error> {
         self.set_property(StyleProperty::OverflowClipMargin, StyleValue::Renderer(RendererStyleValue::OverflowClipMargin(value)))
     }
+    /// Set the inline `overflow-x` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_overflow_x(&self, value: Overflow) -> Result<(), Error> {
         self.set_property(StyleProperty::OverflowX, StyleValue::Renderer(RendererStyleValue::OverflowX(value)))
     }
+    /// Set the inline `overflow-y` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_overflow_y(&self, value: Overflow) -> Result<(), Error> {
         self.set_property(StyleProperty::OverflowY, StyleValue::Renderer(RendererStyleValue::OverflowY(value)))
     }
+    /// Set the inline `position-anchor` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_position_anchor(&self, value: Option<String>) -> Result<(), Error> {
         self.set_property(StyleProperty::PositionAnchor, StyleValue::Renderer(RendererStyleValue::PositionAnchor(value)))
     }
+    /// Set the inline `position-area` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_position_area(&self, value: PositionArea) -> Result<(), Error> {
         self.set_property(StyleProperty::PositionArea, StyleValue::Renderer(RendererStyleValue::PositionArea(value)))
     }
+    /// Set the inline `resize` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_resize(&self, value: Resize) -> Result<(), Error> {
         self.set_property(StyleProperty::Resize, StyleValue::Renderer(RendererStyleValue::Resize(value)))
     }
+    /// Set the inline `right` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_right(&self, value: Length) -> Result<(), Error> {
         self.set_property(StyleProperty::Right, StyleValue::Renderer(RendererStyleValue::Right(value)))
     }
+    /// Set the inline `scroll-marker-group` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_scroll_marker_group(&self, value: ScrollMarkerGroup) -> Result<(), Error> {
         self.set_property(StyleProperty::ScrollMarkerGroup, StyleValue::Renderer(RendererStyleValue::ScrollMarkerGroup(value)))
     }
+    /// Set the inline `scroll-snap-align` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_scroll_snap_align(&self, value: ScrollSnapAlign) -> Result<(), Error> {
         self.set_property(StyleProperty::ScrollSnapAlign, StyleValue::Renderer(RendererStyleValue::ScrollSnapAlign(value)))
     }
+    /// Set the inline `scroll-snap-axis` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_scroll_snap_axis(&self, value: ScrollSnapAxis) -> Result<(), Error> {
         self.set_property(StyleProperty::ScrollSnapAxis, StyleValue::Renderer(RendererStyleValue::ScrollSnapAxis(value)))
     }
+    /// Set the inline `scrollbar-gutter` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_scrollbar_gutter(&self, value: ScrollbarGutter) -> Result<(), Error> {
         self.set_property(StyleProperty::ScrollbarGutter, StyleValue::Renderer(RendererStyleValue::ScrollbarGutter(value)))
     }
+    /// Set the inline `scrollbar-track-color` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_scrollbar_track_color(&self, value: Option<Color>) -> Result<(), Error> {
         self.set_property(StyleProperty::ScrollbarTrackColor, StyleValue::Renderer(RendererStyleValue::ScrollbarTrackColor(value)))
     }
+    /// Set the inline `scrollbar-width` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_scrollbar_width(&self, value: ScrollbarWidth) -> Result<(), Error> {
         self.set_property(StyleProperty::ScrollbarWidth, StyleValue::Renderer(RendererStyleValue::ScrollbarWidth(value)))
     }
+    /// Set the inline `table-layout` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_table_layout(&self, value: TableLayout) -> Result<(), Error> {
         self.set_property(StyleProperty::TableLayout, StyleValue::Renderer(RendererStyleValue::TableLayout(value)))
     }
+    /// Set the inline `top` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_top(&self, value: Length) -> Result<(), Error> {
         self.set_property(StyleProperty::Top, StyleValue::Renderer(RendererStyleValue::Top(value)))
     }
+    /// Set the inline `transform-origin` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_transform_origin(&self, value: (Length, Length)) -> Result<(), Error> {
         self.set_property(StyleProperty::TransformOrigin, StyleValue::Renderer(RendererStyleValue::TransformOrigin(value)))
     }
+    /// Set the inline `visibility` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_visibility(&self, value: Visibility) -> Result<(), Error> {
         self.set_property(StyleProperty::Visibility, StyleValue::Renderer(RendererStyleValue::Visibility(value)))
     }
+    /// Set the inline `webkit-box-orient` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_webkit_box_orient(&self, value: WebkitBoxOrient) -> Result<(), Error> {
         self.set_property(StyleProperty::WebkitBoxOrient, StyleValue::Renderer(RendererStyleValue::WebkitBoxOrient(value)))
     }
+    /// Set the inline `widows` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_widows(&self, value: u32) -> Result<(), Error> {
         self.set_property(StyleProperty::Widows, StyleValue::Renderer(RendererStyleValue::Widows(value)))
     }
+    /// Set the inline `text-emphasis-mark` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_text_emphasis_mark(&self, value: TextEmphasisMark) -> Result<(), Error> {
         self.set_property(StyleProperty::TextEmphasisMark, StyleValue::Renderer(RendererStyleValue::TextEmphasisMark(value)))
     }
+    /// Set the inline `text-emphasis-fill` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_text_emphasis_fill(&self, value: TextEmphasisFill) -> Result<(), Error> {
         self.set_property(StyleProperty::TextEmphasisFill, StyleValue::Renderer(RendererStyleValue::TextEmphasisFill(value)))
     }
+    /// Set the inline `anchor-name` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_anchor_name(&self, value: Option<String>) -> Result<(), Error> {
         self.set_property(StyleProperty::AnchorName, StyleValue::Renderer(RendererStyleValue::AnchorName(value)))
     }
+    /// Set the inline `container-name` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_container_name(&self, value: Vec<String>) -> Result<(), Error> {
         self.set_property(StyleProperty::ContainerName, StyleValue::Renderer(RendererStyleValue::ContainerName(value)))
     }
+    /// Set the inline `content-visibility` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_content_visibility(&self, value: ContentVisibility) -> Result<(), Error> {
         self.set_property(StyleProperty::ContentVisibility, StyleValue::Renderer(RendererStyleValue::ContentVisibility(value)))
     }
+    /// Set the inline `counter-increment` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_counter_increment(&self, value: Vec<CounterOperation>) -> Result<(), Error> {
         self.set_property(StyleProperty::CounterIncrement, StyleValue::Renderer(RendererStyleValue::CounterIncrement(value)))
     }
+    /// Set the inline `counter-reset` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_counter_reset(&self, value: Vec<CounterOperation>) -> Result<(), Error> {
         self.set_property(StyleProperty::CounterReset, StyleValue::Renderer(RendererStyleValue::CounterReset(value)))
     }
+    /// Set the inline `counter-set` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_counter_set(&self, value: Vec<CounterOperation>) -> Result<(), Error> {
         self.set_property(StyleProperty::CounterSet, StyleValue::Renderer(RendererStyleValue::CounterSet(value)))
     }
+    /// Set the inline `empty-cells` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_empty_cells(&self, value: EmptyCells) -> Result<(), Error> {
         self.set_property(StyleProperty::EmptyCells, StyleValue::Renderer(RendererStyleValue::EmptyCells(value)))
     }
+    /// Set the inline `outline-width` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_outline_width(&self, value: i32) -> Result<(), Error> {
         self.set_property(StyleProperty::OutlineWidth, StyleValue::Renderer(RendererStyleValue::OutlineWidth(value)))
     }
+    /// Set the inline `quotes` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_quotes(&self, value: Vec<QuotePair>) -> Result<(), Error> {
         self.set_property(StyleProperty::Quotes, StyleValue::Renderer(RendererStyleValue::Quotes(value)))
     }
+    /// Set the inline `scroll-target-group` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_scroll_target_group(&self, value: ScrollTargetGroup) -> Result<(), Error> {
         self.set_property(StyleProperty::ScrollTargetGroup, StyleValue::Renderer(RendererStyleValue::ScrollTargetGroup(value)))
     }
+    /// Set the inline `scrollbar-thumb-color` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_scrollbar_thumb_color(&self, value: Option<Color>) -> Result<(), Error> {
         self.set_property(StyleProperty::ScrollbarThumbColor, StyleValue::Renderer(RendererStyleValue::ScrollbarThumbColor(value)))
     }
+    /// Set the inline `shape-image-threshold` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_shape_image_threshold(&self, value: f32) -> Result<(), Error> {
         self.set_property(StyleProperty::ShapeImageThreshold, StyleValue::Renderer(RendererStyleValue::ShapeImageThreshold(value)))
     }
+    /// Set the inline `shape-margin` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_shape_margin(&self, value: Length) -> Result<(), Error> {
         self.set_property(StyleProperty::ShapeMargin, StyleValue::Renderer(RendererStyleValue::ShapeMargin(value)))
     }
+    /// Set the inline `shape-outside` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_shape_outside(&self, value: ShapeOutside) -> Result<(), Error> {
         self.set_property(StyleProperty::ShapeOutside, StyleValue::Renderer(RendererStyleValue::ShapeOutside(value)))
     }
+    /// Set the inline `scroll-padding-top` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_scroll_padding_top(&self, value: LengthValue) -> Result<(), Error> {
         self.set_property(StyleProperty::ScrollPaddingTop, value.into())
     }
+    /// Set the inline `scroll-padding-right` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_scroll_padding_right(&self, value: LengthValue) -> Result<(), Error> {
         self.set_property(StyleProperty::ScrollPaddingRight, value.into())
     }
+    /// Set the inline `scroll-padding-bottom` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_scroll_padding_bottom(&self, value: LengthValue) -> Result<(), Error> {
         self.set_property(StyleProperty::ScrollPaddingBottom, value.into())
     }
+    /// Set the inline `scroll-padding-left` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_scroll_padding_left(&self, value: LengthValue) -> Result<(), Error> {
         self.set_property(StyleProperty::ScrollPaddingLeft, value.into())
     }
+    /// Set the inline `scroll-margin-top` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_scroll_margin_top(&self, value: LengthValue) -> Result<(), Error> {
         self.set_property(StyleProperty::ScrollMarginTop, value.into())
     }
+    /// Set the inline `scroll-margin-right` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_scroll_margin_right(&self, value: LengthValue) -> Result<(), Error> {
         self.set_property(StyleProperty::ScrollMarginRight, value.into())
     }
+    /// Set the inline `scroll-margin-bottom` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_scroll_margin_bottom(&self, value: LengthValue) -> Result<(), Error> {
         self.set_property(StyleProperty::ScrollMarginBottom, value.into())
     }
+    /// Set the inline `scroll-margin-left` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_scroll_margin_left(&self, value: LengthValue) -> Result<(), Error> {
         self.set_property(StyleProperty::ScrollMarginLeft, value.into())
     }
+    /// Set the inline `scroll-snap-strictness` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_scroll_snap_strictness(&self, value: ScrollSnapStrictness) -> Result<(), Error> {
         self.set_property(StyleProperty::ScrollSnapStrictness, StyleValue::Renderer(RendererStyleValue::ScrollSnapStrictness(value)))
     }
+    /// Set the inline `scroll-snap-stop` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_scroll_snap_stop(&self, value: ScrollSnapStop) -> Result<(), Error> {
         self.set_property(StyleProperty::ScrollSnapStop, StyleValue::Renderer(RendererStyleValue::ScrollSnapStop(value)))
     }
+    /// Set the inline `scroll-snap-align-block` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_scroll_snap_align_block(&self, value: Option<ScrollSnapAlign>) -> Result<(), Error> {
         self.set_property(StyleProperty::ScrollSnapAlignBlock, StyleValue::Renderer(RendererStyleValue::ScrollSnapAlignBlock(value)))
     }
+    /// Set the inline `scroll-snap-align-inline` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_scroll_snap_align_inline(&self, value: Option<ScrollSnapAlign>) -> Result<(), Error> {
         self.set_property(StyleProperty::ScrollSnapAlignInline, StyleValue::Renderer(RendererStyleValue::ScrollSnapAlignInline(value)))
     }
+    /// Set the inline `-webkit-text-fill-color` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_webkit_text_fill_color(&self, value: StyleColor) -> Result<(), Error> {
         self.set_property(StyleProperty::WebkitTextFillColor, StyleValue::Renderer(RendererStyleValue::WebkitTextFillColor(value)))
     }
+    /// Set the inline `border-top-left-radius-x` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_border_top_left_radius_x(&self, value: LengthValue) -> Result<(), Error> {
         self.set_property(StyleProperty::BorderTopLeftRadiusX, value.into())
     }
+    /// Set the inline `border-top-left-radius-y` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_border_top_left_radius_y(&self, value: LengthValue) -> Result<(), Error> {
         self.set_property(StyleProperty::BorderTopLeftRadiusY, value.into())
     }
+    /// Set the inline `border-top-right-radius-x` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_border_top_right_radius_x(&self, value: LengthValue) -> Result<(), Error> {
         self.set_property(StyleProperty::BorderTopRightRadiusX, value.into())
     }
+    /// Set the inline `border-top-right-radius-y` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_border_top_right_radius_y(&self, value: LengthValue) -> Result<(), Error> {
         self.set_property(StyleProperty::BorderTopRightRadiusY, value.into())
     }
+    /// Set the inline `border-bottom-right-radius-x` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_border_bottom_right_radius_x(&self, value: LengthValue) -> Result<(), Error> {
         self.set_property(StyleProperty::BorderBottomRightRadiusX, value.into())
     }
+    /// Set the inline `border-bottom-right-radius-y` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_border_bottom_right_radius_y(&self, value: LengthValue) -> Result<(), Error> {
         self.set_property(StyleProperty::BorderBottomRightRadiusY, value.into())
     }
+    /// Set the inline `border-bottom-left-radius-x` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_border_bottom_left_radius_x(&self, value: LengthValue) -> Result<(), Error> {
         self.set_property(StyleProperty::BorderBottomLeftRadiusX, value.into())
     }
+    /// Set the inline `border-bottom-left-radius-y` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
     pub fn set_border_bottom_left_radius_y(&self, value: LengthValue) -> Result<(), Error> {
         self.set_property(StyleProperty::BorderBottomLeftRadiusY, value.into())
+    }
+    /// Set the inline `fill` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_fill(&self, value: SvgPaintValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::Fill, StyleValue::Renderer(RendererStyleValue::Fill(value)))
+    }
+    /// Set the inline `stroke` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_stroke(&self, value: SvgPaintValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::Stroke, StyleValue::Renderer(RendererStyleValue::Stroke(value)))
+    }
+    /// Set the inline `fill-opacity` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_fill_opacity(&self, value: f32) -> Result<(), Error> {
+        self.set_property(StyleProperty::FillOpacity, StyleValue::Renderer(RendererStyleValue::FillOpacity(value)))
+    }
+    /// Set the inline `stroke-opacity` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_stroke_opacity(&self, value: f32) -> Result<(), Error> {
+        self.set_property(StyleProperty::StrokeOpacity, StyleValue::Renderer(RendererStyleValue::StrokeOpacity(value)))
+    }
+    /// Set the inline `fill-rule` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_fill_rule(&self, value: SvgFillRule) -> Result<(), Error> {
+        self.set_property(StyleProperty::FillRule, StyleValue::Renderer(RendererStyleValue::FillRule(value)))
+    }
+    /// Set the inline `clip-rule` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_clip_rule(&self, value: SvgFillRule) -> Result<(), Error> {
+        self.set_property(StyleProperty::ClipRule, StyleValue::Renderer(RendererStyleValue::ClipRule(value)))
+    }
+    /// Set the inline `stroke-width` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_stroke_width(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::StrokeWidth, value.into())
+    }
+    /// Set the inline `stroke-linecap` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_stroke_linecap(&self, value: SvgLineCap) -> Result<(), Error> {
+        self.set_property(StyleProperty::StrokeLinecap, StyleValue::Renderer(RendererStyleValue::StrokeLinecap(value)))
+    }
+    /// Set the inline `stroke-linejoin` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_stroke_linejoin(&self, value: SvgLineJoin) -> Result<(), Error> {
+        self.set_property(StyleProperty::StrokeLinejoin, StyleValue::Renderer(RendererStyleValue::StrokeLinejoin(value)))
+    }
+    /// Set the inline `stroke-miterlimit` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_stroke_miterlimit(&self, value: f32) -> Result<(), Error> {
+        self.set_property(StyleProperty::StrokeMiterlimit, StyleValue::Renderer(RendererStyleValue::StrokeMiterlimit(value)))
+    }
+    /// Set the inline `stroke-dasharray` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_stroke_dasharray(&self, value: SvgDashArray) -> Result<(), Error> {
+        self.set_property(StyleProperty::StrokeDasharray, StyleValue::Renderer(RendererStyleValue::StrokeDasharray(value)))
+    }
+    /// Set the inline `stroke-dashoffset` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_stroke_dashoffset(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::StrokeDashoffset, value.into())
+    }
+    /// Set the inline `paint-order` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_paint_order(&self, value: SvgPaintOrder) -> Result<(), Error> {
+        self.set_property(StyleProperty::PaintOrder, StyleValue::Renderer(RendererStyleValue::PaintOrder(value)))
+    }
+    /// Set the inline `vector-effect` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_vector_effect(&self, value: SvgVectorEffect) -> Result<(), Error> {
+        self.set_property(StyleProperty::VectorEffect, StyleValue::Renderer(RendererStyleValue::VectorEffect(value)))
+    }
+    /// Set the inline `shape-rendering` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_shape_rendering(&self, value: SvgShapeRendering) -> Result<(), Error> {
+        self.set_property(StyleProperty::ShapeRendering, StyleValue::Renderer(RendererStyleValue::ShapeRendering(value)))
+    }
+    /// Set the inline `x` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_x(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::X, value.into())
+    }
+    /// Set the inline `y` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_y(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::Y, value.into())
+    }
+    /// Set the inline `cx` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_cx(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::Cx, value.into())
+    }
+    /// Set the inline `cy` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_cy(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::Cy, value.into())
+    }
+    /// Set the inline `r` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_r(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::R, value.into())
+    }
+    /// Set the inline `rx` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_rx(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::Rx, value.into())
+    }
+    /// Set the inline `ry` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_ry(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::Ry, value.into())
+    }
+    /// Set the inline `stop-color` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_stop_color(&self, value: StyleColor) -> Result<(), Error> {
+        self.set_property(StyleProperty::StopColor, StyleValue::Renderer(RendererStyleValue::StopColor(value)))
+    }
+    /// Set the inline `stop-opacity` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_stop_opacity(&self, value: f32) -> Result<(), Error> {
+        self.set_property(StyleProperty::StopOpacity, StyleValue::Renderer(RendererStyleValue::StopOpacity(value)))
+    }
+    /// Set the inline `text-anchor` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_text_anchor(&self, value: SvgTextAnchor) -> Result<(), Error> {
+        self.set_property(StyleProperty::TextAnchor, StyleValue::Renderer(RendererStyleValue::TextAnchor(value)))
+    }
+    /// Set the inline `dominant-baseline` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_dominant_baseline(&self, value: SvgDominantBaseline) -> Result<(), Error> {
+        self.set_property(StyleProperty::DominantBaseline, StyleValue::Renderer(RendererStyleValue::DominantBaseline(value)))
+    }
+    /// Set the inline `clip-path` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_clip_path(&self, value: SvgReference) -> Result<(), Error> {
+        self.set_property(StyleProperty::ClipPath, StyleValue::Renderer(RendererStyleValue::ClipPath(value)))
+    }
+    /// Set the inline `mask-image` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_mask_image(&self, value: SvgReference) -> Result<(), Error> {
+        self.set_property(StyleProperty::MaskImage, StyleValue::Renderer(RendererStyleValue::MaskImage(value)))
+    }
+    /// Set the inline `mask-type` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_mask_type(&self, value: SvgMaskType) -> Result<(), Error> {
+        self.set_property(StyleProperty::MaskType, StyleValue::Renderer(RendererStyleValue::MaskType(value)))
+    }
+    /// Set the inline `marker-start` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_marker_start(&self, value: SvgReference) -> Result<(), Error> {
+        self.set_property(StyleProperty::MarkerStart, StyleValue::Renderer(RendererStyleValue::MarkerStart(value)))
+    }
+    /// Set the inline `marker-mid` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_marker_mid(&self, value: SvgReference) -> Result<(), Error> {
+        self.set_property(StyleProperty::MarkerMid, StyleValue::Renderer(RendererStyleValue::MarkerMid(value)))
+    }
+    /// Set the inline `marker-end` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_marker_end(&self, value: SvgReference) -> Result<(), Error> {
+        self.set_property(StyleProperty::MarkerEnd, StyleValue::Renderer(RendererStyleValue::MarkerEnd(value)))
+    }
+    /// Set the inline `transition-property` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_transition_property(&self, value: AnimationList<TransitionTarget>) -> Result<(), Error> {
+        self.set_property(StyleProperty::TransitionProperty, StyleValue::Renderer(RendererStyleValue::TransitionProperty(value)))
+    }
+    /// Set the inline `transition-duration` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_transition_duration(&self, value: AnimationList<AnimationTime>) -> Result<(), Error> {
+        self.set_property(StyleProperty::TransitionDuration, StyleValue::Renderer(RendererStyleValue::TransitionDuration(value)))
+    }
+    /// Set the inline `transition-timing-function` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_transition_timing_function(&self, value: AnimationList<Easing>) -> Result<(), Error> {
+        self.set_property(StyleProperty::TransitionTimingFunction, StyleValue::Renderer(RendererStyleValue::TransitionTimingFunction(value)))
+    }
+    /// Set the inline `transition-delay` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_transition_delay(&self, value: AnimationList<AnimationTime>) -> Result<(), Error> {
+        self.set_property(StyleProperty::TransitionDelay, StyleValue::Renderer(RendererStyleValue::TransitionDelay(value)))
+    }
+    /// Set the inline `transition-behavior` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_transition_behavior(&self, value: AnimationList<TransitionBehavior>) -> Result<(), Error> {
+        self.set_property(StyleProperty::TransitionBehavior, StyleValue::Renderer(RendererStyleValue::TransitionBehavior(value)))
+    }
+    /// Set the inline `animation-name` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_animation_name(&self, value: AnimationList<AnimationName>) -> Result<(), Error> {
+        self.set_property(StyleProperty::AnimationName, StyleValue::Renderer(RendererStyleValue::AnimationName(value)))
+    }
+    /// Set the inline `animation-duration` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_animation_duration(&self, value: AnimationList<AnimationTime>) -> Result<(), Error> {
+        self.set_property(StyleProperty::AnimationDuration, StyleValue::Renderer(RendererStyleValue::AnimationDuration(value)))
+    }
+    /// Set the inline `animation-timing-function` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_animation_timing_function(&self, value: AnimationList<Easing>) -> Result<(), Error> {
+        self.set_property(StyleProperty::AnimationTimingFunction, StyleValue::Renderer(RendererStyleValue::AnimationTimingFunction(value)))
+    }
+    /// Set the inline `animation-delay` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_animation_delay(&self, value: AnimationList<AnimationTime>) -> Result<(), Error> {
+        self.set_property(StyleProperty::AnimationDelay, StyleValue::Renderer(RendererStyleValue::AnimationDelay(value)))
+    }
+    /// Set the inline `animation-iteration-count` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_animation_iteration_count(&self, value: AnimationList<IterationCount>) -> Result<(), Error> {
+        self.set_property(StyleProperty::AnimationIterationCount, StyleValue::Renderer(RendererStyleValue::AnimationIterationCount(value)))
+    }
+    /// Set the inline `animation-direction` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_animation_direction(&self, value: AnimationList<PlaybackDirection>) -> Result<(), Error> {
+        self.set_property(StyleProperty::AnimationDirection, StyleValue::Renderer(RendererStyleValue::AnimationDirection(value)))
+    }
+    /// Set the inline `animation-fill-mode` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_animation_fill_mode(&self, value: AnimationList<FillMode>) -> Result<(), Error> {
+        self.set_property(StyleProperty::AnimationFillMode, StyleValue::Renderer(RendererStyleValue::AnimationFillMode(value)))
+    }
+    /// Set the inline `animation-play-state` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_animation_play_state(&self, value: AnimationList<PlayState>) -> Result<(), Error> {
+        self.set_property(StyleProperty::AnimationPlayState, StyleValue::Renderer(RendererStyleValue::AnimationPlayState(value)))
+    }
+    /// Set the inline `animation-composition` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_animation_composition(&self, value: AnimationList<CompositeOperation>) -> Result<(), Error> {
+        self.set_property(StyleProperty::AnimationComposition, StyleValue::Renderer(RendererStyleValue::AnimationComposition(value)))
+    }
+    /// Set the inline `background-image` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_background_image(&self, value: Vec<Option<CssImage>>) -> Result<(), Error> {
+        self.set_property(StyleProperty::BackgroundImages, StyleValue::Renderer(RendererStyleValue::BackgroundImages(value)))
+    }
+    /// Set the inline `background-position-x` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_background_position_x(&self, value: Vec<BackgroundPosition>) -> Result<(), Error> {
+        self.set_property(StyleProperty::BackgroundPositionX, StyleValue::Renderer(RendererStyleValue::BackgroundPositionX(value)))
+    }
+    /// Set the inline `background-position-y` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_background_position_y(&self, value: Vec<BackgroundPosition>) -> Result<(), Error> {
+        self.set_property(StyleProperty::BackgroundPositionY, StyleValue::Renderer(RendererStyleValue::BackgroundPositionY(value)))
+    }
+    /// Set the inline `background-size` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_background_size(&self, value: Vec<BackgroundSize>) -> Result<(), Error> {
+        self.set_property(StyleProperty::BackgroundSizes, StyleValue::Renderer(RendererStyleValue::BackgroundSizes(value)))
+    }
+    /// Set the inline `background-repeat` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_background_repeat(&self, value: Vec<(BackgroundRepeat, BackgroundRepeat)>) -> Result<(), Error> {
+        self.set_property(StyleProperty::BackgroundRepeats, StyleValue::Renderer(RendererStyleValue::BackgroundRepeats(value)))
+    }
+    /// Set the inline `background-origin` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_background_origin(&self, value: Vec<BackgroundClip>) -> Result<(), Error> {
+        self.set_property(StyleProperty::BackgroundOrigins, StyleValue::Renderer(RendererStyleValue::BackgroundOrigins(value)))
+    }
+    /// Set the inline `background-clip-layers` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_background_clip_layers(&self, value: Vec<BackgroundClip>) -> Result<(), Error> {
+        self.set_property(StyleProperty::BackgroundClips, StyleValue::Renderer(RendererStyleValue::BackgroundClips(value)))
+    }
+    /// Set the inline `background-attachment-layers` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_background_attachment_layers(&self, value: Vec<BackgroundAttachment>) -> Result<(), Error> {
+        self.set_property(StyleProperty::BackgroundAttachments, StyleValue::Renderer(RendererStyleValue::BackgroundAttachments(value)))
+    }
+    /// Set the inline `filter` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_filter(&self, value: Vec<FilterOperation>) -> Result<(), Error> {
+        self.set_property(StyleProperty::Filter, StyleValue::Renderer(RendererStyleValue::Filter(value)))
+    }
+    /// Set the inline `backdrop-filter` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_backdrop_filter(&self, value: Vec<FilterOperation>) -> Result<(), Error> {
+        self.set_property(StyleProperty::BackdropFilter, StyleValue::Renderer(RendererStyleValue::BackdropFilter(value)))
+    }
+    /// Set the inline `translate` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_translate(&self, value: Option<Translate>) -> Result<(), Error> {
+        self.set_property(StyleProperty::Translate, StyleValue::Renderer(RendererStyleValue::Translate(value)))
+    }
+    /// Set the inline `rotate` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_rotate(&self, value: Option<Rotate>) -> Result<(), Error> {
+        self.set_property(StyleProperty::Rotate, StyleValue::Renderer(RendererStyleValue::Rotate(value)))
+    }
+    /// Set the inline `scale` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_scale(&self, value: Option<Scale>) -> Result<(), Error> {
+        self.set_property(StyleProperty::Scale, StyleValue::Renderer(RendererStyleValue::Scale(value)))
+    }
+    /// Set the inline `mix-blend-mode` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_mix_blend_mode(&self, value: BlendMode) -> Result<(), Error> {
+        self.set_property(StyleProperty::MixBlendMode, StyleValue::Renderer(RendererStyleValue::MixBlendMode(value)))
+    }
+    /// Set the inline `isolation` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_isolation(&self, value: Isolation) -> Result<(), Error> {
+        self.set_property(StyleProperty::Isolation, StyleValue::Renderer(RendererStyleValue::Isolation(value)))
+    }
+    /// Set the inline `will-change` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_will_change(&self, value: Vec<String>) -> Result<(), Error> {
+        self.set_property(StyleProperty::WillChange, StyleValue::Renderer(RendererStyleValue::WillChange(value)))
+    }
+    /// Set the inline `user-select` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_user_select(&self, value: UserSelect) -> Result<(), Error> {
+        self.set_property(StyleProperty::UserSelect, StyleValue::Renderer(RendererStyleValue::UserSelect(value)))
+    }
+    /// Set the inline `touch-action` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_touch_action(&self, value: TouchAction) -> Result<(), Error> {
+        self.set_property(StyleProperty::TouchAction, StyleValue::Renderer(RendererStyleValue::TouchAction(value)))
+    }
+    /// Set the inline `appearance` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_appearance(&self, value: Appearance) -> Result<(), Error> {
+        self.set_property(StyleProperty::Appearance, StyleValue::Renderer(RendererStyleValue::Appearance(value)))
+    }
+    /// Set the inline `color-scheme` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_color_scheme(&self, value: ColorScheme) -> Result<(), Error> {
+        self.set_property(StyleProperty::ColorScheme, StyleValue::Renderer(RendererStyleValue::ColorScheme(value)))
+    }
+    /// Set the inline `image-rendering` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_image_rendering(&self, value: ImageRendering) -> Result<(), Error> {
+        self.set_property(StyleProperty::ImageRendering, StyleValue::Renderer(RendererStyleValue::ImageRendering(value)))
+    }
+    /// Set the inline `caret-color` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_caret_color(&self, value: Option<StyleColor>) -> Result<(), Error> {
+        self.set_property(StyleProperty::CaretColor, StyleValue::Renderer(RendererStyleValue::CaretColor(value)))
+    }
+    /// Set the inline `accent-color` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_accent_color(&self, value: Option<StyleColor>) -> Result<(), Error> {
+        self.set_property(StyleProperty::AccentColor, StyleValue::Renderer(RendererStyleValue::AccentColor(value)))
+    }
+    /// Set the inline `scroll-behavior` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_scroll_behavior(&self, value: ScrollBehavior) -> Result<(), Error> {
+        self.set_property(StyleProperty::ScrollBehavior, StyleValue::Renderer(RendererStyleValue::ScrollBehavior(value)))
+    }
+    /// Set the inline `overscroll-behavior-x` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_overscroll_behavior_x(&self, value: OverscrollBehavior) -> Result<(), Error> {
+        self.set_property(StyleProperty::OverscrollBehaviorX, StyleValue::Renderer(RendererStyleValue::OverscrollBehaviorX(value)))
+    }
+    /// Set the inline `overscroll-behavior-y` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_overscroll_behavior_y(&self, value: OverscrollBehavior) -> Result<(), Error> {
+        self.set_property(StyleProperty::OverscrollBehaviorY, StyleValue::Renderer(RendererStyleValue::OverscrollBehaviorY(value)))
+    }
+    /// Set the inline `-webkit-tap-highlight-color` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_webkit_tap_highlight_color(&self, value: Option<StyleColor>) -> Result<(), Error> {
+        self.set_property(StyleProperty::WebkitTapHighlightColor, StyleValue::Renderer(RendererStyleValue::WebkitTapHighlightColor(value)))
+    }
+    /// Set the inline `grid-row-start` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_grid_row_start(&self, value: GridPlacement) -> Result<(), Error> {
+        self.set_property(StyleProperty::GridRowStart, StyleValue::Renderer(RendererStyleValue::GridRow(value)))
+    }
+    /// Set the inline `grid-row-end` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_grid_row_end(&self, value: GridPlacement) -> Result<(), Error> {
+        self.set_property(StyleProperty::GridRowEnd, StyleValue::Renderer(RendererStyleValue::GridRow(value)))
+    }
+    /// Set the inline `grid-column-start` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_grid_column_start(&self, value: GridPlacement) -> Result<(), Error> {
+        self.set_property(StyleProperty::GridColumnStart, StyleValue::Renderer(RendererStyleValue::GridColumn(value)))
+    }
+    /// Set the inline `grid-column-end` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_grid_column_end(&self, value: GridPlacement) -> Result<(), Error> {
+        self.set_property(StyleProperty::GridColumnEnd, StyleValue::Renderer(RendererStyleValue::GridColumn(value)))
+    }
+    /// Set the inline `margin-block-start` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_margin_block_start(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::MarginBlockStart, value.into())
+    }
+    /// Set the inline `margin-block-end` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_margin_block_end(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::MarginBlockEnd, value.into())
+    }
+    /// Set the inline `margin-inline-start` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_margin_inline_start(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::MarginInlineStart, value.into())
+    }
+    /// Set the inline `margin-inline-end` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_margin_inline_end(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::MarginInlineEnd, value.into())
+    }
+    /// Set the inline `padding-block-start` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_padding_block_start(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::PaddingBlockStart, value.into())
+    }
+    /// Set the inline `padding-block-end` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_padding_block_end(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::PaddingBlockEnd, value.into())
+    }
+    /// Set the inline `padding-inline-start` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_padding_inline_start(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::PaddingInlineStart, value.into())
+    }
+    /// Set the inline `padding-inline-end` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_padding_inline_end(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::PaddingInlineEnd, value.into())
+    }
+    /// Set the inline `inset-block-start` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_inset_block_start(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::InsetBlockStart, value.into())
+    }
+    /// Set the inline `inset-block-end` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_inset_block_end(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::InsetBlockEnd, value.into())
+    }
+    /// Set the inline `inset-inline-start` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_inset_inline_start(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::InsetInlineStart, value.into())
+    }
+    /// Set the inline `inset-inline-end` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_inset_inline_end(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::InsetInlineEnd, value.into())
+    }
+    /// Set the inline `border-block-start-width` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_border_block_start_width(&self, value: i32) -> Result<(), Error> {
+        self.set_property(StyleProperty::BorderBlockStartWidth, StyleValue::Renderer(RendererStyleValue::BorderTopWidth(value)))
+    }
+    /// Set the inline `border-block-end-width` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_border_block_end_width(&self, value: i32) -> Result<(), Error> {
+        self.set_property(StyleProperty::BorderBlockEndWidth, StyleValue::Renderer(RendererStyleValue::BorderBottomWidth(value)))
+    }
+    /// Set the inline `border-inline-start-width` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_border_inline_start_width(&self, value: i32) -> Result<(), Error> {
+        self.set_property(StyleProperty::BorderInlineStartWidth, StyleValue::Renderer(RendererStyleValue::BorderLeftWidth(value)))
+    }
+    /// Set the inline `border-inline-end-width` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_border_inline_end_width(&self, value: i32) -> Result<(), Error> {
+        self.set_property(StyleProperty::BorderInlineEndWidth, StyleValue::Renderer(RendererStyleValue::BorderRightWidth(value)))
+    }
+    /// Set the inline `border-block-start-style` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_border_block_start_style(&self, value: BorderStyle) -> Result<(), Error> {
+        self.set_property(StyleProperty::BorderBlockStartStyle, StyleValue::Renderer(RendererStyleValue::BorderTopStyle(value)))
+    }
+    /// Set the inline `border-block-end-style` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_border_block_end_style(&self, value: BorderStyle) -> Result<(), Error> {
+        self.set_property(StyleProperty::BorderBlockEndStyle, StyleValue::Renderer(RendererStyleValue::BorderBottomStyle(value)))
+    }
+    /// Set the inline `border-inline-start-style` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_border_inline_start_style(&self, value: BorderStyle) -> Result<(), Error> {
+        self.set_property(StyleProperty::BorderInlineStartStyle, StyleValue::Renderer(RendererStyleValue::BorderLeftStyle(value)))
+    }
+    /// Set the inline `border-inline-end-style` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_border_inline_end_style(&self, value: BorderStyle) -> Result<(), Error> {
+        self.set_property(StyleProperty::BorderInlineEndStyle, StyleValue::Renderer(RendererStyleValue::BorderRightStyle(value)))
+    }
+    /// Set the inline `border-block-start-color` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_border_block_start_color(&self, value: StyleColor) -> Result<(), Error> {
+        self.set_property(StyleProperty::BorderBlockStartColor, StyleValue::Renderer(RendererStyleValue::BorderTopColor(value)))
+    }
+    /// Set the inline `border-block-end-color` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_border_block_end_color(&self, value: StyleColor) -> Result<(), Error> {
+        self.set_property(StyleProperty::BorderBlockEndColor, StyleValue::Renderer(RendererStyleValue::BorderBottomColor(value)))
+    }
+    /// Set the inline `border-inline-start-color` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_border_inline_start_color(&self, value: StyleColor) -> Result<(), Error> {
+        self.set_property(StyleProperty::BorderInlineStartColor, StyleValue::Renderer(RendererStyleValue::BorderLeftColor(value)))
+    }
+    /// Set the inline `border-inline-end-color` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_border_inline_end_color(&self, value: StyleColor) -> Result<(), Error> {
+        self.set_property(StyleProperty::BorderInlineEndColor, StyleValue::Renderer(RendererStyleValue::BorderRightColor(value)))
+    }
+    /// Set the inline `border-start-start-radius-x` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_border_start_start_radius_x(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::BorderStartStartRadiusX, value.into())
+    }
+    /// Set the inline `border-start-start-radius-y` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_border_start_start_radius_y(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::BorderStartStartRadiusY, value.into())
+    }
+    /// Set the inline `border-start-end-radius-x` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_border_start_end_radius_x(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::BorderStartEndRadiusX, value.into())
+    }
+    /// Set the inline `border-start-end-radius-y` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_border_start_end_radius_y(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::BorderStartEndRadiusY, value.into())
+    }
+    /// Set the inline `border-end-start-radius-x` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_border_end_start_radius_x(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::BorderEndStartRadiusX, value.into())
+    }
+    /// Set the inline `border-end-start-radius-y` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_border_end_start_radius_y(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::BorderEndStartRadiusY, value.into())
+    }
+    /// Set the inline `border-end-end-radius-x` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_border_end_end_radius_x(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::BorderEndEndRadiusX, value.into())
+    }
+    /// Set the inline `border-end-end-radius-y` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_border_end_end_radius_y(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::BorderEndEndRadiusY, value.into())
+    }
+    /// Set the inline `inline-size` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_inline_size(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::InlineSize, value.into())
+    }
+    /// Set the inline `min-inline-size` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_min_inline_size(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::MinInlineSize, value.into())
+    }
+    /// Set the inline `max-inline-size` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_max_inline_size(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::MaxInlineSize, value.into())
+    }
+    /// Set the inline `block-size` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_block_size(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::BlockSize, value.into())
+    }
+    /// Set the inline `min-block-size` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_min_block_size(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::MinBlockSize, value.into())
+    }
+    /// Set the inline `max-block-size` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_max_block_size(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::MaxBlockSize, value.into())
+    }
+    /// Set the inline `webkit-box-display` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_webkit_box_display(&self, value: bool) -> Result<(), Error> {
+        self.set_property(StyleProperty::WebkitBoxDisplay, StyleValue::Renderer(RendererStyleValue::WebkitBoxDisplay(value)))
+    }
+    /// Set the inline `mask-image-layers` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_mask_image_layers(&self, value: Vec<Option<CssImage>>) -> Result<(), Error> {
+        self.set_property(StyleProperty::MaskImages, StyleValue::Renderer(RendererStyleValue::MaskImages(value)))
+    }
+    /// Set the inline `mask-position` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_mask_position(&self, value: Vec<(BackgroundPosition, BackgroundPosition)>) -> Result<(), Error> {
+        self.set_property(StyleProperty::MaskPositions, StyleValue::Renderer(RendererStyleValue::MaskPositions(value)))
+    }
+    /// Set the inline `mask-size` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_mask_size(&self, value: Vec<BackgroundSize>) -> Result<(), Error> {
+        self.set_property(StyleProperty::MaskSizes, StyleValue::Renderer(RendererStyleValue::MaskSizes(value)))
+    }
+    /// Set the inline `mask-repeat` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_mask_repeat(&self, value: Vec<(BackgroundRepeat, BackgroundRepeat)>) -> Result<(), Error> {
+        self.set_property(StyleProperty::MaskRepeats, StyleValue::Renderer(RendererStyleValue::MaskRepeats(value)))
+    }
+    /// Set the inline `mask-origin` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_mask_origin(&self, value: Vec<BackgroundClip>) -> Result<(), Error> {
+        self.set_property(StyleProperty::MaskOrigins, StyleValue::Renderer(RendererStyleValue::MaskOrigins(value)))
+    }
+    /// Set the inline `mask-clip` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_mask_clip(&self, value: Vec<BackgroundClip>) -> Result<(), Error> {
+        self.set_property(StyleProperty::MaskClips, StyleValue::Renderer(RendererStyleValue::MaskClips(value)))
+    }
+    /// Set the inline `mask-composite` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_mask_composite(&self, value: Vec<MaskComposite>) -> Result<(), Error> {
+        self.set_property(StyleProperty::MaskComposites, StyleValue::Renderer(RendererStyleValue::MaskComposites(value)))
+    }
+    /// Set the inline `background-blend-mode` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_background_blend_mode(&self, value: Vec<BlendMode>) -> Result<(), Error> {
+        self.set_property(StyleProperty::BackgroundBlendModes, StyleValue::Renderer(RendererStyleValue::BackgroundBlendModes(value)))
+    }
+    /// Set the inline `perspective` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_perspective(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::Perspective, value.into())
+    }
+    /// Set the inline `perspective-origin` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_perspective_origin(&self, value: (Length, Length)) -> Result<(), Error> {
+        self.set_property(StyleProperty::PerspectiveOrigin, StyleValue::Renderer(RendererStyleValue::PerspectiveOrigin(value)))
+    }
+    /// Set the inline `transform-style` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_transform_style(&self, value: TransformStyle) -> Result<(), Error> {
+        self.set_property(StyleProperty::TransformStyle, StyleValue::Renderer(RendererStyleValue::TransformStyle(value)))
+    }
+    /// Set the inline `transform-box` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_transform_box(&self, value: TransformBox) -> Result<(), Error> {
+        self.set_property(StyleProperty::TransformBox, StyleValue::Renderer(RendererStyleValue::TransformBox(value)))
+    }
+    /// Set the inline `backface-visibility` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_backface_visibility(&self, value: BackfaceVisibility) -> Result<(), Error> {
+        self.set_property(StyleProperty::BackfaceVisibility, StyleValue::Renderer(RendererStyleValue::BackfaceVisibility(value)))
+    }
+    /// Set the inline `zoom` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_zoom(&self, value: f32) -> Result<(), Error> {
+        self.set_property(StyleProperty::Zoom, StyleValue::Renderer(RendererStyleValue::Zoom(value)))
+    }
+    /// Set the inline `field-sizing` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_field_sizing(&self, value: FieldSizing) -> Result<(), Error> {
+        self.set_property(StyleProperty::FieldSizing, StyleValue::Renderer(RendererStyleValue::FieldSizing(value)))
+    }
+    /// Set the inline `print-color-adjust` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_print_color_adjust(&self, value: PrintColorAdjust) -> Result<(), Error> {
+        self.set_property(StyleProperty::PrintColorAdjust, StyleValue::Renderer(RendererStyleValue::PrintColorAdjust(value)))
+    }
+    /// Set the inline `-webkit-text-stroke-width` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_webkit_text_stroke_width(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::WebkitTextStrokeWidth, value.into())
+    }
+    /// Set the inline `-webkit-text-stroke-color` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_webkit_text_stroke_color(&self, value: StyleColor) -> Result<(), Error> {
+        self.set_property(StyleProperty::WebkitTextStrokeColor, StyleValue::Renderer(RendererStyleValue::WebkitTextStrokeColor(value)))
+    }
+    /// Set the inline `scroll-margin-block-start` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_scroll_margin_block_start(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::ScrollMarginBlockStart, value.into())
+    }
+    /// Set the inline `scroll-margin-block-end` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_scroll_margin_block_end(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::ScrollMarginBlockEnd, value.into())
+    }
+    /// Set the inline `scroll-margin-inline-start` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_scroll_margin_inline_start(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::ScrollMarginInlineStart, value.into())
+    }
+    /// Set the inline `scroll-margin-inline-end` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_scroll_margin_inline_end(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::ScrollMarginInlineEnd, value.into())
+    }
+    /// Set the inline `scroll-padding-block-start` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_scroll_padding_block_start(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::ScrollPaddingBlockStart, value.into())
+    }
+    /// Set the inline `scroll-padding-block-end` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_scroll_padding_block_end(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::ScrollPaddingBlockEnd, value.into())
+    }
+    /// Set the inline `scroll-padding-inline-start` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_scroll_padding_inline_start(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::ScrollPaddingInlineStart, value.into())
+    }
+    /// Set the inline `scroll-padding-inline-end` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_scroll_padding_inline_end(&self, value: LengthValue) -> Result<(), Error> {
+        self.set_property(StyleProperty::ScrollPaddingInlineEnd, value.into())
+    }
+    /// Set the inline `overscroll-behavior-inline` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_overscroll_behavior_inline(&self, value: OverscrollBehavior) -> Result<(), Error> {
+        self.set_property(StyleProperty::OverscrollBehaviorInline, StyleValue::Renderer(RendererStyleValue::OverscrollBehaviorX(value)))
+    }
+    /// Set the inline `overscroll-behavior-block` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_overscroll_behavior_block(&self, value: OverscrollBehavior) -> Result<(), Error> {
+        self.set_property(StyleProperty::OverscrollBehaviorBlock, StyleValue::Renderer(RendererStyleValue::OverscrollBehaviorY(value)))
     }
 }

@@ -13,32 +13,14 @@ use div_style::{
 
 const SCALES: [(&str, f64); 4] = [("1", 1.0), ("1.25", 1.25), ("1.5", 1.5), ("2", 2.0)];
 
-/// Pages whose box background is visible, which a plain `<div>` also gets
-/// wrong at a fractional device scale until RFC 0011.
-const FRACTIONAL_BACKGROUND: [&str; 10] = [
-    "bg-div",
-    "bg-img",
-    "bg-canvas-none",
-    "bg-canvas-2d",
-    "fit-contain",
-    "fit-none",
-    "fit-scale-down",
-    "fit-scale-down-large",
-    "position-length",
-    "position-percent",
-];
+/// Transformed pages whose canvas content differs at a fractional device scale.
+const FRACTIONAL_TRANSFORM: [&str; 3] = ["bg-canvas-drawn-t", "content-edge-t", "opaque-drawn-t"];
 
-/// Transformed pages, which a plain `<div>` also gets wrong at a fractional
-/// device scale until RFC 0011.
-const FRACTIONAL_TRANSFORM: [&str; 7] = [
-    "bg-div-t",
-    "bg-img-t",
-    "bg-canvas-none-t",
-    "bg-canvas-2d-t",
-    "bg-canvas-drawn-t",
-    "content-edge-t",
-    "opaque-drawn-t",
-];
+/// Chrome fills an undrawn `alpha: false` canvas black only over whole device
+/// pixels inside the box's anti-aliased background edge; Div draws the black
+/// as a bitmap, so the edge pixels differ off the pixel grid.
+const UNDRAWN_OPAQUE_EDGE: &str =
+    "an undrawn opaque canvas's black at a box edge off the pixel grid";
 
 /// Why Div does not match this page at this scale yet. Every other page must
 /// match exactly, and a gap that starts matching fails the test, so its entry
@@ -46,16 +28,11 @@ const FRACTIONAL_TRANSFORM: [&str; 7] = [
 fn known_gap(page: &str, scale: &str) -> Option<&'static str> {
     let fractional = matches!(scale, "1.25" | "1.5");
     match page {
-        "render-pixelated" => Some("Div has no `image-rendering` property"),
-        "opaque-undrawn" | "opaque-undrawn-t" => {
-            Some("no frame says an `alpha: false` canvas without a snapshot paints black")
-        }
-        "bg-img-t" if !fractional => Some("a transformed `<img>`'s background edge (engine)"),
-        _ if fractional && FRACTIONAL_BACKGROUND.contains(&page) => {
-            Some("box background at a fractional scale (RFC 0011)")
-        }
+        "opaque-undrawn-t" => Some(UNDRAWN_OPAQUE_EDGE),
+        "opaque-undrawn" if fractional => Some(UNDRAWN_OPAQUE_EDGE),
+        "bg-img-t" => Some("a transformed `<img>`'s background edge (engine)"),
         _ if fractional && FRACTIONAL_TRANSFORM.contains(&page) => {
-            Some("transform at a fractional scale (RFC 0011)")
+            Some("a transformed canvas at a fractional scale (RFC 0011, item I)")
         }
         _ => None,
     }
@@ -213,12 +190,11 @@ fn render(page: &Page, scale: f64) -> (u32, u32, Vec<u8>) {
         format!("overflow:clip;{style}")
     };
     engine.set_attribute(node, "style", style).unwrap();
-    // `image-rendering` is the named `render-pixelated` gap.
     let dropped = engine.dropped_style_declarations(node).unwrap();
+    // Chromium drops this keyword too; its frame is the one of `auto`.
+    let unknown = |text: &str| text.starts_with("image-rendering:crisp-edges");
     assert!(
-        dropped
-            .iter()
-            .all(|d| d.text.starts_with("image-rendering")),
+        dropped.iter().all(|d| unknown(&d.text)),
         "{}: {dropped:?}",
         page.name
     );

@@ -7,10 +7,7 @@
 use std::ops::Range;
 use std::sync::Arc;
 
-use skia_safe::{
-    font::Edging, utils::CustomTypefaceBuilder, FontHinting, FontMetrics, Matrix, PathBuilder,
-    Point, TextBlob, TextBlobBuilder,
-};
+use skia_safe::{font::Edging, FontHinting, Matrix, PathBuilder, Point, TextBlob, TextBlobBuilder};
 use skrifa::{
     instance::Size,
     outline::{
@@ -37,18 +34,6 @@ pub enum TextRasterPolicy {
     ChromiumAliased,
     /// Ordinary author text, respecting the resolved font hinting setting.
     ChromiumAuthorAliased,
-}
-
-/// Match Chromium's retained 10px LCD mask in the one fixed-point phase cell
-/// where direct Skia switches to the following cached mask early. Larger
-/// strikes use Skia's native phase boundary.
-fn chromium_lcd_raster_x(device_x: f32, font_size: f32) -> f32 {
-    let phase = device_x.rem_euclid(1.0);
-    if (font_size - 10.0).abs() < f32::EPSILON && (24.0 / 64.0..25.0 / 64.0).contains(&phase) {
-        device_x - phase + 1.0 / 3.0
-    } else {
-        device_x
-    }
 }
 
 /// The font a run's strike is built from: the resolved font itself, or an
@@ -163,12 +148,7 @@ fn run_raster<'a>(
 /// The x handed to Skia for a glyph whose origin is `local_x` from the blob
 /// origin. Monochrome runs keep their local positions. LCD runs select a
 /// mask phase from the enclosing device origin.
-fn raster_x(
-    local_x: f32,
-    device_origin_x: Option<f32>,
-    raster_policy: TextRasterPolicy,
-    font_size: f32,
-) -> f32 {
+fn raster_x(local_x: f32, device_origin_x: Option<f32>, raster_policy: TextRasterPolicy) -> f32 {
     if raster_policy == TextRasterPolicy::ChromiumAuthorAliased {
         return local_x;
     }
@@ -183,7 +163,7 @@ fn raster_x(
             // pixel boundary before Skia selects its LCD phase.
             device_x = (device_x * 64.0).round() / 64.0;
         }
-        chromium_lcd_raster_x(device_x, font_size) - origin
+        device_x - origin
     })
 }
 
@@ -256,43 +236,12 @@ fn fontations_compatible_font(
     glyphs: &[u16],
     raster_policy: TextRasterPolicy,
 ) -> Option<skia_safe::Font> {
-    let (font_data, ttc_index) = source_font.typeface().to_font_data()?;
-    let font_ref = FontRef::from_index(&font_data, ttc_index as u32).ok()?;
-    let outlines = font_ref.outline_glyphs();
+    use super::compatible_typefaces::{compatible_typeface, CompatibleKey, HintingKind};
     let size = source_font.size();
-    // The resolved typeface includes authored variation settings and derived
-    // weight, width, slant and optical size. Reading its original font bytes
-    // alone loses that instance and paints the default glyph outline.
-    let coordinates = source_font.typeface().variation_design_position()?;
-    let normalized_location = font_ref
-        .axes()
-        .location(coordinates.iter().map(|coordinate| {
-            (
-                skrifa::Tag::new(&(*coordinate.axis).to_be_bytes()),
-                coordinate.value,
-            )
-        }));
-    let location = skrifa::instance::LocationRef::from(&normalized_location);
-    let hinting = match raster_policy {
+    let kind = match raster_policy {
         TextRasterPolicy::ChromiumNativeControl
         | TextRasterPolicy::ChromiumAuthorLcd
-        | TextRasterPolicy::ChromiumEmbeddedDocument => {
-            let glyph_styles = GlyphStyles::new(&outlines);
-            HintingInstance::new(
-                &outlines,
-                Size::new(size),
-                location,
-                HintingOptions {
-                    engine: Engine::Auto(Some(glyph_styles)),
-                    target: Target::Smooth {
-                        mode: SmoothMode::Light,
-                        symmetric_rendering: true,
-                        preserve_linear_metrics: false,
-                    },
-                },
-            )
-            .ok()?
-        }
+        | TextRasterPolicy::ChromiumEmbeddedDocument => HintingKind::Light,
         // An explicitly unhinted resolved strike must keep its original
         // outline. Monochrome coverage alone does not enable outline fitting.
         // Chromium's aliased Ahem strike is the exception: it is grid-fitted
@@ -310,29 +259,73 @@ fn fontations_compatible_font(
             return None;
         }
         TextRasterPolicy::ChromiumAliased | TextRasterPolicy::ChromiumAuthorAliased => {
-            HintingInstance::new(
+            HintingKind::Strong
+        }
+        TextRasterPolicy::Skia => return None,
+    };
+    // The resolved typeface includes authored variation settings and derived
+    // weight, width, slant and optical size. Reading its original font bytes
+    // alone loses that instance and paints the default glyph outline.
+    let coordinates = source_font.typeface().variation_design_position()?;
+    let key = CompatibleKey {
+        typeface: source_font.typeface().unique_id(),
+        coordinates: coordinates
+            .iter()
+            .map(|coordinate| (*coordinate.axis, coordinate.value.to_bits()))
+            .collect(),
+        size_bits: size.to_bits(),
+        hinting: kind,
+    };
+    let typeface = compatible_typeface(key, glyphs, |missing| {
+        let (font_data, ttc_index) = source_font.typeface().to_font_data()?;
+        let font_ref = FontRef::from_index(&font_data, ttc_index as u32).ok()?;
+        let outlines = font_ref.outline_glyphs();
+        let normalized_location = font_ref
+            .axes()
+            .location(coordinates.iter().map(|coordinate| {
+                (
+                    skrifa::Tag::new(&(*coordinate.axis).to_be_bytes()),
+                    coordinate.value,
+                )
+            }));
+        let location = skrifa::instance::LocationRef::from(&normalized_location);
+        let hinting = match kind {
+            HintingKind::Light => {
+                let glyph_styles = GlyphStyles::new(&outlines);
+                HintingInstance::new(
+                    &outlines,
+                    Size::new(size),
+                    location,
+                    HintingOptions {
+                        engine: Engine::Auto(Some(glyph_styles)),
+                        target: Target::Smooth {
+                            mode: SmoothMode::Light,
+                            symmetric_rendering: true,
+                            preserve_linear_metrics: false,
+                        },
+                    },
+                )
+                .ok()?
+            }
+            HintingKind::Strong => HintingInstance::new(
                 &outlines,
                 Size::new(size),
                 location,
                 skrifa::outline::HintingMode::Strong,
             )
-            .ok()?
+            .ok()?,
+        };
+        let mut paths = Vec::with_capacity(missing.len());
+        for &glyph_id in missing {
+            let glyph = outlines.get(SkrifaGlyphId::new(glyph_id as u32))?;
+            let mut pen = SkiaPathPen::default();
+            glyph
+                .draw(DrawSettings::hinted(&hinting, false), &mut pen)
+                .ok()?;
+            paths.push((glyph_id, pen.0.detach()));
         }
-        TextRasterPolicy::Skia => return None,
-    };
-
-    let mut builder = CustomTypefaceBuilder::new();
-    builder.set_metrics(&FontMetrics::default(), 1.0);
-    for &glyph_id in glyphs {
-        let glyph = outlines.get(SkrifaGlyphId::new(glyph_id as u32))?;
-        let mut pen = SkiaPathPen::default();
-        glyph
-            .draw(DrawSettings::hinted(&hinting, false), &mut pen)
-            .ok()?;
-        let path = pen.0.detach();
-        builder.set_glyph(glyph_id, 0.0, &path);
-    }
-    let typeface = builder.detach()?;
+        Some(paths)
+    })?;
     let mut font = source_font.with_size(1.0)?;
     font.set_typeface(typeface);
     font.set_hinting(FontHinting::None);
@@ -736,13 +729,7 @@ impl ShapeResult {
         self.to_text_blob_with_raster_policy(None, TextRasterPolicy::Skia)
     }
 
-    /// Build a text blob using Chromium's Linux 10px LCD phase boundary.
-    ///
-    /// Skia's direct FreeType path changes its cached RGB mask at 24/64 px,
-    /// while the pinned Chromium FreeType display-list path retains the prior
-    /// phase until 25/64 px. Positions in that single fixed-point cell are
-    /// represented at the middle third without changing logical advances or
-    /// fragment geometry.
+    /// Build a text blob for a run that starts at `device_origin_x`.
     pub fn to_text_blob_with_lcd_origin(&self, device_origin_x: Option<f32>) -> Option<TextBlob> {
         self.to_text_blob_with_raster_policy(device_origin_x, TextRasterPolicy::Skia)
     }
@@ -803,7 +790,6 @@ impl ShapeResult {
             }
             let (raster_policy, raster_font) =
                 run_raster(run, raster_policy, device_scale, device_matrix);
-            let font_size = run.font_data.sk_font().size();
             let (glyphs_out, positions_out) =
                 builder.alloc_run_pos(raster_font.font(), run.num_glyphs, None);
             glyphs_out.copy_from_slice(&run.glyphs);
@@ -811,7 +797,7 @@ impl ShapeResult {
             let mut x = run_x;
             for i in 0..run.num_glyphs {
                 let local_x = x + run.offsets[i].0;
-                let raster_x = raster_x(local_x, device_origin_x, raster_policy, font_size);
+                let raster_x = raster_x(local_x, device_origin_x, raster_policy);
                 positions_out[i] =
                     Point::new(raster_x * device_scale, run.offsets[i].1 * device_scale);
                 x += run.advances[i];
@@ -908,12 +894,11 @@ impl ShapeResult {
         for (run, glyphs) in pieces {
             let (raster_policy, raster_font) =
                 run_raster(run, raster_policy, device_scale, device_matrix);
-            let font_size = run.font_data.sk_font().size();
             let (glyphs_out, positions_out) =
                 builder.alloc_run_pos(raster_font.font(), glyphs.len(), None);
             glyphs_out.copy_from_slice(&run.glyphs[glyphs]);
             for (position, &(x, y)) in positions_out.iter_mut().zip(&mut placements) {
-                let raster_x = raster_x(x, device_origin_x, raster_policy, font_size);
+                let raster_x = raster_x(x, device_origin_x, raster_policy);
                 *position = Point::new(raster_x * device_scale, y * device_scale);
             }
             fingerprint.run(raster_font.font(), glyphs_out, positions_out);
@@ -1268,7 +1253,53 @@ impl std::fmt::Debug for ShapeResultRun {
 
 #[cfg(test)]
 mod tests {
-    use super::chromium_lcd_raster_x;
+    /// The same glyphs of the same font drawn the same way get the same
+    /// typeface object in every frame, so a text blob of them keeps its
+    /// fingerprint (RFC 0006 A1, A4). New glyphs get a new typeface
+    /// and leave the first one as it was.
+    #[test]
+    fn compatible_fonts_reuse_one_typeface_per_glyph_set() {
+        use skia_safe::{Font, FontMgr};
+
+        // A live font client, as an engine holds one: when the last one goes
+        // (another test's), the cache is released.
+        let _client = crate::font::FontCollection::system();
+        let bytes = include_bytes!("../../fonts/DejaVuSans.ttf");
+        let face = FontMgr::default().new_from_data(bytes, None).unwrap();
+        let glyph = |c: char| face.unichar_to_glyph(c as i32);
+        let down = [glyph('d'), glyph('o'), glyph('w'), glyph('n')];
+        let up = [glyph('u'), glyph('p')];
+        for policy in [
+            super::TextRasterPolicy::ChromiumNativeControl,
+            super::TextRasterPolicy::ChromiumEmbeddedDocument,
+            super::TextRasterPolicy::ChromiumAliased,
+        ] {
+            let source = Font::from_typeface(&face, 13.0);
+            let id = |glyphs: &[u16]| {
+                super::fontations_compatible_font(&source, glyphs, policy)
+                    .unwrap()
+                    .typeface()
+                    .unique_id()
+            };
+            let first = id(&down);
+            assert_eq!(id(&down), first, "{policy:?}");
+            assert_eq!(
+                id(&[down[3], down[0], down[1], down[2]]),
+                first,
+                "{policy:?}"
+            );
+            let other = id(&up);
+            assert_ne!(other, first, "{policy:?}");
+            assert_eq!(id(&down), first, "{policy:?}");
+            let font = super::fontations_compatible_font(&source, &down, policy).unwrap();
+            for g in down {
+                assert!(
+                    font.get_path(g).is_some_and(|path| !path.is_empty()),
+                    "{policy:?} {g}"
+                );
+            }
+        }
+    }
 
     #[test]
     fn aliased_ahem_is_grid_fitted_up_to_skias_atlas_limit() {
@@ -1384,14 +1415,5 @@ mod tests {
                 );
             }
         }
-    }
-
-    #[test]
-    fn chromium_lcd_phase_retains_only_the_24_to_25_sixty_fourths_cell() {
-        let retained = chromium_lcd_raster_x(269.384_77, 10.0);
-        assert!((retained - (269.0 + 1.0 / 3.0)).abs() < 0.000_01);
-        assert_eq!(chromium_lcd_raster_x(269.390_625, 10.0), 269.390_625);
-        assert_eq!(chromium_lcd_raster_x(269.374_97, 10.0), 269.374_97);
-        assert_eq!(chromium_lcd_raster_x(269.384_77, 20.0), 269.384_77);
     }
 }

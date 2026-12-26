@@ -44,12 +44,60 @@ notices RUSTSEC-2026-0370, 0371 and 0372 for `zvariant`, `zbus_names` and
 `zbus` 5 (and `zbus` 6 requires Rust 1.89, above the 1.85 MSRV). On
 25 October 2026 these three notices received a reviewed exemption that
 expires on 25 January 2027 and fails the gate once it is unused; see
-[the review record](https://github.com/zhuowcui/open-ui/blob/29104c1575a21d9818ea60db238cf16ff125f03e/docs/progress/dependency-audit-zbus-exemption-2026-10-25.md).
+the review record `dependency-audit-zbus-exemption-2026-10-25.md` in the
+archived Open UI repository.
 
 `.github/workflows/hardening.yml` additionally runs the 43-scenario application
 suite, Linux C API tests, and real Rust/C/C++ windows under Xvfb with software
 and Mesa OpenGL presentation. A headless Weston session runs the Rust and
-C/C++ consumers on pure Wayland with software presentation.
+C/C++ consumers through XWayland with software presentation.
+
+## What a pull request runs
+
+The merge queue, `main` and the weekly run always run every job of the CI
+workflow in full, so nothing reaches `main` without them. A pull request's own
+run leaves the heavy jobs that its change is unlikely to break to the queue:
+
+| Changed files | `rust-parity` | `windows-msvc`, `cli-template` |
+| --- | --- | --- |
+| only `docs/**/*.md` or Markdown at the top level | left to the queue | left to the queue |
+| shared code, tools, fixtures | full | left to the queue |
+| platform code, CI, the CLI, dependencies | full | full |
+
+Platform code is `crates/div-platform`, any Rust file with a condition for
+Windows (such as `cfg(windows)` or `feature = "windows"`, before or after the
+change), and any path with `windows` or `win32` in it, such as a Windows
+fixture. CI, the CLI and dependencies are `.github/`, `tools/ci/`,
+`tools/framework/`, `tools/platform/`, `crates/div-cli/`, `Cargo.lock`, every
+`Cargo.toml` and `build.rs`, `.cargo/`, `vendor/`, `tools/skia_prebuilt.py` and
+`tools/ffi/verify_native_window.py`.
+
+All other required checks always run. A job left to the queue still runs, so its
+required check reports a result: after its checkout it asks
+`tools/ci/pr_scope.py`, prints why it stops, and ends within seconds. A green
+check on such a job says nothing about Windows; its notice in the run's summary
+says so. If the decision fails, the job runs in full.
+
+**To run everything on a pull request,** add the label `full-ci` and re-run the
+jobs. Do that when a change could behave differently on Windows without touching
+the files above, for example in text layout or in the C API. A failure that first
+shows in the queue takes the pull request out of it.
+
+A pull request that changes only documentation does not start the hardening
+workflow, which has no required check.
+
+## Compile settings
+
+`rust-parity`, `windows-msvc`, `components-rust` and hardening's
+`conformance-and-platform` set two variables that change the cost of a build, not
+the code it tests:
+
+- `CARGO_INCREMENTAL=0`: a runner never continues an earlier build of this
+  repository's crates.
+- `CARGO_PROFILE_DEV_DEBUG=line-tables-only`: panics and backtraces keep their
+  files and lines, and Windows still writes the PDB that the SDK check packs.
+
+Optimisation levels, debug assertions and overflow checks are Cargo's defaults.
 
 ## Compiled Skia
 
@@ -61,7 +109,7 @@ produced, because pixel tests are exact, and neither changes a Skia flag.
 
 | Job | Tool | Archives |
 | --- | --- | --- |
-| `rust-parity`, `components-rust` | `tools/ci/skia_ninja.py` | `skia-ninja-v1-Linux-dev-*` |
+| `rust-parity`, `components-rust`, `api-reference` | `tools/ci/skia_ninja.py` | `skia-ninja-v1-Linux-dev-*` |
 | `cli-template (ubuntu-24.04)` | `tools/ci/skia_ninja.py` | `skia-ninja-v1-Linux-app-*` |
 | `cli-template (windows-2025)` | `tools/ci/skia_ninja.py` | `skia-ninja-v1-Windows-app-*` |
 | `conformance-and-platform` (hardening) | `tools/ci/skia_ninja.py` | `skia-ninja-v1-Linux-hardening-*` |
@@ -95,7 +143,9 @@ archive differs in: ninja obj/skia.ninja`.
 A run saves its archives only when it compiled something new. Those of `main`
 serve every pull request and the merge queue; those of a pull request serve
 that pull request only. The merge queue saves none, because nothing can read
-them once its branch is gone.
+them once its branch is gone. A cancelled job saves what it had finished, but a
+cancelled compile leaves nothing to save, so a CI run on `main` is not cancelled
+when the next merge arrives.
 
 **The audit.** Once a week, and when started by hand, the CI and hardening
 workflows compile Skia from source even where an archive matches, and fail if
@@ -123,6 +173,39 @@ on unless the override also sets `overflow-checks=false`. Skia comes from the
 `dev` archive. Such a step belongs in `rust-parity`, after "Run parity-relevant
 Rust tests".
 
+## API reference
+
+`.github/workflows/api-reference.yml` builds the reference of `divui`,
+`div-components` and `div-macros` with every rustdoc warning as an error, and
+keeps the pages as an artifact of the run. It runs on `main` and on pull
+requests that change crates or dependencies. The same check on your machine:
+
+```bash
+RUSTDOCFLAGS="-D warnings" cargo doc --locked --no-deps -p divui -p div-components -p div-macros \
+  --features divui/desktop,divui/dialog,divui/menu,divui/http,divui/testing
+```
+
+## Install flow
+
+`.github/workflows/install-flow.yml` follows the getting-started guide on
+machines that hold nothing of Div: an empty Ubuntu 24.04 container, and the
+Windows Server 2025 runner. `tools/framework/check_install_flow.py` reads the
+commands and the Linux packages from the guide itself, so a guide that no longer
+works fails the run. It installs the CLI from GitHub at one commit, runs
+`div doctor`, creates an app, checks that the app is pinned to that commit,
+builds it, and draws the first frame of the finished program into a picture that
+must not be blank.
+
+Nothing is cached, so the times in the run's summary are what a newcomer waits.
+The report and the picture are artifacts. The workflow runs weekly, on `main`
+when the CLI or the guide changes, and by hand:
+
+```bash
+gh workflow run install-flow.yml --ref main -f commit=<40-digit commit>
+```
+
+The commit must be on GitHub. An empty `commit` means the head of `--ref`.
+
 ## Scheduled hardening
 
 Weekly/manual jobs use pinned `nightly-2026-09-01` for:
@@ -148,7 +231,7 @@ architectures it:
 2. builds the SDK twice with a fixed source epoch and compares hashes;
 3. builds `.deb` and `.rpm` packages in Ubuntu/Fedora environments;
 4. installs each package and compiles/runs the packaged C example; Debian
-   consumers also open native C/C++ windows on X11 software/GL and Wayland
+   consumers also open native C/C++ windows on X11 software/GL and XWayland
    software;
 5. uploads checksums, SBOM, provenance, detached symbols, and artifacts;
 6. produces keyless signatures and GitHub attestations when running from the
@@ -157,6 +240,105 @@ architectures it:
 The workflow does not publish crates.io packages automatically. Compatible
 crates must be published in the dependency order documented in
 `docs/v02/packaging.md` after every final gate is recorded.
+
+## Demo package
+
+`.github/workflows/demo-package.yml` is started by hand only. On Windows and on
+Linux it builds the demo programs, packs them with
+`tools/release/package_demos.py`, unpacks the archive again and lets every
+program draw its first frame. The archive and its SHA-256 sum are artifacts of
+the run, kept for 14 days. It makes no release, uploads nothing elsewhere and
+can only read the repository.
+
+An archive holds the programs, a README, `LICENSE`, `NOTICE` and
+`THIRD-PARTY-NOTICES.txt`: every package that Cargo's locked graph links into
+the programs, the libraries in Skia's build and the Rust standard library, each
+with its licence texts. The packing stops when
+
+- something has no text for its licence, or its text waits for a decision in
+  `licensing/package-texts.toml`;
+- a row of `licensing/dependencies.toml` about something inside the programs
+  waits for a decision;
+- a package has a file that the search below takes for one under a copyleft
+  licence, and no approved entry names it;
+- a source file of a package has a copyright line that is in none of the texts
+  packed for it;
+- a program needs a system library that nobody has looked at, or was built with
+  another Rust;
+- a program still holds the source path of a crates.io package that the notices
+  do not list;
+- a program is missing, opens a console window, or holds paths of a person's
+  own account; or a text names a folder of the machine.
+
+An approved entry is checked like any other, and the notices name each such file
+whatever was decided.
+
+**Which open rows of `licensing/dependencies.toml` stop it.** `texts` and `pack`
+list every row there that waits for a decision. Two fields of the row say
+whether it is about something inside the programs:
+
+- `ships = false`: it is not, for example a tool that only builds the site. The
+  row is listed and does not stop the packing. A row without the field counts
+  as shipping. So does an `[[exception]]` row for a crates.io package that
+  Cargo's graph links into the programs, also with `ships = false`.
+- `skia_library = "libpng"`: it is about this library in Skia. `pack` looks
+  whether the library is in Skia's build, and that decides, whatever `ships`
+  says. `texts` runs before the build, so there the first rule holds.
+
+In these rows, unless they have `skia_library`, nothing checks `ships = false`,
+and the packer relies on it: a row for an npm package; a `[[licence_file]]` row,
+which is about a file inside a package, even when Cargo's graph links that
+package into the programs; and a `[[bundled]]` row.
+
+**What the look inside the programs can find.** It searches each program for
+paths such as `index.crates.io-.../NAME-VERSION/`, which the compiler leaves
+behind for messages about errors. So it finds a package from crates.io, and only
+if such a path is still in the program. It does not see a package that left no
+path, nor one from a git repository or a local folder. On 26 December 2026
+Cargo's graph linked 113 packages on Windows and 167 on Linux, the demos
+included. The search saw 33 of them in eight Windows programs, and 74 in two
+Linux programs that were built before Div dropped its Wayland packages. It is a
+second look, for a program that was built together with something else; the list
+itself comes from Cargo's graph.
+
+**What the look at the source files can find.** It reads each file of a package
+that is source code by its suffix, also those for other systems, and finds two
+things:
+
+- Lines that name a year or a holder after "copyright". It compares them with
+  the texts.
+- Files that place themselves, or a part of them, under a copyleft licence. It
+  knows an SPDX line, "under the terms of", "licensed under" and the like
+  followed by the name of such a licence, and the opening sentences of the GPL
+  and MPL notices. It does not find a file that says it in other words or only
+  names the licence. Licence files are searched for the same words, and a file
+  that is called after a licence of the GPL family counts by its name.
+
+It does not find a comment that names an origin without a copyright line, such
+as "based on" and a link. `licensing/package-texts.toml` has entries for four
+packages with such comments, found by hand: `skrifa`, `fastrand`, `libc` and
+`zvariant`. There can be others.
+
+It does not read tests, examples, documentation and README files, scripts and
+data files, the sources of Skia and of the libraries in it, or the source files
+of a package that carries a file named after a copyleft licence; the notices say
+so for such a package.
+
+Licence texts are looked at before the long build, so that a missing one or an
+open decision is reported early:
+
+```bash
+python3 tools/release/package_demos.py texts --system linux --skia-source cargo
+```
+
+This covers all libraries that Skia's build can have included. Of ICU it reports
+only what `licensing/package-texts.toml` says, as long as its licence file is
+not there: Cargo does not fetch that file, Skia's build script does. The packing
+reads the file after the build, and stops if it is missing or is not what the
+entry says.
+
+The input `test-package` packs all the same. The archive's name and its README
+then say that it is not for sharing, and the README lists what is wrong.
 
 ## Local source checks
 

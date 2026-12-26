@@ -26,8 +26,9 @@ npm run build     # static site in dist/
 npm run build:cover   # the coming-soon cover in dist-cover/
 npm run preview   # serve dist/
 npm run check-assets
-npm run reference         # regenerate src/data/elements.json
-npm run check-reference   # fail if elements.json is out of date (CI runs this)
+npm run reference         # regenerate src/data/elements.json and tree.json
+npm run check-reference   # fail if one of them is out of date (CI runs this)
+npm test                  # the parser of the element table, and the feature list
 ```
 
 `dev` and `build` first run `scripts/sync-assets.mjs`, which copies Geist and
@@ -74,8 +75,8 @@ site CI never builds Rust or Skia.
 | --- | --- |
 | `showcase/src/main.rs` | The scenes: the dashboard on the home page and the component tiles, light and dark, at device scale 2; then every docs example |
 | `showcase/src/example.rs` | The card in the home page's code example, built from base elements; the page shows this file's source next to its render |
-| `showcase/src/docs/` | The docs examples. `Example.astro` shows each file whole next to its render, `docs-<name>-light.png` |
-| `showcase/src/snippets/` | Code the docs show that cannot be drawn headless (windows, menus, dialogs, HTTP, tests), and `fragments.rs`, which holds the short inline fragments from the docs pages. Compiled, never run; `Snippet.astro` shows a file whole |
+| `showcase/src/docs/` | The docs examples. `Example.astro` shows each file whole next to its render, `docs-<name>-light.png`. Those marked `browser` in `mod.rs` are drawn with `StylePreset::BROWSER`, and the page says so |
+| `showcase/src/snippets/` | Code the docs show that cannot be drawn headless (windows, menus, dialogs, HTTP, tests), and `fragments.rs`, which holds the short inline fragments from the docs pages. Compiled, never shown on screen; `Snippet.astro` shows a file whole |
 | `showcase/render.ps1` | Builds the renderer (and compiles its tests) with the CI Skia flags and the shared prebuilt Skia, and writes every scene and docs example (Windows) |
 | `showcase/reference/example.html` | The same card as HTML, with Geist and a small reset that matches Div's lack of default styles |
 | `showcase/capture.py` | Draws that page with the pinned Chromium through the components harness (Linux or WSL) |
@@ -86,19 +87,25 @@ powershell -File site\showcase\render.ps1 app team   # some scenes
 powershell -File site\showcase\render.ps1 docs       # only the docs examples
 ```
 
-So every example on the site compiles against the checked-out `divui` and
-is drawn by it. When a page's inline fragment changes, change it in
-`showcase/src/snippets/fragments.rs` too.
+Every Rust sample on the site is compiled by a test. A page's inline fragment
+has to be a part of a compiled file, white space aside: change
+`showcase/src/snippets/fragments.rs` with the page, or
+`crates/div-components/tests/site_page.rs` for `components.mdx`.
+
+```sh
+cargo test -p divui --features async,http,testing,dialog,menu --test site_pages --test element_pages --test guides
+cargo test -p div-components --test site_page
+```
+
+`element_pages` holds what the element pages say about Div where no recorded
+comparison with Chrome does. When it fails, a page has to change too.
 
 ```sh
 python3 site/showcase/capture.py   # example-chromium-light.png
 ```
 
 `showcase` is its own Cargo workspace, like `components/`, and uses only the
-public `divui` crate and `div-components`. Its scenes stack content in
-block flow and use flex only for rows: Div's column flex boxes still
-size text items as if at their min-content width, which is also why the
-`Card` component is not used in them yet.
+public `divui` crate and `div-components`.
 
 ## Generated tables
 
@@ -108,7 +115,8 @@ Rust source, so they list exactly what `main` supports.
 | File | Written by | Checked |
 | --- | --- | --- |
 | `src/data/elements.json` (tags, kinds, default display, roles, input types) | `npm run reference` (`scripts/gen-reference.mjs`, which reads `divui` and `div-engine` source) | In CI, by `npm run check-reference`, which also fails if a tag in `tag_definition` produces no row (`npm test` covers the parser) |
-| `src/data/properties.json` (238 style properties, their literal grammar, Rust types and setters) | `site/tools/style-table`, which runs `div-style`'s parser | Locally: rerun it and commit when `div-style` changes, since site CI builds no Rust |
+| `src/data/tree.json` (shorthands, components, SVG elements, pseudo-classes and pseudo-elements, ARIA attributes: what `/features/` has to list) | `npm run reference`, which reads `div-style`, `div-components`, `div-paint` and `div-engine` source | In CI, by `npm run check-reference` |
+| `src/data/properties.json` (370 style properties, their literal grammar, Rust types and setters) | `site/tools/style-table`, which runs `div-style`'s parser | The names in CI, by `npm run check-reference`, which compares them with `generated_properties.rs`. The rest locally: rerun it and commit when `div-style` changes, since site CI builds no Rust |
 
 ```sh
 cargo build --release --locked --manifest-path site/tools/style-table/Cargo.toml
@@ -117,11 +125,52 @@ python3 site/tools/style-table/generate.py
 
 `style-table` depends only on `div-style`, so it builds without Skia.
 
+## The feature list
+
+`/features/` lists every feature with its state. The list is data:
+
+| File | What it holds |
+| --- | --- |
+| `src/data/features.mjs` | Everything written by hand: areas, groups, names, states, notes. HTML elements, CSS properties and components come from the generated tables, so only their groups and their exceptions are here |
+| `src/data/measurements.json` | The numbers under "How close it looks to Chrome", each with its date and commit |
+| `src/lib/features.mjs` | Joins the list with the generated tables, checks it and counts. No count is typed anywhere |
+
+To change a feature's state, move its name to another list of its group
+(`works`, `partly`, `building`, `notYet`), or for an element, a property or a
+component add it to the area's `partly`, `building` or `notYet` with a note.
+A new element, property or component needs a group: run `npm run reference`
+(and `site/tools/style-table` for a longhand), then `npm test` names what is
+missing.
+
+What the checks find:
+
+- `npm run check-reference` fails when the generated tables no longer hold the
+  names that are in the source: elements, longhands, shorthands, components,
+  SVG elements, pseudo-classes, pseudo-elements and ARIA attributes.
+- `npm test` and the build compare the page with those tables. They fail when
+  one of these names is not on the page, when an entry that works names one
+  that the tables do not have, on duplicates, on unknown states, and when an
+  entry that partly works has no note.
+- Components are matched by the start of their name: `DialogTitle` belongs to
+  Dialog. A new component whose name starts like another one, such as
+  `TableOfContents`, counts as a part of Table and needs an entry by hand.
+- Everything else is kept by hand and compared with nothing: events, values,
+  canvas calls, layout, windows and so on. A name in the source also does not
+  prove an effect. A property can be read and then used by no code, so look for
+  its use, or try it, before it is listed as working.
+
+`find` in `features.mjs` holds other words that the search of the page finds
+an entry by, such as "dark mode" for "light and dark".
+
+`measurements.json` has the numbers of 25 December 2026. Replace them, with
+their dates and commits, after the final measurement of the alpha.
+
 ## Content
 
 | Path | Page |
 | --- | --- |
 | `src/pages/index.astro` | Home: hero, code and result, features, components, the browser comparison, call to action |
+| `src/pages/features.astro` | Features: every feature with its state, a search and filters (see [above](#the-feature-list)); its styles are in `src/styles/features.css` |
 | `src/content/docs/docs/` | Introduction, getting started, rendering, roadmap, about |
 | `src/content/docs/docs/concepts/` | Core concepts: views, elements, styling, layout, text and fonts, events and state, apps and windows |
 | `src/content/docs/elements/` | The Elements reference: one page per element or group of tags |
@@ -129,4 +178,5 @@ python3 site/tools/style-table/generate.py
 | `src/content/docs/docs/services/` | App services: windows, menus, dialogs, clipboard, HTTP, async tasks, testing, CLI |
 | `src/content/docs/components.mdx` | The component library (secondary, built on the elements) |
 | `src/content/docs/blog/` | Blog |
+| `src/layouts/SitePage.astro` | The page around Home and Features: head, header (`SiteHeader`), footer (`SiteFooter`) |
 | `src/components/` | `Shot` (a light and dark screenshot), `Compare` (the comparison slider), `CopyCommand`, `Icon` (Lucide), `HeaderLinks` (the docs header's links), `Example` and `Snippet` (docs code with its render, or compiled code alone), `ElementTable` and `PropertyTable` (the generated tables) |

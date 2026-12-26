@@ -27,10 +27,23 @@ exact version until the user decides, not accepted, and printed on every
 run); any new package or version outside the allowlist fails either way. Every tracked lockfile must be checked
 or listed in `[[ignored_lockfile]]` with a reason.
 
+A declared licence can leave something out, so the check also lists the files
+inside the packages. It fails for each file or folder whose name points to a
+licence of the GPL family (LGPL-2.1.txt, COPYING.LIB), unless a
+`[[licence_file]]` row in licensing/dependencies.toml names exactly that
+package, version and path, with the same two statuses as an exception.
+`fetched_by_build = true` marks a file that is only there after a build, since
+the package's build script fetches it. The files are never opened. Listed are
+all Cargo packages this check reads, because `cargo metadata` puts them on the
+disk, and the packages of every other lockfile that happen to be there.
+
 Limits: Cargo and npm report the licence a package declares. A package that
 builds or bundles native code (skia-bindings, for example) is checked by its
-declaration only; `[[bundled]]` records in licensing/dependencies.toml name
-what such packages bundle.
+declaration and file names only; `[[bundled]]` records in
+licensing/dependencies.toml name what such packages bundle, and one whose
+licence the allowlist does not cover needs a status, so an open decision is
+printed on every run. A file with a neutral name, such as COPYING, can hold
+any licence: its name says nothing.
 """
 
 from __future__ import annotations
@@ -78,6 +91,7 @@ class Package:
     version: str
     licence: str | None
     where: str
+    directory: Path | None = None
 
     def label(self) -> str:
         return f"{self.ecosystem} {self.name} {self.version} ({self.where})"
@@ -106,10 +120,28 @@ class Tool:
     evidence: str
 
 
+@dataclass(frozen=True)
+class LicenceFile:
+    """A file of the GPL family in a package, by its path in the package."""
+
+    ecosystem: str
+    name: str
+    version: str
+    path: str
+
+
+@dataclass(frozen=True)
+class LicenceFileRow:
+    status: str
+    fetched_by_build: bool
+
+
 @dataclass
 class Data:
     exceptions: list[Exception_]
+    licence_files: dict[LicenceFile, LicenceFileRow]
     tools: list[Tool]
+    bundled: list[str]
     ignored_lockfiles: dict[str, str]
 
 
@@ -126,22 +158,40 @@ def load_data(path: Path) -> Data:
             raise ValueError(f"{DATA}: exception {row['name']}: status must be one of {', '.join(STATUSES)}")
         exceptions.append(Exception_(row["ecosystem"], row["name"], row["version"], row["licence"],
                                      row["kind"], row["reason"], row["status"]))
+    licence_files = {}
+    for row in raw.get("licence_file", []):
+        for key in ("ecosystem", "name", "version", "path", "reason", "status"):
+            if not str(row.get(key, "")).strip():
+                raise ValueError(f"{DATA}: a licence file lacks {key}: {row.get('name')}")
+        if row["status"] not in STATUSES:
+            raise ValueError(f"{DATA}: licence file of {row['name']}: status must be one of {', '.join(STATUSES)}")
+        licence_files[LicenceFile(row["ecosystem"], row["name"], row["version"], row["path"])] = LicenceFileRow(
+            row["status"], row.get("fetched_by_build", False) is True)
     tools = []
     for row in raw.get("tool", []):
         for key in ("ecosystem", "name", "version", "spdx", "evidence"):
             if not str(row.get(key, "")).strip():
                 raise ValueError(f"{DATA}: a tool lacks {key}: {row.get('name')}")
         tools.append(Tool(row["ecosystem"], row["name"], row["version"], row["spdx"], row["evidence"]))
+    bundled = []
     for row in raw.get("bundled", []):
         for key in ("name", "source", "licence", "note"):
             if not str(row.get(key, "")).strip():
                 raise ValueError(f"{DATA}: a bundled record lacks {key}: {row.get('name')}")
+        licence = row["licence"].split(" (")[0]
+        status = row.get("status")
+        if status is None and licence_ok(licence):
+            continue
+        if status not in STATUSES:
+            raise ValueError(f"{DATA}: bundled record {row['name']}: {licence} is not on the allowlist or has an "
+                             f"unknown status; status must be one of {', '.join(STATUSES)}")
+        bundled.append(f"{row['name']}: {licence} (bundled, {status})")
     ignored = {}
     for row in raw.get("ignored_lockfile", []):
         if not str(row.get("reason", "")).strip():
             raise ValueError(f"{DATA}: ignored lockfile {row.get('path')} needs a reason")
         ignored[row["path"]] = row["reason"]
-    return Data(exceptions, tools, ignored)
+    return Data(exceptions, licence_files, tools, bundled, ignored)
 
 
 def licence_ok(licence: str | None) -> bool:
@@ -171,8 +221,61 @@ def cargo_packages(root: Path, manifest: str, offline: bool) -> list[Package]:
         licence = package.get("license")
         if not licence and package.get("license_file"):
             licence = "LicenseRef-file"
-        packages.append(Package("cargo", package["name"], package["version"], licence, manifest))
+        packages.append(Package("cargo", package["name"], package["version"], licence, manifest,
+                                Path(package["manifest_path"]).parent))
     return packages
+
+
+# LGPL-2.1.txt, LICENSE-GPL, LicenseAGPLv3; the GNU names COPYING.LIB,
+# COPYING.LESSER, COPYING3; LICENSE.GNU. A word such as `stringplus` is none.
+GPL_FAMILY = re.compile(
+    r"(?:(?<![A-Za-z])(?i:[al]?gpl)|(?<![A-Z])[AL]?GPL)(?=[^A-Za-z]|[vV]\d|$)"
+    r"|^(?i:copying)[._-]?[23](?![0-9A-Za-z])"
+    r"|^(?i:copying)\d?[._-](?i:lib)(?![A-Za-z])"
+    r"|^(?i:copying|licen[cs]e).*(?<![A-Za-z])(?i:gnu|lesser)(?![A-Za-z])"
+)
+
+
+def gpl_family_paths(directory: Path) -> list[str]:
+    """The files in a package whose name, or a folder's on the way to them,
+    points to a licence of the GPL family. Reads names, opens no file."""
+    found = []
+    for folder, folders, files in os.walk(directory):
+        # Installed npm packages of their own; git's own files.
+        folders[:] = sorted(f for f in folders if f not in ("node_modules", ".git"))
+        here = Path(folder).relative_to(directory)
+        inside = any(GPL_FAMILY.search(part) for part in here.parts)
+        found += [(here / name).as_posix() for name in sorted(files) if inside or GPL_FAMILY.search(name)]
+    return found
+
+
+def cargo_home() -> Path:
+    return Path(os.environ.get("CARGO_HOME") or Path.home() / ".cargo")
+
+
+def packages_on_disk(root: Path, lock: str) -> tuple[list[Package], list[Package]]:
+    """The packages of a Cargo or npm lockfile that are on this disk, and
+    those that are not."""
+    found, absent = [], []
+    if PurePosixPath(lock).name == "Cargo.lock":
+        sources = sorted((cargo_home() / "registry" / "src").glob("*"))
+        for package in tomllib.loads((root / lock).read_text(encoding="utf-8")).get("package", []):
+            if "source" not in package:
+                continue  # a path package: Div's own code, or checked as a dependency
+            name, version = package["name"], package["version"]
+            folders = [s / f"{name}-{version}" for s in sources if (s / f"{name}-{version}").is_dir()]
+            found += [Package("cargo", name, version, None, lock, folder) for folder in folders]
+            if not folders:
+                absent.append(Package("cargo", name, version, None, lock))
+    elif PurePosixPath(lock).name == "package-lock.json":
+        for key, entry in json.loads((root / lock).read_text(encoding="utf-8")).get("packages", {}).items():
+            if key == "" or entry.get("link"):
+                continue
+            name = entry.get("name") or key.rsplit("node_modules/", 1)[-1]
+            folder = (root / lock).parent / key
+            package = Package("npm", name, entry.get("version", "?"), None, lock, folder)
+            (found if folder.is_dir() else absent).append(package)
+    return found, absent
 
 
 def cargo_subset(root: Path, lock: str, checked: set[tuple[str, str]]) -> list[str]:
@@ -305,10 +408,41 @@ def tracked_lockfiles(tracked: list[str]) -> list[str]:
     return sorted(p for p in tracked if PurePosixPath(p).name in LOCKFILE_NAMES or REQUIREMENTS.search(p))
 
 
+def licence_file_errors(packages: list[Package], absent: list[Package],
+                        rows: dict[LicenceFile, LicenceFileRow]) -> tuple[list[str], set[LicenceFile]]:
+    """Files of the GPL family that no row names, rows that name nothing, and
+    the rows that applied."""
+    errors: list[str] = []
+    used: set[LicenceFile] = set()
+    walked: set[Path] = set()
+    listed: set[tuple[str, str, str]] = set()
+    for package in packages:
+        if package.directory is None or package.directory in walked:
+            continue
+        walked.add(package.directory)
+        listed.add((package.ecosystem, package.name, package.version))
+        for path in gpl_family_paths(package.directory):
+            row = LicenceFile(package.ecosystem, package.name, package.version, path)
+            if row in rows:
+                used.add(row)
+            else:
+                errors.append(f"{package.label()}: holds {path}, a name of the GPL family, and no "
+                              f"[[licence_file]] row in {DATA} names it")
+    unseen = {(p.ecosystem, p.name, p.version) for p in absent} - listed
+    for row, record in rows.items():
+        key = (row.ecosystem, row.name, row.version)
+        if row in used or key in unseen or (key in listed and record.fetched_by_build):
+            continue
+        what = f"has no file {row.path}" if key in listed else "is no locked package"
+        errors.append(f"{DATA}: licence file row: {' '.join(key)} {what}; remove the row")
+    return errors, used
+
+
 def check(root: Path, offline: bool = False) -> tuple[list[str], dict[str, int], list[str]]:
-    """Errors, package counts by ecosystem, and the exceptions that applied."""
+    """Errors, package counts by ecosystem, and the rows that applied."""
     data = load_data(root / DATA)
     errors: list[str] = []
+    on_disk: list[Package] = []
     counts: dict[str, int] = {}
     used: set[Exception_] = set()
     by_key = {(e.ecosystem, e.name, e.version): e for e in data.exceptions}
@@ -331,6 +465,7 @@ def check(root: Path, offline: bool = False) -> tuple[list[str], dict[str, int],
         except RuntimeError as error:
             errors.append(str(error))
             continue
+        on_disk += packages
         for package in packages:
             checked_cargo.add((package.name, package.version))
             key = (package.ecosystem, package.name, package.version, package.licence)
@@ -374,8 +509,22 @@ def check(root: Path, offline: bool = False) -> tuple[list[str], dict[str, int],
         if exception not in used:
             errors.append(f"{DATA}: exception {exception.ecosystem} {exception.name} {exception.version} "
                           f"matches no dependency; remove it")
-    return errors, counts, sorted(f"{e.ecosystem} {e.name} {e.version} {e.licence} ({e.kind}, {e.status})"
-                                  for e in used)
+
+    absent: list[Package] = []
+    for lock in tracked_lockfiles(tracked):
+        found, missing = packages_on_disk(root, lock)
+        on_disk += found
+        absent += missing
+    file_errors, used_files = licence_file_errors(on_disk, absent, data.licence_files)
+    errors += file_errors
+    searched = {(p.ecosystem, p.name, p.version) for p in on_disk}
+    counts["packages searched for file names of the GPL family"] = len(searched)
+    counts["locked packages not on this disk"] = len({(p.ecosystem, p.name, p.version) for p in absent} - searched)
+    labels = [f"{e.ecosystem} {e.name} {e.version} {e.licence} ({e.kind}, {e.status})" for e in used]
+    labels += [f"{f.ecosystem} {f.name} {f.version} {f.path} (licence file, {data.licence_files[f].status})"
+               for f in used_files]
+    labels += data.bundled
+    return errors, counts, sorted(labels)
 
 
 def main(argv: list[str] | None = None, root: Path = ROOT) -> int:
@@ -393,8 +542,8 @@ def main(argv: list[str] | None = None, root: Path = ROOT) -> int:
     for label in pending:
         print(f"PENDING USER DECISION (held at this exact version, not accepted): {label}")
     summary = ", ".join(f"{count} {name}" for name, count in counts.items())
-    print(f"dependency licences: {summary}; {len(used) - len(pending)} approved exceptions and "
-          f"{len(pending)} pending a user decision applied; {len(errors)} errors")
+    print(f"dependency licences: {summary}; {len(used) - len(pending)} approved rows applied; "
+          f"{len(pending)} rows not accepted, pending a user decision; {len(errors)} errors")
     return 1 if errors else 0
 
 

@@ -2,17 +2,28 @@
 //!
 //! SP9: block layout. SP10: flexbox layout. SP12: full block layout + floats.
 
+mod abspos_alignment;
+mod aspect_ratio_limits;
 mod authored_projection;
 pub mod bfc_resolution;
 pub mod block;
+mod block_axis;
+pub mod browser_control;
+mod compressible;
 mod constraint_space;
+mod containing_blocks;
 mod containment;
 pub mod css_sizing;
+pub mod date_control;
 pub mod exclusions;
 pub mod flex;
 mod fragment;
+mod fragment_changes;
+mod fragment_children;
 mod fragment_geometry;
 pub use authored_projection::AuthoredProjection;
+#[doc(hidden)]
+pub mod field_content_size;
 pub mod fragmentation;
 pub mod grid;
 pub mod inflow_position;
@@ -20,22 +31,33 @@ pub mod inline;
 pub mod intrinsic_sizing;
 pub mod layout_result;
 pub(crate) mod length_resolver;
+pub mod list_marker;
 pub mod logical_geometry;
 pub mod margin_collapsing;
 pub mod multicol;
 pub mod new_formatting_context;
 pub mod out_of_flow;
 mod pass_cache;
+mod perspective;
 pub mod relative;
 mod resolved_table_borders;
-pub mod ruby;
+mod retained;
+#[cfg(any(test, feature = "check-retained-layout"))]
+mod retained_check;
+#[cfg(test)]
+mod retained_tests;
 mod scroll_area;
 mod scrollbars;
 pub mod size_constraints;
+pub mod spin_button;
 pub mod sticky;
 mod sticky_layout;
 pub mod table;
+mod table_columns;
+mod table_rows;
+pub mod text_control;
 mod transform;
+mod vertical_out_of_flow;
 mod viewport;
 
 pub use crate::inline::algorithm::inline_layout;
@@ -57,6 +79,7 @@ pub use fragment::{
     StickyTimelineGeometry, TableColumnBackgroundPositioning, TextRunOrientation,
     ViewportScrollport,
 };
+pub use fragment_children::FragmentChildren;
 pub use fragmentation::{
     BlockBreakToken, BreakAppeal, BreakToken, FragmentainerSpace, InlineBreakToken,
 };
@@ -80,12 +103,12 @@ pub use resolved_table_borders::{
     CollapsedBorder, CollapsedBorders, CollapsedGrid, ColumnTrack, FragmentRows, GridDimensions,
     GridSegment, PhysicalSide, RowTrack, TableBoxKind,
 };
-pub use ruby::{clamp_overhang, compute_ruby_layout, max_ruby_overhang, RubyInfo, RubyLayout};
+pub use retained::{LayoutCache, LayoutCacheStats};
 pub use scroll_area::{
     overflow_pair as computed_overflow_pair, refresh_fragment_overflow, used_overflow_pair,
     RetainedOverflowUpdate, ScrollArea,
 };
-pub use scrollbars::ElementScrollbars;
+pub use scrollbars::{scrollbar_thickness, ElementScrollbars};
 pub use size_constraints::{
     apply_box_sizing_adjustment, constrain_block_size, constrain_inline_size, resolve_block_size,
     resolve_inline_size, resolve_size_constraints, SizeConstraint,

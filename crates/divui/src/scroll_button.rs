@@ -32,6 +32,7 @@ impl Element {
         })
     }
 
+    /// Look up this element's generated scroll button in the specified direction, if present.
     pub fn scroll_button(
         &self,
         direction: ScrollButtonDirection,
@@ -80,6 +81,7 @@ impl Element {
 }
 
 impl ScrollButton {
+    /// Return the element whose `::scroll-button()` this is.
     pub fn origin(&self) -> Result<Element, Error> {
         let state = self.state()?;
         Ok(Element::from_handle(
@@ -88,15 +90,18 @@ impl ScrollButton {
         ))
     }
 
+    /// Read the current scroll button state.
     pub fn state(&self) -> Result<ScrollButtonState, Error> {
         self.element
             .document
             .with_engine_mut(|engine| engine.scroll_button_state(self.element.handle))
     }
 
+    /// Read the logical scroll direction controlled by this button.
     pub fn direction(&self) -> Result<ScrollButtonDirection, Error> {
         Ok(self.state()?.direction)
     }
+    /// Return whether the button can scroll in its direction.
     pub fn is_enabled(&self) -> Result<bool, Error> {
         Ok(self.state()?.enabled)
     }
@@ -109,26 +114,31 @@ impl ScrollButton {
         })
     }
 
+    /// Replace the text shown by the generated button.
     pub fn set_text(&self, text: &str) -> Result<(), Error> {
         self.element.set_text(text)
     }
+    /// Set a typed style declaration on the generated button.
     pub fn set_property(&self, property: StyleProperty, value: StyleValue) -> Result<(), Error> {
         self.element.set_property(property, value)
     }
-    /// As [`Element::apply_style`](crate::Element::apply_style), including
-    /// its limits before RFC 0014 step 5.
+    /// As [`Element::apply_style`](crate::Element::apply_style).
     pub fn apply_style(&self, style: &Style) -> Result<(), Error> {
         self.element.apply_style(style)
     }
+    /// Enable or disable the button's native control appearance.
     pub fn set_native_appearance(&self, enabled: bool) -> Result<(), Error> {
         self.element.set_native_appearance(enabled)
     }
+    /// Read the button's resolved style.
     pub fn computed_style(&self) -> Result<crate::ComputedStyle, Error> {
         self.element.computed_style()
     }
+    /// Read the viewport-relative bounding box, or `None` if there is no box.
     pub fn bounding_rect(&self) -> Result<Option<Rect>, Error> {
         self.element.bounding_rect()
     }
+    /// Read the button's viewport-relative fragment rectangles.
     pub fn client_rects(&self) -> Result<Vec<Rect>, Error> {
         self.element.client_rects()
     }
@@ -142,10 +152,12 @@ impl ScrollButton {
         }
     }
 
+    /// Set the accessible name of the button.
     pub fn set_accessibility_label(&self, label: &str) -> Result<(), Error> {
         self.element.set_attribute("aria-label", label)
     }
 
+    /// Return the button's node ID in the accessibility tree.
     pub fn accessibility_node_id(&self) -> Result<crate::AccessibilityNodeId, Error> {
         self.element
             .document
@@ -153,12 +165,15 @@ impl ScrollButton {
             .map_err(Into::into)
     }
 
+    /// Request focus for the button.
     pub fn focus(&self) -> Result<(), Error> {
         self.element.focus()
     }
+    /// Clear the button's focus if it has focus.
     pub fn blur(&self) -> Result<(), Error> {
         self.element.blur()
     }
+    /// Return whether the button itself is focused.
     pub fn has_focus(&self) -> Result<bool, Error> {
         self.element
             .document
@@ -171,6 +186,7 @@ impl ScrollButton {
             .perform_accessibility_action(AccessibilityAction::Click)
     }
 
+    /// Perform an accessibility action on the generated button.
     pub fn perform_accessibility_action(&self, action: AccessibilityAction) -> Result<(), Error> {
         self.element.perform_accessibility_action(action)
     }

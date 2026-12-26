@@ -6,6 +6,11 @@ use div_engine::{Engine, NodeHandle, ViewportMetrics};
 use div_geometry::Length;
 use div_style::{CaptionSide, Color, Display, LengthValue, RendererStyleValue, StyleProperty};
 
+/// Gap `emulated-scale-values` (RFC 0011, item G): the values here for 1.25,
+/// 1.5 and 1.75 were recorded with an emulated scale, which lays out in CSS
+/// pixels. Real zoom rounds to device pixels.
+const WHOLE_SCALES: [f64; 2] = [1.0, 2.0];
+
 fn engine(scale: f64) -> Engine {
     let mut engine =
         Engine::new(ViewportMetrics::from_logical_size(160.0, 140.0, scale).unwrap()).unwrap();
@@ -54,7 +59,7 @@ fn calculated_inset_matches_its_pinned_float_value_and_retained_scene_survives_m
     // CalculationValue evaluates pixels + percent / 100 * basis. This value
     // differs by one float bit from percent * basis / 100 + pixels.
     let expected = f32::from_bits(1_075_629_260);
-    for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+    for scale in WHOLE_SCALES {
         let mut engine = engine(scale);
         let root = engine.root();
         let target = node(&mut engine, root, ElementTag::Div, Display::Block, 5.0, 8.0);
@@ -108,7 +113,7 @@ fn calculated_inset_matches_its_pinned_float_value_and_retained_scene_survives_m
 
 #[test]
 fn captioned_table_inset_uses_the_authored_wrapper_with_top_bottom_and_removed_captions() {
-    for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+    for scale in WHOLE_SCALES {
         let mut engine = engine(scale);
         let root = engine.root();
         let table = node(

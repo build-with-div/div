@@ -5,6 +5,28 @@
     all(feature = "windows", target_os = "windows")
 ))]
 mod desktop;
+#[cfg(any(
+    all(feature = "linux", target_os = "linux"),
+    all(feature = "windows", target_os = "windows")
+))]
+mod key_names;
+#[cfg(any(
+    all(feature = "linux", target_os = "linux"),
+    all(feature = "windows", target_os = "windows")
+))]
+mod native_window_icon;
+#[cfg(any(
+    all(feature = "linux", target_os = "linux"),
+    all(feature = "windows", target_os = "windows")
+))]
+mod popup_windows;
+mod window_icon;
+#[cfg(any(
+    all(feature = "linux", target_os = "linux"),
+    all(feature = "windows", target_os = "windows")
+))]
+mod window_recovery;
+pub use window_icon::WindowIcon;
 
 #[cfg(all(feature = "windows", target_os = "windows"))]
 mod windows_clipboard;
@@ -21,10 +43,38 @@ pub use desktop::{run, run_windows};
 #[cfg(any(feature = "linux", feature = "windows"))]
 pub use accesskit::{ActionRequest, TreeUpdate};
 
+#[cfg(any(
+    all(feature = "linux", target_os = "linux"),
+    all(feature = "windows", target_os = "windows")
+))]
+mod local_clock;
+/// Calls to the user's desktop and account, outside any window.
+#[cfg(any(
+    all(feature = "linux", target_os = "linux"),
+    all(feature = "windows", target_os = "windows")
+))]
+pub mod paths;
+#[cfg(any(
+    all(feature = "linux", target_os = "linux"),
+    all(feature = "windows", target_os = "windows")
+))]
+pub mod shell;
+mod time_zone;
+#[cfg(any(
+    all(feature = "linux", target_os = "linux"),
+    all(feature = "windows", target_os = "windows")
+))]
+pub use local_clock::utc_offset_seconds;
+pub use time_zone::system_time_zone;
+
 mod click;
+mod text_input;
 pub use click::DoubleClickLimits;
+pub use text_input::{caret_blink_interval, TextInputArea};
 mod wheel;
 pub use wheel::{WheelDeltaMode, WheelDeltas, WheelSettings, WHEEL_PAGESCROLL};
+mod linux_text_raster;
+pub use linux_text_raster::fontconfig_raster_configuration;
 mod text_raster;
 pub use text_raster::system_raster_configuration;
 mod preferences;
@@ -61,6 +111,13 @@ pub struct WindowOptions {
     pub max_size: Option<(f64, f64)>,
     pub resizable: bool,
     pub decorations: bool,
+    /// Open maximized, or filling the screen without a title bar.
+    pub maximized: bool,
+    pub fullscreen: bool,
+    pub icon: Option<WindowIcon>,
+    /// The app's reverse-DNS name. On Linux it is the window's class, by
+    /// which a desktop finds the app's `.desktop` file and its icon.
+    pub app_id: Option<String>,
 }
 
 impl Default for WindowOptions {
@@ -74,7 +131,28 @@ impl Default for WindowOptions {
             max_size: None,
             resizable: true,
             decorations: true,
+            maximized: false,
+            fullscreen: false,
+            icon: None,
+            app_id: None,
         }
+    }
+}
+
+impl WindowOptions {
+    /// `size` brought within [`Self::min_size`] and [`Self::max_size`]; the
+    /// smallest size wins, as in CSS.
+    #[cfg(any(
+        all(feature = "linux", target_os = "linux"),
+        all(feature = "windows", target_os = "windows")
+    ))]
+    pub(crate) fn within_limits(&self, (width, height): (f64, f64)) -> (f64, f64) {
+        let (max_width, max_height) = self.max_size.unwrap_or((f64::INFINITY, f64::INFINITY));
+        let (min_width, min_height) = self.min_size.unwrap_or((0.0, 0.0));
+        (
+            width.min(max_width).max(min_width),
+            height.min(max_height).max(min_height),
+        )
     }
 }
 
@@ -95,10 +173,44 @@ pub enum WindowCommand {
     Close(WindowId),
     Focus(WindowId),
     SetTitle(WindowId, String),
+    /// Change the icon, or go back to the system's for `None`.
+    SetIcon(WindowId, Option<WindowIcon>),
+    /// Change the window's size, limits or state.
+    Change(WindowId, WindowChange),
     /// Show `entries` as the window's native menu bar, replacing any
     /// earlier one; empty entries remove it. Ignored where
     /// [`NATIVE_MENU_BAR`] is false.
     SetMenu(WindowId, Vec<MenuEntry>),
+}
+
+/// A change to an open window. Sizes are of the client area, in logical
+/// pixels.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum WindowChange {
+    /// Ask for a size, within the limits. The system may give another, and
+    /// a maximized or fullscreen window may keep its own.
+    Size(f64, f64),
+    MinSize(Option<(f64, f64)>),
+    MaxSize(Option<(f64, f64)>),
+    /// Whether the user may resize the window.
+    Resizable(bool),
+    /// Whether the window has the system's title bar and borders.
+    Decorations(bool),
+    Maximize,
+    Minimize,
+    /// Leave the state on top: minimized, else fullscreen, else maximized.
+    Restore,
+    /// Fill the window's monitor without a title bar, or stop doing so.
+    Fullscreen(bool),
+}
+
+/// What the system shows of a window.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct WindowStatus {
+    pub maximized: bool,
+    pub minimized: bool,
+    pub fullscreen: bool,
+    pub focused: bool,
 }
 
 /// Whether [`WindowCommand::SetMenu`] shows a native menu bar: on Windows
@@ -142,6 +254,16 @@ impl std::fmt::Debug for WindowCommand {
                 .debug_tuple("SetTitle")
                 .field(id)
                 .field(title)
+                .finish(),
+            Self::SetIcon(id, icon) => formatter
+                .debug_tuple("SetIcon")
+                .field(id)
+                .field(icon)
+                .finish(),
+            Self::Change(id, change) => formatter
+                .debug_tuple("Change")
+                .field(id)
+                .field(change)
                 .finish(),
             Self::SetMenu(id, entries) => formatter
                 .debug_tuple("SetMenu")
@@ -334,6 +456,37 @@ pub enum CursorIcon {
     Text,
     Move,
     NotAllowed,
+    /// No cursor is drawn.
+    None,
+    ContextMenu,
+    Help,
+    Progress,
+    Wait,
+    Cell,
+    Crosshair,
+    VerticalText,
+    Alias,
+    Copy,
+    NoDrop,
+    Grab,
+    Grabbing,
+    EResize,
+    NResize,
+    NeResize,
+    NwResize,
+    SResize,
+    SeResize,
+    SwResize,
+    WResize,
+    EwResize,
+    NsResize,
+    NeswResize,
+    NwseResize,
+    ColResize,
+    RowResize,
+    AllScroll,
+    ZoomIn,
+    ZoomOut,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -386,15 +539,56 @@ pub enum PlatformEvent {
     Focused(bool),
     DroppedFile(PathBuf),
     HoveredFile(PathBuf),
+    /// Files dragged in from outside are over the window at this point, in
+    /// logical pixels. Sent before `HoveredFile` and `DroppedFile`, and while
+    /// files hover where the system reports where they are.
+    FileDragMoved {
+        x: f32,
+        y: f32,
+    },
+    /// Where popups may go: the work area of the window's monitor, in
+    /// logical pixels from the window's client area. Sent where popups are
+    /// windows of their own (Windows, X11), when the window opens, moves or
+    /// changes size or scale. Without it popups stay inside the window.
+    ScreenArea {
+        x: f32,
+        y: f32,
+        width: f32,
+        height: f32,
+    },
     HoveredFileCancelled,
     Presented {
         frame_number: u64,
         time_ms: f64,
     },
     CloseRequested,
+    /// The window was maximized, minimized, made fullscreen, restored or
+    /// focused, by the user or the application. Sent when it opens and then
+    /// only when something changed.
+    StatusChanged(WindowStatus),
     /// The user changed the operating system's color scheme or motion
     /// preference. Carries all of them, as they are now.
     SystemPreferencesChanged(SystemPreferences),
+}
+
+/// Which of the keys with the same meaning was pressed, as the DOM's
+/// `KeyboardEvent.location`.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum KeyLocation {
+    #[default]
+    Standard,
+    Left,
+    Right,
+    Numpad,
+}
+
+/// The key that was pressed, whatever the keyboard layout makes of it.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct PhysicalKey {
+    /// The DOM's `KeyboardEvent.code`, such as `"KeyA"` or `"ShiftLeft"`;
+    /// empty when the system does not identify the key.
+    pub code: String,
+    pub location: KeyLocation,
 }
 
 /// A native key notification and its separately supplied committed text.
@@ -405,8 +599,11 @@ pub struct KeyboardInput {
     pub key_code: i32,
     pub key_text: Option<String>,
     pub text: Option<String>,
+    /// Includes the key itself: set on the keydown of Shift, clear on its
+    /// keyup.
     pub modifiers: Modifiers,
     pub repeat: bool,
+    pub physical: PhysicalKey,
 }
 
 impl KeyboardInput {
@@ -436,8 +633,29 @@ pub struct SoftwareFrame {
 }
 
 /// Application-side contract used by the owned native event loop.
+/// A popup the application shows in a window of its own: a select's list, a
+/// picker or a menu.
+#[derive(Debug, Clone)]
+pub struct PopupFrame {
+    /// Stays the same while the popup is open.
+    pub id: u64,
+    /// Where it is, in logical pixels from the owner's client area. It may
+    /// be outside the owner, within the last [`PlatformEvent::ScreenArea`].
+    pub x: f32,
+    pub y: f32,
+    /// What it shows, at the owner's scale.
+    pub frame: SoftwareFrame,
+}
+
 pub trait PlatformApplication: 'static {
     fn event(&mut self, event: PlatformEvent) -> Result<(), String>;
+
+    /// Report a recoverable error from this window's application. The
+    /// event loop continues. The default writes a diagnostic to stderr.
+    fn report_application_error(&mut self, operation: &str, message: &str) {
+        use std::io::Write;
+        let _ = writeln!(std::io::stderr(), "div: {operation} failed: {message}");
+    }
 
     /// The user chose the item `id` of this window's native menu bar.
     fn menu_selected(&mut self, _id: u32) -> Result<(), String> {
@@ -465,16 +683,28 @@ pub trait PlatformApplication: 'static {
         Ok(false)
     }
 
-    fn clipboard_text(&self) -> Result<String, String> {
-        Ok(String::new())
+    /// When the application needs [`Self::dispatch_pending_events`] again
+    /// even if nothing happens, for example to blink a caret.
+    fn next_wakeup(&mut self) -> Option<std::time::Instant> {
+        None
     }
 
-    fn set_clipboard_text(&mut self, _text: String) -> Result<(), String> {
-        Ok(())
+    /// The caret of the focused text field. Input methods are on while there
+    /// is one. Asked for after every frame.
+    fn text_input_area(&mut self) -> Result<Option<TextInputArea>, String> {
+        Ok(None)
     }
 
     fn is_animating(&self) -> bool {
         false
+    }
+
+    /// The popups to show in windows of their own after a frame, the
+    /// innermost last, or `None` when they are the same as the last time.
+    /// Pointer input over them reaches [`Self::event`] in the owner's
+    /// coordinates.
+    fn popup_frames(&mut self) -> Result<Option<Vec<PopupFrame>>, String> {
+        Ok(None)
     }
 
     fn needs_redraw(&self) -> bool {

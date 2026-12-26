@@ -25,12 +25,13 @@ pub fn run(options: &NewOptions) -> Result<()> {
         .transpose()?;
     let source = match &workspace {
         Some(workspace) => FrameworkSource::Path(workspace),
-        None => FrameworkSource::Git,
+        None => FrameworkSource::Git(template::FRAMEWORK_COMMIT),
     };
     let crate_name = options.name.replace('-', "_");
     let app_id = format!("com.example.{crate_name}");
     let dependency = source.dependency();
     let framework_source = source.source();
+    let components_source = source.components_source();
     let patch_table = source.patch_table()?;
     let values = [
         ("name", options.name.as_str()),
@@ -38,6 +39,7 @@ pub fn run(options: &NewOptions) -> Result<()> {
         ("app_id", app_id.as_str()),
         ("framework_dependency", dependency.as_str()),
         ("framework_source", framework_source.as_str()),
+        ("components_source", components_source.as_str()),
         ("patch_table", patch_table.as_str()),
     ];
 
@@ -64,7 +66,16 @@ pub fn run(options: &NewOptions) -> Result<()> {
     if workspace.is_none() {
         println!("Resolving dependencies; the first time fetches the framework from git.");
     }
-    cargo::resolve(&directory.join("Cargo.toml"))?;
+    cargo::resolve(&directory.join("Cargo.toml")).map_err(|error| {
+        match (&workspace, template::FRAMEWORK_COMMIT) {
+            (None, Some(commit)) => format!(
+                "{error}\nThe app uses the framework at commit {commit}, which this `div` was built \
+                 from. If that commit is only in your checkout, create the app with \
+                 `--framework-path <checkout>`."
+            ),
+            _ => error,
+        }
+    })?;
     println!(
         "\nNext:\n  cd {}\n  div dev\n\nThe first build compiles Skia from source and takes a while; \
          `div doctor` checks the tools it needs.",
@@ -139,6 +150,7 @@ pub fn sample_values() -> Vec<(&'static str, &'static str)> {
         ("app_id", "com.example.sample_app"),
         ("framework_dependency", "divui = { path = 'x' }"),
         ("framework_source", "path = 'x'"),
+        ("components_source", "path = 'y'"),
         ("patch_table", "[patch.crates-io]"),
     ]
 }

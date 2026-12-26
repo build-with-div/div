@@ -2,6 +2,9 @@ use div::prelude::*;
 use div::window;
 
 fn main() -> Result<(), Error> {
+    // Windows share a signal that is created here. One created in a window's
+    // view ends with that window.
+    let unsaved = create_signal(true);
     App::new("com.example.editor")
         .name("Editor")
         .window(
@@ -9,14 +12,12 @@ fn main() -> Result<(), Error> {
                 .title("Editor")
                 .size(900.0, 600.0)
                 .min_size(480.0, 320.0),
-            editor,
+            move || editor(unsaved),
         )
         .run()
 }
 
-fn editor() -> ViewNode {
-    // Signals are shared by every window of the app.
-    let unsaved = create_signal(true);
+fn editor(unsaved: Signal<bool>) -> ViewNode {
     view! {
         <div style:padding="16px">
             <button on:click={move |_| open_settings(unsaved)}>"Settings"</button>

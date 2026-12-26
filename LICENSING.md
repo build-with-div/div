@@ -143,7 +143,12 @@ CI runs these in the `python-accountability` and `dependency-security` jobs:
   Cargo and npm lockfiles that Div builds or runs in CI, and every tool a
   workflow installs, against the allowlist. Anything else needs a reviewed
   entry in `licensing/dependencies.toml` naming its exact version and
-  declared licence; fonts and data are listed there too.
+  declared licence; fonts and data are listed there too. It also fails for a
+  package on disk that holds a file named after a licence of the GPL family
+  (it reads names only), unless such an entry names that file. An entry with
+  the status `pending_user_decision` is held at that version and not accepted:
+  the check prints it on every run, so a run without errors can still have
+  open decisions.
 - `tools/licensing/check_pr_sources.py` requires the *Sources* section and
   that it names every ledger entry and baseline file the pull request adds.
 - `tools/licensing/generate_notices.py --check` keeps `NOTICE` and the

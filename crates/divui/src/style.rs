@@ -18,33 +18,47 @@ impl Bitmap {
         &self.pixels
     }
 
+    /// Bitmap width in device pixels.
     pub fn width(&self) -> u32 {
         self.width
     }
 
+    /// Bitmap height in device pixels.
     pub fn height(&self) -> u32 {
         self.height
     }
 
+    /// Distance in bytes between the starts of adjacent bitmap rows.
     pub fn stride(&self) -> usize {
         self.stride
     }
 
+    /// Viewport metrics used to produce the bitmap.
     pub fn viewport(&self) -> div_engine::ViewportMetrics {
         self.viewport
     }
 }
 
+/// An error from a Div UI operation.
 #[derive(Debug)]
 pub enum Error {
+    /// An error raised by the underlying document engine.
     Engine(div_engine::EngineError),
+    /// An error creating or presenting the rendered frame.
     Compositor(div_compositor::CompositorError),
+    /// An error in animation data or options.
     Animation(div_style::AnimationError),
+    /// The authored tag name is not recognized.
     UnknownTag(String),
+    /// The operation would re-enter a document operation that is already in progress.
     ReentrantMutation,
+    /// The argument is not valid for this operation.
     InvalidArgument(&'static str),
+    /// An input/output operation failed.
     Io(std::io::Error),
+    /// The native platform facility is not available with this target or feature set.
     PlatformUnavailable,
+    /// A native platform operation failed, with a diagnostic from the platform layer.
     Platform(String),
     /// UI tasks were still running when a headless wait gave up.
     TasksStillRunning(usize),
@@ -54,6 +68,14 @@ pub enum Error {
     /// [`Element::show`](crate::Element::show) on a dialog that is open as
     /// a modal dialog. The text is divui's own.
     InvalidState(&'static str),
+    /// The user must press a key or a button first, as for
+    /// [`Element::show_picker`](crate::Element::show_picker).
+    NotAllowed(&'static str),
+    /// CSS text that is not a declaration Div can apply. The text names the
+    /// declaration and what is wrong with it.
+    InvalidStyle(String),
+    /// Bytes or a file that are not an image Div can show, and why.
+    InvalidImage(String),
 }
 
 impl std::fmt::Display for Error {
@@ -76,7 +98,9 @@ impl std::fmt::Display for Error {
                 write!(f, "{count} UI task(s) were still running")
             }
             Self::StyleSheet(error) => error.fmt(f),
-            Self::InvalidState(message) => f.write_str(message),
+            Self::InvalidState(message) | Self::NotAllowed(message) => f.write_str(message),
+            Self::InvalidStyle(message) => f.write_str(message),
+            Self::InvalidImage(message) => write!(f, "image: {message}"),
         }
     }
 }

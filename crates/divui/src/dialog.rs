@@ -24,13 +24,17 @@
 //! })
 //! .detach();
 //! ```
+//!
+//! While a thread has a [`HeadlessApp`](crate::HeadlessApp) no dialog
+//! appears. A test prepares its answer with
+//! `TestApp::answer_file_dialog`; without one the result is an error.
 
 use crate::style::Error;
 use crate::window::{self, WindowHandle};
 use div_platform::dialog::{DialogKind, FileFilter};
 use div_platform::NativeWindow;
 use std::cell::RefCell;
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
 use std::future::Future;
 use std::path::PathBuf;
 
@@ -123,16 +127,90 @@ impl FileDialog {
     /// its result.
     fn show(mut self, multiple: bool) -> impl Future<Output = Result<Vec<PathBuf>, Error>> {
         self.request.multiple = multiple;
-        let parent = self.parent.as_ref().and_then(native_of);
-        let request = self.request;
-        let chosen =
-            crate::task::spawn_blocking(move || div_platform::dialog::show(&request, parent));
+        let answer = if crate::shell::keeps_opened() {
+            Answer::Prepared(prepared(self.request))
+        } else {
+            let parent = self.parent.as_ref().and_then(native_of);
+            let request = self.request;
+            Answer::Awaited(crate::task::spawn_blocking(move || {
+                div_platform::dialog::show(&request, parent)
+            }))
+        };
         async move {
-            chosen
-                .await
-                .map_err(|error| Error::Platform(error.to_string()))
+            match answer {
+                Answer::Prepared(chosen) => chosen,
+                Answer::Awaited(chosen) => chosen
+                    .await
+                    .map_err(|error| Error::Platform(error.to_string())),
+            }
         }
     }
+}
+
+enum Answer<T> {
+    Prepared(Result<Vec<PathBuf>, Error>),
+    Awaited(T),
+}
+
+/// The dialogs of this thread's headless apps.
+struct Headless {
+    answers: VecDeque<Vec<PathBuf>>,
+    asked: Vec<div_platform::dialog::FileDialog>,
+}
+
+thread_local! {
+    static HEADLESS: RefCell<Headless> = const {
+        RefCell::new(Headless {
+            answers: VecDeque::new(),
+            asked: Vec::new(),
+        })
+    };
+}
+
+/// What a dialog in a headless app returns.
+fn prepared(request: div_platform::dialog::FileDialog) -> Result<Vec<PathBuf>, Error> {
+    let one = !request.multiple || request.kind == DialogKind::Save;
+    let answer = HEADLESS.with_borrow_mut(|headless| {
+        headless.asked.push(request);
+        headless.answers.pop_front()
+    });
+    match answer {
+        None => Err(Error::Platform(
+            "a headless app shows no file dialog; prepare its answer with \
+             TestApp::answer_file_dialog"
+                .to_owned(),
+        )),
+        Some(files) if one && files.len() > 1 => Err(Error::Platform(format!(
+            "this file dialog chooses one item, and the prepared answer has {}",
+            files.len()
+        ))),
+        Some(files) => Ok(files),
+    }
+}
+
+/// Whether the next dialog of a headless app has an answer.
+pub(crate) fn has_answer() -> bool {
+    HEADLESS.with_borrow(|headless| !headless.answers.is_empty())
+}
+
+#[cfg(feature = "testing")]
+pub(crate) fn prepare_answer(files: Vec<PathBuf>) {
+    HEADLESS.with_borrow_mut(|headless| headless.answers.push_back(files));
+}
+
+#[cfg(feature = "testing")]
+pub(crate) fn take_asked() -> Vec<div_platform::dialog::FileDialog> {
+    HEADLESS.with_borrow_mut(|headless| std::mem::take(&mut headless.asked))
+}
+
+/// The thread's last headless app is gone.
+pub(crate) fn forget_headless() {
+    // It can go after this thread's locals.
+    let _ = HEADLESS.try_with(|headless| {
+        let mut headless = headless.borrow_mut();
+        headless.answers.clear();
+        headless.asked.clear();
+    });
 }
 
 thread_local! {

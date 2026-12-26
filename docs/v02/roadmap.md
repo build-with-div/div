@@ -15,8 +15,8 @@ second implementation roadmap.
 3. Complete retained per-node compositing and immutable compositor animation
    curves, including preserve-3d and backface behavior.
 4. Qualify 100 promoted animations during a 250 ms UI-thread stall.
-5. Exercise X11, pure Wayland, Mesa software GL, physical GPU recovery, AT-SPI,
-   and clean Ubuntu/Fedora package installation.
+5. Exercise X11, a Wayland desktop through XWayland, Mesa software GL, physical
+   GPU recovery, AT-SPI, and clean Ubuntu/Fedora package installation.
 6. Produce byte-identical x86-64 and AArch64 artifacts twice, sign them, publish
    the compatible Rust crates in dependency order, and freeze the release tag.
 

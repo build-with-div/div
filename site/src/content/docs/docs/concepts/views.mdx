@@ -37,17 +37,17 @@ Several roots in one `view!` make a `ViewNode::Fragment`, and an empty
   view is built; the [element list](/elements/) names them.
 - `{expr}` needs a value that implements `Display`: write
   `{count.get()}`, not `{count}`.
-- A boolean attribute is on whatever its value: `disabled={false}` still
-  disables. Leave it out, or remove it from code with
-  `remove_attribute`.
-- `class` is stored but styles nothing; there are no stylesheets.
+- A boolean attribute written as text is on whatever the text says:
+  `disabled="false"` disables, as in HTML. `disabled={false}` does not.
+- A class does nothing until the document adopts a
+  [stylesheet](/docs/concepts/styling/) with a rule for it.
 </Aside>
 
-## Reactivity is per text node and per style
+## Reactivity is per text node, attribute and style
 
 `view!` builds the tree once. It does not re-run when state changes.
-Instead, each `{expr}` and each `style:prop={expr}` is its own small effect
-that updates one text node or one style property when the signals it reads
+Instead, each `{expr}`, `name={expr}` and `style:prop={expr}` is its own small effect
+that updates one text node, attribute or style property when the signals it reads
 change. In the example, clicking Like updates the button's text and
 nothing else.
 
@@ -70,10 +70,17 @@ fn Stat(label: String, value: String) -> ViewNode {
         </div>
     }
 }
+```
 
-// In a view:
+Use it as a tag in a view:
+
+```rust
 <Stat label={"Uptime".to_string()} value={"99.98%".to_string()} />
-// Or as a plain call:
+```
+
+or call it as a function:
+
+```rust
 Stat(StatProps { label: "Uptime".into(), value: "99.98%".into() })
 ```
 
@@ -81,30 +88,29 @@ Rules for component tags:
 
 - `name="literal"` passes a `String`, so it works only for `String` props.
   Pass anything else with `name={expr}`.
-- **Every prop must be passed**, including those marked
-  `#[prop(optional)]`. An optional prop has type `Option<T>`, so write
-  `subtitle={None}` or `subtitle={Some(…)}`.
+- Every prop must be passed, except those marked `#[prop(optional)]`,
+  whose type is `Option<T>` and which default to `None`.
 - Children go to a parameter declared `#[prop(children)] children: Vec<ViewNode>`.
-- `on:`, `style:` and boolean attributes on a component tag are ignored.
-  Put them on an element inside the component, or pass them as props.
+- `on:` on a component tag adds a listener to the element the component
+  returns.
 - Rust warns about the capitalized function name; add
   `#[allow(non_snake_case)]` to the module or the function.
 
 ## Lists and conditions
 
-`For`, `Show` and `DynChild` build views that change shape with state. They
-return a `ViewNode`, so they cannot be written inside `view!`. Mount them
-into an element with `mount_view`, or put them next to other views in a
-`ViewNode::Fragment`:
+`For`, `Show` and `DynChild` build views that change shape with state. Write
+them inside `view!` in braces, or mount them into an element you hold with
+`mount_view`:
 
 ```rust
-let list = view! { <ul></ul> };
-if let ViewNode::Element(ul) = &list {
-    mount_view(ul, For(
-        move || todos.get(),        // the items
-        |todo| todo.clone(),        // a key per item
-        |todo| view! { <li>{todo}</li> },
-    ));
+view! {
+    <ul>
+        {For(
+            move || todos.get(),        // the items
+            |todo| todo.clone(),        // a key per item
+            |todo| view! { <li>{todo.clone()}</li> },
+        )}
+    </ul>
 }
 ```
 
@@ -114,8 +120,9 @@ if let ViewNode::Element(ul) = &list {
 | `Show` | `when`, `fallback`, `children`, in that order | When `when` changes |
 | `DynChild` | a closure returning a view | The whole subtree, when its signals change |
 
-Each wraps its content in a `display: contents` box, so it does not affect
-layout. For text that depends on a condition, an `if` or `match` inside
+What they show goes straight into the parent, with no element around it, so
+`ul > li`, `:first-child` and `li + li` match in CSS as they do on the web.
+For text that depends on a condition, an `if` or `match` inside
 `{…}` is simpler: `{if done.get() { "Done" } else { "Pending" }}`.
 
 [Events and state](/docs/concepts/events-and-state/) has a full

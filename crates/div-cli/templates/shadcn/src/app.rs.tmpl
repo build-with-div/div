@@ -1,0 +1,183 @@
+//! The root view, made of shadcn/ui components. Edit it while `div dev` runs:
+//! the app rebuilds and restarts on save.
+
+use crate::{State, Task};
+use div::prelude::*;
+use div_components::primitives::{
+    CheckboxOptions, CheckboxState, CheckedState, SwitchOptions, SwitchState, TabsOptions,
+    TabsState,
+};
+use div_components::{
+    register_fonts, Badge, BadgeProps, BadgeVariant, Button, ButtonProps, Card, CardContent,
+    CardContentProps, CardDescription, CardDescriptionProps, CardHeader, CardHeaderProps,
+    CardProps, CardTitle, CardTitleProps, Checkbox, CheckboxProps, Icon, Input, InputProps,
+    LucideIcon, LucideIconProps, Switch, SwitchProps, Tabs, TabsContent, TabsContentProps,
+    TabsList, TabsListProps, TabsProps, TabsTrigger, TabsTriggerProps,
+};
+use std::rc::Rc;
+
+// The classes and rules in app.css.
+stylesheet!(styles, "src/app.css");
+
+/// The window's content in the theme the switch selects.
+pub fn root(state: State) -> ViewNode {
+    let document = current_document();
+    register_fonts(&document).expect("the bundled fonts are valid");
+    document
+        .adopt_stylesheet(&styles::SHEET)
+        .expect("the style sheet applies");
+    // `.dark` on the page switches every color of the theme, in the components
+    // too, and the page's scroll bars. Nothing is built again.
+    let page_element = document.document_element();
+    create_effect(move || {
+        let changed = if state.dark.get() {
+            page_element.add_class("dark")
+        } else {
+            page_element.remove_class("dark")
+        };
+        changed.expect("the page takes a class");
+    });
+    page(state)
+}
+
+fn page(state: State) -> ViewNode {
+    let tabs = TabsState::new(TabsOptions {
+        value: Some(state.tab),
+        // A primitive given a signal reports changes and leaves the write to
+        // its caller, as Radix's controlled components do.
+        on_value_change: Some(Rc::new(move |tab| state.tab.set(tab))),
+        ..Default::default()
+    });
+    view! {
+        <main class="page">
+            <header class="header">
+                <h1>"{{name}}"</h1>
+                <label class="theme">"Dark mode" {dark_switch(state)}</label>
+            </header>
+            <Tabs state={tabs}>
+                <TabsList>
+                    <TabsTrigger value={"tasks"}>"Tasks"</TabsTrigger>
+                    <TabsTrigger value={"about"}>"About"</TabsTrigger>
+                </TabsList>
+                <TabsContent value={"tasks"}>{tasks_card(state)}</TabsContent>
+                <TabsContent value={"about"}>{about_card()}</TabsContent>
+            </Tabs>
+        </main>
+    }
+}
+
+fn dark_switch(state: State) -> ViewNode {
+    let switch = SwitchState::new(SwitchOptions {
+        checked: Some(state.dark),
+        on_checked_change: Some(Rc::new(move |dark| state.dark.set(dark))),
+        ..Default::default()
+    });
+    view! { <Switch state={switch} /> }
+}
+
+/// The new-task field, which keeps `state.draft` up to date and empties when
+/// the draft does.
+fn draft_field(state: State) -> ViewNode {
+    let field = view! {
+        <Input input_type={"text"} placeholder={"What needs doing?"} />
+    };
+    if let ViewNode::Element(input) = &field {
+        input
+            .set_control_value(&state.draft.get())
+            .expect("a text field takes a value");
+        input
+            .on("input", move |event| {
+                if let Some(Ok(Some(value))) = event.target().map(|field| field.control_value()) {
+                    state.draft.set(value);
+                }
+            })
+            .expect("listen for typing");
+        let input = input.downgrade();
+        create_effect(move || {
+            if state.draft.get().is_empty() {
+                if let Some(input) = input.upgrade() {
+                    input
+                        .set_control_value("")
+                        .expect("a text field takes a value");
+                }
+            }
+        });
+    }
+    field
+}
+
+fn tasks_card(state: State) -> ViewNode {
+    let rows = For(
+        move || state.tasks.get(),
+        |task| task.id,
+        move |task| task_row(state, task),
+    );
+    let blank = move || state.draft.with(|draft| draft.trim().is_empty());
+    view! {
+        <Card css={&[]}>
+            <CardHeader>
+                <CardTitle>"Tasks"</CardTitle>
+                <CardDescription>"Add one, then tick it off."</CardDescription>
+            </CardHeader>
+            <CardContent>
+                <div class="tasks">
+                    <form class="new-task" on:submit={move |event: &Event| {
+                        event.prevent_default();
+                        state.add_task();
+                    }}>
+                        {draft_field(state)}
+                        <Button disabled={blank}>"Add"</Button>
+                    </form>
+                    <ul>{rows}</ul>
+                    <div>
+                        <Badge variant={BadgeVariant::Secondary}>
+                            {open_count(&state.tasks.get())}
+                        </Badge>
+                    </div>
+                </div>
+            </CardContent>
+        </Card>
+    }
+}
+
+fn task_row(state: State, task: Task) -> ViewNode {
+    let Task { id, title, done } = task;
+    let remove = format!("Remove {title}");
+    let checkbox = CheckboxState::new(CheckboxOptions {
+        checked: Some(done),
+        on_checked_change: Some(Rc::new(move |checked| done.set(checked))),
+        ..Default::default()
+    });
+    view! {
+        <li class="task">
+            <label>
+                <Checkbox state={checkbox} />
+                <span class:done={done.get() == CheckedState::Checked}>{title}</span>
+            </label>
+            <button type="button" class="remove" aria-label={remove}
+                on:click={move |_| state.remove_task(id)}>
+                <LucideIcon icon={Icon::X} size={16.0} />
+            </button>
+        </li>
+    }
+}
+
+fn open_count(tasks: &[Task]) -> String {
+    let open = tasks
+        .iter()
+        .filter(|task| task.done.get() != CheckedState::Checked)
+        .count();
+    format!("{open} open")
+}
+
+fn about_card() -> ViewNode {
+    view! {
+        <Card css={&[]}>
+            <CardHeader>
+                <CardTitle>"{{name}}"</CardTitle>
+                <CardDescription>"A Div app with shadcn/ui components."</CardDescription>
+            </CardHeader>
+            <CardContent>"The views are in src/app.rs and the state is in src/lib.rs."</CardContent>
+        </Card>
+    }
+}

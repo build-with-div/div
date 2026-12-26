@@ -17,6 +17,7 @@ SCHEMA = ROOT / "crates/div-style/property-schema.csv"
 INTERNAL_SCHEMA = ROOT / "crates/div-style/internal-style-fields.csv"
 CANONICAL_SCHEMA = ROOT / "crates/div-style/canonical-style-fields.csv"
 CANONICAL_IDS_SCHEMA = ROOT / "crates/div-style/canonical-style-field-ids.csv"
+INHERITED_OVERRIDES = ROOT / "crates/div-style/property-inherited-overrides.csv"
 COMPUTED = ROOT / "crates/div-style/src/computed.rs"
 RUST_OUT = ROOT / "crates/div-style/src/generated_properties.rs"
 ACCESSORS_OUT = ROOT / "crates/div-style/src/generated_computed_accessors.rs"
@@ -56,7 +57,43 @@ INTERNAL_CSS_NAMES = (
     "font-synthesis-position",
     "hanging-punctuation",
     "ruby-overhang",
+    # Whether `display` is `-webkit-box`.
+    "webkit-box-display",
+    # The lists behind `background-clip` and `background-attachment`.
+    "background-clip-layers",
+    "background-attachment-layers",
+    # The list behind `mask-image`.
+    "mask-image-layers",
+    # One axis of a flow-relative corner radius.
+    "border-start-start-radius-x",
+    "border-start-start-radius-y",
+    "border-start-end-radius-x",
+    "border-start-end-radius-y",
+    "border-end-start-radius-x",
+    "border-end-start-radius-y",
+    "border-end-end-radius-x",
+    "border-end-end-radius-y",
 )
+
+# Flow-relative properties. They have no field: `logical.rs` turns each into
+# the physical property for the element's writing mode when its style is
+# computed.
+FLOW_RELATIVE = re.compile(
+    r"(Margin|Padding|Inset)(Block|Inline)(Start|End)"
+    r"|Border(Block|Inline)(Start|End)(Width|Style|Color)"
+    r"|Border(Start|End)(Start|End)Radius[XY]"
+    r"|(Min|Max)?(Inline|Block)Size"
+    r"|Scroll(Margin|Padding)(Block|Inline)(Start|End)"
+    r"|OverscrollBehavior(Block|Inline)"
+)
+
+# One line of a grid placement: `grid-row` and `grid-column` hold both.
+GRID_LINES = {
+    "GridRowStart": "grid_row",
+    "GridRowEnd": "grid_row",
+    "GridColumnStart": "grid_column",
+    "GridColumnEnd": "grid_column",
+}
 
 # Frozen from Chromium 147.0.7727.24's css_properties.json5 after excluding
 # descriptors, SVG-only properties, and non-stable runtime flags. Keeping the
@@ -86,6 +123,34 @@ CHROMIUM_147_TYPOGRAPHY = frozenset(
 )
 
 
+# The order of `ComputedStyleFields::line_width_fractions`.
+LINE_WIDTHS = ("BorderTopWidth", "BorderRightWidth", "BorderBottomWidth", "BorderLeftWidth",
+               "OutlineWidth", "ColumnRuleWidth")
+
+
+# Groups a property owns besides those its canonical row names: `display` also
+# resets the flag that a legacy box keyword sets.
+COMPANION_GROUPS = {"Display": ["WebkitBoxDisplay"]}
+
+
+def companion_fields() -> dict[str, list[str]]:
+    """Fields a property resets besides those its canonical row names.
+
+    `clip-path` and `mask-image` have a field for references and one for the
+    typed values, a line width has its fraction, and `outline-style` has the
+    flag that marks `auto`.
+    """
+    fields = {
+        "ClipPath": ["clip_path_inset"], "ClipPathInset": ["clip_path"],
+        "MaskImage": ["mask_layers"], "MaskLayers": ["mask_image"],
+        "OutlineStyle": ["outline_auto"],
+        "WebkitBoxDisplay": ["legacy_webkit_box"],
+        "LineClamp": ["legacy_webkit_line_clamp"],
+    }
+    fields.update((name, [f"line_width_fractions[{index}]"]) for index, name in enumerate(LINE_WIDTHS))
+    return fields
+
+
 def computed_fields() -> dict[str, str]:
     text = COMPUTED.read_text()
     start = text.index("pub struct ComputedStyleFields {")
@@ -111,6 +176,10 @@ def canonical_group_fields(schema: list[dict[str, str]]) -> dict[str, list[str]]
     groups = {row["rust_name"]: field_names(row) for row in schema}
     groups["BackgroundColor"] += ["background_current_color"]
     groups["Transform"] += ["native_transform", "transform_matrix"]
+    for name, fields in companion_fields().items():
+        groups[name] += fields
+    for name, field in GRID_LINES.items():
+        groups[name] = [field]
     corners = ["BorderTopLeftRadius", "BorderTopRightRadius", "BorderBottomRightRadius", "BorderBottomLeftRadius"]
     for index, name in enumerate(corners):
         groups[name] += [f"border_radius_percent[{index}]", f"border_radius_lengths[{index}]"]
@@ -141,10 +210,17 @@ def canonical_rows(schema: list[dict[str, str]]) -> list[dict[str, str]]:
         names = row["canonical_groups"].split(";")
         if len(names) != len(set(names)) or any(name not in groups for name in names):
             raise SystemExit("invalid canonical groups for " + row["property"])
-        if any(not groups[name] and name != "Cursor" for name in names):
+        if any(not groups[name] and name != "Cursor" and not FLOW_RELATIVE.fullmatch(name) for name in names):
             raise SystemExit("canonical owner has no projection: " + row["property"])
-        expected = list(dict.fromkeys(field for name in names for field in groups[name]))
         writes = [] if row["mutation_fields"] == "-" else row["mutation_fields"].split(";")
+        for name in COMPANION_GROUPS.get(row["property"], []):
+            if name not in names:
+                names.append(name)
+                writes += [field for field in groups[name] if field not in writes]
+        row["canonical_groups"] = ";".join(names)
+        expected = list(dict.fromkeys(field for name in names for field in groups[name]))
+        writes += [field for name in names for field in companion_fields().get(name, []) if field not in writes]
+        row["mutation_fields"] = ";".join(writes) or "-"
         if set(writes) != set(expected) or len(writes) != len(set(writes)):
             raise SystemExit("canonical mutation fields disagree for " + row["property"])
         for field in writes:
@@ -155,6 +231,7 @@ def canonical_rows(schema: list[dict[str, str]]) -> list[dict[str, str]]:
             radius_arrays = {"border_radius_percent", "border_radius_lengths"}
             allowed = {f"{name}[{i}]{suffix}" for name in radius_arrays for i in range(4) for suffix in ("", ".0", ".1")}
             allowed |= {f"{name}.{axis}" for name in radius_numeric for axis in range(2)}
+            allowed |= {f"line_width_fractions[{index}]" for index in range(len(LINE_WIDTHS))}
             if ("[" in field or "." in field) and field not in allowed:
                 raise SystemExit("invalid canonical component projection: " + field)
     return parsed
@@ -172,6 +249,31 @@ def internal_rows() -> list[dict[str, str]]:
     if stale:
         raise SystemExit("stale internal style fields: " + ", ".join(stale))
     return parsed
+
+
+def apply_inherited_overrides(parsed: list[dict[str, str]]) -> None:
+    """Correct the `inherited` column from INHERITED_OVERRIDES, strictly."""
+    lines = [line for line in INHERITED_OVERRIDES.read_text().splitlines() if not line.startswith("#")]
+    reader = csv.DictReader(lines)
+    overrides = list(reader)
+    if set(reader.fieldnames or ()) != {"css_name", "inherited", "source"}:
+        raise SystemExit("inherited overrides need exactly the columns css_name, inherited, source")
+    by_name = {row["css_name"]: row for row in parsed}
+    seen = set()
+    for override in overrides:
+        name = override["css_name"]
+        if name in seen:
+            raise SystemExit(f"inherited override listed twice: {name}")
+        seen.add(name)
+        if name not in by_name:
+            raise SystemExit(f"inherited override for an unknown property: {name}")
+        if override["inherited"] not in {"true", "false"}:
+            raise SystemExit(f"inherited override must be true or false: {name}")
+        if not override["source"].strip():
+            raise SystemExit(f"inherited override needs a source: {name}")
+        if by_name[name]["inherited"] == override["inherited"]:
+            raise SystemExit(f"inherited override changes nothing, remove it: {name}")
+        by_name[name]["inherited"] = override["inherited"]
 
 
 def rows() -> list[dict[str, str]]:
@@ -209,7 +311,21 @@ def rows() -> list[dict[str, str]]:
             "style schema is missing Chromium 147 typography properties: "
             + ", ".join(missing_typography)
         )
+    apply_inherited_overrides(parsed)
     return parsed
+
+
+def renderer_variant(name: str) -> str:
+    """The renderer value a property holds: a flow-relative one has the value
+    of its physical property in left-to-right horizontal text."""
+    if name in GRID_LINES:
+        return title(GRID_LINES[name].replace("_", "-"))
+    if FLOW_RELATIVE.fullmatch(name):
+        if name.startswith("Overscroll"):
+            return "OverscrollBehavior" + ("X" if name.endswith("Inline") else "Y")
+        for flow, side in (("BlockStart", "Top"), ("BlockEnd", "Bottom"), ("InlineStart", "Left"), ("InlineEnd", "Right")):
+            name = name.replace(flow, side)
+    return name
 
 
 def title(value: str) -> str:
@@ -259,7 +375,13 @@ def rust_output(schema: list[dict[str, str]]) -> bytes:
         f"    {row['rust_name']}({fields[field_names(row)[0]]})," for row in renderer_rows
     )
     renderer_apply = "            (StyleProperty::ScrollSnapAlign, Self::ScrollSnapAlignPair(value)) => { style.fields.scroll_snap_align = ScrollSnapAlign::None; style.fields.scroll_snap_align_block = Some(value[0]); style.fields.scroll_snap_align_inline = Some(value[1]); true },\n" + "\n".join(
+        "            (StyleProperty::Display, Self::Display(value)) => { style.set_authored_display(*value); true },"
+        if row['rust_name'] == 'Display' else
+        "            (StyleProperty::WebkitBoxDisplay, Self::WebkitBoxDisplay(value)) => { style.set_legacy_box_display(*value); true },"
+        if row['rust_name'] == 'WebkitBoxDisplay' else
         f"            (StyleProperty::{row['rust_name']}, Self::{row['rust_name']}(value)) => {{ style.fields.{field_names(row)[0]} = value.clone();"
+        + (" style.fields.legacy_webkit_line_clamp = false; style.compose_legacy_text_limits();" if row['rust_name'] == 'LineClamp' else "")
+        + (" style.compose_legacy_text_limits();" if row['rust_name'] == 'WebkitBoxOrient' else "")
         + (" style.fields.scroll_snap_align_block = None; style.fields.scroll_snap_align_inline = None;" if row['rust_name'] == 'ScrollSnapAlign' else "")
         + (f" style.fields.border_radius_lengths[{['BorderTopLeftRadius', 'BorderTopRightRadius', 'BorderBottomRightRadius', 'BorderBottomLeftRadius'].index(row['rust_name'])}] = None;" if row['rust_name'] in {'BorderTopLeftRadius', 'BorderTopRightRadius', 'BorderBottomRightRadius', 'BorderBottomLeftRadius'} else "")
         + (" style.fields.border_radius_lengths = [None; 4];" if row['rust_name'] == 'BorderRadiusPercent' else "")
@@ -269,6 +391,8 @@ def rust_output(schema: list[dict[str, str]]) -> bytes:
     renderer_read = "\n".join(
         "            StyleProperty::ScrollSnapAlign => Some(if style.fields.scroll_snap_align_block.is_some() || style.fields.scroll_snap_align_inline.is_some() { Self::ScrollSnapAlignPair([style.fields.scroll_snap_align_block.unwrap_or(style.fields.scroll_snap_align), style.fields.scroll_snap_align_inline.unwrap_or(style.fields.scroll_snap_align)]) } else { Self::ScrollSnapAlign(style.fields.scroll_snap_align) }),"
         if row['rust_name'] == 'ScrollSnapAlign' else
+        "            StyleProperty::Display => Some(Self::Display(style.resolved_display())),"
+        if row['rust_name'] == 'Display' else
         f"            StyleProperty::{row['rust_name']} => Some(Self::{row['rust_name']}(style.fields.{field_names(row)[0]}.clone())),"
         for row in renderer_rows
     )
@@ -374,6 +498,8 @@ def rust_output(schema: list[dict[str, str]]) -> bytes:
             "balance": "Balance", "balance-all": "BalanceAll", "auto": "Auto",
         },
         "ColumnSpan": {"none": "None", "all": "All"},
+        "Clear": {"none": "None", "left": "Left", "right": "Right", "both": "Both"},
+        "Float": {"none": "None", "left": "Left", "right": "Right"},
         "ColumnWrap": {"auto": "Auto", "wrap": "Wrap", "nowrap": "NoWrap"},
         "ScrollSnapStrictness": {"mandatory": "Mandatory", "proximity": "Proximity"},
         "ScrollSnapStop": {"normal": "Normal", "always": "Always"},
@@ -474,7 +600,7 @@ def rust_output(schema: list[dict[str, str]]) -> bytes:
                 (
                     f"        self.with(StyleProperty::{row['rust_name']}, value)"
                     if int(row["id"]) <= 125 or row["rust_type"] == "LengthValue"
-                    else f"        self.with_renderer(StyleProperty::{row['rust_name']}, RendererStyleValue::{row['rust_name']}(value))"
+                    else f"        self.with_renderer(StyleProperty::{row['rust_name']}, RendererStyleValue::{renderer_variant(row['rust_name'])}(value))"
                 ),
                 "    }",
             )
@@ -710,11 +836,13 @@ def framework_output(schema: list[dict[str, str]]) -> bytes:
     setters = "\n".join(
         "\n".join(
             (
+                f"    /// Set the inline `{row['css_name']}` declaration on this element.",
+                "    /// See [`Self::set_property`] for validation and error handling.",
                 f"    pub fn set_{rust_method(row['css_name'])}(&self, value: {row['rust_type']}) -> Result<(), Error> {{",
                 (
                     f"        self.set_property(StyleProperty::{row['rust_name']}, value.into())"
                     if int(row["id"]) <= 125 or row["rust_type"] == "LengthValue"
-                    else f"        self.set_property(StyleProperty::{row['rust_name']}, StyleValue::Renderer(RendererStyleValue::{row['rust_name']}(value)))"
+                    else f"        self.set_property(StyleProperty::{row['rust_name']}, StyleValue::Renderer(RendererStyleValue::{renderer_variant(row['rust_name'])}(value)))"
                 ),
                 "    }",
             )
@@ -807,6 +935,8 @@ def authored_output(schema: list[dict[str, str]]) -> bytes:
             assignments = "target.fields.border_radius_percent = source.fields.border_radius_percent; target.fields.border_radius_lengths = source.fields.border_radius_lengths;"
         else:
             assignments = " ".join(f"target.fields.{field} = source.fields.{field}.clone();" for field in fields)
+        if name == "Display":
+            assignments += " target.fields.original_display = None;"
         copy_cases.append(f"            Self::{name} => {{ {assignments} }},")
         dependent = [0] * words
         for index, other in enumerate(names):

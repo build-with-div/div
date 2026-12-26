@@ -1,16 +1,19 @@
 //! Box edges at fractional device positions against pinned Chromium 147.
 //!
-//! `tests/fidelity/fixtures/fractional-edges-v1/pages.txt` describes five
-//! pages: a single box, two abutting boxes, a block split across two
-//! columns, a table caption split across two columns and an absolutely
-//! positioned box whose child overflows into the next column. Each has an
-//! edge at CSS x 45 and a top edge at CSS y 21. The
+//! `tests/fidelity/fixtures/fractional-edges-v1/pages.txt` describes the
+//! pages. Five are boxes: a single box, two abutting boxes, a block split
+//! across two columns, a table caption split across two columns and an
+//! absolutely positioned box whose child overflows into the next column. Each
+//! has an edge at CSS x 45 and a top edge at CSS y 21. Two are progress bars
+//! whose indicator a transform moves by a fraction of a pixel, and the rest
+//! are scrollers' native scroll bars: in light and dark `color-scheme`s, thin,
+//! with nothing to scroll, and with a long thumb. The
 //! fixture holds Chromium's frames at device scales 1, 1.25, 1.5 and 2,
 //! captured through the census oracle (headless Chromium at real zoom above
 //! scale 1, RFC 0010); regenerate them with
 //! `tools/qualification/capture_fractional_edges_oracle.py`.
 //!
-//! In those frames Chromium lays out in device pixels, so every box edge
+//! In the boxes' frames Chromium lays out in device pixels, so every box edge
 //! lands on a whole device pixel: no edge is anti-aliased and abutting boxes
 //! leave no seam. This test builds the same pages through the
 //! public API with the default raster configuration (the census's
@@ -28,30 +31,8 @@ const WIDTH: f64 = 120.0;
 const HEIGHT: f64 = 80.0;
 const SCALES: [&str; 4] = ["1", "1.25", "1.5", "2"];
 
-// Frames that are not exact: (page, scale, differing pixels).
-//
-// Every page at 1.25 and 1.5. The edges at CSS x 45 and y 21 fall on device
-// 56.25 and 26.25 at 1.25x (67.5 and 31.5 at 1.5x). Chromium ends and
-// starts them on whole device pixels (56 and 26; 68 and 32). Div lays out in
-// CSS px and rasterizes the fractional edge with partial coverage, and in
-// `single`, `abutting` and `multicol` every differing pixel is one of those
-// anti-aliased edge pixels. In `caption` and `overflow`, 31 (1.25x) and 37
-// (1.5x) more pixels are fully painted in Div and white in Chromium: Div
-// draws the box whole under a fragmentainer clip snapped outward to device
-// pixels. Owner: layout in device pixels and edge snapping (engine,
-// RFC 0011).
-const GAPS: &[(&str, &str, usize)] = &[
-    ("single", "1.25", 113),
-    ("single", "1.5", 135),
-    ("abutting", "1.25", 224),
-    ("abutting", "1.5", 209),
-    ("multicol", "1.25", 224),
-    ("multicol", "1.5", 209),
-    ("caption", "1.25", 169),
-    ("caption", "1.5", 172),
-    ("overflow", "1.25", 194),
-    ("overflow", "1.5", 172),
-];
+// Frames that are not exact: (page, scale, differing pixels). None.
+const GAPS: &[(&str, &str, usize)] = &[];
 
 // (depth, tag, declarations) of each box, page by page in spec order.
 type Boxes = Vec<(usize, &'static str, &'static str)>;

@@ -53,8 +53,10 @@
 //! no dependency on the DOM, layout or Div's paint crate.
 
 mod arc;
+pub mod canvas;
 pub mod clip;
 pub mod geometry;
+pub mod glyph_paint;
 pub mod length;
 pub mod marker;
 pub mod mask;

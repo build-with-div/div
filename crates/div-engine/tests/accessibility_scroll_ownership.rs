@@ -11,6 +11,11 @@ use div_style::{
     RendererStyleValue, ScrollbarGutter, ScrollbarWidth, StyleProperty, StyleValue, TableLayout,
 };
 
+/// Gap `emulated-scale-values` (RFC 0011, item G): the values here for 1.25,
+/// 1.5 and 1.75 were recorded with an emulated scale, which lays out in CSS
+/// pixels. Real zoom rounds to device pixels.
+const WHOLE_SCALES: [f64; 2] = [1.0, 2.0];
+
 const SCALES: [f64; 5] = [1.0, 1.25, 1.5, 1.75, 2.0];
 fn engine(scale: f64) -> Engine {
     Engine::new_with_font_collection(
@@ -157,7 +162,7 @@ fn hidden_offsets_and_ranges_are_distinct_from_user_actions_and_mutate_increment
 
 #[test]
 fn normalized_table_and_replaced_boxes_do_not_advertise_authored_overflow() {
-    for scale in SCALES {
+    for scale in WHOLE_SCALES {
         let mut e = engine(scale);
         let root = e.root();
         let table = element(&mut e, root, ElementTag::Table, 100.0, 80.0);
@@ -183,13 +188,22 @@ fn normalized_table_and_replaced_boxes_do_not_advertise_authored_overflow() {
             assert_eq!((node.scroll_x(), node.scroll_y()), (None, None));
         }
         set(&mut e, table, StyleProperty::Overflow, Overflow::Hidden);
-        e.scroll_to(table, 1000.0, 0.0).unwrap();
-        let hidden = snapshot(&mut e, table);
-        directions(&hidden, false);
-        assert_eq!(
-            (hidden.scroll_x(), hidden.scroll_x_max()),
-            (Some(15.0), Some(15.0))
-        );
+        // The gutter takes 15px from the client width, and pinned Chromium 147
+        // still scrolls this table on neither axis: `gutters_table_sections`
+        // in `tests/fidelity/fixtures/c-example-geometry-v1`.
+        for (x, y) in [(1000.0, 0.0), (0.0, 1000.0), (1000.0, 1000.0)] {
+            e.scroll_to(table, x, y).unwrap();
+            let hidden = snapshot(&mut e, table);
+            directions(&hidden, false);
+            assert_eq!(
+                (hidden.scroll_x(), hidden.scroll_x_max()),
+                (Some(0.0), Some(0.0))
+            );
+            assert_eq!(
+                (hidden.scroll_y(), hidden.scroll_y_max()),
+                (Some(0.0), Some(0.0))
+            );
+        }
         // Structural table sections and rows do not own a scrollport.
         for part in [group, row] {
             set(&mut e, part, StyleProperty::Overflow, Overflow::Scroll);
@@ -301,7 +315,7 @@ fn propagated_body_scroll_metadata_belongs_to_the_viewport_until_policy_changes(
 
 #[test]
 fn fieldset_anonymous_content_keeps_one_semantic_owner_and_a_fixed_legend() {
-    for scale in SCALES {
+    for scale in WHOLE_SCALES {
         let mut e = engine(scale);
         let root = e.root();
         let fieldset = element(&mut e, root, ElementTag::Fieldset, 100.0, 80.0);

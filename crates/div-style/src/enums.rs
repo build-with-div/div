@@ -67,6 +67,10 @@ pub enum Display {
     TableColumn = 19,
     /// `table-caption`: a table caption.
     TableCaption = 20,
+    /// `display: -webkit-box` — a block-level legacy flex container.
+    WebkitBox = 21,
+    /// `display: -webkit-inline-box` — an inline-level legacy flex container.
+    WebkitInlineBox = 22,
 }
 
 impl Display {
@@ -78,6 +82,9 @@ impl Display {
     /// A caption is not included. It is one of the layout-internal types of
     /// section 2.4, which only have a meaning inside their table.
     pub const fn is_block_level(self) -> bool {
+        if matches!(self, Self::WebkitBox) {
+            return true;
+        }
         matches!(
             self,
             Self::Block | Self::FlowRoot | Self::ListItem | Self::Flex | Self::Grid | Self::Table
@@ -86,6 +93,9 @@ impl Display {
 
     /// Whether the outer display type is `inline` (sections 2.1 and 2.6).
     pub const fn is_inline_level(self) -> bool {
+        if matches!(self, Self::WebkitInlineBox) {
+            return true;
+        }
         matches!(
             self,
             Self::Inline
@@ -125,6 +135,13 @@ impl Display {
                 | Self::TableColumnGroup
                 | Self::TableColumn
         )
+    }
+
+    /// Whether the box is a part of a table: a table-internal box or a caption.
+    /// Outside a table, such boxes get an anonymous table around them (CSS
+    /// Tables 3, section 2.2).
+    pub const fn is_table_part(self) -> bool {
+        self.is_table_internal() || matches!(self, Self::TableCaption)
     }
 
     /// Whether the display type alone makes the box establish an independent
@@ -2260,6 +2277,39 @@ pub enum ListStyleType {
     DisclosureOpen,
     /// `disclosure-closed`: the sign of a closed `details` element.
     DisclosureClosed,
+    Circle,
+    Square,
+    Decimal,
+    DecimalLeadingZero,
+    LowerAlpha,
+    UpperAlpha,
+    LowerRoman,
+    UpperRoman,
+    LowerGreek,
+    /// A string, which is the whole marker (CSS Lists 3, section 3.1).
+    String(crate::counter_names::Name),
+    /// A counter style nobody has defined. It counts as `decimal` does
+    /// (CSS Counter Styles 3, section 2).
+    Unknown(crate::counter_names::Name),
+}
+
+impl ListStyleType {
+    /// The values that have a number in the C interface, in its order.
+    pub const NUMBERED: [Self; 13] = [
+        Self::None,
+        Self::Disc,
+        Self::DisclosureOpen,
+        Self::DisclosureClosed,
+        Self::Circle,
+        Self::Square,
+        Self::Decimal,
+        Self::DecimalLeadingZero,
+        Self::LowerAlpha,
+        Self::UpperAlpha,
+        Self::LowerRoman,
+        Self::UpperRoman,
+        Self::LowerGreek,
+    ];
 }
 
 /// The `list-style-position` property (CSS Lists 3, section 3.5).

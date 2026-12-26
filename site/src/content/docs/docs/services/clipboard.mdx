@@ -18,9 +18,7 @@ Text fields already cut, copy and paste with the usual shortcuts; you need
 these functions only for your own commands, such as a Copy link button.
 
 With a native runtime, these use the system clipboard (Win32 on Windows,
-X11 or Wayland on Linux). Without one, in a headless app or a test, they
+X11 on Linux). Without one, in a headless app or a test, they
 use a clipboard private to the UI thread, so tests do not touch yours.
 
-Only text is supported: no images, files or rich text yet. On WSLg's
-Wayland, the system refuses clipboard access that does not follow user
-input.
+Only text is supported: no images, files or rich text yet.

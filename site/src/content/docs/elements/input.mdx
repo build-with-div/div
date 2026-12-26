@@ -1,61 +1,78 @@
 ---
 title: input
-description: Text, password, checkbox, radio and range inputs, and what the other types do today.
+description: Text, number, checkbox, radio, range, date, color and file inputs, and what each type does.
 ---
 
-import { Aside } from '@astrojs/starlight/components';
 import ElementTable from '../../../components/ElementTable.astro';
 import Example from '../../../components/Example.astro';
 import data from '../../../data/elements.json';
 
 `<input>` is a native control whose behavior depends on its `type`: a
-single-line text field by default, or a checkbox, radio button or slider.
-Div edits text itself (selection, undo, clipboard and IME), and paints
-the checkable and range controls in Chromium's style.
+single-line text field by default, or a checkbox, radio button, slider or
+picker. Div edits text itself (selection, undo, clipboard and IME) and draws
+every control itself.
 
-<ElementTable tags={['input']} links={false} />
+<ElementTable tags={['input', 'datalist']} links={false} />
+
+With [`StylePreset::BROWSER`](/elements/#two-starting-styles) every type has
+the browser's size and look. Without a preset, text fields have no border,
+and the other types are 0 by 0 and draw nothing until you set a `width` and
+`height`.
 
 ## Types
 
-The `type` attribute picks the control. This table comes from the source on
-`main`:
+The `type` attribute picks the control. The types and roles in this table come
+from the source on `main`:
 
 <table>
-  <thead><tr><th><code>type</code></th><th>Accessibility role</th><th>Status</th></tr></thead>
+  <thead><tr><th><code>type</code></th><th>Accessibility role</th><th>What it does</th></tr></thead>
   <tbody>
     {data.inputTypes.map((row) => {
       const status = {
-        checkbox: 'Works: toggles on click and Space.',
-        radio: 'Works: one per name in a form; arrow keys move the choice.',
-        range: 'Works: drag, arrows, Page Up, Page Down, Home and End.',
-        color: 'Drawn as a swatch; no color picker opens.',
-        date: 'Drawn as a date field; no calendar opens.',
-        file: 'Drawn as a file chooser; no dialog opens. Use the dialog service.',
+        checkbox: 'Toggles on click and Space.',
+        radio: 'One choice per name in a form; arrow keys move the choice.',
+        range: 'A slider: drag, arrows, Page Up, Page Down, Home and End.',
+        color: 'A swatch. A click opens a color picker of Div’s own design.',
+        date: 'A date, edited part by part with the keyboard. Its button opens a calendar.',
+        file: 'A file chooser: opens the system’s dialog, with the feature dialog.',
         button: 'A button: fires click.',
-        submit: 'A button: fires click; does not submit.',
-        reset: 'A button: fires click; does not reset.',
-      }[row.type] ?? 'Works: single-line text. text, email, number, search, tel, url and hidden all land here, with no validation or per-type behavior.';
+        submit: 'A button that submits its form.',
+        reset: 'A button that resets its form.',
+      }[row.type] ?? 'A single-line text field; the next table has the types that differ.';
       return (<tr><td><code>{row.type}</code></td><td><code>{row.role}</code></td><td>{status}</td></tr>);
     })}
   </tbody>
 </table>
 
-`type="password"` is a text input that shows one `•` per character.
+| `type` | What differs from a text field |
+| --- | --- |
+| `password` | Shows one `•` per character. |
+| `email`, `url` | The value is checked when a form is submitted. |
+| `number` | Takes only the characters of a number. The Up and Down keys and its arrow buttons change it by `step`. |
+| `search` | Has a clear button while it is focused and not empty. The button and Escape empty it; Enter fires `search`. |
+| `month`, `week`, `time`, `datetime-local` | Edited part by part like `date`, with a picker. |
+| `hidden` | Not shown with the browser preset; its value is in the form's data. Without a preset it is drawn as a text field: give it `display: none`. |
+| `image` | Submits its form as a button, but its picture isn't drawn: use a `<button>` with an `<img>`. |
 
 ## Text
 
-<Example name="el_input_text" alt="A Name field containing Ada, the text Hello, Ada! below it, and a Password field showing dots" />
+<Example name="el_input_text" browser alt="A Name field containing Ada followed by the text Hello, Ada!, a Password field showing dots and a Copies field containing 2" />
 
 ### Attributes
 
 | Attribute | Effect |
 | --- | --- |
-| `value` | The text. It is the live value: user edits rewrite it, so `get_attribute("value")` returns what is in the field. |
-| `placeholder` | Shown in gray while the field is empty. Style it with `set_pseudo_style(PseudoStyleTarget::Placeholder, …)`. |
+| `value` | The first value, and what a form reset goes back to. |
+| `placeholder` | Shown in gray while the field is empty. Style it with `::placeholder`. |
 | `size` | The width in average characters when no CSS width is set; 20 by default. |
 | `readonly` | The text can be selected but not edited. |
-| `disabled` | Not focusable or editable. Present means disabled, whatever its value. |
-| `maxlength`, `pattern`, `required`, `min`, `max`, `autofocus` | No effect (`required` is only announced). |
+| `disabled` | Not focusable or editable. |
+| `maxlength` | Typing and pasting stop at this many characters. |
+| `required`, `minlength`, `min`, `max`, `step` | Checked when a form is submitted; see [form](/elements/form/#validation). |
+| `name`, `form` | The control's name in the form's data, and the `id` of a form it isn't inside. |
+
+`pattern` and `autocomplete` have no effect. `autofocus` works on an
+element inside a dialog or popover, when that opens.
 
 ### Reading and setting the value
 
@@ -63,17 +80,20 @@ The event has no value of its own: read it from the target in `input` or
 `change`, as the example does:
 
 ```rust
-on:input={move |event: &Event| {
-    let input = event.target().expect("input target");
-    if let Ok(Some(value)) = input.control_value() {
-        name.set(value);
-    }
-}}
+<input on:input={move |event: &Event| {
+    let input = event.target().expect("input");
+    draft.set(input.control_value().ok().flatten().unwrap_or_default());
+}} />
 ```
 
-`Element::set_control_value(text)` sets it from code and fires no event.
-There is no two-way binding: a signal does not update the field. The
-selection is in `selection()`, `set_selection_range()` and
+To make the field follow the signal as well, set `prop:value`:
+
+```rust
+<input prop:value={draft.get()} />
+```
+
+`Element::set_control_value(text)` sets it from code. Neither fires an event.
+The selection is in `selection()`, `set_selection_range()` and
 `replace_control_range()`, in UTF-8 byte offsets.
 
 ### Events
@@ -83,7 +103,8 @@ selection is in `selection()`, `set_selection_range()` and
 | `beforeinput` | Before each edit; `prevent_default()` cancels it. `event.input_info()` says what kind of edit. |
 | `input` | After each edit: typing, paste, cut, delete, undo or redo. |
 | `change` | When the field loses focus after an edit, or on Enter. |
-| `keydown`, `keyup` | While focused, before the field handles the key. |
+| `invalid` | When a check finds its value invalid. |
+| `keydown`, `keypress`, `keyup` | While focused, before the field handles the key. |
 | `select`, `selectionchange` | When the selection changes. |
 | `compositionstart`, `compositionupdate`, `compositionend` | During IME composition. |
 | `focus`, `blur`, `focusin`, `focusout` | Focus changes. |
@@ -92,61 +113,80 @@ The field handles arrows, Home and End (with Shift to select, Ctrl for
 words), Backspace, Delete, Ctrl+A, Ctrl+Z, Ctrl+Y, Ctrl+C, Ctrl+X and
 Ctrl+V. Call `prevent_default()` in `keydown` to take a key over.
 
+### Suggestions
+
+A text, URL, phone or email field whose `list` attribute names a `<datalist>`
+suggests that list's options. Typing shows the options that contain the text,
+the arrow keys and the button in the field open the list, and Enter or a click
+takes one. The list has a look of Div's own.
+
 ## Checkbox, radio and range
 
-<Example name="el_input_choice" alt="A checked checkbox labeled Email me about new releases, two radio buttons Monthly (selected) and Yearly, and a Volume slider at 7 of 10" />
+<Example name="el_input_choice" browser alt="A checked checkbox labeled Email me about new releases, two radio buttons Monthly (selected) and Yearly, and a Volume slider at 7 of 10" />
 
-<Aside type="caution" title="Give them a size">
-These controls have no default size: unsized, they are 0 by 0 and draw
-nothing. Set `width` and `height`, as in the example (16 by 16 for a
-checkbox or radio).
-</Aside>
+A click on a label toggles its control, as in the example.
 
 | Attribute | Type | Effect |
 | --- | --- | --- |
 | `checked` | checkbox, radio | Checked at first. After the user or code changes it, the attribute no longer applies. |
 | `name` | radio | Radios with the same `name` in the same `<form>` (or outside any form) are one group. |
+| `value` | checkbox, radio | What the form's data has when it is checked; `on` without one. |
 | `min`, `max`, `step` | range | 0, 100 and 1 by default. The value starts in the middle. |
-| `value` | range | The current value, as a number. |
+| `value` | range | The value, as a number. |
 | `disabled` | all | Not focusable or changeable; drawn grayed. |
 
 `Element::is_checked()`, `set_checked(bool)` and
-`set_indeterminate(bool)` read and set the state; setting it from code fires
+`set_indeterminate(bool)` read and set the state, and `prop:checked` and
+`prop:indeterminate` follow a signal; setting it from code fires
 no event. A click fires `click`, then `input` and `change`. A range fires
 `input` while dragged and `change` when released, and both on each key.
 
-## Color, date and file
+## Number, date, color and file
 
-<Example name="el_input_other" alt="A black color swatch, a date field reading mm/dd/yyyy with a calendar icon, and a Choose File button with No file chosen" />
+<Example name="el_input_other" browser alt="A blue color swatch, a date field reading 12/25/2026, a time field reading 09:30 AM, and a Choose File button with No file chosen" />
 
-These are drawn, but open nothing: there is no color picker or calendar,
-and the file input opens no dialog. For files, use the [file
-dialogs](/docs/services/dialogs/) service from a button.
+With the browser preset, a date, time or color field opens its picker on a
+click of its button or swatch, from the keyboard, or with
+`Element::show_picker()` in an event handler. The pickers have Div's own
+design. They are small windows that can reach past the app's window. Date and
+time fields show the order and names of US English.
+
+From code, `step_up`, `step_down`, `value_as_number` and
+`set_value_as_number` work as in the DOM. A date's `control_value()` is
+`2026-12-25`, a color's `#266efb`.
+
+A file input opens the system's dialog when `divui` has the `dialog` feature.
+`Element::files()` lists the chosen paths; `accept` and `multiple` are read.
+For a dialog without an input, use the [file
+dialogs](/docs/services/dialogs/) service.
 
 ## Styling
 
-Text inputs take any box and text style; set `box-sizing="border-box"` and
-`width="100%"` to fill a container, as in the examples. Text inputs inherit
-`font-size` and `font-family`. The checkbox, radio and range are painted
-natively, in the system accent color in a running app;
-`Element::set_native_appearance(false)` turns that painting off so you can
-draw the control with styles.
+Controls take box and text styles. Set `box-sizing="border-box"` and
+`width="100%"` to fill a container. With the browser preset, controls have
+the browser's own font, 13.33px Arial; `font: inherit` gives them the text
+style around them. Style states in a stylesheet with `:focus-visible`,
+`:checked`, `:disabled` and the others under
+[Selectors](/reference/selectors/).
+
+`appearance: none` turns off the drawing of a checkbox, radio button or
+range, so that you can draw it with styles.
 
 ## Accessibility
 
 Roles by type are in the table above. Text inputs expose their value and
 placeholder; checkboxes and radios their checked state; ranges their value,
-minimum and maximum, with actions to change it. Name inputs with
-`aria-label` or `set_accessibility_label`: a nearby `<label>` is not
-associated.
+minimum and maximum, with actions to change it. An input is named by the
+`<label>` around it or the one whose `for` is its `id`, or by `aria-label`
+or `aria-labelledby`; a placeholder is the last resort.
 
 ## Differences from HTML
 
 | HTML | Div |
 | --- | --- |
-| Controls have a default size and border | Text inputs are 20 characters wide with no border; checkable and range inputs are 0×0 |
-| `value` attribute is the default value | `value` is the live value |
-| Validation, `maxlength`, `pattern`, `required` | Not implemented |
-| `email`, `number`, `search` behave differently | All are plain text |
-| Color, date and file pickers | Drawn only |
-| `type="hidden"` is invisible | Drawn as a text field: leave it out |
+| Always starts with the browser's size and look | Only with the browser preset |
+| The `value` attribute keeps the first value while the user types | It has the live value; a reset still goes back to the first |
+| `pattern`, `autocomplete` | None |
+| Date fields follow the user's language | US English only |
+| Chrome's own color picker and calendar | Div's own design |
+| `type="image"` shows a picture | Not drawn |

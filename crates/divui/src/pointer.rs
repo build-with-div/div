@@ -7,8 +7,11 @@ use crate::events::{Modifiers, MouseButton};
 /// The device behind a pointer, as the web's `PointerEvent.pointerType`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum PointerType {
+    /// A mouse or other mouse-like pointing device.
     Mouse,
+    /// A pen or stylus.
     Pen,
+    /// A touch contact.
     Touch,
 }
 
@@ -30,6 +33,7 @@ impl PointerType {
 pub struct PointerId(pub i32);
 
 impl PointerId {
+    /// Identifier assigned to mouse input.
     pub const MOUSE: Self = Self(div_engine::MOUSE_POINTER_ID as i32);
 
     pub(crate) fn engine(self) -> u64 {
@@ -42,22 +46,32 @@ impl PointerId {
 pub struct Buttons(pub u16);
 
 impl Buttons {
+    /// No pointer buttons are held.
     pub const NONE: Self = Self(0);
+    /// The main button, or the tip contact of a pen or touch pointer.
     pub const PRIMARY: Self = Self(1);
+    /// The secondary mouse button or pen barrel button.
     pub const SECONDARY: Self = Self(2);
+    /// The auxiliary mouse button.
     pub const AUXILIARY: Self = Self(4);
+    /// The back mouse button.
     pub const BACK: Self = Self(8);
+    /// The forward mouse button.
     pub const FORWARD: Self = Self(16);
+    /// The pen eraser button.
     pub const ERASER: Self = Self(32);
 
+    /// Return the raw bit mask, corresponding to DOM `buttons`.
     pub fn bits(self) -> u16 {
         self.0
     }
 
+    /// Return whether no button bits are set.
     pub fn is_empty(self) -> bool {
         self.0 == 0
     }
 
+    /// Return whether all bits in `other` are set.
     pub fn contains(self, other: Self) -> bool {
         self.0 & other.0 == other.0
     }
@@ -95,11 +109,14 @@ impl std::ops::BitOr for Buttons {
 /// A point in CSS pixels.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub struct Point {
+    /// Horizontal coordinate in CSS pixels.
     pub x: f64,
+    /// Vertical coordinate in CSS pixels.
     pub y: f64,
 }
 
 impl Point {
+    /// Construct a point from its x and y coordinates in CSS pixels.
     pub fn new(x: f64, y: f64) -> Self {
         Self { x, y }
     }
@@ -111,6 +128,7 @@ pub struct MouseInfo {
     /// The button that changed, or `None` for the web's -1, which pointer
     /// moves and pointer boundary events report.
     pub button: Option<MouseButton>,
+    /// Button-state bit mask at the time of the event.
     pub buttons: Buttons,
     /// The viewport point.
     pub client: Point,
@@ -119,6 +137,11 @@ pub struct MouseInfo {
     /// The point on the screen: the client point plus the window's
     /// position, which is zero headless.
     pub screen: Point,
+    /// The web's `movementX` and `movementY`: how far the pointer went since
+    /// its last input, on `mousemove` and `pointermove`, and 0 on every other
+    /// event.
+    pub movement: Point,
+    /// Keyboard modifiers held at the time of the event.
     pub modifiers: Modifiers,
     /// The web's `UIEvent.detail`: the click count on `mousedown`,
     /// `mouseup`, `click`, `auxclick` and `dblclick`, and 0 on every other
@@ -129,18 +152,31 @@ pub struct MouseInfo {
 /// The web's `PointerEvent` data.
 #[derive(Debug, Clone, PartialEq)]
 pub struct PointerInfo {
+    /// Positional and button data shared with mouse events.
     pub mouse: MouseInfo,
+    /// Identifier of the pointer that produced the event.
     pub pointer_id: PointerId,
+    /// Device kind that produced the event.
     pub pointer_type: PointerType,
+    /// Whether this pointer is the primary pointer of its device kind.
     pub is_primary: bool,
+    /// Width of the contact area in CSS pixels.
     pub width: f64,
+    /// Height of the contact area in CSS pixels.
     pub height: f64,
+    /// Normalized pressure in the range 0 to 1.
     pub pressure: f32,
+    /// Normalized tangential pressure in the range -1 to 1.
     pub tangential_pressure: f32,
+    /// Tilt along the x axis in degrees, like DOM `tiltX`.
     pub tilt_x: i32,
+    /// Tilt along the y axis in degrees, like DOM `tiltY`.
     pub tilt_y: i32,
+    /// Clockwise pen rotation about its axis in degrees.
     pub twist: i32,
+    /// Angle above the input surface in radians.
     pub altitude_angle: f64,
+    /// Angle around the surface normal in radians.
     pub azimuth_angle: f64,
 }
 
@@ -181,15 +217,20 @@ impl PointerInfo {
 /// One input from a pointing device, for [`crate::Document::dispatch_pointer_input`].
 #[derive(Debug, Clone, PartialEq)]
 pub struct PointerInput {
+    /// Identifier of the pointer producing this input.
     pub pointer_id: PointerId,
+    /// Device kind of the pointer producing this input.
     pub pointer_type: PointerType,
+    /// The change to dispatch, such as movement or a press.
     pub kind: PointerInputKind,
     /// The viewport point.
     pub x: f32,
+    /// Vertical position relative to the viewport in logical pixels.
     pub y: f32,
     /// The button pressed or released by a `Down` or `Up`. Ignored for other
     /// kinds.
     pub button: MouseButton,
+    /// Keyboard modifiers held for this input.
     pub modifiers: Modifiers,
     /// The device's pressure, from 0 to 1, when it reports one.
     pub pressure: Option<f32>,
@@ -198,6 +239,10 @@ pub struct PointerInput {
     /// the host platform's rule and default limits, at the time of the
     /// call. For a touch `Up` it is the tap count.
     pub click_count: Option<u32>,
+    /// When it happened, in milliseconds on any clock that all inputs of a
+    /// touch share. A fling's speed comes from it. `None` is the time of the
+    /// call.
+    pub time_ms: Option<f64>,
 }
 
 impl PointerInput {
@@ -213,6 +258,7 @@ impl PointerInput {
             modifiers: Modifiers::NONE,
             pressure: None,
             click_count: None,
+            time_ms: None,
         }
     }
 
@@ -225,16 +271,25 @@ impl PointerInput {
         }
     }
 
+    /// Set the mouse button that changed for this input.
     pub fn with_button(mut self, button: MouseButton) -> Self {
         self.button = button;
         self
     }
 
+    /// Set the modifier keys held for this input.
     pub fn with_modifiers(mut self, modifiers: Modifiers) -> Self {
         self.modifiers = modifiers;
         self
     }
 
+    /// Set when the input happened, in milliseconds.
+    pub fn at_time(mut self, time_ms: f64) -> Self {
+        self.time_ms = Some(time_ms);
+        self
+    }
+
+    /// Supply the click count instead of using the document's click counter.
     pub fn with_click_count(mut self, count: u32) -> Self {
         self.click_count = Some(count);
         self
@@ -244,6 +299,7 @@ impl PointerInput {
 /// What a [`PointerInput`] does.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PointerInputKind {
+    /// The pointer moved without a button change.
     Move,
     /// A button is pressed, or a touch or pen contact starts.
     Down,

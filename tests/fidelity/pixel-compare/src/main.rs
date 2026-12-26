@@ -44,6 +44,7 @@ pub struct FixtureEngine {
     inner: Engine,
     authored_scrollbar_widths: std::collections::HashMap<NodeId, ScrollbarWidth>,
     native_geometry_requests: std::collections::HashMap<NodeId, div_dom::FormControlRole>,
+    backdrop_styles: std::collections::HashMap<NodeId, Style>,
 }
 
 impl FixtureEngine {
@@ -70,6 +71,7 @@ impl FixtureEngine {
             inner,
             authored_scrollbar_widths: std::collections::HashMap::new(),
             native_geometry_requests: std::collections::HashMap::new(),
+            backdrop_styles: std::collections::HashMap::new(),
         })
     }
 
@@ -90,6 +92,47 @@ impl FixtureEngine {
             )
             .expect("fixture capture-harness scrollbar style");
         node
+    }
+
+    /// An element in the SVG namespace, as the HTML parser makes for the
+    /// content of an inline `svg`. The engine gives it SVG's user-agent
+    /// style; its author declarations and attributes come after.
+    fn create_svg_element(&mut self, local_name: &str) -> NodeId {
+        self.inner
+            .create_foreign_element(div_dom::Namespace::Svg, None, local_name)
+            .expect("fixture SVG element")
+    }
+
+    /// A text node whose style the engine inherits from its parent, as the
+    /// character data of SVG content has.
+    fn create_text_node(&mut self, text: &str) -> NodeId {
+        self.inner.create_text(text).expect("fixture text node")
+    }
+
+    /// One author declaration, a shorthand's longhands included, through
+    /// the engine's cascade: it ranks above presentation attributes, as
+    /// author rules do (SVG 2, section 6.6).
+    fn set_author_declaration(&mut self, node: NodeId, name: &str, value: &str) {
+        let longhands = div_style::expand_declaration(name, value)
+            .unwrap_or_else(|| panic!("porter-checked property {name}"))
+            .unwrap_or_else(|error| panic!("porter-checked value {name}: {value}: {error}"));
+        for (property, value) in longhands {
+            self.inner
+                .set_property(node, property, value)
+                .expect("fixture author declaration");
+        }
+    }
+
+    /// An attribute in the XLink or XML namespace, as `xlink:href`.
+    fn set_attribute_ns(&mut self, node: NodeId, namespace: &str, name: &str, value: &str) {
+        let namespace = match namespace {
+            "xlink" => div_dom::AttributeNamespace::XLink,
+            "xml" => div_dom::AttributeNamespace::Xml,
+            other => panic!("porter-checked attribute namespace {other}"),
+        };
+        self.inner
+            .set_attribute_ns(node, namespace, name, value)
+            .expect("fixture namespaced attribute")
     }
 
     /// An HTML `<dialog>`, the engine's named element (RFC 0015): its user
@@ -120,6 +163,25 @@ impl FixtureEngine {
         self.inner
             .set_property(node, property, value)
             .expect("fixture author declaration");
+    }
+
+    /// One author declaration of a top-layer dialog's `::backdrop`. A later
+    /// one of a property overrides an earlier one: the porter emits them in
+    /// cascade order, lowest first.
+    fn set_backdrop_literal(&mut self, node: NodeId, name: &str, value: &str) {
+        let property = StyleProperty::from_css_name(name)
+            .unwrap_or_else(|| panic!("porter-checked property {name}"));
+        let value = parse_value(property, value)
+            .unwrap_or_else(|error| panic!("porter-checked value {name}: {value}: {error}"));
+        let style = self
+            .backdrop_styles
+            .remove(&node)
+            .unwrap_or_default()
+            .with_declaration(Declaration { property, value });
+        self.inner
+            .set_backdrop_style(node, &style)
+            .expect("fixture backdrop declaration");
+        self.backdrop_styles.insert(node, style);
     }
 
     fn show_modal(&mut self, node: NodeId) {
@@ -448,7 +510,20 @@ fn install_viewport(options: &[String]) -> ViewportMetrics {
     viewport
 }
 
+/// A page with a thousand elements is one generated function. Without
+/// optimization its stack frame alone is larger than the 8 MB that Linux gives
+/// the main thread, so the work runs on a thread of its own.
 fn main() {
+    let work = std::thread::Builder::new()
+        .stack_size(64 << 20)
+        .spawn(run)
+        .expect("a thread for the comparison");
+    if work.join().is_err() {
+        std::process::exit(101);
+    }
+}
+
+fn run() {
     div_paint::initialize_skia();
     let args: Vec<String> = std::env::args().collect();
 
@@ -569,7 +644,8 @@ fn main() {
             render_test(test_id, output, viewport);
         }
         Some("damage-coverage") => {
-            // pixel_compare damage-coverage [--filter PREFIX] [--reuse off|dry-run]
+            // pixel_compare damage-coverage [--filter PREFIX]
+            //     [--reuse off|dry-run|on|verify]
             //     [profile options]
             let (filter, rest) = match args.get(2).map(String::as_str) {
                 Some("--filter") => (args.get(3).cloned(), &args[4..]),
@@ -579,7 +655,9 @@ fn main() {
                 Some("--reuse") => match rest.get(1).map(String::as_str) {
                     Some("off") => (div_paint::RecordingReuseMode::Off, &rest[2..]),
                     Some("dry-run") => (div_paint::RecordingReuseMode::DryRun, &rest[2..]),
-                    other => panic!("--reuse takes off or dry-run, not {other:?}"),
+                    Some("on") => (div_paint::RecordingReuseMode::On, &rest[2..]),
+                    Some("verify") => (div_paint::RecordingReuseMode::Verify, &rest[2..]),
+                    other => panic!("--reuse takes off, dry-run, on or verify, not {other:?}"),
                 },
                 _ => (div_paint::RecordingReuseMode::DryRun, rest),
             };

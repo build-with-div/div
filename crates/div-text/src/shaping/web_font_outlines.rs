@@ -9,7 +9,10 @@
 //! options `SkScalerContext_Fontations` derives from the resolved font
 //! (`src/ports/SkTypeface_fontations.cpp` and
 //! `src/ports/fontations/src/hinting.rs` in Skia), so Skia rasterizes the same
-//! paths into the same masks.
+//! paths into the same masks. Both files (ledger L0309 and L0310) are used
+//! under Skia's BSD-3-Clause LICENSE. Their headers have these lines:
+//! Copyright 2023 Google Inc.
+//! Copyright 2023 Google LLC
 //!
 //! Building a custom typeface gives it a new Skia typeface id, which misses
 //! Skia's glyph cache. The typefaces are therefore kept in a small process
@@ -19,22 +22,18 @@
 //!   own typeface), its variation design coordinates, the physical text size,
 //!   the resolved hinting and whether the mask is LCD.
 //! - **Value:** the font data, the skrifa location and hinting instance, the
-//!   hinted path of every glyph drawn so far, and a typeface holding those
-//!   paths. A run that needs a glyph the typeface lacks rebuilds it once with
-//!   the union of glyphs.
-//! - **Eviction:** least recently used, at most [`ENTRY_CAPACITY`] entries.
-//!   An entry whose glyph set would exceed [`GLYPH_CAPACITY`] restarts with
-//!   only the glyphs of the current run.
+//!   [`GlyphTypefaces`] of the font. A run that needs a glyph no typeface
+//!   draws builds one with the union of glyphs; the same glyphs keep the
+//!   typeface they had.
+//! - **Eviction:** least recently used, at most [`ENTRY_CAPACITY`] entries and
+//!   [`BYTE_LIMIT`](super::glyph_typefaces::BYTE_LIMIT) estimated bytes of
+//!   paths and typefaces.
 //! - **Lifetime:** the last font client releases every entry
 //!   (`FontCacheLifetime`), including its copy of the font data.
 
-use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex, OnceLock};
 
-use skia_safe::{
-    font::Edging, utils::CustomTypefaceBuilder, Font, FontHinting, FontMetrics, Matrix, Path,
-    Typeface,
-};
+use skia_safe::{font::Edging, Font, FontHinting, Matrix, Typeface};
 use skrifa::{
     instance::{Location, LocationRef, Size},
     outline::{
@@ -44,12 +43,11 @@ use skrifa::{
     FontRef, GlyphId, MetadataProvider,
 };
 
+use super::glyph_typefaces::{trim, GlyphTypefaces};
 use super::shape_result::SkiaPathPen;
 
 /// Most typefaces kept at once.
 pub(crate) const ENTRY_CAPACITY: usize = 32;
-/// Most glyph paths one typeface keeps before it restarts.
-pub(crate) const GLYPH_CAPACITY: usize = 4096;
 
 /// Skia's `SK_MAX_SIZE_FOR_LCDTEXT`: above this device size, a glyph's LCD
 /// mask becomes grayscale.
@@ -119,6 +117,27 @@ impl DeviceRaster {
         let [scale_x, post_skew_x, post_skew_y, scale_y] = self.post;
         skew_x == 0.0
             && ((post_skew_x == 0.0 && post_skew_y == 0.0) || (scale_x == 0.0 && scale_y == 0.0))
+    }
+}
+
+impl DeviceRaster {
+    /// Device pixels per unit of a glyph's vertical axis, for glyphs that are
+    /// axis-aligned; 1 for others, whose outlines are not hinted and so do not
+    /// depend on it.
+    fn vertical_scale(self) -> f32 {
+        let [scale_x, skew_x, skew_y, scale_y] = self.post;
+        let scale = if skew_x == 0.0 && skew_y == 0.0 {
+            scale_y
+        } else if scale_x == 0.0 && scale_y == 0.0 {
+            skew_x
+        } else {
+            1.0
+        };
+        if scale.is_finite() && scale != 0.0 {
+            scale.abs()
+        } else {
+            1.0
+        }
     }
 }
 
@@ -203,8 +222,10 @@ struct OutlineEntry {
     ttc_index: u32,
     location: Location,
     hinting: Option<HintingInstance>,
-    paths: BTreeMap<u16, Path>,
-    typeface: Option<Typeface>,
+    /// skrifa's styles of the font's glyphs, once automatic hinting asked for
+    /// them. They hold for every size and instance of the font's bytes.
+    styles: Option<GlyphStyles>,
+    typefaces: GlyphTypefaces,
 }
 
 #[derive(Default)]
@@ -261,7 +282,8 @@ fn key(source_font: &Font, device: DeviceRaster) -> Option<OutlineKey> {
     Some(OutlineKey {
         typeface: typeface.unique_id().into(),
         coordinates,
-        size_bits: size.to_bits(),
+        // Glyphs are fitted to the pixels they are drawn in.
+        size_bits: (size * device.vertical_scale()).to_bits(),
         hinting: if device.is_axis_aligned(source_font.skew_x()) {
             source_font.hinting()
         } else {
@@ -272,10 +294,22 @@ fn key(source_font: &Font, device: DeviceRaster) -> Option<OutlineKey> {
     })
 }
 
-fn new_entry(source_font: &Font, key: OutlineKey) -> Option<OutlineEntry> {
-    let typeface = source_font.typeface();
-    let (data, ttc_index) = typeface.to_font_data()?;
-    let ttc_index = ttc_index as u32;
+/// `same_face` is an entry of the same typeface at another size, if one is
+/// cached: its copy of the font's bytes and its glyph styles serve this one
+/// too, so a text that changes its scale does not read the font again.
+fn new_entry(
+    source_font: &Font,
+    key: OutlineKey,
+    same_face: Option<&OutlineEntry>,
+) -> Option<OutlineEntry> {
+    let (data, ttc_index) = match same_face {
+        Some(entry) => (Arc::clone(&entry.data), entry.ttc_index),
+        None => {
+            let (data, ttc_index) = source_font.typeface().to_font_data()?;
+            (Arc::new(data), ttc_index as u32)
+        }
+    };
+    let mut styles = same_face.and_then(|entry| entry.styles.clone());
     let font_ref = FontRef::from_index(&data, ttc_index).ok()?;
     let outlines = font_ref.outline_glyphs();
     // The resolved typeface includes authored variation settings and derived
@@ -312,7 +346,11 @@ fn new_entry(source_font: &Font, key: OutlineKey) -> Option<OutlineEntry> {
                 LocationRef::from(&location),
                 HintingOptions {
                     engine: if autohint {
-                        Engine::Auto(Some(GlyphStyles::new(&outlines)))
+                        Engine::Auto(Some(
+                            styles
+                                .get_or_insert_with(|| GlyphStyles::new(&outlines))
+                                .clone(),
+                        ))
                     } else {
                         Engine::AutoFallback
                     },
@@ -332,62 +370,53 @@ fn new_entry(source_font: &Font, key: OutlineKey) -> Option<OutlineEntry> {
     };
     Some(OutlineEntry {
         key,
-        data: Arc::new(data),
+        data,
         ttc_index,
         location,
         hinting,
-        paths: BTreeMap::new(),
-        typeface: None,
+        styles,
+        typefaces: GlyphTypefaces::default(),
     })
 }
 
 impl OutlineEntry {
     /// The typeface holding at least `glyphs`, drawing the missing ones.
     fn typeface_for(&mut self, glyphs: &[u16]) -> Option<Typeface> {
-        let missing = glyphs
-            .iter()
-            .filter(|glyph| !self.paths.contains_key(glyph))
-            .count();
-        if missing == 0 {
-            if let Some(typeface) = &self.typeface {
-                return Some(typeface.clone());
+        let Self {
+            key,
+            data,
+            ttc_index,
+            location,
+            hinting,
+            typefaces,
+            ..
+        } = self;
+        typefaces.typeface(glyphs, |missing| {
+            let font_ref = FontRef::from_index(data, *ttc_index).ok()?;
+            let outlines = font_ref.outline_glyphs();
+            let size = Size::new(f32::from_bits(key.size_bits));
+            let mut paths = Vec::with_capacity(missing.len());
+            for &glyph_id in missing {
+                let glyph = outlines.get(GlyphId::new(u32::from(glyph_id)))?;
+                let settings = match hinting {
+                    Some(hinting) => DrawSettings::hinted(hinting, false),
+                    None => DrawSettings::unhinted(size, LocationRef::from(&*location)),
+                };
+                let mut pen = SkiaPathPen::default();
+                glyph.draw(settings, &mut pen).ok()?;
+                paths.push((glyph_id, pen.0.detach()));
             }
-        }
-        if self.paths.len() + missing > GLYPH_CAPACITY {
-            self.paths.clear();
-            self.typeface = None;
-        }
-        let font_ref = FontRef::from_index(&self.data, self.ttc_index).ok()?;
-        let outlines = font_ref.outline_glyphs();
-        let size = Size::new(f32::from_bits(self.key.size_bits));
-        for &glyph_id in glyphs {
-            if self.paths.contains_key(&glyph_id) {
-                continue;
-            }
-            let glyph = outlines.get(GlyphId::new(u32::from(glyph_id)))?;
-            let settings = match &self.hinting {
-                Some(hinting) => DrawSettings::hinted(hinting, false),
-                None => DrawSettings::unhinted(size, LocationRef::from(&self.location)),
-            };
-            let mut pen = SkiaPathPen::default();
-            glyph.draw(settings, &mut pen).ok()?;
-            self.paths.insert(glyph_id, pen.0.detach());
-        }
-        let mut builder = CustomTypefaceBuilder::new();
-        builder.set_metrics(&FontMetrics::default(), 1.0);
-        for (&glyph_id, path) in &self.paths {
-            builder.set_glyph(glyph_id, 0.0, path);
-        }
-        let typeface = builder.detach()?;
-        self.typeface = Some(typeface.clone());
-        Some(typeface)
+            Some(paths)
+        })
     }
 }
 
 /// A font whose typeface draws `glyphs` of `source_font` with the outlines,
 /// hinting and mask Linux Chromium uses for a web font, at `source_font`'s
 /// size (the physical text size), drawn under `device` (see
-/// [`DeviceRaster::new`]). The font is unit-sized; positions are physical.
+/// [`DeviceRaster::new`]). The glyphs are outlines of the size they have on
+/// the device, so the font has the size that `device` turns into 1; positions
+/// are physical.
 /// Skia sees only the unit size, so the mask and the hinting the Fontations
 /// scaler derives from the size and the transform are chosen here:
 /// grayscale above the LCD size limit (T5), and unhinted outlines unless the
@@ -398,13 +427,14 @@ pub(crate) fn web_font(
     glyphs: &[u16],
     device: Option<&Matrix>,
 ) -> Option<Font> {
-    let key = key(source_font, DeviceRaster::new(device))?;
+    let device = DeviceRaster::new(device);
+    let key = key(source_font, device)?;
     let lcd = key.lcd;
     let typeface = cache()
         .lock()
         .unwrap_or_else(|poisoned| poisoned.into_inner())
         .typeface(source_font, key, glyphs)?;
-    let mut font = source_font.with_size(1.0)?;
+    let mut font = source_font.with_size(1.0 / device.vertical_scale())?;
     font.set_typeface(typeface);
     font.set_hinting(FontHinting::None);
     font.set_subpixel(source_font.is_subpixel());
@@ -430,7 +460,11 @@ impl OutlineCache {
         let index = match self.entries.iter().position(|entry| entry.key == key) {
             Some(index) => index,
             None => {
-                let entry = new_entry(source_font, key)?;
+                let same_face = self
+                    .entries
+                    .iter()
+                    .find(|entry| entry.key.typeface == key.typeface);
+                let entry = new_entry(source_font, key, same_face)?;
                 if self.entries.len() >= ENTRY_CAPACITY {
                     self.entries.remove(0);
                 }
@@ -440,14 +474,16 @@ impl OutlineCache {
         };
         let entry = self.entries.remove(index);
         self.entries.push(entry);
-        self.entries.last_mut()?.typeface_for(glyphs)
+        let typeface = self.entries.last_mut()?.typeface_for(glyphs);
+        trim(&mut self.entries, |entry| entry.typefaces.bytes());
+        typeface
     }
 
     #[cfg(test)]
     fn contents(&self) -> Vec<(OutlineKey, usize)> {
         self.entries
             .iter()
-            .map(|entry| (entry.key.clone(), entry.paths.len()))
+            .map(|entry| (entry.key.clone(), entry.typefaces.glyph_count()))
             .collect()
     }
 }
@@ -476,6 +512,28 @@ impl OutlineKey {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Text is fitted at the height it has on the device
+    /// (`text-raster-v1`, transform).
+    #[test]
+    fn the_strike_follows_the_vertical_scale_of_unturned_text() {
+        let scale = |post| {
+            DeviceRaster {
+                post,
+                check_post: true,
+            }
+            .vertical_scale()
+        };
+        // [scale x, skew x, skew y, scale y]
+        assert_eq!(scale([1.3, 0.0, 0.0, 1.0]), 1.0);
+        assert_eq!(scale([1.0, 0.0, 0.0, 1.5]), 1.5);
+        assert_eq!(scale([1.0, 0.0, 0.0, -2.0]), 2.0);
+        // A quarter turn puts the glyph's vertical axis on the device's x.
+        assert_eq!(scale([0.0, -1.5, 2.0, 0.0]), 1.5);
+        // Turned text is not hinted; a flat one has no size.
+        assert_eq!(scale([0.9, 0.4, -0.4, 0.9]), 1.0);
+        assert_eq!(scale([1.0, 0.0, 0.0, 0.0]), 1.0);
+    }
 
     #[test]
     fn hinting_follows_skias_fontations_scaler() {
@@ -658,6 +716,8 @@ mod tests {
 
     #[test]
     fn a_typeface_grows_by_union_and_restarts_past_its_glyph_capacity() {
+        use super::super::glyph_typefaces::GLYPH_CAPACITY;
+
         let mut cache = OutlineCache::default();
         let font = dejavu(13.0);
         let first = typeface(&mut cache, &font, &[36, 37]).unwrap();
@@ -668,6 +728,9 @@ mod tests {
         let grown = typeface(&mut cache, &font, &[38]).unwrap();
         assert_ne!(first.unique_id(), grown.unique_id());
         assert_eq!(cache.contents()[0].1, 3);
+        // Text drawn before keeps its typeface, so its blob is unchanged.
+        let unchanged = typeface(&mut cache, &font, &[37, 36]).unwrap();
+        assert_eq!(first.unique_id(), unchanged.unique_id());
         let glyphs: Vec<u16> = (1..=GLYPH_CAPACITY as u16).collect();
         typeface(&mut cache, &font, &glyphs).unwrap();
         assert_eq!(cache.contents()[0].1, GLYPH_CAPACITY);

@@ -18,6 +18,7 @@ use div_style::{
 };
 
 use crate::block::{resolve_border, resolve_margins, resolve_padding};
+use crate::block_axis::distance_from_block_start;
 use crate::constraint_space::ConstraintSpace;
 use crate::fragment::Fragment;
 use crate::intrinsic_sizing::compute_intrinsic_block_sizes_with_layout;
@@ -256,7 +257,7 @@ pub(crate) fn flex_layout_contents(
     // CSS Box Alignment §8: row-gap % resolves against block size,
     // column-gap % resolves against inline size.
     let column_gap_pct_base = content_inline_size;
-    let block_size = logical_box.sizes.block_size;
+    let block_size = used_block_size(logical_box.sizes.block_size, space);
     let row_gap_pct_base = if space.is_fixed_block_size || space.stretch_block_size {
         (space.available_block_size - border_scrollbar_padding_block).clamp_negative_to_zero()
     } else if !block_size.is_auto() && !block_size.is_content_or_intrinsic() {
@@ -846,7 +847,7 @@ pub(crate) fn flex_layout_contents(
     fragment.element_scrollbars = element_scrollbars;
     fragment.padding = padding.clone();
     fragment.border = border.clone();
-    fragment.children = children;
+    fragment.children = children.into();
 
     // ── Lay out out-of-flow (absolute/fixed) children ────────────────
     let content_inline =
@@ -876,24 +877,31 @@ pub(crate) fn flex_layout_contents(
         || style.has_layout_containment()
         || doc.anonymous_fixed_container(node_id);
 
+    let hold = |c: &mut crate::out_of_flow::OutOfFlowCandidate| {
+        let captures = if c.style.position == div_style::Position::Fixed {
+            captures_fixed
+        } else {
+            establishes_cb_for_abspos
+        };
+        if !captures || !crate::out_of_flow::held_by(doc, node_id, c.node_id) {
+            return false;
+        }
+        c.containing_block_size = cb_size;
+        c.containing_block_offset =
+            PhysicalOffset::new(scrollbar_insets.left, scrollbar_insets.top);
+        c.containing_block_border = border.clone();
+        c.containing_block_direction = style.direction;
+        c.containing_block_node = node_id;
+        true
+    };
+
     // Collect bubbled OOF candidates from flex item fragments.
     for child_frag in &mut fragment.children {
         let bubbled = std::mem::take(&mut child_frag.oof_candidates);
         for mut c in bubbled {
             c.static_position.left = c.static_position.left + child_frag.offset.left;
             c.static_position.top = c.static_position.top + child_frag.offset.top;
-            let captures = if c.style.position == div_style::Position::Fixed {
-                captures_fixed
-            } else {
-                establishes_cb_for_abspos
-            };
-            if captures {
-                c.containing_block_size = cb_size;
-                c.containing_block_offset =
-                    PhysicalOffset::new(scrollbar_insets.left, scrollbar_insets.top);
-                c.containing_block_border = border.clone();
-                c.containing_block_direction = style.direction;
-                c.containing_block_node = node_id;
+            if hold(&mut c) {
                 oof_candidates.push(c);
             } else {
                 bubbled_oof_candidates.push(c);
@@ -937,13 +945,7 @@ pub(crate) fn flex_layout_contents(
                 has_inline_containing_block: false,
                 inline_containing_block_node: None,
             };
-            let captures = if child_style.position == div_style::Position::Fixed {
-                captures_fixed
-            } else {
-                establishes_cb_for_abspos
-            };
-            if captures {
-                candidate.containing_block_node = node_id;
+            if hold(&mut candidate) {
                 oof_candidates.push(candidate);
             } else {
                 bubbled_oof_candidates.push(candidate);
@@ -951,8 +953,12 @@ pub(crate) fn flex_layout_contents(
         }
     }
     if !oof_candidates.is_empty() {
-        let oof_fragments =
-            crate::out_of_flow::layout_out_of_flow_children_with_layout(doc, &oof_candidates);
+        let oof_fragments = crate::out_of_flow::layout_held_children(
+            doc,
+            oof_candidates,
+            &mut bubbled_oof_candidates,
+            hold,
+        );
         fragment.children.extend(oof_fragments);
     }
     fragment.oof_candidates = bubbled_oof_candidates;
@@ -963,10 +969,12 @@ pub(crate) fn flex_layout_contents(
     // may produce a baseline that extends beyond the container's block size).
     // This matches Blink's BaselineAccumulator::AccumulateLine behavior where
     // first_major_baseline_ = line.cross_axis_offset + line.major_baseline.
-    if computed_first_baseline.is_some() {
+    // The group is measured from the top edge.
+    let measured_from_block_start = style.writing_mode.is_horizontal();
+    if measured_from_block_start && computed_first_baseline.is_some() {
         fragment.first_baseline = computed_first_baseline;
     }
-    if computed_last_baseline.is_some() {
+    if measured_from_block_start && computed_last_baseline.is_some() {
         fragment.last_baseline = computed_last_baseline;
     }
 
@@ -1037,6 +1045,8 @@ fn resolve_container_inline_size(
 
     // Clamp to min/max
     clamp_inline_size(doc, node_id, style, space, resolved, border_padding_inline)
+        // No box is smaller than its own padding and border.
+        .max_of(border_padding_inline)
 }
 
 /// Clamp the logical inline size to its min/max constraints.
@@ -1124,7 +1134,7 @@ fn resolve_container_block_size_for_flex(
     container_inline_size: LayoutUnit,
 ) -> LayoutUnit {
     let logical_sizes = crate::ResolvedLogicalBox::from_style(style).sizes;
-    let block_size = logical_sizes.block_size;
+    let block_size = used_block_size(logical_sizes.block_size, space);
     let min_block_size = logical_sizes.min_block_size;
     let max_block_size = logical_sizes.max_block_size;
     // When the parent flex has set a definite block size for this container,
@@ -1168,7 +1178,12 @@ fn resolve_container_block_size_for_flex(
                     } else {
                         LayoutUnit::zero()
                     };
-                    let max_h = if !max_block_size.is_auto() && !max_block_size.is_none() {
+                    let max_h = if !max_block_size.is_auto()
+                        && !max_block_size.is_none()
+                        && !crate::length_resolver::max_size_is_indefinite(
+                            max_block_size,
+                            space.percentage_resolution_block_size,
+                        ) {
                         let raw = resolve_length(
                             max_block_size,
                             space.percentage_resolution_block_size,
@@ -1227,6 +1242,19 @@ fn resolve_container_block_size_for_flex(
     }
 }
 
+/// The preferred block size of a container in `space`. A percentage of a size
+/// that isn't definite behaves as `auto` (CSS 2.2, section 10.5).
+fn used_block_size<'a>(block_size: &'a Length, space: &ConstraintSpace) -> &'a Length {
+    const AUTO: &Length = &Length::auto();
+    if space.percentage_resolution_block_size.is_indefinite()
+        && (block_size.is_percent() || block_size.is_calculated())
+    {
+        AUTO
+    } else {
+        block_size
+    }
+}
+
 /// Resolve the total block size of the container.
 fn resolve_total_block_size(
     doc: &dyn LayoutDocument,
@@ -1238,7 +1266,7 @@ fn resolve_total_block_size(
     container_inline_size: LayoutUnit,
 ) -> LayoutUnit {
     let logical_sizes = crate::ResolvedLogicalBox::from_style(style).sizes;
-    let block_size = logical_sizes.block_size;
+    let block_size = used_block_size(logical_sizes.block_size, space);
     let min_block_size = logical_sizes.min_block_size;
     let max_block_size = logical_sizes.max_block_size;
     let resolved = if space.is_fixed_block_size {
@@ -1405,12 +1433,7 @@ fn construct_flex_items(
         let origin = doc.node(container_id).pseudo_origin;
         if !origin.is_none() {
             let origin_fragment = crate::block::block_layout_with_layout(doc, origin, space);
-            let column_count = origin_fragment
-                .children
-                .iter()
-                .filter(|fragment| fragment.kind == crate::fragment::FragmentKind::ColumnBox)
-                .count()
-                .max(1);
+            let column_count = crate::fieldset::column_boxes(&origin_fragment).max(1);
             if column_count > 1 {
                 flex_children = flex_children
                     .into_iter()
@@ -1519,6 +1542,17 @@ fn construct_flex_items(
             is_used_flex_basis_indefinite,
             alignment,
         );
+        let main_axis_min_max = if !is_column && is_horizontal_flow {
+            super::contribution::with_fit_content_limits(
+                doc,
+                child_id,
+                child_percentage_inline,
+                main_axis_border_padding,
+                main_axis_min_max,
+            )
+        } else {
+            main_axis_min_max
+        };
         // Hypothetical = clamp base to min/max. Collapsed flex items keep their
         // flex base for line sizing/positioning, but their fragments are not painted.
         let hypothetical_content_size = main_axis_min_max.clamp(base_content_size);
@@ -1605,7 +1639,7 @@ fn flex_box_children(doc: &dyn LayoutDocument, parent_id: NodeId) -> Vec<NodeId>
     flatten_flex_box_children(doc, parent_id, &mut flattened);
     let mut children = Vec::new();
     let mut in_anonymous_text_run = false;
-    for child_id in flattened {
+    for (index, child_id) in flattened.iter().copied().enumerate() {
         let child_style = &doc.node(child_id).style;
         if child_style.display == div_style::Display::None {
             continue;
@@ -1627,15 +1661,10 @@ fn flex_box_children(doc: &dyn LayoutDocument, parent_id: NodeId) -> Vec<NodeId>
             // CSS Flexbox §4 discards an anonymous item containing only
             // whitespace, including under white-space:pre.
             if !in_anonymous_text_run && doc.node(child_id).tag == ElementTag::Text {
-                let whitespace_only = anonymous_flex_text_run(doc, child_id).iter().all(|id| {
-                    let node = doc.node(*id);
-                    node.tag == ElementTag::Text
-                        && node.text.as_deref().is_none_or(|text| {
-                            text.chars()
-                                .all(|ch| matches!(ch, ' ' | '\t' | '\n' | '\r' | '\u{000C}'))
-                        })
+                let run = flattened[index..].iter().copied().take_while(|id| {
+                    matches!(doc.node(*id).tag, ElementTag::Text | ElementTag::Break)
                 });
-                if !whitespace_only {
+                if !is_blank_text_run(doc, run) {
                     children.push(child_id);
                 }
             }
@@ -1649,6 +1678,22 @@ fn flex_box_children(doc: &dyn LayoutDocument, parent_id: NodeId) -> Vec<NodeId>
         children.push(child_id);
     }
     children
+}
+
+/// Whether a run of text and `<br>` holds only white space, or nothing: it
+/// is no flex item then (CSS Flexbox 1 §4), whatever its `white-space`.
+pub(crate) fn is_blank_text_run(
+    doc: &dyn LayoutDocument,
+    mut run: impl Iterator<Item = NodeId>,
+) -> bool {
+    run.all(|id| {
+        let node = doc.node(id);
+        node.tag == ElementTag::Text
+            && node.text.as_deref().is_none_or(|text| {
+                text.chars()
+                    .all(|ch| matches!(ch, ' ' | '\t' | '\n' | '\r' | '\u{000C}'))
+            })
+    })
 }
 
 fn flatten_flex_box_children(
@@ -2019,6 +2064,7 @@ fn resolve_flex_basis(
             let descendant_style = &doc.node(descendant_id).style;
             if in_flow.next().is_none()
                 && descendant_style.display.is_table_wrapper()
+                && !descendant_style.display.is_inline_level()
                 && descendant_style.width.is_percent()
             {
                 let descendant_border = resolve_border(descendant_style);
@@ -2133,7 +2179,7 @@ fn resolve_content_based_size(
         }
     }
     let effective_aspect_ratio = effective_flex_item_aspect_ratio(doc, child_id, child_style);
-    let (_container_main_percentage, container_cross_percentage) = axis_mapping
+    let (container_main_percentage, container_cross_percentage) = axis_mapping
         .container_logical_to_main_cross(child_percentage_inline, child_percentage_block);
     // Check if aspect-ratio can resolve the main-axis size from a known cross-axis size
     if let Some(ar) = effective_aspect_ratio.as_ref() {
@@ -2168,7 +2214,9 @@ fn resolve_content_based_size(
                         (margin_box - cross_edges).clamp_negative_to_zero()
                     },
                 )
-            } else if !cross_prop.is_auto() && (!cross_pct.is_indefinite() || cross_prop.is_fixed())
+            } else if !cross_prop.is_auto()
+                && !cross_prop.is_content_or_intrinsic()
+                && (!cross_pct.is_indefinite() || cross_prop.is_fixed())
             {
                 Some(resolve_length(
                     cross_prop,
@@ -2311,13 +2359,13 @@ fn resolve_content_based_size(
                             {
                                 return None;
                             }
-                            let default_ratio = 300.0 / 150.0;
+                            let (width, height) = (doc.zoomed(300.0), doc.zoomed(150.0));
                             let (ratio_width, ratio_height) = ratio;
                             let (default_width, default_height) =
-                                if ratio_width / ratio_height > default_ratio {
-                                    (300.0, 300.0 * ratio_height / ratio_width)
+                                if ratio_width / ratio_height > width / height {
+                                    (width, width * ratio_height / ratio_width)
                                 } else {
-                                    (150.0 * ratio_width / ratio_height, 150.0)
+                                    (height * ratio_width / ratio_height, height)
                                 };
                             Some(if is_main_axis_horizontal {
                                 default_height
@@ -2486,7 +2534,18 @@ fn resolve_content_based_size(
             // A ratio-only replaced item has no natural size contribution in
             // an unconstrained main axis. Definite cross-size transfers have
             // already returned above; do not invent the 300x150 default box
-            // while resolving its flex base.
+            // while resolving its flex base. In a row of definite size it
+            // takes the whole row, as a block-level replaced box takes its
+            // containing block (CSS 2.2, section 10.3.2; the inline-svg-v1
+            // capture, `flex-start`).
+            if is_main_axis_horizontal
+                && child_style.width.is_auto()
+                && !container_main_percentage.is_indefinite()
+            {
+                let margins = resolve_margins(child_style, container_main_percentage).inline_sum();
+                return (container_main_percentage - margins - main_axis_border_padding)
+                    .clamp_negative_to_zero();
+            }
             return LayoutUnit::zero();
         }
     }
@@ -2529,16 +2588,7 @@ fn resolve_content_based_size(
             // AR items with auto cross-size: use indefinite so AR derives
             // main from content, not from container width.
             LayoutUnit::from_raw(-64)
-        } else if !child_style.max_width.is_none() && !child_style.max_width.is_auto() {
-            // Item has explicit max-width: use it as constraint
-            let max_w = resolve_length(
-                &child_style.max_width,
-                child_percentage_inline,
-                LayoutUnit::zero(),
-                LayoutUnit::zero(),
-            );
-            max_w
-        } else if child_style.width.is_auto() {
+        } else if child_style.width.is_auto() || child_style.width.is_content_or_intrinsic() {
             let has_float_descendant = doc.children(child_id).any(|grandchild_id| {
                 let grandchild_style = &doc.node(grandchild_id).style;
                 grandchild_style.display != div_style::Display::None
@@ -2555,8 +2605,23 @@ fn resolve_content_based_size(
                 let min_max = crate::intrinsic_sizing::compute_intrinsic_inline_sizes_with_layout(
                     doc, child_id,
                 );
-                if min_max.max > LayoutUnit::zero() {
+                // The width that the item will have: it fits its content into
+                // the container (CSS Flexbox 1, section 9.4, step 7).
+                let fits = if child_style.width.is_min_content() {
+                    min_max.min
+                } else if child_style.width.is_max_content()
+                    || child_percentage_inline.is_indefinite()
+                {
                     min_max.max
+                } else {
+                    crate::intrinsic_sizing::shrink_to_fit_inline_size(
+                        min_max.min,
+                        min_max.max,
+                        (child_percentage_inline - cross_margin).clamp_negative_to_zero(),
+                    )
+                };
+                if fits > LayoutUnit::zero() {
+                    fits
                 } else {
                     LayoutUnit::from_raw(-64)
                 }
@@ -2604,10 +2669,10 @@ fn resolve_content_based_size(
             };
             cross_inline = cross_inline.clamp(min_border_box, max_border_box);
         }
-        let pct_inline_for_child = if cross_inline.is_indefinite() {
-            child_percentage_inline
-        } else {
+        let pct_inline_for_child = if child_percentage_inline.is_indefinite() {
             cross_inline
+        } else {
+            child_percentage_inline
         };
         axis_mapping.child_space(
             LayoutUnit::from_raw(-64), // indefinite main axis
@@ -2634,7 +2699,10 @@ fn resolve_content_based_size(
             child_percentage_block,
         )
     };
-    if would_stretch_cross
+    // The line decides over a stretched size that the container leaves open.
+    let stretches_to_known_cross =
+        would_stretch_cross && (is_column || !child_percentage_block.is_indefinite());
+    if stretches_to_known_cross
         && crate::intrinsic_sizing::has_block_dependent_replaced_descendant(doc, child_id)
     {
         // Flexbox §9.2 gives content-based main-size measurement the
@@ -2757,7 +2825,7 @@ fn resolve_content_based_size(
         child_fragment.height()
     };
 
-    let has_definite_cross_constraint = would_stretch_cross
+    let has_definite_cross_constraint = stretches_to_known_cross
         || (!child_style.height.is_auto()
             && (!child_percentage_block.is_indefinite() || child_style.height.is_fixed()))
         || (!child_style.min_height.is_auto()
@@ -2872,7 +2940,10 @@ fn compute_transferred_size_suggestion(
             margin.left + margin.right
         };
         (cross_container - cross_margin).clamp_negative_to_zero()
-    } else if !cross_prop.is_auto() && (!cross_pct.is_indefinite() || cross_prop.is_fixed()) {
+    } else if !cross_prop.is_auto()
+        && !cross_prop.is_content_or_intrinsic()
+        && (!cross_pct.is_indefinite() || cross_prop.is_fixed())
+    {
         // Explicit cross-axis property → use it.
         let resolved = resolve_length(
             cross_prop,
@@ -3162,7 +3233,14 @@ fn resolve_main_axis_min_max(
                         )
                     },
                 );
-                let mut cs = (min_max.min - main_axis_border_padding).clamp_negative_to_zero();
+                // Percentages compress what a replaced box contributes, not
+                // the content size that its automatic minimum starts from.
+                let content = if crate::compressible::keeps_natural_minimum(doc.node(child_id)) {
+                    min_max.max
+                } else {
+                    min_max.min
+                };
+                let mut cs = (content - main_axis_border_padding).clamp_negative_to_zero();
                 if doc.node(child_id).tag == ElementTag::Text
                     && anonymous_flex_text_run(doc, child_id).len() > 1
                 {
@@ -3542,6 +3620,14 @@ fn resolve_main_axis_min_max(
                     main_axis_border_padding,
                 )
             });
+            // An image that is not there yet has no natural size, only what
+            // its ratio makes of a definite cross size.
+            let no_picture = doc.node(child_id).replaced.is_some_and(|replaced| {
+                (replaced.intrinsic_width, replaced.intrinsic_height) == (Some(0.0), Some(0.0))
+            });
+            let content_size = transferred_suggestion
+                .filter(|_| no_picture)
+                .unwrap_or(content_size);
             let ratio_only_replaced_main = doc.node(child_id).replaced.is_some_and(|replaced| {
                 let natural_main = if is_main_axis_horizontal {
                     replaced.intrinsic_width
@@ -3568,7 +3654,7 @@ fn resolve_main_axis_min_max(
                 // replaced box. It has no packaged resource metadata, but it
                 // must retain the same flex automatic minimum as a decoded
                 // image instead of shrinking as an empty non-replaced box.
-                let source_less_sized_image = doc.node(child_id).tag == ElementTag::Image
+                let source_less_sized_image = doc.node(child_id).is_image_box()
                     && doc.node(child_id).replaced.is_none()
                     && doc.attribute(child_id, "src").is_none();
                 let specified_content = if source_less_sized_image {
@@ -3642,7 +3728,11 @@ fn resolve_main_axis_min_max(
             let min_max =
                 crate::intrinsic_sizing::compute_intrinsic_inline_sizes_with_layout(doc, child_id);
             let val = match min_prop.length_type() {
-                LengthType::MinContent => min_max.min,
+                LengthType::MinContent
+                    if !crate::compressible::keeps_natural_minimum(doc.node(child_id)) =>
+                {
+                    min_max.min
+                }
                 _ => min_max.max,
             };
             (val - main_axis_border_padding).clamp_negative_to_zero()
@@ -3748,10 +3838,23 @@ fn resolve_cross_min_max(
                 crate::intrinsic_sizing::compute_intrinsic_block_sizes_with_layout(doc, node_id);
             MinMaxSizes::new(block.min_content_block_size, block.max_content_block_size)
         };
-        return match prop.length_type() {
+        let border_box = match prop.length_type() {
             LengthType::MinContent => sizes.min,
             _ => sizes.max,
         };
+        // The callers take the result for a length in `box-sizing`.
+        let style = &doc.node(node_id).style;
+        if style.box_sizing == div_style::BoxSizing::BorderBox {
+            return border_box;
+        }
+        let border = resolve_border(style);
+        let padding = resolve_padding(style, LayoutUnit::zero());
+        let edges = if is_column {
+            border.inline_sum() + padding.inline_sum()
+        } else {
+            border.block_sum() + padding.block_sum()
+        };
+        return (border_box - edges).clamp_negative_to_zero();
     }
     if is_min {
         return crate::length_resolver::resolve_min_size(prop, pct_base);
@@ -3902,7 +4005,7 @@ fn compute_line_cross_sizes(
                 }
                 let child_fragment = layout_flex_item(doc, item.node_id, &child_space);
                 let synthesized = clamped_cross_bb;
-                let is_line_clamped = child_style.line_clamp != div_style::LineClamp::None;
+                let is_line_clamped = child_style.used_line_clamp() != div_style::LineClamp::None;
                 if is_line_clamped
                     && child_fragment.first_baseline.is_none()
                     && child_fragment.last_baseline.is_none()
@@ -3985,17 +4088,28 @@ fn resolve_cross_size(
     if cross_prop.is_stretch() && !pct_base.is_indefinite() {
         let margin_box = (pct_base - item.cross_axis_margin_extent()).clamp_negative_to_zero();
         (margin_box - cross_border_padding).clamp_negative_to_zero()
-    } else if !cross_prop.is_auto() && (!pct_base.is_indefinite() || cross_prop.is_fixed()) {
+    } else if !cross_prop.is_auto()
+        && !cross_prop.is_content_or_intrinsic()
+        && (!pct_base.is_indefinite() || cross_prop.is_fixed())
+    {
         let resolved = resolve_length(cross_prop, pct_base, LayoutUnit::zero(), LayoutUnit::zero());
         if child_style.box_sizing == div_style::BoxSizing::BorderBox {
             (resolved - cross_border_padding).clamp_negative_to_zero()
         } else {
             resolved
         }
-    } else if cross_prop.is_auto() {
+    } else if cross_prop.is_auto() || cross_prop.is_content_or_intrinsic() {
         // Check if aspect-ratio can derive cross-axis from the flexed main-axis size
-        let effective_aspect_ratio =
-            effective_flex_item_aspect_ratio(doc, item.node_id, child_style);
+        // (CSS Sizing 3, section 5.1: along the item's block axis the keywords
+        // are the same as `auto`; along its inline axis they are contents).
+        let sizes_inline_axis =
+            FlexItemAxisMapping::new(child_style, is_column, is_main_axis_horizontal)
+                .main_maps_to_child_block();
+        let effective_aspect_ratio = if cross_prop.is_content_or_intrinsic() && sizes_inline_axis {
+            None
+        } else {
+            effective_flex_item_aspect_ratio(doc, item.node_id, child_style)
+        };
         if let Some(ref ar) = effective_aspect_ratio {
             let ratio = ar.ratio;
             if ratio.0 > 0.0 && ratio.1 > 0.0 {
@@ -4004,6 +4118,7 @@ fn resolve_cross_size(
                     // CSS Sizing 4 §5.1: AR applies to content-box or border-box
                     // depending on box-sizing.
                     let cross_content = if child_style.box_sizing == div_style::BoxSizing::BorderBox
+                        && !ar.auto_flag
                     {
                         // AR on border-box: cross_bb = main_bb × ratio
                         let cross_bb = if is_main_axis_horizontal {
@@ -4100,6 +4215,8 @@ fn resolve_cross_size(
                     item.flexed_border_box_size(),
                     child_percentage_inline,
                 )
+            } else if child_style.display.is_table_wrapper() {
+                crate::table::fit_content_inline_sizes(doc, item.node_id)
             } else {
                 crate::intrinsic_sizing::compute_logical_intrinsic_inline_sizes(doc, item.node_id)
             };
@@ -4135,7 +4252,24 @@ fn resolve_cross_size(
             } else {
                 (available_cross - item.cross_axis_margin_extent()).clamp_negative_to_zero()
             };
-            let border_box = if available_cross.is_indefinite() || has_float_descendant {
+            let border_box = if cross_prop.length_type() == LengthType::MinContent {
+                intrinsic.min
+            } else if cross_prop.length_type() == LengthType::MaxContent {
+                intrinsic.max
+            } else if cross_prop.is_fit_content_function() {
+                let percentage = if pct_base.is_indefinite() {
+                    0.0
+                } else {
+                    cross_prop.value() / 100.0 * pct_base.to_f32()
+                };
+                let limit = LayoutUnit::from_f32(percentage + cross_prop.calc_offset())
+                    + cross_border_padding;
+                crate::intrinsic_sizing::shrink_to_fit_inline_size(
+                    intrinsic.min,
+                    intrinsic.max,
+                    limit,
+                )
+            } else if available_cross.is_indefinite() || has_float_descendant {
                 // A non-stretched column flex item with floated contents keeps
                 // its max-content cross contribution. Its main-size probe may
                 // have stacked those floats in the container's narrower cross
@@ -4157,7 +4291,9 @@ fn resolve_cross_size(
         } else {
             (&child_style.min_width, &child_style.max_width)
         };
-        if !cross_min_prop.is_auto()
+        if !(doc.node(item.node_id).form_control == Some(div_dom::FormControlRole::TextArea)
+            && child_style.field_sizing == div_style::FieldSizing::Content)
+            && !cross_min_prop.is_auto()
             && !cross_min_prop.is_none()
             && (!pct_base.is_indefinite()
                 || cross_min_prop.is_fixed()
@@ -4401,7 +4537,7 @@ fn give_items_final_position(
 
         let mut item_data: Vec<ItemLayoutData> = Vec::with_capacity(line.item_count());
         let line_has_line_clamp = line.item_indices.iter().any(|&idx| {
-            doc.node(items[idx].node_id).style.line_clamp != div_style::LineClamp::None
+            doc.node(items[idx].node_id).style.used_line_clamp() != div_style::LineClamp::None
         });
 
         for &idx in line.item_indices.iter() {
@@ -4676,10 +4812,29 @@ fn give_items_final_position(
                 // Replaced flex items still resolve their authored preferred
                 // size during their own layout, but the post-flexing main
                 // size is authoritative at the flex-item boundary.
+                let cross_follows_main = cross_size_is_auto
+                    && !should_stretch
+                    && !cross_size_for_child.is_indefinite()
+                    && effective_flex_item_aspect_ratio(doc, item.node_id, child_style).is_some();
+                let height = child_fragment.size.height;
                 if is_main_axis_horizontal {
                     child_fragment.size.width = final_main;
+                    if cross_follows_main {
+                        child_fragment.size.height = cross_size_for_child;
+                    }
                 } else {
                     child_fragment.size.height = final_main;
+                    if cross_follows_main {
+                        child_fragment.size.width = cross_size_for_child;
+                    }
+                }
+                // The baseline is the bottom edge.
+                let grown = child_fragment.size.height - height;
+                for baseline in [
+                    &mut child_fragment.first_baseline,
+                    &mut child_fragment.last_baseline,
+                ] {
+                    *baseline = baseline.map(|baseline| baseline + grown);
                 }
             }
 
@@ -4754,7 +4909,7 @@ fn give_items_final_position(
                     child_fragment.first_baseline
                 };
                 if item.alignment == ItemPosition::LastBaseline
-                    && child_style.line_clamp != div_style::LineClamp::None
+                    && child_style.used_line_clamp() != div_style::LineClamp::None
                 {
                     // A clipped/clamped flex item cannot expose a baseline
                     // from a discarded line beyond its border-box. Clamp the
@@ -4919,7 +5074,7 @@ fn give_items_final_position(
             let child_style = &doc.node(item.node_id).style;
             let cross_space = line.line_cross_size - data.cross_margin_box;
 
-            let mut cross_item_offset = if data.has_cross_auto_margins {
+            let cross_item_offset = if data.has_cross_auto_margins {
                 let (start, _end) =
                     resolve_cross_auto_margins(cross_space, data.is_start_auto, data.is_end_auto);
                 start
@@ -5237,33 +5392,30 @@ fn flex_baseline_from_child(
     } else {
         child.last_baseline.or(child.first_baseline)
     };
+    let start = distance_from_block_start(style.writing_mode, fragment.size, child);
     if is_column {
-        child_baseline
-            .map(|baseline| child.offset.top + baseline)
-            .or_else(|| {
-                if child.height() == LayoutUnit::zero() {
-                    Some(child.offset.top)
-                } else {
-                    None
-                }
-            })
+        child_baseline.map(|baseline| start + baseline).or_else(|| {
+            if child.height() == LayoutUnit::zero() {
+                Some(child.offset.top)
+            } else {
+                None
+            }
+        })
     } else {
-        child_baseline
-            .map(|baseline| child.offset.top + baseline)
-            .or_else(|| {
-                // A horizontal flex item without a natural baseline
-                // synthesizes one from its cross-end margin edge. In an
-                // orthogonal vertical inline context this scalar represents
-                // the wrong physical axis, so the owning IFC must synthesize
-                // the atomic baseline from its border edge instead.
-                ((style.writing_mode == div_style::WritingMode::HorizontalTb
-                    && (matches!(
-                        style.align_items.position,
-                        ItemPosition::Baseline | ItemPosition::LastBaseline
-                    ) || child.children.is_empty()))
-                    || style.flex_wrap.is_wrap())
-                .then_some(child.offset.top + child.height())
-            })
+        child_baseline.map(|baseline| start + baseline).or_else(|| {
+            // A horizontal flex item without a natural baseline
+            // synthesizes one from its cross-end margin edge. In an
+            // orthogonal vertical inline context this scalar represents
+            // the wrong physical axis, so the owning IFC must synthesize
+            // the atomic baseline from its border edge instead.
+            ((style.writing_mode == div_style::WritingMode::HorizontalTb
+                && (matches!(
+                    style.align_items.position,
+                    ItemPosition::Baseline | ItemPosition::LastBaseline
+                ) || child.children.is_empty()))
+                || style.flex_wrap.is_wrap())
+            .then_some(child.offset.top + child.height())
+        })
     }
 }
 
@@ -5659,6 +5811,21 @@ mod tests {
 
     #[test]
     fn baseline_line_cross_size_preserves_legacy_line_clamp_measurement() {
+        assert_eq!(
+            baseline_line_height_with_clamp(LineClamp::Lines(3)),
+            LayoutUnit::from_i32(12)
+        );
+    }
+
+    #[test]
+    fn inactive_legacy_line_clamp_does_not_change_flex_baseline_sizing() {
+        assert_eq!(
+            baseline_line_height_with_clamp(LineClamp::LegacyLines(3)),
+            baseline_line_height_with_clamp(LineClamp::None)
+        );
+    }
+
+    fn baseline_line_height_with_clamp(line_clamp: LineClamp) -> LayoutUnit {
         let mut doc = Document::new();
         let container = doc.create_node(ElementTag::Div);
         {
@@ -5676,11 +5843,10 @@ mod tests {
         let clamped = add_flex_child(&mut doc, container, 50, 2);
         doc.update_resolved_style(clamped, |style| style.min_width = Length::zero());
         doc.update_resolved_style(clamped, |style| style.margin_bottom = Length::px(8.0));
-        doc.update_resolved_style(clamped, |style| style.line_clamp = LineClamp::Lines(3));
+        doc.update_resolved_style(clamped, |style| style.line_clamp = line_clamp);
 
         let space = ConstraintSpace::for_root(LayoutUnit::from_i32(300), LayoutUnit::from_i32(200));
-        let fragment = flex_layout_with_layout(&doc, container, &space);
-        assert_eq!(fragment.height(), LayoutUnit::from_i32(12));
+        flex_layout_with_layout(&doc, container, &space).height()
     }
 
     #[test]

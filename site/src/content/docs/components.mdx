@@ -1,47 +1,89 @@
 ---
 title: Components
-description: A component library based on shadcn/ui designs, built on Div's elements. In progress.
+description: A component library based on shadcn/ui designs, built on Div's elements.
 ---
 
 import { Aside } from '@astrojs/starlight/components';
 import Shot from '../../components/Shot.astro';
 
-A component library based on [shadcn/ui](https://ui.shadcn.com/) designs is
-in progress: **button, badge, card, label and separator** so far. It is a
-library on top of Div's [elements](/elements/): each component
-is a Rust function that returns styled elements, written with the same
-`view!` and `style:` you use in your own code. You can build an app without
-it.
+`div-components` is a component library based on
+[shadcn/ui](https://ui.shadcn.com/) designs. It is a library on top of Div's
+[elements](/elements/): each component is a Rust function that returns styled
+elements, written with the same `view!` you use in your own code. You can build
+an app without it. `div new --template shadcn` starts an app that uses it.
 
 <Aside type="caution" title="Early and unpublished">
-The crate is `div-components`, in the repository's
+
+The crate is in the repository's
 [`crates/div-components/`](https://github.com/build-with-div/div/tree/main/crates/div-components)
-folder. It is a separate crate from `divui`, and it is not published. The components are Rust reimplementations of the
+folder and is not on crates.io. Its components are Rust reimplementations of the
 shadcn/ui designs (MIT, credited in
 [`THIRD_PARTY.md`](https://github.com/build-with-div/div/blob/main/crates/div-components/THIRD_PARTY.md)).
-Each one is compared with shadcn/ui rendered in Chrome; hover and focus
-styles, and the icons shadcn/ui draws with Lucide, are not there yet.
+Not every component has been compared with shadcn/ui in Chrome yet, and names
+and properties can still change.
+
 </Aside>
 
 The images on this page are rendered by Div.
+
+## Setting it up
+
+`PRESET` gives a document the base rules and the theme's variables, and
+`register_fonts` adds Geist, the font of the designs:
+
+```rust
+fn root() -> ViewNode {
+    let document = current_document();
+    document.set_style_preset(PRESET).expect("the preset is valid");
+    register_fonts(&document).expect("the bundled fonts are valid");
+    view! {
+        <main style:font-family="Geist" style:padding="24px">
+            <Button variant={ButtonVariant::Default} size={ButtonSize::Default} disabled={false}>
+                "Save"
+            </Button>
+        </main>
+    }
+}
+```
+
+A part of the page inside `with_theme(Theme::DARK, || view! { … })` is built in
+the dark theme.
+
+## What there is
+
+| | |
+| --- | --- |
+| Actions | `Button`, `Toggle`, `ToggleGroup`, `Badge`, `Kbd` |
+| Forms | `Form`, `Field`, `Label`, `Input`, `Textarea`, `Checkbox`, `RadioGroup`, `Switch`, `Slider`, `Select`, `Combobox` |
+| Overlays | `Dialog`, `AlertDialog`, `Sheet`, `Popover`, `HoverCard`, `Tooltip`, `Toaster` |
+| Menus | `DropdownMenu`, `ContextMenu`, `Menubar`, `NavigationMenu`, `Command` |
+| Content | `Card`, `Table`, `Alert`, `Avatar`, `Progress`, `Skeleton`, `Spinner`, `Separator`, `AspectRatio`, `LucideIcon` |
+| Structure | `Tabs`, `Accordion`, `Collapsible`, `Breadcrumb`, `Pagination`, `Sidebar`, `ScrollArea`, `Resizable` parts |
+
+Composed components have parts with shadcn/ui's names, such as `CardHeader` and
+`DialogContent`. The behavior without the look is in
+`div_components::primitives`. The repository's
+[`components-gallery`](https://github.com/build-with-div/div/tree/main/examples/rust/components-gallery)
+example shows them with their code.
 
 ## Button
 
 <div class="ou-shot"><Shot name="buttons" alt="Buttons in the default, secondary, outline, ghost, destructive and link styles" /></div>
 
 ```rust
-use div_components::*;
-
 view! {
-    <Button variant={ButtonVariant::Outline} size={ButtonSize::Sm} disabled={false}>
+    <Button variant={ButtonVariant::Outline} size={ButtonSize::Sm} disabled={false}
+            on:click={move |_| export()}>
         "Export"
     </Button>
 }
 ```
 
 Variants: `Default`, `Secondary`, `Outline`, `Ghost`, `Destructive`, `Link`.
-Sizes: `Xs`, `Sm`, `Default`, `Lg`. `Button` draws a
-[`<button>` element](/elements/button/) with shadcn/ui's styles.
+Sizes: `Xs`, `Sm`, `Default`, `Lg`. `Button` is a
+[`<button>` element](/elements/button/) with shadcn/ui's styles, hover and focus
+included.
+In a form it is a submit button; `button_type={"button"}` makes it a plain one.
 
 ## Badge
 
@@ -53,6 +95,22 @@ view! { <Badge variant={BadgeVariant::Secondary}>"Live"</Badge> }
 
 The same six variants as `Button`.
 
+## Card
+
+`css` sets styles on the card's own box, over the component's:
+
+```rust
+view! {
+    <Card css={&[("width", "320px")]}>
+        <CardHeader>
+            <CardTitle>"Notifications"</CardTitle>
+            <CardDescription>"You have 3 unread messages."</CardDescription>
+        </CardHeader>
+        <CardContent>"Build finished"</CardContent>
+    </Card>
+}
+```
+
 ## Label and separator
 
 <div class="ou-shot"><Shot name="settings" alt="A label and description above horizontal and vertical separators" /></div>
@@ -63,14 +121,6 @@ view! {
     <Separator orientation={Orientation::Horizontal} />
 }
 ```
-
-## Card
-
-`Card`, `CardHeader`, `CardTitle`, `CardDescription`, `CardAction`,
-`CardContent` and `CardFooter` exist. Their layout is still taller than
-shadcn/ui's, because Div's column flexbox sizes text too narrowly (see
-[Layout](/docs/concepts/layout/#known-differences)), so the panels in these
-screenshots are built from styled elements instead.
 
 ## Examples built from elements
 
@@ -84,13 +134,6 @@ The avatars are styled `div`s with initials.
   <div class="ou-shot"><Shot name="notifications" alt="Example: a notifications panel with two messages and a Mark all as read button" /></div>
   <div class="ou-shot"><Shot name="team" alt="Example: a team list with initials avatars, names, roles and an Invite people button" /></div>
 </div>
-
-## Planned
-
-More components are planned, but not built. The design (RFC 0003 in the
-repository) puts tabs, dialog, checkbox and switch first, then popover,
-menu, select, tooltip and collapsible, which need overlay features the
-engine does not have yet. See the [roadmap](/docs/roadmap/).
 
 <style>{`
   .ou-shot { border: 1px solid var(--sl-color-gray-5); border-radius: 12px; overflow: hidden; max-width: 400px; }

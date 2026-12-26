@@ -1,8 +1,11 @@
 //! Matching typed selectors against elements (RFC 0001).
 //!
-//! The matcher follows Blink's `SelectorChecker`: a complex selector is
-//! matched right to left from its subject, and descendant and subsequent
-//! sibling combinators backtrack. The document root (`ElementTag::Viewport`)
+//! A complex selector is matched right to left from its subject, and
+//! descendant and subsequent sibling combinators backtrack. What pinned
+//! Chrome 147 selects on a fixture tree is recorded by
+//! tools/qualification/capture_selector_matching_oracle.py, and
+//! tests/selector_matching.rs checks the matcher against it. The document
+//! root (`ElementTag::Viewport`)
 //! plays Blink's document node, so `:root` is its element child, and only
 //! authored elements take part: text, generated pseudo-elements and the
 //! viewport do not.
@@ -10,11 +13,10 @@
 //! `:hover`, `:active`, `:focus`, `:focus-visible` and `:focus-within` read
 //! the engine's interaction state, and the form pseudo-classes read control
 //! state as Blink's `SelectorChecker` does. `:open` and `:modal` read the
-//! `open` attribute and the top layer (`dialog.rs`). `:invalid` is not
-//! matched yet; it returns [`SelectorMatchError::UnsupportedPseudoClass`]
-//! rather than a silent non-match.
+//! `open` attribute and the top layer (`dialog.rs`). `:valid` and `:invalid`
+//! read the constraints of controls (`form_validation.rs`).
 
-use div_dom::ElementTag;
+use div_dom::{AttributeNamespace, ElementTag, Namespace};
 use div_style::selector::{
     AttributeMatcher, AttributeSelector, Combinator, Compound, PseudoClass, RelativeSelector,
     Selector, SimpleSelector,
@@ -37,6 +39,19 @@ impl From<EngineError> for SelectorMatchError {
 }
 
 type MatchResult = Result<bool, SelectorMatchError>;
+
+/// Whether the name in a type or attribute selector is the element's or the
+/// attribute's `local` name. The parser lowercases the ASCII letters of
+/// `selector`, as in an HTML document. An HTML element compares it exactly,
+/// so nothing matches a name that kept an uppercase letter there; any other
+/// element ignores ASCII case, so `clippath` matches an SVG `clipPath`.
+fn name_matches(is_html: bool, selector: &str, local: &str) -> bool {
+    if is_html {
+        selector == local
+    } else {
+        selector.eq_ignore_ascii_case(local)
+    }
+}
 
 impl Engine {
     /// Whether `element` matches `selector`.
@@ -72,6 +87,10 @@ impl Engine {
         Ok(self.is_authored_element(handle)? && self.element_tag(handle)? != ElementTag::Viewport)
     }
 
+    fn is_html_element(&self, handle: NodeHandle) -> Result<bool, EngineError> {
+        Ok(self.namespace(handle)? == Some(Namespace::Html))
+    }
+
     fn match_complex(&self, element: NodeHandle, selector: &Selector) -> MatchResult {
         if !self.match_compound(element, &selector.subject)? {
             return Ok(false);
@@ -102,13 +121,13 @@ impl Engine {
                 }
                 Ok(false)
             }
-            Combinator::NextSibling => match self.previous_element_siblings(element)?.first() {
-                Some(&sibling) => Ok(self.match_compound(sibling, compound)?
+            Combinator::NextSibling => match self.sibling_place(element)?.before().next() {
+                Some(sibling) => Ok(self.match_compound(sibling, compound)?
                     && self.match_leftwards(sibling, further)?),
                 None => Ok(false),
             },
             Combinator::SubsequentSibling => {
-                for sibling in self.previous_element_siblings(element)? {
+                for sibling in self.sibling_place(element)?.before() {
                     if self.match_compound(sibling, compound)?
                         && self.match_leftwards(sibling, further)?
                     {
@@ -133,11 +152,15 @@ impl Engine {
         Ok(match simple {
             SimpleSelector::Universal => true,
             SimpleSelector::Tag(name) => {
-                self.local_name(element)?.is_some_and(|local| local == name)
+                let is_html = self.is_html_element(element)?;
+                self.local_name(element)?
+                    .is_some_and(|local| name_matches(is_html, name, local))
             }
-            SimpleSelector::Id(id) => self.attribute(element, "id")? == Some(id.as_str()),
+            SimpleSelector::Id(id) => {
+                self.attribute_ns(element, AttributeNamespace::None, "id")? == Some(id.as_str())
+            }
             SimpleSelector::Class(class) => self
-                .attribute(element, "class")?
+                .attribute_ns(element, AttributeNamespace::None, "class")?
                 .is_some_and(|classes| classes.split(is_html_space).any(|token| token == class)),
             SimpleSelector::Attribute(attribute) => self.match_attribute(element, attribute)?,
             SimpleSelector::PseudoClass(pseudo) => return self.match_pseudo(element, pseudo),
@@ -149,9 +172,18 @@ impl Engine {
         element: NodeHandle,
         selector: &AttributeSelector,
     ) -> Result<bool, EngineError> {
-        let Some(value) = self.attribute(element, &selector.name)? else {
+        let data = self.document.node(self.resolve(element)?);
+        let is_html = data.namespace == Namespace::Html;
+        // The first attribute whose name matches decides, even when an SVG
+        // element has both `viewBox` and `viewbox`. The parser takes no
+        // namespace, so an attribute with one, as `xlink:href`, never matches.
+        let Some(attribute) = data.attributes.entries().iter().find(|attribute| {
+            attribute.namespace() == AttributeNamespace::None
+                && name_matches(is_html, &selector.name, attribute.local_name())
+        }) else {
             return Ok(false);
         };
+        let value = attribute.value();
         let insensitive =
             selector.case_insensitive || is_legacy_case_insensitive_attribute(&selector.name);
         let equal = |a: &str, b: &str| {
@@ -208,11 +240,11 @@ impl Engine {
             }
             PseudoClass::Not(list) => !self.match_any_complex(element, list)?,
             PseudoClass::Has(list) => self.match_has(element, list)?,
-            PseudoClass::FirstChild => self.previous_element_siblings(element)?.is_empty(),
-            PseudoClass::LastChild => self.next_element_siblings(element)?.is_empty(),
+            PseudoClass::FirstChild => self.sibling_place(element)?.before().len() == 0,
+            PseudoClass::LastChild => self.sibling_place(element)?.after().len() == 0,
             PseudoClass::OnlyChild => {
-                self.previous_element_siblings(element)?.is_empty()
-                    && self.next_element_siblings(element)?.is_empty()
+                let place = self.sibling_place(element)?;
+                place.before().len() == 0 && place.after().len() == 0
             }
             PseudoClass::NthChild { step, offset, of } => {
                 if let Some(list) = of {
@@ -220,18 +252,39 @@ impl Engine {
                         return Ok(false);
                     }
                 }
-                let mut index: i64 = 1;
-                for sibling in self.previous_element_siblings(element)? {
-                    let counts = match of {
-                        Some(list) => self.match_any_complex(sibling, list)?,
-                        None => true,
-                    };
-                    if counts {
-                        index += 1;
-                    }
-                }
+                let place = self.sibling_place(element)?;
+                let index = 1 + self.count_matching(place.before(), of.as_deref())?;
                 nth_matches(i64::from(*step), i64::from(*offset), index)
             }
+            PseudoClass::NthLastChild { step, offset, of } => {
+                if let Some(list) = of {
+                    if !self.match_any_complex(element, list)? {
+                        return Ok(false);
+                    }
+                }
+                let place = self.sibling_place(element)?;
+                let index = 1 + self.count_matching(place.after(), of.as_deref())?;
+                nth_matches(i64::from(*step), i64::from(*offset), index)
+            }
+            PseudoClass::NthOfType { step, offset } => {
+                let (before, _) = self.siblings_of_type(&self.sibling_place(element)?)?;
+                nth_matches(i64::from(*step), i64::from(*offset), 1 + before as i64)
+            }
+            PseudoClass::NthLastOfType { step, offset } => {
+                let (_, after) = self.siblings_of_type(&self.sibling_place(element)?)?;
+                nth_matches(i64::from(*step), i64::from(*offset), 1 + after as i64)
+            }
+            PseudoClass::OnlyOfType => {
+                self.siblings_of_type(&self.sibling_place(element)?)? == (0, 0)
+            }
+            PseudoClass::Link => self.is_link(element),
+            PseudoClass::Visited => false,
+            PseudoClass::Lang(ranges) => match self.element_language(element)? {
+                Some(language) => ranges
+                    .iter()
+                    .any(|range| language_matches(range, &language)),
+                None => false,
+            },
             PseudoClass::Empty => self.is_empty_element(element)?,
             PseudoClass::Root => match self.parent(element)? {
                 Some(parent) => self.element_tag(parent)? == ElementTag::Viewport,
@@ -239,11 +292,13 @@ impl Engine {
             },
             PseudoClass::Hover => self.is_hovered(element)?,
             PseudoClass::Active => self.is_active(element)?,
-            PseudoClass::Focus => self.focused() == Some(element),
-            PseudoClass::FocusVisible => self.focused() == Some(element) && self.focus_visible(),
+            PseudoClass::Focus => self.focused_in_window() == Some(element),
+            PseudoClass::FocusVisible => {
+                self.focused_in_window() == Some(element) && self.focus_visible()
+            }
             // Blink sets the focus-within flag on the focused element and its
             // flat-tree ancestors.
-            PseudoClass::FocusWithin => match self.focused() {
+            PseudoClass::FocusWithin => match self.focused_in_window() {
                 Some(focused) => self.path_to_root(focused)?.contains(&element),
                 None => false,
             },
@@ -258,29 +313,106 @@ impl Engine {
             PseudoClass::Checked => self.is_checked(element)?,
             PseudoClass::Indeterminate => self.is_indeterminate(element)?,
             PseudoClass::PlaceholderShown => self.is_placeholder_shown(element)?,
-            PseudoClass::ReadOnly => !self.is_read_write(element)?,
+            PseudoClass::ReadOnly => {
+                self.is_html_element(element)? && !self.is_read_write(element)?
+            }
             PseudoClass::ReadWrite => self.is_read_write(element)?,
             PseudoClass::Required => self.is_required(element)?,
-            PseudoClass::Invalid => return unsupported("invalid"),
-            // HTML's `:open`: a `details` or `dialog` with `open`. Div's
-            // `select` has no picker that opens.
+            PseudoClass::Optional => {
+                let form_control = self.input_type(element)?.is_some()
+                    || matches!(
+                        self.element_tag(element)?,
+                        ElementTag::Select | ElementTag::TextArea
+                    );
+                form_control && !self.is_required(element)?
+            }
+            PseudoClass::Valid => self.constraint_validity(element)? == Some(true),
+            PseudoClass::Invalid => self.constraint_validity(element)? == Some(false),
+            // HTML's `:open`: a `details` or `dialog` with `open`, or a
+            // select or input whose picker is open.
             PseudoClass::Open => {
-                (self.element_tag(element)? == ElementTag::Details || self.is_dialog(element)?)
-                    && self.attribute(element, "open")?.is_some()
+                self.is_picker_open(element)
+                    || self.is_html_element(element)?
+                        && (self.element_tag(element)? == ElementTag::Details
+                            || self.is_dialog(element)?)
+                        && self.attribute(element, "open")?.is_some()
             }
             // A modal dialog (`dialog.rs`). The modal root of
             // `set_modal_root` is not one.
             PseudoClass::Modal => self.is_modal_dialog(element)?,
+            // A showing popover (`popover.rs`).
+            PseudoClass::PopoverOpen => self.is_popover_showing(element)?,
         })
     }
 
+    /// Whether `element` matches a selector in a pseudo-class's list. One of
+    /// a pseudo-element matches no element; only `&` puts one in a list (CSS
+    /// Nesting 1, section 3).
     fn match_any_complex(&self, element: NodeHandle, list: &[Selector]) -> MatchResult {
         for selector in list {
-            if self.match_complex(element, selector)? {
+            if selector.pseudo_element.is_none() && self.match_complex(element, selector)? {
                 return Ok(true);
             }
         }
         Ok(false)
+    }
+
+    /// How many of `siblings` match the `of` list, or all of them without one.
+    fn count_matching(
+        &self,
+        siblings: impl ExactSizeIterator<Item = NodeHandle>,
+        of: Option<&[Selector]>,
+    ) -> Result<i64, SelectorMatchError> {
+        let Some(list) = of else {
+            return Ok(siblings.len() as i64);
+        };
+        let mut count = 0;
+        for sibling in siblings {
+            count += i64::from(self.match_any_complex(sibling, list)?);
+        }
+        Ok(count)
+    }
+
+    /// The nearest `lang` attribute (HTML, "the lang and xml:lang
+    /// attributes"). `None` when no ancestor has one.
+    fn element_language(&self, element: NodeHandle) -> Result<Option<String>, EngineError> {
+        let mut current = Some(element);
+        while let Some(handle) = current {
+            for name in ["xml:lang", "lang"] {
+                if let Some(value) = self.attribute(handle, name)? {
+                    return Ok(Some(value.to_owned()));
+                }
+            }
+            current = self.parent_element(handle)?;
+        }
+        Ok(None)
+    }
+
+    /// Whether a control, or a form or fieldset with its controls, satisfies
+    /// its constraints. `None` for an element that neither `:valid` nor
+    /// `:invalid` matches (HTML, "pseudo-classes").
+    fn constraint_validity(&self, element: NodeHandle) -> Result<Option<bool>, EngineError> {
+        if !self.is_html_element(element)? {
+            return Ok(None);
+        }
+        match self.element_tag(element)? {
+            ElementTag::Form => Ok(Some(self.invalid_controls(element)?.is_empty())),
+            ElementTag::Fieldset => {
+                for descendant in self.descendant_elements(element)? {
+                    if self.control(descendant).is_some()
+                        && self.will_validate(descendant)?
+                        && !self.validity(descendant)?.valid()
+                    {
+                        return Ok(Some(false));
+                    }
+                }
+                Ok(Some(true))
+            }
+            _ if self.control(element).is_some() && self.will_validate(element)? => {
+                Ok(Some(self.validity(element)?.valid()))
+            }
+            _ => Ok(None),
+        }
     }
 
     /// `:has()`: some element in the relation each relative selector's
@@ -389,7 +521,10 @@ impl Engine {
         Ok(ancestors)
     }
 
-    fn child_elements(&self, element: NodeHandle) -> Result<Vec<NodeHandle>, EngineError> {
+    pub(crate) fn child_elements(
+        &self,
+        element: NodeHandle,
+    ) -> Result<Vec<NodeHandle>, EngineError> {
         let mut children = Vec::new();
         for child in self.children(element)? {
             if self.is_selector_element(child)? {
@@ -465,7 +600,10 @@ impl Engine {
 /// `HTMLOptionElement` and `HTMLProgressElement`.
 impl Engine {
     /// The input's type in lowercase; a missing or unknown type is `text`.
-    fn input_type(&self, element: NodeHandle) -> Result<Option<&'static str>, EngineError> {
+    pub(crate) fn input_type(
+        &self,
+        element: NodeHandle,
+    ) -> Result<Option<&'static str>, EngineError> {
         if self.element_tag(element)? != ElementTag::Input {
             return Ok(None);
         }
@@ -570,7 +708,7 @@ impl Engine {
     /// selectedness setting algorithm leaves it: in a single select the last
     /// option with `selected` wins, and with none, a select whose display
     /// size is 1 selects its first option that is not disabled.
-    fn option_selectedness(&self, option: NodeHandle) -> Result<bool, EngineError> {
+    pub(crate) fn option_selectedness(&self, option: NodeHandle) -> Result<bool, EngineError> {
         let flagged = |node: NodeHandle| self.control(node).is_some_and(|control| control.selected);
         let Some(select) = self.option_select(option)? else {
             return Ok(flagged(option));
@@ -616,7 +754,10 @@ impl Engine {
 
     /// HTML's list of options: option children, and the option children of
     /// optgroup children, in tree order.
-    fn list_of_options(&self, select: NodeHandle) -> Result<Vec<NodeHandle>, EngineError> {
+    pub(crate) fn list_of_options(
+        &self,
+        select: NodeHandle,
+    ) -> Result<Vec<NodeHandle>, EngineError> {
         let mut options = Vec::new();
         for child in self.children(select)? {
             match self.element_tag(child)? {
@@ -662,7 +803,7 @@ const INPUT_TYPES: &[&str] = &[
 ];
 
 /// Blink's `TextFieldInputType` subclasses.
-const TEXT_FIELD_TYPES: &[&str] = &[
+pub(crate) const TEXT_FIELD_TYPES: &[&str] = &[
     "text", "search", "email", "password", "tel", "url", "number",
 ];
 
@@ -683,8 +824,33 @@ fn can_be_disabled(tag: ElementTag) -> bool {
     )
 }
 
-fn unsupported(name: &'static str) -> MatchResult {
-    Err(SelectorMatchError::UnsupportedPseudoClass(name))
+/// Extended filtering of RFC 4647, as Selectors 4 uses it for `:lang()`.
+fn language_matches(range: &str, language: &str) -> bool {
+    if range.is_empty() || language.is_empty() {
+        return range.is_empty() && language.is_empty();
+    }
+    let mut tags = language.split('-');
+    let mut ranges = range.split('-');
+    let (first, tag) = (ranges.next().unwrap_or(""), tags.next().unwrap_or(""));
+    if first != "*" && !first.eq_ignore_ascii_case(tag) {
+        return false;
+    }
+    'ranges: for wanted in ranges {
+        if wanted == "*" {
+            continue;
+        }
+        for tag in tags.by_ref() {
+            if tag.eq_ignore_ascii_case(wanted) {
+                continue 'ranges;
+            }
+            // A singleton starts an extension, which is not skipped.
+            if tag.len() == 1 {
+                return false;
+            }
+        }
+        return false;
+    }
+    true
 }
 
 /// Whether the 1-based `index` is `step × n + offset` for some n ≥ 0.

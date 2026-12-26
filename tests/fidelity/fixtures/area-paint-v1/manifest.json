@@ -1,0 +1,31 @@
+{
+ "chromium": "147.0.7727.50",
+ "chrome_sha256": "0ba87684df0afc11faaea40ac57bd2f1d68b67191443b38215a36b90e6f08848",
+ "platform": "linux",
+ "cases": {
+  "svg.txt": "d47baf2bf86df8ee6cdbb61a709c340d321214862089cebb60df2323eb3cf93f",
+  "backdrops.txt": "95284b9d2e49592c17f048ae7e6430367a78743c761eb437bc32b8ccce4df7e1"
+ },
+ "files": {
+  "svg-1.png": "6838ae4c633f9c8d9c29860601ce2562999f0c4b8f6ea0bce9c2fe6157d9473a",
+  "svg-2.png": "b27689438755c64e72f1930cad521476286f809cbaa07fa60c1a1353da08dbeb",
+  "backdrop-stripes-1.png": "18790f1fc9a375df5d619f04ff5a74278827353ad8372e6077e5fe3de67cc17c",
+  "backdrop-stripes-1.5.png": "7f4bca00ff5e6b6c43a47a575faf8f0fb09f684a2a88190c343409d8b92301c9",
+  "backdrop-stripes-2.png": "3b1970599a47321b955ca605791c8053cbff770a9d2b1bbde321ccc1958d37df",
+  "backdrop-size-1.png": "6a9cce984e397d9c8ba9e4e60ce319805a28f17061a1cb222a30348a679a538e",
+  "backdrop-size-1.5.png": "1df8ed5f76cd70e48a34ca5fb67832f90ce0feb114ba8212e761686c22b1dc6d",
+  "backdrop-size-2.png": "3fabdefce95118136b6083bd83f46586dfa6fd240d8c9f20670503974f07d433",
+  "backdrop-tiles-1.png": "65629fb81da4361ef2fd5599951b2bf8c7873342bce8ccd5b96be7279e74482e",
+  "backdrop-tiles-1.5.png": "675e2e1b4ac6c619d7bc90038056d34db2b7ea11540f3c409c02b513c4eaa77d",
+  "backdrop-tiles-2.png": "1b253d439137bf67d46ab5596a0ce996ffdad64e83ccbac7b5e1db6e5063f70a",
+  "backdrop-rem-1.png": "55b6d72983da710b871330996d086dd4fe652468879254c1972fe80bcda2d480",
+  "backdrop-rem-1.5.png": "fd99406d78a39b6d6826aacc840a020f20d17cd1d0fdefbab3c413c607bde010",
+  "backdrop-rem-2.png": "397992673a1fb86df55b56241a50df9d6dbe062bbd6e379a94ed06a4ee750978",
+  "backdrop-em-1.png": "81cd6eb68d0ca7bb6f61130c8785f3ed6f998edb929eba1aa76d4a6e3d03b9df",
+  "backdrop-em-1.5.png": "f871fceedf3867f8ae6b248914139d6ff4260d9a847923b00a3b555dcd21a4ad",
+  "backdrop-em-2.png": "1a5aac3f1bd63817f3c68b8c6d5e3d21e3c80b8e9a1286d16d2ac9f1108afd12",
+  "backdrop-right-1.png": "03ed2a99d057dc57e8a59301ce52e6aa3e14c80b78b4146efcc1698df88e3a43",
+  "backdrop-right-1.5.png": "d3292ad80ada839dd01c60a945204838ed6c29a5fdf62993a6cda91ad28a45a3",
+  "backdrop-right-2.png": "212005ff5c535d5d302a3908f077e1e42bc1500f08bbe6d31ee7138036b495f3"
+ }
+}

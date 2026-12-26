@@ -1,0 +1,9 @@
+@font-face {
+  font-family: T;
+  src: url("../../../../../crates/div-text/fonts/Ahem.ttf");
+  font-style: oblique;
+  font-weight: bold;
+  font-stretch: semi-expanded;
+  font-display: block;
+  unicode-range: U+0-10FFFF;
+}

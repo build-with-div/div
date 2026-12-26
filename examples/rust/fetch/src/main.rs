@@ -117,6 +117,7 @@ fn app_view() -> ViewNode {
 fn main() -> Result<(), Error> {
     App::new("build.div.examples.fetch")
         .name("Fetch")
+        .style_preset(div::StylePreset::BROWSER)
         .window(WindowSpec::new("main").size(520.0, 260.0), app_view)
         .run()
 }

@@ -691,7 +691,7 @@ fn linebreaker_anywhere_breaks_every_char() {
             bidi_level: 0,
             intrinsic_inline_size: None,
         }],
-        styles: vec![style],
+        styles: vec![std::sync::Arc::new(style)],
         oof_children: Vec::new(),
         block_in_inline: Vec::new(),
     };
@@ -740,7 +740,7 @@ fn linebreaker_strict_prevents_break_before_chouon() {
             bidi_level: 0,
             intrinsic_inline_size: None,
         }],
-        styles: vec![style],
+        styles: vec![std::sync::Arc::new(style)],
         oof_children: Vec::new(),
         block_in_inline: Vec::new(),
     };

@@ -13,6 +13,8 @@
 
 mod algorithm;
 mod alignment;
+pub(crate) mod contribution;
+mod inline_axis;
 #[allow(dead_code)]
 mod intrinsic;
 mod item;
@@ -21,6 +23,7 @@ mod line_breaker;
 mod line_flexer;
 
 pub use algorithm::flex_layout;
-pub(crate) use algorithm::flex_layout_contents;
+pub(crate) use algorithm::{flex_layout_contents, is_blank_text_run};
+pub(crate) use inline_axis::InlineAxis;
 pub use item::{FlexItem, FlexerState};
 pub use line::FlexLine;

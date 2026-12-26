@@ -360,6 +360,7 @@ pub(crate) fn native_application(state: &AppState) -> Result<div::App, ApiError>
         state.document.native.clone(),
         div::WindowOptions {
             title: state.title.clone(),
+            icon: None,
             size: div::LogicalSize::new(viewport.logical_width(), viewport.logical_height()),
             backend: match state.backend {
                 1 => div::BackendPreference::OpenGl,
@@ -549,6 +550,13 @@ fn platform_event(event: &div_platform::PlatformEvent) -> Option<DivUiPlatformEv
         // The App applies it to the document. The v0.2 raw event has no
         // type for it, so C callbacks do not see it.
         PlatformEvent::SystemPreferencesChanged(_) => return None,
+        // The App moves the document's file drag with it; the v0.2 raw event
+        // has no type for it either.
+        PlatformEvent::FileDragMoved { .. } => return None,
+        // The App tells the document; the v0.2 raw event has no type for it.
+        PlatformEvent::StatusChanged(_) => return None,
+        // C applications draw no native popups.
+        PlatformEvent::ScreenArea { .. } => return None,
     }
     Some(raw)
 }

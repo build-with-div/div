@@ -98,8 +98,9 @@ pub struct InlineItemsData {
     pub text: String,
     /// Flat list of inline items in document order.
     pub items: Vec<InlineItem>,
-    /// Styles referenced by items (index into this vec).
-    pub styles: Vec<ComputedStyle>,
+    /// Styles referenced by items (index into this vec). The open and close
+    /// tags of an inline box, and copies of this data, share one style.
+    pub styles: Vec<Arc<ComputedStyle>>,
     /// Out-of-flow children encountered during inline item collection.
     /// Each entry records the node ID and the inline item index where
     /// the OOF child appeared (for static position computation).
@@ -192,7 +193,7 @@ impl InlineItemsData {
                     intrinsic_inline_size: None,
                 }]
             },
-            styles: vec![style.clone()],
+            styles: vec![Arc::new(style.clone())],
             oof_children: Vec::new(),
             block_in_inline: Vec::new(),
         };
@@ -221,10 +222,11 @@ impl InlineItemsData {
     pub fn apply_first_line_style(&mut self, base: &ComputedStyle, pseudo: &ComputedStyle) {
         for style in &mut self.styles {
             let descendant_color = (style.color != base.color).then_some(style.color);
-            *style = highlighted_text_style(style, pseudo, false);
+            let mut highlighted = highlighted_text_style(style, pseudo, false);
             if let Some(color) = descendant_color {
-                style.update_derived(|style| style.color = color);
+                highlighted.update_derived(|style| style.color = color);
             }
+            *style = Arc::new(highlighted);
         }
         for item in &mut self.items {
             item.shape_result = None;
@@ -260,14 +262,14 @@ impl InlineItemsData {
             let mut highlighted = item.clone();
             highlighted.text_range = item.text_range.start.max(start)..item.text_range.end.min(end);
             highlighted.shape_result = None;
-            let mut style = self.styles[item.style_index].clone();
+            let style = &self.styles[item.style_index];
             let descendant_color = (style.color != base.color).then_some(style.color);
-            style = highlighted_text_style(&style, pseudo, true);
+            let mut style = highlighted_text_style(style, pseudo, true);
             if let Some(color) = descendant_color {
                 style.update_derived(|style| style.color = color);
             }
             highlighted.style_index = self.styles.len();
-            self.styles.push(style);
+            self.styles.push(Arc::new(style));
             if highlighted.text_range.end != item.text_range.end {
                 highlighted.end_collapse_type = CollapseType::NotCollapsible;
                 highlighted.is_end_collapsible_newline = false;
@@ -289,6 +291,17 @@ impl InlineItemsData {
     /// text range and associated style.
     pub fn shape_text(&mut self) {
         let shaper = TextShaper::new();
+        // Letter spacing leaves joined scripts alone, and which script a
+        // digit or a space belongs to depends on the text around its item.
+        let letter_spaced = self.items.iter().any(|item| {
+            item.item_type == InlineItemType::Text
+                && self.styles[item.style_index].letter_spacing != 0.0
+        });
+        let cursive = if letter_spaced {
+            div_text::shaping::cursive_ranges(&self.text)
+        } else {
+            Vec::new()
+        };
         for item in &mut self.items {
             if item.item_type == InlineItemType::Text && !item.text_range.is_empty() {
                 let text = &self.text[item.text_range.clone()];
@@ -306,8 +319,22 @@ impl InlineItemsData {
                 } else {
                     TextDirection::Ltr
                 };
-                let result = shaper.shape(text, &font, direction);
-                item.shape_result = Some(Arc::new(result));
+                if style.letter_spacing != 0.0 && (!cursive.is_empty() || !text.is_ascii()) {
+                    let range = &item.text_range;
+                    let cursive: Vec<_> = cursive
+                        .iter()
+                        .map(|c| c.start.max(range.start)..c.end.min(range.end))
+                        .filter(|c| c.start < c.end)
+                        .map(|c| c.start - range.start..c.end - range.start)
+                        .collect();
+                    if cursive != div_text::shaping::cursive_ranges(text) {
+                        let shape =
+                            shaper.shape_with_cursive_ranges(text, &font, direction, &cursive);
+                        item.shape_result = Some(std::sync::Arc::new(shape));
+                        continue;
+                    }
+                }
+                item.shape_result = Some(shaper.shape_shared(text, &font, direction));
             }
         }
     }
@@ -849,7 +876,7 @@ pub struct InlineItemsBuilder<'a> {
     inline_writing_direction: WritingDirectionMode,
     text: String,
     items: Vec<InlineItem>,
-    styles: Vec<ComputedStyle>,
+    styles: Vec<Arc<ComputedStyle>>,
     /// Whether the last space appended to `text` came from a collapsible
     /// white-space mode (normal/nowrap/pre-line). A preserved space from
     /// `pre` or `pre-wrap` should not cause collapsing of the next node's
@@ -993,13 +1020,15 @@ impl<'a> InlineItemsBuilder<'a> {
         (data, builder.float_children)
     }
 
-    /// Get or insert a style, returning its index.
-    fn intern_style(&mut self, style: &ComputedStyle) -> usize {
-        // Simple linear scan — inline item counts are small.
-        // We don't dedup aggressively; each unique style object gets an entry.
-        let idx = self.styles.len();
-        self.styles.push(style.clone());
-        idx
+    /// Add an entry for a node's style, returning its index.
+    fn add_style(&mut self, style: &ComputedStyle) -> usize {
+        self.add_shared_style(Arc::new(style.clone()))
+    }
+
+    /// Add an entry for a style another entry already holds.
+    fn add_shared_style(&mut self, style: Arc<ComputedStyle>) -> usize {
+        self.styles.push(style);
+        self.styles.len() - 1
     }
 
     /// Walk children of a node and collect inline items.
@@ -1011,7 +1040,8 @@ impl<'a> InlineItemsBuilder<'a> {
 
     /// Process a single child node into inline items.
     fn collect_single_child(&mut self, child_id: NodeId) {
-        let node = self.doc.node(child_id);
+        let doc = self.doc;
+        let node = doc.node(child_id);
 
         // Scroll markers live in the external marker-group formatting tree.
         // Their DOM attachment records origin/order only; the originating
@@ -1036,7 +1066,8 @@ impl<'a> InlineItemsBuilder<'a> {
                 self.oof_children.push(OofPlaceholder {
                     node_id: child_id,
                     item_index: self.items.len(),
-                    inline_containing_block: self.inline_containing_block_for(&node.style),
+                    inline_containing_block: self
+                        .inline_containing_block_for(child_id, &node.style),
                 });
             } else if node.style.float != Float::None {
                 let (inline_ancestor, inline_ancestor_text_offset) = self
@@ -1063,37 +1094,36 @@ impl<'a> InlineItemsBuilder<'a> {
         if node.style.display == Display::Inline
             && crate::scroll_area::is_replaced_layout_box(self.doc, child_id)
         {
-            let style = node.style.clone();
-            self.append_atomic_inline(child_id, &style);
+            self.append_atomic_inline(child_id, &node.style);
             return;
         }
 
         match node.tag {
             ElementTag::Text => {
                 if let Some(ref text) = node.text {
-                    let style = node.style.clone();
-                    self.append_text(child_id, text, &style);
+                    self.append_text(child_id, text, &node.style);
                 }
             }
             ElementTag::Break => {
-                let style = node.style.clone();
+                // A line break is as high as its parent's text: its own font
+                // and line height are not used
+                // (`tests/fidelity/fixtures/line-break-rects-v1`).
+                let parent = &self.doc.node(node.parent).style;
+                let style = parent.derive(|style| style.clear = node.style.clear);
                 self.append_break(child_id, &style);
             }
             ElementTag::WordBreak => {
-                let style = node.style.clone();
-                self.append_word_break(child_id, &style);
+                self.append_word_break(child_id, &node.style);
             }
             ElementTag::Ruby => {
                 // A ruby container is one atomic inline object. Its base and
                 // annotation establish paired internal formatting contexts;
                 // exposing either side as ordinary inline children would put
                 // the annotation beside the base instead of over/under it.
-                let style = node.style.clone();
-                self.append_atomic_inline(child_id, &style);
+                self.append_atomic_inline(child_id, &node.style);
             }
             ElementTag::Span | ElementTag::Style | ElementTag::RubyText => {
                 let display = node.style.display;
-                let style = node.style.clone();
                 if display == Display::Contents {
                     self.collect_children(child_id);
                 } else if display == Display::InlineBlock
@@ -1101,7 +1131,7 @@ impl<'a> InlineItemsBuilder<'a> {
                     || display == Display::InlineGrid
                     || display == Display::InlineTable
                 {
-                    self.append_atomic_inline(child_id, &style);
+                    self.append_atomic_inline(child_id, &node.style);
                 } else if display == Display::Block
                     || display == Display::Flex
                     || display == Display::Grid
@@ -1109,7 +1139,7 @@ impl<'a> InlineItemsBuilder<'a> {
                     || display == Display::Table
                 {
                     // Block-level span inside inline content (block-in-inline).
-                    let style_index = self.intern_style(&style);
+                    let style_index = self.add_style(&node.style);
                     let item_index = self.items.len();
                     self.block_in_inline.push(BlockInInlineInfo {
                         item_index,
@@ -1128,9 +1158,9 @@ impl<'a> InlineItemsBuilder<'a> {
                         intrinsic_inline_size: None,
                     });
                 } else {
-                    self.enter_inline(child_id, &style);
+                    let style = self.enter_inline(child_id, &node.style);
                     self.collect_children(child_id);
-                    self.exit_inline(child_id, &style);
+                    self.exit_inline(child_id, style);
                 }
             }
             ElementTag::Div
@@ -1172,23 +1202,20 @@ impl<'a> InlineItemsBuilder<'a> {
                     self.collect_children(child_id);
                 } else if display == Display::Inline {
                     // display:inline on a div creates a normal inline box, not atomic.
-                    let style = node.style.clone();
-                    self.enter_inline(child_id, &style);
+                    let style = self.enter_inline(child_id, &node.style);
                     self.collect_children(child_id);
-                    self.exit_inline(child_id, &style);
+                    self.exit_inline(child_id, style);
                 } else if display == Display::InlineBlock
                     || display == Display::InlineFlex
                     || display == Display::InlineGrid
                     || display == Display::InlineTable
                 {
-                    let style = node.style.clone();
-                    self.append_atomic_inline(child_id, &style);
+                    self.append_atomic_inline(child_id, &node.style);
                 } else {
                     // Block-level element inside inline content (CSS 2.2 §9.2.1.1).
                     // Record a BlockInInline item so the layout algorithm can split
                     // the inline formatting context around this block.
-                    let style = node.style.clone();
-                    let style_index = self.intern_style(&style);
+                    let style_index = self.add_style(&node.style);
                     let item_index = self.items.len();
                     self.block_in_inline.push(BlockInInlineInfo {
                         item_index,
@@ -1269,7 +1296,7 @@ impl<'a> InlineItemsBuilder<'a> {
             return;
         }
 
-        let style_index = self.intern_style(style);
+        let style_index = self.add_style(style);
         let start = self.text.len();
         self.text.push_str(&processed);
         let end = self.text.len();
@@ -1343,8 +1370,10 @@ impl<'a> InlineItemsBuilder<'a> {
     }
 
     /// Handle inline element open (`<span>`).
-    fn enter_inline(&mut self, node_id: NodeId, style: &ComputedStyle) {
-        let style_index = self.intern_style(style);
+    ///
+    /// Returns the style entry for [`Self::exit_inline`] to share.
+    fn enter_inline(&mut self, node_id: NodeId, style: &ComputedStyle) -> Arc<ComputedStyle> {
+        let style_index = self.add_style(style);
         let offset = self.text.len();
         self.items.push(InlineItem {
             item_type: InlineItemType::OpenTag,
@@ -1361,17 +1390,18 @@ impl<'a> InlineItemsBuilder<'a> {
         if style.position.is_positioned() || style.establishes_transform_containing_block {
             self.positioned_inline_stack.push(node_id);
         }
+        Arc::clone(&self.styles[style_index])
     }
 
     /// Handle inline element close (`</span>`).
-    fn exit_inline(&mut self, node_id: NodeId, style: &ComputedStyle) {
+    fn exit_inline(&mut self, node_id: NodeId, style: Arc<ComputedStyle>) {
         if style.position.is_positioned() || style.establishes_transform_containing_block {
             let popped = self.positioned_inline_stack.pop();
             debug_assert_eq!(popped, Some(node_id));
         }
         let popped = self.inline_stack.pop();
         debug_assert_eq!(popped.map(|entry| entry.0), Some(node_id));
-        let style_index = self.intern_style(style);
+        let style_index = self.add_shared_style(style);
         let offset = self.text.len();
         self.items.push(InlineItem {
             item_type: InlineItemType::CloseTag,
@@ -1389,7 +1419,15 @@ impl<'a> InlineItemsBuilder<'a> {
     /// Find the nearest open inline box that establishes the relevant
     /// containing block. Relative positioning captures absolute descendants;
     /// fixed descendants pass through it until a transform/filter boundary.
-    fn inline_containing_block_for(&self, style: &ComputedStyle) -> Option<NodeId> {
+    /// No inline box holds a top-layer box.
+    fn inline_containing_block_for(
+        &self,
+        node_id: NodeId,
+        style: &ComputedStyle,
+    ) -> Option<NodeId> {
+        if crate::out_of_flow::is_in_top_layer(self.doc, node_id) {
+            return None;
+        }
         self.positioned_inline_stack
             .iter()
             .rev()
@@ -1407,7 +1445,7 @@ impl<'a> InlineItemsBuilder<'a> {
     /// Computes intrinsic inline size from the element's children for
     /// use by the line breaker when CSS `width` is `auto`.
     fn append_atomic_inline(&mut self, node_id: NodeId, style: &ComputedStyle) {
-        let style_index = self.intern_style(style);
+        let style_index = self.add_style(style);
         let offset = self.text.len();
         // Insert object replacement character U+FFFC as placeholder
         self.text.push('\u{FFFC}');
@@ -1432,6 +1470,17 @@ impl<'a> InlineItemsBuilder<'a> {
                     .to_f32()
                 + resolve_margin_or_padding(&style.padding_bottom, div_geometry::LayoutUnit::zero())
                     .to_f32()
+        };
+        // The box's own edges along the line, whatever its own writing mode.
+        let own_line_edges = {
+            let border = crate::block::resolve_border(style);
+            let padding = crate::block::resolve_padding(style, div_geometry::LayoutUnit::zero());
+            if self.inline_writing_direction.is_horizontal() {
+                border.inline_sum() + padding.inline_sum()
+            } else {
+                border.block_sum() + padding.block_sum()
+            }
+            .to_f32()
         };
         let logical_inline_size = if child_direction.is_horizontal() {
             &style.width
@@ -1486,6 +1535,9 @@ impl<'a> InlineItemsBuilder<'a> {
                     && !content
                         .intrinsic_height
                         .is_some_and(|dimension| dimension > 0.0)
+            }) && !node.replaced.is_some_and(|content| {
+                // A natural width of 0 is a width: an image that is not there.
+                content.intrinsic_width == Some(0.0)
             }) && style.width.is_auto()
                 && (node
                     .replaced
@@ -1618,7 +1670,8 @@ impl<'a> InlineItemsBuilder<'a> {
             } else {
                 sizes.min_content_block_size
             };
-            flex_intrinsic_min = Some(min_w.to_f32());
+            // They are border-box sizes; the item stores content-box ones.
+            flex_intrinsic_min = Some((min_w.to_f32() - own_line_edges).max(0.0));
             let max_w = if child_direction.is_horizontal()
                 == self.inline_writing_direction.is_horizontal()
             {
@@ -1628,9 +1681,10 @@ impl<'a> InlineItemsBuilder<'a> {
             } else {
                 sizes.max_content_block_size
             };
-            let max_w = anonymous_forced_lines.unwrap_or_else(|| max_w.to_f32());
-            if max_w > 0.0 {
-                Some(max_w)
+            if anonymous_forced_lines.is_some_and(|width| width > 0.0) {
+                anonymous_forced_lines
+            } else if max_w > div_geometry::LayoutUnit::zero() {
+                Some((max_w.to_f32() - own_line_edges).max(0.0))
             } else {
                 self.compute_intrinsic_inline_size(node_id)
             }
@@ -1656,7 +1710,7 @@ impl<'a> InlineItemsBuilder<'a> {
                 probe.size.height
             }
             .to_f32();
-            (size > 0.0).then_some(size)
+            (size > 0.0).then_some((size - own_line_edges).max(0.0))
         } else {
             // Atomic shrink-to-fit uses the shared flattened intrinsic stream,
             // including float contributions and collapsed edge whitespace.
@@ -1665,11 +1719,9 @@ impl<'a> InlineItemsBuilder<'a> {
             // InlineItem::intrinsic_inline_size measures content-box width;
             // block_layout_with_layout applies this atomic element's own edges.
             let max = (sizes.max.to_f32() - own_inline_edges).max(0.0);
-            if max > 0.0 {
-                Some(max)
-            } else {
-                self.compute_intrinsic_inline_size(node_id)
-            }
+            // Contents whose widths come to nothing, as under `max-width: 0`,
+            // still make the box as narrow as that.
+            (max > 0.0 || self.compute_intrinsic_inline_size(node_id).is_some()).then_some(max)
         };
 
         let intrinsic = intrinsic_max.map(|max| {
@@ -1720,6 +1772,15 @@ impl<'a> InlineItemsBuilder<'a> {
                 };
                 (sizes.min.to_f32() - own_edges).max(0.0)
             };
+            let min = if self.inline_writing_direction.is_horizontal() {
+                let edges = div_geometry::LayoutUnit::from_f32(own_line_edges);
+                crate::compressible::min_content_width(self.doc, node_id, edges)
+                    .map_or(min, |width| {
+                        (width - edges).clamp_negative_to_zero().to_f32()
+                    })
+            } else {
+                min
+            };
             (min, max)
         });
         // The box's own minimum and maximum inline sizes bound its intrinsic
@@ -1747,7 +1808,11 @@ impl<'a> InlineItemsBuilder<'a> {
                 intrinsic
             } else {
                 let (mut min, mut max) = intrinsic.unwrap_or((0.0, 0.0));
-                if let Some(upper) = upper {
+                if let Some(mut upper) = upper {
+                    // No maximum makes a table narrower than its content.
+                    if style.display.is_table_wrapper() {
+                        upper = upper.max(min);
+                    }
                     min = min.min(upper);
                     max = max.min(upper);
                 }
@@ -1814,7 +1879,9 @@ impl<'a> InlineItemsBuilder<'a> {
                         .resolve_font(style_to_font_description(&child.style));
                     let shaper = TextShaper::new();
                     (
-                        shaper.shape(&processed, &font, TextDirection::Ltr).width(),
+                        shaper
+                            .shape_shared(&processed, &font, TextDirection::Ltr)
+                            .width(),
                         true,
                     )
                 }
@@ -1917,7 +1984,11 @@ impl<'a> InlineItemsBuilder<'a> {
                                     let lines: Vec<&str> = processed.split('\n').collect();
                                     for (i, line) in lines.iter().enumerate() {
                                         if !line.is_empty() {
-                                            let sr = shaper.shape(line, &font, TextDirection::Ltr);
+                                            let sr = shaper.shape_shared(
+                                                line,
+                                                &font,
+                                                TextDirection::Ltr,
+                                            );
                                             current_inline_row += sr.width();
                                         }
                                         // Flush at newline boundary (except after the last segment)
@@ -1927,7 +1998,8 @@ impl<'a> InlineItemsBuilder<'a> {
                                         }
                                     }
                                 } else {
-                                    let sr = shaper.shape(&processed, &font, TextDirection::Ltr);
+                                    let sr =
+                                        shaper.shape_shared(&processed, &font, TextDirection::Ltr);
                                     current_inline_row += sr.width();
                                 }
                             }
@@ -2041,7 +2113,7 @@ impl<'a> InlineItemsBuilder<'a> {
 
     /// Handle a forced line break.
     pub fn append_break(&mut self, node_id: NodeId, style: &ComputedStyle) {
-        let style_index = self.intern_style(style);
+        let style_index = self.add_style(style);
         let offset = self.text.len();
         self.text.push('\n');
         let end = self.text.len();
@@ -2062,7 +2134,7 @@ impl<'a> InlineItemsBuilder<'a> {
     /// stream as a zero-advance control distinguished from BR by its newline
     /// flag. The line breaker consumes it without producing a box.
     pub fn append_word_break(&mut self, node_id: NodeId, style: &ComputedStyle) {
-        let style_index = self.intern_style(style);
+        let style_index = self.add_style(style);
         let offset = self.text.len();
         self.items.push(InlineItem {
             item_type: InlineItemType::Control,

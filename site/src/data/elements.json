@@ -12,98 +12,98 @@
       "kind": "Div",
       "display": "block",
       "control": false,
-      "role": "GenericContainer"
+      "role": "Main"
     },
     {
       "tag": "nav",
       "kind": "Div",
       "display": "block",
       "control": false,
-      "role": "GenericContainer"
+      "role": "Navigation"
     },
     {
       "tag": "header",
       "kind": "Div",
       "display": "block",
       "control": false,
-      "role": "GenericContainer"
+      "role": "Banner"
     },
     {
       "tag": "footer",
       "kind": "Div",
       "display": "block",
       "control": false,
-      "role": "GenericContainer"
+      "role": "ContentInfo"
     },
     {
       "tag": "section",
       "kind": "Div",
       "display": "block",
       "control": false,
-      "role": "GenericContainer"
+      "role": "Region"
     },
     {
       "tag": "article",
       "kind": "Div",
       "display": "block",
       "control": false,
-      "role": "GenericContainer"
+      "role": "Article"
     },
     {
       "tag": "aside",
       "kind": "Div",
       "display": "block",
       "control": false,
-      "role": "GenericContainer"
+      "role": "Complementary"
     },
     {
       "tag": "p",
       "kind": "Div",
       "display": "block",
       "control": false,
-      "role": "GenericContainer"
+      "role": "Paragraph"
     },
     {
       "tag": "h1",
       "kind": "Div",
       "display": "block",
       "control": false,
-      "role": "GenericContainer"
+      "role": "Heading"
     },
     {
       "tag": "h2",
       "kind": "Div",
       "display": "block",
       "control": false,
-      "role": "GenericContainer"
+      "role": "Heading"
     },
     {
       "tag": "h3",
       "kind": "Div",
       "display": "block",
       "control": false,
-      "role": "GenericContainer"
+      "role": "Heading"
     },
     {
       "tag": "h4",
       "kind": "Div",
       "display": "block",
       "control": false,
-      "role": "GenericContainer"
+      "role": "Heading"
     },
     {
       "tag": "h5",
       "kind": "Div",
       "display": "block",
       "control": false,
-      "role": "GenericContainer"
+      "role": "Heading"
     },
     {
       "tag": "h6",
       "kind": "Div",
       "display": "block",
       "control": false,
-      "role": "GenericContainer"
+      "role": "Heading"
     },
     {
       "tag": "hgroup",
@@ -117,35 +117,35 @@
       "kind": "Div",
       "display": "block",
       "control": false,
-      "role": "GenericContainer"
+      "role": "List"
     },
     {
       "tag": "ol",
       "kind": "Div",
       "display": "block",
       "control": false,
-      "role": "GenericContainer"
+      "role": "List"
     },
     {
       "tag": "menu",
       "kind": "Div",
       "display": "block",
       "control": false,
-      "role": "GenericContainer"
+      "role": "List"
     },
     {
       "tag": "hr",
       "kind": "Div",
       "display": "block",
       "control": false,
-      "role": "GenericContainer"
+      "role": "Splitter"
     },
     {
       "tag": "blockquote",
       "kind": "Div",
       "display": "block",
       "control": false,
-      "role": "GenericContainer"
+      "role": "Blockquote"
     },
     {
       "tag": "pre",
@@ -159,49 +159,49 @@
       "kind": "Div",
       "display": "block",
       "control": false,
-      "role": "GenericContainer"
+      "role": "DescriptionList"
     },
     {
       "tag": "dt",
       "kind": "Div",
       "display": "block",
       "control": false,
-      "role": "GenericContainer"
+      "role": "Term"
     },
     {
       "tag": "dd",
       "kind": "Div",
       "display": "block",
       "control": false,
-      "role": "GenericContainer"
+      "role": "Definition"
     },
     {
       "tag": "figure",
       "kind": "Div",
       "display": "block",
       "control": false,
-      "role": "GenericContainer"
+      "role": "Figure"
     },
     {
       "tag": "figcaption",
       "kind": "Div",
       "display": "block",
       "control": false,
-      "role": "GenericContainer"
+      "role": "FigureCaption"
     },
     {
       "tag": "address",
       "kind": "Div",
       "display": "block",
       "control": false,
-      "role": "GenericContainer"
+      "role": "Group"
     },
     {
       "tag": "search",
       "kind": "Div",
       "display": "block",
       "control": false,
-      "role": "GenericContainer"
+      "role": "Search"
     },
     {
       "tag": "center",
@@ -215,7 +215,7 @@
       "kind": "Div",
       "display": "list-item",
       "control": false,
-      "role": "GenericContainer"
+      "role": "ListItem"
     },
     {
       "tag": "span",
@@ -229,7 +229,7 @@
       "kind": "Span",
       "display": "inline",
       "control": false,
-      "role": "GenericContainer"
+      "role": "Link"
     },
     {
       "tag": "label",
@@ -243,14 +243,14 @@
       "kind": "Span",
       "display": "inline",
       "control": false,
-      "role": "GenericContainer"
+      "role": "Strong"
     },
     {
       "tag": "em",
       "kind": "Span",
       "display": "inline",
       "control": false,
-      "role": "GenericContainer"
+      "role": "Emphasis"
     },
     {
       "tag": "small",
@@ -285,7 +285,7 @@
       "kind": "Span",
       "display": "inline",
       "control": false,
-      "role": "GenericContainer"
+      "role": "ContentDeletion"
     },
     {
       "tag": "strike",
@@ -306,7 +306,7 @@
       "kind": "Span",
       "display": "inline",
       "control": false,
-      "role": "GenericContainer"
+      "role": "Code"
     },
     {
       "tag": "kbd",
@@ -355,28 +355,28 @@
       "kind": "Span",
       "display": "inline",
       "control": false,
-      "role": "GenericContainer"
+      "role": "ContentDeletion"
     },
     {
       "tag": "ins",
       "kind": "Span",
       "display": "inline",
       "control": false,
-      "role": "GenericContainer"
+      "role": "ContentInsertion"
     },
     {
       "tag": "mark",
       "kind": "Span",
       "display": "inline",
       "control": false,
-      "role": "GenericContainer"
+      "role": "Mark"
     },
     {
       "tag": "abbr",
       "kind": "Span",
       "display": "inline",
       "control": false,
-      "role": "GenericContainer"
+      "role": "Abbr"
     },
     {
       "tag": "cite",
@@ -390,14 +390,14 @@
       "kind": "Span",
       "display": "inline",
       "control": false,
-      "role": "GenericContainer"
+      "role": "Term"
     },
     {
       "tag": "time",
       "kind": "Span",
       "display": "inline",
       "control": false,
-      "role": "GenericContainer"
+      "role": "Time"
     },
     {
       "tag": "data",
@@ -464,6 +464,13 @@
     },
     {
       "tag": "param",
+      "kind": "Span",
+      "display": "none",
+      "control": false,
+      "role": "GenericContainer"
+    },
+    {
+      "tag": "datalist",
       "kind": "Span",
       "display": "none",
       "control": false,
@@ -570,7 +577,7 @@
     {
       "tag": "img",
       "kind": "Image",
-      "display": "inline-block",
+      "display": "inline",
       "control": false,
       "role": "Image"
     },
@@ -649,14 +656,14 @@
       "kind": "Fieldset",
       "display": "block",
       "control": false,
-      "role": "GenericContainer"
+      "role": "Group"
     },
     {
       "tag": "legend",
       "kind": "Legend",
       "display": "block",
       "control": false,
-      "role": "GenericContainer"
+      "role": "Legend"
     },
     {
       "tag": "details",

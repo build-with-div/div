@@ -19,13 +19,16 @@ use div::prelude::{
 use super::collection::sort_in_tree_order;
 use super::id::unique_id;
 use super::keys::{Held, Key};
+use crate::bool_prop::BoolProp;
 use crate::Orientation;
 
 /// Reading direction, as the `dir` attribute.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum Direction {
+    /// Left-to-right reading and horizontal navigation.
     #[default]
     Ltr,
+    /// Right-to-left reading and horizontal navigation.
     Rtl,
 }
 
@@ -44,6 +47,7 @@ impl Direction {
 pub struct RovingFocusOptions {
     /// The arrow keys that move focus; both axes when `None`.
     pub orientation: Option<Orientation>,
+    /// Direction used to map the horizontal arrows to navigation order.
     pub dir: Direction,
     /// Whether moving past the last item wraps to the first.
     pub looping: bool,
@@ -63,7 +67,7 @@ pub struct ItemOptions {
 struct Item {
     id: String,
     element: WeakElement,
-    focusable: bool,
+    disabled: BoolProp,
     active: Rc<dyn Fn() -> bool>,
 }
 
@@ -72,7 +76,8 @@ struct Group {
     document: Document,
     current_tab_stop: Signal<Option<String>>,
     tabbing_back_out: Signal<bool>,
-    focusable_count: Signal<usize>,
+    /// What each item's `disabled` is, for the root's tab stop.
+    disabled: Signal<Vec<(String, BoolProp)>>,
     click_focus: Cell<bool>,
     items: RefCell<Vec<Item>>,
 }
@@ -93,13 +98,14 @@ impl RovingFocusGroup {
                 document: current_document(),
                 current_tab_stop: create_signal(None),
                 tabbing_back_out: create_signal(false),
-                focusable_count: create_signal(0),
+                disabled: create_signal(Vec::new()),
                 click_focus: Cell::new(false),
                 items: RefCell::new(Vec::new()),
             }),
         }
     }
 
+    /// Return the group's orientation, direction and wrapping settings.
     pub fn options(&self) -> RovingFocusOptions {
         self.group.options
     }
@@ -122,7 +128,10 @@ impl RovingFocusGroup {
         let tabindex_root = root.downgrade();
         let state = group.clone();
         create_effect(move || {
-            let excluded = state.tabbing_back_out.get() || state.focusable_count.get() == 0;
+            let excluded = state.tabbing_back_out.get()
+                || state
+                    .disabled
+                    .with(|items| items.iter().all(|(_, item)| item.get()));
             if let Some(root) = tabindex_root.upgrade() {
                 set_attribute(&root, "tabindex", if excluded { "-1" } else { "0" });
             }
@@ -169,23 +178,29 @@ impl RovingFocusGroup {
     /// own handlers first sees each event before the item, as with Radix's
     /// `asChild` composition.
     pub fn attach_item(&self, element: &Element, options: ItemOptions) -> String {
+        let disabled = BoolProp::from(!options.focusable);
+        self.attach(element, options.tab_stop_id, disabled, options.active)
+    }
+
+    /// As [`attach_item`](Self::attach_item), with an item that takes no focus
+    /// while `disabled` is true.
+    pub(crate) fn attach(
+        &self,
+        element: &Element,
+        tab_stop_id: Option<String>,
+        disabled: BoolProp,
+        active: Rc<dyn Fn() -> bool>,
+    ) -> String {
         let group = &self.group;
-        let id = options.tab_stop_id.unwrap_or_else(|| unique_id("roving"));
-        let focusable = options.focusable;
+        let id = tab_stop_id.unwrap_or_else(|| unique_id("roving"));
         group.items.borrow_mut().push(Item {
             id: id.clone(),
             element: element.downgrade(),
-            focusable,
-            active: options.active,
+            disabled: disabled.clone(),
+            active,
         });
-        if focusable {
-            group.focusable_count.update(|count| *count += 1);
-        }
-        // Scope cleanups run while the reactive runtime is borrowed, so this
-        // one cannot touch signals: a removed item leaves the registry, but
-        // the root keeps counting it toward Radix's `focusableItemsCount`.
-        // That count only decides whether the root is a tab stop when the
-        // group has no focusable item at all.
+        let entry = (id.clone(), disabled.clone());
+        group.disabled.update(move |items| items.push(entry));
         let state = group.clone();
         let cleanup_id = id.clone();
         on_cleanup(move || {
@@ -193,6 +208,12 @@ impl RovingFocusGroup {
                 .items
                 .borrow_mut()
                 .retain(|item| item.id != cleanup_id);
+            // The group's scope may be gone before the item's.
+            if state.disabled.try_get().is_some() {
+                state
+                    .disabled
+                    .update(|items| items.retain(|(id, _)| *id != cleanup_id));
+            }
         });
 
         // Radix's `Collection.ItemSlot` marks each item.
@@ -219,7 +240,7 @@ impl RovingFocusGroup {
         let state = group.clone();
         let item_id = id.clone();
         listen(element, "mousedown", move |event| {
-            if focusable {
+            if !disabled.get_untracked() {
                 state.current_tab_stop.set(Some(item_id.clone()));
             } else {
                 event.prevent_default();
@@ -303,7 +324,7 @@ impl Group {
             .items
             .borrow()
             .iter()
-            .filter(|item| item.focusable)
+            .filter(|item| !item.disabled.get_untracked())
             .filter_map(|item| {
                 item.element.upgrade().map(|_| FocusableItem {
                     id: item.id.clone(),
@@ -400,14 +421,26 @@ pub(crate) fn set_attribute(element: &Element, name: &str, value: &str) {
         .unwrap_or_else(|error| panic!("set {name}: {error}"));
 }
 
+/// Listen for an event while the component that calls this is there. A
+/// listener for the same event may have ended the component before this one's
+/// turn, and its state is gone then.
 pub(crate) fn listen(element: &Element, event_type: &str, callback: impl Fn(&Event) + 'static) {
+    let ended = Rc::new(Cell::new(false));
+    let end = ended.clone();
+    on_cleanup(move || end.set(true));
     element
-        .on(event_type, callback)
+        .on(event_type, move |event| {
+            if !ended.get() {
+                callback(event);
+            }
+        })
         .unwrap_or_else(|error| panic!("listen for {event_type}: {error}"));
 }
 
 #[cfg(test)]
 mod tests {
+    use div::{create_scope, dispose_scope, with_document};
+
     use super::*;
 
     #[test]
@@ -447,5 +480,59 @@ mod tests {
             Some(FocusIntent::Last)
         );
         assert_eq!(focus_intent(Key::Enter, None, Direction::Ltr), None);
+    }
+
+    #[test]
+    fn a_listener_ends_with_its_component() {
+        let document = Document::new(100, 100).unwrap();
+        with_document(&document, || {
+            let button = Element::create(&document, "button").unwrap();
+            document.body().append_child(&button).unwrap();
+            let scope = Rc::new(Cell::new(None));
+            let presses = Rc::new(Cell::new(0));
+            let (own, count) = (scope.clone(), presses.clone());
+            scope.set(Some(create_scope(|| {
+                let state = create_signal(0);
+                listen(&button, "click", move |_| {
+                    dispose_scope(own.get().unwrap());
+                    count.set(count.get() + 1);
+                });
+                listen(&button, "click", move |_| state.set(state.get() + 1));
+            })));
+            button.click().unwrap();
+            button.click().unwrap();
+            assert_eq!(presses.get(), 1);
+        });
+    }
+
+    #[test]
+    fn a_group_whose_items_are_all_gone_is_no_tab_stop() {
+        let document = Document::new(100, 100).unwrap();
+        with_document(&document, || {
+            let group = RovingFocusGroup::new(RovingFocusOptions::default());
+            let root = Element::create(&document, "div").unwrap();
+            group.attach_root(&root);
+            let attach = || {
+                create_scope(|| {
+                    let item = Element::create(&document, "button").unwrap();
+                    group.attach_item(
+                        &item,
+                        ItemOptions {
+                            tab_stop_id: None,
+                            focusable: true,
+                            active: Rc::new(|| false),
+                        },
+                    );
+                })
+            };
+            let tabindex = || root.get_attribute("tabindex").unwrap();
+            assert_eq!(tabindex().as_deref(), Some("-1"));
+            let (first, second) = (attach(), attach());
+            assert_eq!(tabindex().as_deref(), Some("0"));
+            dispose_scope(first);
+            assert_eq!(tabindex().as_deref(), Some("0"));
+            dispose_scope(second);
+            assert_eq!(tabindex().as_deref(), Some("-1"));
+        });
     }
 }

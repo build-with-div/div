@@ -9,6 +9,10 @@
 //! `skcms.cc` operation by operation, in the same float and double widths;
 //! Chromium builds with `-ffp-contract=off` and Rust never contracts, so each
 //! float operation rounds as it does there.
+//!
+//! `skcms.cc` is Skia's `modules/skcms/skcms.cc` (ledger L0307), used under
+//! Skia's BSD-3-Clause LICENSE. Its header has the line:
+//! Copyright 2018 Google Inc.
 
 use crate::Color;
 use std::sync::LazyLock;
@@ -772,7 +776,7 @@ const SRGB_TO_XYZ_D50: Matrix = {
 };
 
 /// `skcms_AdaptToXYZD50(0.3127, 0.3290)`: Bradford adaptation in float.
-fn adapt_to_xyz_d50(wx: f32, wy: f32) -> Matrix {
+pub(crate) fn adapt_to_xyz_d50(wx: f32, wy: f32) -> Matrix {
     let w_xyz = [wx / wy, 1.0, (1.0 - wx - wy) / wy];
     let w_d50 = [0.96422_f32, 1.0, 0.82521];
     const XYZ_TO_LMS: Matrix = [
@@ -832,7 +836,7 @@ fn lab_to_lch([l, a, b]: [f32; 3]) -> [f32; 3] {
 }
 
 /// `gfx::OklabToXYZD50` without gamut mapping.
-fn oklab_to_xyz_d50(lab: [f32; 3]) -> [f32; 3] {
+pub(crate) fn oklab_to_xyz_d50(lab: [f32; 3]) -> [f32; 3] {
     let lms = apply(&OKLAB_TO_LMS, lab);
     let cubed = lms.map(|x| x * x * x);
     let xyz_d65 = apply(&CONVERSIONS.lms_to_xyz_d65, cubed);
@@ -840,7 +844,7 @@ fn oklab_to_xyz_d50(lab: [f32; 3]) -> [f32; 3] {
 }
 
 /// `gfx::XYZD50ToSRGB`: unclamped, sign-extended encoding.
-fn xyz_d50_to_srgb(xyz: [f32; 3]) -> [f32; 3] {
+pub(crate) fn xyz_d50_to_srgb(xyz: [f32; 3]) -> [f32; 3] {
     let linear = apply(&CONVERSIONS.xyz_d50_to_srgb_linear, xyz);
     linear.map(|channel| transfer_eval(&CONVERSIONS.srgb_encode, channel))
 }
@@ -861,7 +865,7 @@ fn to_xyz_d50(space: Space, params: [f32; 3]) -> [f32; 3] {
 }
 
 /// `gfx::SRGBToXYZD50`: Chromium's accurate decode, then the D50 matrix.
-fn srgb_to_xyz_d50(srgb: [f32; 3]) -> [f32; 3] {
+pub(crate) fn srgb_to_xyz_d50(srgb: [f32; 3]) -> [f32; 3] {
     apply(
         &SRGB_TO_XYZ_D50,
         srgb.map(|channel| transfer_eval(&SRGB_TRANSFER, channel)),
@@ -879,7 +883,7 @@ fn pow_ext(x: f32, power: f32) -> f32 {
 
 /// `gfx::XYZD50ToOklab`; both inverses are computed at run time from the
 /// forward matrices, as `skcms::Matrix3x3_apply_inverse` does.
-fn xyz_d50_to_oklab(xyz: [f32; 3]) -> [f32; 3] {
+pub(crate) fn xyz_d50_to_oklab(xyz: [f32; 3]) -> [f32; 3] {
     let xyz_d65 = apply(&CONVERSIONS.d50_to_d65, xyz);
     let lms_cubed = apply(&XYZ_D65_TO_LMS, xyz_d65);
     let lms = lms_cubed.map(|x| pow_ext(x, 1.0 / 3.0));

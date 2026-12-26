@@ -1,9 +1,9 @@
 # RFC 0009: Inline SVG painted Chromium's way
 
-Status: proposed, 15 November 2026. Owner: the SVG lane, working in
+Status: proposed, 15 November 2026. Owner: the SVG track, working in
 engine-owned crates through integration requests. Consumers: the
 framework track (`view!`, `Element`), the components track (icons), the
-canvas lane (`Path2D` from path data) and the samples: charts, markdown,
+canvas track (`Path2D` from path data) and the samples: charts, markdown,
 motion and git. Implements platform decision 3 (Q9) and Tier 1 item 1.4
 (V1). Plans Tier 2 item 2.3 (V2, V3, V5). Depends on Tier 0 items 0.1
 (cascade), 0.3 (element identity) and 0.5 (custom properties).
@@ -268,10 +268,12 @@ not cleared until the script is run on it.
 - **Creation API.** It is shaped like `createElementNS`, for example
   `Element::create_ns(&doc, Namespace::Svg, "clipPath")`. `Element::create`
   stays shaped like `createElement` and creates HTML elements. Two
-  existing calls create SVG elements today: `Element::create(&doc,
-  "svg")` and `create_svg_foreign_object`. Both keep working, as
-  deprecated shorthands for the SVG namespace, until their users move to
-  `create_ns`.
+  existing calls keep working until their users move to `create_ns`:
+  `Element::create(&doc, "svg")` and `create_svg_foreign_object`.
+  *Corrected 25 December 2026:* both create elements in the HTML
+  namespace, as `createElement("svg")` does in Chromium; they are not
+  shorthands for the SVG namespace
+  (`docs/progress/2026-12-25-svg-dom.md`).
 - **`view!` infers the namespace, as the HTML parser does.** Inside an
   `svg` subtree, elements are created in the SVG namespace. Inside
   `foreignObject`, they are HTML again. Names are taken as written. The
@@ -319,7 +321,7 @@ alone. It contains:
   pixels), not by reading Chromium's parser. The arc approximation
   belongs to `div-svg`'s path-data code and serves SVG path data only.
   It is not shared with canvas `arc()` and `arcTo()`, which follow the
-  canvas lane's own port.
+  canvas track's own port.
 - **Shapes as paths.**
   - `rect`, with the `rx`/`ry` rules and clamping of SVG 2 §10.2, as
     Chromium 147 applies them. The corpus's first run shows
@@ -341,7 +343,7 @@ alone. It contains:
   them for invalidation, V3 for `objectBoundingBox` units, and V4 for
   `getBBox`.
 
-The canvas lane parses `Path2D` strings with the same path-data
+The canvas track parses `Path2D` strings with the same path-data
 parser.
 
 ### 3. Sizing the outer `svg` (div-layout, integration request)
@@ -377,9 +379,11 @@ The outer `svg` is a replaced element.
 - **The `<paint>` type.** `none`, `<color>` including `currentColor`,
   `url(#id)` with a fallback, `context-fill` and `context-stroke`. V1
   parses `url()` and paints its fallback until V3.
-- **Selectors (item 0.1).** Type selectors match SVG elements
-  case-sensitively and by namespace, so `clipPath` is not `clippath`.
-  Attribute selectors keep the attribute's case.
+- **Selectors (item 0.1).** *Corrected 25 December 2026:* type and
+  attribute selectors ignore ASCII case on SVG elements, so both
+  `clipPath` and `clippath` match an SVG `clipPath`. This section first
+  expected the opposite; the capture
+  `tests/fidelity/fixtures/element-names-v1` shows what Chromium does.
 - **Custom properties (item 0.5).** `var()` in SVG properties and
   presentation attributes uses the same substitution as everything
   else. There is no SVG-specific path.
@@ -456,8 +460,8 @@ existing tests pass on the new path.
   `text_fragment_painter` (BSD).
 - **Later, from the specifications.** `textLength`, `lengthAdjust` and
   `textPath`; Chromium's `layout_svg_text_path` is LGPL.
-- **Fonts.** Exactness depends on the fidelity lane's font work. Text
-  gaps are recorded against that lane, not hidden.
+- **Fonts.** Exactness depends on the fidelity track's font work. Text
+  gaps are recorded against that track, not hidden.
 
 ### 7. Paint servers, clipping, masks and markers (V3)
 
@@ -571,10 +575,10 @@ input, as in the census. Unmeasured areas are claimed as nothing.
 
 | Track | What changes |
 | --- | --- |
-| engine | Element identity (0.3) gains namespaces and case-preserving SVG names and attributes. `div-style` gains the SVG properties, the presentation-hint level and namespace-aware type selectors. `div-layout` sizes the outer `svg` as replaced and skips box layout inside SVG. The UA sheet takes `svg.css`. The SVG lane writes the SVG modules (`div-svg`, `div-paint/src/svg/`, `div-layout/src/svg/`); changes to shared engine structures go to the parent as integration requests. The WPT porter gains `.svg` documents and an `svg` suite |
+| engine | Element identity (0.3) gains namespaces and case-preserving SVG names and attributes. `div-style` gains the SVG properties, the presentation-hint level and namespace-aware type selectors. `div-layout` sizes the outer `svg` as replaced and skips box layout inside SVG. The UA sheet takes `svg.css`. The SVG track writes the SVG modules (`div-svg`, `div-paint/src/svg/`, `div-layout/src/svg/`); changes to shared engine structures go to the parent as integration requests. The WPT porter gains `.svg` documents and an `svg` suite |
 | framework | `view!` keeps case-sensitive SVG element names (decision 3) and takes attribute names as written, including `stroke-width`, `viewBox` and `xlink:href`. Framework item 7 ("Public SVG drawing, for icons") folds into this RFC, on the authority of accepted decision 3, which makes stroked icons V1 stage 1. `Element::create_ns` and the namespace inference in `view!` (section 1) are framework work. Typed helpers (a `PathData` builder) and the V4 geometry API come later |
 | components | Lucide icons work inline and as images after V1 stage 1. Existing pixel tests must not change |
-| canvas lane | `Path2D(string)` uses `div-svg`'s path parser |
+| canvas track | `Path2D(string)` uses `div-svg`'s path parser |
 | samples | Charts, markdown, motion and git move off their SVG workarounds as each stage lands |
 
 ## Migration
@@ -617,7 +621,7 @@ stays green between them:
    gradients and `clipPath`; masks, markers and `use`; hit testing;
    focus and accessibility.
 
-   *Amendment (17 November 2026, approved by the parent session):* V3
+   *Amendment (17 November 2026):* V3
    lands in four PRs, in this order:
 
    | Stage | Scope |

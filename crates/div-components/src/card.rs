@@ -13,7 +13,7 @@ use div::typed_style::{ContainerType, GridLine, GridPlacement, RendererStyleValu
 use crate::css::{
     black_shadow, element, set, set_border, set_border_color, set_box_shadow, set_color, set_typed,
 };
-use crate::current_theme;
+use crate::theme::look;
 
 fn mount(parent: &Element, children: Vec<ViewNode>) {
     for child in children {
@@ -27,9 +27,9 @@ fn mount(parent: &Element, children: Vec<ViewNode>) {
 #[allow(non_snake_case)]
 #[component]
 pub fn Card(css: &'static [(&'static str, &'static str)], children: Vec<ViewNode>) -> ViewNode {
-    let theme = current_theme();
+    let theme = look();
     // `rounded-xl`: calc(var(--radius) * 1.4).
-    let radius = format!("{}px", theme.radius * 1.4);
+    let radius = theme.radius(1.4);
     let card = element(
         "div",
         "card",
@@ -111,15 +111,19 @@ fn has_child_slot(parent: &Element, slot: &str) -> bool {
     false
 }
 
-/// `leading-none font-semibold`
+/// `leading-none font-semibold`. Optionally limit the heading to a positive
+/// line count, like adding a `line-clamp-*` utility to the title.
 #[allow(non_snake_case)]
 #[component]
-pub fn CardTitle(children: Vec<ViewNode>) -> ViewNode {
+pub fn CardTitle(#[prop(optional)] line_clamp: Option<u32>, children: Vec<ViewNode>) -> ViewNode {
     let title = element(
         "div",
         "card-title",
         &[("line-height", "1"), ("font-weight", "600")],
     );
+    if let Some(lines) = line_clamp.filter(|lines| *lines > 0) {
+        crate::text_limits::clamp(&title, lines);
+    }
     mount(&title, children);
     ViewNode::Element(title)
 }
@@ -133,7 +137,7 @@ pub fn CardDescription(children: Vec<ViewNode>) -> ViewNode {
         "card-description",
         &[("font-size", "14px"), ("line-height", "calc(1.25 / 0.875)")],
     );
-    set_color(&description, "color", current_theme().muted_foreground);
+    set_color(&description, "color", look().muted_foreground);
     mount(&description, children);
     ViewNode::Element(description)
 }

@@ -18,10 +18,12 @@
 //!   column, and the left and top come from the first one;
 //! - every value rounds its layout unit half up, also when negative.
 //!
-//! Div's root element is the viewport and stands for both of the browser's
-//! `<html>` and `<body>`: it has no offset parent, and offsets from it start
-//! at its border edge, as offsets from `<body>` start at the initial
-//! containing block.
+//! The engine's root node is the viewport, above `<html>`. It has no offset
+//! parent, its size is the viewport's, and offsets from it start at the
+//! initial containing block's origin. An element whose offset parent would
+//! be the viewport is measured from there: divui reports `<body>` as that
+//! offset parent (CSSOM View), and no offset parent for `<html>` and
+//! `<body>`, whose sizes are their own border boxes.
 
 use crate::{Engine, EngineError, NodeHandle};
 use div_dom::{ElementTag, NodeId};
@@ -111,7 +113,8 @@ impl Engine {
     /// Resolve pending style and layout, then measure `handle`'s offset
     /// parent and offset dimensions. A detached element, an element without a
     /// layout box (`display: none` or `contents`, or inside one) and the root
-    /// return no parent; the root's size is the viewport's.
+    /// return no parent; the viewport's size is the viewport's, and
+    /// `<html>`'s is its own border box.
     pub fn offset_metrics(&mut self, handle: NodeHandle) -> Result<OffsetMetrics, EngineError> {
         let node = self.resolve(handle)?;
         if !self.node_is_connected(node) {
@@ -122,11 +125,11 @@ impl Engine {
     }
 
     fn retained_offset_metrics(&self, node: NodeId) -> OffsetMetrics {
-        let Some(root_fragment) = self.latest_fragment.as_ref() else {
+        let Some(root_fragment) = self.layout_of(node) else {
             return OffsetMetrics::default();
         };
         let root = self.document.root();
-        if node == root || Some(node) == self.document.document_element() {
+        if node == root {
             return OffsetMetrics {
                 parent: None,
                 left: 0,
@@ -147,14 +150,16 @@ impl Engine {
             Some(parent) => self.offset_origin(root_fragment, parent, root),
         };
         let first = rects[0].0.offset;
+        // CSSOM rounds the value in CSS pixels.
+        let css = |value: LayoutUnit| self.css_layout_unit(node, value).round_i32();
         OffsetMetrics {
             parent: parent
                 .and_then(|parent| self.node_slots.get(&parent))
                 .map(|index| self.handle_for_slot(*index)),
-            left: (first.left - origin.left).round_i32(),
-            top: (first.top - origin.top).round_i32(),
-            width: size.width.round_i32(),
-            height: size.height.round_i32(),
+            left: css(first.left - origin.left),
+            top: css(first.top - origin.top),
+            width: css(size.width),
+            height: css(size.height),
         }
     }
 

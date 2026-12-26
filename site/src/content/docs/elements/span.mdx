@@ -1,9 +1,8 @@
 ---
 title: span and inline elements
-description: span, a, label, strong, em, code, sub, mark and the other phrasing tags are one plain inline element.
+description: span, a, label, strong, em, code, sub, mark and the other phrasing tags, and what the browser preset gives them.
 ---
 
-import { Aside } from '@astrojs/starlight/components';
 import ElementTable from '../../../components/ElementTable.astro';
 import Example from '../../../components/Example.astro';
 
@@ -11,27 +10,18 @@ import Example from '../../../components/Example.astro';
 across lines. Use it to style part of a sentence, or to hold a short label
 inside a row.
 
-Thirty other tags create **the same element**: `a`, `label`, `strong`, `em`,
+Thirty other tags are inline elements too: `a`, `label`, `strong`, `em`,
 `small`, `b`, `i`, `u`, `s`, `strike`, `tt`, `code`, `kbd`, `samp`, `var`,
 `sub`, `sup`, `q`, `del`, `ins`, `mark`, `abbr`, `cite`, `dfn`, `time`,
-`data`, `bdi`, `bdo`, `picture` and `source`. Div keeps the name, which
-`Element::local_name` returns, but none has a style or behavior of its own:
+`data`, `bdi`, `bdo`, `picture` and `source`.
 
-- `<strong>` and `<b>` are not bold, and `<em>`, `<i>`, `<cite>`, `<dfn>`
-  and `<var>` are not italic.
-- `<small>` is not smaller.
-- `<code>`, `<kbd>`, `<samp>` and `<tt>` are not monospace.
-- `<sub>` and `<sup>` are not lowered, raised or smaller.
-- `<q>` draws no quotation marks.
-- `<u>`, `<ins>`, `<abbr>`, `<s>`, `<strike>` and `<del>` draw no line, and
-  `<mark>` has no background.
-- `<bdi>` and `<bdo>` do not change the text direction, and `dir` has no
-  effect on them.
-- `<picture>` and `<source>` choose and load no image: `srcset` is not read.
-  Use an [`<img>`](/elements/img/).
-- `<a>` does not navigate, and `<label>` is not tied to a control.
+With [`StylePreset::BROWSER`](/elements/#two-starting-styles) they look as they do
+in Chrome: `<strong>` is bold, `<em>` italic, `<code>` monospace, `<sub>` lowered
+and smaller, `<mark>` yellow, `<q>` has quotation marks, `<del>` a line through it,
+and a link is blue and underlined. Without a preset they look like the text
+around them until you style them.
 
-<Example name="el_span" alt="A paragraph with a bold phrase, an italic word, a smaller word and a blue phrase reading This link" />
+<Example name="el_span" browser alt="A paragraph with bold, italic, highlighted, struck, small and monospace words, a lowered 2, and a blue underlined link reading This link" />
 
 <ElementTable tags={['span', 'a', 'label', 'strong', 'em', 'small', 'b', 'i', 'u', 's', 'strike', 'tt', 'code', 'kbd', 'samp', 'var', 'sub', 'sup', 'q', 'del', 'ins', 'mark', 'abbr', 'cite', 'dfn', 'time', 'data', 'bdi', 'bdo', 'picture', 'source']} links={false} />
 
@@ -43,23 +33,36 @@ until you set a `display`. They have no other behavior.
 
 <ElementTable tags={['basefont', 'noembed', 'noframes', 'param']} links={false} />
 
-## Attributes
+## Links
 
-Only the attributes every element takes (`id`, `class`, `lang`,
-`tabindex`, `aria-*`, `data-*`). In particular:
+An `<a>` with an `href` is a link: it takes the focus from a click and from
+Tab, Enter clicks it, and it has the role `Link`. It does not navigate,
+because there are no pages to go to. Do what the link does in `on:click`, and
+open a web address in the user's browser with `div::shell::open_url`:
 
-- **`href` on `<a>` does nothing.** There are no URLs to navigate to. Put
-  what the link does in an `on:click` handler, as the example does.
-- **`for` on `<label>` does nothing.** Clicking a label does not focus or
-  toggle a control. Wrap the control and its text in one row instead, or
-  handle the click.
+```rust
+<a href="https://div.build" on:click=|_| { let _ = div::shell::open_url("https://div.build"); }>"Website"</a>
+```
+
+An `<a>` without an `href` takes no focus.
+
+## Labels
+
+A `<label>` belongs to the control inside it, or to the one whose `id` is in
+its `for`. A click on the label focuses and clicks that control, so it
+toggles a checkbox, and the label's text names the control for assistive
+technology.
+
+```rust
+<label for="email">"Email"</label>
+<input id="email" type="email" />
+```
 
 ## Events
 
 Inline elements receive the same pointer events as blocks (`mousedown`,
 `mouseup`, `mousemove`, `mouseenter`, `mouseleave`, `click`, `wheel`), for
-the area of their line boxes. An `<a>` is not focusable; add `tabindex="0"`
-if a keyboard user must reach it, and handle `keydown` for Enter.
+the area of their line boxes.
 
 ## Styling
 
@@ -71,26 +74,20 @@ which wrap around each line the text occupies.
 `width`, `height` and vertical margins do not apply to an inline box, as in
 CSS; set `display="inline-block"` or `display="block"` to size it.
 
-<Aside type="caution" title="Underlines">
-`text-decoration` and `text-decoration-line="underline"` are accepted on a
-`<span>` or `<a>`, but no underline is drawn on an inline element on `main`
-yet. For now, mark links with color and `cursor="pointer"`, as in the
-example above.
-</Aside>
+`text-decoration: underline` draws a line under the text, in the color and
+thickness you give it.
 
 ## Accessibility
 
-The role is `GenericContainer`, so a link is not announced as a link. Give
-an interactive `<a>` the `Link` role with `set_accessibility_role`, and a
-name with `aria-label` when its text is not enough.
+The role of a `<span>` is `GenericContainer`: only its text is read. The tags
+with a meaning have its role, so an `<a>` with an `href` is a `Link`, `<code>`
+is `Code`, and `<strong>` and `<em>` are `Strong` and `Emphasis`.
 
 ## Differences from HTML
 
 | HTML | Div |
 | --- | --- |
-| `<strong>` is bold, `<em>` italic, `<small>` smaller | No default styles |
-| `<code>` is monospace, `<sub>` and `<sup>` shift, `<q>` adds quotes, `<mark>` is highlighted | None of these yet: style the element yourself |
-| `<bdi>` and `<bdo>` control text direction | No effect |
+| Tags always start with their look | Only with the browser preset |
+| `dir`, `<bdi>` and `<bdo>` set the text direction | Only with the browser preset; otherwise use the `direction` style |
 | `<picture>` and `<source>` choose an image | No image: use `<img>` |
-| `<a href>` navigates, is focusable and has the link role | No navigation, not focusable, `GenericContainer` |
-| `<label for>` forwards clicks to its control | No association |
+| `<a href>` navigates; `target`, `download` | No navigation |

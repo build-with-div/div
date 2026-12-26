@@ -208,13 +208,14 @@ impl TransparentSurfaceProgram {
         for (i, operation) in owner.operations().iter().enumerate() {
             match operation {
                 ProgramOperation::Save => stack.push((None, false)),
+                ProgramOperation::SaveLayerBackdrop(..) => stack.push((None, true)),
                 ProgramOperation::SaveLayer { paint, .. } => stack.push((
                     None,
                     paint
                         .as_ref()
                         .is_some_and(|p| p.image_filter().is_some() || p.mask_filter().is_some()),
                 )),
-                ProgramOperation::SaveLayerAlpha(_, alpha) => {
+                ProgramOperation::SaveLayerAlpha(_, alpha, _) => {
                     let property = i
                         .checked_sub(1)
                         .and_then(|marker| {
@@ -287,6 +288,9 @@ impl TransparentSurfaceProgram {
                 &owner.operations()[interval.first_operation + 1..interval.end_operation]
             {
                 match operation {
+                    ProgramOperation::SaveLayerBackdrop(..) => {
+                        return Err(TransparentSurfaceError::FilterDependency);
+                    }
                     ProgramOperation::SaveLayer {
                         paint: Some(paint), ..
                     } if paint.image_filter().is_some() || paint.mask_filter().is_some() => {

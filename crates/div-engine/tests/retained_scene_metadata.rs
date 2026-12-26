@@ -13,8 +13,12 @@ use div_style::{
 };
 use std::sync::Arc;
 
+/// Scene metadata is in device pixels: 1.25 for each CSS pixel here.
 fn engine() -> Engine {
-    Engine::new(ViewportMetrics::from_logical_size(160.0, 96.0, 1.25).unwrap()).unwrap()
+    let mut engine =
+        Engine::new(ViewportMetrics::from_logical_size(160.0, 96.0, 1.25).unwrap()).unwrap();
+    engine.set_retained_scene_enabled(true);
+    engine
 }
 
 fn box_node(engine: &mut Engine, parent: NodeHandle, tag: ElementTag) -> NodeHandle {
@@ -118,7 +122,8 @@ fn identities_survive_geometry_effect_scroll_and_hidden_projection_changes() {
         .find(|scroll| Some(scroll.id) == original.scroll)
         .unwrap();
     assert_eq!(old_scroll.projections[0].offset, (0.0, 0.0));
-    assert_eq!(new_scroll.projections[0].offset, (10.0, 0.0));
+    // 12.5 device pixels, which rest on 13.
+    assert_eq!(new_scroll.projections[0].offset, (13.0, 0.0));
 
     engine
         .set_property(node, StyleProperty::Overflow, Overflow::Visible.into())
@@ -207,6 +212,7 @@ fn reused_handle_slots_and_other_documents_never_reuse_scene_identities() {
         .all(|layer| layer.owner != identity(old)));
 
     let mut other = Engine::new(engine.viewport()).unwrap();
+    other.set_retained_scene_enabled(true);
     let other_root = other.root();
     let other_node = box_node(&mut other, other_root, ElementTag::Div);
     let other_scene = other.scene().unwrap();
@@ -429,7 +435,7 @@ fn viewport_recordings_have_distinct_stable_roles_and_owned_scroll_geometry() {
         .iter()
         .find(|scroll| scroll.id == root_scroll)
         .unwrap();
-    assert_eq!(second_scroll.projections[0].offset, (10.0, 0.0));
+    assert_eq!(second_scroll.projections[0].offset, (12.5, 0.0));
 }
 
 #[test]
@@ -569,7 +575,7 @@ fn fieldset_content_owns_separate_scroll_clip_scope_without_legend_or_effect_dup
         .iter()
         .find(|scroll| scroll.id == content_scroll_id)
         .unwrap();
-    assert_eq!(next_scroll.projections[0].offset, (0.0, 10.0));
+    assert_eq!(next_scroll.projections[0].offset, (0.0, 13.0));
     assert_eq!(scroll.projections[0].offset, (0.0, 0.0));
     assert_ne!(
         clips.projections[0].fragment_path,
@@ -643,7 +649,9 @@ fn radius_units_remain_owned_and_distinct_from_identical_numeric_pixel_radii() {
         .find(|clip| clip.id == id)
         .unwrap()
         .projections[0];
-    assert_eq!(old.border_radii, new.border_radii);
+    // The scene is in device pixels; a percentage is not a length.
+    assert_eq!(old.border_radii[0], (25.0, 25.0));
+    assert_eq!(new.border_radii[0], (20.0, 20.0));
     assert_eq!(old.border_radius_percent, [(false, false); 4]);
     assert_eq!(new.border_radius_percent, [(true, true); 4]);
     let expected_pixels = SoftwareCompositor::default().render(&pixels).unwrap();

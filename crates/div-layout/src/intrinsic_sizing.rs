@@ -28,7 +28,7 @@ use div_style::FontFamily;
 use crate::block::{resolve_border, resolve_margins, resolve_padding};
 use crate::inline::items::InlineItemType;
 use crate::inline::items_builder::{
-    preprocess_text_for_shaping, style_to_font_description, InlineItemsBuilder, InlineItemsData,
+    preprocess_text_for_shaping, style_to_font_description, InlineItemsData,
 };
 use crate::inline::line_breaker::find_break_opportunities;
 use crate::length_resolver::{resolve_length, resolve_margin_or_padding};
@@ -358,7 +358,8 @@ fn compute_inline_sequence_intrinsic_sizes(
     node_id: NodeId,
 ) -> MinMaxSizes {
     let container_style = &doc.node(node_id).style;
-    let mut data = InlineItemsBuilder::collect_with_layout(doc, node_id);
+    let mut data =
+        crate::inline::items_builder::InlineItemsBuilder::collect_with_layout(doc, node_id);
     data.shape_for_base_style(container_style);
     measure_block_in_inline_items(doc, &mut data);
     compute_inline_items_intrinsic_sizes(&data, container_style, false)
@@ -710,11 +711,16 @@ fn compute_inline_items_intrinsic_sizes(
                         soft_break_pending = false;
                         soft_break_after_pending_edges = false;
                         last_content_was_text = true;
-                        let width = intrinsic_text_width(
-                            shape.width_for_range(min_range_start_char, index),
-                        ) - intrinsic_text_width(
-                            shape.width_for_range(min_range_start_char, run_start_char),
-                        );
+                        let width = if wraps && collapses && is_space {
+                            // For a word ending at a collapsible space, use the
+                            // difference of snapped positions in the shaped line.
+                            max_width
+                        } else {
+                            intrinsic_text_width(shape.width_for_range(min_range_start_char, index))
+                                - intrinsic_text_width(
+                                    shape.width_for_range(min_range_start_char, run_start_char),
+                                )
+                        };
                         min_segment = min_segment + width;
                         max_line = max_line + pending_collapsible_space + max_width;
                         pending_collapsible_space = LayoutUnit::zero();
@@ -744,8 +750,9 @@ fn compute_inline_items_intrinsic_sizes(
                         // This boundary precedes the current grapheme. Leave
                         // it in the next contextual range; do not slice it as
                         // a Unicode scalar or drop its shaped advance.
+                        // After a space it is the opportunity that the space
+                        // already gave, on the same side of the open edges.
                         soft_break_pending = true;
-                        soft_break_after_pending_edges = false;
                         run_start = byte_index;
                         run_start_char = index;
                         continue;
@@ -855,11 +862,22 @@ fn compute_inline_items_intrinsic_sizes(
                     // No-wrap items and preserved-space break ranges both use
                     // differences of snapped prefixes, rather than snapping
                     // the bookkeeping chunks independently.
-                    let width = intrinsic_text_width(
-                        shape.width_for_range(min_range_start_char, shape.num_characters),
-                    ) - intrinsic_text_width(
-                        shape.width_for_range(min_range_start_char, run_start_char),
-                    );
+                    let width = if wraps
+                        && collapses
+                        && min_range_start_char
+                            .checked_sub(1)
+                            .is_some_and(|before| is_css_collapsible_whitespace(chars[before].1))
+                    {
+                        // The final word of a space-separated run also uses
+                        // the snapped positions in the shaped line.
+                        max_width
+                    } else {
+                        intrinsic_text_width(
+                            shape.width_for_range(min_range_start_char, shape.num_characters),
+                        ) - intrinsic_text_width(
+                            shape.width_for_range(min_range_start_char, run_start_char),
+                        )
+                    };
                     min_segment = min_segment + width;
                     max_line = max_line + pending_collapsible_space + max_width;
                     pending_collapsible_space = LayoutUnit::zero();
@@ -940,8 +958,13 @@ fn compute_intrinsic_block_sizes_impl(
     node_id: NodeId,
     used_border: Option<BoxStrut>,
 ) -> IntrinsicSizes {
-    crate::pass_cache::intrinsic_block_sizes(doc, node_id, used_border, || {
-        compute_intrinsic_block_sizes_uncached(doc, node_id, used_border)
+    let key = crate::retained::IntrinsicKey::Block(used_border);
+    crate::retained::intrinsic_sizes(doc, node_id, key, || {
+        crate::pass_cache::intrinsic_block_sizes(doc, node_id, used_border, || {
+            crate::scrollbars::with_predicted_vertical_scrollbar(doc, node_id, || {
+                compute_intrinsic_block_sizes_uncached(doc, node_id, used_border)
+            })
+        })
     })
 }
 
@@ -950,6 +973,9 @@ fn compute_intrinsic_block_sizes_uncached(
     node_id: NodeId,
     used_border: Option<BoxStrut>,
 ) -> IntrinsicSizes {
+    if let Some(tables) = crate::layout_context::AnonymousTablesContext::new(doc, node_id) {
+        return compute_intrinsic_block_sizes_uncached(&tables, node_id, used_border);
+    }
     let node = doc.node(node_id);
     let style = &node.style;
     let tag = node.tag;
@@ -965,7 +991,7 @@ fn compute_intrinsic_block_sizes_uncached(
     }
 
     // Replaced elements use their own intrinsic dimensions.
-    if node.replaced.is_some() || is_replaced_element(tag) {
+    if is_replaced(node) {
         return apply_size_containment_with_border(
             style,
             used_border,
@@ -1005,8 +1031,10 @@ fn compute_intrinsic_block_sizes_uncached(
 
     let border = used_border.unwrap_or_else(|| resolve_border(style));
     let padding = resolve_padding(style, LayoutUnit::zero());
-    let bp_inline = border.inline_sum() + padding.inline_sum();
-    let bp_block = border.block_sum() + padding.block_sum();
+    // A forced scrollbar takes its space beside the content.
+    let scrollbars = crate::scrollbars::intrinsic_insets(doc, node_id);
+    let bp_inline = border.inline_sum() + padding.inline_sum() + scrollbars.inline_sum();
+    let bp_block = border.block_sum() + padding.block_sum() + scrollbars.block_sum();
 
     let mut min_inline = LayoutUnit::zero();
     // CSS Sizing 3 §4.1: Max-content inline size must accommodate all floats
@@ -1079,7 +1107,34 @@ fn compute_intrinsic_block_sizes_uncached(
         .iter()
         .map(|(_, child_id, _)| *child_id)
         .collect();
-    for (ordered_index, child_id) in ordered_child_ids.iter().copied().enumerate() {
+    // The inline sizes of purely inline content without floats are measured
+    // below from its flattened items, and its block sizes by laying it out.
+    // What each child would contribute on its own is not used then.
+    let has_inline_children_with_layout =
+        crate::inline::algorithm::has_inline_children_with_layout(doc, node_id);
+    let has_block_children_with_layout = crate::block::has_block_children_with_layout(doc, node_id);
+    let inline_items = (has_inline_children_with_layout && !has_block_children_with_layout)
+        .then(|| crate::inline::collected_items::collect(doc, node_id, None))
+        .filter(|collected| collected.floats.is_empty());
+    let measured_as_inline_items = inline_items.is_some()
+        && multicol_algo.is_none()
+        && ordered_child_ids.iter().all(|&child_id| {
+            let child = doc.node(child_id);
+            child.style.display == div_style::Display::None
+                || child.style.position.is_absolutely_positioned()
+                || (child.style.float == div_style::Float::None
+                    && (is_inline_level(&child.style) || child.tag == ElementTag::Text))
+        });
+    // Tests compare with a layout that measures every child.
+    #[cfg(test)]
+    let measured_as_inline_items =
+        measured_as_inline_items && crate::inline::collected_items::enabled();
+    let children_measured_alone: &[NodeId] = if measured_as_inline_items {
+        &[]
+    } else {
+        &ordered_child_ids
+    };
+    for (ordered_index, child_id) in children_measured_alone.iter().copied().enumerate() {
         let child_style = &doc.node(child_id).style;
 
         // Skip absolutely positioned and display:none children.
@@ -1273,10 +1328,6 @@ fn compute_intrinsic_block_sizes_uncached(
     //
     // Blink: BlockNode::ComputeMinMaxSizes → runs inline layout to
     // determine block-size contribution from inline formatting contexts.
-    let has_inline_children_with_layout =
-        crate::inline::algorithm::has_inline_children_with_layout(doc, node_id);
-    let has_block_children_with_layout = crate::block::has_block_children_with_layout(doc, node_id);
-
     if has_inline_children_with_layout && !has_block_children_with_layout {
         // Intrinsic inline sizing is a property of the flattened inline
         // sequence, not of each direct child in isolation. In particular,
@@ -1286,16 +1337,16 @@ fn compute_intrinsic_block_sizes_uncached(
         // when it lives just inside an inline boundary. Use the same flattened
         // item stream as line layout so decoration edges, forced breaks, and
         // cross-node whitespace collapsing all participate in the result.
-        let (mut inline_data, inline_floats) =
-            InlineItemsBuilder::collect_with_floats(doc, node_id);
-        if inline_floats.is_empty() {
+        if let Some(collected) = &inline_items {
             // Whitespace and breaks belong to the complete IFC even when
             // there are no decoration edges. An atomic box ends Leading,
             // including a real zero-width box; separately measuring its next
             // text child would trim an interior space. Keep the source-order
             // float-row accumulator above when floats require that route.
-            inline_data.shape_for_base_style(style);
-            measure_block_in_inline_items(doc, &mut inline_data);
+            let mut inline_data = collected.shaped(doc, node_id);
+            if !inline_data.block_in_inline.is_empty() {
+                measure_block_in_inline_items(doc, std::sync::Arc::make_mut(&mut inline_data));
+            }
             let inline_sizes = compute_inline_items_intrinsic_sizes(&inline_data, style, false);
             min_inline = inline_sizes.min;
             max_inline = inline_sizes.max;
@@ -1336,59 +1387,21 @@ fn compute_intrinsic_block_sizes_uncached(
         max_content_block = max_content_block + max_frag.size.height;
     }
 
+    if let Some(width) = crate::compressible::drawn_content_width(doc, node_id) {
+        min_inline = min_inline.max_of(width);
+        max_inline = max_inline.max_of(width);
+    }
+
     if let Some(algo) = multicol_algo {
         let column_count = algo.column_count.max(1);
-        let count = if algo.column_count > 0 {
-            LayoutUnit::from_i32(column_count as i32)
-        } else {
-            LayoutUnit::from_i32(1)
-        };
-        let gaps = if has_multicol_columnar_content {
-            algo.column_gap * LayoutUnit::from_i32(algo.column_count.saturating_sub(1) as i32)
-        } else {
-            LayoutUnit::zero()
-        };
-        let specified_column_width = algo.column_width.unwrap_or(LayoutUnit::zero());
-        let min_content_gaps =
-            if algo.column_width.is_some() && specified_column_width == LayoutUnit::zero() {
-                // A zero authored column measure contributes no hypothetical
-                // columns to min-content sizing. The used layout measure still
-                // receives its 1px progress floor and paints gaps between columns
-                // that are actually generated, but those gaps cannot force an
-                // auto-width float wider than its zero-width containing block.
-                LayoutUnit::zero()
-            } else {
-                gaps
-            };
-        // CSS Multicol §3: a specified column-width is the preferred
-        // fragmentainer measure and therefore the columnar contribution to
-        // the multicol min-content size. Oversized descendants may visibly
-        // overflow that fragmentainer; they do not inflate it. With
-        // column-width:auto, the columnar min-content contribution supplies
-        // the measure instead.
-        let min_column_width = if !has_multicol_columnar_content {
-            // An empty multicol has no min-content floor, but its authored
-            // column width remains its preferred (max-content) measure. This
-            // lets an auto-width float shrink to the available inline space
-            // while still filling that space instead of collapsing to zero.
-            LayoutUnit::zero()
-        } else if algo.column_width.is_some() {
-            specified_column_width
-        } else {
-            multicol_columnar_min_inline
-        };
-        // Max-content measurement keeps an uninterrupted row of floats
-        // side-by-side even when final layout will place them into a narrow
-        // authored column. This is observable when an auto-width floated
-        // multicol is itself shrink-to-fit: its minimum contribution remains
-        // the column measure, while its preferred contribution includes the
-        // complete float row.
-        let max_column_width = specified_column_width
-            .max_of(multicol_columnar_max_inline)
-            .max_of(widest_float_inline_line);
-        min_inline =
-            multicol_spanner_min_inline.max_of(min_column_width * count + min_content_gaps);
-        max_inline = multicol_spanner_max_inline.max_of(max_column_width * count + gaps);
+        let sizes = algo.intrinsic_sizes(
+            MinMaxSizes::new(
+                multicol_columnar_min_inline,
+                multicol_columnar_max_inline.max_of(widest_float_inline_line),
+            ),
+            MinMaxSizes::new(multicol_spanner_min_inline, multicol_spanner_max_inline),
+        );
+        (min_inline, max_inline) = (sizes.min, sizes.max);
 
         // An unconstrained balanced multicol's intrinsic block contribution is
         // the height of one balanced column, not the unfragmented linear flow.
@@ -1784,6 +1797,10 @@ fn compute_flex_intrinsic_sizes(
     }
 
     for child_group in grouped_children {
+        // As in layout, white space alone makes no item, and so no gap.
+        if crate::flex::is_blank_text_run(doc, child_group.iter().copied()) {
+            continue;
+        }
         let child_id = child_group[0];
         let child_style = &doc.node(child_id).style;
 
@@ -2039,7 +2056,7 @@ fn compute_flex_intrinsic_sizes(
 
         // CSS Flexbox §9.9.1: When the flex container has a definite cross size
         // and a child has aspect-ratio with auto main size, the child's main-axis
-        // contribution should be derived from the definite cross size via AR.
+        // contribution should be computed from the definite cross size via AR.
         // This handles cases like `inline-flex; height:100px` with child `aspect-ratio:1/1`.
         let natural_ratio = doc
             .node(child_id)
@@ -2119,6 +2136,7 @@ fn compute_flex_intrinsic_sizes(
         let flex_basis = &child_style.flex_basis;
         let main_contribution_min;
         let main_contribution_max;
+        let mut item_content = (!is_column).then(|| MinMaxSizes::new(main_min, main_max));
 
         if writing_direction.is_horizontal() {
             let logical_child_border = child_border.to_logical(writing_direction);
@@ -2153,12 +2171,6 @@ fn compute_flex_intrinsic_sizes(
             // contents before the child's preferred size is applied. A
             // definite preferred main size replaces that axis's content
             // contribution; otherwise the raw content contribution is used.
-            let replaced_with_cyclic_max = doc.node(child_id).replaced.is_some()
-                && !is_column
-                && child_style.width.is_auto()
-                && child_style.min_width.is_auto()
-                && (child_style.max_width.is_percent()
-                    || child_style.max_width.length_type() == LengthType::Calculated);
             let (raw_min, raw_max) = if doc.node(child_id).tag == ElementTag::Text {
                 // Anonymous flex text already has its correct min/max-content
                 // pair in `child_sizes`. Re-entering block intrinsic sizing
@@ -2173,21 +2185,18 @@ fn compute_flex_intrinsic_sizes(
                     )
                 } else {
                     (
-                        if replaced_with_cyclic_max {
-                            // The percentage maximum is cyclic while the flex
-                            // container is intrinsically sized. Preserve the
-                            // zero min-content endpoint computed above instead
-                            // of replacing it with the resource's natural width.
-                            main_min
-                        } else {
-                            raw.min_content_inline_size + main_margin
-                        },
+                        raw.min_content_inline_size + main_margin,
                         raw.max_content_inline_size + main_margin,
                     )
                 }
             };
+            item_content = (!is_column).then(|| MinMaxSizes::new(raw_min, raw_max));
             let preferred = axes.main_size(child_style, is_column);
-            let preferred_outer = preferred.is_fixed().then(|| to_outer(preferred));
+            let preferred_outer = match preferred.length_type() {
+                LengthType::MinContent if !is_column => Some(raw_min),
+                LengthType::MaxContent if !is_column => Some(raw_max),
+                _ => preferred.is_fixed().then(|| to_outer(preferred)),
+            };
             let flex_grow = child_style.flex_grow.max(0.0);
             let flex_shrink = child_style.flex_shrink.max(0.0);
             let target_min = if is_column && flex_basis.is_fixed() {
@@ -2242,59 +2251,57 @@ fn compute_flex_intrinsic_sizes(
         let min_main_prop = axes.min_main_size(child_style, is_column);
         let max_main_prop = axes.max_main_size(child_style, is_column);
         let logical_margin = child_margin.to_logical(writing_direction);
-        let main_margin = if is_column {
-            logical_margin.block_sum()
+        let logical_border = child_border.to_logical(writing_direction);
+        let logical_padding = child_padding.to_logical(writing_direction);
+        let (main_margin, main_edges) = if is_column {
+            (
+                logical_margin.block_sum(),
+                logical_border.block_sum() + logical_padding.block_sum(),
+            )
         } else {
-            logical_margin.inline_sum()
+            (
+                logical_margin.inline_sum(),
+                logical_border.inline_sum() + logical_padding.inline_sum(),
+            )
         };
         // Contributions are outer margin-box sizes. The border box cannot
         // become negative, but its margin-box contribution can when an item
         // has a negative main-axis margin.
         let clamp_border_box =
             |outer: LayoutUnit| (outer - main_margin).clamp_negative_to_zero() + main_margin;
-        let clamped_min_val = if !min_main_prop.is_auto() && min_main_prop.is_fixed() {
-            resolve_length(
-                min_main_prop,
-                LayoutUnit::zero(),
-                LayoutUnit::zero(),
-                LayoutUnit::zero(),
-            )
-        } else if min_main_prop.is_auto() && !child_style.is_scroll_container() {
-            if flex_basis.is_fixed() {
-                // The automatic minimum is the content-based minimum, capped
-                // by a specified size suggestion. A definite preferred width
-                // on an empty item must not override `flex-basis: 0` during a
-                // shrink-to-fit flex container's intrinsic sizing.
-                let content_sizes = compute_intrinsic_block_sizes_with_layout(doc, child_id);
-                let logical_margin = child_margin.to_logical(writing_direction);
-                let content_main = if is_column {
-                    content_sizes.min_content_block_size + logical_margin.block_sum()
+        let automatic_minimum = (min_main_prop.is_auto() && !child_style.is_scroll_container())
+            .then(|| {
+                if flex_basis.is_fixed() {
+                    // The automatic minimum is the content-based minimum, capped
+                    // by a specified size suggestion. A definite preferred width
+                    // on an empty item must not override `flex-basis: 0` during a
+                    // shrink-to-fit flex container's intrinsic sizing.
+                    let content_sizes = compute_intrinsic_block_sizes_with_layout(doc, child_id);
+                    let content_main = if is_column {
+                        content_sizes.min_content_block_size + main_margin
+                    } else {
+                        content_sizes.min_content_inline_size + main_margin
+                    };
+                    clamp_border_box(main_min.min_of(content_main))
                 } else {
-                    content_sizes.min_content_inline_size + logical_margin.inline_sum()
-                };
-                clamp_border_box(main_min.min_of(content_main))
-            } else {
-                clamp_border_box(main_min)
-            }
-        } else {
-            main_margin
+                    clamp_border_box(main_min)
+                }
+            })
+            // A maximum also limits the automatic minimum.
+            .filter(|_| max_main_prop.is_none() || max_main_prop.is_auto());
+        let axis = crate::flex::contribution::ItemAxis {
+            box_sizing: child_style.box_sizing,
+            edges: main_edges,
+            margin: main_margin,
+            content: item_content,
         };
-        let clamped_max_val = if !max_main_prop.is_none() && max_main_prop.is_fixed() {
-            resolve_length(
-                max_main_prop,
-                LayoutUnit::zero(),
-                LayoutUnit::zero(),
-                LayoutUnit::zero(),
-            )
-        } else {
-            LayoutUnit::from_i32(33554431) // Max
-        };
-        let main_contribution_min = main_contribution_min
-            .max_of(clamped_min_val)
-            .min_of(clamped_max_val);
-        let main_contribution_max = main_contribution_max
-            .max_of(clamped_min_val)
-            .min_of(clamped_max_val);
+        let contribution = axis.clamp(
+            MinMaxSizes::new(main_contribution_min, main_contribution_max),
+            automatic_minimum,
+            min_main_prop,
+            max_main_prop,
+        );
+        let (main_contribution_min, main_contribution_max) = (contribution.min, contribution.max);
 
         sum_main_min = sum_main_min + main_contribution_min;
         sum_main_max = sum_main_max + main_contribution_max;
@@ -2328,7 +2335,7 @@ fn compute_flex_intrinsic_sizes(
     };
     // Negative item margins may pull the summed max-content contribution
     // below the min-content contribution. Intrinsic max-content still cannot
-    // be smaller than min-content (as in Blink's flex intrinsic sizing).
+    // be smaller than min-content.
     let max_main = max_main.max_of(min_main);
 
     // For column+wrap, the cross-axis (inline) size depends on wrapping.
@@ -2466,8 +2473,7 @@ pub(crate) fn compute_child_intrinsic_contribution_with_layout(
     // For text nodes and inline-level elements, use inline intrinsic sizing.
     // Block-size contribution requires running inline layout at the given
     // width to determine how many lines wrap.
-    let child_intrinsic = if doc.node(child_id).replaced.is_some() || is_replaced_element(child_tag)
-    {
+    let child_intrinsic = if is_replaced(doc.node(child_id)) {
         // Replaced elements are atomic in both axes even when their computed
         // outer display is inline-level. Their natural block size therefore
         // participates in Grid row sizing; treating an inline-block control
@@ -2512,6 +2518,21 @@ pub(crate) fn compute_child_intrinsic_contribution_with_layout(
             // Auto/intrinsic width (possibly AR-derived): use post-override values.
             (min_inline, max_inline)
         };
+    // A box that is as wide as its min-content or max-content size is that
+    // wide in both contributions (CSS Sizing 3, section 5.2).
+    let (min_inline, max_inline) = match child_style.width.length_type() {
+        LengthType::MinContent => (min_inline, min_inline),
+        LengthType::MaxContent => (max_inline, max_inline),
+        _ => (min_inline, max_inline),
+    };
+    let min_inline = crate::compressible::min_content_width(
+        doc,
+        child_id,
+        resolve_border(child_style).inline_sum()
+            + resolve_padding(child_style, LayoutUnit::zero()).inline_sum(),
+    )
+    .filter(|_| doc.node(child_id).form_control.is_some())
+    .unwrap_or(min_inline);
     let min_inline = apply_min_max_inline(child_style, min_inline, intrinsic_for_keywords, false);
     let max_inline = apply_min_max_inline(child_style, max_inline, intrinsic_for_keywords, true);
 
@@ -2612,7 +2633,7 @@ pub(crate) fn compute_child_intrinsic_contribution_with_layout(
         };
 
     // CSS Sizing 4 §5.1: Reverse AR transfer — when min-height (or explicit height)
-    // inflates the block size beyond what was derived from inline, transfer back
+    // inflates the block size beyond what was computed from inline, transfer back
     // through AR to inflate inline size.
     // The transferred values are still subject to the element's explicit max-width.
     let (min_inline, max_inline) = if let Some(ref ar) = child_style.aspect_ratio {
@@ -2676,22 +2697,13 @@ pub(crate) fn compute_child_intrinsic_contribution_with_layout(
     };
 
     let min_inline = if doc.node(child_id).replaced.is_some()
-        && doc.node(child_id).form_control != Some(div_dom::FormControlRole::Range)
         && child_style
             .direction
             .writing_direction(child_style.writing_mode)
             .is_horizontal()
-        && child_style.width.is_auto()
-        && child_style.min_width.is_auto()
-        && (child_style.max_width.is_percent()
-            || child_style.max_width.length_type() == LengthType::Calculated)
+        && crate::compressible::min_content_width(doc, child_id, LayoutUnit::zero()).is_some()
     {
-        // A percentage maximum is cyclic in the inline intrinsic axis. The
-        // replaced content therefore contributes only its decorations to the
-        // min-content endpoint, while its natural size remains max-content.
-        let border = resolve_border(child_style);
-        let padding = resolve_padding(child_style, LayoutUnit::zero());
-        border.inline_sum() + padding.inline_sum()
+        compute_replaced_intrinsic_sizes_for_node_with_layout(doc, child_id).min_content_inline_size
     } else if child_style.width.is_auto()
         && child_style.min_width.is_auto()
         && child_style.aspect_ratio.is_some()
@@ -2734,7 +2746,7 @@ pub(crate) fn compute_intrinsic_inline_sizes_with_layout(
                 MinMaxSizes::zero()
             }
         }
-        _ if node.replaced.is_some() || is_replaced_element(tag) => {
+        _ if is_replaced(node) => {
             let sizes = compute_replaced_intrinsic_sizes_for_node_with_layout(doc, node_id);
             MinMaxSizes::new(sizes.min_content_inline_size, sizes.max_content_inline_size)
         }
@@ -2778,36 +2790,40 @@ pub(crate) fn has_block_dependent_replaced_descendant(
     doc: &dyn LayoutDocument,
     node_id: NodeId,
 ) -> bool {
-    doc.children(node_id).any(|child_id| {
-        let child = doc.node(child_id);
-        if child.style.display == div_style::Display::None
-            || child.style.position.is_absolutely_positioned()
-        {
-            return false;
-        }
-        let direction = child
-            .style
-            .direction
-            .writing_direction(child.style.writing_mode);
-        let block_lengths = if direction.is_horizontal() {
-            [
-                &child.style.height,
-                &child.style.min_height,
-                &child.style.max_height,
-            ]
-        } else {
-            [
-                &child.style.width,
-                &child.style.min_width,
-                &child.style.max_width,
-            ]
-        };
-        let depends_on_block = block_lengths
-            .iter()
-            .any(|length| length.is_percent() || length.length_type() == LengthType::Calculated);
-        ((child.replaced.is_some() || is_replaced_element(child.tag)) && depends_on_block)
-            || has_block_dependent_replaced_descendant(doc, child_id)
-    })
+    let look_up = || {
+        doc.children(node_id).any(|child_id| {
+            let child = doc.node(child_id);
+            if child.style.display == div_style::Display::None
+                || child.style.position.is_absolutely_positioned()
+            {
+                return false;
+            }
+            let direction = child
+                .style
+                .direction
+                .writing_direction(child.style.writing_mode);
+            let block_lengths = if direction.is_horizontal() {
+                [
+                    &child.style.height,
+                    &child.style.min_height,
+                    &child.style.max_height,
+                ]
+            } else {
+                [
+                    &child.style.width,
+                    &child.style.min_width,
+                    &child.style.max_width,
+                ]
+            };
+            let depends_on_block = block_lengths.iter().any(|length| {
+                length.is_percent() || length.length_type() == LengthType::Calculated
+            });
+            (is_replaced(child) && depends_on_block)
+                || has_block_dependent_replaced_descendant(doc, child_id)
+        })
+    };
+    let fact = crate::retained::SubtreeFact::HasBlockDependentReplacedBox;
+    crate::retained::subtree_fact(doc, node_id, fact, look_up)
 }
 
 /// Whether the block-dependent replaced box is below a non-replaced child.
@@ -2824,8 +2840,7 @@ pub(crate) fn has_nested_block_dependent_replaced_descendant(
         let child = doc.node(child_id);
         if child.style.display == div_style::Display::None
             || child.style.position.is_absolutely_positioned()
-            || child.replaced.is_some()
-            || is_replaced_element(child.tag)
+            || is_replaced(child)
         {
             return false;
         }
@@ -2867,6 +2882,28 @@ fn compute_logical_intrinsic_inline_sizes_impl(
     node_id: NodeId,
     definite_border_box_block_size: Option<LayoutUnit>,
 ) -> MinMaxSizes {
+    let key = crate::retained::IntrinsicKey::LogicalInline(definite_border_box_block_size);
+    crate::retained::min_max_sizes(doc, node_id, key, || {
+        compute_logical_intrinsic_inline_sizes_uncached(
+            doc,
+            node_id,
+            definite_border_box_block_size,
+        )
+    })
+}
+
+fn compute_logical_intrinsic_inline_sizes_uncached(
+    doc: &dyn LayoutDocument,
+    node_id: NodeId,
+    definite_border_box_block_size: Option<LayoutUnit>,
+) -> MinMaxSizes {
+    if let Some(tables) = crate::layout_context::AnonymousTablesContext::new(doc, node_id) {
+        return compute_logical_intrinsic_inline_sizes_uncached(
+            &tables,
+            node_id,
+            definite_border_box_block_size,
+        );
+    }
     let node = doc.node(node_id);
     let logical_contained_size = || {
         crate::containment::logical_inline_fallback(&node.style).map(|fallback| {
@@ -2884,7 +2921,7 @@ fn compute_logical_intrinsic_inline_sizes_impl(
             .map(|text| compute_text_intrinsic_sizes(doc, text, &node.style))
             .unwrap_or_else(MinMaxSizes::zero);
     }
-    if node.replaced.is_some() || is_replaced_element(node.tag) {
+    if is_replaced(node) {
         let physical = compute_replaced_intrinsic_sizes_for_node_with_layout(doc, node_id);
         let direction = IntrinsicAxisMapping::for_style(&node.style).writing_direction;
         return if direction.is_horizontal() {
@@ -2925,6 +2962,8 @@ fn compute_logical_intrinsic_inline_sizes_impl(
     let mut min_inline = LayoutUnit::zero();
     let mut max_inline = LayoutUnit::zero();
     let mut current_line_max = LayoutUnit::zero();
+    let mut flex_items = crate::flex::InlineAxis::of(&node.style);
+    let mut columns = crate::multicol::intrinsic::ColumnContents::of(&node.style);
 
     let child_ids: Vec<NodeId> = doc.children(node_id).collect();
     for (child_index, child_id) in child_ids.iter().copied().enumerate() {
@@ -2974,8 +3013,8 @@ fn compute_logical_intrinsic_inline_sizes_impl(
                     )
                 })
                 .unwrap_or_else(MinMaxSizes::zero)
-        } else if let Some(content_block_size) = definite_content_block_size
-            .filter(|_| child.replaced.is_some() || is_replaced_element(child.tag))
+        } else if let Some(content_block_size) =
+            definite_content_block_size.filter(|_| is_replaced(child))
         {
             // The intrinsic walk normally measures a replaced child without a
             // containing-block opportunity. Once this vertical container's
@@ -3031,6 +3070,15 @@ fn compute_logical_intrinsic_inline_sizes_impl(
 
         let child_min = contribution.min + margin_inline;
         let child_max = contribution.max + margin_inline;
+        if let Some(items) = &mut flex_items {
+            items.add(MinMaxSizes::new(child_min, child_max));
+            continue;
+        }
+        if columns.take_spanner(child_style, MinMaxSizes::new(child_min, child_max)) {
+            max_inline = max_inline.max_of(current_line_max);
+            current_line_max = LayoutUnit::zero();
+            continue;
+        }
         min_inline = min_inline.max_of(child_min);
         if child_style.display.is_block_level() && child_style.float == div_style::Float::None {
             // Normal-flow block children occupy separate block-axis rows. Their
@@ -3047,7 +3095,12 @@ fn compute_logical_intrinsic_inline_sizes_impl(
     }
 
     max_inline = max_inline.max_of(current_line_max);
-    MinMaxSizes::new(min_inline + container_edges, max_inline + container_edges)
+    if let Some(items) = flex_items {
+        let sizes = items.total();
+        (min_inline, max_inline) = (sizes.min, sizes.max);
+    }
+    let sizes = columns.sizes(MinMaxSizes::new(min_inline, max_inline));
+    MinMaxSizes::new(sizes.min + container_edges, sizes.max + container_edges)
 }
 
 /// Compute intrinsic inline sizes when the element has a definite border-box
@@ -3059,6 +3112,34 @@ pub(crate) fn compute_intrinsic_inline_sizes_with_block_size_with_layout(
     border_box_block_size: LayoutUnit,
     containing_inline_size: LayoutUnit,
 ) -> MinMaxSizes {
+    let key = crate::retained::IntrinsicKey::InlineAtBlockSize(
+        border_box_block_size,
+        containing_inline_size,
+    );
+    crate::retained::min_max_sizes(doc, node_id, key, || {
+        compute_intrinsic_inline_sizes_with_block_size_uncached(
+            doc,
+            node_id,
+            border_box_block_size,
+            containing_inline_size,
+        )
+    })
+}
+
+fn compute_intrinsic_inline_sizes_with_block_size_uncached(
+    doc: &dyn LayoutDocument,
+    node_id: NodeId,
+    border_box_block_size: LayoutUnit,
+    containing_inline_size: LayoutUnit,
+) -> MinMaxSizes {
+    if let Some(tables) = crate::layout_context::AnonymousTablesContext::new(doc, node_id) {
+        return compute_intrinsic_inline_sizes_with_block_size_uncached(
+            &tables,
+            node_id,
+            border_box_block_size,
+            containing_inline_size,
+        );
+    }
     let style = &doc.node(node_id).style;
     if doc.node(node_id).replaced.is_some() {
         // Replaced boxes have no descendant contribution to walk. Measure the
@@ -3512,15 +3593,22 @@ fn compute_replaced_intrinsic_sizes_for_node_impl(
     let natural_width = replaced
         .and_then(|content| content.intrinsic_width)
         .unwrap_or(if missing_image {
-            16.0 + source_less_alt_width
+            doc.zoomed(16.0) + source_less_alt_width
         } else {
-            300.0
+            doc.zoomed(300.0)
         });
     let natural_height = replaced
         .and_then(|content| content.intrinsic_height)
-        .unwrap_or(if missing_image { 16.0 } else { 150.0 });
+        .unwrap_or(doc.zoomed(if missing_image { 16.0 } else { 150.0 }));
     let natural_ratio = replaced.and_then(|content| content.intrinsic_ratio);
-    let svg_ratio_only = node.tag == ElementTag::Svg
+    let is_svg = node.tag == ElementTag::Svg
+        || replaced.is_some_and(|content| {
+            matches!(
+                content.resource,
+                div_dom::ReplacedResourceKind::StaticSvg(_)
+            )
+        });
+    let svg_ratio_only = is_svg
         && replaced.is_some_and(|content| {
             !content
                 .intrinsic_width
@@ -3531,11 +3619,12 @@ fn compute_replaced_intrinsic_sizes_for_node_impl(
         })
         && (node.style.width.is_stretch()
             || (node.style.width.is_auto()
-                && node
-                    .style
-                    .aspect_ratio
-                    .as_ref()
-                    .is_some_and(|ratio| ratio.ratio.0 > 0.0 && ratio.ratio.1 > 0.0)));
+                && (natural_ratio.is_some()
+                    || node
+                        .style
+                        .aspect_ratio
+                        .as_ref()
+                        .is_some_and(|ratio| ratio.ratio.0 > 0.0 && ratio.ratio.1 > 0.0))));
     let mut sizes = compute_replaced_intrinsic_sizes_with_natural_and_border(
         &node.style,
         used_border,
@@ -3580,6 +3669,12 @@ fn compute_replaced_intrinsic_sizes_for_node_impl(
         let raw = match length.length_type() {
             LengthType::MinContent => min_content,
             LengthType::MaxContent | LengthType::FitContent | LengthType::Content => max_content,
+            // A maximum with a percentage is none, a minimum resolves it to zero.
+            LengthType::Calculated
+                if !is_minimum && crate::compressible::has_percentage(length) =>
+            {
+                return None;
+            }
             LengthType::Calculated => {
                 LayoutUnit::from_f32(crate::length_resolver::calc_value(length, 0.0))
             }
@@ -3680,16 +3775,6 @@ fn compute_replaced_intrinsic_sizes_for_node_impl(
     sizes.max_content_block_size = max_pair.1;
 
     if node.form_control == Some(div_dom::FormControlRole::Range) {
-        // CSS Sizing 3 §5.2.1: a cyclic percentage preferred size contributes
-        // zero to min-content while the control's natural size remains its
-        // max-content contribution. This distinction is what lets a range
-        // shrink inside a definite wrapper without erasing its auto size.
-        if matches!(
-            node.style.width.length_type(),
-            div_geometry::LengthType::Percent | div_geometry::LengthType::Calculated
-        ) {
-            sizes.min_content_inline_size = border.inline_sum() + padding.inline_sum();
-        }
         if matches!(
             node.style.height.length_type(),
             div_geometry::LengthType::Percent | div_geometry::LengthType::Calculated
@@ -3701,6 +3786,14 @@ fn compute_replaced_intrinsic_sizes_for_node_impl(
         {
             sizes.min_content_block_size = border.block_sum() + padding.block_sum();
         }
+    }
+    if let Some(width) = crate::compressible::min_content_width(doc, node_id, inline_edges) {
+        let minimum = if style.min_width.is_content_or_intrinsic() {
+            LayoutUnit::zero()
+        } else {
+            min_inline
+        };
+        sizes.min_content_inline_size = width.min_of(max_inline).max_of(minimum);
     }
     sizes
 }
@@ -3792,7 +3885,20 @@ fn compute_replaced_intrinsic_sizes_with_natural_and_border(
                 .unwrap_or(default_width);
             (w, h)
         }
-        (false, false) => (default_width, default_height),
+        // An authored ratio replaces the natural one of the default size.
+        (false, false) => (
+            default_width,
+            effective_ratio
+                .filter(|_| {
+                    default_width > LayoutUnit::zero()
+                        && style
+                            .aspect_ratio
+                            .as_ref()
+                            .is_some_and(|ratio| !ratio.auto_flag)
+                })
+                .map(|(ratio_w, ratio_h)| apply_aspect_ratio(default_width, ratio_w, ratio_h))
+                .unwrap_or(default_height),
+        ),
     };
 
     // Add border + padding.
@@ -3830,6 +3936,12 @@ fn is_replaced_element(tag: ElementTag) -> bool {
             | ElementTag::Audio
             | ElementTag::Video
     )
+}
+
+/// Whether `node` is laid out as a replaced element. An `img` element that
+/// shows fallback content is the box of that content.
+fn is_replaced(node: &div_dom::NodeData) -> bool {
+    node.replaced.is_some() || (is_replaced_element(node.tag) && !node.image_fallback)
 }
 
 /// Derive height from width using the default aspect ratio.
@@ -4088,7 +4200,10 @@ fn apply_min_max_inline(
 
     // Convert to border-box units to match the size being clamped.
     // For content-box: add bp. For border-box: floor at bp.
-    let min_bb = if min_raw > zero {
+    // The sizes of content keywords have them already.
+    let min_bb = if style.min_width.is_content_or_intrinsic() {
+        min_raw
+    } else if min_raw > zero {
         if style.box_sizing == BoxSizing::ContentBox {
             min_raw + bp_val
         } else {
@@ -4097,7 +4212,7 @@ fn apply_min_max_inline(
     } else {
         zero
     };
-    let max_bb = if max_raw == LayoutUnit::max() {
+    let max_bb = if max_raw == LayoutUnit::max() || style.max_width.is_content_or_intrinsic() {
         max_raw
     } else if style.box_sizing == BoxSizing::ContentBox {
         max_raw + bp_val

@@ -76,8 +76,23 @@ static void native_font_units(double scale) {
   property(root, DIVUI_STYLE_PROPERTY_LINE_HEIGHT, "1.5");
   const DivUiLengthUnit units[] = {DIVUI_LENGTH_CH, DIVUI_LENGTH_EX, DIVUI_LENGTH_LH};
   const float coefficients[] = {2.0f, 2.5f, 2.0f};
-  const float before[] = {32.0f, 32.0f, 48.0f};
-  const float after[] = {64.0f, 64.0f, 96.0f};
+  /* 2.5lh at 16px and at 32px as Chromium 147 gives it
+     (tests/fidelity/fixtures/font-relative-units-v1). On Linux the zero of Ahem
+     is a little narrower than its em at most sizes above 16 device pixels. */
+  float before[] = {80.0f, 80.0f, 120.0f};
+  float after[] = {160.0f, 160.0f, 240.0f};
+#if defined(__linux__)
+  if (scale == 1.25) {
+    before[0] = 79.98750305175781f;
+    after[0] = 159.9875030517578f;
+  } else if (scale == 1.5) {
+    before[0] = 79.98958587646484f;
+  } else if (scale == 2.0) {
+    after[0] = 159.9921875f;
+  } else if (scale == 3.0) {
+    after[0] = 159.9947967529297f;
+  }
+#endif
   DivUiRect owned[3];
   for (size_t i = 0; i < 3; ++i) {
     assert(divui_element_create(document, DIVUI_ELEMENT_DIV, &nodes[i]) == DIVUI_OK);
@@ -92,7 +107,7 @@ static void native_font_units(double scale) {
     assert(divui_element_set_property(nodes[i], DIVUI_STYLE_PROPERTY_WIDTH, &dependent) ==
            DIVUI_OK);
     assert(divui_element_get_bounds(nodes[i], &owned[i]) == DIVUI_OK);
-    assert(owned[i].width == before[i] * 2.5f);
+    assert(owned[i].width == before[i]);
     width.data.length.value = NAN;
     assert(divui_element_set_property(nodes[i], DIVUI_STYLE_PROPERTY_WIDTH, &width) ==
            DIVUI_ERROR_INVALID_ARGUMENT);
@@ -111,7 +126,7 @@ static void native_font_units(double scale) {
   for (size_t i = 0; i < 3; ++i) {
     DivUiRect changed;
     assert(divui_element_get_bounds(nodes[i], &changed) == DIVUI_OK);
-    assert(changed.width == after[i] * 2.5f && owned[i].width == before[i] * 2.5f);
+    assert(changed.width == after[i] && owned[i].width == before[i]);
     assert(divui_element_destroy(nodes[i]) == DIVUI_OK);
   }
   assert(divui_listener_destroy(listener) == DIVUI_OK);

@@ -13,7 +13,7 @@
 //! `core/html/canvas/html_canvas_element.cc` (Apple BSD) and
 //! `modules/canvas/canvas2d/canvas_rendering_context_2d.cc` (Apple BSD).
 
-use div_style::Color;
+use div_style::{Color, SpacedColor};
 use skia_safe::{
     canvas::SaveLayerRec, path_utils, AlphaType, BlendMode, Canvas, ClipOp, ColorType, IRect,
     Image, ImageInfo, Matrix, Paint, PaintStyle, Path, PathBuilder, PathFillType, PixelGeometry,
@@ -28,6 +28,7 @@ use div_text::{FontCollection, TextShaper};
 use crate::affine::AffineTransform;
 use crate::math::{clamp_non_finite_to_zero, clamp_to_f32, float_nearly_equal, PI_FLOAT};
 use crate::path::{CanvasPath, RoundRectRadius};
+use crate::shadow::{Shadow, ShadowPass};
 use crate::shape_cache::ShapeCaches;
 use crate::state::{composite_name, parse_composite, CanvasState, LineCap, LineJoin, PaintType};
 use crate::style::{CanvasGradient, CanvasStyle, CanvasStyleValue};
@@ -56,6 +57,14 @@ impl FillRule {
             Self::EvenOdd => PathFillType::EvenOdd,
         }
     }
+}
+
+/// Whether a draw paints an image, and if so whether it is opaque.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum ImageType {
+    None,
+    Opaque,
+    NonOpaque,
 }
 
 /// An immutable image of a canvas's bitmap at one moment (RFC 0008 §5). The
@@ -97,33 +106,37 @@ pub struct CanvasRenderingContext2D {
     /// The canvas's origin-clean flag (RFC 0008 §5). Every source is local
     /// until H1 lands, so nothing clears it yet.
     origin_clean: bool,
+    /// What `em` and `%` (the canvas element's computed font size) and `rem`
+    /// (the root element's) resolve against in `font`; 10px each without a
+    /// computed style.
+    font_size_base: (f32, f32),
+    /// What `currentcolor` in `fillStyle`, `strokeStyle` and `shadowColor`
+    /// resolves to: the canvas element's computed `color`, black without
+    /// one. Set by the host just before such a value is assigned.
+    current_color: Color,
 }
 
+#[cfg(test)]
+mod color_parse_tests;
+mod filter_methods;
+mod focus_ring;
+mod image_methods;
 mod path2d_methods;
 mod readback;
+mod shadow_methods;
 mod text_methods;
+pub use text_methods::font_size_is_relative;
+#[cfg(test)]
+mod text_spacing_caps_tests;
 
 type Bounds = (f32, f32, f32, f32);
 
 /// Chromium's text raster for the platform: its page text's font settings
-/// (RFC 0012 on Windows) with the hinting Chromium asks for. Canvas text is
-/// drawn on a surface with unknown pixel geometry, so Skia draws it
-/// grayscale.
+/// (RFC 0012 on Windows). Canvas text is drawn on a surface with unknown
+/// pixel geometry, so Skia draws it grayscale.
 fn platform_raster_configuration() -> RasterConfiguration {
     if cfg!(target_os = "windows") {
-        let mut configuration = RasterConfiguration::chromium_windows_lcd();
-        // TEMPORARY: compensates for div-text. Windows Chromium asks for
-        // medium hinting (`gfx::FontRenderParams`,
-        // `font_render_params_win.cc`), which Skia's DirectWrite scaler
-        // treats as it treats slight hinting. Asking for it keeps div-text's
-        // per-family resolution of slight hinting, a model of Linux
-        // Fontconfig profiles, away from canvas text on Windows.
-        // Removed by the engine lane's fix: `resolve_hinting` stops applying
-        // that model on Windows, or `chromium_windows_lcd` asks for medium
-        // hinting itself. See "Temporary compensations" in
-        // docs/progress/canvas-text-2026-11-21.md.
-        configuration.author_text.hinting = TextHinting::Normal;
-        configuration
+        RasterConfiguration::chromium_windows_lcd()
     } else {
         RasterConfiguration::chromium_linux_lcd()
     }
@@ -209,6 +222,8 @@ impl CanvasRenderingContext2D {
             shape_caches: ShapeCaches::new(),
             raster,
             origin_clean: true,
+            font_size_base: (10.0, 10.0),
+            current_color: Color::BLACK,
         })
     }
 
@@ -259,6 +274,19 @@ impl CanvasRenderingContext2D {
         self.origin_clean = true;
         self.mark_drawn();
         true
+    }
+
+    /// `reset()`: HTML's "reset the rendering context to its default
+    /// state". The bitmap is cleared (a new blank one of the same size), the
+    /// path emptied and the state stack reset to one default state. The
+    /// origin-clean flag is not part of those steps and is kept.
+    pub fn reset(&mut self) {
+        let origin_clean = self.origin_clean;
+        let has_backing = self.has_backing;
+        if self.set_bitmap_dimensions(self.width, self.height) {
+            self.origin_clean = origin_clean;
+            self.has_backing = has_backing;
+        }
     }
 
     fn mark_drawn(&mut self) {
@@ -550,14 +578,35 @@ impl CanvasRenderingContext2D {
 
     // ---- Colour styles -------------------------------------------------
 
+    /// Sets what `currentcolor` resolves to in the colour styles assigned
+    /// next: the canvas element's computed `color` (HTML's "parsed relative
+    /// to the canvas element"). Black until set.
+    pub fn set_current_color(&mut self, color: Color) {
+        self.current_color = color;
+    }
+
+    /// A `fillStyle`, `strokeStyle` or `shadowColor` string: HTML whitespace
+    /// stripped, `currentcolor` (alone, in `color-mix()` or as a relative
+    /// colour's origin) resolving to [`Self::set_current_color`].
+    pub(crate) fn parse_style_color(&self, input: &str) -> Option<Color> {
+        self.parse_style_spaced_color(input)
+            .map(|color| color.color())
+    }
+
+    /// [`Self::parse_style_color`], keeping the colour's space.
+    fn parse_style_spaced_color(&self, input: &str) -> Option<SpacedColor> {
+        let trimmed = input.trim_matches(|c| matches!(c, ' ' | '\t' | '\n' | '\x0c' | '\r'));
+        div_style::parse_css_color_in_space(trimmed, Some(self.current_color))
+    }
+
     pub fn set_fill_style(&mut self, color: &str) {
-        if let Some(c) = parse_canvas_color(color) {
+        if let Some(c) = self.parse_style_spaced_color(color) {
             self.state_mut().fill_style = CanvasStyle::Color(c);
         }
     }
 
     pub fn set_stroke_style(&mut self, color: &str) {
-        if let Some(c) = parse_canvas_color(color) {
+        if let Some(c) = self.parse_style_spaced_color(color) {
             self.state_mut().stroke_style = CanvasStyle::Color(c);
         }
     }
@@ -733,21 +782,59 @@ impl CanvasRenderingContext2D {
 
     // ---- Drawing -------------------------------------------------------
 
-    /// `Draw` → `DrawInternal` without shadows or filters.
+    /// The plain draw path, without filters, for a fill or stroke style (a
+    /// pattern is a non-opaque image).
     fn draw(&mut self, bounds: Bounds, paint_type: PaintType, draw: impl Fn(&Canvas, &Paint)) {
+        let state = self.state();
+        let style = match paint_type {
+            PaintType::Fill => &state.fill_style,
+            PaintType::Stroke => &state.stroke_style,
+            PaintType::Image => unreachable!("an image draw names its image type"),
+        };
+        let image_type = if matches!(style, CanvasStyle::Pattern(_)) {
+            ImageType::NonOpaque
+        } else {
+            ImageType::None
+        };
+        self.draw_typed(bounds, paint_type, image_type, draw);
+    }
+
+    /// The plain draw path, without filters. A shadow of a non-opaque image (a
+    /// `drawImage` source or a pattern) is a drop-shadow image filter, not the
+    /// shadow drawn with the shape's own paint: the draw function of `drawImage` applies it, and a
+    /// pattern fill or stroke draws it as its own composited layer.
+    pub(crate) fn draw_typed(
+        &mut self,
+        bounds: Bounds,
+        paint_type: PaintType,
+        image_type: ImageType,
+        draw: impl Fn(&Canvas, &Paint),
+    ) {
         if !self.state().transform_invertible {
             return;
         }
-        // `GetOrCreatePaintCanvas`.
+        // The backing bitmap is created first.
         self.ensure_backing();
         let Some(clip_bounds) = self.canvas().device_clip_bounds() else {
             return;
         };
         let state = self.state().clone();
         let composite = state.composite;
-        if is_full_canvas_composite_mode(composite) {
+        let shadow = state.shadow;
+        let draws_shadow = shadow.should_draw();
+        // Whether the shadow needs a drop-shadow image filter (a non-opaque
+        // image).
+        let shadow_filter_layer =
+            draws_shadow && image_type == ImageType::NonOpaque && paint_type != PaintType::Image;
+        let shadow_filter_image =
+            image_type == ImageType::NonOpaque && paint_type == PaintType::Image;
+        if !state.filter.operations.is_empty() {
+            self.draw_filtered(&state, paint_type, &draw);
+        } else if requires_composited_draw(composite, draws_shadow) || shadow_filter_layer {
             // CompositedDraw: a layer with the composite mode, drawn into in
-            // source-over.
+            // source-over. With a shadow, the shadow has a layer of its own
+            // first, so each is composited with the mode in turn, as the
+            // drawing model requires.
             let mut foreground = state.paint(paint_type);
             foreground.set_blend_mode(BlendMode::SrcOver);
             let mut composite_paint = Paint::default();
@@ -756,6 +843,28 @@ impl CanvasRenderingContext2D {
             let canvas = self.canvas();
             let ctm = canvas.local_to_device();
             canvas.set_matrix(&M44::new_identity());
+            if shadow_filter_layer {
+                // The shadow layer's own filter, in device space; its
+                // foreground is drawn in source-over at full alpha.
+                let mut shadow_layer = Paint::default();
+                shadow_layer.set_image_filter(shadow.image_filter(false));
+                shadow_layer.set_blend_mode(composite);
+                canvas.save_layer(&SaveLayerRec::default().paint(&shadow_layer));
+                canvas.set_matrix(&ctm);
+                draw(canvas, &foreground);
+                canvas.restore();
+            } else if draws_shadow {
+                canvas.save_layer(&SaveLayerRec::default().paint(&composite_paint));
+                canvas.set_matrix(&ctm);
+                if shadow_filter_image {
+                    let mut shadow_paint = foreground.clone();
+                    shadow_paint.set_image_filter(shadow.image_filter(false));
+                    draw(canvas, &shadow_paint);
+                } else {
+                    shadow.draw(canvas, &foreground, ShadowPass::ShadowOnly, &draw);
+                }
+                canvas.restore();
+            }
             canvas.save_layer(&SaveLayerRec::default().paint(&composite_paint));
             canvas.set_matrix(&ctm);
             draw(canvas, &foreground);
@@ -775,14 +884,72 @@ impl CanvasRenderingContext2D {
             draw(canvas, &paint);
             self.reset_alpha_if_needed(composite, Some(bounds));
         } else {
-            if compute_dirty_rect(&state.transform, bounds, clip_bounds).is_none() {
+            if compute_dirty_rect(&state.transform, bounds, clip_bounds, &shadow).is_none() {
                 return;
             }
             let paint = state.paint(paint_type);
             self.mark_drawn();
-            draw(self.canvas(), &paint);
+            if draws_shadow && shadow_filter_image {
+                let mut paint = paint;
+                paint.set_image_filter(shadow.image_filter(true));
+                draw(self.canvas(), &paint);
+            } else if draws_shadow {
+                shadow.draw(
+                    self.canvas(),
+                    &paint,
+                    ShadowPass::ShadowAndForeground,
+                    &draw,
+                );
+            } else {
+                draw(self.canvas(), &paint);
+            }
             self.reset_alpha_if_needed(composite, Some(bounds));
         }
+    }
+
+    /// A draw through the `filter` attribute (HTML Standard, "Drawing
+    /// model"): the shape is drawn in source-over into a layer whose image
+    /// filter is the canvas filter, and the layer is composited with the
+    /// composite mode. A shadow is cast from the filtered drawing, in a layer
+    /// of its own composited first. The filter's lengths are canvas pixels,
+    /// unaffected by the transform.
+    fn draw_filtered(
+        &mut self,
+        state: &CanvasState,
+        paint_type: PaintType,
+        draw: &impl Fn(&Canvas, &Paint),
+    ) {
+        let composite = state.composite;
+        let filter = state.filter.image_filter();
+        let mut foreground = state.paint(paint_type);
+        foreground.set_blend_mode(BlendMode::SrcOver);
+        self.mark_drawn();
+        let canvas = self.canvas();
+        let ctm = canvas.local_to_device();
+        canvas.set_matrix(&M44::new_identity());
+        if state.shadow.should_draw() {
+            let shadow = state.shadow.image_filter(false);
+            let mut shadow_layer = Paint::default();
+            shadow_layer.set_image_filter(match (shadow, filter.clone()) {
+                (Some(shadow), Some(filter)) => skia_safe::image_filters::compose(shadow, filter),
+                (shadow, None) => shadow,
+                (None, filter) => filter,
+            });
+            shadow_layer.set_blend_mode(composite);
+            canvas.save_layer(&SaveLayerRec::default().paint(&shadow_layer));
+            canvas.set_matrix(&ctm);
+            draw(canvas, &foreground);
+            canvas.restore();
+        }
+        let mut layer = Paint::default();
+        layer.set_image_filter(filter);
+        layer.set_blend_mode(composite);
+        canvas.save_layer(&SaveLayerRec::default().paint(&layer));
+        canvas.set_matrix(&ctm);
+        draw(canvas, &foreground);
+        canvas.restore();
+        canvas.set_matrix(&ctm);
+        self.reset_alpha_if_needed(composite, None);
     }
 
     /// `InflateStrokeRect`.
@@ -958,7 +1125,7 @@ impl CanvasRenderingContext2D {
         if !validate_rect(x, y, width, height) {
             return;
         }
-        // `GetOrCreatePaintCanvas`, before the transform check.
+        // The backing bitmap is created first, before the transform check.
         self.ensure_backing();
         if !self.state().transform_invertible {
             return;
@@ -978,12 +1145,12 @@ impl CanvasRenderingContext2D {
         // when the dirty rect misses the clip.
         let transform = self.state().transform;
         if !rect_contains_transformed_rect(&transform, rect, clip_bounds)
-            && compute_dirty_rect(&transform, rect, clip_bounds).is_none()
+            && compute_dirty_rect(&transform, rect, clip_bounds, &self.state().shadow).is_none()
         {
             return;
         }
-        // GetClearFlags: kClear with alpha, else opaque black in source-over;
-        // fill, cc::PaintFlags defaults (no antialiasing).
+        // Clearing: the clear blend mode with alpha, else opaque black in
+        // source-over; a fill with the default paint (no antialiasing).
         let mut paint = Paint::default();
         paint.set_style(PaintStyle::Fill);
         if self.alpha {
@@ -1120,6 +1287,23 @@ fn blend_mode_doesnt_preserve_opaque_destination_alpha(mode: BlendMode) -> bool 
     )
 }
 
+/// Whether a draw goes through a layer: always for the modes that change
+/// pixels outside the shape, and with a shadow for every mode but `copy`,
+/// `source-over`, `source-atop` and `destination-out`. In those three, drawing
+/// the shape over its shadow and compositing the pair once gives the same
+/// pixels as compositing each in turn.
+fn requires_composited_draw(mode: BlendMode, draws_shadow: bool) -> bool {
+    if mode == BlendMode::Src {
+        return false;
+    }
+    is_full_canvas_composite_mode(mode)
+        || (draws_shadow
+            && !matches!(
+                mode,
+                BlendMode::SrcOver | BlendMode::SrcATop | BlendMode::DstOut
+            ))
+}
+
 fn is_full_canvas_composite_mode(mode: BlendMode) -> bool {
     matches!(
         mode,
@@ -1149,8 +1333,8 @@ fn adjust_rect(mut x: f64, mut y: f64, mut width: f64, mut height: f64) -> (f64,
     (x, y, width, height)
 }
 
-/// `SkRect::roundOut` with `sk_float_floor2int`/`sk_float_ceil2int`
-/// saturation.
+/// Rounds a rectangle outward to whole pixels (floor the left and top, ceil
+/// the right and bottom), saturating to the `i32` range.
 fn round_out(l: f32, t: f32, r: f32, b: f32) -> IRect {
     let sat = |v: f32| -> i32 {
         if v.is_nan() {
@@ -1164,8 +1348,15 @@ fn round_out(l: f32, t: f32, r: f32, b: f32) -> IRect {
 
 /// `ComputeDirtyRect` without a shadow: the transformed bounds, rounded out,
 /// intersected with the device clip bounds.
-fn compute_dirty_rect(transform: &AffineTransform, local: Bounds, clip: IRect) -> Option<IRect> {
-    let (x, y, w, h) = transform.map_rect(local);
+/// With a shadow whose colour is not transparent, the bounds also take in the
+/// shadow's offset rectangle grown by its blur.
+fn compute_dirty_rect(
+    transform: &AffineTransform,
+    local: Bounds,
+    clip: IRect,
+    shadow: &Shadow,
+) -> Option<IRect> {
+    let (x, y, w, h) = shadow.inflate_dirty_rect(transform.map_rect(local));
     let dirty = round_out(x, y, x + w, y + h);
     IRect::intersect(&dirty, &clip)
 }
@@ -1188,7 +1379,7 @@ fn rect_contains_transformed_rect(transform: &AffineTransform, rect: Bounds, cli
     clip_points.iter().all(|&p| quad_contains(&quad, p))
 }
 
-/// `gfx::QuadF::Contains` for a convex quad, inclusive of its edges.
+/// Whether a convex quad contains a point, inclusive of its edges.
 fn quad_contains(q: &[(f32, f32); 4], p: (f32, f32)) -> bool {
     let cross = |a: (f32, f32), b: (f32, f32)| -> f32 {
         (b.0 - a.0) * (p.1 - a.1) - (b.1 - a.1) * (p.0 - a.0)
@@ -1205,12 +1396,18 @@ fn quad_contains(q: &[(f32, f32); 4], p: (f32, f32)) -> bool {
 
 /// `ParseCanvasColorString` for a canvas without a host element: HTML
 /// whitespace stripped, `currentcolor` resolving to black.
-pub(crate) fn parse_canvas_color(input: &str) -> Option<Color> {
+pub(crate) fn parse_canvas_color(input: &str) -> Option<SpacedColor> {
     let trimmed = input.trim_matches(|c| matches!(c, ' ' | '\t' | '\n' | '\x0c' | '\r'));
-    if trimmed.eq_ignore_ascii_case("currentcolor") {
-        return Some(Color::BLACK);
-    }
-    div_style::parse_css_color(trimmed)
+    div_style::parse_css_color_in_space(trimmed, Some(Color::BLACK))
+}
+
+/// A colour style's serialization: CSS Color 4 section 15 for a colour that
+/// is not legacy sRGB (`color(srgb 0.5 0 0.5)`), else
+/// [`serialize_canvas_color`].
+pub(crate) fn serialize_canvas_style_color(color: &SpacedColor) -> String {
+    color
+        .to_css()
+        .unwrap_or_else(|| serialize_canvas_color(color.color()))
 }
 
 /// `Color::SerializeAsCanvasColor` for the legacy sRGB colours this crate

@@ -160,3 +160,240 @@ fn damage_spans_scenes_the_presenter_skipped() {
     assert!(changed > 0);
     assert_eq!(outside, 0);
 }
+
+/// A blurred box shadow is the same draw in the next recording, so a change
+/// beside it does not damage it; a change to the shadowed box damages its
+/// blurred spread, not the whole viewport (shadcn components put a shadow
+/// on every button and input).
+#[test]
+fn a_blurred_shadow_damages_only_its_spread() {
+    use div_style::BoxShadow;
+    let (mut engine, a, b) = setup();
+    let shadow = |color| {
+        RendererStyleValue::BoxShadow(vec![BoxShadow {
+            offset_x: 0.0,
+            offset_y: 1.0,
+            blur_radius: 2.0,
+            spread_radius: 0.0,
+            color,
+            inset: false,
+        }])
+    };
+    engine
+        .set_renderer_style(a, shadow(Color::from_rgba8(0, 0, 0, 128)))
+        .unwrap();
+    engine.scene().unwrap();
+    // A change beside the shadow damages that box only.
+    let before = engine.scene().unwrap();
+    engine
+        .set_renderer_style(b, RendererStyleValue::BackgroundColor(Color::BLACK))
+        .unwrap();
+    let after = engine.scene().unwrap();
+    let damage = after.physical_damage_since(&before);
+    assert!(!damage.is_empty());
+    for r in &damage {
+        assert!(
+            r.y >= 18 && r.x + r.width <= 42 && r.y + r.height <= 42,
+            "{r:?}"
+        );
+    }
+    // A change to the shadow damages its box and blur, and every changed
+    // pixel.
+    let before = after;
+    engine
+        .set_renderer_style(a, shadow(Color::from_rgba8(200, 0, 0, 255)))
+        .unwrap();
+    let after = engine.scene().unwrap();
+    let damage = after.physical_damage_since(&before);
+    let (changed, outside) = compare(&render(&before), &render(&after), &damage);
+    assert!(changed > 0);
+    assert_eq!(outside, 0);
+    for r in &damage {
+        assert!(r.x + r.width <= 60 && r.y + r.height <= 60, "{r:?}");
+    }
+}
+
+/// The damage of recoloring a 40 by 20 box at the top left of a page that
+/// also holds what `rest` adds.
+fn damage_beside(
+    scale: f64,
+    rest: impl FnOnce(&mut Engine, NodeHandle),
+) -> (Vec<PhysicalSceneRect>, (usize, usize)) {
+    let mut engine =
+        Engine::new(ViewportMetrics::from_logical_size(320.0, 240.0, scale).unwrap()).unwrap();
+    let root = engine.root();
+    engine
+        .set_renderer_style(root, RendererStyleValue::Display(Display::Block))
+        .unwrap();
+    let target = block(&mut engine, root, 40.0, 20.0, Color::BLUE);
+    rest(&mut engine, root);
+    let before = engine.scene().unwrap();
+    engine
+        .set_renderer_style(target, RendererStyleValue::BackgroundColor(Color::RED))
+        .unwrap();
+    let after = engine.scene().unwrap();
+    let damage = after.physical_damage_since(&before);
+    let compared = compare(&render(&before), &render(&after), &damage);
+    (damage, compared)
+}
+
+fn assert_only_the_box(name: &str, scale: f64, rest: impl FnOnce(&mut Engine, NodeHandle)) {
+    let (damage, (changed, outside)) = damage_beside(scale, rest);
+    let device = |css: u32| (f64::from(css) * scale) as u32;
+    assert_eq!(changed as u32, device(40) * device(20), "{name}");
+    assert_eq!(outside, 0, "{name}");
+    for r in &damage {
+        assert!(
+            r.x + r.width <= device(40) + 2 && r.y + r.height <= device(20) + 2,
+            "{name} at {scale}: {damage:?}"
+        );
+    }
+}
+
+fn svg(
+    engine: &mut Engine,
+    parent: NodeHandle,
+    name: &str,
+    attributes: &[(&str, &str)],
+) -> NodeHandle {
+    let node = engine
+        .create_foreign_element(div_dom::Namespace::Svg, None, name)
+        .unwrap();
+    for (attribute, value) in attributes {
+        engine.set_attribute(node, *attribute, *value).unwrap();
+    }
+    engine.append_child(parent, node).unwrap();
+    node
+}
+
+/// An inline `svg` elsewhere on the page is not painted again: its draws are
+/// known one by one, also those in groups, clips, masks and markers.
+#[test]
+fn an_inline_svg_does_not_widen_the_damage() {
+    for scale in [1.0, 2.0] {
+        assert_only_the_box("svg", scale, |engine, root| {
+            let outer = svg(engine, root, "svg", &[("width", "80"), ("height", "80")]);
+            let rect = [("width", "20"), ("height", "20")];
+            let clip = svg(engine, outer, "clipPath", &[("id", "clip")]);
+            svg(engine, clip, "circle", &[("r", "15")]);
+            let mask = svg(engine, outer, "mask", &[("id", "mask")]);
+            svg(
+                engine,
+                mask,
+                "rect",
+                &[("width", "10"), ("height", "10"), ("fill", "white")],
+            );
+            let marker = svg(
+                engine,
+                outer,
+                "marker",
+                &[
+                    ("id", "marker"),
+                    ("markerWidth", "4"),
+                    ("markerHeight", "4"),
+                ],
+            );
+            svg(engine, marker, "rect", &rect);
+            let group = svg(engine, outer, "g", &[("opacity", "0.5")]);
+            svg(engine, group, "rect", &rect);
+            svg(engine, group, "circle", &[("r", "9"), ("stroke", "red")]);
+            svg(
+                engine,
+                outer,
+                "path",
+                &[("d", "M0 0h9v9"), ("marker-end", "url(#marker)")],
+            );
+            for (attribute, value) in [("clip-path", "url(#clip)"), ("mask", "url(#mask)")] {
+                let node = svg(engine, outer, "rect", &rect);
+                engine.set_attribute(node, attribute, value).unwrap();
+            }
+            // A dash is made again in every recording, the same.
+            svg(engine, outer, "path", &dashed("M2 40h70"));
+            svg(
+                engine,
+                outer,
+                "circle",
+                &[[("r", "12")].as_slice(), &dashed("")[1..]].concat(),
+            );
+        });
+    }
+}
+
+fn dashed(d: &str) -> [(&str, &str); 4] {
+    [
+        ("d", d),
+        ("stroke", "black"),
+        ("stroke-dasharray", "5 5"),
+        ("fill", "none"),
+    ]
+}
+
+/// A dashed stroke that changes damages the dashes' bounds, not the page.
+#[test]
+fn a_dashed_stroke_damages_only_its_bounds() {
+    for scale in [1.0, 2.0] {
+        let mut engine =
+            Engine::new(ViewportMetrics::from_logical_size(320.0, 240.0, scale).unwrap()).unwrap();
+        let root = engine.root();
+        engine
+            .set_renderer_style(root, RendererStyleValue::Display(Display::Block))
+            .unwrap();
+        let outer = svg(
+            &mut engine,
+            root,
+            "svg",
+            &[("width", "80"), ("height", "80")],
+        );
+        let path = svg(&mut engine, outer, "path", &dashed("M10 30h50v30"));
+        for (attribute, value) in [("stroke", "red"), ("stroke-dasharray", "3 2")] {
+            let before = engine.scene().unwrap();
+            engine.set_attribute(path, attribute, value).unwrap();
+            let after = engine.scene().unwrap();
+            let damage = after.physical_damage_since(&before);
+            let (changed, outside) = compare(&render(&before), &render(&after), &damage);
+            assert!(changed > 0, "{attribute} at {scale}");
+            assert_eq!(outside, 0, "{attribute} at {scale}");
+            let device = |css: f64| (css * scale) as u32;
+            for r in &damage {
+                assert!(
+                    r.width <= device(64.0) && r.height <= device(44.0),
+                    "{attribute} at {scale}: {damage:?}"
+                );
+            }
+        }
+    }
+}
+
+/// Native control parts are drawn through the facade that tracks damage.
+#[test]
+fn native_controls_do_not_widen_the_damage() {
+    for scale in [1.0, 1.5, 2.0] {
+        assert_only_the_box("textarea", scale, |engine, root| {
+            let node = engine.create_native_element(ElementTag::TextArea).unwrap();
+            engine.append_child(root, node).unwrap();
+        });
+        assert_only_the_box("date", scale, |engine, root| {
+            let node = engine.create_native_element(ElementTag::Input).unwrap();
+            engine.set_attribute(node, "type", "date").unwrap();
+            engine.append_child(root, node).unwrap();
+        });
+    }
+}
+
+/// An open modal dialog, whose backdrop covers the page, leaves the damage
+/// of a change below it alone.
+#[test]
+fn a_modal_dialog_does_not_widen_the_damage() {
+    let (damage, (changed, outside)) = damage_beside(1.0, |engine, root| {
+        let dialog = engine
+            .create_native_element_named(ElementTag::Div, "dialog")
+            .unwrap();
+        engine.append_child(root, dialog).unwrap();
+        block(engine, dialog, 30.0, 30.0, Color::GREEN);
+        engine.show_modal(dialog).unwrap();
+    });
+    assert_eq!((changed, outside), (40 * 20, 0));
+    for r in &damage {
+        assert!(r.x + r.width <= 42 && r.y + r.height <= 22, "{damage:?}");
+    }
+}

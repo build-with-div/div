@@ -10,21 +10,17 @@
 //! `translate-x-[calc(100%-2px)]` when checked (dark: `bg-primary-foreground`
 //! when checked, `bg-foreground` when not).
 //!
-//! Div has no attribute selectors in the cascade yet (RFC 0003, request 6),
-//! so the `data-state` styles are set inline by an effect on the state.
-//! `focus-visible` (a 3px `ring` and the `ring` border color) and the
-//! `transition-all`/`transition-transform` animations are interactive and
-//! not built yet; the pixel fixtures compare the settled states. `ring-0`
-//! is a zero-width shadow that draws nothing and is left out.
+//! The `data-state` colors are set inline by an effect on the state; the
+//! `focus-visible` ring and border color are style rules on a state class
+//! ([`crate::states`]). `ring-0` is a zero-width shadow that draws nothing and is left out.
 
 use div::prelude::*;
 
-use crate::css::{
-    black_shadow, set, set_border, set_border_color, set_box_shadow, set_color, styled,
-    with_opacity,
-};
-use crate::current_theme;
+use crate::bool_prop::BoolProp;
+use crate::css::{black_shadow, set, set_border, set_transition, styled, with_opacity};
 use crate::primitives::SwitchState;
+use crate::states::{ring, theme_name, StateRules, When};
+use crate::theme::look;
 
 /// `size` of shadcn's switch.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -55,12 +51,25 @@ impl SwitchSize {
 }
 
 /// A shadcn/ui switch. `state` holds whether it is on; see
-/// [`SwitchState`].
+/// [`SwitchState`]. `disabled` blocks it, as the state's option does;
+/// `invalid` sets `aria-invalid="true"`, which shadcn's
+/// switch doesn't style, and `id` lets a `<label for>` name it. With a name,
+/// `required` or a field around it, a hidden native checkbox follows it for
+/// the form.
 #[allow(non_snake_case)]
 #[component]
-pub fn Switch(state: SwitchState, size: SwitchSize) -> ViewNode {
-    let theme = current_theme();
+pub fn Switch(
+    state: SwitchState,
+    #[prop(optional)] size: SwitchSize,
+    #[prop(optional, into)] disabled: BoolProp,
+    #[prop(optional, into)] invalid: BoolProp,
+    #[prop(optional, into)] id: String,
+) -> ViewNode {
+    let theme = look();
+    state.disable_while(disabled.or(crate::form::field_disabled()));
     let root = state.root();
+    // `peer`: a label after it follows its `:disabled`.
+    root.add_class("peer").expect("add the peer class");
     let (height, width) = match size {
         // `h-[1.15rem]`: 1.15 × 16px.
         SwitchSize::Default => ("18.4px", "32px"),
@@ -70,9 +79,6 @@ pub fn Switch(state: SwitchState, size: SwitchSize) -> ViewNode {
         &root,
         "switch",
         &[
-            // Preflight for buttons: `background-color: transparent`,
-            // replaced below by the state's color.
-            ("background-color", "transparent"),
             ("display", "inline-flex"),
             ("flex-shrink", "0"),
             ("align-items", "center"),
@@ -86,16 +92,44 @@ pub fn Switch(state: SwitchState, size: SwitchSize) -> ViewNode {
     );
     root.set_native_appearance(false)
         .expect("authored button appearance");
+    if !id.is_empty() {
+        root.set_id(&id).expect("set the id");
+    }
     root.set_attribute("data-size", size.name())
         .expect("set data-size");
-    // `border border-transparent`
+    // `border border-transparent shadow-xs`, then `focus-visible:border-ring
+    // focus-visible:ring-[3px] focus-visible:ring-ring/50`, then
+    // `data-[state=checked]:bg-primary data-[state=unchecked]:bg-input
+    // dark:data-[state=unchecked]:bg-input/80`, as style rules on a state
+    // class.
     set_border(&root, "1");
-    set_border_color(&root, "transparent");
     // `shadow-xs`: 0 1px 2px 0 rgb(0 0 0 / 0.05)
-    set_box_shadow(&root, vec![black_shadow(0.0, 1.0, 2.0, 0.0, 0.05)]);
-    if state.disabled() {
-        set(&root, &[("cursor", "not-allowed"), ("opacity", "0.5")]);
-    }
+    let shadow = black_shadow(0.0, 1.0, 2.0, 0.0, 0.05);
+    let checked = When::Attribute("data-state", "checked");
+    let unchecked = When::Attribute("data-state", "unchecked");
+    StateRules::default()
+        .rule(&[], |rule| {
+            rule.border_color("transparent")
+                .shadow(vec![shadow.clone()])
+        })
+        .rule(&[When::FocusVisible], |rule| {
+            rule.border_color(theme.ring)
+                .shadow(vec![ring(with_opacity(theme.ring, 50)), shadow.clone()])
+        })
+        .rule(&[When::Disabled], |rule| {
+            rule.set("cursor", "not-allowed").set("opacity", "0.5")
+        })
+        .rule(&[checked], |rule| {
+            rule.set("background-color", theme.primary)
+        })
+        .rule(&[unchecked], |rule| {
+            rule.set("background-color", theme.input)
+        })
+        .rule(&[When::Dark, unchecked], |rule| {
+            rule.set("background-color", with_opacity(theme.input, 80))
+        })
+        .apply(&root, &format!("div-switch-{}", theme_name(theme)));
+    set_transition(&root, "all");
 
     let thumb = state.thumb();
     let side = format!("{}px", size.thumb());
@@ -110,27 +144,28 @@ pub fn Switch(state: SwitchState, size: SwitchSize) -> ViewNode {
             ("height", &side),
         ],
     );
+    // `bg-background dark:data-[state=checked]:bg-primary-foreground
+    // dark:data-[state=unchecked]:bg-foreground`
+    StateRules::default()
+        .rule(&[], |rule| rule.set("background-color", theme.background))
+        .rule(&[When::Dark, checked], |rule| {
+            rule.set("background-color", theme.primary_foreground)
+        })
+        .rule(&[When::Dark, unchecked], |rule| {
+            rule.set("background-color", theme.foreground)
+        })
+        .apply(&thumb, &format!("div-switch-thumb-{}", theme_name(theme)));
+    // `transition-transform`.
+    set_transition(&thumb, "transform, translate, scale, rotate");
     root.append_child(&thumb).expect("attach the thumb");
 
-    let weak_root = root.downgrade();
     let weak_thumb = thumb.downgrade();
+    let effect_state = state.clone();
     create_effect(move || {
-        let checked = state.is_checked();
-        let (Some(root), Some(thumb)) = (weak_root.upgrade(), weak_thumb.upgrade()) else {
+        let checked = effect_state.is_checked();
+        let Some(thumb) = weak_thumb.upgrade() else {
             return;
         };
-        let track = match (checked, theme.dark) {
-            (true, _) => theme.primary.css().to_owned(),
-            (false, false) => theme.input.css().to_owned(),
-            (false, true) => with_opacity(theme.input, 80),
-        };
-        set_color(&root, "background-color", track);
-        let knob = match (checked, theme.dark) {
-            (_, false) => theme.background,
-            (true, true) => theme.primary_foreground,
-            (false, true) => theme.foreground,
-        };
-        set_color(&thumb, "background-color", knob);
         // `translate-x-[calc(100%-2px)]`: the thumb's width less 2px. Div
         // has no `translate` property; with no other transform on the
         // thumb, `transform` places it the same.
@@ -141,5 +176,7 @@ pub fn Switch(state: SwitchState, size: SwitchSize) -> ViewNode {
         );
     });
 
-    ViewNode::Element(root)
+    let input = state.form_input(&root, crate::form::field_name().as_deref());
+    crate::form::connect(&root, input.as_ref(), invalid);
+    crate::css::with_form_input(root, input)
 }

@@ -1,7 +1,7 @@
 //! The system clipboard's text.
 //!
 //! While an app runs on a native runtime these read and write the system
-//! clipboard (Win32, X11 or Wayland). Without one, for example in headless
+//! clipboard (Win32 or X11). Without one, for example in headless
 //! tests, they use a clipboard private to the UI thread, so the same code
 //! runs in both.
 //!
@@ -56,6 +56,11 @@ pub fn write_text(text: impl Into<String>) {
         ))]
         Backend::Native(native) => native.write_text(text),
     });
+}
+
+/// Whether [`read_text`] and [`write_text`] use the system's clipboard.
+pub(crate) fn is_native() -> bool {
+    CLIPBOARD.with(|clipboard| !matches!(&*clipboard.borrow(), Backend::Memory(_)))
 }
 
 /// Use the native clipboard while a runtime runs on this thread, or go back

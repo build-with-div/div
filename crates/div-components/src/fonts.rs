@@ -5,6 +5,8 @@
 //! from `geist`, Inter from `inter-ui`; both SIL OFL 1.1, license files
 //! beside them). The reference pages load the same files with the same
 //! `@font-face` descriptors, listed in `tests/fidelity/components/assets/manifest.json`.
+//! This crate builds from its own copies in `assets/`, which
+//! `tests/assets_manifest.rs` compares with that manifest.
 //! shadcn/ui's site uses Geist as its sans-serif face and Geist Mono as its
 //! monospace face.
 
@@ -15,7 +17,8 @@ use div::{Document, Error, FontAxisRange, FontFaceDescriptor, FontFaceHandle, Fo
 pub struct BundledFont {
     /// The `font-family` name it is registered under.
     pub family: &'static str,
-    /// Its path under `tests/fidelity/components/assets`.
+    /// Its path under this crate's `assets`, and under
+    /// `tests/fidelity/components/assets`.
     pub file: &'static str,
     /// The WOFF2 bytes.
     pub bytes: &'static [u8],
@@ -25,27 +28,21 @@ pub struct BundledFont {
 pub const GEIST: BundledFont = BundledFont {
     family: "Geist",
     file: "fonts/geist/Geist-Variable.woff2",
-    bytes: include_bytes!(
-        "../../../tests/fidelity/components/assets/fonts/geist/Geist-Variable.woff2"
-    ),
+    bytes: include_bytes!("../assets/fonts/geist/Geist-Variable.woff2"),
 };
 
 /// Geist Mono, shadcn/ui's monospace face (`--font-mono`).
 pub const GEIST_MONO: BundledFont = BundledFont {
     family: "Geist Mono",
     file: "fonts/geist/GeistMono-Variable.woff2",
-    bytes: include_bytes!(
-        "../../../tests/fidelity/components/assets/fonts/geist/GeistMono-Variable.woff2"
-    ),
+    bytes: include_bytes!("../assets/fonts/geist/GeistMono-Variable.woff2"),
 };
 
 /// Inter, the alternative sans-serif face (`--font-inter`).
 pub const INTER: BundledFont = BundledFont {
     family: "Inter",
     file: "fonts/inter/InterVariable.woff2",
-    bytes: include_bytes!(
-        "../../../tests/fidelity/components/assets/fonts/inter/InterVariable.woff2"
-    ),
+    bytes: include_bytes!("../assets/fonts/inter/InterVariable.woff2"),
 };
 
 /// Every bundled face, in the order of the assets manifest.

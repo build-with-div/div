@@ -59,7 +59,7 @@ copy. Invalid channels or properties leave the output unchanged. Existing
 [`float_colors.c`](../../examples/c/float_colors.c) and C++ consumers
 exercise all twelve properties, callback mutation, rendering and owned buffers
 at five scales. The constructor and consumers are applied to the umbrella
-branch. The [v16 evidence](https://github.com/zhuowcui/open-ui/blob/29104c1575a21d9818ea60db238cf16ff125f03e/docs/renderer/generated/native-scroll-insets-v16.json)
+branch. The v16 evidence, `native-scroll-insets-v16.json` in the archived Open UI repository,
 records its own six-stage clean build, 8,528 workspace tests, five Rust runs,
 eleven C and five C++ consumers. Callback mutations and owned snapshots and
 frames survive teardown. All preceding 112 exports and layouts remain intact.
@@ -190,10 +190,10 @@ The [C](../../examples/c/native/window.c) and
 [C++](../../examples/c/native/window.cc) window consumers verify
 callback mutation, a second presentation, and exit. With a Linux library and
 an available display, run `python3 tools/ffi/verify_native_window.py --protocol
-x11 --backend software` or `--protocol wayland --backend software`; X11 also
+x11 --backend software`, or `--protocol xwayland` in a Wayland session; X11 also
 supports `--backend opengl`. `--report` writes source and binary identities
 with both consumers' results. Hosted checks exercise X11 software/Mesa GL
-and pure Wayland software; release-lab AT-SPI operation, physical GPUs, context
+and XWayland software; release-lab AT-SPI operation, physical GPUs, context
 loss, and packaged application qualification remain separate gates.
 
 ## Named native animation timelines

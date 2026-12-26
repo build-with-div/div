@@ -15,8 +15,8 @@
 //!   (`cc::ScrollUtils::CalculatePageStep` of the pixel-snapped visible
 //!   scroll snapport), and a document is the whole scroll range.
 //!
-//! Chromium animates the scroll; Div applies it at once. Neither
-//! `overscroll-behavior` nor scroll snapping applies yet.
+//! Chromium animates the scroll; Div applies it at once. Scroll snapping does
+//! not apply yet. `overscroll-behavior` ends the chain.
 
 use crate::scroll_button::{
     page_step, physical_direction, scroll_snapport, visible_snapport_length,
@@ -58,11 +58,7 @@ impl Engine {
             .or(self.mouse_press_node)
             .filter(|handle| {
                 self.resolve(*handle).is_ok_and(|node| {
-                    self.node_is_connected(node)
-                        && self
-                            .latest_fragment
-                            .as_ref()
-                            .is_some_and(|fragment| fragment.contains_element_box(node))
+                    self.node_is_connected(node) && self.can_start_scrolling(node)
                 })
             })
             .unwrap_or(root);
@@ -70,16 +66,32 @@ impl Engine {
         let mut current = Some(start);
         while let Some(handle) = current {
             let owner = self.resolve(handle)?;
-            let in_scroll_box = handle == root
-                || self.latest_fragment.as_ref().is_some_and(|fragment| {
-                    fragment.scroll_box_contains_element(owner, start_node)
-                });
+            let in_scroll_box = handle == root || self.scrolls_with(owner, start_node);
             if in_scroll_box && self.scroll_one_logical(handle, direction, granularity)? {
                 return Ok(true);
+            }
+            if in_scroll_box && self.keeps_key_scroll(owner, direction) {
+                return Ok(false);
             }
             current = self.parent(handle)?;
         }
         Ok(false)
+    }
+
+    /// Whether `overscroll-behavior` ends the chain at `node`: a scroller
+    /// keeps what it has no room for (`keyboard-scroll-v1`, `contain`).
+    fn keeps_key_scroll(&self, node: div_dom::NodeId, direction: ScrollButtonDirection) -> bool {
+        let style = self.retained_scroll_style(node);
+        let axis = physical_direction(
+            direction,
+            style.direction.writing_direction(style.writing_mode),
+        )
+        .axis();
+        let mut delta = [0.0, 0.0];
+        delta[axis] = 1.0;
+        let [dx, dy] = &mut delta;
+        self.keep_overscroll(node, dx, dy);
+        delta == [0.0, 0.0]
     }
 
     fn scroll_one_logical(
@@ -109,10 +121,10 @@ impl Engine {
         if !user_scrollable {
             return Ok(false);
         }
-        let before = self.scroll_offset(handle)?;
+        let before = self.device_scroll_offset(handle)?;
         let offset = [before.0, before.1];
         let step = match granularity {
-            ScrollGranularity::Line => 40.0,
+            ScrollGranularity::Line => self.device_px(40.0),
             ScrollGranularity::Page => {
                 let port = scroll_snapport(style, area);
                 f64::from(page_step(visible_snapport_length(
@@ -130,7 +142,7 @@ impl Engine {
         };
         let mut target = offset;
         target[axis] += f64::from(direction.sign()) * step;
-        self.scroll_to(handle, target[0], target[1])?;
-        Ok(self.scroll_offset(handle)? != before)
+        self.scroll_to_device(handle, target[0], target[1])?;
+        Ok(self.device_scroll_offset(handle)? != before)
     }
 }

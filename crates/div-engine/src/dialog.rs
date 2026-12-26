@@ -19,7 +19,8 @@ use div_style::selector::{
 };
 use div_style::stylesheet::{CascadeOrigin, StyleRule, StyleSheet};
 use div_style::{
-    parse_literal, Declaration, InvalidationClass, LengthValue, Style, StyleProperty, StyleValue,
+    parse_literal, parse_value, Declaration, InvalidationClass, LengthValue, Style, StyleProperty,
+    StyleValue,
 };
 
 use crate::rule_cascade::StyleSheetError;
@@ -38,10 +39,10 @@ use crate::{Engine, EngineError, NodeHandle};
 ///
 /// - the logical `inset-*` properties are the physical sides they are in a
 ///   horizontal writing mode;
-/// - `border: solid` is the longhands it sets, with `medium` as 3 pixels;
-/// - the system colours `Canvas` and `CanvasText` are the white and black
-///   that Chromium 147 reports for them in the light colour scheme
-///   (`tests/fidelity/fixtures/dialog-v1`).
+/// - `border: solid` is the longhands it sets, with `medium` as 3 pixels.
+///
+/// The maximum sizes of `dialog:modal` and the rules for `::backdrop` are in
+/// the top layer's sheet (`top_layer.rs`).
 ///
 /// `tools/wpt/port_wpt.py` reads this literal: each piece of a `concat!` ends
 /// at a declaration boundary, and every selector starts with the element.
@@ -56,16 +57,12 @@ pub(crate) const DIALOG_USER_AGENT_RULES: &[(&str, &str)] = &[
             "border-bottom-style: solid; border-left-style: solid; ",
             "border-top-width: 3; border-right-width: 3; ",
             "border-bottom-width: 3; border-left-width: 3; ",
-            "padding: 1em; background-color: white; color: black",
+            "padding: 1em; background-color: Canvas; color: CanvasText",
         ),
     ),
     (
         "dialog:modal",
-        concat!(
-            "position: fixed; overflow: auto; top: 0; bottom: 0; ",
-            "max-width: calc(100% - 6px - 2em); ",
-            "max-height: calc(100% - 6px - 2em)",
-        ),
+        "position: fixed; overflow: auto; top: 0; bottom: 0",
     ),
 ];
 
@@ -163,6 +160,7 @@ fn compound_selector(simple: Vec<SimpleSelector>) -> Selector {
     Selector {
         subject: Compound { simple },
         ancestors: Vec::new(),
+        pseudo_element: None,
     }
 }
 
@@ -181,6 +179,11 @@ fn user_agent_declarations(text: &str) -> Result<Style, EngineError> {
         let value = match value.trim() {
             // A computed length the literal parser has no keyword for.
             "fit-content" => StyleValue::Length(LengthValue::from(Length::fit_content())),
+            // The element's `color-scheme` decides a system colour, so the
+            // literal parser does not read it.
+            color @ ("Canvas" | "CanvasText") => {
+                parse_value(property, color).map_err(|_| unreadable())?
+            }
             literal => parse_literal(property, literal).map_err(|_| unreadable())?,
         };
         style = style.with_declaration(Declaration { property, value });
@@ -249,7 +252,15 @@ impl Engine {
     /// that element nor inside it (HTML Standard, "Modal dialogs and inert
     /// subtrees"). A node outside the document is not inert. A scroll button
     /// goes with the element that generates it.
+    ///
+    /// A node with the `inert` attribute, or inside an element that has it, is
+    /// inert wherever it is.
     pub fn is_inert(&self, handle: NodeHandle) -> bool {
+        // What is in a scroll button goes with that element too.
+        let handle = self.public_event_target(handle);
+        if self.has_inert_attribute(handle) {
+            return true;
+        }
         let Some(scope) = self.inert_scope() else {
             return false;
         };
@@ -344,6 +355,7 @@ impl Engine {
         self.set_attribute(handle, "open", "")?;
         if !self.top_layer.elements.contains(&handle) {
             self.top_layer.elements.push(handle);
+            self.note_top_layer_entry(handle);
         }
         let focused = self.focused;
         let state = self.dialog_state_mut(handle);
@@ -401,6 +413,7 @@ impl Engine {
         if !self.top_layer.sheet_adopted {
             self.adopt_style_sheet(&dialog_user_agent_sheet()?)
                 .map_err(adoption_error)?;
+            self.adopt_top_layer_user_agent_sheet()?;
             self.top_layer.sheet_adopted = true;
         }
         Ok(())
@@ -460,6 +473,7 @@ impl Engine {
     fn note_modality_change(&mut self) {
         self.note_selector_state_change();
         self.mark_dirty(InvalidationClass::Accessibility);
+        self.note_top_layer_boxes_change();
     }
 
     /// HTML Standard, "dialog focusing steps": focus the dialog's focus

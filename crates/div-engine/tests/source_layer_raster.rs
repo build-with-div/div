@@ -12,6 +12,16 @@ use div_style::{
     TransformOperation,
 };
 use std::sync::Arc;
+/// Gap `emulated-scale-values` (RFC 0011, item G): the values here for 1.25,
+/// 1.5 and 1.75 were recorded with an emulated scale, which lays out in CSS
+/// pixels. Real zoom rounds to device pixels.
+const WHOLE_SCALES: [f64; 2] = [1.0, 2.0];
+
+/// Gap `layout-unit-values` (RFC 0011, item G): the values here are of the
+/// layout or of a frame recorded with an emulated scale. The layout is in
+/// device pixels above scale 1; the values expect CSS pixels.
+const UNSCALED: [f64; 1] = [1.0];
+
 const SCALES: [f64; 5] = [1.0, 1.25, 1.5, 1.75, 2.0];
 fn set(e: &mut Engine, n: NodeHandle, p: StyleProperty, v: impl Into<StyleValue>) {
     e.set_property(n, p, v.into()).unwrap();
@@ -409,7 +419,7 @@ fn source_background_single_record_and_child_picture_are_real_strategies() {
 }
 #[test]
 fn original_edge_and_all_eight_controls_keep_real_property_boundaries() {
-    for scale in SCALES {
+    for scale in UNSCALED {
         for mode in 0..9 {
             let width = if mode == 8 { 1280.0 } else { 800.0 };
             let height = if mode == 8 { 720.0 } else { 600.0 };
@@ -552,18 +562,18 @@ fn font_svg_resource_dependencies_stay_owned_without_claiming_child_extraction()
             .draw_references()
             .iter()
             .any(|draw| draw.source == image_source.binding().id));
+        let coverage = image_program.coverage();
+        let shader = image_source.chunks()[0].shader_dependency();
         if scale == 1.0 {
-            assert!(image_program.coverage().unclassified_image_draws > 0);
-            assert_eq!(
-                image_source.chunks()[0].shader_dependency(),
-                div_paint::PaintShaderDependency::None
-            );
+            assert_eq!(coverage.unclassified_image_draws, 1);
+            assert_eq!(coverage.unclassified_image_shader_draws, 0);
+            assert_eq!(shader, div_paint::PaintShaderDependency::None);
         } else {
-            assert!(image_program.coverage().unclassified_image_shader_draws > 0);
-            assert_eq!(
-                image_source.chunks()[0].shader_dependency(),
-                div_paint::PaintShaderDependency::Image
-            );
+            // The physical raster patch is a shader-backed rect. Its image
+            // is still owned but the draw does not prove child extraction.
+            assert_eq!(coverage.unclassified_image_draws, 0);
+            assert_eq!(coverage.unclassified_image_shader_draws, 1);
+            assert_eq!(shader, div_paint::PaintShaderDependency::Image);
         }
         assert!(capture
             .recording_programs()
@@ -666,7 +676,7 @@ fn immutable_publication_source_generations_and_distinct_cache_survive_engine_dr
 
 #[test]
 fn overlapping_alpha_and_fieldset_helper_keep_one_effect_and_structural_owner() {
-    for scale in SCALES {
+    for scale in WHOLE_SCALES {
         let (mut e, n) = fixture(scale, 160.0, 96.0);
         set(&mut e, n, StyleProperty::Opacity, 0.5_f32);
         let a = box_(&mut e, n, 60.0, 20.0);
@@ -724,7 +734,7 @@ fn overlapping_alpha_and_fieldset_helper_keep_one_effect_and_structural_owner() 
 }
 
 #[test]
-fn explicit_static_svg_raw_helper_retains_canonical_pixels_without_source_extraction() {
+fn explicit_static_svg_has_an_owned_source_and_replays_the_same_pixels() {
     for scale in SCALES {
         let mut e =
             Engine::new(ViewportMetrics::from_logical_size(80.0, 64.0, scale).unwrap()).unwrap();
@@ -750,14 +760,15 @@ fn explicit_static_svg_raw_helper_retains_canonical_pixels_without_source_extrac
         .unwrap();
         let scene = e.scene().unwrap().with_source_layer_diagnostic().unwrap();
         let capture = scene.source_layer_paint_capture().unwrap();
-        assert!(capture
-            .unavailable_recordings()
-            .iter()
-            .any(|recording| matches!(
-                &recording.capture_status,
-                div_paint::PaintCaptureStatus::Incomplete(reasons)
-                    if reasons.contains(&div_paint::PaintCaptureIncompleteReason::RawCanvasAccess)
-            )));
+        assert!(capture.unavailable_recordings().is_empty());
+        let layered = scene.layered_paint_capture().unwrap();
+        assert!(layered.recording_programs().all(|program| {
+            program.capture_status() == &div_paint::PaintCaptureStatus::Complete
+        }));
+        assert!(layered
+            .recording_programs()
+            .flat_map(|p| p.sources())
+            .any(|source| source.binding().owner == Some(identity(image))));
         assert!(capture
             .recording_programs()
             .flat_map(|p| p.sources())

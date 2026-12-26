@@ -36,7 +36,7 @@ These files say they are governed by a BSD-style licence found in Chromium's
 | L0074 | `third_party/blink/renderer/core/layout/length_utils.h` | 147.0.7727.50 | The Chromium Authors | `src/length_resolver.rs` |
 | L0075 | `third_party/blink/renderer/core/layout/out_of_flow_layout_part.cc` | 147.0.7727.50 | The Chromium Authors | `src/out_of_flow.rs` |
 | L0081 | `third_party/blink/renderer/core/layout/unpositioned_float.h` | 147.0.7727.50 | The Chromium Authors | `src/exclusions/float_utils.rs` |
-| L0174 | `third_party/blink/renderer/core/layout/flex/flex_layout_algorithm.cc` | 147.0.7727.50 | The Chromium Authors | `src/flex/algorithm.rs`, `src/flex/intrinsic.rs` and `src/flex/mod.rs` |
+| L0174 | `third_party/blink/renderer/core/layout/flex/flex_layout_algorithm.cc` | 147.0.7727.50 | Copyright 2018 The Chromium Authors | `src/flex/algorithm.rs`, `src/flex/alignment.rs`, `src/flex/intrinsic.rs` and `src/flex/mod.rs` |
 | L0175 | `third_party/blink/renderer/core/layout/column_layout_algorithm.cc` | 147.0.7727.50 | The Chromium Authors | `src/multicol/mod.rs` |
 
 ```text
@@ -67,4 +67,26 @@ DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
 THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
+
+## Files with their own notices
+
+### `css/css-sizing/abspos-auto-sizing-fit-content-percentage-005.html` and `css/css-sizing/abspos-auto-sizing-fit-content-percentage-007.html` and `css/css-sizing/abspos-auto-sizing-fit-content-percentage-008.html` (L0254, L0255, L0256)
+
+Revision 09d377d9438dc95267369f74a073acd81bdde38f. Ported to `tests/abspos_keyword_height_percent_tests.rs`.
+
+web-platform-tests' LICENSE.md.
+
+```text
+# The 3-Clause BSD License
+
+Copyright © web-platform-tests contributors
+
+Redistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this list of conditions and the following disclaimer.
+2. Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the documentation and/or other materials provided with the distribution.
+3. Neither the name of the copyright holder nor the names of its contributors may be used to endorse or promote products derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```

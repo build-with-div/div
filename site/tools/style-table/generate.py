@@ -14,6 +14,7 @@ Rerun from the repository root:
 """
 from __future__ import annotations
 
+import argparse
 import json
 import os
 import re
@@ -31,8 +32,12 @@ SETTERS_RS = RUST / "divui" / "src" / "generated_style_setters.rs"
 OUT = ROOT / "out" / "style-table"
 OUT.mkdir(parents=True, exist_ok=True)
 JSON_OUT = ROOT / "site" / "src" / "data" / "properties.json"
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--check", action="store_true", help="compare the JSON without rewriting it")
+parser.add_argument("--probe", type=Path, help="path to the compiled style-table executable")
+args = parser.parse_args()
 _target = Path(os.environ.get("CARGO_TARGET_DIR") or Path(__file__).resolve().parent / "target")
-EXE = _target / "release" / ("div-style-table.exe" if sys.platform == "win32" else "div-style-table")
+EXE = args.probe or _target / "release" / ("div-style-table.exe" if sys.platform == "win32" else "div-style-table")
 
 
 def rel(path: Path) -> str:
@@ -169,6 +174,10 @@ renderer = arms(gen_lines, "fn parse_renderer_author_literal(", GENERATED_RS, "S
 for table in (typo, renderer):
     for k, v in table.items():
         literal_arms.setdefault(k, v)
+# The keywords of `display` are the arguments of a macro in a file of its own.
+display_keywords = re.search(r"^display_keywords! \{\n(.*?)^\}", (STYLE / "display.rs").read_text(encoding="utf-8"),
+                             re.M | re.S).group(1)
+literal_arms["Display"] = (literal_arms["Display"][0], re.findall(r'"([^"]+)"', display_keywords))
 
 # ── 3. From<T> for StyleValue (what `style:prop={expr}` can convert) ─────────
 from_types = {}
@@ -187,7 +196,7 @@ GENERIC = [
     "currentcolor", "transparent", "1px solid red", "1px solid #000", "1px solid rgb(0,0,0)",
     "2px dashed currentcolor", "linear-gradient(red, blue)", "url(a.png)", "0 1px 2px red",
     "rotate(45deg)", "translate(10px, 20px)", "scale(1.5)", "repeat(3, 1fr)", "1fr 2fr", "200px 1fr",
-    "auto 1fr", "minmax(100px, 1fr)", "span 2", "1 / 3", "2 / span 2", "16px/1.5 sans-serif",
+    "auto 1fr", "minmax(100px, 1fr)", "[start] 1fr [end]", "span 2", "1 / 3", "2 / span 2", "16px/1.5 sans-serif",
     "bold 16px Inter", "italic 600 14px/20px system-ui", "sans-serif", '"Inter", sans-serif',
     "\"wght\" 600", "\"liga\" 0", "\"tnum\"", "italic", "oblique 10deg", "bold", "600", "16/9", "4 / 3",
     "10px 20px", "1px 2px 3px 4px", "center", "start", "space-between", "underline", "hidden", "solid",
@@ -287,63 +296,7 @@ LENGTH_SET = ["0", "10px", "50%", "1.5em", "2rem", "10vw", "10vh", "10vmin", "2c
 COLOR_SET = ["red", "RED", "rebeccapurple", "#3b82f6", "#fff8", "#FFF", "rgb(255 0 0)", "rgb(255, 0, 0)",
              "rgba(0, 0, 0, 0.5)", "rgb(255 0 0 / 0.5)", "oklab(0.7 0.1 -0.1)", "oklch(0.7 0.1 200)",
              "color-mix(in srgb, red 50%, blue)", "currentcolor", "transparent"]
-P = "\\|"
-GRAMMAR = {
-    "font-family": "comma list; generic keywords (`serif`, `sans-serif`, `monospace`, `cursive`, `fantasy`, "
-                   "`system-ui`, `math`, `emoji`, `fangsong`, `ui-serif`, `ui-sans-serif`, `ui-monospace`, "
-                   "`ui-rounded`); any other item is a family name (quotes stripped, not otherwise validated)",
-    "font": f"`[normal{P}italic{P}oblique{P}small-caps{P}<weight>{P}<stretch>]* <px size>[/<line-height>] <family list>`, "
-            "e.g. `bold 16px Inter`, `16px/1.5 sans-serif`",
-    "font-feature-settings": f"`normal` or comma list of `<4-char tag> [on{P}off{P}<integer>]`, e.g. `\"tnum\"`, "
-                             "`\"liga\" 0`; any 4 printable ASCII characters count as a tag",
-    "font-variation-settings": "`normal` or comma list of `<4-char tag> <number>`, e.g. `\"wght\" 600`",
-    "font-language-override": "`normal` or a 4-character tag",
-    "hyphenate-character": "`auto` or a string (quotes stripped)",
-    "font-palette": "`normal`, `light`, `dark` or a `--name` registered with `Document::register_font_palette_values`",
-    "font-size-adjust": f"`none`, `from-font`, `<number>` or `<ex-height{P}cap-height{P}ch-width{P}ic-width{P}ic-height> <number>`",
-    "font-stretch": "keyword (`ultra-condensed` … `ultra-expanded`) or `<percent>`",
-    "font-style": "`normal`, `italic`, `oblique`, `oblique <n>deg`",
-    "font-weight": "`normal`, `bold` or a number 1–1000 (no `bolder`/`lighter`)",
-    "line-height": "`normal`, a number, px, %, or em/rem/vw/vh/ch/ex/lh",
-    "transform": "`none` or space-separated `translate()`, `translateX()`, `translateY()`, `scale()`, `scaleX()`, "
-                 "`scaleY()`, `rotate()`, `matrix()` with comma-separated arguments; no skew, 3D or math functions",
-    "text-shadow": "`none` or comma list of `<x> <y> [<blur>]` (px) plus an optional one-token color",
-    "border": "`none` or exactly `<px width> <style> <color>`; the color must be one token (no spaces inside `rgb()`)",
-    "grid-template-columns": "space-separated tracks: px, %, `<n>fr`, `auto`, `min-content`, `max-content`, "
-                             "`minmax(a, b)`, `fit-content(...)`, or `none`; no `repeat()`, named lines or `subgrid`",
-    "text-decoration": "space-separated line keywords, style keyword, thickness and a one-token color",
-    "text-emphasis-style": f"`none` or `[filled{P}open] [dot{P}circle{P}double-circle{P}triangle{P}sesame{P}<one character>]`",
-    "hyphenate-limit-chars": "`auto` or 1–3 integers/`auto`",
-    "initial-letter": "`normal` or `<size> [<sink>]`",
-    "tab-size": "integer (spaces) or px length",
-    "line-clamp": "`none`, `auto` or an integer",
-    "opacity": "a bare number (`%` not accepted)",
-    "flex-grow": "a bare number",
-    "flex-shrink": "a bare number",
-    "z-index": "an integer (`auto` not accepted)",
-    "order": "an integer",
-    "border-spacing": "one or two non-negative px lengths",
-    "letter-spacing": "`normal` or a px length",
-    "word-spacing": "`normal` or a px length",
-    "column-count": "`auto` or a positive integer",
-    "orphans": "a non-negative integer",
-    "widows": "a non-negative integer",
-    "overflow-clip-margin": "a bare number (px)",
-    "shape-image-threshold": "a bare number",
-}
-for name in ("border-top", "border-right", "border-bottom", "border-left"):
-    GRAMMAR[name] = GRAMMAR["border"]
-GRAMMAR["grid-template-rows"] = GRAMMAR["grid-template-columns"]
-for name in ("grid-auto-columns", "grid-auto-rows"):
-    GRAMMAR[name] = GRAMMAR["grid-template-columns"].replace(", or `none`", "")
-for name in ("border-top-width", "border-right-width", "border-bottom-width", "border-left-width",
-             "outline-width", "outline-offset", "column-rule-width"):
-    GRAMMAR[name] = "a bare integer in px (`2`, not `2px`)"
-
-
-def literal_summary(css: str, applied: list[str], unapplied: list[str]) -> str:
-    if css in GRAMMAR:
-        return GRAMMAR[css]
+def literal_summary(applied: list[str], unapplied: list[str]) -> str:
     remaining = list(applied)
     parts = []
     lengths = [v for v in LENGTH_SET if v in remaining]
@@ -387,7 +340,7 @@ lines = [
     "`value_matches_property` then applied to an initial `ComputedStyle`. Keyword candidates come from "
     "each property's parser arm, so the list is complete for keyword properties and a sample for "
     "length, color and number grammars. **L** = the length grammar `0`, `auto`, `none`, or a number with "
-    "`px % em rem vw vh vmin vmax ch ex lh` (no `calc()`); **C** = the color grammar (hex, `rgb()`/`rgba()`, "
+    "`px % em rem vw vh vmin vmax ch ex lh`; **C** = the color grammar (hex, `rgb()`/`rgba()`, "
     "named colors incl. `transparent`, `currentcolor` where supported, `oklab()`, `oklch()`, `color-mix()`). "
     "The `{expr}` column says whether `style:prop={expr}` in `view!` compiles and is admitted by the Engine.",
     "",
@@ -407,7 +360,7 @@ for group in order:
         unapplied = [c for c, ok, _ in lits if not ok]
         if lits:
             counts["literal"] += 1
-            literal = literal_summary(row["css"], applied, unapplied)
+            literal = literal_summary(applied, unapplied)
         else:
             counts["typed-only"] += 1
             literal = "**typed value only**"
@@ -439,15 +392,20 @@ for group in order:
             "property": row["css"],
             "group": group,
             "setter": f"{s[0]}({s[1]})" if s else None,
-            "literal": literal_summary(row["css"], applied, unapplied) if lits else None,
+            "literal": literal_summary(applied, unapplied) if lits else None,
             "expr": expr_support(row),
             "inherited": row["inherited"],
             "initial": None if row["initial"] == "renderer-initial" else row["initial"],
         })
-JSON_OUT.parent.mkdir(parents=True, exist_ok=True)
-JSON_OUT.write_text(json.dumps({"groups": order, "properties": site_rows}, indent=2) + "\n",
-                    encoding="utf-8", newline="\n")
-print(f"wrote {rel(JSON_OUT)}")
+expected = json.dumps({"groups": order, "properties": site_rows}, indent=2) + "\n"
+if args.check:
+    if JSON_OUT.read_text(encoding="utf-8") != expected:
+        sys.exit(f"{rel(JSON_OUT)} is stale; run site/tools/style-table/generate.py")
+    print(f"checked {rel(JSON_OUT)}")
+else:
+    JSON_OUT.parent.mkdir(parents=True, exist_ok=True)
+    JSON_OUT.write_text(expected, encoding="utf-8", newline="\n")
+    print(f"wrote {rel(JSON_OUT)}")
 
 # Machine-readable summary.
 with (OUT / "property-summary.tsv").open("w", encoding="utf-8", newline="\n") as f:

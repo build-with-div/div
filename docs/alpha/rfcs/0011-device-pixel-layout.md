@@ -6,8 +6,13 @@ scheduled once its size is measured (see Migration). It is outside the
 alpha.1 critical path: alpha.1 needs only the published real-zoom baseline
 with no regressions. Owner: the engine track. Consumers:
 the framework track (every geometry value `divui` reads from the engine),
-the components track, the canvas and SVG lanes, the fidelity lane and the
+the components track, the canvas and SVG tracks, the fidelity track and the
 samples.
+
+**Amended 24 December 2026: the root zoom is chosen, and it comes first.**
+The section [Decision and new order](#decision-and-new-order-24-december-2026)
+replaces the stage order and the decision point below. The measurements and
+the model in Proposal still hold.
 
 Context: RFC 0010 moved every oracle at a scale other than 1 to real zoom
 (`--force-device-scale-factor`), on the user's decision of 16 November
@@ -177,7 +182,7 @@ in device pixels, and the engine's public geometry stays in CSS px.
   - SVG images and the `<svg>` root rasterize at their device size.
 - **Canvas.**
   - A canvas bitmap's size is its `width` and `height`. Apps that want
-    sharp output, and the canvas lane's own sizing, multiply them by
+    sharp output, and the canvas track's own sizing, multiply them by
     `devicePixelRatio`.
   - The bitmap is drawn once, into the canvas's device-pixel content box,
     as a replaced image. With paint replayed at scale 1, nothing applies
@@ -230,12 +235,12 @@ Stage 2's census measures it.
 - **Components.**
   - No API change.
   - Its real-zoom reference evidence is re-measured after stages 2 and 3.
-- **Canvas and SVG lanes.** Paint replays at scale 1 inside a zoomed
+- **Canvas and SVG tracks.** Paint replays at scale 1 inside a zoomed
   layout. A canvas bitmap is drawn once into its device-pixel box, as
   Proposal, Canvas describes, and SVG gets a zoomed root transform. Both
-  lanes review the stage 2 design before it is implemented. Each lane's
+  tracks review the stage 2 design before it is implemented. Each track's
   oracles at scales other than 1 are rerun after stage 2.
-- **Fidelity lane.** None: the oracle is already real zoom. Census
+- **Fidelity track.** None: the oracle is already real zoom. Census
   receipts follow RFC 0010.
 - **Samples.** None beyond re-measuring.
 
@@ -264,3 +269,59 @@ Stage 2's census measures it.
 Every comparison stays exact; no tolerance is added. `main` stays green
 because each stage is a complete model change measured by the full census.
 No stage needs a feature flag or a second code path.
+
+## Decision and new order, 24 December 2026
+
+**Decision.** The device scale is the document's root zoom. The paint-only
+fallback is not built. Migration's step 3 asked for stage 2's size first. A
+design pass measured it:
+
+- The boundary between CSS pixels and device pixels is the engine crate's
+  public functions, about 40 call sites in 20 files. `divui`, the C API and
+  the platform crates need no change.
+- About 120 places in the painter branch on the device scale. With the
+  recording at scale 1 they all take their scale-1 path, so none has to
+  change for the zoom to work. They can be deleted afterwards, area by area.
+
+**What changed in the order.** Stage 1 was per-element CSS `zoom`. The root
+zoom does not need it: only the document has a zoom, so no property has to
+inherit one. Text is not a later stage either. Once font sizes are zoomed,
+shaping, line boxes and baselines are in device pixels with no further work.
+So stages 2 and 3 are one step, and it goes first.
+
+**The model as built.**
+
+- A node holds its used style, whose lengths are multiplied by the root zoom
+  (`ComputedStyle::zoomed`, the only place that multiplies them). The
+  computed style in CSS pixels is kept beside it when the zoom is not 1. The
+  cascade, inheritance, animations and public style reads use that one.
+- A border, outline or column-rule width follows CSS Values 4, "snap a
+  length as a border width": whole device pixels, rounded down, at least one.
+- Layout, hit testing and paint read the used style in a viewport of device
+  pixels, and paint is replayed at scale 1.
+- Sizes no style holds are multiplied where they are read: an image's natural
+  size, the default 300 by 150 object, a native control's own parts. A
+  scrollbar is 15 or 10 CSS pixels times the zoom, rounded.
+- Scroll offsets are whole device pixels.
+- The raster configuration carries the display's scale, because hinting and
+  optical sizing depend on it and not only on the font's size.
+- At a zoom of 1 nothing is multiplied and no second style is kept.
+
+**What follows.** Each item is a pull request of its own, and they can run in
+parallel:
+
+| Item | Change |
+| --- | --- |
+| A | Delete the scale special cases for scrolling, clips, columns and tables |
+| B | Delete them for backgrounds, borders, shadows and outlines |
+| C | Delete them for images |
+| D | Delete them for text and glyph rasters |
+| E | Native controls and scrollbars, from new real-zoom captures |
+| F | Keep fractional authored border and outline widths until the zoom |
+| G | Recapture the oracles that still use emulated scales (RFC 0010) |
+| H | Per-element CSS `zoom`, the former stage 1 |
+| I | SVG and canvas elements under the zoom |
+
+The scale parameters in the painter go last, once A to E are in. Every row
+lost at any scale is still reported and fixed before the merge (D4), and the
+1x frames stay byte-identical.

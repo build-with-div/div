@@ -63,7 +63,7 @@ jobs:
         run: node build.mjs --check
 
       - name: Harness unit tests
-        run: python3 -m unittest tests/fidelity/components/harness/test_reference_harness.py
+        run: python3 -m unittest tests/fidelity/components/harness/test_reference_harness.py tests/fidelity/components/harness/test_state_pictures.py
 
   rust:
     name: components-rust
@@ -71,6 +71,9 @@ jobs:
     timeout-minutes: 90
     env:
       BINDGEN_EXTRA_CLANG_ARGS: ""
+      # Cheaper compiles; docs/CI.md, "Compile settings".
+      CARGO_INCREMENTAL: "0"
+      CARGO_PROFILE_DEV_DEBUG: line-tables-only
       CC: clang
       CLANGCC: clang
       CLANGCXX: clang++

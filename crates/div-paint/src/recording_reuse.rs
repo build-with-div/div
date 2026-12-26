@@ -42,7 +42,7 @@ use std::ops::Range;
 
 use div_dom::{Document, NodeId};
 use div_geometry::PhysicalOffset;
-use skia_safe::{Canvas, Image, Paint, M44};
+use skia_safe::{Canvas, Flattenable, Image, Paint, Picture, M44};
 
 use crate::paint_program::{OwnedDraw, PaintProgramOwner, ProgramOperation, RecordedPaintProgram};
 use crate::painter::BackgroundAnnotation;
@@ -58,6 +58,12 @@ pub enum RecordingReuseMode {
     /// Record every frame fresh, decide which intervals could have been
     /// reused, and compare each of them with its fresh recording.
     DryRun,
+    /// Replay each interval that may be reused instead of painting it.
+    On,
+    /// Record each frame twice, once as `On` and once fresh, keep and return
+    /// the fresh recording, and report every difference between the two
+    /// whole recordings as a mismatch.
+    Verify,
 }
 
 /// What changed since the previous recording. Not stable API.
@@ -208,17 +214,22 @@ pub(crate) struct FrameKey {
     pub(crate) layout_generation: u64,
 }
 
+#[derive(Clone)]
 struct Kept {
     frame: FrameKey,
     layers: Vec<KeptLayer>,
 }
 
+#[derive(Clone)]
 struct KeptLayer {
     program: RecordedPaintProgram,
     blobs: HashMap<u32, u64>,
     intervals: HashMap<(NodeId, bool, u32), KeptInterval>,
+    /// Each interval's key by the index of its `EnterOwner`.
+    by_start: HashMap<usize, (NodeId, bool, u32)>,
 }
 
+#[derive(Clone)]
 struct KeptInterval {
     range: Range<usize>,
     entry: EntryKey,
@@ -235,6 +246,8 @@ struct EntryKey {
     offset: Option<(i32, i32)>,
     walk: [u64; crate::painter::WALK_STATES],
     opacity: crate::paint_record::ReuseOpacityState,
+    /// Whether a content background log is open.
+    log_open: bool,
 }
 
 struct OpenInterval {
@@ -273,6 +286,8 @@ struct Decision {
 }
 
 struct Session {
+    /// Whether intervals that may be reused are replayed (`On`).
+    replay: bool,
     /// Nodes that changed, and every ancestor of one, when reuse is open.
     changed: Option<(HashSet<NodeId>, HashSet<NodeId>)>,
     kept: Option<Kept>,
@@ -307,6 +322,7 @@ pub(crate) fn with_session<T>(
     record: impl FnOnce() -> Result<T, String>,
 ) -> Result<T, String> {
     reuse.report.frames += 1;
+    let replay = reuse.mode == RecordingReuseMode::On;
     let kept = reuse.kept.take();
     let full = match (&changes, &kept) {
         (RecordingChanges::Unknown(reason), _) => Some(*reason),
@@ -344,6 +360,7 @@ pub(crate) fn with_session<T>(
     }
     SESSION.with(|session| {
         *session.borrow_mut() = Some(Session {
+            replay,
             changed,
             kept: if full.is_none() { kept } else { None },
             canvases: Vec::new(),
@@ -366,6 +383,122 @@ pub(crate) fn with_session<T>(
         finish(reuse, frame, session);
     }
     result
+}
+
+/// Records the frame twice with `record` (RecordingReuseMode::Verify):
+/// first replaying what may be reused, then fresh as the dry run does. The
+/// fresh recording is kept and returned; every difference between the two
+/// whole recordings is reported as a mismatch.
+pub(crate) fn verify<T>(
+    reuse: &mut RecordingReuse,
+    doc: &Document,
+    frame: FrameKey,
+    changes: RecordingChanges,
+    record: impl Fn() -> Result<T, String>,
+) -> Result<T, String> {
+    let mut with_reuse = RecordingReuse {
+        mode: RecordingReuseMode::On,
+        kept: reuse.kept.clone(),
+        report: RecordingReuseReport::default(),
+    };
+    with_session(&mut with_reuse, doc, frame, changes.clone(), &record)?;
+    reuse.mode = RecordingReuseMode::DryRun;
+    let result = with_session(reuse, doc, frame, changes, &record);
+    reuse.mode = RecordingReuseMode::Verify;
+    let result = result?;
+    // The replaying pass's own check of each replayed interval against the
+    // interval it replayed.
+    reuse
+        .report
+        .mismatches
+        .extend(with_reuse.report.mismatches.drain(..));
+    if let Some(detail) = whole_difference(with_reuse.kept.as_ref(), reuse.kept.as_ref()) {
+        reuse.report.mismatches.push(ReuseMismatch {
+            node: NodeId::NONE,
+            owns_element_box: false,
+            occurrence: 0,
+            layer: detail.0,
+            detail: detail.1,
+        });
+    }
+    Ok(result)
+}
+
+/// The first difference between two whole recordings: the layer and what
+/// differs.
+fn whole_difference(replayed: Option<&Kept>, fresh: Option<&Kept>) -> Option<(usize, String)> {
+    let (replayed, fresh) = match (replayed, fresh) {
+        (None, None) => return None,
+        (Some(replayed), Some(fresh)) => (replayed, fresh),
+        (replayed, _) => {
+            return Some((
+                0,
+                format!(
+                    "whole recording: only the {} pass kept a recording",
+                    if replayed.is_some() {
+                        "replaying"
+                    } else {
+                        "fresh"
+                    }
+                ),
+            ))
+        }
+    };
+    if replayed.layers.len() != fresh.layers.len() {
+        return Some((
+            0,
+            format!(
+                "whole recording: {} layers replayed, {} fresh",
+                replayed.layers.len(),
+                fresh.layers.len()
+            ),
+        ));
+    }
+    for (layer, (a, b)) in replayed.layers.iter().zip(&fresh.layers).enumerate() {
+        let (pa, pb) = (&a.program, &b.program);
+        let difference = compare(
+            Side {
+                program: pa,
+                blobs: &a.blobs,
+            },
+            0..pa.operations.len(),
+            Side {
+                program: pb,
+                blobs: &b.blobs,
+            },
+            0..pb.operations.len(),
+        )
+        .err()
+        .or_else(|| {
+            (format!("{:?}", pa.source_events) != format!("{:?}", pb.source_events)).then(|| {
+                format!(
+                    "source events: {} replayed, {} fresh, or their values differ",
+                    pa.source_events.len(),
+                    pb.source_events.len()
+                )
+            })
+        })
+        .or_else(|| {
+            (pa.canvas_queries != pb.canvas_queries).then(|| {
+                format!(
+                    "canvas queries: {} replayed, {} fresh",
+                    pa.canvas_queries, pb.canvas_queries
+                )
+            })
+        })
+        .or_else(|| {
+            (pa.reasons != pb.reasons).then(|| {
+                format!(
+                    "incomplete reasons: {:?} replayed, {:?} fresh",
+                    pa.reasons, pb.reasons
+                )
+            })
+        });
+        if let Some(difference) = difference {
+            return Some((layer, format!("whole recording: {difference}")));
+        }
+    }
+    None
 }
 
 fn layer_of(session: &mut Session, canvas: usize) -> usize {
@@ -402,16 +535,18 @@ fn has_dirty_ancestor_or_self(
 }
 
 /// A fragment-phase owner is entered on a capturing canvas. `start` is the
-/// index its `EnterOwner` operation will take.
+/// index its `EnterOwner` operation will take. Returns true when the
+/// fragment's kept recording is to be replayed ([`replay`]) instead of
+/// painting the fragment.
 pub(crate) fn enter_fragment(
     canvas: &Canvas,
     owner: PaintProgramOwner,
     start: usize,
     offset: Option<PhysicalOffset>,
     doc: Option<&Document>,
-) {
+) -> bool {
     if !SESSION.with(|session| session.borrow().is_some()) {
-        return;
+        return false;
     }
     let entry = EntryKey {
         matrix: m44_bits(&canvas.local_to_device()),
@@ -420,11 +555,12 @@ pub(crate) fn enter_fragment(
         offset: offset.map(|offset| (offset.left.raw(), offset.top.raw())),
         walk: crate::painter::walk_state(),
         opacity: crate::paint_record::reuse_opacity_state(canvas),
+        log_open: crate::painter::annotation_log_mark().1.is_some(),
     };
     SESSION.with(|session| {
         let mut session = session.borrow_mut();
         let Some(session) = session.as_mut() else {
-            return;
+            return false;
         };
         let id = canvas_id(canvas);
         let layer = layer_of(session, id);
@@ -473,6 +609,219 @@ pub(crate) fn enter_fragment(
             log: crate::painter::annotation_log_mark(),
             decision,
             in_reuse,
+        });
+        session.replay && decision.is_some()
+    })
+}
+
+/// What one nested owner of a replayed interval needs when it is left.
+struct NestedOwner {
+    /// For a fragment-phase owner: its `EnterOwner` index in the kept
+    /// program and in this recording, and its occurrence in this recording.
+    fragment: Option<(usize, usize, u32)>,
+}
+
+/// Replays the kept recording of the fragment interval just entered on
+/// `canvas`, which [`enter_fragment`] decided to reuse. The interval's own
+/// `EnterOwner` and `ExitOwner` are the painter's; every operation between
+/// them goes through the same facade a fresh walk paints through, so the
+/// capture, the damage observer and opacity folding see what they would
+/// have seen. Nested fragment intervals are kept again with their kept
+/// state, at their new place.
+pub(crate) fn replay(canvas: &Canvas) {
+    use crate::paint_program::{self as program, PaintOwnerPhase};
+    use crate::paint_record::PaintCanvas;
+    // Painting through the facade re-enters this module, so nothing of the
+    // session stays borrowed while it runs. Nested intervals are inside one
+    // being reused, so they take no decision and need no kept recording.
+    let (kept, layer, kept_range, annotations) = SESSION.with(|session| {
+        let mut session = session.borrow_mut();
+        let session = session.as_mut().expect("a reuse session");
+        let id = canvas_id(canvas);
+        let open = session
+            .open
+            .iter()
+            .rev()
+            .find(|open| open.canvas == id)
+            .expect("an entered interval");
+        let decision = &session.decisions[open.decision.expect("a decision to reuse")];
+        (
+            session.kept.take().expect("a kept recording"),
+            decision.layer,
+            decision.kept_range.clone(),
+            decision.kept_annotations.clone(),
+        )
+    });
+    let kept_layer = &kept.layers[layer];
+    let operations = &kept_layer.program.operations;
+    let tracked: &dyn PaintCanvas = canvas;
+    let base = program::capture_base_save_count(canvas).expect("a capture");
+    let new_start = program::operation_count(canvas).expect("a capture") - 1;
+    let mut owners: Vec<NestedOwner> = Vec::new();
+    for index in kept_range.start + 1..kept_range.end - 1 {
+        match &operations[index] {
+            ProgramOperation::Save => {
+                tracked.save();
+            }
+            ProgramOperation::OpacityBarrier => {
+                tracked.legacy_helper_boundary();
+            }
+            ProgramOperation::SaveLayerAlpha(bounds, alpha, preserve_lcd_text) => {
+                tracked.save_alpha_layer_tracked(*bounds, *alpha, *preserve_lcd_text);
+            }
+            ProgramOperation::SaveLayer {
+                bounds,
+                paint,
+                flags,
+            } => {
+                tracked.save_layer_owned(*bounds, paint.as_ref(), *flags);
+            }
+            ProgramOperation::SaveLayerBackdrop(paint, backdrop) => {
+                tracked.save_layer_backdrop(paint, backdrop);
+            }
+            ProgramOperation::Restore => {
+                tracked.restore();
+            }
+            ProgramOperation::RestoreTo(count) => {
+                tracked.restore_to_count(base + count);
+            }
+            ProgramOperation::Translate(offset) => {
+                tracked.translate(*offset);
+            }
+            ProgramOperation::Scale(scale) => {
+                tracked.scale(*scale);
+            }
+            ProgramOperation::Rotate(angle, point) => {
+                tracked.rotate(*angle, *point);
+            }
+            ProgramOperation::Concat(matrix) => {
+                tracked.concat(matrix);
+            }
+            ProgramOperation::Concat44(matrix) => {
+                tracked.concat_44(matrix);
+            }
+            // A device matrix: the interval is replayed only at the same
+            // device matrix and save depth it was recorded at.
+            ProgramOperation::SetMatrix(matrix) => {
+                tracked.set_matrix(matrix);
+            }
+            ProgramOperation::ClipRect(rect, op, aa) => {
+                tracked.clip_rect(rect, *op, *aa);
+            }
+            ProgramOperation::ClipRRect(rect, op, aa) => {
+                tracked.clip_rrect(rect, *op, *aa);
+            }
+            ProgramOperation::ClipPath(path, op, aa) => {
+                path.with_path(|path| tracked.clip_path(path, *op, *aa));
+            }
+            ProgramOperation::Draw(draw) => {
+                let draw = &kept_layer.program.chunks[*draw].draw;
+                if let OwnedDraw::TextBlob(blob, _, _) = draw {
+                    // The registry is cleared when a recording starts; the
+                    // blob is drawn again without being rebuilt.
+                    if let Some(&fingerprint) = kept_layer.blobs.get(&blob.unique_id()) {
+                        div_text::blob_fingerprint::register_text_blob_fingerprint(
+                            blob,
+                            fingerprint,
+                        );
+                    }
+                }
+                draw.replay(tracked);
+            }
+            ProgramOperation::EnterOwner(owner, phase, role) => {
+                let at = program::operation_count(canvas).expect("a capture");
+                program::replay_enter_owner(canvas, *owner, *phase, *role);
+                let fragment = (*phase == PaintOwnerPhase::Fragment).then(|| {
+                    let occurrence = next_occurrence(canvas, *owner);
+                    (index, at, occurrence)
+                });
+                owners.push(NestedOwner { fragment });
+            }
+            ProgramOperation::ExitOwner => {
+                program::replay_exit_owner(canvas);
+                let nested = owners.pop().expect("a nested owner");
+                if let Some((kept_start, at, occurrence)) = nested.fragment {
+                    let end = program::operation_count(canvas).expect("a capture");
+                    keep_nested(canvas, kept_layer, kept_start, at..end, occurrence);
+                }
+            }
+            ProgramOperation::Property(_) => {
+                program::record_operation(canvas, operations[index].clone());
+            }
+        }
+    }
+    assert!(owners.is_empty(), "a kept interval's owners are balanced");
+    let events: Vec<_> = kept_layer
+        .program
+        .source_events
+        .iter()
+        .filter(|event| event.operation > kept_range.start && event.operation < kept_range.end)
+        .cloned()
+        .collect();
+    let queries = events
+        .iter()
+        .filter(|event| {
+            matches!(
+                event.kind,
+                crate::source_layer_program::PaintSourceEventKind::CanvasQuery
+            )
+        })
+        .count();
+    program::replay_side_metadata(
+        canvas,
+        &events,
+        new_start as isize - kept_range.start as isize,
+        queries,
+    );
+    let appended = crate::painter::append_annotations(&annotations);
+    debug_assert!(appended, "the entry state holds whether a log is open");
+    SESSION.with(|session| {
+        if let Some(session) = session.borrow_mut().as_mut() {
+            session.kept = Some(kept);
+        }
+    });
+}
+
+/// Counts one more fragment interval of `owner` on `canvas`'s layer.
+fn next_occurrence(canvas: &Canvas, owner: PaintProgramOwner) -> u32 {
+    SESSION.with(|session| {
+        let mut session = session.borrow_mut();
+        let session = session.as_mut().expect("a reuse session");
+        let layer = layer_of(session, canvas_id(canvas));
+        let count = session
+            .occurrences
+            .entry((layer, owner.node_id, owner.owns_element_box))
+            .or_default();
+        *count += 1;
+        *count - 1
+    })
+}
+
+/// Keeps a nested interval of a replayed one at its new `range`, with the
+/// state it was kept with.
+fn keep_nested(
+    canvas: &Canvas,
+    kept_layer: &KeptLayer,
+    kept_start: usize,
+    range: Range<usize>,
+    occurrence: u32,
+) {
+    let key = kept_layer.by_start[&kept_start];
+    let interval = &kept_layer.intervals[&key];
+    SESSION.with(|session| {
+        let mut session = session.borrow_mut();
+        let session = session.as_mut().expect("a reuse session");
+        let layer = layer_of(session, canvas_id(canvas));
+        session.finished[layer].push(FinishedInterval {
+            owner: PaintProgramOwner {
+                node_id: key.0,
+                owns_element_box: key.1,
+            },
+            occurrence,
+            range,
+            entry: interval.entry.clone(),
+            refusal: interval.refusal,
+            annotations: interval.annotations.clone(),
         });
     });
 }
@@ -639,7 +988,16 @@ fn finish(reuse: &mut RecordingReuse, frame: FrameKey, session: Session) {
             incomparable[index + 1] = incomparable[index] + u32::from(kind.is_some());
         }
         let mut intervals = HashMap::new();
+        let mut by_start = HashMap::new();
         for interval in &finished {
+            by_start.insert(
+                interval.range.start,
+                (
+                    interval.owner.node_id,
+                    interval.owner.owns_element_box,
+                    interval.occurrence,
+                ),
+            );
             let refusal = interval.refusal.or_else(|| {
                 let range = interval.range.clone();
                 (incomparable[range.end] != incomparable[range.start]).then(|| {
@@ -671,6 +1029,7 @@ fn finish(reuse: &mut RecordingReuse, frame: FrameKey, session: Session) {
                 program,
                 blobs,
                 intervals,
+                by_start,
             },
             finished,
         )));
@@ -778,6 +1137,7 @@ fn operation_comparable(
         ProgramOperation::SaveLayer {
             paint: Some(paint), ..
         } => paint_comparable(paint),
+        ProgramOperation::SaveLayerBackdrop(..) => Err(NotComparable::PaintEffect),
         ProgramOperation::Draw(index) => draw_comparable(blobs, &program.chunks[*index].draw),
         _ => Ok(()),
     }
@@ -829,13 +1189,52 @@ fn compare(a: Side<'_>, ar: Range<usize>, b: Side<'_>, br: Range<usize>) -> Resu
     {
         if !operation_equal(a, x, b, y) {
             return Err(format!(
-                "operation {offset}: kept {}, fresh {}",
+                "operation {offset}: kept {}, fresh {}{}",
                 operation_name(a, x),
-                operation_name(b, y)
+                operation_name(b, y),
+                text_blob_difference(a, x, b, y)
             ));
         }
     }
     Ok(())
+}
+
+/// For two text blobs that compare unequal: what each one draws, so a
+/// report tells a changed font object from changed glyphs.
+fn text_blob_difference(
+    a: Side<'_>,
+    x: &ProgramOperation,
+    b: Side<'_>,
+    y: &ProgramOperation,
+) -> String {
+    let blob = |side: Side<'_>, operation: &ProgramOperation| match operation {
+        ProgramOperation::Draw(index) => match &side.program.chunks[*index].draw {
+            OwnedDraw::TextBlob(blob, origin, _) => Some(format!(
+                "fingerprint {:?}, origin ({}, {}), runs [{}]",
+                side.blobs.get(&blob.unique_id()),
+                origin.x,
+                origin.y,
+                skia_safe::TextBlobIter::new(blob)
+                    .map(|run| {
+                        let typeface = run.typeface().as_ref();
+                        format!(
+                            "{} #{} {:?}",
+                            typeface.map_or_else(String::new, |t| t.family_name()),
+                            typeface.map_or(0, |t| t.unique_id()),
+                            run.glyph_indices
+                        )
+                    })
+                    .collect::<Vec<_>>()
+                    .join("; ")
+            )),
+            _ => None,
+        },
+        _ => None,
+    };
+    match (blob(a, x), blob(b, y)) {
+        (Some(kept), Some(fresh)) => format!(" (kept {kept}; fresh {fresh})"),
+        _ => String::new(),
+    }
 }
 
 fn operation_name(side: Side<'_>, operation: &ProgramOperation) -> String {
@@ -936,8 +1335,30 @@ fn paint_eq(a: &Paint, b: &Paint) -> bool {
         && a.is_anti_alias() == b.is_anti_alias()
         && a.is_dither() == b.is_dither()
         && a.as_blend_mode() == b.as_blend_mode()
-        && paint_comparable(a).is_ok()
-        && paint_comparable(b).is_ok()
+        && flattenable_eq(a.shader(), b.shader())
+        && flattenable_eq(a.color_filter(), b.color_filter())
+        && flattenable_eq(a.image_filter(), b.image_filter())
+        && flattenable_eq(a.mask_filter(), b.mask_filter())
+        && flattenable_eq(a.path_effect(), b.path_effect())
+        && flattenable_eq(a.blender(), b.blender())
+}
+
+/// Paint effects and nested pictures compare by their serialized bytes. A
+/// kept interval that holds one is never replayed (`NotComparable`), so they
+/// only meet here when Verify compares two whole recordings, where both
+/// passes recorded them fresh.
+fn flattenable_eq<T: Flattenable>(a: Option<T>, b: Option<T>) -> bool {
+    match (a, b) {
+        (None, None) => true,
+        (Some(a), Some(b)) => a.serialize().as_bytes() == b.serialize().as_bytes(),
+        _ => false,
+    }
+}
+
+fn picture_eq(a: &Picture, b: &Picture) -> bool {
+    a.unique_id() == b.unique_id()
+        || (rect_eq(&a.cull_rect(), &b.cull_rect())
+            && a.serialize().as_bytes() == b.serialize().as_bytes())
 }
 
 fn option_paint_eq(a: &Option<Paint>, b: &Option<Paint>) -> bool {
@@ -1049,7 +1470,15 @@ fn draw_eq(a: Side<'_>, x: &OwnedDraw, b: Side<'_>, y: &OwnedDraw) -> bool {
         (D::String(r, o, f, p), D::String(s, t, g, q)) => {
             r == s && point_eq(*o, *t) && font_eq(f, g) && paint_eq(p, q)
         }
-        // Nested pictures are not comparable in step 1.
+        (D::Picture(r, m, p), D::Picture(s, n, q)) => {
+            picture_eq(r, s)
+                && match (m, n) {
+                    (None, None) => true,
+                    (Some(m), Some(n)) => matrix_eq(m, n),
+                    _ => false,
+                }
+                && option_paint_eq(p, q)
+        }
         _ => false,
     }
 }
@@ -1061,8 +1490,8 @@ fn operation_equal(a: Side<'_>, x: &ProgramOperation, b: Side<'_>, y: &ProgramOp
         | (O::OpacityBarrier, O::OpacityBarrier)
         | (O::Restore, O::Restore)
         | (O::ExitOwner, O::ExitOwner) => true,
-        (O::SaveLayerAlpha(r, alpha), O::SaveLayerAlpha(s, beta)) => {
-            option_rect_eq(r, s) && alpha.to_bits() == beta.to_bits()
+        (O::SaveLayerAlpha(r, alpha, lcd), O::SaveLayerAlpha(s, beta, other_lcd)) => {
+            option_rect_eq(r, s) && alpha.to_bits() == beta.to_bits() && lcd == other_lcd
         }
         (
             O::SaveLayer {
@@ -1111,7 +1540,7 @@ fn operation_equal(a: Side<'_>, x: &ProgramOperation, b: Side<'_>, y: &ProgramOp
 
 #[cfg(test)]
 mod tests {
-    use super::{annotations_eq, paint_comparable, NotComparable};
+    use super::{annotations_eq, paint_comparable, paint_eq, picture_eq, NotComparable};
     use div_style::Color;
     use skia_safe::{Paint, Rect};
 
@@ -1142,5 +1571,45 @@ mod tests {
         assert_eq!(paint_comparable(&paint), Ok(()));
         paint.set_shader(skia_safe::shaders::color(skia_safe::Color::RED));
         assert_eq!(paint_comparable(&paint), Err(NotComparable::PaintEffect));
+    }
+
+    fn picture(color: skia_safe::Color) -> skia_safe::Picture {
+        let mut recorder = skia_safe::PictureRecorder::new();
+        let canvas = recorder.begin_recording(Rect::new(0.0, 0.0, 8.0, 8.0), false);
+        let mut paint = Paint::default();
+        paint.set_color(color);
+        canvas.draw_rect(Rect::new(1.0, 1.0, 5.0, 5.0), &paint);
+        recorder
+            .finish_recording_as_picture(None)
+            .expect("a picture")
+    }
+
+    #[test]
+    fn pictures_recorded_apart_compare_by_content() {
+        let (a, b) = (
+            picture(skia_safe::Color::RED),
+            picture(skia_safe::Color::RED),
+        );
+        assert_ne!(a.unique_id(), b.unique_id());
+        assert!(picture_eq(&a, &b));
+        assert!(!picture_eq(&a, &picture(skia_safe::Color::BLUE)));
+    }
+
+    #[test]
+    fn paint_effects_compare_by_content() {
+        let with = |color| {
+            let mut paint = Paint::default();
+            paint.set_shader(skia_safe::shaders::color(color));
+            paint
+        };
+        assert!(paint_eq(
+            &with(skia_safe::Color::RED),
+            &with(skia_safe::Color::RED)
+        ));
+        assert!(!paint_eq(
+            &with(skia_safe::Color::RED),
+            &with(skia_safe::Color::BLUE)
+        ));
+        assert!(!paint_eq(&with(skia_safe::Color::RED), &Paint::default()));
     }
 }

@@ -11,7 +11,9 @@
 use div::prelude::*;
 use div::window::{self, Close, WindowKey, WindowSpec};
 
-fn main_view(edits: Signal<u32>) -> ViewNode {
+/// `allow_close` belongs to the settings window, which may outlive this one, so
+/// the caller creates it.
+fn main_view(edits: Signal<u32>, allow_close: Signal<bool>) -> ViewNode {
     let notes = create_signal(0_u32);
     let open_note = move || {
         notes.set(notes.get() + 1);
@@ -24,7 +26,6 @@ fn main_view(edits: Signal<u32>) -> ViewNode {
         );
     };
     let open_settings = move || {
-        let allow_close = create_signal(true);
         window::open(
             WindowSpec::new("settings")
                 .title("Settings")
@@ -84,10 +85,12 @@ fn settings_view(allow_close: Signal<bool>) -> ViewNode {
 #[cfg(any(feature = "linux", feature = "windows"))]
 fn main() -> Result<(), Error> {
     let edits = create_signal(0_u32);
+    let allow_close = create_signal(true);
     App::new("build.div.examples.multi-window")
         .name("Windows")
+        .style_preset(div::StylePreset::BROWSER)
         .window(WindowSpec::new("main").size(480.0, 240.0), move || {
-            main_view(edits)
+            main_view(edits, allow_close)
         })
         .run()
 }
@@ -95,8 +98,10 @@ fn main() -> Result<(), Error> {
 #[cfg(not(any(feature = "linux", feature = "windows")))]
 fn main() -> Result<(), Error> {
     let mut app = HeadlessApp::new(ViewportMetrics::from_logical_size(480.0, 240.0, 1.0)?)?;
+    app.document().set_style_preset(div::StylePreset::BROWSER)?;
     let edits = create_signal(0_u32);
-    app.mount(move || main_view(edits))?;
+    let allow_close = create_signal(true);
+    app.mount(move || main_view(edits, allow_close))?;
     app.render_png_to(0.0, "multi-window.png")?;
     println!("Rendered multi-window.png");
     Ok(())
