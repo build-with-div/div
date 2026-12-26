@@ -2,8 +2,11 @@
 //! switch in the app.
 
 use div::prelude::*;
+use div::stylesheet;
+#[cfg(test)]
 use div::testing::TestApp;
-use div::{stylesheet, ColorScheme};
+#[cfg(test)]
+use div::ColorScheme;
 
 stylesheet!(theme {
     :root { --background: white; --foreground: rgb(24, 24, 27) }

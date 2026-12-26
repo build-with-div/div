@@ -347,15 +347,15 @@ fn team_page() -> ViewNode {
     }
 }
 
-/// The pages whose samples are here.
-const PAGES: [&str; 2] = ["components.mdx", "docs/guides/shadcn.mdx"];
+/// The pages whose samples are here, by the end of their path.
+const PAGES: [&str; 2] = ["components.mdx", "/guides/shadcn.mdx"];
 
 #[test]
 fn every_rust_sample_of_the_pages_is_in_this_file() {
     let source = [include_str!("site_page.rs").to_owned()];
     let pages = pages();
     for name in PAGES {
-        let page = pages.iter().find(|(page, _)| page == name);
+        let page = pages.iter().find(|(page, _)| page.ends_with(name));
         let samples = rust_blocks(&page.unwrap_or_else(|| panic!("no page {name}")).1);
         assert!(!samples.is_empty(), "{name} has no sample");
         for (line, sample) in samples {

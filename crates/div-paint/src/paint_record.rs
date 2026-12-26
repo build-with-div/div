@@ -611,16 +611,18 @@ impl dyn PaintCanvas + '_ {
         );
         paint_program::save_layer(c, bounds, paint, flags)
     }
-    /// A layer that starts with the pixels under it, through `backdrop`.
+    /// A layer that starts with the pixels under it, through `backdrop`. The
+    /// caller shows them inside the box `area` only.
     pub(crate) fn save_layer_backdrop(
         &self,
         paint: &Paint,
         backdrop: &skia_safe::ImageFilter,
+        area: Rect,
     ) -> usize {
         let c = self.ordinary_draw_target();
         paint_program::record_operation(
             c,
-            ProgramOperation::SaveLayerBackdrop(paint.clone(), backdrop.clone()),
+            ProgramOperation::SaveLayerBackdrop(paint.clone(), backdrop.clone(), area),
         );
         c.save_layer(
             &skia_safe::canvas::SaveLayerRec::default()

@@ -639,7 +639,6 @@ pub struct SoftwareFrame {
     pub damage: Option<Vec<DamageRect>>,
 }
 
-/// Application-side contract used by the owned native event loop.
 /// A popup the application shows in a window of its own: a select's list, a
 /// picker or a menu.
 #[derive(Debug, Clone)]
@@ -654,6 +653,11 @@ pub struct PopupFrame {
     pub frame: SoftwareFrame,
 }
 
+/// Application-side contract used by the owned native event loop.
+///
+/// What draws one native window and gets its events. An implementation that
+/// wraps another must pass on every method: most have a default, which would
+/// answer instead of the wrapped application without an error.
 pub trait PlatformApplication: 'static {
     fn event(&mut self, event: PlatformEvent) -> Result<(), String>;
 

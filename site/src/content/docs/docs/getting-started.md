@@ -79,9 +79,7 @@ div new my-app
 cd my-app
 ```
 
-For another template, add its name: `div new my-app --template shadcn`. Make
-the app outside any copy of Div's own repository: inside it, Cargo takes the
-app for a part of Div and refuses it.
+For another template, add its name: `div new my-app --template shadcn`.
 
 ```text
 my-app/
@@ -183,10 +181,6 @@ web, and `light-dark()` picks a color for the system's light or dark setting:
 Change the heading or a color and save; the app restarts with your change. It
 is a new start, so the count is 0 again. If your change does not compile, the
 terminal shows the error and the old window stays open.
-
-On Windows, close the app's window before you save. The build cannot replace a
-program that is running and stops with `LNK1104`; if you see that, close the
-window and save again.
 
 The browser's styles come from one line in `src/main.rs`,
 `.style_preset(StylePreset::BROWSER)`. Your rules win over them. Without that

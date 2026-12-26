@@ -14,7 +14,8 @@ description = "Proc macros for Div — view! and #[component]"
 proc-macro = true
 
 [dependencies]
-proc-macro2 = "1"
+# `span-locations`: an error in CSS points at the declaration it is about.
+proc-macro2 = { version = "1", features = ["span-locations"] }
 quote = "1"
 syn = { version = "2", features = ["full", "extra-traits"] }
 div-style = { version = "=0.2.0", path = "../div-style", features = ["constructor-tokens"] }
