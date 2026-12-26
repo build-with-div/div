@@ -273,7 +273,7 @@ class SourceFiles(unittest.TestCase):
         self.assertIn("no licence text for MIT", problems[0])
 
     def test_a_source_file_under_a_copyleft_licence_is_named(self) -> None:
-        secret = "<!-- SPDX-License-Identifier: " + "L" + "GPL-2.1-or-later\n     Copyright 2015 Five -->\n"
+        secret = "<!-- SPDX-" + "License-Identifier: L" + "GPL-2.1-or-later\n     Copyright 2015 Five -->\n"
         entry = self.package(self.PORTED | {"src/table.rs": "", "p/five.xml": secret})
         problems = demo_notices.settle(entry, {}, ROOT)
         self.assertEqual(problems, ["ported 1.0.0: its file p/five.xml places itself under a copyleft licence; it is not reproduced"])
