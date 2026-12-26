@@ -102,6 +102,11 @@ impl SvgImage {
                 ),
                 Viewport::of(view_box),
             ),
+            // A file with no size at all is drawn as it is, however large
+            // the image (`image-svg-file-fit-size` in `svg-embedded-v1`).
+            None if self.width.is_none() && self.height.is_none() => {
+                (Matrix::IDENTITY, Viewport { width, height })
+            }
             // Without a `viewBox` the file's own size is what the image
             // scales, each axis for itself.
             None => {

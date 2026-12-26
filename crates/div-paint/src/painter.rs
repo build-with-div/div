@@ -12050,7 +12050,10 @@ fn antialias_rectangular_overflow_clip(
     !is_embedded_viewport
         && !is_button_content_clip
         && !style.has_border_radius()
-        && ((fragment
+        // The box of a `foreignObject` clips in the space of its `svg`, whose
+        // transform the fragment does not know (`svg-embedded-v1`).
+        && (crate::svg::is_html_in_svg(doc, fragment.node_id)
+            || (fragment
             .resolved_transform
             .unwrap_or_else(|| div_layout::resolved_fragment_transform(fragment, style))
             .matrix

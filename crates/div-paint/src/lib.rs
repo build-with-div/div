@@ -73,7 +73,7 @@ pub use source_layer_program::*;
 pub use surface_program::*;
 #[doc(hidden)]
 pub use svg::{presentation_transform, svg_element_at, svg_element_rect, BoxClipRegion};
-pub use svg::{set_svg_html, svg_html_transform, svg_html_viewport, SvgHtml};
+pub use svg::{set_svg_html, svg_html_is_open_at, svg_html_transform, svg_html_viewport, SvgHtml};
 #[doc(hidden)]
 pub use svg::{svg_declared_properties, svg_presentation_declarations};
 

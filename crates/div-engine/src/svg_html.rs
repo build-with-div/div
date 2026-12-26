@@ -12,7 +12,7 @@ use div_dom::{Namespace, NodeId, OverriddenStyle};
 use div_geometry::{Length, LayoutUnit};
 use div_layout::{ConstraintSpace, Fragment};
 use div_paint::SvgHtml;
-use div_style::{Containment, Display, SvgReference, TransformList};
+use div_style::{Containment, Display, SvgReference, Transform2D};
 
 use crate::{Engine, WorldTransform};
 
@@ -120,17 +120,27 @@ impl Engine {
                     style.display = Display::Block;
                 }
                 style.contain |= Containment::LAYOUT;
+                style.min_width = Length::auto();
+                style.min_height = Length::auto();
+                style.max_width = Length::none();
+                style.max_height = Length::none();
                 style.margin_top = Length::px(0.0);
                 style.margin_right = Length::px(0.0);
                 style.margin_bottom = Length::px(0.0);
                 style.margin_left = Length::px(0.0);
-                style.native_transform = None::<TransformList>;
+                style.transform = Transform2D::IDENTITY;
+                style.native_transform = None;
+                style.transform_matrix = None;
+                style.establishes_transform_containing_block = false;
+                style.will_change_transform = false;
                 style.opacity = 1.0;
+                style.reset_effects();
                 style.clip_path = SvgReference::None;
+                style.clip_path_inset = None;
                 style.mask_image = SvgReference::None;
+                style.mask_layers.clear();
                 style.filter_blur = 0.0;
                 style.filter_grayscale = 0.0;
-                style.filter = Default::default();
             });
             (node, overridden)
         });
@@ -147,7 +157,7 @@ impl Engine {
     /// `svg` is.
     pub(crate) fn lay_out_svg_html(&mut self, page: &Fragment) {
         let mut boxes: SvgHtml = HashMap::new();
-        for &node in &self.svg_html.nodes {
+        for node in self.svg_html.nodes.clone() {
             let document = &self.document;
             let Some(svg) = outer_svg(document, node) else {
                 continue;
@@ -166,7 +176,11 @@ impl Engine {
                 LayoutUnit::from_f64(f64::from(height) * document.zoom()),
                 style.direction.writing_direction(style.writing_mode),
             );
-            let fragment = div_layout::block_layout(document, node, &space);
+            // Layout then takes `width` and `height` for the whole box, as
+            // for a `rect` (`html-own-box` in `svg-embedded-v1`).
+            self.document.node_mut(node).is_svg_foreign_object = true;
+            let fragment = div_layout::block_layout(&self.document, node, &space);
+            self.document.node_mut(node).is_svg_foreign_object = false;
             boxes.insert(node, Arc::new(fragment));
         }
         self.svg_html.boxes = Rc::new(boxes);

@@ -2,7 +2,7 @@
 //! `svg` (CSS Masking 1). User space starts at the top left corner of the
 //! border box, which is the reference box, and its unit is a CSS pixel.
 
-use div_dom::{Document, NodeId};
+use div_dom::{Document, Namespace, NodeId};
 use div_geometry::{PhysicalOffset, PhysicalRect};
 use div_layout::Fragment;
 use div_style::SvgReference;
@@ -65,6 +65,16 @@ fn clip_of(doc: &Document, node: NodeId, viewport: Viewport) -> Option<ClipPath>
     Painter::new(source).clip_path(&source.style(node).clip_path, viewport, &mut Vec::new())
 }
 
+/// Whether the box is a `foreignObject`'s, whose effects are painted around
+/// it, with those of the other SVG elements.
+pub(crate) fn is_html_in_svg(doc: &Document, node: NodeId) -> bool {
+    if node.is_none() {
+        return false;
+    }
+    let data = doc.node(node);
+    data.namespace == Namespace::Svg && data.local_name() == Some("foreignObject")
+}
+
 /// A box's `clip-path` that is applied to the canvas until `end`.
 pub(crate) struct BoxClip {
     /// The clip, when it is not a path and so is drawn over the content.
@@ -80,6 +90,9 @@ impl BoxClip {
         fragment: &Fragment,
         offset: PhysicalOffset,
     ) -> Option<Self> {
+        if is_html_in_svg(doc, fragment.node_id) {
+            return None;
+        }
         let space = UserSpace::new(doc, fragment.border_box_rect(), offset);
         let clip = clip_of(doc, fragment.node_id, space.viewport())?;
         canvas.save();

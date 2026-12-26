@@ -45,8 +45,6 @@ impl Engine {
         self.set_qualified_name(handle, prefix, local_name)?;
         let node = self.resolve(handle)?;
         self.document.node_mut(node).namespace = namespace;
-        self.document.node_mut(node).is_svg_foreign_object =
-            namespace == Namespace::Svg && local_name == "foreignObject";
         if namespace == Namespace::Svg {
             self.initialize_svg_element(handle, local_name, display)?;
         }

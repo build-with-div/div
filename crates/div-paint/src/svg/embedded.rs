@@ -11,15 +11,15 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use div_dom::{Document, ElementTag, NodeId, ReplacedContent, ReplacedResourceKind};
-use div_geometry::PhysicalOffset;
+use div_geometry::{LayoutUnit, PhysicalOffset};
 use div_layout::Fragment;
 use div_style::{ImageRendering, ImageResourceId, PointerEvents, Visibility};
 use div_svg::length::Axis;
 use div_svg::transform::Matrix;
-use div_svg::viewport::view_box_transform;
+use div_svg::viewport::{view_box_transform, Align};
 use div_svg::{Point, Rect};
 use skia_safe::canvas::SrcRectConstraint;
-use skia_safe::{FilterMode, MipmapMode, Paint, Rect as SkRect, SamplingOptions};
+use skia_safe::{ClipOp, FilterMode, MipmapMode, Paint, Rect as SkRect, SamplingOptions};
 
 use super::bounds::map_rect;
 use super::hit::Place;
@@ -85,6 +85,22 @@ fn natural_size(doc: &Document, content: &ReplacedContent) -> (f32, f32) {
     }
 }
 
+/// The size an SVG file is drawn at before it is stretched into `place`,
+/// which is the default object size (CSS Images 3, section 4.3).
+fn file_size(doc: &Document, content: &ReplacedContent, place: Rect) -> (f32, f32) {
+    if content.intrinsic_width.is_some() || content.intrinsic_height.is_some() {
+        return natural_size(doc, content);
+    }
+    let Some((width, height)) = content
+        .intrinsic_ratio
+        .filter(|(width, height)| *width > 0.0 && *height > 0.0)
+    else {
+        return (place.width, place.height);
+    };
+    let scale = (place.width / width).min(place.height / height);
+    (width * scale, height * scale)
+}
+
 impl<'a> Source<'a> {
     fn picture(self, node: NodeId) -> Option<&'a ReplacedContent> {
         self.doc.node(node).replaced.as_ref()
@@ -147,12 +163,23 @@ impl<'a> Painter<'a> {
         matches!(content.resource, ReplacedResourceKind::Image(_)).then_some(1)
     }
 
+    fn takes_pointers(&self, element: &Element<'a>) -> bool {
+        *element.props.visibility == Visibility::Visible
+            && self.source.style(element.node).pointer_events != PointerEvents::None
+    }
+
     /// Whether a pointer at `point`, in the element's user space, hits its
     /// box.
     pub(super) fn box_contains(&self, element: &Element<'a>, rect: Rect, point: Point) -> bool {
-        *element.props.visibility == Visibility::Visible
-            && self.source.style(element.node).pointer_events != PointerEvents::None
-            && super::hit::contains(rect, point)
+        self.takes_pointers(element) && super::hit::contains(rect, point)
+    }
+
+    /// The same for an `image`, whose right and bottom edges belong to it
+    /// (`image-svg-file-fit` in `svg-embedded-v1`).
+    pub(super) fn image_takes(&self, element: &Element<'a>, rect: Rect, point: Point) -> bool {
+        self.takes_pointers(element)
+            && (rect.x..=rect.x + rect.width).contains(&point.x)
+            && (rect.y..=rect.y + rect.height).contains(&point.y)
     }
 
     pub(super) fn image(&self, canvas: &Canvas, element: &Element<'a>, ctm: &Matrix, space: Space) {
@@ -168,16 +195,18 @@ impl<'a> Painter<'a> {
         {
             return;
         }
+        let fit = self.source.preserve_aspect_ratio(node);
         // Where the whole picture goes, and the part of it in the box: with
         // `slice` the box shows less than all.
-        let fit = view_box_transform(
-            Rect::new(0.0, 0.0, natural.0, natural.1),
-            self.source.preserve_aspect_ratio(node).unwrap_or_default(),
-            place.width,
-            place.height,
-        );
         let whole = map_rect(
-            &Matrix::translate(f64::from(place.x), f64::from(place.y)).then_apply(&fit),
+            &Matrix::translate(f64::from(place.x), f64::from(place.y)).then_apply(
+                &view_box_transform(
+                    Rect::new(0.0, 0.0, natural.0, natural.1),
+                    fit.unwrap_or_default(),
+                    place.width,
+                    place.height,
+                ),
+            ),
             Rect::new(0.0, 0.0, natural.0, natural.1),
         );
         let shown = intersection(whole, place);
@@ -192,30 +221,27 @@ impl<'a> Painter<'a> {
                 self.raster_image(canvas, node, id, whole, shown, alpha);
             }
             ReplacedResourceKind::StaticSvg(id) => {
-                // The file is drawn at the size it has here, unless the axes
-                // are stretched apart.
-                let uniform = (whole.width / natural.0 - whole.height / natural.1).abs()
-                    <= f32::EPSILON * 16.0 * (whole.width / natural.0);
-                let (width, height) = if uniform {
-                    (whole.width, whole.height)
+                // An SVG file fills the box and fits itself into it, as its
+                // own `viewBox` and `preserveAspectRatio` say. Only the value
+                // `none` on the `image` counts: it stretches the file from
+                // its own size (`image-svg-file-fit*` in `svg-embedded-v1`).
+                let stretched = fit.is_some_and(|fit| fit.align == Align::None);
+                let (width, height) = if stretched {
+                    file_size(doc, content, place)
                 } else {
-                    natural
+                    (place.width, place.height)
                 };
-                let (x, y) = (width / whole.width, height / whole.height);
-                let source = SkRect::from_xywh(
-                    (shown.x - whole.x) * x,
-                    (shown.y - whole.y) * y,
-                    shown.width * x,
-                    shown.height * y,
-                );
+                // The file's own viewport cuts at whole pixels, besides the
+                // box with its soft edges.
+                canvas.clip_rect(sk_rect(place), ClipOp::Intersect, false);
                 let _ = crate::image_resource::paint_svg_resource_patch_tracked(
                     canvas,
                     doc,
                     id,
                     width,
                     height,
-                    source,
-                    sk_rect(shown),
+                    SkRect::from_wh(width, height),
+                    sk_rect(place),
                     alpha,
                     None,
                 );
@@ -238,10 +264,11 @@ impl<'a> Painter<'a> {
         alpha: f32,
     ) {
         let doc = self.source.doc;
-        let matrix = canvas.local_to_device_as_3x3();
+        let (x, y) = axis_scales(&canvas.local_to_device_as_3x3());
+        let (outer_x, outer_y) = self.recording_scale.get();
         let device_size = (
-            (whole.width * matrix.scale_x().hypot(matrix.skew_y())).round() as i32,
-            (whole.height * matrix.scale_y().hypot(matrix.skew_x())).round() as i32,
+            (whole.width * x * outer_x).round() as i32,
+            (whole.height * y * outer_y).round() as i32,
         );
         let at_once = self
             .source
@@ -295,24 +322,34 @@ impl<'a> Painter<'a> {
         let Some(fragment) = HTML.with_borrow(|html| html.get(&element.node).cloned()) else {
             return;
         };
+        let doc = self.source.doc;
         canvas.save();
-        let inner = ctm.then_apply(&html_space(self.source.doc, place));
-        self.enter(canvas, &inner, space);
-        crate::painter::paint_fragment_tracked(
-            canvas,
-            &fragment,
-            self.source.doc,
-            PhysicalOffset::zero(),
-        );
+        self.enter(canvas, &ctm.then_apply(&html_space(doc)), space);
+        // Its edges snap to pixels where they are in the `svg`, so the place
+        // is an offset and not a translation of the canvas (the cases at
+        // 1.25 in `svg-embedded-v1`).
+        crate::painter::paint_fragment_tracked(canvas, &fragment, doc, html_offset(doc, place));
         canvas.restore();
     }
 }
 
-/// From the layout pixels of a `foreignObject`'s box to its user space.
-fn html_space(doc: &Document, place: Rect) -> Matrix {
-    let unit = 1.0 / doc.zoom();
-    Matrix::translate(f64::from(place.x), f64::from(place.y))
-        .then_apply(&Matrix::scale(unit, unit))
+/// From layout pixels to user space.
+fn html_space(doc: &Document) -> Matrix {
+    Matrix::scale(1.0 / doc.zoom(), 1.0 / doc.zoom())
+}
+
+/// Where a `foreignObject`'s box is, in the layout pixels of its user space.
+fn html_offset(doc: &Document, place: Rect) -> PhysicalOffset {
+    let length = |length: f32| LayoutUnit::from_f64(f64::from(length) * doc.zoom());
+    PhysicalOffset::new(length(place.x), length(place.y))
+}
+
+/// How many device pixels a unit of each axis is.
+pub(super) fn axis_scales(matrix: &skia_safe::Matrix) -> (f32, f32) {
+    (
+        matrix.scale_x().hypot(matrix.skew_y()),
+        matrix.scale_y().hypot(matrix.skew_x()),
+    )
 }
 
 /// The size of what the lengths of the `foreignObject` `node` are percentages
@@ -328,7 +365,14 @@ pub fn svg_html_viewport(doc: &Document, fragment: &Fragment, node: NodeId) -> O
 pub fn svg_html_transform(doc: &Document, fragment: &Fragment, node: NodeId) -> Option<[f64; 6]> {
     let place = Place::of(doc, fragment, node)?;
     let html = Source { doc }.html_box(node, place.viewport);
-    let matrix = place.ctm.then_apply(&html_space(doc, html));
+    let offset = html_offset(doc, html);
+    let matrix = place
+        .ctm
+        .then_apply(&html_space(doc))
+        .then_apply(&Matrix::translate(
+            offset.left.to_f64(),
+            offset.top.to_f64(),
+        ));
     Some([matrix.a, matrix.b, matrix.c, matrix.d, matrix.e, matrix.f])
 }
 

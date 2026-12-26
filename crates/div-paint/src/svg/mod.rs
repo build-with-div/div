@@ -41,9 +41,9 @@ use skia_safe::{Color4f, Paint, Rect as SkRect, M44};
 
 pub use attributes::{svg_declared_properties, svg_presentation_declarations};
 pub use boxes::BoxClipRegion;
-pub(crate) use boxes::{BoxClip, BoxMask};
+pub(crate) use boxes::{is_html_in_svg, BoxClip, BoxMask};
 pub use embedded::{set_svg_html, svg_html_transform, svg_html_viewport, SvgHtml};
-pub use hit::{svg_element_at, svg_element_rect};
+pub use hit::{svg_element_at, svg_element_rect, svg_html_is_open_at};
 pub(crate) use image::SvgImage;
 pub use style::presentation_transform;
 use style::{
@@ -96,6 +96,14 @@ struct Painter<'a> {
     marker_transforms: RefCell<Vec<skia_safe::Matrix>>,
     /// The alpha of a group opacity folded into the one draw under it.
     folded_alpha: Cell<Option<f32>>,
+    /// Device pixels per user unit where the element being painted is.
+    place_scale: Cell<(f32, f32)>,
+    /// Device pixels per unit of the recording being made, for a pattern or
+    /// a mask.
+    recording_scale: Cell<(f32, f32)>,
+    /// The `foreignObject` a hit test asks for: it takes every point, so what
+    /// is found is what lies above it.
+    open_html: Cell<Option<NodeId>>,
 }
 
 /// The outer `svg`'s box in layout pixels, and the transform from its user
@@ -235,6 +243,9 @@ impl<'a> Painter<'a> {
             context_paint: RefCell::default(),
             marker_transforms: RefCell::default(),
             folded_alpha: Cell::new(None),
+            place_scale: Cell::new((1.0, 1.0)),
+            recording_scale: Cell::new((1.0, 1.0)),
+            open_html: Cell::new(None),
         }
     }
 
@@ -534,6 +545,8 @@ impl<'a> Painter<'a> {
     ) {
         let node = element.node;
         let style = self.source.style(node);
+        let to_canvas = skia_safe::Matrix::concat(&space.base, &to_sk_matrix(ctm));
+        self.place_scale.set(embedded::axis_scales(&to_canvas));
         let filter = crate::effects::element_filter(style);
         let mask = self.mask(canvas, &style.mask_image, space);
         let clip = self.clip(&style.clip_path, space);

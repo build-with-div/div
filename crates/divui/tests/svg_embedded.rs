@@ -82,6 +82,7 @@ impl Page {
         // The pictures load, and the page is laid out with them.
         for _ in 0..3 {
             page.app.run_until_idle().unwrap();
+            page.document.dispatch_pending_events().unwrap();
             page.document.render_to_bitmap().unwrap();
         }
         page

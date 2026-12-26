@@ -3,7 +3,7 @@
 
 `tests/fidelity/fixtures/svg-embedded-v1/cases.json` holds the markup of each
 case. This script makes the pictures the cases name (`quads.png`,
-`photo.png`, `ratio.svg`, `sized.svg`) and captures, per device scale,
+`photo.png` and SVG files) and captures, per device scale,
 `<case>@<scale>.png`, and in `chromium-linux.json`:
 
 - `rects`: `getBoundingClientRect` of every element with an id;
@@ -65,6 +65,22 @@ PICTURES = {
                  b"<rect width='40' height='20' fill='#07c'/>"
                  b"<circle cx='10' cy='10' r='8' fill='#fc0'/></svg>",
 }
+for name, attributes in {
+    "both.svg": "width='40' height='20' viewBox='0 0 40 20'",
+    "square-view.svg": "width='40' height='20' viewBox='0 0 20 20'",
+    "loose.svg": "viewBox='0 0 40 20' preserveAspectRatio='none'",
+    "wide.svg": "width='40' viewBox='0 0 40 20'",
+    "plain.svg": "",
+}.items():
+    PICTURES[name] = PICTURES["sized.svg"].replace(b"width='40' height='20'", attributes.encode(), 1)
+
+
+# What a file may load: a `data:` URL, and no other.
+PICTURES["nested.svg"] = (
+    b"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 20'><rect width='40' height='20' "
+    b"fill='#07c'/><image href='data:image/png;base64," + base64.b64encode(PICTURES["quads.png"])
+    + b"' x='2' y='2' width='24' height='12'/><image href='/quads.png' x='28' y='2' width='10' "
+    b"height='5'/></svg>")
 
 
 def page(cases: dict, markup: str) -> str:

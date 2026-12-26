@@ -72,17 +72,16 @@ impl Engine {
         Some(self.handle_for_slot(*index))
     }
 
-    /// Whether SVG content above the `foreignObject` `html` is at a point of
-    /// the page, in layout pixels.
+    /// Whether SVG content above the `foreignObject` `html`, or a clip around
+    /// it, keeps a point of the page, in layout pixels, from its content.
     pub(crate) fn svg_covers_html(&self, svg: NodeId, html: NodeId, x: f32, y: f32) -> bool {
         let world = self.fragment_box_worlds.get(&svg).copied();
         let Some(inverse) = world.and_then(WorldTransform::inverse) else {
             return false;
         };
         let (x, y) = inverse.project_point(x, y);
-        self.svg_descendant_at(svg, x, y)
-            .and_then(|above| self.resolve(above).ok())
-            .is_some_and(|above| above != html)
+        self.laid_out_box(svg)
+            .is_some_and(|svg| !div_paint::svg_html_is_open_at(&self.document, svg, html, x, y))
     }
 
     /// Give an SVG element just created the user-agent style of its kind:

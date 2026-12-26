@@ -24,12 +24,21 @@ pub fn svg_element_at(
     x: f32,
     y: f32,
 ) -> Option<NodeId> {
-    let source = Source { doc };
+    top_at(&Painter::new(Source { doc }), fragment, offset, x, y)
+}
+
+fn top_at(
+    painter: &Painter,
+    fragment: &Fragment,
+    offset: PhysicalOffset,
+    x: f32,
+    y: f32,
+) -> Option<NodeId> {
+    let source = painter.source;
     if !source.conditions_hold(fragment.node_id) {
         return None;
     }
     let root = root(source, fragment, offset)?;
-    let painter = Painter::new(source);
     if painter.clips(fragment.node_id) && !contains(root.clip, Point::new(x, y)) {
         return None;
     }
@@ -40,6 +49,21 @@ pub fn svg_element_at(
     };
     let point = Point::new(x - root.origin.0 as f32, y - root.origin.1 as f32);
     painter.child_at(&element, &root.transform, root.viewport, point)
+}
+
+/// Whether the content of the `foreignObject` `html` can be hit at a point of
+/// the outer `svg`'s border box, `fragment`: it is not clipped away there, and
+/// no SVG element lies above.
+pub fn svg_html_is_open_at(
+    doc: &Document,
+    fragment: &Fragment,
+    html: NodeId,
+    x: f32,
+    y: f32,
+) -> bool {
+    let painter = Painter::new(Source { doc });
+    painter.open_html.set(Some(html));
+    top_at(&painter, fragment, PhysicalOffset::zero(), x, y) == Some(html)
 }
 
 /// Where an element inside an outer `svg` is.
@@ -115,7 +139,11 @@ impl<'a> Place<'a> {
 /// that is not rendered where it is.
 pub fn svg_element_rect(doc: &Document, fragment: &Fragment, node: NodeId) -> Option<Rect> {
     let place = Place::of(doc, fragment, node)?;
-    let bounds = place.painter.fill_box(&place.element, place.viewport)?;
+    let bounds = place.painter.fill_box(&place.element, place.viewport);
+    // A container with nothing in it is an empty box at its origin
+    // (`boxes-empty` in `svg-embedded-v1`).
+    let is_container = matches!(place.painter.kind(node), Kind::Group | Kind::Use);
+    let bounds = bounds.or(is_container.then(Rect::default))?;
     Some(map_rect(&place.ctm, bounds))
 }
 
@@ -174,10 +202,11 @@ impl<'a> Painter<'a> {
                 .map(|_| node),
             Kind::Image => {
                 let rect = self.source.image_box(node, viewport);
-                self.box_contains(element, rect, ctm.inverse()?.map(point))
+                self.image_takes(element, rect, ctm.inverse()?.map(point))
                     .then_some(node)
             }
             Kind::Html if element.instance => None,
+            Kind::Html if self.open_html.get() == Some(node) => Some(node),
             Kind::Html => {
                 let rect = self.source.html_box(node, viewport);
                 self.box_contains(element, rect, ctm.inverse()?.map(point))
