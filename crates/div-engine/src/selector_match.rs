@@ -1,8 +1,11 @@
 //! Matching typed selectors against elements (RFC 0001).
 //!
-//! The matcher follows Blink's `SelectorChecker`: a complex selector is
-//! matched right to left from its subject, and descendant and subsequent
-//! sibling combinators backtrack. The document root (`ElementTag::Viewport`)
+//! A complex selector is matched right to left from its subject, and
+//! descendant and subsequent sibling combinators backtrack. What pinned
+//! Chrome 147 selects on a fixture tree is recorded by
+//! tools/qualification/capture_selector_matching_oracle.py, and
+//! tests/selector_matching.rs checks the matcher against it. The document
+//! root (`ElementTag::Viewport`)
 //! plays Blink's document node, so `:root` is its element child, and only
 //! authored elements take part: text, generated pseudo-elements and the
 //! viewport do not.

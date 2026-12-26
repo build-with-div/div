@@ -280,6 +280,36 @@ file = "licensing/notices/skia-sk-path-builder-cpp.txt"
 description = "The header of `src/core/SkPathBuilder.cpp` as read at the revision above, then Skia's LICENSE, to which the header points. The revision is the one read; the revision the port was made from is not recorded."
 
 [[notice]]
+id = "skia-sk-scan-antihair-cpp"
+spdx = "BSD-3-Clause"
+file = "licensing/notices/skia-sk-scan-antihair-cpp.txt"
+description = "The header of `src/core/SkScan_Antihair.cpp` as read at the revision above, then Skia's LICENSE, to which the header points. The revision is the one read; the revision the port was made from is not recorded."
+
+[[notice]]
+id = "skia-skcms-cc"
+spdx = "BSD-3-Clause"
+file = "licensing/notices/skia-skcms-cc.txt"
+description = "The header of `modules/skcms/skcms.cc` as read at the revision above, then Skia's LICENSE, to which the header points. The revision is the one read; the revision the port was made from is not recorded."
+
+[[notice]]
+id = "skia-sk-shaper-harfbuzz-cpp"
+spdx = "BSD-3-Clause"
+file = "licensing/notices/skia-sk-shaper-harfbuzz-cpp.txt"
+description = "The header of `modules/skshaper/src/SkShaper_harfbuzz.cpp` as read at the revision above, then Skia's LICENSE, to which the header points. The revision is the one read; the revision the port was made from is not recorded."
+
+[[notice]]
+id = "skia-sk-typeface-fontations-cpp"
+spdx = "BSD-3-Clause"
+file = "licensing/notices/skia-sk-typeface-fontations-cpp.txt"
+description = "The header of `src/ports/SkTypeface_fontations.cpp` as read at the revision above, then Skia's LICENSE, to which the header points. The revision is the one read; the revision the port was made from is not recorded."
+
+[[notice]]
+id = "skia-fontations-hinting-rs"
+spdx = "BSD-3-Clause"
+file = "licensing/notices/skia-fontations-hinting-rs.txt"
+description = "The header of `src/ports/fontations/src/hinting.rs` as read at the revision above, then Skia's LICENSE, to which the header points. The revision is the one read; the revision the port was made from is not recorded."
+
+[[notice]]
 id = "whatwg-html"
 spdx = "BSD-3-Clause"
 file = "licensing/notices/whatwg-html.txt"
@@ -2695,8 +2725,10 @@ revision = "147.0.7727.50"
 spdx = "BSD-3-Clause"
 notice = "chromium-147"
 licence_evidence = "fetch_upstream.py --classify-only, 2026-12-09: BSD-3-Clause (LICENSE file)"
+copyright = "2018 The Chromium Authors"
 ported_to = [
     "crates/div-layout/src/flex/algorithm.rs",
+    "crates/div-layout/src/flex/alignment.rs",
     "crates/div-layout/src/flex/intrinsic.rs",
     "crates/div-layout/src/flex/mod.rs",
 ]
@@ -4281,6 +4313,82 @@ copyright = "2022 The Chromium Authors"
 note = "defines the DecomposedTransform components"
 ported_to = [
     "crates/div-style/src/transform_composition.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0306"
+upstream = "skia"
+path = "src/core/SkScan_Antihair.cpp"
+revision = "2b5c647f2843dae179b02e10e267403e6e80ce29"
+spdx = "BSD-3-Clause"
+notice = "skia-sk-scan-antihair-cpp"
+licence_evidence = "Read on 2026-12-26 in the skia submodule of rust-skia a31b86ba (skia at 2b5c647f2843dae179b02e10e267403e6e80ce29), the Skia sources Div's builds use: src/core/SkScan_Antihair.cpp (33491 bytes, sha256 6afc8b13dc9771f7d94178b53fc4a771b83fbe4cf6c4ec48e18889c582314ab8) has a leading comment block with the line Copyright 2011 The Android Open Source Project and a pointer to the BSD-style licence in Skia's LICENSE file; LICENSE (1507 bytes, sha256 5f787c1dee3c56547f09ccc2906ab5f5293c4d8dd6c8654e573216c38e908dbd) is BSD-3-Clause and identical to crates/div-cli/src/licences/skia/LICENSE-skia"
+copyright = "2011 The Android Open Source Project"
+note = "the revision is the one read; the port's own revision is not recorded"
+ported_to = [
+    "crates/div-paint/src/image_resource.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0307"
+upstream = "skia"
+path = "modules/skcms/skcms.cc"
+revision = "2b5c647f2843dae179b02e10e267403e6e80ce29"
+spdx = "BSD-3-Clause"
+notice = "skia-skcms-cc"
+licence_evidence = "Read on 2026-12-26 in the skia submodule of rust-skia a31b86ba (skia at 2b5c647f2843dae179b02e10e267403e6e80ce29), the Skia sources Div's builds use: modules/skcms/skcms.cc (118843 bytes, sha256 387caff32b85332fc5f6ac2cc6ded70f042cb71a8e0885b78e753ffcb9075c84) has a leading comment block with the line Copyright 2018 Google Inc. and a pointer to the BSD-style licence in Skia's LICENSE file; LICENSE (1507 bytes, sha256 5f787c1dee3c56547f09ccc2906ab5f5293c4d8dd6c8654e573216c38e908dbd) is BSD-3-Clause and identical to crates/div-cli/src/licences/skia/LICENSE-skia"
+copyright = "2018 Google Inc."
+note = "the revision is the one read; the port's own revision is not recorded"
+ported_to = [
+    "crates/div-style/src/color_function.rs",
+    "tools/qualification/reproducers/oklch_chromium_emulation.py",
+]
+referenced_by = []
+
+[[source]]
+id = "L0308"
+upstream = "skia"
+path = "modules/skshaper/src/SkShaper_harfbuzz.cpp"
+revision = "2b5c647f2843dae179b02e10e267403e6e80ce29"
+spdx = "BSD-3-Clause"
+notice = "skia-sk-shaper-harfbuzz-cpp"
+licence_evidence = "Read on 2026-12-26 in the skia submodule of rust-skia a31b86ba (skia at 2b5c647f2843dae179b02e10e267403e6e80ce29), the Skia sources Div's builds use: modules/skshaper/src/SkShaper_harfbuzz.cpp (60400 bytes, sha256 17b22163bf71731997098cab880a0a41cd6fdae8beee48e1f229ddb50b132e3e) has a leading comment block with the line Copyright 2016 Google Inc. and a pointer to the BSD-style licence in Skia's LICENSE file; LICENSE (1507 bytes, sha256 5f787c1dee3c56547f09ccc2906ab5f5293c4d8dd6c8654e573216c38e908dbd) is BSD-3-Clause and identical to crates/div-cli/src/licences/skia/LICENSE-skia"
+copyright = "2016 Google Inc."
+note = "the revision is the one read; the port's own revision is not recorded"
+ported_to = [
+    "crates/div-text/src/shaping/harfbuzz.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0309"
+upstream = "skia"
+path = "src/ports/SkTypeface_fontations.cpp"
+revision = "2b5c647f2843dae179b02e10e267403e6e80ce29"
+spdx = "BSD-3-Clause"
+notice = "skia-sk-typeface-fontations-cpp"
+licence_evidence = "Read on 2026-12-26 in the skia submodule of rust-skia a31b86ba (skia at 2b5c647f2843dae179b02e10e267403e6e80ce29), the Skia sources Div's builds use: src/ports/SkTypeface_fontations.cpp (74603 bytes, sha256 0507775ddd5047dd51ea2f8317f1161541fa54c61ea72d066172c47bf109789e) has a leading comment block with the line Copyright 2023 Google Inc. and a pointer to the BSD-style licence in Skia's LICENSE file; LICENSE (1507 bytes, sha256 5f787c1dee3c56547f09ccc2906ab5f5293c4d8dd6c8654e573216c38e908dbd) is BSD-3-Clause and identical to crates/div-cli/src/licences/skia/LICENSE-skia"
+copyright = "2023 Google Inc."
+note = "the revision is the one read; the port's own revision is not recorded"
+ported_to = [
+    "crates/div-text/src/shaping/web_font_outlines.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0310"
+upstream = "skia"
+path = "src/ports/fontations/src/hinting.rs"
+revision = "2b5c647f2843dae179b02e10e267403e6e80ce29"
+spdx = "BSD-3-Clause"
+notice = "skia-fontations-hinting-rs"
+licence_evidence = "Read on 2026-12-26 in the skia submodule of rust-skia a31b86ba (skia at 2b5c647f2843dae179b02e10e267403e6e80ce29), the Skia sources Div's builds use: src/ports/fontations/src/hinting.rs (4649 bytes, sha256 714fbd0851e097ada077616be4d52e4e81d764e64462266ee59afba523e32d34) has a leading comment block with the line Copyright 2023 Google LLC and a pointer to the BSD-style licence in Skia's LICENSE file; LICENSE (1507 bytes, sha256 5f787c1dee3c56547f09ccc2906ab5f5293c4d8dd6c8654e573216c38e908dbd) is BSD-3-Clause and identical to crates/div-cli/src/licences/skia/LICENSE-skia"
+copyright = "2023 Google LLC"
+note = "the revision is the one read; the port's own revision is not recorded"
+ported_to = [
+    "crates/div-text/src/shaping/web_font_outlines.rs",
 ]
 referenced_by = []
 
