@@ -16,6 +16,9 @@ tests/wpt-script/expected/*.tsv -whitespace
 # A vendored upstream stylesheet, kept byte-for-byte with its licence.
 tests/fidelity/components/reference/tw-animate-css/** -whitespace
 
+# Pages a browser wrote on the runner; provenance.json holds their digests.
+tests/fidelity/components/reference/popup-pages/** -whitespace
+
 # Historical accountability tables committed with CRLF or mixed endings keep
 # their stored bytes.
 tools/accountability/data/**/*.csv -text
