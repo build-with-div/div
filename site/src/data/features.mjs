@@ -175,6 +175,7 @@ export const areas = [
       'position-area': 'From Rust code only; a style sheet cannot set it yet',
       'margin-trim': 'From Rust code only; a style sheet cannot set it yet',
       'scroll-marker-group': 'From Rust code only, and the markers cannot be styled',
+      'ruby-align': 'Has an effect only in a paragraph that line-clamp shortens',
       appearance: 'base-select is missing',
       'backface-visibility': 'Not in every nested 3D case',
       'transform-style': 'preserve-3d is not complete',
