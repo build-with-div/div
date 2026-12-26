@@ -113,7 +113,6 @@ class = "P"
 owner = "fidelity"
 approval = "Orchestrator ruling 2026-12-09 (round 2): pending until the owner names the source or rewrites the wording"
 [file.violations]
-"first_letter_utils.cc" = 1
 
 [[file]]
 path = "crates/div-layout/src/inline/line_width.rs"
