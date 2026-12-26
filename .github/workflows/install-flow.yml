@@ -1,8 +1,8 @@
 name: install-flow
 
 # Follows the install section of the getting-started guide on machines that
-# hold nothing of Div: `cargo install --git` at one commit, `div doctor`,
-# `div new`, `div build`, and the app's first frame as a picture. Nothing is
+# hold nothing of Div: the CLI at one commit, `div doctor`, `div new`,
+# `div build`, and the app's first frame as a picture. Nothing is
 # cached, so the times are a newcomer's. docs/CI.md, "Install flow".
 
 on:
