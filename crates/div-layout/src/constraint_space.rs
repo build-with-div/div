@@ -273,6 +273,11 @@ pub struct ConstraintSpace {
 
     /// Originating first-line style inherited through block descendants.
     pub first_line_context: Option<FirstLineContext>,
+
+    /// The table cell that a table lays out with this space. The table
+    /// places the cell's contents by `vertical-align` itself, so the cell
+    /// leaves them at its content edge.
+    pub table_cell: Option<div_dom::NodeId>,
 }
 
 impl ConstraintSpace {
@@ -328,6 +333,7 @@ impl ConstraintSpace {
             needs_last_baseline: false,
             line_clamp_context: None,
             first_line_context: None,
+            table_cell: None,
         }
     }
 
@@ -385,6 +391,7 @@ impl ConstraintSpace {
             needs_last_baseline: false,
             line_clamp_context: None,
             first_line_context: None,
+            table_cell: None,
         }
     }
 
@@ -479,6 +486,7 @@ impl ConstraintSpace {
             needs_last_baseline: false,
             line_clamp_context: None,
             first_line_context: None,
+            table_cell: None,
         }
     }
 

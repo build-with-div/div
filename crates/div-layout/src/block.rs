@@ -5680,7 +5680,8 @@ fn layout_block_as_multicol(
         if !style.min_height.is_none() && !style.min_height.is_auto() {
             used = used.max_of(resolve_cell_block_size(&style.min_height));
         }
-        if used > natural {
+        // A table places the contents of the cells it lays out itself.
+        if used > natural && space.table_cell != Some(node_id) {
             let spare = used - natural;
             let offset = match physical_style.vertical_align {
                 VerticalAlign::Middle => spare / 2,

@@ -49,6 +49,7 @@ pub(crate) struct SpaceKey {
     is_initial_block_size_indefinite: bool,
     needs_first_baseline: bool,
     needs_last_baseline: bool,
+    table_cell: Option<NodeId>,
 }
 
 impl SpaceKey {
@@ -81,6 +82,7 @@ impl SpaceKey {
             needs_last_baseline,
             line_clamp_context,
             first_line_context,
+            table_cell,
         } = space;
         if subgrid.is_some()
             || line_clamp_context.is_some()
@@ -111,6 +113,7 @@ impl SpaceKey {
             is_initial_block_size_indefinite: *is_initial_block_size_indefinite,
             needs_first_baseline: *needs_first_baseline,
             needs_last_baseline: *needs_last_baseline,
+            table_cell: *table_cell,
         })
     }
 }
