@@ -1,0 +1,166 @@
+[
+  {
+    "id": "dialog-closed",
+    "component": "dialog",
+    "description": "Dialog with a header and a footer, closed",
+    "anchor": null,
+    "contextMenuAt": null
+  },
+  {
+    "id": "dialog-open",
+    "component": "dialog",
+    "description": "Dialog with a header and a footer, open",
+    "anchor": null,
+    "contextMenuAt": null
+  },
+  {
+    "id": "alert-dialog-closed",
+    "component": "alert-dialog",
+    "description": "Alert dialog with cancel and continue, closed",
+    "anchor": null,
+    "contextMenuAt": null
+  },
+  {
+    "id": "alert-dialog-open",
+    "component": "alert-dialog",
+    "description": "Alert dialog with cancel and continue, open",
+    "anchor": null,
+    "contextMenuAt": null
+  },
+  {
+    "id": "sheet-closed",
+    "component": "sheet",
+    "description": "Sheet from the right with a header and a footer, closed",
+    "anchor": null,
+    "contextMenuAt": null
+  },
+  {
+    "id": "sheet-open",
+    "component": "sheet",
+    "description": "Sheet from the right with a header and a footer, open",
+    "anchor": null,
+    "contextMenuAt": null
+  },
+  {
+    "id": "popover-closed",
+    "component": "popover",
+    "description": "Popover with a header, aligned to the start, closed",
+    "anchor": null,
+    "contextMenuAt": null
+  },
+  {
+    "id": "popover-open",
+    "component": "popover",
+    "description": "Popover with a header, aligned to the start, open",
+    "anchor": [
+      16,
+      56
+    ],
+    "contextMenuAt": null
+  },
+  {
+    "id": "hover-card-closed",
+    "component": "hover-card",
+    "description": "Hover card, aligned to the start, closed",
+    "anchor": null,
+    "contextMenuAt": null
+  },
+  {
+    "id": "hover-card-open",
+    "component": "hover-card",
+    "description": "Hover card, aligned to the start, open",
+    "anchor": [
+      16,
+      56
+    ],
+    "contextMenuAt": null
+  },
+  {
+    "id": "dropdown-menu-closed",
+    "component": "dropdown-menu",
+    "description": "Dropdown menu, aligned to the start, closed",
+    "anchor": null,
+    "contextMenuAt": null
+  },
+  {
+    "id": "dropdown-menu-open",
+    "component": "dropdown-menu",
+    "description": "Dropdown menu, aligned to the start, open",
+    "anchor": [
+      16,
+      56
+    ],
+    "contextMenuAt": null
+  },
+  {
+    "id": "menubar-closed",
+    "component": "menubar",
+    "description": "Menubar with the File menu, closed",
+    "anchor": null,
+    "contextMenuAt": null
+  },
+  {
+    "id": "menubar-open",
+    "component": "menubar",
+    "description": "Menubar with the File menu, open",
+    "anchor": [
+      17,
+      56
+    ],
+    "contextMenuAt": null
+  },
+  {
+    "id": "select-closed",
+    "component": "select",
+    "description": "Select, popper position, aligned to the start, closed",
+    "anchor": null,
+    "contextMenuAt": null
+  },
+  {
+    "id": "select-open",
+    "component": "select",
+    "description": "Select, popper position, aligned to the start, open",
+    "anchor": [
+      16,
+      52
+    ],
+    "contextMenuAt": null
+  },
+  {
+    "id": "tooltip-closed",
+    "component": "tooltip",
+    "description": "Tooltip below a 120px trigger, as wide as it, closed",
+    "anchor": null,
+    "contextMenuAt": null
+  },
+  {
+    "id": "tooltip-open",
+    "component": "tooltip",
+    "description": "Tooltip below a 120px trigger, as wide as it, open",
+    "anchor": [
+      16,
+      57
+    ],
+    "contextMenuAt": null
+  },
+  {
+    "id": "context-menu-closed",
+    "component": "context-menu",
+    "description": "Context menu area, closed",
+    "anchor": null,
+    "contextMenuAt": null
+  },
+  {
+    "id": "context-menu-open",
+    "component": "context-menu",
+    "description": "Context menu opened by a secondary click at (100, 60)",
+    "anchor": [
+      102,
+      60
+    ],
+    "contextMenuAt": [
+      100,
+      60
+    ]
+  }
+]
