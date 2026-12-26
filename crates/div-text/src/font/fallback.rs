@@ -120,6 +120,16 @@ impl FontFallbackList {
             })
     }
 
+    /// The first face after the primary one that supports all of `text`, for
+    /// text the primary face has no glyph for.
+    pub(crate) fn first_fallback_for(&self, text: &str) -> Option<&Arc<FontPlatformData>> {
+        self.fonts.iter().skip(1).find(|font| {
+            text.chars()
+                .filter(|&character| needs_glyph(character))
+                .all(|character| supports(font, character))
+        })
+    }
+
     /// The faces, the primary face first.
     pub fn iter(&self) -> impl Iterator<Item = &Arc<FontPlatformData>> {
         self.fonts.iter()

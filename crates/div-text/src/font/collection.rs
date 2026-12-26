@@ -1,6 +1,6 @@
 //! Document-owned application and system font collection.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
@@ -18,7 +18,7 @@ use super::instance_key::{FontInstanceKey, FontInstanceQuery, InstanceKeyParts, 
 use super::platform::{FontPlatformData, ResolvedFontConfiguration};
 use super::source::{FontFaceSourceInfo, FontInstantiation, FontSelectionSource};
 use crate::hyphenation::HyphenationRegistry;
-use crate::shaping::{ShapeCache, ShapeCacheStats};
+use crate::shaping::{steps, ShapeCache, ShapeCacheStats};
 use unicode_segmentation::UnicodeSegmentation;
 
 #[path = "system_family_misses.rs"]
@@ -1021,10 +1021,14 @@ impl FontCollection {
             .as_deref()
             .filter(|locale| !locale.is_empty())
             .map_or_else(|| vec!["und"], |locale| vec![locale]);
+        // Each character once: a long text repeats most of its characters.
+        let mut seen = HashSet::new();
         let painted: Vec<char> = text
             .chars()
-            .filter(|character| glyph_required(*character))
+            .filter(|character| glyph_required(*character) && seen.insert(*character))
             .collect();
+        // The typefaces that lack one of the characters.
+        let mut rejected: Vec<u32> = Vec::new();
         let (family, registration, selected) =
             best_application_fallback(&state.faces, &painted, description)
                 .map(|face| {
@@ -1058,9 +1062,18 @@ impl FontCollection {
                                     *codepoint as i32,
                                 )
                                 .filter(|typeface| {
-                                    painted.iter().all(|character| {
+                                    let id = typeface.unique_id().into();
+                                    if rejected.contains(&id) {
+                                        return false;
+                                    }
+                                    let supports_all = painted.iter().all(|character| {
+                                        steps::add(1);
                                         typeface.unichar_to_glyph(*character as i32) != 0
-                                    })
+                                    });
+                                    if !supports_all {
+                                        rejected.push(id);
+                                    }
+                                    supports_all
                                 })
                                 .map(|typeface| {
                                     let source = FontSelectionSource::installed(
