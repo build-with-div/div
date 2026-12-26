@@ -40,10 +40,7 @@ const PICTURES: [(&str, &[u8]); 4] = [
 // - `padded 1.6` at 1x and 1.5x: an inline box with 1.5px of vertical padding.
 //   Chromium's ink rows are those of its top edge rounded to a device row, plus
 //   the padding; Div rounds the text's own baseline.
-const GAPS: &[(&str, &str, usize)] = &[
-    ("1", "padded 1.6", 642),
-    ("1.5", "padded 1.6", 371),
-];
+const GAPS: &[(&str, &str, usize)] = &[("1", "padded 1.6", 642), ("1.5", "padded 1.6", 371)];
 const WIDTH: f64 = 490.0;
 const HEIGHT: f64 = 520.0;
 

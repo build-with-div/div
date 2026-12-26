@@ -4,7 +4,7 @@
   the keyboard, pressed, disabled. `harness/state_pictures.py` does the same input on the shadcn/ui page in pinned Chromium 147 and in
   Div, in both themes and the four census profiles, and compares every fixture at rest too. Chromium is started with a mouse
   (`--blink-settings`, recorded in the file): headless Chrome otherwise reports no pointer and matches no `hover:` rule. The 60 resting
-  pictures at 1x are the same bytes with and without that flag. Two runs gave the same 920 Chromium pictures.
+  pictures at 1x have the same pixels with and without that flag. Two runs gave the same 920 Chromium pictures.
 - **Dialog:** its pages and those of the nine other popups are in `reference/popup-pages`, as a GitHub runner built them (run 51830139086,
   digests in `provenance.json`), beside their sources in `reference/popups`. `.github/workflows/components-popups.yml` builds them again.
   `reference_harness.py compare --popups` and `trace --popups` need no path any more. No older page changed.
@@ -24,11 +24,12 @@
 
 ## Differences that are left (rows of 920)
 
-- **Dialog, 56:** every box is where Chromium has it. Chromium draws the text of a popup in grey and Div in colour (LCD). It does so when
-  the popup has a shadow and is `fixed` or translated: without `shadow-lg` its text is in colour too. All ten popups but Tooltip have it.
+- **Dialog, 56:** every box is where Chromium has it. Chromium draws the text of a popup in grey and Div in colour (LCD). Tried on
+  Dialog and Popover: without the shadow, or for Popover without the `fixed` wrapper, Chromium draws colour too. Every open popup but
+  Tooltip, which has no shadow, differs by thousands of pixels in the same way.
   At 1.25 the text of a dialog is also one device pixel off, under its fractional translation. Owner: engine (text raster).
 - **Input, disabled, 16:** text in a half transparent field is grey in Div and in colour in Chromium. Owner: engine (text raster).
-- **Input, caret, 20:** the caret, or the edge of the selection, is up to 2 device pixels off. Owner: text editing.
+- **Input, caret, 20:** the caret, or the edge of the selection, is one or two device pixels off. Owner: text editing.
 - **Switch, 126; Badge (default), 16; Button (link underline, disabled), 20; Tabs, 4:** antialiased edges, at most 4 of 255 levels and
   79 pixels.
 - **Badge (outline), dark, 8:** the round ends of the translucent border, at most 11 levels.

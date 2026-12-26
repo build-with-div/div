@@ -18,9 +18,7 @@ pub(crate) fn state_pictures(
     (width, height, scale): (f64, f64, f64),
 ) -> Result<Json, Box<dyn std::error::Error>> {
     let states: Json = serde_json::from_str(&std::fs::read_to_string(states)?)?;
-    let settle_ms = states["settle_ms"]
-        .as_f64()
-        .ok_or("settle_ms is missing")?;
+    let settle_ms = states["settle_ms"].as_f64().ok_or("settle_ms is missing")?;
     let directory = Path::new(directory);
     let mut pictures = Vec::new();
     for picture in states["pictures"].as_array().ok_or("no pictures")? {
