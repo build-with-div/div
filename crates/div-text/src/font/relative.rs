@@ -37,11 +37,16 @@ pub struct UsedLineHeightMetrics {
 pub fn used_line_height(metrics: &FontMetrics, line_height: &LineHeight, font_size: f32) -> f32 {
     let value = line_height_px(metrics, line_height, font_size);
     // Chromium's line box holds the used line height in layout units: a
-    // number's product truncates toward zero, while a fixed length (which a
-    // percentage becomes at computed-value time) rounds to the nearest unit.
+    // number multiplies the font size rounded to the nearest unit, and the
+    // product truncates toward zero (`tests/fidelity/fixtures/number-line-height-v1`),
+    // while a fixed length (which a percentage becomes at computed-value
+    // time) rounds to the nearest unit.
     match *line_height {
         LineHeight::Normal => value,
-        LineHeight::Number(_) => div_geometry::LayoutUnit::from_f32(value).to_f32(),
+        LineHeight::Number(number) => {
+            let font_size = div_geometry::LayoutUnit::from_f32_round(font_size).to_f32();
+            div_geometry::LayoutUnit::from_f32(font_size * number).to_f32()
+        }
         LineHeight::Length(_) | LineHeight::Percentage(_) => {
             div_geometry::LayoutUnit::from_f32_round(value).to_f32()
         }
