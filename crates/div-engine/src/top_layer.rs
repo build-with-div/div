@@ -173,6 +173,15 @@ impl Engine {
         (data.pseudo_kind == Some(PseudoElementKind::Backdrop)).then_some(data.pseudo_origin)
     }
 
+    /// An element entered or left the top layer: its box, its backdrop and
+    /// the hit-test order change, even when none of its own styles do. The
+    /// viewport is a top-layer element's containing block.
+    pub(crate) fn note_top_layer_boxes_change(&mut self) {
+        self.cancel_departed_backdrops();
+        self.dirty.hit_test = true;
+        self.mark_dirty(InvalidationClass::Layout);
+    }
+
     /// Cancel effects as soon as a backdrop leaves, including a close and
     /// reopen between rendering updates. Free the target at the next update,
     /// after any ongoing subtree removal has finished.

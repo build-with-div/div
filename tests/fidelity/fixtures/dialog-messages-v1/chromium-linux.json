@@ -1,0 +1,65 @@
+{
+ "chromium": "147.0.7727.50",
+ "platform": "linux",
+ "method": "headless CDP, script calls only, no input, no network",
+ "page": "<!doctype html><meta charset=utf-8><body></body>",
+ "cases": {
+  "record": "the exception's name and message, or null when none was thrown; the steps before the call, then the call",
+  "steps": {
+   "showModal_disconnected": {
+    "setup": "",
+    "call": "d.showModal()"
+   },
+   "show_disconnected": {
+    "setup": "",
+    "call": "d.show()"
+   },
+   "showModal_open_nonmodal": {
+    "setup": "document.body.append(d); d.show();",
+    "call": "d.showModal()"
+   },
+   "show_open_modal": {
+    "setup": "document.body.append(d); d.showModal();",
+    "call": "d.show()"
+   },
+   "showModal_popover_open": {
+    "setup": "d.popover = 'auto'; document.body.append(d); d.showPopover();",
+    "call": "d.showModal()"
+   },
+   "show_popover_open": {
+    "setup": "d.popover = 'auto'; document.body.append(d); d.showPopover();",
+    "call": "d.show()"
+   },
+   "close_not_open": {
+    "setup": "document.body.append(d);",
+    "call": "d.close()"
+   },
+   "requestClose_not_open": {
+    "setup": "document.body.append(d);",
+    "call": "d.requestClose()"
+   }
+  },
+  "results": {
+   "showModal_disconnected": {
+    "name": "InvalidStateError",
+    "message": "Failed to execute 'showModal' on 'HTMLDialogElement': The element is not in a Document."
+   },
+   "show_disconnected": null,
+   "showModal_open_nonmodal": {
+    "name": "InvalidStateError",
+    "message": "Failed to execute 'showModal' on 'HTMLDialogElement': The dialog is already open as a non-modal dialog, and therefore cannot be opened as a modal dialog."
+   },
+   "show_open_modal": {
+    "name": "InvalidStateError",
+    "message": "Failed to execute 'show' on 'HTMLDialogElement': The dialog is already open as a modal dialog, and therefore cannot be opened as a non-modal dialog."
+   },
+   "showModal_popover_open": {
+    "name": "InvalidStateError",
+    "message": "Failed to execute 'showModal' on 'HTMLDialogElement': The dialog is already open as a Popover, and therefore cannot be opened as a modal dialog."
+   },
+   "show_popover_open": null,
+   "close_not_open": null,
+   "requestClose_not_open": null
+  }
+ }
+}
