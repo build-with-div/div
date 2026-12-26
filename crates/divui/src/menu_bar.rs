@@ -761,8 +761,8 @@ mod tests {
                 ..Default::default()
             },
             repeat: false,
+            physical: Default::default(),
         }
-        physical: Default::default(),
     }
 
     /// A mouse click as a person makes one: the pointer arrives first, so

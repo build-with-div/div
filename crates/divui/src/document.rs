@@ -3536,7 +3536,6 @@ mod tests {
         // (the engine's viewport node), and its error ends the dispatch there.
         let root = document.viewport_target().unwrap();
         let button = mounted(&document, "button");
-        root.set_attribute("data-name", "root").unwrap();
         button.set_attribute("data-name", "button").unwrap();
         let saved = Rc::new(RefCell::new(None));
         let observed = saved.clone();
@@ -3551,15 +3550,7 @@ mod tests {
                         .as_deref(),
                     Some("button")
                 );
-                assert_eq!(
-                    event
-                        .current_target()
-                        .unwrap()
-                        .get_attribute("data-name")
-                        .unwrap()
-                        .as_deref(),
-                    Some("root")
-                );
+                assert_eq!(event.current_target().unwrap().handle, root.handle);
                 *observed.borrow_mut() = Some(event.clone());
                 Err(Error::InvalidArgument(
                     "native callback error for dispatch cleanup",

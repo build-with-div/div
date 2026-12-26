@@ -434,6 +434,79 @@ mod tests {
         assert_eq!(Key::from_code_and_text(0, "\u{7f}"), None);
     }
 
+    /// Every key Div names has the text, code, key code and place Chromium
+    /// gives it on a US keyboard, with and without Shift.
+    #[test]
+    fn keys_have_chromiums_codes_and_places() {
+        let capture: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../tests/fidelity/fixtures/native-keys-v1/chromium-windows.json"
+        ))
+        .unwrap();
+        let mut named = 0;
+        for group in ["plain", "shift"] {
+            for row in capture["groups"][group].as_array().unwrap() {
+                let event = &row["events"][0];
+                let (text, code) = (event[1].as_str().unwrap(), event[2].as_str().unwrap());
+                let key_code = event[3].as_i64().unwrap() as i32;
+                let location = event[4].as_i64().unwrap();
+                let Some(key) = Key::from_code_and_text(key_code, text) else {
+                    // Media, browser and launch keys: apps read their text.
+                    assert!(key_code >= 166, "{row}");
+                    continue;
+                };
+                assert_eq!(key.dom_text(), text, "{row}");
+                // The keypad, the right-hand modifiers and the extra key of
+                // an ISO keyboard type or do the same as another key.
+                if location >= 2 || code == "IntlBackslash" {
+                    continue;
+                }
+                let place = key.us_position();
+                assert_eq!(place.code, code, "{row}");
+                assert_eq!(place.location as i64, location, "{row}");
+                assert_eq!(key.event_code(), key_code, "{row}");
+                named += 1;
+            }
+        }
+        assert!(named > 120, "{named} keys");
+    }
+
+    #[test]
+    fn a_modifier_key_sets_its_own_flag_until_it_goes_up() {
+        use crate::{KeyEventType, KeyLocation, Modifiers};
+        let (document, _input, _seen) = focused_input();
+        let seen = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+        for event_type in ["keydown", "keyup"] {
+            let seen = seen.clone();
+            document
+                .on(event_type, move |event| {
+                    let (code, flags) = (event.code().to_owned(), event.modifiers);
+                    seen.borrow_mut()
+                        .push((event.key(), code, event.location(), flags));
+                })
+                .unwrap();
+        }
+        for kind in [KeyEventType::Down, KeyEventType::Up] {
+            document
+                .dispatch_key(kind, Key::Shift, Modifiers::CTRL, false)
+                .unwrap();
+        }
+        let shift = |flags: Modifiers| {
+            (
+                Some(Key::Shift),
+                "ShiftLeft".to_owned(),
+                KeyLocation::Left,
+                flags.bits() as i32,
+            )
+        };
+        assert_eq!(
+            *seen.borrow(),
+            [
+                shift(Modifiers::CTRL | Modifiers::SHIFT),
+                shift(Modifiers::CTRL)
+            ]
+        );
+    }
+
     /// A focused input inside the body, and every key event the body sees as
     /// (type, key, repeat, key_text).
     fn focused_input() -> (

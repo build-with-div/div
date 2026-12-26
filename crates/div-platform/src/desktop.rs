@@ -877,18 +877,48 @@ impl WindowState {
         }
     }
 
+    fn request_size(&mut self, (width, height): (f64, f64)) {
+        let size = LogicalSize::<f64>::new(width, height);
+        // Some systems apply the size at once and send no event.
+        if let Some(size) = self.window.request_inner_size(size) {
+            self.resize(size);
+        }
+    }
+
+    /// Bring the window within new limits. Windows applies them only while
+    /// the user drags an edge.
+    fn keep_limits(&mut self) {
+        if self.window.is_maximized() || self.window.fullscreen().is_some() {
+            return;
+        }
+        let size = self
+            .window
+            .inner_size()
+            .to_logical::<f64>(self.scale_factor);
+        let size = (size.width, size.height);
+        let limited = self.options.within_limits(size);
+        if size.0 > 0.0 && limited != size {
+            self.request_size(limited);
+        }
+    }
+
     fn change(&mut self, change: WindowChange) {
         let logical = |(width, height)| LogicalSize::<f64>::new(width, height);
-        let window = &self.window;
+        let window = self.window.clone();
         match change {
             WindowChange::Size(width, height) => {
-                // Some systems apply the size at once and send no event.
-                if let Some(size) = window.request_inner_size(logical((width, height))) {
-                    self.resize(size);
-                }
+                self.request_size(self.options.within_limits((width, height)));
             }
-            WindowChange::MinSize(size) => window.set_min_inner_size(size.map(logical)),
-            WindowChange::MaxSize(size) => window.set_max_inner_size(size.map(logical)),
+            WindowChange::MinSize(size) => {
+                self.options.min_size = size;
+                window.set_min_inner_size(size.map(logical));
+                self.keep_limits();
+            }
+            WindowChange::MaxSize(size) => {
+                self.options.max_size = size;
+                window.set_max_inner_size(size.map(logical));
+                self.keep_limits();
+            }
             WindowChange::Resizable(resizable) => window.set_resizable(resizable),
             WindowChange::Decorations(decorations) => window.set_decorations(decorations),
             WindowChange::Maximize => window.set_maximized(true),
@@ -1249,7 +1279,7 @@ impl WindowState {
 
     fn handle_key(&mut self, event: winit::event::KeyEvent) -> Result<(), PlatformError> {
         let pressed = event.state == ElementState::Pressed;
-        let key_text = crate::key_names::key_text(&event.logical_key);
+        let key_text = crate::key_names::event_key_text(&event, self.modifiers.shift);
         let physical = crate::key_names::physical(&event.physical_key, event.location);
         let modifiers =
             self.held_modifiers

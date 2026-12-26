@@ -301,19 +301,19 @@ impl WindowHandle {
     }
 
     /// Ask for a size of the window's content in logical pixels, if it is
-    /// open. The system may give another; [`Self::size`] tells which.
+    /// open. It is kept within the smallest and largest size. The system may give another; [`Self::size`] tells which.
     pub fn set_size(&self, width: f64, height: f64) {
         self.change(Change::Size(width, height));
     }
 
-    /// Change the smallest content size the user can give the window, or
-    /// allow any for `None`.
+    /// Change the smallest content size of the window, or allow any for
+    /// `None`. A smaller window grows to it.
     pub fn set_min_size(&self, size: Option<LogicalSize>) {
         self.change(Change::MinSize(size));
     }
 
-    /// Change the largest content size the user can give the window, or
-    /// allow any for `None`.
+    /// Change the largest content size of the window, or allow any for
+    /// `None`. A larger window shrinks to it.
     pub fn set_max_size(&self, size: Option<LogicalSize>) {
         self.change(Change::MaxSize(size));
     }

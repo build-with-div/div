@@ -137,6 +137,23 @@ impl Default for WindowOptions {
     }
 }
 
+impl WindowOptions {
+    /// `size` brought within [`Self::min_size`] and [`Self::max_size`]; the
+    /// smallest size wins, as in CSS.
+    #[cfg(any(
+        all(feature = "linux", target_os = "linux"),
+        all(feature = "windows", target_os = "windows")
+    ))]
+    pub(crate) fn within_limits(&self, (width, height): (f64, f64)) -> (f64, f64) {
+        let (max_width, max_height) = self.max_size.unwrap_or((f64::INFINITY, f64::INFINITY));
+        let (min_width, min_height) = self.min_size.unwrap_or((0.0, 0.0));
+        (
+            width.min(max_width).max(min_width),
+            height.min(max_height).max(min_height),
+        )
+    }
+}
+
 /// Names a window for the life of the process. The controller chooses it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct WindowId(pub u64);
@@ -168,8 +185,8 @@ pub enum WindowCommand {
 /// pixels.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum WindowChange {
-    /// Ask for a size. The system may give another, and a maximized or
-    /// fullscreen window may keep its own.
+    /// Ask for a size, within the limits. The system may give another, and
+    /// a maximized or fullscreen window may keep its own.
     Size(f64, f64),
     MinSize(Option<(f64, f64)>),
     MaxSize(Option<(f64, f64)>),

@@ -106,11 +106,16 @@ serde_json.workspace = true
 zbus ={ version = "=5.13.0", default-features = false, features = ["async-io", "blocking-api", "p2p"] }
 
 [target.'cfg(target_os = "windows")'.dev-dependencies]
-windows-sys = { version = "=0.61.2", features = ["Win32_Foundation", "Win32_System_Threading", "Win32_UI_WindowsAndMessaging"] }
+windows-sys = { version = "=0.61.2", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_Security", "Win32_System_StationsAndDesktops", "Win32_System_Threading", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_WindowsAndMessaging"] }
 
 # winit runs only on the main thread, so this test has its own `main`.
 [[test]]
 name = "multi_window"
+harness = false
+
+# Changes a real window and types into it, on a desktop of its own.
+[[test]]
+name = "window_state"
 harness = false
 
 [[test]]

@@ -35,6 +35,19 @@ fn code(key: &WinitPhysicalKey) -> String {
     }
 }
 
+/// `KeyboardEvent.key` of a native key event. The system gives a key no
+/// meaning while Alt is down on Windows; Chromium then names what it types
+/// without Alt.
+pub(crate) fn event_key_text(event: &winit::event::KeyEvent, shift: bool) -> Option<String> {
+    key_text(&event.logical_key).or_else(|| {
+        let text = key_text(&event.key_without_modifiers())?;
+        Some(match single(&text) {
+            Some(letter) if shift => letter.to_uppercase().collect(),
+            _ => text,
+        })
+    })
+}
+
 /// `KeyboardEvent.key`: the character a key types, or the name of the key.
 pub(crate) fn key_text(key: &Key) -> Option<String> {
     match key {
@@ -89,7 +102,11 @@ fn key_code_of(
         return code;
     }
     match base {
-        Key::Character(value) => single(value).and_then(character_key_code).unwrap_or(us),
+        // The key beside the left Shift of ISO keyboards has its own code,
+        // whatever it types.
+        Key::Character(value) if us != 226 => {
+            single(value).and_then(character_key_code).unwrap_or(us)
+        }
         _ => us,
     }
 }
