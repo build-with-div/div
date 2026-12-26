@@ -119,6 +119,30 @@ where
     if crate::runtime::current_scope().is_none() {
         return spawn_local_unscoped(future);
     }
+    spawn_in_scope(future, Some(Live::new(&ui_queue())))
+}
+
+/// [`spawn_local`] for a task that waits for events as long as its scope
+/// lives. [`run_until_idle`] does not wait for it; the task holds a [`Live`]
+/// of its own while there is work it should wait for.
+#[cfg(feature = "websocket")]
+pub(crate) fn spawn_local_listener<F>(future: F) -> Task<F::Output>
+where
+    F: Future + 'static,
+    F::Output: 'static,
+{
+    if crate::runtime::current_scope().is_none() {
+        return spawn_without_scope(future);
+    }
+    spawn_in_scope(future, None)
+}
+
+/// Run `future` until it ends or the current scope is disposed.
+fn spawn_in_scope<F>(future: F, live: Option<Live>) -> Task<F::Output>
+where
+    F: Future + 'static,
+    F::Output: 'static,
+{
     let queue = ui_queue();
     let cancel = Rc::new(CancelState::default());
     let guard = cancel.clone();
@@ -126,7 +150,7 @@ where
     let future = Cancellable {
         future: Some(Box::pin(future)),
         cancel,
-        _live: Live::new(&queue),
+        _live: live,
     };
     let future = in_document(crate::context::current_document_weak(), future);
     let (runnable, task) = async_task::spawn_local(future, move |runnable| queue.push(runnable));
@@ -140,13 +164,20 @@ where
     F: Future + 'static,
     F::Output: 'static,
 {
-    let queue = ui_queue();
-    let live = Live::new(&queue);
-    let future = in_document(crate::context::current_document_weak(), future);
-    let future = async move {
+    let live = Live::new(&ui_queue());
+    spawn_without_scope(async move {
         let _live = live;
         future.await
-    };
+    })
+}
+
+fn spawn_without_scope<F>(future: F) -> Task<F::Output>
+where
+    F: Future + 'static,
+    F::Output: 'static,
+{
+    let queue = ui_queue();
+    let future = in_document(crate::context::current_document_weak(), future);
     let (runnable, task) = async_task::spawn_local(future, move |runnable| queue.push(runnable));
     runnable.schedule();
     Task(Inner::Plain(task.fallible()))
@@ -410,10 +441,10 @@ pub(crate) fn wait_for_work(timeout: Duration) {
 }
 
 /// Counts a UI task as alive until its future is dropped.
-struct Live(Arc<UiQueue>);
+pub(crate) struct Live(Arc<UiQueue>);
 
 impl Live {
-    fn new(queue: &Arc<UiQueue>) -> Self {
+    pub(crate) fn new(queue: &Arc<UiQueue>) -> Self {
         queue.live.fetch_add(1, Ordering::AcqRel);
         Self(queue.clone())
     }
@@ -445,7 +476,7 @@ impl CancelState {
 struct Cancellable<F> {
     future: Option<Pin<Box<F>>>,
     cancel: Rc<CancelState>,
-    _live: Live,
+    _live: Option<Live>,
 }
 
 impl<F: Future> Future for Cancellable<F> {

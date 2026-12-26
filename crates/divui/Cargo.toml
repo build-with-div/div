@@ -32,6 +32,8 @@ dialog = ["desktop", "div-platform/dialog"]
 testing = ["async", "dep:png"]
 # An HTTP client (`http`) over ureq and rustls with the system's roots.
 http = ["async", "dep:rustls", "dep:serde", "dep:serde_json", "dep:ureq"]
+# WebSockets (`websocket`), with the HTTP client's TLS and proxies.
+websocket = ["http", "dep:rustls-platform-verifier"]
 ffi-integration = []
 
 [dependencies]
@@ -52,6 +54,7 @@ png = { version = "=0.18.1", optional = true }
 # TLS uses ring, not aws-lc (which needs NASM on Windows), and the platform
 # verifier, not webpki-roots.
 rustls = { version = "=0.23.46", optional = true, default-features = false, features = ["ring", "std", "tls12"] }
+rustls-platform-verifier = { version = "=0.7.1", optional = true }
 serde = { version = "=1.0.228", optional = true }
 serde_json = { version = "=1.0.157", optional = true }
 ureq = { version = "=3.5.1", optional = true, default-features = false, features = ["gzip", "platform-verifier", "rustls-no-provider"] }

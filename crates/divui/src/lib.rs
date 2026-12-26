@@ -249,6 +249,8 @@ pub mod task;
 #[cfg(feature = "testing")]
 pub mod testing;
 mod viewport;
+#[cfg(feature = "websocket")]
+pub mod websocket;
 pub mod window;
 mod window_focus;
 
