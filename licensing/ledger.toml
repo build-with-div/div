@@ -500,7 +500,6 @@ ported_to = []
 referenced_by = [
     "crates/div-layout/src/resolved_table_borders.rs",
     "crates/div-style/src/computed.rs",
-    "crates/div-style/src/enums.rs",
     "tools/style/generate_properties.py",
 ]
 
@@ -1627,6 +1626,7 @@ ported_to = []
 referenced_by = [
     "crates/div-style/src/enums.rs",
 ]
+retired_in = "3ecacde19674935452653879f7727cee50ee9ab4"
 
 [[source]]
 id = "L0101"
@@ -1640,6 +1640,7 @@ ported_to = []
 referenced_by = [
     "crates/div-style/src/enums.rs",
 ]
+retired_in = "3ecacde19674935452653879f7727cee50ee9ab4"
 
 [[source]]
 id = "L0102"
@@ -1653,6 +1654,7 @@ ported_to = []
 referenced_by = [
     "crates/div-style/src/enums.rs",
 ]
+retired_in = "3ecacde19674935452653879f7727cee50ee9ab4"
 
 [[source]]
 id = "L0103"
@@ -1822,6 +1824,7 @@ ported_to = [
     "crates/div-style/src/font_types.rs",
 ]
 referenced_by = []
+retired_in = "3ecacde19674935452653879f7727cee50ee9ab4"
 
 [[source]]
 id = "L0115"
@@ -1848,6 +1851,7 @@ ported_to = [
     "crates/div-style/src/enums.rs",
 ]
 referenced_by = []
+retired_in = "3ecacde19674935452653879f7727cee50ee9ab4"
 
 [[source]]
 id = "L0117"
@@ -1861,6 +1865,7 @@ ported_to = []
 referenced_by = [
     "crates/div-style/src/enums.rs",
 ]
+retired_in = "3ecacde19674935452653879f7727cee50ee9ab4"
 
 [[source]]
 id = "L0118"
@@ -2387,6 +2392,7 @@ ported_to = []
 referenced_by = [
     "crates/div-style/src/enums.rs",
 ]
+retired_in = "3ecacde19674935452653879f7727cee50ee9ab4"
 
 [[source]]
 id = "L0155"
@@ -2426,6 +2432,7 @@ ported_to = []
 referenced_by = [
     "crates/div-style/src/enums.rs",
 ]
+retired_in = "3ecacde19674935452653879f7727cee50ee9ab4"
 
 [[source]]
 id = "L0158"
