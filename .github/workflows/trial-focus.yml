@@ -1,0 +1,124 @@
+name: TRIAL focus
+
+# Never to land. Runs hardening.yml's focus steps on a hosted runner, copied
+# word for word, then repeats them to see whether they are dependable. No
+# secrets, no artifacts, and nothing is written to a cache.
+
+on:
+  push:
+    branches: [ci/trial-focus]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: trial-focus
+  cancel-in-progress: true
+
+env:
+  BINDGEN_EXTRA_CLANG_ARGS: ""
+  CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUSTFLAGS: ""
+  CC: clang
+  CXX: clang++
+  CXXFLAGS: ""
+  CARGO_TERM_COLOR: always
+  FORCE_SKIA_BUILD: "1"
+  PKG_CONFIG_SYSROOT_DIR: ""
+  SKIA_GN_ARGS: >-
+    extra_cflags += [ "-DSK_SUPPORT_LEGACY_CONIC_CHOP",
+    "-DSK_ENABLE_LEGACY_SHADERCONTEXT", "-USK_ENABLE_AVX512_OPTS",
+    "-DSK_AVOID_SLOW_RASTER_PIPELINE_BLURS", "-DSK_SUPPORT_LEGACY_ANISOTROPIC_MIPMAP_SCALE",
+    "-DSK_SUPPORT_LEGACY_RRECT_TRANSFORM", "-DSK_LEGACY_INITWITHPREV_LAYER_SIZING",
+    "-DSK_USE_FREETYPE_EMBOLDEN", "-DSK_GAMMA_EXPONENT=1.2",
+    "-DSK_GAMMA_CONTRAST=0.2", "-USK_GAMMA_APPLY_TO_A8", "-fno-strict-aliasing", "-msse3" ]
+  SKIA_NINJA_COMMAND: ninja
+
+jobs:
+  focus:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      CARGO_INCREMENTAL: "0"
+      CARGO_PROFILE_DEV_DEBUG: line-tables-only
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Install toolchain and Linux runtime dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends \
+            build-essential clang libclang-18-dev libfontconfig1-dev \
+            libfreetype-dev libgl1-mesa-dev libx11-dev \
+            libx11-xcb-dev libxcb1-dev libxkbcommon-dev mesa-utils \
+            ninja-build pkg-config python3 weston xwayland xvfb libxkbcommon-x11-0 dbus-daemon \
+            openbox x11-utils xdotool \
+            fonts-dejavu-core fonts-dejavu-mono
+          rustup toolchain install 1.94.1 --profile minimal --component rustfmt
+          rustup default 1.94.1
+      - name: Show the versions of the tools
+        run: dpkg-query -W openbox x11-utils xdotool xvfb libx11-6 libxkbcommon-x11-0
+      # Only restores: the action's save step is left out.
+      - uses: ./.github/actions/skia-ninja
+        with:
+          flags: hardening
+      - name: Test the tool that reads the examples' lines
+        run: python3 -m unittest tools.ffi.test_verify_native_window
+      - name: Build the C library for Linux windows
+        run: cargo build --locked --package div-ffi --features linux
+      # As before this change: no window manager, no focus.
+      - name: Exercise native C and C++ windows on X11 with software and Mesa OpenGL
+        run: |
+          xvfb-run --auto-servernum python3 tools/ffi/verify_native_window.py \
+            --protocol x11 --backend software --report "$RUNNER_TEMP/native-x11-software.json"
+          xvfb-run --auto-servernum python3 tools/ffi/verify_native_window.py \
+            --protocol x11 --backend opengl --report "$RUNNER_TEMP/native-x11-opengl.json"
+      - name: Require the system's focus for the C and C++ windows under a window manager
+        run: |
+          check="python3 tools/ffi/verify_native_window.py --protocol x11 --require-active-window"
+          log="$RUNNER_TEMP/native-without-focus.log"
+          # First the check itself: without the focus it must fail, for that reason.
+          if xvfb-run --auto-servernum $check --time-limit 10 >"$log" 2>&1; then
+            cat "$log"
+            echo "::error::the focus check passed without a window manager"
+            exit 1
+          fi
+          cat "$log"
+          test "$(grep -cF "its window appeared and never got the system's focus" "$log")" = 2
+          for backend in software opengl; do
+            xvfb-run --auto-servernum tools/platform/x11_window_manager.sh \
+              $check --backend "$backend" --report "$RUNNER_TEMP/native-x11-active-$backend.json"
+          done
+      - name: Click and type into the page without a window
+        run: cargo test --locked --package divui --features linux --test x11_focus
+      - name: Click and type into a Rust app's page under a window manager
+        env:
+          DIV_X11_INPUT: "1"
+        run: |
+          xvfb-run --auto-servernum tools/platform/x11_window_manager.sh \
+            cargo test --locked --package divui --features linux --test x11_focus
+      # For information: how dependable the steps are.
+      - name: Repeat the C and C++ windows
+        if: ${{ !cancelled() }}
+        run: |
+          failed=0
+          for run in $(seq 1 20); do
+            xvfb-run --auto-servernum tools/platform/x11_window_manager.sh \
+              python3 tools/ffi/verify_native_window.py --protocol x11 --require-active-window \
+              || failed=$((failed + 1))
+          done
+          echo "$failed of 20 runs failed"
+          test "$failed" = 0
+      - name: Repeat the page
+        if: ${{ !cancelled() }}
+        env:
+          DIV_X11_INPUT: "1"
+        run: |
+          failed=0
+          for run in $(seq 1 20); do
+            xvfb-run --auto-servernum tools/platform/x11_window_manager.sh \
+              cargo test --quiet --locked --package divui --features linux --test x11_focus \
+              || failed=$((failed + 1))
+          done
+          echo "$failed of 20 runs failed"
+          test "$failed" = 0
