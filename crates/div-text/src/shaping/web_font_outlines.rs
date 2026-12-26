@@ -117,6 +117,27 @@ impl DeviceRaster {
     }
 }
 
+impl DeviceRaster {
+    /// Device pixels per unit of a glyph's vertical axis, for glyphs that are
+    /// axis-aligned; 1 for others, whose outlines are not hinted and so do not
+    /// depend on it.
+    fn vertical_scale(self) -> f32 {
+        let [scale_x, skew_x, skew_y, scale_y] = self.post;
+        let scale = if skew_x == 0.0 && skew_y == 0.0 {
+            scale_y
+        } else if scale_x == 0.0 && scale_y == 0.0 {
+            skew_x
+        } else {
+            1.0
+        };
+        if scale.is_finite() && scale != 0.0 {
+            scale.abs()
+        } else {
+            1.0
+        }
+    }
+}
+
 /// The smooth target `make_hinting_instance` selects.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub(crate) enum WebFontSmoothMode {
@@ -198,6 +219,9 @@ struct OutlineEntry {
     ttc_index: u32,
     location: Location,
     hinting: Option<HintingInstance>,
+    /// skrifa's styles of the font's glyphs, once automatic hinting asked for
+    /// them. They hold for every size and instance of the font's bytes.
+    styles: Option<GlyphStyles>,
     typefaces: GlyphTypefaces,
 }
 
@@ -255,7 +279,8 @@ fn key(source_font: &Font, device: DeviceRaster) -> Option<OutlineKey> {
     Some(OutlineKey {
         typeface: typeface.unique_id().into(),
         coordinates,
-        size_bits: size.to_bits(),
+        // Glyphs are fitted to the pixels they are drawn in.
+        size_bits: (size * device.vertical_scale()).to_bits(),
         hinting: if device.is_axis_aligned(source_font.skew_x()) {
             source_font.hinting()
         } else {
@@ -266,10 +291,22 @@ fn key(source_font: &Font, device: DeviceRaster) -> Option<OutlineKey> {
     })
 }
 
-fn new_entry(source_font: &Font, key: OutlineKey) -> Option<OutlineEntry> {
-    let typeface = source_font.typeface();
-    let (data, ttc_index) = typeface.to_font_data()?;
-    let ttc_index = ttc_index as u32;
+/// `same_face` is an entry of the same typeface at another size, if one is
+/// cached: its copy of the font's bytes and its glyph styles serve this one
+/// too, so a text that changes its scale does not read the font again.
+fn new_entry(
+    source_font: &Font,
+    key: OutlineKey,
+    same_face: Option<&OutlineEntry>,
+) -> Option<OutlineEntry> {
+    let (data, ttc_index) = match same_face {
+        Some(entry) => (Arc::clone(&entry.data), entry.ttc_index),
+        None => {
+            let (data, ttc_index) = source_font.typeface().to_font_data()?;
+            (Arc::new(data), ttc_index as u32)
+        }
+    };
+    let mut styles = same_face.and_then(|entry| entry.styles.clone());
     let font_ref = FontRef::from_index(&data, ttc_index).ok()?;
     let outlines = font_ref.outline_glyphs();
     // The resolved typeface includes authored variation settings and derived
@@ -306,7 +343,11 @@ fn new_entry(source_font: &Font, key: OutlineKey) -> Option<OutlineEntry> {
                 LocationRef::from(&location),
                 HintingOptions {
                     engine: if autohint {
-                        Engine::Auto(Some(GlyphStyles::new(&outlines)))
+                        Engine::Auto(Some(
+                            styles
+                                .get_or_insert_with(|| GlyphStyles::new(&outlines))
+                                .clone(),
+                        ))
                     } else {
                         Engine::AutoFallback
                     },
@@ -326,10 +367,11 @@ fn new_entry(source_font: &Font, key: OutlineKey) -> Option<OutlineEntry> {
     };
     Some(OutlineEntry {
         key,
-        data: Arc::new(data),
+        data,
         ttc_index,
         location,
         hinting,
+        styles,
         typefaces: GlyphTypefaces::default(),
     })
 }
@@ -344,6 +386,7 @@ impl OutlineEntry {
             location,
             hinting,
             typefaces,
+            ..
         } = self;
         typefaces.typeface(glyphs, |missing| {
             let font_ref = FontRef::from_index(data, *ttc_index).ok()?;
@@ -368,7 +411,9 @@ impl OutlineEntry {
 /// A font whose typeface draws `glyphs` of `source_font` with the outlines,
 /// hinting and mask Linux Chromium uses for a web font, at `source_font`'s
 /// size (the physical text size), drawn under `device` (see
-/// [`DeviceRaster::new`]). The font is unit-sized; positions are physical.
+/// [`DeviceRaster::new`]). The glyphs are outlines of the size they have on
+/// the device, so the font has the size that `device` turns into 1; positions
+/// are physical.
 /// Skia sees only the unit size, so the mask and the hinting the Fontations
 /// scaler derives from the size and the transform are chosen here:
 /// grayscale above the LCD size limit (T5), and unhinted outlines unless the
@@ -379,13 +424,14 @@ pub(crate) fn web_font(
     glyphs: &[u16],
     device: Option<&Matrix>,
 ) -> Option<Font> {
-    let key = key(source_font, DeviceRaster::new(device))?;
+    let device = DeviceRaster::new(device);
+    let key = key(source_font, device)?;
     let lcd = key.lcd;
     let typeface = cache()
         .lock()
         .unwrap_or_else(|poisoned| poisoned.into_inner())
         .typeface(source_font, key, glyphs)?;
-    let mut font = source_font.with_size(1.0)?;
+    let mut font = source_font.with_size(1.0 / device.vertical_scale())?;
     font.set_typeface(typeface);
     font.set_hinting(FontHinting::None);
     font.set_subpixel(source_font.is_subpixel());
@@ -411,7 +457,11 @@ impl OutlineCache {
         let index = match self.entries.iter().position(|entry| entry.key == key) {
             Some(index) => index,
             None => {
-                let entry = new_entry(source_font, key)?;
+                let same_face = self
+                    .entries
+                    .iter()
+                    .find(|entry| entry.key.typeface == key.typeface);
+                let entry = new_entry(source_font, key, same_face)?;
                 if self.entries.len() >= ENTRY_CAPACITY {
                     self.entries.remove(0);
                 }
@@ -459,6 +509,28 @@ impl OutlineKey {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Text is fitted at the height it has on the device
+    /// (`text-raster-v1`, transform).
+    #[test]
+    fn the_strike_follows_the_vertical_scale_of_unturned_text() {
+        let scale = |post| {
+            DeviceRaster {
+                post,
+                check_post: true,
+            }
+            .vertical_scale()
+        };
+        // [scale x, skew x, skew y, scale y]
+        assert_eq!(scale([1.3, 0.0, 0.0, 1.0]), 1.0);
+        assert_eq!(scale([1.0, 0.0, 0.0, 1.5]), 1.5);
+        assert_eq!(scale([1.0, 0.0, 0.0, -2.0]), 2.0);
+        // A quarter turn puts the glyph's vertical axis on the device's x.
+        assert_eq!(scale([0.0, -1.5, 2.0, 0.0]), 1.5);
+        // Turned text is not hinted; a flat one has no size.
+        assert_eq!(scale([0.9, 0.4, -0.4, 0.9]), 1.0);
+        assert_eq!(scale([1.0, 0.0, 0.0, 0.0]), 1.0);
+    }
 
     #[test]
     fn hinting_follows_skias_fontations_scaler() {

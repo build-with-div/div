@@ -4,6 +4,7 @@
 use std::rc::Rc;
 
 use div_dom::{AttributeNamespace, NodeId};
+use div_geometry::LayoutUnit;
 use div_style::{
     Direction, FontOpticalSizing, FontVariation, SvgDominantBaseline as Baseline, SvgTextAnchor,
     WhiteSpaceCollapse,
@@ -159,8 +160,12 @@ struct Run<'a> {
 }
 
 impl Run<'_> {
+    /// The advance in user units. Inline layout measures text at the strike's
+    /// size, in 1/64 of a pixel and never too short: `svg-label-text-v1` has
+    /// centred and end-aligned labels where the glyphs' own sum would pick
+    /// the next quarter of a pixel.
     fn width(&self, scale: f32) -> f32 {
-        self.shape.width() / scale * self.stretch
+        LayoutUnit::from_f32_ceil(self.shape.width()).to_f32() / scale * self.stretch
     }
 }
 
@@ -362,6 +367,11 @@ impl<'a> Painter<'a> {
                     value: (f64::from(description.size) / display_scale) as f32,
                 });
             }
+            // The size is the strike's from here on, in device pixels.
+            description.raster_configuration = description.raster_configuration.at_display_scale(
+                description.raster_configuration.display_scale() * description.device_scale_factor,
+            );
+            description.device_scale_factor = 1.0;
             description.size *= scale;
             description.letter_spacing *= scale;
             description.word_spacing *= scale;
@@ -489,7 +499,13 @@ fn place(runs: Vec<Run<'_>>, scale: f32) -> Vec<Piece<'_>> {
                     point.y - width / 2.0 * tangent.y + normal * tangent.x,
                 )
             } else {
-                (x - shift, y + run.baseline)
+                // Text starts at a whole 1/64 of a pixel of the strike, as in
+                // HTML; the quarter pixels of its glyphs follow from there.
+                let start = LayoutUnit::from_f32_floor((x - shift) * scale).to_f32() / scale;
+                (
+                    if angle == 0.0 { start } else { x - shift },
+                    y + run.baseline,
+                )
             };
             x += width + run.gap_after;
             let transform = Matrix::translate(px.into(), py.into())

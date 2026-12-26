@@ -117,14 +117,6 @@ const KNOWN_GAPS: &[(&str, &str, &str)] = &[
     ("linux", "pattern-sources.psh", DROP_SHADOW_LAYER),
     ("windows", "draw-image-shadow.s", DROP_SHADOW_LAYER),
     ("windows", "pattern-sources.psh", DROP_SHADOW_LAYER),
-    (
-        "linux",
-        "text-kerning-spacing.spaced-scaled",
-        "1.5x scaled letter-spaced web-font text: hinting and coverage differ \
-         (262 of 4000 pixels, max channel delta 255), as in \
-         text-transform-composite.c; div-text web-font outlines under a \
-         transform, engine track",
-    ),
     ("linux", "gradient-conic-more.css-colors", OKLAB_STOPS),
     ("linux", "gradient-conic-more.hsl-oklab", OKLAB_STOPS),
     ("linux", "gradient-conic-more.rgb-oklab", OKLAB_STOPS),
