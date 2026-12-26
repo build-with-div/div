@@ -70,6 +70,17 @@ evidence = "crates.io metadata; not installed locally."
 # entries were reviewed and accepted (orchestrator ruling, 2026-12-09, under
 # the user's delegation); `pending_user_decision` entries are held at these
 # exact versions until the user decides and are not accepted.
+#
+# Two fields tell tools/release/package_demos.py which pending rows, of any
+# kind in this file, concern the programs it packs. It lists them all and
+# stops for each one that ships.
+#
+# `ships`: whether what the row is about is inside the programs that Div's
+# builds make. A row without it counts as shipping. `false` does not hold for a
+# Cargo package of an [[exception]] that Cargo's graph links into the programs.
+# `skia_library`: the library in Skia that the row is about, by its name in
+# SKIA_LIBRARIES (tools/release/demo_notices.py). Once Skia is built, the
+# libraries in that build decide, whatever `ships` says.
 
 [[exception]]
 ecosystem = "cargo"
@@ -187,6 +198,7 @@ licence = "LGPL-3.0-or-later"
 kind = "copyleft-build-tool"
 reason = "Part of the site and reference-app build tools (sharp and its libvips binaries, lightningcss); run unmodified at build time, not shipped in Div."
 status = "pending_user_decision"
+ships = false
 
 [[exception]]
 ecosystem = "npm"
@@ -196,6 +208,7 @@ licence = "LGPL-3.0-or-later"
 kind = "copyleft-build-tool"
 reason = "Part of the site and reference-app build tools (sharp and its libvips binaries, lightningcss); run unmodified at build time, not shipped in Div."
 status = "pending_user_decision"
+ships = false
 
 [[exception]]
 ecosystem = "npm"
@@ -205,6 +218,7 @@ licence = "LGPL-3.0-or-later"
 kind = "copyleft-build-tool"
 reason = "Part of the site and reference-app build tools (sharp and its libvips binaries, lightningcss); run unmodified at build time, not shipped in Div."
 status = "pending_user_decision"
+ships = false
 
 [[exception]]
 ecosystem = "npm"
@@ -214,6 +228,7 @@ licence = "LGPL-3.0-or-later"
 kind = "copyleft-build-tool"
 reason = "Part of the site and reference-app build tools (sharp and its libvips binaries, lightningcss); run unmodified at build time, not shipped in Div."
 status = "pending_user_decision"
+ships = false
 
 [[exception]]
 ecosystem = "npm"
@@ -223,6 +238,7 @@ licence = "LGPL-3.0-or-later"
 kind = "copyleft-build-tool"
 reason = "Part of the site and reference-app build tools (sharp and its libvips binaries, lightningcss); run unmodified at build time, not shipped in Div."
 status = "pending_user_decision"
+ships = false
 
 [[exception]]
 ecosystem = "npm"
@@ -232,6 +248,7 @@ licence = "LGPL-3.0-or-later"
 kind = "copyleft-build-tool"
 reason = "Part of the site and reference-app build tools (sharp and its libvips binaries, lightningcss); run unmodified at build time, not shipped in Div."
 status = "pending_user_decision"
+ships = false
 
 [[exception]]
 ecosystem = "npm"
@@ -241,6 +258,7 @@ licence = "LGPL-3.0-or-later"
 kind = "copyleft-build-tool"
 reason = "Part of the site and reference-app build tools (sharp and its libvips binaries, lightningcss); run unmodified at build time, not shipped in Div."
 status = "pending_user_decision"
+ships = false
 
 [[exception]]
 ecosystem = "npm"
@@ -250,6 +268,7 @@ licence = "LGPL-3.0-or-later"
 kind = "copyleft-build-tool"
 reason = "Part of the site and reference-app build tools (sharp and its libvips binaries, lightningcss); run unmodified at build time, not shipped in Div."
 status = "pending_user_decision"
+ships = false
 
 [[exception]]
 ecosystem = "npm"
@@ -259,6 +278,7 @@ licence = "LGPL-3.0-or-later"
 kind = "copyleft-build-tool"
 reason = "Part of the site and reference-app build tools (sharp and its libvips binaries, lightningcss); run unmodified at build time, not shipped in Div."
 status = "pending_user_decision"
+ships = false
 
 [[exception]]
 ecosystem = "npm"
@@ -268,6 +288,7 @@ licence = "LGPL-3.0-or-later"
 kind = "copyleft-build-tool"
 reason = "Part of the site and reference-app build tools (sharp and its libvips binaries, lightningcss); run unmodified at build time, not shipped in Div."
 status = "pending_user_decision"
+ships = false
 
 [[exception]]
 ecosystem = "npm"
@@ -277,6 +298,7 @@ licence = "Apache-2.0 AND LGPL-3.0-or-later AND MIT"
 kind = "copyleft-build-tool"
 reason = "Part of the site and reference-app build tools (sharp and its libvips binaries, lightningcss); run unmodified at build time, not shipped in Div."
 status = "pending_user_decision"
+ships = false
 
 [[exception]]
 ecosystem = "npm"
@@ -286,6 +308,7 @@ licence = "Apache-2.0 AND LGPL-3.0-or-later"
 kind = "copyleft-build-tool"
 reason = "Part of the site and reference-app build tools (sharp and its libvips binaries, lightningcss); run unmodified at build time, not shipped in Div."
 status = "pending_user_decision"
+ships = false
 
 [[exception]]
 ecosystem = "npm"
@@ -295,6 +318,7 @@ licence = "Apache-2.0 AND LGPL-3.0-or-later"
 kind = "copyleft-build-tool"
 reason = "Part of the site and reference-app build tools (sharp and its libvips binaries, lightningcss); run unmodified at build time, not shipped in Div."
 status = "pending_user_decision"
+ships = false
 
 [[exception]]
 ecosystem = "npm"
@@ -304,6 +328,7 @@ licence = "Apache-2.0 AND LGPL-3.0-or-later"
 kind = "copyleft-build-tool"
 reason = "Part of the site and reference-app build tools (sharp and its libvips binaries, lightningcss); run unmodified at build time, not shipped in Div."
 status = "pending_user_decision"
+ships = false
 
 [[exception]]
 ecosystem = "npm"
@@ -313,6 +338,7 @@ licence = "MPL-2.0"
 kind = "copyleft-build-tool"
 reason = "Part of the site and reference-app build tools (sharp and its libvips binaries, lightningcss); run unmodified at build time, not shipped in Div."
 status = "pending_user_decision"
+ships = false
 
 [[exception]]
 ecosystem = "npm"
@@ -322,6 +348,7 @@ licence = "MPL-2.0"
 kind = "copyleft-build-tool"
 reason = "Part of the site and reference-app build tools (sharp and its libvips binaries, lightningcss); run unmodified at build time, not shipped in Div."
 status = "pending_user_decision"
+ships = false
 
 [[exception]]
 ecosystem = "npm"
@@ -331,6 +358,7 @@ licence = "MPL-2.0"
 kind = "copyleft-build-tool"
 reason = "Part of the site and reference-app build tools (sharp and its libvips binaries, lightningcss); run unmodified at build time, not shipped in Div."
 status = "pending_user_decision"
+ships = false
 
 [[exception]]
 ecosystem = "npm"
@@ -340,6 +368,7 @@ licence = "MPL-2.0"
 kind = "copyleft-build-tool"
 reason = "Part of the site and reference-app build tools (sharp and its libvips binaries, lightningcss); run unmodified at build time, not shipped in Div."
 status = "pending_user_decision"
+ships = false
 
 [[exception]]
 ecosystem = "npm"
@@ -349,6 +378,7 @@ licence = "MPL-2.0"
 kind = "copyleft-build-tool"
 reason = "Part of the site and reference-app build tools (sharp and its libvips binaries, lightningcss); run unmodified at build time, not shipped in Div."
 status = "pending_user_decision"
+ships = false
 
 [[exception]]
 ecosystem = "npm"
@@ -358,6 +388,7 @@ licence = "MPL-2.0"
 kind = "copyleft-build-tool"
 reason = "Part of the site and reference-app build tools (sharp and its libvips binaries, lightningcss); run unmodified at build time, not shipped in Div."
 status = "pending_user_decision"
+ships = false
 
 [[exception]]
 ecosystem = "npm"
@@ -367,6 +398,7 @@ licence = "MPL-2.0"
 kind = "copyleft-build-tool"
 reason = "Part of the site and reference-app build tools (sharp and its libvips binaries, lightningcss); run unmodified at build time, not shipped in Div."
 status = "pending_user_decision"
+ships = false
 
 [[exception]]
 ecosystem = "npm"
@@ -376,6 +408,7 @@ licence = "MPL-2.0"
 kind = "copyleft-build-tool"
 reason = "Part of the site and reference-app build tools (sharp and its libvips binaries, lightningcss); run unmodified at build time, not shipped in Div."
 status = "pending_user_decision"
+ships = false
 
 [[exception]]
 ecosystem = "npm"
@@ -385,6 +418,7 @@ licence = "MPL-2.0"
 kind = "copyleft-build-tool"
 reason = "Part of the site and reference-app build tools (sharp and its libvips binaries, lightningcss); run unmodified at build time, not shipped in Div."
 status = "pending_user_decision"
+ships = false
 
 [[exception]]
 ecosystem = "npm"
@@ -394,6 +428,7 @@ licence = "MPL-2.0"
 kind = "copyleft-build-tool"
 reason = "Part of the site and reference-app build tools (sharp and its libvips binaries, lightningcss); run unmodified at build time, not shipped in Div."
 status = "pending_user_decision"
+ships = false
 
 [[exception]]
 ecosystem = "npm"
@@ -403,6 +438,7 @@ licence = "MPL-2.0"
 kind = "copyleft-build-tool"
 reason = "Part of the site and reference-app build tools (sharp and its libvips binaries, lightningcss); run unmodified at build time, not shipped in Div."
 status = "pending_user_decision"
+ships = false
 
 [[exception]]
 ecosystem = "npm"
@@ -412,6 +448,7 @@ licence = "MPL-2.0"
 kind = "copyleft-build-tool"
 reason = "Part of the site and reference-app build tools (sharp and its libvips binaries, lightningcss); run unmodified at build time, not shipped in Div."
 status = "pending_user_decision"
+ships = false
 
 # Files inside packages whose names point to a licence of the GPL family. The
 # check reads names only and opens none of them. The statuses mean the same as
@@ -424,6 +461,8 @@ path = "skia/third_party/externals/freetype/docs/GPLv2.TXT"
 fetched_by_build = true
 reason = "Skia's build script fetches FreeType's sources, which hold this file. Div's own builds do not compile them (see FreeType under [[bundled]]). FreeType offers two licences; Div's record names the other one, FTL, and no decision records that choice yet."
 status = "pending_user_decision"
+ships = false
+skia_library = "FreeType"
 
 # Git dependencies that build bundled native code. The licence check reads
 # only what their manifests declare; these records name the bundled code. One
@@ -466,6 +505,8 @@ source = "https://github.com/rust-skia/skia.git at 2b5c647f2843dae179b02e10e2674
 licence = "FTL (FreeType offers it as one of two licences; div build carries docs/FTL.TXT, the FTL text)"
 note = "Not in the programs that Div's own builds make: on Linux they load the system's libfreetype.so.6, and Skia's libraries in the Linux and the Windows build have no FreeType among them (seen on 26 December 2026). Its sources arrive with Skia's. An app that turns on skia-safe's embed-freetype has it built into Skia; div build then carries its licence text: crates/div-cli/src/licences/skia/LICENSE-freetype-FTL.TXT. FTL is not on the allowlist for Div's own code; no ledger row or decision records it yet."
 status = "pending_user_decision"
+ships = false
+skia_library = "FreeType"
 
 [[bundled]]
 name = "HarfBuzz (in Skia)"
@@ -479,6 +520,7 @@ source = "https://github.com/hyphenation/tex-hyphen at 5684c0f51c0b81133db2efbe6
 licence = "LicenseRef-hyph-en-us (the terms in the file's header: Copying and distribution of this file, with or without modification, are permitted in any medium without royalty provided the copyright notice and this notice are preserved.)"
 note = "crates/div-text/src/hyphenation/patterns.rs holds the same 4,938 patterns as the file's patterns block (compared on 26 December 2026) and is compiled into every program. The file's header has the line Copyright (C) 1990, 2004, 2005 Gerard D.C. Kuiken and says that it also contains the original patterns and hyphenations from Knuth's hyphen.tex. div build carries the line and the terms: crates/div-text/licences/LICENSE-hyph-en-us.txt. The terms are not on the allowlist."
 status = "pending_user_decision"
+ships = true
 
 [[bundled]]
 name = "ICU 74.2 (in Skia)"
@@ -492,6 +534,8 @@ source = "https://github.com/rust-skia/skia.git at 2b5c647f2843dae179b02e10e2674
 licence = "IJG AND BSD-3-Clause AND Zlib (its LICENSE.md and README.ijg)"
 note = "Built into Skia. div build carries its licence text: crates/div-cli/src/licences/skia/LICENSE-libjpeg-turbo.md and LICENSE-libjpeg-turbo-README.ijg. IJG is not on the allowlist for Div's own code; no ledger row or decision records it yet."
 status = "pending_user_decision"
+ships = true
+skia_library = "libjpeg-turbo"
 
 [[bundled]]
 name = "libpng (in Skia)"
@@ -499,6 +543,8 @@ source = "https://github.com/rust-skia/skia.git at 2b5c647f2843dae179b02e10e2674
 licence = "libpng-2.0 (PNG Reference Library License version 2)"
 note = "Built into Skia. div build carries its licence text: crates/div-cli/src/licences/skia/LICENSE-libpng. libpng-2.0 is not on the allowlist for Div's own code; no ledger row or decision records it yet."
 status = "pending_user_decision"
+ships = true
+skia_library = "libpng"
 
 [[bundled]]
 name = "libwebp (in Skia)"

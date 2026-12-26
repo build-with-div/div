@@ -257,6 +257,8 @@ with its licence texts. The packing stops when
 
 - something has no text for its licence, or its text waits for a decision in
   `licensing/package-texts.toml`;
+- a row of `licensing/dependencies.toml` about something inside the programs
+  waits for a decision;
 - a package has a file that the search below takes for one under a copyleft
   licence, and no approved entry names it;
 - a source file of a package has a copyright line that is in none of the texts
@@ -270,6 +272,21 @@ with its licence texts. The packing stops when
 
 An approved entry is checked like any other, and the notices name each such file
 whatever was decided.
+
+**Which open rows of `licensing/dependencies.toml` stop it.** `texts` and `pack`
+list every row there that waits for a decision. Two fields of the row say
+whether it is about something inside the programs:
+
+- `ships = false`: it is not, for example a tool that only builds the site. The
+  row is listed and does not stop the packing. A row without the field counts
+  as shipping. So does a row for a crates.io package that Cargo's graph links
+  into the programs, whatever it says.
+- `skia_library = "libpng"`: it is about this library in Skia. `pack` looks
+  whether the library is in Skia's build, and that decides. `texts` runs before
+  the build, so there `ships` decides.
+
+For anything else the packer relies on `ships`: nothing checks it for an npm
+package.
 
 **What the look inside the programs can find.** It searches each program for
 paths such as `index.crates.io-.../NAME-VERSION/`, which the compiler leaves

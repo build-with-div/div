@@ -20,7 +20,7 @@ from pathlib import Path
 from unittest import mock
 
 from tools.release import demo_notices, package_demos, source_notices
-from tools.release.demo_notices import ROOT, CommentDecision, Component, Decision, NoticeError
+from tools.release.demo_notices import ROOT, CommentDecision, Component, Decision, NoticeError, OpenRow
 from tools.release.package_demos import PackageError
 
 MIT = "Permission is hereby granted, free of\ncharge, to any person"
@@ -424,7 +424,7 @@ class SkiaLibraries(unittest.TestCase):
         with mock.patch.object(demo_notices, "linked_packages", return_value=set()), \
                 mock.patch.object(demo_notices, "package_components", return_value=[]), \
                 mock.patch.object(demo_notices, "standard_library", return_value=(Component("Rust"), COMMIT)), \
-                contextlib.redirect_stderr(output):
+                contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(output):
             self.assertEqual(package_demos.main(["texts", "--system", "windows", "--offline"]), 1)
         self.assertIn("ICU 74.2: its licence text is missing; pass --skia-source", output.getvalue())
 
@@ -436,6 +436,7 @@ class SkiaLibraries(unittest.TestCase):
                 mock.patch.object(demo_notices, "package_components", return_value=[]), \
                 mock.patch.object(demo_notices, "standard_library", return_value=(Component("Rust"), COMMIT)), \
                 mock.patch.object(demo_notices, "load_decisions", return_value=approved), \
+                mock.patch.object(demo_notices, "load_open_rows", return_value=[]), \
                 mock.patch.object(demo_notices, "fetched_skia", return_value=self.folder), \
                 contextlib.redirect_stdout(output):
             self.assertEqual(package_demos.main(["texts", "--system", "linux", "--offline", "--skia-source", "cargo"]), 0)
@@ -507,6 +508,145 @@ class Decisions(unittest.TestCase):
             path.write_text('[[text]]\nname="a"\nversion="1"\nlicence="MIT"\nfiles=[]\nstatus="fine"\nnote=""\n')
             with self.assertRaisesRegex(NoticeError, "unknown status"):
                 demo_notices.load_decisions(path)
+
+
+class OpenRows(unittest.TestCase):
+    """The rows of licensing/dependencies.toml that wait for a decision."""
+
+    PENDING = 'status = "pending_user_decision"\n'
+    PATTERNS = ('[[bundled]]\nname = "Patterns"\nsource = "a"\nlicence = "LicenseRef-a (said so)"\nnote = "a"\n' + PENDING)
+    TOOL = ('[[exception]]\necosystem = "npm"\nname = "tool"\nversion = "1.0.0"\nlicence = "MPL-2.0"\n'
+            'kind = "build-tool"\nreason = "a"\n' + PENDING)
+    CRATE = TOOL.replace('"npm"', '"cargo"').replace('"tool"', '"crate"')
+    FILE = ('[[licence_file]]\necosystem = "cargo"\nname = "crate"\nversion = "1.0.0"\npath = "docs/a.txt"\n'
+            'reason = "a"\n' + PENDING)
+
+    def setUp(self) -> None:
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder = Path(folder.name)
+
+    def rows(self, *rows: str) -> list[OpenRow]:
+        path = self.folder / "dependencies.toml"
+        path.write_text("schema = 1\n" + "\n".join(rows), encoding="utf-8")
+        return demo_notices.load_open_rows(path)
+
+    def sort(self, *rows: str, linked: tuple = (), skia: set[str] | None = None) -> tuple[list[str], list[str]]:
+        return demo_notices.open_decisions(self.rows(*rows), set(linked), skia)
+
+    def test_a_row_that_ships_is_a_problem(self) -> None:
+        problems, others = self.sort(self.PATTERNS + "ships = true\n")
+        self.assertEqual(problems, ["Patterns: its licence LicenseRef-a waits for a decision (dependencies.toml)"])
+        self.assertEqual(others, [])
+
+    def test_a_row_that_does_not_say_whether_it_ships_is_a_problem(self) -> None:
+        # A misspelt field says nothing either.
+        for row in (self.PATTERNS, self.TOOL, self.FILE, self.CRATE, self.TOOL + "ship = false\n"):
+            problems, others = self.sort(row)
+            self.assertEqual((len(problems), others), (1, []), row)
+            self.assertIn("does not say whether it ships", problems[0])
+
+    def test_a_build_tool_is_listed_and_is_no_problem(self) -> None:
+        self.assertEqual(self.sort(self.TOOL + "ships = false\n"), ([], [
+            "npm tool 1.0.0: its licence MPL-2.0 waits for a decision (dependencies.toml); "
+            "its row says that it is not in the programs"]))
+
+    def test_an_approved_row_is_not_open(self) -> None:
+        self.assertEqual(self.rows((self.PATTERNS + self.TOOL).replace("pending_user_decision", "approved")), [])
+
+    def test_a_linked_package_ships_whatever_its_row_says(self) -> None:
+        row = self.CRATE + "ships = false\n"
+        problems, others = self.sort(row, linked=[("crate", "1.0.0")])
+        self.assertEqual(others, [])
+        self.assertIn("says that it is not in the programs, but Cargo's graph links it", problems[0])
+        for linked in ([("crate", "1.0.1")], [("another", "1.0.0")]):
+            self.assertEqual(self.sort(row, linked=linked)[0], [])
+        # A package of npm is not Cargo's package of that name.
+        self.assertEqual(self.sort(self.TOOL + "ships = false\n", linked=[("tool", "1.0.0")])[0], [])
+
+    def test_the_build_decides_about_a_library_in_skia(self) -> None:
+        png, freetype = 'skia_library = "libpng"\n', 'ships = false\nskia_library = "FreeType"\n'
+        # Before a build, the row decides.
+        problems, others = self.sort(self.PATTERNS + png, self.FILE + freetype)
+        self.assertEqual((len(problems), len(others)), (1, 1))
+        self.assertIn("Patterns", problems[0])
+        self.assertIn("crate 1.0.0, its file docs/a.txt: it waits for a decision", others[0])
+        problems, others = self.sort(self.PATTERNS + png, self.FILE + freetype, skia={"Skia", "libpng"})
+        self.assertIn("Skia's build has it", problems[0])
+        self.assertIn("Skia's build has no FreeType", others[0])
+        problems, others = self.sort(self.PATTERNS + png, self.FILE + freetype, skia={"Skia", "FreeType"})
+        self.assertIn("says that it is not in the programs, but Skia's build has it", problems[0])
+        self.assertIn("Skia's build has no libpng", others[0])
+
+    def test_a_field_that_cannot_be_read_is_refused(self) -> None:
+        for field, message in (('ships = "no"\n', "must be true or false"), ("ships = 0\n", "must be true or false"),
+                               ('skia_library = "png"\n', "SKIA_LIBRARIES has no 'png'")):
+            with self.assertRaisesRegex(NoticeError, message):
+                self.rows(self.PATTERNS + field)
+        with self.assertRaisesRegex(NoticeError, "unknown status"):
+            self.rows(self.PATTERNS.replace("pending_user_decision", "fine"))
+        with self.assertRaisesRegex(NoticeError, "cannot be used"):
+            self.rows("[[")
+
+    def collect(self, *built: str) -> demo_notices.Notices:
+        """What the repository's own rows give, without the packages."""
+        for name in built:
+            (self.folder / name).touch()
+        with mock.patch.object(demo_notices, "linked_packages", return_value=set()), \
+                mock.patch.object(demo_notices, "package_components", return_value=[]), \
+                mock.patch.object(demo_notices, "standard_library", return_value=(Component("Rust"), COMMIT)):
+            return demo_notices.collect(ROOT, [], "windows", self.folder if built else None, None, True)
+
+    def test_the_rows_of_the_repository(self) -> None:
+        tables = tomllib.loads((ROOT / "licensing/dependencies.toml").read_text(encoding="utf-8"))
+        rows = [row for kind in ("exception", "licence_file", "bundled") for row in tables[kind]
+                if row.get("status") == "pending_user_decision"]
+        for row in rows:
+            self.assertIsInstance(row.get("ships"), bool, row["name"])
+            if "(in Skia)" in row["name"]:
+                self.assertTrue(row["name"].startswith(row["skia_library"]), row["name"])
+        # What the demos hold on both systems, and FreeType, which they do not.
+        before, after = self.collect(), self.collect("skia.lib", "libjpeg.lib", "libpng.lib")
+        with_freetype = self.collect("freetype.lib")
+        for name, stops in (("American English hyphenation patterns", True), ("libjpeg-turbo", True),
+                            ("libpng", True), ("FreeType", False)):
+            if not any(row["name"].startswith(name) for row in rows):
+                continue
+            for notices in (before, after):
+                self.assertEqual(any(line.startswith(name) for line in notices.problems), stops, name)
+                self.assertEqual(any(line.startswith(name) for line in notices.open_elsewhere), not stops, name)
+            self.assertTrue(any(line.startswith(name) for line in with_freetype.problems), name)
+        # None is left out.
+        for notices in (before, after):
+            listed = [line for line in notices.problems + notices.open_elsewhere if "(dependencies.toml)" in line]
+            self.assertEqual(len(listed), len(rows))
+
+    def test_the_command_texts_lists_both_kinds(self) -> None:
+        rows = self.rows(self.PATTERNS, self.TOOL + "ships = false\n")
+        (self.folder / "DEPS").touch()
+        approved = {key: dataclasses.replace(entry, status="approved")
+                    for key, entry in demo_notices.load_decisions().items()}
+
+        def run(rows: list[OpenRow]) -> tuple[int, str, str]:
+            output, errors = io.StringIO(), io.StringIO()
+            with mock.patch.object(demo_notices, "linked_packages", return_value=set()), \
+                    mock.patch.object(demo_notices, "package_components", return_value=[]), \
+                    mock.patch.object(demo_notices, "standard_library", return_value=(Component("Rust"), COMMIT)), \
+                    mock.patch.object(demo_notices, "load_decisions", return_value=approved), \
+                    mock.patch.object(demo_notices, "load_open_rows", return_value=rows), \
+                    mock.patch.object(demo_notices, "fetched_skia", return_value=self.folder), \
+                    contextlib.redirect_stdout(output), contextlib.redirect_stderr(errors):
+                code = package_demos.main(["texts", "--system", "windows", "--offline", "--skia-source", "cargo"])
+            return code, output.getvalue(), errors.getvalue()
+
+        code, output, errors = run(rows)
+        self.assertEqual(code, 1)
+        self.assertIn("package_demos: Patterns: its licence LicenseRef-a waits for a decision", errors)
+        self.assertNotIn("tool", errors)
+        self.assertIn("does not stop the packing: npm tool 1.0.0", output)
+        code, output, errors = run(rows[1:])
+        self.assertEqual((code, errors), (0, ""))
+        self.assertIn("does not stop the packing: npm tool 1.0.0", output)
 
 
 class Programs(unittest.TestCase):
@@ -620,6 +760,17 @@ class Packages(unittest.TestCase):
         self.notices.problems.append("itoa 1.0.18: its licence texts wait for a decision")
         with self.assertRaisesRegex(PackageError, "wait for a decision"):
             self.pack("linux")
+
+    def test_only_an_open_decision_about_the_programs_stops_the_packaging(self) -> None:
+        rows = [OpenRow("Patterns", "LicenseRef-a", True), OpenRow("npm tool 1.0.0", "MPL-2.0", False)]
+        self.notices.open_elsewhere = demo_notices.open_decisions(rows[1:], set(), set())[1]
+        self.assertEqual(len(self.notices.open_elsewhere), 1)
+        self.assertEqual(self.check(self.pack("windows")), [])
+        self.notices.problems += demo_notices.open_decisions(rows, set(), set())[0]
+        with self.assertRaisesRegex(PackageError, "Patterns: its licence LicenseRef-a waits") as caught:
+            self.pack("windows", output="again")
+        self.assertNotIn("npm tool", str(caught.exception))
+        self.assertFalse((self.folder / "again").exists())
 
     def test_a_test_package_says_what_is_wrong(self) -> None:
         archive = self.pack("windows", leave_out="motion", test_package=True)

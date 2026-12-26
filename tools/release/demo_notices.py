@@ -9,6 +9,10 @@ of its texts (`source_notices.py`). A decision never ends the checks: an
 approved entry must still bring a text for the licence, and a file named
 after a copyleft licence is named in the notices whatever was decided.
 
+An open decision in `licensing/dependencies.toml` is a problem too when it is
+about something inside the programs, by the fields `ships` and `skia_library`
+of its row. The other open ones are listed.
+
 `div build` writes the same kind of file for an app
 (`crates/div-cli/src/notices.rs`); the licence copies come from there, and
 `test_package_demos.py` holds the two lists of Skia's libraries together.
@@ -28,12 +32,14 @@ from pathlib import Path
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
+from tools.licensing import check_dependency_licences  # noqa: E402
 from tools.licensing.common import SpdxError, parse_spdx  # noqa: E402
 from tools.release import source_notices  # noqa: E402
 from tools.release.source_notices import SourceNotice, under_copyleft  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 DECISIONS = ROOT / "licensing" / "package-texts.toml"
+DEPENDENCIES = ROOT / "licensing" / "dependencies.toml"
 SKIA_COPIES = "crates/div-cli/src/licences/skia/"
 # The rust-skia revision that SKIA_COPIES belongs to.
 SKIA_REVISION = "a31b86ba3b767344d39af3b8c30043003d8fc991"
@@ -152,6 +158,20 @@ class CommentDecision:
         return self.status == "approved"
 
 
+@dataclass(frozen=True)
+class OpenRow:
+    """A row of licensing/dependencies.toml that waits for a decision."""
+
+    title: str
+    licence: str | None = None
+    # What the row says; None when it says nothing.
+    ships: bool | None = None
+    # The name in SKIA_LIBRARIES of the library it is about.
+    skia_library: str | None = None
+    # The Cargo package that the row is about, with its version.
+    package: tuple[str, str] | None = None
+
+
 def check_status(path: Path, name: str, status: str) -> None:
     if status not in ("approved", "pending_user_decision"):
         raise NoticeError(f"{path.name}: {name} has the unknown status {status!r}")
@@ -180,6 +200,62 @@ def load_comment_decisions(path: Path = DECISIONS) -> dict[str, CommentDecision]
                 raise NoticeError(f"{path.name}: the comments of {title} are there twice")
             decisions[title] = decision
     return decisions
+
+
+def load_open_rows(path: Path = DEPENDENCIES) -> list[OpenRow]:
+    """Every row that is not approved, whichever table it is in."""
+    try:
+        check_dependency_licences.load_data(path)
+        tables = tomllib.loads(path.read_text(encoding="utf-8"))
+    except ValueError as error:
+        raise NoticeError(f"{path.name} cannot be used: {error}") from None
+    libraries = {name for _, name, *_ in SKIA_LIBRARIES}
+    found = []
+    for table, rows in tables.items():
+        for row in rows if isinstance(rows, list) else ():
+            if row.get("status", "approved") == "approved":
+                continue
+            title = " ".join(row[key] for key in ("ecosystem", "name", "version") if key in row)
+            if "path" in row:
+                title += f", its file {row['path']}"
+            ships, library, licence = row.get("ships"), row.get("skia_library"), row.get("licence")
+            if ships is not None and not isinstance(ships, bool):
+                raise NoticeError(f"{path.name}: {title}: `ships` must be true or false")
+            if library is not None and library not in libraries:
+                raise NoticeError(f"{path.name}: {title}: SKIA_LIBRARIES has no {library!r}")
+            if licence and table == "bundled":
+                # There, an explanation in brackets follows the licence.
+                licence = licence.split(" (")[0]
+            package = None
+            if table == "exception" and row["ecosystem"] == "cargo":
+                package = (row["name"], row["version"])
+            found.append(OpenRow(title, licence, ships, library, package))
+    return found
+
+
+def open_decisions(rows: list[OpenRow], linked: set[tuple[str, str]],
+                   skia: set[str] | None) -> tuple[list[str], list[str]]:
+    """The open rows about something in the programs, which are problems, and
+    the others. `linked` are the packages in the programs, `skia` the names of
+    the libraries in Skia's build, None before there is one."""
+    problems, others = [], []
+    for row in rows:
+        inside, reason = row.ships is not False, ""
+        if row.skia_library and skia is not None:
+            inside = row.skia_library in skia
+            reason = f"Skia's build has {'it' if inside else f'no {row.skia_library}'}"
+        elif row.package in linked:
+            inside, reason = True, "Cargo's graph links it into the programs"
+        elif row.ships is None:
+            reason = "its row does not say whether it ships, so it counts as shipping"
+        elif not row.ships:
+            reason = "its row says that it is not in the programs"
+        if inside and row.ships is False:
+            reason = f"its row says that it is not in the programs, but {reason}"
+        about = f"its licence {row.licence} waits" if row.licence else "it waits"
+        line = f"{row.title}: {about} for a decision ({DEPENDENCIES.name})" + (f"; {reason}" if reason else "")
+        (problems if inside else others).append(line)
+    return problems, others
 
 
 # --------------------------------------------------------------------------
@@ -566,6 +642,8 @@ class Notices:
     components: list[Component]
     problems: list[str]
     rust_commit: str
+    # Open decisions about something that is not in the programs.
+    open_elsewhere: list[str] = field(default_factory=list)
 
     @property
     def packages(self) -> set[tuple[str, str]]:
@@ -578,8 +656,10 @@ def collect(root: Path, packages: list[str], system: str, libraries: Path | None
     the folder with Skia's build, None before there is one."""
     decisions = load_decisions(root / "licensing" / DECISIONS.name)
     comments = load_comment_decisions(root / "licensing" / DECISIONS.name)
+    open_rows = load_open_rows(root / "licensing" / DEPENDENCIES.name)
     problems = []
-    components = package_components(root, linked_packages(root, packages, system, offline), offline)
+    linked = linked_packages(root, packages, system, offline)
+    components = package_components(root, linked, offline)
     for entry in components:
         problems += settle(entry, decisions, root, comments)
     inside, more = contained(components, decisions, root)
@@ -590,5 +670,8 @@ def collect(root: Path, packages: list[str], system: str, libraries: Path | None
     native, more = skia_components(libraries, source, decisions, root)
     components += native
     problems += more
+    more, elsewhere = open_decisions(open_rows, linked,
+                                     None if libraries is None else {entry.name for entry in native})
+    problems += more
     rust, commit = standard_library(root)
-    return Notices([*components, rust], problems, commit)
+    return Notices([*components, rust], problems, commit, elsewhere)
