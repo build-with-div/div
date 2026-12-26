@@ -34,6 +34,11 @@ second one disappear; an `inline-flex` box with a `<br>` directly inside it igno
 - `pass_cache::tests::a_minimum_height_adds_no_layouts_to_nested_rows`: nested rows with a minimum height need exactly
   the layouts of rows without one, and the count grows linearly with depth.
 
+- A one-time check, not in the repository: about 6,000 generated runs of text (`<br>`, spaces, empty nodes, five
+  `white-space` values, rows and columns, `inline-flex`, min- and max-content widths) were laid out directly in a flex
+  container and inside a block element. All had the same text rectangles; before the repair 2,372 differed. Of 3,000
+  generated items with a minimum height, two were wrong (see below); before, 1,308 were.
+
 No new Chrome recording was made, and no pixel comparison was run.
 
 ## Left
@@ -44,3 +49,5 @@ No new Chrome recording was made, and no pixel comparison was run.
   one, without the spaces between them.
 - `text-indent` is not part of the measured width of text, in a flex container or in a block, so an indented line can
   wrap in a box that is sized by it.
+- An item with `box-sizing: border-box` and a `max-height` smaller than its own padding and borders is as high as those,
+  but its line is only as high as `max-height`. This is older than the repair.
