@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import base64
 import contextlib
+import hashlib
 import io
 import os
 import shutil
@@ -439,6 +440,35 @@ class LedgerAndNoticeTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("not produced by the ledger", err)
 
+    RETIRED = 'retired_in = "0123456789abcdef0123456789abcdef01234567"\n'
+
+    def retire(self, identifier, after):
+        self.edit(after, after + self.RETIRED)
+
+    def test_retired_record_without_a_div_file_passes(self):
+        self.retire("L0002", 'ported_to = ["crates/demo/src/b.rs"]\nreferenced_by = ["crates/other/src/lib.rs"]\n')
+        (self.root / "crates/demo/src/b.rs").unlink()
+        ledger = self.load()
+        self.assertTrue(ledger.source("L0002").retired)
+        self.assertEqual(self.generate()[0], 0)
+        self.assertEqual(self.generate("--check")[0], 0)
+        demo = (self.root / "crates/demo/THIRD_PARTY.md").read_text()
+        current, _, earlier = demo.partition("## Earlier versions")
+        self.assertNotIn("L0002", current)
+        self.assertIn("| L0002 | `third_party/x/b.h` | 147.0.7727.50 | `src/b.rs` | 0123456789ab |", earlier)
+        self.assertIn("Own licence.", earlier)  # the licence's notice stays
+        notice = (self.root / "NOTICE").read_text()
+        self.assertIn("L0002  third_party/x/b.h @ 147.0.7727.50", notice)
+        self.assertIn("ported to crates/demo/src/b.rs in earlier versions; replaced in 0123456789ab", notice)
+        self.assertIn("Own licence.", notice)
+
+    def test_a_retired_record_needs_a_commit(self):
+        self.edit('ported_to = ["crates/demo/src/b.rs"]\n',
+                  'ported_to = ["crates/demo/src/b.rs"]\nretired_in = "yesterday"\n')
+        with self.assertRaises(common.LedgerError) as caught:
+            self.load()
+        self.assertIn("source L0002: retired_in must be the commit that replaced the file", str(caught.exception))
+
 
 class RepositoryTests(unittest.TestCase):
     def test_repository_ledger_is_valid_and_notices_are_current(self):
@@ -661,6 +691,69 @@ class ProvenanceTests(unittest.TestCase):
         self.check("--shrink-baseline")
         self.commit()
         self.assertEqual(self.check("--base", base)[0], 0)
+
+    def ledger_edit(self, old, new):
+        path = self.root / "licensing/ledger.toml"
+        text = path.read_text()
+        self.assertIn(old, text)
+        path.write_text(text.replace(old, new, 1))
+
+    def test_a_retired_record_whose_file_comes_back_fails(self):
+        self.ledger_edit('ported_to = ["crates/demo/src/a.rs"]\nreferenced_by = []\n',
+                         'ported_to = ["crates/demo/src/a.rs"]\nreferenced_by = []\n'
+                         'retired_in = "0123456789abcdef0123456789abcdef01234567"\n')
+        write(self.root, {"crates/demo/src/a.rs": "fn written_from_the_specification() {}\n"})
+        self.commit()
+        code, output = self.check()
+        self.assertEqual(code, 0, output)
+        # The upstream file comes back into Div: cited again.
+        write(self.root, {"crates/demo/src/a.rs": "// Ported from Chromium's third_party/x/a.cc.\nfn a() {}\n"})
+        self.commit()
+        code, output = self.check()
+        self.assertEqual(code, 1)
+        self.assertIn("crates/demo/src/a.rs:1: third_party/x/a.cc: L0001 was retired in 0123456789ab; "
+                      "a new use needs a new record", output)
+        # Or listed again by the retired record itself.
+        write(self.root, {"crates/demo/src/a.rs": "fn written_from_the_specification() {}\n"})
+        self.ledger_edit('ported_to = ["crates/demo/src/a.rs"]\nreferenced_by = []\nretired_in',
+                         'ported_to = ["crates/demo/src/a.rs"]\nreferenced_by = ["crates/demo/src/lib.rs"]\nretired_in')
+        self.commit()
+        self.assertIn("licensing/ledger.toml: L0001: a retired record keeps its text; only retired_in is added "
+                      "(referenced_by changed)", self.check("--base", "HEAD~1")[1])
+
+    def test_a_deleted_record_fails(self):
+        base = self.commit()
+        ledger = (self.root / "licensing/ledger.toml").read_text()
+        start = ledger.index('[[source]]\nid = "L0003"')
+        end = ledger.index("[[material]]")
+        (self.root / "licensing/ledger.toml").write_text(ledger[:start] + ledger[end:])
+        write(self.root, {"crates/other/src/lib.rs": "fn own() {}\n"})
+        self.commit()
+        code, output = self.check("--base", base)
+        self.assertEqual(code, 1)
+        self.assertIn("licensing/ledger.toml: L0003 was removed; records are never deleted. Set retired_in "
+                      "on it instead", output)
+
+    def test_retiring_a_record_changes_nothing_else(self):
+        base = self.commit()
+        self.ledger_edit('path = "third_party/x/a.cc"\n', 'path = "third_party/x/a2.cc"\n')
+        self.ledger_edit('ported_to = ["crates/demo/src/a.rs"]\nreferenced_by = []\n',
+                         'ported_to = ["crates/demo/src/a.rs"]\nreferenced_by = []\n'
+                         'retired_in = "0123456789abcdef0123456789abcdef01234567"\n')
+        write(self.root, {"crates/demo/src/a.rs": "fn written_from_the_specification() {}\n"})
+        self.commit()
+        self.assertIn("licensing/ledger.toml: L0001: a retired record keeps its text; only retired_in is added "
+                      "(path changed)", self.check("--base", base)[1])
+        self.ledger_edit('path = "third_party/x/a2.cc"\n', 'path = "third_party/x/a.cc"\n')
+        retired = self.commit()
+        code, output = self.check("--base", base)
+        self.assertEqual(code, 0, output)
+        # Once retired, a record does not change.
+        self.ledger_edit('retired_in = "0123456789abcdef0123456789abcdef01234567"',
+                         'retired_in = "fedcba9876543210fedcba9876543210fedcba98"')
+        self.commit()
+        self.assertIn("L0001: a retired record keeps its text; only retired_in is added (retired_in changed)",
+                      self.check("--base", retired)[1])
 
     def test_copyleft_grants_fail_and_mentions_do_not(self):
         write(self.root, {"tools/describe.py": f'"""Classifies headers that name the {GENERAL}."""\n'})
@@ -987,12 +1080,12 @@ class ProvenanceTests(unittest.TestCase):
         write(self.root, {self.LIST: "pub enum AlignmentBaselineKind {\n"})
         self.approve(self.PATH, "keep", **self.KEEP)
         self.commit()
-        self.assertIn(f"{self.LIST}: an interface list needs a keep row in {check_provenance.APPROVALS} that "
-                      f"names it", self.check("--base", base)[1])
+        self.assertIn(f"{self.LIST}: an interface list needs a keep or exception row in "
+                      f"{check_provenance.APPROVALS} that names it", self.check("--base", base)[1])
         (self.root / check_provenance.APPROVALS).unlink()
         self.approve(self.PATH, "remove", interfaces=self.LIST)
         self.commit()
-        self.assertIn("only a keep row names an interface list", self.check("--base", base)[1])
+        self.assertIn("only a keep or exception row names an interface list", self.check("--base", base)[1])
 
     def test_a_keep_row_gives_its_reason_and_shares(self):
         base = self.interface_file()
@@ -1094,6 +1187,141 @@ pub trait Provider {
         self.commit()
         self.assertEqual(check_provenance.crate_features(self.root, "crates/plain/src/lib.rs"), features)
         self.assertEqual(flags, "..DDDDD.DDDDDDD.DD.DD..DDDDD.D..DD...DDD....D..D..D..DD.")
+
+    def test_exceptions_name_exactly_the_ten_files(self):
+        self.assertEqual(len(check_provenance.EXCEPTIONS), 10)
+        for path in check_provenance.EXCEPTIONS:
+            self.assertTrue((common.ROOT / path).is_file(), path)
+
+    def exception(self, path, shares, **fields):
+        row = {"approved_by": "the project owner", "reason": "written independently; names other code uses",
+               "sha256": hashlib.sha256((self.root / path).read_bytes()).hexdigest(), **shares}
+        if path.endswith(".rs"):
+            row.update(interfaces=f"licensing/interfaces/{path}.txt",
+                       name_sources="20 variant names from the specification, 3 from Div's own API")
+        row.update(fields)
+        self.approve(path, "exception", **{key: value for key, value in row.items() if value is not None})
+
+    RS_SHARES = {"kept": "38.0", "kept_in_order": "38.0", "listed": "23.0", "rest": "15.0", "rest_in_order": "15.0"}
+
+    def test_a_recorded_exception_admits_a_named_file_over_the_limit(self):
+        base = self.interface_file()
+        self.rewrite(kept_body=15)
+        write(self.root, {self.LIST: "".join(line.strip() + "\n" for line in self.DECLARATIONS if line != "}")})
+        self.leave_baseline()
+        with mock.patch.object(check_provenance, "EXCEPTIONS", frozenset({self.PATH})):
+            self.exception(self.PATH, self.RS_SHARES)
+            entered = self.commit()
+            code, output = self.check("--base", base)
+            self.assertEqual(code, 0, output)
+            self.assertIn(f"{self.PATH}: keeps 38% of its substantive lines in any order (38% in order); 23% are on "
+                          f"its interface list; the rest is 15% in any order (15% in order) (recorded exception)",
+                          output)
+            # After the entry an ordinary edit needs no row while the file holds
+            # no more of its origin ...
+            self.rewrite(kept_body=15, extra=["    let one_more_specification_step = value * 99;"])
+            edited = self.commit()
+            code, output = self.check("--base", entered)
+            self.assertEqual(code, 0, output)
+            # ... and more of it is refused, also with a second exception row.
+            self.rewrite(kept_body=20)
+            self.exception(self.PATH, {"kept": "43.0", "kept_in_order": "43.0", "listed": "23.0", "rest": "20.0",
+                                       "rest_in_order": "20.0"})
+            self.commit()
+            output = self.check("--base", edited)[1]
+            self.assertIn(f"{self.PATH}: 43% of the substantive lines this class R file had", output)
+            self.assertIn(f"{self.PATH}: a keep or exception row for the file is already recorded at the base; "
+                          f"a file is admitted once", output)
+            self.assertNotIn("(recorded exception)", output)
+
+    def test_one_change_adds_one_exception_row_per_file(self):
+        base = self.interface_file()
+        self.rewrite(kept_body=15)
+        write(self.root, {self.LIST: "".join(line.strip() + "\n" for line in self.DECLARATIONS if line != "}")})
+        with mock.patch.object(check_provenance, "EXCEPTIONS", frozenset({self.PATH})):
+            self.exception(self.PATH, self.RS_SHARES)
+            self.exception(self.PATH, self.RS_SHARES, reason="a second row")
+            self.commit()
+            code, output = self.check("--base", base)
+        self.assertEqual(code, 1)
+        self.assertIn(f"{self.PATH}: this change adds 2 keep or exception rows for the file; it gets one", output)
+        self.assertIn("class R files change only by", output)
+
+    def test_a_row_admits_only_a_class_r_entry_of_the_base(self):
+        self.interface_file()
+        self.leave_baseline()
+        left = self.commit()
+        self.rewrite(kept_body=15)
+        write(self.root, {self.LIST: "".join(line.strip() + "\n" for line in self.DECLARATIONS if line != "}")})
+        with mock.patch.object(check_provenance, "EXCEPTIONS", frozenset({self.PATH})):
+            self.exception(self.PATH, self.RS_SHARES)
+            self.commit()
+            output = self.check("--base", left)[1]
+        self.assertIn(f"{self.PATH}: a keep or exception row admits a class R entry of the base's baseline", output)
+
+    def test_a_recorded_exception_is_refused_without_every_field(self):
+        base = self.interface_file()
+        self.rewrite(kept_body=15)
+        write(self.root, {self.LIST: "".join(line.strip() + "\n" for line in self.DECLARATIONS if line != "}")})
+        cases = [
+            ({"rest": "14.0"}, f"{self.PATH}: the exception row states rest = 14.0, the measured value is 15.0%"),
+            ({"kept_in_order": "30"}, "states kept_in_order = 30, the measured value is 38.0%"),
+            ({"kept": "39.0"}, f"{self.PATH}: the exception row states kept = 39.0, the measured value is 38.0%; "
+                               f"state it exactly, to one decimal"),
+            ({"listed": "23.04"}, None),
+            ({"sha256": "0" * 64}, "the exception row's sha256 is not that of the file's content"),
+            ({"sha256": None}, "an exception row gives sha256"),
+            ({"name_sources": "from the specification"}, "gives name_sources, where the names beyond the interface"),
+            ({"reason": None}, "an exception row gives its reason"),
+            ({"listed": None}, "an exception row gives listed, the measured share"),
+            ({"interfaces": None}, "an exception row for a Rust file names its interface list"),
+            ({"approved_by": "the lead"}, 'an exception is approved_by = "the project owner"'),
+        ]
+        with mock.patch.object(check_provenance, "EXCEPTIONS", frozenset({self.PATH})):
+            for fields, message in cases:
+                with self.subTest(message=message, fields=fields):
+                    approvals = self.root / check_provenance.APPROVALS
+                    if approvals.exists():
+                        approvals.unlink()
+                    self.exception(self.PATH, self.RS_SHARES, **fields)
+                    self.commit()
+                    code, output = self.check("--base", base)
+                    if message is None:  # the same value at one decimal
+                        self.assertEqual(code, 0, output)
+                        continue
+                    self.assertEqual(code, 1)
+                    self.assertIn(message, output)
+                    self.assertIn("class R files change only by", output)
+        # A file not named in EXCEPTIONS needs a rule change first.
+        (self.root / check_provenance.APPROVALS).unlink()
+        self.exception(self.PATH, self.RS_SHARES)
+        self.commit()
+        output = self.check("--base", base)[1]
+        self.assertIn(f"{self.PATH} is not one of the files in check_provenance.EXCEPTIONS", output)
+        self.assertIn("class R files change only by", output)
+
+    def test_a_recorded_exception_for_a_file_without_a_list(self):
+        path = "crates/plain/data.csv"
+        rows = [f"property_number_{i},keyword_value,{i}" for i in range(100)]
+        write(self.root, {path: "\n".join(rows) + "\n"})
+        self.commit()
+        base = self.seed(f"R {path}")
+        kept = rows[::-1][:30]  # 30% kept, out of order
+        write(self.root, {path: "\n".join([f"generated_row_{i},own_value" for i in range(50)] + kept) + "\n"})
+        self.commit()
+        csv = {"kept": "30.0", "kept_in_order": "1.0", "listed": "0", "rest": "30.0", "rest_in_order": "1.0"}
+        with mock.patch.object(check_provenance, "EXCEPTIONS", frozenset({path})):
+            self.exception(path, {**csv, "listed": "5"})
+            self.commit()
+            self.assertIn("a file without an interface list states listed = 0, rest = kept and rest_in_order = "
+                          "kept_in_order", self.check("--base", base)[1])
+            (self.root / check_provenance.APPROVALS).unlink()
+            self.exception(path, csv)
+            self.commit()
+            code, output = self.check("--base", base)
+            self.assertEqual(code, 0, output)
+            self.assertIn(f"{path}: keeps 30% of its substantive lines in any order (1% in order); 0% are on its "
+                          f"interface list; the rest is 30% in any order (1% in order) (recorded exception)", output)
 
     def test_downgrading_a_class_r_entry_needs_a_structured_approval(self):
         base = self.class_r_file()

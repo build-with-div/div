@@ -65,7 +65,15 @@ file Div ports or cites:
   for a port;
 - `licence_evidence`, how the licence was established;
 - `ported_to`, the Div files whose code was ported from it, and
-  `referenced_by`, the files that only cite it.
+  `referenced_by`, the files that only cite it;
+- `retired_in`, set once the Div files have been replaced with Div's own
+  code: the commit that replaced them.
+
+Records are never deleted. A retired record keeps the rest of its text: its
+files are history and need not exist any more, and Div code may not cite it
+again, because a new use needs a new record. The generated notices list it under
+*Earlier versions*, with its licence notice, for the versions that contained
+the files. Dropping such a notice is the owner's decision.
 
 `[[material]]` entries record bundled third-party material: npm builds,
 fonts and data. `[[fact]]` entries (`F0001`...) record facts Div relies on and
