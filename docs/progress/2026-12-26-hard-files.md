@@ -28,4 +28,15 @@ Branch `fix/hard-files`, on `next`. Eight findings of a review: images, HTTP, fi
 
 ## Verification
 
-TESTS
+On Windows, after merging `next` at d3a79d0f; whole suites were run only for the crates in the first line:
+
+- `cargo test -p div-canvas -p div-text -p markdown`: 1225 passed, 1 ignored.
+- `cargo test -p div-paint -p div-engine -p div-platform -p divui --lib -- image dialog http decod probe font file`,
+  with the Windows desktop features: 132 passed, 632 not selected.
+- `cargo test -p divui --features async,http,testing` with the tests `http`, `image_element`, `image_decoding`,
+  `animated_image` and `font_face_rule`: 31 passed, 1 ignored.
+
+On Linux, `div-platform` with `linux,dialog`: 7 unit tests of the dialogs passed, and `dialog_portal` passed against its
+stand-in for the portal on a private bus.
+
+Not run: the Windows test `dialog`, which opens real dialogs, and a comparison with Chrome.
