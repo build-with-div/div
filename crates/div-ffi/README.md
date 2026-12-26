@@ -135,7 +135,7 @@ target/debug/counter_c
 
 If it prints `the native platform runtime is not enabled in this build`, the
 library was built without the window feature. For C++, save the file as
-`counter.cc` and use `clang++ -std=c++17` or `c++ -std=c++17`.
+`counter.cpp` and use `clang++ -std=c++17` or `c++ -std=c++17`.
 
 What to know before you write more:
 
