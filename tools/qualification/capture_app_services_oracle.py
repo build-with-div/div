@@ -16,7 +16,8 @@ focus, and the text of an element's inline style.
   leaves that event out.
 - `window-open-linux.json`: the same record for a page in a second window that
   opens behind the first one, visible but not active, until it is brought to
-  the front.
+  the front or gets a mouse press. The page's head installs the listeners, so
+  the first record has every event since the page began to load.
 - `inline-style-linux.json`: `cssText`, `getPropertyValue` and the `style`
   attribute after sequences of `setProperty`, `removeProperty` and `cssText`.
 
@@ -84,7 +85,8 @@ FOCUS_SCRIPT = """
 })()
 """
 
-# A step is a list: an action and its arguments.
+# A step is a list: an action and its arguments. `on_window_focus` makes the
+# page focus an element whenever its window gets the focus.
 WINDOW = {
     "field_focused": [["focus", "field"], ["window_blur"], ["window_focus"]],
     "nothing_focused": [["window_blur"], ["window_focus"]],
@@ -99,6 +101,19 @@ WINDOW = {
     "moved_while_away": [["focus", "field"], ["window_blur"], ["focus", "push"], ["window_focus"]],
     "blurred_while_away": [["focus", "field"], ["window_blur"], ["blur", "field"],
                            ["window_focus"]],
+    "moved_back_while_away": [["focus", "field"], ["window_blur"], ["focus", "push"],
+                              ["focus", "field"], ["window_focus"]],
+    "focused_anew_while_away": [["focus", "field"], ["window_blur"], ["blur", "field"],
+                                ["focus", "push"], ["window_focus"]],
+    "to_ancestor_while_away": [["tabindex", "box"], ["focus", "push"], ["window_blur"],
+                               ["focus", "box"], ["window_focus"]],
+    "to_descendant_while_away": [["tabindex", "box"], ["focus", "box"], ["window_blur"],
+                                 ["focus", "push"], ["window_focus"]],
+    "removed_while_away": [["focus", "push"], ["window_blur"], ["remove", "push"],
+                           ["focus", "field"], ["window_focus"]],
+    "focus_in_listener": [["on_window_focus", "push"], ["window_blur"], ["window_focus"]],
+    "focus_moved_in_listener": [["on_window_focus", "push"], ["focus", "field"], ["window_blur"],
+                                ["window_focus"]],
 }
 
 STYLES = {
@@ -145,6 +160,29 @@ STYLE_SCRIPT = """
 """
 
 
+def page_step(step: list) -> str | None:
+    """The JavaScript of a step that the page itself does."""
+    if len(step) != 2:
+        return None
+    element = f"document.getElementById({step[1]!r})"
+    return {
+        "focus": f"{element}.focus()",
+        "blur": f"{element}.blur()",
+        "tabindex": f"{element}.tabIndex = 0",
+        "remove": f"{element}.remove()",
+        "on_window_focus": f"window.addEventListener('focus', () => {element}.focus())",
+    }.get(step[0])
+
+
+def mouse_step(command, step: list) -> None:
+    kind = {"move": "mouseMoved", "down": "mousePressed", "up": "mouseReleased"}[step[1]]
+    command("Input.dispatchMouseEvent", {
+        "type": kind, "x": step[2], "y": step[3],
+        "button": "none" if step[1] == "move" else "left",
+        "buttons": 1 if step[1] == "down" else 0,
+        "clickCount": 0 if step[1] == "move" else 1})
+
+
 def time_zones(chrome: Path) -> dict:
     zones = {}
     before = os.environ.get("TZ")
@@ -161,18 +199,27 @@ def time_zones(chrome: Path) -> dict:
     return zones
 
 
-# The page's window opens behind another one; `window_focus` brings it forward.
+# The page's window opens behind another one. The first `window_focus` brings it
+# forward; `window_blur` minimizes it and a later `window_focus` restores it.
 BEHIND = {
     "field_focused": [["focus", "field"], ["window_focus"]],
     "nothing_focused": [["window_focus"]],
     "focus_moved": [["focus", "field"], ["focus", "field"], ["focus", "push"], ["blur", "push"],
                     ["blur", "push"], ["focus", "field"], ["window_focus"], ["focus", "push"]],
+    "blurred_before": [["focus", "field"], ["blur", "field"], ["window_focus"]],
+    "to_ancestor": [["tabindex", "box"], ["focus", "push"], ["focus", "box"], ["window_focus"]],
+    "focus_in_listener": [["on_window_focus", "field"], ["window_focus"]],
+    "pressed": [["mouse", "move", 60, 20], ["mouse", "down", 60, 20], ["mouse", "up", 60, 20]],
+    "activated_again": [["window_focus"], ["window_blur"], ["window_focus"]],
+    "nothing_focused_later": [["focus", "field"], ["window_focus"], ["blur", "field"],
+                              ["window_blur"], ["window_focus"]],
 }
 
 
 def window_open(chrome: Path, directory: Path) -> dict:
     page = directory / "behind.html"
-    page.write_text(PAGE, encoding="utf-8")
+    page.write_text(PAGE.replace("<head>", f"<head><script>{FOCUS_SCRIPT}</script>"),
+                    encoding="utf-8")
     records = {}
     for name, steps in BEHIND.items():
         with offsets.LinuxChrome(chrome) as browser:
@@ -202,14 +249,33 @@ def window_open(chrome: Path, directory: Path) -> dict:
             time.sleep(0.4)
             if evaluate("document.visibilityState") != "visible":
                 raise RuntimeError("the page behind is not visible")
-            evaluate(FOCUS_SCRIPT)
+            window = client.command("Browser.getWindowForTarget")["windowId"]
+
+            def show(state: str) -> None:
+                client.command("Browser.setWindowBounds",
+                               {"windowId": window, "bounds": {"windowState": state}})
+
+            minimized = False
             record = [evaluate("window.state()")]
-            for action, *element in steps:
-                if action == "window_focus":
-                    client.command("Page.bringToFront")
+            for step in steps:
+                if step[0] == "window_focus":
+                    if minimized:
+                        show("normal")
+                    else:
+                        client.command("Page.bringToFront")
+                    minimized = False
                     wait("document.hasFocus()")
+                elif step[0] == "window_blur":
+                    show("minimized")
+                    minimized = True
+                    wait("!document.hasFocus()")
+                elif step[0] == "mouse":
+                    mouse_step(client.command, step)
                 else:
-                    evaluate(f"document.getElementById({element[0]!r}).{action}()")
+                    script = page_step(step)
+                    if script is None:
+                        raise ValueError(step)
+                    evaluate(script)
                 time.sleep(0.4)
                 record.append(evaluate("window.state()"))
             records[name] = record
@@ -242,10 +308,8 @@ def window_focus(chrome: Path, directory: Path) -> dict:
             record = [browser.evaluate("window.state()")]
             for step in steps:
                 action = step[0]
-                if action == "focus":
-                    browser.evaluate(f"document.getElementById({step[1]!r}).focus()")
-                elif action == "blur":
-                    browser.evaluate(f"document.getElementById({step[1]!r}).blur()")
+                if (script := page_step(step)) is not None:
+                    browser.evaluate(script)
                 elif action == "type":
                     command("Input.insertText", {"text": step[1]})
                 elif action == "compose":
@@ -253,12 +317,7 @@ def window_focus(chrome: Path, directory: Path) -> dict:
                             {"text": step[1], "selectionStart": len(step[1]),
                              "selectionEnd": len(step[1])})
                 elif action == "mouse":
-                    kind = {"move": "mouseMoved", "down": "mousePressed", "up": "mouseReleased"}[step[1]]
-                    command("Input.dispatchMouseEvent", {
-                        "type": kind, "x": step[2], "y": step[3],
-                        "button": "none" if step[1] == "move" else "left",
-                        "buttons": 1 if step[1] == "down" else 0,
-                        "clickCount": 0 if step[1] == "move" else 1})
+                    mouse_step(command, step)
                 elif action == "key":
                     command("Input.dispatchKeyEvent", {
                         "type": step[1], "key": step[2], "code": "Space", "text": step[2],
@@ -328,7 +387,8 @@ def main() -> int:
         if args.only in (None, "window-open"):
             records = twice(lambda: window_open(args.chrome, directory))
             write("window-open", {
-                "method": "headless CDP; a second window opens in the background",
+                "method": "headless CDP; a second window opens in the background, comes to the "
+                          "front or gets mouse input, then is minimized and restored",
                 "record": "the state before the first step, then after each step",
                 "scenarios": {name: {"steps": BEHIND[name], "records": records[name]}
                               for name in BEHIND}})

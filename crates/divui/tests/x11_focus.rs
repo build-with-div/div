@@ -1,6 +1,8 @@
 //! A click and a key press of the X server reach the page of a real window:
 //! the system activates the window, the click focuses a text field, which
-//! then draws its `:focus` style, and the key writes into the field.
+//! then draws its `:focus` style, and the key writes into the field. Then
+//! another window of the app becomes the active one: the field hears `blur`
+//! and draws no `:focus` style until its window is the active one again.
 //!
 //! winit needs the main thread, so this test has its own `main`. It moves the
 //! pointer and types, so it opens a window only where `DIV_X11_INPUT` is set:
@@ -47,8 +49,25 @@ fn view() -> impl IntoView {
 enum Next {
     Click,
     Type,
+    /// Activate another window.
+    Leave,
+    /// Activate this window again.
+    Return,
     Finish,
 }
+
+/// Every event of the test in order. The first activation of a window with
+/// nothing focused fires `focus` on the window twice, as in Chromium
+/// (`window-open-linux.json`).
+const EVENTS: [&str; 7] = [
+    "focus window",
+    "focus window",
+    "focus field",
+    "blur field",
+    "blur window",
+    "focus window",
+    "focus field",
+];
 
 struct Page {
     document: Document,
@@ -97,24 +116,35 @@ impl Page {
     fn after_frame(&mut self) -> Option<Next> {
         let field = self.document.focused_element().unwrap();
         let value = field.and_then(|field| field.control_value().unwrap());
+        let active = self.document.has_focus();
         let next = self.next;
-        let (log, colour): (&[&str], _) = match next {
-            Next::Click if !self.document.has_focus() => return None,
-            Next::Click => (&["focus window"], RED),
-            Next::Type if value.is_none() => return None,
-            Next::Type => (&["focus window", "focus field"], GREEN),
-            Next::Finish if value.as_deref() == Some("") => return None,
-            Next::Finish => {
-                assert_eq!(value.as_deref(), Some("a"));
-                (&["focus window", "focus field"], GREEN)
-            }
+        let arrived = match next {
+            Next::Click | Next::Finish => active,
+            Next::Type => value.is_some(),
+            Next::Leave => value.as_deref() != Some(""),
+            Next::Return => !active,
         };
-        assert_eq!(*self.log.borrow(), log, "before {next:?}");
+        if !arrived {
+            return None;
+        }
+        // How many of the events have come, the field's text (None while the
+        // field is not the focused element) and its colour.
+        let (events, text, colour) = match next {
+            Next::Click => (2, None, RED),
+            Next::Type => (3, Some(""), GREEN),
+            Next::Leave => (3, Some("a"), GREEN),
+            Next::Return => (5, Some("a"), RED),
+            Next::Finish => (7, Some("a"), GREEN),
+        };
+        assert_eq!(*self.log.borrow(), EVENTS[..events], "before {next:?}");
+        assert_eq!(value.as_deref(), text, "before {next:?}");
         assert_eq!(self.colour().0, colour, "before {next:?}");
-        println!("x11_focus: next {next:?}, events {log:?}, field {colour:?}");
+        println!("x11_focus: next {next:?}, {events} events, field {colour:?}");
         self.next = match next {
             Next::Click => Next::Type,
-            Next::Type | Next::Finish => Next::Finish,
+            Next::Type => Next::Leave,
+            Next::Leave => Next::Return,
+            Next::Return | Next::Finish => Next::Finish,
         };
         Some(next)
     }
@@ -124,12 +154,21 @@ impl Page {
 mod x11 {
     use super::{view, Next, Page, POINT, SIZE};
     use div::prelude::*;
+    use div::window::{self, WindowHandle, WindowKey, WindowSpec};
     use div::PlatformEvent;
     use std::panic::{catch_unwind, AssertUnwindSafe};
     use std::process::{exit, Command};
     use std::time::Duration;
 
     const TITLE: &str = "Div X11 focus";
+    const OTHER_TITLE: &str = "Div X11 other window";
+
+    /// The X window of the page and the app's other window, once known.
+    #[derive(Default)]
+    struct Windows {
+        page: String,
+        other: Option<WindowHandle>,
+    }
 
     fn xdotool(arguments: &[&str]) -> String {
         let output = Command::new("xdotool").args(arguments).output();
@@ -138,7 +177,21 @@ mod x11 {
         String::from_utf8(output.stdout).unwrap().trim().to_owned()
     }
 
-    fn act(page: &mut Page, app: &AppExitHandle) {
+    /// Open another window and make it the active one. A window manager need
+    /// not activate a new window by itself. The window appears only after the
+    /// event loop goes on, so a thread waits for it.
+    fn open_other_window() -> WindowHandle {
+        let spec = WindowSpec::new(WindowKey::unique()).title(OTHER_TITLE);
+        let window = window::open(spec.size(160.0, 80.0), || view! { <p>"Other"</p> });
+        std::thread::spawn(|| {
+            let search = ["search", "--sync", "--onlyvisible", "--name", OTHER_TITLE];
+            catch_unwind(|| xdotool(&[&search[..], &["windowactivate"]].concat()))
+                .unwrap_or_else(|_| exit(1));
+        });
+        window
+    }
+
+    fn act(page: &mut Page, windows: &mut Windows, app: &AppExitHandle) {
         match page.after_frame() {
             None => {}
             Some(Next::Click) => {
@@ -146,6 +199,7 @@ mod x11 {
                 // test's own; nothing is clicked otherwise.
                 let window = xdotool(&["getwindowfocus"]);
                 assert_eq!(xdotool(&["getwindowname", &window]), TITLE);
+                windows.page.clone_from(&window);
                 let scale = page.colour().1;
                 let [x, y] = [POINT.0, POINT.1].map(|at| ((at * scale) as u32).to_string());
                 xdotool(&["mousemove", "--window", &window, &x, &y, "click", "1"]);
@@ -153,7 +207,16 @@ mod x11 {
             Some(Next::Type) => {
                 xdotool(&["key", "a"]);
             }
-            Some(Next::Finish) => app.request_exit(),
+            Some(Next::Leave) => windows.other = Some(open_other_window()),
+            Some(Next::Return) => {
+                xdotool(&["windowactivate", &windows.page]);
+            }
+            Some(Next::Finish) => {
+                if let Some(other) = windows.other.take() {
+                    other.close();
+                }
+                app.request_exit();
+            }
         }
     }
 
@@ -170,12 +233,15 @@ mod x11 {
             .build()
             .unwrap();
         let mut page = Page::new(app.document().clone());
+        let mut windows = Windows::default();
         let exit_handle = app.exit_handle();
         app.on_platform_event(move |event| {
             if matches!(event, PlatformEvent::Presented { .. }) {
                 // An app survives a panic in a handler; this test must not.
-                catch_unwind(AssertUnwindSafe(|| act(&mut page, &exit_handle)))
-                    .unwrap_or_else(|_| exit(1));
+                catch_unwind(AssertUnwindSafe(|| {
+                    act(&mut page, &mut windows, &exit_handle);
+                }))
+                .unwrap_or_else(|_| exit(1));
             }
         });
         app.run(view).unwrap();
@@ -189,7 +255,7 @@ fn rehearse() {
     let viewport = ViewportMetrics::from_logical_size(SIZE.0, SIZE.1, 1.0).unwrap();
     let mut app = HeadlessApp::new(viewport).unwrap();
     let document = app.document().clone();
-    document.set_window_focus(false).unwrap();
+    document.enter_window().unwrap();
     let mut page = Page::new(document.clone());
     app.mount(view).unwrap();
 
@@ -212,6 +278,12 @@ fn rehearse() {
             .dispatch_key(kind, Key::Char('a'), Modifiers::NONE, false)
             .unwrap();
     }
+    assert_eq!(page.after_frame(), Some(Next::Leave));
+    assert_eq!(page.after_frame(), None);
+    document.set_window_focus(false).unwrap();
+    assert_eq!(page.after_frame(), Some(Next::Return));
+    assert_eq!(page.after_frame(), None);
+    document.set_window_focus(true).unwrap();
     assert_eq!(page.after_frame(), Some(Next::Finish));
     println!("x11_focus: ok without a window; DIV_X11_INPUT is not set");
 }

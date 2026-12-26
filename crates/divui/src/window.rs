@@ -28,6 +28,36 @@
 //! };
 //! # let _ = maximize;
 //! ```
+//!
+//! # The focus
+//!
+//! A window's document hears when the system activates the window, and when
+//! another window becomes the active one:
+//!
+//! ```
+//! # use div::{Document, Error};
+//! # fn follow(document: &Document) -> Result<(), Error> {
+//! document.on("focus", |_| println!("active"))?;
+//! document.on("blur", |_| println!("away"))?;
+//! # Ok(())
+//! # }
+//! ```
+//!
+//! [`Document::has_focus`](crate::Document::has_focus) reads the state. As in
+//! Chromium:
+//!
+//! - A window opens without the focus. Until the system activates it,
+//!   `Element::focus` chooses the focused element without events.
+//! - The first activation fires `focus` on the window. If an element is
+//!   focused, it gets `focus` and `focusin` next. If none is, the window gets
+//!   `focus` a second time, so a listener must not count activations.
+//! - When the window goes away, the focused element stays the focused element,
+//!   but it hears `blur` and matches neither `:focus` nor `:focus-within`. It
+//!   hears `focus` when the window comes back.
+//! - Moving the focus while the window is away fires nothing. The new element
+//!   then matches `:focus-within`, though not `:focus`. Its ancestors do too,
+//!   except those that also contained the element it came from and did not
+//!   match before.
 // Without a desktop runtime nothing applies queued requests.
 #![cfg_attr(
     not(any(

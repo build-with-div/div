@@ -298,10 +298,7 @@ impl Engine {
             }
             // Blink sets the focus-within flag on the focused element and its
             // flat-tree ancestors.
-            PseudoClass::FocusWithin => match self.focused_in_window() {
-                Some(focused) => self.path_to_root(focused)?.contains(&element),
-                None => false,
-            },
+            PseudoClass::FocusWithin => self.has_focus_within(element)?,
             PseudoClass::Disabled => {
                 can_be_disabled(self.element_tag(element)?)
                     && self.is_effectively_disabled(element)?

@@ -13,9 +13,9 @@ use div_dom::{ElementTag, FormControlRole};
 use div_engine::{
     AccessibilityAction, AccessibilityTreeUpdate, AnimationEvent, AnimationEventKind, AnimationId,
     AnimationState, ControlAdjustment, EditCommand, Engine, EngineOptions,
-    EventPhase as EngineEventPhase, FocusAfterPress, FocusOrigin, NodeHandle, PointerEventKind,
-    RasterConfiguration, ScrollAnimationId, ScrollButtonDirection, ScrollGranularity,
-    TextDirection, TextUnit, ViewportMetrics,
+    EventPhase as EngineEventPhase, FocusAfterPress, FocusLeft, FocusOrigin, NodeHandle,
+    PointerEventKind, RasterConfiguration, ScrollAnimationId, ScrollButtonDirection,
+    ScrollGranularity, TextDirection, TextUnit, ViewportMetrics,
 };
 use div_style::ImageResourceId;
 use div_text::{
@@ -151,6 +151,9 @@ pub(crate) struct DocumentInner {
     /// The element that heard `focus` before the document entered its
     /// window, until the first activation (window_focus.rs).
     pub(crate) focus_heard: Cell<Option<NodeHandle>>,
+    /// Whether the document is in a window that the system has not activated
+    /// yet (window_focus.rs).
+    pub(crate) window_is_new: Cell<bool>,
     composition_generation: Cell<u64>,
     /// What the composition is doing, and the generation that does it.
     composition_step: Cell<(text_editing::CompositionStep, u64)>,
@@ -303,6 +306,7 @@ impl Document {
                 keyboard_activation: Cell::new(None),
                 keyboard_activation_generation: Cell::new(0),
                 focus_heard: Cell::new(None),
+                window_is_new: Cell::new(false),
                 composition_generation: Cell::new(0),
                 composition_step: Default::default(),
                 modal_generation: Cell::new(0),
@@ -367,6 +371,7 @@ impl Document {
                 keyboard_activation: Cell::new(None),
                 keyboard_activation_generation: Cell::new(0),
                 focus_heard: Cell::new(None),
+                window_is_new: Cell::new(false),
                 composition_generation: Cell::new(0),
                 composition_step: Default::default(),
                 modal_generation: Cell::new(0),
@@ -3278,10 +3283,12 @@ impl Document {
             // A composition callback chose another control. Keep that decision.
             return Ok(());
         }
+        let mut left = FocusLeft::default();
         if let Some(current) = current {
-            self.with_engine_mut(|engine| {
-                engine.blur(current)?;
-                engine.blur_text(current)
+            left = self.with_engine_mut(|engine| {
+                let left = engine.leave_focus(current)?;
+                engine.blur_text(current)?;
+                Ok(left)
             })?;
             self.commit_text_edit(current)?;
             if self.target_is_live(current)? {
@@ -3313,7 +3320,7 @@ impl Document {
             {
                 return Ok(());
             }
-            self.with_engine_mut(|engine| engine.focus_with_origin(next, origin))?;
+            self.with_engine_mut(|engine| engine.focus_after(next, origin, &left))?;
             // The Tab key selects a field's whole text.
             let select_all = matches!(origin, FocusOrigin::Keyboard);
             self.mutate_control(next, true, |engine| {

@@ -884,12 +884,14 @@ impl Engine {
         self.navigation_start = Some(NavigationStart::at(handle));
         let previous = self.focused;
         if previous != Some(handle) {
+            let left = self.focus_to_leave()?;
             if let Some(previous) = previous {
                 if let Ok(node) = self.resolve(previous) {
                     self.write_engine_attribute(node, "data-divui-focused", None);
                 }
             }
             self.focused = Some(handle);
+            self.note_focus_entered(&left)?;
             self.focus_visible_option = self.requested_focus_visible.take();
             self.enter_date_field(handle, false)?;
             self.note_selector_state_change();
