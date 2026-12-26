@@ -1,0 +1,473 @@
+{
+ "chromium": "147.0.7727.50",
+ "platform": "linux",
+ "method": "headless CDP at 400x300 and 1x, no input, no network; innerText of each case, one block div per case built with the DOM, white-space: pre, DejaVu Sans 10px",
+ "record": "input and output as lists of code points in hexadecimal",
+ "results": [
+  {
+   "part": "A",
+   "transform": "capitalize",
+   "lang": null,
+   "input": [
+    "61",
+    "2e",
+    "2bc",
+    "62"
+   ],
+   "output": [
+    "41",
+    "2e",
+    "2bc",
+    "62"
+   ]
+  },
+  {
+   "part": "A",
+   "transform": "capitalize",
+   "lang": null,
+   "input": [
+    "61",
+    "2e",
+    "2b0",
+    "62"
+   ],
+   "output": [
+    "41",
+    "2e",
+    "2b0",
+    "62"
+   ]
+  },
+  {
+   "part": "A",
+   "transform": "capitalize",
+   "lang": null,
+   "input": [
+    "61",
+    "3a",
+    "2bc",
+    "62"
+   ],
+   "output": [
+    "41",
+    "3a",
+    "2bc",
+    "62"
+   ]
+  },
+  {
+   "part": "A",
+   "transform": "capitalize",
+   "lang": null,
+   "input": [
+    "61",
+    "3a",
+    "2b0",
+    "62"
+   ],
+   "output": [
+    "41",
+    "3a",
+    "2b0",
+    "62"
+   ]
+  },
+  {
+   "part": "A",
+   "transform": "capitalize",
+   "lang": null,
+   "input": [
+    "61",
+    "2e",
+    "2c6",
+    "62"
+   ],
+   "output": [
+    "41",
+    "2e",
+    "2c6",
+    "62"
+   ]
+  },
+  {
+   "part": "A",
+   "transform": "capitalize",
+   "lang": null,
+   "input": [
+    "61",
+    "2e",
+    "301",
+    "62"
+   ],
+   "output": [
+    "41",
+    "2e",
+    "301",
+    "42"
+   ]
+  },
+  {
+   "part": "A",
+   "transform": "capitalize",
+   "lang": null,
+   "input": [
+    "61",
+    "2e",
+    "ad",
+    "62"
+   ],
+   "output": [
+    "41",
+    "2e",
+    "ad",
+    "42"
+   ]
+  },
+  {
+   "part": "A",
+   "transform": "capitalize",
+   "lang": null,
+   "input": [
+    "2b0",
+    "61",
+    "62"
+   ],
+   "output": [
+    "2b0",
+    "61",
+    "62"
+   ]
+  },
+  {
+   "part": "A",
+   "transform": "capitalize",
+   "lang": null,
+   "input": [
+    "2bc",
+    "61",
+    "62"
+   ],
+   "output": [
+    "2bc",
+    "61",
+    "62"
+   ]
+  },
+  {
+   "part": "A",
+   "transform": "capitalize",
+   "lang": null,
+   "input": [
+    "61",
+    "2e",
+    "2bc",
+    "2bc",
+    "62"
+   ],
+   "output": [
+    "41",
+    "2e",
+    "2bc",
+    "2bc",
+    "62"
+   ]
+  },
+  {
+   "part": "A",
+   "transform": "capitalize",
+   "lang": null,
+   "input": [
+    "61",
+    "2e",
+    "3005",
+    "62"
+   ],
+   "output": [
+    "41",
+    "2e",
+    "3005",
+    "42"
+   ]
+  },
+  {
+   "part": "B",
+   "transform": "uppercase",
+   "lang": "el",
+   "input": [
+    "3d3"
+   ],
+   "output": [
+    "3d2"
+   ]
+  },
+  {
+   "part": "B",
+   "transform": "uppercase",
+   "lang": "el",
+   "input": [
+    "3d4"
+   ],
+   "output": [
+    "3d2",
+    "308"
+   ]
+  },
+  {
+   "part": "B",
+   "transform": "uppercase",
+   "lang": "el",
+   "input": [
+    "3d2"
+   ],
+   "output": [
+    "3d2"
+   ]
+  },
+  {
+   "part": "B",
+   "transform": "uppercase",
+   "lang": "el",
+   "input": [
+    "3d2",
+    "308"
+   ],
+   "output": [
+    "3d2",
+    "308"
+   ]
+  },
+  {
+   "part": "B",
+   "transform": "uppercase",
+   "lang": "el",
+   "input": [
+    "3ac",
+    "1fbe"
+   ],
+   "output": [
+    "391",
+    "3aa"
+   ]
+  },
+  {
+   "part": "B",
+   "transform": "uppercase",
+   "lang": "el",
+   "input": [
+    "3b1",
+    "1fbe"
+   ],
+   "output": [
+    "391",
+    "399"
+   ]
+  },
+  {
+   "part": "B",
+   "transform": "uppercase",
+   "lang": "el",
+   "input": [
+    "3ac",
+    "3b9"
+   ],
+   "output": [
+    "391",
+    "3aa"
+   ]
+  },
+  {
+   "part": "B",
+   "transform": "uppercase",
+   "lang": "el",
+   "input": [
+    "1fbe"
+   ],
+   "output": [
+    "399"
+   ]
+  },
+  {
+   "part": "B",
+   "transform": "uppercase",
+   "lang": "el",
+   "input": [
+    "3b1",
+    "301",
+    "1fbe"
+   ],
+   "output": [
+    "391",
+    "399",
+    "308"
+   ]
+  },
+  {
+   "part": "C",
+   "transform": "math-auto",
+   "lang": null,
+   "input": [
+    "20",
+    "78",
+    "20"
+   ],
+   "ws": "normal",
+   "output": [
+    "78"
+   ]
+  },
+  {
+   "part": "C",
+   "transform": "math-auto",
+   "lang": null,
+   "input": [
+    "78"
+   ],
+   "ws": "normal",
+   "output": [
+    "1d465"
+   ]
+  },
+  {
+   "part": "C",
+   "transform": "math-auto",
+   "lang": null,
+   "input": [
+    "a",
+    "78",
+    "a"
+   ],
+   "ws": "normal",
+   "output": [
+    "78"
+   ]
+  },
+  {
+   "part": "C",
+   "transform": "math-auto",
+   "lang": null,
+   "input": [
+    "9",
+    "78"
+   ],
+   "ws": "normal",
+   "output": [
+    "78"
+   ]
+  },
+  {
+   "part": "C",
+   "transform": "math-auto",
+   "lang": null,
+   "input": [
+    "20",
+    "20",
+    "78"
+   ],
+   "ws": "normal",
+   "output": [
+    "78"
+   ]
+  },
+  {
+   "part": "C",
+   "transform": "math-auto",
+   "lang": null,
+   "input": [
+    "78",
+    "20"
+   ],
+   "ws": "normal",
+   "output": [
+    "78"
+   ]
+  },
+  {
+   "part": "C",
+   "transform": "math-auto",
+   "lang": null,
+   "input": [
+    "20",
+    "78",
+    "20"
+   ],
+   "ws": "pre",
+   "output": [
+    "20",
+    "78",
+    "20"
+   ]
+  },
+  {
+   "part": "C",
+   "transform": "math-auto",
+   "lang": null,
+   "input": [
+    "78"
+   ],
+   "ws": "pre",
+   "output": [
+    "1d465"
+   ]
+  },
+  {
+   "part": "C",
+   "transform": "math-auto",
+   "lang": null,
+   "input": [
+    "a",
+    "78",
+    "a"
+   ],
+   "ws": "pre",
+   "output": [
+    "a",
+    "78",
+    "a"
+   ]
+  },
+  {
+   "part": "C",
+   "transform": "math-auto",
+   "lang": null,
+   "input": [
+    "9",
+    "78"
+   ],
+   "ws": "pre",
+   "output": [
+    "9",
+    "78"
+   ]
+  },
+  {
+   "part": "C",
+   "transform": "math-auto",
+   "lang": null,
+   "input": [
+    "20",
+    "20",
+    "78"
+   ],
+   "ws": "pre",
+   "output": [
+    "20",
+    "20",
+    "78"
+   ]
+  },
+  {
+   "part": "C",
+   "transform": "math-auto",
+   "lang": null,
+   "input": [
+    "78",
+    "20"
+   ],
+   "ws": "pre",
+   "output": [
+    "78",
+    "20"
+   ]
+  }
+ ]
+}
