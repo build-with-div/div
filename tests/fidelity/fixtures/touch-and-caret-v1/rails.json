@@ -352,6 +352,31 @@
 {"action": ["touch", "move", 79.9, 60], "offsets": {"inner": [51, 68]}, "focused": "body"},
 {"action": ["touch", "end"], "offsets": {"inner": [51, 68]}, "focused": "body"}
 ],
+"first_big_30_60": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 110, 80], "offsets": {"inner": [23, 47]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [23, 47]}, "focused": "body"}
+],
+"first_big_30_100": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 110, 40], "offsets": {"inner": [26, 86]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [26, 86]}, "focused": "body"}
+],
+"first_big_40_100": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 100, 40], "offsets": {"inner": [34, 86]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [34, 86]}, "focused": "body"}
+],
+"first_big_29_100": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 111, 40], "offsets": {"inner": [0, 86]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [0, 86]}, "focused": "body"}
+],
+"first_big_60_120": [
+{"action": ["touch", "start", 140, 140], "focused": "body"},
+{"action": ["touch", "move", 80, 20], "offsets": {"inner": [53, 107]}, "focused": "body"},
+{"action": ["touch", "end"], "offsets": {"inner": [53, 107]}, "focused": "body"}
+],
 "across_by_1": [
 {"action": ["touch", "start", 140, 140], "focused": "body"},
 {"action": ["touch", "move", 140, 100], "offsets": {"inner": [0, 25]}, "focused": "body"},

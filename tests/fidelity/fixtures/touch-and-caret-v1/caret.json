@@ -327,6 +327,15 @@
 {"action": ["scrollTo", "body", 0, 1000], "offsets": {"body": [0, 1000]}, "focused": "area", "values": {"area": "aone"}},
 {"action": ["key", "Control+z"], "offsets": {"body": [0, 1000]}, "focused": "area"}
 ],
+"undo_moves": [
+{"action": ["focus", "area"], "focused": "area"},
+{"action": ["key", "a"], "focused": "area", "values": {"area": "aone"}},
+{"action": ["key", "b"], "focused": "area", "values": {"area": "abone"}},
+{"action": ["key", "End"], "focused": "area", "values": {"area": "abone"}},
+{"action": ["scrollTo", "body", 0, 1000], "offsets": {"body": [0, 1000]}, "focused": "area", "values": {"area": "abone"}},
+{"action": ["key", "Control+z"], "offsets": {"body": [0, 1000]}, "focused": "area"},
+{"action": ["wait", 100], "offsets": {"body": [0, 1000]}, "focused": "area"}
+],
 "same_place": [
 {"action": ["focus", "field"], "focused": "field"},
 {"action": ["scrollTo", "box", 0, 0], "focused": "field"},
@@ -656,6 +665,15 @@
 {"action": ["key", "a"], "focused": "area", "values": {"area": "aone"}},
 {"action": ["scrollTo", "body", 0, 1000], "offsets": {"body": [0, 1000]}, "focused": "area", "values": {"area": "aone"}},
 {"action": ["key", "Control+z"], "offsets": {"body": [0, 1000]}, "focused": "area"}
+],
+"undo_moves": [
+{"action": ["focus", "area"], "focused": "area"},
+{"action": ["key", "a"], "focused": "area", "values": {"area": "aone"}},
+{"action": ["key", "b"], "focused": "area", "values": {"area": "abone"}},
+{"action": ["key", "End"], "focused": "area", "values": {"area": "abone"}},
+{"action": ["scrollTo", "body", 0, 1000], "offsets": {"body": [0, 1000]}, "focused": "area", "values": {"area": "abone"}},
+{"action": ["key", "Control+z"], "offsets": {"body": [0, 1000]}, "focused": "area"},
+{"action": ["wait", 100], "offsets": {"body": [0, 1000]}, "focused": "area"}
 ],
 "same_place": [
 {"action": ["focus", "field"], "focused": "field"},

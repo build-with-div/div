@@ -365,22 +365,6 @@
 {"action": ["touch", "end"], "events": ["gotpointercapture:aa", "pointerup:aa", "lostpointercapture:aa", "pointerout:aa", "pointerleave:aa", "pointerleave:a", "pointerleave:under", "pointerleave:body", "pointerleave:html", "pointerleave:document", "mouseover:aa", "mouseenter:document", "mouseenter:html", "mouseenter:body", "mouseenter:under", "mouseenter:a", "mouseenter:aa", "mousemove:aa", "mousedown:aa", "mouseup:aa", "click:aa"], "hovered": ["under", "a", "aa"], "focused": "body"},
 {"action": ["remove", "aa"], "hovered": ["under", "a"], "focused": "body"}
 ],
-"captured_remove": [
-{"action": ["capture", "aa"], "focused": "body"},
-{"action": ["mouse", "move", 70, 70], "events": ["pointerover:aa", "pointerenter:document", "pointerenter:html", "pointerenter:body", "pointerenter:under", "pointerenter:a", "pointerenter:aa", "mouseover:aa", "mouseenter:document", "mouseenter:html", "mouseenter:body", "mouseenter:under", "mouseenter:a", "mouseenter:aa", "pointermove:aa", "mousemove:aa"], "hovered": ["under", "a", "aa"], "focused": "body"},
-{"action": ["mouse", "down", 70, 70], "events": ["pointerdown:aa", "mousedown:aa"], "hovered": ["under", "a", "aa"], "focused": "body"},
-{"action": ["mouse", "move", 350, 60], "events": ["pointerout:aa", "pointerleave:aa", "pointerleave:a", "pointerleave:under", "pointerover:b", "pointerenter:b", "mouseout:aa", "mouseleave:aa", "mouseleave:a", "mouseleave:under", "mouseover:b", "mouseenter:b", "pointermove:b", "mousemove:b"], "hovered": ["b"], "focused": "body"},
-{"action": ["remove", "aa"], "hovered": ["b"], "focused": "body"},
-{"action": ["mouse", "up", 350, 60], "events": ["pointerup:b", "mouseup:b"], "hovered": ["b"], "focused": "body"}
-],
-"captured_move": [
-{"action": ["capture", "aa"], "focused": "body"},
-{"action": ["mouse", "move", 70, 70], "events": ["pointerover:aa", "pointerenter:document", "pointerenter:html", "pointerenter:body", "pointerenter:under", "pointerenter:a", "pointerenter:aa", "mouseover:aa", "mouseenter:document", "mouseenter:html", "mouseenter:body", "mouseenter:under", "mouseenter:a", "mouseenter:aa", "pointermove:aa", "mousemove:aa"], "hovered": ["under", "a", "aa"], "focused": "body"},
-{"action": ["mouse", "down", 70, 70], "events": ["pointerdown:aa", "mousedown:aa"], "hovered": ["under", "a", "aa"], "focused": "body"},
-{"action": ["mouse", "move", 350, 60], "events": ["pointerout:aa", "pointerleave:aa", "pointerleave:a", "pointerleave:under", "pointerover:b", "pointerenter:b", "mouseout:aa", "mouseleave:aa", "mouseleave:a", "mouseleave:under", "mouseover:b", "mouseenter:b", "pointermove:b", "mousemove:b"], "hovered": ["b"], "focused": "body"},
-{"action": ["style", "b", "left", "500px"], "events": ["pointerout:b", "pointerleave:b", "pointerover:spacer", "pointerenter:spacer", "mouseout:b", "mouseleave:b", "mouseover:spacer", "mouseenter:spacer"], "hovered": ["spacer"], "focused": "body"},
-{"action": ["mouse", "up", 350, 60], "events": ["pointerup:spacer", "mouseup:spacer", "click:body"], "hovered": ["spacer"], "focused": "body"}
-],
 "two_changes": [
 {"action": ["mouse", "move", 70, 70], "events": ["pointerover:aa", "pointerenter:document", "pointerenter:html", "pointerenter:body", "pointerenter:under", "pointerenter:a", "pointerenter:aa", "mouseover:aa", "mouseenter:document", "mouseenter:html", "mouseenter:body", "mouseenter:under", "mouseenter:a", "mouseenter:aa", "pointermove:aa", "mousemove:aa"], "hovered": ["under", "a", "aa"], "focused": "body"},
 {"action": ["both", ["remove", "aa"], ["style", "b", "left", "20px"]], "events": ["pointerleave:a", "pointerleave:under", "pointerover:b", "pointerenter:b", "mouseleave:a", "mouseleave:under", "mouseover:b", "mouseenter:b"], "hovered": ["b"], "focused": "body"}

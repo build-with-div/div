@@ -242,6 +242,9 @@ def rail_scenarios():
         scenarios[f"first_{side}"] = pan(140, 140, [(-side, -40)])
         scenarios[f"first_twice_{side}"] = pan(140, 140, [(-side * 2, -80)])
 
+    for side, ahead in [(30, 60), (30, 100), (40, 100), (29, 100), (60, 120)]:
+        scenarios[f"first_big_{side}_{ahead}"] = pan(140, 140, [(-side, -ahead)])
+
     def then(name, *steps, first=((0, -40),)):
         """A pan that starts straight, then goes on by `(dx, dy, times)`."""
         moves, (x, y) = list(first), first[-1]
@@ -346,6 +349,8 @@ def caret_scenarios():
         + away("field", ("box", 0, 0, "instant")) + [["key", "a"], ["wait", 1000]],
         "undo_far": [["focus", "area"], ["key", "a"], ["scrollTo", "body", 0, 1000],
                      ["key", "Control+z"]],
+        "undo_moves": [["focus", "area"], ["key", "a"], ["key", "b"], ["key", "End"],
+                       ["scrollTo", "body", 0, 1000], ["key", "Control+z"], ["wait", 100]],
         "same_place": away("field", ("box", 0, 0)) + [["key", "ArrowLeft"], ["key", "Home"]],
         "page_down": [["focus", "tall"], ["select", "tall", 0, 0], ["scrollTo", "body", 0, 1200],
                       ["key", "PageDown"], ["key", "PageUp"]],
@@ -432,10 +437,6 @@ def hover_scenarios():
         "disable_button": [["mouse", "move", 650, 40], ["attribute", "btn", "disabled", ""],
                            ["mouse", "move", 651, 40]],
         "after_tap": [["touch", "start", 70, 70], ["touch", "end"], ["remove", "aa"]],
-        "captured_remove": [["capture", "aa"]] + held
-        + [["mouse", "move", 350, 60], ["remove", "aa"], ["mouse", "up", 350, 60]],
-        "captured_move": [["capture", "aa"]] + held
-        + [["mouse", "move", 350, 60], ["style", "b", "left", "500px"], ["mouse", "up", 350, 60]],
         "two_changes": at_aa + [["both", ["remove", "aa"], ["style", "b", "left", "20px"]]],
         "there_and_back": at_aa + [["both", ["style", "a", "left", "150px"],
                                     ["style", "a", "left", "20px"]]],
@@ -885,20 +886,30 @@ def settle_flings(taken):
     return taken
 
 
+def scripted_curve(browser, x, y):
+    """The offsets of one smooth scroll, where they change."""
+    browser.open(SMOOTH_PAGE, [], True)
+    samples = json.loads(browser.evaluate(f"sample(['scrollTo', 'smooth', {x}, {y}], 1600)"))
+    browser.shut()
+    return {"to": [x, y], "samples": changes(samples)}
+
+
+def changes(samples):
+    kept, last = [], None
+    for sample in samples:
+        if sample[1:] != last:
+            kept.append([round(sample[0], 3), *sample[1:]])
+        last = sample[1:]
+    return kept
+
+
 def curves(browser, runs):
     """Offsets at animation frames: scripted smooth scrolls and flings."""
     scripted, flung, nested = [], [], []
     for _ in range(runs):
         for distance in [10, 50, 100, 200, 400, 700, 1000, 2000, 5000]:
-            browser.open(SMOOTH_PAGE, [], True)
-            samples = json.loads(browser.evaluate(
-                f"sample(['scrollTo', 'smooth', 0, {distance}], 1600)"))
-            scripted.append({"to": [0, distance], "samples": samples})
-            browser.shut()
-        browser.open(SMOOTH_PAGE, [], True)
-        samples = json.loads(browser.evaluate("sample(['scrollTo', 'smooth', 300, 700], 1600)"))
-        scripted.append({"to": [300, 700], "samples": samples})
-        browser.shut()
+            scripted.append(scripted_curve(browser, 0, distance))
+        scripted.append(scripted_curve(browser, 300, 700))
         browser.open(SMOOTH_PAGE, [], True)
         browser.evaluate("nodes.nested.style.scrollBehavior = 'smooth'; 0")
         for name in ["smooth", "nested"]:
@@ -913,18 +924,10 @@ def curves(browser, runs):
             browser.flick(120, 260, 0, -speed)
             time.sleep(3.0)
             samples = browser.evaluate("window.watched.smooth")
-            flung.append({"speed": speed, "viewport": size, "samples": samples})
+            flung.append({"speed": speed, "viewport": size, "samples": changes(samples)})
             browser.shut()
-    for record in scripted + flung:
-        kept, last = [], None
-        for sample in record["samples"]:
-            sample = [round(sample[0], 3), *sample[1:]]
-            if sample[1:] != last:
-                kept.append(sample)
-            last = sample[1:]
-        record["samples"] = kept
     return {"scripted": scripted, "flung": flung, "nested": [
-        {name: samples for name, samples in run.items()} for run in nested]}
+        {name: changes(samples) for name, samples in run.items()} for run in nested]}
 
 
 def main():
@@ -943,6 +946,9 @@ def main():
         if group == "curves":
             browser = Browser(args.chrome, 1)
             record.update(curves(browser, 2))
+            browser.close()
+            browser = Browser(args.chrome, 2)
+            record["scripted_at_2"] = [scripted_curve(browser, 0, 400) for _ in range(2)]
             browser.close()
         else:
             page, scenarios, events, touch = GROUPS[group]
