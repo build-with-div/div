@@ -1182,7 +1182,12 @@ mod tests {
         ] {
             assert!(components.contains(&file), "{file}: {components:?}");
         }
-        assert!(files(get("div-text")).contains(&"fonts/LICENSE-OFL-1.1.txt"));
+        let text = files(get("div-text"));
+        assert!(text.contains(&"fonts/LICENSE-OFL-1.1.txt"), "{text:?}");
+        assert!(
+            text.contains(&"licences/LICENSE-hyph-en-us.txt"),
+            "{text:?}"
+        );
         assert!(files(get("skia-safe")).contains(&"LICENSE"));
         assert!(found
             .iter()
