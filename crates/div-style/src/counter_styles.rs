@@ -522,14 +522,14 @@ static PREDEFINED: LazyLock<HashMap<&'static str, Style>> = LazyLock::new(|| {
         (&["khmer", "cambodian"][..], '\u{17e0}'),
         (&["mongolian"][..], '\u{1810}'),
     ] {
-        for name in names {
+        for &name in names {
             styles.insert(name, Style::new(System::Numeric(run(first, 10))));
         }
     }
     if let Some(style) = styles.get_mut("decimal-leading-zero") {
         style.pad = (2, "0".into());
     }
-    let cjk_digits = std::iter::once("〇").chain(INFORMAL_DIGITS[1..].iter().copied());
+    let cjk_digits = std::iter::once("〇").chain(CHINESE_INFORMAL.digits[1..].iter().copied());
     styles.insert(
         "cjk-decimal",
         Style::new(System::Numeric(cjk_digits.map(Text::from).collect()))
@@ -548,7 +548,7 @@ static PREDEFINED: LazyLock<HashMap<&'static str, Style>> = LazyLock::new(|| {
         (&["armenian", "upper-armenian"][..], '\u{531}'),
         (&["lower-armenian"][..], '\u{561}'),
     ] {
-        for name in names {
+        for &name in names {
             let symbols = weighted(run(first, 36));
             styles.insert(name, Style::new(System::Additive(symbols)).range(1, 9999));
         }
