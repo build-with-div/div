@@ -56,10 +56,9 @@ pub(super) fn paint(
     };
     let focused = doc.attribute(node, "data-divui-focused").is_some();
     if let Some(button) = div_layout::spin_button::search_cancel_button(doc, fragment) {
-        let usable =
-            !doc.effective_form_control_disabled(node) && doc.attribute(node, "readonly").is_none();
-        if focused && usable && !div_layout::text_control::text_control_value(doc, node).is_empty()
-        {
+        let usable = !doc.effective_form_control_disabled(node)
+            && doc.attribute(node, "readonly").is_none();
+        if focused && usable && !div_layout::text_control::text_control_value(doc, node).is_empty() {
             paint_cancel(canvas, button, offset, control.dark, opacity);
         }
         return;
