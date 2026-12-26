@@ -567,8 +567,6 @@ notice = "chromium-147"
 licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:17; licence header check of 2026-11-23; tools/svg/licence-audit-147.0.7727.50.tsv:4"
 ported_to = []
 referenced_by = [
-    "crates/div-layout/src/resolved_table_borders.rs",
-    "crates/div-style/src/computed.rs",
     "tools/style/generate_properties.py",
 ]
 
@@ -744,6 +742,7 @@ ported_to = []
 referenced_by = [
     "crates/div-engine/src/dialog.rs",
 ]
+retired_in = "f3ef9b344649a50667e0c371e489dd2b7749671f"
 
 [[source]]
 id = "L0031"
@@ -1418,7 +1417,6 @@ notice = "chromium-147"
 licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:63; licence header check of 2026-11-23"
 ported_to = []
 referenced_by = [
-    "crates/div-layout/src/resolved_table_borders.rs",
     "crates/div-layout/src/table.rs",
 ]
 
@@ -2163,7 +2161,6 @@ ported_to = [
     "crates/div-canvas/src/text.rs",
 ]
 referenced_by = [
-    "crates/div-text/src/font/metrics.rs",
     "crates/div-text/tests/sp11_round21_fix_tests.rs",
     "crates/div-text/tests/sp11_round29_fix_tests.rs",
 ]
@@ -2802,6 +2799,7 @@ licence_evidence = "The HTML Standard's licence statement (text under CC BY 4.0;
 copyright = "WHATWG (Apple, Google, Mozilla, Microsoft)"
 note = "section 15, Rendering"
 ported_to = [
+    "crates/div-engine/src/dialog.rs",
     "crates/divui/src/user_agent/html.css",
 ]
 referenced_by = []
@@ -5461,4 +5459,22 @@ used_by = [
     "crates/div-components/tests/component_states.rs",
     "tests/fidelity/fixtures/component-states-v1",
     "tools/qualification/capture_component_states_oracle.py",
+]
+
+[[fact]]
+id = "F0039"
+kind = "observed"
+subject = "Exceptions from HTMLDialogElement's show(), showModal(), close() and requestClose() in the pinned Chrome 147"
+facts = [
+    "`showModal()` on a dialog that is not in a document throws InvalidStateError: \"Failed to execute 'showModal' on 'HTMLDialogElement': The element is not in a Document.\"; `show()` there throws nothing",
+    "`showModal()` after `show()` throws InvalidStateError: \"Failed to execute 'showModal' on 'HTMLDialogElement': The dialog is already open as a non-modal dialog, and therefore cannot be opened as a modal dialog.\"",
+    "`show()` after `showModal()` throws InvalidStateError: \"Failed to execute 'show' on 'HTMLDialogElement': The dialog is already open as a modal dialog, and therefore cannot be opened as a non-modal dialog.\"",
+    "`showModal()` on a dialog showing as a popover throws InvalidStateError: \"Failed to execute 'showModal' on 'HTMLDialogElement': The dialog is already open as a Popover, and therefore cannot be opened as a modal dialog.\"; `show()` there throws nothing",
+    "`close()` and `requestClose()` on a closed dialog in the document throw nothing",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 on Linux (tools/qualification/capture_dialog_messages_oracle.py), in tests/fidelity/fixtures/dialog-messages-v1/chromium-linux.json."
+used_by = [
+    "crates/div-engine/src/dialog.rs",
+    "tests/fidelity/fixtures/dialog-messages-v1",
+    "tools/qualification/capture_dialog_messages_oracle.py",
 ]
