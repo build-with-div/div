@@ -405,6 +405,11 @@ for part in ['island-left', 'island-right']:
     drag(f'{part}-back', 'end', part, markup=ISLAND)
     move(f'click-{part}', ISLAND, [['select', [0], 0], ['drag', part, part], 'x'])
 
+# A script can put the caret into a `<br>`.
+for name, markup, at in [('line', 'ab<br>cd', [1]), ('blank', '<p>ab</p><p><br></p>', [1, 0])]:
+    for key in ['x', 'Enter', 'Backspace', 'Delete', 'ArrowRight']:
+        move(f'in-break-{name}-{key}', markup, [['select', at, 0], key, 'y', 'Control+z'], **AROUND)
+
 # Table cells: no key joins two of them or takes one away.
 TABLE = ('<p>ab</p><table><tbody><tr><td>cd</td><td>ef</td></tr><tr><td>gh</td><td>ij</td></tr>'
          '</tbody></table><p>kl</p>')

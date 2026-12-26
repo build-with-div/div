@@ -83,7 +83,16 @@ impl Engine {
             .pending
             .take()
             .unwrap_or_default();
-        if !result? || mutations.is_empty() {
+        if let Err(error) = result {
+            // An edit is done whole or not at all.
+            for mutation in mutations.iter().rev() {
+                self.replay_host_mutation(mutation, false)?;
+            }
+            self.restore_host_history_selection(host, before)?;
+            self.collect_host_history_nodes()?;
+            return Err(error);
+        }
+        if mutations.is_empty() {
             // What is typed after a key that found nothing to delete is
             // undone by itself (`table-letters`).
             self.page_selection.host_history.join = false;
@@ -200,7 +209,8 @@ impl Engine {
                     .resolve(s.focus.node)
                     .is_ok_and(|node| self.editing_root(node) == Some(root))
         }) {
-            let PageSelection { anchor, focus } = selection;
+            let anchor = self.out_of_break(selection.anchor);
+            let focus = self.out_of_break(selection.focus);
             if selection.is_collapsed() {
                 let point = self.history_point(anchor, false);
                 return Ok(PageSelection {

@@ -574,7 +574,7 @@ impl Engine {
 
     fn editing_host_caret(&self, host: NodeHandle, root: NodeId) -> PagePoint {
         self.page_selection()
-            .map(|s| s.focus)
+            .map(|s| self.out_of_break(s.focus))
             .filter(|p| {
                 self.resolve(p.node)
                     .is_ok_and(|id| self.editing_root(id) == Some(root))

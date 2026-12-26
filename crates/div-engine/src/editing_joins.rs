@@ -239,7 +239,8 @@ impl Engine {
             let gap = self.editing_gap_before(atom).ok()?;
             (start <= at).then_some((at, gap))
         };
-        let (anchor, focus) = (selection.anchor, selection.focus);
+        let anchor = self.out_of_break(selection.anchor);
+        let focus = self.out_of_break(selection.focus);
         Ok(match (flow.index(anchor), flow.index(focus)) {
             (Some(from), Some(to)) => Some([(from, anchor), (to, focus)]),
             (Some(from), None) if outside(focus) => {
@@ -770,6 +771,20 @@ impl Engine {
             None => self.is_at_line_edge(host, only, false),
         };
         Ok((begins && self.ends_block(host, only)).then_some(only))
+    }
+
+    /// A script can put an end of the selection into a `<br>`. It counts as
+    /// before it, in the text there if there is one (`in-break-*`).
+    pub(super) fn out_of_break(&self, point: PagePoint) -> PagePoint {
+        if !self.is_editing_break(point.node) {
+            return point;
+        }
+        let before = self.previous_sibling(point.node).ok().flatten();
+        let text = before.and_then(|node| Some((node, self.text_data(node).ok()?.len())));
+        match text {
+            Some((node, offset)) if self.is_editing_text(node) => PagePoint { node, offset },
+            _ => self.editing_gap_before(point.node).unwrap_or(point),
+        }
     }
 
     fn is_editing_break(&self, node: NodeHandle) -> bool {
