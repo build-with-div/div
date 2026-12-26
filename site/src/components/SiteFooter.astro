@@ -1,0 +1,91 @@
+---
+// The footer of the landing page and /features/.
+import { base, repo } from '../lib/site';
+// Copied from brand/ by scripts/sync-assets.mjs.
+import wordmark from '../assets/generated/brand/div-wordmark.svg?url';
+import wordmarkDark from '../assets/generated/brand/div-wordmark-dark.svg?url';
+---
+
+<footer class="footer">
+  <div class="container footer-inner">
+    <div class="footer-brand">
+      <a class="brand" href={base} aria-label="Div home">
+        <img class="wordmark ou-light" src={wordmark} alt="" width="45" height="20" />
+        <img class="wordmark ou-dark" src={wordmarkDark} alt="" width="45" height="20" />
+      </a>
+      <p>An experimental alpha. Apache-2.0.</p>
+    </div>
+    <div class="footer-cols">
+      <div>
+        <h4>Learn</h4>
+        <a href={`${base}docs/getting-started/`}>Getting started</a>
+        <a href={`${base}docs/`}>Docs</a>
+        <a href={`${base}features/`}>Features</a>
+      <a href={`${base}components/`}>Components</a>
+      </div>
+      <div>
+        <h4>Project</h4>
+        <a href={`${base}docs/roadmap/`}>Roadmap</a>
+        <a href={`${base}blog/`}>Blog</a>
+        <a href={repo}>GitHub</a>
+      </div>
+      <div>
+        <h4>About</h4>
+        <a href={`${base}docs/about/`}>About this site</a>
+        <a href={`${base}docs/rendering/`}>Rendering</a>
+      </div>
+    </div>
+  </div>
+  <div class="container fine">
+    This site is HTML; the app images on it are rendered by Div.
+  </div>
+</footer>
+
+<style>
+  .footer {
+    border-top: 1px solid var(--ou-border);
+    padding: 48px 0 40px;
+    font-size: 14px;
+  }
+  .footer-inner {
+    display: flex;
+    justify-content: space-between;
+    gap: 40px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    display: inline-flex;
+  }
+  .brand .wordmark {
+    width: auto;
+    height: 20px;
+  }
+  .footer-brand p {
+    margin: 10px 0 0;
+    color: var(--ou-muted);
+  }
+  .footer-cols {
+    display: flex;
+    gap: 64px;
+    flex-wrap: wrap;
+  }
+  .footer-cols h4 {
+    margin: 0 0 10px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .footer-cols a {
+    display: block;
+    margin-top: 6px;
+    color: var(--ou-muted);
+    text-decoration: none;
+  }
+  .footer-cols a:hover {
+    color: var(--ou-text);
+  }
+  .fine {
+    margin-top: 40px;
+    font-size: 12px;
+    color: var(--ou-muted);
+  }
+</style>

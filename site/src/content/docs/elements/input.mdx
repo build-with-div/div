@@ -12,7 +12,7 @@ single-line text field by default, or a checkbox, radio button, slider or
 picker. Div edits text itself (selection, undo, clipboard and IME) and draws
 every control itself.
 
-<ElementTable tags={['input']} links={false} />
+<ElementTable tags={['input', 'datalist']} links={false} />
 
 With [`StylePreset::BROWSER`](/elements/#two-starting-styles) every type has
 the browser's size and look. Without a preset, text fields have no border,
@@ -71,7 +71,9 @@ from the source on `main`:
 | `required`, `minlength`, `min`, `max`, `step` | Checked when a form is submitted; see [form](/elements/form/#validation). |
 | `name`, `form` | The control's name in the form's data, and the `id` of a form it isn't inside. |
 
-`pattern`, `list` and `autocomplete` have no effect. `autofocus` works on an
+`list` names a `<datalist>` by its `id`. Text, url, tel and email fields show
+its options as suggestions while the user types; the list has Div's own
+design. `pattern` and `autocomplete` have no effect. `autofocus` works on an
 element inside a dialog or popover, when that opens.
 
 ### Reading and setting the value
@@ -180,7 +182,8 @@ or `aria-labelledby`; a placeholder is the last resort.
 | --- | --- |
 | Always starts with the browser's size and look | Only with the browser preset |
 | The `value` attribute keeps the first value while the user types | It has the live value; a reset still goes back to the first |
-| `pattern`, suggestions from a `list`, `autocomplete` | None |
+| `pattern`, `autocomplete` | None |
+| Suggestions from a `list` for every type that takes text, a date, a number or a color | For text, url, tel and email fields |
 | Date fields follow the user's language | US English only |
 | Chrome's own color picker and calendar | Div's own design |
 | `type="image"` shows a picture | Not drawn |

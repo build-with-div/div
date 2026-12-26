@@ -26,8 +26,9 @@ npm run build     # static site in dist/
 npm run build:cover   # the coming-soon cover in dist-cover/
 npm run preview   # serve dist/
 npm run check-assets
-npm run reference         # regenerate src/data/elements.json
-npm run check-reference   # fail if elements.json is out of date (CI runs this)
+npm run reference         # regenerate src/data/elements.json and tree.json
+npm run check-reference   # fail if one of them is out of date (CI runs this)
+npm test                  # the parser of the element table, and the feature list
 ```
 
 `dev` and `build` first run `scripts/sync-assets.mjs`, which copies Geist and
@@ -114,6 +115,7 @@ Rust source, so they list exactly what `main` supports.
 | File | Written by | Checked |
 | --- | --- | --- |
 | `src/data/elements.json` (tags, kinds, default display, roles, input types) | `npm run reference` (`scripts/gen-reference.mjs`, which reads `divui` and `div-engine` source) | In CI, by `npm run check-reference`, which also fails if a tag in `tag_definition` produces no row (`npm test` covers the parser) |
+| `src/data/tree.json` (shorthands, components, SVG elements, pseudo-classes and pseudo-elements, ARIA attributes: what `/features/` has to list) | `npm run reference`, which reads `div-style`, `div-components`, `div-paint` and `div-engine` source | In CI, by `npm run check-reference` |
 | `src/data/properties.json` (370 style properties, their literal grammar, Rust types and setters) | `site/tools/style-table`, which runs `div-style`'s parser | Locally: rerun it and commit when `div-style` changes, since site CI builds no Rust |
 
 ```sh
@@ -123,11 +125,34 @@ python3 site/tools/style-table/generate.py
 
 `style-table` depends only on `div-style`, so it builds without Skia.
 
+## The feature list
+
+`/features/` lists every feature with its state. The list is data:
+
+| File | What it holds |
+| --- | --- |
+| `src/data/features.mjs` | Everything written by hand: areas, groups, names, states, notes. HTML elements, CSS properties and components come from the generated tables, so only their groups and their exceptions are here |
+| `src/data/measurements.json` | The numbers under "How close it looks to Chrome", each with its date and commit |
+| `src/lib/features.mjs` | Joins the list with the generated tables, checks it and counts. No count is typed anywhere |
+
+To change a feature's state, move its name to another list of its group
+(`works`, `partly`, `building`, `notYet`), or for an element, a property or a
+component add it to the area's `partly`, `building` or `notYet` with a note.
+A new element, property or component needs a group: run `npm run reference`,
+then `npm test` names what is missing. The test and the build both fail when
+an element, a property or a component of the source is not on the page, when
+an entry that works names one that the source does not have, on duplicates
+and on unknown states.
+
+`measurements.json` has the numbers of 25 December 2026. Replace them, with
+their dates and commits, after the final measurement of the alpha.
+
 ## Content
 
 | Path | Page |
 | --- | --- |
 | `src/pages/index.astro` | Home: hero, code and result, features, components, the browser comparison, call to action |
+| `src/pages/features.astro` | Features: every feature with its state, a search and filters (see [above](#the-feature-list)); its styles are in `src/styles/features.css` |
 | `src/content/docs/docs/` | Introduction, getting started, rendering, roadmap, about |
 | `src/content/docs/docs/concepts/` | Core concepts: views, elements, styling, layout, text and fonts, events and state, apps and windows |
 | `src/content/docs/elements/` | The Elements reference: one page per element or group of tags |
@@ -135,4 +160,5 @@ python3 site/tools/style-table/generate.py
 | `src/content/docs/docs/services/` | App services: windows, menus, dialogs, clipboard, HTTP, async tasks, testing, CLI |
 | `src/content/docs/components.mdx` | The component library (secondary, built on the elements) |
 | `src/content/docs/blog/` | Blog |
+| `src/layouts/SitePage.astro` | The page around Home and Features: head, header (`SiteHeader`), footer (`SiteFooter`) |
 | `src/components/` | `Shot` (a light and dark screenshot), `Compare` (the comparison slider), `CopyCommand`, `Icon` (Lucide), `HeaderLinks` (the docs header's links), `Example` and `Snippet` (docs code with its render, or compiled code alone), `ElementTable` and `PropertyTable` (the generated tables) |

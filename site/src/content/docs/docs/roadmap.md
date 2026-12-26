@@ -4,7 +4,7 @@ description: What is in the first alpha and what comes next.
 ---
 
 Div is in its first alpha. Dates are not promised, and the plan can
-change.
+change. The [features page](/features/) lists everything with its state today.
 
 ## alpha.1: Windows and Linux
 
