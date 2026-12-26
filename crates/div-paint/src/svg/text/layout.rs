@@ -4,7 +4,10 @@
 use std::rc::Rc;
 
 use div_dom::{AttributeNamespace, NodeId};
-use div_style::{Direction, SvgDominantBaseline as Baseline, SvgTextAnchor, WhiteSpaceCollapse};
+use div_style::{
+    Direction, FontOpticalSizing, FontVariation, SvgDominantBaseline as Baseline, SvgTextAnchor,
+    WhiteSpaceCollapse,
+};
 use div_svg::geometry::path_from_data;
 use div_svg::length::{Axis, Length, LengthContext, Unit};
 use div_svg::{Matrix, PathData, Rect};
@@ -345,6 +348,20 @@ impl<'a> Painter<'a> {
             }
             let text: String = chars[pos..end].iter().map(|c| c.ch).collect();
             let mut description = FontDescription::from_computed_style(style);
+            // Optical sizing goes by the font size of the document, not by the
+            // strike's: `opsz` stays as the drawing is scaled.
+            if description.font_optical_sizing == FontOpticalSizing::Auto
+                && !description
+                    .variation_settings
+                    .iter()
+                    .any(|setting| setting.tag == *b"opsz")
+            {
+                let display_scale = description.raster_configuration.display_scale();
+                description.variation_settings.push(FontVariation {
+                    tag: *b"opsz",
+                    value: (f64::from(description.size) / display_scale) as f32,
+                });
+            }
             description.size *= scale;
             description.letter_spacing *= scale;
             description.word_spacing *= scale;
