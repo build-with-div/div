@@ -25,7 +25,7 @@ use div_style::selector::{
 use div_style::stylesheet::{CascadeOrigin, StyleRule, StyleSheet};
 use div_style::{Declaration, Length, LengthValue, StyleProperty};
 
-use crate::{Engine, EngineError, FocusOrigin, InvalidationClass, NodeHandle};
+use crate::{Engine, EngineError, FocusOrigin, NodeHandle};
 
 /// The `popover` attribute's state.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -712,11 +712,7 @@ impl Engine {
 
     /// The top layer or `:popover-open` changed.
     fn note_popover_change(&mut self) {
-        self.cancel_departed_backdrops();
         self.note_selector_state_change();
-        self.dirty.hit_test = true;
-        // The viewport is a top-layer element's containing block, and its
-        // backdrop is painted, even when none of its own styles change.
-        self.mark_dirty(InvalidationClass::Layout);
+        self.note_top_layer_boxes_change();
     }
 }

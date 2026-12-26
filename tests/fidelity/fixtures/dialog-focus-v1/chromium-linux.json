@@ -1,0 +1,241 @@
+{
+ "chromium": "147.0.7727.50",
+ "platform": "linux",
+ "method": "headless CDP, script calls only, no input, no network",
+ "page": "<!doctype html><meta charset=utf-8><style>\nbody{margin:0;font:16px sans-serif} dialog{margin:4px} button{display:block;margin:4px}\n.sc{overflow:auto;width:120px;height:40px;white-space:nowrap;border:1px solid #000}\n.wide{display:inline-block;width:600px}\n.none{display:none} .hidden{visibility:hidden}\n</style><div id=host></div>",
+ "record": "document.activeElement right after the call: '#id', or 'body' when no element is focused",
+ "cases": {
+  "opened": {
+   "nested": {
+    "dialog": "#outer",
+    "markup": {
+     "closed-inner-autofocus-then-button": "<dialog id=outer><dialog id=inner><button id=ia autofocus>ia</button></dialog><button id=ob>ob</button></dialog>",
+     "closed-inner-autofocus-only": "<dialog id=outer><dialog id=inner><button id=ia autofocus>ia</button></dialog></dialog>",
+     "closed-inner-button-then-button": "<dialog id=outer><dialog id=inner><button id=ib>ib</button></dialog><button id=ob>ob</button></dialog>",
+     "closed-inner-button-only": "<dialog id=outer><dialog id=inner><button id=ib>ib</button></dialog></dialog>",
+     "open-inner-autofocus-then-button": "<dialog id=outer><dialog id=inner open><button id=ia autofocus>ia</button></dialog><button id=ob>ob</button></dialog>",
+     "open-inner-autofocus-only": "<dialog id=outer><dialog id=inner open><button id=ia autofocus>ia</button></dialog></dialog>",
+     "open-inner-button-then-button": "<dialog id=outer><dialog id=inner open><button id=ib>ib</button></dialog><button id=ob>ob</button></dialog>",
+     "open-inner-button-only": "<dialog id=outer><dialog id=inner open><button id=ib>ib</button></dialog></dialog>",
+     "button-then-closed-inner-autofocus": "<dialog id=outer><button id=ob>ob</button><dialog id=inner><button id=ia autofocus>ia</button></dialog></dialog>",
+     "button-then-open-inner-autofocus": "<dialog id=outer><button id=ob>ob</button><dialog id=inner open><button id=ia autofocus>ia</button></dialog></dialog>",
+     "outer-autofocus-attr-with-open-inner-autofocus": "<dialog id=outer autofocus><dialog id=inner open><button id=ia autofocus>ia</button></dialog><button id=ob>ob</button></dialog>",
+     "inner-dialog-autofocus-attr": "<dialog id=outer><dialog id=inner open autofocus><button id=ib>ib</button></dialog><button id=ob>ob</button></dialog>",
+     "autofocus-after-open-inner": "<dialog id=outer><dialog id=inner open><button id=ib>ib</button></dialog><button id=oa autofocus>oa</button></dialog>",
+     "autofocus-after-closed-inner": "<dialog id=outer><dialog id=inner><button id=ib>ib</button></dialog><button id=oa autofocus>oa</button></dialog>",
+     "no-focusable": "<dialog id=outer><dialog id=inner open><p>text</p></dialog><p>text</p></dialog>"
+    }
+   },
+   "dialog_autofocus": {
+    "dialog": "#outer",
+    "markup": {
+     "dialog-autofocus-with-button": "<dialog id=outer autofocus><button id=ob>ob</button></dialog>",
+     "dialog-autofocus-no-focusable": "<dialog id=outer autofocus><p>text</p></dialog>",
+     "control-no-autofocus-with-button": "<dialog id=outer><button id=ob>ob</button></dialog>",
+     "control-no-autofocus-no-focusable": "<dialog id=outer><p>text</p></dialog>"
+    }
+   },
+   "scroller": {
+    "dialog": "#d",
+    "markup": {
+     "a-scroller-with-text-then-button": "<dialog id=d><div class=sc id=sc><span class=wide>plain text</span></div><button id=b1>b1</button></dialog>",
+     "b-scroller-with-button-then-button": "<dialog id=d><div class=sc id=sc><button id=in>in</button><span class=wide>w</span></div><button id=b2>b2</button></dialog>",
+     "c-scroller-with-text-only": "<dialog id=d><div class=sc id=sc><span class=wide>plain text</span></div></dialog>",
+     "control-no-overflow-text-then-button": "<dialog id=d><div class=sc id=sc><span>short</span></div><button id=b1>b1</button></dialog>"
+    }
+   },
+   "skipped_by_tab": {
+    "dialog": "#d",
+    "markup": {
+     "a-tabindex-minus-one-div-then-button": "<dialog id=d><div id=t tabindex=-1>t</div><button id=b>b</button></dialog>",
+     "b-tabindex-minus-one-button-then-button": "<dialog id=d><button id=t tabindex=-1>t</button><button id=b>b</button></dialog>",
+     "c-tabindex-minus-one-div-only": "<dialog id=d><div id=t tabindex=-1>t</div></dialog>",
+     "d-tabindex-minus-one-in-span-then-input": "<dialog id=d><span><a id=t href=#x tabindex=-1>t</a></span><input id=b></dialog>",
+     "control-tabindex-zero-div-then-button": "<dialog id=d><div id=t tabindex=0>t</div><button id=b>b</button></dialog>"
+    }
+   }
+  },
+  "inert": {
+   "steps": "A.showModal(), then B.show()",
+   "markup": {
+    "B-outside-modal-A": "<dialog id=A><button id=a1>a1</button></dialog><dialog id=B><button id=b1>b1</button></dialog>",
+    "B-inside-modal-A": "<dialog id=A><button id=a1>a1</button><dialog id=B><button id=b1>b1</button></dialog></dialog>"
+   }
+  },
+  "not_rendered": {
+   "steps": "A.showModal() or #outside focused, then B opened by the named method",
+   "cases": {
+    "modal-A-then-show-display-none-B": {
+     "first": "A",
+     "B": "show",
+     "markup": "<dialog id=A><button id=a1>a1</button></dialog><dialog id=B class=none><button id=b1>b1</button></dialog>"
+    },
+    "modal-A-then-show-visibility-hidden-B": {
+     "first": "A",
+     "B": "show",
+     "markup": "<dialog id=A><button id=a1>a1</button></dialog><dialog id=B class=hidden><button id=b1>b1</button></dialog>"
+    },
+    "outside-then-show-display-none-B": {
+     "first": "outside",
+     "B": "show",
+     "markup": "<button id=outside>outside</button><dialog id=B class=none><button id=b1>b1</button></dialog>"
+    },
+    "outside-then-show-visibility-hidden-B": {
+     "first": "outside",
+     "B": "show",
+     "markup": "<button id=outside>outside</button><dialog id=B class=hidden><button id=b1>b1</button></dialog>"
+    },
+    "outside-then-show-display-none-B-nothing-focusable": {
+     "first": "outside",
+     "B": "show",
+     "markup": "<button id=outside>outside</button><dialog id=B class=none><p>text</p></dialog>"
+    },
+    "outside-then-showModal-display-none-B": {
+     "first": "outside",
+     "B": "showModal",
+     "markup": "<button id=outside>outside</button><dialog id=B class=none><button id=b1>b1</button></dialog>"
+    },
+    "outside-then-showModal-visibility-hidden-B": {
+     "first": "outside",
+     "B": "showModal",
+     "markup": "<button id=outside>outside</button><dialog id=B class=hidden><button id=b1>b1</button></dialog>"
+    },
+    "modal-A-then-showModal-display-none-B": {
+     "first": "A",
+     "B": "showModal",
+     "markup": "<dialog id=A><button id=a1>a1</button></dialog><dialog id=B class=none><button id=b1>b1</button></dialog>"
+    },
+    "control-outside-then-show-rendered-B": {
+     "first": "outside",
+     "B": "show",
+     "markup": "<button id=outside>outside</button><dialog id=B><button id=b1>b1</button></dialog>"
+    }
+   }
+  }
+ },
+ "results": {
+  "nested": {
+   "showModal/closed-inner-autofocus-then-button": "#ob",
+   "showModal/closed-inner-autofocus-only": "#outer",
+   "showModal/closed-inner-button-then-button": "#ob",
+   "showModal/closed-inner-button-only": "#outer",
+   "showModal/open-inner-autofocus-then-button": "#inner",
+   "showModal/open-inner-autofocus-only": "#inner",
+   "showModal/open-inner-button-then-button": "#inner",
+   "showModal/open-inner-button-only": "#inner",
+   "showModal/button-then-closed-inner-autofocus": "#ob",
+   "showModal/button-then-open-inner-autofocus": "#ob",
+   "showModal/outer-autofocus-attr-with-open-inner-autofocus": "#inner",
+   "showModal/inner-dialog-autofocus-attr": "#inner",
+   "showModal/autofocus-after-open-inner": "#oa",
+   "showModal/autofocus-after-closed-inner": "#oa",
+   "showModal/no-focusable": "#inner",
+   "show/closed-inner-autofocus-then-button": "#ob",
+   "show/closed-inner-autofocus-only": "#outer",
+   "show/closed-inner-button-then-button": "#ob",
+   "show/closed-inner-button-only": "#outer",
+   "show/open-inner-autofocus-then-button": "#inner",
+   "show/open-inner-autofocus-only": "#inner",
+   "show/open-inner-button-then-button": "#inner",
+   "show/open-inner-button-only": "#inner",
+   "show/button-then-closed-inner-autofocus": "#ob",
+   "show/button-then-open-inner-autofocus": "#ob",
+   "show/outer-autofocus-attr-with-open-inner-autofocus": "#inner",
+   "show/inner-dialog-autofocus-attr": "#inner",
+   "show/autofocus-after-open-inner": "#oa",
+   "show/autofocus-after-closed-inner": "#oa",
+   "show/no-focusable": "#inner"
+  },
+  "dialog_autofocus": {
+   "showModal/dialog-autofocus-with-button": "#ob",
+   "showModal/dialog-autofocus-no-focusable": "#outer",
+   "showModal/control-no-autofocus-with-button": "#ob",
+   "showModal/control-no-autofocus-no-focusable": "#outer",
+   "show/dialog-autofocus-with-button": "#ob",
+   "show/dialog-autofocus-no-focusable": "#outer",
+   "show/control-no-autofocus-with-button": "#ob",
+   "show/control-no-autofocus-no-focusable": "#outer"
+  },
+  "scroller": {
+   "showModal/a-scroller-with-text-then-button": "#sc",
+   "showModal/b-scroller-with-button-then-button": "#sc",
+   "showModal/c-scroller-with-text-only": "#sc",
+   "showModal/control-no-overflow-text-then-button": "#b1",
+   "show/a-scroller-with-text-then-button": "#sc",
+   "show/b-scroller-with-button-then-button": "#sc",
+   "show/c-scroller-with-text-only": "#sc",
+   "show/control-no-overflow-text-then-button": "#b1"
+  },
+  "skipped_by_tab": {
+   "showModal/a-tabindex-minus-one-div-then-button": "#t",
+   "showModal/b-tabindex-minus-one-button-then-button": "#t",
+   "showModal/c-tabindex-minus-one-div-only": "#t",
+   "showModal/d-tabindex-minus-one-in-span-then-input": "#t",
+   "showModal/control-tabindex-zero-div-then-button": "#t",
+   "show/a-tabindex-minus-one-div-then-button": "#t",
+   "show/b-tabindex-minus-one-button-then-button": "#t",
+   "show/c-tabindex-minus-one-div-only": "#t",
+   "show/d-tabindex-minus-one-in-span-then-input": "#t",
+   "show/control-tabindex-zero-div-then-button": "#t"
+  },
+  "inert": {
+   "B-outside-modal-A": {
+    "focused_after_A_showModal": "#a1",
+    "focused_after_B_show": "body",
+    "B_open": true
+   },
+   "B-inside-modal-A": {
+    "focused_after_A_showModal": "#a1",
+    "focused_after_B_show": "#b1",
+    "B_open": true
+   }
+  },
+  "not_rendered": {
+   "modal-A-then-show-display-none-B": {
+    "focused_before": "#a1",
+    "focused_after_B": "body",
+    "B_open": true
+   },
+   "modal-A-then-show-visibility-hidden-B": {
+    "focused_before": "#a1",
+    "focused_after_B": "body",
+    "B_open": true
+   },
+   "outside-then-show-display-none-B": {
+    "focused_before": "#outside",
+    "focused_after_B": "body",
+    "B_open": true
+   },
+   "outside-then-show-visibility-hidden-B": {
+    "focused_before": "#outside",
+    "focused_after_B": "body",
+    "B_open": true
+   },
+   "outside-then-show-display-none-B-nothing-focusable": {
+    "focused_before": "#outside",
+    "focused_after_B": "body",
+    "B_open": true
+   },
+   "outside-then-showModal-display-none-B": {
+    "focused_before": "#outside",
+    "focused_after_B": "body",
+    "B_open": true
+   },
+   "outside-then-showModal-visibility-hidden-B": {
+    "focused_before": "#outside",
+    "focused_after_B": "body",
+    "B_open": true
+   },
+   "modal-A-then-showModal-display-none-B": {
+    "focused_before": "#a1",
+    "focused_after_B": "body",
+    "B_open": true
+   },
+   "control-outside-then-show-rendered-B": {
+    "focused_before": "#outside",
+    "focused_after_B": "#b1",
+    "B_open": true
+   }
+  }
+ }
+}
