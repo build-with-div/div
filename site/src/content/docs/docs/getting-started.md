@@ -169,7 +169,8 @@ reserves 8 MiB, as Linux and macOS do by default. If you write your own
 
 ## Next
 
-- [Tutorial](/docs/tutorial/): finish a small app with shadcn/ui components.
+- [Tutorial](/docs/tutorial/): write a small notes app from one file.
+- [Components](/components/): the shadcn/ui components of the `shadcn` template.
 - [Views and `view!`](/docs/concepts/views/) explains markup and
   components, and [Elements](/docs/concepts/elements/) the elements
   every view is made of.

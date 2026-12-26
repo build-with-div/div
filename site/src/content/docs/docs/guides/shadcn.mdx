@@ -1,0 +1,174 @@
+---
+title: "Guide: from React and shadcn/ui"
+description: Move a page made with React, Tailwind and shadcn/ui to Div, step by step.
+---
+
+The components keep shadcn/ui's names, parts, variants and theme variables, so
+the structure of a page stays. What changes is the language around it: hooks
+become signals, and Tailwind's classes become a stylesheet.
+
+## 1. Start from the template
+
+```sh
+div new my-app --template shadcn
+```
+
+The preset in `src/main.rs` has the browser's styles, the theme and Tailwind's
+reset, which a shadcn/ui page expects. Copy the `:root` and `.dark` blocks of
+your `globals.css` into `src/app.css`, without `@import`, `@theme` and `@apply`.
+
+## 2. Translate the page
+
+A list of members with a button that removes one, in React:
+
+```tsx
+export function TeamPage() {
+  const [members, setMembers] = useState([{ email: "ada@example.com", admin: true }]);
+  const remove = (email: string) => setMembers((all) => all.filter((one) => one.email !== email));
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Team</CardTitle>
+        <CardDescription>People: {members.length}</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <div className="flex flex-col gap-4 p-6 md:p-12">
+          {members.map(({ email, admin }) => (
+            <div key={email} className="flex items-center gap-2">
+              <span className="grow text-sm text-muted-foreground">{email}</span>
+              {admin && <Badge>Admin</Badge>}
+              <Button variant="ghost" size="icon" aria-label="Remove" onClick={() => remove(email)}>
+                <X />
+              </Button>
+            </div>
+          ))}
+          {members.length === 0 && <p>Nobody is here yet.</p>}
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+```
+
+The same page in Div:
+
+```rust
+stylesheet!(team_sheet {
+    .members { display: flex; flex-direction: column; gap: 16px; padding: 24px }
+    .member { display: flex; align-items: center; gap: 8px }
+    .email { flex-grow: 1; font-size: 14px; line-height: calc(1.25 / 0.875); color: var(--muted-foreground) }
+    @media (width >= 48rem) { .members { padding: 48px } }
+});
+
+#[derive(Clone)]
+struct Member {
+    email: String,
+    admin: bool,
+}
+
+fn team_page() -> ViewNode {
+    current_document()
+        .adopt_stylesheet(&team_sheet::SHEET)
+        .expect("the sheet is valid");
+    let members = create_signal(vec![Member {
+        email: "ada@example.com".into(),
+        admin: true,
+    }]);
+    let remove = move |email: &str| members.update(|all| all.retain(|one| one.email != email));
+    view! {
+        <Card css={&[]}>
+            <CardHeader>
+                <CardTitle>"Team"</CardTitle>
+                <CardDescription>{format!("People: {}", members.with(Vec::len))}</CardDescription>
+            </CardHeader>
+            <CardContent>
+                <div class="members">
+                    {For(
+                        move || members.get(),
+                        |member| member.email.clone(),
+                        move |Member { email, admin }| {
+                            let own = email.clone();
+                            view! {
+                                <div class="member">
+                                    <span class="email">{email}</span>
+                                    {admin.then(|| view! { <Badge>"Admin"</Badge> })}
+                                    <Button variant={ButtonVariant::Ghost} size={ButtonSize::Icon}
+                                            label="Remove" on:click={move |_| remove(&own)}>
+                                        <LucideIcon icon={Icon::X} />
+                                    </Button>
+                                </div>
+                            }
+                        },
+                    )}
+                    {Show(
+                        move || members.with(Vec::is_empty),
+                        || ViewNode::Empty,
+                        || view! { <p>"Nobody is here yet."</p> },
+                    )}
+                </div>
+            </CardContent>
+        </Card>
+    }
+}
+```
+
+Line by line:
+
+| React | Div |
+| --- | --- |
+| `import { Button } from "@/components/ui/button"` | `use div_components::*;`, because a tag needs `Button` and `ButtonProps` |
+| `useState([…])` | `create_signal(vec![…])`; read with `get()` or `with(…)`, change with `set` or `update` |
+| The function runs again after a change | It runs once. Only the `{…}` that read the signal run again |
+| `members.map(…)` with `key` | `For(items, key, row)`. A row is built once for its key |
+| `{empty && …}` | `Show(when, otherwise, then)` if a signal decides, `bool::then` if it never changes |
+| `variant="ghost"` | `variant={ButtonVariant::Ghost}` |
+| `onClick` | `on:click` |
+| `aria-label` on a component | `label`, where the component has it |
+| `Text` | `"Text"`, in quotes |
+
+## 3. Turn classes into a stylesheet
+
+Div doesn't read Tailwind classes. Give each part of the page a class of its
+own and write what the utilities mean. Tailwind's spacing step is 4px, so
+`gap-4` is `16px`.
+
+| Tailwind | CSS |
+| --- | --- |
+| `flex flex-col gap-4` | `display: flex; flex-direction: column; gap: 16px` |
+| `p-6` | `padding: 24px` |
+| `grow` | `flex-grow: 1` |
+| `text-sm` | `font-size: 14px; line-height: calc(1.25 / 0.875)` |
+| `text-muted-foreground`, `bg-card` | `color: var(--muted-foreground)`, `background-color: var(--card)` |
+| `rounded-md`, `rounded-lg` | `border-radius: calc(var(--radius) * 0.8)`, `border-radius: var(--radius)` |
+| `md:p-12` | `@media (width >= 48rem) { .members { padding: 48px } }` |
+| `hover:bg-accent` | `.member:hover { background-color: var(--accent) }` |
+| `dark:…` | A rule under `.dark` |
+
+A `className` on a component has no counterpart: components take no classes.
+See [Properties](/components/#properties) for `css` and `ref`.
+
+## 4. Replace the libraries
+
+| In a shadcn/ui project | In Div |
+| --- | --- |
+| Radix `open` and `onOpenChange` | `DialogState` and its options; see [State](/components/#state) |
+| `asChild` on a `Button` for a link | `<Button href={"…"}>` |
+| `<DialogTrigger asChild><Button variant="outline">` | `<DialogTrigger variant={ButtonVariant::Outline}>`. `DropdownMenuTrigger` takes a `Button` inside it |
+| `react-hook-form` and `zod` | `Form`, `Field` and `validate`; see [Form](/components/#form) |
+| `next-themes` | The class `dark` on the root; see [Colors and dark mode](/components/#colors-and-dark-mode) |
+| `sonner` | `Toaster` and `toast` |
+| `lucide-react` | `LucideIcon` for the 17 icons the components use, inline `<svg>` for others; see [Icons](/components/#icons) |
+| `cmdk` | `Command`, `CommandDialog`, `Combobox` |
+| `next/link`, a router | None. Keep the current page in a signal and choose the view with `Show` or `DynChild` |
+| TanStack Query, `fetch` | [`div::http`](/docs/services/http/) in [`spawn_local`](/docs/services/async/) |
+| TanStack Table, `react-day-picker`, `recharts`, `embla`, `vaul` | None. Data Table, Calendar, Chart, Carousel and Drawer are not built |
+
+A link doesn't open anything by itself: call `div::shell::open_url` in
+`on:click`.
+
+## 5. Check it
+
+`cargo test` runs the template's tests without a window. Write one for the page
+with [`TestApp`](/docs/services/testing/), then compare it with the original at
+the same window size. Measure before you correct: a part that looks shifted is
+often a missing `line-height` or `gap` from a class that was not carried over.

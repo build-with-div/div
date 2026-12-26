@@ -90,7 +90,8 @@ powershell -File site\showcase\render.ps1 docs       # only the docs examples
 Every Rust sample on the site is compiled by a test. A page's inline fragment
 has to be a part of a compiled file, white space aside: change
 `showcase/src/snippets/fragments.rs` with the page, or
-`crates/div-components/tests/site_page.rs` for `components.mdx`.
+`crates/div-components/tests/site_page.rs` for `components.mdx` and
+`docs/guides/shadcn.mdx`.
 
 ```sh
 cargo test -p divui --features async,http,testing,dialog,menu --test site_pages --test element_pages --test guides

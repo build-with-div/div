@@ -20,7 +20,8 @@ folder and is not on crates.io. Its components are Rust reimplementations of the
 shadcn/ui designs (MIT, credited in
 [`THIRD_PARTY.md`](https://github.com/build-with-div/div/blob/main/crates/div-components/THIRD_PARTY.md)).
 Not every component has been compared with shadcn/ui in Chrome yet, and names
-and properties can still change.
+and properties can still change. Coming from React? Read
+[From React and shadcn/ui](/docs/guides/shadcn/).
 
 </Aside>
 
@@ -28,8 +29,20 @@ The images on this page are rendered by Div.
 
 ## Setting it up
 
-`PRESET` gives a document the base rules and the theme's variables, and
-`register_fonts` adds Geist, the font of the designs:
+Start with a new project. The `shadcn` template has the dependency, the fonts,
+the preset and a dark mode switch in place:
+
+```sh
+div new my-app --template shadcn
+```
+
+To use the components in an app you already have, make such a project next to
+it and copy the `div-components` line and the `[patch.crates-io]` table of its
+`Cargo.toml`. `divui` and `div-components` have to come from the same commit.
+
+Two calls prepare the document. `PRESET` is the browser's styles with the
+theme's variables and Tailwind's reset, and `register_fonts` adds Geist, the
+font of the designs, which the preset then uses:
 
 ```rust
 fn root() -> ViewNode {
@@ -37,17 +50,59 @@ fn root() -> ViewNode {
     document.set_style_preset(PRESET).expect("the preset is valid");
     register_fonts(&document).expect("the bundled fonts are valid");
     view! {
-        <main style:font-family="Geist" style:padding="24px">
-            <Button variant={ButtonVariant::Default} size={ButtonSize::Default} disabled={false}>
-                "Save"
-            </Button>
+        <main style:padding="24px">
+            <Button>"Save"</Button>
         </main>
     }
 }
 ```
 
-A part of the page inside `with_theme(Theme::DARK, || view! { … })` is built in
-the dark theme.
+In an app, `.style_preset(div_components::PRESET)` on `App::new(…)` sets the
+preset for every window.
+
+Import everything. A tag `<Button>` also needs `ButtonProps`, so a list of
+names has two for each component:
+
+```rust
+use div::prelude::*;
+use div_components::*;
+```
+
+Take the state types by name, for example
+`use div_components::primitives::{DialogOptions, DialogState};`.
+`primitives` also has parts without styles, called `Dialog` and so on, and two
+imports with `*` make those names ambiguous.
+
+## Properties
+
+- Most properties can be left out. `<Button>"Save"</Button>` is a whole button.
+  A few can't yet: `css` on `Card`, `TableHead` and `TableCell` (`css={&[]}`
+  for none), `selected` on `TableRow` (`selected={None}`), `input_type` on
+  `Input`, and `state` where the table below says so.
+- `disabled` and `invalid` take a `bool`, a signal or a closure:
+  `disabled=saving` follows the signal `saving`, and `disabled={saving.get()}`
+  is read once.
+- `on:click={…}` and other `on:` handlers go to the element that the component
+  makes, and so does `ref={…}`.
+- `class`, `class:` and `style:` don't work on a component. `Card`, `TableHead`
+  and `TableCell` take `css`. For the others put a `div` around it, or reach
+  the element with `ref`:
+
+```rust
+fn wide_button() -> ViewNode {
+    view! {
+        <Button ref={|button: &Element| {
+            button.apply_style(&style!("width: 100%")).expect("a button takes a style");
+        }}>
+            "Continue"
+        </Button>
+    }
+}
+```
+
+A component writes most of its styles on the element itself, where they win
+over a rule in your stylesheet. Change the theme's
+[variables](#colors-and-dark-mode) for a different look everywhere.
 
 ## What there is
 
@@ -64,25 +119,107 @@ Composed components have parts with shadcn/ui's names, such as `CardHeader` and
 `DialogContent`. The behavior without the look is in
 `div_components::primitives`. The repository's
 [`components-gallery`](https://github.com/build-with-div/div/tree/main/examples/rust/components-gallery)
-example shows them with their code.
+example shows every component; its `src` folder has one file for each, which
+is the place to look for one that this page doesn't show.
+
+shadcn/ui also has Button Group, Calendar, Carousel, Chart, Data Table, Date
+Picker, Drawer, Empty, Input Group, Input OTP, Item and Native Select. Div
+doesn't have those yet.
+
+## State
+
+A component with a choice, such as a switch or a dialog, has a state object:
+
+| Component | `state` |
+| --- | --- |
+| `Checkbox`, `Switch`, `RadioGroup`, `Select`, `Slider`, `Tabs`, `Accordion`, `Collapsible`, `Toggle`, `ToggleGroup`, `Form`, `SidebarProvider`, `ResizablePanelGroup` | Required: `SwitchState::new(SwitchOptions::default())` and so on |
+| `Dialog`, `AlertDialog`, `Sheet`, `Popover`, `HoverCard`, `Tooltip`, `Combobox`, `Command` and the menus | Only to open, close or read it from your code |
+
+By default the component keeps the value. To keep it in a signal of yours,
+give the signal **and** a callback that writes it. As in React, a component
+with a value from outside only reports a change; without the callback the
+switch doesn't move. (`Rc` is `std::rc::Rc`.)
+
+```rust
+fn notify_switch(notify: Signal<bool>) -> ViewNode {
+    let switch = SwitchState::new(SwitchOptions {
+        checked: Some(notify),
+        on_checked_change: Some(Rc::new(move |on| notify.set(on))),
+        ..Default::default()
+    });
+    view! {
+        <div style:display="flex" style:gap="8px">
+            <Switch state={switch} id="notify" />
+            <Label html_for="notify">"Notify me"</Label>
+        </div>
+    }
+}
+```
+
+A select works the same way. Its value is an `Option`, `None` before a choice:
+
+```rust
+fn role_select(role: Signal<Option<String>>) -> ViewNode {
+    let select = SelectState::new(SelectOptions {
+        value: Some(role),
+        on_value_change: Some(Rc::new(move |next| role.set(next))),
+        ..Default::default()
+    });
+    view! {
+        <Select state={select}>
+            <SelectTrigger width="180px"><SelectValue placeholder="Role" /></SelectTrigger>
+            <SelectContent>
+                <SelectItem value="editor">"Editor"</SelectItem>
+                <SelectItem value="viewer">"Viewer"</SelectItem>
+            </SelectContent>
+        </Select>
+    }
+}
+```
+
+`Input` and `Textarea` have no state object. `default_value` is a fixed text
+for the start. For a value from your data, set it through `ref`, and listen to
+`on:input`:
+
+```rust
+fn name_field(name: Signal<String>) -> ViewNode {
+    let field = create_node_ref();
+    create_effect(move || {
+        if let Some(input) = field.get() {
+            input
+                .set_control_value(&name.get())
+                .expect("a text field takes a value");
+        }
+    });
+    view! {
+        <Input input_type={"text"} ref={field} on:input={move |event: &Event| {
+            let input = event.target().expect("an input event has a target");
+            name.set(input.control_value().ok().flatten().unwrap_or_default());
+        }} />
+    }
+}
+```
 
 ## Button
 
 <div class="ou-shot"><Shot name="buttons" alt="Buttons in the default, secondary, outline, ghost, destructive and link styles" /></div>
 
 ```rust
-view! {
-    <Button variant={ButtonVariant::Outline} size={ButtonSize::Sm} disabled={false}
-            on:click={move |_| export()}>
-        "Export"
-    </Button>
+fn button() -> ViewNode {
+    view! {
+        <Button variant={ButtonVariant::Outline} size={ButtonSize::Sm}
+                on:click={move |_| export()}>
+            "Export"
+        </Button>
+    }
 }
 ```
 
 Variants: `Default`, `Secondary`, `Outline`, `Ghost`, `Destructive`, `Link`.
-Sizes: `Xs`, `Sm`, `Default`, `Lg`. `Button` is a
+Sizes: `Xs`, `Sm`, `Default`, `Lg`, and `Icon`, `IconXs`, `IconSm`, `IconLg` for
+a button that holds only an icon. `Button` is a
 [`<button>` element](/elements/button/) with shadcn/ui's styles, hover and focus
-included.
+included. With `href` it is a link.
 In a form it is a submit button; `button_type={"button"}` makes it a plain one.
 
 ## Badge
@@ -111,6 +248,195 @@ view! {
 }
 ```
 
+## Form
+
+A `Form` checks its fields when it is submitted. If all are valid it calls you
+with the data. If not, each field shows its error and the first invalid control
+gets the focus:
+
+```rust
+fn invite_form(invite: impl Fn(&str) + 'static) -> ViewNode {
+    let form = FormState::new(move |data| invite(data.get("email").unwrap_or_default()));
+    let at_work = validate(|email, _| {
+        (!email.ends_with("@example.com")).then(|| "Use a work address.".to_owned())
+    });
+    view! {
+        <Form state={form}>
+            <Field name="email" validate={at_work}>
+                <FieldLabel>"Email"</FieldLabel>
+                <Input input_type={"email"} placeholder={"ada@example.com"} required=true />
+                <FieldDescription>"They get a link to join."</FieldDescription>
+                <FieldError />
+            </Field>
+            <Button>"Invite"</Button>
+        </Form>
+    }
+}
+```
+
+- `name` on a `Field` is the name in the data. The field also connects its
+  label, description and error to the control.
+- `required`, `min_length` and the types `email` and `url` are checked first,
+  then `validate`. It gets the value and the whole form's data, and returns the
+  error or `None`.
+- `FormState::set_error("email", Some(…))` shows an error that a server found,
+  `reset()` empties the form, and `data()` reads it at any time.
+- Checkboxes, switches, radio groups and selects work in a field too. Their
+  `required` is in their options.
+
+The [`signup`](https://github.com/build-with-div/div/tree/main/examples/rust/signup)
+example has every kind of field. [Forms](/docs/guides/forms/) shows a form from
+plain elements.
+
+## Dialog
+
+`DialogTrigger` opens it and `DialogClose` closes it, both as buttons with the
+`variant` you give. Escape and a click outside close it too. A dialog that has
+no more than that needs no state. This one closes itself after its form is
+sent:
+
+```rust
+fn rename_dialog(name: Signal<String>) -> ViewNode {
+    let dialog = DialogState::new(DialogOptions::default());
+    let opened = dialog.clone();
+    let form = FormState::new(move |data| {
+        name.set(data.get("name").unwrap_or_default().to_owned());
+        opened.set_open(false);
+    });
+    view! {
+        <Dialog state={dialog}>
+            <DialogTrigger variant={ButtonVariant::Outline}>"Rename"</DialogTrigger>
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>"Rename the project"</DialogTitle>
+                    <DialogDescription>"Everyone sees the new name."</DialogDescription>
+                </DialogHeader>
+                <Form state={form}>
+                    <Field name="name">
+                        <FieldLabel>"New name"</FieldLabel>
+                        <Input input_type={"text"} required=true />
+                        <FieldError />
+                    </Field>
+                    <DialogFooter>
+                        <DialogClose variant={ButtonVariant::Outline}>"Cancel"</DialogClose>
+                        <Button>"Save"</Button>
+                    </DialogFooter>
+                </Form>
+            </DialogContent>
+        </Dialog>
+    }
+}
+```
+
+`AlertDialog` is for a question that must be answered: a click outside doesn't
+close it. Its buttons are `AlertDialogCancel` and `AlertDialogAction`; add
+`on:click` to the action. `Sheet` slides in from a `side`. Both share
+`DialogState`.
+
+## Table
+
+The parts are those of an HTML table. Rows from a signal come from
+[`For`](/docs/guides/lists/):
+
+```rust
+#[derive(Clone)]
+struct Invoice {
+    id: u32,
+    status: String,
+    amount: String,
+}
+
+const RIGHT: &[(&str, &str)] = &[("text-align", "right")];
+
+fn invoice_table(invoices: Signal<Vec<Invoice>>) -> ViewNode {
+    view! {
+        <Table>
+            <TableHeader>
+                <TableRow selected={None}>
+                    <TableHead css={&[]}>"Invoice"</TableHead>
+                    <TableHead css={&[]}>"Status"</TableHead>
+                    <TableHead css={RIGHT}>"Amount"</TableHead>
+                </TableRow>
+            </TableHeader>
+            <TableBody>
+                {For(
+                    move || invoices.get(),
+                    |invoice| invoice.id,
+                    |Invoice { id, status, amount }| view! {
+                        <TableRow selected={None}>
+                            <TableCell css={&[]}>{format!("INV-{id}")}</TableCell>
+                            <TableCell css={&[]}>{status}</TableCell>
+                            <TableCell css={RIGHT}>{amount}</TableCell>
+                        </TableRow>
+                    },
+                )}
+            </TableBody>
+        </Table>
+    }
+}
+```
+
+`Table` scrolls sideways when it is too wide. A row with
+`selected={Some(signal)}` is highlighted while the signal is true. For a cell
+across columns, set `colspan` through `ref`. Sorting, filtering and pages are
+yours to write; there is no Data Table.
+
+## Toast
+
+Put one `Toaster` in the root view. `toast` can then be called from any
+handler:
+
+```rust
+fn save_with_toast() -> ViewNode {
+    view! {
+        <Button on:click={move |_| {
+            toast(ToastOptions::new("Saved").description("The file is on disk."));
+        }}>
+            "Save"
+        </Button>
+        <Toaster />
+    }
+}
+```
+
+`toast("Saved")` is the short form. `ToastOptions` also has `variant`, `action`,
+`duration_ms` and `close_button`.
+
+## Icons
+
+```rust
+fn icon_buttons() -> ViewNode {
+    view! {
+        <Button variant={ButtonVariant::Ghost} size={ButtonSize::Icon} label="Search">
+            <LucideIcon icon={Icon::Search} />
+        </Button>
+        <Button variant={ButtonVariant::Outline}><BarsIcon />"Report"</Button>
+    }
+}
+```
+
+`Icon` has only the Lucide icons that the components use: `Check`, `ChevronDown`,
+`ChevronLeft`, `ChevronRight`, `ChevronUp`, `ChevronsUpDown`, `Circle`,
+`CircleCheck`, `GripVertical`, `Info`, `Loader2`, `MoreHorizontal`, `OctagonX`,
+`PanelLeft`, `Search`, `TriangleAlert` and `X`. Any other icon is an inline
+`<svg>` in a component of your own. With `currentColor` it takes the text's
+color, dark mode included:
+
+```rust
+#[component]
+fn BarsIcon() -> ViewNode {
+    view! {
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M5 21v-6M12 21V3M19 21v-10" />
+        </svg>
+    }
+}
+```
+
+An icon has no name for a screen reader. Give a button that holds only an icon
+a `label`.
+
 ## Label and separator
 
 <div class="ou-shot"><Shot name="settings" alt="A label and description above horizontal and vertical separators" /></div>
@@ -121,6 +447,69 @@ view! {
     <Separator orientation={Orientation::Horizontal} />
 }
 ```
+
+## Colors and dark mode
+
+The theme is shadcn/ui's: custom properties such as `--primary`, `--muted-foreground`
+and `--radius`. The components read them, and your own styles can too, with
+`var(--muted-foreground)`.
+
+The class `dark` on the page's root element switches everything, what is on
+screen and open dialogs included. Nothing is built again. The components don't
+follow the system's color scheme by themselves, so read it once for the start
+(`ColorScheme` is `div::ColorScheme`):
+
+```rust
+fn dark_mode_switch() -> ViewNode {
+    let document = current_document();
+    let system = document.color_scheme().expect("the document has a scheme");
+    let dark = create_signal(system == ColorScheme::Dark);
+    let page = document.document_element();
+    create_effect(move || {
+        let changed = if dark.get() {
+            page.add_class("dark")
+        } else {
+            page.remove_class("dark")
+        };
+        changed.expect("the page takes a class");
+    });
+    let switch = SwitchState::new(SwitchOptions {
+        checked: Some(dark),
+        on_checked_change: Some(Rc::new(move |on| dark.set(on))),
+        ..Default::default()
+    });
+    view! {
+        <label style:display="flex" style:gap="8px">"Dark mode" <Switch state={switch} /></label>
+    }
+}
+```
+
+Put the class on the root, not on a part of the page: dialogs and menus are
+placed on the body, outside that part. Add
+`:root.dark { color-scheme: dark }` to your stylesheet for dark scroll bars;
+the template has it.
+
+For your own colors, set the variables again in a stylesheet. The variables of
+a shadcn/ui theme can be copied from its `globals.css`: the `:root` and `.dark`
+blocks, without `@theme`, `@apply` and `@import`. Hex colors need a CSS file,
+`stylesheet!(brand, "src/brand.css")`; inside the macro write `rgb(…)`:
+
+```rust
+stylesheet!(brand {
+    :root { --primary: rgb(37, 99, 235); --primary-foreground: white; --radius: 0.5rem }
+    .dark { --primary: rgb(96, 165, 250); --primary-foreground: black }
+});
+
+fn branded() -> ViewNode {
+    current_document()
+        .adopt_stylesheet(&brand::SHEET)
+        .expect("the sheet is valid");
+    view! { <Button>"Save"</Button> }
+}
+```
+
+`with_theme(Theme::DARK, || view! { … })` builds a part that stays dark whatever
+the page does, for a preview. A dark mode switch doesn't need it.
 
 ## Examples built from elements
 
