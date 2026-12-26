@@ -51,13 +51,21 @@ pub(crate) fn run_callback<R>(
 }
 
 /// Clone the current document for use by generated view code.
+///
+/// # Panics
+///
+/// When no document is current, naming the caller's place.
+#[track_caller]
 pub fn current_document() -> Document {
-    RENDER_DOC.with(|current| {
-        current
-            .borrow()
-            .clone()
-            .expect("current_document() called outside with_document()")
-    })
+    RENDER_DOC
+        .with(|current| current.borrow().clone())
+        .unwrap_or_else(|| {
+            panic!(
+                "no document is current here, so `view!` and `current_document()` cannot be \
+                 used: call this from the function given to `run` or `mount`, a component, an \
+                 effect or a listener, or wrap it in `with_document(&document, || ..)`"
+            )
+        })
 }
 
 /// A weak reference to the current document, if there is one. Effects keep

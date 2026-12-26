@@ -551,7 +551,14 @@ impl div_platform::PlatformApplication for App {
             PointerButton::Other(_) => None,
         };
         let result = match &event {
-            PlatformEvent::BackendChanged(_) => Ok(()),
+            PlatformEvent::BackendChanged(status) => {
+                if let Some(reason) = &status.fallback_reason {
+                    crate::reported_error::write_stderr(&format_args!(
+                        "the window is drawn without the graphics card, which is slower: {reason}"
+                    ));
+                }
+                Ok(())
+            }
             PlatformEvent::Resized(viewport) => self.document.set_viewport(*viewport),
             PlatformEvent::Pointer {
                 pointer_id,
