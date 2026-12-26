@@ -1,155 +1,148 @@
-//! FontMetrics — typographic metrics for a resolved font at a given size.
+//! Font metrics and the baseline a line aligns on.
 //!
-//! Mirrors Blink's `FontMetrics` (platform/fonts/font_metrics.h).
-//! Values are extracted from Skia's `SkFontMetrics` and normalized:
-//! - Ascent is POSITIVE (Skia stores it as negative).
-//! - Descent is POSITIVE (distance below baseline).
-//! - All values are in CSS pixels at the resolved font size.
+//! Specifications: CSS Inline Layout 3, §3.2 "Baselines and Metrics", and CSS
+//! Writing Modes 4, §4 "Inline-level Alignment".
 
-/// Typographic metrics for a resolved font at a specific size.
+use div_style::FontOrientation;
+
+/// The dominant baseline of a line of text (CSS Inline Layout 3, §4.1
+/// "Dominant Baselines").
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum FontBaseline {
+    /// The bottom of most Latin letters.
+    #[default]
+    Alphabetic,
+    /// The middle of the em box.
+    Central,
+}
+
+impl FontBaseline {
+    /// The dominant baseline of text set in `orientation`: central for
+    /// vertical text that is `mixed` or `upright`, alphabetic for horizontal
+    /// and sideways text (CSS Writing Modes 4, §4.2 "Text Baselines").
+    pub fn for_orientation(orientation: FontOrientation) -> Self {
+        match orientation {
+            FontOrientation::Horizontal | FontOrientation::VerticalRotated => Self::Alphabetic,
+            FontOrientation::VerticalMixed | FontOrientation::VerticalUpright => Self::Central,
+        }
+    }
+}
+
+/// Metrics of one face at its used size, in CSS pixels.
 ///
-/// Blink: `FontMetrics` in `platform/fonts/font_metrics.h`.
-/// Populated from `SkFontMetrics` with sign corrections.
+/// Heights above the alphabetic baseline and depths below it are both
+/// positive. These are metrics of the face as a whole, not of any one glyph
+/// (CSS Inline Layout 3, §3.2.1 "Ascent and Descent Metrics").
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct FontMetrics {
-    // ── Primary vertical metrics ─────────────────────────────────────
-    /// Distance above the baseline (POSITIVE).
-    /// Skia's `ascent` is negative; we negate it.
+    // The design grid the face is drawn on.
+    /// Font design units in one em.
+    pub units_per_em: u16,
+
+    // The height of a line.
+    /// Height above the baseline (CSS Inline Layout 3, §3.2.1).
     pub ascent: f32,
-
-    /// Distance below the baseline (POSITIVE).
-    /// Skia's `descent` is already positive.
+    /// Depth below the baseline (CSS Inline Layout 3, §3.2.1).
     pub descent: f32,
-
-    /// Extra leading between lines (from OS/2 or hhea table).
-    /// Skia: `leading`.
+    /// Recommended space between lines, which `line-height: normal` adds
+    /// (CSS Inline Layout 3, §3.2.2 "Line Gap Metrics").
     pub line_gap: f32,
-
-    /// Total line spacing: ascent + descent + line_gap.
-    /// This is the default distance between baselines.
+    /// Ascent, descent and line gap together, before any rounding.
     pub line_spacing: f32,
 
-    // ── Reference metrics ────────────────────────────────────────────
-    /// Height of lowercase 'x' (CSS `ex` unit reference).
-    pub x_height: f32,
-
-    /// Height of uppercase letters (CSS `cap` unit reference).
+    // The size of representative glyphs.
+    /// Height of capital letters (CSS Inline Layout 3, §3.2, "cap-height").
     pub cap_height: f32,
-
-    /// Width of digit '0' (CSS `ch` unit reference).
+    /// Height of short lowercase letters (CSS Inline Layout 3, §3.2,
+    /// "x-height").
+    pub x_height: f32,
+    /// Advance of the digit zero, U+0030.
     pub zero_width: f32,
 
-    // ── Decoration metrics ───────────────────────────────────────────
-    /// Distance below baseline for underline (POSITIVE = below baseline).
-    pub underline_offset: f32,
-
-    /// Thickness of the underline stroke.
-    pub underline_thickness: f32,
-
-    /// Distance above baseline for strikethrough (POSITIVE = above baseline).
-    pub strikeout_position: f32,
-
-    /// Thickness of the strikethrough stroke.
-    pub strikeout_thickness: f32,
-
-    /// Distance above the ascent for overline.
-    /// Blink computes this as `-ascent` offset (i.e., at the top of the em).
+    // Line decorations, from top to bottom.
+    /// Distance from the baseline up to the overline (CSS Text Decoration 4,
+    /// §2.5 "Determining the Position and Thickness of Line Decorations").
     pub overline_offset: f32,
-
-    // ── Font design metrics ──────────────────────────────────────────
-    /// Units per em from the font's head table.
-    pub units_per_em: u16,
+    /// Distance from the baseline up to the line-through (CSS Text Decoration
+    /// 4, §2.5).
+    pub strikeout_position: f32,
+    /// Line-through thickness the face recommends (CSS Text Decoration 4,
+    /// §2.4 "Text Decoration Line Thickness").
+    pub strikeout_thickness: f32,
+    /// Distance from the baseline down to the underline (CSS Text Decoration
+    /// 4, §2.8.2 "Using Font Metrics for Automatic Positioning").
+    pub underline_offset: f32,
+    /// Underline thickness the face recommends (CSS Text Decoration 4, §2.4).
+    pub underline_thickness: f32,
 }
 
 impl FontMetrics {
-    /// Ascent rounded to nearest integer, matching Blink's `FixedAscent()`.
+    /// Metrics that take no space, for text without a face.
+    pub const fn zero() -> Self {
+        Self {
+            units_per_em: 0,
+            ascent: 0.0,
+            descent: 0.0,
+            line_gap: 0.0,
+            line_spacing: 0.0,
+            cap_height: 0.0,
+            x_height: 0.0,
+            zero_width: 0.0,
+            overline_offset: 0.0,
+            strikeout_position: 0.0,
+            strikeout_thickness: 0.0,
+            underline_offset: 0.0,
+            underline_thickness: 0.0,
+        }
+    }
+
+    /// These metrics with the ascent and descent measured from `baseline`.
+    ///
+    /// Line layout adjusts both by the dominant baseline's offset from the
+    /// alphabetic one (CSS Inline Layout 3, §5.3). A face without a central
+    /// baseline of its own has it halfway between its over and under edges
+    /// (CSS Writing Modes 4, §4.2 "Text Baselines").
+    ///
+    /// The halves are whole pixels that add up to the horizontal line's
+    /// height, so a line keeps its height in both directions; the odd pixel
+    /// goes to the ascent. Every other metric stays relative to the alphabetic
+    /// baseline.
+    pub fn relative_to_baseline(&self, baseline: FontBaseline) -> Self {
+        match baseline {
+            FontBaseline::Alphabetic => *self,
+            FontBaseline::Central => {
+                let height = self.int_ascent() + self.int_descent();
+                let descent = (height / 2.0).floor();
+                Self {
+                    ascent: height - descent,
+                    descent,
+                    ..*self
+                }
+            }
+        }
+    }
+
+    /// The ascent in whole pixels, as line layout uses it.
     #[inline]
     pub fn int_ascent(&self) -> f32 {
         self.ascent.round()
     }
 
-    /// Descent rounded to nearest integer, matching Blink's `FixedDescent()`.
+    /// The descent in whole pixels, as line layout uses it.
     #[inline]
     pub fn int_descent(&self) -> f32 {
         self.descent.round()
     }
 
-    /// Rounded line spacing matching Blink's behavior.
+    /// The height of a `line-height: normal` line in whole pixels.
     ///
-    /// Blink: lroundf(ascent) + lroundf(descent) + lroundf(line_gap) — simple_font_data.cc:175
-    /// Each metric is rounded individually, then summed.
+    /// The line has the ascent, the descent and the line gap (CSS Inline Layout
+    /// 3, §5.3 "Calculating the Logical Height Contributions of Inline Boxes").
+    /// Rounding them one by one before adding is not in the specification: the
+    /// layout tests expect it (`sp11_round20_fix_tests` and later rounds).
     #[inline]
     pub fn int_line_spacing(&self) -> f32 {
         self.int_ascent() + self.int_descent() + self.line_gap.round()
-    }
-
-    /// Create zeroed metrics (used as fallback when no font is resolved).
-    pub fn zero() -> Self {
-        Self {
-            ascent: 0.0,
-            descent: 0.0,
-            line_gap: 0.0,
-            line_spacing: 0.0,
-            x_height: 0.0,
-            cap_height: 0.0,
-            zero_width: 0.0,
-            underline_offset: 0.0,
-            underline_thickness: 0.0,
-            strikeout_position: 0.0,
-            strikeout_thickness: 0.0,
-            overline_offset: 0.0,
-            units_per_em: 0,
-        }
-    }
-}
-
-/// The baseline that an inline formatting context aligns its content to.
-///
-/// Blink: `FontBaseline` as chosen by `ComputedStyle::GetFontBaseline()`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum FontBaseline {
-    /// The alphabetic baseline of horizontal and sideways text.
-    #[default]
-    Alphabetic,
-    /// The ideographic central baseline of vertical flow.
-    Central,
-}
-
-impl FontBaseline {
-    /// Vertical flow, except sideways text, uses the central baseline.
-    ///
-    /// Blink: `ComputedStyle::GetFontBaseline()`, which tests
-    /// `FontDescription::IsVerticalAnyUpright()`.
-    #[inline]
-    pub fn for_orientation(orientation: div_style::FontOrientation) -> Self {
-        if orientation.uses_vertical_metrics() {
-            Self::Central
-        } else {
-            Self::Alphabetic
-        }
-    }
-}
-
-impl FontMetrics {
-    /// Express ascent and descent relative to `baseline`.
-    ///
-    /// Blink: `FontMetrics::GetFontHeight(baseline_type)`. The central
-    /// baseline splits the integer height `Height() = IntAscent +
-    /// IntDescent` as `Height() - Height() / 2` above and `Height() / 2`
-    /// below. Other metrics stay relative to the alphabetic baseline.
-    pub fn relative_to_baseline(self, baseline: FontBaseline) -> Self {
-        match baseline {
-            FontBaseline::Alphabetic => self,
-            FontBaseline::Central => {
-                let height = self.int_ascent() as i32 + self.int_descent() as i32;
-                let descent = height / 2;
-                Self {
-                    ascent: (height - descent) as f32,
-                    descent: descent as f32,
-                    ..self
-                }
-            }
-        }
     }
 }
 
@@ -160,44 +153,64 @@ impl Default for FontMetrics {
 }
 
 #[cfg(test)]
-mod tests {
+mod unit_tests {
     use super::*;
 
-    fn metrics(ascent: f32, descent: f32) -> FontMetrics {
+    fn metrics(ascent: f32, descent: f32, line_gap: f32) -> FontMetrics {
         FontMetrics {
             ascent,
             descent,
-            x_height: 8.0,
+            line_gap,
+            line_spacing: ascent + descent + line_gap,
+            x_height: 7.0,
             ..FontMetrics::zero()
         }
     }
 
     #[test]
-    fn central_baseline_splits_the_integer_height_with_the_odd_pixel_above() {
-        // Arial 16px: IntAscent 14 + IntDescent 3 = 17 -> 9 above, 8 below.
-        let central = metrics(14.484, 3.391).relative_to_baseline(FontBaseline::Central);
-        assert_eq!((central.ascent, central.descent), (9.0, 8.0));
-        assert_eq!(central.x_height, 8.0);
-        // DejaVu Sans 16px: 15 + 4 = 19 -> 10 above, 9 below.
-        let central = metrics(14.85, 3.77).relative_to_baseline(FontBaseline::Central);
-        assert_eq!((central.ascent, central.descent), (10.0, 9.0));
-        let alphabetic = metrics(14.484, 3.391);
+    fn line_spacing_adds_parts_rounded_one_by_one() {
+        let metrics = metrics(10.4, 3.4, 0.4);
+        assert_eq!((metrics.int_ascent(), metrics.int_descent()), (10.0, 3.0));
+        // The unrounded sum, 14.2, would round to 14.
+        assert_eq!(metrics.int_line_spacing(), 13.0);
+    }
+
+    #[test]
+    fn alphabetic_metrics_are_unchanged() {
+        let metrics = metrics(12.8, 3.2, 1.0);
         assert_eq!(
-            alphabetic.relative_to_baseline(FontBaseline::Alphabetic),
-            alphabetic
+            metrics.relative_to_baseline(FontBaseline::Alphabetic),
+            metrics
         );
     }
 
     #[test]
-    fn only_vertical_upright_or_mixed_orientation_uses_the_central_baseline() {
-        use div_style::FontOrientation;
-        for (orientation, expected) in [
+    fn central_baseline_halves_the_line_height() {
+        // Ahem at 16px: 12.8 above the baseline and 3.2 below it.
+        let alphabetic = metrics(12.8, 3.2, 1.0);
+        let central = alphabetic.relative_to_baseline(FontBaseline::Central);
+        assert_eq!((central.ascent, central.descent), (8.0, 8.0));
+        assert_eq!(central.int_line_spacing(), alphabetic.int_line_spacing());
+        assert_eq!(central.x_height, alphabetic.x_height);
+    }
+
+    #[test]
+    fn central_baseline_keeps_an_odd_line_height() {
+        let alphabetic = metrics(15.0, 4.0, 0.0);
+        let central = alphabetic.relative_to_baseline(FontBaseline::Central);
+        assert_eq!((central.ascent, central.descent), (10.0, 9.0));
+        assert_eq!(central.int_line_spacing(), alphabetic.int_line_spacing());
+    }
+
+    #[test]
+    fn only_vertical_text_with_upright_glyphs_is_centered() {
+        for (orientation, baseline) in [
             (FontOrientation::Horizontal, FontBaseline::Alphabetic),
-            (FontOrientation::VerticalRotated, FontBaseline::Alphabetic),
             (FontOrientation::VerticalMixed, FontBaseline::Central),
             (FontOrientation::VerticalUpright, FontBaseline::Central),
+            (FontOrientation::VerticalRotated, FontBaseline::Alphabetic),
         ] {
-            assert_eq!(FontBaseline::for_orientation(orientation), expected);
+            assert_eq!(FontBaseline::for_orientation(orientation), baseline);
         }
     }
 }
