@@ -605,6 +605,19 @@ impl Document {
             engine.set_control_value(target, value)
         })
     }
+    /// Give a control the value of a state that its own events write.
+    pub(crate) fn follow_control_value(
+        &self,
+        target: NodeHandle,
+        value: &str,
+    ) -> Result<(), Error> {
+        self.mutate_control(target, false, |engine| {
+            if engine.is_drop_down(target) || engine.is_list_box(target) {
+                return engine.choose_option_value(target, value);
+            }
+            engine.follow_control_value(target, value)
+        })
+    }
     pub(crate) fn set_selection(
         &self,
         target: NodeHandle,
