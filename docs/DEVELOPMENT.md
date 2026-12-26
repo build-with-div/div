@@ -36,15 +36,15 @@ See [renderer executable source checks](renderer/renderer-build-identity.md).
 - Python 3.12 or newer for generators and accountability tools.
 - A C/C++ compiler, Ninja, pkg-config, Fontconfig/FreeType development files,
   and OpenGL headers for building rust-skia.
-- On Linux UI builds: X11, Wayland, xkbcommon, EGL/GLX, and related development
+- On Linux UI builds: X11, xkbcommon, EGL/GLX, and related development
   packages.
 
 Ubuntu-family setup:
 
 ```bash
 sudo apt-get install build-essential clang libclang-dev ninja-build pkg-config \
-  libfontconfig1-dev libfreetype-dev libgl1-mesa-dev libwayland-dev \
-  libx11-dev libx11-xcb-dev libxcb1-dev libxkbcommon-dev
+  libfontconfig1-dev libfreetype-dev libgl1-mesa-dev \
+  libx11-dev libx11-xcb-dev libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev
 ```
 
 ## Build and test

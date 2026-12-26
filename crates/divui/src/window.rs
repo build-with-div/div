@@ -116,8 +116,7 @@ pub enum Close {
 pub struct WindowState {
     /// The window fills the screen's work area.
     pub maximized: bool,
-    /// The window is only in the taskbar or dock. Always false on Wayland,
-    /// which does not tell a window.
+    /// The window is only in the taskbar or dock.
     pub minimized: bool,
     /// The window fills the screen, without a title bar.
     pub fullscreen: bool,
@@ -339,8 +338,7 @@ impl WindowHandle {
     }
 
     /// Undo the state on top: show a minimized window again, else leave
-    /// fullscreen, else go back to the size before maximizing. Wayland does
-    /// not let a window undo its own minimizing.
+    /// fullscreen, else go back to the size before maximizing.
     pub fn restore(&self) {
         self.change(Change::Restore);
     }

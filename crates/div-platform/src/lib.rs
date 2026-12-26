@@ -208,7 +208,6 @@ pub enum WindowChange {
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct WindowStatus {
     pub maximized: bool,
-    /// Always false on Wayland, which does not tell a window.
     pub minimized: bool,
     pub fullscreen: bool,
     pub focused: bool,

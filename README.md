@@ -8,7 +8,8 @@ is measured pixel by pixel against Chrome for Testing 147.0.7727.50, so
 designs built for the web can be ported and checked.
 
 Div is pre-alpha: no version is published yet, and the API will change. Apps
-run on Windows and on Linux (X11, Wayland). There is no macOS version yet.
+run on Windows and on Linux (X11; on Wayland through XWayland). There is no
+macOS version yet.
 [Status](docs/status.md) says what works, what is measured and what is missing.
 
 ```rust,no_run
@@ -58,7 +59,7 @@ Applications depend on the `divui` package and write `use div::…`.
 | --- | --- |
 | `crates/divui` | The application framework (`use div::prelude::*`) |
 | `crates/div-engine`, `div-style`, `div-layout`, `div-text`, `div-paint`, `div-compositor` | The rendering engine |
-| `crates/div-platform` | Windows, X11 and Wayland integration |
+| `crates/div-platform` | Windows and X11 integration |
 | `crates/div-macros`, `div-cli`, `div-components` | `view!`, the `div` command, shadcn/ui components |
 | `crates/div-ffi`, `include/` | The C ABI (`divui_*`) and its generated headers |
 | `examples/rust`, `examples/c` | Rust apps and C/C++ ABI consumers |

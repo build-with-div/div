@@ -69,8 +69,6 @@ impl From<accesskit_winit::Event> for UserEvent {
 
 enum NativeClipboard {
     #[cfg(target_os = "linux")]
-    Wayland(Box<smithay_clipboard::Clipboard>),
-    #[cfg(target_os = "linux")]
     X11(Box<x11_clipboard::Clipboard>),
     #[cfg(target_os = "windows")]
     Windows(crate::windows_clipboard::WindowsClipboard),
@@ -527,13 +525,13 @@ fn software_presenter(
 ) -> Result<Presenter, PlatformError> {
     let context = SoftContext::new(display.clone())
         .map_err(|error| PlatformError::Initialization(error.to_string()))?;
-    // Win32 (composited by DWM) and Wayland keep a window's pixels outside
-    // the damage. An X11 window without a compositing manager loses the
-    // pixels of a region another window uncovers, and its redraw cannot be
-    // told from Div's own, so X11 presents the whole buffer each time.
+    // Win32 (composited by DWM) keeps a window's pixels outside the damage.
+    // An X11 window without a compositing manager loses the pixels of a
+    // region another window uncovers, and its redraw cannot be told from
+    // Div's own, so X11 presents the whole buffer each time.
     let present_damage = matches!(
         window.window_handle().map(|handle| handle.as_raw()),
-        Ok(RawWindowHandle::Win32(_) | RawWindowHandle::Wayland(_))
+        Ok(RawWindowHandle::Win32(_))
     );
     let surface = SoftSurface::new(&context, window)
         .map_err(|error| PlatformError::Presentation(error.to_string()))?;
@@ -636,13 +634,6 @@ impl NativeClipboard {
             .display_handle()
             .map_err(|error| PlatformError::Initialization(error.to_string()))?;
         match handle.as_raw() {
-            RawDisplayHandle::Wayland(handle) => {
-                // SAFETY: the winit owned display handle is retained by the runtime's
-                // softbuffer context and event loop, both of which outlive this clipboard.
-                Ok(Self::Wayland(Box::new(unsafe {
-                    smithay_clipboard::Clipboard::new(handle.display.as_ptr())
-                })))
-            }
             RawDisplayHandle::Xlib(_) | RawDisplayHandle::Xcb(_) => x11_clipboard::Clipboard::new()
                 .map(Box::new)
                 .map(Self::X11)
@@ -657,10 +648,6 @@ impl NativeClipboard {
         match self {
             #[cfg(target_os = "windows")]
             Self::Windows(clipboard) => clipboard.load().map_err(PlatformError::Application),
-            #[cfg(target_os = "linux")]
-            Self::Wayland(clipboard) => clipboard
-                .load()
-                .map_err(|error| PlatformError::Application(error.to_string())),
             #[cfg(target_os = "linux")]
             Self::X11(clipboard) => {
                 let atoms = &clipboard.getter.atoms;
@@ -684,8 +671,6 @@ impl NativeClipboard {
         match self {
             #[cfg(target_os = "windows")]
             Self::Windows(clipboard) => clipboard.store(text),
-            #[cfg(target_os = "linux")]
-            Self::Wayland(clipboard) => clipboard.store(text),
             #[cfg(target_os = "linux")]
             Self::X11(clipboard) => {
                 let atoms = &clipboard.setter.atoms;
@@ -862,7 +847,6 @@ impl WindowState {
     fn send_status(&mut self) {
         let status = WindowStatus {
             maximized: self.window.is_maximized(),
-            // Wayland does not tell a window that it is minimized.
             minimized: self.window.is_minimized() == Some(true),
             fullscreen: self.window.fullscreen().is_some(),
             focused: self.window.has_focus(),
@@ -1884,6 +1868,27 @@ impl WindowController for SingleWindow {
     }
 }
 
+/// Div's Linux windows need an X11 display and the keyboard library for it.
+/// Without a display winit would advise to turn on a feature of its own, which
+/// an app's user cannot do; without the library it would panic.
+#[cfg(target_os = "linux")]
+fn require_x11_display() -> Result<(), PlatformError> {
+    let set = |name| std::env::var_os(name).is_some_and(|value| !value.is_empty());
+    let missing = if set("DISPLAY") {
+        if xkbcommon_dl::x11::xkbcommon_x11_option().is_some() {
+            return Ok(());
+        }
+        "the library libxkbcommon-x11.so.0 is not installed; on Debian and Ubuntu it is in \
+         the package libxkbcommon-x11-0, on Fedora in libxkbcommon-x11"
+    } else if set("WAYLAND_DISPLAY") || set("WAYLAND_SOCKET") {
+        "Div's windows need X11, and this Wayland session offers no X11 display \
+         (DISPLAY is not set): install or turn on XWayland"
+    } else {
+        "no display: DISPLAY is not set"
+    };
+    Err(PlatformError::Initialization(missing.into()))
+}
+
 /// Run one window until it closes or the application requests exit.
 pub fn run<A: PlatformApplication>(
     application: A,
@@ -1899,6 +1904,8 @@ pub fn run<A: PlatformApplication>(
 /// Run the native event loop with the windows `controller` opens, until it
 /// asks to exit, by default after its last window closes.
 pub fn run_windows<C: WindowController>(mut controller: C) -> Result<(), PlatformError> {
+    #[cfg(target_os = "linux")]
+    require_x11_display()?;
     let event_loop = EventLoop::<UserEvent>::with_user_event()
         .build()
         .map_err(|error| PlatformError::Initialization(error.to_string()))?;

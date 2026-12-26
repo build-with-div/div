@@ -163,9 +163,7 @@ fn main() {
         all(feature = "windows", target_os = "windows")
     ))]
     {
-        let has_display = cfg!(target_os = "windows")
-            || std::env::var_os("DISPLAY").is_some()
-            || std::env::var_os("WAYLAND_DISPLAY").is_some();
+        let has_display = cfg!(target_os = "windows") || std::env::var_os("DISPLAY").is_some();
         if has_display {
             native::run();
             return;

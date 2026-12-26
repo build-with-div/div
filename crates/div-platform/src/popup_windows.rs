@@ -4,8 +4,7 @@
 //! A popup window belongs to its owner: it stays above it, closes with it and
 //! never takes the keyboard focus, which stays with the page. Windows makes
 //! it an owned tool window that is not activated, X11 an override-redirect
-//! drop-down. Wayland can't place a window, so there popups stay inside the
-//! owner (the application gets no [`crate::PlatformEvent::ScreenArea`]).
+//! drop-down.
 
 use std::num::NonZeroU32;
 use std::sync::Arc;

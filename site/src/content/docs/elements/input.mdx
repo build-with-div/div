@@ -148,9 +148,8 @@ no event. A click fires `click`, then `input` and `change`. A range fires
 With the browser preset, a date, time or color field opens its picker on a
 click of its button or swatch, from the keyboard, or with
 `Element::show_picker()` in an event handler. The pickers have Div's own
-design. On Windows and X11 they are small windows that can reach past the
-app's window; on Wayland they stay inside it. Date and time fields show the
-order and names of US English.
+design. They are small windows that can reach past the app's window. Date and
+time fields show the order and names of US English.
 
 From code, `step_up`, `step_down`, `value_as_number` and
 `set_value_as_number` work as in the DOM. A date's `control_value()` is

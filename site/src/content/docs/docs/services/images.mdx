@@ -76,9 +76,9 @@ App::new("dev.example.notes")
 ```
 
 Use a square PNG of 128 pixels or more. `WindowSpec::icon` gives one window its
-own, and `WindowHandle::set_icon` changes it later. On Wayland a window has no
-icon of its own: the desktop shows the one of the app's `.desktop` file, which
-it finds by the app id. The file `div build` makes gets its icon from
+own, and `WindowHandle::set_icon` changes it later. A Linux desktop can
+show the icon of the app's `.desktop` file instead, which it finds by the app
+id. The file `div build` makes gets its icon from
 [the app settings](/docs/services/cli/#app-settings).
 
 ## What is missing

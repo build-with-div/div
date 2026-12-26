@@ -89,18 +89,6 @@ files = ["LICENSE"]
 status = "pending_user_decision"
 note = "The package on crates.io has a file with its copyright lines that names both licences, without their texts. The second text here is the common one of Apache-2.0."
 
-# winit needs this package for windows on Wayland. The package declares MIT
-# and carries the text of a copyleft licence for some of the protocol
-# descriptions it is generated from. Which of them the programs use was not
-# looked at.
-[[text]]
-name = "wayland-protocols-plasma"
-version = "0.3.12"
-licence = "MIT"
-files = []
-status = "pending_user_decision"
-note = "The package declares MIT."
-
 [[text]]
 name = "wuff"
 version = "0.2.9"
