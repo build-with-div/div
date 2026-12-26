@@ -1100,6 +1100,7 @@ ported_to = []
 referenced_by = [
     "crates/div-svg/src/text.rs",
 ]
+retired_in = "c21de16adf9bb7348c163b058b1efb684d387fbc"
 
 [[source]]
 id = "L0062"
@@ -1317,6 +1318,7 @@ ported_to = []
 referenced_by = [
     "crates/div-svg/src/text.rs",
 ]
+retired_in = "c21de16adf9bb7348c163b058b1efb684d387fbc"
 
 [[source]]
 id = "L0078"
@@ -1330,6 +1332,7 @@ ported_to = [
     "crates/div-svg/src/text.rs",
 ]
 referenced_by = []
+retired_in = "c21de16adf9bb7348c163b058b1efb684d387fbc"
 
 [[source]]
 id = "L0079"
@@ -1343,6 +1346,7 @@ ported_to = []
 referenced_by = [
     "crates/div-svg/src/text.rs",
 ]
+retired_in = "c21de16adf9bb7348c163b058b1efb684d387fbc"
 
 [[source]]
 id = "L0080"
@@ -1577,6 +1581,7 @@ ported_to = []
 referenced_by = [
     "crates/div-svg/src/text.rs",
 ]
+retired_in = "c21de16adf9bb7348c163b058b1efb684d387fbc"
 
 [[source]]
 id = "L0097"
@@ -1592,9 +1597,7 @@ ported_to = [
     "crates/div-paint/src/painter.rs",
     "crates/div-paint/src/text_painter.rs",
 ]
-referenced_by = [
-    "crates/div-svg/src/text.rs",
-]
+referenced_by = []
 
 [[source]]
 id = "L0098"

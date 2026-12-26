@@ -13,7 +13,6 @@ These files say they are governed by a BSD-style licence found in Chromium's
 
 | Ledger id | File | Revision | Copyright | Ported to |
 | --- | --- | --- | --- | --- |
-| L0078 | `third_party/blink/renderer/core/layout/svg/svg_text_layout_attributes_builder.cc` | 147.0.7727.50 | The Chromium Authors | `src/text.rs` |
 | L0085 | `third_party/blink/renderer/core/paint/clip_path_clipper.cc` | 147.0.7727.50 | The Chromium Authors | `src/clip.rs` |
 | L0086 | `third_party/blink/renderer/core/paint/css_mask_painter.cc` | 147.0.7727.50 | The Chromium Authors | `src/mask.rs` |
 | L0088 | `third_party/blink/renderer/core/paint/svg_mask_painter.cc` | 147.0.7727.50 | The Chromium Authors | `src/mask.rs` |
@@ -77,6 +76,48 @@ EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
 PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
 PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY
 OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
+
+## Earlier versions
+
+Earlier versions of `div-svg` contained code ported from the upstream files below. The ledger
+records the commit that replaced each Div file with Div's own code. The notices stay for the
+versions that contained the files.
+
+| Ledger id | File | Revision | Ported to | Replaced in |
+| --- | --- | --- | --- | --- |
+| L0078 | `third_party/blink/renderer/core/layout/svg/svg_text_layout_attributes_builder.cc` | 147.0.7727.50 | `src/text.rs` | c21de16adf9b |
+
+Notice for L0078:
+
+```text
+Copyright 2015 The Chromium Authors
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+   * Redistributions of source code must retain the above copyright
+notice, this list of conditions and the following disclaimer.
+   * Redistributions in binary form must reproduce the above
+copyright notice, this list of conditions and the following disclaimer
+in the documentation and/or other materials provided with the
+distribution.
+   * Neither the name of Google LLC nor the names of its
+contributors may be used to endorse or promote products derived from
+this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
