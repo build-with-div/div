@@ -92,6 +92,11 @@ To make the field follow the signal as well, set `prop:value`:
 <input prop:value={draft.get()} />
 ```
 
+A field that already has the value is left alone, so its caret stays and "1."
+can become "1.5". While a number field shows something that is no number yet,
+such as "-", `control_value()` is empty: with a signal of a number type, keep
+the last number until the text parses, because a 0 set there replaces the "-".
+
 `Element::set_control_value(text)` sets it from code. Neither fires an event.
 The selection is in `selection()`, `set_selection_range()` and
 `replace_control_range()`, in UTF-8 byte offsets.
