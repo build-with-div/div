@@ -6,7 +6,7 @@
 - Animated GIFs play in `img`, backgrounds and SVG `image`. Frames, delays, repeats and restarts are
   Chromium's: `animated-image-v1`, `crates/divui/tests/animated_image.rs`.
 - `image` in inline SVG, and in SVG files with a `data:` URL; `foreignObject` in inline SVG: layout,
-  paint, pointer, wheel, typing, selection. 52 cases at scales 1, 1.25 and 2: `svg-embedded-v1`,
+  paint, pointer, wheel, typing, selection. 55 cases at scales 1, 1.25 and 2: `svg-embedded-v1`,
   `crates/divui/tests/svg_embedded.rs`; use of HTML in SVG against the same HTML beside it:
   `crates/divui/tests/svg_html_use.rs`.
 - An SVG file with no size and no `viewBox` is drawn unscaled, in an `img` too (`html-img`).

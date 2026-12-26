@@ -22,18 +22,31 @@ use std::rc::Rc;
 const AHEM: &[u8] = include_bytes!("../../div-text/fonts/Ahem.ttf");
 const SCALES: [&str; 3] = ["1", "1.25", "2"];
 
-/// What differs in pixels: case, scale, count.
+/// What differs in pixels: case, scale, count. Div paints HTML in an `svg` and
+/// beside it the same, as Chromium does, so the differences of text are those
+/// of text in general: at 1.25 the letters have half a row more at the bottom
+/// (12.5 device pixels), and the ones at a fraction of a pixel another
+/// position. A `button` in a line is one device pixel lower at 1.25; not known:
+/// whether beside an `svg` too.
 const PIXEL_GAPS: &[(&str, &str, usize)] = &[
+    ("beside-fraction", "1", 40),
+    ("html-fraction", "1", 40),
     // Div draws a broken picture's sign itself.
     ("image-broken", "1", 1382),
     // One level, in a turned picture.
     ("image-turned", "1", 162),
-    // A `button` in a line of text is one device pixel lower. Not known: whether
-    // it is outside an `svg` too.
+    ("beside-fraction", "1.25", 26),
+    ("beside-plain", "1.25", 53),
+    ("beside-text-lines", "1.25", 240),
     ("html-buttons", "1.25", 148),
+    ("html-fraction", "1.25", 26),
     // One row of a stretched `img`, exactly between two rows of the file; at
     // most 16 levels.
     ("html-img", "1.25", 75),
+    // Letters that a `viewBox` enlarges are one row higher.
+    ("html-in-view-box", "1.25", 104),
+    ("html-plain", "1.25", 53),
+    ("html-text-lines", "1.25", 240),
     ("image-broken", "1.25", 2152),
     // A pattern's tile of 37.5 device pixels; at most 8 levels.
     ("image-pattern", "1.25", 901),
