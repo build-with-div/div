@@ -476,7 +476,12 @@ def load_ledger(path: Path = LEDGER, root: Path = ROOT) -> Ledger:
         notices[notice.id] = notice
     sources = [Source(**row) for row in data.get("source", [])]
     materials = [Material(**row) for row in data.get("material", [])]
-    crates = {row["path"]: CrateNotes(**row) for row in data.get("crate", [])}
+    crates = {}
+    for row in data.get("crate", []):
+        notes = CrateNotes(**row)
+        if notes.path in crates:
+            raise LedgerError(f"duplicate crate notes for {notes.path}")
+        crates[notes.path] = notes
     facts = [Fact(**row) for row in data.get("fact", [])]
     ledger = Ledger(upstreams, notices, sources, materials, data.get("scan", {}).get("exclude", []), crates, facts)
     errors = validate_ledger(ledger, root)
