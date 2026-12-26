@@ -10,6 +10,8 @@ use crate::{Engine, EngineError, InvalidationClass, NodeHandle, SceneRect};
 use div_dom::{ElementTag, NodeId, ReplacedResourceKind};
 use div_style::{Overflow, UserSelect};
 
+#[path = "editing_caret.rs"]
+mod editing_caret;
 #[path = "editing_host.rs"]
 mod editing_host;
 pub(crate) use editing_host::editable_attribute;
@@ -97,6 +99,8 @@ pub struct PagePress {
 #[derive(Debug, Default)]
 pub(crate) struct PageSelectionState {
     host_history: editing_host::HostHistory,
+    caret_position: Option<(NodeHandle, PagePoint)>,
+    pub(crate) caret_hidden: bool,
     selection: Option<PageSelection>,
     origin: Option<Origin>,
     /// The pointer of a drag, for scrolling at an edge.
@@ -295,6 +299,9 @@ impl Engine {
         }
         self.page_selection.selection = selection;
         self.page_selection.changed = true;
+        if self.editing_caret_point().is_some() || self.page_selection.caret_position.is_some() {
+            self.restart_editing_caret_blink();
+        }
         // Which text is painted anew is found when the frame is recorded.
         self.mark_dirty_flags(InvalidationClass::Paint);
         true
@@ -812,6 +819,9 @@ impl Engine {
         let Some(selection) = self.page_selection() else {
             return Ok(());
         };
+        if let Some((node, line)) = self.editing_caret_line(selection.focus) {
+            return self.reveal_page_line(node, line);
+        }
         let Some(page) = PageText::build(self) else {
             return Ok(());
         };

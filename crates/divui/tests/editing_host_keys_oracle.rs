@@ -289,3 +289,107 @@ fn native_composition_cancel_restores_the_original_range_and_tree() {
     press(&document, "Control+z");
     assert_eq!(html(&host), original_html);
 }
+
+#[test]
+#[cfg_attr(not(target_os = "linux"), ignore = "Linux Chromium raster oracle")]
+fn editing_host_caret_pixels_match_chromium() {
+    let fixture: Value = serde_json::from_str(include_str!(
+        "../../../tests/fidelity/fixtures/editing-host-keys-v1/carets-linux.json"
+    ))
+    .unwrap();
+    let width = fixture["width"].as_u64().unwrap();
+    let height = fixture["height"].as_u64().unwrap();
+    let mut mismatches = Vec::new();
+    let expected = |runs: &Value| -> Vec<[u8; 4]> {
+        runs.as_array()
+            .unwrap()
+            .iter()
+            .flat_map(|run| {
+                let rgb = u32::from_str_radix(run[1].as_str().unwrap(), 16).unwrap();
+                std::iter::repeat_n(
+                    [(rgb >> 16) as u8, (rgb >> 8) as u8, rgb as u8, 255],
+                    run[0].as_u64().unwrap() as usize,
+                )
+            })
+            .collect()
+    };
+    let caret_bounds = |pixels: &[u8]| {
+        let mut bounds = [width, height, 0, 0];
+        for (index, pixel) in pixels.chunks_exact(4).enumerate() {
+            if pixel == [255, 0, 0, 255] {
+                let (x, y) = (index as u64 % width, index as u64 / width);
+                bounds = [
+                    bounds[0].min(x),
+                    bounds[1].min(y),
+                    bounds[2].max(x + 1),
+                    bounds[3].max(y + 1),
+                ];
+            }
+        }
+        bounds
+    };
+    for (name, case) in fixture["cases"].as_object().unwrap() {
+        let document = Document::with_options(
+            div::ViewportMetrics::from_logical_size(width as f64, height as f64, 1.0).unwrap(),
+            div::EngineOptions {
+                raster_configuration: div::RasterConfiguration::chromium_linux_lcd(),
+            },
+        )
+        .unwrap();
+        document.set_style_preset(StylePreset::BROWSER).unwrap();
+        document
+            .register_font_face(
+                std::sync::Arc::<[u8]>::from(
+                    include_bytes!("../../div-text/fonts/Ahem.ttf").as_slice(),
+                ),
+                div::FontFaceDescriptor::new("Ahem"),
+            )
+            .unwrap();
+        document
+            .body()
+            .set_attribute("style", fixture["style"].as_str().unwrap())
+            .unwrap();
+        let host = Element::create(&document, "div").unwrap();
+        host.set_attribute("style", fixture["host_style"].as_str().unwrap())
+            .unwrap();
+        host.set_attribute("contenteditable", case["mode"].as_str().unwrap())
+            .unwrap();
+        for child in case["children"].as_array().unwrap() {
+            append(&document, &host, child);
+        }
+        document.body().append_child(&host).unwrap();
+        host.focus().unwrap();
+        let (node, offset) = decode(&host, &case["select"][0], &case["select"][1]);
+        document
+            .selection()
+            .set_base_and_extent(node.clone(), offset, node, offset)
+            .unwrap();
+        if let Some(key) = case["key"].as_str() {
+            press(&document, key);
+        }
+        assert_eq!(selection(&document, &host), case["selection"], "{name}");
+        for phase in ["visible", "hidden"] {
+            if phase == "hidden" {
+                host.set_style("caret-color", "transparent").unwrap();
+            }
+            let bitmap = document.render_to_bitmap().unwrap();
+            let pixels = bitmap.pixels();
+            let expected = expected(&case[phase]);
+            assert_eq!(pixels.len(), expected.len() * 4);
+            let different = pixels
+                .chunks_exact(4)
+                .zip(expected)
+                .filter(|(actual, expected)| *actual != expected)
+                .count();
+            let bounds = caret_bounds(pixels);
+            eprintln!(
+                "{name} {phase}: {different} different pixels, caret {bounds:?} (Chrome {})",
+                case["caret"]
+            );
+            if different != 0 {
+                mismatches.push((name, phase, different, bounds));
+            }
+        }
+    }
+    assert!(mismatches.is_empty(), "{mismatches:?}");
+}

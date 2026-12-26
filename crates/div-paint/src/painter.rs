@@ -1815,6 +1815,7 @@ fn paint_fragment_contents(
         for child in &fragment.children {
             paint_fragment_tracked(canvas, child, doc, abs_offset);
         }
+        paint_editing_caret(canvas, fragment, doc, abs_offset);
         if clips_section {
             canvas.restore();
         }
@@ -2312,6 +2313,7 @@ fn paint_fragment_contents(
                 // Handled above (early return); unreachable here.
             }
         }
+        paint_editing_caret(canvas, fragment, doc, abs_offset);
     }
 
     let paint_outline_after_children = should_paint_outline_after_children(fragment, doc, style);
@@ -15217,6 +15219,64 @@ fn resolve_decoration_metrics(
 /// 3. Text glyphs
 /// 4. Emphasis marks (above/below each character per text-emphasis)
 /// 5. Line-through decoration (in front of text glyphs)
+fn paint_editing_caret(
+    canvas: &Canvas,
+    fragment: &Fragment,
+    doc: &Document,
+    offset: PhysicalOffset,
+) {
+    use div_dom::PageCaretOwner;
+    let Some(caret) = doc.page_caret() else {
+        return;
+    };
+    let (left, top) = match caret.owner {
+        PageCaretOwner::Text(node, start)
+            if fragment.kind == FragmentKind::Text
+                && fragment.node_id == node
+                && fragment.text_start == start =>
+        {
+            (0.0, 0.0)
+        }
+        PageCaretOwner::Box(node)
+            if fragment.owns_element_box()
+                && fragment.node_id == node
+                && fragment.is_first_for_node =>
+        {
+            let rect = fragment.border_box_rect();
+            (rect.offset.left.to_f32(), rect.offset.top.to_f32())
+        }
+        PageCaretOwner::Break(node) => {
+            let Some((_, place)) = fragment
+                .forced_break
+                .as_deref()
+                .filter(|(id, _)| *id == node)
+            else {
+                return;
+            };
+            (place.offset.left.to_f32(), place.offset.top.to_f32())
+        }
+        _ => return,
+    };
+    let [x, y, right, bottom] = caret.rect;
+    if right <= x || bottom <= y {
+        return;
+    }
+    let (left, top) = (left + offset.left.to_f32(), top + offset.top.to_f32());
+    let mut paint = Paint::default();
+    paint.set_style(PaintStyle::Fill);
+    paint.set_anti_alias(false);
+    set_paint_css_color(&mut paint, &caret.color);
+    canvas.draw_rect(
+        text_control_painter::snapped(Rect::from_ltrb(
+            left + x,
+            top + y,
+            left + right,
+            top + bottom,
+        )),
+        &paint,
+    );
+}
+
 fn paint_text_fragment(
     canvas: &Canvas,
     fragment: &Fragment,

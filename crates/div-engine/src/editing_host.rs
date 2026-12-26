@@ -47,6 +47,13 @@ impl Engine {
             .map(|point| point.node))
     }
 
+    pub(super) fn point_is_in_editing_host(&self, host: NodeHandle, point: PagePoint) -> bool {
+        self.resolve(host).is_ok_and(|root| {
+            self.resolve(point.node)
+                .is_ok_and(|id| self.editing_root(id) == Some(root))
+        })
+    }
+
     fn editing_root(&self, mut node: NodeId) -> Option<NodeId> {
         let mut root = None;
         while !node.is_none() {

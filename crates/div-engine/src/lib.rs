@@ -1562,7 +1562,11 @@ impl Engine {
         self.clone_authored(source, true)
     }
 
-    fn clone_authored(&mut self, source: NodeHandle, deep: bool) -> Result<NodeHandle, EngineError> {
+    fn clone_authored(
+        &mut self,
+        source: NodeHandle,
+        deep: bool,
+    ) -> Result<NodeHandle, EngineError> {
         let source_node = self.resolve(source)?;
         if self.document.node(source_node).pseudo_kind.is_some() {
             return Err(EngineError::InvalidInput("cannot clone a generated node"));

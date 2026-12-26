@@ -245,10 +245,75 @@ def capture(browser):
     return result
 
 
+CARET_STYLE = 'margin:0;padding:4px 6px;background:white;font:20px/32px Ahem;color:black'
+CARET_HOST_STYLE = 'outline:none;caret-color:red'
+CARET_CASES = {
+    'text': ('true', 'ab', [0], 1, None),
+    'inline': ('true', '<span>ab</span>', [0, 0], 2, None),
+    'empty-block': ('true', '<div><br></div>', [0], 0, None),
+    'after-break': ('true', 'ab', [0], 2, 'Shift+Enter'),
+    'plaintext': ('plaintext-only', 'ab', [0], 1, 'Enter'),
+}
+CARET_WIDTH = 112
+CARET_HEIGHT = 80
+
+
+def capture_carets(browser, font):
+    import base64
+    import io
+    from itertools import groupby
+    from PIL import Image
+
+    output = {}
+    for name, (mode, markup, path, offset, key) in CARET_CASES.items():
+        browser.open([], [], False)
+        try:
+            browser.evaluate(f'({SETUP})(...{json.dumps([mode, markup, False])})')
+            browser.evaluate(f'''(async () => {{
+                if (!CSS.supports('caret-animation', 'manual')) throw Error('no static caret');
+                const font = new FontFace('Ahem', 'url(data:font/ttf;base64,{font})');
+                document.fonts.add(await font.load());
+                document.body.style.cssText = {json.dumps(CARET_STYLE)};
+                document.body.firstChild.style.cssText =
+                    {json.dumps(CARET_HOST_STYLE + ';caret-animation:manual')};
+                selectHost({json.dumps(path)}, {offset});
+            }})()''')
+            children = browser.evaluate('hostTree()')
+            whitespace = browser.evaluate('getComputedStyle(document.body.firstChild).whiteSpace')
+            if key is not None:
+                browser.press(key)
+
+            def screenshot():
+                browser.evaluate('new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))')
+                result = browser.call('Page.captureScreenshot', {'format': 'png', 'fromSurface': True,
+                    'clip': {'x': 0, 'y': 0, 'width': CARET_WIDTH, 'height': CARET_HEIGHT, 'scale': 1}})
+                data = Image.open(io.BytesIO(base64.b64decode(result['data']))).convert('RGB')
+                return list(data.getdata())
+
+            visible = screenshot()
+            browser.evaluate("document.body.firstChild.style.caretColor = 'transparent'")
+            hidden = screenshot()
+            columns = {index % CARET_WIDTH for index, color in enumerate(visible) if color == (255, 0, 0)}
+            rows = {index // CARET_WIDTH for index, color in enumerate(visible) if color == (255, 0, 0)}
+            if not columns or not rows or any((a == (255, 0, 0)) != (a != b) for a, b in zip(visible, hidden)):
+                raise RuntimeError(f'{name}: screenshot difference is not an isolated caret')
+            output[name] = {
+                'mode': mode, 'markup': markup, 'select': [path, offset], 'key': key,
+                'children': children, 'whiteSpace': whitespace, 'tree': browser.evaluate('hostTree()'), 'selection': browser.evaluate('snapshot().selection'),
+                'caret': [min(columns), min(rows), max(columns) + 1, max(rows) + 1],
+                'visible': [[sum(1 for _ in run), bytes(color).hex()] for color, run in groupby(visible)],
+                'hidden': [[sum(1 for _ in run), bytes(color).hex()] for color, run in groupby(hidden)],
+            }
+        finally:
+            browser.shut()
+    return output
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--chrome', type=Path, required=True)
     parser.add_argument('--output', type=Path, default=OUTPUT)
+    parser.add_argument('--caret-output', type=Path)
     args = parser.parse_args()
     digest = hashlib.sha256(args.chrome.read_bytes()).hexdigest()
     browser = Browser(str(args.chrome), 1)
@@ -256,11 +321,24 @@ def main():
         product = browser.call('Browser.getVersion')['product']
         if product != f'Chrome/{VERSION}':
             raise SystemExit(f'expected Chrome/{VERSION}, found {product}')
-        first, second = capture(browser), capture(browser)
+        if args.caret_output:
+            import base64
+            font = (OUTPUT.parents[4] / 'crates/div-text/fonts/Ahem.ttf').read_bytes()
+            encoded = base64.b64encode(font).decode('ascii')
+            first, second = capture_carets(browser, encoded), capture_carets(browser, encoded)
+        else:
+            first, second = capture(browser), capture(browser)
     finally:
         browser.close()
     if first != second:
         raise SystemExit(f'unstable cases: {[name for name in first if first[name] != second[name]]}')
+    if args.caret_output:
+        fixture = {'chromium': VERSION, 'chrome_sha256': digest,
+                   'font_sha256': hashlib.sha256(font).hexdigest(),
+                   'style': CARET_STYLE, 'host_style': CARET_HOST_STYLE,
+                   'width': CARET_WIDTH, 'height': CARET_HEIGHT, 'cases': first}
+        args.caret_output.write_text(json.dumps(fixture, separators=(',', ':')) + '\n', encoding='utf-8')
+        return
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps({'chromium': VERSION, 'chrome_sha256': digest, 'cases': first},
                                       ensure_ascii=False, indent=2) + '\n', encoding='utf-8')

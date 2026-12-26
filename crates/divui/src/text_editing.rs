@@ -973,6 +973,16 @@ impl Document {
         all(feature = "windows", target_os = "windows")
     ))]
     pub(crate) fn text_input_area(&self) -> Result<Option<div_platform::TextInputArea>, Error> {
+        if let Some(host) = self.focused_editing_host()? {
+            let caret = self.with_engine_mut(|engine| engine.editing_caret_client_rect(host))?;
+            return Ok(caret.map(|rect| div_platform::TextInputArea {
+                x: rect.x,
+                y: rect.y,
+                width: rect.width,
+                height: rect.height,
+                password: false,
+            }));
+        }
         let Some(target) = self.editing_target()? else {
             return Ok(None);
         };

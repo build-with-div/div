@@ -41,7 +41,11 @@ impl Engine {
         if self.window_focus.focused == focused {
             return false;
         }
+        let had_editing_caret = self.editing_caret_point().is_some();
         self.window_focus.focused = focused;
+        if had_editing_caret || self.editing_caret_point().is_some() {
+            self.restart_editing_caret_blink();
+        }
         if !focused {
             // A key held on a control no longer presses it.
             self.window_focus.key_pressed = None;
