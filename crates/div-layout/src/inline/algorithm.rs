@@ -1571,7 +1571,10 @@ fn compute_text_align_offset(
     };
 
     match effective_align {
+        TextAlign::Left if direction == Direction::Rtl => remaining.min_of(LayoutUnit::zero()),
         TextAlign::Left => LayoutUnit::zero(),
+        // A line that is too long starts at its start (padded-line-scroll-v1).
+        TextAlign::Right if direction == Direction::Ltr => remaining.clamp_negative_to_zero(),
         TextAlign::Right => remaining,
         TextAlign::Center => {
             // CSS Text's default overflow alignment is safe: an overlong
@@ -1601,9 +1604,9 @@ fn compute_text_align_offset(
         }
         TextAlign::End => {
             if direction == Direction::Rtl {
-                LayoutUnit::zero()
+                remaining.min_of(LayoutUnit::zero())
             } else {
-                remaining
+                remaining.clamp_negative_to_zero()
             }
         }
     }
@@ -7497,9 +7500,10 @@ mod tests {
     }
 
     #[test]
-    fn text_align_right_overflow_extends_toward_line_left() {
-        // Right alignment preserves the right edge even when the content is
-        // wider than the line, so overflow extends toward physical left.
+    fn text_align_right_overflow_starts_at_the_line_start() {
+        // In left-to-right text a line that is too long starts at its start
+        // whatever its alignment (`tests/fidelity/fixtures/padded-line-scroll-v1`,
+        // boxes `right`, `end` and `last-line-right`).
         let line = make_test_line_info(100.0, 150.0, TextAlign::Right, false);
         let offset = compute_text_align_offset(
             &line,
@@ -7507,7 +7511,7 @@ mod tests {
             Direction::Ltr,
             TextAlignLast::Auto,
         );
-        assert_eq!(offset, LayoutUnit::from_i32(-50));
+        assert_eq!(offset, LayoutUnit::zero());
     }
 
     #[test]
