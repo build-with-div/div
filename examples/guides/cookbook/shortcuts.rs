@@ -1,6 +1,7 @@
 //! Keyboard shortcuts: one `keydown` listener on the document.
 
 use div::prelude::*;
+#[cfg(test)]
 use div::testing::TestApp;
 
 fn editor() -> ViewNode {

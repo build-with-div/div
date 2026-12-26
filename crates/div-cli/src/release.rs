@@ -138,8 +138,10 @@ mod tests {
         );
     }
 
-    /// On Windows a running program refuses to go and its files stay; on
-    /// other systems, and once it has exited, the folder goes.
+    /// On Windows a running program refuses to go and its files stay; once it
+    /// has exited, the folder goes. Other systems have no such lock, so there
+    /// the test only checks that the folder goes. Starting a file this process
+    /// has just written can fail on Linux while another test starts a program.
     #[test]
     fn a_running_program_keeps_its_folder_whole() {
         use std::process::{Command, Stdio};
@@ -147,30 +149,25 @@ mod tests {
         let _ = fs::remove_dir_all(&folder);
         fs::create_dir_all(folder.join("assets")).unwrap();
         fs::write(folder.join("assets/logo.svg"), "<svg/>").unwrap();
-        // `sort` waits for its stdin to close.
-        let source = if cfg!(windows) {
-            r"C:\Windows\System32\sort.exe"
-        } else {
-            "/usr/bin/sort"
-        };
         let name = OsStr::new("notes.exe");
-        fs::copy(source, folder.join(name)).unwrap();
-        let mut program = Command::new(folder.join(name))
-            .stdin(Stdio::piped())
-            .stdout(Stdio::null())
-            .spawn()
-            .unwrap();
-        let removed = remove_old(&folder, name);
-        let whole = folder.join("assets/logo.svg").exists() && folder.join(name).exists();
-        drop(program.stdin.take());
-        program.wait().unwrap();
         if cfg!(windows) {
+            // `sort` waits for its stdin to close.
+            fs::copy(r"C:\Windows\System32\sort.exe", folder.join(name)).unwrap();
+            let mut program = Command::new(folder.join(name))
+                .stdin(Stdio::piped())
+                .stdout(Stdio::null())
+                .spawn()
+                .unwrap();
+            let removed = remove_old(&folder, name);
+            let whole = folder.join("assets/logo.svg").exists() && folder.join(name).exists();
+            drop(program.stdin.take());
+            program.wait().unwrap();
             assert!(removed.unwrap_err().contains("still running"));
             assert!(whole);
-            remove_old(&folder, name).unwrap();
         } else {
-            removed.unwrap();
+            fs::write(folder.join(name), "").unwrap();
         }
+        remove_old(&folder, name).unwrap();
         assert!(!folder.exists());
         remove_old(&folder, name).unwrap();
     }

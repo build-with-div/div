@@ -4,13 +4,13 @@ Owning subsystem: `crates/div-cli`. No layout or paint output changes.
 
 ## `div dev` could not rebuild an open app on Windows
 
-- **Seen:** the first save after `div dev` ended with `failed to remove file
-  ...\target\debug\my-app.exe`, `Access is denied (os error 5)`, and so did
-  every later one until the window was closed by hand.
+- **Seen:** in the new test, before the repair, the first save after `div dev`
+  ended with `failed to remove file ...\target\debug\dev-loop.exe`, `Access is
+  denied. (os error 5)`. So does every save while the app is open.
 - **Cause:** the app ran from the file Cargo replaces, and Windows locks the
   file of a running program.
 - **Repair:** on Windows the app runs from a copy in the same folder,
-  `my-app.dev-1.exe`, or `dev-2` while the first runs (`dev.rs`,
+  `my_app.dev-1.exe`, or `dev-2` while the first runs (`dev.rs`,
   `copy_beside`). The folder stays the same because apps can load DLLs from it.
   The copy is made before the old app closes, so a failed build or copy leaves
   that app running, as the guide says. Linux still starts Cargo's own file.
@@ -25,11 +25,11 @@ Owning subsystem: `crates/div-cli`. No layout or paint output changes.
   a workspace when it's not`.
 - **Cause:** the README ran `div new` in the clone, and no template had a
   `[workspace]` table, so Cargo took the clone's root as the app's workspace.
-- **Repair:** the three templates have an empty `[workspace]` table. The README
-  makes the app outside the clone. An outer workspace whose `members` match
-  the new folder stops loading then, because Cargo allows one root; `div new`
-  checks this and names the manifest that needs an `exclude`. The hint after a
-  failed resolution says to delete the folder before trying again.
+- **Repair:** the three templates have an empty `[workspace]` table. An outer
+  workspace whose `members` match the new folder stops loading then, because
+  Cargo allows one root; `div new` checks this and names the manifest that
+  needs an `exclude`. The hint after a failed resolution says to delete the
+  folder before trying again.
 - **Test:** `new::tests::an_app_inside_another_workspace_is_its_own_workspace`,
   with all three templates.
 
@@ -40,6 +40,12 @@ build open, Windows refused the program, but files beside it could already be
 gone. `div build` now removes the program first, and stops with a message that
 says to close the app. Test:
 `release::tests::a_running_program_keeps_its_folder_whole`.
+
+## The guides
+
+The README, the getting-started guide and the page of the `div` command no
+longer say to close the window before saving, or to keep an app outside a copy
+of this repository.
 
 ## Verify
 

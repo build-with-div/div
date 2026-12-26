@@ -6,6 +6,7 @@ use std::time::{Duration, Instant};
 
 use div::prelude::*;
 use div::task::{spawn_local, time, Task};
+#[cfg(test)]
 use div::testing::TestApp;
 
 fn stopwatch() -> ViewNode {
