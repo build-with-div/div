@@ -1063,6 +1063,18 @@ fn clamp_inline_size(
     let min_inline_size = logical_sizes.min_inline_size;
     let max_inline_size = logical_sizes.max_inline_size;
 
+    let fit_content = |sizes: &crate::intrinsic_sizing::IntrinsicSizes| {
+        if space.available_inline_size.is_indefinite() {
+            sizes.max_content_inline_size
+        } else {
+            crate::intrinsic_sizing::shrink_to_fit_inline_size(
+                sizes.min_content_inline_size,
+                sizes.max_content_inline_size,
+                space.available_inline_size,
+            )
+        }
+    };
+
     let min = if !min_inline_size.is_auto() {
         if min_inline_size.is_content_or_intrinsic() {
             let sizes = crate::scrollbars::intrinsic_sizes_for_layout(
@@ -1073,6 +1085,7 @@ fn clamp_inline_size(
             );
             match min_inline_size.length_type() {
                 LengthType::MinContent => sizes.min_content_inline_size,
+                LengthType::FitContent => fit_content(&sizes),
                 _ => sizes.max_content_inline_size,
             }
         } else {
@@ -1102,7 +1115,7 @@ fn clamp_inline_size(
             );
             match max_inline_size.length_type() {
                 LengthType::MinContent => sizes.min_content_inline_size,
-                LengthType::MaxContent | LengthType::FitContent => sizes.max_content_inline_size,
+                LengthType::FitContent => fit_content(&sizes),
                 _ => sizes.max_content_inline_size,
             }
         } else {

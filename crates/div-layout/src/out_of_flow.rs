@@ -18,7 +18,9 @@ use div_style::{BoxSizing, ComputedStyle, Direction, WritingMode};
 use crate::block::{block_layout_with_layout, resolve_border, resolve_margins, resolve_padding};
 use crate::constraint_space::ConstraintSpace;
 use crate::fragment::Fragment;
-use crate::intrinsic_sizing::compute_intrinsic_block_sizes_with_layout;
+use crate::intrinsic_sizing::{
+    compute_intrinsic_block_sizes_with_layout, shrink_to_fit_inline_size,
+};
 use crate::length_resolver::{resolve_length, resolve_margin_or_padding};
 
 /// The edge of an out-of-flow box represented by one static-position axis.
@@ -685,6 +687,36 @@ fn layout_out_of_flow_child_with_gutter(
             && style.display_before_blockification().is_inline_level());
     let sp_vertical_start_is_top = axes.static_vertical_start_is_top();
 
+    // The space between the insets, without the margins, limits a fit-content
+    // width (CSS Sizing 3 §2.1, CSS Position 3 §4.1). Automatic insets give it
+    // from the static position. A box with vertical lines has its block size
+    // here, and a replaced box one content size: nothing limits those.
+    let fit_content_width =
+        if axes.child.is_horizontal() && doc.node(candidate.node_id).replaced.is_none() {
+            let zero = LayoutUnit::zero();
+            let between_insets = if style.left.is_auto() && style.right.is_auto() {
+                StaticPositionInterval::new(
+                    static_left,
+                    cb_width,
+                    candidate.static_position_horizontal_edge,
+                    sp_horizontal_start_is_left,
+                )
+                .size()
+            } else {
+                cb_width
+                    - resolve_length(&style.left, cb_width, zero, zero)
+                    - resolve_length(&style.right, cb_width, zero, zero)
+            };
+            let margins = resolve_margins(style, cb_width).inline_sum();
+            shrink_to_fit_inline_size(
+                intrinsic_width_min,
+                intrinsic_width_max,
+                (between_insets - margins).clamp_negative_to_zero(),
+            )
+        } else {
+            intrinsic_width_max
+        };
+
     // If we have AR width-from-height, use it as a known width in the constraint equation
     // instead of shrink-to-fit.
     let (resolved_left, resolved_width_raw, resolved_margin_left, resolved_margin_right) =
@@ -720,9 +752,8 @@ fn layout_out_of_flow_child_with_gutter(
                 sp_horizontal_start_is_left,
             )
         } else if style.width.is_fit_content() && !style.width.is_fit_content_function() {
-            // Bare fit-content keyword: use shrink-to-fit (max-content) as a
-            // known width so auto margins and insets work correctly.
-            let known_bb_width = intrinsic_width_max;
+            // Bare fit-content keyword: a known width, so auto margins and
+            // insets work correctly.
             resolve_horizontal_with_known_width(
                 style,
                 cb_width,
@@ -730,7 +761,7 @@ fn layout_out_of_flow_child_with_gutter(
                 candidate.static_position_horizontal_edge,
                 &border,
                 &padding,
-                known_bb_width,
+                fit_content_width,
                 cb_horizontal_start_is_left,
                 sp_horizontal_start_is_left,
             )
@@ -762,7 +793,7 @@ fn layout_out_of_flow_child_with_gutter(
             // The used width of an absolutely positioned table wrapper is
             // its table shrink-to-fit width. It does not become the solution
             // variable merely because both inline insets are specified; auto
-            // margins therefore center the intrinsic table border box.
+            // margins therefore center the shrink-to-fit table border box.
             resolve_horizontal_with_known_width(
                 style,
                 cb_width,
@@ -770,7 +801,7 @@ fn layout_out_of_flow_child_with_gutter(
                 candidate.static_position_horizontal_edge,
                 &border,
                 &padding,
-                intrinsic_width_max,
+                fit_content_width,
                 cb_horizontal_start_is_left,
                 sp_horizontal_start_is_left,
             )
@@ -797,6 +828,7 @@ fn layout_out_of_flow_child_with_gutter(
         resolved_width_raw,
         &border,
         &padding,
+        fit_content_width,
         style.width.is_auto() || style.width.is_stretch(),
     );
     let solved_width = FirstWidth {
@@ -910,7 +942,8 @@ fn layout_out_of_flow_child_with_gutter(
             )
         } else if style.display.is_table_wrapper() && style.height.is_auto() {
             // Table wrappers retain their content-based block size in the
-            // corresponding vertical constraint equation as well.
+            // corresponding vertical constraint equation as well, at their
+            // used width.
             resolve_vertical_with_known_height(
                 style,
                 cb_width,
@@ -919,7 +952,7 @@ fn layout_out_of_flow_child_with_gutter(
                 candidate.static_position_vertical_edge,
                 &border,
                 &padding,
-                intrinsic.max_content_block_size,
+                content_block_size(intrinsic.max_content_block_size),
                 cb_vertical_start_is_top,
                 sp_vertical_start_is_top,
             )
@@ -977,6 +1010,7 @@ fn layout_out_of_flow_child_with_gutter(
         resolved_width_raw,
         &border,
         &padding,
+        fit_content_width,
         width_from_ar,
     );
     let resolved_height = apply_min_max_block(
@@ -1027,6 +1061,7 @@ fn layout_out_of_flow_child_with_gutter(
                     bb_w,
                     &border,
                     &padding,
+                    fit_content_width,
                     true,
                 )
             } else {
@@ -1215,6 +1250,7 @@ fn layout_out_of_flow_child_with_gutter(
             effective,
             &border,
             &padding,
+            fit_content_width,
             true,
         )
     } else {
@@ -1905,6 +1941,7 @@ fn apply_min_max_inline(
     border_box_width: LayoutUnit,
     border: &BoxStrut,
     padding: &BoxStrut,
+    fit_content_width: LayoutUnit,
     width_from_ar: bool,
 ) -> LayoutUnit {
     let zero = LayoutUnit::zero();
@@ -1913,6 +1950,8 @@ fn apply_min_max_inline(
 
     let min_raw = if style.min_width.is_auto() {
         zero
+    } else if style.min_width.is_fit_content() {
+        return border_box_width.max_of(fit_content_width.max_of(border_padding_h));
     } else if style.min_width.is_content_or_intrinsic() {
         let intrinsic = compute_intrinsic_block_sizes_with_layout(doc, node_id);
         let val = match style.min_width.length_type() {
@@ -1933,13 +1972,14 @@ fn apply_min_max_inline(
         zero
     };
 
-    let max_raw = if style.max_width.is_content_or_intrinsic() {
+    let max_raw = if style.max_width.is_fit_content() {
+        return border_box_width
+            .min_of(fit_content_width.max_of(border_padding_h))
+            .max_of(min_bb);
+    } else if style.max_width.is_content_or_intrinsic() {
         let intrinsic = compute_intrinsic_block_sizes_with_layout(doc, node_id);
         let val = match style.max_width.length_type() {
             div_geometry::LengthType::MinContent => intrinsic.min_content_inline_size,
-            div_geometry::LengthType::MaxContent | div_geometry::LengthType::FitContent => {
-                intrinsic.max_content_inline_size
-            }
             _ => intrinsic.max_content_inline_size,
         };
         return border_box_width
