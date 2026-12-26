@@ -292,7 +292,7 @@ fn with_paint_of(before: &ComputedStyle, now: &ComputedStyle) -> ComputedStyle {
         style.box_shadow = now.box_shadow.clone();
         // Borders that collapse are settled between the boxes of a table.
         let display = now.display;
-        if !display.is_table_wrapper() && !display.is_table_internal() {
+        if !display.is_table_wrapper() && !display.is_table_part() {
             style.border_top_color = now.border_top_color.clone();
             style.border_right_color = now.border_right_color.clone();
             style.border_bottom_color = now.border_bottom_color.clone();

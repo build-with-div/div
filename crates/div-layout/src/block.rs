@@ -1733,7 +1733,7 @@ pub(crate) fn block_layout_contents(
     // CSS Sizing excludes internal table boxes from aspect-ratio sizing. The
     // table grid may stretch a cell to its row, but a cell/row/section does
     // not independently transfer a preferred size through `aspect-ratio`.
-    let table_internal_style = physical_style.display.is_table_internal().then(|| {
+    let table_internal_style = physical_style.display.is_table_part().then(|| {
         let mut style =
             div_style::ComputedStyleBuilder::from(logical_style.as_ref().unwrap_or(physical_style));
         style.aspect_ratio = None;
@@ -6857,7 +6857,7 @@ fn layout_block_child(
     // behavior is shrink-to-fit; laying the internal role out as an ordinary
     // auto-width block leaves the invalid source box stretched across its
     // containing block.
-    let orphan_table_internal = child_style.display.is_table_internal()
+    let orphan_table_internal = child_style.display.is_table_part()
         && inline_size_in_parent_axes(child_style, space.writing_direction).is_auto();
     if orphan_table_internal {
         child_constrained_inline = crate::out_of_flow::compute_shrink_to_fit_width_with_layout(
@@ -12336,7 +12336,7 @@ fn next_forced_break_descendant_top(
                 let style = &doc.node(child.node_id).style;
                 child_inside_table = child_inside_table
                     || style.display.is_table_wrapper()
-                    || style.display.is_table_internal();
+                    || style.display.is_table_part();
                 if style.break_before.is_forced()
                     && child_top > after
                     && best.is_none_or(|current| child_top < current)
@@ -12362,7 +12362,7 @@ fn next_forced_break_descendant_top(
     let mut best = None;
     let inside_table = !fragment.node_id.is_none()
         && (doc.node(fragment.node_id).style.display.is_table_wrapper()
-            || doc.node(fragment.node_id).style.display.is_table_internal());
+            || doc.node(fragment.node_id).style.display.is_table_part());
     walk(
         fragment,
         doc,

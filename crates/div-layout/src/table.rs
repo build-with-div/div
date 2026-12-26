@@ -234,7 +234,7 @@ fn collect_row_cells(doc: &dyn LayoutDocument, row_id: NodeId, cells: &mut Vec<N
         }
         if display == Display::Contents {
             collect_row_cells(doc, child, cells);
-        } else if display == Display::TableCell || !display.is_table_internal() {
+        } else if display == Display::TableCell || !display.is_table_part() {
             cells.push(child);
         }
     }
@@ -250,7 +250,7 @@ fn collect_group_rows(
     if direct_children.len() > 1
         && direct_children.iter().all(|child| {
             let display = doc.node(*child).style.display;
-            display == Display::None || !display.is_table_internal()
+            display == Display::None || !display.is_table_part()
         })
     {
         // A run of improper children in a row group is wrapped together in
@@ -317,7 +317,7 @@ fn collect_group_rows(
                 cells,
                 anonymous: false,
             });
-        } else if display == Display::TableCell || !display.is_table_internal() {
+        } else if display == Display::TableCell || !display.is_table_part() {
             anonymous_cells.push(child);
         }
     }

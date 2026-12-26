@@ -160,7 +160,7 @@ impl Page {
         ]);
         let number = self.choices.of(&[0.0, 1.0, 2.5]);
         let flag = self.choices.one_in(2);
-        let is_cell = self.doc.node(node).style.display.is_table_internal();
+        let is_cell = self.doc.node(node).style.display.is_table_part();
         self.doc.update_resolved_style(node, |style| match pick {
             0..=2 => style.width = length,
             3..=5 => style.height = length,

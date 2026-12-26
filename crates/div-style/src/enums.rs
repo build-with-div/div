@@ -137,6 +137,13 @@ impl Display {
         )
     }
 
+    /// Whether the box is a part of a table: a table-internal box or a caption.
+    /// Outside a table, such boxes get an anonymous table around them (CSS
+    /// Tables 3, section 2.2).
+    pub const fn is_table_part(self) -> bool {
+        self.is_table_internal() || matches!(self, Self::TableCaption)
+    }
+
     /// Whether the display type alone makes the box establish an independent
     /// formatting context for its contents (sections 2.2, 2.4 and 2.6).
     ///

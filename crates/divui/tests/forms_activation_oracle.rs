@@ -71,14 +71,6 @@ const KNOWN_DIFFERENCES: &[(&str, &[(&str, &str)])] = &[
         "a label hovers the control it names now, where Chromium waits for the next move",
         &[("label_listener_changes_for/0/hover", r#"["l","d"]"#)],
     ),
-    (
-        "a dialog that closes under the pointer stays hovered until the next move",
-        &[
-            ("dialog_formmethod/2/hover", r#"["d","f","b"]"#),
-            ("dialog_formmethod_only/1/hover", r#"["d","f","b"]"#),
-            ("dialog_submit/1/hover", r#"["d","f","b"]"#),
-        ],
-    ),
 ];
 
 const EVENTS: &[&str] = &[
