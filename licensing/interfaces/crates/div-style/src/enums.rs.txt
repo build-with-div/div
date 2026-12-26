@@ -1,0 +1,496 @@
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub enum Display {
+pub const INITIAL: Self = Self::Inline;
+impl Default for Display {
+fn default() -> Self {
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub enum Visibility {
+impl Visibility {
+pub const INITIAL: Self = Self::Visible;
+impl Default for Visibility {
+fn default() -> Self {
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub enum Position {
+impl Position {
+pub const INITIAL: Self = Self::Static;
+impl Default for Position {
+fn default() -> Self {
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub enum Float {
+pub const INITIAL: Self = Self::None;
+impl Default for Float {
+fn default() -> Self {
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub enum Clear {
+pub const INITIAL: Self = Self::None;
+impl Default for Clear {
+fn default() -> Self {
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub enum BoxSizing {
+impl BoxSizing {
+pub const INITIAL: Self = Self::ContentBox;
+impl Default for BoxSizing {
+fn default() -> Self {
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub enum Overflow {
+impl Overflow {
+pub const INITIAL: Self = Self::Visible;
+impl Default for Overflow {
+fn default() -> Self {
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub enum OverflowClipBox {
+impl Default for OverflowClipBox {
+fn default() -> Self {
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub enum TextOverflow {
+impl TextOverflow {
+pub const INITIAL: Self = Self::Clip;
+impl Default for TextOverflow {
+fn default() -> Self {
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub enum ScrollbarGutter {
+impl ScrollbarGutter {
+pub const INITIAL: Self = Self::Auto;
+impl Default for ScrollbarGutter {
+fn default() -> Self {
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub enum ScrollbarWidth {
+impl ScrollbarWidth {
+pub const INITIAL: Self = Self::Auto;
+impl Default for ScrollbarWidth {
+fn default() -> Self {
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub enum Resize {
+pub const INITIAL: Self = Self::None;
+impl Default for Resize {
+fn default() -> Self {
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub enum BackgroundAttachment {
+impl Default for BackgroundAttachment {
+fn default() -> Self {
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub enum BackgroundClip {
+impl Default for BackgroundClip {
+fn default() -> Self {
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub enum BorderStyle {
+impl BorderStyle {
+pub const INITIAL: Self = Self::None;
+impl Default for BorderStyle {
+fn default() -> Self {
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub enum FlexDirection {
+impl FlexDirection {
+pub const INITIAL: Self = Self::Row;
+impl Default for FlexDirection {
+fn default() -> Self {
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub enum FlexWrap {
+impl FlexWrap {
+pub const INITIAL: Self = Self::Nowrap;
+impl Default for FlexWrap {
+fn default() -> Self {
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub enum OverflowAlignment {
+impl OverflowAlignment {
+impl Default for OverflowAlignment {
+fn default() -> Self {
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub enum ContentPosition {
+impl ContentPosition {
+impl Default for ContentPosition {
+fn default() -> Self {
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub enum ContentDistribution {
+impl ContentDistribution {
+impl Default for ContentDistribution {
+fn default() -> Self {
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub enum ItemPosition {
+impl ItemPosition {
+impl Default for ItemPosition {
+fn default() -> Self {
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub struct ContentAlignment {
+pub position: ContentPosition,
+pub distribution: ContentDistribution,
+pub overflow: OverflowAlignment,
+impl ContentAlignment {
+impl Default for ContentAlignment {
+fn default() -> Self {
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub struct ItemAlignment {
+pub position: ItemPosition,
+pub overflow: OverflowAlignment,
+impl ItemAlignment {
+impl Default for ItemAlignment {
+fn default() -> Self {
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub enum BreakValue {
+impl BreakValue {
+pub const INITIAL: Self = Self::Auto;
+impl Default for BreakValue {
+fn default() -> Self {
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub enum BreakInside {
+impl BreakInside {
+pub const INITIAL: Self = Self::Auto;
+impl Default for BreakInside {
+fn default() -> Self {
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub enum BoxDecorationBreak {
+impl BoxDecorationBreak {
+pub const INITIAL: Self = Self::Slice;
+impl Default for BoxDecorationBreak {
+fn default() -> Self {
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub enum ColumnFill {
+impl ColumnFill {
+pub const INITIAL: Self = Self::Balance;
+impl Default for ColumnFill {
+fn default() -> Self {
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub enum ColumnSpan {
+impl ColumnSpan {
+pub const INITIAL: Self = Self::None;
+impl Default for ColumnSpan {
+fn default() -> Self {
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub enum ColumnWrap {
+impl ColumnWrap {
+pub const INITIAL: Self = Self::Auto;
+impl Default for ColumnWrap {
+fn default() -> Self {
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub enum Direction {
+impl Direction {
+pub const INITIAL: Self = Self::Ltr;
+impl Default for Direction {
+fn default() -> Self {
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub enum UnicodeBidi {
+impl UnicodeBidi {
+pub const INITIAL: Self = Self::Normal;
+impl Default for UnicodeBidi {
+fn default() -> Self {
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub enum WritingMode {
+impl WritingMode {
+pub const INITIAL: Self = Self::HorizontalTb;
+impl Default for WritingMode {
+fn default() -> Self {
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub enum TextOrientation {
+impl TextOrientation {
+pub const INITIAL: Self = Self::Mixed;
+impl Default for TextOrientation {
+fn default() -> Self {
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub enum TextCombineUpright {
+impl TextCombineUpright {
+pub const INITIAL: Self = Self::None;
+impl Default for TextCombineUpright {
+fn default() -> Self {
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub enum FontOrientation {
+impl FontOrientation {
+impl Default for FontOrientation {
+fn default() -> Self {
+writing_mode: WritingMode,
+text_orientation: TextOrientation,
+) -> FontOrientation {
+#[derive(Debug, Clone, Copy, PartialEq)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub enum LineHeight {
+Percentage(f32),
+impl Default for LineHeight {
+fn default() -> Self {
+#[derive(Debug, Clone, Copy, PartialEq)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub enum VerticalAlign {
+Percentage(f32),
+impl Default for VerticalAlign {
+fn default() -> Self {
+#[derive(Debug, Clone, Copy, PartialEq)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub struct InitialLetter {
+pub sink: Option<f32>,
+impl InitialLetter {
+pub fn effective_sink(&self) -> f32 {
+pub fn is_raised(&self) -> bool {
+pub fn compute_height(&self, line_height: f32) -> f32 {
+pub fn compute_sink_offset(&self, line_height: f32) -> f32 {
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub enum TextTransform {
+impl TextTransform {
+pub const INITIAL: Self = Self::None;
+impl Default for TextTransform {
+fn default() -> Self {
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub enum WhiteSpace {
+impl WhiteSpace {
+pub const INITIAL: Self = Self::Normal;
+impl Default for WhiteSpace {
+fn default() -> Self {
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub enum TextWrap {
+impl TextWrap {
+pub const INITIAL: Self = Self::Wrap;
+impl Default for TextWrap {
+fn default() -> Self {
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub enum WordBreak {
+impl WordBreak {
+pub const INITIAL: Self = Self::Normal;
+impl Default for WordBreak {
+fn default() -> Self {
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub enum LineBreak {
+impl LineBreak {
+pub const INITIAL: Self = Self::Auto;
+impl Default for LineBreak {
+fn default() -> Self {
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub enum OverflowWrap {
+impl OverflowWrap {
+pub const INITIAL: Self = Self::Normal;
+impl Default for OverflowWrap {
+fn default() -> Self {
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub enum Hyphens {
+pub const INITIAL: Self = Self::Manual;
+impl Default for Hyphens {
+fn default() -> Self {
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub enum TextAlign {
+impl TextAlign {
+pub const INITIAL: Self = Self::Start;
+impl Default for TextAlign {
+fn default() -> Self {
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub enum TextAlignLast {
+impl TextAlignLast {
+pub const INITIAL: Self = Self::Auto;
+impl Default for TextAlignLast {
+fn default() -> Self {
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub enum TextJustify {
+impl TextJustify {
+pub const INITIAL: Self = Self::Auto;
+impl Default for TextJustify {
+fn default() -> Self {
+#[derive(Debug, Clone, Copy, PartialEq)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub enum TabSize {
+impl Default for TabSize {
+fn default() -> Self {
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub struct HangingPunctuation {
+pub first: bool,
+pub force_end: bool,
+pub allow_end: bool,
+impl HangingPunctuation {
+pub const NONE: Self = Self {
+impl Default for HangingPunctuation {
+fn default() -> Self {
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub struct TextDecorationLine(pub u8);
+impl TextDecorationLine {
+impl Default for TextDecorationLine {
+fn default() -> Self {
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub enum TextDecorationStyle {
+impl TextDecorationStyle {
+pub const INITIAL: Self = Self::Solid;
+impl Default for TextDecorationStyle {
+fn default() -> Self {
+#[derive(Debug, Clone, Copy, PartialEq)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub enum TextDecorationThickness {
+impl Default for TextDecorationThickness {
+fn default() -> Self {
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub enum TextDecorationSkipInk {
+impl TextDecorationSkipInk {
+pub const INITIAL: Self = Self::Auto;
+impl Default for TextDecorationSkipInk {
+fn default() -> Self {
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub enum TextUnderlinePosition {
+impl TextUnderlinePosition {
+pub const INITIAL: Self = Self::Auto;
+impl Default for TextUnderlinePosition {
+fn default() -> Self {
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub enum TextEmphasisMark {
+DoubleCircle,
+impl TextEmphasisMark {
+pub const INITIAL: Self = Self::None;
+impl Default for TextEmphasisMark {
+fn default() -> Self {
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub enum TextEmphasisFill {
+impl TextEmphasisFill {
+pub const INITIAL: Self = Self::Filled;
+impl Default for TextEmphasisFill {
+fn default() -> Self {
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub struct TextEmphasisPosition {
+pub right: bool,
+impl TextEmphasisPosition {
+pub const INITIAL: Self = Self {
+impl Default for TextEmphasisPosition {
+fn default() -> Self {
+#[derive(Debug, Clone, Copy, PartialEq)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub struct TextShadow {
+pub offset_x: f32,
+pub offset_y: f32,
+pub blur_radius: f32,
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub enum RubyPosition {
+impl RubyPosition {
+pub const INITIAL: Self = Self::Over;
+impl Default for RubyPosition {
+fn default() -> Self {
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub enum RubyAlign {
+impl RubyAlign {
+pub const INITIAL: Self = Self::SpaceAround;
+impl Default for RubyAlign {
+fn default() -> Self {
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub enum ListStyleType {
+DisclosureOpen,
+DisclosureClosed,
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub enum ListStylePosition {
+#[derive(Debug, Clone, PartialEq)]
+feature = "constructor-tokens",
+derive(crate::constructor_tokens::ConstructorTokens)
+pub enum FontPalette {
+Custom(String),
+impl FontPalette {
+pub const INITIAL: Self = Self::Normal;
+impl Default for FontPalette {
+fn default() -> Self {
