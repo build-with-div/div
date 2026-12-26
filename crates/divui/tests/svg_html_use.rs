@@ -22,7 +22,12 @@ struct Panel {
     list: Element,
 }
 
-fn element(document: &Document, parent: &Element, name: &str, attributes: &[(&str, &str)]) -> Element {
+fn element(
+    document: &Document,
+    parent: &Element,
+    name: &str,
+    attributes: &[(&str, &str)],
+) -> Element {
     let element = Element::create(document, name).unwrap();
     for (name, value) in attributes {
         element.set_attribute(name, value).unwrap();
@@ -47,25 +52,43 @@ impl Panel {
         let app = TestApp::new(LogicalSize::new(240.0, 200.0)).scale(scale);
         let document = app.document().clone();
         let body = document.body();
-        body.set_attribute("style", "margin: 0; overflow: hidden").unwrap();
+        body.set_attribute("style", "margin: 0; overflow: hidden")
+            .unwrap();
         let place = "position: absolute; left: 20px; top: 12px;";
         let outer = if in_svg {
-            let size = [("width", "240"), ("height", "200"), ("style", "display: block")];
+            let size = [
+                ("width", "240"),
+                ("height", "200"),
+                ("style", "display: block"),
+            ];
             let root = svg(&document, &body, "svg", &size);
-            let html = [("x", "20"), ("y", "12"), ("width", "160"), ("height", "150")];
+            let html = [
+                ("x", "20"),
+                ("y", "12"),
+                ("width", "160"),
+                ("height", "150"),
+            ];
             svg(&document, &root, "foreignObject", &html)
         } else {
             element(&document, &body, "div", &[("style", place)])
         };
         let panel = element(&document, &outer, "div", &[("style", PANEL)]);
-        let field = element(&document, &panel, "input", &[("style", "width: 120px"), ("id", "field")]);
+        let field = element(
+            &document,
+            &panel,
+            "input",
+            &[("style", "width: 120px"), ("id", "field")],
+        );
         let button = element(&document, &panel, "button", &[("id", "button")]);
         button.append_text_node("Send").unwrap();
         let list = element(
             &document,
             &panel,
             "div",
-            &[("style", "height: 60px; margin-top: 8px; overflow-y: auto; background: white")],
+            &[(
+                "style",
+                "height: 60px; margin-top: 8px; overflow-y: auto; background: white",
+            )],
         );
         for line in 0..12 {
             let row = element(&document, &list, "div", &[]);
@@ -99,11 +122,22 @@ fn run(scale: f64) {
         let [svg, html] = &mut panels;
         step(svg);
         step(html);
-        for (a, b) in [(&svg.field, &html.field), (&svg.button, &html.button), (&svg.list, &html.list)] {
+        for (a, b) in [
+            (&svg.field, &html.field),
+            (&svg.button, &html.button),
+            (&svg.list, &html.list),
+        ] {
             if name != "gone" {
-                assert_eq!(a.bounding_rect().unwrap(), b.bounding_rect().unwrap(), "{name}");
+                assert_eq!(
+                    a.bounding_rect().unwrap(),
+                    b.bounding_rect().unwrap(),
+                    "{name}"
+                );
             }
         }
+        // The retained frame, of which only what changed is painted.
+        let bitmaps = [&svg.app, &html.app].map(|app| app.document().render_to_bitmap().unwrap());
+        assert!(bitmaps[0].pixels() == bitmaps[1].pixels(), "{name}");
         let (a, b) = (svg.app.render_png(), html.app.render_png());
         if a != b {
             if let Some(directory) = std::env::var_os("PIXEL_OUT") {
@@ -136,12 +170,17 @@ fn run(scale: f64) {
     check("a selection", &mut |panel| {
         let place = panel.list.bounding_rect().unwrap().unwrap();
         let from = Point::new(f64::from(place.x) + 1.0, f64::from(place.y) + 8.0);
-        panel.app.drag(from, Point::new(from.x + 30.0, from.y + 32.0), 4);
+        panel
+            .app
+            .drag(from, Point::new(from.x + 30.0, from.y + 32.0), 4);
         let text = panel.app.document().selection().text().unwrap();
         assert!(text.contains("Line"), "{text:?}");
     });
     check("a changed style", &mut |panel| {
-        panel.list.set_attribute("style", "height: 20px; overflow: hidden; background: #fc0").unwrap();
+        panel
+            .list
+            .set_attribute("style", "height: 20px; overflow: hidden; background: #fc0")
+            .unwrap();
     });
     check("another place", &mut |panel| {
         if panel.outer.get_attribute("x").unwrap().is_some() {

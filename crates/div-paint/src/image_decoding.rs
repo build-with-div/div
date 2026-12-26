@@ -267,10 +267,7 @@ pub fn request_picture(doc: &Document, id: ImageResourceId) -> Option<DecodeRequ
     if !raster || !doc.decodes_images_later() || cached_image(&key).is_some() {
         return None;
     }
-    Some(DecodeRequest::new(
-        resource,
-        Wanted::Picture { draw: None },
-    ))
+    Some(DecodeRequest::new(resource, Wanted::Picture { draw: None }))
 }
 
 /// Paint the content of an SVG file.
@@ -423,8 +420,7 @@ fn decode_frames(bytes: &[u8], first: usize, base: Option<(usize, Image)>) -> Ve
         ) {
             break;
         }
-        let image =
-            skia_safe::images::raster_from_data(&info, Data::new_copy(&pixels), row_bytes);
+        let image = skia_safe::images::raster_from_data(&info, Data::new_copy(&pixels), row_bytes);
         let Some(image) = image else {
             break;
         };

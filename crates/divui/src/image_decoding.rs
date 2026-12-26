@@ -97,13 +97,8 @@ mod clock {
         /// is not drawn, a minimized one, does not look all the time.
         pub(crate) fn image_frame_wakeup(&self) -> Option<Instant> {
             let soon = Instant::now() + Duration::from_millis(16);
-            self.next_image_frame_at().map(|next| {
-                if next <= Instant::now() {
-                    soon
-                } else {
-                    next
-                }
-            })
+            self.next_image_frame_at()
+                .map(|next| if next <= Instant::now() { soon } else { next })
         }
     }
 }

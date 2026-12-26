@@ -2240,7 +2240,15 @@ pub(crate) fn paint_svg_tiles(
 ) {
     let svg = doc.image_resource(id).map(parsed_svg_resource);
     if let Some(Ok(svg)) = svg {
-        svg.paint_tiles(canvas, tile, period, phase, bounds, opacity, doc.zoom() as f32);
+        svg.paint_tiles(
+            canvas,
+            tile,
+            period,
+            phase,
+            bounds,
+            opacity,
+            doc.zoom() as f32,
+        );
     }
 }
 

@@ -38,9 +38,9 @@ mod image_fallback;
 mod image_playback;
 mod subtree_walk;
 pub use css_images::LoadedImage;
+pub use div_paint::data_url::{data_url_bytes, percent_decode, strip_scheme};
 #[doc(hidden)]
 pub use div_paint::RecordingReuseMode;
-pub use div_paint::data_url::{data_url_bytes, percent_decode, strip_scheme};
 pub use image::{image_as_icon, probe_image, DecodeRequest, DecodedPicture, ImageFile};
 pub use image_fallback::MissingImage;
 mod interaction;
@@ -3367,9 +3367,7 @@ impl Engine {
     }
 
     fn layout_scroll_area(&self, node: NodeId) -> Option<div_layout::ScrollArea> {
-        self.layout_of(node)?
-            .find_scroll_box(node)?
-            .scroll_area
+        self.layout_of(node)?.find_scroll_box(node)?.scroll_area
     }
 
     /// Apply user wheel input through the document-owned viewport geometry.

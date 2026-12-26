@@ -34,8 +34,8 @@ pub use namespace::{
 pub use selected_text::{SelectedText, SelectionColors};
 pub use top_layer::{backdrop_rect, TopLayerBox};
 
-pub use tree::{OverriddenStyle, 
+pub use tree::{
     CanvasFrame, CanvasSlotId, ContainerQueryProperty, ContainerQueryRule, Document, ElementTag,
-    EncodedImageResource, FormControlRole, LocalName, NodeData, NodeId, PseudoElementKind,
-    ReplacedContent, ReplacedResourceKind, ScrollButtonDirection, TextCaret,
+    EncodedImageResource, FormControlRole, LocalName, NodeData, NodeId, OverriddenStyle,
+    PseudoElementKind, ReplacedContent, ReplacedResourceKind, ScrollButtonDirection, TextCaret,
 };

@@ -9,7 +9,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use div_dom::{Namespace, NodeId, OverriddenStyle};
-use div_geometry::{Length, LayoutUnit};
+use div_geometry::{LayoutUnit, Length};
 use div_layout::{ConstraintSpace, Fragment};
 use div_paint::SvgHtml;
 use div_style::{Containment, Display, SvgReference, Transform2D};
@@ -119,9 +119,11 @@ impl Engine {
         let page = self.latest_fragment.as_deref();
         page.map(|page| (page, WorldTransform::IDENTITY))
             .into_iter()
-            .chain(self.svg_html.boxes.iter().filter_map(|(node, html)| {
-                Some((&**html, *self.fragment_box_worlds.get(node)?))
-            }))
+            .chain(
+                self.svg_html.boxes.iter().filter_map(|(node, html)| {
+                    Some((&**html, *self.fragment_box_worlds.get(node)?))
+                }),
+            )
     }
 
     /// Bring the scrollable areas in SVG's HTML up to date after a change of
@@ -210,10 +212,9 @@ impl Engine {
                 continue;
             };
             // An `svg` can be in the HTML of another one.
-            let around = find(page, svg)
-                .or_else(|| boxes.values().find_map(|fragment| find(fragment, svg)));
-            let viewport =
-                around.and_then(|svg| div_paint::svg_html_viewport(document, svg, node));
+            let around =
+                find(page, svg).or_else(|| boxes.values().find_map(|fragment| find(fragment, svg)));
+            let viewport = around.and_then(|svg| div_paint::svg_html_viewport(document, svg, node));
             let Some((width, height)) = viewport else {
                 continue;
             };

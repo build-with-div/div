@@ -8,7 +8,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use div_dom::{ReplacedResourceKind};
+use div_dom::ReplacedResourceKind;
 use div_paint::image_decoding::{self, DecodeRequest, DecodedPicture, ImageAnimation};
 use div_style::ImageResourceId;
 
@@ -145,11 +145,18 @@ impl Engine {
         let mut shown: Vec<u32> = painted.gifs.iter().map(|id| id.0).collect();
         if self.recording_reuse.mode() != div_paint::RecordingReuseMode::Off {
             // A reused part of the last recording was not painted again.
-            shown.extend(playback.shown.iter().filter(|id| !painted.gifs.iter().any(|new| new.0 == **id)));
+            shown.extend(
+                playback
+                    .shown
+                    .iter()
+                    .filter(|id| !painted.gifs.iter().any(|new| new.0 == **id)),
+            );
         }
-        playback
-            .known
-            .retain(|id, _| self.document.image_resource(ImageResourceId::new(*id)).is_some());
+        playback.known.retain(|id, _| {
+            self.document
+                .image_resource(ImageResourceId::new(*id))
+                .is_some()
+        });
         shown.retain(|id| {
             let resource = self.document.image_resource(ImageResourceId::new(*id));
             let Some(resource) = resource else {

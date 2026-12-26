@@ -5,7 +5,7 @@
 //! `tests/fidelity/fixtures/animated-image-v1` comes from
 //! `tools/qualification/capture_animated_image_oracle.py`.
 
-use div::{Document, Element, Image};
+use div::{Document, Element, Image, Namespace};
 use serde_json::Value;
 use std::collections::BTreeMap;
 
@@ -119,7 +119,9 @@ fn every_frame_has_chromiums_pixels() {
             let colors = frame["colors"].as_array().unwrap();
             for (y, row) in frame["rows"].as_array().unwrap().iter().enumerate() {
                 for (x, color) in row.as_str().unwrap().chars().enumerate() {
-                    let color = colors[color.to_digit(36).unwrap() as usize].as_str().unwrap();
+                    let color = colors[color.to_digit(36).unwrap() as usize]
+                        .as_str()
+                        .unwrap();
                     // Every pixel is opaque or transparent.
                     let expected = if color.ends_with("00") {
                         "c0c0c0"
@@ -142,6 +144,44 @@ fn every_frame_has_chromiums_pixels() {
         }
     }
     assert!(different.is_empty(), "{}", different.join("\n"));
+}
+
+#[test]
+fn a_gif_in_svg_plays_in_step_with_an_img() {
+    let record = record();
+    let (name, _) = record["frames"].as_object().unwrap().iter().next().unwrap();
+    let document = page(32, 16);
+    let beside = picture(&document, file(name));
+    let width = beside.natural_width().unwrap() as usize;
+    let shown = Image::from_bytes(file(name).to_vec()).unwrap();
+    let root = Element::create_ns(&document, Namespace::Svg, "svg").unwrap();
+    root.set_attribute(
+        "style",
+        "position: absolute; left: 16px; top: 0; width: 16px; height: 16px",
+    )
+    .unwrap();
+    let image = Element::create_ns(&document, Namespace::Svg, "image").unwrap();
+    image.set_attribute("href", shown.url()).unwrap();
+    root.append_child(&image).unwrap();
+    document.body().append_child(&root).unwrap();
+    let mut seen = Vec::new();
+    let mut time = 0.0;
+    for frame in record["frames"][name]["frames"].as_array().unwrap() {
+        document.begin_frame(time).unwrap();
+        let bitmap = document.render_to_bitmap().unwrap();
+        let mut now = Vec::new();
+        for row in bitmap.pixels().chunks_exact(bitmap.stride()) {
+            assert_eq!(
+                row[..width * 4],
+                row[16 * 4..][..width * 4],
+                "{name} at {time}"
+            );
+            now.extend_from_slice(&row[..width * 4]);
+        }
+        seen.push(now);
+        time += frame["duration_ms"].as_f64().unwrap();
+    }
+    assert!(seen.len() > 1 && seen[0] != seen[1]);
 }
 
 /// `file` with these delays in hundredths of a second.
@@ -251,7 +291,9 @@ impl Timeline {
     fn place(&mut self, name: &str, id: &str, more: &str) -> Element {
         let element = Element::create(&self.document, name).unwrap();
         let left = if id == "a" { 0 } else { 20 };
-        let style = format!("position: absolute; top: 0; left: {left}px; width: 20px; height: 20px; {more}");
+        let style = format!(
+            "position: absolute; top: 0; left: {left}px; width: 20px; height: 20px; {more}"
+        );
         element.set_attribute("style", &style).unwrap();
         self.document.body().append_child(&element).unwrap();
         self.elements.insert(id.into(), element.clone());

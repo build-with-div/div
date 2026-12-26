@@ -117,12 +117,9 @@ impl<'a> Place<'a> {
                     ctm = ctm.then_apply(&nested.content_transform());
                     viewport = Viewport { width, height };
                 }
-                Kind::Use
-                | Kind::Shape
-                | Kind::Text
-                | Kind::Image
-                | Kind::Html
-                | Kind::Nothing => return None,
+                Kind::Use | Kind::Shape | Kind::Text | Kind::Image | Kind::Html | Kind::Nothing => {
+                    return None
+                }
             }
         }
         Some(Self {

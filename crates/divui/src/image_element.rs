@@ -480,9 +480,7 @@ impl Document {
             return Ok(());
         }
         #[cfg(feature = "async")]
-        if let Some(request) =
-            self.with_engine(|engine| engine.request_image_decode(target))??
-        {
+        if let Some(request) = self.with_engine(|engine| engine.request_image_decode(target))?? {
             self.decode_image_later(request, move |is_decoded| {
                 for decode in decodes {
                     decode.settle(is_decoded.then_some(()).ok_or(DomException::ENCODING));

@@ -127,11 +127,7 @@ impl Document {
     /// The frame an animated image shows now, counted from 0.
     pub fn image_frame(&self, id: ImageResourceId) -> usize {
         let id = self.registered_image(id);
-        self.image_resources
-            .frames
-            .get(&id.0)
-            .copied()
-            .unwrap_or(0)
+        self.image_resources.frames.get(&id.0).copied().unwrap_or(0)
     }
 
     pub fn set_image_frame(&mut self, id: ImageResourceId, frame: usize) {

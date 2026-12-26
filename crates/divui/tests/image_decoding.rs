@@ -4,13 +4,13 @@
 #![cfg(feature = "testing")]
 
 use div::prelude::*;
-use div::Image;
+use div::{Image, Namespace};
 use std::cell::RefCell;
 use std::rc::Rc;
 
 fn app(width: f64, height: f64, scale: f64) -> HeadlessApp {
-    let app =
-        HeadlessApp::new(ViewportMetrics::from_logical_size(width, height, scale).unwrap()).unwrap();
+    let app = HeadlessApp::new(ViewportMetrics::from_logical_size(width, height, scale).unwrap())
+        .unwrap();
     app.document()
         .body()
         .set_attribute("style", "margin: 0; overflow: hidden")
@@ -55,7 +55,10 @@ fn is_blank(pixels: &[u8]) -> bool {
 const PLACES: [(&str, f64); 4] = [
     ("display: block", 1.0),
     ("display: block; width: 300px", 1.0),
-    ("display: block; width: 300px; height: 200px; object-fit: cover", 1.25),
+    (
+        "display: block; width: 300px; height: 200px; object-fit: cover",
+        1.25,
+    ),
     ("display: block; width: 150px", 2.0),
 ];
 
@@ -89,6 +92,63 @@ fn a_large_picture_comes_with_a_later_frame_and_the_same_pixels() {
         .unwrap();
         assert!(!is_blank(&later));
         assert!(at_once == later, "{style} at {scale}");
+    }
+}
+
+/// An `image` in an `svg` that shows `file`.
+fn show_in_svg(app: &HeadlessApp, file: &Image, placement: &[(&str, &str)]) {
+    let document = app.document();
+    let root = Element::create_ns(document, Namespace::Svg, "svg").unwrap();
+    root.set_attribute("style", "display: block; width: 400px; height: 300px")
+        .unwrap();
+    let image = Element::create_ns(document, Namespace::Svg, "image").unwrap();
+    image.set_attribute("href", file.url()).unwrap();
+    for (name, value) in placement {
+        image.set_attribute(name, value).unwrap();
+    }
+    root.append_child(&image).unwrap();
+    document.body().append_child(&root).unwrap();
+}
+
+#[test]
+fn a_large_picture_in_svg_comes_with_a_later_frame_too() {
+    let photo = photo(1400.0, 1000.0, "red, blue 40px, #0a0");
+    for (placement, scale) in [
+        (&[("x", "10"), ("width", "300")][..], 1.0),
+        (
+            &[("width", "120"), ("transform", "scale(2) rotate(5)")],
+            1.25,
+        ),
+        (
+            &[
+                ("width", "100"),
+                ("height", "100"),
+                ("preserveAspectRatio", "xMidYMid slice"),
+            ],
+            2.0,
+        ),
+    ] {
+        let shown = |background: bool| {
+            let bytes = photo.clone();
+            // On a thread of its own, which has no picture decoded yet.
+            let paint = move || {
+                let file = Image::from_bytes(bytes).unwrap();
+                let mut app = app(400.0, 300.0, scale);
+                app.document()
+                    .set_background_image_decoding(background)
+                    .unwrap();
+                show_in_svg(&app, &file, placement);
+                if background {
+                    assert!(is_blank(&pixels(&app)), "{placement:?}");
+                    app.run_until_idle().unwrap();
+                }
+                pixels(&app)
+            };
+            std::thread::spawn(paint).join().unwrap()
+        };
+        let at_once = shown(false);
+        assert!(!is_blank(&at_once));
+        assert!(at_once == shown(true), "{placement:?} at {scale}");
     }
 }
 

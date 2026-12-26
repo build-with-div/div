@@ -243,7 +243,8 @@ fn pictures_and_html_in_svg_have_the_pixels_of_pinned_chromium() {
             }
             if differing > 0 {
                 found.push((case.clone(), scale, differing));
-                report += &format!("(\"{case}\", \"{scale}\", {differing}), // at most {largest}\n");
+                report +=
+                    &format!("(\"{case}\", \"{scale}\", {differing}), // at most {largest}\n");
             }
         }
     }
@@ -268,9 +269,12 @@ fn boxes_hits_and_events_in_svg_are_those_of_pinned_chromium() {
             let expected = &expected["rects"][id];
             let rect = element.bounding_rect().unwrap();
             let rect = rect.map_or([0.0; 4], |r| [r.x, r.y, r.width, r.height]);
-            let near = (0..4).all(|i| (f64::from(rect[i]) - expected[i].as_f64().unwrap()).abs() < 0.001);
+            let near =
+                (0..4).all(|i| (f64::from(rect[i]) - expected[i].as_f64().unwrap()).abs() < 0.001);
             if !near {
-                differences.push(format!("{case}: box of {id}: {rect:?}, Chromium {expected}"));
+                differences.push(format!(
+                    "{case}: box of {id}: {rect:?}, Chromium {expected}"
+                ));
             }
         }
         for (row, expected) in expected["hits"].as_array().unwrap().iter().enumerate() {
