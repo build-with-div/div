@@ -1,0 +1,1604 @@
+{
+ "syntax": [
+  [
+   "clip",
+   "auto"
+  ],
+  [
+   "clip",
+   "rect(0,0,0,0)"
+  ],
+  [
+   "clip",
+   "rect(0 0 0 0)"
+  ],
+  [
+   "clip",
+   "rect(0, 0 0, 0)"
+  ],
+  [
+   "clip",
+   "rect(1%,0,0,0)"
+  ],
+  [
+   "clip",
+   "rect(0,0,0)"
+  ],
+  [
+   "clip",
+   "rect(auto,1em,auto,0)"
+  ],
+  [
+   "clip",
+   "none"
+  ],
+  [
+   "clip",
+   "inset(0)"
+  ],
+  [
+   "clip-path",
+   "rect(0 0 0 0)"
+  ],
+  [
+   "clip-path",
+   "rect(auto 1px 10% auto)"
+  ],
+  [
+   "clip-path",
+   "rect(0,0,0,0)"
+  ],
+  [
+   "clip-path",
+   "rect(0 0 0 0 round 1px)"
+  ],
+  [
+   "clip-path",
+   "rect(0 0 0)"
+  ],
+  [
+   "clip-path",
+   "xywh(0 0 1px 1px)"
+  ],
+  [
+   "clip-path",
+   "xywh(0 0 -1px 1px)"
+  ],
+  [
+   "clip-path",
+   "xywh(auto 0 1px 1px)"
+  ],
+  [
+   "clip-path",
+   "xywh(0 0 1px 1px round 1px/2px)"
+  ],
+  [
+   "animation-timeline",
+   "auto"
+  ],
+  [
+   "animation-timeline",
+   "none"
+  ],
+  [
+   "animation-timeline",
+   "--a"
+  ],
+  [
+   "animation-timeline",
+   "a"
+  ],
+  [
+   "animation-timeline",
+   "--"
+  ],
+  [
+   "animation-timeline",
+   "scroll()"
+  ],
+  [
+   "animation-timeline",
+   "scroll(root)"
+  ],
+  [
+   "animation-timeline",
+   "scroll(x self)"
+  ],
+  [
+   "animation-timeline",
+   "scroll(self x)"
+  ],
+  [
+   "animation-timeline",
+   "scroll(root, x)"
+  ],
+  [
+   "animation-timeline",
+   "scroll(x y)"
+  ],
+  [
+   "animation-timeline",
+   "scroll(root self)"
+  ],
+  [
+   "animation-timeline",
+   "view()"
+  ],
+  [
+   "animation-timeline",
+   "view(x)"
+  ],
+  [
+   "animation-timeline",
+   "view(1px x)"
+  ],
+  [
+   "animation-timeline",
+   "view(x 1px 2px)"
+  ],
+  [
+   "animation-timeline",
+   "view(auto)"
+  ],
+  [
+   "animation-timeline",
+   "view(1px x 2px)"
+  ],
+  [
+   "animation-timeline",
+   "view(1px 2px 3px)"
+  ],
+  [
+   "animation-timeline",
+   "view(root)"
+  ],
+  [
+   "animation-timeline",
+   "scroll(),view()"
+  ],
+  [
+   "animation-timeline",
+   "\"a\""
+  ],
+  [
+   "animation-range",
+   "normal"
+  ],
+  [
+   "animation-range",
+   "entry"
+  ],
+  [
+   "animation-range",
+   "entry 10%"
+  ],
+  [
+   "animation-range",
+   "10% 20%"
+  ],
+  [
+   "animation-range",
+   "entry exit"
+  ],
+  [
+   "animation-range",
+   "entry 10% exit 20%"
+  ],
+  [
+   "animation-range",
+   "normal normal"
+  ],
+  [
+   "animation-range",
+   "normal exit"
+  ],
+  [
+   "animation-range",
+   "scroll"
+  ],
+  [
+   "animation-range",
+   "entry 10% 20%"
+  ],
+  [
+   "animation-range",
+   "entry 5% 5% 5%"
+  ],
+  [
+   "animation-range",
+   "a"
+  ],
+  [
+   "animation-range",
+   "auto"
+  ],
+  [
+   "animation-range",
+   "entry-crossing"
+  ],
+  [
+   "animation-range",
+   "entry, exit 10%"
+  ],
+  [
+   "animation-range-start",
+   "normal"
+  ],
+  [
+   "animation-range-start",
+   "entry"
+  ],
+  [
+   "animation-range-start",
+   "entry 10%"
+  ],
+  [
+   "animation-range-start",
+   "10px"
+  ],
+  [
+   "animation-range-start",
+   "entry exit"
+  ],
+  [
+   "animation-range-start",
+   "none"
+  ],
+  [
+   "scroll-timeline",
+   "--a"
+  ],
+  [
+   "scroll-timeline",
+   "--a x"
+  ],
+  [
+   "scroll-timeline",
+   "x --a"
+  ],
+  [
+   "scroll-timeline",
+   "none"
+  ],
+  [
+   "scroll-timeline",
+   "none x"
+  ],
+  [
+   "scroll-timeline",
+   "--a x, --b"
+  ],
+  [
+   "scroll-timeline",
+   "a"
+  ],
+  [
+   "scroll-timeline",
+   "--a root"
+  ],
+  [
+   "view-timeline",
+   "--a"
+  ],
+  [
+   "view-timeline",
+   "--a x"
+  ],
+  [
+   "view-timeline",
+   "--a x 1px"
+  ],
+  [
+   "view-timeline",
+   "--a 1px x"
+  ],
+  [
+   "view-timeline",
+   "--a auto 1px"
+  ],
+  [
+   "view-timeline",
+   "--a 1px 2px 3px"
+  ],
+  [
+   "view-timeline",
+   "none"
+  ],
+  [
+   "view-timeline-inset",
+   "auto"
+  ],
+  [
+   "view-timeline-inset",
+   "1px"
+  ],
+  [
+   "view-timeline-inset",
+   "1px auto"
+  ],
+  [
+   "view-timeline-inset",
+   "1px 2px 3px"
+  ],
+  [
+   "view-timeline-inset",
+   "none"
+  ],
+  [
+   "view-timeline-inset",
+   "10%, auto"
+  ],
+  [
+   "timeline-scope",
+   "none"
+  ],
+  [
+   "timeline-scope",
+   "all"
+  ],
+  [
+   "timeline-scope",
+   "--a"
+  ],
+  [
+   "timeline-scope",
+   "--a, --b"
+  ],
+  [
+   "timeline-scope",
+   "--a, all"
+  ],
+  [
+   "timeline-scope",
+   "a"
+  ],
+  [
+   "animation-duration",
+   "auto"
+  ],
+  [
+   "animation-duration",
+   "1s, auto"
+  ],
+  [
+   "animation-duration",
+   "-1s"
+  ],
+  [
+   "animation",
+   "a auto"
+  ],
+  [
+   "animation",
+   "a auto 1s"
+  ],
+  [
+   "animation",
+   "a scroll()"
+  ],
+  [
+   "animation",
+   "a 1s auto"
+  ],
+  [
+   "overlay",
+   "auto"
+  ],
+  [
+   "overlay",
+   "none"
+  ],
+  [
+   "transition",
+   "overlay 1s allow-discrete"
+  ]
+ ],
+ "timelines": {
+  "scroll": {
+   "css": "@keyframes grow{from{width:0px}to{width:100px}}#s{height:100px;overflow:hidden}#tall{height:290px}#t{height:10px}#t{animation:grow linear;animation-timeline:scroll()}",
+   "nodes": [
+    [
+     "s",
+     null
+    ],
+    [
+     "t",
+     "s"
+    ],
+    [
+     "tall",
+     "s"
+    ]
+   ],
+   "offsets": [
+    0,
+    30,
+    50,
+    100,
+    150,
+    200
+   ]
+  },
+  "scroll-fill": {
+   "css": "@keyframes grow{from{width:0px}to{width:100px}}#s{height:100px;overflow:hidden}#tall{height:290px}#t{height:10px}#t{animation:grow linear both;animation-timeline:scroll(nearest y)}",
+   "nodes": [
+    [
+     "s",
+     null
+    ],
+    [
+     "t",
+     "s"
+    ],
+    [
+     "tall",
+     "s"
+    ]
+   ],
+   "offsets": [
+    0,
+    30,
+    50,
+    100,
+    150,
+    200
+   ]
+  },
+  "scroll-none": {
+   "css": "@keyframes grow{from{width:0px}to{width:100px}}#s{height:100px;overflow:hidden}#tall{height:290px}#t{height:10px}#t{animation:grow linear both;animation-timeline:none}",
+   "nodes": [
+    [
+     "s",
+     null
+    ],
+    [
+     "t",
+     "s"
+    ],
+    [
+     "tall",
+     "s"
+    ]
+   ],
+   "offsets": [
+    0,
+    30,
+    50,
+    100,
+    150,
+    200
+   ]
+  },
+  "scroll-inline": {
+   "css": "@keyframes grow{from{width:0px}to{width:100px}}#s{height:100px;overflow:hidden}#tall{height:290px}#t{height:10px}#t{animation:grow linear both;animation-timeline:scroll(inline)}",
+   "nodes": [
+    [
+     "s",
+     null
+    ],
+    [
+     "t",
+     "s"
+    ],
+    [
+     "tall",
+     "s"
+    ]
+   ],
+   "offsets": [
+    0,
+    30,
+    50,
+    100,
+    150,
+    200
+   ]
+  },
+  "scroll-timed": {
+   "css": "@keyframes grow{from{width:0px}to{width:100px}}#s{height:100px;overflow:hidden}#tall{height:290px}#t{height:10px}#t{animation:grow 1s linear 1s both;animation-timeline:scroll()}",
+   "nodes": [
+    [
+     "s",
+     null
+    ],
+    [
+     "t",
+     "s"
+    ],
+    [
+     "tall",
+     "s"
+    ]
+   ],
+   "offsets": [
+    0,
+    30,
+    50,
+    100,
+    150,
+    200
+   ]
+  },
+  "scroll-zero": {
+   "css": "@keyframes grow{from{width:0px}to{width:100px}}#s{height:100px;overflow:hidden}#tall{height:290px}#t{height:10px}#t{animation:grow 0s linear both;animation-timeline:scroll()}",
+   "nodes": [
+    [
+     "s",
+     null
+    ],
+    [
+     "t",
+     "s"
+    ],
+    [
+     "tall",
+     "s"
+    ]
+   ],
+   "offsets": [
+    0,
+    30,
+    50,
+    100,
+    150,
+    200
+   ]
+  },
+  "scroll-auto-delay": {
+   "css": "@keyframes grow{from{width:0px}to{width:100px}}#s{height:100px;overflow:hidden}#tall{height:290px}#t{height:10px}#t{animation:grow linear both;animation-delay:1s;animation-timeline:scroll()}",
+   "nodes": [
+    [
+     "s",
+     null
+    ],
+    [
+     "t",
+     "s"
+    ],
+    [
+     "tall",
+     "s"
+    ]
+   ],
+   "offsets": [
+    0,
+    30,
+    50,
+    100,
+    150,
+    200
+   ]
+  },
+  "scroll-twice": {
+   "css": "@keyframes grow{from{width:0px}to{width:100px}}#s{height:100px;overflow:hidden}#tall{height:290px}#t{height:10px}#t{animation:grow linear 2 alternate both;animation-timeline:scroll()}",
+   "nodes": [
+    [
+     "s",
+     null
+    ],
+    [
+     "t",
+     "s"
+    ],
+    [
+     "tall",
+     "s"
+    ]
+   ],
+   "offsets": [
+    0,
+    30,
+    50,
+    100,
+    150,
+    200
+   ]
+  },
+  "scroll-infinite": {
+   "css": "@keyframes grow{from{width:0px}to{width:100px}}#s{height:100px;overflow:hidden}#tall{height:290px}#t{height:10px}#t{animation:grow linear infinite both;animation-timeline:scroll()}",
+   "nodes": [
+    [
+     "s",
+     null
+    ],
+    [
+     "t",
+     "s"
+    ],
+    [
+     "tall",
+     "s"
+    ]
+   ],
+   "offsets": [
+    0,
+    30,
+    50,
+    100,
+    150,
+    200
+   ]
+  },
+  "scroll-paused": {
+   "css": "@keyframes grow{from{width:0px}to{width:100px}}#s{height:100px;overflow:hidden}#tall{height:290px}#t{height:10px}#t{animation:grow linear both paused;animation-timeline:scroll()}",
+   "nodes": [
+    [
+     "s",
+     null
+    ],
+    [
+     "t",
+     "s"
+    ],
+    [
+     "tall",
+     "s"
+    ]
+   ],
+   "offsets": [
+    0,
+    30,
+    50,
+    100,
+    150,
+    200
+   ]
+  },
+  "scroll-ease": {
+   "css": "@keyframes grow{from{width:0px}to{width:100px}}#s{height:100px;overflow:hidden}#tall{height:290px}#t{height:10px}#t{animation:grow both;animation-timeline:scroll()}",
+   "nodes": [
+    [
+     "s",
+     null
+    ],
+    [
+     "t",
+     "s"
+    ],
+    [
+     "tall",
+     "s"
+    ]
+   ],
+   "offsets": [
+    0,
+    30,
+    50,
+    100,
+    150,
+    200
+   ]
+  },
+  "scroll-shorthand-resets": {
+   "css": "@keyframes grow{from{width:0px}to{width:100px}}#s{height:100px;overflow:hidden}#tall{height:290px}#t{height:10px}#t{animation-timeline:none;animation:grow 1s linear both paused}",
+   "nodes": [
+    [
+     "s",
+     null
+    ],
+    [
+     "t",
+     "s"
+    ],
+    [
+     "tall",
+     "s"
+    ]
+   ],
+   "offsets": [
+    0,
+    30,
+    50,
+    100,
+    150,
+    200
+   ]
+  },
+  "range-percent": {
+   "css": "@keyframes grow{from{width:0px}to{width:100px}}#s{height:100px;overflow:hidden}#tall{height:290px}#t{height:10px}#t{animation:grow linear both;animation-timeline:scroll();animation-range:25% 75%}",
+   "nodes": [
+    [
+     "s",
+     null
+    ],
+    [
+     "t",
+     "s"
+    ],
+    [
+     "tall",
+     "s"
+    ]
+   ],
+   "offsets": [
+    0,
+    30,
+    50,
+    100,
+    150,
+    200
+   ]
+  },
+  "range-em": {
+   "css": "@keyframes grow{from{width:0px}to{width:100px}}#s{height:100px;overflow:hidden}#tall{height:290px}#t{height:10px}#t{font-size:10px;animation:grow linear both;animation-timeline:scroll();animation-range:5em calc(100% - 5em)}",
+   "nodes": [
+    [
+     "s",
+     null
+    ],
+    [
+     "t",
+     "s"
+    ],
+    [
+     "tall",
+     "s"
+    ]
+   ],
+   "offsets": [
+    0,
+    30,
+    50,
+    100,
+    150,
+    200
+   ]
+  },
+  "range-reversed": {
+   "css": "@keyframes grow{from{width:0px}to{width:100px}}#s{height:100px;overflow:hidden}#tall{height:290px}#t{height:10px}#t{animation:grow linear both;animation-timeline:scroll();animation-range:75% 25%}",
+   "nodes": [
+    [
+     "s",
+     null
+    ],
+    [
+     "t",
+     "s"
+    ],
+    [
+     "tall",
+     "s"
+    ]
+   ],
+   "offsets": [
+    0,
+    30,
+    50,
+    100,
+    150,
+    200
+   ]
+  },
+  "range-named-on-scroll": {
+   "css": "@keyframes grow{from{width:0px}to{width:100px}}#s{height:100px;overflow:hidden}#tall{height:290px}#t{height:10px}#t{animation:grow linear both;animation-timeline:scroll();animation-range:entry 0% exit 50%}",
+   "nodes": [
+    [
+     "s",
+     null
+    ],
+    [
+     "t",
+     "s"
+    ],
+    [
+     "tall",
+     "s"
+    ]
+   ],
+   "offsets": [
+    0,
+    30,
+    50,
+    100,
+    150,
+    200
+   ]
+  },
+  "named-child": {
+   "css": "@keyframes grow{from{width:0px}to{width:100px}}#s{height:100px;overflow:hidden}#tall{height:290px}#t{height:10px}#s{scroll-timeline:--a}#t{animation:grow linear both;animation-timeline:--a}",
+   "nodes": [
+    [
+     "s",
+     null
+    ],
+    [
+     "t",
+     "s"
+    ],
+    [
+     "tall",
+     "s"
+    ]
+   ],
+   "offsets": [
+    0,
+    30,
+    50,
+    100,
+    150,
+    200
+   ]
+  },
+  "named-missing": {
+   "css": "@keyframes grow{from{width:0px}to{width:100px}}#s{height:100px;overflow:hidden}#tall{height:290px}#t{height:10px}#t{animation:grow linear both;animation-timeline:--a}",
+   "nodes": [
+    [
+     "s",
+     null
+    ],
+    [
+     "t",
+     "s"
+    ],
+    [
+     "tall",
+     "s"
+    ]
+   ],
+   "offsets": [
+    0,
+    30,
+    50,
+    100,
+    150,
+    200
+   ]
+  },
+  "named-scope": {
+   "css": "@keyframes grow{from{width:0px}to{width:100px}}#s{height:100px;overflow:hidden}#tall{height:290px}#t{height:10px}#o{timeline-scope:--a}#s{scroll-timeline:--a}#t{animation:grow linear both;animation-timeline:--a}",
+   "nodes": [
+    [
+     "o",
+     null
+    ],
+    [
+     "s",
+     "o"
+    ],
+    [
+     "tall",
+     "s"
+    ],
+    [
+     "t",
+     "o"
+    ]
+   ],
+   "offsets": [
+    0,
+    30,
+    50,
+    100,
+    150,
+    200
+   ]
+  },
+  "named-scope-two": {
+   "css": "@keyframes grow{from{width:0px}to{width:100px}}#s{height:100px;overflow:hidden}#tall{height:290px}#t{height:10px}#o{timeline-scope:--a}#s,#x{scroll-timeline:--a}#t{animation:grow linear both;animation-timeline:--a}",
+   "nodes": [
+    [
+     "o",
+     null
+    ],
+    [
+     "s",
+     "o"
+    ],
+    [
+     "x",
+     "o"
+    ],
+    [
+     "tall",
+     "s"
+    ],
+    [
+     "t",
+     "o"
+    ]
+   ],
+   "offsets": [
+    0,
+    30,
+    50,
+    100,
+    150,
+    200
+   ]
+  },
+  "named-both-kinds": {
+   "css": "@keyframes grow{from{width:0px}to{width:100px}}#s{height:100px;overflow:hidden}#tall{height:290px}#t{height:10px}#s{scroll-timeline:--a;view-timeline:--a}#t{animation:grow linear both;animation-timeline:--a}",
+   "nodes": [
+    [
+     "s",
+     null
+    ],
+    [
+     "t",
+     "s"
+    ],
+    [
+     "tall",
+     "s"
+    ]
+   ],
+   "offsets": [
+    0,
+    30,
+    50,
+    100,
+    150,
+    200
+   ]
+  },
+  "named-nearest": {
+   "css": "@keyframes grow{from{width:0px}to{width:100px}}#s{height:100px;overflow:hidden}#tall{height:290px}#t{height:10px}#s{scroll-timeline:--a}#t{view-timeline:--a;animation:grow linear both;animation-timeline:--a}",
+   "nodes": [
+    [
+     "s",
+     null
+    ],
+    [
+     "t",
+     "s"
+    ],
+    [
+     "tall",
+     "s"
+    ]
+   ],
+   "offsets": [
+    0,
+    30,
+    50,
+    100,
+    150,
+    200
+   ]
+  },
+  "view": {
+   "css": "@keyframes grow{from{width:0px}to{width:100px}}#s{height:100px;overflow:hidden}#above{height:200px}#t{height:50px}#below{height:300px}#t{animation:grow linear both;animation-timeline:view()}",
+   "nodes": [
+    [
+     "s",
+     null
+    ],
+    [
+     "above",
+     "s"
+    ],
+    [
+     "t",
+     "s"
+    ],
+    [
+     "below",
+     "s"
+    ]
+   ],
+   "offsets": [
+    90,
+    100,
+    110,
+    125,
+    150,
+    175,
+    200,
+    230,
+    250,
+    260
+   ]
+  },
+  "view-inset": {
+   "css": "@keyframes grow{from{width:0px}to{width:100px}}#s{height:100px;overflow:hidden}#above{height:200px}#t{height:50px}#below{height:300px}#t{animation:grow linear both;animation-timeline:view(20px 30px)}",
+   "nodes": [
+    [
+     "s",
+     null
+    ],
+    [
+     "above",
+     "s"
+    ],
+    [
+     "t",
+     "s"
+    ],
+    [
+     "below",
+     "s"
+    ]
+   ],
+   "offsets": [
+    90,
+    100,
+    110,
+    125,
+    150,
+    175,
+    200,
+    230,
+    250,
+    260
+   ]
+  },
+  "view-inset-auto": {
+   "css": "@keyframes grow{from{width:0px}to{width:100px}}#s{height:100px;overflow:hidden}#above{height:200px}#t{height:50px}#below{height:300px}#s{scroll-padding:10px 0 20px}#t{animation:grow linear both;animation-timeline:view(auto 10%)}",
+   "nodes": [
+    [
+     "s",
+     null
+    ],
+    [
+     "above",
+     "s"
+    ],
+    [
+     "t",
+     "s"
+    ],
+    [
+     "below",
+     "s"
+    ]
+   ],
+   "offsets": [
+    90,
+    100,
+    110,
+    125,
+    150,
+    175,
+    200,
+    230,
+    250,
+    260
+   ]
+  },
+  "view-named-inset": {
+   "css": "@keyframes grow{from{width:0px}to{width:100px}}#s{height:100px;overflow:hidden}#above{height:200px}#t{height:50px}#below{height:300px}#t{view-timeline:--v block 10px;animation:grow linear both;animation-timeline:--v}",
+   "nodes": [
+    [
+     "s",
+     null
+    ],
+    [
+     "above",
+     "s"
+    ],
+    [
+     "t",
+     "s"
+    ],
+    [
+     "below",
+     "s"
+    ]
+   ],
+   "offsets": [
+    90,
+    100,
+    110,
+    125,
+    150,
+    175,
+    200,
+    230,
+    250,
+    260
+   ]
+  },
+  "view-cover": {
+   "css": "@keyframes grow{from{width:0px}to{width:100px}}#s{height:100px;overflow:hidden}#above{height:200px}#t{height:50px}#below{height:300px}#t{animation:grow linear both;animation-timeline:view();animation-range:cover}",
+   "nodes": [
+    [
+     "s",
+     null
+    ],
+    [
+     "above",
+     "s"
+    ],
+    [
+     "t",
+     "s"
+    ],
+    [
+     "below",
+     "s"
+    ]
+   ],
+   "offsets": [
+    90,
+    100,
+    110,
+    125,
+    150,
+    175,
+    200,
+    230,
+    250,
+    260
+   ]
+  },
+  "view-contain": {
+   "css": "@keyframes grow{from{width:0px}to{width:100px}}#s{height:100px;overflow:hidden}#above{height:200px}#t{height:50px}#below{height:300px}#t{animation:grow linear both;animation-timeline:view();animation-range:contain}",
+   "nodes": [
+    [
+     "s",
+     null
+    ],
+    [
+     "above",
+     "s"
+    ],
+    [
+     "t",
+     "s"
+    ],
+    [
+     "below",
+     "s"
+    ]
+   ],
+   "offsets": [
+    90,
+    100,
+    110,
+    125,
+    150,
+    175,
+    200,
+    230,
+    250,
+    260
+   ]
+  },
+  "view-entry": {
+   "css": "@keyframes grow{from{width:0px}to{width:100px}}#s{height:100px;overflow:hidden}#above{height:200px}#t{height:50px}#below{height:300px}#t{animation:grow linear both;animation-timeline:view();animation-range:entry}",
+   "nodes": [
+    [
+     "s",
+     null
+    ],
+    [
+     "above",
+     "s"
+    ],
+    [
+     "t",
+     "s"
+    ],
+    [
+     "below",
+     "s"
+    ]
+   ],
+   "offsets": [
+    90,
+    100,
+    110,
+    125,
+    150,
+    175,
+    200,
+    230,
+    250,
+    260
+   ]
+  },
+  "view-exit": {
+   "css": "@keyframes grow{from{width:0px}to{width:100px}}#s{height:100px;overflow:hidden}#above{height:200px}#t{height:50px}#below{height:300px}#t{animation:grow linear both;animation-timeline:view();animation-range:exit}",
+   "nodes": [
+    [
+     "s",
+     null
+    ],
+    [
+     "above",
+     "s"
+    ],
+    [
+     "t",
+     "s"
+    ],
+    [
+     "below",
+     "s"
+    ]
+   ],
+   "offsets": [
+    90,
+    100,
+    110,
+    125,
+    150,
+    175,
+    200,
+    230,
+    250,
+    260
+   ]
+  },
+  "view-entry-crossing": {
+   "css": "@keyframes grow{from{width:0px}to{width:100px}}#s{height:100px;overflow:hidden}#above{height:200px}#t{height:50px}#below{height:300px}#t{animation:grow linear both;animation-timeline:view();animation-range:entry-crossing}",
+   "nodes": [
+    [
+     "s",
+     null
+    ],
+    [
+     "above",
+     "s"
+    ],
+    [
+     "t",
+     "s"
+    ],
+    [
+     "below",
+     "s"
+    ]
+   ],
+   "offsets": [
+    90,
+    100,
+    110,
+    125,
+    150,
+    175,
+    200,
+    230,
+    250,
+    260
+   ]
+  },
+  "view-exit-crossing": {
+   "css": "@keyframes grow{from{width:0px}to{width:100px}}#s{height:100px;overflow:hidden}#above{height:200px}#t{height:50px}#below{height:300px}#t{animation:grow linear both;animation-timeline:view();animation-range:exit-crossing}",
+   "nodes": [
+    [
+     "s",
+     null
+    ],
+    [
+     "above",
+     "s"
+    ],
+    [
+     "t",
+     "s"
+    ],
+    [
+     "below",
+     "s"
+    ]
+   ],
+   "offsets": [
+    90,
+    100,
+    110,
+    125,
+    150,
+    175,
+    200,
+    230,
+    250,
+    260
+   ]
+  },
+  "view-mixed": {
+   "css": "@keyframes grow{from{width:0px}to{width:100px}}#s{height:100px;overflow:hidden}#above{height:200px}#t{height:50px}#below{height:300px}#t{animation:grow linear both;animation-timeline:view();animation-range:entry 25% exit 50%}",
+   "nodes": [
+    [
+     "s",
+     null
+    ],
+    [
+     "above",
+     "s"
+    ],
+    [
+     "t",
+     "s"
+    ],
+    [
+     "below",
+     "s"
+    ]
+   ],
+   "offsets": [
+    90,
+    100,
+    110,
+    125,
+    150,
+    175,
+    200,
+    230,
+    250,
+    260
+   ]
+  }
+ },
+ "starting": {
+  "nested": {
+   "css": "#t{opacity:1;transition:opacity 100ms linear;@starting-style{opacity:0}}",
+   "nodes": [
+    [
+     "o",
+     null
+    ],
+    [
+     "t",
+     "o"
+    ]
+   ],
+   "steps": [
+    [
+     "read",
+     0
+    ],
+    [
+     "read",
+     25
+    ],
+    [
+     "read",
+     100
+    ]
+   ]
+  },
+  "no-transition": {
+   "css": "#t{opacity:1;@starting-style{opacity:0}}",
+   "nodes": [
+    [
+     "o",
+     null
+    ],
+    [
+     "t",
+     "o"
+    ]
+   ],
+   "steps": [
+    [
+     "read",
+     0
+    ]
+   ]
+  },
+  "loses-to-later-rule": {
+   "css": "@starting-style{#t{opacity:0}}#t{opacity:1;transition:opacity 100ms linear}",
+   "nodes": [
+    [
+     "o",
+     null
+    ],
+    [
+     "t",
+     "o"
+    ]
+   ],
+   "steps": [
+    [
+     "read",
+     0
+    ],
+    [
+     "read",
+     50
+    ]
+   ]
+  },
+  "specificity": {
+   "css": "@starting-style{div#t{opacity:0}}#t{opacity:1;transition:opacity 100ms linear}",
+   "nodes": [
+    [
+     "o",
+     null
+    ],
+    [
+     "t",
+     "o"
+    ]
+   ],
+   "steps": [
+    [
+     "read",
+     0
+    ],
+    [
+     "read",
+     50
+    ]
+   ]
+  },
+  "shown-again": {
+   "css": "#t{opacity:1;transition:opacity 100ms linear;@starting-style{opacity:0}}#t.off{display:none}",
+   "nodes": [
+    [
+     "o",
+     null
+    ],
+    [
+     "t",
+     "o"
+    ]
+   ],
+   "steps": [
+    [
+     "read",
+     100
+    ],
+    [
+     "class",
+     "t",
+     "off"
+    ],
+    [
+     "read",
+     100
+    ],
+    [
+     "class",
+     "t",
+     ""
+    ],
+    [
+     "read",
+     100
+    ],
+    [
+     "read",
+     150
+    ]
+   ]
+  },
+  "parent-shown": {
+   "css": "#t{opacity:1;transition:opacity 100ms linear;@starting-style{opacity:0}}#o.off{display:none}",
+   "nodes": [
+    [
+     "o",
+     null
+    ],
+    [
+     "t",
+     "o"
+    ]
+   ],
+   "steps": [
+    [
+     "read",
+     100
+    ],
+    [
+     "class",
+     "o",
+     "off"
+    ],
+    [
+     "read",
+     100
+    ],
+    [
+     "class",
+     "o",
+     ""
+    ],
+    [
+     "read",
+     100
+    ],
+    [
+     "read",
+     150
+    ]
+   ]
+  },
+  "not-first": {
+   "css": "#t{opacity:.5}#t.on{opacity:1;transition:opacity 100ms linear;@starting-style{opacity:0}}",
+   "nodes": [
+    [
+     "o",
+     null
+    ],
+    [
+     "t",
+     "o"
+    ]
+   ],
+   "steps": [
+    [
+     "read",
+     0
+    ],
+    [
+     "class",
+     "t",
+     "on"
+    ],
+    [
+     "read",
+     0
+    ],
+    [
+     "read",
+     50
+    ]
+   ]
+  },
+  "inherits": {
+   "css": "#o{font-size:20px}#t{width:1em;transition:width 100ms linear;@starting-style{width:3em}}",
+   "nodes": [
+    [
+     "o",
+     null
+    ],
+    [
+     "t",
+     "o"
+    ]
+   ],
+   "steps": [
+    [
+     "read",
+     0
+    ],
+    [
+     "read",
+     50
+    ]
+   ]
+  }
+ },
+ "clips": {
+  "plain": {
+   "css": "body{margin:0}#t{position:absolute;left:10px;top:10px;width:60px;height:60px;background:#000;clip:rect(10px,40px,50px,20px)}"
+  },
+  "spaces": {
+   "css": "body{margin:0}#t{position:absolute;left:10px;top:10px;width:60px;height:60px;background:#000;clip:rect(10px 40px 50px 20px)}"
+  },
+  "auto": {
+   "css": "body{margin:0}#t{position:absolute;left:10px;top:10px;width:60px;height:60px;background:#000;clip:rect(auto,40px,auto,auto)}"
+  },
+  "zero": {
+   "css": "body{margin:0}#t{position:absolute;left:10px;top:10px;width:60px;height:60px;background:#000;clip:rect(0,0,0,0)}"
+  },
+  "outside": {
+   "css": "body{margin:0}#t{position:absolute;left:10px;top:10px;width:60px;height:60px;background:#000;clip:rect(-20px,200px,200px,-20px)}"
+  },
+  "crossed": {
+   "css": "body{margin:0}#t{position:absolute;left:10px;top:10px;width:60px;height:60px;background:#000;clip:rect(40px,10px,10px,40px)}"
+  },
+  "fraction": {
+   "css": "body{margin:0}#t{position:absolute;left:10px;top:10px;width:60px;height:60px;background:#000;clip:rect(10.4px,40.6px,50.5px,20.5px)}"
+  },
+  "shadow": {
+   "css": "body{margin:0}#t{position:absolute;left:10px;top:10px;width:60px;height:60px;background:#000;box-shadow:0 0 0 5px red;clip:rect(auto,auto,auto,auto)}"
+  },
+  "in-flow": {
+   "css": "body{margin:0}#t{position:absolute;left:10px;top:10px;width:60px;height:60px;background:#000;position:static;clip:rect(0,0,0,0)}"
+  },
+  "relative": {
+   "css": "body{margin:0}#t{position:absolute;left:10px;top:10px;width:60px;height:60px;background:#000;position:relative;clip:rect(0,0,0,0)}"
+  },
+  "fixed": {
+   "css": "body{margin:0}#t{position:absolute;left:10px;top:10px;width:60px;height:60px;background:#000;position:fixed;clip:rect(0,20px,20px,0)}"
+  },
+  "path-rect": {
+   "css": "body{margin:0}#t{position:absolute;left:10px;top:10px;width:60px;height:60px;background:#000;clip-path:rect(10px 40px 50px 20px)}"
+  },
+  "path-rect-auto": {
+   "css": "body{margin:0}#t{position:absolute;left:10px;top:10px;width:60px;height:60px;background:#000;clip-path:rect(auto 40px auto 10%)}"
+  },
+  "path-rect-crossed": {
+   "css": "body{margin:0}#t{position:absolute;left:10px;top:10px;width:60px;height:60px;background:#000;clip-path:rect(40px 10px 10px 40px)}"
+  },
+  "path-xywh": {
+   "css": "body{margin:0}#t{position:absolute;left:10px;top:10px;width:60px;height:60px;background:#000;clip-path:xywh(20px 10px 20px 40px)}"
+  },
+  "path-xywh-round": {
+   "css": "body{margin:0}#t{position:absolute;left:10px;top:10px;width:60px;height:60px;background:#000;clip-path:xywh(0 0 100% 100% round 20px)}"
+  }
+ }
+}

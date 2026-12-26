@@ -42,6 +42,8 @@ pub struct SheetRule {
     pub media: Vec<MediaQueryListData>,
     /// The `@container` conditions around the rule, outermost first.
     pub containers: Vec<ContainerQuery>,
+    /// Whether the rule is inside `@starting-style`.
+    pub starting_style: bool,
 }
 
 /// A statement of the sheet, in source order.
@@ -201,6 +203,7 @@ struct Scope {
     layer: Option<String>,
     media: Vec<MediaQueryListData>,
     containers: Vec<ContainerQuery>,
+    starting_style: bool,
 }
 
 struct SheetParser<'a> {
@@ -287,12 +290,12 @@ impl SheetParser<'_> {
         let lowercase = name.to_ascii_lowercase();
         let group = matches!(
             lowercase.as_str(),
-            "layer" | "media" | "supports" | "container"
+            "layer" | "media" | "supports" | "container" | "starting-style"
         );
         if selectors.is_some() && !group {
             let message = format!("`@{name}` inside a style rule is not supported");
-            // CSS Nesting allows these two there, and nothing else.
-            if matches!(lowercase.as_str(), "scope" | "starting-style") {
+            // CSS Nesting allows this one there too, and nothing else.
+            if lowercase == "scope" {
                 self.unsupported(message, whole);
             } else {
                 self.error(message, whole);
@@ -357,6 +360,18 @@ impl SheetParser<'_> {
                     Err(message) => self.error(message, whole),
                 }
             }
+            // CSS Transitions 2, section 2.3.
+            "starting-style" => match block {
+                Some(block) if self.text[prelude].trim().is_empty() => {
+                    let mut scope = scope.clone();
+                    scope.starting_style = true;
+                    self.group(block, &scope, selectors);
+                }
+                _ => self.error(
+                    "`@starting-style` needs a block, and nothing before it",
+                    whole,
+                ),
+            },
             "property" => match block {
                 Some(block) => self.property_rule(whole, prelude, block, scope),
                 None => self.error("`@property` needs a block", whole),
@@ -377,7 +392,7 @@ impl SheetParser<'_> {
                 "`@import` is not supported in a style sheet; adopt the other sheet before this one",
                 whole,
             ),
-            "scope" | "starting-style" | "namespace" | "page" | "counter-style"
+            "scope" | "namespace" | "page" | "counter-style"
             | "font-feature-values" | "font-palette-values" | "position-try"
             | "view-transition" | "function" | "custom-media" => self.unsupported(
                 format!("`@{name}` is not supported in a style sheet"),
@@ -680,6 +695,7 @@ impl SheetParser<'_> {
             layer: scope.layer.clone(),
             media: scope.media.clone(),
             containers: scope.containers.clone(),
+            starting_style: scope.starting_style,
         }));
     }
 
@@ -1123,6 +1139,21 @@ mod tests {
         assert_eq!(rule(&items[7]).selectors, parent);
         assert!(rule(&items[7]).media.is_empty());
         assert_eq!(items.len(), 8);
+    }
+
+    #[test]
+    fn starting_styles_nest_both_ways() {
+        let items = rules(
+            "@starting-style { .a { color: red } } \
+             .b { color: red; @starting-style { color: blue; &:hover { color: red } } opacity: 0 } \
+             @media print { @starting-style { .c { color: red } } }",
+        );
+        let starting: Vec<bool> = items.iter().map(|item| rule(item).starting_style).collect();
+        assert_eq!(starting, [true, false, true, true, false, true]);
+        assert_eq!(rule(&items[1]).selectors, rule(&items[2]).selectors);
+        assert_eq!(rule(&items[5]).media.len(), 1);
+        assert!(message("@starting-style;").contains("needs a block"));
+        assert!(message("@starting-style x { }").contains("nothing before it"));
     }
 
     #[test]

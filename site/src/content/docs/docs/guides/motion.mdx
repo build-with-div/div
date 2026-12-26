@@ -1,0 +1,49 @@
+---
+title: "Guide: motion"
+description: Fade a popover in and out, and tie an animation to scrolling, from a style sheet.
+---
+
+import Guide from '../../../../components/Guide.astro';
+
+<Guide name="motion" />
+
+- An element has no old style when it is first drawn, so a transition has
+  nothing to start from. `@starting-style` supplies it. Write it inside the
+  rule it belongs to, or around whole rules. It counts each time the element
+  is drawn again, also after `display: none`.
+- To fade out, the element must stay. `display 200ms allow-discrete` keeps it
+  drawn, and `overlay 200ms allow-discrete` keeps a dialog or popover above
+  the page until the time is over. `overlay` is only a name for
+  `transition-property`: you cannot set it.
+- `scroll-timeline: --reading` names the scrolling of an element, and
+  `animation-timeline: --reading` lets an animation inside it follow that
+  instead of time. Without a duration the animation takes the whole range.
+
+## Scroll timelines
+
+| Write | The animation follows |
+| --- | --- |
+| `animation-timeline: scroll()` | the nearest scroll container; `scroll(root)` and `scroll(self)` choose another, and `x`, `y`, `inline` or `block` the axis |
+| `animation-timeline: view()` | the element's own way through the view; `view(20px 10%)` makes the view smaller |
+| `scroll-timeline: --name` on an element | that element's scrolling, for everything inside it |
+| `view-timeline: --name` on an element | that element's way through the view, for everything inside it |
+| `timeline-scope: --name` on an ancestor | lets elements outside use a name from inside |
+
+`animation-range` takes a part of the timeline: `entry`, `exit`, `contain`,
+`cover`, `entry-crossing` and `exit-crossing`, each with an offset, or lengths
+and percentages alone.
+
+```css
+.card {
+  animation: rise linear both;
+  animation-timeline: view();
+  animation-range: entry 0% cover 40%;
+}
+```
+
+The `animation` shorthand sets the timeline back to time, so write
+`animation-timeline` after it. An animation that follows scrolling asks for no
+frames while nothing scrolls.
+
+More: [Styling](/docs/concepts/styling/) and
+[Dialogs](/docs/guides/dialogs/).

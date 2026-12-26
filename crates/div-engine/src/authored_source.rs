@@ -455,12 +455,23 @@ impl Engine {
         index: u32,
         parent: &ComputedStyle,
     ) -> Result<ComputedStyle, EngineError> {
+        self.unanimated_style_with(node, index, parent, false)
+    }
+
+    /// The same, with `starting` also the rules inside `@starting-style`.
+    pub(crate) fn unanimated_style_with(
+        &self,
+        node: NodeId,
+        index: u32,
+        parent: &ComputedStyle,
+        starting: bool,
+    ) -> Result<ComputedStyle, EngineError> {
         if let Some(origin) = self.backdrop_origin(node) {
             let handle = self.handle_for_slot(self.node_slots[&origin]);
-            let cascaded = self.backdrop_declarations(handle)?;
+            let cascaded = self.backdrop_declarations_with(handle, starting)?;
             return self.resolve_backdrop_base(parent, &cascaded.declarations);
         }
-        let cascaded = self.cascaded_declarations(index)?;
+        let cascaded = self.cascaded_declarations_with(index, starting)?;
         let mut style =
             self.resolve_native_source_under(node, index, &cascaded.declarations, parent)?;
         style.resolve_current_color_dependencies();

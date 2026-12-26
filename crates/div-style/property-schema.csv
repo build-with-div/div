@@ -295,7 +295,7 @@ id,rust_name,css_name,rust_type,value_kind,initial,inherited,invalidation,interp
 294,TransitionDelay,transition-delay,AnimationList<AnimationTime>,compound,renderer-initial,false,composite,discrete,transition_delay
 295,TransitionBehavior,transition-behavior,AnimationList<TransitionBehavior>,compound,renderer-initial,false,composite,discrete,transition_behavior
 296,AnimationName,animation-name,AnimationList<AnimationName>,compound,renderer-initial,false,composite,discrete,animation_name
-297,AnimationDuration,animation-duration,AnimationList<AnimationTime>,compound,renderer-initial,false,composite,discrete,animation_duration
+297,AnimationDuration,animation-duration,AnimationList<AnimationDuration>,compound,renderer-initial,false,composite,discrete,animation_duration
 298,AnimationTimingFunction,animation-timing-function,AnimationList<Easing>,compound,renderer-initial,false,composite,discrete,animation_timing_function
 299,AnimationDelay,animation-delay,AnimationList<AnimationTime>,compound,renderer-initial,false,composite,discrete,animation_delay
 300,AnimationIterationCount,animation-iteration-count,AnimationList<IterationCount>,compound,renderer-initial,false,composite,discrete,animation_iteration_count
@@ -401,3 +401,13 @@ id,rust_name,css_name,rust_type,value_kind,initial,inherited,invalidation,interp
 400,ScrollPaddingInlineEnd,scroll-padding-inline-end,LengthValue,length,renderer-initial,false,layout,discrete,-
 401,OverscrollBehaviorInline,overscroll-behavior-inline,OverscrollBehavior,compound,renderer-initial,false,paint,discrete,-
 402,OverscrollBehaviorBlock,overscroll-behavior-block,OverscrollBehavior,compound,renderer-initial,false,paint,discrete,-
+403,Clip,clip,Option<ClipRect>,compound,renderer-initial,false,paint,discrete,clip
+404,AnimationTimeline,animation-timeline,AnimationList<AnimationTimelineValue>,compound,renderer-initial,false,composite,discrete,animation_timeline
+405,AnimationRangeStart,animation-range-start,AnimationList<AnimationRangeEdge>,compound,renderer-initial,false,composite,discrete,animation_range_start
+406,AnimationRangeEnd,animation-range-end,AnimationList<AnimationRangeEdge>,compound,renderer-initial,false,composite,discrete,animation_range_end
+407,ScrollTimelineName,scroll-timeline-name,AnimationList<AnimationName>,compound,renderer-initial,false,composite,discrete,scroll_timeline_name
+408,ScrollTimelineAxis,scroll-timeline-axis,AnimationList<TimelineAxis>,compound,renderer-initial,false,composite,discrete,scroll_timeline_axis
+409,ViewTimelineName,view-timeline-name,AnimationList<AnimationName>,compound,renderer-initial,false,composite,discrete,view_timeline_name
+410,ViewTimelineAxis,view-timeline-axis,AnimationList<TimelineAxis>,compound,renderer-initial,false,composite,discrete,view_timeline_axis
+411,ViewTimelineInset,view-timeline-inset,AnimationList<ViewTimelineInset>,compound,renderer-initial,false,composite,discrete,view_timeline_inset
+412,TimelineScope,timeline-scope,TimelineScope,compound,renderer-initial,false,composite,discrete,timeline_scope

@@ -301,6 +301,18 @@
       "first": "animation-name"
     },
     {
+      "name": "animation-range",
+      "first": "animation-range-start"
+    },
+    {
+      "name": "scroll-timeline",
+      "first": "scroll-timeline-name"
+    },
+    {
+      "name": "view-timeline",
+      "first": "view-timeline-name"
+    },
+    {
       "name": "list-style",
       "first": "list-style-position"
     },

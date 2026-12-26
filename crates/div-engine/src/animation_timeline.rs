@@ -400,6 +400,7 @@ impl Engine {
         timeline: RetainedAnimationTimeline,
     ) -> Option<ProgressTimelineSnapshot> {
         let root = self.latest_fragment.as_ref()?;
+        let timeline = self.followed_timeline(timeline, root)?;
         let geometry = boxes(root);
         let legacy_range = timeline.legacy_range();
         let browser_range = timeline.attachment();

@@ -71,6 +71,7 @@ pub struct StyleRule {
     layer: Option<String>,
     media: Vec<MediaQueryListData>,
     containers: Vec<ContainerQuery>,
+    starting_style: bool,
 }
 
 impl StyleRule {
@@ -83,6 +84,7 @@ impl StyleRule {
             layer: None,
             media: Vec::new(),
             containers: Vec::new(),
+            starting_style: false,
         }
     }
 
@@ -115,6 +117,18 @@ impl StyleRule {
     pub fn with_container(mut self, query: ContainerQuery) -> Self {
         self.containers.push(query);
         self
+    }
+
+    /// Apply the rule only to the style an element's first transitions start
+    /// from, as `@starting-style` does.
+    pub fn as_starting_style(mut self) -> Self {
+        self.starting_style = true;
+        self
+    }
+
+    /// Whether the rule is a `@starting-style` one.
+    pub fn is_starting_style(&self) -> bool {
+        self.starting_style
     }
 
     pub fn selectors(&self) -> &[Selector] {

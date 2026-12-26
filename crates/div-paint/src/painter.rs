@@ -2141,6 +2141,31 @@ fn paint_fragment_contents(
             true,
         );
     }
+    let css_clip = style.clip_rect().filter(|_| fragment.owns_element_box());
+    if let Some(rect) = css_clip {
+        crate::paint_program::record_fragment_property(
+            canvas.raw_tracking_target(),
+            fragment,
+            crate::PaintPropertyDecision::ClipPath,
+        );
+        let reference = fragment.border_box_rect();
+        let x = reference.x().to_f32() + abs_offset.left.to_f32();
+        let y = reference.y().to_f32() + abs_offset.top.to_f32();
+        let [left, top, right, bottom] =
+            rect.used(reference.width().to_f32(), reference.height().to_f32());
+        canvas.save();
+        // Whole device pixels, as the clip of `overflow` has.
+        canvas.clip_rect(
+            Rect::new(
+                (x + left).round(),
+                (y + top).round(),
+                (x + right).round(),
+                (y + bottom).round(),
+            ),
+            ClipOp::Intersect,
+            false,
+        );
+    }
     let has_filter_layer = style.filter_blur > 0.0 || style.filter_grayscale > 0.0;
     let filter_paint = has_filter_layer.then(|| {
         let mut paint = Paint::default();
@@ -2606,6 +2631,9 @@ fn paint_fragment_contents(
         mask.end(canvas);
     }
     if has_filter_layer {
+        canvas.restore();
+    }
+    if css_clip.is_some() {
         canvas.restore();
     }
     if has_clip_path {

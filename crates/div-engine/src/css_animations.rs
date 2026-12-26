@@ -7,15 +7,15 @@
 //! element, ancestors first, has its transitions and animations compared
 //! with its style, and new effects take part in the frame that follows.
 
-use crate::animation::AnimationInstance;
+use crate::animation::{AnimationInstance, RetainedAnimationTimeline};
 use crate::rule_cascade::longhand_properties;
-use crate::{AnimationEventKind, AnimationId, Engine, EngineError, NodeHandle};
+use crate::{AnimationEventKind, AnimationId, AnimationTimeline, Engine, EngineError, NodeHandle};
 use div_dom::NodeId;
 use div_style::{
     interpolable, is_animation_control, transition_properties, value_from_computed,
-    AnimationOptions, AnimationPhase, AuthoredStyleDeclarations, CanonicalStyleFields,
-    ComputedStyle, CssKeyframe, Display, Easing, FillMode, Keyframes, PlayState, PropertyKeyframes,
-    StyleProperty, StyleValue, TransitionBehavior, TransitionTarget,
+    AnimationDuration, AnimationOptions, AnimationPhase, AuthoredStyleDeclarations,
+    CanonicalStyleFields, ComputedStyle, CssKeyframe, Display, Easing, FillMode, Keyframes,
+    PlayState, PropertyKeyframes, StyleProperty, StyleValue, TransitionBehavior, TransitionTarget,
 };
 use std::collections::{BTreeMap, HashMap, HashSet};
 
@@ -87,6 +87,16 @@ pub(crate) struct CssEffect {
 }
 
 impl CssEffect {
+    /// A transition whose events are not reported.
+    pub(crate) fn silent_transition() -> Self {
+        Self {
+            transition: true,
+            order: 0,
+            reports: false,
+            awaits_frame: false,
+        }
+    }
+
     /// Transitions compose below CSS animations, and those below
     /// `Engine::animate`, which has no `CssEffect`.
     pub(crate) fn composite_order(css: Option<Self>) -> (u8, usize) {
@@ -112,6 +122,7 @@ struct CssAnimation {
     clock: AnimationId,
     effects: Vec<AnimationId>,
     options: AnimationOptions,
+    timeline: RetainedAnimationTimeline,
     keyframes: Vec<PropertyKeyframes>,
 }
 
@@ -150,6 +161,7 @@ pub(crate) struct CssAnimations {
     /// The elements already handled by the running style change event.
     settled: HashSet<NodeHandle>,
     between_frames: bool,
+    pub(crate) timeline_names: crate::css_timelines::TimelineNames,
 }
 
 impl CssAnimations {
@@ -266,7 +278,10 @@ impl Engine {
     /// The after-change style of `node` when it differs from the style it
     /// has now: a running transition's end value in place of its current
     /// one, inherited by the descendants (CSS Transitions 1, section 3).
-    fn css_after_change(&self, node: NodeId) -> Result<Option<ComputedStyle>, EngineError> {
+    pub(crate) fn css_after_change(
+        &self,
+        node: NodeId,
+    ) -> Result<Option<ComputedStyle>, EngineError> {
         if node.is_none() {
             return Ok(None);
         }
@@ -513,12 +528,12 @@ impl Engine {
 
     /// The style change event of CSS Transitions 1, section 3.
     pub(crate) fn update_css_animations(&mut self) -> Result<(), EngineError> {
-        if self.css_animations.changed.is_empty() {
-            return Ok(());
+        if !self.css_animations.changed.is_empty() {
+            let result = self.settle_css_changes();
+            self.css_animations.settled.clear();
+            result?;
         }
-        let result = self.settle_css_changes();
-        self.css_animations.settled.clear();
-        result
+        self.settle_top_layer_exits()
     }
 
     fn settle_css_changes(&mut self) -> Result<(), EngineError> {
@@ -600,7 +615,7 @@ impl Engine {
         }
     }
 
-    fn css_ancestors_rendered(&self, node: NodeId) -> bool {
+    pub(crate) fn css_ancestors_rendered(&self, node: NodeId) -> bool {
         let mut current = if let Some(origin) = self.backdrop_origin(node) {
             if self.document.node(origin).computed_style().display == Display::None {
                 return false;
@@ -693,8 +708,16 @@ impl Engine {
         // inherits, its old value back. Chromium 147 then leaves the child's
         // style alone, and the child's own transition starts one frame later,
         // once the inherited value moves (`css-animations-v1`).
-        let unmoved = !has_effects && before == Some(&style);
-        if !first && !unmoved {
+        let unmoved = !first && !has_effects && before == Some(&style);
+        // An element that is rendered for the first time has a style to
+        // change from only with `@starting-style`.
+        let starting = if first {
+            self.starting_style(node, handle.index)?
+        } else {
+            None
+        };
+        let before = if first { starting.as_ref() } else { before };
+        if (!first || starting.is_some()) && !unmoved {
             let inherited = self.css_after_change(self.style_parent(node))?;
             let after = match &inherited {
                 Some(parent) => self.unanimated_style_under(node, handle.index, parent)?,
@@ -912,9 +935,20 @@ impl Engine {
             else {
                 continue;
             };
+            let timeline = self.css_animation_timeline(handle, style, index);
+            let duration = style.animation_duration.at(index);
+            // Without a duration the animation takes its whole range, and a
+            // delay in time has no meaning there (Web Animations 2,
+            // "Normalize specified timing"). The range scales the duration.
+            let (delay_ms, duration_ms) =
+                if duration == AnimationDuration::Auto && !timeline.is_document() {
+                    (0.0, 1.0)
+                } else {
+                    (style.animation_delay.at(index).0, duration.milliseconds())
+                };
             let options = AnimationOptions {
-                delay_ms: style.animation_delay.at(index).0,
-                duration_ms: style.animation_duration.at(index).0,
+                delay_ms,
+                duration_ms,
                 iterations: style.animation_iteration_count.at(index),
                 direction: style.animation_direction.at(index),
                 fill: style.animation_fill_mode.at(index),
@@ -939,25 +973,37 @@ impl Engine {
                     if let Some(css) = &mut clock.css {
                         css.order = index;
                     }
-                    if running.options == options && running.keyframes == keyframes && !moved {
+                    if running.options == options
+                        && running.keyframes == keyframes
+                        && running.timeline == timeline
+                        && !moved
+                    {
                         animations.push(running);
                         continue;
                     }
-                    if running.options != options {
-                        clock.retime(options.clone(), self.animation_time_ms / 1000.0);
+                    let now = self.animation_time_ms / 1000.0;
+                    if running.timeline != timeline
+                        || (running.options != options && !timeline.is_document())
+                    {
+                        let clock = clock.rebound(options.clone(), timeline, now);
+                        self.animations.insert(running.clock, clock);
+                    } else if running.options != options {
+                        clock.retime(options.clone(), now);
                     }
                     running
                 }
                 None => CssAnimation {
                     name: name.clone(),
-                    clock: self.insert_css_effect(
+                    clock: self.insert_css_effect_on(
                         handle,
                         PropertyKeyframes::clock(),
                         options.clone(),
                         css(true),
+                        timeline,
                     )?,
                     effects: Vec::new(),
                     options: options.clone(),
+                    timeline,
                     keyframes: Vec::new(),
                 },
             };
@@ -975,6 +1021,7 @@ impl Engine {
                 animation.effects.push(self.store_css_effect(instance));
             }
             animation.options = options;
+            animation.timeline = timeline;
             animation.keyframes = keyframes;
             animations.push(animation);
         }
@@ -1096,12 +1143,24 @@ impl Engine {
         ))
     }
 
-    fn insert_css_effect(
+    pub(crate) fn insert_css_effect(
+        &mut self,
+        target: NodeHandle,
+        keyframes: PropertyKeyframes,
+        options: AnimationOptions,
+        css: CssEffect,
+    ) -> Result<AnimationId, EngineError> {
+        let document = RetainedAnimationTimeline::Legacy(AnimationTimeline::Document);
+        self.insert_css_effect_on(target, keyframes, options, css, document)
+    }
+
+    fn insert_css_effect_on(
         &mut self,
         target: NodeHandle,
         keyframes: PropertyKeyframes,
         options: AnimationOptions,
         mut css: CssEffect,
+        timeline: RetainedAnimationTimeline,
     ) -> Result<AnimationId, EngineError> {
         let node = self.resolve(target)?;
         options.validate().map_err(EngineError::from)?;
@@ -1111,6 +1170,12 @@ impl Engine {
         {
             let base = self.unanimated_style(node, target.index)?;
             self.slots[target.index as usize].animation_base_style = Some(base);
+        }
+        if !timeline.is_document() {
+            let mut instance =
+                AnimationInstance::on_css_timeline(target, keyframes, options, timeline);
+            instance.css = Some(css);
+            return Ok(self.store_css_effect(instance));
         }
         css.awaits_frame = self.css_animations.between_frames;
         let mut instance = AnimationInstance::on_document_timeline(

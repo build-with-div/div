@@ -184,6 +184,7 @@ impl crate::ComputedStyleFields {
         self.mix_blend_mode = crate::BlendMode::Normal;
         self.isolation = crate::Isolation::Auto;
         self.clip_path = crate::SvgReference::None;
+        self.clip = None;
     }
 }
 

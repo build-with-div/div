@@ -4,8 +4,10 @@
 mod grid_literal;
 
 use crate::{
-    AnimationList, AnimationName, AnimationTime, CompositeOperation, Easing, FillMode,
-    IterationCount, PlayState, PlaybackDirection, TransitionBehavior, TransitionTarget,
+    AnimationDuration, AnimationList, AnimationName, AnimationRangeEdge, AnimationTime,
+    AnimationTimelineValue, ClipRect, CompositeOperation, Easing, FillMode, IterationCount,
+    PlayState, PlaybackDirection, TimelineAxis, TimelineScope, TransitionBehavior,
+    TransitionTarget, ViewTimelineInset,
 };
 use crate::{
     AnimationSnapshot, AspectRatio, BackgroundAttachment, BackgroundClip, BackgroundLayer,
@@ -2162,6 +2164,7 @@ pub fn parse_literal(property: StyleProperty, input: &str) -> Result<StyleValue,
         .or_else(|| crate::border_literal::literal(property, input))
         .or_else(|| crate::literals_misc::literal(property, input))
         .or_else(|| crate::css_animations::literal(property, input))
+        .or_else(|| crate::scroll_timelines::literal(property, input))
         .or_else(|| crate::svg_style::parse(property, input))
     {
         return value.ok_or_else(|| invalid(property, input));

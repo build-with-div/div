@@ -7,9 +7,9 @@
 //! activation belong to the frontend, which calls these methods between its
 //! own steps.
 //!
-//! The engine has no `overlay` property, so an element that asks to leave the
-//! top layer leaves it at once: the pending removals of CSS Positioned Layout
-//! 4 never hold an element back.
+//! An element that asks to leave the top layer is no longer one of
+//! [`Engine::top_layer`]. It is still drawn there while a transition of
+//! `overlay` holds it back (`starting_style.rs`).
 
 use std::collections::HashMap;
 
@@ -391,6 +391,7 @@ impl Engine {
         }
         if was_modal {
             self.top_layer.elements.retain(|element| *element != handle);
+            self.note_top_layer_exit(handle);
             self.note_modality_change();
         }
         if let Some(element) = previously_focused {

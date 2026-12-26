@@ -406,6 +406,16 @@ pub(crate) fn property_from_raw(value: i32) -> Option<StyleProperty> {
         400 => Some(StyleProperty::ScrollPaddingInlineEnd),
         401 => Some(StyleProperty::OverscrollBehaviorInline),
         402 => Some(StyleProperty::OverscrollBehaviorBlock),
+        403 => Some(StyleProperty::Clip),
+        404 => Some(StyleProperty::AnimationTimeline),
+        405 => Some(StyleProperty::AnimationRangeStart),
+        406 => Some(StyleProperty::AnimationRangeEnd),
+        407 => Some(StyleProperty::ScrollTimelineName),
+        408 => Some(StyleProperty::ScrollTimelineAxis),
+        409 => Some(StyleProperty::ViewTimelineName),
+        410 => Some(StyleProperty::ViewTimelineAxis),
+        411 => Some(StyleProperty::ViewTimelineInset),
+        412 => Some(StyleProperty::TimelineScope),
         _ => None,
     }
 }
@@ -814,6 +824,16 @@ pub(crate) fn expected_value_tag(property: StyleProperty) -> u32 {
         StyleProperty::ScrollPaddingInlineEnd => 1,
         StyleProperty::OverscrollBehaviorInline => 6,
         StyleProperty::OverscrollBehaviorBlock => 6,
+        StyleProperty::Clip => 6,
+        StyleProperty::AnimationTimeline => 6,
+        StyleProperty::AnimationRangeStart => 6,
+        StyleProperty::AnimationRangeEnd => 6,
+        StyleProperty::ScrollTimelineName => 6,
+        StyleProperty::ScrollTimelineAxis => 6,
+        StyleProperty::ViewTimelineName => 6,
+        StyleProperty::ViewTimelineAxis => 6,
+        StyleProperty::ViewTimelineInset => 6,
+        StyleProperty::TimelineScope => 6,
     }
 }
 

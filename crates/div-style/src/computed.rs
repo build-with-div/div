@@ -946,7 +946,7 @@ pub struct ComputedStyleFields {
     pub transition_delay: crate::AnimationList<crate::AnimationTime>,
     pub transition_behavior: crate::AnimationList<crate::TransitionBehavior>,
     pub animation_name: crate::AnimationList<crate::AnimationName>,
-    pub animation_duration: crate::AnimationList<crate::AnimationTime>,
+    pub animation_duration: crate::AnimationList<crate::AnimationDuration>,
     pub animation_timing_function: crate::AnimationList<crate::Easing>,
     pub animation_delay: crate::AnimationList<crate::AnimationTime>,
     pub animation_iteration_count: crate::AnimationList<crate::IterationCount>,
@@ -954,6 +954,17 @@ pub struct ComputedStyleFields {
     pub animation_fill_mode: crate::AnimationList<crate::FillMode>,
     pub animation_play_state: crate::AnimationList<crate::PlayState>,
     pub animation_composition: crate::AnimationList<crate::CompositeOperation>,
+    pub animation_timeline: crate::AnimationList<crate::AnimationTimelineValue>,
+    pub animation_range_start: crate::AnimationList<crate::AnimationRangeEdge>,
+    pub animation_range_end: crate::AnimationList<crate::AnimationRangeEdge>,
+    pub scroll_timeline_name: crate::AnimationList<crate::AnimationName>,
+    pub scroll_timeline_axis: crate::AnimationList<crate::TimelineAxis>,
+    pub view_timeline_name: crate::AnimationList<crate::AnimationName>,
+    pub view_timeline_axis: crate::AnimationList<crate::TimelineAxis>,
+    pub view_timeline_inset: crate::AnimationList<crate::ViewTimelineInset>,
+    pub timeline_scope: crate::TimelineScope,
+    /// `clip`; read it with [`ComputedStyle::clip_rect`].
+    pub clip: Option<crate::ClipRect>,
 }
 
 impl ComputedStyleFields {
@@ -1315,6 +1326,16 @@ impl ComputedStyleFields {
             animation_fill_mode: Default::default(),
             animation_play_state: Default::default(),
             animation_composition: Default::default(),
+            animation_timeline: Default::default(),
+            animation_range_start: Default::default(),
+            animation_range_end: Default::default(),
+            scroll_timeline_name: Default::default(),
+            scroll_timeline_axis: Default::default(),
+            view_timeline_name: Default::default(),
+            view_timeline_axis: Default::default(),
+            view_timeline_inset: Default::default(),
+            timeline_scope: Default::default(),
+            clip: None,
         }
     }
 

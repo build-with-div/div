@@ -81,6 +81,13 @@ pub(crate) enum RetainedAnimationTimeline {
         range: RetainedTimelineRange,
         offset_reference: NodeHandle,
     },
+    /// An `animation-timeline` that is not `auto`. What it follows is found
+    /// again at each look (`css_timelines.rs`).
+    Css {
+        timeline: crate::css_timelines::CssTimeline,
+        range: AnimationAttachmentRange,
+        target: NodeHandle,
+    },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -100,6 +107,11 @@ impl RetainedAnimationTimeline {
                 AnimationTimelineSource::View { subject, axis }
             }
             Self::Attachment { source, .. } | Self::Rebound { source, .. } => source,
+            // The element that everything else is found from.
+            Self::Css { target, .. } => AnimationTimelineSource::View {
+                subject: target,
+                axis: TimelineAxis::Block,
+            },
         }
     }
 
@@ -132,6 +144,7 @@ impl RetainedAnimationTimeline {
                 offset_reference,
                 ..
             } => Some((range, offset_reference)),
+            Self::Css { range, target, .. } => Some((range, target)),
             _ => None,
         }
     }
@@ -183,6 +196,7 @@ impl RetainedAnimationTimeline {
                 offset_reference,
                 ..
             } => (range, offset_reference),
+            Self::Css { range, target, .. } => (RetainedTimelineRange::Browser(range), target),
         };
         Self::Rebound {
             source,
@@ -307,6 +321,67 @@ impl AnimationInstance {
             ended: false,
             css: None,
             options,
+        }
+    }
+
+    /// The effect of a CSS animation on `timeline`, which is not the document
+    /// timeline. Its start aligns with the range at the first look at it.
+    pub(crate) fn on_css_timeline(
+        target: NodeHandle,
+        keyframes: PropertyKeyframes,
+        options: AnimationOptions,
+        timeline: RetainedAnimationTimeline,
+    ) -> Self {
+        Self {
+            timeline,
+            normalized_timing_dirty: true,
+            document_start_time_seconds: None,
+            progress_start_resolved: false,
+            hold_time_seconds: None,
+            ..Self::on_document_timeline(target, keyframes, options, 0.0)
+        }
+    }
+
+    /// This CSS animation with other options or another timeline. On a scroll
+    /// timeline it aligns with its range again. One that comes back to time
+    /// goes on from the progress it had (Web Animations 2, "Setting the
+    /// timeline of an animation").
+    pub(crate) fn rebound(
+        &self,
+        options: AnimationOptions,
+        timeline: RetainedAnimationTimeline,
+        now: f64,
+    ) -> Self {
+        let next = if timeline.is_document() {
+            let end = AnimationTimingSeconds::from_options(&options).effect_end(options.iterations);
+            let old_end = self.timing_seconds.effect_end(self.options.iterations);
+            let time = self
+                .last_sample
+                .map_or(0.0, |_| self.last_current_time_seconds);
+            let progress = if old_end > 0.0 && old_end.is_finite() && end.is_finite() {
+                time / old_end
+            } else {
+                0.0
+            };
+            let mut next = Self::on_document_timeline(
+                self.target,
+                self.keyframes.clone(),
+                options,
+                now - progress * end,
+            );
+            if let Some(held) = &mut next.hold_time_seconds {
+                *held = progress * end;
+            }
+            next
+        } else {
+            Self::on_css_timeline(self.target, self.keyframes.clone(), options, timeline)
+        };
+        Self {
+            last_sample: self.last_sample,
+            last_phase: self.last_phase,
+            last_iteration: self.last_iteration,
+            css: self.css,
+            ..next
         }
     }
 
@@ -612,6 +687,14 @@ impl AnimationInstance {
                     instance.progress_start_resolved = true;
                     resolved_seek = true;
                 }
+            }
+            if matches!(instance.timeline, RetainedAnimationTimeline::Css { .. })
+                && instance.options.play_state == PlayState::Paused
+                && instance.hold_time_seconds.is_none()
+            {
+                // A paused animation keeps the place the scroll offset gives
+                // it at its first look.
+                instance.hold_time_seconds = Some(instance.running_time(next.clock_time_seconds()));
             }
         }
         instance.timeline_snapshot = next;

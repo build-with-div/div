@@ -299,7 +299,7 @@
 | 294 | `transition-delay` | `transition_delay` | `AnimationList<AnimationTime>` | `renderer-initial` | false | composite | discrete |
 | 295 | `transition-behavior` | `transition_behavior` | `AnimationList<TransitionBehavior>` | `renderer-initial` | false | composite | discrete |
 | 296 | `animation-name` | `animation_name` | `AnimationList<AnimationName>` | `renderer-initial` | false | composite | discrete |
-| 297 | `animation-duration` | `animation_duration` | `AnimationList<AnimationTime>` | `renderer-initial` | false | composite | discrete |
+| 297 | `animation-duration` | `animation_duration` | `AnimationList<AnimationDuration>` | `renderer-initial` | false | composite | discrete |
 | 298 | `animation-timing-function` | `animation_timing_function` | `AnimationList<Easing>` | `renderer-initial` | false | composite | discrete |
 | 299 | `animation-delay` | `animation_delay` | `AnimationList<AnimationTime>` | `renderer-initial` | false | composite | discrete |
 | 300 | `animation-iteration-count` | `animation_iteration_count` | `AnimationList<IterationCount>` | `renderer-initial` | false | composite | discrete |
@@ -405,3 +405,13 @@
 | 400 | `scroll-padding-inline-end` | `-` | `LengthValue` | `renderer-initial` | false | layout | discrete |
 | 401 | `overscroll-behavior-inline` | `-` | `OverscrollBehavior` | `renderer-initial` | false | paint | discrete |
 | 402 | `overscroll-behavior-block` | `-` | `OverscrollBehavior` | `renderer-initial` | false | paint | discrete |
+| 403 | `clip` | `clip` | `Option<ClipRect>` | `renderer-initial` | false | paint | discrete |
+| 404 | `animation-timeline` | `animation_timeline` | `AnimationList<AnimationTimelineValue>` | `renderer-initial` | false | composite | discrete |
+| 405 | `animation-range-start` | `animation_range_start` | `AnimationList<AnimationRangeEdge>` | `renderer-initial` | false | composite | discrete |
+| 406 | `animation-range-end` | `animation_range_end` | `AnimationList<AnimationRangeEdge>` | `renderer-initial` | false | composite | discrete |
+| 407 | `scroll-timeline-name` | `scroll_timeline_name` | `AnimationList<AnimationName>` | `renderer-initial` | false | composite | discrete |
+| 408 | `scroll-timeline-axis` | `scroll_timeline_axis` | `AnimationList<TimelineAxis>` | `renderer-initial` | false | composite | discrete |
+| 409 | `view-timeline-name` | `view_timeline_name` | `AnimationList<AnimationName>` | `renderer-initial` | false | composite | discrete |
+| 410 | `view-timeline-axis` | `view_timeline_axis` | `AnimationList<TimelineAxis>` | `renderer-initial` | false | composite | discrete |
+| 411 | `view-timeline-inset` | `view_timeline_inset` | `AnimationList<ViewTimelineInset>` | `renderer-initial` | false | composite | discrete |
+| 412 | `timeline-scope` | `timeline_scope` | `TimelineScope` | `renderer-initial` | false | composite | discrete |

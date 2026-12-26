@@ -118,12 +118,12 @@ export const areas = [
       { name: 'Typography', from: ['Typography'], also: words`-webkit-line-clamp -webkit-box-orient` },
       { name: 'Color and background', from: ['Color and background'], also: words`color-scheme` },
       { name: 'Borders and outline', from: ['Borders, outline and radius'], also: words`border-start-start-radius border-start-end-radius border-end-start-radius border-end-end-radius` },
-      { name: 'Effects and transforms', from: ['Effects (opacity, shadow, filter, transform, clip)'], also: words`backdrop-filter translate rotate scale mix-blend-mode isolation perspective perspective-origin backface-visibility will-change` },
+      { name: 'Effects and transforms', from: ['Effects (opacity, shadow, filter, transform, clip)'], also: words`backdrop-filter translate rotate scale mix-blend-mode isolation perspective perspective-origin backface-visibility will-change clip` },
       { name: 'Overflow and scrolling', from: ['Overflow and scrolling'], also: words`scroll-snap-type scrollbar-color overscroll-behavior-x overscroll-behavior-y overscroll-behavior-inline overscroll-behavior-block` },
       { name: 'Lists and generated content', from: ['Lists and generated content'], also: words`list-style-type` },
       { name: 'Shapes', from: ['Shapes'] },
       { name: 'SVG', also: words`fill fill-opacity fill-rule stroke stroke-opacity stroke-width stroke-linecap stroke-linejoin stroke-miterlimit stroke-dasharray stroke-dashoffset clip-rule paint-order vector-effect x y cx cy r rx ry stop-color stop-opacity dominant-baseline marker-start marker-mid marker-end` },
-      { name: 'Motion', also: words`transition-property transition-duration transition-timing-function transition-delay transition-behavior animation-name animation-duration animation-timing-function animation-delay animation-iteration-count animation-direction animation-fill-mode animation-play-state animation-composition` },
+      { name: 'Motion', also: words`transition-property transition-duration transition-timing-function transition-delay transition-behavior animation-name animation-duration animation-timing-function animation-delay animation-iteration-count animation-direction animation-fill-mode animation-play-state animation-composition animation-timeline animation-range animation-range-start animation-range-end scroll-timeline scroll-timeline-name scroll-timeline-axis view-timeline view-timeline-name view-timeline-axis view-timeline-inset timeline-scope` },
       { name: 'Interaction and system look', from: ['Interaction'], also: words`user-select touch-action appearance image-rendering caret-color accent-color print-color-adjust -webkit-tap-highlight-color all` },
       {
         // Every name without a -webkit- prefix that Chrome 147 lists and
@@ -131,10 +131,10 @@ export const areas = [
         // their own.
         name: 'In Chrome, not in Div',
         absent: words`
-          alignment-baseline anchor-scope animation-range animation-range-end animation-range-start animation-timeline
+          alignment-baseline anchor-scope
           animation-trigger app-region baseline-shift baseline-source border-image-outset border-image-repeat
           border-image-slice border-image-source border-image-width border-shape buffered-rendering caret-animation
-          caret-shape clip color-interpolation color-interpolation-filters color-rendering contain-intrinsic-block-size
+          caret-shape color-interpolation color-interpolation-filters color-rendering contain-intrinsic-block-size
           contain-intrinsic-inline-size corner-shape corner-top-shape corner-right-shape corner-bottom-shape
           corner-left-shape corner-block-start-shape corner-block-end-shape corner-inline-start-shape
           corner-inline-end-shape corner-top-left-shape corner-top-right-shape corner-bottom-right-shape
@@ -145,11 +145,11 @@ export const areas = [
           offset-distance offset-path offset-position offset-rotate overflow-anchor overflow-block overflow-inline
           overlay page page-break-after page-break-before page-break-inside page-orientation position-try
           position-try-fallbacks position-try-order position-visibility reading-flow reading-order
-          scroll-initial-target scroll-timeline scroll-timeline-axis scroll-timeline-name size speak timeline-scope
+          scroll-initial-target size speak
           timeline-trigger timeline-trigger-activation-range timeline-trigger-activation-range-start
           timeline-trigger-activation-range-end timeline-trigger-active-range timeline-trigger-active-range-start
-          timeline-trigger-active-range-end timeline-trigger-name timeline-trigger-source trigger-scope view-timeline
-          view-timeline-axis view-timeline-inset view-timeline-name view-transition-class view-transition-group
+          timeline-trigger-active-range-end timeline-trigger-name timeline-trigger-source trigger-scope
+          view-transition-class view-transition-group
           view-transition-name view-transition-scope
           -webkit-box-reflect -webkit-mask-box-image -webkit-text-security -webkit-user-drag -webkit-user-modify`,
       },
@@ -228,12 +228,12 @@ export const areas = [
       },
       {
         name: 'Rules',
-        works: words`@media @supports @layer @property @keyframes`,
+        works: words`@media @supports @layer @property @keyframes @starting-style`,
         partly: [
           ['@container', 'Size and style queries work; scroll-state queries do not'],
           ['@font-face', 'A sheet that is read while the app runs cannot load font files by url()'],
         ],
-        notYet: words`@import @scope @starting-style @counter-style @namespace @page @position-try @view-transition @font-feature-values @font-palette-values @function`,
+        notYet: words`@import @scope @counter-style @namespace @page @position-try @view-transition @font-feature-values @font-palette-values @function`,
       },
     ],
   },
@@ -262,8 +262,8 @@ export const areas = [
       },
       {
         name: 'Pictures and shapes',
-        works: ['url()', 'linear-gradient()', 'radial-gradient()', 'conic-gradient()', 'repeating gradients', ...words`inset() circle() ellipse() polygon() path()`],
-        notYet: words`image-set() shape() ray() xywh() rect()`,
+        works: ['url()', 'linear-gradient()', 'radial-gradient()', 'conic-gradient()', 'repeating gradients', ...words`inset() rect() xywh() circle() ellipse() polygon() path()`],
+        notYet: words`image-set() shape() ray()`,
       },
       {
         name: 'Filters and transforms',
@@ -459,8 +459,8 @@ export const areas = [
     groups: [
       {
         name: 'From CSS',
-        works: ['transitions', 'keyframe animations', 'reversing half-way', 'transitions on display', 'animation events', 'reduced motion setting'],
-        notYet: ['view transitions', 'scroll-driven animations in CSS'],
+        works: ['transitions', 'keyframe animations', 'reversing half-way', 'transitions on display', 'fading in from a first style', 'fading out in the top layer', 'scroll-driven animations', 'animation events', 'reduced motion setting'],
+        notYet: ['view transitions'],
       },
       {
         name: 'From code',

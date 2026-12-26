@@ -11,6 +11,7 @@ mod backface;
 mod background_literal;
 mod border_literal;
 mod clip_path;
+mod clip_rect;
 mod color;
 mod color_function;
 mod color_spaces;
@@ -64,6 +65,7 @@ pub mod selector_parser;
 #[doc(hidden)]
 #[cfg(not(feature = "constructor-tokens"))]
 pub mod selector_parser;
+mod scroll_timelines;
 mod shadow_literal;
 mod shorthand;
 pub mod stylesheet;
@@ -91,6 +93,7 @@ pub use animation_value::*;
 pub use authored_boxes::any_style_blends;
 pub use authored_style::*;
 pub use clip_path::ClipShape;
+pub use clip_rect::ClipRect;
 pub use color::{Color, StyleColor};
 pub use color_spaces::{parse_css_color_in_space, SpacedColor};
 pub use computed::{
@@ -104,6 +107,9 @@ pub use computed::{
 };
 pub use contextual::{ContextualValue, LengthContext};
 pub use css_animations::*;
+pub use scroll_timelines::{
+    AnimationRangeEdge, AnimationTimelineValue, TimelineScope, TimelineScroller,
+};
 pub use custom_property::*;
 pub use decorations::{TextDecoration, TextDecorations};
 pub use div_geometry::Length;
