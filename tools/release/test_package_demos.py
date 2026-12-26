@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import dataclasses
 import io
 import re
 import struct
@@ -156,7 +157,8 @@ class Texts(unittest.TestCase):
         problems, text, packed = settled([name, "COPYING", "a.xml"])
         self.assertEqual(problems, [])
         self.assertIn(f"Its file {name} is named after a copyleft licence; it is not reproduced", text)
-        self.assertIn("Its file a.xml places itself under a copyleft licence; it is not reproduced", text)
+        self.assertIn("Its file a.xml places itself, or a part of it, under a copyleft licence; its comments are not "
+                      "reproduced", text)
         self.assertEqual(packed, ["LICENSE", "COPYING"])
         self.assertEqual(len(settled([name, "COPYING", "a.xml"], "pending_user_decision")[0]), 4)
         self.assertIn("does not have: b.xml", settled([name, "COPYING", "a.xml", "b.xml"])[0][0])
@@ -276,8 +278,45 @@ class SourceFiles(unittest.TestCase):
         secret = "<!-- SPDX-" + "License-Identifier: L" + "GPL-2.1-or-later\n     Copyright 2015 Five -->\n"
         entry = self.package(self.PORTED | {"src/table.rs": "", "p/five.xml": secret})
         problems = demo_notices.settle(entry, {}, ROOT)
-        self.assertEqual(problems, ["ported 1.0.0: its file p/five.xml places itself under a copyleft licence; it is not reproduced"])
+        self.assertEqual(problems, ["ported 1.0.0: its file p/five.xml places itself, or a part of it, under a copyleft "
+                                    "licence; its comments are not reproduced"])
         self.assertNotIn("2015 Five", demo_notices.render("x", [entry]))
+
+    # A sentence of the LLVM exception to Apache-2.0, in the lines of a comment.
+    EXCEPTION = ("if you combine or link compiled forms of this Software with\n// software that is licensed "
+                 "under the\n// GPLv2")
+
+    def test_a_copyleft_licence_is_found_without_a_word_about_copyright(self) -> None:
+        # Put together here, so that no check takes this file for one of them.
+        mozilla = "This Source Code " + "Form is subject to the terms of the Mozilla Public License, v. 2.0."
+        lesser = "under the terms of the " + "GNU Lesser General Public License"
+        code = "pub fn one() {}\n"
+        under = {
+            "mozilla.rs": f"// {mozilla} If a copy of the\n// licence was not distributed with this file, ask.\n{code}",
+            "short.rs": "// Licensed " + f"under the LGPL-2.1.\n{code}",
+            "wrapped.rs": "// Licensed\n// under the\n// " + f"GPL, version 2.\n{code}",
+            "block.c": "/***\n * This is free software; you can   *\n * redistribute it and/or modify it *\n ***/\n",
+            "hash.S": "# Released " + f"under\n# the {'EPL'} 2.0\n",
+            "further-down.rs": code * 2000 + f"// This table may be used {lesser}.\n",
+        }
+        beside = {
+            "mention.rs": f"// The GPL is a licence; so is the MPL. Neither is this file's.\n{code}",
+            "exception.rs": f"// {self.EXCEPTION}.\n{code}",
+        }
+        entry = self.package(self.PORTED | {"src/table.rs": ""} | {f"src/{name}": text for name, text in (under | beside).items()})
+        self.assertTrue(source_notices.under_copyleft(under["block.c"].replace("\n", "\r\n")))
+        problems = demo_notices.settle(entry, {}, ROOT)
+        self.assertEqual(len(problems), len(under), problems)
+        for name in under:
+            self.assertTrue(any(f"its file src/{name} places itself" in problem for problem in problems), name)
+            self.assertIn(f"Its file src/{name} places itself", entry.remark)
+
+    def test_the_llvm_exception_does_not_hide_another_licence(self) -> None:
+        exception = self.EXCEPTION.replace("// ", "")
+        granted = "The tests are distributed " + "under the terms of the GNU General Public License."
+        for text, wanted in ((exception, []), (f"{exception}\n{granted}", ["LICENSE"])):
+            entry = Component("x", "1", "MIT", texts=[("LICENSE", f"{MIT}\n{text}")])
+            self.assertEqual([name for name, _ in demo_notices.copyleft_files(entry)], wanted)
 
     def test_no_source_is_opened_beside_a_copyleft_licence(self) -> None:
         with mock.patch.object(source_notices, "read_source", side_effect=AssertionError("opened")):
@@ -344,7 +383,36 @@ class SkiaLibraries(unittest.TestCase):
         self.assertIn("is not the text of Unicode-3.0", problems("a stand-in", [])[0])
         self.assertIn("places something under a copyleft licence", problems("UNICODE LICENSE V3" + granted, [])[0])
         self.assertEqual(problems("UNICODE LICENSE V3" + granted, ["third_party/externals/icu/LICENSE"]), [])
+        self.assertIn("which it does not", problems("UNICODE LICENSE V3", ["third_party/externals/icu/LICENSE"])[0])
 
+    def test_icus_file_is_left_to_the_packing_until_the_build_brings_it(self) -> None:
+        name = "third_party/externals/icu/LICENSE"
+        source = self.folder / "source"
+        source.mkdir()
+
+        def look(status: str, libraries: Path | None = None) -> tuple[Component, list[str]]:
+            decision = Decision("ICU", "74.2", "Unicode-3.0", [name], status, "Said why.", copyleft=[name])
+            found, problems = demo_notices.skia_components(libraries, source, {("ICU", "74.2"): decision}, ROOT)
+            return next(entry for entry in found if entry.name == "ICU"), problems
+
+        # A folder that is not Skia's.
+        self.assertIn("text is missing", look("approved")[1][0])
+        # Skia as Cargo fetches it, without the folder that the build fills.
+        (source / "DEPS").touch()
+        entry, problems = look("approved")
+        self.assertEqual(problems, [])
+        self.assertIn(f"{name} was not looked at", entry.unread)
+        entry, problems = look("pending_user_decision")
+        self.assertEqual(len(problems), 2)
+        self.assertIn("waits for a decision", problems[0])
+        self.assertIn(f"its entry says that its file {name} places something under a copyleft licence", problems[1])
+        # The packing has a build, so there the file must be.
+        entry, problems = look("approved", self.libraries("skia.lib", "icu.lib"))
+        self.assertEqual(entry.unread, None)
+        self.assertEqual(problems, ["ICU 74.2: its licence text is missing; pass --skia-source with Skia's sources"])
+        # And so it must when the folder is there without it.
+        (source / "third_party/externals").mkdir(parents=True)
+        self.assertIn("text is missing", look("approved")[1][0])
     def test_before_a_build_every_library_is_looked_at(self) -> None:
         found, problems = demo_notices.skia_components(None, None, self.decisions, ROOT)
         self.assertEqual({entry.name for entry in found}, {name for _, name, *_ in demo_notices.SKIA_LIBRARIES})
@@ -359,6 +427,19 @@ class SkiaLibraries(unittest.TestCase):
                 contextlib.redirect_stderr(output):
             self.assertEqual(package_demos.main(["texts", "--system", "windows", "--offline"]), 1)
         self.assertIn("ICU 74.2: its licence text is missing; pass --skia-source", output.getvalue())
+
+    def test_the_command_texts_passes_before_a_build_when_all_is_approved(self) -> None:
+        (self.folder / "DEPS").touch()
+        approved = {key: dataclasses.replace(entry, status="approved") for key, entry in self.decisions.items()}
+        output = io.StringIO()
+        with mock.patch.object(demo_notices, "linked_packages", return_value=set()), \
+                mock.patch.object(demo_notices, "package_components", return_value=[]), \
+                mock.patch.object(demo_notices, "standard_library", return_value=(Component("Rust"), COMMIT)), \
+                mock.patch.object(demo_notices, "load_decisions", return_value=approved), \
+                mock.patch.object(demo_notices, "fetched_skia", return_value=self.folder), \
+                contextlib.redirect_stdout(output):
+            self.assertEqual(package_demos.main(["texts", "--system", "linux", "--offline", "--skia-source", "cargo"]), 0)
+        self.assertIn("ICU 74.2: its file third_party/externals/icu/LICENSE was not looked at", output.getvalue())
 
     def test_the_list_is_the_one_of_div_build(self) -> None:
         rust = (ROOT / "crates/div-cli/src/notices.rs").read_text(encoding="utf-8")
@@ -397,6 +478,25 @@ class Decisions(unittest.TestCase):
             self.assertTrue(demo_notices.covers("MIT", texts), key)
             self.assertIn("Google", decisions[key].note)
             self.assertIn(" ".join(key), comments)
+
+    def test_origins_that_only_a_comment_names_have_an_entry(self) -> None:
+        # The tool does not find such comments; these were found by hand.
+        folder = ROOT / "vendor/skrifa-v0_40/src"
+        texts = "\n".join(path.read_text(encoding="utf-8") for path in sorted(folder.rglob("*.rs")))
+        freetype = r" <https://gitlab\.freedesktop\.org/freetype/freetype/"
+        self.assertEqual([len(re.findall(rf"{words}{freetype}", texts)) for words in ("[Bb]ased on", "Direct port of")],
+                         [10, 1])
+        decisions = demo_notices.load_decisions()
+        entries = {name: decisions[name, version] for name, version in
+                   (("skrifa", "0.40.0"), ("fastrand", "2.5.0"), ("libc", "0.2.184"), ("zvariant", "5.9.0"))}
+        for name, origin in (("skrifa", "FreeType"), ("skrifa", "HarfBuzz"), ("fastrand", "Stack Overflow"),
+                             ("libc", "Linux kernel"), ("zvariant", "GLib")):
+            entry = Component(name, entries[name].version, entries[name].licence, texts=[("LICENSE", MIT)])
+            problems = demo_notices.settle(entry, demo_notices.load_decisions(), ROOT)
+            self.assertIn(origin, entry.remark)
+            wanted = [] if entries[name].approved else [
+                f"{entry.title}: its licence texts wait for a decision (package-texts.toml)"]
+            self.assertEqual(problems, wanted)
 
     def test_an_unknown_status_is_refused(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
@@ -567,6 +667,11 @@ class Repository(unittest.TestCase):
         workflow = (ROOT / ".github/workflows/demo-package.yml").read_text(encoding="utf-8")
         names = re.search(r"^  DEMOS: >-\n((?:    .*\n)+)", workflow, re.M)[1].split()
         self.assertEqual(sorted(names), sorted(demo.name for demo in package_demos.DEMOS))
+        # The texts are looked at before the build, and again by the packing.
+        for job in re.split(r"^  windows:\n", workflow, flags=re.M):
+            steps = [job.index("package_demos.py texts --system"), job.index("cargo build"),
+                     job.index("package_demos.py pack --system")]
+            self.assertEqual(steps, sorted(steps))
 
 
 if __name__ == "__main__":
