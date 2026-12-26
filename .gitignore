@@ -41,6 +41,7 @@ Thumbs.db
 /docs/renderer/generated/*
 !/docs/renderer/generated/author-style-inventory.json
 !/docs/renderer/generated/javascript-mutation-audit-v4.json
+!/docs/renderer/generated/javascript-mutation-audit-v5.json
 !/docs/renderer/generated/qualification-contract-v2.json
 /docs/v02/generated/*
 !/docs/v02/generated/api-inventory.json

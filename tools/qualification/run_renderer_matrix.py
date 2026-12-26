@@ -37,7 +37,7 @@ CONTRACT = ROOT / "docs/renderer/generated/qualification-contract-v2.json"
 FULL_IDS = ROOT / "tools/qualification/manifests/complete-5731.json"
 FOCUSED_IDS = ROOT / "tools/qualification/manifests/focused-raster.json"
 PRIMITIVE_IDS = ROOT / "tools/qualification/manifests/primitive-raster.json"
-EXPANDED_IDS = ROOT / "tools/qualification/manifests/expanded-v35.json"
+EXPANDED_IDS = ROOT / "tools/qualification/manifests/expanded-v36.json"
 RESIDUAL_OWNERSHIP = ROOT / "tools/qualification/residual-ownership-v2.json"
 TEMPLATES = ROOT / "tools/accountability/data/wpt_ported/all_wpt_templates.json"
 # Coverage suites measure WPT areas outside the census. Each area keeps its

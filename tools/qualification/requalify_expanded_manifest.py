@@ -15,10 +15,10 @@ import residuals
 ROOT = Path(__file__).resolve().parents[2]
 CONTRACT = ROOT / "docs/renderer/generated/qualification-contract-v2.json"
 ORIGINAL = ROOT / "tools/qualification/manifests/complete-5731.json"
-PRIOR = ROOT / "tools/qualification/manifests/expanded-v35.json"
-AST_AUDIT = ROOT / "docs/renderer/generated/javascript-mutation-audit-v4.json"
-LEDGER = ROOT / "docs/renderer/generated/expanded-requalification-v33.json"
-MANIFEST = ROOT / "tools/qualification/manifests/expanded-v36.json"
+PRIOR = ROOT / "tools/qualification/manifests/expanded-v36.json"
+AST_AUDIT = ROOT / "docs/renderer/generated/javascript-mutation-audit-v5.json"
+LEDGER = ROOT / "docs/renderer/generated/expanded-requalification-v34.json"
+MANIFEST = ROOT / "tools/qualification/manifests/expanded-v37.json"
 
 
 def sha256(path: Path) -> str:
@@ -56,7 +56,7 @@ def requalify(
     ids = sorted(set(original) | set(additions))
     report = json.loads(report_path.read_text())
     if report["suite"] != "expanded" or not report["complete_contract_scope"]:
-        raise ValueError("complete expanded-v35 matrix report required")
+        raise ValueError("complete expanded-v36 matrix report required")
     if not report["source"]["clean"] or report["evidence"]["tolerance_pixels"] != 0:
         raise ValueError("expanded requalification requires clean exact diagnostics")
     if report["commit"] != report["source"]["commit"]:
@@ -64,7 +64,7 @@ def requalify(
     if report["contract_sha256"] != sha256(CONTRACT):
         raise ValueError("qualification contract differs")
     if report["id_manifest"]["sha256"] != sha256(PRIOR):
-        raise ValueError("expanded-v35 manifest identity differs")
+        raise ValueError("expanded-v36 manifest identity differs")
     if report["chromium"]["build_identity"] != contract["chromium"]["raster_oracle_build_identity"]:
         raise ValueError("Chromium oracle build differs")
     if report["openui"]["raster_backend_identity"]["backend"] != contract["raster"]["qualification_backend"]:
