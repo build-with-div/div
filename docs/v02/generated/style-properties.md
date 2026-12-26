@@ -222,7 +222,7 @@
 | 217 | `top` | `top` | `Length` | `auto` | false | layout | length |
 | 218 | `transform-origin` | `transform_origin` | `(Length, Length)` | `renderer-initial` | false | composite | discrete |
 | 219 | `visibility` | `visibility` | `Visibility` | `visible` | true | paint | discrete |
-| 220 | `-webkit-box-orient` | `webkit_box_orient` | `WebkitBoxOrient` | `renderer-initial` | false | intrinsic | discrete |
+| 220 | `webkit-box-orient` | `webkit_box_orient` | `WebkitBoxOrient` | `renderer-initial` | false | intrinsic | discrete |
 | 221 | `widows` | `widows` | `u32` | `2` | true | layout | integer |
 | 222 | `text-emphasis-mark` | `text_emphasis_mark` | `TextEmphasisMark` | `renderer-initial` | true | intrinsic | discrete |
 | 223 | `text-emphasis-fill` | `text_emphasis_fill` | `TextEmphasisFill` | `renderer-initial` | true | paint | discrete |

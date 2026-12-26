@@ -218,7 +218,7 @@ id,rust_name,css_name,rust_type,value_kind,initial,inherited,invalidation,interp
 217,Top,top,Length,length,auto,false,layout,length,top
 218,TransformOrigin,transform-origin,"(Length, Length)",compound,renderer-initial,false,composite,discrete,transform_origin
 219,Visibility,visibility,Visibility,enum,visible,true,paint,discrete,visibility
-220,WebkitBoxOrient,-webkit-box-orient,WebkitBoxOrient,enum,renderer-initial,false,intrinsic,discrete,webkit_box_orient
+220,WebkitBoxOrient,webkit-box-orient,WebkitBoxOrient,enum,renderer-initial,false,intrinsic,discrete,webkit_box_orient
 221,Widows,widows,u32,integer,2,true,layout,integer,widows
 222,TextEmphasisMark,text-emphasis-mark,TextEmphasisMark,enum,renderer-initial,true,intrinsic,discrete,text_emphasis_mark
 223,TextEmphasisFill,text-emphasis-fill,TextEmphasisFill,enum,renderer-initial,true,paint,discrete,text_emphasis_fill

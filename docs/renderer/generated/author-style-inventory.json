@@ -3674,7 +3674,7 @@
         "crates/div-layout/src/block.rs",
         "crates/div-layout/src/inline/algorithm.rs"
       ],
-      "css_name": "-webkit-box-orient",
+      "css_name": "webkit-box-orient",
       "field": "webkit_box_orient",
       "internal_rationale": null,
       "property_id": 220,

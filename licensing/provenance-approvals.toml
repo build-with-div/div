@@ -82,7 +82,7 @@ listed = "0.0"
 rest = "28.2"
 rest_in_order = "28.2"
 note = "The invalidation class is part of each line. Nine properties have the class paint because with a layout class each change costs a full layout; the measurement is described in the pull request named in record."
-sha256 = "3db73d6cab5620e8f699a6585a945a6ed78fdd0d6446b3381690770477821df9"
+sha256 = "85c8aac43503492fc5d22d9101a02817b8db968622e68d841aa5afccd12be369"
 
 [[approval]]
 path = "crates/div-style/canonical-style-fields.csv"

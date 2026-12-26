@@ -2315,7 +2315,7 @@ impl StyleProperty {
             "top" => Some(Self::Top),
             "transform-origin" => Some(Self::TransformOrigin),
             "visibility" => Some(Self::Visibility),
-            "-webkit-box-orient" => Some(Self::WebkitBoxOrient),
+            "webkit-box-orient" => Some(Self::WebkitBoxOrient),
             "widows" => Some(Self::Widows),
             "text-emphasis-mark" => Some(Self::TextEmphasisMark),
             "text-emphasis-fill" => Some(Self::TextEmphasisFill),
@@ -4544,7 +4544,7 @@ pub const PROPERTY_METADATA: &[PropertyMetadata] = &[
     },
     PropertyMetadata {
         property: StyleProperty::WebkitBoxOrient,
-        css_name: "-webkit-box-orient",
+        css_name: "webkit-box-orient",
         rust_type: "WebkitBoxOrient",
         value_kind: ValueKind::Enum,
         initial: "renderer-initial",
