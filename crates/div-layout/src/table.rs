@@ -1,5 +1,8 @@
 //! CSS table formatting model.
 //!
+//! Upstream source referenced by this file (ledger L0080): Chromium 147.0.7727.50
+//! `third_party/blink/renderer/core/layout/table/table_borders.cc`.
+//!
 //! The table algorithm owns structural fixup, track measurement, spanning-cell
 //! placement, row baselines, captions, and the layered column/section/row/cell
 //! fragment tree.  It intentionally consumes typed DOM/style data only; HTML
@@ -710,9 +713,9 @@ fn resolve_collapsed_grid(
             order,
         ));
     }
-    // Pinned table_borders.cc:234-244 shares one marker order across every
-    // column group, then advances once for the table. Per-group increments
-    // would change equal-width/style perpendicular-joint paint precedence.
+    // All column groups share one order, and the table takes the next one.
+    // An order per group would change which of two equal borders wins at a
+    // perpendicular joint.
     order += 1;
     boxes.push(source(
         table_id,
