@@ -148,6 +148,9 @@ pub(crate) struct DocumentInner {
     pub(crate) composition_target: Cell<Option<NodeHandle>>,
     pub(crate) keyboard_activation: Cell<Option<(NodeHandle, u64)>>,
     keyboard_activation_generation: Cell<u64>,
+    /// The element that heard `focus` before the document entered its
+    /// window, until the first activation (window_focus.rs).
+    pub(crate) focus_heard: Cell<Option<NodeHandle>>,
     composition_generation: Cell<u64>,
     /// What the composition is doing, and the generation that does it.
     composition_step: Cell<(text_editing::CompositionStep, u64)>,
@@ -299,6 +302,7 @@ impl Document {
                 composition_target: Cell::new(None),
                 keyboard_activation: Cell::new(None),
                 keyboard_activation_generation: Cell::new(0),
+                focus_heard: Cell::new(None),
                 composition_generation: Cell::new(0),
                 composition_step: Default::default(),
                 modal_generation: Cell::new(0),
@@ -362,6 +366,7 @@ impl Document {
                 composition_target: Cell::new(None),
                 keyboard_activation: Cell::new(None),
                 keyboard_activation_generation: Cell::new(0),
+                focus_heard: Cell::new(None),
                 composition_generation: Cell::new(0),
                 composition_step: Default::default(),
                 modal_generation: Cell::new(0),
@@ -3345,7 +3350,7 @@ impl Document {
         related: Option<NodeHandle>,
     ) -> Result<(), Error> {
         // Away from its window, focus moves without events.
-        if !self.has_focus() {
+        if !self.has_focus() && !self.ends_heard_focus(target, event_type) {
             return Ok(());
         }
         let related = related

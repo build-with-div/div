@@ -466,9 +466,10 @@ impl App {
     /// default form-control accent, so the image does not depend on the
     /// system theme.
     ///
-    /// The document has the focus once the system activates the window. Until
-    /// then `Element::focus` moves the focus without events, as in a browser
-    /// window behind another one.
+    /// The document has the focus once the system activates the window. From
+    /// this call until then `Element::focus` moves the focus without events,
+    /// as in a browser window behind another one. An element focused before
+    /// this call has had its `focus` event and gets no second one.
     pub fn run_document(self) -> Result<(), Error> {
         self.document.enter_window()?;
         self.document.update_all()?;
