@@ -38,6 +38,22 @@ pub(crate) fn split(
     groups
 }
 
+/// The rest of the run that `first` belongs to, from `first` on: the group
+/// that [`split`] makes, without building those of the other children.
+pub(super) fn starting_at(
+    doc: &dyn LayoutDocument,
+    children: &[NodeId],
+    first: NodeId,
+) -> Vec<NodeId> {
+    children
+        .iter()
+        .copied()
+        .skip_while(|child| *child != first)
+        .filter(|child| doc.node(*child).style.display != div_style::Display::None)
+        .take_while(|child| is_part_of_run(doc, *child))
+        .collect()
+}
+
 /// The min- and max-content inline sizes of the anonymous item around `run`.
 pub(crate) fn inline_sizes(doc: &dyn LayoutDocument, run: &[NodeId]) -> MinMaxSizes {
     match run {

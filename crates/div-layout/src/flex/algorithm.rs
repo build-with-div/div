@@ -1731,13 +1731,12 @@ fn anonymous_flex_text_run(doc: &dyn LayoutDocument, representative: NodeId) -> 
     }
     let mut flattened = Vec::new();
     flatten_flex_box_children(doc, flex_parent, &mut flattened);
-    super::text_run::split(doc, flattened)
-        .into_iter()
-        .find_map(|group| {
-            let start = group.iter().position(|id| *id == representative)?;
-            Some(group[start..].to_vec())
-        })
-        .unwrap_or_else(|| vec![representative])
+    let run = super::text_run::starting_at(doc, &flattened, representative);
+    if run.is_empty() {
+        vec![representative]
+    } else {
+        run
+    }
 }
 
 /// The min- and max-content border-box inline sizes of a flex item. The item
