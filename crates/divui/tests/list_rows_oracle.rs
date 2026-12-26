@@ -101,7 +101,10 @@ fn boxes(container: &Value, marked: bool) -> Value {
         }
         element
     };
-    let outer = create("div", Some("position: relative; width: 400px; line-height: 20px"));
+    let outer = create(
+        "div",
+        Some("position: relative; width: 400px; line-height: 20px"),
+    );
     let list = create(text(0).unwrap(), text(1));
     let mut parent = list.clone();
     if text(0) == Some("table") {
@@ -286,9 +289,7 @@ impl Page {
                 .unwrap()
                 .set_data(step[2].as_str().unwrap()),
             "focus" => self.element(&step[1]).focus(),
-            "control" => self
-                .element(&step[1])
-                .set_selection(number(2), number(3)),
+            "control" => self.element(&step[1]).set_selection(number(2), number(3)),
             "scroll" => self
                 .element(&step[1])
                 .scroll_to(0.0, step[2].as_f64().unwrap()),

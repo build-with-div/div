@@ -518,7 +518,10 @@ impl Engine {
         Ok(ancestors)
     }
 
-    pub(crate) fn child_elements(&self, element: NodeHandle) -> Result<Vec<NodeHandle>, EngineError> {
+    pub(crate) fn child_elements(
+        &self,
+        element: NodeHandle,
+    ) -> Result<Vec<NodeHandle>, EngineError> {
         let mut children = Vec::new();
         for child in self.children(element)? {
             if self.is_selector_element(child)? {

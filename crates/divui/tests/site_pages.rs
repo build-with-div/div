@@ -123,12 +123,13 @@ fn read(path: &str) -> String {
 /// The files compiled into this test with all of its features, and the template of `div new`, which
 /// `tools/framework/check_cli_template.py` builds.
 fn compiled() -> Vec<String> {
-    let examples = EXAMPLES.iter().map(|(name, _)| format!("docs/{name}"));
-    let snippets = SNIPPETS.iter().map(|name| format!("snippets/{name}"));
-    let mut sources: Vec<String> = examples
-        .chain(snippets)
-        .map(|name| read(&format!("site/showcase/src/{name}.rs")))
-        .collect();
+    let examples = EXAMPLES
+        .iter()
+        .map(|(name, _)| format!("site/showcase/src/docs/{name}.rs"));
+    let snippets = SNIPPETS
+        .iter()
+        .map(|name| format!("site/showcase/src/snippets/{name}.rs"));
+    let mut sources: Vec<String> = examples.chain(snippets).map(|name| read(&name)).collect();
     let template = read("crates/div-cli/templates/default/src/app.rs.tmpl");
     sources.push(template.replace("{{name}}", "my-app"));
     sources

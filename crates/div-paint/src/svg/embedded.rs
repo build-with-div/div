@@ -412,7 +412,8 @@ pub(super) fn load_pictures(document: &mut Document) {
                 intrinsic_ratio: file.ratio,
             }
         });
-        debug_assert!(document.node(node).tag == ElementTag::Svg);
+        let tag = document.node(node).tag;
+        debug_assert!(tag == ElementTag::Svg);
         document.set_replaced_content(node, content.ok());
     }
 }

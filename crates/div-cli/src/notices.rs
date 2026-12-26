@@ -842,10 +842,10 @@ mod tests {
         }
         for name in [
             "license.rs",
-            "LICENSING.md",
+            "Licensing.md",
             "licenses.toml",
             "copyright_header.py",
-            "README.md",
+            "Readme.md",
             "noticeboard.txt",
             "offline.md",
             "OFL.woff2",

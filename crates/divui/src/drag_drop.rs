@@ -380,7 +380,10 @@ impl Document {
         }
         self.with_engine(|engine| {
             if engine.is_link(source) {
-                let href = engine.attribute(source, "href")?.unwrap_or_default().to_owned();
+                let href = engine
+                    .attribute(source, "href")?
+                    .unwrap_or_default()
+                    .to_owned();
                 return Ok(vec![
                     item("text/uri-list", href.clone()),
                     item("text/plain", href),
@@ -388,7 +391,10 @@ impl Document {
                 ]);
             }
             if engine.drags_by_default(source)? {
-                let src = engine.attribute(source, "src")?.unwrap_or_default().to_owned();
+                let src = engine
+                    .attribute(source, "src")?
+                    .unwrap_or_default()
+                    .to_owned();
                 return Ok(vec![
                     item("text/uri-list", src),
                     item("text/html", engine.outer_html(source)?),
@@ -775,7 +781,12 @@ impl Document {
             Ok(edit)
         })?;
         if edit.edited {
-            self.after_edit(field, InputType::InsertFromDrop, Some(&edit.inserted), false)?;
+            self.after_edit(
+                field,
+                InputType::InsertFromDrop,
+                Some(&edit.inserted),
+                false,
+            )?;
         }
         Ok(())
     }
