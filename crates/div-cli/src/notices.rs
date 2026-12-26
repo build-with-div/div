@@ -1177,6 +1177,7 @@ mod tests {
             "assets/icons/lucide/LICENSE",
             "licences/LICENSE-radix-ui.txt",
             "licences/LICENSE-shadcn-ui.md",
+            "licences/LICENSE-tailwindcss.txt",
         ] {
             assert!(components.contains(&file), "{file}: {components:?}");
         }

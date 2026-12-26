@@ -3197,7 +3197,7 @@ path = "third_party/blink/renderer/core/layout/min_max_sizes.h"
 revision = "147.0.7727.50"
 spdx = "BSD-3-Clause"
 notice = "chromium-147"
-licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-24 (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-24: the file at revision 147.0.7727.50 of chromium/src on chromium.googlesource.com (3817 bytes, sha256 71ff1af1bcc7cfa608e6f7aa76605a12cb15f6cace7111b21f2d050caae967a2); its leading comment block refers to the BSD-style licence in Chromium's LICENSE file (BSD-3-Clause)"
 cited_as = [
     "third_party/blink/renderer/core/layout/geometry/min_max_sizes.h",
 ]
@@ -3214,7 +3214,7 @@ path = "third_party/blink/renderer/platform/geometry/physical_offset.h"
 revision = "147.0.7727.50"
 spdx = "BSD-3-Clause"
 notice = "chromium-147"
-licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-24 (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-24: the file at revision 147.0.7727.50 of chromium/src on chromium.googlesource.com (5171 bytes, sha256 334ba070f9618a4cc51db081c1d1f89e4ee8513d5373ae03dac7495b33f83732); its leading comment block refers to the BSD-style licence in Chromium's LICENSE file (BSD-3-Clause)"
 cited_as = [
     "third_party/blink/renderer/core/layout/geometry/physical_offset.h",
 ]
@@ -3231,7 +3231,7 @@ path = "third_party/blink/renderer/platform/geometry/physical_size.h"
 revision = "147.0.7727.50"
 spdx = "BSD-3-Clause"
 notice = "chromium-147"
-licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-24 (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-24: the file at revision 147.0.7727.50 of chromium/src on chromium.googlesource.com (5042 bytes, sha256 a40ae7ef120805d83a25eceeda604c51b83522d67453b7c74fae7bb71446ec34); its leading comment block refers to the BSD-style licence in Chromium's LICENSE file (BSD-3-Clause)"
 cited_as = [
     "third_party/blink/renderer/core/layout/geometry/physical_size.h",
 ]
@@ -3248,7 +3248,7 @@ path = "third_party/blink/renderer/core/layout/inline/ruby_utils.cc"
 revision = "147.0.7727.50"
 spdx = "BSD-3-Clause"
 notice = "chromium-147"
-licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-24 (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-24: the file at revision 147.0.7727.50 of chromium/src on chromium.googlesource.com (31278 bytes, sha256 e07d80fd9d5afeb445232a85865c328a7e586636daa342c5081fa19efe8211f1); its leading comment block refers to the BSD-style licence in Chromium's LICENSE file (BSD-3-Clause)"
 cited_as = [
     "third_party/blink/renderer/core/layout/ng/inline/ng_ruby_utils.cc",
 ]
@@ -3266,7 +3266,7 @@ path = "ui/gfx/font_render_params_linux.cc"
 revision = "147.0.7727.50"
 spdx = "BSD-3-Clause"
 notice = "chromium-147"
-licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-24 (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-24: the file at revision 147.0.7727.50 of chromium/src on chromium.googlesource.com (10699 bytes, sha256 832a76be963c77ed46843e1bb1d860cea313d06d722e99ad2bb89fd826cf27bc); its leading comment block refers to the BSD-style licence in Chromium's LICENSE file (BSD-3-Clause)"
 ported_to = []
 referenced_by = [
     "crates/div-text/src/font/platform.rs",
@@ -3509,7 +3509,7 @@ path = "css/css-color/parsing/color-computed-hsl.html"
 revision = "09d377d9438dc95267369f74a073acd81bdde38f"
 spdx = "BSD-3-Clause"
 notice = "wpt"
-licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (399883 bytes, sha256 46058727f153a03e2fbc82a9da059c71ab5de3428835ba7d0116677e94138379); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
 ported_to = [
     "crates/div-style/src/hsl_color.rs",
 ]
@@ -3522,7 +3522,7 @@ path = "css/css-color/parsing/color-valid-hsl.html"
 revision = "09d377d9438dc95267369f74a073acd81bdde38f"
 spdx = "BSD-3-Clause"
 notice = "wpt"
-licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (5497 bytes, sha256 8580f452f052e4e14ff63a6a437b15c983b4dcad3a1cb5e346482439ad160f81); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
 ported_to = [
     "crates/div-style/src/hsl_color.rs",
 ]
@@ -3535,7 +3535,7 @@ path = "css/css-color/parsing/color-invalid-hsl.html"
 revision = "09d377d9438dc95267369f74a073acd81bdde38f"
 spdx = "BSD-3-Clause"
 notice = "wpt"
-licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (2670 bytes, sha256 226a9cf581fb22d70b2d0b7e27de9330b5e9b8886c20a07a3af19da3d7d525b9); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
 ported_to = [
     "crates/div-canvas/src/context/color_parse_tests.rs",
     "crates/div-style/src/hsl_color.rs",
@@ -3549,7 +3549,7 @@ path = "css/css-sizing/abspos-auto-sizing-fit-content-percentage-005.html"
 revision = "09d377d9438dc95267369f74a073acd81bdde38f"
 spdx = "BSD-3-Clause"
 notice = "wpt"
-licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (1552 bytes, sha256 bd6e63185a71fb791150bd4ffc9b67d5708e9e9a81a87f866c47a1e50e6ad6a1); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
 cited_as = [
     "css/css-sizing/abspos-auto-sizing-fit-content-percentage-005",
 ]
@@ -3565,7 +3565,7 @@ path = "css/css-sizing/abspos-auto-sizing-fit-content-percentage-007.html"
 revision = "09d377d9438dc95267369f74a073acd81bdde38f"
 spdx = "BSD-3-Clause"
 notice = "wpt"
-licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (1100 bytes, sha256 febbef8af8da8c09fd4c14cf4045112365b647be97f715866ea615ab889e5a1f); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
 ported_to = [
     "crates/div-layout/tests/abspos_keyword_height_percent_tests.rs",
 ]
@@ -3578,7 +3578,7 @@ path = "css/css-sizing/abspos-auto-sizing-fit-content-percentage-008.html"
 revision = "09d377d9438dc95267369f74a073acd81bdde38f"
 spdx = "BSD-3-Clause"
 notice = "wpt"
-licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (1100 bytes, sha256 8c858db28ec7e674b96960f7e4ba263e678e620389db50893b22c10793cd9475); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
 ported_to = [
     "crates/div-layout/tests/abspos_keyword_height_percent_tests.rs",
 ]
@@ -3591,7 +3591,7 @@ path = "html/canvas/element/text/2d.text.drawing.style.font-relative.spacing.htm
 revision = "09d377d9438dc95267369f74a073acd81bdde38f"
 spdx = "BSD-3-Clause"
 notice = "wpt"
-licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (1447 bytes, sha256 ce7ae008e1d4eee7cd81ef7555002144433b5956ccc956f95b526a69e14e9d50); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
 ported_to = [
     "crates/div-canvas/src/context/text_spacing_caps_tests.rs",
 ]
@@ -3604,7 +3604,7 @@ path = "html/canvas/element/text/2d.text.fontVariantCaps2.html"
 revision = "09d377d9438dc95267369f74a073acd81bdde38f"
 spdx = "BSD-3-Clause"
 notice = "wpt"
-licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (1166 bytes, sha256 299aeb7de60f75c46a3549623b38a4d81ce7b3c30d43732b9f8d04a8862f58a3); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
 ported_to = [
     "crates/div-canvas/src/context/text_spacing_caps_tests.rs",
 ]
@@ -3617,7 +3617,7 @@ path = "html/canvas/tools/yaml/fill-and-stroke-styles.yaml"
 revision = "09d377d9438dc95267369f74a073acd81bdde38f"
 spdx = "BSD-3-Clause"
 notice = "wpt"
-licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (81698 bytes, sha256 229b1083dea80a361d3de484b8d6099fc3917ce5ef267585c28de2ee8cfdebe3); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
 cited_as = [
     "html/canvas/element/fill-and-stroke-styles",
 ]
@@ -3637,7 +3637,7 @@ path = "html/canvas/resources/canvas-tests.js"
 revision = "09d377d9438dc95267369f74a073acd81bdde38f"
 spdx = "BSD-3-Clause"
 notice = "wpt"
-licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (6644 bytes, sha256 51d5be9a7132587197e2a1dd2ef20ae0e00cf9d7dfa0d44c5d0b89e062fb5322); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
 ported_to = [
     "tests/wpt-script/tests/canvas/helper.rs",
 ]
@@ -3650,7 +3650,7 @@ path = "html/canvas/element/canvas-host/2d.canvas.host.size.attributes.idl.html"
 revision = "09d377d9438dc95267369f74a073acd81bdde38f"
 spdx = "BSD-3-Clause"
 notice = "wpt"
-licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (1360 bytes, sha256 2cccf110623b3c4c632a9f287f08f8609053cdd7f59f9a8fca3193bab86d5826); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
 cited_as = [
     "2d.canvas.host.size.attributes.idl",
 ]
@@ -3666,7 +3666,7 @@ path = "html/canvas/element/canvas-host/2d.canvas.host.size.invalid.attributes.i
 revision = "09d377d9438dc95267369f74a073acd81bdde38f"
 spdx = "BSD-3-Clause"
 notice = "wpt"
-licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (1228 bytes, sha256 a0e29463c763466db2cb3a565d48744a265b00074a794ed76f759d40029a36e8); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
 cited_as = [
     "2d.canvas.host.size.invalid.attributes.idl",
 ]
@@ -3682,7 +3682,7 @@ path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-
 revision = "09d377d9438dc95267369f74a073acd81bdde38f"
 spdx = "BSD-3-Clause"
 notice = "wpt"
-licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (1066 bytes, sha256 ce3280b955347afc81a34aa8d507def71eb48685f60f21752db43c962af6a544); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
 note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
 ported_to = [
     "crates/div-canvas/src/context/color_parse_tests.rs",
@@ -3697,7 +3697,7 @@ path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-
 revision = "09d377d9438dc95267369f74a073acd81bdde38f"
 spdx = "BSD-3-Clause"
 notice = "wpt"
-licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (1071 bytes, sha256 0ea24a560777c1804f14f900dceeddabdc486bdd731555dffbfcc040e6c2b625); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
 note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
 ported_to = [
     "crates/div-canvas/src/context/color_parse_tests.rs",
@@ -3712,7 +3712,7 @@ path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-
 revision = "09d377d9438dc95267369f74a073acd81bdde38f"
 spdx = "BSD-3-Clause"
 notice = "wpt"
-licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (1074 bytes, sha256 2525adf9b7abc71e8cbaa798f48556b59b420ec053aaf1a977e4fec2304f090e); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
 note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
 ported_to = [
     "crates/div-style/src/hsl_color.rs",
@@ -3726,7 +3726,7 @@ path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-
 revision = "09d377d9438dc95267369f74a073acd81bdde38f"
 spdx = "BSD-3-Clause"
 notice = "wpt"
-licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (1074 bytes, sha256 603aac3c15e9b55cc0a30db8071b367e6dc32d5518952de5490c63ea8485bbaa); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
 note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
 ported_to = [
     "crates/div-canvas/src/context/color_parse_tests.rs",
@@ -3741,7 +3741,7 @@ path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-
 revision = "09d377d9438dc95267369f74a073acd81bdde38f"
 spdx = "BSD-3-Clause"
 notice = "wpt"
-licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (1075 bytes, sha256 79b08984b1ad15cace22cc78c7db31d3234998faa69546e9f14dafb4cd7fbdc0); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
 note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
 ported_to = [
     "crates/div-style/src/hsl_color.rs",
@@ -3755,7 +3755,7 @@ path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-
 revision = "09d377d9438dc95267369f74a073acd81bdde38f"
 spdx = "BSD-3-Clause"
 notice = "wpt"
-licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (1071 bytes, sha256 c201612580283a493aad51c121aca7b4c4defec05d2e3e592d421e197fe27fc2); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
 note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
 ported_to = [
     "crates/div-canvas/src/context/color_parse_tests.rs",
@@ -3770,7 +3770,7 @@ path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-
 revision = "09d377d9438dc95267369f74a073acd81bdde38f"
 spdx = "BSD-3-Clause"
 notice = "wpt"
-licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (1081 bytes, sha256 e4f1c7abee641a64462e7497d237036c30d74a3992ec01675f57ee96107638fb); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
 note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
 ported_to = [
     "crates/div-style/src/hsl_color.rs",
@@ -3784,7 +3784,7 @@ path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-
 revision = "09d377d9438dc95267369f74a073acd81bdde38f"
 spdx = "BSD-3-Clause"
 notice = "wpt"
-licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (1080 bytes, sha256 b83feb061be958f68c7e6a55f075d49518c8d5f790852d87cc1a732b5a772b93); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
 note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
 ported_to = [
     "crates/div-style/src/hsl_color.rs",
@@ -3798,7 +3798,7 @@ path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.css-color-
 revision = "09d377d9438dc95267369f74a073acd81bdde38f"
 spdx = "BSD-3-Clause"
 notice = "wpt"
-licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (1081 bytes, sha256 63146d0e8490408b22a2727eed3743d97a9cda781524fc6c979cb3bff2008d24); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
 note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
 ported_to = [
     "crates/div-canvas/src/context/color_parse_tests.rs",
@@ -3813,7 +3813,7 @@ path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsl-1.html
 revision = "09d377d9438dc95267369f74a073acd81bdde38f"
 spdx = "BSD-3-Clause"
 notice = "wpt"
-licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (1028 bytes, sha256 8dd46bb7d53d6a5c2ee4731e2a2efbf1f4489f591776d4bf475b29346e2cbd92); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
 note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
 ported_to = [
     "crates/div-style/src/hsl_color.rs",
@@ -3827,7 +3827,7 @@ path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsl-2.html
 revision = "09d377d9438dc95267369f74a073acd81bdde38f"
 spdx = "BSD-3-Clause"
 notice = "wpt"
-licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (1033 bytes, sha256 c5da57132225315d25f00fbeec55d08a4c95e0023bfd2b5759f51932d679a4e2); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
 note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
 ported_to = [
     "crates/div-style/src/hsl_color.rs",
@@ -3841,7 +3841,7 @@ path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsl-3.html
 revision = "09d377d9438dc95267369f74a073acd81bdde38f"
 spdx = "BSD-3-Clause"
 notice = "wpt"
-licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (1031 bytes, sha256 356b1ca240b94abe74b94df7a0cd351c92f80451525facc1548458817d501d65); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
 note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
 ported_to = [
     "crates/div-style/src/hsl_color.rs",
@@ -3855,7 +3855,7 @@ path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsl-4.html
 revision = "09d377d9438dc95267369f74a073acd81bdde38f"
 spdx = "BSD-3-Clause"
 notice = "wpt"
-licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (1032 bytes, sha256 dce05f6dc377025eb9ece6f991dba15a157dd45085fa1f8278dae586aee7bb9e); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
 note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
 ported_to = [
     "crates/div-canvas/src/context/color_parse_tests.rs",
@@ -3870,7 +3870,7 @@ path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsl-5.html
 revision = "09d377d9438dc95267369f74a073acd81bdde38f"
 spdx = "BSD-3-Clause"
 notice = "wpt"
-licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (1034 bytes, sha256 bde0978ccf45cc05bb6e43919e064ad027199956cb8c909ef2c27e13263245c1); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
 note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
 ported_to = [
     "crates/div-style/src/hsl_color.rs",
@@ -3884,7 +3884,7 @@ path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsl-6.html
 revision = "09d377d9438dc95267369f74a073acd81bdde38f"
 spdx = "BSD-3-Clause"
 notice = "wpt"
-licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (1031 bytes, sha256 afa4690cdeee01ae2a958ad3e74d50445bf621cfaab7d9e8acd09edfce3ae087); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
 note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
 ported_to = [
     "crates/div-style/src/hsl_color.rs",
@@ -3898,7 +3898,7 @@ path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsl-clamp-
 revision = "09d377d9438dc95267369f74a073acd81bdde38f"
 spdx = "BSD-3-Clause"
 notice = "wpt"
-licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (1107 bytes, sha256 5ed2398a1e7bba7500b426edc7a44e3e1784193f21558588e4f6b01f41ada7b4); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
 note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
 ported_to = [
     "crates/div-canvas/src/context/color_parse_tests.rs",
@@ -3913,7 +3913,7 @@ path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsla-clamp
 revision = "09d377d9438dc95267369f74a073acd81bdde38f"
 spdx = "BSD-3-Clause"
 notice = "wpt"
-licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (1114 bytes, sha256 a6c413fa01b7c80b6a857099adb0ecd9633560ae11d203f64df12aa99ef9f518); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
 note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
 ported_to = [
     "crates/div-style/src/hsl_color.rs",
@@ -3927,7 +3927,7 @@ path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsla-1.htm
 revision = "09d377d9438dc95267369f74a073acd81bdde38f"
 spdx = "BSD-3-Clause"
 notice = "wpt"
-licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (1039 bytes, sha256 571398b26e3e0ea520a6060ace3ab15d95cce2eff3948cd5b3d52e98562cff89); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
 note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
 ported_to = [
     "crates/div-canvas/src/context/color_parse_tests.rs",
@@ -3942,7 +3942,7 @@ path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsla-2.htm
 revision = "09d377d9438dc95267369f74a073acd81bdde38f"
 spdx = "BSD-3-Clause"
 notice = "wpt"
-licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (1046 bytes, sha256 72202eba04d78e4a8c6ca05aaf7b371f1cd4c930bb716434a34adc5105f0de87); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
 note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
 ported_to = [
     "crates/div-style/src/hsl_color.rs",
@@ -3956,7 +3956,7 @@ path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsla-clamp
 revision = "09d377d9438dc95267369f74a073acd81bdde38f"
 spdx = "BSD-3-Clause"
 notice = "wpt"
-licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (1071 bytes, sha256 0c86065e34d9cc5b1353326397772aac28c40820c3ebc95c0820b285a06ff145); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
 note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
 ported_to = [
     "crates/div-style/src/hsl_color.rs",
@@ -3970,7 +3970,7 @@ path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.hsla-clamp
 revision = "09d377d9438dc95267369f74a073acd81bdde38f"
 spdx = "BSD-3-Clause"
 notice = "wpt"
-licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (1067 bytes, sha256 dfe135f2ae72eadf23ce93631583894418b5491fb8db880c0e2daeee437bfd4d); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
 note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
 ported_to = [
     "crates/div-canvas/src/context/color_parse_tests.rs",
@@ -3985,7 +3985,7 @@ path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.rgb-eof.ht
 revision = "09d377d9438dc95267369f74a073acd81bdde38f"
 spdx = "BSD-3-Clause"
 notice = "wpt"
-licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (1028 bytes, sha256 b68e183266e6a6d57213181f91089b141526078b923130ef7a5cf2884c0d123f); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
 note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
 ported_to = [
     "crates/div-canvas/src/context/color_parse_tests.rs",
@@ -4000,7 +4000,7 @@ path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.rgba-eof.h
 revision = "09d377d9438dc95267369f74a073acd81bdde38f"
 spdx = "BSD-3-Clause"
 notice = "wpt"
-licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (1035 bytes, sha256 23ae08cb17c2aa45f3789fadcb19cf38f4014f92c327c20822dd019697c7bf4d); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
 note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
 ported_to = [
     "crates/div-style/src/hsl_color.rs",
@@ -4014,7 +4014,7 @@ path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.rgba-solid
 revision = "09d377d9438dc95267369f74a073acd81bdde38f"
 spdx = "BSD-3-Clause"
 notice = "wpt"
-licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (1061 bytes, sha256 a80ed879deb050d41206661b3c9f38358093093ecd15ad9ad76580e637e7d177); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
 note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
 ported_to = [
     "crates/div-canvas/src/context/color_parse_tests.rs",
@@ -4029,7 +4029,7 @@ path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.rgba-solid
 revision = "09d377d9438dc95267369f74a073acd81bdde38f"
 spdx = "BSD-3-Clause"
 notice = "wpt"
-licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (1061 bytes, sha256 bf659933a10420fb4ca0509356a1ad888fa3eab1aa06fd3545ddcbd129f8c3f2); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
 note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
 ported_to = [
     "crates/div-style/src/hsl_color.rs",
@@ -4043,7 +4043,7 @@ path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.rgba-num-1
 revision = "09d377d9438dc95267369f74a073acd81bdde38f"
 spdx = "BSD-3-Clause"
 notice = "wpt"
-licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (1058 bytes, sha256 d0eef045a7c795253342eb24838d90595206920e48beedd4fcd7e1c400ef261c); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
 note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
 ported_to = [
     "crates/div-style/src/hsl_color.rs",
@@ -4057,7 +4057,7 @@ path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.rgb-clamp-
 revision = "09d377d9438dc95267369f74a073acd81bdde38f"
 spdx = "BSD-3-Clause"
 notice = "wpt"
-licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (1133 bytes, sha256 0d00d5816beedf8da8fc8488f7aadfa2e7695f8f8967958f926d8a2c13cef540); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
 note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
 ported_to = [
     "crates/div-style/src/hsl_color.rs",
@@ -4071,7 +4071,7 @@ path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.rgb-clamp-
 revision = "09d377d9438dc95267369f74a073acd81bdde38f"
 spdx = "BSD-3-Clause"
 notice = "wpt"
-licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (1213 bytes, sha256 b9657367e73f3e7773bfe59b41584e08ba5645139f8f0f59dbfa764f0807865f); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
 note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
 ported_to = [
     "crates/div-style/src/hsl_color.rs",
@@ -4085,7 +4085,7 @@ path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.parse.rgb-clamp-
 revision = "09d377d9438dc95267369f74a073acd81bdde38f"
 spdx = "BSD-3-Clause"
 notice = "wpt"
-licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (2026 bytes, sha256 0bd8b2aa836597a43f81247ce3e36339b5ea098ee5e6bab864642cd70174a63a); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
 note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
 ported_to = [
     "crates/div-style/src/hsl_color.rs",
@@ -4099,7 +4099,7 @@ path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.colormix.html"
 revision = "09d377d9438dc95267369f74a073acd81bdde38f"
 spdx = "BSD-3-Clause"
 notice = "wpt"
-licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (1110 bytes, sha256 e2bd14f9cb15cd1859ce7d3efd9a15ec65551f66359cdfc8cbe5fabb09fa4a1e); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
 note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
 ported_to = [
     "crates/div-canvas/src/context/color_parse_tests.rs",
@@ -4114,7 +4114,7 @@ path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.colormix.current
 revision = "09d377d9438dc95267369f74a073acd81bdde38f"
 spdx = "BSD-3-Clause"
 notice = "wpt"
-licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (1243 bytes, sha256 ef1e385f468c50d6e63db70017fc73ab328d79fb055973dccf0397d40719b374); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
 note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
 ported_to = [
     "crates/div-canvas/src/context/color_parse_tests.rs",
@@ -4129,7 +4129,7 @@ path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.relativecolor.ht
 revision = "09d377d9438dc95267369f74a073acd81bdde38f"
 spdx = "BSD-3-Clause"
 notice = "wpt"
-licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (1160 bytes, sha256 1e8aead5bb908c5cb27bb3eb90d36da33c51f72c7211ffd43de3e79086d60c95); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
 note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
 ported_to = [
     "crates/div-canvas/src/context/color_parse_tests.rs",
@@ -4144,7 +4144,7 @@ path = "html/canvas/element/fill-and-stroke-styles/2d.fillStyle.relativecolor.cu
 revision = "09d377d9438dc95267369f74a073acd81bdde38f"
 spdx = "BSD-3-Clause"
 notice = "wpt"
-licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (1225 bytes, sha256 74122c225d6eb83c446092f8765da0e6ecb8c0f51aa22a142bcba49e57ca425d); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
 note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
 ported_to = [
     "crates/div-canvas/src/context/color_parse_tests.rs",
@@ -4159,7 +4159,7 @@ path = "html/canvas/element/fill-and-stroke-styles/2d.gradient.colormix.html"
 revision = "09d377d9438dc95267369f74a073acd81bdde38f"
 spdx = "BSD-3-Clause"
 notice = "wpt"
-licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (1187 bytes, sha256 b35ca14a3ca77a1fea474d248752526528493446ee3b5688711630ac8428ca54); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
 note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
 ported_to = [
     "crates/div-canvas/src/context/color_parse_tests.rs",
@@ -4173,7 +4173,7 @@ path = "html/canvas/element/fill-and-stroke-styles/2d.gradient.relativecolor.htm
 revision = "09d377d9438dc95267369f74a073acd81bdde38f"
 spdx = "BSD-3-Clause"
 notice = "wpt"
-licence_evidence = "tools/licensing/fetch_upstream.py --classify-only --revision 09d377d9, 2026-12-25: BSD-3-Clause (tree) (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-25: the file at revision 09d377d9438dc95267369f74a073acd81bdde38f of chromium/src on chromium.googlesource.com (1193 bytes, sha256 8c1f0474c3cd702ec7342f2cd49cb371d02e75572f72aced2b8ed27eb1422537); its leading comment block has no licence statement, and web-platform-tests' LICENSE.md (BSD-3-Clause) covers the WPT tree"
 note = "Generated from html/canvas/tools/yaml/fill-and-stroke-styles.yaml (L0261); its colour strings and expected pixels are test data."
 ported_to = [
     "crates/div-canvas/src/context/color_parse_tests.rs",
@@ -4220,10 +4220,10 @@ kind = "material"
 name = "Tailwind CSS (preflight and theme)"
 version = "4.3.5"
 spdx = "MIT"
-licence_display = "MIT"
-notice = ""
-where = "compiled into `reference/pages/reference.css`"
-use = "Build tool; its generated CSS is committed in the reference pages."
+licence_display = "MIT, Copyright (c) Tailwind Labs, Inc."
+notice = "crates/div-components/licences/LICENSE-tailwindcss.txt"
+where = "npm; compiled into `reference/pages/reference.css`, and its preflight into [src/base.css](src/base.css). [licences/LICENSE-tailwindcss.txt](licences/LICENSE-tailwindcss.txt) in this crate is identical to `LICENSE` of tailwindlabs/tailwindcss at tag v4.3.5 (https://raw.githubusercontent.com/tailwindlabs/tailwindcss/v4.3.5/LICENSE, 1,071 bytes, sha256 60e0b68c0f35c078eef3a5d29419d0b03ff84ec1df9c3f9d6e39a519a5ae7985), for an app's notices"
+use = "Build tool; its generated CSS is committed in the reference pages, and its preflight is part of `src/base.css`, which apps include."
 crates = ["crates/div-components"]
 
 [[material]]
@@ -5136,16 +5136,39 @@ used_by = [
 [[fact]]
 id = "F0037"
 kind = "observed"
-subject = "Deletion in an HTML editing host in the pinned Chrome 147"
+subject = "Editing in an HTML editing host in the pinned Chrome 147"
 facts = [
-    "a deletion first sends a cancelable `beforeinput` with the deletion's input type, then changes the tree, and sends a non-cancelable `input` with the same type only when something changed (`cases`, events of each step: 30 `beforeinput` and 26 `input`)",
+    "a deletion first sends a cancelable `beforeinput` with the deletion's input type, then changes the tree, and sends a non-cancelable `input` with the same type only when something changed (`chromium-linux.json`, events of each step)",
     "where a deletion in a `contenteditable=\"true\"` host leaves a space that whitespace collapsing would trim or merge with its new neighbour, that space becomes U+00A0 (cases `words`, `word-across-inline`)",
     "in a `contenteditable=\"plaintext-only\"` host the same deletion keeps ordinary spaces (case `plaintext-deletion`)",
+    "Enter sends `insertParagraph` and Shift+Enter `insertLineBreak` in a `contenteditable=\"true\"` host; in a `plaintext-only` host both send `insertLineBreak` and insert a line feed into the text",
+    "cut sends `deleteByCut` without data; paste sends `insertFromPaste`, with `data` in a `plaintext-only` host and with a data transfer in a `contenteditable=\"true\"` host",
+    "undo and redo send cancelable `historyUndo` and `historyRedo`",
+    "composition sends non-cancelable `beforeinput` and `input` of type `insertCompositionText`",
+    "a `plaintext-only` host computes `white-space: pre-wrap` (`carets-linux.json`)",
 ]
-basis = "Captured by running the pinned Chrome 147.0.7727.50 on Linux with CDP input (tools/qualification/capture_editing_host_keys_oracle.py), in tests/fidelity/fixtures/editing-host-keys-v1/chromium-linux.json."
+basis = "Captured by running the pinned Chrome 147.0.7727.50 on Linux with CDP input (tools/qualification/capture_editing_host_keys_oracle.py), in tests/fidelity/fixtures/editing-host-keys-v1 (chromium-linux.json, carets-linux.json)."
 used_by = [
+    "crates/div-engine/src/editing_history.rs",
     "crates/div-engine/src/editing_host.rs",
+    "crates/divui/src/text_editing.rs",
+    "crates/divui/src/user_agent/html.css",
     "crates/divui/tests/editing_host_keys_oracle.rs",
     "tests/fidelity/fixtures/editing-host-keys-v1",
     "tools/qualification/capture_editing_host_keys_oracle.py",
+]
+
+[[fact]]
+id = "F0038"
+kind = "observed"
+subject = "Border colour of shadcn/ui's outline button in the dark theme in the pinned Chrome 147"
+facts = [
+    "with shadcn/ui's class lists in the dark theme, an outline button's border colour is oklch(1 0 0 / 0.15) when plain, focused, invalid, and focused and invalid: the `dark:` border colour wins over the focus and invalid border colours (cases `button-outline-plain-dark`, `button-outline-focus-dark`, `button-outline-invalid-dark`, `button-outline-focus-invalid-dark`)",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 on Linux (tools/qualification/capture_component_states_oracle.py), in tests/fidelity/fixtures/component-states-v1/chromium-linux.json."
+used_by = [
+    "crates/div-components/src/button.rs",
+    "crates/div-components/tests/component_states.rs",
+    "tests/fidelity/fixtures/component-states-v1",
+    "tools/qualification/capture_component_states_oracle.py",
 ]
