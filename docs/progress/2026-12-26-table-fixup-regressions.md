@@ -1,13 +1,11 @@
-# Pages that `next` broke since main: tables, a multicolumn cell and buttons
+# Pages that #233 broke: tables, a multicolumn cell and buttons
 
-Branch `fidelity/table-cell-regressions`, from `next` at e24f9d9e. Owner:
-engine layout (`div-layout`). The census of `next` at 299a3eb0
-(`next-final-1`) found pages that were exact on `main` and are not on
-`next`. A subset bisection names c44766f5 (the merge of the editor and
-markdown samples), and inside it commit 49813861 ("table parts in a block
-get an anonymous table; an inline block sits on its last line"). That
-commit is right in what it does. It exposed two older faults in table
-layout and added one fault in inline layout.
+Owner: engine layout (`div-layout`). The comparison with Chrome at 299a3eb0
+found pages that were exact on `main` and no longer are. A subset bisection
+names c44766f5 (the merge of the editor and markdown samples), and inside it
+commit 49813861 ("table parts in a block get an anonymous table; an inline
+block sits on its last line"). That commit is right in what it does. It exposed
+two older faults in table layout and added one fault in inline layout.
 
 ## Causes and repairs
 
@@ -56,9 +54,8 @@ New tests, each failing on e24f9d9e and passing with the repair:
 `crates/divui/tests/button_baseline.rs` (`a_button_sits_on_its_last_line`,
 and `a_button_input_sits_on_its_text`, which fails with 5d4bbd86).
 Their numbers come from pinned Chromium 147.0.7727.50, recorded offline at
-1x and 1.25x on 26 December 2026 (experiment scripts `chrome_table_fixes2.py`,
-`chrome_button_baseline.py` and `chrome_submit_baseline.py`, which are not
-part of the repository). The table tests use inline blocks of fixed sizes,
+1x and 1.25x on 26 December 2026; the scripts of these recordings are not part
+of the repository. The table tests use inline blocks of fixed sizes,
 not text: on Linux, Div makes 16px and 20px Ahem text 1/64px wider than
 Chrome does (112.03125 against 112 for seven glyphs), a text gap of its own
 that these tests are not about.
@@ -70,7 +67,7 @@ that these tests are not about.
   second `<caption>` inside the `<tbody>`, in an anonymous row and cell. An
   HTML parser closes the `tbody` there and makes the caption a child of the
   table. Div now lays that misplaced caption out in an anonymous table, as
-  CSS asks for that tree. Owner: the WPT porter.
+  CSS asks for that tree. The fault is in `tools/wpt/port_wpt.py`.
 - `css_grid/abspos_grid-abspos-staticpos-justify-self-img-001` (exact on
   `main` at 1x and 2x) is a broken-image page: its image does not load in
   the recording either, so Chrome draws its own broken-image icon. Since
