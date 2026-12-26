@@ -1,0 +1,15 @@
+pub struct Font {
+pub fn new_in_collection(
+mut description: FontDescription,
+collection: Arc<FontCollection>,
+pub fn new(description: FontDescription) -> Self {
+pub fn collection(&self) -> &Arc<FontCollection> {
+pub fn description(&self) -> &FontDescription {
+pub fn size(&self) -> f32 {
+pub fn primary_font(&self) -> Option<&Arc<FontPlatformData>> {
+pub fn font_metrics(&self) -> Option<&FontMetrics> {
+pub fn fallback_list(&self) -> &FontFallbackList {
+pub fn fallback_count(&self) -> usize {
+pub fn fallback_index_for_text(&self, text: &str) -> Option<usize> {
+pub fn width(&self, text: &str) -> f32 {
+impl std::fmt::Debug for Font {

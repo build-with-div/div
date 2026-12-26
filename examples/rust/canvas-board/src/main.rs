@@ -12,6 +12,12 @@
 //! With the `linux` or `windows` feature it opens a window; without one it
 //! renders `canvas-board.png` headlessly.
 
+// A release build with a window opens no console on Windows.
+#![cfg_attr(
+    all(feature = "windows", not(debug_assertions)),
+    windows_subsystem = "windows"
+)]
+
 mod board;
 
 use std::cell::RefCell;

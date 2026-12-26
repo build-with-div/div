@@ -895,6 +895,7 @@
         "crates/div-layout/src/new_formatting_context.rs",
         "crates/div-layout/src/out_of_flow.rs",
         "crates/div-layout/src/retained_tests.rs",
+        "crates/div-layout/src/scrollbars.rs",
         "crates/div-layout/src/table.rs",
         "crates/div-layout/src/vertical_out_of_flow.rs",
         "crates/div-paint/src/painter.rs"
@@ -1042,6 +1043,7 @@
         "crates/div-paint/src/svg/image.rs",
         "crates/div-paint/src/svg/mod.rs",
         "crates/div-paint/src/svg/references.rs",
+        "crates/div-engine/src/ink_changes.rs",
         "crates/div-engine/src/lib.rs",
         "crates/div-engine/src/svg_html.rs"
       ],
@@ -1057,6 +1059,7 @@
       "consumers": [
         "crates/div-paint/src/painter.rs",
         "crates/div-engine/src/compositor_scene.rs",
+        "crates/div-engine/src/ink_changes.rs",
         "crates/div-engine/src/lib.rs",
         "crates/div-engine/src/svg_html.rs"
       ],
@@ -3199,6 +3202,7 @@
         "crates/div-layout/src/logical_geometry.rs",
         "crates/div-layout/src/out_of_flow.rs",
         "crates/div-layout/src/retained_tests.rs",
+        "crates/div-layout/src/scrollbars.rs",
         "crates/div-layout/src/table.rs",
         "crates/div-layout/src/vertical_out_of_flow.rs",
         "crates/div-paint/src/painter.rs",
@@ -5804,6 +5808,7 @@
         "crates/div-paint/src/paint_order.rs",
         "crates/div-paint/src/painter.rs",
         "crates/div-engine/src/hit_order.rs",
+        "crates/div-engine/src/ink_changes.rs",
         "crates/div-engine/src/lib.rs"
       ],
       "css_name": "z-index",

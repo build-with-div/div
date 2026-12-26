@@ -295,9 +295,9 @@ impl Layer {
     pub(crate) fn parse(shorthand: Shorthand, parts: &[Part], last: bool) -> Result<Self, String> {
         let name = shorthand.css_name();
         let mask = matches!(shorthand, Shorthand::Mask | Shorthand::MaskImage);
-        // The initial origin of a mask is the border box.
+        // The initial origin of a mask is the border box, the default clip.
         let start = if mask {
-            BackgroundClip::BorderBox
+            BackgroundClip::default()
         } else {
             BackgroundClip::PaddingBox
         };
@@ -306,9 +306,9 @@ impl Layer {
             position: (BackgroundPosition::start(), BackgroundPosition::start()),
             size: BackgroundSize::Auto,
             repeat: (BackgroundRepeat::Repeat, BackgroundRepeat::Repeat),
-            attachment: BackgroundAttachment::Scroll,
+            attachment: BackgroundAttachment::default(),
             origin: start,
-            clip: BackgroundClip::BorderBox,
+            clip: BackgroundClip::default(),
             color: None,
         };
         let (mut has_image, mut has_position, mut has_repeat, mut has_attachment) =

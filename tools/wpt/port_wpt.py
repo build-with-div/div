@@ -187,6 +187,10 @@ _INHERITED_PREFIXES = (
     'text-', 'direction', 'visibility', 'cursor', 'list-style', 'writing-mode',
 )
 
+# The system colours these rules use, as the light colour scheme shows them.
+# Children get the value as a snapshot, which holds no system colour.
+_LIGHT_SYSTEM_COLORS = {'canvastext': 'black'}
+
 
 def parse_dialog_user_agent_rules(source: str) -> tuple[list, dict]:
     """The selectors and inherited declarations of ``DIALOG_USER_AGENT_RULES``.
@@ -210,7 +214,8 @@ def parse_dialog_user_agent_rules(source: str) -> tuple[list, dict]:
         name, _, value = declaration.partition(':')
         name = name.strip()
         if name.startswith(_INHERITED_PREFIXES):
-            inherited[name] = value.strip()
+            value = value.strip()
+            inherited[name] = _LIGHT_SYSTEM_COLORS.get(value.lower(), value)
     return selectors, inherited
 
 

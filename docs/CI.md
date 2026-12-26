@@ -240,6 +240,36 @@ The workflow does not publish crates.io packages automatically. Compatible
 crates must be published in the dependency order documented in
 `docs/v02/packaging.md` after every final gate is recorded.
 
+## Demo package
+
+`.github/workflows/demo-package.yml` is started by hand only. On Windows and on
+Linux it builds the demo programs, packs them with
+`tools/release/package_demos.py`, unpacks the archive again and lets every
+program draw its first frame. The archive and its SHA-256 sum are artifacts of
+the run, kept for 14 days. It makes no release, uploads nothing elsewhere and
+can only read the repository.
+
+An archive holds the programs, a README, `LICENSE`, `NOTICE` and
+`THIRD-PARTY-NOTICES.txt`: every package that Cargo's locked graph links into
+the programs, the libraries in Skia's build and the Rust standard library, each
+with its licence texts. The packing stops when
+
+- something has no licence text, or its text waits for a decision in
+  `licensing/package-texts.toml`;
+- a program holds code of a package that the notices do not list, needs a
+  system library that nobody has looked at, or was built with another Rust;
+- a program is missing, opens a console window, or holds paths of a person's
+  own account; or a text names a folder of the machine.
+
+Licence texts are looked at before the long build:
+
+```bash
+python3 tools/release/package_demos.py texts --system linux
+```
+
+The input `test-package` packs all the same. The archive's name and its README
+then say that it is not for sharing, and the README lists what is wrong.
+
 ## Local source checks
 
 ```bash

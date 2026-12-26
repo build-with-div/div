@@ -354,13 +354,7 @@ pub(crate) fn end(canvas: &Canvas, effects: &Effects) {
 /// A length or percentage in pixels.
 fn used(length: impl std::borrow::Borrow<div_geometry::Length>, basis: f32) -> f32 {
     let length = length.borrow();
-    if length.is_calculated() {
-        length.calculated(basis)
-    } else if length.is_percent() {
-        length.value() * basis / 100.0
-    } else {
-        length.value()
-    }
+    crate::painter::resolve_background_length(length, basis, length.value())
 }
 
 /// Whether the stops of a gradient differ in their alpha, which is when it

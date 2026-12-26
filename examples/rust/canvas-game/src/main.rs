@@ -12,6 +12,12 @@
 //!
 //! Original work.
 
+// A release build with a window opens no console on Windows.
+#![cfg_attr(
+    all(feature = "windows", not(debug_assertions)),
+    windows_subsystem = "windows"
+)]
+
 mod game;
 
 use std::cell::RefCell;

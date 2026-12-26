@@ -142,9 +142,15 @@ def dialog_user_agent_guard(source: str | None = None) -> None:
     if source is None:
         source = port_wpt.DIALOG_RS.read_text(encoding="utf-8")
     try:
-        selectors, _inherited = port_wpt.parse_dialog_user_agent_rules(source)
+        selectors, inherited = port_wpt.parse_dialog_user_agent_rules(source)
     except ValueError as error:
         raise SystemExit(str(error)) from None
+    color = inherited.get("color")
+    if color is not None and port_wpt.parse_color(color) is None:
+        raise SystemExit(
+            f"DIALOG_USER_AGENT_RULES gives dialogs `color: {color}`, which the "
+            "porter cannot pass to their children"
+        )
     others = [selector for selector in selectors if not re.match(r"dialog(?![-\w])", selector)]
     if others:
         raise SystemExit(

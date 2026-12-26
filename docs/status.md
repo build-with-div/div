@@ -1,6 +1,6 @@
 # Status
 
-A short snapshot of the repository on 25 December 2026, before alpha.1. The
+A short snapshot of the repository on 26 December 2026, before alpha.1. The
 [alpha plan](alpha/plan.md#alpha1-definition-16-november-2026) lists every
 item of alpha.1 with the test or record behind it. Dated records of single
 changes are in [progress](progress), and
@@ -11,8 +11,8 @@ Each feature with its state is in [the website's list](../site/src/data/features
 | --- | --- |
 | Pages and styles | HTML elements with their behavior, an optional browser style sheet (`StylePreset::BROWSER`), and style sheets with the cascade, layers, custom properties, media, container and feature queries, pseudo-elements, transitions and animations. Sheets compile in `stylesheet!` or are read at run time (`StyleSheet::from_css`). |
 | Layout and paint | Block, inline, flex, grid with subgrid, tables, columns, writing modes, positioned boxes and a top layer. Above scale 1 a page is laid out in device pixels ([RFC 0011](alpha/rfcs/0011-device-pixel-layout.md)). |
-| Graphics | Inline SVG with text, SVG files as images, and `<canvas>` with a 2D context, `OffscreenCanvas` and `ImageBitmap`. |
-| App framework | `view!`, `#[component]`, signals and effects, lists without wrapper elements, error boundaries, typed events, forms, text selection, drag and drop, input methods; several windows with state and icons, menus, file dialogs, clipboard, async tasks and an HTTP client. |
+| Graphics | Inline SVG with text, pictures and HTML (`foreignObject`), SVG files as images, animated GIFs, and `<canvas>` with a 2D context, `OffscreenCanvas` and `ImageBitmap`. |
+| App framework | `view!`, `#[component]`, signals and effects, lists without wrapper elements, error boundaries, typed events, forms, text selection, editing in fields and in `contenteditable`, touch scrolling, drag and drop, input methods; several windows with state and icons, menus, file dialogs, clipboard, async tasks and an HTTP client. |
 | Platforms | Linux (X11, Wayland, AT-SPI) and Windows (Win32, DirectWrite text, UI Automation). No macOS yet. |
 | Components | shadcn/ui designs with Radix behavior in `div-components`, from accordion to tooltip; they follow the page's theme through custom properties. |
 | CLI | `div new` with three templates, `div dev` (rebuild and restart), `div build` (with third-party notices) and `div doctor`. |
@@ -37,18 +37,23 @@ the work this page describes, above all layout in device pixels, which was
 written for the scales above 1. Until the final measurement runs, this page
 makes no claim about the difference.
 
-The whole test suites last ran together at `b823d0ee`: 11,273 tests passed on
-Linux, none failed; on Windows 11,257 passed and three failed. The three were
-documentation examples that overflowed the main thread's stack in a debug
-build. They were repaired afterwards, and `headless_stack_budget.rs` pins the
-stack such an example may use.
+The whole test suites last ran on 26 December 2026. On Linux, at `63c94cce`,
+11,594 tests passed and none failed. On Windows, at `299a3eb0`, 11,561 passed
+and one failed: `multi_run_widths_match_chromium`, some widths of canvas text
+after a change to how fonts are chosen.
 
 ## Known limits
 
-- **Text:** `contenteditable` takes focus but no typing. Text fields and the
-  [editor example](../examples/rust/editor) have full editing.
+- **Text:** a `contenteditable` element takes typing, Enter, deletion, plain
+  text from the clipboard, undo and input methods
+  ([record](progress/2026-12-26-editing-host-keys.md)). Commands that format
+  text, such as Ctrl+B, are missing.
 - **Images:** no WebP, AVIF, BMP or ICO, and no video or audio.
-- **SVG:** `<image>` and `foreignObject` inside an SVG are not drawn.
+- **SVG:** HTML in an SVG file that is shown as a picture is not drawn, and
+  text in an SVG cannot be selected.
+- **Touch:** a finger scrolls and flings the page
+  ([record](progress/2026-12-25-touch-and-caret.md)). Pinch zoom and the
+  context menu of a long press are missing.
 - **Native controls:** the look of open pickers and lists is Div's own,
   because headless Chrome does not show them. On Wayland they stay inside the
   window.

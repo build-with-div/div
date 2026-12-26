@@ -33,7 +33,7 @@
 
 **WPT resource files** (the orchestrator's ruling of 25 December).
 - The runner returns `tests/wpt-script/expected/canvas-resources.tsv`: the WPT path, byte size and sha256 of each file the pages name, or `absent` for a path the WPT server lacks (a 404). No file and none of its data is committed.
-- At run time (`runtime/resources.rs`) the files come from the WPT folder that `WPT_RESOURCE_ROOT` names. This PC uses the census copy, read only: `/mnt/e/open-ui/out/chromium-wpt/third_party/blink/web_tests/external/wpt`.
+- At run time (`runtime/resources.rs`) the files come from the WPT folder that `WPT_RESOURCE_ROOT` names. It is only read.
 - A wrong size or hash stops the run. With no root, or no file, the subtest is `NOTRUN` (`not-run:resource:<path>`), never passed.
 - Two expectation files keep the two kinds of run apart: `canvas.tsv` (no root) and `canvas-with-resources.tsv` (`--summary with-resources`).
 - Div's own loaders do the work:
