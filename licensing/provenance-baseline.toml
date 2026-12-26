@@ -397,8 +397,6 @@ path = "crates/div-text/src/transform.rs"
 class = "P"
 approval = "Initial baseline from the licence programme, 2026-12-09"
 [file.violations]
-"text_transform.cc" = 1
-"third_party/blink/renderer/platform/text/text_transform.h" = 1
 
 [[file]]
 path = "crates/divui/src/generated_style_setters.rs"

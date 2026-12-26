@@ -1,0 +1,816 @@
+{
+ "chromium": "147.0.7727.50",
+ "platform": "linux",
+ "method": "headless CDP at 400x300 and 1x, no input, no network; innerText of each case, one block div per case built with the DOM, white-space: pre, DejaVu Sans 10px",
+ "record": "input and output as lists of code points in hexadecimal",
+ "results": [
+  {
+   "part": "A",
+   "transform": "uppercase",
+   "lang": "el",
+   "input": [
+    "3ae"
+   ],
+   "output": [
+    "389"
+   ]
+  },
+  {
+   "part": "A",
+   "transform": "uppercase",
+   "lang": "el",
+   "input": [
+    "389"
+   ],
+   "output": [
+    "389"
+   ]
+  },
+  {
+   "part": "A",
+   "transform": "uppercase",
+   "lang": "el",
+   "input": [
+    "3b7",
+    "301"
+   ],
+   "output": [
+    "397",
+    "301"
+   ]
+  },
+  {
+   "part": "A",
+   "transform": "uppercase",
+   "lang": "el",
+   "input": [
+    "397",
+    "301"
+   ],
+   "output": [
+    "397",
+    "301"
+   ]
+  },
+  {
+   "part": "A",
+   "transform": "uppercase",
+   "lang": "el",
+   "input": [
+    "1f74"
+   ],
+   "output": [
+    "389"
+   ]
+  },
+  {
+   "part": "A",
+   "transform": "uppercase",
+   "lang": "el",
+   "input": [
+    "1f75"
+   ],
+   "output": [
+    "389"
+   ]
+  },
+  {
+   "part": "A",
+   "transform": "uppercase",
+   "lang": "el",
+   "input": [
+    "1fca"
+   ],
+   "output": [
+    "389"
+   ]
+  },
+  {
+   "part": "A",
+   "transform": "uppercase",
+   "lang": "el",
+   "input": [
+    "1fcb"
+   ],
+   "output": [
+    "389"
+   ]
+  },
+  {
+   "part": "A",
+   "transform": "uppercase",
+   "lang": "el",
+   "input": [
+    "1f24"
+   ],
+   "output": [
+    "389"
+   ]
+  },
+  {
+   "part": "A",
+   "transform": "uppercase",
+   "lang": "el",
+   "input": [
+    "1f25"
+   ],
+   "output": [
+    "389"
+   ]
+  },
+  {
+   "part": "A",
+   "transform": "uppercase",
+   "lang": "el",
+   "input": [
+    "1fc6"
+   ],
+   "output": [
+    "389"
+   ]
+  },
+  {
+   "part": "A",
+   "transform": "uppercase",
+   "lang": "el",
+   "input": [
+    "1fc3"
+   ],
+   "output": [
+    "397",
+    "399"
+   ]
+  },
+  {
+   "part": "A",
+   "transform": "uppercase",
+   "lang": "el",
+   "input": [
+    "1fc4"
+   ],
+   "output": [
+    "397",
+    "399"
+   ]
+  },
+  {
+   "part": "A",
+   "transform": "uppercase",
+   "lang": "el",
+   "input": [
+    "3ae",
+    "20"
+   ],
+   "output": [
+    "389",
+    "20"
+   ]
+  },
+  {
+   "part": "A",
+   "transform": "uppercase",
+   "lang": "el",
+   "input": [
+    "20",
+    "3ae"
+   ],
+   "output": [
+    "20",
+    "389"
+   ]
+  },
+  {
+   "part": "A",
+   "transform": "uppercase",
+   "lang": "el",
+   "input": [
+    "3b1",
+    "20",
+    "3ae",
+    "20",
+    "3b2"
+   ],
+   "output": [
+    "391",
+    "20",
+    "389",
+    "20",
+    "392"
+   ]
+  },
+  {
+   "part": "A",
+   "transform": "uppercase",
+   "lang": "el",
+   "input": [
+    "3b1",
+    "20",
+    "389",
+    "20",
+    "3b2"
+   ],
+   "output": [
+    "391",
+    "20",
+    "389",
+    "20",
+    "392"
+   ]
+  },
+  {
+   "part": "A",
+   "transform": "uppercase",
+   "lang": "el",
+   "input": [
+    "3ae",
+    "2e"
+   ],
+   "output": [
+    "389",
+    "2e"
+   ]
+  },
+  {
+   "part": "A",
+   "transform": "uppercase",
+   "lang": "el",
+   "input": [
+    "3ae",
+    "2c"
+   ],
+   "output": [
+    "389",
+    "2c"
+   ]
+  },
+  {
+   "part": "A",
+   "transform": "uppercase",
+   "lang": "el",
+   "input": [
+    "28",
+    "3ae",
+    "29"
+   ],
+   "output": [
+    "28",
+    "389",
+    "29"
+   ]
+  },
+  {
+   "part": "A",
+   "transform": "uppercase",
+   "lang": "el",
+   "input": [
+    "3ae",
+    "3b4",
+    "3b7"
+   ],
+   "output": [
+    "397",
+    "394",
+    "397"
+   ]
+  },
+  {
+   "part": "A",
+   "transform": "uppercase",
+   "lang": "el",
+   "input": [
+    "389",
+    "3b4",
+    "3b7"
+   ],
+   "output": [
+    "397",
+    "394",
+    "397"
+   ]
+  },
+  {
+   "part": "A",
+   "transform": "uppercase",
+   "lang": "el",
+   "input": [
+    "3b4",
+    "3ae"
+   ],
+   "output": [
+    "394",
+    "397"
+   ]
+  },
+  {
+   "part": "A",
+   "transform": "uppercase",
+   "lang": "el",
+   "input": [
+    "3ae",
+    "3ae"
+   ],
+   "output": [
+    "397",
+    "397"
+   ]
+  },
+  {
+   "part": "A",
+   "transform": "uppercase",
+   "lang": "el",
+   "input": [
+    "61",
+    "3ae"
+   ],
+   "output": [
+    "41",
+    "397"
+   ]
+  },
+  {
+   "part": "A",
+   "transform": "uppercase",
+   "lang": "el",
+   "input": [
+    "3ae",
+    "61"
+   ],
+   "output": [
+    "397",
+    "41"
+   ]
+  },
+  {
+   "part": "A",
+   "transform": "uppercase",
+   "lang": "el",
+   "input": [
+    "31",
+    "3ae"
+   ],
+   "output": [
+    "31",
+    "389"
+   ]
+  },
+  {
+   "part": "A",
+   "transform": "uppercase",
+   "lang": "el",
+   "input": [
+    "3ae",
+    "31"
+   ],
+   "output": [
+    "389",
+    "31"
+   ]
+  },
+  {
+   "part": "A",
+   "transform": "uppercase",
+   "lang": "el",
+   "input": [
+    "3ae",
+    "323"
+   ],
+   "output": [
+    "389",
+    "323"
+   ]
+  },
+  {
+   "part": "A",
+   "transform": "uppercase",
+   "lang": "el",
+   "input": [
+    "3ae",
+    "308"
+   ],
+   "output": [
+    "389",
+    "308"
+   ]
+  },
+  {
+   "part": "A",
+   "transform": "uppercase",
+   "lang": "el",
+   "input": [
+    "3ae",
+    "ad"
+   ],
+   "output": [
+    "389",
+    "ad"
+   ]
+  },
+  {
+   "part": "A",
+   "transform": "uppercase",
+   "lang": "el",
+   "input": [
+    "ad",
+    "3ae"
+   ],
+   "output": [
+    "ad",
+    "389"
+   ]
+  },
+  {
+   "part": "A",
+   "transform": "uppercase",
+   "lang": "el",
+   "input": [
+    "3ae",
+    "2019"
+   ],
+   "output": [
+    "389",
+    "2019"
+   ]
+  },
+  {
+   "part": "A",
+   "transform": "uppercase",
+   "lang": "el",
+   "input": [
+    "2019",
+    "3ae"
+   ],
+   "output": [
+    "2019",
+    "389"
+   ]
+  },
+  {
+   "part": "B",
+   "transform": "uppercase",
+   "lang": "el",
+   "input": [
+    "3ac"
+   ],
+   "output": [
+    "391"
+   ]
+  },
+  {
+   "part": "B",
+   "transform": "uppercase",
+   "lang": "el",
+   "input": [
+    "3ad"
+   ],
+   "output": [
+    "395"
+   ]
+  },
+  {
+   "part": "B",
+   "transform": "uppercase",
+   "lang": "el",
+   "input": [
+    "3af"
+   ],
+   "output": [
+    "399"
+   ]
+  },
+  {
+   "part": "B",
+   "transform": "uppercase",
+   "lang": "el",
+   "input": [
+    "3cc"
+   ],
+   "output": [
+    "39f"
+   ]
+  },
+  {
+   "part": "B",
+   "transform": "uppercase",
+   "lang": "el",
+   "input": [
+    "3cd"
+   ],
+   "output": [
+    "3a5"
+   ]
+  },
+  {
+   "part": "B",
+   "transform": "uppercase",
+   "lang": "el",
+   "input": [
+    "3ce"
+   ],
+   "output": [
+    "3a9"
+   ]
+  },
+  {
+   "part": "B",
+   "transform": "uppercase",
+   "lang": "el",
+   "input": [
+    "390"
+   ],
+   "output": [
+    "3aa"
+   ]
+  },
+  {
+   "part": "B",
+   "transform": "uppercase",
+   "lang": "el",
+   "input": [
+    "3b0"
+   ],
+   "output": [
+    "3ab"
+   ]
+  },
+  {
+   "part": "B",
+   "transform": "uppercase",
+   "lang": "el",
+   "input": [
+    "1f71"
+   ],
+   "output": [
+    "391"
+   ]
+  },
+  {
+   "part": "B",
+   "transform": "uppercase",
+   "lang": "el",
+   "input": [
+    "1f00"
+   ],
+   "output": [
+    "391"
+   ]
+  },
+  {
+   "part": "C",
+   "transform": "uppercase",
+   "lang": "el",
+   "input": [
+    "3b1",
+    "301",
+    "3c5"
+   ],
+   "output": [
+    "391",
+    "3a5",
+    "308"
+   ]
+  },
+  {
+   "part": "C",
+   "transform": "uppercase",
+   "lang": "el",
+   "input": [
+    "3b1",
+    "301",
+    "3af"
+   ],
+   "output": [
+    "391",
+    "399",
+    "308"
+   ]
+  },
+  {
+   "part": "C",
+   "transform": "uppercase",
+   "lang": "el",
+   "input": [
+    "3b1",
+    "301",
+    "1f76"
+   ],
+   "output": [
+    "391",
+    "399",
+    "308"
+   ]
+  },
+  {
+   "part": "C",
+   "transform": "uppercase",
+   "lang": "el",
+   "input": [
+    "3b1",
+    "342",
+    "3b9"
+   ],
+   "output": [
+    "391",
+    "399",
+    "308"
+   ]
+  },
+  {
+   "part": "C",
+   "transform": "uppercase",
+   "lang": "el",
+   "input": [
+    "3b1",
+    "300",
+    "3b9"
+   ],
+   "output": [
+    "391",
+    "399",
+    "308"
+   ]
+  },
+  {
+   "part": "C",
+   "transform": "uppercase",
+   "lang": "el",
+   "input": [
+    "3b1",
+    "313",
+    "301",
+    "3b9"
+   ],
+   "output": [
+    "391",
+    "399",
+    "308"
+   ]
+  },
+  {
+   "part": "C",
+   "transform": "uppercase",
+   "lang": "el",
+   "input": [
+    "1f00",
+    "301",
+    "3b9"
+   ],
+   "output": [
+    "391",
+    "399",
+    "308"
+   ]
+  },
+  {
+   "part": "C",
+   "transform": "uppercase",
+   "lang": "el",
+   "input": [
+    "3ac",
+    "301",
+    "3b9"
+   ],
+   "output": [
+    "391",
+    "3aa"
+   ]
+  },
+  {
+   "part": "C",
+   "transform": "uppercase",
+   "lang": "el",
+   "input": [
+    "3b1",
+    "301",
+    "399"
+   ],
+   "output": [
+    "391",
+    "399",
+    "308"
+   ]
+  },
+  {
+   "part": "C",
+   "transform": "uppercase",
+   "lang": "el",
+   "input": [
+    "391",
+    "301",
+    "3b9"
+   ],
+   "output": [
+    "391",
+    "399",
+    "308"
+   ]
+  },
+  {
+   "part": "C",
+   "transform": "uppercase",
+   "lang": "el",
+   "input": [
+    "3b1",
+    "301",
+    "3b9",
+    "301"
+   ],
+   "output": [
+    "391",
+    "399",
+    "308"
+   ]
+  },
+  {
+   "part": "C",
+   "transform": "uppercase",
+   "lang": "el",
+   "input": [
+    "3b1",
+    "301",
+    "3b9",
+    "308"
+   ],
+   "output": [
+    "391",
+    "399",
+    "308"
+   ]
+  },
+  {
+   "part": "C",
+   "transform": "uppercase",
+   "lang": "el",
+   "input": [
+    "3ac",
+    "3b9",
+    "308"
+   ],
+   "output": [
+    "391",
+    "3aa"
+   ]
+  },
+  {
+   "part": "C",
+   "transform": "uppercase",
+   "lang": "el",
+   "input": [
+    "3ac",
+    "323",
+    "3b9"
+   ],
+   "output": [
+    "391",
+    "323",
+    "399"
+   ]
+  },
+  {
+   "part": "C",
+   "transform": "uppercase",
+   "lang": "el",
+   "input": [
+    "3b1",
+    "323",
+    "301",
+    "3b9"
+   ],
+   "output": [
+    "391",
+    "323",
+    "301",
+    "399"
+   ]
+  },
+  {
+   "part": "C",
+   "transform": "uppercase",
+   "lang": "el",
+   "input": [
+    "3ac",
+    "3c5",
+    "3b9"
+   ],
+   "output": [
+    "391",
+    "3ab",
+    "399"
+   ]
+  },
+  {
+   "part": "C",
+   "transform": "uppercase",
+   "lang": "el",
+   "input": [
+    "3ac",
+    "3b9",
+    "3c5"
+   ],
+   "output": [
+    "391",
+    "3aa",
+    "3a5"
+   ]
+  }
+ ]
+}
