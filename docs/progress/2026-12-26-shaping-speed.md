@@ -63,7 +63,8 @@ the pixel comparison has to run.
 ## Tests
 
 `shaping::long_text_tests` and `shaping::clusters::tests` in `div-text`, and
-`a_limited_break_search_finds_the_first_opportunities` and
+`a_limited_break_search_finds_the_first_opportunities`,
+`opportunities_found_step_by_step_are_those_of_the_whole_text` and
 `breaking_a_long_text_searches_bytes_in_proportion_to_it` in
 `crates/div-layout/src/inline/line_breaker.rs`. The tests of long texts count
 steps at 300 and 1200 characters and allow six times as many for four times the

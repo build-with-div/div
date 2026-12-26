@@ -3051,6 +3051,50 @@ mod tests {
         }
     }
 
+    /// Searching further when a line asks for more gives the same
+    /// opportunities as one search of the whole text, also where a soft or an
+    /// automatic hyphen is next to the end of a search.
+    #[test]
+    fn opportunities_found_step_by_step_are_those_of_the_whole_text() {
+        for before in FIRST_BREAK_SEARCH - 16..=FIRST_BREAK_SEARCH + 2 {
+            let mut text = "a ".repeat(before / 2) + &"b".repeat(before % 2);
+            for _ in 0..40 {
+                text.push_str("hyphenation\u{ad}s \u{4f60}\u{ad}\u{597d} well-known\u{ad} ");
+            }
+            let data = InlineItemsData {
+                font_collection: div_text::FontCollection::system(),
+                items: vec![InlineItem {
+                    item_type: InlineItemType::Text,
+                    text_range: 0..text.len(),
+                    node_id: div_dom::NodeId::NONE,
+                    shape_result: None,
+                    style_index: 0,
+                    end_collapse_type: CollapseType::NotCollapsible,
+                    is_end_collapsible_newline: false,
+                    bidi_level: 0,
+                    intrinsic_inline_size: None,
+                }],
+                text,
+                styles: vec![Arc::new(ComputedStyle::default())],
+                oof_children: Vec::new(),
+                block_in_inline: Vec::new(),
+            };
+            for hyphens in [Hyphens::None, Hyphens::Manual, Hyphens::Auto] {
+                let mut breaker = LineBreaker::new(&data, LayoutUnit::from_i32(200));
+                breaker.set_hyphens(hyphens, (5, 2, 2));
+                let (all, automatic) =
+                    breaker.break_opportunities_before(0, &data.text, data.text.len());
+                assert_eq!(automatic.is_empty(), hyphens != Hyphens::Auto);
+                let all: Vec<(usize, bool)> = all
+                    .into_iter()
+                    .map(|offset| (offset, automatic.contains(&offset)))
+                    .collect();
+                let found: Vec<_> = breaker.break_opportunities(0, &data.text).collect();
+                assert_eq!(found, all, "{before} bytes before, {hyphens:?}");
+            }
+        }
+    }
+
     /// Four times the text has four times the lines. Each of them searches
     /// its own text, not all the text behind it.
     #[test]
