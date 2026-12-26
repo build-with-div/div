@@ -455,11 +455,7 @@ impl Engine {
 
     /// Whether text that leaves an inline element for `target` takes a copy of
     /// it along. Chrome repeats these six even inside themselves.
-    fn repeats_around(
-        &self,
-        element: NodeHandle,
-        target: NodeHandle,
-    ) -> Result<bool, EngineError> {
+    fn repeats_around(&self, element: NodeHandle, target: NodeHandle) -> Result<bool, EngineError> {
         let data = self.document.node(self.resolve(element)?);
         let name = data.local_name();
         Ok(if self.holds_editing_node(element, target) {
@@ -743,10 +739,8 @@ impl Engine {
             }
         };
         let before = point.offset.checked_sub(1);
-        Ok(
-            edge(before.and_then(|before| children.get(before)), false)
-                && edge(children.get(point.offset), true),
-        )
+        Ok(edge(before.and_then(|before| children.get(before)), false)
+            && edge(children.get(point.offset), true))
     }
 
     /// The `<br>` at a point that only gives a blank line its height. It ends

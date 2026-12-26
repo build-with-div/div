@@ -90,8 +90,7 @@ impl Engine {
     ) -> usize {
         let cell = self.editing_cell(caret.node, host);
         let (own, other) = (flow.line_at(at), flow.line_at(to));
-        let leaves =
-            |line: &usize| self.editing_cell(flow.lines[*line].block, host) != cell;
+        let leaves = |line: &usize| self.editing_cell(flow.lines[*line].block, host) != cell;
         if to < at {
             match (other..=own).rev().find(leaves) {
                 Some(line) if line == own => at,
@@ -187,9 +186,9 @@ impl Engine {
                 let joins_next = !typed
                     && self.is_editing_text(start.node)
                     && next < flow.lines.len()
-                    && self.parent(table)?.is_some_and(|parent| {
-                        self.editing_cell(parent, host) == cell(next)
-                    });
+                    && self
+                        .parent(table)?
+                        .is_some_and(|parent| self.editing_cell(parent, host) == cell(next));
                 if joins_next {
                     last = next;
                     range.end = flow.lines[next].start;
@@ -212,9 +211,8 @@ impl Engine {
         cut.starts_cell = own.is_some_and(|own| {
             range.start == flow.lines[first].start && (first == 0 || !inside(own, first - 1))
         });
-        cut.ends_cell = other.is_some_and(|other| {
-            range.end == flow.line_end(last) && !inside(other, last + 1)
-        });
+        cut.ends_cell =
+            other.is_some_and(|other| range.end == flow.line_end(last) && !inside(other, last + 1));
         cut.cells = (first + 1..=last)
             .filter_map(cell)
             .filter(|cell| !inside(*cell, first))

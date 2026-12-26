@@ -198,8 +198,7 @@ impl Engine {
             self.host_edit_remove(table)?;
             self.set_page_selection(gap, gap)?;
             let edges = Some((true, true));
-            let caret =
-                self.finish_editing_deletion(root, gap.node, gap, (false, false), edges)?;
+            let caret = self.finish_editing_deletion(root, gap.node, gap, (false, false), edges)?;
             self.set_page_selection(caret, caret)?;
             self.reveal_editing_caret()?;
             return Ok(true);
@@ -966,9 +965,7 @@ impl Engine {
         if self.first_child(block)?.is_none() {
             return self.fill_emptied_block(root, block, removed_atoms);
         }
-        let host = self
-            .page_point((root, 0))
-            .map_or(block, |point| point.node);
+        let host = self.page_point((root, 0)).map_or(block, |point| point.node);
         if deletion_edges.is_some() && self.host_line_is_empty(host, caret)? {
             // Only the text beside a block was in the line.
             self.insert_editing_break(caret, false)?;

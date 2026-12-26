@@ -449,6 +449,190 @@ fn any_key_in_any_host_can_be_undone() {
     assert!(failures.is_empty(), "{count}:\n{}", failures.join("\n"));
 }
 
+/// Replay one case up to its first difference from Chromium.
+fn replay_case(name: &str, case: &Value) -> Result<(), String> {
+    let same = |what: &str, got: Value, expected: &Value| {
+        if got == *expected {
+            Ok(())
+        } else {
+            Err(format!("{what}\n  got      {got}\n  expected {expected}"))
+        }
+    };
+    {
+        let document = Document::new(800, 600).unwrap();
+        document.set_style_preset(StylePreset::BROWSER).unwrap();
+        let host = Element::create(&document, "div").unwrap();
+        host.set_attribute("contenteditable", case["mode"].as_str().unwrap())
+            .unwrap();
+        for child in case["children"].as_array().unwrap() {
+            append(&document, &host, child);
+        }
+        let options = &case["options"];
+        for name in ["dir", "style"] {
+            if let Some(value) = options[name].as_str() {
+                host.set_attribute(name, value).unwrap();
+            }
+        }
+        let body = document.body();
+        let outside = |end: &str| {
+            let spec = case["outside"].get(end)?;
+            append(&document, &body, spec);
+            body.child_nodes().unwrap().last()?.as_element().cloned()
+        };
+        let before = outside("before");
+        body.append_child(&host).unwrap();
+        let outside = [before, outside("after")];
+        host.focus().unwrap();
+        document.begin_frame(0.0).unwrap();
+        let initial = &case["initial"]["selection"];
+        let (a, i) = decode(&host, &initial[0][0], &initial[0][1]);
+        let (f, j) = decode(&host, &initial[1][0], &initial[1][1]);
+        document
+            .selection()
+            .set_base_and_extent(a, i, f, j)
+            .unwrap();
+        let events = Rc::new(RefCell::new(Vec::new()));
+        let prevent: Rc<RefCell<Option<String>>> = Rc::default();
+        let top = host.bounding_rect().unwrap().unwrap().y;
+        let mut frame = 0.0;
+        let more_events = options["events"].as_array().into_iter().flatten();
+        for event_type in [
+            "beforeinput",
+            "input",
+            "copy",
+            "cut",
+            "paste",
+            "compositionstart",
+            "compositionupdate",
+            "compositionend",
+        ]
+        .into_iter()
+        .chain(more_events.map(|name| name.as_str().unwrap()))
+        {
+            let (host, document, events, prevent) = (
+                host.clone(),
+                document.clone(),
+                events.clone(),
+                prevent.clone(),
+            );
+            let event_type = event_type.to_owned();
+            host.clone().on(&event_type.clone(), move |event| {
+                let input = event.input_info();
+                if event_type == "beforeinput" && input.is_some_and(|i| prevent.borrow().as_deref() == Some(i.input_type().as_str())) {
+                    event.prevent_default();
+                }
+                events.borrow_mut().push(json!({
+                    "type": event_type, "inputType": input.map(|i| i.input_type().as_str()), "data": if event_type.starts_with("composition") { Some(event.key_text.as_str()) } else { input.and_then(|i| i.data()) },
+                    "clipboard": event.data_transfer().map(|data| data.get_data("text/plain")), "composing": input.is_some_and(|i| i.is_composing()), "cancelable": event.cancelable(),
+                    "prevented": event.default_prevented(), "html": html(&host),
+                    "selection": selection(&document, &host),
+                }));
+            }).unwrap();
+        }
+        assert_eq!(
+            html(&host),
+            case["initial"]["html"].as_str().unwrap(),
+            "{name} setup"
+        );
+        for (index, step) in case["steps"].as_array().unwrap().iter().enumerate() {
+            let action = &step["action"];
+            let action_type = action[0].as_str().unwrap();
+            let key = if action_type == "key" {
+                action[1].as_str().unwrap()
+            } else {
+                action_type
+            };
+            match action_type {
+                "select" => {
+                    let (a, i) = decode(&host, &action[1], &action[2]);
+                    let (f, j) = if action[3].is_null() {
+                        (a.clone(), i)
+                    } else {
+                        decode(&host, &action[3], &action[4])
+                    };
+                    document
+                        .selection()
+                        .set_base_and_extent(a, i, f, j)
+                        .unwrap();
+                }
+                "outside" => {
+                    let end = usize::from(action[1] == "after");
+                    let text: Node = outside[end].as_ref().unwrap().clone().into();
+                    let text = text.child_nodes().unwrap().remove(0);
+                    let offset = action[2].as_u64().unwrap() as usize;
+                    let selection = document.selection();
+                    if action[3] == true {
+                        let old = selection.anchor().unwrap().unwrap();
+                        selection
+                            .set_base_and_extent(text, offset, old.node, old.offset)
+                            .unwrap();
+                    } else {
+                        selection.extend(text, offset).unwrap();
+                    }
+                }
+                "drag" => drag(&document, &host, &outside, &action.as_array().unwrap()[1..]),
+                "prevent" => *prevent.borrow_mut() = action[1].as_str().map(str::to_owned),
+                "set-text" => {
+                    let (node, _) = decode(&host, &action[1], &json!(0));
+                    node.as_text()
+                        .unwrap()
+                        .set_data(action[2].as_str().unwrap())
+                        .unwrap();
+                }
+                "clipboard" => document
+                    .set_clipboard_text(action[1].as_str().unwrap())
+                    .unwrap(),
+                "compose" => {
+                    if index == 0 || case["steps"][index - 1]["action"][0] != "compose" {
+                        document.dispatch_composition_start().unwrap();
+                    }
+                    document
+                        .dispatch_composition_update(action[1].as_str().unwrap())
+                        .unwrap();
+                }
+                "commit" => document
+                    .dispatch_composition_end(action[1].as_str().unwrap())
+                    .unwrap(),
+                "empty-composition" => document.dispatch_composition_end("").unwrap(),
+                "key" => press(&document, key),
+                _ => panic!("unexpected operation {action:?}"),
+            }
+            let label = format!("{name}, step {index}: {action}");
+            let got = json!(std::mem::take(&mut *events.borrow_mut()));
+            same(
+                &format!("markup: {label}"),
+                json!(html(&host)),
+                &step["html"],
+            )?;
+            same(
+                &format!("text: {label}"),
+                json!(host.text_content().unwrap()),
+                &step["text"],
+            )?;
+            same(
+                &format!("selection: {label}"),
+                selection(&document, &host),
+                &step["selection"],
+            )?;
+            same(&format!("events: {label}"), got, &step["events"])?;
+            // How far a page scrolls depends on the size of the window.
+            if let Some(scroll) = step["scroll"].as_f64() {
+                for _ in 0..60 {
+                    frame += 1.0 / 60.0;
+                    document.begin_frame(frame).unwrap();
+                }
+                let scrolled = host.bounding_rect().unwrap().unwrap().y != top;
+                same(
+                    &format!("scrolled: {label}"),
+                    json!(scrolled),
+                    &json!(scroll != 0.0),
+                )?;
+            }
+        }
+    }
+    Ok(())
+}
+
 /// White space between blocks costs a key no more than its share: four times
 /// the blocks take about four times the time, not sixteen times.
 #[test]
