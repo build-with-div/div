@@ -19,6 +19,9 @@ tests/fidelity/components/reference/tw-animate-css/** -whitespace
 # Licence texts as their projects publish them.
 crates/div-cli/src/licences/** -whitespace
 
+# Pages a browser wrote on the runner; provenance.json holds their digests.
+tests/fidelity/components/reference/popup-pages/** -whitespace
+
 # Historical accountability tables committed with CRLF or mixed endings keep
 # their stored bytes.
 tools/accountability/data/**/*.csv -text

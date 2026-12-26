@@ -139,7 +139,7 @@ pub use interaction::{
     RangeSelectionMode, RouteStep, SelectionDirection, TextDirection, TextUnit, MOUSE_POINTER_ID,
 };
 
-pub use page_selection::{PagePoint, PagePress, PageSelection, SelectionMove};
+pub use page_selection::{HostEditKind, PagePoint, PagePress, PageSelection, SelectionMove};
 pub use text_caret::CaretMove;
 pub use text_entry::{TextEdit, TextEntry};
 
@@ -1559,6 +1559,14 @@ impl Engine {
     /// Runtime focus, scroll position, animations, and generated pseudo nodes
     /// belong to the original presentation and are not copied.
     pub fn clone_subtree(&mut self, source: NodeHandle) -> Result<NodeHandle, EngineError> {
+        self.clone_authored(source, true)
+    }
+
+    fn clone_authored(
+        &mut self,
+        source: NodeHandle,
+        deep: bool,
+    ) -> Result<NodeHandle, EngineError> {
         let source_node = self.resolve(source)?;
         if self.document.node(source_node).pseudo_kind.is_some() {
             return Err(EngineError::InvalidInput("cannot clone a generated node"));
@@ -1575,7 +1583,11 @@ impl Engine {
             if data.pseudo_kind.is_some() {
                 continue;
             }
-            let children = self.children(original)?;
+            let children = if deep {
+                self.children(original)?
+            } else {
+                Vec::new()
+            };
             let authored = self.slots[original.index as usize].authored.clone();
             let control = self.controls.get(&original.index).cloned();
             let semantics = self.semantics.get(&original.index).cloned();

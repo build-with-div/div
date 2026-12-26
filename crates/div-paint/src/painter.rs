@@ -1815,6 +1815,7 @@ fn paint_fragment_contents(
         for child in &fragment.children {
             paint_fragment_tracked(canvas, child, doc, abs_offset);
         }
+        paint_editing_caret(canvas, fragment, doc, abs_offset);
         if clips_section {
             canvas.restore();
         }
@@ -2312,6 +2313,7 @@ fn paint_fragment_contents(
                 // Handled above (early return); unreachable here.
             }
         }
+        paint_editing_caret(canvas, fragment, doc, abs_offset);
     }
 
     let paint_outline_after_children = should_paint_outline_after_children(fragment, doc, style);
@@ -15218,6 +15220,64 @@ fn resolve_decoration_metrics(
 /// 3. Text glyphs
 /// 4. Emphasis marks (above/below each character per text-emphasis)
 /// 5. Line-through decoration (in front of text glyphs)
+fn paint_editing_caret(
+    canvas: &Canvas,
+    fragment: &Fragment,
+    doc: &Document,
+    offset: PhysicalOffset,
+) {
+    use div_dom::PageCaretOwner;
+    let Some(caret) = doc.page_caret() else {
+        return;
+    };
+    let (left, top) = match caret.owner {
+        PageCaretOwner::Text(node, start)
+            if fragment.kind == FragmentKind::Text
+                && fragment.node_id == node
+                && fragment.text_start == start =>
+        {
+            (0.0, 0.0)
+        }
+        PageCaretOwner::Box(node)
+            if fragment.owns_element_box()
+                && fragment.node_id == node
+                && fragment.is_first_for_node =>
+        {
+            let rect = fragment.border_box_rect();
+            (rect.offset.left.to_f32(), rect.offset.top.to_f32())
+        }
+        PageCaretOwner::Break(node) => {
+            let Some((_, place)) = fragment
+                .forced_break
+                .as_deref()
+                .filter(|(id, _)| *id == node)
+            else {
+                return;
+            };
+            (place.offset.left.to_f32(), place.offset.top.to_f32())
+        }
+        _ => return,
+    };
+    let [x, y, right, bottom] = caret.rect;
+    if right <= x || bottom <= y {
+        return;
+    }
+    let (left, top) = (left + offset.left.to_f32(), top + offset.top.to_f32());
+    let mut paint = Paint::default();
+    paint.set_style(PaintStyle::Fill);
+    paint.set_anti_alias(false);
+    set_paint_css_color(&mut paint, &caret.color);
+    canvas.draw_rect(
+        text_control_painter::snapped(Rect::from_ltrb(
+            left + x,
+            top + y,
+            left + right,
+            top + bottom,
+        )),
+        &paint,
+    );
+}
+
 fn paint_text_fragment(
     canvas: &Canvas,
     fragment: &Fragment,
@@ -15389,16 +15449,15 @@ fn paint_text_glyphs(
                 // The anonymous flex item's fractional Ahem advance would
                 // otherwise expose one pixel into the block-start padding.
                 + if native_vertical_button_text { 1.0 } else { 0.0 };
-            // The vertical-lr Ahem mask uses a physical block-axis column.
-            // Align the clockwise rotation anchor before rasterization so a
-            // fractional layout-unit advance cannot move the whole mask one
-            // device column. Other writing modes anchor the run differently.
-            let horizontal_translation = if style.writing_mode == div_style::WritingMode::VerticalLr
-                && all_ahem_runs
-                && style.raster_configuration.author_text.edging == TextEdging::Alias
-            {
-                RasterSnapping::new(style.device_scale_factor)
-                    .logical_coordinate(horizontal_translation, PhysicalSnap::Nearest)
+            // Chrome paints a sideways Ahem run with its baseline on the
+            // nearest device column, halves going right, in both vertical
+            // writing modes and with either edging; Skia would otherwise
+            // place a half-column baseline one column left (measured against
+            // the census frames; record
+            // docs/progress/2026-12-26-vertical-ahem-baseline-column.md).
+            let horizontal_translation = if all_ahem_runs {
+                let baseline_column = horizontal_translation - fragment.baseline_offset;
+                (baseline_column + 0.5).floor() + fragment.baseline_offset
             } else {
                 horizontal_translation
             };
@@ -15711,10 +15770,11 @@ fn snap_aliased_ahem_keyword_baseline(
         return baseline;
     }
     if !all_ahem_runs {
-        // The pinned Chromium/FreeType profile advances the real-font mask to
-        // the next device row after the fixed-point CSS subscript shift. Skia
-        // retains the fractional origin, so mirror that final raster step.
-        return baseline + 1.0;
+        // A real-font subscript paints on its nearest device row, like any
+        // other real-font text, so it needs no extra step here (measured
+        // with the pinned Chrome; record
+        // docs/progress/2026-12-26-real-font-subscript-row.md).
+        return baseline;
     }
     if baseline.rem_euclid(1.0) > 0.25 {
         // Chromium's pinned FreeType mask advances a 12px Ahem subscript at
@@ -30700,9 +30760,11 @@ mod tests {
             snap_aliased_ahem_keyword_baseline(100.265625, &style, true, false),
             101.265625
         );
+        // A real-font subscript keeps its baseline; the raster takes it to
+        // the nearest device row like any other real-font text.
         assert_eq!(
             snap_aliased_ahem_keyword_baseline(100.5, &style, false, false),
-            101.5
+            100.5
         );
 
         style.update_derived(|computed| {

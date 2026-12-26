@@ -103374,14 +103374,9 @@ fn css_grid_grid_items_replaced_element_001(viewport: ViewportMetrics) -> Result
     doc.set_style(n2, RendererStyleValue::FontFamily(font_families_0()));
     doc.append_child(vp, n2);
     doc.set_attribute(n2, "style", "display: grid;");
-        let n3 = doc.create_node(ElementTag::Svg);
+        let n3 = doc.create_svg_element("svg");
         doc.set_style(n3, RendererStyleValue::FontFamily(font_families_0()));
         doc.set_style(n3, RendererStyleValue::ListStyleType(ListStyleType::None));
-        doc.set_style(n3, RendererStyleValue::Display(Display::InlineBlock));
-        doc.set_style(n3, RendererStyleValue::OverflowX(Overflow::Hidden));
-        doc.set_style(n3, RendererStyleValue::OverflowY(Overflow::Hidden));
-        doc.set_style(n3, RendererStyleValue::OverflowClipBox(OverflowClipBox::ContentBox));
-        doc.set_node_state(n3, RendererNodeState::Replaced(Some(div_dom::ReplacedContent { resource: div_dom::ReplacedResourceKind::TransparentCanvas, intrinsic_width: None, intrinsic_height: None, intrinsic_ratio: Some((1.0, 1.0)) })));
         doc.set_style(n3, RendererStyleValue::MarginTop(Length::px(0.0)));
         doc.set_style(n3, RendererStyleValue::MarginRight(Length::px(0.0)));
         doc.set_style(n3, RendererStyleValue::MarginBottom(Length::px(0.0)));
@@ -103397,7 +103392,7 @@ fn css_grid_grid_items_replaced_element_001(viewport: ViewportMetrics) -> Result
         doc.set_style(n3, RendererStyleValue::FontFamily(font_families_0()));
         doc.append_child(n2, n3);
         doc.set_attribute(n3, "style", "background: green; height: 100px;");
-        doc.set_attribute(n3, "viewbox", "0 0 1 1");
+        doc.set_attribute(n3, "viewBox", "0 0 1 1");
     Ok(doc.into_engine())
 }
 
@@ -103453,16 +103448,9 @@ fn css_grid_grid_items_replaced_element_002(viewport: ViewportMetrics) -> Result
     doc.set_style(n2, RendererStyleValue::FontFamily(font_families_0()));
     doc.append_child(vp, n2);
     doc.set_attribute(n2, "style", "display: grid;");
-        let n3 = doc.create_node(ElementTag::Svg);
+        let n3 = doc.create_svg_element("svg");
         doc.set_style(n3, RendererStyleValue::FontFamily(font_families_0()));
         doc.set_style(n3, RendererStyleValue::ListStyleType(ListStyleType::None));
-        doc.set_style(n3, RendererStyleValue::Width(Length::stretch()));
-        doc.set_style(n3, RendererStyleValue::Display(Display::InlineBlock));
-        doc.set_style(n3, RendererStyleValue::OverflowX(Overflow::Hidden));
-        doc.set_style(n3, RendererStyleValue::OverflowY(Overflow::Hidden));
-        doc.set_style(n3, RendererStyleValue::OverflowClipBox(OverflowClipBox::ContentBox));
-        doc.set_node_state(n3, RendererNodeState::Replaced(Some(div_dom::ReplacedContent { resource: div_dom::ReplacedResourceKind::TransparentCanvas, intrinsic_width: None, intrinsic_height: None, intrinsic_ratio: Some((1.0, 1.0)) })));
-        doc.set_style(n3, RendererStyleValue::Display(Display::Block));
         doc.set_style(n3, RendererStyleValue::MarginTop(Length::px(0.0)));
         doc.set_style(n3, RendererStyleValue::MarginRight(Length::px(0.0)));
         doc.set_style(n3, RendererStyleValue::MarginBottom(Length::px(0.0)));
@@ -103478,7 +103466,7 @@ fn css_grid_grid_items_replaced_element_002(viewport: ViewportMetrics) -> Result
         doc.set_style(n3, RendererStyleValue::FontFamily(font_families_0()));
         doc.append_child(n2, n3);
         doc.set_attribute(n3, "style", "background: green; width: 100px;");
-        doc.set_attribute(n3, "viewbox", "0 0 1 1");
+        doc.set_attribute(n3, "viewBox", "0 0 1 1");
     Ok(doc.into_engine())
 }
 
@@ -103535,14 +103523,9 @@ fn css_grid_grid_items_replaced_element_007(viewport: ViewportMetrics) -> Result
     doc.set_style(n2, RendererStyleValue::FontFamily(font_families_0()));
     doc.append_child(vp, n2);
     doc.set_attribute(n2, "style", "display: grid; grid-template-rows: 200px;");
-        let n3 = doc.create_node(ElementTag::Svg);
+        let n3 = doc.create_svg_element("svg");
         doc.set_style(n3, RendererStyleValue::FontFamily(font_families_0()));
         doc.set_style(n3, RendererStyleValue::ListStyleType(ListStyleType::None));
-        doc.set_style(n3, RendererStyleValue::Display(Display::InlineBlock));
-        doc.set_style(n3, RendererStyleValue::OverflowX(Overflow::Hidden));
-        doc.set_style(n3, RendererStyleValue::OverflowY(Overflow::Hidden));
-        doc.set_style(n3, RendererStyleValue::OverflowClipBox(OverflowClipBox::ContentBox));
-        doc.set_node_state(n3, RendererNodeState::Replaced(Some(div_dom::ReplacedContent { resource: div_dom::ReplacedResourceKind::TransparentCanvas, intrinsic_width: None, intrinsic_height: None, intrinsic_ratio: Some((1.0, 1.0)) })));
         doc.set_style(n3, RendererStyleValue::MarginTop(Length::px(0.0)));
         doc.set_style(n3, RendererStyleValue::MarginRight(Length::px(0.0)));
         doc.set_style(n3, RendererStyleValue::MarginBottom(Length::px(0.0)));
@@ -103558,7 +103541,7 @@ fn css_grid_grid_items_replaced_element_007(viewport: ViewportMetrics) -> Result
         doc.set_style(n3, RendererStyleValue::FontFamily(font_families_0()));
         doc.append_child(n2, n3);
         doc.set_attribute(n3, "style", "background: green; height: 100px;");
-        doc.set_attribute(n3, "viewbox", "0 0 1 1");
+        doc.set_attribute(n3, "viewBox", "0 0 1 1");
     Ok(doc.into_engine())
 }
 
@@ -103615,14 +103598,9 @@ fn css_grid_grid_items_replaced_element_010(viewport: ViewportMetrics) -> Result
     doc.set_style(n2, RendererStyleValue::FontFamily(font_families_0()));
     doc.append_child(vp, n2);
     doc.set_attribute(n2, "style", "display: grid; grid-template-columns: 200px;");
-        let n3 = doc.create_node(ElementTag::Svg);
+        let n3 = doc.create_svg_element("svg");
         doc.set_style(n3, RendererStyleValue::FontFamily(font_families_0()));
         doc.set_style(n3, RendererStyleValue::ListStyleType(ListStyleType::None));
-        doc.set_style(n3, RendererStyleValue::Display(Display::InlineBlock));
-        doc.set_style(n3, RendererStyleValue::OverflowX(Overflow::Hidden));
-        doc.set_style(n3, RendererStyleValue::OverflowY(Overflow::Hidden));
-        doc.set_style(n3, RendererStyleValue::OverflowClipBox(OverflowClipBox::ContentBox));
-        doc.set_node_state(n3, RendererNodeState::Replaced(Some(div_dom::ReplacedContent { resource: div_dom::ReplacedResourceKind::TransparentCanvas, intrinsic_width: None, intrinsic_height: None, intrinsic_ratio: Some((1.0, 1.0)) })));
         doc.set_style(n3, RendererStyleValue::MarginTop(Length::px(0.0)));
         doc.set_style(n3, RendererStyleValue::MarginRight(Length::px(0.0)));
         doc.set_style(n3, RendererStyleValue::MarginBottom(Length::px(0.0)));
@@ -103638,7 +103616,7 @@ fn css_grid_grid_items_replaced_element_010(viewport: ViewportMetrics) -> Result
         doc.set_style(n3, RendererStyleValue::FontFamily(font_families_0()));
         doc.append_child(n2, n3);
         doc.set_attribute(n3, "style", "background: green; height: 100px;");
-        doc.set_attribute(n3, "viewbox", "0 0 1 1");
+        doc.set_attribute(n3, "viewBox", "0 0 1 1");
     Ok(doc.into_engine())
 }
 

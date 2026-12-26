@@ -58,25 +58,7 @@ fn raster_configuration() -> RasterConfiguration {
     RasterConfiguration::chromium_windows_lcd()
 }
 
-// Rows that are not exact on Linux: (scale, row index, differing pixels).
-//
-// The frames above scale 1 are real zoom (`--force-device-scale-factor`,
-// RFC 0010). Gap `web-font-descent-move`: these are exactly the rows whose
-// descent rounds down in device pixels (7.08, 9.44 and 6.27), where Div moves
-// one pixel from the ascent to the descent and Chromium's frames show no such
-// move. At 1.5 the two rows were exact while Div laid out in CSS px, where
-// 4.72 rounds up. Not yet known: whether system fonts differ from web fonts
-// here. Owner: engine (text metrics, RFC 0011).
-#[cfg(target_os = "linux")]
-const GAPS: &[(&str, usize, usize)] = &[
-    ("1.5", 1, 3803),
-    ("1.5", 5, 4622),
-    ("2", 1, 5622),
-    ("2", 2, 4263),
-    ("2", 5, 5338),
-];
-
-#[cfg(windows)]
+// Rows that are not exact: (scale, row index, differing pixels).
 const GAPS: &[(&str, usize, usize)] = &[];
 
 struct Line {

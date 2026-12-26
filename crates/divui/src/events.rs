@@ -12,6 +12,8 @@ pub enum InputType {
     InsertText,
     /// Insert a line break, as DOM `insertLineBreak`.
     InsertLineBreak,
+    /// Split a paragraph, as DOM `insertParagraph`.
+    InsertParagraph,
     /// Delete backward, as DOM `deleteContentBackward`.
     DeleteContentBackward,
     /// Delete forward, as DOM `deleteContentForward`.
@@ -44,6 +46,7 @@ impl InputType {
         match self {
             Self::InsertText => "insertText",
             Self::InsertLineBreak => "insertLineBreak",
+            Self::InsertParagraph => "insertParagraph",
             Self::DeleteContentBackward => "deleteContentBackward",
             Self::DeleteContentForward => "deleteContentForward",
             Self::HistoryUndo => "historyUndo",
@@ -481,6 +484,15 @@ impl Event {
         self.state.data_transfer.as_ref()
     }
 
+    /// Clipboard data carried by a copy, cut or paste event.
+    pub fn clipboard_data(&self) -> Option<&crate::drag_drop::DataTransfer> {
+        if matches!(self.event_type.as_str(), "copy" | "cut" | "paste") {
+            self.data_transfer()
+        } else {
+            None
+        }
+    }
+
     pub(crate) fn set_data_transfer(&mut self, data: crate::drag_drop::DataTransfer) {
         Rc::get_mut(&mut self.state)
             .expect("new event state")
@@ -794,6 +806,10 @@ impl Event {
     /// Read whether subsequent listeners on the current target have been stopped.
     pub fn immediate_propagation_stopped(&self) -> bool {
         self.state.immediate_propagation_stopped.get()
+    }
+
+    pub(crate) fn editing_host_composition(event_type: &str, text: &str) -> Self {
+        Self::keyboard(event_type, 0, Some(text), Modifiers::NONE)
     }
 
     pub(crate) fn composition(event_type: &str, text: &str) -> Self {

@@ -166,6 +166,24 @@ fn normalize_format(format: &str) -> String {
 }
 
 impl DataTransfer {
+    pub(crate) fn clipboard(text: Option<&str>) -> Self {
+        let store = Rc::new(DataStore {
+            items: RefCell::new(
+                text.into_iter()
+                    .map(|text| ("text/plain".into(), text.into()))
+                    .collect(),
+            ),
+            files: RefCell::default(),
+            effect_allowed: Cell::new("uninitialized"),
+        });
+        let mode = if text.is_some() {
+            Mode::ReadOnly
+        } else {
+            Mode::ReadWrite
+        };
+        Self::view(&store, mode, false, "none")
+    }
+
     /// The formats set, in order, and `Files` when files are dragged.
     pub fn types(&self) -> Vec<String> {
         let mut types: Vec<String> = self
