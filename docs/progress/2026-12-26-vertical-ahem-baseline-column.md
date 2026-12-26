@@ -37,6 +37,8 @@ up: `floor(column + 0.5)`. It replaces the vertical-lr-only anchor snap.
   (all at 1.5), 4 better (the three -007-ref pages at 1.5 and
   scroll-markers_scroll-buttons-enabled-vertical-ltr at 1.25, 64 -> 38),
   none worse. Subset check, not a census.
+- Linux: div-paint lib 309 passed; divui `element_pages` 16 and
+  `fractional_baseline` 1 passed.
 
 ## Remaining
 
