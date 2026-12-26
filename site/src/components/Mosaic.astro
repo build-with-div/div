@@ -1,0 +1,41 @@
+---
+// One square for each feature, in the order and with the signs of /features/.
+// It is a picture: the page says the numbers in words next to it.
+import { mosaic, pitch, size } from '../lib/mosaic.mjs';
+interface Props {
+  signs: string[];
+  columns: number;
+  class?: string;
+}
+const { signs, columns, class: className } = Astro.props;
+const { width, height, lines, inside, halves, dots } = mosaic(signs, columns);
+const dash = (length: number) => `${length} ${pitch - length}`;
+---
+
+<svg class:list={['mosaic', className]} viewBox={`0 0 ${width} ${height}`} width={width} height={height} fill="none" stroke-width={size} stroke-dasharray={dash(size)} aria-hidden="true">
+  <path d={lines.w} />
+  <path class="open" d={lines.n} />
+  <path d={lines.p + lines.b} />
+  <path class="inside" d={inside} stroke-width={size - 2} stroke-dasharray={dash(size - 2)} />
+  <path class="half" d={halves} />
+  <path d={dots} stroke-width={size / 2} stroke-dasharray="none" stroke-linecap="round" />
+</svg>
+
+<style>
+  .mosaic {
+    display: block;
+    width: 100%;
+    height: auto;
+    stroke: var(--ft-sign);
+  }
+  .open {
+    stroke: color-mix(in srgb, var(--ft-sign) var(--ft-outline), var(--ou-bg));
+  }
+  .inside {
+    stroke: var(--ou-bg);
+  }
+  .half {
+    fill: var(--ft-sign);
+    stroke: none;
+  }
+</style>

@@ -28,7 +28,7 @@ npm run preview   # serve dist/
 npm run check-assets
 npm run reference         # regenerate src/data/elements.json and tree.json
 npm run check-reference   # fail if one of them is out of date (CI runs this)
-npm test                  # the parser of the element table, and the feature list
+npm test                  # the parser of the element table, the feature list and the home page's drawings
 ```
 
 `dev` and `build` first run `scripts/sync-assets.mjs`, which copies Geist and
@@ -165,11 +165,32 @@ an entry by, such as "dark mode" for "light and dark".
 `measurements.json` has the numbers of 25 December 2026. Replace them, with
 their dates and commits, after the final measurement of the alpha.
 
+## The home page
+
+Home has the look of `/features/`: a band in Div blue, the squares, and thin
+lines. What both pages share, the band's colors and the four signs, is in
+`src/styles/blueprint.css`.
+
+| File | What it holds |
+| --- | --- |
+| `src/data/home.mjs` | The six features, the component tiles, and the dimension lines around the two pictures |
+| `src/components/Drawing.astro` | A picture drawn by Div with its dimension lines. They follow the picture at any size. On a phone the app shows its left part, at a size that can be read |
+| `src/components/Mosaic.astro`, `src/lib/mosaic.mjs` | One square for each feature as an SVG of a few kB. The order, the states and the count come from the feature list, so they are always those of `/features/` |
+
+A dimension line says which declaration in the source of the scene makes a
+length, such as `width: 232px` for the sidebar. `from` and `to` are pixels of
+the view. When a scene in `showcase/src` changes, `npm test` fails until the
+line says what the source says.
+
+Put a new part between two bands in a `<section class="hm-part">`; the line
+above it is drawn by the styles. The page needs no script of its own: the
+only ones are the theme switch, the copy button and the comparison slider.
+
 ## Content
 
 | Path | Page |
 | --- | --- |
-| `src/pages/index.astro` | Home: hero, code and result, features, components, the browser comparison, call to action |
+| `src/pages/index.astro` | Home: the band with an example app, code and result, features and the count, components, the browser comparison, call to action (see [below](#the-home-page)); its styles are in `src/styles/home.css` |
 | `src/pages/features.astro` | Features: every feature with its state, a search and filters (see [above](#the-feature-list)); its styles are in `src/styles/features.css` |
 | `src/content/docs/docs/` | Introduction, getting started, rendering, roadmap, about |
 | `src/content/docs/docs/concepts/` | Core concepts: views, elements, styling, layout, text and fonts, events and state, apps and windows |

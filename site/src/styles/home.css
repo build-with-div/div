@@ -1,0 +1,376 @@
+/*
+ * The home page. It opens and closes with the blue band of /features/; the
+ * parts between them stand on the page, divided by lines. The colors and the
+ * squares are in blueprint.css, the dimension lines in Drawing.astro.
+ */
+.hm-band *,
+.hm-part * {
+  min-width: 0;
+}
+.hm-band i,
+.hm-count i {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 1.5px;
+  --c: var(--ft-sign);
+}
+
+/* The band. Everything on it is white, also in the components it holds. */
+.hm-band {
+  --ou-text: #fff;
+  --ou-muted: #fff;
+  --ou-accent: #fff;
+  --ou-accent-soft: rgb(255 255 255 / 0.18);
+  --ou-border: rgb(255 255 255 / 0.5);
+  --ou-bg-soft: rgb(0 0 0 / 0.18);
+  background: var(--ft-band);
+  color: #fff;
+  padding: clamp(28px, 3.8vw, 52px) 0;
+}
+.hm-band i {
+  --c: #fff;
+}
+.hm-band :focus-visible {
+  outline: 3px solid #fff;
+}
+.hm-status {
+  display: inline-flex;
+  gap: 9px;
+  align-items: center;
+  padding: 4px 0;
+  font-size: 15px;
+  text-underline-offset: 0.2em;
+  text-decoration-color: rgb(255 255 255 / 0.6);
+  text-decoration-thickness: 1px;
+}
+.hm-status:hover {
+  text-decoration-color: currentcolor;
+}
+.hm-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+  gap: 20px 56px;
+  align-items: end;
+}
+.hm-hero .hm-top {
+  margin-top: clamp(12px, 1.6vw, 20px);
+}
+.hm-hero h1 {
+  margin: 0;
+  font-size: clamp(38px, 5.5vw, 70px);
+  line-height: 1.02;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+.hm-top p {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.hm-top code {
+  font-family: var(--sl-font-mono);
+  font-size: 0.92em;
+}
+/* As wide as the headline's column. */
+.hm-hero .copy {
+  max-width: 660px;
+}
+.hm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+}
+.hm-button {
+  display: inline-flex;
+  align-items: center;
+  height: 44px;
+  padding: 0 18px;
+  border: 1px solid #fff;
+  border-radius: 8px;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 500;
+  text-decoration: none;
+}
+.hm-button.full {
+  background: #fff;
+  color: var(--ft-band);
+}
+.hm-button:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.hm-app {
+  margin: clamp(28px, 3.4vw, 44px) 0 0;
+}
+.hm-app figcaption {
+  margin-top: 14px;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+/* The parts on the page */
+.hm-part {
+  padding: clamp(40px, 5.6vw, 80px) 0;
+}
+.hm-part + .hm-part > .container::before {
+  content: '';
+  grid-column: 1 / -1;
+  display: block;
+  margin-bottom: clamp(40px, 5.6vw, 80px);
+  border-top: 1px solid var(--ou-border-strong);
+}
+.hm-part + .hm-part {
+  padding-top: 0;
+}
+.hm-part h2,
+.hm-start h2 {
+  margin: 0;
+  font-size: clamp(28px, 3.4vw, 42px);
+  line-height: 1.08;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+.hm-lede {
+  margin: 14px 0 0;
+  max-width: 62ch;
+  font-size: 17px;
+  color: var(--ou-muted);
+  text-wrap: pretty;
+}
+.hm-lede code {
+  font-family: var(--sl-font-mono);
+  font-size: 0.92em;
+  color: var(--ou-text);
+}
+.hm-more {
+  display: inline-block;
+  margin-top: 22px;
+  padding: 4px 0;
+  color: var(--ou-accent-text);
+  font-weight: 500;
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1px;
+}
+.hm-more:hover {
+  text-decoration-thickness: 2px;
+}
+
+/* Code and result */
+.hm-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+  margin-top: 32px;
+}
+.hm-pane {
+  margin: 0;
+  border: 1px solid var(--ou-border-strong);
+}
+.hm-file,
+.hm-pane figcaption {
+  margin: 0;
+  padding: 9px 16px;
+  font-size: 14px;
+  color: var(--ou-muted);
+}
+.hm-file {
+  border-bottom: 1px solid var(--ou-border-strong);
+  font-family: var(--sl-font-mono);
+  font-size: 13px;
+}
+.hm-pane pre {
+  margin: 0;
+  padding: 16px;
+  overflow-x: auto;
+  font-family: var(--sl-font-mono);
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+.hm-pane pre,
+.hm-pane pre span {
+  background-color: transparent !important;
+}
+.hm-result {
+  position: sticky;
+  top: 84px;
+}
+/* The card's own colors are for white, in both themes. */
+.hm-result .drawing {
+  padding-top: 40px;
+  background: #fff;
+  color: #1f62ea;
+}
+.hm-result figcaption {
+  border-top: 1px solid var(--ou-border-strong);
+}
+
+/* What is in the framework: cells between lines, and the squares */
+.hm-cells {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 32px;
+  overflow: hidden;
+}
+.hm-cells > div {
+  padding: 22px 28px 26px;
+  border: solid var(--ou-border-strong);
+  border-width: 1px 0 0 1px;
+  margin-left: -1px;
+}
+@media (min-width: 901px) {
+  .hm-cells > :nth-child(3n + 1) {
+    padding-left: 1px;
+  }
+}
+.hm-cells svg {
+  display: block;
+  stroke-width: 1.5;
+  color: var(--ft-sign);
+}
+.hm-cells h3,
+.hm-count h3 {
+  margin: 14px 0 0;
+  font-size: 18px;
+  line-height: 1.3;
+  font-weight: 600;
+}
+.hm-cells p {
+  margin: 6px 0 0;
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--ou-muted);
+}
+.hm-count {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 24px 28px;
+  align-items: start;
+  padding-top: 28px;
+  border-top: 1px solid var(--ou-border-strong);
+}
+.hm-count h3 {
+  margin: 0;
+  font-size: clamp(22px, 2.2vw, 27px);
+  line-height: 1.15;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.hm-count ul {
+  display: grid;
+  gap: 4px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.hm-count li {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.hm-count li b {
+  font-variant-numeric: tabular-nums;
+}
+.hm-count p {
+  margin: 14px 0 0;
+  font-size: 15px;
+  color: var(--ou-muted);
+}
+.hm-count .hm-more {
+  margin-top: 8px;
+}
+.hm-narrow {
+  display: none !important;
+}
+
+/* Components */
+.hm-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 32px;
+  border: solid var(--ou-border-strong);
+  border-width: 1px 0 0 1px;
+}
+.hm-tiles figure {
+  margin: 0;
+  border: solid var(--ou-border-strong);
+  border-width: 0 1px 1px 0;
+}
+.hm-tiles img {
+  width: 100%;
+}
+.hm-tiles figcaption {
+  padding: 9px 16px;
+  border-top: 1px solid var(--ou-border);
+  font-size: 14px;
+  color: var(--ou-muted);
+}
+.hm-tiles .library {
+  color: var(--ou-text);
+  font-weight: 500;
+}
+
+/* The comparison with Chrome */
+.hm-compare {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+  gap: 0 56px;
+  align-items: center;
+}
+
+@media (max-width: 900px) {
+  .hm-top,
+  .hm-split,
+  .hm-compare {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hm-compare {
+    row-gap: 28px;
+  }
+  .hm-compare::before {
+    margin-bottom: calc(clamp(40px, 5.6vw, 80px) - 28px) !important;
+  }
+  /* The code is long: the result comes first. */
+  .hm-result {
+    position: static;
+    order: -1;
+    justify-self: start;
+    width: min(100%, 440px);
+  }
+  .hm-cells,
+  .hm-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 641px) and (max-width: 900px) {
+  .hm-cells > :nth-child(2n + 1) {
+    padding-left: 1px;
+  }
+}
+@media (max-width: 640px) {
+  .hm-cells,
+  .hm-tiles,
+  .hm-count {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hm-cells > div {
+    padding: 20px 0 22px;
+    border-left: 0;
+    margin-left: 0;
+  }
+  .hm-wide {
+    display: none !important;
+  }
+  .hm-narrow {
+    display: block !important;
+  }
+}
