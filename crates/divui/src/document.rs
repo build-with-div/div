@@ -3311,7 +3311,13 @@ impl Document {
             self.with_engine_mut(|engine| engine.focus_with_origin(next, origin))?;
             // The Tab key selects a field's whole text.
             let select_all = matches!(origin, FocusOrigin::Keyboard);
-            self.mutate_control(next, true, |engine| engine.focus_text(next, select_all))?;
+            self.mutate_control(next, true, |engine| {
+                if origin == FocusOrigin::Pointer {
+                    engine.focus_text_by_press(next);
+                    return Ok(());
+                }
+                engine.focus_text(next, select_all)
+            })?;
             self.dispatch_focus_event(next, "focus", previous)?;
             // The focus callback may redirect, disable or destroy this target.
             // The pending focusin belongs only to the still-current focus.

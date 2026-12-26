@@ -114,11 +114,11 @@ fn application_view(board: Rc<RefCell<Board>>) -> ViewNode {
                 {color_3}
                 {color_4}
                 <div style:width="12px"></div>
-                <button id="undo" style:padding="6px 10px" style:white-space="nowrap" style:flex-shrink="0" style:border="1px solid #ced4da" style:border-radius="6px" style:background-color="#ffffff" on:click={move |_| undo(Board::undo)}>"Undo"</button>
-                <button id="redo" style:padding="6px 10px" style:white-space="nowrap" style:flex-shrink="0" style:border="1px solid #ced4da" style:border-radius="6px" style:background-color="#ffffff" on:click={move |_| redo(Board::redo)}>"Redo"</button>
-                <button id="clear" style:padding="6px 10px" style:white-space="nowrap" style:flex-shrink="0" style:border="1px solid #ced4da" style:border-radius="6px" style:background-color="#ffffff" on:click={move |_| clear(Board::clear)}>"Clear"</button>
-                <button id="reset-view" style:padding="6px 10px" style:white-space="nowrap" style:flex-shrink="0" style:border="1px solid #ced4da" style:border-radius="6px" style:background-color="#ffffff" on:click={move |_| reset(Board::reset_view)}>"Reset view"</button>
-                <button id="save" style:padding="6px 10px" style:white-space="nowrap" style:flex-shrink="0" style:border="1px solid #ced4da" style:border-radius="6px" style:background-color="#ffffff" on:click={move |_| save_png(&saved_canvas, shown)}>"Save PNG"</button>
+                <button id="undo" style:padding="6px 8px" style:white-space="nowrap" style:flex-shrink="0" style:border="1px solid #ced4da" style:border-radius="6px" style:background-color="#ffffff" on:click={move |_| undo(Board::undo)}>"Undo"</button>
+                <button id="redo" style:padding="6px 8px" style:white-space="nowrap" style:flex-shrink="0" style:border="1px solid #ced4da" style:border-radius="6px" style:background-color="#ffffff" on:click={move |_| redo(Board::redo)}>"Redo"</button>
+                <button id="clear" style:padding="6px 8px" style:white-space="nowrap" style:flex-shrink="0" style:border="1px solid #ced4da" style:border-radius="6px" style:background-color="#ffffff" on:click={move |_| clear(Board::clear)}>"Clear"</button>
+                <button id="reset-view" style:padding="6px 8px" style:white-space="nowrap" style:flex-shrink="0" style:border="1px solid #ced4da" style:border-radius="6px" style:background-color="#ffffff" on:click={move |_| reset(Board::reset_view)}>"Reset view"</button>
+                <button id="save" style:padding="6px 8px" style:white-space="nowrap" style:flex-shrink="0" style:border="1px solid #ced4da" style:border-radius="6px" style:background-color="#ffffff" on:click={move |_| save_png(&saved_canvas, shown)}>"Save PNG"</button>
                 <div style:flex-grow="1"></div>
                 <div id="status" style:color="#495057" style:white-space="nowrap" style:overflow="hidden" style:text-overflow="ellipsis">{shown.status.get()}</div>
             </div>
@@ -140,7 +140,7 @@ fn tool_button(tool: Tool, board: &Rc<RefCell<Board>>, shown: Shown) -> ViewNode
     view! {
         <button
             id={tool.id()}
-            style:padding="6px 10px"
+            style:padding="6px 8px"
             style:white-space="nowrap"
             style:flex-shrink="0"
             style:border="1px solid #ced4da"
