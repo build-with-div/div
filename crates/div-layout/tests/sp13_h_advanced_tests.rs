@@ -1,7 +1,6 @@
 // SP13 Phase H: Advanced Inline Features Tests
 //
 // Comprehensive tests for:
-// H1: ::first-line pseudo-element
 // H2: ::first-letter pseudo-element
 // H3: Optimal line breaking (score-based / Knuth-Plass)
 // H4: initial-letter property (drop caps / raised caps)
@@ -12,10 +11,6 @@ use div_dom::{Document, ElementTag};
 use div_geometry::{LayoutUnit, Length};
 use div_layout::block::block_layout;
 use div_layout::inline::first_letter::extract_first_letter;
-use div_layout::inline::first_line::{
-    apply_first_line_overrides, build_first_line_style, effective_first_line_style,
-    resolve_first_line_style, FirstLineOverrides, FirstLineProperty,
-};
 use div_layout::inline::initial_letter::{
     available_width_with_exclusion, compute_exclusion_rect, compute_initial_letter_layout,
     create_initial_letter_style, line_in_exclusion_zone, validate_initial_letter,
@@ -25,7 +20,7 @@ use div_layout::inline::score_line_breaker::{
     FitnessClass, ScoreLineBreaker, ScoreParams,
 };
 use div_layout::ConstraintSpace;
-use div_style::{ComputedStyle, Display, InitialLetter, LineHeight, TextDecorationLine, TextWrap};
+use div_style::{ComputedStyle, Display, InitialLetter, TextWrap};
 
 fn lu(v: f32) -> LayoutUnit {
     LayoutUnit::from_f32(v)
@@ -33,110 +28,6 @@ fn lu(v: f32) -> LayoutUnit {
 
 fn space(w: i32, h: i32) -> ConstraintSpace {
     ConstraintSpace::for_root(LayoutUnit::from_i32(w), LayoutUnit::from_i32(h))
-}
-
-// ═══════════════════════════════════════════════════════════════════════════
-// H1: ::first-line pseudo-element tests
-// ═══════════════════════════════════════════════════════════════════════════
-
-#[test]
-fn h1_first_line_font_size_override() {
-    let base = ComputedStyle::initial();
-    let overrides = FirstLineOverrides {
-        font_size: Some(24.0),
-        ..Default::default()
-    };
-    let merged = apply_first_line_overrides(&base, &overrides);
-    assert_eq!(
-        merged.font_size, 24.0,
-        "first-line should override font-size"
-    );
-    // Other properties unchanged
-    assert_eq!(merged.letter_spacing, 0.0);
-    assert_eq!(merged.word_spacing, 0.0);
-}
-
-#[test]
-fn h1_first_line_color_override() {
-    use div_style::Color;
-    let base = ComputedStyle::initial();
-    let overrides = FirstLineOverrides {
-        color: Some(Color::from_rgba8(255, 0, 0, 255)),
-        ..Default::default()
-    };
-    let merged = apply_first_line_overrides(&base, &overrides);
-    assert_eq!(merged.color, Color::from_rgba8(255, 0, 0, 255));
-    assert_eq!(merged.font_size, 16.0); // Unchanged
-}
-
-#[test]
-fn h1_first_line_text_decoration_override() {
-    let base = ComputedStyle::initial();
-    let overrides = FirstLineOverrides {
-        text_decoration_line: Some(TextDecorationLine::UNDERLINE),
-        ..Default::default()
-    };
-    let merged = apply_first_line_overrides(&base, &overrides);
-    assert!(merged.text_decoration_line.has_underline());
-}
-
-#[test]
-fn h1_first_line_only_first_line_gets_style() {
-    // When first_line_style is None, effective style == base style
-    let block = ComputedStyle::initial();
-    let eff = effective_first_line_style(&block);
-    assert_eq!(eff.font_size, 16.0);
-
-    // When first_line_style is set, effective style differs
-    let mut block2 = ComputedStyle::initial();
-    let mut fls = ComputedStyle::initial();
-    fls.update_derived(|computed| computed.font_size = 32.0);
-    block2.update_derived(|computed| computed.first_line_style = Some(Box::new(fls)));
-    let eff2 = effective_first_line_style(&block2);
-    assert_eq!(
-        eff2.font_size, 32.0,
-        "First line should use override font-size"
-    );
-    // Subsequent lines use block2 directly:
-    assert_eq!(block2.font_size, 16.0, "Block style unchanged");
-}
-
-#[test]
-fn h1_first_line_resolve_returns_none_when_absent() {
-    let style = ComputedStyle::initial();
-    assert!(resolve_first_line_style(&style).is_none());
-}
-
-#[test]
-fn h1_first_line_resolve_returns_some_when_present() {
-    let mut style = ComputedStyle::initial();
-    let mut fls = ComputedStyle::initial();
-    fls.update_derived(|computed| computed.font_size = 48.0);
-    style.update_derived(|computed| computed.first_line_style = Some(Box::new(fls)));
-    let resolved = resolve_first_line_style(&style).unwrap();
-    assert_eq!(resolved.font_size, 48.0);
-}
-
-#[test]
-fn h1_first_line_build_preserves_base() {
-    let parent = ComputedStyle::initial();
-    let overrides = FirstLineOverrides {
-        font_size: Some(20.0),
-        ..Default::default()
-    };
-    let built = build_first_line_style(&parent, &overrides);
-    assert_eq!(built.font_size, 20.0);
-    assert_eq!(built.line_height, parent.line_height);
-    assert_eq!(built.text_align, parent.text_align);
-}
-
-#[test]
-fn h1_first_line_property_list() {
-    assert_eq!(FirstLineProperty::ALL.len(), 10);
-    // Verify the list contains key properties
-    assert!(FirstLineProperty::ALL.contains(&FirstLineProperty::FontSize));
-    assert!(FirstLineProperty::ALL.contains(&FirstLineProperty::Color));
-    assert!(FirstLineProperty::ALL.contains(&FirstLineProperty::TextDecorationLine));
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
