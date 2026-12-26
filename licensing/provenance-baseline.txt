@@ -23,7 +23,6 @@ P crates/div-layout/src/inline/line_width.rs
 P crates/div-layout/src/inline/mod.rs
 P crates/div-layout/src/intrinsic_sizing.rs
 P crates/div-layout/src/lib.rs
-R crates/div-layout/src/resolved_table_borders.rs
 P crates/div-layout/src/ruby/mod.rs
 P crates/div-layout/src/scroll_area.rs
 P crates/div-layout/tests/grid_auto_placement_cursor_tests.rs
