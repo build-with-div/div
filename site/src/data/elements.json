@@ -470,6 +470,13 @@
       "role": "GenericContainer"
     },
     {
+      "tag": "datalist",
+      "kind": "Span",
+      "display": "none",
+      "control": false,
+      "role": "GenericContainer"
+    },
+    {
       "tag": "br",
       "kind": "Break",
       "display": "inline",
