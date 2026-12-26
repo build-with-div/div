@@ -33,8 +33,10 @@ change.
 
 - macOS.
 - Reloading markup and styles without a restart.
-- Notifications and installers.
-- Video, audio and embedded web pages: today these elements are placeholders.
+- Notifications and a tray icon.
+- A guide to making installers with existing Rust tools.
+- Video frames from your own player in a `video` element. Div will not include
+  a decoder or a player.
 
 Not promised in alpha: a stable API, signed installers or auto-update.
 
