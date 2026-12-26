@@ -425,4 +425,71 @@ note = "skia-bindings builds Skia and the third-party libraries Skia's build pul
 name = "Skia (rust-skia's skia submodule)"
 source = "https://github.com/rust-skia/skia.git at 2b5c647f2843dae179b02e10e267403e6e80ce29 (gitlink in rust-skia a31b86ba)"
 licence = "BSD-3-Clause (Skia's published licence; its LICENSE file was not read here)"
-note = "Its third_party dependencies carry their own licences and are not covered by this check."
+note = "Its third_party dependencies carry their own licences and are not covered by this check. div build carries a copy of Skia's LICENSE in crates/div-cli/src/licences/skia/LICENSE-skia for apps whose Skia came without its sources."
+
+# The libraries Skia's build links into skia-bindings, as div build's
+# notices list them (crates/div-cli/src/notices.rs, NATIVE). Which of them a
+# build links depends on the platform and the enabled features. The copies
+# in crates/div-cli/src/licences/skia are unmodified files of the Skia source
+# of rust-skia a31b86ba; a test of div-cli holds that revision equal to the
+# one Cargo.lock pins.
+
+[[bundled]]
+name = "Brotli (in Skia)"
+source = "https://github.com/rust-skia/skia.git at 2b5c647f2843dae179b02e10e267403e6e80ce29, third_party/externals/brotli at 6d03dfbedda1615c4cba1211f8d81735575209c8"
+licence = "MIT"
+note = "Built into Skia. div build carries its licence text: crates/div-cli/src/licences/skia/LICENSE-brotli."
+
+[[bundled]]
+name = "Expat (in Skia)"
+source = "https://github.com/rust-skia/skia.git at 2b5c647f2843dae179b02e10e267403e6e80ce29, third_party/externals/expat at 8e49998f003d693213b538ef765814c7d21abada"
+licence = "MIT"
+note = "Built into Skia. div build carries its licence text: crates/div-cli/src/licences/skia/LICENSE-expat."
+
+[[bundled]]
+name = "FreeType (in Skia)"
+source = "https://github.com/rust-skia/skia.git at 2b5c647f2843dae179b02e10e267403e6e80ce29, third_party/externals/freetype at b91f75bd02db43b06d634591eb286d3eb0ce3b65"
+licence = "FTL (FreeType offers it as one of two licences; div build carries only docs/FTL.TXT, and LICENSE.TXT was not read)"
+note = "Built into Skia. div build carries its licence text: crates/div-cli/src/licences/skia/LICENSE-freetype-FTL.TXT. FTL is not on the allowlist for Div's own code; no ledger row or decision records it yet."
+
+[[bundled]]
+name = "HarfBuzz (in Skia)"
+source = "https://github.com/rust-skia/skia.git at 2b5c647f2843dae179b02e10e267403e6e80ce29, third_party/externals/harfbuzz at 31695252eb6ed25096893aec7f848889dad874bc"
+licence = "MIT (its COPYING calls it the Old MIT licence and says that parts under other licences have COPYING files of their own in subdirectories; those were not read)"
+note = "Built into Skia. div build carries its licence text: crates/div-cli/src/licences/skia/LICENSE-harfbuzz."
+
+[[bundled]]
+name = "ICU (in Skia)"
+source = "https://github.com/rust-skia/skia.git at 2b5c647f2843dae179b02e10e267403e6e80ce29, third_party/externals/icu"
+licence = "Unicode-3.0 (ICU's published licence; its LICENSE file was not read here, because the copyleft check finds a GPL family named in it)"
+note = "Built into Skia. div build does not carry its licence text yet; a build without Skia's sources warns that it is missing. Which text to carry is pending the owner's decision."
+
+[[bundled]]
+name = "libjpeg-turbo (in Skia)"
+source = "https://github.com/rust-skia/skia.git at 2b5c647f2843dae179b02e10e267403e6e80ce29, third_party/externals/libjpeg-turbo at e14cbfaa85529d47f9f55b0f104a579c1061f9ad"
+licence = "IJG AND BSD-3-Clause AND Zlib (its LICENSE.md and README.ijg)"
+note = "Built into Skia. div build carries its licence text: crates/div-cli/src/licences/skia/LICENSE-libjpeg-turbo.md and LICENSE-libjpeg-turbo-README.ijg. IJG is not on the allowlist for Div's own code; no ledger row or decision records it yet."
+
+[[bundled]]
+name = "libpng (in Skia)"
+source = "https://github.com/rust-skia/skia.git at 2b5c647f2843dae179b02e10e267403e6e80ce29, third_party/externals/libpng at 4e3f57d50f552841550a36eabbb3fbcecacb7750"
+licence = "libpng-2.0 (PNG Reference Library License version 2)"
+note = "Built into Skia. div build carries its licence text: crates/div-cli/src/licences/skia/LICENSE-libpng. libpng-2.0 is not on the allowlist for Div's own code; no ledger row or decision records it yet."
+
+[[bundled]]
+name = "libwebp (in Skia)"
+source = "https://github.com/rust-skia/skia.git at 2b5c647f2843dae179b02e10e267403e6e80ce29, third_party/externals/libwebp at 845d5476a866141ba35ac133f856fa62f0b7445f"
+licence = "BSD-3-Clause"
+note = "Built into Skia. div build carries its licence text: crates/div-cli/src/licences/skia/LICENSE-libwebp."
+
+[[bundled]]
+name = "Wuffs (in Skia)"
+source = "https://github.com/rust-skia/skia.git at 2b5c647f2843dae179b02e10e267403e6e80ce29, third_party/externals/wuffs at e3f919ccfe3ef542cfc983a82146070258fb57f8"
+licence = "Apache-2.0"
+note = "Built into Skia. div build carries its licence text: crates/div-cli/src/licences/skia/LICENSE-wuffs."
+
+[[bundled]]
+name = "zlib (in Skia)"
+source = "https://github.com/rust-skia/skia.git at 2b5c647f2843dae179b02e10e267403e6e80ce29, third_party/externals/zlib at 646b7f569718921d7d4b5b8e22572ff6c76f2596"
+licence = "Zlib"
+note = "Built into Skia. div build carries its licence text: crates/div-cli/src/licences/skia/LICENSE-zlib."

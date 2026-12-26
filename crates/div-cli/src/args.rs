@@ -24,6 +24,8 @@ Commands:
       --out <dir>              Output directory (default: <app>/dist)
       --bin <name>             Binary to package when the package has several
       --manifest-path <file>   Cargo.toml of the app (default: ./Cargo.toml)
+      --allow-incomplete-notices
+                               Warn instead of failing when a licence text is missing
   doctor       Check the tools needed to build Skia and apps
 
   -h, --help     Print this help
@@ -62,7 +64,10 @@ THIRD-PARTY-NOTICES.txt beside it holds the licences of the code in the app.
   --locked                 Require Cargo.lock to be up to date
   --out <dir>              Output directory (default: <app>/dist)
   --bin <name>             Binary to package when the package has several
-  --manifest-path <file>   Cargo.toml of the app (default: ./Cargo.toml)";
+  --manifest-path <file>   Cargo.toml of the app (default: ./Cargo.toml)
+  --allow-incomplete-notices
+                           Warn instead of failing when a licence text is
+                           missing from THIRD-PARTY-NOTICES.txt";
 
 pub const DOCTOR_USAGE: &str = "\
 Usage: div doctor
@@ -105,6 +110,7 @@ pub struct BuildOptions {
     pub out: Option<PathBuf>,
     pub bin: Option<String>,
     pub manifest_path: Option<PathBuf>,
+    pub allow_incomplete_notices: bool,
 }
 
 pub fn parse(args: impl IntoIterator<Item = OsString>) -> Result<Command, String> {
@@ -184,6 +190,7 @@ fn parse_build(mut args: impl Iterator<Item = OsString>) -> Result<Command, Stri
         match text(&arg)? {
             "--debug" => options.debug = true,
             "--locked" => options.locked = true,
+            "--allow-incomplete-notices" => options.allow_incomplete_notices = true,
             "--out" => options.out = Some(PathBuf::from(os_value(&mut args, "--out")?)),
             "--bin" => options.bin = Some(value(&mut args, "--bin")?),
             "--manifest-path" => {
@@ -286,11 +293,19 @@ mod tests {
     #[test]
     fn build_and_doctor_reject_unknown_arguments() {
         assert_eq!(
-            parse_str(&["build", "--debug", "--locked", "--out", "out"]),
+            parse_str(&[
+                "build",
+                "--debug",
+                "--locked",
+                "--out",
+                "out",
+                "--allow-incomplete-notices"
+            ]),
             Ok(Command::Build(BuildOptions {
                 debug: true,
                 locked: true,
                 out: Some(PathBuf::from("out")),
+                allow_incomplete_notices: true,
                 ..BuildOptions::default()
             }))
         );
