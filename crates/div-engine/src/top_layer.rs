@@ -271,7 +271,7 @@ impl Engine {
             engine.compose_css_effects(
                 target.index,
                 pseudo,
-                &base,
+                base.clone(),
                 &parent,
                 engine.root_font_size(),
                 engine.css_viewport(),

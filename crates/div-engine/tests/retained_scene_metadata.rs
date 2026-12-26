@@ -15,7 +15,10 @@ use std::sync::Arc;
 
 /// Scene metadata is in device pixels: 1.25 for each CSS pixel here.
 fn engine() -> Engine {
-    Engine::new(ViewportMetrics::from_logical_size(160.0, 96.0, 1.25).unwrap()).unwrap()
+    let mut engine =
+        Engine::new(ViewportMetrics::from_logical_size(160.0, 96.0, 1.25).unwrap()).unwrap();
+    engine.set_retained_scene_enabled(true);
+    engine
 }
 
 fn box_node(engine: &mut Engine, parent: NodeHandle, tag: ElementTag) -> NodeHandle {
@@ -209,6 +212,7 @@ fn reused_handle_slots_and_other_documents_never_reuse_scene_identities() {
         .all(|layer| layer.owner != identity(old)));
 
     let mut other = Engine::new(engine.viewport()).unwrap();
+    other.set_retained_scene_enabled(true);
     let other_root = other.root();
     let other_node = box_node(&mut other, other_root, ElementTag::Div);
     let other_scene = other.scene().unwrap();

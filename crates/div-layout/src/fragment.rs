@@ -438,11 +438,13 @@ pub struct Fragment {
     /// The style is held in an `Arc`, so it can have more than one owner.
     pub inherited_style: Option<Arc<ComputedStyle>>,
 
-    /// Whether [`Self::inherited_style`] is the style the text's own node had
-    /// at layout, and not one that a `::first-line` or `::first-letter`
-    /// changed. A color changes without a new layout, so the painter reads
-    /// such a text's style from the node.
-    pub text_style_is_the_nodes: bool,
+    /// The node whose style [`Self::inherited_style`] was at layout: the
+    /// text's own, or for a hyphen, an ellipsis and a clamp marker the one
+    /// they take their style from. A color changes without a new layout, so
+    /// the painter reads the text's style from this node. `NONE` for a style
+    /// no node has, which a `::first-line` or `::first-letter` made: a new
+    /// color asks for layout there (`Document::layout_copies_text_paint`).
+    pub text_style_source: NodeId,
 
     /// Whether anonymous text is the generated marker of a block/line clamp.
     /// Paint consumes this after the anonymous fragment has lost its DOM
@@ -943,7 +945,7 @@ impl Fragment {
             text_start: 0,
             text_run_orientation: TextRunOrientation::Horizontal,
             inherited_style: None,
-            text_style_is_the_nodes: false,
+            text_style_source: NodeId::NONE,
             is_line_clamp_marker: false,
             paint_background_color_override: None,
             forced_break: None,
@@ -1029,7 +1031,7 @@ impl Fragment {
             text_start: 0,
             text_run_orientation: TextRunOrientation::Horizontal,
             inherited_style: None,
-            text_style_is_the_nodes: false,
+            text_style_source: NodeId::NONE,
             is_line_clamp_marker: false,
             paint_background_color_override: None,
             forced_break: None,

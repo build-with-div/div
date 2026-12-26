@@ -29,6 +29,7 @@ fn fixture(scale: f64, width: f32, height: f32) -> (Engine, NodeHandle) {
         div_text::FontCollection::deterministic_test(),
     )
     .unwrap();
+    e.set_retained_scene_enabled(true);
     let root = e.root();
     set(
         &mut e,

@@ -2190,7 +2190,7 @@ pub(crate) fn block_layout_contents(
     let content_edge = border.top + padding.top + scrollbar_insets.top;
     let mut block_offset = content_edge;
     let mut margin_strut = MarginStrut::new();
-    let mut child_fragments: Vec<Fragment> = Vec::new();
+    let mut child_fragments: Vec<Fragment> = Vec::with_capacity(doc.children(node_id).count());
     let mut intrinsic_block_size = content_edge;
 
     // Track whether the start margin was resolved. If it collapses through

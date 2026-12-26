@@ -51,6 +51,7 @@ fn fixture(scale: f64) -> (Engine, NodeHandle) {
         },
     )
     .unwrap();
+    e.set_retained_scene_enabled(true);
     let root = e.root();
     set(
         &mut e,

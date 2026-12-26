@@ -23,6 +23,7 @@ pub mod image_resource;
 mod layer_blending;
 mod layered_program;
 mod list_marker;
+mod offscreen;
 mod outline;
 pub mod paint_order;
 mod paint_program;

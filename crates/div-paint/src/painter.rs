@@ -1066,9 +1066,25 @@ fn is_formatting_helper(fragment: &Fragment) -> bool {
         && !fragment.owns_element_box()
 }
 
+/// [`Fragment::layout_style`] with the paint of `style`, the node's current
+/// one. A fieldset's content box has a style of its own from layout, which
+/// holds the overflow; what only paint reads may have changed since.
+fn current_layout_style<'a>(
+    fragment: &Fragment,
+    style: &'a ComputedStyle,
+) -> std::borrow::Cow<'a, ComputedStyle> {
+    match (
+        &fragment.anonymous_layout_box,
+        fragment.inherited_style.as_deref(),
+    ) {
+        (Some(_), Some(kept)) => std::borrow::Cow::Owned(div_dom::with_current_paint(kept, style)),
+        _ => std::borrow::Cow::Borrowed(style),
+    }
+}
+
 fn helper_paint_style(fragment: &Fragment, style: &ComputedStyle) -> Option<ComputedStyle> {
     is_formatting_helper(fragment).then(|| {
-        fragment.layout_style(style).derive(|adjusted| {
+        current_layout_style(fragment, style).derive(|adjusted| {
             adjusted.transform = div_style::Transform2D::IDENTITY;
             adjusted.native_transform = None;
             adjusted.transform_matrix = None;
@@ -1421,10 +1437,14 @@ fn paint_fragment_contents(
     // even though they have no DOM node. Use inherited style if available.
     if fragment.kind == FragmentKind::Text && fragment.node_id.is_none() {
         let default_style = ComputedStyle::default();
-        let style = fragment
-            .inherited_style
-            .as_deref()
-            .unwrap_or(&default_style);
+        let style = if fragment.text_style_source.is_none() {
+            fragment
+                .inherited_style
+                .as_deref()
+                .unwrap_or(&default_style)
+        } else {
+            &doc.node(fragment.text_style_source).style
+        };
         if style.visibility != Visibility::Visible {
             return;
         }
@@ -1823,14 +1843,15 @@ fn paint_fragment_contents(
         });
         canvas_adjusted_style = Some(adjusted);
     }
-    let source_style = if fragment.kind == FragmentKind::Text && !fragment.text_style_is_the_nodes {
-        fragment
-            .inherited_style
-            .as_deref()
-            .unwrap_or(original_style)
-    } else {
-        canvas_adjusted_style.as_ref().unwrap_or(original_style)
-    };
+    let source_style =
+        if fragment.kind == FragmentKind::Text && fragment.text_style_source.is_none() {
+            fragment
+                .inherited_style
+                .as_deref()
+                .unwrap_or(original_style)
+        } else {
+            canvas_adjusted_style.as_ref().unwrap_or(original_style)
+        };
     let helper_style = helper_paint_style(fragment, source_style);
     let source_style = helper_style.as_ref().unwrap_or(source_style);
     let used_style = paint_style_with_used_overflow(fragment, source_style, doc);
@@ -14487,7 +14508,8 @@ fn paint_element_scrollbars(
     let Some(scrollport) = owned_element_scrollport(fragment) else {
         return;
     };
-    let style = fragment.layout_style(&doc.node(fragment.node_id).style);
+    let repainted = current_layout_style(fragment, &doc.node(fragment.node_id).style);
+    let style = &*repainted;
     // Source-owned continuation offsets are not retained yet. Resolve this
     // checkpoint only for an actual first-and-last unsliced owned box.
     let geometry = overflow_controls_have_monolithic_offset(fragment).then(|| {

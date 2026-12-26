@@ -24,6 +24,7 @@ impl FixtureEngine {
                 raster_configuration: RasterConfiguration::deterministic_aliased(false),
             },
         )?;
+        inner.set_retained_scene_enabled(true);
         inner.set_renderer_style(
             inner.root(),
             RendererStyleValue::ScrollbarWidth(ScrollbarWidth::None),

@@ -1454,6 +1454,16 @@ impl Document {
         self.with_engine_mut(|engine| Ok(engine.take_phase_times()))
     }
 
+    /// Layouts and paint recordings so far. For measuring frame costs; not
+    /// stable API.
+    #[doc(hidden)]
+    pub fn update_counts(&self) -> Result<(u64, u64), Error> {
+        self.with_engine_mut(|engine| {
+            let stats = engine.stats();
+            Ok((stats.layouts, stats.paints))
+        })
+    }
+
     /// Partially rastered frames, their tiles and their pixels so far, and
     /// the damaged physical area of the last render (`None`: all of it).
     /// For measuring frame costs; not stable API.

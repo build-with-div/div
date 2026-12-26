@@ -64,6 +64,7 @@ fn box_(
 fn fixture(scale: f64) -> (Engine, NodeHandle, NodeHandle, NodeHandle) {
     let mut engine =
         Engine::new(ViewportMetrics::from_logical_size(500.0, 400.0, scale).unwrap()).unwrap();
+    engine.set_retained_scene_enabled(true);
     let root = engine.root();
     let fieldset = box_(&mut engine, root, ElementTag::Fieldset, 100.0, 80.0);
     set(
