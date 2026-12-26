@@ -1,0 +1,32 @@
+name: Runner fonts (never landed)
+on:
+  push:
+    branches: [ci/trial-fonts]
+permissions:
+  contents: read
+jobs:
+  fonts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: As the image comes
+        run: |
+          lscpu | grep -E "Vendor|Model name|Flags" | cut -c1-200
+          dpkg -l | grep -E "^ii +(fonts|fontconfig|libfontconfig|libfreetype)" | tr -s " " | cut -d" " -f2,3
+          fc-list : family style file | sort | head -200 || true
+          ls /etc/fonts/conf.d || true
+      - name: With the packages of rust-parity
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install --yes --no-install-recommends \
+            build-essential clang curl libclang-18-dev libfontconfig1-dev \
+            libfreetype-dev libgl1-mesa-dev libx11-dev \
+            libx11-xcb-dev libxcb1-dev libxkbcommon-dev ninja-build \
+            pkg-config python3 | grep -iE "font|freetype" || true
+          dpkg -l | grep -E "^ii +(fonts|fontconfig|libfontconfig|libfreetype)" | tr -s " " | cut -d" " -f2,3
+          fc-list : family file | sort
+          ls /etc/fonts/conf.d
+          for f in sans-serif serif monospace system-ui Arial Helvetica Times "Times New Roman" "Courier New" Verdana "DejaVu Sans" cursive fantasy; do
+            printf '%s -> ' "$f"; fc-match "$f" family file hintstyle hinting antialias autohint rgba
+          done
+          apt-cache policy fonts-dejavu-core fonts-dejavu-extra fonts-dejavu-mono fonts-liberation
