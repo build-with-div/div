@@ -1502,6 +1502,7 @@
         "crates/div-layout/src/fieldset.rs",
         "crates/div-layout/src/flex/algorithm.rs",
         "crates/div-layout/src/flex/inline_axis.rs",
+        "crates/div-layout/src/flex/text_run.rs",
         "crates/div-layout/src/grid/container.rs",
         "crates/div-layout/src/grid/placement.rs",
         "crates/div-layout/src/grid/ratio.rs",
@@ -1618,7 +1619,6 @@
       "consumers": [
         "crates/div-layout/src/block.rs",
         "crates/div-layout/src/field_content_size.rs",
-        "crates/div-layout/src/flex/algorithm.rs",
         "crates/div-engine/src/control_geometry.rs"
       ],
       "css_name": "field-sizing",
