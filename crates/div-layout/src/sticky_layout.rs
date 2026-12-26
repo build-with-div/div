@@ -534,7 +534,7 @@ mod tests {
     use super::*;
     use crate::{FragmentBoxGeometry, FragmentBoxOwnership};
     use div_dom::ElementTag;
-    use div_geometry::WritingDirectionMode;
+    use div_geometry::{PhysicalSize, WritingDirectionMode};
     use div_style::Overflow;
     fn lu(value: i32) -> LayoutUnit {
         LayoutUnit::from_i32(value)

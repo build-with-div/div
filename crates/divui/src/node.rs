@@ -303,8 +303,13 @@ pub(crate) fn element_along(
     Ok(found.map(|handle| Element::from_handle(document.clone(), handle)))
 }
 
-/// An element's children as nodes. See the [module documentation](self) for
-/// the errors.
+/// An element's children as nodes.
+///
+/// Edits check their operands as the DOM Standard does, and change nothing
+/// when a check fails: [`EngineError::Cycle`] for a node that would contain
+/// itself, [`EngineError::Hierarchy`] for a node that can't be there, and
+/// [`EngineError::InvalidSibling`] for a sibling that is no child. A node of
+/// another document is refused with [`EngineError::WrongDocument`].
 impl Element {
     /// The children in order, elements and text. See [`Node::child_nodes`].
     pub fn child_nodes(&self) -> Result<Vec<Node>, Error> {

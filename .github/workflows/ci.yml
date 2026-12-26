@@ -656,6 +656,7 @@ jobs:
             tools.ci.test_msvc_toolset \
             tools.ci.test_pr_scope \
             tools.ci.test_skia_ninja \
+            tools.framework.test_check_install_flow \
             tools.wpt_script.test_ledger \
             tools.wpt_script.test_codegen \
             tools.licensing.test_licensing

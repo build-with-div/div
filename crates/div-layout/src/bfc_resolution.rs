@@ -256,6 +256,7 @@ pub fn needs_relayout(state: &BfcBlockOffsetState, estimate: LayoutUnit) -> bool
 #[cfg(test)]
 mod tests {
     use super::*;
+    use div_geometry::BfcOffset;
 
     fn lu(v: i32) -> LayoutUnit {
         LayoutUnit::from_i32(v)

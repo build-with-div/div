@@ -628,8 +628,7 @@ impl Rt {
     /// has finished or the timeout passes.
     pub fn run_page(&self, page: impl FnOnce(&Rt)) -> PageResult {
         page(self);
-        // The document has no resource to wait for once its scripts ran:
-        // the window's load event is the next task.
+        self.finish_image_loads();
         let callbacks = std::mem::take(&mut *self.0.load_callbacks.borrow_mut());
         if !callbacks.is_empty() {
             let event = Value::record("Event", vec![("type", Value::str("load"))]);
@@ -666,6 +665,17 @@ impl Rt {
             harness_error: self.0.harness_error.borrow().clone(),
             unsupported: self.0.unsupported.borrow().clone(),
             stopped,
+        }
+    }
+
+    /// The images of the page load or fail before its window's load event,
+    /// which they delay (HTML, "Updating the image data"). No other resource
+    /// does here.
+    fn finish_image_loads(&self) {
+        let images = self.document().query_selector_all("img");
+        let is_loading = |image: &div::Element| !image.complete().unwrap_or(true);
+        if images.is_ok_and(|images| images.iter().any(is_loading)) {
+            self.0.app.borrow_mut().run_until_idle();
         }
     }
 
