@@ -48,14 +48,20 @@ fn is_space(character: char) -> bool {
     matches!(character, ' ' | '\t' | '\n' | '\r' | '\u{c}')
 }
 
-/// Collect the text fragments below `fragment` in layout order.
+/// Collect the fragments of a text node below `fragment` in layout order.
+/// `path` holds the node and its ancestors: another element's fragment has
+/// none of them.
 fn collect<'a>(
     document: &Document,
+    path: &[NodeId],
     fragment: &'a Fragment,
     parent: WorldTransform,
     parent_left: f32,
     out: &mut Vec<TextRun<'a>>,
 ) {
+    if !fragment.node_id.is_none() && !path.contains(&fragment.node_id) {
+        return;
+    }
     let mut world = parent;
     for ancestor in &fragment.promoted_transform_ancestors {
         world = world
@@ -106,7 +112,7 @@ fn collect<'a>(
         ));
     }
     for child in &fragment.children {
-        collect(document, child, world, child_left, out);
+        collect(document, path, child, world, child_left, out);
     }
 }
 
@@ -322,14 +328,22 @@ impl Engine {
             return Ok(Vec::new());
         };
         let mut runs = Vec::new();
+        let mut path = vec![node];
+        while let Some(&last) = path.last() {
+            let parent = self.document.node(last).parent;
+            if parent.is_none() {
+                break;
+            }
+            path.push(parent);
+        }
         collect(
             &self.document,
+            &path,
             &root,
             WorldTransform::IDENTITY,
             0.0,
             &mut runs,
         );
-        runs.retain(|run| run.node == node);
         let offsets = source_offsets(&self.document, &data, &runs);
         let pieces = pieces(&self.document, &data, &runs, &offsets);
         let mut rects = Vec::new();

@@ -165,13 +165,20 @@ struct RuleRef {
     selector: u32,
 }
 
-#[derive(Debug, Clone, Copy, Default)]
+#[derive(Debug, Clone, Default)]
 pub(crate) struct RuleFlags {
-    /// Some selector uses `:has()`.
+    /// Some selector uses `:has()` in a way a change of children anywhere can
+    /// affect.
     pub(crate) relational: bool,
+    /// The type names of the elements some `:has()` is asked of, when it
+    /// reads only their descendants: a change of children matters in one.
+    pub(crate) relational_tags: Vec<String>,
     /// Some selector depends on siblings: a sibling combinator or a
     /// structural pseudo-class.
     pub(crate) sibling_dependent: bool,
+    /// The type names of the elements that selectors ask for their siblings:
+    /// a change of children matters among siblings with one.
+    pub(crate) sibling_tags: Vec<String>,
     /// Some selector uses `:empty`.
     pub(crate) empty: bool,
 }
@@ -590,35 +597,82 @@ fn unsupported_pseudo_class(selector: &Selector) -> Option<&'static str> {
 }
 
 fn add_flags(selector: &Selector, flags: &mut RuleFlags) {
-    if selector.ancestors.iter().any(|(combinator, _)| {
-        matches!(
+    add_scoped_flags(selector, None, flags);
+}
+
+/// The compound's type selector.
+fn type_name(compound: &Compound) -> Option<&str> {
+    compound.simple.iter().find_map(|simple| match simple {
+        SimpleSelector::Tag(name) => Some(name.as_str()),
+        _ => None,
+    })
+}
+
+fn note_tag(tags: &mut Vec<String>, any: &mut bool, tag: Option<&str>) {
+    match tag {
+        Some(tag) if !tags.iter().any(|known| known == tag) => tags.push(tag.to_owned()),
+        Some(_) => {}
+        None => *any = true,
+    }
+}
+
+/// Whether the selector reads its element's siblings, or any `:has()`.
+fn reads_beyond_ancestors(selector: &Selector) -> bool {
+    let mut flags = RuleFlags::default();
+    add_scoped_flags(selector, None, &mut flags);
+    flags.relational
+        || flags.sibling_dependent
+        || flags.empty
+        || !flags.relational_tags.is_empty()
+        || !flags.sibling_tags.is_empty()
+}
+
+/// `subject` is the type name the element is known to have from the compound
+/// that a pseudo-class holds this selector in.
+fn add_scoped_flags(selector: &Selector, subject: Option<&str>, flags: &mut RuleFlags) {
+    let mut right = type_name(&selector.subject).or(subject);
+    add_compound_flags(&selector.subject, right, flags);
+    for (combinator, compound) in &selector.ancestors {
+        if matches!(
             combinator,
             Combinator::NextSibling | Combinator::SubsequentSibling
-        )
-    }) {
-        flags.sibling_dependent = true;
+        ) {
+            note_tag(&mut flags.sibling_tags, &mut flags.sibling_dependent, right);
+        }
+        right = type_name(compound);
+        add_compound_flags(compound, right, flags);
     }
-    let compounds =
-        std::iter::once(&selector.subject).chain(selector.ancestors.iter().map(|(_, c)| c));
-    for simple in compounds.flat_map(|compound| compound.simple.iter()) {
+}
+
+/// The flags of the pseudo-classes of a compound whose element has the type
+/// name `tag`, if any is known.
+fn add_compound_flags(compound: &Compound, tag: Option<&str>, flags: &mut RuleFlags) {
+    for simple in &compound.simple {
         let SimpleSelector::PseudoClass(pseudo) = simple else {
             continue;
         };
         match pseudo {
             PseudoClass::Has(list) => {
-                flags.relational = true;
                 for relative in list {
+                    let below = matches!(
+                        relative.combinator,
+                        Combinator::Child | Combinator::Descendant
+                    );
+                    let known = tag.filter(|_| below && !reads_beyond_ancestors(&relative.selector));
+                    note_tag(&mut flags.relational_tags, &mut flags.relational, known);
                     add_flags(&relative.selector, flags);
                 }
             }
             PseudoClass::Is(list) | PseudoClass::Where(list) | PseudoClass::Not(list) => {
                 for selector in list {
-                    add_flags(selector, flags);
+                    add_scoped_flags(selector, tag, flags);
                 }
             }
             PseudoClass::NthChild { of, .. } | PseudoClass::NthLastChild { of, .. } => {
-                flags.sibling_dependent = true;
+                note_tag(&mut flags.sibling_tags, &mut flags.sibling_dependent, tag);
                 for selector in of.iter().flatten() {
+                    // Another sibling's state decides this one's place.
+                    flags.sibling_dependent = true;
                     add_flags(selector, flags);
                 }
             }
@@ -628,7 +682,7 @@ fn add_flags(selector: &Selector, flags: &mut RuleFlags) {
             | PseudoClass::NthOfType { .. }
             | PseudoClass::NthLastOfType { .. }
             | PseudoClass::OnlyOfType => {
-                flags.sibling_dependent = true;
+                note_tag(&mut flags.sibling_tags, &mut flags.sibling_dependent, tag);
             }
             PseudoClass::Empty => flags.empty = true,
             _ => {}
@@ -1361,19 +1415,32 @@ impl Engine {
                 None => Ok(()),
             },
             SelectorChange::Children { parent, placed } => {
-                let flags = self.rule_set.flags;
+                let flags = &self.rule_set.flags;
                 // A child that alone fills its parent, or the last one that
                 // went, changes whether the parent matches `:empty`.
                 let emptiness = flags.empty && self.is_empty_without(parent, placed);
+                let relational = flags.relational
+                    || !flags.relational_tags.is_empty()
+                        && std::iter::successors(Some(parent), |node| {
+                            Some(self.document.node(*node).parent).filter(|node| !node.is_none())
+                        })
+                        .any(|node| self.has_type_name(node, &flags.relational_tags));
+                let sibling_dependent = flags.sibling_dependent
+                    || !flags.sibling_tags.is_empty()
+                        && (emptiness
+                            || self.document.children(parent).any(|node| {
+                                Some(node) != placed
+                                    && self.has_type_name(node, &flags.sibling_tags)
+                            }));
                 let mut edits = ChildEdits::default();
-                if flags.relational {
+                if relational {
                     edits.subtrees.push(self.document.root());
-                } else if emptiness && flags.sibling_dependent {
+                } else if emptiness && sibling_dependent {
                     // `:empty + p` reads the parent from its sibling.
                     let above = self.document.node(parent).parent;
                     let root = if above.is_none() { parent } else { above };
                     edits.subtrees.push(root);
-                } else if emptiness || flags.sibling_dependent {
+                } else if emptiness || sibling_dependent {
                     edits.subtrees.push(parent);
                 } else {
                     edits.placed.extend(placed);
@@ -1392,6 +1459,14 @@ impl Engine {
                 }
             }
         }
+    }
+
+    /// Whether a type selector with one of `names` may match the element.
+    fn has_type_name(&self, node: NodeId, names: &[String]) -> bool {
+        self.document
+            .node(node)
+            .local_name()
+            .is_some_and(|local| names.iter().any(|name| local.eq_ignore_ascii_case(name)))
     }
 
     /// Whether `parent` has no children but `child` and empty text.
