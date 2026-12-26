@@ -9,6 +9,11 @@ mod desktop;
     all(feature = "linux", target_os = "linux"),
     all(feature = "windows", target_os = "windows")
 ))]
+mod frame_pacing;
+#[cfg(any(
+    all(feature = "linux", target_os = "linux"),
+    all(feature = "windows", target_os = "windows")
+))]
 mod key_names;
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
@@ -26,6 +31,8 @@ mod window_icon;
     all(feature = "windows", target_os = "windows")
 ))]
 mod window_recovery;
+#[cfg(any(all(feature = "linux", target_os = "linux"), test))]
+mod x11;
 pub use window_icon::WindowIcon;
 
 #[cfg(all(feature = "windows", target_os = "windows"))]

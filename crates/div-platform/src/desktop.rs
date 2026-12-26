@@ -1,4 +1,5 @@
 use crate::damage::{clip, copy_frame_rects, DamageHistory, DamageRect};
+use crate::frame_pacing::{frame_interval, FramePacer};
 use crate::window_recovery::{self, FrameFit, PresentationFailures};
 use crate::{
     BackendPreference, BackendStatus, Clipboard, ClipboardBackend, CursorIcon, KeyPhase, LoopWaker,
@@ -17,13 +18,12 @@ use glutin_winit::GlWindow;
 use raw_window_handle::RawDisplayHandle;
 use raw_window_handle::{HasDisplayHandle, HasWindowHandle, RawWindowHandle};
 use softbuffer::{Context as SoftContext, Surface as SoftSurface};
+use std::cell::Cell;
 use std::ffi::CString;
 use std::num::NonZeroU32;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
-#[cfg(target_os = "linux")]
-use std::time::Duration;
 use std::time::Instant;
 use winit::application::ApplicationHandler;
 use winit::dpi::{LogicalPosition, LogicalSize, PhysicalSize};
@@ -717,13 +717,10 @@ impl NativeClipboard {
                         atoms.clipboard,
                         atoms.utf8_string,
                         atoms.property,
-                        Duration::from_millis(100),
+                        crate::x11::PASTE_LIMIT,
                     )
                     .map_err(|error| PlatformError::Application(error.to_string()))
-                    .and_then(|bytes| {
-                        String::from_utf8(bytes)
-                            .map_err(|error| PlatformError::Application(error.to_string()))
-                    })
+                    .and_then(crate::x11::clipboard_text)
             }
         }
     }
@@ -738,6 +735,23 @@ impl NativeClipboard {
                 clipboard
                     .store(atoms.clipboard, atoms.utf8_string, text.into_bytes())
                     .map_err(|error| PlatformError::Application(error.to_string()))
+            }
+        }
+    }
+}
+
+impl NativeClipboard {
+    /// Leave the text this app copied with the desktop before the app ends.
+    /// Windows holds it itself.
+    fn hand_over(&self) {
+        match self {
+            #[cfg(target_os = "windows")]
+            Self::Windows(_) => {}
+            #[cfg(target_os = "linux")]
+            Self::X11(clipboard) => {
+                if let Err(error) = crate::x11::hand_over(clipboard) {
+                    window_recovery::stderr("handing over the clipboard", &error.to_string());
+                }
             }
         }
     }
@@ -833,6 +847,9 @@ struct WindowState {
     retry_viewport: Option<div_geometry::ViewportMetrics>,
     /// The last frame round this window drew in.
     drawn_round: u64,
+    pacer: FramePacer,
+    /// A frame was asked for before the next one was due.
+    redraw_wanted: Cell<bool>,
     /// The native menu bar, kept alive while it is attached.
     #[cfg(all(feature = "menu", target_os = "windows"))]
     menu: Option<muda::Menu>,
@@ -896,6 +913,8 @@ impl WindowState {
                 discarded_frame: false,
                 retry_viewport: None,
                 drawn_round: 0,
+                pacer: FramePacer::default(),
+                redraw_wanted: Cell::new(false),
                 #[cfg(all(feature = "menu", target_os = "windows"))]
                 menu: None,
             },
@@ -1103,8 +1122,9 @@ impl WindowState {
     }
 
     /// Where the system's cursor is over this window, in logical pixels.
-    /// The system's drag loop sends the window no mouse moves while files
-    /// are dragged over it, so the cursor is asked for.
+    /// While files are dragged over the window it gets no mouse moves: on
+    /// Windows from the system's drag loop, on X11 because the program they
+    /// come from has grabbed the pointer. So the cursor is asked for.
     fn system_cursor(&self) -> Option<LogicalPosition<f64>> {
         #[cfg(all(feature = "windows", target_os = "windows"))]
         {
@@ -1128,9 +1148,12 @@ impl WindowState {
                     .to_logical(self.scale_factor)
             })
         }
-        #[cfg(not(all(feature = "windows", target_os = "windows")))]
+        #[cfg(target_os = "linux")]
         {
-            None
+            let handle = self.window.window_handle().ok()?;
+            let window = crate::NativeWindow::from_raw(handle.as_raw()).x11()?;
+            let (x, y) = crate::x11::pointer(u32::try_from(window).ok()?, self.scale_factor)?;
+            Some(LogicalPosition::new(x, y))
         }
     }
 
@@ -1216,8 +1239,38 @@ impl WindowState {
         }
     }
 
+    /// Ask for a frame. One that is not due yet waits for
+    /// [`Runtime::request_frames`], which runs before the loop sleeps.
     fn request_redraw(&self) {
-        self.window.request_redraw();
+        if self.frame_wait(Instant::now()).is_some() {
+            self.redraw_wanted.set(true);
+        } else {
+            self.window.request_redraw();
+        }
+    }
+
+    /// Whether the runtime holds this window at its display's rate. On
+    /// Windows the software presenter still draws as fast as it can: a frame
+    /// that waits needs the loop to turn, which a modal resize stops.
+    fn is_paced(&self) -> bool {
+        cfg!(target_os = "linux") && matches!(self.presenter, Some(Presenter::Software { .. }))
+    }
+
+    /// When this window's next frame is due, or none if it may draw now.
+    fn frame_wait(&self, now: Instant) -> Option<Instant> {
+        self.is_paced().then(|| self.pacer.wait(now)).flatten()
+    }
+
+    /// A frame starts: count the time to the next one from here.
+    fn start_frame(&mut self) {
+        self.redraw_wanted.set(false);
+        if self.is_paced() {
+            let refresh = self
+                .window
+                .current_monitor()
+                .and_then(|monitor| monitor.refresh_rate_millihertz());
+            self.pacer.start(Instant::now(), frame_interval(refresh));
+        }
     }
 
     fn wants_frame(&self) -> bool {
@@ -1248,6 +1301,7 @@ impl WindowState {
         display: &OwnedDisplayHandle,
         started: Instant,
     ) -> Result<(), PlatformError> {
+        self.start_frame();
         if window_recovery::viewport(self.window.inner_size(), self.scale_factor).is_none() {
             return Ok(());
         }
@@ -1570,7 +1624,7 @@ struct Runtime<C: WindowController> {
     windows: Vec<WindowState>,
     controller: C,
     /// Only owned here: controllers hold weak handles to it.
-    _clipboard: Rc<NativeClipboard>,
+    clipboard: Rc<NativeClipboard>,
     display: OwnedDisplayHandle,
     proxy: EventLoopProxy<UserEvent>,
     started: Instant,
@@ -1731,23 +1785,31 @@ impl<C: WindowController> Runtime<C> {
     }
 
     /// Request a frame from each window that wants one and has not drawn in
-    /// this round, starting a new round once all have.
-    fn request_frames(&mut self) {
+    /// this round, starting a new round once all have. Returns when to ask
+    /// again for the windows whose next frame is not due yet.
+    fn request_frames(&mut self) -> Option<Instant> {
         let now = Instant::now();
         let round = self.frame_round;
-        let waiting = self
-            .windows
-            .iter()
-            .any(|state| state.in_frame_round() && state.drawn_round < round);
+        let waiting = self.windows.iter().any(|state| {
+            state.in_frame_round() && state.drawn_round < round && state.frame_wait(now).is_none()
+        });
         if !waiting || now.duration_since(self.frame_round_started) > FRAME_ROUND_LIMIT {
             self.frame_round += 1;
             self.frame_round_started = now;
         }
+        let mut next: Option<Instant> = None;
         for state in &self.windows {
-            if state.in_frame_round() && state.drawn_round < self.frame_round {
-                state.request_redraw();
+            let wanted = state.redraw_wanted.get()
+                || state.in_frame_round() && state.drawn_round < self.frame_round;
+            if !wanted {
+                continue;
+            }
+            match state.frame_wait(now) {
+                Some(due) => next = Some(next.map_or(due, |next| next.min(due))),
+                None => state.window.request_redraw(),
             }
         }
+        next
     }
 
     /// Run one turn of queued UI tasks; true if more are queued.
@@ -1927,6 +1989,14 @@ impl<C: WindowController> ApplicationHandler<UserEvent> for Runtime<C> {
         self.exit_if_requested(event_loop);
     }
 
+    /// The windows close before the loop ends: winit sends the X server what is
+    /// still queued only then, and no window may stay on the screen while a
+    /// clipboard manager takes the text.
+    #[cfg(target_os = "linux")]
+    fn exiting(&mut self, _: &ActiveEventLoop) {
+        self.windows.clear();
+    }
+
     fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
         self.apply_commands(event_loop);
         if self.exit_if_requested(event_loop) {
@@ -1954,7 +2024,7 @@ impl<C: WindowController> ApplicationHandler<UserEvent> for Runtime<C> {
         for window in &mut self.windows {
             file_drag |= window.poll_file_drag();
         }
-        self.request_frames();
+        let next_frame = self.request_frames();
         let wakeup = self
             .windows
             .iter_mut()
@@ -1962,6 +2032,7 @@ impl<C: WindowController> ApplicationHandler<UserEvent> for Runtime<C> {
             .chain(
                 file_drag.then(|| std::time::Instant::now() + std::time::Duration::from_millis(16)),
             )
+            .chain(next_frame)
             .min();
         event_loop.set_control_flow(match wakeup {
             _ if pending => ControlFlow::Poll,
@@ -2061,7 +2132,7 @@ pub fn run_windows<C: WindowController>(mut controller: C) -> Result<(), Platfor
     let mut runtime = Runtime {
         windows: Vec::new(),
         controller,
-        _clipboard: clipboard,
+        clipboard,
         display,
         proxy,
         started: Instant::now(),
@@ -2075,6 +2146,7 @@ pub fn run_windows<C: WindowController>(mut controller: C) -> Result<(), Platfor
     event_loop
         .run_app(&mut runtime)
         .map_err(|error| PlatformError::Initialization(error.to_string()))?;
+    runtime.clipboard.hand_over();
     runtime.error.map_or(Ok(()), Err)
 }
 
