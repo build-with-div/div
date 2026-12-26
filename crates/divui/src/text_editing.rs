@@ -7,7 +7,7 @@
 //! `text-control-v1`.
 
 use super::*;
-use div_engine::{CaretMove, TextEdit, TextEntry};
+use div_engine::{CaretMove, HostEditKind, TextEdit, TextEntry};
 
 impl Document {
     /// Type `text` into the focused text control or editing host, as keys do.
@@ -53,7 +53,7 @@ impl Document {
         transfer: Option<&crate::drag_drop::DataTransfer>,
         apply: impl FnOnce(&mut Engine) -> Result<bool, div_engine::EngineError>,
     ) -> Result<(), Error> {
-        let event = |name| {
+        let event = |name, input_type| {
             let mut event = Event::input(
                 name,
                 0,
@@ -68,13 +68,44 @@ impl Document {
             }
             event
         };
-        let before = event("beforeinput");
+        let before = event("beforeinput", input_type);
         self.dispatch_to(host, &before)?;
-        if !before.default_prevented()
-            && self.focused_editing_host()? == Some(host)
-            && self.with_engine_mut(apply)?
-        {
-            self.dispatch_to(host, &event("input"))?;
+        if before.default_prevented() || self.focused_editing_host()? != Some(host) {
+            return Ok(());
+        }
+        let effective = match input_type {
+            InputType::HistoryUndo | InputType::HistoryRedo => {
+                self.with_engine_mut(apply)?.then_some(input_type)
+            }
+            _ => {
+                let kind = match input_type {
+                    InputType::InsertText => HostEditKind::Typing,
+                    InputType::DeleteContentBackward => {
+                        HostEditKind::Delete(TextDirection::Backward, TextUnit::Grapheme)
+                    }
+                    InputType::DeleteContentForward => {
+                        HostEditKind::Delete(TextDirection::Forward, TextUnit::Grapheme)
+                    }
+                    InputType::DeleteWordBackward => {
+                        HostEditKind::Delete(TextDirection::Backward, TextUnit::Word)
+                    }
+                    InputType::DeleteWordForward => {
+                        HostEditKind::Delete(TextDirection::Forward, TextUnit::Word)
+                    }
+                    _ => HostEditKind::Other,
+                };
+                self.with_engine_mut(|engine| engine.record_host_edit(host, kind, apply))?
+                    .map(|kind| match kind {
+                        HostEditKind::Delete(direction, unit) => {
+                            Self::edit_input_type(EditCommand::Delete { direction, unit })
+                                .unwrap_or(input_type)
+                        }
+                        _ => input_type,
+                    })
+            }
+        };
+        if let Some(effective) = effective {
+            self.dispatch_to(host, &event("input", effective))?;
         }
         Ok(())
     }
@@ -602,6 +633,23 @@ impl Document {
     }
 
     pub(crate) fn edit_focused(&self, command: EditCommand) -> Result<(), Error> {
+        if matches!(command, EditCommand::Undo | EditCommand::Redo) {
+            if let Some(host) = self.focused_editing_host()? {
+                let redo = command == EditCommand::Redo;
+                if !self.with_engine(|engine| engine.can_traverse_host_history(host, redo))? {
+                    return Ok(());
+                }
+                let input_type = if redo {
+                    InputType::HistoryRedo
+                } else {
+                    InputType::HistoryUndo
+                };
+                return self.edit_host(host, input_type, None, |engine| {
+                    engine.traverse_host_history(host, redo)
+                });
+            }
+        }
+
         let Some(target) = self.with_engine(Engine::focused)? else {
             return Ok(());
         };

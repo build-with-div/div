@@ -129,10 +129,7 @@ fn press(document: &Document, chord: &str) {
 
 // Stop a case at its first unsupported operation so follow-on steps don't
 // replay against a different tree. A later typed key may depend on that edit.
-const GAPS: &[(&str, &str, &str)] = &[
-    ("history", "Control+z", "editing-host-history"),
-    ("ime", "compose", "editing-host-composition"),
-];
+const GAPS: &[(&str, &str, &str)] = &[("ime", "compose", "editing-host-composition")];
 
 #[test]
 fn editing_host_keys_match_chromium() {
@@ -213,6 +210,13 @@ fn editing_host_keys_match_chromium() {
                         .unwrap();
                 }
                 "prevent" => *prevent.borrow_mut() = action[1].as_str().map(str::to_owned),
+                "set-text" => {
+                    let (node, _) = decode(&host, &action[1], &json!(0));
+                    node.as_text()
+                        .unwrap()
+                        .set_data(action[2].as_str().unwrap())
+                        .unwrap();
+                }
                 "clipboard" => document
                     .set_clipboard_text(action[1].as_str().unwrap())
                     .unwrap(),
@@ -235,14 +239,7 @@ fn editing_host_keys_match_chromium() {
                 step["selection"],
                 "selection: {label}"
             );
-            let mut got = json!(std::mem::take(&mut *events.borrow_mut()));
-            // editing-host-history: Chrome attributes a character deletion
-            // joined to the preceding word deletion to that word transaction.
-            if name == "plaintext-deletion" && index == 2 {
-                assert_eq!(got[1]["inputType"], "deleteContentForward");
-                assert_eq!(step["events"][1]["inputType"], "deleteWordForward");
-                got[1]["inputType"] = step["events"][1]["inputType"].clone();
-            }
+            let got = json!(std::mem::take(&mut *events.borrow_mut()));
             assert_eq!(got, step["events"], "events: {label}");
         }
     }

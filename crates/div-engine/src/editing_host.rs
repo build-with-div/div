@@ -7,6 +7,11 @@ use div_dom::{Document, ElementTag, Namespace, NodeId};
 use div_style::{Display, WhiteSpaceCollapse};
 use std::{collections::HashMap, ops::Range};
 
+#[path = "editing_history.rs"]
+mod history;
+pub use history::HostEditKind;
+pub(super) use history::HostHistory;
+
 /// The element's explicit contenteditable state, not its inherited state.
 pub(crate) fn editable_attribute(document: &Document, node: NodeId) -> Option<bool> {
     if document.node(node).namespace != Namespace::Html {
@@ -216,7 +221,7 @@ impl Engine {
                     if value.is_empty() && (node != caret.node || text.is_empty()) {
                         remove.push((node, true));
                     } else {
-                        self.set_text(node, value)?;
+                        self.host_edit_set_text(node, value)?;
                     }
                 }
                 HostRunKind::Break(node) => remove.push((node, false)),
@@ -246,7 +251,7 @@ impl Engine {
         self.set_page_selection(caret, caret)?;
         for (node, prune) in remove {
             let mut parent = self.parent(node)?;
-            self.remove(node)?;
+            self.host_edit_remove(node)?;
             while let Some(node) = parent.filter(|node| prune && *node != host) {
                 if !self.child_nodes(node)?.is_empty()
                     || self
@@ -259,16 +264,16 @@ impl Engine {
                     break;
                 }
                 parent = self.parent(node)?;
-                self.remove(node)?;
+                self.host_edit_remove(node)?;
             }
         }
         let mut merged = HashMap::new();
         for (left, right) in joins {
             let left = merged.get(&left).copied().unwrap_or(left);
             for child in self.child_nodes(right)? {
-                self.append_or_move_child(left, child)?;
+                self.host_edit_append(left, child)?;
             }
-            self.remove(right)?;
+            self.host_edit_remove(right)?;
             merged.insert(right, left);
         }
         caret = self
@@ -378,7 +383,7 @@ impl Engine {
                 {
                     break;
                 }
-                self.append_or_move_child(left, child)?;
+                self.host_edit_append(left, child)?;
             }
             point = self.editing_leading_point(left)?;
             block = left;
@@ -425,10 +430,10 @@ impl Engine {
             {
                 let placeholder = self.child_nodes(block)?[0];
                 if self.document.node(self.resolve(placeholder)?).tag == ElementTag::Break {
-                    self.remove(placeholder)?;
+                    self.host_edit_remove(placeholder)?;
                     for wrapper in formatting {
                         let shell = self.clone_authored(wrapper, false)?;
-                        self.append_child(point.node, shell)?;
+                        self.host_edit_append(point.node, shell)?;
                         point = PagePoint {
                             node: shell,
                             offset: 0,
@@ -451,13 +456,13 @@ impl Engine {
                 let mut value = self.text_data(caret.node)?.to_owned();
                 if caret.offset > 0 && value[caret.offset..].starts_with('\u{a0}') {
                     value.replace_range(caret.offset..caret.offset + '\u{a0}'.len_utf8(), " ");
-                    self.set_text(caret.node, value)?;
+                    self.host_edit_set_text(caret.node, value)?;
                 }
             }
             for child in children {
-                self.insert_before(gap.node, child, block)?;
+                self.host_edit_insert_before(gap.node, child, block)?;
             }
-            self.remove(block)?;
+            self.host_edit_remove(block)?;
             self.set_page_selection(caret, caret)?;
         }
         self.reveal_editing_caret()?;
@@ -637,7 +642,7 @@ impl Engine {
         let value = self.text_data(point.node)?.to_owned();
         if point.offset < value.len() {
             let (left, right) = value.split_at(point.offset);
-            self.set_text(point.node, left)?;
+            self.host_edit_set_text(point.node, left)?;
             let right = self.create_text(right)?;
             self.insert_editing_node(after, right)?;
         }
@@ -661,9 +666,9 @@ impl Engine {
 
     fn insert_editing_node(&mut self, gap: PagePoint, node: NodeHandle) -> Result<(), EngineError> {
         if let Some(before) = self.child_nodes(gap.node)?.get(gap.offset).copied() {
-            self.insert_before(gap.node, node, before)
+            self.host_edit_insert_before(gap.node, node, before)
         } else {
-            self.append_child(gap.node, node)
+            self.host_edit_append(gap.node, node)
         }
     }
 
@@ -705,11 +710,11 @@ impl Engine {
             let mut value = self.text_data(node)?.to_owned();
             if leading && value.starts_with(' ') {
                 value.replace_range(..1, "\u{a0}");
-                self.set_text(node, value)?;
+                self.host_edit_set_text(node, value)?;
             } else if !leading && value.ends_with(' ') {
                 value.pop();
                 value.push('\u{a0}');
-                self.set_text(node, value)?;
+                self.host_edit_set_text(node, value)?;
             }
         }
         Ok(())
@@ -754,7 +759,7 @@ impl Engine {
         let mut container = blank;
         for original in chain.into_iter().rev() {
             let wrapper = self.clone_authored(original, false)?;
-            self.append_child(container, wrapper)?;
+            self.host_edit_append(container, wrapper)?;
             container = wrapper;
         }
         self.insert_editing_break(
@@ -787,10 +792,10 @@ impl Engine {
             if tail.is_some() || gap.offset < children.len() {
                 let shell = self.clone_authored(gap.node, false)?;
                 if let Some(child) = tail.take() {
-                    self.append_child(shell, child)?;
+                    self.host_edit_append(shell, child)?;
                 }
                 for &child in &children[gap.offset..] {
-                    self.append_or_move_child(shell, child)?;
+                    self.host_edit_append(shell, child)?;
                 }
                 tail = Some(shell);
             }
@@ -801,7 +806,7 @@ impl Engine {
         }
         let right = self.new_editing_paragraph(host, block)?;
         if let Some(tail) = tail {
-            self.append_child(right, tail)?;
+            self.host_edit_append(right, tail)?;
         }
         let children = self.child_nodes(block)?;
         for &child in &children[gap.offset..] {
@@ -815,12 +820,12 @@ impl Engine {
             {
                 break;
             }
-            self.append_or_move_child(right, child)?;
+            self.host_edit_append(right, child)?;
         }
         if block == host {
             if children.is_empty() {
                 let left = self.new_editing_paragraph(host, host)?;
-                self.append_child(host, left)?;
+                self.host_edit_append(host, left)?;
                 self.insert_editing_break(
                     PagePoint {
                         node: left,
@@ -866,7 +871,7 @@ impl Engine {
         if self.is_editing_text(caret.node) {
             let mut value = self.text_data(caret.node)?.to_owned();
             value.insert_str(caret.offset, text);
-            self.set_text(caret.node, value)?;
+            self.host_edit_set_text(caret.node, value)?;
             Ok(PagePoint {
                 offset: caret.offset + text.len(),
                 ..caret
@@ -874,9 +879,9 @@ impl Engine {
         } else {
             let child = self.create_text(text)?;
             if let Some(before) = self.child_nodes(caret.node)?.get(caret.offset) {
-                self.insert_before(caret.node, child, *before)?;
+                self.host_edit_insert_before(caret.node, child, *before)?;
             } else {
-                self.append_child(caret.node, child)?;
+                self.host_edit_append(caret.node, child)?;
             }
             Ok(PagePoint {
                 node: child,
@@ -900,7 +905,7 @@ impl Engine {
     ) -> Result<PagePoint, EngineError> {
         if self.child_nodes(block)?.is_empty() {
             let placeholder = self.create_element(ElementTag::Break)?;
-            self.append_child(block, placeholder)?;
+            self.host_edit_append(block, placeholder)?;
             return Ok(PagePoint {
                 node: block,
                 offset: 0,
@@ -931,8 +936,8 @@ impl Engine {
                 .filter(|node| self.is_editing_text(*node))
             {
                 let joined = format!("{}{}", self.text_data(caret.node)?, self.text_data(next)?);
-                self.set_text(caret.node, joined)?;
-                self.remove(next)?;
+                self.host_edit_set_text(caret.node, joined)?;
+                self.host_edit_remove(next)?;
             }
         }
         let id = self.resolve(caret.node)?;
@@ -950,10 +955,10 @@ impl Engine {
             if left.ends_with(' ') && (right.starts_with(' ') || (right.is_empty() && at_end)) {
                 value.replace_range(caret.offset - 1..caret.offset, "\u{a0}");
                 caret.offset += 1;
-                self.set_text(caret.node, value)?;
+                self.host_edit_set_text(caret.node, value)?;
             } else if at_start && caret.offset == 0 && right.starts_with(' ') {
                 value.replace_range(..1, "\u{a0}");
-                self.set_text(caret.node, value)?;
+                self.host_edit_set_text(caret.node, value)?;
             }
         }
         Ok(caret)

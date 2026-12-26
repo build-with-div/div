@@ -13,6 +13,7 @@ use div_style::{Overflow, UserSelect};
 #[path = "editing_host.rs"]
 mod editing_host;
 pub(crate) use editing_host::editable_attribute;
+pub use editing_host::HostEditKind;
 
 /// How near to a scroller's edge a dragged selection scrolls it, in CSS
 /// pixels (`autoscroll` in the captures).
@@ -95,6 +96,7 @@ pub struct PagePress {
 
 #[derive(Debug, Default)]
 pub(crate) struct PageSelectionState {
+    host_history: editing_host::HostHistory,
     selection: Option<PageSelection>,
     origin: Option<Origin>,
     /// The pointer of a drag, for scrolling at an edge.

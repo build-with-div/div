@@ -139,7 +139,7 @@ pub use interaction::{
     RangeSelectionMode, RouteStep, SelectionDirection, TextDirection, TextUnit, MOUSE_POINTER_ID,
 };
 
-pub use page_selection::{PagePoint, PagePress, PageSelection, SelectionMove};
+pub use page_selection::{HostEditKind, PagePoint, PagePress, PageSelection, SelectionMove};
 pub use text_caret::CaretMove;
 pub use text_entry::{TextEdit, TextEntry};
 

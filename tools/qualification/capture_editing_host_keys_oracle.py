@@ -121,6 +121,26 @@ for position in [0, 1, 3]:
             ['select', [0], position], ['clipboard', pasted], ['key', 'Control+v'],
         ])
 
+CASES['history-typing'] = ('true', 'abc', [
+    ['select', [0], 3], ['key', 'x'], ['key', 'y'],
+    ['prevent', 'historyUndo'], ['key', 'Control+z'], ['prevent', None],
+    ['key', 'Control+z'], ['key', 'Control+Shift+z'],
+    ['select', [0], 0], ['key', 'w'], ['key', 'Control+z'], ['key', 'Control+z'],
+])
+CASES['history-structure'] = ('true', '<span>abc</span><b>def</b>', [
+    ['select', [0, 0], 1, [1, 0], 2], ['key', 'Enter'],
+    ['key', 'Control+z'], ['key', 'Control+Shift+z'],
+])
+CASES['history-programmatic'] = ('true', '<span>abc</span><b>def</b>', [
+    ['set-text', [1, 0], 'script'], ['key', 'Control+z'],
+    ['select', [0, 0], 3], ['key', 'x'], ['set-text', [1, 0], 'changed'],
+    ['key', 'Control+z'], ['key', 'Control+Shift+z'],
+])
+CASES['history-programmatic-same-text'] = ('true', 'abc', [
+    ['select', [0], 3], ['key', 'x'], ['set-text', [0], 'abcx!'],
+    ['key', 'Control+z'], ['key', 'Control+Shift+z'],
+])
+
 SETUP = r"""(mode, markup, recordCopy) => {
   const host = document.createElement('div');
   host.contentEditable = mode;
@@ -142,6 +162,9 @@ SETUP = r"""(mode, markup, recordCopy) => {
   window.hostTree = () => Array.from(host.childNodes, tree);
   window.snapshot = () => ({html: host.innerHTML, text: host.textContent,
     rendered: host.innerText, selection: selection(), events: events.splice(0)});
+  window.setHostText = (path, text) => {
+    path.reduce((parent, child) => parent.childNodes[child], host).data = text;
+  };
   window.seedClipboard = text => {
     const box = document.createElement('textarea');
     box.value = text;
@@ -182,6 +205,8 @@ def capture(browser):
                     browser.evaluate(f'void (window.preventInput = {json.dumps(args[0])})')
                 elif kind == 'key':
                     browser.press(args[0])
+                elif kind == 'set-text':
+                    browser.evaluate(f'setHostText(...{json.dumps(args)})')
                 elif kind == 'clipboard':
                     browser.evaluate(f'seedClipboard({json.dumps(args[0])})')
                     browser.press('Control+c')
