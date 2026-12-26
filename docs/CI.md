@@ -86,6 +86,24 @@ shows in the queue takes the pull request out of it.
 A pull request that changes only documentation does not start the hardening
 workflow, which has no required check.
 
+## Fonts of the recordings
+
+Where a recording of Chromium on Linux has text in a system font, the font is
+one of eight faces of DejaVu 2.37. A test that compares with one and looks up a system
+font has `mod recorded_fonts;` (`crates/divui/tests/support/recorded_fonts.rs`).
+It gives the test process a Fontconfig file of its own, with those faces and
+the rules of the machine that recorded, so the machine's other fonts do not count. The jobs
+that run such tests install `fonts-dejavu-core` and `fonts-dejavu-mono`.
+
+Skia draws system fonts with the machine's FreeType, and the recordings are
+compared with 2.14.2. `rust-parity` runs on Ubuntu 24.04, which has 2.13.2, so
+its tests get the library of Ubuntu 26.04 from
+`.github/actions/recorded-freetype`. Nothing is built with it or installed.
+
+Two frames of `everyday-css-paint-v1` have their own numbers on AMD CPUs, by the
+rule of `canvas-traces-v1`: the class comes from the CPU's reciprocal estimate,
+and an unknown class fails.
+
 ## Compile settings
 
 `rust-parity`, `windows-msvc`, `components-rust` and hardening's

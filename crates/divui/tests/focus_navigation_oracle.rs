@@ -20,6 +20,9 @@
 //! `body` is the root. Div has no events for the modifier keys themselves, so
 //! the oracle's Shift key events are left out.
 
+#[path = "support/recorded_fonts.rs"]
+mod recorded_fonts;
+
 use div::prelude::*;
 use div::typed_style::parse_literal;
 use serde_json::{json, Map, Value};

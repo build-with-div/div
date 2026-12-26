@@ -1,0 +1,36 @@
+name: The FreeType of the recordings
+description: >-
+  Unpacks the FreeType library of Ubuntu 26.04 into a folder, and installs
+  nothing. Skia draws system fonts with the machine's FreeType, and the
+  recordings of Chromium's text are compared with 2.14.2; Ubuntu 24.04 has
+  2.13.2. Give the output `path` to the tests as LD_LIBRARY_PATH.
+outputs:
+  path:
+    description: The folder of libfreetype.so.6.
+    value: ${{ steps.unpack.outputs.path }}
+runs:
+  using: composite
+  steps:
+    # apt checks the archive's signature and the package's hash. Its lists and
+    # its sources are kept apart from the runner's own.
+    - id: unpack
+      shell: bash
+      run: |
+        root="$RUNNER_TEMP/recorded-freetype"
+        mkdir -p "$root/lists/partial" "$root/cache/archives/partial"
+        cd "$root"
+        printf 'deb [arch=amd64 signed-by=/usr/share/keyrings/ubuntu-archive-keyring.gpg] %s %s main\n' \
+          http://archive.ubuntu.com/ubuntu resolute \
+          http://archive.ubuntu.com/ubuntu resolute-updates \
+          > sources.list
+        options=(
+          -o "Dir::Etc::SourceList=$root/sources.list" -o Dir::Etc::SourceParts=/dev/null
+          -o "Dir::State::Lists=$root/lists" -o "Dir::Cache=$root/cache"
+          -o Acquire::Languages=none -o Acquire::Retries=3
+        )
+        apt-get "${options[@]}" update
+        apt-get "${options[@]}" download libfreetype6
+        dpkg-deb --extract libfreetype6_*_amd64.deb files
+        library=$(find files -name 'libfreetype.so.6' -printf '%h\n')
+        ls -l "$library"
+        echo "path=$root/$library" >> "$GITHUB_OUTPUT"

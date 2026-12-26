@@ -8,6 +8,9 @@
 //! Sheets that Chromium accepts only in part don't compile here; the parser
 //! tests in `div-style` cover them.
 
+#[path = "support/recorded_fonts.rs"]
+mod recorded_fonts;
+
 use div::prelude::*;
 use serde_json::Value;
 use std::sync::LazyLock;

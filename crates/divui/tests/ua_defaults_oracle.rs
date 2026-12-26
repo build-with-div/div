@@ -9,6 +9,9 @@
 //! What still differs is listed in `GAPS`, with the reason. A gap that no
 //! longer differs fails the test, so the list stays exact.
 
+#[path = "support/recorded_fonts.rs"]
+mod recorded_fonts;
+
 use div::prelude::*;
 use div::StylePreset;
 

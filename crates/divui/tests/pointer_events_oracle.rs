@@ -25,6 +25,9 @@
 //! secondary button's release on Windows, after its `mousedown` on Linux
 //! (`captures_differ_only_in_contextmenu`).
 
+#[path = "support/recorded_fonts.rs"]
+mod recorded_fonts;
+
 use div::prelude::*;
 use div::typed_style::{parse_literal, RendererStyleValue};
 use div::EngineError;

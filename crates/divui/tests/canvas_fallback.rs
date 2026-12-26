@@ -11,6 +11,9 @@
 //! on Windows and Linux). Each is built here with the same calls, and the
 //! bitmap's bytes must equal Chrome's (by sha256), as must the focused element.
 
+#[path = "support/recorded_fonts.rs"]
+mod recorded_fonts;
+
 use div::canvas::{CanvasFillRule, Path2D};
 use div::prelude::*;
 use div::testing::sha256_hex;

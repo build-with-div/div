@@ -1,6 +1,10 @@
 //! `<dialog>` and the top layer (`dialog.rs`, RFC 0015): the user agent
 //! rules, the state methods, `:modal` and `:open`, inertness and the
 //! focusing steps. `dialog_oracle.rs` replays pinned Chromium.
+
+#[path = "../../divui/tests/support/recorded_fonts.rs"]
+mod recorded_fonts;
+
 use div_dom::ElementTag;
 use div_engine::{Engine, EngineError, NodeHandle, PointerEventKind, ScrollButtonDirection};
 use div_geometry::ViewportMetrics;

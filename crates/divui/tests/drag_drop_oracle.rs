@@ -16,6 +16,9 @@
 //! Everything else is compared exactly: which events, in which order, at
 //! which target and point, and the `DataTransfer` each one sees.
 
+#[path = "support/recorded_fonts.rs"]
+mod recorded_fonts;
+
 use div::{Document, Element, Event, Key, KeyEventType, Modifiers, MouseButton, MouseEventType};
 use serde_json::{json, Value};
 use std::cell::RefCell;

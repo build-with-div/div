@@ -10,6 +10,9 @@
 //! `KNOWN_DIFFERENCES` must still differ from Chromium; every other one must
 //! equal it.
 
+#[path = "support/recorded_fonts.rs"]
+mod recorded_fonts;
+
 use std::collections::BTreeSet;
 
 use div::prelude::*;

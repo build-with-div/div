@@ -8,6 +8,9 @@
 //! Div lays out otherwise are listed in `div-gaps.json` with the reason, and
 //! the test fails when that list is out of date in either direction.
 
+#[path = "support/recorded_fonts.rs"]
+mod recorded_fonts;
+
 use std::collections::BTreeMap;
 
 use div::{Document, Element};

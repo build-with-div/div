@@ -2,6 +2,9 @@
 //! 147 (`tests/fidelity/fixtures/number-line-height-v1`, written by
 //! `tools/qualification/capture_number_line_height_oracle.py`).
 
+#[path = "support/recorded_fonts.rs"]
+mod recorded_fonts;
+
 use div::prelude::*;
 use serde_json::Value;
 

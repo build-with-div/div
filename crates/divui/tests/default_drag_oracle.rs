@@ -15,6 +15,9 @@
 //!   before the drop is compared.
 #![cfg(feature = "testing")]
 
+#[path = "support/recorded_fonts.rs"]
+mod recorded_fonts;
+
 use div::testing::TestApp;
 use div::{Element, LogicalSize, Modifiers, MouseButton, Point, StylePreset};
 use div_style::stylesheet::StyleSheet;

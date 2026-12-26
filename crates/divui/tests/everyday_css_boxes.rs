@@ -8,6 +8,9 @@
 //! date in either direction.
 #![cfg(feature = "testing")]
 
+#[path = "support/recorded_fonts.rs"]
+mod recorded_fonts;
+
 use std::collections::{BTreeMap, BTreeSet};
 
 use div::{stylesheet, Document, Element};

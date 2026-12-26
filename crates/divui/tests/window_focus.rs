@@ -3,6 +3,9 @@
 //! focused element, what matches the focus and active pseudo-classes, and
 //! the text field's value.
 
+#[path = "support/recorded_fonts.rs"]
+mod recorded_fonts;
+
 use div::prelude::*;
 use div::{Key, KeyEventType, ListenerOptions, Modifiers, PointerInput, PointerInputKind};
 use serde_json::{json, Value};

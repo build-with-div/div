@@ -2,6 +2,9 @@
 //! 147 (`tests/fidelity/fixtures/editing-host-focus-v1`, written by
 //! `tools/qualification/capture_editing_host_focus_oracle.py`).
 
+#[path = "support/recorded_fonts.rs"]
+mod recorded_fonts;
+
 use div::prelude::*;
 use div::{PointerInput, PointerInputKind, StylePreset, StyleSheet};
 use serde_json::{json, Value};

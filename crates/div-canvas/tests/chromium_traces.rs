@@ -12,12 +12,13 @@
 //! class, chosen by this machine's RCPPS fingerprint. An unknown fingerprint
 //! fails: no skip, no nearest class, no tolerance.
 
-#[path = "support/rcpps.rs"]
-mod rcpps;
+#[path = "support/cpu_class.rs"]
+mod cpu_class;
 
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use cpu_class::{class_for, rcpps};
 use div_canvas::trace;
 use serde_json::Value;
 
@@ -158,40 +159,15 @@ fn cpu_classes() -> CpuClasses {
         &fs::read_to_string(fixture().join("cpu-classes.json")).expect("read cpu-classes.json"),
     )
     .expect("parse cpu-classes.json");
-    let classes = json["classes"]
-        .as_object()
-        .expect("classes")
-        .iter()
-        .map(|(fingerprint, class)| {
-            (
-                u64::from_str_radix(fingerprint, 16).expect("hex fingerprint"),
-                class.as_str().expect("class name").to_owned(),
-            )
-        })
-        .collect();
     let canvases = json["canvases"]
         .as_array()
         .expect("canvases")
         .iter()
         .map(|key| key.as_str().expect("canvas key").to_owned())
         .collect();
-    CpuClasses { classes, canvases }
-}
-
-/// The one class `fingerprint` selects, or why there is none.
-fn class_for(cpu: &CpuClasses, fingerprint: Option<u64>) -> Result<&str, String> {
-    let Some(fingerprint) = fingerprint else {
-        return Err("no RCPPS fingerprint on this CPU (no AVX)".to_owned());
-    };
-    let mut matching = cpu.classes.iter().filter(|(f, _)| *f == fingerprint);
-    match (matching.next(), matching.next()) {
-        (Some((_, class)), None) => Ok(class),
-        (None, _) => Err(format!(
-            "unknown RCPPS fingerprint {fingerprint:016x}: no Chromium oracle for this CPU class"
-        )),
-        (Some(_), Some(_)) => Err(format!(
-            "RCPPS fingerprint {fingerprint:016x} names more than one class"
-        )),
+    CpuClasses {
+        classes: cpu_class::classes(&json),
+        canvases,
     }
 }
 
@@ -204,7 +180,7 @@ fn oracle_png(
     fingerprint: Option<u64>,
 ) -> Result<PathBuf, String> {
     let file = if cpu.canvases.iter().any(|k| k == key) {
-        format!("{key}.{}.png", class_for(cpu, fingerprint)?)
+        format!("{key}.{}.png", class_for(&cpu.classes, fingerprint)?)
     } else {
         format!("{key}.png")
     };
@@ -389,11 +365,14 @@ fn a_fingerprint_selects_exactly_one_oracle() {
     );
     assert_eq!(names, ["amd", "intel"]);
     for (fingerprint, class) in &cpu.classes {
-        assert_eq!(class_for(&cpu, Some(*fingerprint)), Ok(class.as_str()));
+        assert_eq!(
+            class_for(&cpu.classes, Some(*fingerprint)),
+            Ok(class.as_str())
+        );
     }
-    let unknown = class_for(&cpu, Some(0x0123_4567_89ab_cdef)).unwrap_err();
+    let unknown = class_for(&cpu.classes, Some(0x0123_4567_89ab_cdef)).unwrap_err();
     assert!(unknown.contains("0123456789abcdef"), "{unknown}");
-    assert!(class_for(&cpu, None).is_err());
+    assert!(class_for(&cpu.classes, None).is_err());
 
     // Each listed canvas has exactly one file per class on each platform,
     // and no class-free file to fall back on.

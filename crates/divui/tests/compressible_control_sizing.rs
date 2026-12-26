@@ -2,6 +2,9 @@
 //! of the box around them (CSS Sizing 3, section 5.2.2), against the frames
 //! that Chromium 147 gave: `tests/fidelity/fixtures/compressible-controls-v1`.
 
+#[path = "support/recorded_fonts.rs"]
+mod recorded_fonts;
+
 use div::{Document, Element, StylePreset};
 use serde_json::Value;
 

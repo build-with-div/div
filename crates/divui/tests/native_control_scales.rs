@@ -4,6 +4,9 @@
 //! keeps its size in CSS pixels on a scaled display, up to the rounding
 //! Chromium does in device pixels.
 
+#[path = "support/recorded_fonts.rs"]
+mod recorded_fonts;
+
 use div::prelude::*;
 use div::StylePreset;
 use serde_json::Value;

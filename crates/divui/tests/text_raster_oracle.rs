@@ -9,6 +9,9 @@
 //! writes Div's pictures there.
 #![cfg(any(target_os = "linux", windows))]
 
+#[path = "support/recorded_fonts.rs"]
+mod recorded_fonts;
+
 use div::{
     Document, Element, EngineOptions, FontAxisRange, FontFaceDescriptor, FontStyleRange, Namespace,
     RasterConfiguration, ViewportMetrics,
@@ -185,9 +188,55 @@ fn check(found: Vec<Difference>, gaps: &[(&str, &str, usize, usize)]) {
         .map(|(picture, scale, row, count)| (picture.as_str(), *scale, *row, *count))
         .collect();
     assert_eq!(
-        found, gaps,
-        "text differs from pinned Chromium: (picture, scale, row, pixels)"
+        found,
+        gaps,
+        "text differs from pinned Chromium: (picture, scale, row, pixels){}",
+        freetype_note()
     );
+}
+
+/// Skia draws a system font with the machine's FreeType, where Chromium
+/// brings its own: a machine with an older one draws other LCD text. (A web
+/// font does not use it.) Every row is as listed with FreeType 2.14.2; this
+/// says so where a comparison failed with an older one.
+#[cfg(target_os = "linux")]
+fn freetype_note() -> String {
+    use std::ffi::{c_int, c_void};
+    #[link(name = "freetype")]
+    extern "C" {
+        fn FT_Init_FreeType(library: *mut *mut c_void) -> c_int;
+        fn FT_Library_Version(
+            library: *mut c_void,
+            major: *mut c_int,
+            minor: *mut c_int,
+            patch: *mut c_int,
+        );
+        fn FT_Done_FreeType(library: *mut c_void) -> c_int;
+    }
+    let mut library = std::ptr::null_mut();
+    let mut version = [0; 3];
+    let [major, minor, patch] = &mut version;
+    // SAFETY: FreeType's documented calls, on a library this function makes
+    // and ends, with pointers to live integers.
+    unsafe {
+        assert_eq!(FT_Init_FreeType(&mut library), 0);
+        FT_Library_Version(library, major, minor, patch);
+        FT_Done_FreeType(library);
+    }
+    if version >= [2, 14, 2] {
+        return String::new();
+    }
+    let [major, minor, patch] = version;
+    format!(
+        "\nThis machine's FreeType is {major}.{minor}.{patch}, and it draws the system fonts \
+         here. The rows were checked with FreeType 2.14.2 (package libfreetype6 of Ubuntu \
+         26.04); put that one on LD_LIBRARY_PATH."
+    )
+}
+
+#[cfg(not(target_os = "linux"))]
+fn freetype_note() -> String {
+    String::new()
 }
 
 /// Rows 8 and 17 of `transform` are turned by 5 degrees: small differences of

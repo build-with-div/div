@@ -5,6 +5,9 @@
 
 #![cfg(feature = "testing")]
 
+#[path = "support/recorded_fonts.rs"]
+mod recorded_fonts;
+
 use div::typed_style::{
     parse_literal, AnimationOptions, Color, ComputedStyle, Easing, Length, LengthValue, StyleColor,
     StyleProperty, SvgPaintValue, SvgReference, Visibility,

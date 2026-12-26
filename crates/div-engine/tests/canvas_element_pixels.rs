@@ -2,6 +2,9 @@
 //! `tests/fidelity/fixtures/canvas-element-v1/pages.txt` at device scales 1,
 //! 1.25, 1.5 and 2 must match byte for byte, except the named gaps below.
 
+#[path = "../../divui/tests/support/recorded_fonts.rs"]
+mod recorded_fonts;
+
 use std::path::PathBuf;
 
 use div_compositor::SoftwareCompositor;

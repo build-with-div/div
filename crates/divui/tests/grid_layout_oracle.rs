@@ -6,6 +6,9 @@
 //! box must have Chromium's rectangle, exactly. `GRID_CASE=name` prints one
 //! case, or the cases whose names start with `name`.
 
+#[path = "support/recorded_fonts.rs"]
+mod recorded_fonts;
+
 use div::prelude::*;
 use serde_json::Value;
 

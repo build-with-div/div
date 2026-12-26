@@ -1,3 +1,6 @@
+#[path = "support/recorded_fonts.rs"]
+mod recorded_fonts;
+
 use div::prelude::*;
 use std::{cell::Cell, rc::Rc};
 

@@ -1,4 +1,8 @@
 //! Actual painter ownership/geometry and opt-in static renderer. No Viz claim.
+
+#[path = "../../divui/tests/support/recorded_fonts.rs"]
+mod recorded_fonts;
+
 use div_compositor::{Frame, SceneSnapshot, SoftwareCompositor};
 use div_dom::ElementTag;
 use div_engine::{Engine, NodeHandle, ViewportMetrics};

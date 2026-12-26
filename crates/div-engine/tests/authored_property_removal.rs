@@ -1,5 +1,9 @@
 //! Shared source ownership, reset, context and effect lifecycle guards.
 //! Actual Chromium and pixel qualification are separate required gates.
+
+#[path = "../../divui/tests/support/recorded_fonts.rs"]
+mod recorded_fonts;
+
 use div_dom::ElementTag;
 use div_engine::{
     AnimationTimeline, Engine, EngineError, NodeHandle, ScrollButtonDirection, ViewportMetrics,

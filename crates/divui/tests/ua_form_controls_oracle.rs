@@ -21,6 +21,9 @@
 //! exactly in `NOT_COMPARED`, with the reason, so a change in either fails
 //! here.
 
+#[path = "support/recorded_fonts.rs"]
+mod recorded_fonts;
+
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 

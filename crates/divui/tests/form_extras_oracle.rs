@@ -4,6 +4,9 @@
 //! `tools/qualification/capture_form_extras_oracle.py` records.
 #![cfg(feature = "testing")]
 
+#[path = "support/recorded_fonts.rs"]
+mod recorded_fonts;
+
 use div::testing::TestApp;
 use div::{
     Element, FindOptions, Key, LogicalSize, Modifiers, MouseButton, Point, PointerInput,

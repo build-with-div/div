@@ -5,6 +5,9 @@
 //! captured page is our own: plain elements that focus what the components
 //! focus, on the same events, and an `<input type="range">` for the slider.
 
+#[path = "../../divui/tests/support/recorded_fonts.rs"]
+mod recorded_fonts;
+
 use div::prelude::*;
 use div::{KeyEventType, Modifiers, MouseButton, MouseEventType};
 use div_components::primitives::{Key, PopoverState, SliderOptions, SliderState};

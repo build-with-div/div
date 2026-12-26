@@ -10,6 +10,9 @@
 //! `KNOWN_DIFFERENCES` lists each part where Div differs, with its cause and
 //! the value Div has there; every other part must equal Chromium's.
 
+#[path = "support/recorded_fonts.rs"]
+mod recorded_fonts;
+
 use div::prelude::*;
 use serde_json::{json, Value};
 use std::cell::RefCell;

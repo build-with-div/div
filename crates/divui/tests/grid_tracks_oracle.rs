@@ -7,6 +7,9 @@
 //! Positions are compared relative to the grid: an `inline-grid` sits on the
 //! baseline of a line whose height depends on the platform's font.
 
+#[path = "support/recorded_fonts.rs"]
+mod recorded_fonts;
+
 use div::prelude::*;
 use div::typed_style::{
     parse_literal, AspectRatio, GridLine, GridPlacement, GridRepetition, GridTrackBreadth,

@@ -5,6 +5,9 @@
 //! `tests/fidelity/fixtures/animated-image-v1` comes from
 //! `tools/qualification/capture_animated_image_oracle.py`.
 
+#[path = "support/recorded_fonts.rs"]
+mod recorded_fonts;
+
 use div::{Document, Element, Image, Namespace};
 use serde_json::Value;
 use std::collections::BTreeMap;

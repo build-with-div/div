@@ -9,6 +9,9 @@
 //! the target, and the top and height of each block child, exactly. Lines
 //! have a fixed height, so these do not depend on the font.
 
+#[path = "support/recorded_fonts.rs"]
+mod recorded_fonts;
+
 use div::prelude::*;
 use div::typed_style::{parse_literal, Float};
 use serde_json::Value;

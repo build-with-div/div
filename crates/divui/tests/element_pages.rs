@@ -5,6 +5,9 @@
 
 #![cfg(feature = "testing")]
 
+#[path = "support/recorded_fonts.rs"]
+mod recorded_fonts;
+
 use std::cell::RefCell;
 use std::rc::Rc;
 

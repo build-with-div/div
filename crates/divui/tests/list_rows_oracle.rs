@@ -6,6 +6,9 @@
 //! nodes, and what happens to the selection, the focus, a control's selection
 //! and a scroll offset while rows move, come, go and change their text.
 
+#[path = "support/recorded_fonts.rs"]
+mod recorded_fonts;
+
 use div::prelude::*;
 use div::{Node, SelectionType};
 use serde_json::{json, Value};

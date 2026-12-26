@@ -3,6 +3,9 @@
 
 #![cfg(feature = "testing")]
 
+#[path = "support/recorded_fonts.rs"]
+mod recorded_fonts;
+
 #[allow(dead_code)] // This test builds the pages; another compares trees.
 #[path = "support/accessibility_tree.rs"]
 mod accessibility_tree;

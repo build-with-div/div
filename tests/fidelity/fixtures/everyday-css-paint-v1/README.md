@@ -11,7 +11,8 @@ images from `url()`, sizes, colours).
 - `div-gaps.json`: the frames that differ in Div, each with its number of
   pixels and its largest channel difference, by reason. The test fails when
   the list is out of date in either direction. `windows` holds the numbers
-  that are others on Windows.
+  that are others on Windows, `cpu` those of one class of CPU (the classes are
+  in `canvas-traces-v1`).
 
 `crates/divui/tests/everyday_css_paint.rs` compares the frames.
 

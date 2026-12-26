@@ -22,6 +22,9 @@
 //! [`GAPS`] differ for a named reason and must keep differing until the gap
 //! is closed.
 
+#[path = "support/recorded_fonts.rs"]
+mod recorded_fonts;
+
 use div::prelude::*;
 use div::typed_style::parse_literal;
 use serde_json::{json, Map, Value};

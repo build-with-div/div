@@ -2,6 +2,9 @@
 //! pinned Chromium 147 recorded it
 //! (`tools/qualification/capture_color_scheme_change_oracle.py`).
 
+#[path = "support/recorded_fonts.rs"]
+mod recorded_fonts;
+
 use div::typed_style::Color;
 use div::{ColorScheme, Document, Element, StylePreset, StyleSheet};
 use serde_json::Value;

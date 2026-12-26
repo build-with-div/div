@@ -8,6 +8,9 @@
 //! source; pointer, mouse, key and `focusin` events), the showing popovers
 //! and the focused element must equal the capture's.
 
+#[path = "support/recorded_fonts.rs"]
+mod recorded_fonts;
+
 use div::{Document, Element, Error, Event, KeyEventType, Modifiers, MouseButton, MouseEventType};
 use serde_json::{json, Value};
 use std::cell::RefCell;

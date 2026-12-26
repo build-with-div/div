@@ -1,3 +1,6 @@
+#[path = "support/recorded_fonts.rs"]
+mod recorded_fonts;
+
 use div::prelude::*;
 use div::{AccessibilityAction, Error};
 use std::cell::RefCell;

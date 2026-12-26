@@ -5,6 +5,9 @@
 //! suggestion list, which headless Chrome doesn't have.
 #![cfg(feature = "testing")]
 
+#[path = "support/recorded_fonts.rs"]
+mod recorded_fonts;
+
 use div::testing::TestApp;
 use div::{Element, Key, LogicalSize, Modifiers, MouseButton, Point, StylePreset};
 use serde_json::{json, Value};

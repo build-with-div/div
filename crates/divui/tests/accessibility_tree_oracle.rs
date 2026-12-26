@@ -4,6 +4,9 @@
 //! `support/accessibility_tree.rs` compares the trees. What still differs is
 //! listed by name, and a listed difference that goes away fails too.
 
+#[path = "support/recorded_fonts.rs"]
+mod recorded_fonts;
+
 #[path = "support/accessibility_tree.rs"]
 mod accessibility_tree;
 

@@ -22,6 +22,9 @@
 //! `focusin` and `focusout` events are `divui`'s: they are the one field
 //! not compared, and these scenarios move to the `divui` replay with PR 5.
 
+#[path = "../../divui/tests/support/recorded_fonts.rs"]
+mod recorded_fonts;
+
 use std::collections::{BTreeMap, HashMap};
 
 use div_dom::ElementTag;

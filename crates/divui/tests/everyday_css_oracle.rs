@@ -11,6 +11,9 @@
 //! with the reason, and the test fails when that list is out of date in
 //! either direction.
 
+#[path = "support/recorded_fonts.rs"]
+mod recorded_fonts;
+
 use std::collections::BTreeSet;
 
 use div::typed_style::{

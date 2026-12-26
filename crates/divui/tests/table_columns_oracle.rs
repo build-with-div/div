@@ -9,6 +9,9 @@
 //! when its list is out of date in either direction.
 #![cfg(feature = "testing")]
 
+#[path = "support/recorded_fonts.rs"]
+mod recorded_fonts;
+
 use std::collections::{BTreeMap, BTreeSet};
 
 use div::{Document, Element};

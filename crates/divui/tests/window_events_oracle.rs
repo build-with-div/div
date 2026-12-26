@@ -2,6 +2,9 @@
 //! (`tests/fidelity/fixtures/window-events-v1`,
 //! `tools/qualification/capture_window_events_oracle.py`).
 
+#[path = "support/recorded_fonts.rs"]
+mod recorded_fonts;
+
 use div::prelude::*;
 use div::typed_style::parse_literal;
 use div::VisibilityState;
