@@ -11,7 +11,7 @@ use std::sync::Arc;
 
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use softbuffer::{Context as SoftContext, Surface as SoftSurface};
-use winit::dpi::{PhysicalPosition, PhysicalSize};
+use winit::dpi::{LogicalPosition, PhysicalPosition, PhysicalSize};
 use winit::event_loop::{ActiveEventLoop, OwnedDisplayHandle};
 use winit::window::{Window, WindowAttributes, WindowId};
 
@@ -27,6 +27,8 @@ pub(crate) struct PopupWindow {
     /// Where it is, in logical pixels from the owner's client area.
     pub x: f32,
     pub y: f32,
+    /// Where the pointer last was over it, in the owner's logical pixels.
+    pub cursor: LogicalPosition<f64>,
     frame: SoftwareFrame,
 }
 
@@ -169,8 +171,21 @@ fn open(
         _context: context,
         x: frame.x,
         y: frame.y,
+        cursor: LogicalPosition::new(f64::from(frame.x), f64::from(frame.y)),
         frame: frame.frame,
     })
+}
+
+/// A point of a popup at (`x`, `y`), from the owner's client area.
+fn from_owner(
+    (x, y): (f32, f32),
+    point: PhysicalPosition<f64>,
+    scale: f64,
+) -> PhysicalPosition<f64> {
+    PhysicalPosition::new(
+        point.x + f64::from(x) * scale,
+        point.y + f64::from(y) * scale,
+    )
 }
 
 #[cfg(target_os = "windows")]
@@ -216,6 +231,26 @@ fn show(window: &Window) {
     }
 }
 
+/// Take a window that is about to be dropped off the screen. winit destroys
+/// it with a message, which nobody reads once the event loop has ended: the
+/// window would stay until the process ends.
+#[cfg(target_os = "windows")]
+pub(crate) fn hide(window: &Window) {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{ShowWindow, SW_HIDE};
+    if let Ok(RawWindowHandle::Win32(handle)) = window.window_handle().map(|handle| handle.as_raw())
+    {
+        // SAFETY: the handle is this live window's own.
+        unsafe { ShowWindow(handle.hwnd.get() as _, SW_HIDE) };
+    }
+}
+
+#[cfg(target_os = "windows")]
+impl Drop for PopupWindow {
+    fn drop(&mut self) {
+        hide(&self.window);
+    }
+}
+
 /// An override-redirect window is never given the focus.
 #[cfg(not(target_os = "windows"))]
 fn show(window: &Window) {
@@ -240,6 +275,15 @@ impl PopupWindow {
     #[cfg(not(target_os = "windows"))]
     pub(crate) fn hide(&self) {
         self.window.set_visible(false);
+    }
+
+    /// A point of this window, from the owner's client area.
+    pub(crate) fn from_owner(
+        &self,
+        point: PhysicalPosition<f64>,
+        scale: f64,
+    ) -> PhysicalPosition<f64> {
+        from_owner((self.x, self.y), point, scale)
     }
 
     /// Paint the last frame, again when the window system lost it.
@@ -267,5 +311,25 @@ impl PopupWindow {
 
     pub(crate) fn owns(&self, window: WindowId) -> bool {
         self.window.id() == window
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_popups_point_counts_from_the_owners_client_area() {
+        let point = PhysicalPosition::new(15.0, 30.0);
+        let at = from_owner((10.0, 190.0), point, 1.5);
+        assert_eq!(at, PhysicalPosition::new(30.0, 315.0));
+        assert_eq!(
+            at.to_logical::<f64>(1.5),
+            LogicalPosition::new(20.0, 210.0),
+            "10 and 20 pixels into the popup"
+        );
+        // A popup may be left of and above the client area.
+        let at = from_owner((-40.0, -8.0), point, 1.0);
+        assert_eq!(at, PhysicalPosition::new(-25.0, 22.0));
     }
 }

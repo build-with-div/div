@@ -1,6 +1,6 @@
 //! Document-owned application and system font collection.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
@@ -18,7 +18,7 @@ use super::instance_key::{FontInstanceKey, FontInstanceQuery, InstanceKeyParts, 
 use super::platform::{FontPlatformData, ResolvedFontConfiguration};
 use super::source::{FontFaceSourceInfo, FontInstantiation, FontSelectionSource};
 use crate::hyphenation::HyphenationRegistry;
-use crate::shaping::{ShapeCache, ShapeCacheStats};
+use crate::shaping::{steps, ShapeCache, ShapeCacheStats};
 use unicode_segmentation::UnicodeSegmentation;
 
 #[path = "system_family_misses.rs"]
@@ -274,12 +274,17 @@ impl std::fmt::Display for FontCollectionError {
             Self::InvalidDescriptor(reason) => {
                 write!(formatter, "invalid font descriptor: {reason}")
             }
-            Self::UnsupportedContainer => formatter.write_str("unsupported font container"),
-            Self::MalformedFont => formatter.write_str("font bytes are malformed"),
-            Self::InvalidFaceIndex => formatter.write_str("font collection index is invalid"),
-            Self::DuplicateDescriptor => {
-                formatter.write_str("font descriptor is already registered")
+            Self::UnsupportedContainer => {
+                formatter.write_str("the data is no TTF, OTF, TTC, WOFF or WOFF2 font")
             }
+            Self::MalformedFont => formatter.write_str("the font file is damaged or incomplete"),
+            Self::InvalidFaceIndex => {
+                formatter.write_str("the font file has no face with this index")
+            }
+            Self::DuplicateDescriptor => formatter.write_str(
+                "a font with this family, weight, width and style is already registered; \
+                     unregister it first",
+            ),
             Self::InputTooLarge => {
                 formatter.write_str("font input exceeds the per-face byte limit")
             }
@@ -1021,10 +1026,14 @@ impl FontCollection {
             .as_deref()
             .filter(|locale| !locale.is_empty())
             .map_or_else(|| vec!["und"], |locale| vec![locale]);
+        // Each character once: a long text repeats most of its characters.
+        let mut seen = HashSet::new();
         let painted: Vec<char> = text
             .chars()
-            .filter(|character| glyph_required(*character))
+            .filter(|character| glyph_required(*character) && seen.insert(*character))
             .collect();
+        // The typefaces that lack one of the characters.
+        let mut rejected: Vec<u32> = Vec::new();
         let (family, registration, selected) =
             best_application_fallback(&state.faces, &painted, description)
                 .map(|face| {
@@ -1058,9 +1067,18 @@ impl FontCollection {
                                     *codepoint as i32,
                                 )
                                 .filter(|typeface| {
-                                    painted.iter().all(|character| {
+                                    let id = typeface.unique_id().into();
+                                    if rejected.contains(&id) {
+                                        return false;
+                                    }
+                                    let supports_all = painted.iter().all(|character| {
+                                        steps::add(1);
                                         typeface.unichar_to_glyph(*character as i32) != 0
-                                    })
+                                    });
+                                    if !supports_all {
+                                        rejected.push(id);
+                                    }
+                                    supports_all
                                 })
                                 .map(|typeface| {
                                     let source = FontSelectionSource::installed(

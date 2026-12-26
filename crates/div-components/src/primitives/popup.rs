@@ -2,13 +2,13 @@
 //! fixed` wrapper that is appended to the body while open, placed against
 //! its trigger, and modal for the pointer.
 //!
-//! Div has no popover API and no anchor positioning, so this does what a
-//! browser page does without them:
+//! Div has no anchor positioning, so this does what a browser page does
+//! without it:
 //!
-//! - the wrapper is appended to the body on [`Popup::show`] (or to the
-//!   open modal dialog holding the trigger, which makes the rest of the page
-//!   inert) and detached on [`Popup::hide`], which first returns focus to
-//!   the trigger;
+//! - the wrapper is appended to the body on [`Popup::show`] (or mounted in
+//!   the open modal dialog or the popover holding the trigger, which the rest
+//!   of the page is under: [`mount_above`]) and detached on [`Popup::hide`],
+//!   which first returns focus to the trigger;
 //! - it is placed on a side of the trigger (below unless told otherwise),
 //!   `side_offset` pixels away, aligned at the trigger's start, center or
 //!   end (moved `align_offset` pixels along it); flipped to the opposite
@@ -25,7 +25,7 @@
 //!   outside-press callback without moving focus.
 
 use std::cell::{Cell, RefCell};
-use std::rc::Rc;
+use std::rc::{Rc, Weak};
 
 use div::prelude::{current_document, with_document, Document, Element, Event, WeakElement};
 use div::typed_style::StyleProperty;
@@ -35,7 +35,7 @@ use div::{
 };
 
 use super::roving_focus::set_attribute;
-use crate::css::set;
+use crate::css::{set, set_border};
 
 /// Where a popup lines up with its trigger along the trigger's width.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -325,20 +325,169 @@ fn still_rect(element: &Element) -> Result<Option<div::Rect>, div::Error> {
     element.bounding_rect()
 }
 
-/// The open modal `dialog` holding `element`, if any: a popup for a
-/// trigger inside it must be mounted in it, because a modal dialog makes
-/// everything outside it inert and paints above it (HTML's top layer).
-pub(crate) fn top_layer_of(element: &Element) -> Option<Element> {
-    let mut current = element.parent().ok().flatten();
+/// The nearest element of HTML's top layer that `element` is, or is in: a
+/// showing popover or an open modal `dialog`. The page paints under it, and
+/// a modal dialog makes everything outside it inert.
+fn top_layer_of(element: &Element) -> Option<Element> {
+    let mut current = Some(element.clone());
     while let Some(node) = current {
-        if node.local_name().ok().flatten().as_deref() == Some("dialog")
-            && node.backdrop_style().ok().flatten().is_some()
+        if node.is_popover_open().unwrap_or(false)
+            || node.local_name().ok().flatten().as_deref() == Some("dialog")
+                && node.backdrop_style().ok().flatten().is_some()
         {
             return Some(node);
         }
         current = node.parent().ok().flatten();
     }
     None
+}
+
+/// Mount `part` (a popup's wrapper or a tooltip's container, `position:
+/// fixed`) where it shows above `origin`, the element it opens from: in the
+/// top-layer element holding `origin`, else on `body`. It leaves the element
+/// it was mounted in before. In a popover:
+///
+/// - It is a popover too, so it is above the card whatever the card's
+///   transform, filter or overflow: a top-layer element is laid out in the
+///   viewport and clipped by no ancestor.
+/// - It goes after the card's first child, so that the first, the last and
+///   the next child stay what they were for the card's own rules: classes
+///   such as `space-y-2` and `divide-y` style every child but the last, and
+///   `> * + *` every child but the first. Before a lone child, for the same
+///   classes.
+pub(crate) fn mount_above(
+    part: &Element,
+    origin: Option<&Element>,
+    body: &Element,
+) -> Result<(), div::Error> {
+    let host = origin
+        .and_then(top_layer_of)
+        .unwrap_or_else(|| body.clone());
+    let mounted = part
+        .parent()?
+        .is_some_and(|parent| parent.is_same_node(&host).unwrap_or(false));
+    if !host.is_popover_open()? {
+        if part.get_attribute("popover")?.is_some() {
+            part.remove_attribute("popover")?;
+        }
+        return if mounted {
+            Ok(())
+        } else {
+            host.append_child(part)
+        };
+    }
+    if !mounted {
+        match host.first_child()? {
+            Some(first) => {
+                let second = first.next_sibling()?;
+                host.insert_before(part, second.as_ref().unwrap_or(&first))?;
+            }
+            None => host.append_child(part)?,
+        }
+    }
+    if part.is_popover_open()? {
+        return Ok(());
+    }
+    // What the UA's `[popover]` rule sets, back to a plain `div`'s, and
+    // nothing from a rule for the card's children.
+    set(
+        part,
+        &[
+            ("right", "auto"),
+            ("bottom", "auto"),
+            ("margin", "0px"),
+            ("padding", "0px"),
+            ("width", "auto"),
+            ("height", "auto"),
+            ("overflow", "visible"),
+            ("background-color", "transparent"),
+        ],
+    );
+    set_border(part, "0");
+    part.set_style("color", "inherit")?;
+    set_attribute(part, "popover", "manual");
+    part.show_popover(None)
+}
+
+thread_local! {
+    /// The bodies whose page takes no pointer input, with the number of
+    /// parts that ask for it.
+    static HELD: RefCell<Vec<(WeakElement, usize)>> = const { RefCell::new(Vec::new()) };
+    /// The showing popups, the latest last.
+    static SHOWN: RefCell<Vec<Weak<Popup>>> = const { RefCell::new(Vec::new()) };
+}
+
+/// While held, the page takes no pointer input: its body has `pointer-events:
+/// none`, until the last part holding it lets go (a select in a modal popover
+/// closes before the popover does).
+pub(crate) struct PageHold(Element);
+
+impl PageHold {
+    pub(crate) fn new(body: Element) -> Self {
+        set(&body, &[("pointer-events", "none")]);
+        HELD.with_borrow_mut(|held| {
+            held.retain(|(other, _)| other.upgrade().is_some());
+            match held.iter_mut().find(|(other, _)| is(other, &body)) {
+                Some((_, count)) => *count += 1,
+                None => held.push((body.downgrade(), 1)),
+            }
+        });
+        Self(body)
+    }
+}
+
+impl Drop for PageHold {
+    fn drop(&mut self) {
+        let last = HELD.with_borrow_mut(|held| {
+            let Some(index) = held.iter().position(|(other, _)| is(other, &self.0)) else {
+                return true;
+            };
+            held[index].1 -= 1;
+            let last = held[index].1 == 0;
+            if last {
+                held.remove(index);
+            }
+            last
+        });
+        if last {
+            let _ = self.0.remove_property(StyleProperty::PointerEvents);
+        }
+    }
+}
+
+fn is(weak: &WeakElement, element: &Element) -> bool {
+    weak.upgrade()
+        .is_some_and(|other| other.is_same_node(element).unwrap_or(false))
+}
+
+/// The popups showing inside `root`, the latest first.
+fn shown_within(root: &Element) -> Vec<Rc<Popup>> {
+    // Cloned first: `contains` may not run while the list is borrowed.
+    let shown: Vec<_> =
+        SHOWN.with_borrow(|shown| shown.iter().rev().filter_map(Weak::upgrade).collect());
+    shown
+        .into_iter()
+        .filter(|popup| root.contains(&popup.wrapper).unwrap_or(false))
+        .collect()
+}
+
+/// Whether a modal popup (a select's list, a menu) shows inside `root`. A
+/// press outside that popup is its own, to close it, and no press outside
+/// `root`: with the page's pointer input off, it may land on the document
+/// element though the pointer is over `root`.
+pub(crate) fn has_modal_popup_within(root: &Element) -> bool {
+    shown_within(root).iter().any(|popup| popup.modal.get())
+}
+
+/// Close the popups showing inside `root`, a popover or dialog that is
+/// closing: hidden with it, one would still keep the pointer from the page.
+pub(crate) fn close_popups_within(root: &Element) {
+    for popup in shown_within(root) {
+        let dismiss = popup.dismiss.borrow().clone();
+        if let Some(dismiss) = dismiss {
+            dismiss();
+        }
+    }
 }
 
 /// Called with the trigger's box before each placement.
@@ -370,8 +519,16 @@ pub(crate) struct Popup {
     /// the trigger, and whether a press on the trigger is outside.
     detached_trigger: Cell<bool>,
     previous_focus: RefCell<Option<WeakElement>>,
-    /// Whether the page under it takes no pointer input while it shows.
+    /// The element it was opened from, when that isn't the trigger: what a
+    /// context menu's event landed on, which may be in a popover or a dialog
+    /// inside the menu's area.
+    origin: RefCell<Option<WeakElement>>,
+    /// Whether the page under it takes no pointer input while it shows, and
+    /// the hold that does it.
     modal: Cell<bool>,
+    hold: RefCell<Option<PageHold>>,
+    /// Asks its component to close it, while it shows.
+    dismiss: RefCell<Option<Rc<dyn Fn()>>>,
     /// Whether it is hiding: mounted until its content's exit animation
     /// ends.
     closing: Cell<bool>,
@@ -413,7 +570,10 @@ impl Popup {
             point: Cell::new(None),
             detached_trigger: Cell::new(false),
             previous_focus: RefCell::new(None),
+            origin: RefCell::new(None),
             modal: Cell::new(true),
+            hold: RefCell::new(None),
+            dismiss: RefCell::new(None),
             closing: Cell::new(false),
             followed: RefCell::new(None),
             following: Cell::new(false),
@@ -447,6 +607,11 @@ impl Popup {
     /// trigger's box, or against the trigger again for `None`.
     pub(crate) fn set_point(&self, point: Option<(f32, f32)>) {
         self.point.set(point);
+    }
+
+    /// The element it opens from next, if not the trigger.
+    pub(crate) fn set_origin(&self, origin: Option<&Element>) {
+        *self.origin.borrow_mut() = origin.map(Element::downgrade);
     }
 
     /// Treat the trigger as an area rather than a button, as a context
@@ -498,9 +663,10 @@ impl Popup {
             .is_some_and(|trigger| trigger.is_connected().unwrap_or(false))
     }
 
-    /// Append the popup to the body and place it. A press outside it and
-    /// its trigger then calls `on_outside_press` with the press.
-    pub(crate) fn show(self: &Rc<Self>, on_outside_press: impl Fn(&Event) + 'static) {
+    /// Mount the popup ([`mount_above`]) and place it. A press outside it and
+    /// its trigger then calls `dismiss`, and so does the closing of a popover
+    /// or dialog it is in.
+    pub(crate) fn show(self: &Rc<Self>, dismiss: impl Fn() + 'static) {
         if self.is_shown() {
             return;
         }
@@ -510,19 +676,21 @@ impl Popup {
             *self.previous_focus.borrow_mut() = focused.map(|element| element.downgrade());
         }
         let body = document.body();
-        // Shown again while hiding: it is still mounted.
-        if !self.closing.replace(false) {
-            let parent = self
-                .trigger()
-                .and_then(|trigger| top_layer_of(&trigger))
-                .unwrap_or_else(|| body.clone());
-            parent
-                .append_child(&self.wrapper)
-                .expect("attach the popup");
-        }
+        // Shown again while hiding, it may still be mounted.
+        self.closing.set(false);
+        let origin = self.origin.borrow().as_ref().and_then(WeakElement::upgrade);
+        mount_above(
+            &self.wrapper,
+            origin.or_else(|| self.trigger()).as_ref(),
+            &body,
+        )
+        .expect("attach the popup");
         if self.modal.get() {
-            set(&body, &[("pointer-events", "none")]);
+            *self.hold.borrow_mut() = Some(PageHold::new(body));
         }
+        let dismiss: Rc<dyn Fn()> = Rc::new(dismiss);
+        *self.dismiss.borrow_mut() = Some(dismiss.clone());
+        SHOWN.with_borrow_mut(|shown| shown.push(Rc::downgrade(self)));
         set(&self.wrapper, &[("pointer-events", "auto")]);
         self.place();
         let popup = Rc::downgrade(self);
@@ -535,7 +703,7 @@ impl Popup {
                         if popup.modal.get() {
                             event.prevent_default();
                         }
-                        on_outside_press(event);
+                        dismiss();
                     }
                 }
             })
@@ -605,6 +773,7 @@ impl Popup {
                 .append_child(&self.wrapper)
                 .expect("attach the nested popup");
         }
+        set(&self.wrapper, &[("pointer-events", "auto")]);
         self.place();
         let popup = Rc::downgrade(self);
         let scrolled = self
@@ -687,13 +856,11 @@ impl Popup {
         for listener in self.listeners.borrow_mut().drain(..) {
             let _ = listener.remove();
         }
-        if self.nested.get() || !self.modal.get() {
-            return;
-        }
-        let _ = self
-            .document
-            .body()
-            .remove_property(StyleProperty::PointerEvents);
+        self.dismiss.borrow_mut().take();
+        self.hold.borrow_mut().take();
+        SHOWN.with_borrow_mut(|shown| {
+            shown.retain(|popup| popup.strong_count() > 0 && !std::ptr::eq(popup.as_ptr(), self));
+        });
     }
 
     fn is_outside(&self, event: &Event) -> bool {
