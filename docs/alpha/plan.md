@@ -117,7 +117,7 @@ use the narrower alpha.1 this review recommends.
    a macOS Chromium oracle. Neither exists, so B4 cannot start until that is
    decided.
 8. **Performance claims.** Startup, idle memory and frame time against
-   Electron or Tauri are unmeasured. Raster is CPU Skia; the Ganesh GPU path
+   GPUI and iced are unmeasured. Raster is CPU Skia; the Ganesh GPU path
    is unpromoted (408/640 focused exact). Offscreen culling is unproven:
    `div-paint/src/paint_program.rs` notes that geometry cull bounds "have
    not been proven conservative". A5 measures before the website publishes any
@@ -414,7 +414,7 @@ Owns `div-style`, `div-layout`, `div-paint`, `div-text`,
 | A2 Tokens, colors and media | Typed theme tokens for `var()`; `oklch()` and `color-mix()` converted exactly as Chromium does; typed media conditions (width, `prefers-color-scheme`, `prefers-reduced-motion`) | Colors start now; tokens and media after A1's data model |
 | A3 Top layer and dialog | Top layer, modal dialog, focus trap, dismissal and z-order for alpha.1. Popover and anchor positioning for menus and tooltips in alpha.2 | Parallel with A1 |
 | A4 Conformance by area | For alpha.1, only the areas the 10 components use. Other coverage suites (grid, merged in open-ui#88; tables, transforms) after alpha.1. Merges are serialized where areas share `block.rs` | Low priority until alpha.1 |
-| A5 Performance and resources | Benchmark harness against Electron and Tauri (startup, idle RSS, frame time). Prove or add offscreen culling. List virtualization primitive. Results gate any published benchmark | Parallel; measure in week 0 |
+| A5 Performance and resources | Benchmark harness against GPUI and iced (startup, idle RSS, frame time). Prove or add offscreen culling. List virtualization primitive. Results gate any published benchmark | Parallel; measure in week 0 |
 | A6 Real-font text | Baseline Geist and Inter at shadcn's sizes and weights on Linux and Windows against Chromium; repair the installed-font advance and the largest real-font differences | Parallel; on the critical path for component exactness |
 
 ### B. Application framework
@@ -448,7 +448,7 @@ Owns `docs/guide/` (new) and the API reference.
 - Getting started, tutorial (build a notes app) and core concepts.
 - **Coming from the web**, a translation guide (see below).
 - A CSS support matrix generated from census and coverage evidence.
-- A cookbook, and migrating from Electron or Tauri.
+- A cookbook.
 - Every unit is parallel by section. The guide needs engine facts from A5.
 
 ### E. Brand and web presence
@@ -456,8 +456,8 @@ Owns `docs/guide/` (new) and the API reference.
 Own repo for the website.
 
 - Name (D5, decided: Div), logo and visual identity, domain, GitHub org, crates.io names.
-- Landing page: benchmarks against Electron and Tauri, a live side-by-side
-  pixel diff with Chromium, and a component gallery.
+- Landing page: a live side-by-side pixel diff with Chromium, a component
+  gallery, and benchmarks against GPUI and iced once they are measured.
 - Docs site infrastructure (a static site generator plus rustdoc), community
   channel (Discord or GitHub Discussions), and a launch post.
 
