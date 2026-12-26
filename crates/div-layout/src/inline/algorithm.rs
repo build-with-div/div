@@ -841,12 +841,13 @@ fn hides_its_baseline(
 }
 
 /// Whether a control keeps a baseline of its own instead of its last line's.
-/// A button does not: it sits on its last line like an inline block, and
-/// without one on the end of its content box (`chrome_button_baseline`
-/// experiment, 26 December 2026).
+/// A `<button>` element does not: it sits on its last line like an inline
+/// block, and without one on the end of its content box. An `<input>` with
+/// the button role keeps the baseline of its own text (pinned Chromium 147,
+/// experiments `chrome_button_baseline.py` and `chrome_submit_baseline.py`,
+/// 26 December 2026).
 fn keeps_own_baseline(node: &div_dom::NodeData) -> bool {
-    node.form_control
-        .is_some_and(|role| role != div_dom::FormControlRole::Button)
+    node.form_control.is_some() && node.tag != ElementTag::Button
 }
 
 /// The baseline of a control without text: a native checkbox or radio button
