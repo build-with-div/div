@@ -17,6 +17,9 @@ use div_dom::{ElementTag, FormControlRole, Namespace, NodeId as DomNodeId, Pseud
 use div_style::ListStyleType;
 use std::collections::{HashMap, HashSet};
 
+#[path = "accessibility_editing_value.rs"]
+mod accessibility_editing_value;
+
 /// The limits and the value of a range control.
 pub(crate) struct Range {
     pub now: Option<f64>,
@@ -648,7 +651,10 @@ impl Semantics<'_> {
             if let Some(text) = self.aria(node, "aria-valuetext") {
                 result.set_value(text);
             }
-        } else if let Some(value) = self.text_value(node, role) {
+        } else if let Some(value) = self
+            .editing_host_value(node)
+            .or_else(|| self.text_value(node, role))
+        {
             result.set_value(value);
         }
         let hint = control
