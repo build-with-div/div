@@ -30,6 +30,10 @@ mod drag;
 mod fetch;
 #[path = "../../../examples/guides/cookbook/focus_on_open.rs"]
 mod focus_on_open;
+#[path = "../../../examples/guides/drag_and_drop.rs"]
+mod drag_and_drop;
+#[path = "../../../examples/guides/cookbook/drop_files.rs"]
+mod drop_files;
 #[path = "../../../examples/guides/forms.rs"]
 mod forms;
 #[path = "../../../examples/guides/cookbook/image_bytes.rs"]
@@ -40,6 +44,7 @@ mod lists;
 mod modal;
 #[path = "../../../examples/guides/notes.rs"]
 mod notes;
+#[cfg(feature = "desktop")]
 #[path = "../../../examples/guides/cookbook/open_link.rs"]
 mod open_link;
 #[cfg(feature = "desktop")]
@@ -57,6 +62,8 @@ mod search;
 #[cfg(feature = "desktop")]
 #[path = "../../../examples/guides/cookbook/second_window.rs"]
 mod second_window;
+#[path = "../../../examples/guides/cookbook/shipped_file.rs"]
+mod shipped_file;
 #[path = "../../../examples/guides/cookbook/shortcuts.rs"]
 mod shortcuts;
 #[path = "../../../examples/guides/cookbook/snapshot_test.rs"]

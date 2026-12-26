@@ -2,6 +2,7 @@
 //! switch in the app.
 
 use div::prelude::*;
+#[cfg(test)]
 use div::testing::TestApp;
 use div::{stylesheet, ColorScheme};
 

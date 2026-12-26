@@ -10,11 +10,17 @@ Div apps can be tested without opening a window. A test mounts a view,
 finds elements as a person does, clicks and types through real hit testing,
 and compares the rendered frame with an accepted snapshot.
 
-Enable the `testing` feature for tests only:
+Enable the `testing` feature for tests only. The `default` and `shadcn`
+templates do. In another project, copy the `divui` line of `[dependencies]`
+and change only the features: Cargo refuses two different sources of one
+package.
 
 ```toml
+[dependencies]
+divui = { git = "https://github.com/build-with-div/div", rev = "…", features = ["desktop"] }
+
 [dev-dependencies]
-divui = { git = "https://github.com/build-with-div/div", branch = "main", features = ["testing"] }
+divui = { git = "https://github.com/build-with-div/div", rev = "…", features = ["testing"] }
 ```
 
 <Snippet name="testing" title="tests/ui.rs" />
@@ -32,18 +38,24 @@ and `.mount(view)` builds the view and runs its tasks until they settle.
 | `all_by_role(role)` | Every element with the role, in reading order. |
 | `by_text(text)` | The innermost element whose trimmed text is `text`; panics if there is none. |
 | `find_role`, `find_label`, `find_text` | The same, as an `Option`. |
-| `find_by_role`, `find_by_label`, `find_by_text`, `find_by_id` | The same, but wait until there is one. |
+| `find_by_role`, `find_by_label`, `find_by_text`, `find_by_id` | The same, but wait up to 1 s until there is one. |
+| `wait_for(\|app\| …)` | Waits up to 1 s until the closure returns `true`; `wait_for_with` takes the time. |
 | `by_id(id)` | The element with that `id`. |
 | `click(&element)` | Moves the mouse to the element's center, presses and releases. |
 | `right_click`, `double_click`, `drag`, `wheel`, `tap` | Other pointer input. |
 | `type_text(text)` | Types into the focused element, one key per character. |
 | `press(Key::Enter)`, `press_with(modifiers, key)` | A key, optionally with modifiers. |
-| `run_until_idle()` | Runs async tasks until none is ready; panics after 30 s. |
+| `run_until_idle()` | Runs async tasks, with the timers and background work they wait for, until all are done; panics after 30 s. |
+| `advance_frame(16.0)`, `advance_frames(5, 16.0)` | Runs one frame, or several, that many milliseconds apart: animations, animation frames and resize observers. |
+| `center_of(&element)`, `pointer_move(point, modifiers)` | The point in the middle of an element; moves the mouse there, for hover. |
 | `render_png()` | The current frame as PNG bytes. |
 | `document()`, `headless()` | The document and the underlying `HeadlessApp`. |
 
-Every input helper waits for the app to settle before it returns, so the
-next line sees the result.
+Every input helper runs the tasks that are ready before it returns, so the
+next line sees what the listeners changed. It does not wait for a timer, a
+file or the network: use `find_by_text` or `wait_for` for those. `mount` and
+`run_until_idle` wait for all tasks, so a view with a task that never ends,
+such as a clock, panics there after 30 s.
 
 ### By role and by label
 

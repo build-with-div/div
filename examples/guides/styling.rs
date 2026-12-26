@@ -2,6 +2,7 @@
 //! query, and an inline style that follows state.
 
 use div::prelude::*;
+#[cfg(test)]
 use div::testing::TestApp;
 use div::typed_style::{Display, FlexDirection};
 use div::{style, stylesheet};
