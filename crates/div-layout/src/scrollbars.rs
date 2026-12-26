@@ -91,7 +91,8 @@ pub(crate) fn for_node(space: &ConstraintSpace, node: NodeId) -> Option<ElementS
 /// than its fixed height limit (see [`predicted_axis`]). Other auto
 /// scrollbars are discovered by the shared layout loop below.
 pub(crate) fn intrinsic_insets(doc: &dyn LayoutDocument, node: NodeId) -> BoxStrut {
-    if PREDICTING.with(|nodes| nodes.borrow().contains(&node)) || predicted_axis(doc, node).is_none()
+    if PREDICTING.with(|nodes| nodes.borrow().contains(&node))
+        || predicted_axis(doc, node).is_none()
     {
         return fixed_insets(doc, node);
     }
@@ -153,7 +154,9 @@ fn predicted_axis(doc: &dyn LayoutDocument, node: NodeId) -> Option<LayoutUnit> 
         return None;
     }
     let fixed = |length: &div_style::Length| {
-        length.is_fixed().then(|| LayoutUnit::from_f32(length.value()))
+        length
+            .is_fixed()
+            .then(|| LayoutUnit::from_f32(length.value()))
     };
     let limit = match (fixed(&style.height), fixed(&style.max_height)) {
         (Some(a), Some(b)) => a.min_of(b),
@@ -185,7 +188,13 @@ fn with_auto_vertical_scrollbar(
     }
     let style = &doc.node(node).style;
     let overflow_x = crate::scroll_area::overflow_pair(style).0;
-    geometry(style, doc.source_document().zoom(), overflow_x == Overflow::Scroll, true).insets
+    geometry(
+        style,
+        doc.source_document().zoom(),
+        overflow_x == Overflow::Scroll,
+        true,
+    )
+    .insets
 }
 
 /// Run an element's own intrinsic-size computation, which counts only its
