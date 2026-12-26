@@ -587,6 +587,7 @@ impl FontCollection {
             Arc::clone(&bytes),
             state.generation.saturating_add(1),
             web_font,
+            web_font || sheet.is_some(),
         ));
         state.faces.push(RegisteredFace {
             info,
