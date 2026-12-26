@@ -32,9 +32,9 @@ Several roots in one `view!` make a `ViewNode::Fragment`, and an empty
 `view! {}` makes `ViewNode::Empty`.
 
 <Aside type="caution" title="Things that compile but go wrong">
-- A misspelt tag compiles and becomes a plain inline element. A few names
-  Div has no behavior for, such as `<script>`, compile but panic when the
-  view is built; the [element list](/elements/) names them.
+- A tag that is not an HTML element and not close to the name of one, such
+  as `<widget>`, compiles and becomes a plain inline element. A likely
+  misspelling, such as `<buton>`, is a compile error.
 - `{expr}` needs a value that implements `Display`: write
   `{count.get()}`, not `{count}`.
 - A boolean attribute written as text is on whatever the text says:

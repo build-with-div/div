@@ -212,7 +212,7 @@ fn parse_header(input: ParseStream) -> syn::Result<Header> {
         input.parse::<Token![,]>()?;
     }
     let vis: Visibility = input.parse()?;
-    if !input.peek(Ident) {
+    if !input.peek(syn::Ident) {
         return Err(input.error(
             "the style sheet needs a name first: `stylesheet!(theme, \"src/theme.css\")` or \
              `stylesheet!(theme { .. })`; the sheet is then `theme::SHEET`",

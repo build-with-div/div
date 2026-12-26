@@ -164,7 +164,8 @@ const HTML: &[&str] = &[
     "xmp",
 ];
 
-/// Events with an `on..` attribute in HTML and SVG that apps listen to.
+/// Events of the web platform's standards. A name here is only recognised in
+/// a wrong spelling; Div does not send all of them.
 const EVENTS: &[&str] = &[
     "abort",
     "animationend",
@@ -388,9 +389,9 @@ pub(crate) fn not_an_expression(
              `{{ let name = ..; name }}`",
         );
     }
-    if has_element(content.clone()) {
+    if let Some(element) = element_in(content.clone()) {
         return syn::Error::new(
-            error.span(),
+            element,
             "an element inside `{..}` needs a `view!` of its own: `{view! { <p>\"text\"</p> }}`",
         );
     }
@@ -402,23 +403,22 @@ pub(crate) fn not_an_expression(
     error
 }
 
-/// Whether a `<` stands where Rust expects a value, as in `cond && <p>` or
-/// `|item| <li>`.
-fn has_element(content: TokenStream) -> bool {
+/// The first `<` that stands where Rust expects a value, as in `cond && <p>`
+/// or `|item| <li>`.
+fn element_in(content: TokenStream) -> Option<Span> {
     let mut before_value = true;
     let mut trees = content.into_iter().peekable();
     while let Some(tree) = trees.next() {
         match &tree {
             TokenTree::Punct(punct) if punct.as_char() == '<' && before_value => {
                 if matches!(trees.peek(), Some(TokenTree::Ident(_))) {
-                    return true;
+                    return Some(tree.span());
                 }
             }
-            TokenTree::Group(group)
-                if group.delimiter() != proc_macro2::Delimiter::None
-                    && has_element(group.stream()) =>
-            {
-                return true;
+            TokenTree::Group(group) if group.delimiter() != proc_macro2::Delimiter::None => {
+                if let Some(element) = element_in(group.stream()) {
+                    return Some(element);
+                }
             }
             _ => {}
         }
@@ -426,7 +426,7 @@ fn has_element(content: TokenStream) -> bool {
         before_value =
             matches!(&tree, TokenTree::Punct(punct) if !matches!(punct.as_char(), ':' | '<' | '?'));
     }
-    false
+    None
 }
 
 /// A `{..}` child whose expression never has a value to show.
@@ -601,7 +601,7 @@ fn event_name(written: &str) -> Option<&'static str> {
     let known = |name: &str| EVENTS.iter().copied().find(|event| *event == name);
     known(&lower)
         .or_else(|| known(lower.strip_prefix("on")?))
-        .or_else(|| (lower.ends_with("doubleclick")).then_some("dblclick"))
+        .or_else(|| matches!(&*lower, "doubleclick" | "ondoubleclick").then_some("dblclick"))
 }
 
 fn attribute_mistake(name: &str) -> Option<String> {
@@ -751,7 +751,7 @@ mod tests {
             "/",
         ),
         ("<div id=\"a\", class=\"b\" />", "separated by spaces", ","),
-        ("<div {rest} />", "cannot spread attributes", "{rest}"),
+        ("<div {rest} />", "cannot spread attributes", "{"),
         ("<button @click={f} />", "on:click={move |event| ..}", "@"),
         ("<button on:click />", "`on:click` needs a value", "/"),
         (
@@ -850,7 +850,7 @@ mod tests {
             "<p>{a < b}{Vec::<u8>::new().len()}</p>",
             "<p>{items.iter().map(|item| view! { <li>{item}</li> }).collect::<Vec<_>>()}</p>",
             "<button on:click=move |_| f() disabled=a>\"b\"</button>",
-            "<div on:my-event={f} once=\"a\" only=\"b\" />",
+            "<div on:my-event={f} on:rowdoubleclick={f} once=\"a\" only=\"b\" />",
             "<blink /><marquee /><q /><x1 />",
         ] {
             assert_eq!(errors(source), [], "{source}");

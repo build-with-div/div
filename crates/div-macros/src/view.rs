@@ -592,7 +592,11 @@ fn is_attr_boundary(input: ParseStream) -> bool {
 pub(crate) fn view_macro(input: TokenStream) -> TokenStream {
     match syn::parse2::<ViewBody>(input) {
         Ok(body) => generate(&body),
-        Err(err) => err.to_compile_error(),
+        Err(err) => {
+            // An expression takes one macro call; several errors need a block.
+            let errors = err.to_compile_error();
+            quote! {{ #errors ::div::ViewNode::Empty }}
+        }
     }
 }
 

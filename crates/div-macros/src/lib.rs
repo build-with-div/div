@@ -44,6 +44,10 @@ mod view_mistakes;
 /// - Component instantiation via PascalCase tags
 /// - Multiple root nodes (returns a `Fragment`)
 ///
+/// A tag that looks like a misspelt HTML element (`<buton>`), an element
+/// `Element::create` refuses (`<script>`), an SVG element inside an HTML one,
+/// `className` or `onclick`, and an attribute given twice are compile errors.
+///
 /// ## Components
 ///
 /// On a component tag, `name=value` and `name="text"` set props. An

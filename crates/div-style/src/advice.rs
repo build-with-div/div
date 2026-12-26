@@ -1,8 +1,8 @@
 //! What a message about unreadable CSS adds: the name that was meant, and
 //! how to write the value instead.
 //!
-//! Every value suggested here was given to the parser first, so a suggestion
-//! is always one Div accepts.
+//! Every value suggested here was given to the parser first, so Div accepts it
+//! for that property.
 
 use crate::shorthand::{expand, Shorthand};
 
@@ -103,16 +103,17 @@ pub fn not_a_declaration(text: &str) -> String {
     let message = format!("`{text}`: expected `property: value`");
     if let Some((name, value)) = text.split_once('=') {
         let (name, value) = (dashed(name.trim()), value.trim().trim_matches('"'));
-        if is_property(&name) && !value.is_empty() {
+        if !value.is_empty() && accepts(&name, value) {
             return format!("{message}; write `{name}: {value}`");
         }
     }
     if let Some((name, value)) = text.split_once(char::is_whitespace) {
+        let value = value.trim();
+        if accepts(name, value) {
+            return format!("{message}; a `:` is missing after `{name}`: `{name}: {value}`");
+        }
         if is_property(name) {
-            return format!(
-                "{message}; a `:` is missing after `{name}`: `{name}: {}`",
-                value.trim()
-            );
+            return format!("{message}; a `:` is missing after `{name}`");
         }
     }
     if is_property(text) {
@@ -124,38 +125,58 @@ pub fn not_a_declaration(text: &str) -> String {
 /// `message`, the parser's error for `name: value`, with what to write
 /// instead.
 pub fn invalid_value(name: &str, value: &str, message: &str) -> String {
-    let (message, expected) = without_type(message);
-    match hint(name, value.trim()).or(expected) {
+    let (message, rust_type) = without_type(message);
+    match hint(name, value.trim()).or_else(|| expected(name, rust_type?)) {
         Some(hint) => format!("{message}; {hint}"),
         None => message.to_owned(),
     }
 }
 
 /// `message` without the Rust type a parser names as `(expected Type)`, and
-/// that type in words.
-fn without_type(message: &str) -> (&str, Option<String>) {
+/// that type.
+fn without_type(message: &str) -> (&str, Option<&str>) {
     let Some((start, rest)) = message.rsplit_once(" (expected ") else {
         return (message, None);
     };
-    let Some(expected) = rest.strip_suffix(')') else {
-        return (message, None);
-    };
-    let words = match expected {
+    match rest.strip_suffix(')') {
+        Some(rust_type) => (start, Some(rust_type)),
+        None => (message, None),
+    }
+}
+
+/// What a value of `rust_type` is in words, with the examples that the
+/// property `name` accepts.
+fn expected(name: &str, rust_type: &str) -> Option<String> {
+    let (kind, examples): (&str, &[&str]) = match rust_type {
         "LengthValue" | "Length" | "Option<Length>" | "Edges<LengthValue>" => {
-            "expected a length, such as `16px`, `1.5rem` or `50%`"
+            ("a length", &["16px", "1.5rem", "50%"])
         }
         "StyleColor" | "Color" | "Option<StyleColor>" | "Option<Color>" => {
-            "expected a color, such as `#3366ff`, `rgb(51 102 255)` or `red`"
+            ("a color", &["#3366ff", "rgb(51 102 255)", "red"])
         }
-        "f32" => "expected a number, such as `1` or `0.5`",
-        "i32" | "u32" => "expected a whole number, such as `2`",
-        "Vec<BoxShadow>" => "expected a shadow, such as `0 1px 2px rgb(0 0 0 / 0.2)`",
-        "TransformList" => "expected transform functions, such as `translate(4px, 0) scale(2)`",
-        "BorderStyle" => "expected a line style, such as `solid`, `dashed` or `none`",
-        "GridTrackList" => "expected track sizes, such as `200px 1fr`",
-        _ => return (start, None),
+        // The property table keeps border and outline widths as whole pixels.
+        "i32" if name.ends_with("-width") || name == "outline-offset" => {
+            ("a length", &["2px", "0.5rem"])
+        }
+        "f32" => ("a number", &["1", "0.5"]),
+        "i32" | "u32" => ("a whole number", &["2"]),
+        "Vec<BoxShadow>" => ("a shadow", &["0 1px 2px rgb(0 0 0 / 0.2)"]),
+        "TransformList" => ("transform functions", &["translate(4px, 0) scale(2)"]),
+        "BorderStyle" => ("a line style", &["solid", "dashed", "none"]),
+        "GridTrackList" => ("track sizes", &["200px 1fr"]),
+        _ => return None,
     };
-    (start, Some(words.to_owned()))
+    let examples: Vec<String> = examples
+        .iter()
+        .filter(|example| accepts(name, example))
+        .map(|example| format!("`{example}`"))
+        .collect();
+    let (last, others) = examples.split_last()?;
+    Some(if others.is_empty() {
+        format!("expected {kind}, such as {last}")
+    } else {
+        format!("expected {kind}, such as {} or {last}", others.join(", "))
+    })
 }
 
 fn hint(name: &str, value: &str) -> Option<String> {
@@ -567,17 +588,33 @@ mod tests {
         assert!(!message.contains("LengthValue"), "{message}");
         assert!(message.contains("expected a length"), "{message}");
         assert_eq!(without_type("no type"), ("no type", None));
-        assert_eq!(without_type("a (expected Unheard)"), ("a", None));
+        assert_eq!(without_type("a (expected Unheard)"), ("a", Some("Unheard")));
+        assert_eq!(expected("width", "Unheard"), None);
+    }
+
+    #[test]
+    fn the_examples_are_values_the_property_takes() {
+        let message = value("width", "wide");
+        assert!(
+            message.ends_with("such as `16px`, `1.5rem` or `50%`"),
+            "{message}"
+        );
+        let message = value("border-top-width", "wide");
+        assert!(
+            message.contains("expected a length, such as `2px`"),
+            "{message}"
+        );
     }
 
     #[test]
     fn a_declaration_without_a_colon_says_so() {
         assert!(not_a_declaration("color = red").ends_with("write `color: red`"));
         assert!(not_a_declaration("width 10px").ends_with("`width: 10px`"));
+        assert!(not_a_declaration("width wide").ends_with("missing after `width`"));
         assert!(not_a_declaration("width").ends_with("`width` has no value"));
         assert_eq!(
-            not_a_declaration("x y"),
-            "`x y`: expected `property: value`"
+            not_a_declaration("zz y"),
+            "`zz y`: expected `property: value`"
         );
     }
 
