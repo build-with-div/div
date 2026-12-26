@@ -154,7 +154,7 @@ Files governed by Chromium's LICENSE (BSD-3-Clause):
   L0151  third_party/blink/renderer/platform/text/bidi_paragraph.h @ 147.0.7727.50
          ported to crates/div-text/src/bidi/mod.rs, crates/div-text/src/bidi/paragraph.rs
   L0161  third_party/blink/renderer/platform/wtf/text/case_map.cc @ 147.0.7727.50
-         ported to crates/div-text/src/transform.rs
+         ported to crates/div-text/src/transform.rs in earlier versions; replaced in bd5dcdffb811
   L0171  ui/gfx/geometry/clamp_float_geometry.h @ 147.0.7727.50
          ported to crates/div-canvas/src/style.rs
   L0172  third_party/blink/renderer/core/paint/box_border_painter.cc @ 147.0.7727.50
