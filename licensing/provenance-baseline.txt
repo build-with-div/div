@@ -85,8 +85,6 @@ P include/divui_style_properties.h
 P tests/fidelity/fixtures/canvas-traces-v1/README.md
 P tests/wpt-script/src/runtime/input.rs
 P tools/accountability/generate_sp12_5_csv.py
-R tools/qualification/native_collapsed_tables/lower_guards.py
-R tools/qualification/native_collapsed_tables/pinned-source-receipt.json
 P tools/qualification/reproducers/oklch_chromium_emulation.py
 P tools/skia_prebuilt.py
 P tools/svg/paint_corpus.py
