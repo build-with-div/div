@@ -36,12 +36,15 @@ caret only when the value differs from the old one, and "too short" and "too
 long" ask whether a user edit changed the value last. While the user edits, the
 same number as Rust prints it ("1" for "1.0") and the same time in another
 spelling count as the same value. A different value is written as before.
+The value is compared before HTML's value sanitization too: a user can type
+"1.e5", which a program cannot set, and a text signal emptied the field there.
 
 ## Tests
 
-`crates/divui/tests/controlled_fields.rs`: 11 tests, of which 7 failed before
-the repair with the losses above. The other 4 hold what must not change: a
-value that differs is written, a direct set empties a partly filled date.
+`crates/divui/tests/controlled_fields.rs`: 12 tests, of which 8 fail with the
+old binding, 7 of them with the losses above. The other 4 hold what must not
+change: a value that differs is written, a direct set empties a partly filled
+date.
 
 Windows, `cargo test -p div-engine -p divui -p div-components` with the features
 `divui/async,divui/http,divui/testing`: the library tests of the three packages

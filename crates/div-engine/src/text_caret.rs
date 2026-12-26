@@ -175,8 +175,13 @@ impl Engine {
         if !is_date && !self.is_text_control(handle) {
             return Ok(false);
         }
-        let value = self.sanitized_value(handle, value.to_owned())?;
         let held = self.control_value(handle)?.unwrap_or_default();
+        // A number field has the value "1.e5" for a user who typed it, but
+        // takes it from no program.
+        if !is_date && held == value {
+            return Ok(true);
+        }
+        let value = self.sanitized_value(handle, value.to_owned())?;
         if held == value {
             return Ok(true);
         }

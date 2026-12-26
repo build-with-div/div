@@ -103,7 +103,10 @@ where
 
 #[test]
 fn a_number_is_typed_into_a_field_bound_to_text() {
-    for number in ["1.5", "-5", "-0.25", "1.05", "1e5", "2.5e-3", ".5", "-.5"] {
+    let numbers = [
+        "1.5", "-5", "-0.25", "1.05", "1e5", "2.5e-3", ".5", "-.5", "1.e5",
+    ];
+    for number in numbers {
         let (app, field, state) = text_field("number", "");
         enter(&app, number);
         assert_eq!(value(&field), number);
@@ -351,4 +354,36 @@ fn a_bound_value_parts_from_the_attribute_even_where_they_agree() {
     let (_app, field) = mounted(|| view! { <input value="a" prop:value={state} /> });
     field.set_attribute("value", "b").unwrap();
     assert_eq!(value(&field), "a");
+}
+
+/// The ways to empty a field whose text is no number yet, which has the value
+/// "" already.
+#[test]
+fn an_unfinished_number_is_emptied_by_a_program_or_a_reset() {
+    let state = create_signal(String::new());
+    let (app, form) = mounted(|| {
+        view! {
+            <form>
+                <input
+                    type="number"
+                    prop:value={state.get()}
+                    on:input={move |event: &Event| state.set(typed(event))}
+                />
+            </form>
+        }
+    });
+    let field = form.first_child().unwrap().unwrap();
+    field.focus().unwrap();
+    let caret = || field.selection().unwrap().unwrap().1;
+    enter(&app, "-");
+    state.set(String::new());
+    assert_eq!(caret(), 1);
+    field.set_control_value("").unwrap();
+    assert_eq!(caret(), 0);
+    enter(&app, "-");
+    assert_eq!(caret(), 1);
+    form.reset().unwrap();
+    assert_eq!(caret(), 0);
+    enter(&app, "5");
+    assert_eq!((value(&field), state.get()), ("5".into(), "5".into()));
 }
