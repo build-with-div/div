@@ -12,6 +12,9 @@ use crate::selector_parser::parse_selector_list;
 /// Evaluate an `@supports` prelude. `Err` is a condition CSS drops the
 /// whole rule for.
 pub fn evaluate(text: &str) -> Result<bool, String> {
+    if crate::css_tokens::nests_too_deeply(text) {
+        return Err("the `@supports` condition is nested too deeply".to_owned());
+    }
     let mut parser = Parser {
         text,
         tokens: tokenize_spans(text),
@@ -177,6 +180,15 @@ mod tests {
             ("not(display: grid)", false),
         ] {
             assert_eq!(evaluate(text), Ok(wanted), "{text}");
+        }
+        // CSS Syntax 3.3: every line end is a newline.
+        for text in [
+            "(display: grid)\r\n",
+            "(display: grid) and\r\n(color: red)",
+            "(display: grid)\rand\u{c}(color:\r\nred)",
+            "not\r\n(display: nothing)",
+        ] {
+            assert_eq!(evaluate(text), Ok(true), "{text:?}");
         }
         for text in [
             "",

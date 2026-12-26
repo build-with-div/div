@@ -6,6 +6,36 @@
 //! out. Comments are dropped. Numbers keep the double value Blink's
 //! tokenizer computes, and whether they were written as integers.
 
+/// How many brackets a value or condition may have open at once. More than
+/// any real sheet has, and few enough for the parsers to recurse once for
+/// each: text past it is invalid.
+pub(crate) const MAX_NESTING: usize = 64;
+
+/// Whether `text` has more than [`MAX_NESTING`] brackets open at once. A
+/// closing bracket that closes nothing counts for nothing.
+pub(crate) fn nests_too_deeply(text: &str) -> bool {
+    let openers = text
+        .bytes()
+        .filter(|byte| matches!(byte, b'(' | b'[' | b'{'));
+    // No need to read the tokens of nearly every value there is.
+    if openers.count() <= MAX_NESTING {
+        return false;
+    }
+    let mut open = Vec::new();
+    tokenize_spans(text).into_iter().any(|(token, _)| {
+        match token {
+            Token::OpenParen | Token::Function(_) => open.push(Token::CloseParen),
+            Token::OpenBracket => open.push(Token::CloseBracket),
+            Token::OpenBrace => open.push(Token::CloseBrace),
+            token if open.last() == Some(&token) => {
+                open.pop();
+            }
+            _ => {}
+        }
+        open.len() > MAX_NESTING
+    })
+}
+
 /// One token.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Token {
@@ -77,19 +107,25 @@ pub fn tokenize(input: &str) -> Vec<Token> {
     tokens
 }
 
-/// Tokenize `input`, which must already be preprocessed (CSS Syntax 3.3),
-/// with each token's byte range. Comments are removed, so they fall
-/// between ranges.
+/// Tokenize `input` with each token's byte range. Comments are removed, so
+/// they fall between ranges. Line ends and NUL are read as CSS Syntax 3.3
+/// preprocesses them, and the ranges are those of `input` as it is.
 pub(crate) fn tokenize_spans(input: &str) -> Vec<(Token, std::ops::Range<usize>)> {
-    let offsets: Vec<usize> = input
-        .char_indices()
-        .map(|(offset, _)| offset)
-        .chain(std::iter::once(input.len()))
-        .collect();
-    let mut tokenizer = Tokenizer {
-        chars: input.chars().collect(),
-        at: 0,
-    };
+    let (mut offsets, mut chars) = (Vec::new(), Vec::new());
+    let mut rest = input.char_indices().peekable();
+    while let Some((offset, c)) = rest.next() {
+        if c == '\r' {
+            rest.next_if(|(_, next)| *next == '\n');
+        }
+        offsets.push(offset);
+        chars.push(match c {
+            '\r' | '\u{c}' => '\n',
+            '\0' => '\u{fffd}',
+            other => other,
+        });
+    }
+    offsets.push(input.len());
+    let mut tokenizer = Tokenizer { chars, at: 0 };
     let mut tokens = Vec::new();
     loop {
         tokenizer.skip_comments();
@@ -102,46 +138,84 @@ pub(crate) fn tokenize_spans(input: &str) -> Vec<(Token, std::ops::Range<usize>)
     tokens
 }
 
-/// Parse `input` into a list of component values.
+/// Parse `input` into a list of component values. A block nested deeper than
+/// [`MAX_NESTING`] becomes one [`Token::BadString`], which no grammar takes.
 pub fn component_values(input: &str) -> Vec<ComponentValue> {
     let tokens = tokenize(input);
     let mut index = 0;
     let mut values = Vec::new();
     while index < tokens.len() {
-        values.push(consume_component(&tokens, &mut index));
+        values.push(consume_component(&tokens, &mut index, 0));
     }
     values
 }
 
-fn consume_component(tokens: &[Token], index: &mut usize) -> ComponentValue {
+/// The component value at `index`, inside `depth` blocks.
+fn consume_component(tokens: &[Token], index: &mut usize, depth: usize) -> ComponentValue {
     let token = tokens[*index].clone();
+    let opens = matches!(
+        token,
+        Token::OpenParen | Token::Function(_) | Token::OpenBracket | Token::OpenBrace
+    );
+    if depth == MAX_NESTING && opens {
+        skip_block(tokens, index);
+        return ComponentValue::Token(Token::BadString);
+    }
     *index += 1;
+    let depth = depth + 1;
     match token {
         Token::OpenParen => {
-            ComponentValue::Block('(', consume_block(tokens, index, &Token::CloseParen))
+            ComponentValue::Block('(', consume_block(tokens, index, &Token::CloseParen, depth))
         }
-        Token::OpenBracket => {
-            ComponentValue::Block('[', consume_block(tokens, index, &Token::CloseBracket))
-        }
+        Token::OpenBracket => ComponentValue::Block(
+            '[',
+            consume_block(tokens, index, &Token::CloseBracket, depth),
+        ),
         Token::OpenBrace => {
-            ComponentValue::Block('{', consume_block(tokens, index, &Token::CloseBrace))
+            ComponentValue::Block('{', consume_block(tokens, index, &Token::CloseBrace, depth))
         }
-        Token::Function(name) => {
-            ComponentValue::Function(name, consume_block(tokens, index, &Token::CloseParen))
-        }
+        Token::Function(name) => ComponentValue::Function(
+            name,
+            consume_block(tokens, index, &Token::CloseParen, depth),
+        ),
         other => ComponentValue::Token(other),
     }
 }
 
+/// Move `index` past the block that opens there, or to the end of input.
+fn skip_block(tokens: &[Token], index: &mut usize) {
+    let mut open = Vec::new();
+    while let Some(token) = tokens.get(*index) {
+        *index += 1;
+        match token {
+            Token::OpenParen | Token::Function(_) => open.push(Token::CloseParen),
+            Token::OpenBracket => open.push(Token::CloseBracket),
+            Token::OpenBrace => open.push(Token::CloseBrace),
+            token if open.last() == Some(token) => {
+                open.pop();
+                if open.is_empty() {
+                    return;
+                }
+            }
+            _ => {}
+        }
+    }
+}
+
 /// The contents of a block, up to its closing token or the end of input.
-fn consume_block(tokens: &[Token], index: &mut usize, close: &Token) -> Vec<ComponentValue> {
+fn consume_block(
+    tokens: &[Token],
+    index: &mut usize,
+    close: &Token,
+    depth: usize,
+) -> Vec<ComponentValue> {
     let mut values = Vec::new();
     while *index < tokens.len() {
         if &tokens[*index] == close {
             *index += 1;
             return values;
         }
-        values.push(consume_component(tokens, index));
+        values.push(consume_component(tokens, index, depth));
     }
     values
 }

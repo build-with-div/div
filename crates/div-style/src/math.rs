@@ -30,6 +30,29 @@ use std::collections::HashMap;
 /// Blink's `kMaxExpressionDepth`.
 const MAX_DEPTH: u8 = 100;
 
+/// How many operators a `calc()` may have. A sum or product is a node for
+/// each, on the left of the next, so everything that goes through the tree
+/// recurses that often. More than any real sheet has.
+const MAX_OPERATORS: usize = 512;
+
+/// Whether `input` stays within [`MAX_OPERATORS`], and within [`MAX_DEPTH`]
+/// before its brackets are read, which recurses too.
+fn is_bounded(input: &str) -> bool {
+    let (mut depth, mut operators) = (0usize, 0);
+    for byte in input.bytes() {
+        match byte {
+            b'(' => depth += 1,
+            b')' => depth = depth.saturating_sub(1),
+            b'+' | b'-' | b'*' | b'/' => operators += 1,
+            _ => {}
+        }
+        if depth > usize::from(MAX_DEPTH) || operators > MAX_OPERATORS {
+            return false;
+        }
+    }
+    true
+}
+
 /// The unit of a numeric literal inside a math function.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[cfg_attr(
@@ -142,8 +165,8 @@ pub enum MathBaseType {
 )]
 pub struct MathType {
     pub valid: bool,
-    pub length: i8,
-    pub percent: i8,
+    pub length: i16,
+    pub percent: i16,
     pub hint: Option<MathBaseType>,
 }
 
@@ -206,11 +229,11 @@ impl MathType {
                 if base != MathBaseType::Percent {
                     return Some(MathCategory::Intermediate);
                 }
-                sum += power as i16;
+                sum += power;
                 break;
             }
             found = Some(base);
-            sum += power as i16;
+            sum += power;
         }
         if sum == 0 {
             return Some(MathCategory::Number);
@@ -1118,6 +1141,9 @@ pub struct MathResolver {
 impl MathFunction {
     /// Parse `calc(...)` (or `-webkit-calc(...)`), the whole input.
     pub fn parse(input: &str) -> Option<Self> {
+        if !is_bounded(input) {
+            return None;
+        }
         let mut tokenizer = Tokenizer {
             input: input.as_bytes(),
             position: 0,
@@ -1493,6 +1519,55 @@ mod tests {
                 "{input}"
             );
         }
+    }
+
+    // CSS Values 4, section 10.9: types multiply by adding their powers.
+    #[test]
+    fn many_factors_keep_their_type() {
+        let product = |lengths: usize, divisors: usize| {
+            let text = format!(
+                "calc(1px{}{})",
+                " * 1px".repeat(lengths - 1),
+                " / 1px".repeat(divisors)
+            );
+            MathFunction::parse(&text).map(|function| function.category())
+        };
+        for lengths in [127, 128, 129, 256, 257, 512] {
+            assert_eq!(product(lengths, 0), Some(MathCategory::Intermediate));
+        }
+        assert_eq!(product(200, 199), Some(MathCategory::Length));
+        assert_eq!(product(200, 200), Some(MathCategory::Number));
+        assert_eq!(product(1, 200), Some(MathCategory::Intermediate));
+    }
+
+    #[test]
+    fn long_and_deep_calculations_are_invalid() {
+        let thread = std::thread::Builder::new().stack_size(512 * 1024);
+        let run = || {
+            let sum = |operators| format!("calc(1px{})", " + 1em + 1px".repeat(operators / 2));
+            let product = |operators| format!("calc(1px{})", " * 1em".repeat(operators));
+            let nested = |depth| format!("{}1px{}", "calc(".repeat(depth), ")".repeat(depth));
+            for (text, wanted) in [
+                (sum(MAX_OPERATORS), true),
+                (sum(MAX_OPERATORS + 2), false),
+                (sum(200_000), false),
+                (product(MAX_OPERATORS), true),
+                (product(MAX_OPERATORS + 1), false),
+                (nested(usize::from(MAX_DEPTH)), true),
+                (nested(usize::from(MAX_DEPTH) + 1), false),
+                (nested(100_000), false),
+                ("calc(\"(".repeat(100_000), false),
+            ] {
+                let function = MathFunction::parse(&text);
+                assert_eq!(function.is_some(), wanted, "{} bytes", text.len());
+                if let Some(function) = function {
+                    assert!(!function.depends_on_font_metrics());
+                    function.number(&resolver(16.0));
+                    let _ = function.clone() == function;
+                }
+            }
+        };
+        thread.spawn(run).unwrap().join().unwrap();
     }
 
     #[test]

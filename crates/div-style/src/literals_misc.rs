@@ -181,6 +181,21 @@ pub(crate) fn integer(text: &str) -> Option<i32> {
         .flatten()
 }
 
+/// An `<integer>` token, or the nearest integer Div holds (CSS Values 4,
+/// section 5: a value out of the supported range is the closest one in it).
+pub(crate) fn clamped_integer(text: &str) -> Option<i32> {
+    let digits = text.strip_prefix(['+', '-']).unwrap_or(text);
+    if digits.is_empty() || !digits.bytes().all(|byte| byte.is_ascii_digit()) {
+        return None;
+    }
+    let limit = if text.starts_with('-') {
+        i32::MIN
+    } else {
+        i32::MAX
+    };
+    Some(text.parse().unwrap_or(limit))
+}
+
 fn custom_ident(part: &Part) -> bool {
     part.is_ident()
         && !["auto", "span", "default"]

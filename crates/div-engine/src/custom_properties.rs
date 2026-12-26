@@ -17,7 +17,7 @@
 //! Chromium 147 does (see `div_style::UnparsedValue`).
 
 use std::borrow::Cow;
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap};
 
 use div_style::math::MathResolver;
 use div_style::registered_property::{PropertyRegistration, PropertySyntax};
@@ -25,8 +25,14 @@ use div_style::registered_property::{PropertyRegistration, PropertySyntax};
 use div_style::{
     expand_substituted, parse_substituted, AuthoredStyleContribution, AuthoredStyleDeclarations,
     CssWideKeyword, CustomProperties, CustomValue, Longhands, StyleProperty, StyleValue,
-    UnparsedValue,
+    UnparsedSegment, UnparsedValue,
 };
+
+/// How many bytes the custom properties of one element may get from
+/// substitution. Each value has a limit of its own, which many together
+/// would still add up from; one that goes past this is invalid at
+/// computed-value time too.
+const MAX_ELEMENT_BYTES: usize = 8 * div_style::MAX_SUBSTITUTED_BYTES;
 
 /// Whether `value` is resolved only when the style is computed: a CSS-wide
 /// keyword or a value with `var()`. The cascade takes these; animations and
@@ -57,7 +63,8 @@ pub(crate) fn substitute<'a>(
             parent,
             done: HashMap::new(),
             stack: Vec::new(),
-            cyclic: HashSet::new(),
+            positions: HashMap::new(),
+            bytes: 0,
         };
         // A registered property has a value everywhere, declared or not.
         let undeclared = registered
@@ -154,11 +161,26 @@ struct Resolver<'a> {
     declared: HashMap<&'a str, &'a UnparsedValue>,
     parent: &'a CustomProperties,
     done: HashMap<String, Option<CustomValue>>,
-    stack: Vec<String>,
-    cyclic: HashSet<String>,
+    /// The properties being resolved, each referred to by the one before it.
+    stack: Vec<Pending<'a>>,
+    /// Where in `stack` a property is.
+    positions: HashMap<&'a str, usize>,
+    /// The text all substitutions gave so far.
+    bytes: usize,
 }
 
-impl Resolver<'_> {
+/// A property on the way to its value.
+struct Pending<'a> {
+    name: &'a str,
+    value: &'a UnparsedValue,
+    /// What is left to look through for references: the value, and inside
+    /// it the fallbacks that are used.
+    rest: Vec<&'a [UnparsedSegment]>,
+    /// The first property in the stack it leads back to.
+    back: Option<usize>,
+}
+
+impl<'a> Resolver<'a> {
     fn initial(&self, name: &str) -> Option<CustomValue> {
         let initial = self.registered.get(name)?.initial.as_ref()?;
         Some(CustomValue::new(initial))
@@ -175,27 +197,107 @@ impl Resolver<'_> {
     }
 
     /// `name`'s computed value, or `None` when it is guaranteed-invalid.
+    ///
+    /// What it refers to is resolved first, on a stack of its own: a sheet
+    /// can make a chain of any length.
     fn resolve(&mut self, name: &str) -> Option<CustomValue> {
-        if let Some(value) = self.done.get(name) {
-            return value.clone();
+        if !self.done.contains_key(name) {
+            if let Some((&name, &value)) = self.declared.get_key_value(name) {
+                self.start(name, value);
+                while !self.stack.is_empty() {
+                    match self.next_reference() {
+                        Some((name, value)) => self.start(name, value),
+                        None => self.finish(),
+                    }
+                }
+            }
         }
-        let Some(value) = self.declared.get(name).copied() else {
-            return self.unset(name);
+        self.known(name)
+    }
+
+    /// The value of a property that is not declared or already resolved.
+    /// One still on the stack refers to itself, and has none.
+    fn known(&self, name: &str) -> Option<CustomValue> {
+        match self.done.get(name) {
+            Some(value) => value.clone(),
+            None if self.declared.contains_key(name) => None,
+            None => self.unset(name),
+        }
+    }
+
+    fn start(&mut self, name: &'a str, value: &'a UnparsedValue) {
+        self.positions.insert(name, self.stack.len());
+        self.stack.push(Pending {
+            name,
+            value,
+            rest: vec![value.segments()],
+            back: None,
+        });
+    }
+
+    /// The next property the top of the stack needs resolved, in the order
+    /// in which substitution asks for them: a fallback only when it is used,
+    /// and nothing after a reference that has no value.
+    fn next_reference(&mut self) -> Option<(&'a str, &'a UnparsedValue)> {
+        loop {
+            let top = self.stack.last_mut()?;
+            let rest = top.rest.last_mut()?;
+            let segments: &'a [UnparsedSegment] = rest;
+            let Some((segment, after)) = segments.split_first() else {
+                top.rest.pop();
+                continue;
+            };
+            let UnparsedSegment::Var { name, fallback } = segment else {
+                *rest = after;
+                continue;
+            };
+            let name = name.as_str();
+            let has_value = match self.done.get(name) {
+                Some(value) => value.is_some(),
+                None => match (self.declared.get_key_value(name), self.positions.get(name)) {
+                    (Some((&name, &value)), None) => return Some((name, value)),
+                    (_, Some(&position)) => {
+                        top.back = Some(top.back.map_or(position, |back| back.min(position)));
+                        false
+                    }
+                    (None, None) => self.unset(name).is_some(),
+                },
+            };
+            let rest = &mut self.stack.last_mut()?.rest;
+            *rest.last_mut()? = after;
+            match fallback {
+                _ if has_value => {}
+                Some(fallback) => rest.push(fallback.segments()),
+                None => rest.clear(),
+            }
+        }
+    }
+
+    /// Give the top of the stack its value.
+    fn finish(&mut self) {
+        let Some(Pending {
+            name, value, back, ..
+        }) = self.stack.pop()
+        else {
+            return;
         };
-        if let Some(position) = self.stack.iter().position(|entry| entry == name) {
-            self.cyclic.extend(self.stack[position..].iter().cloned());
-            return None;
+        self.positions.remove(name);
+        // Everything from there on is in the cycle.
+        let cyclic = back.is_some();
+        if let (Some(back), Some(before)) = (back, self.stack.last_mut()) {
+            if back < self.positions.len() {
+                before.back = Some(before.back.map_or(back, |other| other.min(back)));
+            }
         }
         let result = match value.wide_keyword() {
+            _ if cyclic => self.registered.get(name).and_then(|_| self.unset(name)),
             Some(CssWideKeyword::Initial) => self.initial(name),
             Some(CssWideKeyword::Inherit) => {
                 self.parent.get_shared(name).or_else(|| self.initial(name))
             }
             Some(_) => self.unset(name),
             None => {
-                self.stack.push(name.to_owned());
-                let value = value.substitute(&mut |reference| self.resolve(reference));
-                self.stack.pop();
+                let value = self.substituted(value);
                 match (value, self.registered.get(name)) {
                     (value, None) => value.map(CustomValue::trimmed),
                     // Invalid at computed-value time is `unset`, also when
@@ -207,13 +309,20 @@ impl Resolver<'_> {
                 }
             }
         };
-        let result = if self.cyclic.contains(name) {
-            self.registered.get(name).and_then(|_| self.unset(name))
-        } else {
-            result
-        };
-        self.done.insert(name.to_owned(), result.clone());
-        result
+        self.done.insert(name.to_owned(), result);
+    }
+
+    fn substituted(&mut self, value: &UnparsedValue) -> Option<CustomValue> {
+        let substituted = value.substitute(&mut |reference| self.known(reference))?;
+        if !value.has_references() {
+            return Some(substituted);
+        }
+        let bytes = self.bytes + substituted.as_str().len();
+        if bytes > MAX_ELEMENT_BYTES {
+            return None;
+        }
+        self.bytes = bytes;
+        Some(substituted)
     }
 }
 

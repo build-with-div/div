@@ -8,6 +8,98 @@
 //! compile time by the style macros; nothing parses selector text at run
 //! time.
 
+use std::sync::Arc;
+
+/// The selectors of a pseudo-class such as `:is()`. Copies share them: a
+/// nested rule has its parent's selectors once for each `&`, and these have
+/// those of its own parent, so the text of a few lines can stand for
+/// billions of selectors.
+#[derive(Clone)]
+pub struct SelectorList {
+    selectors: Arc<[Selector]>,
+    specificity: Specificity,
+    depth: usize,
+    size: usize,
+}
+
+impl SelectorList {
+    pub fn new(selectors: Vec<Selector>) -> Self {
+        Self {
+            specificity: Specificity::maximum(&selectors),
+            depth: 1 + selectors.iter().map(Selector::depth).max().unwrap_or(0),
+            size: selectors
+                .iter()
+                .fold(0, |size, selector| size.saturating_add(selector.size())),
+            selectors: selectors.into(),
+        }
+    }
+
+    /// How deep lists are nested in this one, itself included.
+    pub fn depth(&self) -> usize {
+        self.depth
+    }
+
+    /// The number of simple selectors the list stands for, with those of the
+    /// lists in it wherever they are used.
+    pub fn size(&self) -> usize {
+        self.size
+    }
+}
+
+impl std::ops::Deref for SelectorList {
+    type Target = [Selector];
+
+    fn deref(&self) -> &[Selector] {
+        &self.selectors
+    }
+}
+
+impl<'a> IntoIterator for &'a SelectorList {
+    type Item = &'a Selector;
+    type IntoIter = std::slice::Iter<'a, Selector>;
+
+    fn into_iter(self) -> Self::IntoIter {
+        self.selectors.iter()
+    }
+}
+
+impl From<Vec<Selector>> for SelectorList {
+    fn from(selectors: Vec<Selector>) -> Self {
+        Self::new(selectors)
+    }
+}
+
+impl std::fmt::Debug for SelectorList {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        self.selectors.fmt(formatter)
+    }
+}
+
+impl PartialEq for SelectorList {
+    fn eq(&self, other: &Self) -> bool {
+        Arc::ptr_eq(&self.selectors, &other.selectors)
+            || (self.size == other.size && self.selectors == other.selectors)
+    }
+}
+
+impl Eq for SelectorList {}
+
+#[cfg(feature = "constructor-tokens")]
+impl crate::constructor_tokens::ConstructorTokens for SelectorList {
+    fn constructor_tokens(
+        &self,
+        root: &crate::constructor_tokens::TokenStream,
+    ) -> Result<crate::constructor_tokens::TokenStream, crate::constructor_tokens::Unsupported>
+    {
+        let list = crate::constructor_tokens::path(root, &["selector", "SelectorList", "new"]);
+        let selectors = self
+            .iter()
+            .map(|selector| selector.constructor_tokens(root))
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok(quote::quote!(#list(::std::vec![#(#selectors),*])))
+    }
+}
+
 /// How a compound relates to the compound on its right.
 #[cfg_attr(
     feature = "constructor-tokens",
@@ -23,6 +115,12 @@ pub enum Combinator {
     NextSibling,
     /// `a ~ b`
     SubsequentSibling,
+}
+
+/// Selectors in a pseudo-class of a selector.
+enum Inner<'a> {
+    List(&'a SelectorList),
+    Selector(&'a Selector),
 }
 
 /// A complex selector, right to left.
@@ -202,17 +300,17 @@ pub enum PseudoClass {
     NthChild {
         step: i32,
         offset: i32,
-        of: Option<Vec<Selector>>,
+        of: Option<SelectorList>,
     },
-    Is(Vec<Selector>),
-    Where(Vec<Selector>),
-    Not(Vec<Selector>),
+    Is(SelectorList),
+    Where(SelectorList),
+    Not(SelectorList),
     Has(Vec<RelativeSelector>),
     /// `:nth-last-child(An+B of S)`, counted from the last sibling.
     NthLastChild {
         step: i32,
         offset: i32,
-        of: Option<Vec<Selector>>,
+        of: Option<SelectorList>,
     },
     /// `:nth-of-type()`; `:first-of-type` is `:nth-of-type(1)`.
     NthOfType {
@@ -290,6 +388,56 @@ impl Specificity {
 }
 
 impl Selector {
+    /// The selectors of its pseudo-classes: lists, and the plain ones of
+    /// `:has()`.
+    fn inner(&self) -> impl Iterator<Item = Inner<'_>> {
+        std::iter::once(&self.subject)
+            .chain(self.ancestors.iter().map(|(_, compound)| compound))
+            .flat_map(|compound| &compound.simple)
+            .flat_map(|simple| {
+                let (list, relative): (Option<&SelectorList>, &[RelativeSelector]) = match simple {
+                    SimpleSelector::PseudoClass(pseudo) => match pseudo {
+                        PseudoClass::Is(list)
+                        | PseudoClass::Where(list)
+                        | PseudoClass::Not(list) => (Some(list), &[]),
+                        PseudoClass::NthChild { of, .. } | PseudoClass::NthLastChild { of, .. } => {
+                            (of.as_ref(), &[])
+                        }
+                        PseudoClass::Has(list) => (None, list.as_slice()),
+                        _ => (None, &[]),
+                    },
+                    _ => (None, &[]),
+                };
+                let relative = relative.iter().map(|one| Inner::Selector(&one.selector));
+                list.map(Inner::List).into_iter().chain(relative)
+            })
+    }
+
+    /// How deep the lists in the selector are nested.
+    pub fn depth(&self) -> usize {
+        let depths = self.inner().map(|inner| match inner {
+            Inner::List(list) => list.depth,
+            Inner::Selector(selector) => 1 + selector.depth(),
+        });
+        depths.max().unwrap_or(0)
+    }
+
+    /// The number of simple selectors the selector stands for.
+    pub fn size(&self) -> usize {
+        let own = self.subject.simple.len()
+            + self
+                .ancestors
+                .iter()
+                .map(|(_, compound)| compound.simple.len())
+                .sum::<usize>();
+        self.inner().fold(own, |size, inner| {
+            size.saturating_add(match inner {
+                Inner::List(list) => list.size,
+                Inner::Selector(selector) => selector.size(),
+            })
+        })
+    }
+
     /// The specificity, as Blink's `CSSSelector::Specificity()`: the simple
     /// selectors' contributions are added from the subject compound
     /// leftwards, each compound in source order, and a component that would
@@ -333,7 +481,7 @@ impl SimpleSelector {
             Self::Class(_) | Self::Attribute(_) => Specificity::CLASS_LIKE,
             Self::PseudoClass(pseudo) => match pseudo {
                 PseudoClass::Where(_) => 0,
-                PseudoClass::Is(list) | PseudoClass::Not(list) => Specificity::maximum(list).0,
+                PseudoClass::Is(list) | PseudoClass::Not(list) => list.specificity.0,
                 PseudoClass::Has(list) => list
                     .iter()
                     .map(|relative| relative.selector.specificity().0)
@@ -342,7 +490,7 @@ impl SimpleSelector {
                 // Blink adds without clamping here; the caller clamps.
                 PseudoClass::NthChild { of: Some(list), .. }
                 | PseudoClass::NthLastChild { of: Some(list), .. } => {
-                    Specificity::CLASS_LIKE.wrapping_add(Specificity::maximum(list).0)
+                    Specificity::CLASS_LIKE.wrapping_add(list.specificity.0)
                 }
                 _ => Specificity::CLASS_LIKE,
             },
