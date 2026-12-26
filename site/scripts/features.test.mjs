@@ -70,4 +70,5 @@ test('duplicates, unknown states and missing notes fail', () => {
   fails(({ area }) => (area('platforms').groups[0].partly = ['macOS 27']), 'needs a note');
   fails(({ area }) => (area('elements').partly.widget = 'x'), 'widget has a state or a note, but is not on the page');
   fails(({ list }) => (list.areas[1].id = 'elements'), 'used twice');
+  fails(({ area }) => (area('layout').find.masonry = 'x'), 'masonry has other words for the search, but is not on the page');
 });

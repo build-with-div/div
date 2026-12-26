@@ -244,13 +244,13 @@ fn button_click(count: Signal<i32>) -> ViewNode {
 }
 
 // elements/details.mdx
-fn details_change(expanded: Signal<bool>) -> ViewNode {
+fn details_toggle(expanded: Signal<bool>) -> ViewNode {
     view! {
-        <details on:change={move |event: &Event| {
+        <details on:toggle={move |event: &Event| {
             let details = event.target().expect("details");
             expanded.set(details.is_open().unwrap_or(false));
         }}>
-            <summary>{if expanded.get() { "▾ " } else { "▸ " }} "More"</summary>
+            <summary>"More"</summary>
         </details>
     }
 }

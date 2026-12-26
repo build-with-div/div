@@ -116,7 +116,7 @@ Rust source, so they list exactly what `main` supports.
 | --- | --- | --- |
 | `src/data/elements.json` (tags, kinds, default display, roles, input types) | `npm run reference` (`scripts/gen-reference.mjs`, which reads `divui` and `div-engine` source) | In CI, by `npm run check-reference`, which also fails if a tag in `tag_definition` produces no row (`npm test` covers the parser) |
 | `src/data/tree.json` (shorthands, components, SVG elements, pseudo-classes and pseudo-elements, ARIA attributes: what `/features/` has to list) | `npm run reference`, which reads `div-style`, `div-components`, `div-paint` and `div-engine` source | In CI, by `npm run check-reference` |
-| `src/data/properties.json` (370 style properties, their literal grammar, Rust types and setters) | `site/tools/style-table`, which runs `div-style`'s parser | Locally: rerun it and commit when `div-style` changes, since site CI builds no Rust |
+| `src/data/properties.json` (370 style properties, their literal grammar, Rust types and setters) | `site/tools/style-table`, which runs `div-style`'s parser | The names in CI, by `npm run check-reference`, which compares them with `generated_properties.rs`. The rest locally: rerun it and commit when `div-style` changes, since site CI builds no Rust |
 
 ```sh
 cargo build --release --locked --manifest-path site/tools/style-table/Cargo.toml
@@ -138,11 +138,29 @@ python3 site/tools/style-table/generate.py
 To change a feature's state, move its name to another list of its group
 (`works`, `partly`, `building`, `notYet`), or for an element, a property or a
 component add it to the area's `partly`, `building` or `notYet` with a note.
-A new element, property or component needs a group: run `npm run reference`,
-then `npm test` names what is missing. The test and the build both fail when
-an element, a property or a component of the source is not on the page, when
-an entry that works names one that the source does not have, on duplicates
-and on unknown states.
+A new element, property or component needs a group: run `npm run reference`
+(and `site/tools/style-table` for a longhand), then `npm test` names what is
+missing.
+
+What the checks find:
+
+- `npm run check-reference` fails when the generated tables no longer hold the
+  names that are in the source: elements, longhands, shorthands, components,
+  SVG elements, pseudo-classes, pseudo-elements and ARIA attributes.
+- `npm test` and the build compare the page with those tables. They fail when
+  one of these names is not on the page, when an entry that works names one
+  that the tables do not have, on duplicates, on unknown states, and when an
+  entry that partly works has no note.
+- Components are matched by the start of their name: `DialogTitle` belongs to
+  Dialog. A new component whose name starts like another one, such as
+  `TableOfContents`, counts as a part of Table and needs an entry by hand.
+- Everything else is kept by hand and compared with nothing: events, values,
+  canvas calls, layout, windows and so on. A name in the source also does not
+  prove an effect. A property can be read and then used by no code, so look for
+  its use, or try it, before it is listed as working.
+
+`find` in `features.mjs` holds other words that the search of the page finds
+an entry by, such as "dark mode" for "light and dark".
 
 `measurements.json` has the numbers of 25 December 2026. Replace them, with
 their dates and commits, after the final measurement of the alpha.
