@@ -58,7 +58,7 @@ every upstream subtest, including the ones that were not translated.
   (`CHROMIUM_WPT_ROOT`) as today's tools.
 - **Separate file.** It is a new module and does not edit
   `javascript_mutation_ir.mjs`. That file's output is pinned by the
-  renderer contract (`javascript-mutation-audit-v4.json`), so extending it
+  renderer contract (`javascript-mutation-audit-v5.json`), so extending it
   would change a checked artifact. The plan's T3 row says "extend"; this is
   the one deviation.
 - **Same interpretation approach.** Constant branches are evaluated, bounded

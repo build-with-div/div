@@ -26,7 +26,7 @@ _CR = "|".join(sorted(CRATES, key=len, reverse=True))
 LIVE_RENDERER_LEDGERS = (
     "qualification-contract-v2.json",
     "author-style-inventory.json",
-    "javascript-mutation-audit-v4.json",
+    "javascript-mutation-audit-v5.json",
 )
 
 PATH_RULES = [
@@ -182,7 +182,7 @@ PROTECTED = [
     # Schema IDs written into committed component evidence and asset manifests.
     r"openui-components(?:-[a-z]+)*-v[0-9]+\b",
     # A sentence in the JavaScript mutation audit, whose hash the frozen
-    # expanded-v35 manifest pins (written by generate_renderer_contract.py).
+    # expanded-v36 manifest pins (written by generate_renderer_contract.py).
     r"Open UI never executes JavaScript, in any version; scripts may",
     # The decoded-media transport type: the frozen WPT ports and the media
     # first-frame manifest register it, and div-paint must match it exactly.
