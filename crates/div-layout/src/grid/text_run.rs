@@ -66,7 +66,7 @@ pub(super) fn text_run_sizes(
         [text] if doc.node(*text).tag == ElementTag::Text => {
             crate::intrinsic_sizing::compute_intrinsic_inline_sizes_with_layout(doc, *text)
         }
-        _ => crate::intrinsic_sizing::compute_inline_run_intrinsic_sizes(doc, node, run),
+        _ => crate::intrinsic_sizing::compute_text_run_intrinsic_sizes(doc, node, run),
     }
 }
 

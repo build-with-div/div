@@ -365,18 +365,6 @@ fn compute_inline_sequence_intrinsic_sizes(
     compute_inline_items_intrinsic_sizes(&data, container_style, false)
 }
 
-/// The min-content and max-content size of `run`, text and line breaks that
-/// are broken into lines together in an anonymous box with the style of
-/// `node`.
-pub(crate) fn compute_inline_run_intrinsic_sizes(
-    doc: &dyn LayoutDocument,
-    node: NodeId,
-    run: &[NodeId],
-) -> MinMaxSizes {
-    let collected = crate::inline::collected_items::collect(doc, node, Some(run));
-    compute_inline_items_intrinsic_sizes(&collected.shaped(doc, node), &doc.node(node).style, false)
-}
-
 /// Record each block-in-inline item's outer intrinsic inline contribution,
 /// so the flattened inline measure can place it on a line of its own.
 fn measure_block_in_inline_items(doc: &dyn LayoutDocument, data: &mut InlineItemsData) {
@@ -3432,6 +3420,18 @@ fn compute_text_intrinsic_sizes_impl(
         sizes.max = sizes.max.max_of(line_sizes.max);
     }
     sizes
+}
+
+/// The min-content and max-content size of `run`, text and line breaks that
+/// are broken into lines together in an anonymous box with the style of
+/// `node`.
+pub(crate) fn compute_text_run_intrinsic_sizes(
+    doc: &dyn LayoutDocument,
+    node: NodeId,
+    run: &[NodeId],
+) -> MinMaxSizes {
+    let collected = crate::inline::collected_items::collect(doc, node, Some(run));
+    compute_inline_items_intrinsic_sizes(&collected.shaped(doc, node), &doc.node(node).style, false)
 }
 
 // ── Auto block size from content ─────────────────────────────────────────
