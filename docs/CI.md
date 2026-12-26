@@ -44,7 +44,8 @@ notices RUSTSEC-2026-0370, 0371 and 0372 for `zvariant`, `zbus_names` and
 `zbus` 5 (and `zbus` 6 requires Rust 1.89, above the 1.85 MSRV). On
 25 October 2026 these three notices received a reviewed exemption that
 expires on 25 January 2027 and fails the gate once it is unused; see
-[the review record](https://github.com/zhuowcui/open-ui/blob/29104c1575a21d9818ea60db238cf16ff125f03e/docs/progress/dependency-audit-zbus-exemption-2026-10-25.md).
+the review record `dependency-audit-zbus-exemption-2026-10-25.md` in the
+archived Open UI repository.
 
 `.github/workflows/hardening.yml` additionally runs the 43-scenario application
 suite, Linux C API tests, and real Rust/C/C++ windows under Xvfb with software

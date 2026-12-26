@@ -1,7 +1,7 @@
 # Auto scrollbars in fit-content sizes (26 December 2026)
 
-Owner: engine, `crates/div-layout` (fidelity lane). Branch
-`fidelity/scrollbar-fit-content`, based on `next` 668ecfab.
+Owning subsystem: `crates/div-layout`. Branch
+`fidelity/scrollbar-fit-content`, based on 668ecfab.
 
 ## Fault
 
@@ -21,8 +21,7 @@ at scale 1, 80 cases: 8 box kinds (float, inline-block, absolute, flex item in
 a row and in a column, grid item, inline-flex, inline-grid) x `overflow`,
 `overflow-x` and `overflow-y` with `auto` and `scroll`, content taller or wider
 than the box, and vertical-lr. Two captures were identical. The scripts and
-results are outside the repository in
-`F:\div-out\fidelity\lost-work\exp\scrollfit` (`cases.py` 15a1a902...,
+results are kept outside the repository (`cases.py` 15a1a902...,
 `chrome_scrollfit.py` b082705d..., `chrome.txt` b2f68cfe...).
 
 On 668ecfab every `overflow: scroll` case and every horizontal scrollbar case
@@ -46,7 +45,7 @@ with the scrollbar beside the content, as in Chrome.
 - New test `crates/div-engine/tests/auto_scrollbar_fit_content.rs`: the 64
   horizontal-mode cases with Chrome's numbers; all pass. On 668ecfab 12 of them
   fail.
-- `div.py linux fid-scrollfit test -p div-layout --lib`: 784 passed.
+- Linux, `cargo test -p div-layout --lib`: 784 passed.
 - Subset check against 668ecfab (`css_overflow`, `css_flexbox`, `css_grid`,
   `css_sizing`, `html_dialog`, `css_position` and every id with `scroll`,
   15,520 comparisons in four profiles): no change in either direction. This is

@@ -14,9 +14,8 @@ a corner radius of two CSS pixels zoomed, 2.5 device pixels at 1.25.
 Probed with the pinned Linux Chrome (sha256 0ba87684...), `--force-device-scale-factor`, in an offline namespace:
 a 40 x 24 px `<button>` and `<input>` at 1, 1.25, 1.5, 1.75, 2 and 3, top-left corner pixels. The button corner at
 1.25 is pixel for pixel the 1x corner, and 1.75 is the 1.5 corner; the aliased text field corner behaves the same.
-So the radius is two CSS pixels zoomed and rounded down to whole device pixels (2, 2, 3, 3, 4, 6). Scripts and
-output: `F:\div-out\fidelity\lost-work\exp\exp_buttoncorner.py`, `exp_inputcorner.py` and their `.txt` (not part
-of the branch).
+So the radius is two CSS pixels zoomed and rounded down to whole device pixels (2, 2, 3, 3, 4, 6). The scripts
+and their output (`exp_buttoncorner.py`, `exp_inputcorner.py`) are not in the repository.
 
 ## Change
 

@@ -14,9 +14,9 @@
 //! its subtests is translated.
 //!
 //! Chromium's results are measured, not assumed: on 10 December 2026 the
-//! components lane ran the 16 files once in the pinned Chrome 147
+//! components track ran the 16 files once in the pinned Chrome 147
 //! (`147.0.7727.50`), headless, in a loopback-only network namespace, with
-//! WPT's `testharness.js` and the lane's own test driver and reporter
+//! WPT's `testharness.js` and a test driver and reporter
 //! (RFC 0015's amendment of that date has the kit and its hashes). Each
 //! row records that result as [`Chromium`].
 //!

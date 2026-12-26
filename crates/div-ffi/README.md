@@ -59,7 +59,7 @@ copy. Invalid channels or properties leave the output unchanged. Existing
 [`float_colors.c`](../../examples/c/float_colors.c) and C++ consumers
 exercise all twelve properties, callback mutation, rendering and owned buffers
 at five scales. The constructor and consumers are applied to the umbrella
-branch. The [v16 evidence](https://github.com/zhuowcui/open-ui/blob/29104c1575a21d9818ea60db238cf16ff125f03e/docs/renderer/generated/native-scroll-insets-v16.json)
+branch. The v16 evidence, `native-scroll-insets-v16.json` in the archived Open UI repository,
 records its own six-stage clean build, 8,528 workspace tests, five Rust runs,
 eleven C and five C++ consumers. Callback mutations and owned snapshots and
 frames survive teardown. All preceding 112 exports and layouts remain intact.

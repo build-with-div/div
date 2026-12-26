@@ -136,14 +136,14 @@ const KNOWN_GAPS: &[(&str, &str, &str)] = &[
 /// colours and offsets match (the same canvases with legacy stops are
 /// identical); Div hands Skia each stop as unclamped sRGB floats, converted
 /// from the stop's own space in double precision. Cause not isolated;
-/// div-canvas, canvas lane.
+/// owned by div-canvas.
 const OKLAB_STOPS: &str = "OKLab-interpolated conic gradient: a few pixels 1 off in a channel";
 
 /// A non-opaque image's or a pattern's shadow is a drop-shadow image filter
 /// on a layer. The draw order, colour and geometry follow Chromium, yet some
 /// pixels of the layer (shadow and image alike) differ by 1 in a channel
 /// (43 of 4500 in `draw-image-shadow.s`, only under the rotated draw; 248 of
-/// 2400 in `pattern-sources.psh`). Cause not found; div-canvas, canvas lane.
+/// 2400 in `pattern-sources.psh`). Cause not found; owned by div-canvas.
 const DROP_SHADOW_LAYER: &str = "drop-shadow filter layer: some pixels 1 off in a channel";
 
 /// `cpu-classes.json`: each class's fingerprint, and the canvases that have

@@ -1,4 +1,4 @@
-# SVG lane tools (RFC 0009)
+# SVG track tools (RFC 0009)
 
 Tools for the inline SVG work in RFC 0009
 (`docs/alpha/rfcs/0009-inline-svg.md`).
@@ -293,7 +293,7 @@ Linux (WSL). Both `known-gaps.txt` files are empty.
 
 Of the 108 `v3` captures, 106 are exact on both OSes. The other two are
 the `text` child, a named gap in `svg-paint-v3/known-gaps.txt` (T1, and on
-Windows the LCD text edging owned by the fidelity lane). The `use` child
+Windows the LCD text edging owned by the fidelity track). The `use` child
 is exact since V3d. The `clipPath` corpus settled these points; the clip itself is
 in `src/clip.rs`, and the test's harness resolves references and paints
 groups:
@@ -325,7 +325,7 @@ Of the 206 `v4` captures, 203 are exact on Windows and 204 on Linux. The
 others differ by one channel level in one or two pixels of a radial
 gradient with a focal point or a repeat, at scale 2; they are listed in
 `svg-paint-v4/known-gaps.txt` as rounding in Skia's raster pipeline, owned
-by the fidelity lane with the setup track. `div_svg::paint_server` hands
+by the fidelity track with the setup track. `div_svg::paint_server` hands
 Skia what cc does for each case, so the remaining difference sits below
 Div's code. The test binaries initialize Skia at load
 (`div_text::initialize_skia_at_load!`, as Chromium calls
@@ -640,18 +640,18 @@ opacity, dash and `paint-order` case. Since T5 and T6, a web-font run takes
 its mask and hinting from the size and the matrix it is drawn under, as
 Chromium's Fontations scaler does: grayscale above 48 device px, and
 unhinted glyphs unless the matrix is axis-aligned. The other 26 are named
-gaps in `pixel-gaps.txt`, all owned by `div-text` in the engine lane:
+gaps in `pixel-gaps.txt`, all owned by `div-text` in the engine track:
 
 - **T6 residue, rotated and skewed glyphs (22).** Unhinted, these cases
   dropped to a few edge pixels (`list/rotate` at 1x: 483 to 66), but are
   not exact. The cause is not measured yet.
 - **T7, non-uniform scale (4).** `xf/scale-nonuniform` and `xf/viewbox-none`
   have exact positions since T4, but their glyphs still differ. The cause
-  is not measured yet; the engine lane measures it after T5 and T6.
+  is not measured yet; the engine track measures it after T5 and T6.
 
 On Windows, no capture is exact yet. Both sides paint LCD glyphs, and 282
 of the 290 cases differ only in tone, by at most 16 per channel. That is
-Windows text rasterization, which the fidelity lane owns. Set
+Windows text rasterization, which the fidelity track owns. Set
 `DIV_SVG_TEXT_DUMP=<dir>` to write Div's pixels for each differing case.
 
 ## Lucide capture plan (V1 stage 1 gate)

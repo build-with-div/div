@@ -10,7 +10,7 @@
 - **Fix.** The flex collection records what it hoists, leaves what an ancestor owns, and stops at clips, columns and boxes that paint as a group. Phases take out exactly
   what they put in. Each recording has address sets of its own (`FragmentTreeWalk`); debug builds assert that the paired phases leave them empty.
 - **Same mistake elsewhere.** The text control layout cache compared a font collection by the address of an `Arc` it did not hold. It holds a `Weak` now.
-- **Verify.** `test -p div-paint --test stacking_ownership`, `test -p div-layout --lib fonts_key`, `test --release -p chart-dashboard`.
+- **Verify.** `cargo test -p div-paint --test stacking_ownership`, `cargo test -p div-layout --lib fonts_key`, `cargo test --release -p chart-dashboard`.
 - **Changed output.** Positioned `z-index` descendants of flex items inside such a clip are painted once, not twice (visible when translucent), and no longer outside a clip or
   transform of the item that holds them.
 - **Named gap.** `is_fragment_stacking_context` doesn't count plain transforms, filters and blend modes; CSS Transforms 1 section 3 and Filter Effects 1 section 5 make them stacking contexts. Not changed here.

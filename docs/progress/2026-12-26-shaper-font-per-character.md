@@ -1,7 +1,7 @@
 # The shaper chooses the face per character cluster (26 December 2026)
 
-Owner: engine, `crates/div-text` (fidelity lane). Branch
-`fidelity/shaper-font-per-character`, based on `next` 63c94cce (R3 merged).
+Owning subsystem: `crates/div-text`. Branch
+`fidelity/shaper-font-per-character`, based on 63c94cce (R3 merged).
 
 ## Fault
 
@@ -38,9 +38,8 @@ DejaVuSans.ttf and DejaVuSerif.ttf, loaded as data URLs: "Latin" (Sans,
 U+20-7E), "Letters" (Sans, A-Z and a-z, no space) and "Fb" (Serif, no
 range). Results are the face per cluster (CDP `CSS.getPlatformFontsForNode`
 on one span per cluster and on the whole run) and the widths
-(`getBoundingClientRect`). Script and results are outside the repository, in
-`F:\div-out\fidelity\lost-work\exp\shapeface` (`chrome_shapeface.py`,
-`chrome.txt`). Windows was not recorded: new captures are Linux only. The
+(`getBoundingClientRect`). Script and results are outside the repository
+(`chrome_shapeface.py`, `chrome.txt`). Windows was not recorded: new captures are Linux only. The
 fonts are the same files, loaded as web fonts.
 
 | Text | Families | Chrome faces (S Sans, F Serif) | Width at 1, 1/64 px | Width at 1.5, device 1/64 px |

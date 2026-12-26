@@ -1,6 +1,6 @@
 # Grid items: form controls keep their content-based minimum (2026-12-26)
 
-Lane: Chromium fidelity. Owning subsystem: div-layout, grid item automatic
+Owning subsystem: div-layout, grid item automatic
 minimum size (`crates/div-layout/src/grid/solver.rs`).
 
 ## Problem
@@ -28,7 +28,7 @@ A form control's automatic minimum stays content-based whatever its
 - Linux: div-layout lib 784 passed; rustfmt clean on solver.rs.
 - Subset check of f140a7d7 against 034d2b91, 9,900 comparisons (every
   css_grid and css_flexbox page and every id with `input`, four scales;
-  report `/home/nero/div-out/census/subset/1225-220200-fid-alignbase`):
+  the report is in the user's folder, not in the repository):
   4 better, none worse. stretch-grid-item-text-input-overflow goes 4,464
   -> 756 at 1, 3,022 -> 936 at 1.25, 3,654 -> 1,134 at 1.5 and 7,960 ->
   2,296 at 2, the same as its reference (the background gap below). Subset

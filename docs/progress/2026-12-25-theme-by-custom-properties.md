@@ -23,7 +23,7 @@
 
 ## Verify
 
-`div.py cargo <task> test -p div-components --test page_theme --test component_states`, `… -p divui --features async,http,testing --test text_color_repaint`, `… -p components-gallery every_component_follows`.
+`cargo test -p div-components --test page_theme --test component_states`, `… -p divui --features async,http,testing --test text_color_repaint`, `… -p components-gallery every_component_follows`.
 
 ## Sources
 

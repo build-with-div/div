@@ -4,8 +4,7 @@ Div is developed in the Cargo workspace at the repository root. It is before
 its first alpha: [the plan](docs/alpha/plan.md) says what alpha.1 contains and
 [status](docs/status.md) what works today.
 The GN/C++ Blink backend and the SP2 experiments stay in the archived
-[Open UI repository](https://github.com/zhuowcui/open-ui); they are not part
-of Div.
+Open UI repository; they are not part of Div.
 
 ## Getting started
 

@@ -9,4 +9,4 @@ The class lists of 24 December came from the newer registry page. Compared with 
 - **Menu sub-triggers:** no `data-variant` and no `data-[disabled]:opacity-50` (the dropdown, context menu and menubar sub-triggers have neither).
 - **Tooltip:** `rounded-md` is `calc(var(--radius) * 0.8)`, 8px, not the radius less 2px. On the `asChild` path the child keeps its own slot (props on the child win in Radix's merge), so no `tooltip-trigger` there.
 - **Toast:** its extras against the pinned `sonner.tsx` stay a named gap.
-- **Verify:** `div.py cargo --windows gallery-nav test -p div-components --lib -- select tooltip dropdown`: 42 passed. The full crate run before the new tests: 228 passed, 3 ignored.
+- **Verify:** `cargo test -p div-components --lib -- select tooltip dropdown`: 42 passed. The full crate run before the new tests: 228 passed, 3 ignored.

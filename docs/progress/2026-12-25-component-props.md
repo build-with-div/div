@@ -36,7 +36,7 @@ Named gaps:
 - All captures here are from Linux. The state cases compare computed values, boxes and four field colours. No picture of
   the new icon sizes is compared, because new reference pages need a package install.
 - Existing pages change: icons in buttons, fields narrower than 768px, faded labels, dark outline buttons in focus.
-- Clean-up: the captured dark outline border needs a fact row in the ledger; its id comes from the orchestrator.
+- The captured border colour of the dark outline button is ledger row F0038.
 
 ## Sources
 

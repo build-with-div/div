@@ -9,6 +9,6 @@
   - Select: item-aligned, the first option over the trigger because no value is chosen.
   - Tooltip dark, Dialog light, Alert Dialog dark, Sheet dark and Toast light also look right.
 - **Verification:**
-  - `div.py cargo --windows gallery-nav run -p components-gallery -- F:\div-out\components\open-pictures`: 56 PNGs (42 at rest, 14 open).
-  - `test -p components-gallery`: 9 passed.
+  - `cargo run -p components-gallery -- <output folder>`: 56 PNGs (42 at rest, 14 open).
+  - `cargo test -p components-gallery`: 9 passed.
 - **Needs census:** no.

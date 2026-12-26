@@ -20,7 +20,7 @@ Changes, records only: RFC 0007 section 3 and the rustdoc of
 still described the native root. The log entries of 16 and 18 November
 in `docs/progress/tracks/framework.md` are left as written.
 
-Verification (Windows, MSVC, through the swarm build kit; this branch on
+Verification (Windows, MSVC; this branch on
 main with #200 to #204 ahead of it, in queue order):
 
 - `cargo test -p divui --features testing --test resize_observer`: 11

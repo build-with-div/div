@@ -1,6 +1,6 @@
 # Popups against shadcn/ui in the pinned Chrome (2026-12-25)
 
-Item 5 of the components lane: the ten popup components (Dialog, Alert Dialog,
+The ten popup components (Dialog, Alert Dialog,
 Sheet, Popover, Hover Card, Dropdown Menu, Menubar, Select, Tooltip, Context
 Menu), each closed and open, light and dark, captured in the four census
 profiles in the pinned Chrome 147.0.7727.50 and in Div; plus Dialog behavior
@@ -8,7 +8,7 @@ traces.
 
 ## How the reference was made
 
-No npm runs on this PC. The temporary branch `components/popups-reference-tmp`
+npm ran on a GitHub runner only. The temporary branch `components/popups-reference-tmp`
 (commit 31482a1373400f108e3bdb739f8772eb63150150, never landed) has a workflow
 that runs `npm ci --ignore-scripts` from the committed lockfile (SHA-256
 1f1b02a5…cc906, unchanged) on a GitHub runner (ubuntu24 20261129.29.1, Node
@@ -68,4 +68,4 @@ structural differences remain:
   runner.
 - The traces use the runner's Chrome 158, not the pinned 147.
 
-Results: `C:\div-out\w\popup-results-4` (`results.json`, `traces.json`).
+The full results (`results.json`, `traces.json`) are not in the repository.

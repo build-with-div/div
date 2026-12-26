@@ -20,6 +20,6 @@
   - context: the position, the min width, the label colour, the muted, destructive and chevron icon colours, and the exit animation on Escape;
   - menubar: bar height 36, the border and padding offset, gap 4, trigger height 28 and weight 500, open accent, the content position and width, `rounded-xs`, the plain chevron, and the instant close.
 - **Verification:**
-  - `div.py cargo --windows gallery-nav test -p div-components --lib`: all pass except `primitives::toggle`'s 2 (big/more-components);
-  - `test -p components-gallery`: 9 + 1 passed.
+  - `cargo test -p div-components --lib`: all pass except `primitives::toggle`'s 2 (big/more-components);
+  - `cargo test -p components-gallery`: 9 + 1 passed.
 - **Needs census:** no.

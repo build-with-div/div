@@ -57,7 +57,7 @@ every run:
 - FreeType: the static libraries in both builds of Skia, listed by name, and
   `readelf -d` on a Linux test program, which names libfreetype.so.6.
 
-**Not run:** a window on X11 or XWayland, because this machine has neither Xvfb
+**Not run:** a window on X11 or XWayland, because the Linux test system has neither Xvfb
 nor libxkbcommon-x11; and the changed steps of `hardening.yml` and
 `release.yml`, which now start Weston with XWayland instead of using Wayland.
 

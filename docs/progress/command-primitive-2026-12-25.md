@@ -24,6 +24,6 @@
   - cmdk's own scorer.
 - **Tests:** ten, through the public API.
 - **Verification:**
-  - `div.py cargo --windows gallery-nav test -p div-components --lib`: 175 passed, 1 ignored (the link focus gap);
-  - `test -p components-gallery`: 9 passed.
+  - `cargo test -p div-components --lib`: 175 passed, 1 ignored (the link focus gap);
+  - `cargo test -p components-gallery`: 9 passed.
 - **Needs census:** no.
