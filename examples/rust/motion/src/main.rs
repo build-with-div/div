@@ -1,5 +1,11 @@
 //! A native motion playground. Without a desktop feature, render it headlessly.
 
+// A release build with a window opens no console on Windows.
+#![cfg_attr(
+    all(feature = "windows", not(debug_assertions)),
+    windows_subsystem = "windows"
+)]
+
 mod entrance;
 mod gesture;
 mod layout;

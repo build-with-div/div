@@ -3,6 +3,12 @@
 //! `For` keeps one row per item, so ticking, adding or removing an item
 //! touches only its own row. The rules are in `todo.css`.
 
+// A release build with a window opens no console on Windows.
+#![cfg_attr(
+    all(feature = "windows", not(debug_assertions)),
+    windows_subsystem = "windows"
+)]
+
 use div::StylePreset;
 use div::prelude::*;
 

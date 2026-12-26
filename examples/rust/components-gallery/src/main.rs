@@ -15,6 +15,12 @@
 //! `mod` line and its entry in [`COMPONENTS`], with the `data-slot` names its
 //! section must show.
 
+// A release build with a window opens no console on Windows.
+#![cfg_attr(
+    all(feature = "windows", not(debug_assertions)),
+    windows_subsystem = "windows"
+)]
+
 mod accordion;
 mod alert;
 mod alert_dialog;

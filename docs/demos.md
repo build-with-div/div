@@ -6,16 +6,22 @@ JavaScript.
 
 ## How to start one
 
-Name the demo and your system's window feature:
+There is no download yet, so a demo is built from source. You need a copy of
+this repository and the tools that [Development](DEVELOPMENT.md) lists. Then
+one command, in the repository's folder, builds a demo and starts it. Name the
+demo and your system's window feature:
 
 ```
-cargo run --locked --release --package markdown --features windows
-cargo run --locked --release --package markdown --features linux
+cargo run --locked --release --package components-gallery --features windows
+cargo run --locked --release --package components-gallery --features linux
 ```
+
+For another demo, put its name (in brackets in the headings below) in place of
+`components-gallery`.
 
 `--release` matters: a debug build works, but it is several times slower.
 The first build takes a while, because it compiles the graphics library.
-[Development](DEVELOPMENT.md) lists the tools it needs.
+On Windows such a build opens no console window beside the demo's own.
 Without a feature most demos open no window. They write a picture of
 themselves to the current folder instead, or say which feature they need.
 
@@ -118,6 +124,12 @@ These are short programs to read, with the browser's plain look.
 | `menus` | The app menu with shortcuts, a check mark and the edit commands | |
 | `clipboard` | Reading and writing the system clipboard's text | Text only |
 | `fetch` | A web request without blocking the window | Loads `https://example.com/`; set `DIV_FETCH_URL` for another address |
+
+## The demos as programs
+
+The workflow "Demo package" builds eight of them for Windows and Linux and
+packs them with a README and the licence texts of everything in them:
+[Continuous integration](CI.md#demo-package). Nothing has been published from it.
 
 ## Your own app
 

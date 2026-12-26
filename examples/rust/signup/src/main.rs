@@ -5,6 +5,12 @@
 //! A form that passes shows what it sends. The address `taken@example.com`
 //! shows an error that a server would find.
 
+// A release build with a window opens no console on Windows.
+#![cfg_attr(
+    all(feature = "windows", not(debug_assertions)),
+    windows_subsystem = "windows"
+)]
+
 use std::rc::Rc;
 
 use div::prelude::*;
