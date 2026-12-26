@@ -191,7 +191,8 @@ impl Rt {
 
     /// `new Image(width, height)`: a detached `<img>`.
     pub(super) fn construct_image(&self, args: Vec<Value>) -> Res {
-        let element = div::Element::create(self.document(), "img")
+        let element = self
+            .new_element("img")
             .map_err(|error| Throw::unsupported(format!("new Image ({error:?})")))?;
         for (name, value) in ["width", "height"].into_iter().zip(args) {
             if matches!(value, Value::Undefined) {

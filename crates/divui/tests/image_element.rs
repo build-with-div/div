@@ -9,7 +9,10 @@
 
 use div::prelude::*;
 use div::task::spawn_local;
-use div::{AttributeValue, EngineOptions, FontFaceDescriptor, Image, RasterConfiguration};
+use div::{
+    AttributeValue, EngineOptions, FontFaceDescriptor, HtmlCanvasElement, Image,
+    RasterConfiguration,
+};
 use serde_json::{json, Map, Value};
 use std::cell::RefCell;
 use std::io::{BufRead, BufReader, Write};
@@ -21,6 +24,8 @@ use std::time::{Duration, Instant};
 
 const EVENTS: &str =
     include_str!("../../../tests/fidelity/fixtures/image-element-v1/events-linux.json");
+const CANVAS_SOURCE: &str =
+    include_str!("../../../tests/fidelity/fixtures/image-element-v1/canvas-source-linux.json");
 const LAYOUT: &str =
     include_str!("../../../tests/fidelity/fixtures/image-element-v1/layout-linux.json");
 
@@ -81,6 +86,8 @@ fn file(name: &str) -> (u16, Vec<u8>) {
         "green.png" | "no-type.png" => (200, green()),
         "not-found-image.png" => (404, green()),
         "blue.png" => (200, png(30, 60, [0, 0, 255])),
+        "yellow.png" => (200, png(20, 20, [255, 255, 0])),
+        "red.png" => (200, png(20, 20, [255, 0, 0])),
         "text.png" => (200, b"hello".to_vec()),
         "empty.png" => (200, Vec::new()),
         "header-only.png" => (200, green()[..33].to_vec()),
@@ -590,6 +597,57 @@ fn pixels(file: &[u8]) -> ((u32, u32), Vec<u8>) {
         .flat_map(|pixel| pixel[..3].to_vec())
         .collect();
     ((info.width, info.height), rgb)
+}
+
+/// `tools/qualification/capture_image_canvas_source_oracle.py` runs the same
+/// steps in Chromium.
+#[test]
+fn a_canvas_draws_from_an_image_as_in_chromium() {
+    let server = Server::start();
+    let url = |name: &str| format!("{}/{name}", server.address);
+    let mut app = app(100.0, 100.0);
+    let document = app.document().clone();
+    let element = |tag: &str| {
+        let element = Element::create(&document, tag).unwrap();
+        document.body().append_child(&element).unwrap();
+        element
+    };
+    let canvas = HtmlCanvasElement::from_element(&element("canvas")).unwrap();
+    canvas.set_width(20).unwrap();
+    canvas.set_height(20).unwrap();
+    let context = canvas.get_context_2d(Default::default()).unwrap().unwrap();
+    let image = element("img");
+    let record = |step: String| {
+        context.set_fill_style("#0f0");
+        context.fill_rect(0.0, 0.0, 20.0, 20.0);
+        let draw = match context.draw_image(&image, 0.0, 0.0) {
+            Ok(()) => json!(context.get_image_data(10, 10, 1, 1).unwrap().data()),
+            Err(error) => json!(error.name()),
+        };
+        let pattern = match context.create_pattern(&image, "repeat") {
+            Ok(pattern) => json!(pattern.map(|_| "pattern")),
+            Err(error) => json!(error.name()),
+        };
+        json!({"step": step, "complete": image.complete().unwrap(), "draw": draw, "pattern": pattern})
+    };
+    // Chromium keeps a loaded file in its memory cache; here an element does.
+    let keep = |name: &str| element("img").set_attribute("src", &url(name)).unwrap();
+
+    image.set_attribute("src", &url("yellow.png")).unwrap();
+    run_until(&mut app, || image.complete().unwrap());
+    keep("yellow.png");
+    let mut records = vec![record("loaded".to_owned())];
+    for name in ["red.png", "yellow.png", "missing.png", "red.png"] {
+        image.set_attribute("src", &url(name)).unwrap();
+        records.push(record(format!("src = {name}")));
+        run_until(&mut app, || image.complete().unwrap());
+        if name != "missing.png" {
+            keep(name);
+        }
+        records.push(record(format!("{name} settled")));
+    }
+    let chromium: Value = serde_json::from_str(CANVAS_SOURCE).unwrap();
+    assert_eq!(json!(records), chromium["records"]);
 }
 
 #[test]

@@ -806,6 +806,7 @@ pub(crate) fn text_node_id(handle: NodeHandle) -> NodeId {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use accesskit::{TextPosition, TextSelection, Toggled};
     use div_style::{Display, LengthValue, StyleProperty};
 
     fn mounted_control(engine: &mut Engine, tag: ElementTag) -> NodeHandle {

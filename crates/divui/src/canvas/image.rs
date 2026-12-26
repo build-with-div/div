@@ -58,6 +58,11 @@ pub(super) fn source_image(
             return Err(DomException::INVALID_STATE);
         }
     }
+    // An image that is still loading draws nothing, also while the picture it
+    // replaces is there.
+    if element.complete().is_ok_and(|complete| !complete) {
+        return Ok(None);
+    }
     match element
         .document
         .with_engine_mut(|engine| engine.canvas_image_source(element.handle))
