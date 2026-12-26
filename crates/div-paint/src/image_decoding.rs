@@ -464,7 +464,7 @@ pub(crate) mod tests {
         let file = gif_with_two_frames(2, 2);
         let pixels = |image: &Image| {
             let info = ImageInfo::new((2, 2), ColorType::RGBA8888, AlphaType::Unpremul, None);
-            let mut pixels = [0; 16];
+            let mut pixels = [0_u8; 16];
             assert!(image.read_pixels(&info, &mut pixels, 8, (0, 0), CachingHint::Disallow));
             pixels
         };

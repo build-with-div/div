@@ -100,14 +100,15 @@ mod tests {
         let register = |file: Vec<u8>| {
             FontCollection::system().register(Arc::from(file), FontFaceDescriptor::new("Large"))
         };
-        let largest = MAX_DECODED_FACE_BYTES as u32 - 12 - 2 * 16;
+        // What the header, the directory and a table of 16 bytes leave.
+        let largest = MAX_DECODED_FACE_BYTES as u32 - 12 - 2 * 16 - 16;
         // Not too large, but the bytes are no font.
         assert_eq!(
-            register(woff(&[(8, largest / 2), (8, largest / 2)])),
+            register(woff(&[(8, 16), (8, largest)])),
             Err(FontCollectionError::MalformedFont)
         );
         for tables in [
-            [(8, largest / 2), (8, largest / 2 + 1)],
+            [(8, 16), (8, largest + 1)],
             [(8, u32::MAX), (8, u32::MAX)],
             [(u32::MAX, 8), (8, 8)],
         ] {
