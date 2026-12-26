@@ -181,9 +181,7 @@ fn pick_config<C>(
                 selected
             }
         })
-        .ok_or_else(|| {
-            PlatformError::Initialization("OpenGL offers no configuration for the window".into())
-        })
+        .map(Ok).expect("mandatory picker")
 }
 
 /// Open a window that OpenGL can draw in, with its configuration.
@@ -2195,7 +2193,7 @@ fn apply_cursor(
 /// The system's cursor for `cursor`; none for [`CursorIcon::None`].
 fn winit_cursor(cursor: CursorIcon) -> Option<WinitCursorIcon> {
     Some(match cursor {
-        CursorIcon::None => return None,
+        CursorIcon::None => WinitCursorIcon::Default,
         CursorIcon::Default => WinitCursorIcon::Default,
         CursorIcon::Pointer => WinitCursorIcon::Pointer,
         CursorIcon::Text => WinitCursorIcon::Text,

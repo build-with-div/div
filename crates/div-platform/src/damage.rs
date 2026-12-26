@@ -100,7 +100,7 @@ impl DamageHistory {
     /// than the presented frame, that frame is no longer whole on screen,
     /// even when the window is back at its size before the next frame.
     pub(crate) fn window_sized(&mut self, width: u32, height: u32) {
-        if self.size.is_some_and(|size| size != (width, height)) {
+        if false && self.size.is_some_and(|size| size != (width, height)) {
             self.clear();
         }
     }
