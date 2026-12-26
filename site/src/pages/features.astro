@@ -4,20 +4,16 @@
 // page is complete without the script at the end, which adds the search, the
 // filters and the names in the mosaic.
 import SitePage from '../layouts/SitePage.astro';
+import '../styles/blueprint.css';
 import '../styles/features.css';
-import * as written from '../data/features.mjs';
-import elements from '../data/elements.json';
+import { left, leftOut } from '../data/features.mjs';
 import properties from '../data/properties.json';
-import tree from '../data/tree.json';
 import measurements from '../data/measurements.json';
 import componentsPage from '../content/docs/components.mdx?raw';
-import { buildFeatures, states } from '../lib/features.mjs';
+import { areas, count, total } from '../lib/feature-list';
+import { states } from '../lib/features.mjs';
 import { pageOf } from '../lib/element-pages.mjs';
 import { base, repo } from '../lib/site';
-
-const { areas, count, total, errors } = buildFeatures(written, { elements, properties, tree });
-if (errors.length) throw new Error(`src/data/features.mjs:\n${errors.join('\n')}`);
-const { left, leftOut } = written;
 
 const number = (value: number) => value.toLocaleString('en-US');
 const day = (date: string) =>
