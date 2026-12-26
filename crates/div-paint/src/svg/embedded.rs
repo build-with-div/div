@@ -231,6 +231,9 @@ impl<'a> Painter<'a> {
                 } else {
                     (place.width, place.height)
                 };
+                // The file is painted in layout pixels.
+                let zoom = doc.zoom() as f32;
+                let (width, height) = (width * zoom, height * zoom);
                 // The file's own viewport cuts at whole pixels, besides the
                 // box with its soft edges.
                 canvas.clip_rect(sk_rect(place), ClipOp::Intersect, false);

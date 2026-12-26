@@ -21,7 +21,43 @@ const AHEM: &[u8] = include_bytes!("../../div-text/fonts/Ahem.ttf");
 const SCALES: [&str; 3] = ["1", "1.25", "2"];
 
 /// What differs in pixels: case, scale, count.
-const PIXEL_GAPS: &[(&str, &str, usize)] = &[];
+const PIXEL_GAPS: &[(&str, &str, usize)] = &[
+    // Div draws a broken picture's sign itself.
+    ("image-broken", "1", 1382),
+    // One level, only with the Skia build of Windows.
+    #[cfg(windows)]
+    ("image-turned", "1", 162),
+    // One row of a stretched `img`, exactly between two rows of the file; at
+    // most 16 levels.
+    ("html-img", "1.25", 75),
+    ("image-broken", "1.25", 2152),
+    // A pattern's tile of 37.5 device pixels; at most 8 levels.
+    ("image-pattern", "1.25", 901),
+    #[cfg(windows)]
+    ("image-turned", "1.25", 201),
+    ("html-img", "2", 60),
+    ("image-broken", "2", 5320),
+    #[cfg(windows)]
+    ("image-turned", "2", 316),
+];
+
+/// What else differs: the start of each message. Div's side is in the message
+/// of a failure, and is no evidence of what Chromium does.
+const OTHER_GAPS: &[&str] = &[
+    // A shape with no size counts in the box of the group around it.
+    "boxes-empty: box of h",
+    // Chromium takes no pointer where it paints HTML under a `clip-path`; Div
+    // takes one wherever it paints.
+    "html-clipped: hits at y=35",
+    "html-clipped: hits at y=45",
+    "html-clipped: hits at y=55",
+    "html-clipped: hits at y=65",
+    "html-clipped: hits at y=75",
+    // Text that is taller than its line takes no pointer outside the line.
+    "html-inherits: hits at y=35",
+    // One point, less than a pixel outside the turned box.
+    "html-turned: hits at y=65",
+];
 
 /// The cases with text, whose glyph edges are only the same on Linux.
 const TEXT: &[&str] = &[
@@ -260,5 +296,12 @@ fn boxes_hits_and_events_in_svg_are_those_of_pinned_chromium() {
             ));
         }
     }
-    assert!(differences.is_empty(), "{}", differences.join("\n"));
+    let gaps = differences
+        .iter()
+        .map(|difference| OTHER_GAPS.iter().find(|gap| difference.starts_with(**gap)));
+    assert!(
+        gaps.clone().all(|gap| gap.is_some()) && gaps.count() == OTHER_GAPS.len(),
+        "{}",
+        differences.join("\n")
+    );
 }

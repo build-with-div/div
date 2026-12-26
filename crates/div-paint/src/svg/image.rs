@@ -86,9 +86,15 @@ impl SvgImage {
         }
     }
 
+    /// Whether the file says how large it is, or its ratio.
+    pub fn has_a_size(&self) -> bool {
+        self.view_box.is_some() || self.width.is_some() || self.height.is_some()
+    }
+
     /// The transform from user space to an image of this size, and the
-    /// viewport percentages are of.
-    fn fit(&self, width: f32, height: f32) -> (Matrix, Viewport) {
+    /// viewport percentages are of. `unit` is what a CSS pixel of the page
+    /// is in `width` and `height`.
+    fn fit(&self, width: f32, height: f32, unit: f32) -> (Matrix, Viewport) {
         let source = Source {
             doc: &self.document,
         };
@@ -104,9 +110,13 @@ impl SvgImage {
             ),
             // A file with no size at all is drawn as it is, however large
             // the image (`image-svg-file-fit-size` in `svg-embedded-v1`).
-            None if self.width.is_none() && self.height.is_none() => {
-                (Matrix::IDENTITY, Viewport { width, height })
-            }
+            None if !self.has_a_size() => (
+                Matrix::scale(f64::from(unit), f64::from(unit)),
+                Viewport {
+                    width: width / unit,
+                    height: height / unit,
+                },
+            ),
             // Without a `viewBox` the file's own size is what the image
             // scales, each axis for itself.
             None => {
@@ -130,7 +140,8 @@ impl SvgImage {
     }
 
     /// Paint the whole image, `width` by `height`, at the canvas's origin.
-    pub fn paint(&self, canvas: &super::Canvas, width: f32, height: f32) {
+    /// `unit` is what a CSS pixel is on the canvas.
+    pub fn paint(&self, canvas: &super::Canvas, width: f32, height: f32, unit: f32) {
         let source = Source {
             doc: &self.document,
         };
@@ -138,7 +149,7 @@ impl SvgImage {
         if style.display == Display::None || width <= 0.0 || height <= 0.0 {
             return;
         }
-        let (transform, viewport) = self.fit(width, height);
+        let (transform, viewport) = self.fit(width, height, unit);
         canvas.save();
         if style.opacity < 1.0 {
             canvas.save_layer_alpha_f(None, style.opacity);
@@ -179,6 +190,7 @@ impl SvgImage {
         phase: (f32, f32),
         bounds: SkRect,
         opacity: f32,
+        unit: f32,
     ) {
         if bounds.is_empty() || period.0 <= 0.0 || period.1 <= 0.0 {
             return;
@@ -187,7 +199,7 @@ impl SvgImage {
         let mut recorder = PictureRecorder::new();
         let recording = recorder.begin_recording(SkRect::from_wh(period.0, period.1), false);
         recording.clip_rect(SkRect::from_wh(tile.0, tile.1), ClipOp::Intersect, true);
-        self.paint(recording, tile.0, tile.1);
+        self.paint(recording, tile.0, tile.1, unit);
         let Some(picture) = recorder.finish_recording_as_picture(None) else {
             return;
         };
@@ -213,7 +225,9 @@ impl SvgImage {
         if root.background_color.a > 0.0 || root.opacity < 1.0 {
             return None;
         }
-        let (_, viewport) = self.fit(1.0, 1.0);
+        // Without a size the viewport is as large as the image, so only
+        // percentages cover it.
+        let (_, viewport) = self.fit(1e6, 1e6, 1.0);
         let mut children = source.children(self.root);
         let shape = children.next()?;
         let style = source.style(shape);

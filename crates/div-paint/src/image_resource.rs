@@ -290,7 +290,7 @@ pub fn decode_image_resource(doc: &Document, id: ImageResourceId) -> Result<Imag
         "image/x-openui-rgba8" => decode_rgba8_resource(resource)?,
         "image/svg+xml" => {
             let svg = parsed_svg_resource(resource)?;
-            rasterize_svg(&svg, &resource.source, None)?
+            rasterize_svg(&svg, &resource.source, None, 1.0)?
         }
         mime => {
             return Err(format!(
@@ -506,8 +506,16 @@ pub fn decode_image_resource_at_size(
     if let Some(image) = cached_image(&key) {
         return Ok(image);
     }
-    let image = rasterize_svg(&svg, &resource.source, Some((width, height)))?;
-    cache_image(key, &image);
+    let image = rasterize_svg(
+        &svg,
+        &resource.source,
+        Some((width, height)),
+        doc.zoom() as f32,
+    )?;
+    // Without a size of its own the picture depends on the zoom too.
+    if svg.has_a_size() {
+        cache_image(key, &image);
+    }
     Ok(image)
 }
 
@@ -649,7 +657,7 @@ pub(crate) fn paint_svg_resource_patch_tracked(
                 destination.height() / source.height(),
             ));
             canvas.translate((-source.left, -source.top));
-            svg.paint(canvas, concrete_width, concrete_height);
+            svg.paint(canvas, concrete_width, concrete_height, doc.zoom() as f32);
             if segment_opacity < 1.0 {
                 canvas.restore();
             }
@@ -2206,6 +2214,7 @@ fn rasterize_svg(
     svg: &SvgImage,
     source: &str,
     concrete_size: Option<(i32, i32)>,
+    unit: f32,
 ) -> Result<Image, String> {
     let (width, height) = concrete_size.unwrap_or_else(|| {
         let (width, height) = svg.default_size();
@@ -2214,7 +2223,7 @@ fn rasterize_svg(
     let mut surface = surfaces::raster_n32_premul((width, height))
         .ok_or_else(|| format!("failed to allocate SVG surface for {source}"))?;
     surface.canvas().clear(skia_safe::Color::TRANSPARENT);
-    svg.paint(surface.canvas(), width as f32, height as f32);
+    svg.paint(surface.canvas(), width as f32, height as f32, unit);
     Ok(surface.image_snapshot())
 }
 
@@ -2231,7 +2240,7 @@ pub(crate) fn paint_svg_tiles(
 ) {
     let svg = doc.image_resource(id).map(parsed_svg_resource);
     if let Some(Ok(svg)) = svg {
-        svg.paint_tiles(canvas, tile, period, phase, bounds, opacity);
+        svg.paint_tiles(canvas, tile, period, phase, bounds, opacity, doc.zoom() as f32);
     }
 }
 
@@ -2256,7 +2265,7 @@ pub fn svg_resource_picture(
     let (width, height) = svg.default_size();
     let bounds = Rect::from_wh(width, height);
     let mut recorder = skia_safe::PictureRecorder::new();
-    svg.paint(recorder.begin_recording(bounds, false), width, height);
+    svg.paint(recorder.begin_recording(bounds, false), width, height, 1.0);
     recorder
         .finish_recording_as_picture(Some(&bounds))
         .map(|picture| (picture, width, height))
