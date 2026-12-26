@@ -18,29 +18,46 @@ pub(super) struct BidiRuns {
 }
 
 impl BidiRuns {
-    /// The runs of `text` in a paragraph of the embedding `level`.
+    /// The runs of `text` in a paragraph with the direction of `level`: its
+    /// own level is 0 or 1, as in Skia's iterator.
     pub(super) fn new(text: &str, level: u8) -> Self {
+        let level = level % 2;
         let mut runs: Vec<(usize, u8)> = Vec::new();
         // No right-to-left letter, Arabic number or formatting character
         // comes before U+0590, so nothing leaves a left-to-right level.
-        if text.is_empty() || (level % 2 == 0 && text.chars().all(|c| c < '\u{590}')) {
+        if text.is_empty() || (level == 0 && text.chars().all(|c| c < '\u{590}')) {
             runs.push((text.len(), level));
         } else {
-            let base = Level::new(level).unwrap_or_else(|_| Level::ltr());
+            let base = if level == 0 {
+                Level::ltr()
+            } else {
+                Level::rtl()
+            };
             let info = BidiInfo::new(text, Some(base));
+            let mut levels: Vec<(usize, char, u8)> = Vec::with_capacity(text.len());
             for paragraph in &info.paragraphs {
-                let levels = info.reordered_levels(paragraph, paragraph.range.clone());
-                for (index, _) in text[paragraph.range.clone()].char_indices() {
-                    let start = paragraph.range.start + index;
-                    let level = levels[start].number();
-                    match runs.last_mut() {
-                        Some((_, last)) if *last == level => {}
-                        Some((end, _)) => {
-                            *end = start;
-                            runs.push((text.len(), level));
-                        }
-                        None => runs.push((text.len(), level)),
+                let range = paragraph.range.clone();
+                let resolved = info.reordered_levels(paragraph, range.clone());
+                for (index, character) in text[range.clone()].char_indices() {
+                    let start = range.start + index;
+                    levels.push((start, character, resolved[start].number()));
+                }
+            }
+            // An embedding or its end shows nothing, so UAX #9 leaves its
+            // level open (X9). ICU gives it that of the text it leads to.
+            let mut following = level;
+            for (_, character, level) in levels.iter_mut().rev() {
+                if ('\u{202a}'..='\u{202e}').contains(character) {
+                    *level = following;
+                }
+                following = *level;
+            }
+            for (start, _, level) in levels {
+                if runs.last().is_none_or(|(_, last)| *last != level) {
+                    if let Some((end, _)) = runs.last_mut() {
+                        *end = start;
                     }
+                    runs.push((text.len(), level));
                 }
             }
         }

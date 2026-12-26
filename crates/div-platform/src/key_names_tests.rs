@@ -3,7 +3,6 @@
 
 use super::*;
 use serde_json::Value;
-#[cfg(target_os = "windows")]
 use winit::platform::scancode::PhysicalKeyExtScancode;
 
 fn plain(modifiers: Modifiers) -> String {
@@ -112,13 +111,18 @@ fn logical(name: &str) -> Key {
 
 /// Every key of the capture gets the key, code, key code, location and
 /// modifier flags Chromium gives it.
-fn check(capture: &str, physical_key: impl Fn(&Value) -> WinitPhysicalKey) {
-    let capture: Value = serde_json::from_str(capture).unwrap();
+fn check(physical_key: impl Fn(&Value) -> Option<WinitPhysicalKey>) {
+    let capture: Value = serde_json::from_str(include_str!(
+        "../../../tests/fidelity/fixtures/native-keys-v1/chromium-windows.json"
+    ))
+    .unwrap();
     let mut checked = 0;
     for (group, rows) in capture["groups"].as_object().unwrap() {
         let mut held = HeldModifiers::default();
         for row in rows.as_array().unwrap() {
-            let key = physical_key(row);
+            let Some(key) = physical_key(row) else {
+                continue;
+            };
             for event in row["events"].as_array().unwrap() {
                 let text = |index: usize| event[index].as_str().unwrap();
                 let context = format!("{group} {row}");
@@ -172,10 +176,44 @@ fn check(capture: &str, physical_key: impl Fn(&Value) -> WinitPhysicalKey) {
 #[cfg(target_os = "windows")]
 #[test]
 fn windows_keys_are_named_as_chromium_names_them() {
-    check(
-        include_str!("../../../tests/fidelity/fixtures/native-keys-v1/chromium-windows.json"),
-        |row| WinitPhysicalKey::from_scancode(row["scan"].as_u64().unwrap() as u32),
-    );
+    check(|row| {
+        let scan = row["scan"].as_u64().unwrap() as u32;
+        Some(WinitPhysicalKey::from_scancode(scan))
+    });
+}
+
+/// The same keys as winit's Linux event loops identify them. The capture is
+/// Windows Chromium's, so this tests the names, not the kernel's key numbers.
+#[cfg(target_os = "linux")]
+#[test]
+fn linux_keys_have_the_same_names() {
+    let missing = std::cell::RefCell::new(std::collections::BTreeSet::new());
+    check(|row| {
+        let wanted = row["events"][0][2].as_str().unwrap();
+        let key = (0..768)
+            .map(WinitPhysicalKey::from_scancode)
+            .find(|key| code(key) == wanted);
+        if key.is_none() {
+            missing.borrow_mut().insert(wanted.to_owned());
+        }
+        key
+    });
+    // winit does not identify these on Linux: their events have a `key` and
+    // no `code` (a named gap).
+    let unidentified = [
+        "BrowserBack",
+        "BrowserFavorites",
+        "BrowserForward",
+        "BrowserHome",
+        "BrowserRefresh",
+        "BrowserSearch",
+        "BrowserStop",
+        "LaunchApp1",
+        "LaunchApp2",
+        "LaunchMail",
+        "MediaSelect",
+    ];
+    assert_eq!(missing.into_inner(), unidentified.map(str::to_owned).into());
 }
 
 /// With a US layout active, the layout's own virtual keys are Chromium's.
