@@ -29,6 +29,13 @@ Cases:
 Each sample character's general category is the one in Unicode 16.0's
 UnicodeData.txt, which Chrome 147's character properties follow (the
 `unicode_version` record shows that check).
+
+`--set capture-1` writes `chromium-linux-capture-1.json` beside the fixture:
+more spaces and controls in the three sweep patterns, spaces before
+punctuation, and markup cases (an image, inline-blocks and `<br>` before the
+letter, and punctuation in its own element). Its markup cases are set with
+`innerHTML`; every case records the marks of each text node of its block, and
+the heights of its atomic inlines.
 """
 
 from __future__ import annotations
@@ -246,11 +253,136 @@ def capture(chrome: Path, directory: Path, cases: list[dict]) -> tuple[list, dic
     return values, version
 
 
+FIXTURE_CAPTURE_1 = FIXTURE.with_name("chromium-linux-capture-1.json")
+
+# More white space and controls, in the three sweep patterns, under normal and pre.
+CAPTURE_1_SAMPLES = [0x2000, 0x2001, 0x2002, 0x2004, 0x2005, 0x2006, 0x2007, 0x2008, 0x2009, 0x200A,
+                     0x205F, 0x0B, 0x0C, 0x0D, 0x1C, 0x1F]
+CAPTURE_1_TEXTS = [" (abc", "  \"abc", " ( abc", "\u00a0(abc", " \u0301abc"]
+CAPTURE_1_MARKUP = [
+    '<img style="display:inline-block;width:10px;height:10px">abc',
+    '<span style="display:inline-block">x</span>abc',
+    '(<span style="display:inline-block">x</span>abc',
+    'a<br>.bc',
+    '(<br>abc',
+    '<span>(</span> abc',
+]
+
+
+def capture_1_cases() -> list[dict]:
+    cases = []
+    for code_point in CAPTURE_1_SAMPLES:
+        char = chr(code_point)
+        for pattern, text in (("first", char + "bc"), ("after_letter", "a" + char + "c"),
+                              ("after_open_paren", "(" + char + "b")):
+            for white_space in ("normal", "pre"):
+                cases.append({"kind": "sweep", "sample": format(code_point, "x"), "pattern": pattern,
+                              "white_space": white_space, "text": text})
+    for text in CAPTURE_1_TEXTS:
+        for white_space in ("pre", "normal"):
+            cases.append({"kind": "text", "white_space": white_space, "text": text})
+    for markup in CAPTURE_1_MARKUP:
+        for white_space in ("normal", "pre"):
+            cases.append({"kind": "markup", "white_space": white_space, "html": markup})
+    return cases
+
+
+PAGE_CAPTURE_1 = """<!doctype html><meta charset=utf-8><style>
+body{margin:0;font:10px "DejaVu Sans"} div{width:390px}
+div::first-letter{font-size:40px}
+</style><body><script>
+const cases = %s;
+for (const [index, c] of cases.entries()) {
+  const div = document.createElement('div');
+  div.id = 'c' + index;
+  div.style.whiteSpace = c.white_space;
+  if (c.html !== undefined) div.innerHTML = c.html;
+  else div.appendChild(document.createTextNode(c.text));
+  document.body.appendChild(div);
+}
+</script>"""
+
+RECORD_CAPTURE_1 = """(() => {
+  const out = [];
+  for (const div of document.querySelectorAll('div[id^=c]')) {
+    const nodes = [];
+    const walker = document.createTreeWalker(div, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const text = node.data;
+      let marks = '', offset = 0;
+      for (const char of text) {
+        const range = document.createRange();
+        range.setStart(node, offset);
+        range.setEnd(node, offset + char.length);
+        const boxes = [...range.getClientRects()];
+        const height = Math.max(0, ...boxes.map(b => b.height));
+        marks += boxes.length === 0 ? '-' : (height >= 30 ? 'L' : 's');
+        offset += char.length;
+      }
+      nodes.push({text: [...text].map(c => c.codePointAt(0).toString(16)), marks});
+    }
+    const atomic = [...div.querySelectorAll('img,span[style*=inline-block]')]
+      .map(e => e.getBoundingClientRect().height);
+    out.push({nodes, atomic_heights: atomic});
+  }
+  return out;
+})()"""
+
+
+def capture_set_1(chrome: Path, directory: Path, cases: list[dict]) -> list:
+    path = directory / "page.html"
+    data = json.dumps([{key: case[key] for key in ("white_space", "text", "html") if key in case}
+                       for case in cases])
+    path.write_text(PAGE_CAPTURE_1 % data, encoding="utf-8")
+    with offsets.LinuxChrome(chrome) as browser:
+        browser.load(path)
+        values = browser.evaluate(RECORD_CAPTURE_1)
+    if len(values) != len(cases):
+        raise RuntimeError("the page lost cases")
+    return values
+
+
+def main_capture_1(chrome: Path, output: Path) -> int:
+    cases = capture_1_cases()
+    with tempfile.TemporaryDirectory(prefix="div-first-letter-") as directory:
+        first = capture_set_1(chrome, Path(directory), cases)
+        second = capture_set_1(chrome, Path(directory), cases)
+    if first != second:
+        raise RuntimeError("the two captures differ")
+    results = []
+    for case, value in zip(cases, first):
+        record = {key: value for key, value in case.items() if key != "text"}
+        if "text" in case:
+            record["input"] = [format(ord(c), "x") for c in case["text"]]
+        record.update(value)
+        results.append(record)
+    document = {
+        "chromium": offsets.CHROMIUM_VERSION,
+        "platform": "linux",
+        "method": "headless CDP at 400x300 and 1x, no input, no network; one block div per case, "
+                  "its text node built by script or its markup set with innerHTML, DejaVu Sans 10px, "
+                  "::first-letter { font-size: 40px }",
+        "record": "for each text node of the block in document order: its code points in hexadecimal "
+                  "and marks with one letter per code point: L = in the first letter (box at least "
+                  "30px tall), s = rendered outside it, - = not rendered; atomic_heights: the height "
+                  "of each image or inline-block, in px",
+        "results": results,
+    }
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(json.dumps(document, indent=1, ensure_ascii=False) + "\n",
+                      encoding="utf-8", newline="\n")
+    print(f"wrote {output} ({len(results)} cases)")
+    return 0
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--chrome", type=Path, required=True)
-    parser.add_argument("--output", type=Path, default=FIXTURE)
+    parser.add_argument("--output", type=Path)
+    parser.add_argument("--set", choices=("v1", "capture-1"), default="v1")
     args = parser.parse_args()
+    if args.set == "capture-1":
+        return main_capture_1(args.chrome, args.output or FIXTURE_CAPTURE_1)
+    args.output = args.output or FIXTURE
     cases = sweep_cases() + named_cases()
     with tempfile.TemporaryDirectory(prefix="div-first-letter-") as directory:
         first = capture(args.chrome, Path(directory), cases)
