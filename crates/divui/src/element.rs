@@ -1300,7 +1300,9 @@ impl Element {
             .map_err(Into::into)
     }
 
-    /// Request focus for this element, like DOM `focus()`.
+    /// Request focus for this element, like DOM `focus()`. While its window
+    /// does not have the system's focus ([`Document::has_focus`]) no event
+    /// fires; `focus` follows when the window gets it.
     pub fn focus(&self) -> Result<(), Error> {
         self.document.focus_element(self.handle)
     }
