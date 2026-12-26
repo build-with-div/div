@@ -49,6 +49,21 @@ code.
 Until then an app can decode a video itself and draw the frames on a
 `<canvas>` with `put_image_data`. This has not been tried with real video.
 
+## As built, 26 December 2026
+
+The first version is there. The names that the sketch left open:
+
+- The source is the element's `src`: `<video src={&source}>`, the web's
+  attribute, and not `source=`. `HtmlVideoElement::set_src_object` is the web's
+  `srcObject`.
+- `VideoFrame::rgba(width, height, &pixels)` makes a frame, and
+  `rgba_with_stride` one whose rows have a gap. A frame can carry its time.
+- `VideoSource::push`, `end` and `fail` are for the decoder's thread. The
+  element fires `loadstart`, `resize`, `loadedmetadata`, `loadeddata`, `ended`,
+  `error`, `abort` and `emptied`.
+- `request_video_frame_callback` runs in the frame that shows a new picture.
+- There is no YUV form yet: this document names none.
+
 ## Affected tracks
 
 - Engine and framework: the element, its natural size, and frames from another

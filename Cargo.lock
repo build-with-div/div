@@ -3179,6 +3179,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "video-frames"
+version = "0.2.0"
+dependencies = [
+ "divui",
+]
+
+[[package]]
 name = "walkdir"
 version = "2.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"

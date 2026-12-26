@@ -85,12 +85,12 @@ export const areas = [
     },
     partly: {
       picture: 'Shows its <img>, but does not choose between sources',
+      video: 'Shows the frames that your app decodes. There is no player: no play, pause, seeking or sound',
       summary: 'A press opens it; Enter, Space and a press on an element inside it do not. The triangle comes with the browser look',
       select: 'Complete with the browser look; without it the options are drawn inside the box',
     },
     notYet: {
       source: 'Recognized, but not used',
-      video: 'An empty box for now. It will show frames from your app',
       audio: 'An empty box. Playing sound is left to your app',
       iframe: 'An empty box. Opening web pages is left out on purpose',
       object: 'An empty box',
@@ -769,7 +769,7 @@ export const left = {
     ['Installers', 'A guide with existing Rust tools comes after the first alpha', 'msi setup.exe deb rpm appimage flatpak packaging'],
     ['Code signing', 'A guide with existing Rust tools comes after the first alpha'],
     ['Automatic updates', 'A guide with existing Rust tools comes after the first alpha', 'auto-update updater'],
-    ['Video player', 'Your app decodes the video; Div will take the frames', 'mp4 codec media'],
+    ['Video player', 'Your app decodes the video; Div takes the frames', 'mp4 codec media'],
     ['Sound player', 'Your app plays the sound', 'audio mp3 music media'],
   ],
 };
