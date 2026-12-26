@@ -1,0 +1,2387 @@
+{
+  "schema": "openui-components-reference-results-v1",
+  "measured_on": "2026-12-25",
+  "complete": true,
+  "repository": {
+    "commit": "7b6975e9155d5af3c1026da17ea6a40c23cc2ecd",
+    "dirty_paths": []
+  },
+  "chromium": {
+    "version": "147.0.7727.50",
+    "binary_sha256": "0ba87684df0afc11faaea40ac57bd2f1d68b67191443b38215a36b90e6f08848",
+    "font_profile": "registered-real-font"
+  },
+  "reference": {
+    "manifest_sha256": "0939ab66bcc9b339e25cd3cccac502a3ee74483cccb7f825fe27fa19cab2128f",
+    "package_lock_sha256": "1f1b02a57485f88c7ae80b17c0f7ca22c79f40f2dcb3474d4013ca81857cc906"
+  },
+  "openui": {
+    "renderer_sha256": "06030d5ae0961108e506f475808fb54903291ffbac8d657e7afba1d9ddeccb33",
+    "raster_configuration": "chromium-linux-lcd"
+  },
+  "profiles": [
+    {
+      "name": "legacy-800x600@1",
+      "logical_size": [
+        800,
+        600
+      ],
+      "device_scale": 1.0,
+      "physical_size": [
+        800,
+        600
+      ],
+      "device_scale_method": "none"
+    },
+    {
+      "name": "mobile-375x667@2",
+      "logical_size": [
+        375,
+        667
+      ],
+      "device_scale": 2.0,
+      "physical_size": [
+        750,
+        1334
+      ],
+      "device_scale_method": "forced"
+    },
+    {
+      "name": "desktop-1280x720@1.25",
+      "logical_size": [
+        1280,
+        720
+      ],
+      "device_scale": 1.25,
+      "physical_size": [
+        1600,
+        900
+      ],
+      "device_scale_method": "forced"
+    },
+    {
+      "name": "desktop-1920x1080@1.5",
+      "logical_size": [
+        1920,
+        1080
+      ],
+      "device_scale": 1.5,
+      "physical_size": [
+        2880,
+        1620
+      ],
+      "device_scale_method": "forced"
+    }
+  ],
+  "unimplemented_fixtures": [],
+  "summary": {
+    "comparisons": 160,
+    "exact": 72,
+    "different": 88,
+    "error": 0,
+    "by_component": {
+      "alert-dialog": {
+        "exact": 8,
+        "different": 8,
+        "error": 0
+      },
+      "context-menu": {
+        "exact": 4,
+        "different": 12,
+        "error": 0
+      },
+      "dialog": {
+        "exact": 8,
+        "different": 8,
+        "error": 0
+      },
+      "dropdown-menu": {
+        "exact": 8,
+        "different": 8,
+        "error": 0
+      },
+      "hover-card": {
+        "exact": 8,
+        "different": 8,
+        "error": 0
+      },
+      "menubar": {
+        "exact": 8,
+        "different": 8,
+        "error": 0
+      },
+      "popover": {
+        "exact": 8,
+        "different": 8,
+        "error": 0
+      },
+      "select": {
+        "exact": 4,
+        "different": 12,
+        "error": 0
+      },
+      "sheet": {
+        "exact": 8,
+        "different": 8,
+        "error": 0
+      },
+      "tooltip": {
+        "exact": 8,
+        "different": 8,
+        "error": 0
+      }
+    },
+    "by_profile": {
+      "desktop-1280x720@1.25": {
+        "exact": 17,
+        "different": 23,
+        "error": 0
+      },
+      "desktop-1920x1080@1.5": {
+        "exact": 17,
+        "different": 23,
+        "error": 0
+      },
+      "legacy-800x600@1": {
+        "exact": 19,
+        "different": 21,
+        "error": 0
+      },
+      "mobile-375x667@2": {
+        "exact": 19,
+        "different": 21,
+        "error": 0
+      }
+    },
+    "by_theme": {
+      "dark": {
+        "exact": 34,
+        "different": 46,
+        "error": 0
+      },
+      "light": {
+        "exact": 38,
+        "different": 42,
+        "error": 0
+      }
+    }
+  },
+  "results": [
+    {
+      "fixture": "popup-alert-dialog-closed-dark",
+      "component": "alert-dialog",
+      "theme": "dark",
+      "profile": "desktop-1280x720@1.25",
+      "chromium_rgba_sha256": "2dabd2fd2f91a55042998c14b251cefff6dbf3592fedc794eb2964b4fa9df7b7",
+      "openui_rgba_sha256": "2dabd2fd2f91a55042998c14b251cefff6dbf3592fedc794eb2964b4fa9df7b7",
+      "mismatched_pixels": 0,
+      "status": "exact"
+    },
+    {
+      "fixture": "popup-alert-dialog-closed-dark",
+      "component": "alert-dialog",
+      "theme": "dark",
+      "profile": "desktop-1920x1080@1.5",
+      "chromium_rgba_sha256": "f1eb8554e81e9f6906a2c32e4e33038a5ee6d8257fa0bf6c610340f05a40dff6",
+      "openui_rgba_sha256": "f1eb8554e81e9f6906a2c32e4e33038a5ee6d8257fa0bf6c610340f05a40dff6",
+      "mismatched_pixels": 0,
+      "status": "exact"
+    },
+    {
+      "fixture": "popup-alert-dialog-closed-dark",
+      "component": "alert-dialog",
+      "theme": "dark",
+      "profile": "legacy-800x600@1",
+      "chromium_rgba_sha256": "96b2f0d28cf6dcfec386b2ac024ccd02ff643ef51f0a910519138756abf0f6d7",
+      "openui_rgba_sha256": "96b2f0d28cf6dcfec386b2ac024ccd02ff643ef51f0a910519138756abf0f6d7",
+      "mismatched_pixels": 0,
+      "status": "exact"
+    },
+    {
+      "fixture": "popup-alert-dialog-closed-dark",
+      "component": "alert-dialog",
+      "theme": "dark",
+      "profile": "mobile-375x667@2",
+      "chromium_rgba_sha256": "e5c184b028db0435782829c93a4820b656e718a192e14477b61b2332d2a3d1f8",
+      "openui_rgba_sha256": "e5c184b028db0435782829c93a4820b656e718a192e14477b61b2332d2a3d1f8",
+      "mismatched_pixels": 0,
+      "status": "exact"
+    },
+    {
+      "fixture": "popup-alert-dialog-closed-light",
+      "component": "alert-dialog",
+      "theme": "light",
+      "profile": "desktop-1280x720@1.25",
+      "chromium_rgba_sha256": "3d8899176ac3a07d827ff214043cdc4be82bc191b7defb96f502b48bf5748e1c",
+      "openui_rgba_sha256": "3d8899176ac3a07d827ff214043cdc4be82bc191b7defb96f502b48bf5748e1c",
+      "mismatched_pixels": 0,
+      "status": "exact"
+    },
+    {
+      "fixture": "popup-alert-dialog-closed-light",
+      "component": "alert-dialog",
+      "theme": "light",
+      "profile": "desktop-1920x1080@1.5",
+      "chromium_rgba_sha256": "b80b32acf3f2580ebc8a2196425811deb18e956f4895ef7040889458224e5e86",
+      "openui_rgba_sha256": "b80b32acf3f2580ebc8a2196425811deb18e956f4895ef7040889458224e5e86",
+      "mismatched_pixels": 0,
+      "status": "exact"
+    },
+    {
+      "fixture": "popup-alert-dialog-closed-light",
+      "component": "alert-dialog",
+      "theme": "light",
+      "profile": "legacy-800x600@1",
+      "chromium_rgba_sha256": "7c260749eafe8810beca095ace443a2a3de7663162a5c1229e57dfd5d7e5e13d",
+      "openui_rgba_sha256": "7c260749eafe8810beca095ace443a2a3de7663162a5c1229e57dfd5d7e5e13d",
+      "mismatched_pixels": 0,
+      "status": "exact"
+    },
+    {
+      "fixture": "popup-alert-dialog-closed-light",
+      "component": "alert-dialog",
+      "theme": "light",
+      "profile": "mobile-375x667@2",
+      "chromium_rgba_sha256": "65e8372493803f26405628d51943c64d1e0892ea1eceb2a423d83a8825bc470b",
+      "openui_rgba_sha256": "65e8372493803f26405628d51943c64d1e0892ea1eceb2a423d83a8825bc470b",
+      "mismatched_pixels": 0,
+      "status": "exact"
+    },
+    {
+      "fixture": "popup-alert-dialog-open-dark",
+      "component": "alert-dialog",
+      "theme": "dark",
+      "profile": "desktop-1280x720@1.25",
+      "chromium_rgba_sha256": "5a9ec0c2937d6b941fd8f1eee3fefb94ae87c5b35cc0664af75d323f59e79554",
+      "openui_rgba_sha256": "15ac5237a63549674c9b10d9faa4693e4a75e30f47d587c36623dfd40cdc3d43",
+      "mismatched_pixels": 14010,
+      "status": "different",
+      "diff_bbox": [
+        466,
+        352,
+        1134,
+        574
+      ],
+      "max_channel_delta": 230
+    },
+    {
+      "fixture": "popup-alert-dialog-open-dark",
+      "component": "alert-dialog",
+      "theme": "dark",
+      "profile": "desktop-1920x1080@1.5",
+      "chromium_rgba_sha256": "97162273cf7e61d729d88f97df86c46604a5c8c41f8bebf5bb5b10d9b3f296c2",
+      "openui_rgba_sha256": "b7c79188c714182b302bb416e573b8127e9a10ae01b04ec194b588ca4285e019",
+      "mismatched_pixels": 19388,
+      "status": "different",
+      "diff_bbox": [
+        1041,
+        693,
+        1839,
+        956
+      ],
+      "max_channel_delta": 111
+    },
+    {
+      "fixture": "popup-alert-dialog-open-dark",
+      "component": "alert-dialog",
+      "theme": "dark",
+      "profile": "legacy-800x600@1",
+      "chromium_rgba_sha256": "cf692e8e278109bb34ec7c1c02cb4eb90537d9c2941ba69b158a00b462b1edbb",
+      "openui_rgba_sha256": "6eea2aa91d035caec9c37a9593a3f6a5df81545015d91d4dd2eae695c526b854",
+      "mismatched_pixels": 9765,
+      "status": "different",
+      "diff_bbox": [
+        134,
+        222,
+        666,
+        398
+      ],
+      "max_channel_delta": 105
+    },
+    {
+      "fixture": "popup-alert-dialog-open-dark",
+      "component": "alert-dialog",
+      "theme": "dark",
+      "profile": "mobile-375x667@2",
+      "chromium_rgba_sha256": "257c6964fa810283fbe2acaccb192cf7c64ca4e041636f8c12def3d2574bc21d",
+      "openui_rgba_sha256": "be64cd457d8d7c6b31e01a69a24c7e6b0f35f249a391aee0bbff8a0338798901",
+      "mismatched_pixels": 31804,
+      "status": "different",
+      "diff_bbox": [
+        12,
+        467,
+        738,
+        907
+      ],
+      "max_channel_delta": 133
+    },
+    {
+      "fixture": "popup-alert-dialog-open-light",
+      "component": "alert-dialog",
+      "theme": "light",
+      "profile": "desktop-1280x720@1.25",
+      "chromium_rgba_sha256": "faf0ad350b982bb2ec8bafe8f375218cc5c75e857bbd5bb961e23045ef905f0e",
+      "openui_rgba_sha256": "00b62e4b83e999be043ae3987292f54a220e85a1b427594ceeb075f16743ab27",
+      "mismatched_pixels": 20701,
+      "status": "different",
+      "diff_bbox": [
+        466,
+        352,
+        1134,
+        574
+      ],
+      "max_channel_delta": 245
+    },
+    {
+      "fixture": "popup-alert-dialog-open-light",
+      "component": "alert-dialog",
+      "theme": "light",
+      "profile": "desktop-1920x1080@1.5",
+      "chromium_rgba_sha256": "89c4aba1995aea2fdac66a636a82d57854904e42560f4356748cc3d937ab8159",
+      "openui_rgba_sha256": "6791a93a005d2d7135669dfbf1f506f2444f8a8728d41096f3e25f951899489d",
+      "mismatched_pixels": 27888,
+      "status": "different",
+      "diff_bbox": [
+        1041,
+        693,
+        1839,
+        956
+      ],
+      "max_channel_delta": 110
+    },
+    {
+      "fixture": "popup-alert-dialog-open-light",
+      "component": "alert-dialog",
+      "theme": "light",
+      "profile": "legacy-800x600@1",
+      "chromium_rgba_sha256": "81a9e8c0c84ee04c7493d1df9d449f1073f9dc9d06f6321802f653980aa00161",
+      "openui_rgba_sha256": "f8b368dc984467712b14fddb93127f87533863b7794a9c9ed28ac14d5c434dc5",
+      "mismatched_pixels": 13646,
+      "status": "different",
+      "diff_bbox": [
+        134,
+        222,
+        666,
+        398
+      ],
+      "max_channel_delta": 103
+    },
+    {
+      "fixture": "popup-alert-dialog-open-light",
+      "component": "alert-dialog",
+      "theme": "light",
+      "profile": "mobile-375x667@2",
+      "chromium_rgba_sha256": "3840f3962b9252f89116dd7f0503bfa794547a5c5f1968f1f2fea4316217ef17",
+      "openui_rgba_sha256": "fbb058422232f58d7a4d5314fc14d083662285dd5880424c01e039993908d160",
+      "mismatched_pixels": 46242,
+      "status": "different",
+      "diff_bbox": [
+        12,
+        467,
+        738,
+        907
+      ],
+      "max_channel_delta": 136
+    },
+    {
+      "fixture": "popup-context-menu-closed-dark",
+      "component": "context-menu",
+      "theme": "dark",
+      "profile": "desktop-1280x720@1.25",
+      "chromium_rgba_sha256": "c94945650f537fc73a4314dc2bfe8328af2d5202815421c0d81e3154d2c2c53d",
+      "openui_rgba_sha256": "7a5e7e1b7ce9d3104ca6dd4df601ea44af2de08f8c5744e05b8c03b39e0d40b7",
+      "mismatched_pixels": 639,
+      "status": "different",
+      "diff_bbox": [
+        20,
+        20,
+        395,
+        208
+      ],
+      "max_channel_delta": 2
+    },
+    {
+      "fixture": "popup-context-menu-closed-dark",
+      "component": "context-menu",
+      "theme": "dark",
+      "profile": "desktop-1920x1080@1.5",
+      "chromium_rgba_sha256": "c92bd6855fb9f993d9d22dca9184d6a7581c95209e8a0eab41dcfbcc06ab954e",
+      "openui_rgba_sha256": "40b0cb332bd5183fec1521df0c27097619202c401a0ebd1365fb2395859e2ded",
+      "mismatched_pixels": 777,
+      "status": "different",
+      "diff_bbox": [
+        24,
+        24,
+        474,
+        249
+      ],
+      "max_channel_delta": 2
+    },
+    {
+      "fixture": "popup-context-menu-closed-dark",
+      "component": "context-menu",
+      "theme": "dark",
+      "profile": "legacy-800x600@1",
+      "chromium_rgba_sha256": "234203b414d2a8bcbd2537e15a9231c678b624791e73b6e6bce94e9f42e27f96",
+      "openui_rgba_sha256": "fe26b2370fdff435e14efd2d4af1561b46d260fb5ce0c3125b890842c782f9a3",
+      "mismatched_pixels": 531,
+      "status": "different",
+      "diff_bbox": [
+        16,
+        16,
+        316,
+        166
+      ],
+      "max_channel_delta": 1
+    },
+    {
+      "fixture": "popup-context-menu-closed-dark",
+      "component": "context-menu",
+      "theme": "dark",
+      "profile": "mobile-375x667@2",
+      "chromium_rgba_sha256": "7a19e52d471c2bd3816200b1b54a9f395e6cd8708a39fee53dd4c1d8ecd27ede",
+      "openui_rgba_sha256": "e1b5e1c30e685383bebbc03a5f7f559fbd50e9858734f988aeb1c4f357484120",
+      "mismatched_pixels": 2131,
+      "status": "different",
+      "diff_bbox": [
+        32,
+        32,
+        632,
+        332
+      ],
+      "max_channel_delta": 2
+    },
+    {
+      "fixture": "popup-context-menu-closed-light",
+      "component": "context-menu",
+      "theme": "light",
+      "profile": "desktop-1280x720@1.25",
+      "chromium_rgba_sha256": "94f2e8585edb7f970d7269dae3cf32b012412ac5cb4110fab35f75474980bec4",
+      "openui_rgba_sha256": "94f2e8585edb7f970d7269dae3cf32b012412ac5cb4110fab35f75474980bec4",
+      "mismatched_pixels": 0,
+      "status": "exact"
+    },
+    {
+      "fixture": "popup-context-menu-closed-light",
+      "component": "context-menu",
+      "theme": "light",
+      "profile": "desktop-1920x1080@1.5",
+      "chromium_rgba_sha256": "3ef660b47869eb8e9323b79b75e41a438ebdecc66ddf114821fd81df54d55b6b",
+      "openui_rgba_sha256": "3ef660b47869eb8e9323b79b75e41a438ebdecc66ddf114821fd81df54d55b6b",
+      "mismatched_pixels": 0,
+      "status": "exact"
+    },
+    {
+      "fixture": "popup-context-menu-closed-light",
+      "component": "context-menu",
+      "theme": "light",
+      "profile": "legacy-800x600@1",
+      "chromium_rgba_sha256": "9bc83018db189c7496ce0aa63409247f25f2e0ecd2f2a955dc503c74186156fc",
+      "openui_rgba_sha256": "9bc83018db189c7496ce0aa63409247f25f2e0ecd2f2a955dc503c74186156fc",
+      "mismatched_pixels": 0,
+      "status": "exact"
+    },
+    {
+      "fixture": "popup-context-menu-closed-light",
+      "component": "context-menu",
+      "theme": "light",
+      "profile": "mobile-375x667@2",
+      "chromium_rgba_sha256": "26598ceebecd7a3de9945ea6c3581c6953c2f5d07dfb49eca3413d443fd24dc4",
+      "openui_rgba_sha256": "26598ceebecd7a3de9945ea6c3581c6953c2f5d07dfb49eca3413d443fd24dc4",
+      "mismatched_pixels": 0,
+      "status": "exact"
+    },
+    {
+      "fixture": "popup-context-menu-open-dark",
+      "component": "context-menu",
+      "theme": "dark",
+      "profile": "desktop-1280x720@1.25",
+      "chromium_rgba_sha256": "40a45896f5efe880a1f8f1edf0cef1065a5b3b84816666e95dce63fbd6c2547f",
+      "openui_rgba_sha256": "e448a3346a2278968fd5e2bbad347ebee75adc4947beb598b0d0c7a0a3d4579c",
+      "mismatched_pixels": 23604,
+      "status": "different",
+      "diff_bbox": [
+        20,
+        20,
+        395,
+        222
+      ],
+      "max_channel_delta": 99
+    },
+    {
+      "fixture": "popup-context-menu-open-dark",
+      "component": "context-menu",
+      "theme": "dark",
+      "profile": "desktop-1920x1080@1.5",
+      "chromium_rgba_sha256": "82d7ffc492170a11dbfef929211bf4022451961fad0b6fe25f97fd58877cb7b9",
+      "openui_rgba_sha256": "8f03624a1c6ed6fffb71f3541f67a12a78629335261820ea28408c08fb290a39",
+      "mismatched_pixels": 34117,
+      "status": "different",
+      "diff_bbox": [
+        24,
+        24,
+        474,
+        268
+      ],
+      "max_channel_delta": 102
+    },
+    {
+      "fixture": "popup-context-menu-open-dark",
+      "component": "context-menu",
+      "theme": "dark",
+      "profile": "legacy-800x600@1",
+      "chromium_rgba_sha256": "a2fee0e61091c8d89aee0fe18c08389687dcb9713226fa1b626a9a0c1360fa69",
+      "openui_rgba_sha256": "aee43717ea2f946121358fdbcd42aa4898d42c1b20db6d85bafa1774fff051a2",
+      "mismatched_pixels": 15283,
+      "status": "different",
+      "diff_bbox": [
+        16,
+        16,
+        316,
+        179
+      ],
+      "max_channel_delta": 104
+    },
+    {
+      "fixture": "popup-context-menu-open-dark",
+      "component": "context-menu",
+      "theme": "dark",
+      "profile": "mobile-375x667@2",
+      "chromium_rgba_sha256": "b99eef9a66d028077ec1bb277a4dc6bd8325c796f552d053a759930d681dffdb",
+      "openui_rgba_sha256": "f02abb403a917b84d280fe67a5e946a17985cc2e2781dc4371fec2a45f4734b4",
+      "mismatched_pixels": 60867,
+      "status": "different",
+      "diff_bbox": [
+        32,
+        32,
+        632,
+        358
+      ],
+      "max_channel_delta": 121
+    },
+    {
+      "fixture": "popup-context-menu-open-light",
+      "component": "context-menu",
+      "theme": "light",
+      "profile": "desktop-1280x720@1.25",
+      "chromium_rgba_sha256": "945edaf1e45f5d8e06ff14a5fed0e08fda7e0143e91bc24e3a4b57d6e6079de2",
+      "openui_rgba_sha256": "9e4cb2241b30083345a29664a88ad7420e5b6254c0e1f52c52cb7acb1e6b49f3",
+      "mismatched_pixels": 2783,
+      "status": "different",
+      "diff_bbox": [
+        126,
+        75,
+        290,
+        222
+      ],
+      "max_channel_delta": 102
+    },
+    {
+      "fixture": "popup-context-menu-open-light",
+      "component": "context-menu",
+      "theme": "light",
+      "profile": "desktop-1920x1080@1.5",
+      "chromium_rgba_sha256": "1f5ddb1f1ab4d8b6a649f9137ffbcb55353b06d0501f7c87c4970a0d8b358983",
+      "openui_rgba_sha256": "c9f16239a5ab61aeac2660f7856f48bcef78ece2a6c6af6febb82f7899003a86",
+      "mismatched_pixels": 3962,
+      "status": "different",
+      "diff_bbox": [
+        150,
+        90,
+        348,
+        268
+      ],
+      "max_channel_delta": 109
+    },
+    {
+      "fixture": "popup-context-menu-open-light",
+      "component": "context-menu",
+      "theme": "light",
+      "profile": "legacy-800x600@1",
+      "chromium_rgba_sha256": "462ab87f27083d10fc87bb565c92f9230c1909d0db868384e42644890492097f",
+      "openui_rgba_sha256": "627b64237dd54c42fca0200cd7228ea3453ed2f173bd05db8ff75e9ae7331c9e",
+      "mismatched_pixels": 2054,
+      "status": "different",
+      "diff_bbox": [
+        100,
+        60,
+        232,
+        179
+      ],
+      "max_channel_delta": 96
+    },
+    {
+      "fixture": "popup-context-menu-open-light",
+      "component": "context-menu",
+      "theme": "light",
+      "profile": "mobile-375x667@2",
+      "chromium_rgba_sha256": "c57da62f7ac625f1b0cac1135ab0a8149b0ac00d8f412bf8dafeaa882bf5c09c",
+      "openui_rgba_sha256": "9b4854149fe09209b2a6a614432bdf75d2e9b31dc5a59c807f0cc69590b1f7c9",
+      "mismatched_pixels": 6545,
+      "status": "different",
+      "diff_bbox": [
+        200,
+        122,
+        464,
+        358
+      ],
+      "max_channel_delta": 128
+    },
+    {
+      "fixture": "popup-dialog-closed-dark",
+      "component": "dialog",
+      "theme": "dark",
+      "profile": "desktop-1280x720@1.25",
+      "chromium_rgba_sha256": "8dca2bbf588dac432780257a3c8342e6f8826d7594ab0948f4fa67fc409cc4d8",
+      "openui_rgba_sha256": "8dca2bbf588dac432780257a3c8342e6f8826d7594ab0948f4fa67fc409cc4d8",
+      "mismatched_pixels": 0,
+      "status": "exact"
+    },
+    {
+      "fixture": "popup-dialog-closed-dark",
+      "component": "dialog",
+      "theme": "dark",
+      "profile": "desktop-1920x1080@1.5",
+      "chromium_rgba_sha256": "4fe6844827b30cf1d2a231cd16c3a93f4c7d0f2841226bc76868ed67145ae3ee",
+      "openui_rgba_sha256": "4fe6844827b30cf1d2a231cd16c3a93f4c7d0f2841226bc76868ed67145ae3ee",
+      "mismatched_pixels": 0,
+      "status": "exact"
+    },
+    {
+      "fixture": "popup-dialog-closed-dark",
+      "component": "dialog",
+      "theme": "dark",
+      "profile": "legacy-800x600@1",
+      "chromium_rgba_sha256": "0c342a8e91e523456124ad5fa13a8c41c9a28091c325f77088cb5f96f8f6cb62",
+      "openui_rgba_sha256": "0c342a8e91e523456124ad5fa13a8c41c9a28091c325f77088cb5f96f8f6cb62",
+      "mismatched_pixels": 0,
+      "status": "exact"
+    },
+    {
+      "fixture": "popup-dialog-closed-dark",
+      "component": "dialog",
+      "theme": "dark",
+      "profile": "mobile-375x667@2",
+      "chromium_rgba_sha256": "b540dcdfaaf0a179d1bb76b16f81b656ebc2dc9f019dc1043360abac6e269a67",
+      "openui_rgba_sha256": "b540dcdfaaf0a179d1bb76b16f81b656ebc2dc9f019dc1043360abac6e269a67",
+      "mismatched_pixels": 0,
+      "status": "exact"
+    },
+    {
+      "fixture": "popup-dialog-closed-light",
+      "component": "dialog",
+      "theme": "light",
+      "profile": "desktop-1280x720@1.25",
+      "chromium_rgba_sha256": "c50d46b8dfd4bc3f1426c9cc649cc4399b9fb54b2d4524ff0086e23ea1c3632e",
+      "openui_rgba_sha256": "c50d46b8dfd4bc3f1426c9cc649cc4399b9fb54b2d4524ff0086e23ea1c3632e",
+      "mismatched_pixels": 0,
+      "status": "exact"
+    },
+    {
+      "fixture": "popup-dialog-closed-light",
+      "component": "dialog",
+      "theme": "light",
+      "profile": "desktop-1920x1080@1.5",
+      "chromium_rgba_sha256": "05e0e1714af6e66bb0efde0740bb374416b8c2f5a480481f78110c0e18ec1068",
+      "openui_rgba_sha256": "05e0e1714af6e66bb0efde0740bb374416b8c2f5a480481f78110c0e18ec1068",
+      "mismatched_pixels": 0,
+      "status": "exact"
+    },
+    {
+      "fixture": "popup-dialog-closed-light",
+      "component": "dialog",
+      "theme": "light",
+      "profile": "legacy-800x600@1",
+      "chromium_rgba_sha256": "c3878632b8ad55fa754b058add3e5b7cf529215d2d96ffac32027aa898ecdb93",
+      "openui_rgba_sha256": "c3878632b8ad55fa754b058add3e5b7cf529215d2d96ffac32027aa898ecdb93",
+      "mismatched_pixels": 0,
+      "status": "exact"
+    },
+    {
+      "fixture": "popup-dialog-closed-light",
+      "component": "dialog",
+      "theme": "light",
+      "profile": "mobile-375x667@2",
+      "chromium_rgba_sha256": "fb0fcf685883f03286860a8126af9c6ead32cf86eefb4f009e56bdda804ec3db",
+      "openui_rgba_sha256": "fb0fcf685883f03286860a8126af9c6ead32cf86eefb4f009e56bdda804ec3db",
+      "mismatched_pixels": 0,
+      "status": "exact"
+    },
+    {
+      "fixture": "popup-dialog-open-dark",
+      "component": "dialog",
+      "theme": "dark",
+      "profile": "desktop-1280x720@1.25",
+      "chromium_rgba_sha256": "a352b4091e6edbcdab6b41f2392f08f97946daad638f6da24c629e112399e3e7",
+      "openui_rgba_sha256": "92db45963da57bc2dd98b5acb7c3e6b339793efac15e1cff674fddca409b6033",
+      "mismatched_pixels": 13799,
+      "status": "different",
+      "diff_bbox": [
+        466,
+        357,
+        1134,
+        569
+      ],
+      "max_channel_delta": 230
+    },
+    {
+      "fixture": "popup-dialog-open-dark",
+      "component": "dialog",
+      "theme": "dark",
+      "profile": "desktop-1920x1080@1.5",
+      "chromium_rgba_sha256": "532562cebf23a6bfd9719650fdf605614de900575d26f5d40345dcf326c80466",
+      "openui_rgba_sha256": "298a49235e930cd52efc37c39b25563d017df5b4aa895ee6b57ebdecb641a498",
+      "mismatched_pixels": 18861,
+      "status": "different",
+      "diff_bbox": [
+        1041,
+        699,
+        1839,
+        950
+      ],
+      "max_channel_delta": 103
+    },
+    {
+      "fixture": "popup-dialog-open-dark",
+      "component": "dialog",
+      "theme": "dark",
+      "profile": "legacy-800x600@1",
+      "chromium_rgba_sha256": "f110e07ff5f54349d9094a0382ea74167f7d938a9a28464f848b3e1dbdc53009",
+      "openui_rgba_sha256": "802a7e4e87d9a112d07e16de686003c88570f04870f47a27f73a1797805a9da3",
+      "mismatched_pixels": 9359,
+      "status": "different",
+      "diff_bbox": [
+        134,
+        226,
+        666,
+        394
+      ],
+      "max_channel_delta": 97
+    },
+    {
+      "fixture": "popup-dialog-open-dark",
+      "component": "dialog",
+      "theme": "dark",
+      "profile": "mobile-375x667@2",
+      "chromium_rgba_sha256": "f5ea4d37f830d7f73f0498726e69f91861b663bb8059ea561f3f982f9accc099",
+      "openui_rgba_sha256": "a59eced424cbd80dd24332cbdf0eb277c393564b1992eee4f40bbea08cef1096",
+      "mismatched_pixels": 30947,
+      "status": "different",
+      "diff_bbox": [
+        12,
+        475,
+        738,
+        899
+      ],
+      "max_channel_delta": 123
+    },
+    {
+      "fixture": "popup-dialog-open-light",
+      "component": "dialog",
+      "theme": "light",
+      "profile": "desktop-1280x720@1.25",
+      "chromium_rgba_sha256": "e902ba51b9b4d96afcc0923a9be36b4ccce956cc56eabde44ee1fe427b5249db",
+      "openui_rgba_sha256": "b367c3bb313e0c1257be702b8c3737b0f687a515abb6c5b6ebc2af2fdd068823",
+      "mismatched_pixels": 20479,
+      "status": "different",
+      "diff_bbox": [
+        466,
+        357,
+        1134,
+        569
+      ],
+      "max_channel_delta": 245
+    },
+    {
+      "fixture": "popup-dialog-open-light",
+      "component": "dialog",
+      "theme": "light",
+      "profile": "desktop-1920x1080@1.5",
+      "chromium_rgba_sha256": "269fd9bf8c2319228f7b0f905a2aa713418a173b3fcc9eb196e24fb5c96b1597",
+      "openui_rgba_sha256": "da87a1817b55901478650b104e810d94a823824dc010bdcaae845fae9395fe82",
+      "mismatched_pixels": 27363,
+      "status": "different",
+      "diff_bbox": [
+        1041,
+        699,
+        1839,
+        950
+      ],
+      "max_channel_delta": 112
+    },
+    {
+      "fixture": "popup-dialog-open-light",
+      "component": "dialog",
+      "theme": "light",
+      "profile": "legacy-800x600@1",
+      "chromium_rgba_sha256": "a705f47128c3940cf3c4f0185192c37bd4f0a77a2831e70d8507f52df1755641",
+      "openui_rgba_sha256": "0812f051ec33d21a770aaba31a197dcdc4e132d1e7f281777c16f00f3eb8f9dd",
+      "mismatched_pixels": 13206,
+      "status": "different",
+      "diff_bbox": [
+        134,
+        226,
+        666,
+        394
+      ],
+      "max_channel_delta": 93
+    },
+    {
+      "fixture": "popup-dialog-open-light",
+      "component": "dialog",
+      "theme": "light",
+      "profile": "mobile-375x667@2",
+      "chromium_rgba_sha256": "8102de1b920b22845dd2cb8ebbf427dbd1510b6a508f67d93fd1aeea7e5b4ff0",
+      "openui_rgba_sha256": "6f963cf893af3caa247e0adcf2f49cca2dd9910b86e645ef343595cf972e4c7a",
+      "mismatched_pixels": 45247,
+      "status": "different",
+      "diff_bbox": [
+        12,
+        475,
+        738,
+        899
+      ],
+      "max_channel_delta": 125
+    },
+    {
+      "fixture": "popup-dropdown-menu-closed-dark",
+      "component": "dropdown-menu",
+      "theme": "dark",
+      "profile": "desktop-1280x720@1.25",
+      "chromium_rgba_sha256": "e1c889132bd05ee214892468353e4218f1573d84cc4b2328fc8ba94b95465323",
+      "openui_rgba_sha256": "e1c889132bd05ee214892468353e4218f1573d84cc4b2328fc8ba94b95465323",
+      "mismatched_pixels": 0,
+      "status": "exact"
+    },
+    {
+      "fixture": "popup-dropdown-menu-closed-dark",
+      "component": "dropdown-menu",
+      "theme": "dark",
+      "profile": "desktop-1920x1080@1.5",
+      "chromium_rgba_sha256": "a62c49b0912aa918215826ff13a5ae8c774faa0747ef8eff7d1873331e012a21",
+      "openui_rgba_sha256": "a62c49b0912aa918215826ff13a5ae8c774faa0747ef8eff7d1873331e012a21",
+      "mismatched_pixels": 0,
+      "status": "exact"
+    },
+    {
+      "fixture": "popup-dropdown-menu-closed-dark",
+      "component": "dropdown-menu",
+      "theme": "dark",
+      "profile": "legacy-800x600@1",
+      "chromium_rgba_sha256": "03c73b198db6ae32e9383d9877817aaac6594d1c2ff3c66005d035b67480d7bc",
+      "openui_rgba_sha256": "03c73b198db6ae32e9383d9877817aaac6594d1c2ff3c66005d035b67480d7bc",
+      "mismatched_pixels": 0,
+      "status": "exact"
+    },
+    {
+      "fixture": "popup-dropdown-menu-closed-dark",
+      "component": "dropdown-menu",
+      "theme": "dark",
+      "profile": "mobile-375x667@2",
+      "chromium_rgba_sha256": "c256d6c805387d333468fdf7d8bdc69ff86997543322e86cef29309e940aa094",
+      "openui_rgba_sha256": "c256d6c805387d333468fdf7d8bdc69ff86997543322e86cef29309e940aa094",
+      "mismatched_pixels": 0,
+      "status": "exact"
+    },
+    {
+      "fixture": "popup-dropdown-menu-closed-light",
+      "component": "dropdown-menu",
+      "theme": "light",
+      "profile": "desktop-1280x720@1.25",
+      "chromium_rgba_sha256": "f98f4d5eed5f74f623d0e1c78396d9a9a0858bf3250fd7dace62e0b338c5f5e3",
+      "openui_rgba_sha256": "f98f4d5eed5f74f623d0e1c78396d9a9a0858bf3250fd7dace62e0b338c5f5e3",
+      "mismatched_pixels": 0,
+      "status": "exact"
+    },
+    {
+      "fixture": "popup-dropdown-menu-closed-light",
+      "component": "dropdown-menu",
+      "theme": "light",
+      "profile": "desktop-1920x1080@1.5",
+      "chromium_rgba_sha256": "edb36ecf104e054c6980e22e9a0d9301f198523be5b52f00dab22e6158e5b386",
+      "openui_rgba_sha256": "edb36ecf104e054c6980e22e9a0d9301f198523be5b52f00dab22e6158e5b386",
+      "mismatched_pixels": 0,
+      "status": "exact"
+    },
+    {
+      "fixture": "popup-dropdown-menu-closed-light",
+      "component": "dropdown-menu",
+      "theme": "light",
+      "profile": "legacy-800x600@1",
+      "chromium_rgba_sha256": "5e2dccc4ae9510b13be3133cb5ffebb2acb9d80485096a8eea1e64f589c1379d",
+      "openui_rgba_sha256": "5e2dccc4ae9510b13be3133cb5ffebb2acb9d80485096a8eea1e64f589c1379d",
+      "mismatched_pixels": 0,
+      "status": "exact"
+    },
+    {
+      "fixture": "popup-dropdown-menu-closed-light",
+      "component": "dropdown-menu",
+      "theme": "light",
+      "profile": "mobile-375x667@2",
+      "chromium_rgba_sha256": "a2b8cbaf09f629f79974ed82ac7ca4bee1970a7ed9e17a8359b49fbc7b4aac9e",
+      "openui_rgba_sha256": "a2b8cbaf09f629f79974ed82ac7ca4bee1970a7ed9e17a8359b49fbc7b4aac9e",
+      "mismatched_pixels": 0,
+      "status": "exact"
+    },
+    {
+      "fixture": "popup-dropdown-menu-open-dark",
+      "component": "dropdown-menu",
+      "theme": "dark",
+      "profile": "desktop-1280x720@1.25",
+      "chromium_rgba_sha256": "27d23f795d3e2f83a08391b1f2941ae2b95f35bbf7ff212e5172cad650e78761",
+      "openui_rgba_sha256": "d4e811c165f33516465f9f35d73f98232e94a7dc4c48bc835523f86c8abeb4c7",
+      "mismatched_pixels": 4527,
+      "status": "different",
+      "diff_bbox": [
+        18,
+        70,
+        182,
+        297
+      ],
+      "max_channel_delta": 107
+    },
+    {
+      "fixture": "popup-dropdown-menu-open-dark",
+      "component": "dropdown-menu",
+      "theme": "dark",
+      "profile": "desktop-1920x1080@1.5",
+      "chromium_rgba_sha256": "0d9ef1293a67e1161a1117a42961daa16f110dc3a0fb682ad278badfc746eab5",
+      "openui_rgba_sha256": "4576849621c813190c3d58e5dbf49fc0026032371e3a75e58174134b03745c98",
+      "mismatched_pixels": 6264,
+      "status": "different",
+      "diff_bbox": [
+        21,
+        84,
+        219,
+        358
+      ],
+      "max_channel_delta": 102
+    },
+    {
+      "fixture": "popup-dropdown-menu-open-dark",
+      "component": "dropdown-menu",
+      "theme": "dark",
+      "profile": "legacy-800x600@1",
+      "chromium_rgba_sha256": "5c4bd3b5a1ac28820d4a36920c9cbc16f348dc2ba9044eaf6bc5626248dd592c",
+      "openui_rgba_sha256": "3a1a1e4ab77b2cb887d1dfa19ba0ebea7b2ad8bbfefcf3ea4417503c93d316b3",
+      "mismatched_pixels": 3318,
+      "status": "different",
+      "diff_bbox": [
+        14,
+        56,
+        146,
+        239
+      ],
+      "max_channel_delta": 104
+    },
+    {
+      "fixture": "popup-dropdown-menu-open-dark",
+      "component": "dropdown-menu",
+      "theme": "dark",
+      "profile": "mobile-375x667@2",
+      "chromium_rgba_sha256": "edc4ae3e360c41ecc30538bee28ce6b6e974489e4ca2880ac6463359fbf49380",
+      "openui_rgba_sha256": "17586a9937f7c25137efbcf5b22d03d90b8f422ac6f45cbd8bb0c2c7679d7845",
+      "mismatched_pixels": 9361,
+      "status": "different",
+      "diff_bbox": [
+        28,
+        112,
+        292,
+        478
+      ],
+      "max_channel_delta": 114
+    },
+    {
+      "fixture": "popup-dropdown-menu-open-light",
+      "component": "dropdown-menu",
+      "theme": "light",
+      "profile": "desktop-1280x720@1.25",
+      "chromium_rgba_sha256": "347bf43212980368673f56466b25b7116cf21c23356ee2e7bf678efdabc0eaf8",
+      "openui_rgba_sha256": "2ec8927f32b990f7a63d09075dc11d75af0e1735fa2446f78ae6007cfe759198",
+      "mismatched_pixels": 4647,
+      "status": "different",
+      "diff_bbox": [
+        18,
+        70,
+        182,
+        297
+      ],
+      "max_channel_delta": 114
+    },
+    {
+      "fixture": "popup-dropdown-menu-open-light",
+      "component": "dropdown-menu",
+      "theme": "light",
+      "profile": "desktop-1920x1080@1.5",
+      "chromium_rgba_sha256": "47934e791a4286086c887c5b002580f09e68d9f918201e7352d942b1381b21a7",
+      "openui_rgba_sha256": "1429221508dc37f102e11eac63fa54b0e78b7588a8525429b171be2efc126a78",
+      "mismatched_pixels": 6417,
+      "status": "different",
+      "diff_bbox": [
+        21,
+        84,
+        219,
+        358
+      ],
+      "max_channel_delta": 108
+    },
+    {
+      "fixture": "popup-dropdown-menu-open-light",
+      "component": "dropdown-menu",
+      "theme": "light",
+      "profile": "legacy-800x600@1",
+      "chromium_rgba_sha256": "b668b804e41e702b5950b154a73206af5c234c0053acbe1bf7aea1842d8de0f6",
+      "openui_rgba_sha256": "f666a6539e543673e7fe6f461af29bc64a50bcb2b50438da541994a190fc8cb6",
+      "mismatched_pixels": 3412,
+      "status": "different",
+      "diff_bbox": [
+        14,
+        56,
+        146,
+        239
+      ],
+      "max_channel_delta": 102
+    },
+    {
+      "fixture": "popup-dropdown-menu-open-light",
+      "component": "dropdown-menu",
+      "theme": "light",
+      "profile": "mobile-375x667@2",
+      "chromium_rgba_sha256": "efc73b24d651deff49502b4d204d61eb02aeecf09fd550e45e7f71a1eed314cb",
+      "openui_rgba_sha256": "3479c30778b956b27635a3d6e295cd81342a625d5945478ac5f916cafccb2086",
+      "mismatched_pixels": 9706,
+      "status": "different",
+      "diff_bbox": [
+        28,
+        114,
+        292,
+        478
+      ],
+      "max_channel_delta": 118
+    },
+    {
+      "fixture": "popup-hover-card-closed-dark",
+      "component": "hover-card",
+      "theme": "dark",
+      "profile": "desktop-1280x720@1.25",
+      "chromium_rgba_sha256": "7bd4e51a35ed8e24ae8252d3492edc3b570977c0340f2b963d78d57d54e16964",
+      "openui_rgba_sha256": "7bd4e51a35ed8e24ae8252d3492edc3b570977c0340f2b963d78d57d54e16964",
+      "mismatched_pixels": 0,
+      "status": "exact"
+    },
+    {
+      "fixture": "popup-hover-card-closed-dark",
+      "component": "hover-card",
+      "theme": "dark",
+      "profile": "desktop-1920x1080@1.5",
+      "chromium_rgba_sha256": "271a65bcda2f1164ac600ea8bb1798962e9a83d7a042350675ca2a7633491ad1",
+      "openui_rgba_sha256": "271a65bcda2f1164ac600ea8bb1798962e9a83d7a042350675ca2a7633491ad1",
+      "mismatched_pixels": 0,
+      "status": "exact"
+    },
+    {
+      "fixture": "popup-hover-card-closed-dark",
+      "component": "hover-card",
+      "theme": "dark",
+      "profile": "legacy-800x600@1",
+      "chromium_rgba_sha256": "0834b09c7505e4f4a1ec2dde3122ecbb6ecf07021419edb1f44c1a3303d08205",
+      "openui_rgba_sha256": "0834b09c7505e4f4a1ec2dde3122ecbb6ecf07021419edb1f44c1a3303d08205",
+      "mismatched_pixels": 0,
+      "status": "exact"
+    },
+    {
+      "fixture": "popup-hover-card-closed-dark",
+      "component": "hover-card",
+      "theme": "dark",
+      "profile": "mobile-375x667@2",
+      "chromium_rgba_sha256": "d43e4a2d4d38acd7f6c96b09a6c07d6619932f5156b82cd0ac11d73c6893fb07",
+      "openui_rgba_sha256": "d43e4a2d4d38acd7f6c96b09a6c07d6619932f5156b82cd0ac11d73c6893fb07",
+      "mismatched_pixels": 0,
+      "status": "exact"
+    },
+    {
+      "fixture": "popup-hover-card-closed-light",
+      "component": "hover-card",
+      "theme": "light",
+      "profile": "desktop-1280x720@1.25",
+      "chromium_rgba_sha256": "ff330e4f985b4042184d6231adb56ebbb3bdbdfc6cb4506e0a806a79b95b885e",
+      "openui_rgba_sha256": "ff330e4f985b4042184d6231adb56ebbb3bdbdfc6cb4506e0a806a79b95b885e",
+      "mismatched_pixels": 0,
+      "status": "exact"
+    },
+    {
+      "fixture": "popup-hover-card-closed-light",
+      "component": "hover-card",
+      "theme": "light",
+      "profile": "desktop-1920x1080@1.5",
+      "chromium_rgba_sha256": "6d5cedd032b29d06dc1ae3d5d92db4c35e6e1afc39e9fab6f3a9f1f630da5363",
+      "openui_rgba_sha256": "6d5cedd032b29d06dc1ae3d5d92db4c35e6e1afc39e9fab6f3a9f1f630da5363",
+      "mismatched_pixels": 0,
+      "status": "exact"
+    },
+    {
+      "fixture": "popup-hover-card-closed-light",
+      "component": "hover-card",
+      "theme": "light",
+      "profile": "legacy-800x600@1",
+      "chromium_rgba_sha256": "1bdf67473b09ecb6ee8d89134bcde886fed5227e36f8a8c35456afc1cc519553",
+      "openui_rgba_sha256": "1bdf67473b09ecb6ee8d89134bcde886fed5227e36f8a8c35456afc1cc519553",
+      "mismatched_pixels": 0,
+      "status": "exact"
+    },
+    {
+      "fixture": "popup-hover-card-closed-light",
+      "component": "hover-card",
+      "theme": "light",
+      "profile": "mobile-375x667@2",
+      "chromium_rgba_sha256": "787480ae57bf987a6840e65834f53f9a4576aff033dcc0e778d167ff1cbfcfe3",
+      "openui_rgba_sha256": "787480ae57bf987a6840e65834f53f9a4576aff033dcc0e778d167ff1cbfcfe3",
+      "mismatched_pixels": 0,
+      "status": "exact"
+    },
+    {
+      "fixture": "popup-hover-card-open-dark",
+      "component": "hover-card",
+      "theme": "dark",
+      "profile": "desktop-1280x720@1.25",
+      "chromium_rgba_sha256": "d34db1c7aadb8fab236516c3c0bd8293b31c48f74edd1c94aed91c5dcbd7408a",
+      "openui_rgba_sha256": "ccac27618788ecc68358a07a3c1943f45dc8990e5f7bda3ace43910f5f5de68f",
+      "mismatched_pixels": 3320,
+      "status": "different",
+      "diff_bbox": [
+        18,
+        70,
+        342,
+        171
+      ],
+      "max_channel_delta": 99
+    },
+    {
+      "fixture": "popup-hover-card-open-dark",
+      "component": "hover-card",
+      "theme": "dark",
+      "profile": "desktop-1920x1080@1.5",
+      "chromium_rgba_sha256": "4e67f1e7ce95ee749592dc4289bd50e43ce297d2e13e983980dbc13be7823a43",
+      "openui_rgba_sha256": "c80463bfc73ba062de8782b05e5a67a2a8d8482c119d901d26f594d547d2b695",
+      "mismatched_pixels": 4682,
+      "status": "different",
+      "diff_bbox": [
+        21,
+        84,
+        411,
+        206
+      ],
+      "max_channel_delta": 103
+    },
+    {
+      "fixture": "popup-hover-card-open-dark",
+      "component": "hover-card",
+      "theme": "dark",
+      "profile": "legacy-800x600@1",
+      "chromium_rgba_sha256": "7937bae550ab25e6083f11097c2ced97e85353c4d8f0ee12c252817b4f734f6f",
+      "openui_rgba_sha256": "4ade3c149074420dedef26191ce540b0befbdfb85d380f8c3ceb7e44e7bda160",
+      "mismatched_pixels": 2460,
+      "status": "different",
+      "diff_bbox": [
+        14,
+        56,
+        274,
+        138
+      ],
+      "max_channel_delta": 93
+    },
+    {
+      "fixture": "popup-hover-card-open-dark",
+      "component": "hover-card",
+      "theme": "dark",
+      "profile": "mobile-375x667@2",
+      "chromium_rgba_sha256": "8359507c81d114d59cbd46705b7b981a0ab2dd423a7803818f06309340a17286",
+      "openui_rgba_sha256": "bee42bf089ca7eef37cd66226294e9cbe017ced4852cd06ee6a99b06cd0ad118",
+      "mismatched_pixels": 7441,
+      "status": "different",
+      "diff_bbox": [
+        28,
+        112,
+        548,
+        276
+      ],
+      "max_channel_delta": 122
+    },
+    {
+      "fixture": "popup-hover-card-open-light",
+      "component": "hover-card",
+      "theme": "light",
+      "profile": "desktop-1280x720@1.25",
+      "chromium_rgba_sha256": "8d10019d6992825533940b186aa739d55168867eedec42c5103bb391bd683a72",
+      "openui_rgba_sha256": "62d0b798f725498e21811ef08e32fd1812e93f98a74d2b9afa6893ca77177263",
+      "mismatched_pixels": 3578,
+      "status": "different",
+      "diff_bbox": [
+        18,
+        70,
+        342,
+        171
+      ],
+      "max_channel_delta": 102
+    },
+    {
+      "fixture": "popup-hover-card-open-light",
+      "component": "hover-card",
+      "theme": "light",
+      "profile": "desktop-1920x1080@1.5",
+      "chromium_rgba_sha256": "1e04fc889512ee52456d585e4cec9762b74b48d1e8baeb6ad4c37083b89e1393",
+      "openui_rgba_sha256": "a3beffce5a670f06b4f30bf9e82bb31af36a4268cf867ba78bb3bddf0be107dd",
+      "mismatched_pixels": 4995,
+      "status": "different",
+      "diff_bbox": [
+        21,
+        84,
+        411,
+        206
+      ],
+      "max_channel_delta": 109
+    },
+    {
+      "fixture": "popup-hover-card-open-light",
+      "component": "hover-card",
+      "theme": "light",
+      "profile": "legacy-800x600@1",
+      "chromium_rgba_sha256": "41f237e0ad2ed4d3c6b1c5b390e1f369e410c5ef5913ca60f31683ed66fa5108",
+      "openui_rgba_sha256": "ce0b5ec91e4d9e2ac83694c1a63c2c9a2d07a10baadf12262b05cf29470987ba",
+      "mismatched_pixels": 2687,
+      "status": "different",
+      "diff_bbox": [
+        14,
+        56,
+        274,
+        138
+      ],
+      "max_channel_delta": 96
+    },
+    {
+      "fixture": "popup-hover-card-open-light",
+      "component": "hover-card",
+      "theme": "light",
+      "profile": "mobile-375x667@2",
+      "chromium_rgba_sha256": "6db9395159558a4e9e43c33d7cfab44574f53cfcd90dbea68982395ec4110883",
+      "openui_rgba_sha256": "000eb7a5c1581a2774f389e66dc4c54049c9cd1ccb70a600c2d02a4d999c8cee",
+      "mismatched_pixels": 8279,
+      "status": "different",
+      "diff_bbox": [
+        28,
+        114,
+        548,
+        276
+      ],
+      "max_channel_delta": 128
+    },
+    {
+      "fixture": "popup-menubar-closed-dark",
+      "component": "menubar",
+      "theme": "dark",
+      "profile": "desktop-1280x720@1.25",
+      "chromium_rgba_sha256": "26d54f25fe975c83e9b39d1e2cfe2b5045e6afd03b8c5196b0584b49370dbb9d",
+      "openui_rgba_sha256": "26d54f25fe975c83e9b39d1e2cfe2b5045e6afd03b8c5196b0584b49370dbb9d",
+      "mismatched_pixels": 0,
+      "status": "exact"
+    },
+    {
+      "fixture": "popup-menubar-closed-dark",
+      "component": "menubar",
+      "theme": "dark",
+      "profile": "desktop-1920x1080@1.5",
+      "chromium_rgba_sha256": "3472863cc2bc919995b4a1d732d9a76286a6db389c876a5fe0219f65926c9216",
+      "openui_rgba_sha256": "3472863cc2bc919995b4a1d732d9a76286a6db389c876a5fe0219f65926c9216",
+      "mismatched_pixels": 0,
+      "status": "exact"
+    },
+    {
+      "fixture": "popup-menubar-closed-dark",
+      "component": "menubar",
+      "theme": "dark",
+      "profile": "legacy-800x600@1",
+      "chromium_rgba_sha256": "3ee9c38845fb71d335396d082d30b6e2225979512de7bcf015699c17f902ffb0",
+      "openui_rgba_sha256": "3ee9c38845fb71d335396d082d30b6e2225979512de7bcf015699c17f902ffb0",
+      "mismatched_pixels": 0,
+      "status": "exact"
+    },
+    {
+      "fixture": "popup-menubar-closed-dark",
+      "component": "menubar",
+      "theme": "dark",
+      "profile": "mobile-375x667@2",
+      "chromium_rgba_sha256": "82fb62d67259c3e8479ca1325292500deb331282d4bc0b5e8cc5556e0f683779",
+      "openui_rgba_sha256": "82fb62d67259c3e8479ca1325292500deb331282d4bc0b5e8cc5556e0f683779",
+      "mismatched_pixels": 0,
+      "status": "exact"
+    },
+    {
+      "fixture": "popup-menubar-closed-light",
+      "component": "menubar",
+      "theme": "light",
+      "profile": "desktop-1280x720@1.25",
+      "chromium_rgba_sha256": "24f6eccb2a55138695b1ac762645ef1be153807602461dfe2c47fef534058fc6",
+      "openui_rgba_sha256": "24f6eccb2a55138695b1ac762645ef1be153807602461dfe2c47fef534058fc6",
+      "mismatched_pixels": 0,
+      "status": "exact"
+    },
+    {
+      "fixture": "popup-menubar-closed-light",
+      "component": "menubar",
+      "theme": "light",
+      "profile": "desktop-1920x1080@1.5",
+      "chromium_rgba_sha256": "4fbd118a1db1ed5ad29b4b26fab79ef869610e4efac6f4d4a9f9012479923530",
+      "openui_rgba_sha256": "4fbd118a1db1ed5ad29b4b26fab79ef869610e4efac6f4d4a9f9012479923530",
+      "mismatched_pixels": 0,
+      "status": "exact"
+    },
+    {
+      "fixture": "popup-menubar-closed-light",
+      "component": "menubar",
+      "theme": "light",
+      "profile": "legacy-800x600@1",
+      "chromium_rgba_sha256": "20c8de4ff412aadc43c25796b9cd4df47e022340f3f0036ca13c7305edcabed7",
+      "openui_rgba_sha256": "20c8de4ff412aadc43c25796b9cd4df47e022340f3f0036ca13c7305edcabed7",
+      "mismatched_pixels": 0,
+      "status": "exact"
+    },
+    {
+      "fixture": "popup-menubar-closed-light",
+      "component": "menubar",
+      "theme": "light",
+      "profile": "mobile-375x667@2",
+      "chromium_rgba_sha256": "e2b73de4dc078993c42bc97fcdbfbccea534fd2f9b6f303fafb6fe8c49ebb9db",
+      "openui_rgba_sha256": "e2b73de4dc078993c42bc97fcdbfbccea534fd2f9b6f303fafb6fe8c49ebb9db",
+      "mismatched_pixels": 0,
+      "status": "exact"
+    },
+    {
+      "fixture": "popup-menubar-open-dark",
+      "component": "menubar",
+      "theme": "dark",
+      "profile": "desktop-1280x720@1.25",
+      "chromium_rgba_sha256": "41cb9f15f8168c15b1ce627651a8978e04f34482db028425fcb8076c1fadf4f0",
+      "openui_rgba_sha256": "ac2f75f7a568c9e20196e042ec47b0e9465278d0810455c519d2ff2a5dbd10c0",
+      "mismatched_pixels": 3282,
+      "status": "different",
+      "diff_bbox": [
+        19,
+        70,
+        263,
+        217
+      ],
+      "max_channel_delta": 148
+    },
+    {
+      "fixture": "popup-menubar-open-dark",
+      "component": "menubar",
+      "theme": "dark",
+      "profile": "desktop-1920x1080@1.5",
+      "chromium_rgba_sha256": "0c5fbd9dfd9dd37f83efa5f66f5e0c00a110ea6c5e7292f8ed47b6bb80340ef0",
+      "openui_rgba_sha256": "08b20e4da1b1193c193fc689a529829e144ddf4faed5dba06125dc8ecab0bb0b",
+      "mismatched_pixels": 5687,
+      "status": "different",
+      "diff_bbox": [
+        18,
+        83,
+        321,
+        269
+      ],
+      "max_channel_delta": 198
+    },
+    {
+      "fixture": "popup-menubar-open-dark",
+      "component": "menubar",
+      "theme": "dark",
+      "profile": "legacy-800x600@1",
+      "chromium_rgba_sha256": "5ff78dde639ca8b389f313f8800ad91931aa4101494e084db1098968e0c6be3f",
+      "openui_rgba_sha256": "5a995933a46427181e19a8cd6f52986cdd8537dd241d06b25da1bebaaa2ae28b",
+      "mismatched_pixels": 2373,
+      "status": "different",
+      "diff_bbox": [
+        15,
+        56,
+        211,
+        175
+      ],
+      "max_channel_delta": 97
+    },
+    {
+      "fixture": "popup-menubar-open-dark",
+      "component": "menubar",
+      "theme": "dark",
+      "profile": "mobile-375x667@2",
+      "chromium_rgba_sha256": "753842f4dceb4a88c9c832566626269c9b142372f03adc8de35d0d22803987dd",
+      "openui_rgba_sha256": "59a5a7f7505f46cefa0604157c40ad9c470eeb2dd0379ec5b9e6855fab247672",
+      "mismatched_pixels": 7297,
+      "status": "different",
+      "diff_bbox": [
+        30,
+        112,
+        422,
+        350
+      ],
+      "max_channel_delta": 114
+    },
+    {
+      "fixture": "popup-menubar-open-light",
+      "component": "menubar",
+      "theme": "light",
+      "profile": "desktop-1280x720@1.25",
+      "chromium_rgba_sha256": "3c2528614a180f99b9157f5b7a70b225e27278611c3a45fd837a4660c2193611",
+      "openui_rgba_sha256": "4d10e1026afab16680802e647e973c64bbf29d2f812e19dee9e185a4b4d4ef79",
+      "mismatched_pixels": 3474,
+      "status": "different",
+      "diff_bbox": [
+        19,
+        70,
+        263,
+        217
+      ],
+      "max_channel_delta": 153
+    },
+    {
+      "fixture": "popup-menubar-open-light",
+      "component": "menubar",
+      "theme": "light",
+      "profile": "desktop-1920x1080@1.5",
+      "chromium_rgba_sha256": "7cf41aa83bde3a36d970e9199c0db3fc26901f4db655ee944bfa379b585bc7e5",
+      "openui_rgba_sha256": "3b4e9e5aa7c1b70fa391f6b262294fae440ca950e1519a4ac4a5119bec102fca",
+      "mismatched_pixels": 6820,
+      "status": "different",
+      "diff_bbox": [
+        18,
+        83,
+        321,
+        269
+      ],
+      "max_channel_delta": 202
+    },
+    {
+      "fixture": "popup-menubar-open-light",
+      "component": "menubar",
+      "theme": "light",
+      "profile": "legacy-800x600@1",
+      "chromium_rgba_sha256": "a3b28dd89cf042460d56ac004183ed346ebceba6af4cafccb550e034701304e6",
+      "openui_rgba_sha256": "155ef319350e52cfab36e49853f3103a69e11ef41f034a73e604014a9cc21000",
+      "mismatched_pixels": 2534,
+      "status": "different",
+      "diff_bbox": [
+        15,
+        56,
+        211,
+        175
+      ],
+      "max_channel_delta": 102
+    },
+    {
+      "fixture": "popup-menubar-open-light",
+      "component": "menubar",
+      "theme": "light",
+      "profile": "mobile-375x667@2",
+      "chromium_rgba_sha256": "d724091e9cfb349224e1bcf0463f0cccadc4e911e78aff90ce3cd5e3d991c181",
+      "openui_rgba_sha256": "796a5abba1a9ad023f6047ebe3ca8c6f60dcb86b7d1c38e9543747e23c187c0a",
+      "mismatched_pixels": 8046,
+      "status": "different",
+      "diff_bbox": [
+        30,
+        114,
+        422,
+        350
+      ],
+      "max_channel_delta": 118
+    },
+    {
+      "fixture": "popup-popover-closed-dark",
+      "component": "popover",
+      "theme": "dark",
+      "profile": "desktop-1280x720@1.25",
+      "chromium_rgba_sha256": "954c90c87e4d842ffc2f511e7df1ffa7b723a9262080a6e4dc9c46f89875dd45",
+      "openui_rgba_sha256": "954c90c87e4d842ffc2f511e7df1ffa7b723a9262080a6e4dc9c46f89875dd45",
+      "mismatched_pixels": 0,
+      "status": "exact"
+    },
+    {
+      "fixture": "popup-popover-closed-dark",
+      "component": "popover",
+      "theme": "dark",
+      "profile": "desktop-1920x1080@1.5",
+      "chromium_rgba_sha256": "617fec1fd04acd2a2214cf403ee4894f3447e04f256233c756a66069e0ecc58a",
+      "openui_rgba_sha256": "617fec1fd04acd2a2214cf403ee4894f3447e04f256233c756a66069e0ecc58a",
+      "mismatched_pixels": 0,
+      "status": "exact"
+    },
+    {
+      "fixture": "popup-popover-closed-dark",
+      "component": "popover",
+      "theme": "dark",
+      "profile": "legacy-800x600@1",
+      "chromium_rgba_sha256": "695f4c42119584c752531f6146d0bc1c06593fbceb5debc3f9e7aa509ce94eee",
+      "openui_rgba_sha256": "695f4c42119584c752531f6146d0bc1c06593fbceb5debc3f9e7aa509ce94eee",
+      "mismatched_pixels": 0,
+      "status": "exact"
+    },
+    {
+      "fixture": "popup-popover-closed-dark",
+      "component": "popover",
+      "theme": "dark",
+      "profile": "mobile-375x667@2",
+      "chromium_rgba_sha256": "912cbb30a9aa1a3b9eeab27dbc2a796dc4042e0ced537864e3bb92a6f21f194a",
+      "openui_rgba_sha256": "912cbb30a9aa1a3b9eeab27dbc2a796dc4042e0ced537864e3bb92a6f21f194a",
+      "mismatched_pixels": 0,
+      "status": "exact"
+    },
+    {
+      "fixture": "popup-popover-closed-light",
+      "component": "popover",
+      "theme": "light",
+      "profile": "desktop-1280x720@1.25",
+      "chromium_rgba_sha256": "06ba4432a6b820dcc7a09eb2bb7b8f399ad29d9470bdaa07015d7e34017d9dcd",
+      "openui_rgba_sha256": "06ba4432a6b820dcc7a09eb2bb7b8f399ad29d9470bdaa07015d7e34017d9dcd",
+      "mismatched_pixels": 0,
+      "status": "exact"
+    },
+    {
+      "fixture": "popup-popover-closed-light",
+      "component": "popover",
+      "theme": "light",
+      "profile": "desktop-1920x1080@1.5",
+      "chromium_rgba_sha256": "1b1f8995959b1f50be06ed7b8b040d25c9b16c9e47373523e0d3eeb162550d04",
+      "openui_rgba_sha256": "1b1f8995959b1f50be06ed7b8b040d25c9b16c9e47373523e0d3eeb162550d04",
+      "mismatched_pixels": 0,
+      "status": "exact"
+    },
+    {
+      "fixture": "popup-popover-closed-light",
+      "component": "popover",
+      "theme": "light",
+      "profile": "legacy-800x600@1",
+      "chromium_rgba_sha256": "cabeea7e841f3cfd039d6bd405c0571c9b2dd0c48294971efbc295f6a8209866",
+      "openui_rgba_sha256": "cabeea7e841f3cfd039d6bd405c0571c9b2dd0c48294971efbc295f6a8209866",
+      "mismatched_pixels": 0,
+      "status": "exact"
+    },
+    {
+      "fixture": "popup-popover-closed-light",
+      "component": "popover",
+      "theme": "light",
+      "profile": "mobile-375x667@2",
+      "chromium_rgba_sha256": "a4ee15d662f47eb2e65c103bde11a33969416ce36ff9be67b2b90099844f5a2a",
+      "openui_rgba_sha256": "a4ee15d662f47eb2e65c103bde11a33969416ce36ff9be67b2b90099844f5a2a",
+      "mismatched_pixels": 0,
+      "status": "exact"
+    },
+    {
+      "fixture": "popup-popover-open-dark",
+      "component": "popover",
+      "theme": "dark",
+      "profile": "desktop-1280x720@1.25",
+      "chromium_rgba_sha256": "4d8c232b7d39c6480aa231d8be78c9b7a949a976ab97b242a1aff7c45a1f0fc1",
+      "openui_rgba_sha256": "42ec22eae55d48c35b0ba3fa5534b9c280184f3bb4c09a0c57476cd96b1383cc",
+      "mismatched_pixels": 4217,
+      "status": "different",
+      "diff_bbox": [
+        18,
+        70,
+        382,
+        171
+      ],
+      "max_channel_delta": 97
+    },
+    {
+      "fixture": "popup-popover-open-dark",
+      "component": "popover",
+      "theme": "dark",
+      "profile": "desktop-1920x1080@1.5",
+      "chromium_rgba_sha256": "b385fa3d7a6a37242f0c77698e4102a38db4f7d610f041b94ad5922b2683ae12",
+      "openui_rgba_sha256": "6d0013388a1276ef1ea84dca2ee487f0210ca7b0d4185effe05500321a4c83d9",
+      "mismatched_pixels": 5795,
+      "status": "different",
+      "diff_bbox": [
+        21,
+        84,
+        459,
+        206
+      ],
+      "max_channel_delta": 119
+    },
+    {
+      "fixture": "popup-popover-open-dark",
+      "component": "popover",
+      "theme": "dark",
+      "profile": "legacy-800x600@1",
+      "chromium_rgba_sha256": "2c0ccd723632c809a9d4ef6e2d8b46e7785cce95b84174a74af6562ed318ae20",
+      "openui_rgba_sha256": "b8ff15100f3e7f6ef698f6b700b406700a09daeec98ee4af094f262293d4f904",
+      "mismatched_pixels": 3129,
+      "status": "different",
+      "diff_bbox": [
+        14,
+        56,
+        306,
+        138
+      ],
+      "max_channel_delta": 108
+    },
+    {
+      "fixture": "popup-popover-open-dark",
+      "component": "popover",
+      "theme": "dark",
+      "profile": "mobile-375x667@2",
+      "chromium_rgba_sha256": "b067cc0813c3cd950fc864d9e9d694c45db1fce8411a9645a1de992a5763a52e",
+      "openui_rgba_sha256": "9e3baf9feba94f16f18ccc11792f7be217d679a3697ec375d8bf5211c8ce0bfd",
+      "mismatched_pixels": 8972,
+      "status": "different",
+      "diff_bbox": [
+        28,
+        112,
+        612,
+        276
+      ],
+      "max_channel_delta": 130
+    },
+    {
+      "fixture": "popup-popover-open-light",
+      "component": "popover",
+      "theme": "light",
+      "profile": "desktop-1280x720@1.25",
+      "chromium_rgba_sha256": "5bd63a336d321ba166ca65db73c454ab98edd0003971e4e5ede0c557314648fc",
+      "openui_rgba_sha256": "bbcb100d07b41d36234856981a2ec1f03258e7e195d21bb236c7d8c7ecd2ce85",
+      "mismatched_pixels": 4620,
+      "status": "different",
+      "diff_bbox": [
+        18,
+        70,
+        382,
+        171
+      ],
+      "max_channel_delta": 105
+    },
+    {
+      "fixture": "popup-popover-open-light",
+      "component": "popover",
+      "theme": "light",
+      "profile": "desktop-1920x1080@1.5",
+      "chromium_rgba_sha256": "49b7bb4131bfcebf06c9b5ac95e528df4d58d6019e440c1061033a31e53d4bf8",
+      "openui_rgba_sha256": "f86bec47c7f3ddb501919d423e6c2888208c27561736cec6e795a2c275332e3c",
+      "mismatched_pixels": 6244,
+      "status": "different",
+      "diff_bbox": [
+        21,
+        84,
+        459,
+        206
+      ],
+      "max_channel_delta": 128
+    },
+    {
+      "fixture": "popup-popover-open-light",
+      "component": "popover",
+      "theme": "light",
+      "profile": "legacy-800x600@1",
+      "chromium_rgba_sha256": "e558005389f232af7151360a32acb8c536057eff66a632b4474cde641cf72b51",
+      "openui_rgba_sha256": "659c1642a5f3b9f4590d326f6c72aafe2196cb6116bfa5014be51745308d2eee",
+      "mismatched_pixels": 3421,
+      "status": "different",
+      "diff_bbox": [
+        14,
+        56,
+        306,
+        138
+      ],
+      "max_channel_delta": 102
+    },
+    {
+      "fixture": "popup-popover-open-light",
+      "component": "popover",
+      "theme": "light",
+      "profile": "mobile-375x667@2",
+      "chromium_rgba_sha256": "94594daa1e7dce61904d5f45c5a9d26d251ca4446250b14e451ef691df6dc847",
+      "openui_rgba_sha256": "6810dfd4cb95871ceccc1f439833e133e15e4c1c7b8976d5e554332dd4a645b3",
+      "mismatched_pixels": 10052,
+      "status": "different",
+      "diff_bbox": [
+        28,
+        114,
+        612,
+        276
+      ],
+      "max_channel_delta": 137
+    },
+    {
+      "fixture": "popup-select-closed-dark",
+      "component": "select",
+      "theme": "dark",
+      "profile": "desktop-1280x720@1.25",
+      "chromium_rgba_sha256": "a914c04aa27ea3808f14f4864f1c910283b86f4148f62f60f10d677880935bda",
+      "openui_rgba_sha256": "5890ef406641a3c9a932a4b66674673a49a6714338b4d723014931762e0f319e",
+      "mismatched_pixels": 5,
+      "status": "different",
+      "diff_bbox": [
+        213,
+        39,
+        225,
+        41
+      ],
+      "max_channel_delta": 3
+    },
+    {
+      "fixture": "popup-select-closed-dark",
+      "component": "select",
+      "theme": "dark",
+      "profile": "desktop-1920x1080@1.5",
+      "chromium_rgba_sha256": "4fcfbd9f3acdeed2321033eff2b422d69c06dc07ae7ce1ab5f64a551f8e5dad3",
+      "openui_rgba_sha256": "595fe363bd538ee8575646bc8e65b32d120ffbfbb0453df15ca98c928f75516b",
+      "mismatched_pixels": 19,
+      "status": "different",
+      "diff_bbox": [
+        256,
+        47,
+        270,
+        55
+      ],
+      "max_channel_delta": 6
+    },
+    {
+      "fixture": "popup-select-closed-dark",
+      "component": "select",
+      "theme": "dark",
+      "profile": "legacy-800x600@1",
+      "chromium_rgba_sha256": "e2ccb6a52ab1d1ef2fdcbb868e52783f2594da22a786e7db498e90e2e686001e",
+      "openui_rgba_sha256": "e2ccb6a52ab1d1ef2fdcbb868e52783f2594da22a786e7db498e90e2e686001e",
+      "mismatched_pixels": 0,
+      "status": "exact"
+    },
+    {
+      "fixture": "popup-select-closed-dark",
+      "component": "select",
+      "theme": "dark",
+      "profile": "mobile-375x667@2",
+      "chromium_rgba_sha256": "802133fd076557a224b2c094c5ac5eab6e797f3ab367bcba8e404ee88c092265",
+      "openui_rgba_sha256": "802133fd076557a224b2c094c5ac5eab6e797f3ab367bcba8e404ee88c092265",
+      "mismatched_pixels": 0,
+      "status": "exact"
+    },
+    {
+      "fixture": "popup-select-closed-light",
+      "component": "select",
+      "theme": "light",
+      "profile": "desktop-1280x720@1.25",
+      "chromium_rgba_sha256": "e8f9904df48c074bbe1e7b66962bb60d00604c19a9661e98f34a66ded9ee348d",
+      "openui_rgba_sha256": "6411b109e720d563fdc2b476c7ac332e90d3f199f05b0d63fef99ced8b66534e",
+      "mismatched_pixels": 5,
+      "status": "different",
+      "diff_bbox": [
+        213,
+        39,
+        225,
+        41
+      ],
+      "max_channel_delta": 3
+    },
+    {
+      "fixture": "popup-select-closed-light",
+      "component": "select",
+      "theme": "light",
+      "profile": "desktop-1920x1080@1.5",
+      "chromium_rgba_sha256": "7c1f209c847ae5804b80059abaccb0ef2dd9a6b8979ad1c534805476dc606710",
+      "openui_rgba_sha256": "56b99909cef169a41bf2c08b8712cc6e8f9a326dd4b6edb187509c7753f25312",
+      "mismatched_pixels": 18,
+      "status": "different",
+      "diff_bbox": [
+        255,
+        47,
+        270,
+        55
+      ],
+      "max_channel_delta": 6
+    },
+    {
+      "fixture": "popup-select-closed-light",
+      "component": "select",
+      "theme": "light",
+      "profile": "legacy-800x600@1",
+      "chromium_rgba_sha256": "ed90f65910d39ba05e3fa00d825f5cd9ad23b03843faf5798193642f46f4c6e3",
+      "openui_rgba_sha256": "ed90f65910d39ba05e3fa00d825f5cd9ad23b03843faf5798193642f46f4c6e3",
+      "mismatched_pixels": 0,
+      "status": "exact"
+    },
+    {
+      "fixture": "popup-select-closed-light",
+      "component": "select",
+      "theme": "light",
+      "profile": "mobile-375x667@2",
+      "chromium_rgba_sha256": "097b5805f7099493ebddf4ca9c8c896717c20abee7d5ae619ef856b3b1b8a890",
+      "openui_rgba_sha256": "097b5805f7099493ebddf4ca9c8c896717c20abee7d5ae619ef856b3b1b8a890",
+      "mismatched_pixels": 0,
+      "status": "exact"
+    },
+    {
+      "fixture": "popup-select-open-dark",
+      "component": "select",
+      "theme": "dark",
+      "profile": "desktop-1280x720@1.25",
+      "chromium_rgba_sha256": "406992482ce2eb1fba4d6d7fee14fc5985cb5b149c3393796dbda010c2847285",
+      "openui_rgba_sha256": "d8ca2d8e05e5576b4bae55c0c8fedfe08b3bf2440f4c0ad7c55824883333e330",
+      "mismatched_pixels": 38392,
+      "status": "different",
+      "diff_bbox": [
+        18,
+        39,
+        249,
+        241
+      ],
+      "max_channel_delta": 228
+    },
+    {
+      "fixture": "popup-select-open-dark",
+      "component": "select",
+      "theme": "dark",
+      "profile": "desktop-1920x1080@1.5",
+      "chromium_rgba_sha256": "0afd60984a864ba6950abdbdfe54d2853ce82270c3798b597d6eac287bf41ab8",
+      "openui_rgba_sha256": "698bda382dd96430a04dd52eb50fbd59bce2d95a3ea07580077a3a0c7b489d7f",
+      "mismatched_pixels": 55480,
+      "status": "different",
+      "diff_bbox": [
+        21,
+        47,
+        299,
+        290
+      ],
+      "max_channel_delta": 102
+    },
+    {
+      "fixture": "popup-select-open-dark",
+      "component": "select",
+      "theme": "dark",
+      "profile": "legacy-800x600@1",
+      "chromium_rgba_sha256": "977b05c72fca0200bb08f236fe6c1e72b515cd7ddd3ba0a42afb7727e8c2c46a",
+      "openui_rgba_sha256": "f8622fdfb3964f679eebbca19dc43e18742b696e351bcb6b6b23b73f987b213f",
+      "mismatched_pixels": 24737,
+      "status": "different",
+      "diff_bbox": [
+        14,
+        56,
+        200,
+        194
+      ],
+      "max_channel_delta": 104
+    },
+    {
+      "fixture": "popup-select-open-dark",
+      "component": "select",
+      "theme": "dark",
+      "profile": "mobile-375x667@2",
+      "chromium_rgba_sha256": "336a2eb90ead512aae1eb922c131fca71f8cd93341df54f419f956a39d0b6b8b",
+      "openui_rgba_sha256": "46673dcf77ed06936f8fb681102aa1f78ac32a4f41d441d1f39b53f0d7626687",
+      "mismatched_pixels": 98545,
+      "status": "different",
+      "diff_bbox": [
+        28,
+        112,
+        400,
+        388
+      ],
+      "max_channel_delta": 122
+    },
+    {
+      "fixture": "popup-select-open-light",
+      "component": "select",
+      "theme": "light",
+      "profile": "desktop-1280x720@1.25",
+      "chromium_rgba_sha256": "9d3f0b5afbc1a5027f5f735f186ad1fafe2d09a4f0424d2a2a5ced1d29add3d4",
+      "openui_rgba_sha256": "a39c1cc9ce6bdf754cabb58bf0ab05326b3f92440893661d7454af3295df7a81",
+      "mismatched_pixels": 11609,
+      "status": "different",
+      "diff_bbox": [
+        18,
+        39,
+        249,
+        241
+      ],
+      "max_channel_delta": 245
+    },
+    {
+      "fixture": "popup-select-open-light",
+      "component": "select",
+      "theme": "light",
+      "profile": "desktop-1920x1080@1.5",
+      "chromium_rgba_sha256": "fa1e6e5eb47855b69c9f3dee512823d3c6ebe2661be8fc91575e3adf117520cc",
+      "openui_rgba_sha256": "abaccf74abfbdc5faa429881feeaba32dd91f915ee513af5cd624e4d6549a8c8",
+      "mismatched_pixels": 16566,
+      "status": "different",
+      "diff_bbox": [
+        21,
+        47,
+        299,
+        290
+      ],
+      "max_channel_delta": 109
+    },
+    {
+      "fixture": "popup-select-open-light",
+      "component": "select",
+      "theme": "light",
+      "profile": "legacy-800x600@1",
+      "chromium_rgba_sha256": "09bdcf156aa25801f797419b7e3b2b678baba682839d7883c17a819bd81a13ed",
+      "openui_rgba_sha256": "0411e266bc25da56b79f7cc2af61a2e29cc15cbced23d83c6e3904cf70ac6f25",
+      "mismatched_pixels": 7649,
+      "status": "different",
+      "diff_bbox": [
+        14,
+        56,
+        200,
+        194
+      ],
+      "max_channel_delta": 96
+    },
+    {
+      "fixture": "popup-select-open-light",
+      "component": "select",
+      "theme": "light",
+      "profile": "mobile-375x667@2",
+      "chromium_rgba_sha256": "37a14c13ad8ac5954f5193cd1842591df3e16ec612aa93184d261ce32f1d77a3",
+      "openui_rgba_sha256": "c49554d6fe9ebbd2fa4512d9fbd162bc3c7d72b7afae7325c1a6100eb9bbaac0",
+      "mismatched_pixels": 29200,
+      "status": "different",
+      "diff_bbox": [
+        28,
+        114,
+        400,
+        388
+      ],
+      "max_channel_delta": 129
+    },
+    {
+      "fixture": "popup-sheet-closed-dark",
+      "component": "sheet",
+      "theme": "dark",
+      "profile": "desktop-1280x720@1.25",
+      "chromium_rgba_sha256": "e1c889132bd05ee214892468353e4218f1573d84cc4b2328fc8ba94b95465323",
+      "openui_rgba_sha256": "e1c889132bd05ee214892468353e4218f1573d84cc4b2328fc8ba94b95465323",
+      "mismatched_pixels": 0,
+      "status": "exact"
+    },
+    {
+      "fixture": "popup-sheet-closed-dark",
+      "component": "sheet",
+      "theme": "dark",
+      "profile": "desktop-1920x1080@1.5",
+      "chromium_rgba_sha256": "a62c49b0912aa918215826ff13a5ae8c774faa0747ef8eff7d1873331e012a21",
+      "openui_rgba_sha256": "a62c49b0912aa918215826ff13a5ae8c774faa0747ef8eff7d1873331e012a21",
+      "mismatched_pixels": 0,
+      "status": "exact"
+    },
+    {
+      "fixture": "popup-sheet-closed-dark",
+      "component": "sheet",
+      "theme": "dark",
+      "profile": "legacy-800x600@1",
+      "chromium_rgba_sha256": "03c73b198db6ae32e9383d9877817aaac6594d1c2ff3c66005d035b67480d7bc",
+      "openui_rgba_sha256": "03c73b198db6ae32e9383d9877817aaac6594d1c2ff3c66005d035b67480d7bc",
+      "mismatched_pixels": 0,
+      "status": "exact"
+    },
+    {
+      "fixture": "popup-sheet-closed-dark",
+      "component": "sheet",
+      "theme": "dark",
+      "profile": "mobile-375x667@2",
+      "chromium_rgba_sha256": "c256d6c805387d333468fdf7d8bdc69ff86997543322e86cef29309e940aa094",
+      "openui_rgba_sha256": "c256d6c805387d333468fdf7d8bdc69ff86997543322e86cef29309e940aa094",
+      "mismatched_pixels": 0,
+      "status": "exact"
+    },
+    {
+      "fixture": "popup-sheet-closed-light",
+      "component": "sheet",
+      "theme": "light",
+      "profile": "desktop-1280x720@1.25",
+      "chromium_rgba_sha256": "f98f4d5eed5f74f623d0e1c78396d9a9a0858bf3250fd7dace62e0b338c5f5e3",
+      "openui_rgba_sha256": "f98f4d5eed5f74f623d0e1c78396d9a9a0858bf3250fd7dace62e0b338c5f5e3",
+      "mismatched_pixels": 0,
+      "status": "exact"
+    },
+    {
+      "fixture": "popup-sheet-closed-light",
+      "component": "sheet",
+      "theme": "light",
+      "profile": "desktop-1920x1080@1.5",
+      "chromium_rgba_sha256": "edb36ecf104e054c6980e22e9a0d9301f198523be5b52f00dab22e6158e5b386",
+      "openui_rgba_sha256": "edb36ecf104e054c6980e22e9a0d9301f198523be5b52f00dab22e6158e5b386",
+      "mismatched_pixels": 0,
+      "status": "exact"
+    },
+    {
+      "fixture": "popup-sheet-closed-light",
+      "component": "sheet",
+      "theme": "light",
+      "profile": "legacy-800x600@1",
+      "chromium_rgba_sha256": "5e2dccc4ae9510b13be3133cb5ffebb2acb9d80485096a8eea1e64f589c1379d",
+      "openui_rgba_sha256": "5e2dccc4ae9510b13be3133cb5ffebb2acb9d80485096a8eea1e64f589c1379d",
+      "mismatched_pixels": 0,
+      "status": "exact"
+    },
+    {
+      "fixture": "popup-sheet-closed-light",
+      "component": "sheet",
+      "theme": "light",
+      "profile": "mobile-375x667@2",
+      "chromium_rgba_sha256": "a2b8cbaf09f629f79974ed82ac7ca4bee1970a7ed9e17a8359b49fbc7b4aac9e",
+      "openui_rgba_sha256": "a2b8cbaf09f629f79974ed82ac7ca4bee1970a7ed9e17a8359b49fbc7b4aac9e",
+      "mismatched_pixels": 0,
+      "status": "exact"
+    },
+    {
+      "fixture": "popup-sheet-open-dark",
+      "component": "sheet",
+      "theme": "dark",
+      "profile": "desktop-1280x720@1.25",
+      "chromium_rgba_sha256": "4818d91226a3dce4692468a27e916928fab7d4dabbe6d432d38e78b4bc7e2dc1",
+      "openui_rgba_sha256": "0daaf3cd35d58ac48c81f2eb2dc56857e17b311f3143ae5603cfaa62c81944da",
+      "mismatched_pixels": 12283,
+      "status": "different",
+      "diff_bbox": [
+        1107,
+        4,
+        1584,
+        900
+      ],
+      "max_channel_delta": 98
+    },
+    {
+      "fixture": "popup-sheet-open-dark",
+      "component": "sheet",
+      "theme": "dark",
+      "profile": "desktop-1920x1080@1.5",
+      "chromium_rgba_sha256": "f58b8bd3a2a9569cf48556cff849143c70895f15cd6e50ce436b54e0f32b3ffd",
+      "openui_rgba_sha256": "4ce7db2874da31248a92de9cef35ca8dd40f68727bef4a1ba3d1e1465850e55c",
+      "mismatched_pixels": 20351,
+      "status": "different",
+      "diff_bbox": [
+        2288,
+        5,
+        2861,
+        1620
+      ],
+      "max_channel_delta": 107
+    },
+    {
+      "fixture": "popup-sheet-open-dark",
+      "component": "sheet",
+      "theme": "dark",
+      "profile": "legacy-800x600@1",
+      "chromium_rgba_sha256": "062655a3b6922e7aad070b803fdc8b49e8b2e9df73630e93f51d6f094544fb55",
+      "openui_rgba_sha256": "678304258effe35f480675ceb0648e3b1dfcf6bf321ee5c8ad48a35047d14407",
+      "mismatched_pixels": 8146,
+      "status": "different",
+      "diff_bbox": [
+        405,
+        3,
+        787,
+        600
+      ],
+      "max_channel_delta": 99
+    },
+    {
+      "fixture": "popup-sheet-open-dark",
+      "component": "sheet",
+      "theme": "dark",
+      "profile": "mobile-375x667@2",
+      "chromium_rgba_sha256": "b03cf6bc4bc9bfbcbfffaaec2ec82e72692a370059ea5faf75cd24cca8fb5feb",
+      "openui_rgba_sha256": "347c027f8dec4faee35ca600963c049fe110376d00cbb3347cf12d29f6c94f05",
+      "mismatched_pixels": 25091,
+      "status": "different",
+      "diff_bbox": [
+        166,
+        6,
+        724,
+        1334
+      ],
+      "max_channel_delta": 121
+    },
+    {
+      "fixture": "popup-sheet-open-light",
+      "component": "sheet",
+      "theme": "light",
+      "profile": "desktop-1280x720@1.25",
+      "chromium_rgba_sha256": "e6ee3531530fca391dba0d4db18c117cc2962e0b4693c1cf32af7cc6886e6481",
+      "openui_rgba_sha256": "b6e430f5cd826b5ae50bb6c7210c9b698a875d4ab9d5286c355e570ddcc2581f",
+      "mismatched_pixels": 14091,
+      "status": "different",
+      "diff_bbox": [
+        1107,
+        4,
+        1584,
+        900
+      ],
+      "max_channel_delta": 98
+    },
+    {
+      "fixture": "popup-sheet-open-light",
+      "component": "sheet",
+      "theme": "light",
+      "profile": "desktop-1920x1080@1.5",
+      "chromium_rgba_sha256": "082ffdf20080cbf2643509e68b4df72c061b6c1ed4d12ddb63c3796366bf7037",
+      "openui_rgba_sha256": "6466ad37b611d1b8d16c2a5b5c05ea4f6c67cde86a9be801a44cde4531d911a7",
+      "mismatched_pixels": 25179,
+      "status": "different",
+      "diff_bbox": [
+        2288,
+        5,
+        2861,
+        1620
+      ],
+      "max_channel_delta": 109
+    },
+    {
+      "fixture": "popup-sheet-open-light",
+      "component": "sheet",
+      "theme": "light",
+      "profile": "legacy-800x600@1",
+      "chromium_rgba_sha256": "d1f9ca54a3080c0bd40103f44b97868a909a79ba21b4b7a81c2c540c5183cc59",
+      "openui_rgba_sha256": "bb51d26e9cacd6032fa005f740087def34b68dde57360fac289b0aeaaad3caa1",
+      "mismatched_pixels": 9362,
+      "status": "different",
+      "diff_bbox": [
+        405,
+        3,
+        787,
+        600
+      ],
+      "max_channel_delta": 93
+    },
+    {
+      "fixture": "popup-sheet-open-light",
+      "component": "sheet",
+      "theme": "light",
+      "profile": "mobile-375x667@2",
+      "chromium_rgba_sha256": "61f5caeeec0042fc06afec52a47746055a8bc35ae9dee4fe015cdc2fa2302895",
+      "openui_rgba_sha256": "ca27809b9dd860bda72e155b6181fb4a2d0271f2fc276dead8853b9f5cd3f679",
+      "mismatched_pixels": 32835,
+      "status": "different",
+      "diff_bbox": [
+        166,
+        6,
+        724,
+        1334
+      ],
+      "max_channel_delta": 119
+    },
+    {
+      "fixture": "popup-tooltip-closed-dark",
+      "component": "tooltip",
+      "theme": "dark",
+      "profile": "desktop-1280x720@1.25",
+      "chromium_rgba_sha256": "7a653dbf4784931043d9c57c627ee3b3720be59fe8c972749e5151297fb68c5c",
+      "openui_rgba_sha256": "7a653dbf4784931043d9c57c627ee3b3720be59fe8c972749e5151297fb68c5c",
+      "mismatched_pixels": 0,
+      "status": "exact"
+    },
+    {
+      "fixture": "popup-tooltip-closed-dark",
+      "component": "tooltip",
+      "theme": "dark",
+      "profile": "desktop-1920x1080@1.5",
+      "chromium_rgba_sha256": "78e61faf628664fc6a18ff59c058d7b933357cd351eba41c1e3d3afb52f3a074",
+      "openui_rgba_sha256": "78e61faf628664fc6a18ff59c058d7b933357cd351eba41c1e3d3afb52f3a074",
+      "mismatched_pixels": 0,
+      "status": "exact"
+    },
+    {
+      "fixture": "popup-tooltip-closed-dark",
+      "component": "tooltip",
+      "theme": "dark",
+      "profile": "legacy-800x600@1",
+      "chromium_rgba_sha256": "c6695a007f16e6cf69d714b4c9379300518523287cf2a9c9e24b690ac2ce8ff5",
+      "openui_rgba_sha256": "c6695a007f16e6cf69d714b4c9379300518523287cf2a9c9e24b690ac2ce8ff5",
+      "mismatched_pixels": 0,
+      "status": "exact"
+    },
+    {
+      "fixture": "popup-tooltip-closed-dark",
+      "component": "tooltip",
+      "theme": "dark",
+      "profile": "mobile-375x667@2",
+      "chromium_rgba_sha256": "5c71a4cc4cf314202c3a369e859613b03da98adb24b90d3079f762198b40cf57",
+      "openui_rgba_sha256": "5c71a4cc4cf314202c3a369e859613b03da98adb24b90d3079f762198b40cf57",
+      "mismatched_pixels": 0,
+      "status": "exact"
+    },
+    {
+      "fixture": "popup-tooltip-closed-light",
+      "component": "tooltip",
+      "theme": "light",
+      "profile": "desktop-1280x720@1.25",
+      "chromium_rgba_sha256": "3933d0249ae265e4a168e75ffb61c9f580abc872e5894560f7666a1686a93110",
+      "openui_rgba_sha256": "3933d0249ae265e4a168e75ffb61c9f580abc872e5894560f7666a1686a93110",
+      "mismatched_pixels": 0,
+      "status": "exact"
+    },
+    {
+      "fixture": "popup-tooltip-closed-light",
+      "component": "tooltip",
+      "theme": "light",
+      "profile": "desktop-1920x1080@1.5",
+      "chromium_rgba_sha256": "2b2f77f8b93a7382b38e4c260b5ed8d8e789dcb75d5f65b408bca0c99a3d0615",
+      "openui_rgba_sha256": "2b2f77f8b93a7382b38e4c260b5ed8d8e789dcb75d5f65b408bca0c99a3d0615",
+      "mismatched_pixels": 0,
+      "status": "exact"
+    },
+    {
+      "fixture": "popup-tooltip-closed-light",
+      "component": "tooltip",
+      "theme": "light",
+      "profile": "legacy-800x600@1",
+      "chromium_rgba_sha256": "effbb3e8138accddae8c27c7788927b80a80466dbf58245e1a0cd3e7914bd1b4",
+      "openui_rgba_sha256": "effbb3e8138accddae8c27c7788927b80a80466dbf58245e1a0cd3e7914bd1b4",
+      "mismatched_pixels": 0,
+      "status": "exact"
+    },
+    {
+      "fixture": "popup-tooltip-closed-light",
+      "component": "tooltip",
+      "theme": "light",
+      "profile": "mobile-375x667@2",
+      "chromium_rgba_sha256": "019a25989914fa110a444e6fab7f01c6e5cdb31e988ad0c55d7ffbaca348db51",
+      "openui_rgba_sha256": "019a25989914fa110a444e6fab7f01c6e5cdb31e988ad0c55d7ffbaca348db51",
+      "mismatched_pixels": 0,
+      "status": "exact"
+    },
+    {
+      "fixture": "popup-tooltip-open-dark",
+      "component": "tooltip",
+      "theme": "dark",
+      "profile": "desktop-1280x720@1.25",
+      "chromium_rgba_sha256": "4cc7a69d80b4f7360d4dfc5da9bf65997910ab9b6815183992418451fb8426f5",
+      "openui_rgba_sha256": "3cd98e5b06758fca49d32d55b373902c8554075581ae804e0df8833941e11a91",
+      "mismatched_pixels": 54,
+      "status": "different",
+      "diff_bbox": [
+        20,
+        64,
+        170,
+        105
+      ],
+      "max_channel_delta": 240
+    },
+    {
+      "fixture": "popup-tooltip-open-dark",
+      "component": "tooltip",
+      "theme": "dark",
+      "profile": "desktop-1920x1080@1.5",
+      "chromium_rgba_sha256": "fb7d8631bd58bd721d39bc59cf8b97bd6d392b53e4a7ef785f94f783e1b369d8",
+      "openui_rgba_sha256": "69bf01ded08c2d2c50e49e6f6791b14e9eef216d588920f89df4c31bfc8f7415",
+      "mismatched_pixels": 38,
+      "status": "different",
+      "diff_bbox": [
+        26,
+        79,
+        204,
+        127
+      ],
+      "max_channel_delta": 74
+    },
+    {
+      "fixture": "popup-tooltip-open-dark",
+      "component": "tooltip",
+      "theme": "dark",
+      "profile": "legacy-800x600@1",
+      "chromium_rgba_sha256": "a788881b383671f11ae6aa040e1c8c72da48d00806b5b3449d7c919710c21589",
+      "openui_rgba_sha256": "34a3167c8942a5a971279fca75ccae9b4abf4ef6f6ba198d8b516f5a7aea9afa",
+      "mismatched_pixels": 13,
+      "status": "different",
+      "diff_bbox": [
+        16,
+        55,
+        136,
+        83
+      ],
+      "max_channel_delta": 10
+    },
+    {
+      "fixture": "popup-tooltip-open-dark",
+      "component": "tooltip",
+      "theme": "dark",
+      "profile": "mobile-375x667@2",
+      "chromium_rgba_sha256": "773edd246575c3c4476e082c2bdfec0ff2e898d14275ed14350b0b1327b6850d",
+      "openui_rgba_sha256": "6a841861d07218a0a5ecb9748388d91bb25146d92b42ad6b2601b83d702b3e82",
+      "mismatched_pixels": 24,
+      "status": "different",
+      "diff_bbox": [
+        32,
+        117,
+        272,
+        167
+      ],
+      "max_channel_delta": 1
+    },
+    {
+      "fixture": "popup-tooltip-open-light",
+      "component": "tooltip",
+      "theme": "light",
+      "profile": "desktop-1280x720@1.25",
+      "chromium_rgba_sha256": "6d2e1694de27491474318dd756bcdfc747fbd16b31977b2d18172a387703eb44",
+      "openui_rgba_sha256": "8c032c86a48f16afb984af3c999d8f8d6428315a8e24d29a5797f2b92b04c825",
+      "mismatched_pixels": 102,
+      "status": "different",
+      "diff_bbox": [
+        20,
+        64,
+        170,
+        105
+      ],
+      "max_channel_delta": 245
+    },
+    {
+      "fixture": "popup-tooltip-open-light",
+      "component": "tooltip",
+      "theme": "light",
+      "profile": "desktop-1920x1080@1.5",
+      "chromium_rgba_sha256": "9e40c8c861fc51f241d5bcc9203c983b96d50cd61b814621105aaf2f5e593f1a",
+      "openui_rgba_sha256": "acf5e378658029d1814aaba7114d78f0cbaf22fb9f69cdd005e075b6fa590aad",
+      "mismatched_pixels": 99,
+      "status": "different",
+      "diff_bbox": [
+        24,
+        79,
+        204,
+        127
+      ],
+      "max_channel_delta": 76
+    },
+    {
+      "fixture": "popup-tooltip-open-light",
+      "component": "tooltip",
+      "theme": "light",
+      "profile": "legacy-800x600@1",
+      "chromium_rgba_sha256": "c47d31927e5c70238b84e64582f2ae7e7b2eac3a716543c54635a4c9f4a584e7",
+      "openui_rgba_sha256": "29f9599df20f0d3407fef75c532f21b92e75a07f7e7447c42301f30eee36d98f",
+      "mismatched_pixels": 34,
+      "status": "different",
+      "diff_bbox": [
+        16,
+        55,
+        136,
+        83
+      ],
+      "max_channel_delta": 10
+    },
+    {
+      "fixture": "popup-tooltip-open-light",
+      "component": "tooltip",
+      "theme": "light",
+      "profile": "mobile-375x667@2",
+      "chromium_rgba_sha256": "23aaea342fe4d368c89a07e9742eb34a7bf2d6d235fb90ab61f22023fb663c77",
+      "openui_rgba_sha256": "e270e5d97140cf31ca18503c99d675b1d5e9135c18b769d11b13045f7e776990",
+      "mismatched_pixels": 77,
+      "status": "different",
+      "diff_bbox": [
+        32,
+        111,
+        272,
+        167
+      ],
+      "max_channel_delta": 1
+    }
+  ]
+}

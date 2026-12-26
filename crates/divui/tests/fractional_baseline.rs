@@ -40,26 +40,9 @@ const PICTURES: [(&str, &[u8]); 4] = [
 // - `padded 1.6` at 1x and 1.5x: an inline box with 1.5px of vertical padding.
 //   Chromium's ink rows are those of its top edge rounded to a device row, plus
 //   the padding; Div rounds the text's own baseline.
-// - `flex 14 1.43` at 1.25x and 1.5x, and all 13px rows at 2x: the glyphs
-//   differ, by the same number of pixels at a whole offset, so this is not
-//   about the baseline. At 2x every ink row is Chromium's.
 const GAPS: &[(&str, &str, usize)] = &[
     ("1", "padded 1.6", 642),
-    ("1.25", "flex 14 1.43", 2325),
-    ("1.5", "flex 14 1.43", 2709),
     ("1.5", "padded 1.6", 371),
-    ("2", "block", 3458),
-    ("2", "grid", 3458),
-    ("2", "flex row", 3458),
-    ("2", "flex column", 3458),
-    ("2", "flex centred", 3458),
-    ("2", "flex 1.55", 3458),
-    ("2", "flow root", 3458),
-    ("2", "list item", 3458),
-    ("2", "list item 1.7", 3458),
-    ("2", "padded inline", 3458),
-    ("2", "padded 1.6", 3458),
-    ("2", "bordered inline", 3458),
 ];
 const WIDTH: f64 = 490.0;
 const HEIGHT: f64 = 520.0;
