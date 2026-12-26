@@ -16,6 +16,7 @@ use skia_safe::codec::{Codec, Options, Result as CodecResult};
 use skia_safe::image::CachingHint;
 use skia_safe::{AlphaType, ColorType, Data, Image, ImageInfo};
 
+use crate::image_memory::PixelMemory;
 use crate::image_resource::{
     cache_image, cached_image, decode_image_resource, encoded_image, make_mip, mip_size,
     DecodedForm, DecodedImageKey,
@@ -382,12 +383,11 @@ fn decode_frames(bytes: &[u8], first: usize, base: Option<(usize, Image)>) -> Ve
     );
     let (row_bytes, size) = (info.min_row_bytes(), info.compute_min_byte_size());
     let count = codec.get_frame_count();
-    // The latest frame that others can be drawn over, and its pixels.
-    let mut below: Option<(usize, Vec<u8>)> = base.and_then(|(frame, image)| {
-        let mut pixels = vec![0; size];
-        let read = image.read_pixels(&info, &mut pixels, row_bytes, (0, 0), CachingHint::Disallow);
+    let copy = |image: &Image| PixelMemory::read(image, &info, CachingHint::Disallow).ok();
+    // The latest frame that others can be drawn over.
+    let mut below: Option<(usize, Image)> = base.and_then(|(frame, image)| {
         let kept = codec.get_frame_info(frame)?.disposal_method != DisposalMethod::RestorePrevious;
-        (read && kept).then_some((frame, pixels))
+        kept.then_some((frame, copy(&image)?.into_image()?))
     });
     let (mut images, mut bytes) = (Vec::new(), 0);
     for frame in first..count {
@@ -403,32 +403,93 @@ fn decode_frames(bytes: &[u8], first: usize, base: Option<(usize, Image)>) -> Ve
         // Without a prior frame Skia decodes those this one is drawn over.
         let prior = usable
             .filter(|_| about.required_frame >= 0)
-            .map(|(below, pixels)| (*below, pixels.clone()));
+            .and_then(|(below, image)| Some((*below, copy(image)?)));
         let (prior, mut pixels) = match prior {
             Some((frame, pixels)) => (Some(frame), pixels),
-            None => (None, vec![0; size]),
+            None => match PixelMemory::new(&info) {
+                Ok(pixels) => (None, pixels),
+                Err(_) => break,
+            },
         };
         let options = Options {
             frame_index: frame,
             prior_frame: prior,
             ..Options::default()
         };
-        let result = codec.get_pixels_with_options(&info, &mut pixels, row_bytes, Some(&options));
+        let result =
+            codec.get_pixels_with_options(&info, pixels.bytes(), row_bytes, Some(&options));
         if !matches!(
             result,
             CodecResult::Success | CodecResult::IncompleteInput | CodecResult::ErrorInInput
         ) {
             break;
         }
-        let image = skia_safe::images::raster_from_data(&info, Data::new_copy(&pixels), row_bytes);
-        let Some(image) = image else {
+        let Some(image) = pixels.into_image() else {
             break;
         };
-        images.push(image);
+        images.push(image.clone());
         bytes += size;
         if about.disposal_method != DisposalMethod::RestorePrevious {
-            below = Some((frame, pixels));
+            below = Some((frame, image));
         }
     }
     images
+}
+
+#[cfg(test)]
+pub(crate) mod tests {
+    use super::*;
+
+    /// An animated GIF of this size whose two frames are one pixel each, the
+    /// second one below and to the right of the first.
+    pub(crate) fn gif_with_two_frames(width: u16, height: u16) -> Vec<u8> {
+        let mut file = b"GIF89a".to_vec();
+        file.extend(width.to_le_bytes());
+        file.extend(height.to_le_bytes());
+        // A table of two colours, red and blue.
+        file.extend([0x80, 0, 0, 255, 0, 0, 0, 0, 255]);
+        for (at, colour) in [(0, 0x44), (1, 0x4c)] {
+            // Shown for 50 ms and left there.
+            file.extend([0x21, 0xf9, 4, 4, 5, 0, 0, 0]);
+            file.extend([0x2c, at, 0, at, 0, 1, 0, 1, 0, 0]);
+            // Clear, the colour, end: codes of three bits.
+            file.extend([2, 2, colour, 1, 0]);
+        }
+        file.push(0x3b);
+        file
+    }
+
+    #[test]
+    fn a_frame_is_drawn_over_the_one_before_it() {
+        let file = gif_with_two_frames(2, 2);
+        let pixels = |image: &Image| {
+            let info = ImageInfo::new((2, 2), ColorType::RGBA8888, AlphaType::Unpremul, None);
+            let mut pixels = [0; 16];
+            assert!(image.read_pixels(&info, &mut pixels, 8, (0, 0), CachingHint::Disallow));
+            pixels
+        };
+        let (red, blue, none) = ([255, 0, 0, 255], [0, 0, 255, 255], [0; 4]);
+        let frames = decode_frames(&file, 0, None);
+        assert_eq!(frames.len(), 2);
+        assert_eq!(pixels(&frames[0]), *[red, none, none, none].as_flattened());
+        assert_eq!(pixels(&frames[1]), *[red, none, none, blue].as_flattened());
+        let base = Some((0, frames[0].clone()));
+        for base in [None, base] {
+            let second = decode_frames(&file, 1, base);
+            assert_eq!(second.len(), 1);
+            assert_eq!(pixels(&second[0]), pixels(&frames[1]));
+        }
+    }
+
+    #[test]
+    fn a_file_that_claims_a_huge_size_has_no_frames() {
+        let file = gif_with_two_frames(65535, 65535);
+        assert!(read_animation(&file).is_some());
+        for frame in [0, 1] {
+            assert_eq!(decode_frames(&file, frame, None).len(), 0);
+        }
+        assert!(encoded_image("image/gif", "large.gif", &file)
+            .unwrap_err()
+            .contains("too large"));
+    }
 }

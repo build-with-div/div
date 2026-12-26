@@ -20,6 +20,7 @@ mod effects;
 pub mod emphasis_painter;
 mod focus_ring;
 pub mod image_decoding;
+mod image_memory;
 pub mod image_probe;
 pub mod image_resource;
 mod layer_blending;

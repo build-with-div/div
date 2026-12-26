@@ -69,7 +69,8 @@ pub fn show(
     }
 }
 
-/// `*.txt;*.md`-style patterns for a filter's extensions.
+/// `*.txt;*.md`-style patterns for a filter's extensions. The extension `*`
+/// stands for every file, also one without an extension.
 fn patterns(filter: &FileFilter) -> Vec<String> {
     if filter.extensions.is_empty() {
         vec!["*".to_owned()]
@@ -77,9 +78,42 @@ fn patterns(filter: &FileFilter) -> Vec<String> {
         filter
             .extensions
             .iter()
-            .map(|extension| format!("*.{}", extension.trim_start_matches('.')))
+            .map(|extension| match extension.trim_start_matches('.') {
+                "*" => "*".to_owned(),
+                extension => format!("*.{extension}"),
+            })
             .collect()
     }
+}
+
+/// The patterns of a filter for a chooser that tells capital letters from
+/// small ones, as those on Linux do: `*.[jJ][pP][gG]` also finds a camera's
+/// `IMG_0001.JPG`.
+#[cfg(any(target_os = "linux", test))]
+fn patterns_in_any_case(filter: &FileFilter) -> Vec<String> {
+    patterns(filter)
+        .iter()
+        .map(|pattern| {
+            pattern.chars().fold(String::new(), |mut glob, letter| {
+                if letter.is_ascii_alphabetic() {
+                    let (small, capital) =
+                        (letter.to_ascii_lowercase(), letter.to_ascii_uppercase());
+                    glob.extend(['[', small, capital, ']']);
+                } else {
+                    glob.push(letter);
+                }
+                glob
+            })
+        })
+        .collect()
+}
+
+/// The extension a save dialog adds to a bare name: the first one of its
+/// first filter, unless that stands for every file.
+#[cfg(any(target_os = "windows", test))]
+fn default_extension(dialog: &FileDialog) -> Option<&str> {
+    let extension = dialog.filters.first()?.extensions.first()?;
+    Some(extension.trim_start_matches('.')).filter(|extension| *extension != "*")
 }
 
 /// The path a save dialog suggests: its folder joined with its file name.
@@ -105,7 +139,7 @@ fn directory_with_separator(directory: &std::path::Path) -> PathBuf {
 
 #[cfg(target_os = "windows")]
 mod windows {
-    use super::{patterns, DialogKind, FileDialog};
+    use super::{default_extension, patterns, DialogKind, FileDialog};
     use crate::{NativeWindow, PlatformError};
     use std::ffi::OsString;
     use std::os::windows::ffi::OsStringExt;
@@ -205,9 +239,9 @@ mod windows {
                 .collect();
             file_dialog.SetFileTypes(&specs).map_err(failed)?;
             if dialog.kind == DialogKind::Save {
-                if let Some(extension) = dialog.filters[0].extensions.first() {
+                if let Some(extension) = default_extension(dialog) {
                     file_dialog
-                        .SetDefaultExtension(&HSTRING::from(extension.trim_start_matches('.')))
+                        .SetDefaultExtension(&HSTRING::from(extension))
                         .map_err(failed)?;
                 }
             }
@@ -259,7 +293,7 @@ mod windows {
 
 #[cfg(target_os = "linux")]
 mod linux {
-    use super::{patterns, suggested_path, DialogKind, FileDialog};
+    use super::{patterns_in_any_case, suggested_path, DialogKind, FileDialog};
     use crate::{NativeWindow, PlatformError};
     use std::collections::HashMap;
     use std::path::PathBuf;
@@ -332,7 +366,10 @@ mod linux {
                 .filters
                 .iter()
                 .map(|filter| {
-                    let globs = patterns(filter).into_iter().map(|glob| (0, glob)).collect();
+                    let globs = patterns_in_any_case(filter)
+                        .into_iter()
+                        .map(|glob| (0, glob))
+                        .collect();
                     (filter.name.clone(), globs)
                 })
                 .collect();
@@ -500,7 +537,7 @@ mod linux {
                 arguments.push(format!(
                     "--file-filter={} | {}",
                     filter.name,
-                    patterns(filter).join(" ")
+                    patterns_in_any_case(filter).join(" ")
                 ));
             }
         }
@@ -550,6 +587,38 @@ mod tests {
             extensions: Vec::new(),
         };
         assert_eq!(patterns(&any), ["*"]);
+    }
+
+    #[test]
+    fn an_extension_of_a_star_is_every_file() {
+        let filter = |extensions: &[&str]| FileFilter {
+            name: "Files".into(),
+            extensions: extensions.iter().map(|text| text.to_string()).collect(),
+        };
+        // Not `*.*`, which leaves out a `Makefile`.
+        assert_eq!(patterns(&filter(&["*"])), ["*"]);
+        assert_eq!(patterns_in_any_case(&filter(&["*"])), ["*"]);
+        assert_eq!(patterns_in_any_case(&filter(&[])), ["*"]);
+
+        let mut dialog = FileDialog::new(DialogKind::Save);
+        assert_eq!(default_extension(&dialog), None);
+        dialog.filters = vec![filter(&["*"])];
+        assert_eq!(default_extension(&dialog), None);
+        dialog.filters = vec![filter(&[".md", "txt"])];
+        assert_eq!(default_extension(&dialog), Some("md"));
+    }
+
+    #[test]
+    fn patterns_can_find_extensions_in_any_case() {
+        let filter = FileFilter {
+            name: "Files".into(),
+            extensions: vec!["jpg".into(), ".MP3".into(), "tar.gz".into()],
+        };
+        assert_eq!(
+            patterns_in_any_case(&filter),
+            ["*.[jJ][pP][gG]", "*.[mM][pP]3", "*.[tT][aA][rR].[gG][zZ]"]
+        );
+        assert_eq!(patterns(&filter), ["*.jpg", "*.MP3", "*.tar.gz"]);
     }
 
     #[test]
@@ -604,7 +673,10 @@ mod tests {
         assert_eq!(options["current_folder"], Value::from(b"/tmp\0".to_vec()));
         let filters = vec![(
             "Text".to_owned(),
-            vec![(0u32, "*.txt".to_owned()), (0u32, "*.md".to_owned())],
+            vec![
+                (0u32, "*.[tT][xX][tT]".to_owned()),
+                (0u32, "*.[mM][dD]".to_owned()),
+            ],
         )];
         assert_eq!(options["filters"], Value::from(filters));
 
@@ -641,7 +713,7 @@ mod tests {
                 "--title=Save notes",
                 "--save",
                 "--filename=/tmp/a.txt",
-                "--file-filter=Text | *.txt *.md",
+                "--file-filter=Text | *.[tT][xX][tT] *.[mM][dD]",
             ]
         );
         let mut dialog = FileDialog::new(DialogKind::Folder);
