@@ -1,0 +1,25 @@
+{
+ "queries": ["(forced-colors)", "(forced-colors: active)", "(forced-colors: none)", "(prefers-contrast)", "(prefers-contrast: more)", "(prefers-contrast: less)", "(prefers-contrast: custom)", "(prefers-contrast: no-preference)", "(prefers-reduced-transparency)", "(prefers-reduced-transparency: reduce)", "(prefers-reduced-transparency: no-preference)", "(prefers-color-scheme: dark)", "(prefers-color-scheme: light)"],
+ "body": [
+  ["p", {"id": "plain"}, "text"],
+  ["p", {"id": "colors", "style": "color: rgb(200, 0, 0); background-color: rgb(0, 200, 0)"}, "text", ["span", {"id": "inside"}, "text"]],
+  ["p", {"id": "half", "style": "background-color: rgb(0 200 0 / 50%)"}, "text"],
+  ["p", {"id": "clear", "style": "background-color: transparent"}, "text"],
+  ["p", {"id": "system", "style": "color: HighlightText; background-color: Highlight; border: 1px solid ButtonBorder"}, "text"],
+  ["p", {"id": "mixed", "style": "color: color-mix(in srgb, CanvasText, red); background-color: light-dark(white, black)"}, "text"],
+  ["p", {"id": "variable", "style": "--a: red; --b: LinkText; color: var(--b); background-color: var(--a)"}, "text"],
+  ["p", {"id": "important", "style": "color: red !important"}, "text"],
+  ["p", {"id": "border", "style": "border: 2px solid red; outline: 1px solid blue; border-left-color: Highlight"}, "text"],
+  ["p", {"id": "logical", "style": "border-style: solid; border-inline-start-color: red; border-block-start-color: GrayText"}, "text"],
+  ["p", {"id": "current", "style": "color: red; border: 1px solid currentcolor"}, "text"],
+  ["p", {"id": "effects", "style": "box-shadow: 0 0 4px red; text-shadow: 1px 1px red; background-image: linear-gradient(red, blue); caret-color: red; accent-color: red"}, "text"],
+  ["p", {"id": "decoration", "style": "text-decoration: underline red; -webkit-text-fill-color: red; -webkit-text-stroke-color: red; column-rule-color: red"}, "text"],
+  ["p", {"id": "none", "style": "forced-color-adjust: none; color: red; background-color: blue; box-shadow: 0 0 4px red"}, "text", ["span", {"id": "none-inside", "style": "color: green"}, "text"], ["span", {"id": "auto-inside", "style": "forced-color-adjust: auto; color: green"}, "text"]],
+  ["p", {"id": "preserve-outside", "style": "color: red"}, ["span", {"id": "preserve", "style": "forced-color-adjust: preserve-parent-color; background-color: red"}, "text"], ["span", {"id": "preserve-own", "style": "forced-color-adjust: preserve-parent-color; color: green"}, "text"]],
+  ["p", {}, ["a", {"id": "link", "href": "https://example.com/"}, "link"], ["a", {"id": "red-link", "href": "https://example.com/", "style": "color: red"}, "link"], ["mark", {"id": "mark"}, "mark"]],
+  ["p", {}, ["button", {"id": "button"}, "button"], ["button", {"id": "red-button", "style": "color: red; background-color: red; border-color: red"}, "button"], ["button", {"id": "disabled-button", "disabled": ""}, "button"]],
+  ["p", {}, ["input", {"id": "field"}], ["input", {"id": "disabled-field", "disabled": ""}], ["textarea", {"id": "area"}]],
+  ["hr", {"id": "rule"}],
+  ["svg", {"id": "svg", "width": "20", "height": "20", "style": "color: red"}, ["rect", {"id": "rect", "width": "9", "height": "9", "fill": "red", "stroke": "blue"}], ["text", {"id": "svg-text", "fill": "red"}, "text"]]
+ ]
+}

@@ -78,7 +78,7 @@ pub use linux_text_raster::fontconfig_raster_configuration;
 mod text_raster;
 pub use text_raster::system_raster_configuration;
 mod preferences;
-pub use preferences::SystemPreferences;
+pub use preferences::{ContrastTheme, SystemPreferences};
 mod damage;
 pub use damage::DamageRect;
 

@@ -257,6 +257,7 @@ impl Engine {
             );
         }
         nodes.sort_by_key(|(id, _)| id.0);
+        self.announcements.mark_told();
         self.accessibility_nodes = current;
         self.accessibility_initialized = true;
         self.dirty.accessibility = false;
@@ -654,6 +655,9 @@ impl Engine {
     }
 
     pub(crate) fn accessibility_bounds(&self, dom_id: DomNodeId) -> Option<Rect> {
+        if let Some(place) = self.canvas_focus_bounds(dom_id) {
+            return Some(place);
+        }
         self.node_bounds(dom_id).map(|bounds| {
             let bounds = self.css_rect(bounds);
             Rect::new(

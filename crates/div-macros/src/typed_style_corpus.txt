@@ -305,6 +305,7 @@ zoom: 50%
 zoom: normal
 field-sizing: content
 print-color-adjust: exact
+forced-color-adjust: none
 -webkit-text-stroke-width: thin
 -webkit-text-stroke-width: 0.1em
 -webkit-text-stroke-color: red

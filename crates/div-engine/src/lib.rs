@@ -6,12 +6,14 @@ mod accessible_name;
 mod animation;
 mod animation_store;
 mod animation_timeline;
+mod announcements;
 mod aria;
 mod authored_source;
 mod base_sheets;
 mod blockify;
 mod browser_controls;
 mod canvas_element;
+mod canvas_focus;
 mod client_geometry;
 mod compositor_scene;
 mod container_queries;
@@ -36,7 +38,9 @@ mod html_hints;
 mod image;
 mod image_fallback;
 mod image_playback;
+mod static_text_runs;
 mod subtree_walk;
+pub use announcements::NotificationPriority;
 pub use css_images::LoadedImage;
 pub use div_paint::data_url::{data_url_bytes, percent_decode, strip_scheme};
 #[doc(hidden)]
@@ -624,12 +628,20 @@ pub struct Engine {
     animations: animation_store::AnimationStore,
     animation_events: Vec<AnimationEvent>,
     scroll_notifications: scroll_notifications::ScrollNotifications,
+    /// What `aria_notify` has to say.
+    announcements: announcements::Announcements,
+    /// Where canvases have drawn the focus of their descendants.
+    canvas_focus_places: HashMap<NodeHandle, canvas_focus::FocusPlace>,
     next_animation_id: u64,
     scroll_animations: BTreeMap<ScrollAnimationId, animation::ScrollAnimationInstance>,
     next_scroll_animation_id: u64,
     reduced_motion: bool,
     /// What `prefers-color-scheme` media queries see.
     color_scheme: div_style::media_query::ColorScheme,
+    /// What `prefers-contrast` media queries see without colours of the
+    /// user's own.
+    contrast: div_style::media_query::ContrastPreference,
+    reduced_transparency: bool,
     /// `matchMedia()` lists, in creation order.
     match_media_lists: match_media::MatchMediaLists,
     stats: LifecycleStats,
@@ -765,11 +777,15 @@ impl Engine {
             animations: animation_store::AnimationStore::default(),
             animation_events: Vec::new(),
             scroll_notifications: Default::default(),
+            announcements: Default::default(),
+            canvas_focus_places: HashMap::new(),
             next_animation_id: 1,
             scroll_animations: BTreeMap::new(),
             next_scroll_animation_id: 1,
             reduced_motion: false,
             color_scheme: Default::default(),
+            contrast: Default::default(),
+            reduced_transparency: false,
             match_media_lists: Default::default(),
             stats: LifecycleStats::default(),
             phase_times: PhaseTimes::default(),
@@ -2586,6 +2602,20 @@ impl Engine {
             std::borrow::Cow::Owned(typed)
         } else {
             substituted
+        };
+        let substituted = match (&self.document.forced_colors, declarations.user_agent()) {
+            (Some(palette), Some(user_agent)) => {
+                match div_style::force_colors(
+                    &substituted,
+                    user_agent,
+                    palette,
+                    style.forced_color_adjust,
+                ) {
+                    Some(forced) => std::borrow::Cow::Owned(forced),
+                    None => substituted,
+                }
+            }
+            _ => substituted,
         };
         let bound = self.bind_contextual_values(&substituted, &style, parent, root_font, is_root);
         let declarations: &[AuthoredStyleContribution] = bound.as_deref().unwrap_or(&substituted);

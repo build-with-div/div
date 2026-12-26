@@ -182,6 +182,8 @@ pub enum MediaFeatureName {
     Pointer,
     AnyPointer,
     ForcedColors,
+    PrefersContrast,
+    PrefersReducedTransparency,
 }
 
 impl MediaFeatureName {
@@ -200,6 +202,8 @@ impl MediaFeatureName {
             "pointer" => Self::Pointer,
             "any-pointer" => Self::AnyPointer,
             "forced-colors" => Self::ForcedColors,
+            "prefers-contrast" => Self::PrefersContrast,
+            "prefers-reduced-transparency" => Self::PrefersReducedTransparency,
             _ => return None,
         })
     }
@@ -234,9 +238,7 @@ const UNSUPPORTED_FEATURES: &[&str] = &[
     "color-gamut",
     "dynamic-range",
     "video-dynamic-range",
-    "prefers-contrast",
     "prefers-reduced-data",
-    "prefers-reduced-transparency",
     "inverted-colors",
     "overflow-inline",
     "overflow-block",
@@ -349,6 +351,9 @@ pub enum MediaKeyword {
     NoPreference,
     Reduce,
     Active,
+    More,
+    Less,
+    Custom,
 }
 
 impl MediaKeyword {
@@ -368,6 +373,9 @@ impl MediaKeyword {
             "no-preference" => Self::NoPreference,
             "reduce" => Self::Reduce,
             "active" => Self::Active,
+            "more" => Self::More,
+            "less" => Self::Less,
+            "custom" => Self::Custom,
             _ => return None,
         };
         let valid = match feature {
@@ -377,6 +385,13 @@ impl MediaKeyword {
             F::PrefersColorScheme => matches!(keyword, Self::Light | Self::Dark),
             F::PrefersReducedMotion => matches!(keyword, Self::NoPreference | Self::Reduce),
             F::ForcedColors => matches!(keyword, Self::None | Self::Active),
+            F::PrefersContrast => matches!(
+                keyword,
+                Self::NoPreference | Self::More | Self::Less | Self::Custom
+            ),
+            F::PrefersReducedTransparency => {
+                matches!(keyword, Self::NoPreference | Self::Reduce)
+            }
             _ => false,
         };
         valid.then_some(keyword)
@@ -406,6 +421,18 @@ pub enum PointerAccuracy {
     Fine,
 }
 
+/// How much contrast the user asks for: `prefers-contrast`.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+pub enum ContrastPreference {
+    #[default]
+    NoPreference,
+    More,
+    Less,
+    /// The user has colours of their own, with neither much nor little
+    /// contrast.
+    Custom,
+}
+
 /// What media queries are evaluated against (Blink's `MediaValues`).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct MediaValues {
@@ -415,6 +442,10 @@ pub struct MediaValues {
     pub device_pixel_ratio: f64,
     pub color_scheme: ColorScheme,
     pub reduced_motion: bool,
+    /// The user's own colours replace the page's: `forced-colors: active`.
+    pub forced_colors: bool,
+    pub contrast: ContrastPreference,
+    pub reduced_transparency: bool,
     /// The primary pointing device.
     pub hover: HoverCapability,
     pub pointer: PointerAccuracy,
@@ -438,6 +469,9 @@ impl MediaValues {
             device_pixel_ratio,
             color_scheme: ColorScheme::Light,
             reduced_motion: false,
+            forced_colors: false,
+            contrast: ContrastPreference::NoPreference,
+            reduced_transparency: false,
             hover: HoverCapability::Hover,
             pointer: PointerAccuracy::Fine,
             any_hover_none: false,
@@ -1176,6 +1210,8 @@ impl MediaFeatureName {
             Self::Pointer => "pointer",
             Self::AnyPointer => "any-pointer",
             Self::ForcedColors => "forced-colors",
+            Self::PrefersContrast => "prefers-contrast",
+            Self::PrefersReducedTransparency => "prefers-reduced-transparency",
         }
     }
 }
@@ -1278,6 +1314,9 @@ impl std::fmt::Display for FeatureValue {
                 MediaKeyword::NoPreference => "no-preference",
                 MediaKeyword::Reduce => "reduce",
                 MediaKeyword::Active => "active",
+                MediaKeyword::More => "more",
+                MediaKeyword::Less => "less",
+                MediaKeyword::Custom => "custom",
             }),
         }
     }
@@ -1629,8 +1668,33 @@ fn evaluate_feature(
             Some(FeatureValue::Keyword(MediaKeyword::Fine)) => values.any_pointer_fine,
             Some(_) => false,
         },
-        // Div has no forced colors mode.
-        F::ForcedColors => matches!(value, Some(FeatureValue::Keyword(MediaKeyword::None))),
+        F::ForcedColors => match value {
+            None => values.forced_colors,
+            Some(FeatureValue::Keyword(MediaKeyword::None)) => !values.forced_colors,
+            Some(FeatureValue::Keyword(MediaKeyword::Active)) => values.forced_colors,
+            Some(_) => false,
+        },
+        F::PrefersContrast => {
+            let wanted = match value {
+                None => return values.contrast != ContrastPreference::NoPreference,
+                Some(FeatureValue::Keyword(keyword)) => keyword,
+                Some(_) => return false,
+            };
+            match values.contrast {
+                ContrastPreference::NoPreference => *wanted == MediaKeyword::NoPreference,
+                ContrastPreference::More => *wanted == MediaKeyword::More,
+                ContrastPreference::Less => *wanted == MediaKeyword::Less,
+                ContrastPreference::Custom => *wanted == MediaKeyword::Custom,
+            }
+        }
+        F::PrefersReducedTransparency => match value {
+            None => values.reduced_transparency,
+            Some(FeatureValue::Keyword(MediaKeyword::NoPreference)) => {
+                !values.reduced_transparency
+            }
+            Some(FeatureValue::Keyword(MediaKeyword::Reduce)) => values.reduced_transparency,
+            Some(_) => false,
+        },
     }
 }
 

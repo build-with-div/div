@@ -62,7 +62,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use div_dom::{ElementTag, Namespace, NodeId};
 use div_style::container_query::ContainerQuery;
 use div_style::media_query::{
-    ColorScheme, HoverCapability, MediaQueryListData, MediaValues, PointerAccuracy,
+    ColorScheme, ContrastPreference, HoverCapability, MediaQueryListData, MediaValues, PointerAccuracy,
 };
 use div_style::registered_property::PropertyRegistration;
 use div_style::selector::{
@@ -71,7 +71,7 @@ use div_style::selector::{
 use div_style::stylesheet::{CascadeOrigin, StyleSheet};
 use div_style::{
     AuthoredStyleDeclarations, CanonicalStyleFields, ComputedStyle, CssWideKeyword,
-    DroppedDeclaration, InvalidationClass, Style, StyleProperty, StyleValue,
+    DroppedDeclaration, InvalidationClass, RendererStyleValue, Style, StyleProperty, StyleValue,
 };
 
 use crate::container_queries::ContainerTable;
@@ -1644,7 +1644,13 @@ impl Engine {
     pub(crate) fn media_values(&self) -> MediaValues {
         let (width, height) = self.viewport.logical_size();
         let mut values = MediaValues::screen(width, height, self.viewport.device_scale_factor());
-        values.color_scheme = self.color_scheme;
+        values.color_scheme = self.used_color_scheme();
+        values.contrast = self.contrast;
+        values.reduced_transparency = self.reduced_transparency;
+        if let Some(forced) = &self.document.forced_colors {
+            values.forced_colors = true;
+            values.contrast = forced.contrast();
+        }
         values.reduced_motion = self.reduced_motion;
         if !self.document.mouse_available() {
             values.hover = HoverCapability::None;
@@ -1686,6 +1692,64 @@ impl Engine {
             self.dirty.ink = true;
             self.dirty_generations.paint += 1;
         }
+    }
+
+    /// The scheme in use: the one the user's own colours belong to, else the
+    /// one the user prefers.
+    pub(crate) fn used_color_scheme(&self) -> ColorScheme {
+        self.document
+            .forced_colors
+            .as_ref()
+            .and_then(div_style::ForcedColors::color_scheme)
+            .unwrap_or(self.color_scheme)
+    }
+
+    /// The user's own colours, while they are in use.
+    pub fn forced_colors(&self) -> Option<div_style::ForcedColors> {
+        self.document.forced_colors
+    }
+
+    /// Use the user's own colours in place of the page's, or stop doing so:
+    /// `forced-colors: active` (CSS Color Adjustment 1, section 3).
+    pub fn set_forced_colors(&mut self, colors: Option<div_style::ForcedColors>) {
+        if self.document.forced_colors == colors {
+            return;
+        }
+        self.document.forced_colors = colors;
+        self.note_media_change();
+        self.evaluate_match_media_lists();
+        // Every system colour changed, and with it what every element shows.
+        let root = self.document.root();
+        self.rule_set.pending.push((root, RestyleScope::Document));
+        self.selector_restyle_pending = true;
+        self.mark_dirty(InvalidationClass::Paint);
+    }
+
+    /// Set the contrast `prefers-contrast` media queries see. While the
+    /// user's own colours are in use it follows from them.
+    pub fn set_prefers_contrast(&mut self, contrast: ContrastPreference) {
+        if self.contrast != contrast {
+            self.contrast = contrast;
+            self.note_media_change();
+            self.evaluate_match_media_lists();
+        }
+    }
+
+    /// Set what `prefers-reduced-transparency` media queries see.
+    pub fn set_prefers_reduced_transparency(&mut self, reduced: bool) {
+        if self.reduced_transparency != reduced {
+            self.reduced_transparency = reduced;
+            self.note_media_change();
+            self.evaluate_match_media_lists();
+        }
+    }
+
+    /// Whether this is an outermost `<svg>` element.
+    fn is_svg_root(&self, node: NodeId) -> bool {
+        let data = self.document.node(node);
+        data.namespace == Namespace::Svg
+            && data.local_name() == Some("svg")
+            && self.document.node(data.parent).namespace != Namespace::Svg
     }
 
     /// The color scheme media queries see as `prefers-color-scheme`.
@@ -2222,7 +2286,19 @@ impl Engine {
         for m in ordered(CascadeOrigin::UserAgent, false) {
             fold(&rule(m).normal, &mut out, &none, &none)?;
         }
-        let user_agent = snapshot(&out);
+        let forced = self.document.forced_colors.is_some();
+        if forced && slot.node.is_some_and(|node| self.is_svg_root(node)) {
+            // A picture keeps its colours; its text and what is in its
+            // `foreignObject` don't (CSS Color Adjustment 1, section 3.2).
+            out.try_set_validated(
+                StyleProperty::ForcedColorAdjust,
+                StyleValue::Renderer(RendererStyleValue::ForcedColorAdjust(
+                    div_style::ForcedColorAdjust::PreserveParentColor,
+                )),
+            )
+            .map_err(|_| EngineError::AllocationFailure)?;
+        }
+        let user_agent = (rollback || forced).then(|| out.clone());
         let origin_base = user_agent.as_ref().unwrap_or(&none);
         fold(
             &slot.presentational_hints,
@@ -2288,6 +2364,9 @@ impl Engine {
         }
         for m in ordered(CascadeOrigin::UserAgent, true) {
             important = important.union(fold(&rule(m).important, &mut out, &none, &none)?);
+        }
+        if forced {
+            out.set_user_agent(user_agent.unwrap_or_default());
         }
         Ok(Cascaded {
             declarations: Cow::Owned(out),

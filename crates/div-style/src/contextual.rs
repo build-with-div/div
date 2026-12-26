@@ -16,7 +16,8 @@ use std::sync::Arc;
 use crate::css_math::{evaluate, is_math_function};
 use crate::css_tokens::{component_values, tokenize_spans, ComponentValue, Token};
 use crate::custom_property::matching_close;
-use crate::system_colors::system_color;
+use crate::forced_colors::ForcedColors;
+use crate::system_colors::{system_color, used_system_color};
 use crate::{Color, FontRelativeLengthMetrics, Longhands, Shorthand, StyleProperty, StyleValue};
 
 const FONT_METRICS: u8 = 1;
@@ -267,14 +268,31 @@ impl ContextualValue {
         self.needs & COLORS != 0
     }
 
+    /// Whether the value's colour is a system colour or `currentcolor`
+    /// itself, not one made from it in a function.
+    pub(crate) fn names_system_color(&self) -> bool {
+        let mut depth = 0;
+        tokenize_spans(&self.text).iter().any(|(token, _)| {
+            match token {
+                Token::Function(_) | Token::OpenParen => depth += 1,
+                Token::CloseParen => depth -= 1,
+                _ => {}
+            }
+            depth == 0
+                && matches!(token, Token::Ident(name)
+                    if name.eq_ignore_ascii_case("currentcolor")
+                        || system_color(name, false).is_some())
+        })
+    }
+
     /// The value with the element's colours written into it.
     #[doc(hidden)]
-    pub fn bind_colors(&self, current: Color, dark: bool) -> Self {
+    pub fn bind_colors(&self, current: Color, dark: bool, forced: Option<&ForcedColors>) -> Self {
         if !self.depends_on_colors() {
             return self.clone();
         }
         let mut out = String::with_capacity(self.text.len());
-        write_colors(&self.text, current, dark, &mut out);
+        write_colors(&self.text, current, dark, forced, &mut out);
         Self {
             text: Arc::from(out),
             needs: self.needs & !COLORS,
@@ -409,7 +427,13 @@ fn color_css(color: Color) -> String {
     )
 }
 
-fn write_colors(text: &str, current: Color, dark: bool, out: &mut String) {
+fn write_colors(
+    text: &str,
+    current: Color,
+    dark: bool,
+    forced: Option<&ForcedColors>,
+    out: &mut String,
+) {
     let tokens = tokenize_spans(text);
     let mut copied = 0;
     let mut index = 0;
@@ -419,7 +443,7 @@ fn write_colors(text: &str, current: Color, dark: bool, out: &mut String) {
                 let color = if name.eq_ignore_ascii_case("currentcolor") {
                     Some(current)
                 } else {
-                    system_color(name, dark)
+                    used_system_color(name, dark, forced)
                 };
                 if let Some(color) = color {
                     out.push_str(&text[copied..range.start]);
@@ -451,7 +475,7 @@ fn write_colors(text: &str, current: Color, dark: bool, out: &mut String) {
                     } else {
                         &text[range.end..comma.start]
                     };
-                    write_colors(chosen.trim(), current, dark, out);
+                    write_colors(chosen.trim(), current, dark, forced, out);
                     copied = tokens.get(close).map_or(text.len(), |(_, close)| close.end);
                     index = close;
                 }
@@ -547,7 +571,7 @@ mod tests {
     fn colors_are_written_into_the_text() {
         let bind = |text, dark| {
             ContextualValue::from_checked(text)
-                .bind_colors(Color::from_rgba8(10, 20, 30, 255), dark)
+                .bind_colors(Color::from_rgba8(10, 20, 30, 255), dark, None)
                 .text
                 .to_string()
         };

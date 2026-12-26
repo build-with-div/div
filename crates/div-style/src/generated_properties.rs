@@ -406,6 +406,7 @@ pub enum StyleProperty {
     ScrollPaddingInlineEnd = 400,
     OverscrollBehaviorInline = 401,
     OverscrollBehaviorBlock = 402,
+    ForcedColorAdjust = 403,
 }
 
 /// Schema-generated values for renderer longhands appended after the stable
@@ -738,6 +739,7 @@ pub enum RendererStyleValue {
     PrintColorAdjust(crate::PrintColorAdjust),
     WebkitTextStrokeWidth(Length),
     WebkitTextStrokeColor(StyleColor),
+    ForcedColorAdjust(crate::ForcedColorAdjust),
 }
 
 impl PartialEq for RendererStyleValue {
@@ -1077,6 +1079,7 @@ impl RendererStyleValue {
             Self::PrintColorAdjust(..) => StyleProperty::PrintColorAdjust,
             Self::WebkitTextStrokeWidth(..) => StyleProperty::WebkitTextStrokeWidth,
             Self::WebkitTextStrokeColor(..) => StyleProperty::WebkitTextStrokeColor,
+            Self::ForcedColorAdjust(..) => StyleProperty::ForcedColorAdjust,
         }
     }
 
@@ -1411,6 +1414,7 @@ impl RendererStyleValue {
             (StyleProperty::PrintColorAdjust, Self::PrintColorAdjust(value)) => { style.fields.print_color_adjust = value.clone(); true },
             (StyleProperty::WebkitTextStrokeWidth, Self::WebkitTextStrokeWidth(value)) => { style.fields.text_stroke_width = value.clone(); true },
             (StyleProperty::WebkitTextStrokeColor, Self::WebkitTextStrokeColor(value)) => { style.fields.text_stroke_color = value.clone(); true },
+            (StyleProperty::ForcedColorAdjust, Self::ForcedColorAdjust(value)) => { style.fields.forced_color_adjust = value.clone(); true },
             _ => false,
         }
     }
@@ -1990,6 +1994,7 @@ impl RendererStyleValue {
             StyleProperty::PrintColorAdjust => Some(Self::PrintColorAdjust(style.fields.print_color_adjust.clone())),
             StyleProperty::WebkitTextStrokeWidth => Some(Self::WebkitTextStrokeWidth(style.fields.text_stroke_width.clone())),
             StyleProperty::WebkitTextStrokeColor => Some(Self::WebkitTextStrokeColor(style.fields.text_stroke_color.clone())),
+            StyleProperty::ForcedColorAdjust => Some(Self::ForcedColorAdjust(style.fields.forced_color_adjust.clone())),
             _ => None,
         }
     }
@@ -2368,6 +2373,7 @@ impl ComputedStyle {
         self.fields.font_variant_position = parent.fields.font_variant_position.clone();
         self.fields.font_variation_settings = parent.fields.font_variation_settings.clone();
         self.fields.font_weight = parent.fields.font_weight.clone();
+        self.fields.forced_color_adjust = parent.fields.forced_color_adjust.clone();
         self.fields.hanging_punctuation = parent.fields.hanging_punctuation.clone();
         self.fields.hyphenate_character = parent.fields.hyphenate_character.clone();
         self.fields.hyphenate_limit_chars = parent.fields.hyphenate_limit_chars.clone();
@@ -2852,6 +2858,7 @@ impl StyleProperty {
             Self::ScrollPaddingInlineEnd => &[],
             Self::OverscrollBehaviorInline => &[],
             Self::OverscrollBehaviorBlock => &[],
+            Self::ForcedColorAdjust => &["forced_color_adjust"],
         }
     }
 
@@ -3235,6 +3242,7 @@ impl StyleProperty {
             "scroll-padding-inline-end" => Some(Self::ScrollPaddingInlineEnd),
             "overscroll-behavior-inline" => Some(Self::OverscrollBehaviorInline),
             "overscroll-behavior-block" => Some(Self::OverscrollBehaviorBlock),
+            "forced-color-adjust" => Some(Self::ForcedColorAdjust),
             _ => None,
         }
     }
@@ -7265,6 +7273,16 @@ pub const PROPERTY_METADATA: &[PropertyMetadata] = &[
         invalidation: InvalidationClass::Paint,
         interpolation: InterpolationKind::Discrete,
     },
+    PropertyMetadata {
+        property: StyleProperty::ForcedColorAdjust,
+        css_name: "forced-color-adjust",
+        rust_type: "ForcedColorAdjust",
+        value_kind: ValueKind::Compound,
+        initial: "renderer-initial",
+        inherited: true,
+        invalidation: InvalidationClass::Subtree,
+        interpolation: InterpolationKind::Discrete,
+    },
 ];
 
 /// Schema names that are not CSS properties. [`StyleProperty::from_css_name`]
@@ -7711,6 +7729,7 @@ pub const INTERNAL_CSS_NAMES: &[&str] = &[
 ///     let _ = Style::default().scroll_padding_inline_end(());
 ///     let _ = Style::default().overscroll_behavior_inline(());
 ///     let _ = Style::default().overscroll_behavior_block(());
+///     let _ = Style::default().forced_color_adjust(());
 /// }
 /// ```
 #[doc(hidden)]
@@ -8124,6 +8143,7 @@ mod generated_property_compile_pass {
         let _ = Style::default().scroll_padding_inline_end(unimplemented!());
         let _ = Style::default().overscroll_behavior_inline(unimplemented!());
         let _ = Style::default().overscroll_behavior_block(unimplemented!());
+        let _ = Style::default().forced_color_adjust(unimplemented!());
     }
 }
 
@@ -9334,5 +9354,8 @@ impl Style {
     }
     pub fn overscroll_behavior_block(self, value: OverscrollBehavior) -> Self {
         self.with_renderer(StyleProperty::OverscrollBehaviorBlock, RendererStyleValue::OverscrollBehaviorY(value))
+    }
+    pub fn forced_color_adjust(self, value: ForcedColorAdjust) -> Self {
+        self.with_renderer(StyleProperty::ForcedColorAdjust, RendererStyleValue::ForcedColorAdjust(value))
     }
 }

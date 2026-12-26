@@ -3347,6 +3347,15 @@
       "expr": "no: `OverscrollBehavior` has no `Into<StyleValue>`",
       "inherited": false,
       "initial": null
+    },
+    {
+      "property": "forced-color-adjust",
+      "group": "Other",
+      "setter": "set_forced_color_adjust(ForcedColorAdjust)",
+      "literal": "`auto`, `none`",
+      "expr": "no: `ForcedColorAdjust` has no `Into<StyleValue>`",
+      "inherited": true,
+      "initial": null
     }
   ]
 }

@@ -86,6 +86,7 @@ impl Engine {
     pub(crate) fn build_accessibility_nodes(&self) -> Result<HashMap<NodeId, Node>, EngineError> {
         let semantics = Semantics::new(self);
         let owners = semantics.owners();
+        let mut static_runs = crate::static_text_runs::static_text_runs(&semantics);
         let mut nodes = HashMap::with_capacity(semantics.order.len());
         // The nodes a screen reader can reach.
         let mut shown = HashSet::new();
@@ -95,6 +96,8 @@ impl Engine {
             said: false,
         }];
         let mut order = Vec::new();
+        // Runs that have the id of their text, by the id they had.
+        let mut aliases = Vec::new();
         while let Some(place) = stack.pop() {
             let Some(handle) = semantics.handle(place.node) else {
                 continue;
@@ -106,7 +109,33 @@ impl Engine {
             }
             order.push(id);
             if self.document.node(place.node).tag == ElementTag::Text {
-                nodes.insert(id, semantics.text_node(place));
+                let mut node = semantics.text_node(place);
+                let mut runs = static_runs.remove(&place.node).unwrap_or_default();
+                if hidden || runs.is_empty() {
+                    nodes.insert(id, node);
+                    continue;
+                }
+                if place.said && runs.len() == 1 {
+                    // The text is one run itself.
+                    let (own, mut run) = runs.remove(0);
+                    if node.is_hidden() {
+                        run.set_hidden();
+                    }
+                    aliases.push((own, id));
+                    nodes.insert(id, run);
+                    continue;
+                }
+                if place.said {
+                    // Only its lines are to be read, not the text as a whole.
+                    let bounds = node.bounds();
+                    node = Node::new(Role::GenericContainer);
+                    if let Some(bounds) = bounds {
+                        node.set_bounds(bounds);
+                    }
+                }
+                node.set_children(runs.iter().map(|(id, _)| *id).collect::<Vec<_>>());
+                nodes.insert(id, node);
+                nodes.extend(runs);
                 continue;
             }
             let role = semantics.role(place.node);
@@ -144,6 +173,19 @@ impl Engine {
             );
             node.set_children(child_ids);
             nodes.insert(id, node);
+        }
+        // Runs in one line name each other.
+        let aliases: HashMap<NodeId, NodeId> = aliases.into_iter().collect();
+        for node in nodes.values_mut() {
+            if node.role() != Role::TextRun {
+                continue;
+            }
+            if let Some(id) = node.next_on_line().and_then(|id| aliases.get(&id)) {
+                node.set_next_on_line(*id);
+            }
+            if let Some(id) = node.previous_on_line().and_then(|id| aliases.get(&id)) {
+                node.set_previous_on_line(*id);
+            }
         }
         // A platform adapter looks up what a relation names, so a relation
         // may only name nodes that are there.
@@ -193,6 +235,13 @@ impl Engine {
             }
         }
         semantics.number_sets(&order, &shown, &mut nodes);
+        let announcements = self.announcements.nodes();
+        if let Some(window) = nodes.get_mut(&node_id(self.root())) {
+            for (id, _) in announcements {
+                window.push_child(*id);
+            }
+            nodes.extend(announcements.iter().cloned());
+        }
         Ok(nodes)
     }
 }
@@ -618,7 +667,15 @@ impl Semantics<'_> {
                 _ => {}
             }
         }
+        // WAI-ARIA 1.3 has each braille attribute stand beside the spoken one.
+        let has_name = result.label().is_some_and(|label| !label.trim().is_empty());
+        if let Some(text) = self.aria(node, "aria-braillelabel").filter(|_| has_name) {
+            result.set_braille_label(text);
+        }
         if let Some(text) = self.aria(node, "aria-roledescription") {
+            if let Some(braille) = self.aria(node, "aria-brailleroledescription") {
+                result.set_braille_role_description(braille);
+            }
             result.set_role_description(text);
         }
         if let Some(keys) = self.aria(node, "aria-keyshortcuts") {

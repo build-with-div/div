@@ -48,6 +48,7 @@ windows = [
     "windows-sys/Win32_System_Memory",
     "windows-sys/Win32_System_Ole",
     "windows-sys/Win32_System_Registry",
+    "windows-sys/Win32_UI_Accessibility",
     "windows-sys/Win32_UI_Input_KeyboardAndMouse",
     "windows-sys/Win32_UI_Shell",
     "windows-sys/Win32_UI_WindowsAndMessaging",

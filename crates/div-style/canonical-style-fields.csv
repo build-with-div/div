@@ -401,3 +401,4 @@ ScrollPaddingInlineStart,ScrollPaddingInlineStart,-
 ScrollPaddingInlineEnd,ScrollPaddingInlineEnd,-
 OverscrollBehaviorInline,OverscrollBehaviorInline,-
 OverscrollBehaviorBlock,OverscrollBehaviorBlock,-
+ForcedColorAdjust,ForcedColorAdjust,forced_color_adjust

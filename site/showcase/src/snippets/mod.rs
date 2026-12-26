@@ -7,6 +7,7 @@
 
 pub mod app_minimal;
 pub mod async_tasks;
+pub mod accessibility;
 pub mod clipboard;
 pub mod dialogs;
 pub mod fragments;

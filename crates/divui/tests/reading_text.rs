@@ -1,0 +1,252 @@
+//! What a screen reader can do with a page's own text, and what an app can
+//! tell it: reading by word, line and paragraph, `aria_notify`, the braille
+//! attributes and the place of a focus a canvas draws.
+//!
+//! The tree is read through AccessKit's consumer, which the Windows, macOS
+//! and Linux adapters are built on.
+
+#[path = "support/recorded_fonts.rs"]
+mod recorded_fonts;
+
+use accesskit_consumer::{NodeRef, Tree, TreeChangeHandler};
+use div::canvas::Path2D;
+use div::prelude::*;
+use div::{
+    AccessibilityLive as Live, AccessibilityRole as Role, CanvasRenderingContext2dSettings,
+    HtmlCanvasElement, NotificationPriority, StylePreset,
+};
+
+fn document() -> Document {
+    let document = Document::new(400, 300).unwrap();
+    document.set_style_preset(StylePreset::BROWSER).unwrap();
+    document
+}
+
+fn add(document: &Document, parent: &Element, tag: &str, attributes: &[(&str, &str)]) -> Element {
+    let element = Element::create(document, tag).unwrap();
+    for (name, value) in attributes {
+        element.set_attribute(name, value).unwrap();
+    }
+    parent.append_child(&element).unwrap();
+    element
+}
+
+fn tree(document: &Document) -> Tree {
+    Tree::new(document.accessibility_update().unwrap(), true)
+}
+
+fn find<'a>(tree: &'a Tree, matches: impl Fn(&NodeRef) -> bool) -> NodeRef<'a> {
+    let mut stack = vec![tree.state().root()];
+    while let Some(node) = stack.pop() {
+        if matches(&node) {
+            return node;
+        }
+        stack.extend(node.children());
+    }
+    panic!("no such node");
+}
+
+/// The text between each two places a walk stops at.
+fn pieces<'a>(
+    node: &'a NodeRef<'a>,
+    next: impl Fn(&accesskit_consumer::TextPosition<'a>) -> accesskit_consumer::TextPosition<'a>,
+) -> Vec<String> {
+    let range = node.document_range();
+    let (mut at, end) = (range.start(), range.end());
+    let mut found = Vec::new();
+    while at != end {
+        let stop = next(&at);
+        let mut piece = at.to_degenerate_range();
+        piece.set_end(stop);
+        found.push(piece.text());
+        at = stop;
+    }
+    found
+}
+
+/// A document of two blocks, the second with a line break, an inline element
+/// and more words than fit in one line.
+#[test]
+fn a_page_is_read_by_word_line_and_paragraph() {
+    let document = document();
+    let page = add(
+        &document,
+        &document.body(),
+        "div",
+        &[("role", "document"), ("style", "width: 120px")],
+    );
+    add(&document, &page, "h2", &[])
+        .append_text_node("News")
+        .unwrap();
+    let text = add(&document, &page, "p", &[]);
+    text.append_text_node("One ").unwrap();
+    add(&document, &text, "b", &[])
+        .append_text_node("two")
+        .unwrap();
+    text.append_text_node(" three").unwrap();
+    add(&document, &text, "br", &[]);
+    text.append_text_node("Words that need more than one line")
+        .unwrap();
+
+    let tree = tree(&document);
+    let node = find(&tree, |node| node.role() == Role::Document);
+    assert!(node.supports_text_ranges());
+    let paragraphs = pieces(&node, |at| at.forward_to_paragraph_start());
+    assert_eq!(
+        paragraphs,
+        ["News\n", "One two three\n", "Words that need more than one line\n"]
+    );
+    let words = pieces(&node, |at| at.forward_to_word_start());
+    assert_eq!(words[..4], ["News\n", "One ", "two ", "three\n"]);
+
+    let lines = pieces(&node, |at| at.forward_to_line_start());
+    assert_eq!(lines[..2], ["News\n", "One two three\n"]);
+    assert!(lines.len() > 3, "the last paragraph wraps: {lines:?}");
+    assert_eq!(lines.concat(), paragraphs.concat());
+
+    // Each line is below the one before it, and no wider than the page.
+    let boxes = node.document_range().bounding_boxes();
+    assert!(boxes.iter().all(|line| line.width() <= 120.0), "{boxes:?}");
+    let (first, last) = (boxes[0], boxes[boxes.len() - 1]);
+    assert!(last.y0 >= first.y1, "{boxes:?}");
+}
+
+/// A character's own place, which a magnifier follows: "b" of "ab" starts
+/// where "a" ends.
+#[test]
+fn characters_have_places() {
+    let document = document();
+    add(&document, &document.body(), "p", &[])
+        .append_text_node("ab")
+        .unwrap();
+    let tree = tree(&document);
+    let label = find(&tree, |node| node.role() == Role::Label);
+    let start = label.document_range().start();
+    let middle = start.forward_to_character_start();
+    let place = |from: accesskit_consumer::TextPosition<'_>, to| {
+        let mut range = from.to_degenerate_range();
+        range.set_end(to);
+        range.bounding_boxes()[0]
+    };
+    let first = place(start, middle);
+    let second = place(middle, middle.forward_to_character_start());
+    assert!(first.width() > 0.0);
+    assert_eq!(first.x1, second.x0);
+}
+
+/// Keeps what an adapter announces.
+#[derive(Default)]
+struct Said(Vec<(Live, String)>);
+
+impl TreeChangeHandler for Said {
+    fn node_added(&mut self, node: &NodeRef) {
+        if node.live() != Live::Off {
+            self.0.push((node.live(), node.value().unwrap_or_default()));
+        }
+    }
+    fn node_updated(&mut self, _: &NodeRef, _: &NodeRef) {}
+    fn focus_moved(&mut self, _: Option<&NodeRef>, _: Option<&NodeRef>) {}
+    fn node_removed(&mut self, _: &NodeRef) {}
+}
+
+#[test]
+fn a_notification_is_said_each_time() {
+    let document = document();
+    let mut tree = tree(&document);
+    let mut follow = || {
+        let mut said = Said::default();
+        tree.update_and_process_changes(document.accessibility_update().unwrap(), &mut said);
+        said.0
+    };
+    document.aria_notify("Copied").unwrap();
+    assert_eq!(follow(), [(Live::Polite, "Copied".to_owned())]);
+    assert_eq!(follow(), []);
+    // The same words again are said again.
+    document.aria_notify("Copied").unwrap();
+    document
+        .aria_notify_with("Connection lost", NotificationPriority::High)
+        .unwrap();
+    document.aria_notify("  ").unwrap();
+    assert_eq!(
+        follow(),
+        [
+            (Live::Polite, "Copied".to_owned()),
+            (Live::Assertive, "Connection lost".to_owned())
+        ]
+    );
+}
+
+/// WAI-ARIA 1.3: `aria-braillelabel` goes with a name, and
+/// `aria-brailleroledescription` with an `aria-roledescription`.
+#[test]
+fn braille_has_its_own_words() {
+    let document = document();
+    let body = document.body();
+    let button = |attributes: &[(&str, &str)]| add(&document, &body, "button", attributes);
+    button(&[
+        ("id", "rated"),
+        ("aria-label", "3 out of 5 stars"),
+        ("aria-braillelabel", "***"),
+        ("aria-roledescription", "rating"),
+        ("aria-brailleroledescription", "rtg"),
+    ]);
+    button(&[
+        ("id", "bare"),
+        ("aria-braillelabel", "***"),
+        ("aria-brailleroledescription", "rtg"),
+    ]);
+    let update = document.accessibility_update().unwrap();
+    let node = |id: &str| {
+        let (_, node) = update
+            .nodes
+            .iter()
+            .find(|(_, node)| node.html_id() == Some(id))
+            .unwrap();
+        node
+    };
+    assert_eq!(node("rated").braille_label(), Some("***"));
+    assert_eq!(node("rated").braille_role_description(), Some("rtg"));
+    assert_eq!(node("bare").braille_label(), None);
+    assert_eq!(node("bare").braille_role_description(), None);
+}
+
+/// HTML, `drawFocusIfNeeded()`: the user is told that the focus is at the
+/// place of the path. The canvas shows its 100 by 50 bitmap at twice the size.
+#[test]
+fn a_focus_drawn_on_a_canvas_has_the_place_of_its_path() {
+    let document = document();
+    let canvas = HtmlCanvasElement::create(&document).unwrap();
+    canvas.set_width(100).unwrap();
+    canvas.set_height(50).unwrap();
+    let style = "display: block; width: 200px; height: 100px; padding: 10px; border: 5px solid";
+    canvas.element().set_attribute("style", style).unwrap();
+    document.body().append_child(canvas.element()).unwrap();
+    let bar = add(&document, canvas.element(), "button", &[("id", "bar")]);
+    let context = canvas
+        .get_context_2d(CanvasRenderingContext2dSettings::default())
+        .unwrap()
+        .unwrap();
+    let path = Path2D::new();
+    path.rect(10.0, 5.0, 30.0, 20.0);
+    context.draw_focus_if_needed_path2d(&path, &bar);
+    let place = |id: &str| {
+        let update = document.accessibility_snapshot().unwrap();
+        let (_, node) = update
+            .iter()
+            .find(|(_, node)| node.html_id() == Some(id))
+            .unwrap();
+        node.bounds()
+    };
+    let without_focus = place("bar");
+    bar.focus().unwrap();
+    context.translate(10.0, 0.0);
+    context.draw_focus_if_needed_path2d(&path, &bar);
+    let with_focus = place("bar").unwrap();
+    assert_ne!(without_focus, Some(with_focus));
+    // The body's margin is 8; the path starts at 20 and 5 in the bitmap.
+    let (left, top) = (8.0 + 15.0 + 40.0, 8.0 + 15.0 + 10.0);
+    assert_eq!(
+        (with_focus.x0, with_focus.y0, with_focus.x1, with_focus.y1),
+        (left, top, left + 60.0, top + 40.0)
+    );
+}

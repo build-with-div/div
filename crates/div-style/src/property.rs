@@ -40,7 +40,7 @@ use crate::{
 };
 use crate::{
     Appearance, BackfaceVisibility, BackgroundPosition, BackgroundRepeat, BackgroundSize,
-    BlendMode, ColorScheme, CssImage, FieldSizing, FilterOperation, ImageRendering, Isolation,
+    BlendMode, ColorScheme, CssImage, FieldSizing, FilterOperation, ForcedColorAdjust, ImageRendering, Isolation,
     MaskComposite, OverscrollBehavior, PrintColorAdjust, Rotate, Scale, ScrollBehavior,
     TouchAction, TransformBox, TransformStyle, Translate, UserSelect,
 };

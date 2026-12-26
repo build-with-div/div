@@ -124,7 +124,7 @@ export const areas = [
       { name: 'Shapes', from: ['Shapes'] },
       { name: 'SVG', also: words`fill fill-opacity fill-rule stroke stroke-opacity stroke-width stroke-linecap stroke-linejoin stroke-miterlimit stroke-dasharray stroke-dashoffset clip-rule paint-order vector-effect x y cx cy r rx ry stop-color stop-opacity dominant-baseline marker-start marker-mid marker-end` },
       { name: 'Motion', also: words`transition-property transition-duration transition-timing-function transition-delay transition-behavior animation-name animation-duration animation-timing-function animation-delay animation-iteration-count animation-direction animation-fill-mode animation-play-state animation-composition` },
-      { name: 'Interaction and system look', from: ['Interaction'], also: words`user-select touch-action appearance image-rendering caret-color accent-color print-color-adjust -webkit-tap-highlight-color all` },
+      { name: 'Interaction and system look', from: ['Interaction'], also: words`user-select touch-action appearance image-rendering caret-color accent-color print-color-adjust forced-color-adjust -webkit-tap-highlight-color all` },
       {
         // Every name without a -webkit- prefix that Chrome 147 lists and
         // Div's parser does not know, then the prefixed ones with a use of
@@ -139,7 +139,7 @@ export const areas = [
           corner-left-shape corner-block-start-shape corner-block-end-shape corner-inline-start-shape
           corner-inline-end-shape corner-top-left-shape corner-top-right-shape corner-bottom-right-shape
           corner-bottom-left-shape corner-start-start-shape corner-start-end-shape corner-end-start-shape
-          corner-end-end-shape d dynamic-range-limit flood-color flood-opacity forced-color-adjust image-orientation
+          corner-end-end-shape d dynamic-range-limit flood-color flood-opacity image-orientation
           interactivity interest-delay interest-delay-start interest-delay-end interpolate-size lighting-color
           list-style-image mask-mode math-depth math-shift math-style object-view-box offset offset-anchor
           offset-distance offset-path offset-position offset-rotate overflow-anchor overflow-block overflow-inline
@@ -205,7 +205,7 @@ export const areas = [
     more: { label: 'Selectors and state', href: '/reference/selectors/' },
     code: true,
     find: {
-      '@media': 'media queries responsive breakpoints dark mode prefers-color-scheme',
+      '@media': 'media queries responsive breakpoints dark mode prefers-color-scheme prefers-contrast forced-colors',
       '@container': 'responsive',
       '@font-face': 'web fonts',
       nesting: 'nested rules',
@@ -638,6 +638,8 @@ export const areas = [
       'full screen': 'fullscreen',
       'light and dark setting': 'dark mode theme prefers-color-scheme',
       'reduced motion setting': 'prefers-reduced-motion',
+      'contrast themes': 'high contrast forced-colors prefers-contrast',
+      'transparency effects setting': 'prefers-reduced-transparency',
       'opening a file': 'file picker file dialog open',
       'saving a file': 'file picker save as file dialog',
       'choosing a folder': 'folder picker directory file dialog',
@@ -655,7 +657,7 @@ export const areas = [
       { name: 'Menus and dialogs', works: ['menu bar', 'context menus', 'checked items and submenus', 'shortcuts', 'opening a file', 'opening several files', 'saving a file', 'choosing a folder'] },
       {
         name: 'System',
-        works: ['opening links in the browser', 'showing a file in its folder', 'data, config and cache folders', 'time zone', 'light and dark setting', 'reduced motion setting', 'accent color', 'app identity for the taskbar'],
+        works: ['opening links in the browser', 'showing a file in its folder', 'data, config and cache folders', 'time zone', 'light and dark setting', 'reduced motion setting', 'contrast themes', 'transparency effects setting', 'accent color', 'app identity for the taskbar'],
         notYet: ['notifications', 'tray icon', 'global shortcuts', 'printing', 'PDF export', 'camera, microphone and location'],
       },
     ],
@@ -670,17 +672,23 @@ export const areas = [
       { name: 'System bridges', works: ['Windows (UI Automation)', 'Linux (AT-SPI)'], notYet: ['tests with a real screen reader'] },
       {
         name: 'What is passed on',
-        works: ['roles', 'names and descriptions', 'states', 'live regions', 'tables and lists', 'text by line, word and character', 'press, expand and increase'],
-        notYet: ['setting a slider’s value directly', 'the place of focus rings drawn on a canvas'],
+        works: ['roles', 'names and descriptions', 'states', 'live regions', 'messages from code (ariaNotify)', 'tables and lists', 'text by line, word and character', 'press, expand and increase', 'the place of focus rings drawn on a canvas'],
+        partly: [['setting a slider’s value directly', 'Works for <input type="range">; a slider made with role="slider" is moved step by step']],
+        notYet: ['the whole page as one text'],
+      },
+      {
+        name: 'The user’s settings',
+        works: ['contrast themes (forced-colors)', 'prefers-contrast', 'prefers-reduced-transparency', 'prefers-reduced-motion', 'prefers-color-scheme'],
+        notYet: ['inverted-colors', 'a plain ground behind text on pictures in contrast themes'],
       },
       { name: 'ARIA attributes', from: 'ariaAttributes' },
     ],
     find: {
       roles: 'a11y aria role',
+      'messages from code (ariaNotify)': 'announce aria-live screen reader message',
+      'contrast themes (forced-colors)': 'high contrast windows accessibility theme',
     },
     notYet: {
-      'aria-braillelabel': 'Not passed on',
-      'aria-brailleroledescription': 'Not passed on',
       'aria-dropeffect': 'Not passed on',
       'aria-relevant': 'Not passed on: the system bridge has no place for it',
     },

@@ -562,6 +562,10 @@ impl ComputedStyle {
         &self.fields.font_weight
     }
     #[inline]
+    pub fn forced_color_adjust(&self) -> &crate::ForcedColorAdjust {
+        &self.fields.forced_color_adjust
+    }
+    #[inline]
     pub fn grid_auto_columns(&self) -> &Vec<GridTrackSize> {
         &self.fields.grid_auto_columns
     }

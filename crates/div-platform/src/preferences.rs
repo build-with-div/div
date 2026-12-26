@@ -19,6 +19,37 @@ pub struct SystemPreferences {
     pub dark: bool,
     /// The user asked for less motion: `prefers-reduced-motion: reduce`.
     pub reduced_motion: bool,
+    /// The user asked for more contrast: `prefers-contrast: more`. Linux
+    /// desktops have this setting; Windows has contrast themes instead.
+    pub more_contrast: bool,
+    /// "Transparency effects" are off:
+    /// `prefers-reduced-transparency: reduce`.
+    pub reduced_transparency: bool,
+    /// The colours of the contrast theme in use, if one is:
+    /// `forced-colors: active`. Only Windows has them.
+    pub contrast_theme: Option<ContrastTheme>,
+}
+
+/// The colours of a Windows contrast theme, as red, green and blue, by the
+/// names `GetSysColor` has for them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct ContrastTheme {
+    /// Background: `COLOR_WINDOW`.
+    pub window: [u8; 3],
+    /// Text: `COLOR_WINDOWTEXT`.
+    pub window_text: [u8; 3],
+    /// Hyperlinks: `COLOR_HOTLIGHT`.
+    pub hot_light: [u8; 3],
+    /// Inactive text: `COLOR_GRAYTEXT`.
+    pub gray_text: [u8; 3],
+    /// Behind selected text: `COLOR_HIGHLIGHT`.
+    pub highlight: [u8; 3],
+    /// Selected text: `COLOR_HIGHLIGHTTEXT`.
+    pub highlight_text: [u8; 3],
+    /// Buttons: `COLOR_BTNFACE`.
+    pub button_face: [u8; 3],
+    /// Text on buttons: `COLOR_BTNTEXT`.
+    pub button_text: [u8; 3],
 }
 
 impl SystemPreferences {
@@ -47,32 +78,83 @@ pub(crate) mod linux;
 
 #[cfg(all(feature = "windows", target_os = "windows"))]
 pub(crate) mod windows {
-    use super::SystemPreferences;
+    use super::{ContrastTheme, SystemPreferences};
     use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
+    use windows_sys::Win32::Graphics::Gdi::{
+        GetSysColor, COLOR_BTNFACE, COLOR_BTNTEXT, COLOR_GRAYTEXT, COLOR_HIGHLIGHT,
+        COLOR_HIGHLIGHTTEXT, COLOR_HOTLIGHT, COLOR_WINDOW, COLOR_WINDOWTEXT,
+    };
     use windows_sys::Win32::System::Registry::{RegGetValueW, HKEY_CURRENT_USER, RRF_RT_REG_DWORD};
+    use windows_sys::Win32::UI::Accessibility::{HCF_HIGHCONTRASTON, HIGHCONTRASTW};
     use windows_sys::Win32::UI::Shell::{DefSubclassProc, RemoveWindowSubclass, SetWindowSubclass};
     use windows_sys::Win32::UI::WindowsAndMessaging::{
-        SystemParametersInfoW, SPI_GETCLIENTAREAANIMATION, WM_NCDESTROY, WM_SETTINGCHANGE,
+        SystemParametersInfoW, SPI_GETCLIENTAREAANIMATION, SPI_GETHIGHCONTRAST, WM_NCDESTROY,
+        WM_SETTINGCHANGE, WM_SYSCOLORCHANGE,
     };
 
     pub(crate) fn read() -> SystemPreferences {
         SystemPreferences {
-            dark: apps_use_light_theme() == Some(0),
+            dark: personalize("AppsUseLightTheme") == Some(0),
             reduced_motion: client_area_animation() == Some(false),
+            more_contrast: false,
+            reduced_transparency: personalize("EnableTransparency") == Some(0),
+            contrast_theme: contrast_theme_is_on().then(contrast_theme),
         }
     }
 
-    /// `HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize`
-    /// `AppsUseLightTheme`: 0 when apps use the dark theme. Missing on
-    /// systems that predate the setting, which are light.
-    fn apps_use_light_theme() -> Option<u32> {
+    /// Whether a contrast theme is in use: `HCF_HIGHCONTRASTON`.
+    fn contrast_theme_is_on() -> bool {
+        let mut setting = HIGHCONTRASTW {
+            cbSize: std::mem::size_of::<HIGHCONTRASTW>() as u32,
+            dwFlags: 0,
+            lpszDefaultScheme: std::ptr::null_mut(),
+        };
+        // SAFETY: SPI_GETHIGHCONTRAST fills the HIGHCONTRASTW it is given,
+        // whose size is in `cbSize` and in the second argument.
+        let ok = unsafe {
+            SystemParametersInfoW(
+                SPI_GETHIGHCONTRAST,
+                setting.cbSize,
+                (&mut setting as *mut HIGHCONTRASTW).cast(),
+                0,
+            )
+        };
+        ok != 0 && setting.dwFlags & HCF_HIGHCONTRASTON != 0
+    }
+
+    /// The colours in use, which are the theme's while one is on.
+    fn contrast_theme() -> ContrastTheme {
+        let color = |index| {
+            // SAFETY: GetSysColor takes any index and has no other
+            // precondition.
+            let [red, green, blue, _] = unsafe { GetSysColor(index) }.to_le_bytes();
+            [red, green, blue]
+        };
+        ContrastTheme {
+            window: color(COLOR_WINDOW),
+            window_text: color(COLOR_WINDOWTEXT),
+            hot_light: color(COLOR_HOTLIGHT),
+            gray_text: color(COLOR_GRAYTEXT),
+            highlight: color(COLOR_HIGHLIGHT),
+            highlight_text: color(COLOR_HIGHLIGHTTEXT),
+            button_face: color(COLOR_BTNFACE),
+            button_text: color(COLOR_BTNTEXT),
+        }
+    }
+
+    /// A number in
+    /// `HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize`:
+    /// `AppsUseLightTheme` is 0 when apps use the dark theme, and
+    /// `EnableTransparency` when "Transparency effects" is off. Missing on
+    /// systems that predate the setting.
+    fn personalize(name: &str) -> Option<u32> {
         let wide = |text: &str| {
             text.encode_utf16()
                 .chain(std::iter::once(0))
                 .collect::<Vec<u16>>()
         };
         let key = wide(r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize");
-        let name = wide("AppsUseLightTheme");
+        let name = wide(name);
         let mut value = 0u32;
         let mut size = std::mem::size_of::<u32>() as u32;
         // SAFETY: the key and value names are NUL-terminated UTF-16 buffers
@@ -136,7 +218,8 @@ pub(crate) mod windows {
     ) -> LRESULT {
         let notify = data as *mut Box<dyn Fn()>;
         match message {
-            WM_SETTINGCHANGE => {
+            // A contrast theme changes the system's colours after its setting.
+            WM_SETTINGCHANGE | WM_SYSCOLORCHANGE => {
                 // SAFETY: `data` is the live box `watch_settings` installed.
                 unsafe { (*notify)() };
             }

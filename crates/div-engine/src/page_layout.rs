@@ -234,6 +234,26 @@ impl Piece {
         }
     }
 
+    /// The box from the first to the last of `characters`, in the viewport,
+    /// and how far each of them is from its left side, in units of the
+    /// layout. `None` for text that doesn't run from left to right.
+    pub fn reading_box(&self, characters: &[usize]) -> Option<(SceneRect, Vec<f32>)> {
+        if self.is_vertical() {
+            return None;
+        }
+        let edges: Vec<f32> = characters.iter().map(|at| self.edge(*at)).collect();
+        if edges.windows(2).any(|pair| pair[1] < pair[0]) {
+            return None;
+        }
+        let (first, last) = (*edges.first()?, *edges.last()?);
+        let [_, top, _, bottom] = self.line;
+        let bounds = self
+            .world
+            .then(WorldTransform::translate(first.into(), top.into()))
+            .map_rect(last - first, bottom - top);
+        Some((bounds, edges.iter().map(|edge| edge - first).collect()))
+    }
+
     /// A glyph edge over the font's ascent and descent, in fragment space.
     pub fn caret(
         &self,

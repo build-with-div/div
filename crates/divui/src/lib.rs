@@ -302,7 +302,9 @@ pub use viewport::VisibilityState;
 pub mod typed_style {
     pub use div_style::*;
 }
-pub use div_style::media_query::ColorScheme;
+pub use div_style::media_query::{ColorScheme, ContrastPreference};
+pub use div_engine::NotificationPriority;
+pub use div_style::ForcedColors;
 pub use div_style::{ComputedStyle, Style, StyleProperty, StyleValue};
 pub use div_text::{
     AppliedPlatformFontSettings, AppliedSkFontSettings, FontFaceSourceInfo, FontInstantiation,

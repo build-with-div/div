@@ -15,7 +15,7 @@ const LONGEST_RUN: usize = 250;
 /// A run's own id: the first run of a control has the id the control's text
 /// always had; the others carry their number. The generation is cut, which
 /// only has to tell nodes of one tree apart.
-fn run_id(handle: NodeHandle, run: usize) -> NodeId {
+pub(crate) fn run_id(handle: NodeHandle, run: usize) -> NodeId {
     if run == 0 {
         return text_node_id(handle);
     }
@@ -52,7 +52,7 @@ pub(crate) fn character_lengths(text: &str) -> Vec<u8> {
 
 /// Where words start, counted in characters. The space after a word belongs
 /// to it.
-fn word_starts(text: &str, lengths: &[u8]) -> Vec<u8> {
+pub(crate) fn word_starts(text: &str, lengths: &[u8]) -> Vec<u8> {
     let mut starts = Vec::new();
     let mut words = text
         .split_word_bound_indices()
@@ -71,7 +71,7 @@ fn word_starts(text: &str, lengths: &[u8]) -> Vec<u8> {
 }
 
 /// The byte ranges of the runs, and whether each goes on the line before it.
-fn split(value: &str, lines: &[usize]) -> Vec<(Range<usize>, bool)> {
+pub(crate) fn split(value: &str, lines: &[usize]) -> Vec<(Range<usize>, bool)> {
     let mut starts: Vec<usize> = std::iter::once(0)
         .chain(lines.iter().copied())
         .chain(value.match_indices('\n').map(|(at, _)| at + 1))

@@ -389,6 +389,7 @@ pub enum CanonicalStyleField {
     ScrollPaddingInlineEnd = 379,
     OverscrollBehaviorInline = 380,
     OverscrollBehaviorBlock = 381,
+    ForcedColorAdjust = 382,
 }
 
 const CANONICAL_STYLE_FIELDS: &[CanonicalStyleField] = &[
@@ -774,6 +775,7 @@ const CANONICAL_STYLE_FIELDS: &[CanonicalStyleField] = &[
     CanonicalStyleField::ScrollPaddingInlineEnd,
     CanonicalStyleField::OverscrollBehaviorInline,
     CanonicalStyleField::OverscrollBehaviorBlock,
+    CanonicalStyleField::ForcedColorAdjust,
 ];
 
 #[rustfmt::skip]
@@ -1163,6 +1165,7 @@ impl CanonicalStyleField {
             Self::ScrollPaddingInlineEnd => {  },
             Self::OverscrollBehaviorInline => {  },
             Self::OverscrollBehaviorBlock => {  },
+            Self::ForcedColorAdjust => { target.fields.forced_color_adjust = source.fields.forced_color_adjust.clone(); },
         }
     }
     fn dependent_mutation_groups(self) -> CanonicalStyleFields {
@@ -1549,6 +1552,7 @@ impl CanonicalStyleField {
             Self::ScrollPaddingInlineEnd => CanonicalStyleFields([0, 0, 0, 0, 0, 0]),
             Self::OverscrollBehaviorInline => CanonicalStyleFields([0, 0, 0, 0, 0, 0]),
             Self::OverscrollBehaviorBlock => CanonicalStyleFields([0, 0, 0, 0, 0, 0]),
+            Self::ForcedColorAdjust => CanonicalStyleFields([0, 0, 0, 0, 0, 4611686018427387904]),
         }
     }
 }
@@ -1960,6 +1964,7 @@ impl StyleProperty {
             Self::ScrollPaddingInlineEnd => &[CanonicalStyleField::ScrollPaddingInlineEnd],
             Self::OverscrollBehaviorInline => &[CanonicalStyleField::OverscrollBehaviorInline],
             Self::OverscrollBehaviorBlock => &[CanonicalStyleField::OverscrollBehaviorBlock],
+            Self::ForcedColorAdjust => &[CanonicalStyleField::ForcedColorAdjust],
         }
     }
 }

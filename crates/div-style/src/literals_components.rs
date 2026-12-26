@@ -210,6 +210,7 @@ pub(crate) fn literal(property: StyleProperty, input: &str) -> Option<Option<Sty
         P::BackfaceVisibility => BackfaceVisibility::from_css(input).map(R::BackfaceVisibility),
         P::FieldSizing => FieldSizing::from_css(input).map(R::FieldSizing),
         P::PrintColorAdjust => PrintColorAdjust::from_css(input).map(R::PrintColorAdjust),
+        P::ForcedColorAdjust => ForcedColorAdjust::from_css(input).map(R::ForcedColorAdjust),
         P::Zoom => {
             let zoom = if input == "normal" {
                 Some(1.0)

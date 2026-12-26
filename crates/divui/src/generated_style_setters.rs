@@ -2016,4 +2016,9 @@ impl Element {
     pub fn set_overscroll_behavior_block(&self, value: OverscrollBehavior) -> Result<(), Error> {
         self.set_property(StyleProperty::OverscrollBehaviorBlock, StyleValue::Renderer(RendererStyleValue::OverscrollBehaviorY(value)))
     }
+    /// Set the inline `forced-color-adjust` declaration on this element.
+    /// See [`Self::set_property`] for validation and error handling.
+    pub fn set_forced_color_adjust(&self, value: ForcedColorAdjust) -> Result<(), Error> {
+        self.set_property(StyleProperty::ForcedColorAdjust, StyleValue::Renderer(RendererStyleValue::ForcedColorAdjust(value)))
+    }
 }

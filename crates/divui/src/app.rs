@@ -215,6 +215,24 @@ pub(crate) fn apply_system_preferences(
     preferences: div_platform::SystemPreferences,
 ) -> Result<(), Error> {
     document.set_prefers_reduced_motion(preferences.reduced_motion)?;
+    document.set_prefers_reduced_transparency(preferences.reduced_transparency)?;
+    document.set_prefers_contrast(if preferences.more_contrast {
+        crate::ContrastPreference::More
+    } else {
+        crate::ContrastPreference::NoPreference
+    })?;
+    document.set_forced_colors(preferences.contrast_theme.map(|theme| {
+        crate::ForcedColors {
+            canvas: theme.window,
+            canvas_text: theme.window_text,
+            link_text: theme.hot_light,
+            gray_text: theme.gray_text,
+            highlight: theme.highlight,
+            highlight_text: theme.highlight_text,
+            button_face: theme.button_face,
+            button_text: theme.button_text,
+        }
+    }))?;
     document.set_color_scheme(if preferences.dark {
         crate::ColorScheme::Dark
     } else {
@@ -1580,6 +1598,7 @@ mod tests {
         app.event(PlatformEvent::SystemPreferencesChanged(SystemPreferences {
             dark: true,
             reduced_motion: true,
+            ..SystemPreferences::default()
         }))
         .unwrap();
         assert_eq!(document.color_scheme().unwrap(), crate::ColorScheme::Dark);
