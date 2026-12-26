@@ -667,9 +667,9 @@ fn resolve_collapsed_grid(
             order,
         ));
     }
-    // Pinned table_borders.cc:234-244 shares one marker order across every
-    // column group, then advances once for the table. Per-group increments
-    // would change equal-width/style perpendicular-joint paint precedence.
+    // All column groups share one order, and the table takes the next one.
+    // An order per group would change which of two equal borders wins at a
+    // perpendicular joint.
     order += 1;
     boxes.push(source(
         table_id,

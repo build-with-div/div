@@ -566,8 +566,8 @@ fn css_light_side(color: Color) -> Color {
     }
 }
 
-// platform/graphics/styled_stroke_data.cc:49-143. Open-line dash setup is
-// based on the original integer length, before endpoint-dot adjustments.
+// Dash pattern of a dashed or dotted edge. An open line's pattern is set up
+// from its original integer length, before the end dots are adjusted.
 fn pattern(length: i32, thickness: i32, style: BorderStyle) -> Option<([f32; 2], bool)> {
     let width = thickness as f32;
     let length = length as f32;
