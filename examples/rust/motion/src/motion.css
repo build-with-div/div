@@ -1,3 +1,5 @@
+/* The page is dark in every system theme, its scroll bar too. */
+:root { color-scheme: dark; }
 body {
     margin: 0;
     background: #101827;
@@ -5,8 +7,8 @@ body {
     font: 16px sans-serif;
 }
 main { padding: 24px; }
-h1 { margin: 0; }
-h2 { margin: 0 0 12px; font-size: 18px; }
+h1 { margin: 0 0 4px; font-size: 24px; font-weight: 700; }
+h2 { margin: 0 0 12px; font-size: 18px; font-weight: 600; }
 section {
     background: #253247;
     border-radius: 12px;
@@ -20,6 +22,7 @@ button {
     border-radius: 6px;
     padding: 6px 12px;
 }
+button + button { margin-left: 8px; }
 #presence-card { color: #a5f3fc; margin: 8px 0 0; }
 #spring-track {
     position: relative;

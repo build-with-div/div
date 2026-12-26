@@ -102,6 +102,7 @@ fn main() -> Result<(), Error> {
     let state = app::State::new();
     App::new("build.div.examples.menus")
         .name("Menus")
+        .style_preset(div::StylePreset::BROWSER)
         .menu(move || app::app_menu(state))
         .window(WindowSpec::new("main").size(420.0, 220.0), move || {
             if smoke {

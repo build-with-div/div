@@ -91,11 +91,13 @@ fn application_view(board: Rc<RefCell<Board>>) -> ViewNode {
             <div
                 id="toolbar"
                 style:display="flex"
+                style:flex-wrap="wrap"
+                style:flex-shrink="0"
                 style:align-items="center"
                 style:gap="6px"
                 style:box-sizing="border-box"
-                style:height="52px"
-                style:padding="0px 12px"
+                style:min-height="52px"
+                style:padding="6px 12px"
                 style:border-bottom="1px solid #dee2e6"
                 style:background-color="#f8f9fa"
             >
@@ -112,13 +114,13 @@ fn application_view(board: Rc<RefCell<Board>>) -> ViewNode {
                 {color_3}
                 {color_4}
                 <div style:width="12px"></div>
-                <button id="undo" style:padding="6px 10px" style:border="1px solid #ced4da" style:border-radius="6px" style:background-color="#ffffff" on:click={move |_| undo(Board::undo)}>"Undo"</button>
-                <button id="redo" style:padding="6px 10px" style:border="1px solid #ced4da" style:border-radius="6px" style:background-color="#ffffff" on:click={move |_| redo(Board::redo)}>"Redo"</button>
-                <button id="clear" style:padding="6px 10px" style:border="1px solid #ced4da" style:border-radius="6px" style:background-color="#ffffff" on:click={move |_| clear(Board::clear)}>"Clear"</button>
-                <button id="reset-view" style:padding="6px 10px" style:border="1px solid #ced4da" style:border-radius="6px" style:background-color="#ffffff" on:click={move |_| reset(Board::reset_view)}>"Reset view"</button>
-                <button id="save" style:padding="6px 10px" style:border="1px solid #ced4da" style:border-radius="6px" style:background-color="#ffffff" on:click={move |_| save_png(&saved_canvas, shown)}>"Save PNG"</button>
+                <button id="undo" style:padding="6px 10px" style:white-space="nowrap" style:flex-shrink="0" style:border="1px solid #ced4da" style:border-radius="6px" style:background-color="#ffffff" on:click={move |_| undo(Board::undo)}>"Undo"</button>
+                <button id="redo" style:padding="6px 10px" style:white-space="nowrap" style:flex-shrink="0" style:border="1px solid #ced4da" style:border-radius="6px" style:background-color="#ffffff" on:click={move |_| redo(Board::redo)}>"Redo"</button>
+                <button id="clear" style:padding="6px 10px" style:white-space="nowrap" style:flex-shrink="0" style:border="1px solid #ced4da" style:border-radius="6px" style:background-color="#ffffff" on:click={move |_| clear(Board::clear)}>"Clear"</button>
+                <button id="reset-view" style:padding="6px 10px" style:white-space="nowrap" style:flex-shrink="0" style:border="1px solid #ced4da" style:border-radius="6px" style:background-color="#ffffff" on:click={move |_| reset(Board::reset_view)}>"Reset view"</button>
+                <button id="save" style:padding="6px 10px" style:white-space="nowrap" style:flex-shrink="0" style:border="1px solid #ced4da" style:border-radius="6px" style:background-color="#ffffff" on:click={move |_| save_png(&saved_canvas, shown)}>"Save PNG"</button>
                 <div style:flex-grow="1"></div>
-                <div id="status" style:color="#495057">{shown.status.get()}</div>
+                <div id="status" style:color="#495057" style:white-space="nowrap" style:overflow="hidden" style:text-overflow="ellipsis">{shown.status.get()}</div>
             </div>
             <div id="board" style:position="relative" style:flex-grow="1" style:min-height="0px" style:overflow="hidden">{canvas}</div>
         </div>
@@ -139,6 +141,8 @@ fn tool_button(tool: Tool, board: &Rc<RefCell<Board>>, shown: Shown) -> ViewNode
         <button
             id={tool.id()}
             style:padding="6px 10px"
+            style:white-space="nowrap"
+            style:flex-shrink="0"
             style:border="1px solid #ced4da"
             style:border-radius="6px"
             style:background-color={if shown.tool.get() == tool { hex("#d0ebff") } else { hex("#ffffff") }}
@@ -159,6 +163,7 @@ fn color_button(color: &'static str, board: &Rc<RefCell<Board>>, shown: Shown) -
         <button
             style:width="24px"
             style:height="24px"
+            style:flex-shrink="0"
             style:border-radius="12px"
             style:border={if shown.color.get() == color {
                 Border { width: 3.0, style: BorderStyle::Solid, color: hex("#74c0fc") }

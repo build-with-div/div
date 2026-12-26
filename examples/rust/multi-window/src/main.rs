@@ -88,6 +88,7 @@ fn main() -> Result<(), Error> {
     let allow_close = create_signal(true);
     App::new("build.div.examples.multi-window")
         .name("Windows")
+        .style_preset(div::StylePreset::BROWSER)
         .window(WindowSpec::new("main").size(480.0, 240.0), move || {
             main_view(edits, allow_close)
         })
@@ -97,6 +98,7 @@ fn main() -> Result<(), Error> {
 #[cfg(not(any(feature = "linux", feature = "windows")))]
 fn main() -> Result<(), Error> {
     let mut app = HeadlessApp::new(ViewportMetrics::from_logical_size(480.0, 240.0, 1.0)?)?;
+    app.document().set_style_preset(div::StylePreset::BROWSER)?;
     let edits = create_signal(0_u32);
     let allow_close = create_signal(true);
     app.mount(move || main_view(edits, allow_close))?;
