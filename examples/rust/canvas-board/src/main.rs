@@ -572,7 +572,9 @@ fn main() -> Result<(), Error> {
 fn main() -> Result<(), Error> {
     let mut app = HeadlessApp::new(ViewportMetrics::from_logical_size(SIZE.0, SIZE.1, 1.0)?)?;
     app.mount(|| application_view(Rc::new(RefCell::new(Board::default()))))?;
-    app.render_png_to(16.0, "canvas-board.png")?;
+    // The canvas learns its size in the first frame and draws in the second.
+    app.document().begin_frame(16.0)?;
+    app.render_png_to(32.0, "canvas-board.png")?;
     println!("Rendered canvas-board.png");
     Ok(())
 }
