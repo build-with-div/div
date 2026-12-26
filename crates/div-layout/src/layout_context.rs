@@ -313,7 +313,7 @@ impl<'a> AnonymousTablesContext<'a> {
         let is_part = |node: NodeId| {
             let node = source.node(node);
             node.tag != ElementTag::Text
-                && node.style.display.is_table_internal()
+                && node.style.display.is_table_part()
                 && node.style.float == div_style::Float::None
                 && !node.style.position.is_absolutely_positioned()
         };
