@@ -882,6 +882,7 @@ impl div_platform::PlatformApplication for App {
             .is_ok_and(|generations| self.rendered_generations.get() != Some(generations))
             || self.document.popups_need_redraw()
             || self.document.image_frame_is_due()
+            || self.document.has_new_video_frame()
             || self
                 .document
                 .with_engine(|engine| engine.has_uncommitted_canvas_frames())

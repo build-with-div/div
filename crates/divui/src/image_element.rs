@@ -333,7 +333,7 @@ impl Document {
     }
 
     /// Where the bytes that `source` names are.
-    fn find_image(&self, source: &str) -> Result<Source, Error> {
+    pub(crate) fn find_image(&self, source: &str) -> Result<Source, Error> {
         use crate::resource_provider::ResourceLookup;
         if Source::is_for_provider(source) {
             match self.lookup_resource(source)? {
@@ -496,8 +496,10 @@ impl Document {
         Ok(())
     }
 
-    /// Release image state as soon as the native handles are invalidated.
+    /// Release image and video state as soon as the native handles are
+    /// invalidated.
     pub(crate) fn forget_removed_image_elements(&self, handles: &[NodeHandle]) {
+        self.forget_removed_videos(handles);
         let images = &self.inner.image_elements;
         for handle in handles {
             let state = images.states.borrow_mut().remove(handle);
@@ -546,17 +548,35 @@ impl Document {
         if matches!(name.as_str(), "href" | "xlink:href") {
             return self.follow_svg_image_link(target);
         }
-        if !matches!(name.as_str(), "src" | "alt" | "width" | "height") {
+        if !matches!(name.as_str(), "src" | "alt" | "width" | "height" | "poster") {
             return Ok(());
         }
-        if self.with_engine(|engine| engine.element_tag(target))?? != div_dom::ElementTag::Image {
-            return Ok(());
+        match self.with_engine(|engine| engine.element_tag(target))?? {
+            div_dom::ElementTag::Image => {}
+            div_dom::ElementTag::Video => return self.follow_video_attribute(target, &name, value),
+            _ => return Ok(()),
         }
-        let property = match name.as_str() {
-            "src" => return self.follow_image_source(target, value),
-            "alt" => return self.follow_alternative_text(target),
-            "width" => StyleProperty::Width,
-            _ => StyleProperty::Height,
+        match name.as_str() {
+            "src" => self.follow_image_source(target, value),
+            "alt" => self.follow_alternative_text(target),
+            "poster" => Ok(()),
+            _ => self.follow_dimension_attribute(target, &name, value),
+        }
+    }
+
+    /// `width` or `height`, by its `name`, changed on an element whose size
+    /// they set, and with both its ratio before the picture is there (HTML
+    /// Standard, "Attributes for embedded content and images").
+    pub(crate) fn follow_dimension_attribute(
+        &self,
+        target: NodeHandle,
+        name: &str,
+        value: Option<&str>,
+    ) -> Result<(), Error> {
+        let property = if name == "width" {
+            StyleProperty::Width
+        } else {
+            StyleProperty::Height
         };
         let length = value
             .and_then(crate::image::dimension)
@@ -612,17 +632,21 @@ impl Document {
         })
     }
 
-    /// The `img` elements of a cloned tree load their own images.
+    /// The `img` and `video` elements of a cloned tree load their own
+    /// images and sources.
     pub(crate) fn load_cloned_images(&self, root: NodeHandle) -> Result<(), Error> {
         let mut pending = vec![root];
         while let Some(node) = pending.pop() {
             let source = self.with_engine(|engine| {
                 pending.extend(engine.children(node)?.into_iter().rev());
-                let image = engine.element_tag(node)? == div_dom::ElementTag::Image;
-                let source = engine.attribute(node, "src")?.filter(|_| image);
-                Ok::<_, div_engine::EngineError>(source.map(str::to_owned))
+                let tag = engine.element_tag(node)?;
+                let source = engine.attribute(node, "src")?.map(str::to_owned);
+                Ok::<_, div_engine::EngineError>((tag, source))
             })??;
-            if let Some(source) = source {
+            let (tag, source) = source;
+            if tag == div_dom::ElementTag::Video {
+                self.load_cloned_video(node)?;
+            } else if let Some(source) = source.filter(|_| tag == div_dom::ElementTag::Image) {
                 self.follow_image_source(node, Some(&source))?;
             } else if self.with_engine(|engine| engine.is_svg_image(node))? {
                 self.follow_svg_image_link(node)?;
