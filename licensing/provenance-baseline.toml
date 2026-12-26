@@ -143,13 +143,6 @@ approval = "Initial baseline from the licence programme, 2026-12-09"
 [file.violations]
 
 [[file]]
-path = "crates/div-layout/src/resolved_table_borders.rs"
-class = "R"
-approval = "Initial baseline from the licence programme, 2026-12-09"
-[file.violations]
-"computed_style.h" = 1
-
-[[file]]
 path = "crates/div-layout/src/ruby/mod.rs"
 class = "P"
 approval = "Initial baseline from the licence programme, 2026-12-09"
