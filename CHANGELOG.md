@@ -55,6 +55,14 @@ import into this repository on 11 November 2026. Each change has a record in
 - `WindowOptions` has the new field `icon`. Code that builds it with a struct
   literal must set it.
 - `Document::from_shared_engine` returns a `Result`.
+- Code that nothing in Div called is gone. `div-layout`: the module `ruby` with
+  `compute_ruby_layout`, `RubyLayout`, `RubyInfo`, `max_ruby_overhang` and
+  `clamp_overhang`; in `inline::first_letter`, `FirstLetterStyle`,
+  `FirstLetterMetrics`, `has_first_letter_content`, `split_first_letter` and
+  the field `FirstLetterExtraction::has_letter`. `div-text`:
+  `ResolvedEmphasisMark`, `resolve_emphasis_mark`,
+  `default_mark_for_writing_mode` and `default_position_for_writing_mode`.
+  `<ruby>`, `::first-letter` and `text-emphasis` work as before.
 - `div-components`: `Button`, `Badge`, `Label` and `CardTitle` have new
   parameters, all optional in `view!`. `disabled` and `invalid` take a `bool`, a
   signal or a closure (`BoolProp`). Code that calls the functions without

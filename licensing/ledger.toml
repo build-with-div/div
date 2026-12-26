@@ -3303,7 +3303,7 @@ path = "third_party/blink/renderer/core/layout/inline/ruby_utils.cc"
 revision = "147.0.7727.50"
 spdx = "BSD-3-Clause"
 notice = "chromium-147"
-licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-24: the file at revision 147.0.7727.50 of chromium/src on chromium.googlesource.com (31278 bytes, sha256 e07d80fd9d5afeb445232a85865c328a7e586636daa342c5081fa19efe8211f1); its leading comment block refers to the BSD-style licence in Chromium's LICENSE file (BSD-3-Clause)"
+licence_evidence = "tools/licensing/fetch_upstream.py --classify-only, 2026-12-24 (F:/div-out/licence-guard/fetch/SOURCES-fetch-upstream.txt)"
 cited_as = [
     "third_party/blink/renderer/core/layout/ng/inline/ng_ruby_utils.cc",
 ]
@@ -3313,6 +3313,7 @@ referenced_by = [
     "crates/div-layout/src/ruby/layout.rs",
     "crates/div-layout/src/ruby/mod.rs",
 ]
+retired_in = "6bc9ae35ad426b778da9211b08c5b514bf485e1a"
 
 [[source]]
 id = "L0215"

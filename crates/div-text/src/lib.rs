@@ -30,10 +30,7 @@ pub use emoji::{
     contains_emoji, is_emoji, is_emoji_modifier, is_emoji_presentation_selector,
     is_regional_indicator, is_tag_character, is_text_presentation_selector, is_zero_width_joiner,
 };
-pub use emphasis::{
-    default_mark_for_writing_mode, default_position_for_writing_mode, resolve_emphasis_mark,
-    should_draw_emphasis_mark, ResolvedEmphasisMark,
-};
+pub use emphasis::should_draw_emphasis_mark;
 pub use transform::apply_text_transform;
 
 pub use font::features::collect_font_features;

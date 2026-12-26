@@ -46,7 +46,6 @@ mod retained;
 mod retained_check;
 #[cfg(test)]
 mod retained_tests;
-pub mod ruby;
 mod scroll_area;
 mod scrollbars;
 pub mod size_constraints;
@@ -105,7 +104,6 @@ pub use resolved_table_borders::{
     GridSegment, PhysicalSide, RowTrack, TableBoxKind,
 };
 pub use retained::{LayoutCache, LayoutCacheStats};
-pub use ruby::{clamp_overhang, compute_ruby_layout, max_ruby_overhang, RubyInfo, RubyLayout};
 pub use scroll_area::{
     overflow_pair as computed_overflow_pair, refresh_fragment_overflow, used_overflow_pair,
     RetainedOverflowUpdate, ScrollArea,
