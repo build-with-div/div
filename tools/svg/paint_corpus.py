@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Capture SVG painting from pinned Chromium as a pixel oracle.
 
-`div-svg`'s painter (`div_svg::paint`) ports Blink's BSD SVG painters and
-stroke setup. This corpus checks it pixel for pixel: each case is one inline
+`div-svg`'s painter (`div_svg::paint`) and stroke setup have their sources
+recorded in crates/div-svg/THIRD_PARTY.md. This corpus checks it pixel for pixel: each case is one inline
 `<svg>` in its own fixed slot on a white page, and Chromium 147 renders the
 page once per device scale. `crates/div-svg/tests/paint_corpus.rs` paints
 every case with `div-svg` and compares it with that case's slot, exactly.

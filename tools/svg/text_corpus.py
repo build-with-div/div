@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
 """Capture SVG text positions from pinned Chromium as a black-box oracle.
 
-`div-svg`'s text layout (`div_svg::text`) ports Blink's BSD SVG text layout
-algorithm and writes the LGPL parts (the per-character record, `tspan`, the
-scaled-font rule) from SVG 2 and from black-box observation. This corpus
-keeps that honest: Chromium 147 is queried only through the SVG text DOM
+`div-svg`'s text layout (`div_svg::text`) has its sources recorded in
+crates/div-svg/THIRD_PARTY.md, and follows SVG 2 and black-box observation.
+In this corpus Chromium 147 is queried only through the SVG text DOM
 APIs, and `div-svg` must reproduce every number, as f32, exactly.
 
 Each case is one `<svg>` in its own slot, with the vendored Geist and Inter

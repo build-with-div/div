@@ -310,6 +310,18 @@ file = "licensing/notices/skia-fontations-hinting-rs.txt"
 description = "The header of `src/ports/fontations/src/hinting.rs` as read at the revision above, then Skia's LICENSE, to which the header points. The revision is the one read; the revision the port was made from is not recorded."
 
 [[notice]]
+id = "skia-sk-raster-pipeline-opts-h"
+spdx = "BSD-3-Clause"
+file = "licensing/notices/skia-sk-raster-pipeline-opts-h.txt"
+description = "The header of `src/opts/SkRasterPipeline_opts.h` as read at the revision above, then Skia's LICENSE, to which the header points."
+
+[[notice]]
+id = "skia-gn-buildconfig-gn"
+spdx = "BSD-3-Clause"
+file = "licensing/notices/skia-gn-buildconfig-gn.txt"
+description = "The header of `gn/BUILDCONFIG.gn` as read at the revision above, then Skia's LICENSE, to which the header points."
+
+[[notice]]
 id = "whatwg-html"
 spdx = "BSD-3-Clause"
 file = "licensing/notices/whatwg-html.txt"
@@ -4391,6 +4403,35 @@ ported_to = [
     "crates/div-text/src/shaping/web_font_outlines.rs",
 ]
 referenced_by = []
+
+[[source]]
+id = "L0311"
+upstream = "skia"
+path = "src/opts/SkRasterPipeline_opts.h"
+revision = "2b5c647f2843dae179b02e10e267403e6e80ce29"
+spdx = "BSD-3-Clause"
+notice = "skia-sk-raster-pipeline-opts-h"
+licence_evidence = "Read on 2026-12-26 in the skia submodule of rust-skia a31b86ba (skia at 2b5c647f2843dae179b02e10e267403e6e80ce29), the Skia sources Div's builds use: src/opts/SkRasterPipeline_opts.h (273497 bytes, sha256 f2f5979f437e1b9e2d50d42838756cfd638c646ed452a71e177e94e140049ed5) has a leading comment block with the line Copyright 2018 Google Inc. and a pointer to the BSD-style licence in Skia's LICENSE file; LICENSE (1507 bytes, sha256 5f787c1dee3c56547f09ccc2906ab5f5293c4d8dd6c8654e573216c38e908dbd) is BSD-3-Clause and identical to crates/div-cli/src/licences/skia/LICENSE-skia"
+copyright = "2018 Google Inc."
+ported_to = []
+referenced_by = [
+    "crates/div-canvas/tests/support/rcpps.rs",
+    "tests/fidelity/fixtures/canvas-traces-v1/README.md",
+]
+
+[[source]]
+id = "L0312"
+upstream = "skia"
+path = "gn/BUILDCONFIG.gn"
+revision = "2b5c647f2843dae179b02e10e267403e6e80ce29"
+spdx = "BSD-3-Clause"
+notice = "skia-gn-buildconfig-gn"
+licence_evidence = "Read on 2026-12-26 in the skia submodule of rust-skia a31b86ba (skia at 2b5c647f2843dae179b02e10e267403e6e80ce29), the Skia sources Div's builds use: gn/BUILDCONFIG.gn (6509 bytes, sha256 24099d4e70684bba6ff6797c2a0968b560d49a23cf8186bac385e66c9179889b) has a leading comment block with the line Copyright 2016 Google Inc. and a pointer to the BSD-style licence in Skia's LICENSE file; LICENSE (1507 bytes, sha256 5f787c1dee3c56547f09ccc2906ab5f5293c4d8dd6c8654e573216c38e908dbd) is BSD-3-Clause and identical to crates/div-cli/src/licences/skia/LICENSE-skia"
+copyright = "2016 Google Inc."
+ported_to = []
+referenced_by = [
+    "tools/skia_prebuilt.py",
+]
 
 [[crate]]
 path = "crates/div-components"
