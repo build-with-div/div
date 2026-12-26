@@ -25,6 +25,15 @@ a combining mark, a ZWJ emoji sequence, a regional-indicator flag and an
 emoji with a skin-tone modifier. Each sample character's general category
 is the one in Unicode 16.0's UnicodeData.txt, which Chrome 147's character
 properties follow.
+
+`--set capture-1` and `--set capture-2` write `chromium-linux-capture-1.json`
+and `chromium-linux-capture-2.json` beside the fixture, with the same cells
+and colours. Set 1 holds more lone nonspacing marks, the punctuation the
+specifications list as symbols with their compatibility forms, and sequences
+of a base with marks; set 2 holds clusters of spacing and enclosing marks,
+keycaps, Thai, Hangul jamo, a skin-tone modifier and a flag. For each cell
+they also record the groups of pure blue pixels that touch (8-connected),
+with each group's horizontal extent in the cell: one group is one mark.
 """
 
 from __future__ import annotations
@@ -166,11 +175,125 @@ def capture(chrome: Path, directory: Path, cases: list[dict]) -> list[list[int]]
     return [marked, unmarked]
 
 
+CAPTURE_1_MN = [0x951, 0x93C, 0x941, 0x962, 0xBCD, 0xD3B, 0xF84, 0x1039, 0xA806, 0xE3A, 0xE31, 0xE48,
+                0x5B0, 0x64E, 0x334, 0x20D0, 0xF71, 0x3099, 0x302A, 0xFE0F, 0x34F]
+CAPTURE_1_PO = [0x2030, 0x2031, 0x66A, 0x609, 0x60A, 0x204A, 0xA7, 0xB6, 0x204B, 0x2053, 0x303D,
+                0xFF03, 0xFF05, 0xFF06, 0xFF20, 0xFE5F, 0xFE6A, 0xFE60, 0xFE6B]
+CAPTURE_1_SEQUENCES = [[0x61, 0x94D], [0x915, 0x94D], [0x915, 0x941], [0x915, 0x951], [0x20, 0x301],
+                       [0xA0, 0x301], [0x3000, 0x3099], [0x61, 0x300, 0x301], [0xE01, 0xE31],
+                       [0x5D0, 0x5B8], [0x915, 0x94D, 0x937]]
+CAPTURE_2_SEQUENCES = [[0x915, 0x93E], [0x915, 0x903], [0x61, 0x903], [0x65, 0x20DD], [0x65, 0x488],
+                       [0x31, 0x20E3], [0x31, 0xFE0F, 0x20E3], [0xE01, 0xE33], [0x1100, 0x1161],
+                       [0x1F44D, 0x1F3FD], [0x1F1EF, 0x1F1F5]]
+CAPTURE_SETS = {
+    "capture-1": [("Mn", [c]) for c in CAPTURE_1_MN] + [("Po", [c]) for c in CAPTURE_1_PO]
+    + [("sequence", cps) for cps in CAPTURE_1_SEQUENCES],
+    "capture-2": [("sequence", cps) for cps in CAPTURE_2_SEQUENCES],
+}
+
+GROUPS = """(async () => {
+  const image = new Image();
+  image.src = 'data:image/png;base64,%s';
+  await image.decode();
+  const canvas = document.createElement('canvas');
+  canvas.width = image.width; canvas.height = image.height;
+  const context = canvas.getContext('2d');
+  context.drawImage(image, 0, 0);
+  const px = context.getImageData(0, 0, image.width, image.height).data;
+  const blue = (x, y) => {
+    const a = (y * image.width + x) * 4;
+    return px[a + 2] >= 200 && px[a] <= 60 && px[a + 1] <= 60;
+  };
+  const out = [];
+  for (let index = 0; index < %d; index++) {
+    const x0 = (index %% %d) * %d, y0 = Math.floor(index / %d) * %d, size = %d;
+    const seen = new Set(); const groups = []; let count = 0;
+    for (let y = y0; y < y0 + size; y++) for (let x = x0; x < x0 + size; x++) {
+      if (!blue(x, y)) continue;
+      count++;
+      const key = y * 100000 + x;
+      if (seen.has(key)) continue;
+      let lo = x, hi = x; const stack = [[x, y]]; seen.add(key);
+      while (stack.length) {
+        const [cx, cy] = stack.pop(); lo = Math.min(lo, cx); hi = Math.max(hi, cx);
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+          const nx = cx + dx, ny = cy + dy;
+          if (nx < x0 || ny < y0 || nx >= x0 + size || ny >= y0 + size || !blue(nx, ny)) continue;
+          const k = ny * 100000 + nx;
+          if (!seen.has(k)) { seen.add(k); stack.push([nx, ny]); }
+        }
+      }
+      groups.push([lo - x0, hi - x0]);
+    }
+    out.push([count, groups]);
+  }
+  return out;
+})()"""
+
+
+def groups_chunk(browser, directory: Path, texts: list[str], marked: bool) -> list:
+    page = directory / "page.html"
+    page.write_text(PAGE % (json.dumps(texts), "true" if marked else "false",
+                            COLUMNS, CELL, COLUMNS, CELL), encoding="utf-8")
+    browser.load(page)
+    shot = browser.client.command("Page.captureScreenshot", {"format": "png"})["data"]
+    base64.b64decode(shot, validate=True)
+    return browser.evaluate(GROUPS % (shot, len(texts), COLUMNS, CELL, COLUMNS, CELL, CELL),
+                            await_promise=True)
+
+
+def capture_groups(chrome: Path, directory: Path, texts: list[str]) -> list:
+    per_page = COLUMNS * ROWS
+    marked, unmarked = [], []
+    with offsets.LinuxChrome(chrome) as browser:
+        for start in range(0, len(texts), per_page):
+            chunk = texts[start:start + per_page]
+            marked += groups_chunk(browser, directory, chunk, True)
+            unmarked += groups_chunk(browser, directory, chunk, False)
+    if any(count for count, _ in unmarked):
+        raise RuntimeError("a cell without text-emphasis has blue pixels")
+    return marked
+
+
+def main_capture_set(chrome: Path, name: str, output: Path) -> int:
+    cases = CAPTURE_SETS[name]
+    texts = ["".join(chr(c) for c in cps) for _, cps in cases]
+    with tempfile.TemporaryDirectory(prefix="div-emphasis-marks-") as directory:
+        first = capture_groups(chrome, Path(directory), texts)
+        second = capture_groups(chrome, Path(directory), texts)
+    if first != second:
+        raise RuntimeError("the two captures differ")
+    results = []
+    for (kind, cps), (count, groups) in zip(cases, first):
+        results.append({"kind": kind, "input": [format(c, "x") for c in cps], "mark": count > 0,
+                        "blue_pixels": count, "marks": len(groups), "groups_x": groups})
+    document = {
+        "chromium": offsets.CHROMIUM_VERSION,
+        "platform": "linux",
+        "method": "headless CDP at 400x300 and 1x, no input, no network; each sample alone in a "
+                  "40x40 cell, white-space: pre, DejaVu Sans 20px, text-emphasis: filled dot in "
+                  "pure blue over the text; screenshot decoded in the page",
+        "record": "input as code points in hexadecimal; mark is true when the cell has a pure blue "
+                  "pixel; blue_pixels is their count; marks is the number of 8-connected groups of "
+                  "them and groups_x each group's first and last column in the cell",
+        "results": results,
+    }
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(json.dumps(document, indent=1, ensure_ascii=False) + "\n",
+                      encoding="utf-8", newline="\n")
+    print(f"wrote {output} ({len(results)} cases)")
+    return 0
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--chrome", type=Path, required=True)
-    parser.add_argument("--output", type=Path, default=FIXTURE)
+    parser.add_argument("--output", type=Path)
+    parser.add_argument("--set", choices=("v1", "capture-1", "capture-2"), default="v1")
     args = parser.parse_args()
+    if args.set != "v1":
+        output = args.output or FIXTURE.with_name(f"chromium-linux-{args.set}.json")
+        return main_capture_set(args.chrome, args.set, output)
+    args.output = args.output or FIXTURE
     cases = samples()
     with tempfile.TemporaryDirectory(prefix="div-emphasis-marks-") as directory:
         first = capture(args.chrome, Path(directory), cases)
