@@ -392,6 +392,12 @@ class AreaConfigTests(unittest.TestCase):
             inherited, {"letter-spacing": "3px", "color": "purple", "word-spacing": "2px"}
         )
 
+    def test_an_inherited_system_colour_becomes_its_light_scheme_value(self):
+        source = self.sheet(("dialog", ["color: CanvasText"]))
+        _selectors, inherited = PORT_WPT.parse_dialog_user_agent_rules(source)
+        self.assertEqual(inherited, {"color": "black"})
+        self.assertEqual(PORT_WPT.parse_color(PORT_WPT._DIALOG_UA_INHERITED["color"]), "Color::BLACK")
+
     def test_the_porter_takes_its_inherited_values_from_the_engine_sheet(self):
         expected = PORT_WPT.parse_dialog_user_agent_rules(
             PORT_WPT.DIALOG_RS.read_text(encoding="utf-8")
@@ -404,6 +410,7 @@ class AreaConfigTests(unittest.TestCase):
         COVERAGE.dialog_user_agent_guard(self.sheet(own, ("dialog:modal", ["opacity: 0.5"])))
         drifted = {
             "another element": self.sheet(own, ("div", ["opacity: 0.5"])),
+            "a colour the porter cannot pass on": self.sheet(("dialog", ["color: LinkText"])),
             "no rules": "pub(crate) const DIALOG_USER_AGENT_RULES: &[(&str, &str)] = &[\n];\n",
             "no block": "fn main() {}\n",
         }

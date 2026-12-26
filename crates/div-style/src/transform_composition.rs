@@ -1170,9 +1170,9 @@ impl ResolvedTransformOperation {
                     is_3d: i,
                 },
                 Self::Translate {
-                    x: x,
-                    y: y,
-                    z: z,
+                    x,
+                    y,
+                    z,
                     is_3d: j,
                 },
             ) => Some(Self::Translate {
@@ -1255,9 +1255,9 @@ impl ResolvedTransformOperation {
                     is_3d: i,
                 },
                 Self::Translate {
-                    x: x,
-                    y: y,
-                    z: z,
+                    x,
+                    y,
+                    z,
                     is_3d: j,
                 },
             ) => Some(Self::Translate {
