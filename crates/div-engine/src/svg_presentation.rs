@@ -63,13 +63,26 @@ impl Engine {
         }
         let hit = div_paint::svg_element_at(
             &self.document,
-            find_fragment(self.latest_fragment.as_deref()?, node)?,
+            self.box_of(node)?,
             div_geometry::PhysicalOffset::zero(),
             x,
             y,
         )?;
         let index = self.node_slots.get(&hit)?;
         Some(self.handle_for_slot(*index))
+    }
+
+    /// Whether SVG content above the `foreignObject` `html` is at a point of
+    /// the page, in layout pixels.
+    pub(crate) fn svg_covers_html(&self, svg: NodeId, html: NodeId, x: f32, y: f32) -> bool {
+        let world = self.fragment_box_worlds.get(&svg);
+        let Some(inverse) = world.and_then(WorldTransform::inverse) else {
+            return false;
+        };
+        let (x, y) = inverse.project_point(x, y);
+        self.svg_descendant_at(svg, x, y)
+            .and_then(|above| self.resolve(above).ok())
+            .is_some_and(|above| above != html)
     }
 
     /// Give an SVG element just created the user-agent style of its kind:
@@ -173,7 +186,7 @@ impl Engine {
             .fragment_box_worlds
             .get(&outer)
             .filter(|_| is_svg(outer))?;
-        let fragment = find_fragment(self.latest_fragment.as_deref()?, outer)?;
+        let fragment = self.box_of(outer)?;
         let rect = div_paint::svg_element_rect(&self.document, fragment, node)?;
         Some(
             world
@@ -184,14 +197,4 @@ impl Engine {
                 .map_rect(rect.width, rect.height),
         )
     }
-}
-
-fn find_fragment(fragment: &div_layout::Fragment, node: NodeId) -> Option<&div_layout::Fragment> {
-    if fragment.node_id == node {
-        return Some(fragment);
-    }
-    fragment
-        .children
-        .iter()
-        .find_map(|child| find_fragment(child, node))
 }

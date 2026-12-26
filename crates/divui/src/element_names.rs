@@ -172,6 +172,9 @@ impl Element {
         local_name: &str,
         value: Option<&str>,
     ) -> Result<(), Error> {
+        if namespace == AttributeNamespace::XLink && local_name == "href" {
+            return self.document.follow_svg_image_link(self.handle);
+        }
         if namespace != AttributeNamespace::None
             || local_name.bytes().any(|byte| byte.is_ascii_uppercase())
         {

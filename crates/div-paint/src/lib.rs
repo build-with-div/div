@@ -14,6 +14,7 @@ mod canvas_frame;
 mod collapsed_table_painter;
 mod content_layer;
 mod damage;
+pub mod data_url;
 pub mod decoration_painter;
 mod effects;
 pub mod emphasis_painter;
@@ -72,6 +73,7 @@ pub use source_layer_program::*;
 pub use surface_program::*;
 #[doc(hidden)]
 pub use svg::{presentation_transform, svg_element_at, svg_element_rect, BoxClipRegion};
+pub use svg::{set_svg_html, svg_html_transform, svg_html_viewport, SvgHtml};
 #[doc(hidden)]
 pub use svg::{svg_declared_properties, svg_presentation_declarations};
 

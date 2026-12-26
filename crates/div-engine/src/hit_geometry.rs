@@ -47,6 +47,14 @@ impl WorldTransform {
         Self(AppliedTransform::from_matrix(matrix))
     }
 
+    /// The matrix `matrix(a, b, c, d, e, f)` of CSS.
+    pub(crate) fn affine([a, b, c, d, e, f]: [f64; 6]) -> Self {
+        let mut matrix = TransformMatrix::IDENTITY;
+        (matrix.0[0], matrix.0[1], matrix.0[4], matrix.0[5]) = (a, b, c, d);
+        (matrix.0[12], matrix.0[13]) = (e, f);
+        Self(AppliedTransform::from_matrix(matrix))
+    }
+
     pub(crate) fn translate(x: f64, y: f64) -> Self {
         Self(AppliedTransform::translation(x as f32, y as f32))
     }

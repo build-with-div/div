@@ -42,52 +42,84 @@ pub fn svg_element_at(
     painter.child_at(&element, &root.transform, root.viewport, point)
 }
 
+/// Where an element inside an outer `svg` is.
+pub(super) struct Place<'a> {
+    painter: Painter<'a>,
+    element: Element<'a>,
+    /// From its user space to the `svg`'s border box.
+    pub ctm: Matrix,
+    /// The viewport it is in.
+    pub viewport: Viewport,
+}
+
+impl<'a> Place<'a> {
+    /// `None` for an element that is not rendered where it is. `fragment` is
+    /// the box of the outer `svg`.
+    pub fn of(doc: &'a Document, fragment: &Fragment, node: NodeId) -> Option<Self> {
+        let source = Source { doc };
+        let root = root(source, fragment, PhysicalOffset::zero())?;
+        let painter = Painter::new(source);
+        let mut path = vec![node];
+        loop {
+            let parent = doc.node(*path.last()?).parent;
+            if parent.is_none() {
+                return None;
+            }
+            if parent == fragment.node_id {
+                break;
+            }
+            path.push(parent);
+        }
+        let (mut ctm, mut viewport) = (root.transform, root.viewport);
+        let mut element = Element {
+            node: fragment.node_id,
+            props: Props::own(source.style(fragment.node_id)),
+            instance: false,
+        };
+        for step in path.into_iter().rev() {
+            element = painter
+                .rendered_children(&element)
+                .into_iter()
+                .find(|child| child.node == step)?;
+            ctm = ctm.then_apply(&painter.local_transform(step, viewport));
+            if step == node {
+                break;
+            }
+            match painter.kind(step) {
+                Kind::Group => {}
+                Kind::Viewport => {
+                    let nested = painter.nested_viewport(step, viewport)?;
+                    let (width, height) = nested.content_size();
+                    ctm = ctm.then_apply(&nested.content_transform());
+                    viewport = Viewport { width, height };
+                }
+                Kind::Use
+                | Kind::Shape
+                | Kind::Text
+                | Kind::Image
+                | Kind::Html
+                | Kind::Nothing => return None,
+            }
+        }
+        Some(Self {
+            painter,
+            element,
+            ctm,
+            viewport,
+        })
+    }
+}
+
 /// The bounds of an element's geometry inside an outer `svg`, in the
 /// coordinates of the `svg`'s border box, `fragment`. `None` for an element
 /// that is not rendered where it is.
 pub fn svg_element_rect(doc: &Document, fragment: &Fragment, node: NodeId) -> Option<Rect> {
-    let source = Source { doc };
-    let root = root(source, fragment, PhysicalOffset::zero())?;
-    let painter = Painter::new(source);
-    let mut path = vec![node];
-    loop {
-        let parent = doc.node(*path.last()?).parent;
-        if parent == fragment.node_id {
-            break;
-        }
-        path.push(parent);
-    }
-    let (mut ctm, mut viewport) = (root.transform, root.viewport);
-    let mut element = Element {
-        node: fragment.node_id,
-        props: Props::own(source.style(fragment.node_id)),
-        instance: false,
-    };
-    for step in path.into_iter().rev() {
-        element = painter
-            .rendered_children(&element)
-            .into_iter()
-            .find(|child| child.node == step)?;
-        ctm = ctm.then_apply(&painter.local_transform(step, viewport));
-        if step == node {
-            break;
-        }
-        match painter.kind(step) {
-            Kind::Group => {}
-            Kind::Viewport => {
-                let nested = painter.nested_viewport(step, viewport)?;
-                let (width, height) = nested.content_size();
-                ctm = ctm.then_apply(&nested.content_transform());
-                viewport = Viewport { width, height };
-            }
-            Kind::Use | Kind::Shape | Kind::Text | Kind::Nothing => return None,
-        }
-    }
-    let bounds = painter.fill_box(&element, viewport)?;
-    Some(map_rect(&ctm, bounds))
+    let place = Place::of(doc, fragment, node)?;
+    let bounds = place.painter.fill_box(&place.element, place.viewport)?;
+    Some(map_rect(&place.ctm, bounds))
 }
 
-fn contains(rect: Rect, point: Point) -> bool {
+pub(super) fn contains(rect: Rect, point: Point) -> bool {
     point.x >= rect.x
         && point.x < rect.x + rect.width
         && point.y >= rect.y
@@ -140,6 +172,17 @@ impl<'a> Painter<'a> {
                     }
                 })?
                 .map(|_| node),
+            Kind::Image => {
+                let rect = self.source.image_box(node, viewport);
+                self.box_contains(element, rect, ctm.inverse()?.map(point))
+                    .then_some(node)
+            }
+            Kind::Html if element.instance => None,
+            Kind::Html => {
+                let rect = self.source.html_box(node, viewport);
+                self.box_contains(element, rect, ctm.inverse()?.map(point))
+                    .then_some(node)
+            }
             Kind::Shape => self
                 .shape_contains(element, viewport, ctm.inverse()?.map(point))
                 .then_some(node),

@@ -33,6 +33,8 @@ thread_local! {
     static PAINTED: RefCell<PaintedImages> = RefCell::default();
     static PIXELS_DECODED: Cell<usize> = const { Cell::new(0) };
     static AT_ONCE: Cell<bool> = const { Cell::new(false) };
+    /// An SVG file is painted, whose pictures the page does not know.
+    static IN_A_FILE: Cell<bool> = const { Cell::new(false) };
     /// What could not be decoded, so that it is not asked for again.
     static FAILED: RefCell<HashSet<DecodedImageKey>> = RefCell::default();
 }
@@ -271,8 +273,18 @@ pub fn request_picture(doc: &Document, id: ImageResourceId) -> Option<DecodeRequ
     ))
 }
 
+/// Paint the content of an SVG file.
+pub(crate) fn in_a_file(paint: impl FnOnce()) {
+    let outer = IN_A_FILE.replace(true);
+    paint();
+    IN_A_FILE.set(outer);
+}
+
 /// A GIF was painted.
 pub(crate) fn note_painted(doc: &Document, id: ImageResourceId) {
+    if IN_A_FILE.get() {
+        return;
+    }
     let id = doc.registered_image(id);
     PAINTED.with_borrow_mut(|painted| {
         if !painted.gifs.contains(&id) {

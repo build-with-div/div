@@ -40,6 +40,7 @@ mod subtree_walk;
 pub use css_images::LoadedImage;
 #[doc(hidden)]
 pub use div_paint::RecordingReuseMode;
+pub use div_paint::data_url::{data_url_bytes, percent_decode, strip_scheme};
 pub use image::{image_as_icon, probe_image, DecodeRequest, DecodedPicture, ImageFile};
 pub use image_fallback::MissingImage;
 mod interaction;
@@ -78,6 +79,7 @@ mod select_keys;
 mod selected_paint;
 mod selector_match;
 mod sibling_index;
+mod svg_html;
 mod svg_presentation;
 mod table_spans;
 mod text_caret;
@@ -463,6 +465,8 @@ struct HitEntry {
     /// may take one where it does not.
     takes_hits: bool,
     outer_svg: bool,
+    /// The outer `svg` and the `foreignObject` this box is in.
+    svg_html: Option<(NodeId, NodeId)>,
     /// Entries with greater keys lie above.
     key: Arc<[(i32, bool, usize)]>,
 }
@@ -599,6 +603,7 @@ pub struct Engine {
     generated: generated_boxes::GeneratedBoxes,
     css_images: css_images::CssImages,
     image_playback: image_playback::ImagePlayback,
+    svg_html: svg_html::SvgHtmlLayout,
     animation_time_ms: f64,
     css_animations: css_animations::CssAnimations,
     animations: animation_store::AnimationStore,
@@ -736,6 +741,7 @@ impl Engine {
             generated: Default::default(),
             css_images: Default::default(),
             image_playback: Default::default(),
+            svg_html: Default::default(),
             animation_time_ms: 0.0,
             css_animations: Default::default(),
             animations: animation_store::AnimationStore::default(),
@@ -3709,6 +3715,7 @@ impl Engine {
         }
         let hidden_details_content = self.hide_closed_details_content();
         let unboxed_svg_content = self.hide_unboxed_svg_content();
+        let svg_html_styles = self.use_svg_html_styles();
         let image_styles = self.use_image_fallback_styles();
         let viewport = self.device_viewport();
         let (width, height) = viewport.logical_size();
@@ -3782,6 +3789,9 @@ impl Engine {
                 unchanged = false;
             }
             let fragment = Arc::new(fragment);
+            let had_svg_html = !self.svg_html_boxes().is_empty();
+            self.lay_out_svg_html(&fragment);
+            unchanged &= !had_svg_html && self.svg_html_boxes().is_empty();
             self.stats.layouts += 1;
             // The map is made of the tree, of styles and scroll offsets that
             // layout would have seen change, and of the top layer's order
@@ -3810,6 +3820,7 @@ impl Engine {
                 div_paint::RecordingChanges::Unknown(div_paint::FullRecordReason::Unattributed);
         }
         let phase = self.phase_timing.then(std::time::Instant::now);
+        div_paint::set_svg_html(self.svg_html_boxes());
         let recording = if self.layered_paint_capture_enabled {
             self.recording_reuse.forget();
             record_fragment_with_program(&self.document, &fragment, viewport)
@@ -3825,7 +3836,9 @@ impl Engine {
             )
             .map(|recording| (recording, None))
         };
+        div_paint::set_svg_html(Default::default());
         self.restore_image_styles(image_styles);
+        self.restore_svg_html_styles(svg_html_styles);
         self.restore_unboxed_svg_content(unboxed_svg_content);
         self.restore_closed_details_content(hidden_details_content);
         self.note_painted_images();
@@ -3934,6 +3947,12 @@ impl Engine {
                     None
                 };
                 if !hits_box && shape.is_none() {
+                    continue;
+                }
+                if entry
+                    .svg_html
+                    .is_some_and(|(svg, html)| self.svg_covers_html(svg, html, x, y))
+                {
                     continue;
                 }
                 let Some(&index) = self.node_slots.get(&self.authored_owner(entry.node)) else {
@@ -4134,6 +4153,8 @@ impl Engine {
     fn rebuild_hit_test(&mut self, fragment: &Fragment) {
         fn walk(
             document: &NativeDocument,
+            html: &div_paint::SvgHtml,
+            svg_html: Option<(NodeId, NodeId)>,
             fragment: &Fragment,
             parent_world: WorldTransform,
             parent_paint_offset: div_geometry::PhysicalOffset,
@@ -4312,6 +4333,7 @@ impl Engine {
                         clips: own_clips.clone(),
                         takes_hits,
                         outer_svg,
+                        svg_html,
                         key: layer.key(starts_layer),
                     });
                 }
@@ -4376,6 +4398,25 @@ impl Engine {
                     }
                 }
             }
+            if !html.is_empty() && owns_box {
+                for (node, inner, place) in svg_html::boxes_in(document, html, fragment) {
+                    walk(
+                        document,
+                        html,
+                        Some((fragment.node_id, node)),
+                        inner,
+                        box_world.then(place),
+                        div_geometry::PhysicalOffset::zero(),
+                        subtree_hittable,
+                        &own_clips,
+                        &layer,
+                        ranks,
+                        out,
+                        rects,
+                        box_worlds,
+                    );
+                }
+            }
             // Authored effects keep their ordinary flattening boundary even
             // when scroll state belongs to an anonymous content descendant.
             let keeps_depth = node_style.is_some_and(|style| style.preserves_3d());
@@ -4424,6 +4465,8 @@ impl Engine {
                 let scene_layer = keeps_depth.then(|| layer.in_scene(start));
                 walk(
                     document,
+                    html,
+                    svg_html,
                     child,
                     if child.ignores_root_scroll(document) {
                         unscrolled_child_world
@@ -4466,8 +4509,11 @@ impl Engine {
         let mut entries = Vec::new();
         let mut rects = HashMap::new();
         let mut box_worlds = HashMap::new();
+        let svg_html_styles = self.use_svg_html_styles();
         walk(
             &self.document,
+            &self.svg_html_boxes(),
+            None,
             fragment,
             WorldTransform::IDENTITY,
             div_geometry::PhysicalOffset::zero(),
@@ -4479,6 +4525,7 @@ impl Engine {
             &mut rects,
             &mut box_worlds,
         );
+        self.restore_svg_html_styles(svg_html_styles);
         entries.sort_by(|a, b| a.key.cmp(&b.key));
         self.hit_test = self.order_top_layer_hits(entries);
         self.fragment_rects = rects;

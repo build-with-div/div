@@ -545,6 +545,9 @@ impl Document {
         value: Option<&str>,
     ) -> Result<(), Error> {
         let name = name.to_ascii_lowercase();
+        if matches!(name.as_str(), "href" | "xlink:href") {
+            return self.follow_svg_image_link(target);
+        }
         if !matches!(name.as_str(), "src" | "alt" | "width" | "height") {
             return Ok(());
         }
@@ -578,6 +581,25 @@ impl Document {
         self.set_image_hint(target, StyleProperty::AspectRatio, ratio)
     }
 
+    /// `href`, or without it `xlink:href`, names the picture of an SVG
+    /// `image` element (SVG 2, section 16.1.6).
+    pub(crate) fn follow_svg_image_link(&self, target: NodeHandle) -> Result<(), Error> {
+        let source = self.with_engine(|engine| {
+            if !engine.is_svg_image(target) {
+                return Ok(None);
+            }
+            let link = match engine.attribute(target, "href")? {
+                None => engine.attribute_ns(target, div_dom::AttributeNamespace::XLink, "href")?,
+                link => link,
+            };
+            Ok::<_, div_engine::EngineError>(Some(link.map(str::to_owned)))
+        })??;
+        match source {
+            Some(source) => self.follow_image_source(target, source.as_deref()),
+            None => Ok(()),
+        }
+    }
+
     fn set_image_hint(
         &self,
         target: NodeHandle,
@@ -604,6 +626,8 @@ impl Document {
             })??;
             if let Some(source) = source {
                 self.follow_image_source(node, Some(&source))?;
+            } else if self.with_engine(|engine| engine.is_svg_image(node))? {
+                self.follow_svg_image_link(node)?;
             }
         }
         Ok(())

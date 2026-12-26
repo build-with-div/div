@@ -35,6 +35,13 @@ pub struct EncodedImageResource {
     pub bytes: Vec<u8>,
 }
 
+/// What [`Document::override_used_style`] replaced.
+#[derive(Debug)]
+pub struct OverriddenStyle {
+    style: ComputedStyle,
+    had_computed: bool,
+}
+
 /// Deterministic replaced-resource role. Bytes remain in the document image
 /// registry; this metadata supplies intrinsic dimensions and element behavior.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -987,6 +994,35 @@ impl Document {
         update: impl FnOnce(&mut div_style::ComputedStyleFields),
     ) {
         self.nodes[node.index()].style.update_derived(update);
+    }
+
+    /// Give a node another used style, for a layout and a paint that treat it
+    /// differently. Its computed style stays what it was. Undo it with
+    /// [`Self::restore_used_style`].
+    pub fn override_used_style(
+        &mut self,
+        node: NodeId,
+        update: impl FnOnce(&mut div_style::ComputedStyleFields),
+    ) -> OverriddenStyle {
+        let data = &mut self.nodes[node.index()];
+        let style = data.style.clone();
+        let had_computed = data.computed.is_some();
+        if !had_computed {
+            data.computed = Some(Box::new(style.clone()));
+        }
+        data.style.update_derived(update);
+        OverriddenStyle {
+            style,
+            had_computed,
+        }
+    }
+
+    pub fn restore_used_style(&mut self, node: NodeId, overridden: OverriddenStyle) {
+        let data = &mut self.nodes[node.index()];
+        data.style = overridden.style;
+        if !overridden.had_computed {
+            data.computed = None;
+        }
     }
 
     /// Apply a generated engine-owned style value at the DOM/style boundary.

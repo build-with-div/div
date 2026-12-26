@@ -34,6 +34,7 @@ impl SvgImage {
         let text = std::str::from_utf8(bytes).map_err(|_| "the file is not UTF-8 text")?;
         let (mut document, root, sheet) = build(xml::parse(text)?)?;
         style_tree(&mut document, root, &sheet);
+        super::embedded::load_pictures(&mut document);
         // `rem` is the root element's font size.
         let font_size = document.node(root).style.font_size;
         let host = document.node(document.root()).style.derive(|host| {
@@ -154,7 +155,9 @@ impl SvgImage {
             props: Props::own(style),
             instance: false,
         };
-        Painter::new(source).children(canvas, &root, &transform, space);
+        crate::image_decoding::in_a_file(|| {
+            Painter::new(source).children(canvas, &root, &transform, space);
+        });
         if style.opacity < 1.0 {
             canvas.restore();
         }

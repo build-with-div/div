@@ -1,8 +1,9 @@
 //! Where the bytes of an image come from: the value of `src`, a file, a URL.
 
-use crate::image::{data_url_bytes, percent_decode, strip_scheme, Image, ReadImage, SCHEME};
+use crate::image::{Image, ReadImage, SCHEME};
 use crate::style::Error;
 use crate::AttributeValue;
+use div_engine::{data_url_bytes, percent_decode, strip_scheme};
 use std::path::{Path, PathBuf};
 
 /// What the `src` of an `img` element names.

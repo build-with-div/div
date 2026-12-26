@@ -13,6 +13,7 @@ mod attributes;
 mod bounds;
 mod boxes;
 mod canvas;
+mod embedded;
 mod hit;
 mod image;
 mod references;
@@ -41,6 +42,7 @@ use skia_safe::{Color4f, Paint, Rect as SkRect, M44};
 pub use attributes::{svg_declared_properties, svg_presentation_declarations};
 pub use boxes::BoxClipRegion;
 pub(crate) use boxes::{BoxClip, BoxMask};
+pub use embedded::{set_svg_html, svg_html_transform, svg_html_viewport, SvgHtml};
 pub use hit::{svg_element_at, svg_element_rect};
 pub(crate) use image::SvgImage;
 pub use style::presentation_transform;
@@ -217,8 +219,10 @@ enum Kind {
     Viewport,
     Shape,
     Text,
-    /// Not painted where it is: resources, descriptions, and elements with
-    /// no painting here yet (`image`, `foreignObject`).
+    Image,
+    /// A `foreignObject`.
+    Html,
+    /// Not painted where it is: resources and descriptions.
     Nothing,
 }
 
@@ -248,6 +252,8 @@ impl<'a> Painter<'a> {
             "g" | "a" | "switch" => Kind::Group,
             "use" => Kind::Use,
             "text" => Kind::Text,
+            "image" => Kind::Image,
+            "foreignObject" => Kind::Html,
             "svg" => Kind::Viewport,
             _ if self.source.is_shape(node) => Kind::Shape,
             _ => Kind::Nothing,
@@ -382,6 +388,18 @@ impl<'a> Painter<'a> {
                 let ctm = ctm.then_apply(&self.source.transform(node, space.viewport));
                 self.with_effects(canvas, element, &ctm, space, |canvas| {
                     self.text(canvas, element, &ctm, space)
+                });
+            }
+            Kind::Image => {
+                let ctm = ctm.then_apply(&self.source.transform(node, space.viewport));
+                self.with_effects(canvas, element, &ctm, space, |canvas| {
+                    self.image(canvas, element, &ctm, space)
+                });
+            }
+            Kind::Html => {
+                let ctm = ctm.then_apply(&self.source.transform(node, space.viewport));
+                self.with_effects(canvas, element, &ctm, space, |canvas| {
+                    self.html(canvas, element, &ctm, space)
                 });
             }
             Kind::Shape => {
