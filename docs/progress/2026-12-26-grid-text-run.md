@@ -1,0 +1,28 @@
+# A run of text in a grid container is one item: 26 December 2026
+
+- **What an app saw:** `<div style="display:grid; place-items:center">"Count: " {count}</div>` had the label in one row and
+  the number in the next, each centred on its own. A `<br>` between two texts was an item too and added gaps, and a text
+  node holding only a space between two others was dropped.
+- **Cause:** the grid took every text node and every `<br>` as an item of its own. A view has one text node for each
+  literal and each expression.
+- **Repair** (`crates/div-layout/src/grid/text_run.rs`): text that no box interrupts is one anonymous item (CSS Grid 2,
+  section 6). Its nodes are measured, shaped and broken into lines as one text. `<br>` and `<wbr>` belong to it,
+  `display: contents` is looked through, and an element with `display: none` doesn't interrupt it. A positioned element
+  does, as in a flex container. A text node on its own is measured and laid out as before.
+- **Found beside it:** a text of only no-break spaces made no item. It is no collapsible white space, so it makes one.
+- **Tests:** `crates/div-layout/tests/grid_text_run_tests.rs` (positions and sizes that follow from the standard with a
+  font of square glyphs) and `crates/divui/tests/grid_text_run.rs` (a view paints a label and a value as it paints one
+  text node with the same content, also after the value changed).
+- **Evidence:** the standard. A search of the recorded fixtures found none with text around a `<br>`, `<wbr>` or `<span>`
+  directly in a grid container.
+- **Left:**
+  - Whether a positioned element between two texts ends the item is not recorded in Chrome.
+  - A text item that isn't stretched is never wider than its area, so a word longer than its column starts at the
+    column's edge instead of overflowing on both sides when it is centred. This was so for a single text node before.
+  - Flex containers (`crates/div-layout/src/flex/algorithm.rs`) lose text: in `a<span style="display:none"></span>b` the
+    `b`, and in `<br>b` everything.
+- **Needs census:** yes, pages with several text nodes or a `<br>` directly in a grid container change.
+
+## Sources
+
+Original work.
