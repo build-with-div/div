@@ -144,6 +144,17 @@ CASES = {
         "steps": [put(0, overflow="scroll"), put(0, overflow="hidden"), ["scroll", 0, 1000, 1000],
                   put(0, overflow_y="auto")],
     },
+    # Not in a C program: the table of `accessibility_scroll_ownership.rs` in div-engine, whose sections have sizes.
+    "gutters_table_sections": {
+        "boxes": [
+            [None, "table", {**SIZE, "border-spacing": "0px", "scrollbar-gutter": "stable", "overflow": "auto"}],
+            [0, "tbody", SIZE],
+            [1, "tr", SIZE],
+            [2, "td", {**SIZE, "padding": "0px"}],
+        ],
+        "steps": [put(0, overflow="scroll"), put(0, overflow="hidden"), ["scroll", 0, 1000, 0],
+                  ["scroll", 0, 0, 1000], ["scroll", 0, 1000, 1000], put(0, overflow_y="auto")],
+    },
     # Not in a C program: how far a table scrolls when its content overflows.
     "table_scroll_range": {
         "boxes": [
