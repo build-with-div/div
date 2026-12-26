@@ -30,11 +30,12 @@ Div from the code shown.
 3. **Other names are plain inline elements.** `view!` turns any lowercase
    tag into a call that creates the element at run time. A valid name that
    is not in the table below, such as `<widget>`, creates an inline element
-   with that name and no behavior, so a misspelt tag compiles and renders
-   as inline text. `view!` reads a tag as one word, so a hyphenated name
-   such as `x-card` needs `Element::create`. The few names listed
-   [under the table](#all-elements) fail at run time, with `UnknownTag`,
-   and panic when the view is built.
+   with that name and no behavior. A name that looks like a misspelt HTML
+   element, such as `<buton>`, is a compile error instead. `view!` reads a
+   tag as one word, so a hyphenated name such as `x-card` needs
+   `Element::create`. The few names listed [under the table](#all-elements)
+   are compile errors in `view!`, and `Element::create` returns `UnknownTag`
+   for them.
 4. **Attributes can follow signals.** `name="value"` sets an attribute once;
    `name={expr}` sets it again when a signal in `expr` changes. `true` writes
    an empty attribute and `false` removes it, so `disabled={false}` leaves a
