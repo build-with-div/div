@@ -1,0 +1,171 @@
+name: Demo package
+
+# Builds the demo programs for Windows and Linux and packs them, one archive
+# per system, as artifacts of this run: docs/CI.md, "Demo package". Started by
+# hand only. It makes no release and uploads nothing anywhere else.
+
+on:
+  workflow_dispatch:
+    inputs:
+      test-package:
+        description: Pack even if something is missing or undecided. The archive is then marked as not for sharing.
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: demo-package-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_INCREMENTAL: "0"
+  CARGO_TERM_COLOR: never
+  # tools/release/package_demos.py packs these; a test holds the lists equal.
+  DEMOS: >-
+    components-gallery chart-dashboard markdown canvas-board signup motion
+    canvas-game todo
+  FORCE_SKIA_BUILD: "1"
+  PACK_OPTIONS: ${{ inputs.test-package && '--test-package' || '' }}
+  PYTHONUTF8: "1"
+  RUST_MIN_STACK: "4194304"
+  SKIA_NINJA_COMMAND: ninja
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    env:
+      CARGO_TARGET_DIR: ${{ github.workspace }}/out/demos
+      CC: clang
+      CXX: clang++
+      CLANGCC: clang
+      CLANGCXX: clang++
+      LIBCLANG_PATH: /usr/lib/llvm-18/lib
+      # The flags of ci.yml, rust-parity.
+      SKIA_GN_ARGS: >-
+        extra_cflags += [ "-DSK_SUPPORT_LEGACY_CONIC_CHOP",
+        "-DSK_ENABLE_LEGACY_SHADERCONTEXT", "-USK_ENABLE_AVX512_OPTS",
+        "-DSK_AVOID_SLOW_RASTER_PIPELINE_BLURS", "-DSK_SUPPORT_LEGACY_ANISOTROPIC_MIPMAP_SCALE",
+        "-DSK_SUPPORT_LEGACY_RRECT_TRANSFORM", "-DSK_LEGACY_INITWITHPREV_LAYER_SIZING",
+        "-DSK_USE_FREETYPE_EMBOLDEN", "-DSK_GAMMA_EXPONENT=1.2",
+        "-DSK_GAMMA_CONTRAST=0.2", "-USK_GAMMA_APPLY_TO_A8", "-fno-strict-aliasing", "-msse3",
+        "-O2" ]
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Install Rust and the build's packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends \
+            build-essential clang libclang-18-dev libfontconfig1-dev \
+            libfreetype-dev libgl1-mesa-dev libwayland-dev libx11-dev \
+            libx11-xcb-dev libxcb1-dev libxkbcommon-dev ninja-build \
+            pkg-config python3
+          rustup toolchain install 1.94.1 --profile minimal
+          rustup default 1.94.1
+
+      - name: Test the packing
+        run: python3 -m unittest tools.release.test_package_demos
+
+      # Before the long build: a text that is missing stops the run here.
+      - name: Look for missing licence texts
+        run: python3 tools/release/package_demos.py texts --system linux
+        continue-on-error: ${{ inputs.test-package }}
+
+      - name: Build the demos
+        run: cargo build --locked --release --features linux $(printf -- '--package %s ' $DEMOS)
+
+      - name: Pack them
+        run: >-
+          python3 tools/release/package_demos.py pack --system linux
+          --programs "$CARGO_TARGET_DIR/release" --skia-source cargo
+          --commit "$GITHUB_SHA" --output dist $PACK_OPTIONS
+
+      - name: Unpack the archive and let each demo draw its first frame
+        run: python3 tools/release/package_demos.py check dist/*.tar.gz --unpack "$RUNNER_TEMP/unpacked" --render
+
+      - name: Show the SHA-256 sum
+        run: cat dist/*.sha256 | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: div-demos-linux${{ inputs.test-package && '-test' || '' }}
+          path: dist/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 180
+    env:
+      CARGO_TARGET_DIR: ${{ github.workspace }}\out\demos
+      LIBCLANG_PATH: C:\Program Files\LLVM\bin
+      # The flags and the toolset of ci.yml, windows-msvc.
+      SKIA_GN_ARGS: >-
+        extra_cflags += [ "-DSK_SUPPORT_LEGACY_CONIC_CHOP",
+        "-DSK_ENABLE_LEGACY_SHADERCONTEXT", "-USK_ENABLE_AVX512_OPTS",
+        "-DSK_AVOID_SLOW_RASTER_PIPELINE_BLURS", "-DSK_SUPPORT_LEGACY_ANISOTROPIC_MIPMAP_SCALE",
+        "-DSK_SUPPORT_LEGACY_RRECT_TRANSFORM", "-DSK_LEGACY_INITWITHPREV_LAYER_SIZING",
+        "-DSK_USE_FREETYPE_EMBOLDEN", "-DSK_GAMMA_EXPONENT=1.2",
+        "-DSK_GAMMA_CONTRAST=0.2", "-USK_GAMMA_APPLY_TO_A8", "-fno-strict-aliasing", "-msse3",
+        "/clang:-ffp-contract=off" ]
+      VCToolsVersion: "14.44.35207"
+      VCToolsInstallDir: C:\Program Files\Microsoft Visual Studio\18\Enterprise\VC\Tools\MSVC\14.44.35207\
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Enable long paths before checkout
+        run: git config --global core.longpaths true
+
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Rust and Ninja
+        run: |
+          rustup toolchain install 1.94.1 --profile minimal
+          rustup default 1.94.1
+          python -m pip install ninja==1.13.0
+
+      - name: Pin the MSVC toolset for every compiler, Skia included
+        run: |
+          python tools/ci/msvc_toolset.py list
+          python tools/ci/msvc_toolset.py skia-vc
+          python tools/ci/msvc_toolset.py verify --skia app
+
+      - name: Test the packing
+        run: python -m unittest tools.release.test_package_demos
+
+      # Before the long build: a text that is missing stops the run here.
+      - name: Look for missing licence texts
+        run: python tools/release/package_demos.py texts --system windows
+        continue-on-error: ${{ inputs.test-package }}
+
+      - name: Build the demos
+        run: cargo build --locked --release --features windows $(printf -- '--package %s ' $DEMOS)
+
+      - name: Pack them
+        run: >-
+          python tools/release/package_demos.py pack --system windows
+          --programs "$CARGO_TARGET_DIR/release" --skia-source cargo
+          --commit "$GITHUB_SHA" --output dist $PACK_OPTIONS
+
+      - name: Unpack the archive and let each demo draw its first frame
+        run: python tools/release/package_demos.py check dist/*.zip --unpack "$RUNNER_TEMP/unpacked" --render
+
+      - name: Show the SHA-256 sum
+        run: cat dist/*.sha256 | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: div-demos-windows${{ inputs.test-package && '-test' || '' }}
+          path: dist/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14

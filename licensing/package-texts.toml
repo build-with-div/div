@@ -1,0 +1,130 @@
+# Reviewed inputs of tools/release/demo_notices.py: software in the packaged
+# demo programs whose own package carries no licence text, or whose text needs
+# a decision. An entry holds for exactly this version and declared licence.
+#
+# `files` are the texts to add, paths in this repository (for ICU, a path in
+# Skia's sources). `status` is `approved`, or `pending_user_decision`: then
+# tools/release/package_demos.py makes a test package only, which says so.
+# `note` is printed in the notices. `part_of` names the package that contains
+# something which is not a package of its own.
+schema = 1
+
+[[text]]
+name = "accesskit"
+version = "0.25.0"
+licence = "MIT OR Apache-2.0"
+files = ["LICENSE", "licensing/notices/chromium-147-LICENSE.txt"]
+status = "pending_user_decision"
+note = "The package on crates.io has no licence file. It names the AccessKit contributors as its authors. The text here is the common one of Apache-2.0. Files in it say that they are derived from Chromium, under a BSD-style licence whose file is not in the package either; the text here is Chromium's LICENSE."
+
+[[text]]
+name = "accesskit_atspi_common"
+version = "0.20.0"
+licence = "MIT OR Apache-2.0"
+files = ["LICENSE", "licensing/notices/chromium-147-LICENSE.txt"]
+status = "pending_user_decision"
+note = "The package on crates.io has no licence file. It names the AccessKit contributors as its authors. The text here is the common one of Apache-2.0. Files in it say that they are derived from Chromium, under a BSD-style licence whose file is not in the package either; the text here is Chromium's LICENSE."
+
+[[text]]
+name = "accesskit_consumer"
+version = "0.39.0"
+licence = "MIT OR Apache-2.0"
+files = ["LICENSE", "licensing/notices/chromium-147-LICENSE.txt"]
+status = "pending_user_decision"
+note = "The package on crates.io has no licence file. It names the AccessKit contributors as its authors. The text here is the common one of Apache-2.0. Files in it say that they are derived from Chromium, under a BSD-style licence whose file is not in the package either; the text here is Chromium's LICENSE."
+
+[[text]]
+name = "accesskit_unix"
+version = "0.23.0"
+licence = "MIT OR Apache-2.0"
+files = ["LICENSE"]
+status = "pending_user_decision"
+note = "The package on crates.io has no licence file. It names the AccessKit contributors as its authors. The text here is the common one of Apache-2.0."
+
+[[text]]
+name = "accesskit_windows"
+version = "0.35.0"
+licence = "MIT OR Apache-2.0"
+files = ["LICENSE", "licensing/notices/chromium-147-LICENSE.txt"]
+status = "pending_user_decision"
+note = "The package on crates.io has no licence file. It names the AccessKit contributors as its authors. The text here is the common one of Apache-2.0. Files in it say that they are derived from Chromium, under a BSD-style licence whose file is not in the package either; the text here is Chromium's LICENSE."
+
+[[text]]
+name = "accesskit_winit"
+version = "0.34.0"
+licence = "Apache-2.0"
+files = ["LICENSE"]
+status = "pending_user_decision"
+note = "The package on crates.io has no licence file. It names the AccessKit contributors as its authors. The text here is the common one of Apache-2.0."
+
+[[text]]
+name = "gl"
+version = "0.14.0"
+licence = "Apache-2.0"
+files = ["LICENSE"]
+status = "pending_user_decision"
+note = "The package on crates.io has no licence file. It names Brendan Zabarauskas, Corey Richardson and Arseny Kapoulkine as its authors. The text here is the common one of Apache-2.0."
+
+[[text]]
+name = "gl_generator"
+version = "0.14.0"
+licence = "Apache-2.0"
+files = ["LICENSE"]
+status = "pending_user_decision"
+note = "Code made from this package is compiled into the programs. The package on crates.io has no licence file. The text here is the common one of Apache-2.0."
+
+[[text]]
+name = "khronos_api"
+version = "3.1.0"
+licence = "Apache-2.0"
+files = ["LICENSE"]
+status = "pending_user_decision"
+note = "Code made from this package is compiled into the programs. The package on crates.io has no licence file. The text here is the common one of Apache-2.0."
+
+[[text]]
+name = "siphasher"
+version = "1.0.3"
+licence = "MIT/Apache-2.0"
+files = ["LICENSE"]
+status = "pending_user_decision"
+note = "The package on crates.io has a file with its copyright lines that names both licences, without their texts. The second text here is the common one of Apache-2.0."
+
+# winit needs this package for windows on Wayland. The package declares MIT
+# and carries the text of a copyleft licence for some of the protocol
+# descriptions it is generated from. Which of them the programs use was not
+# looked at.
+[[text]]
+name = "wayland-protocols-plasma"
+version = "0.3.12"
+licence = "MIT"
+files = []
+status = "pending_user_decision"
+note = "The package declares MIT."
+
+[[text]]
+name = "wuff"
+version = "0.2.9"
+licence = "MIT"
+files = ["crates/div-cli/src/licences/MIT.txt"]
+status = "pending_user_decision"
+note = "The package on crates.io has no licence file. It names Nico Burns as its author. The text here is the common one of MIT, without a copyright line."
+
+# M0002 in licensing/ledger.toml, which has no licence text. The repository
+# has none either.
+[[text]]
+name = "Tailwind CSS"
+version = "4.3.5"
+licence = "MIT"
+files = []
+status = "pending_user_decision"
+note = "The components' base style sheet follows its preflight."
+part_of = "div-components"
+
+# See the record "ICU 74.2 (in Skia)" in licensing/dependencies.toml.
+[[text]]
+name = "ICU"
+version = "74.2"
+licence = "Unicode-3.0"
+files = ["third_party/externals/icu/LICENSE"]
+status = "pending_user_decision"
+note = "The licence is the one ICU publishes. The text is the file LICENSE of ICU 74.2's release, https://github.com/unicode-org/icu/releases/tag/release-74-2."

@@ -12,6 +12,12 @@
 //! `markdown-light.png` and `markdown-dark.png`, and the page alone as
 //! `markdown-page.png` and `markdown-page.html`.
 
+// A release build with a window opens no console on Windows.
+#![cfg_attr(
+    all(feature = "windows", not(debug_assertions)),
+    windows_subsystem = "windows"
+)]
+
 mod app;
 mod edit;
 mod files;
