@@ -31,7 +31,7 @@ use div::prelude::{create_effect, current_document, on_cleanup, Element, Signal,
 
 use super::controllable::{Controllable, OnChange};
 use super::dismiss::Layer;
-use super::popup::{place_popover, Align, Placement, Side};
+use super::popup::{close_popups_within, place_popover, Align, Placement, Side};
 use super::roving_focus::{listen, set_attribute};
 use super::timer::{after, FrameTimer};
 
@@ -253,6 +253,7 @@ impl HoverCardState {
                 }));
             }
         } else if !open && showing {
+            close_popups_within(&content);
             self.card.layer.borrow_mut().take();
             // A styled content animates out first.
             let state = self.clone();
