@@ -332,12 +332,57 @@ mod desktop {
             (view, Some(shared))
         }
 
+        /// The command that opens window `id` with a new document showing
+        /// `view`.
+        fn build(
+            &self,
+            id: u64,
+            key: WindowKey,
+            spec: &WindowSpec,
+            view: window::ViewFn,
+        ) -> Result<WindowCommand, String> {
+            #[cfg(feature = "menu")]
+            let (view, menu) = self.with_menu(id, view);
+            let app = self
+                .defaults
+                .build(&key, spec, view)
+                .map_err(|error| error.to_string())?;
+            #[cfg(feature = "menu")]
+            let app = WindowApp { key, app, menu };
+            #[cfg(not(feature = "menu"))]
+            let app = WindowApp { key, app };
+            self.open(id, Some(spec), app)
+        }
+
+        /// `command`, unless window `id` could not be opened. `run` returns
+        /// what is wrong with a first window. Later that would end the app,
+        /// so it is reported, the window counts as closed, and the others
+        /// stay.
+        fn opened(
+            &self,
+            id: u64,
+            command: Result<WindowCommand, String>,
+        ) -> Result<Option<WindowCommand>, String> {
+            match command {
+                Ok(command) => Ok(Some(command)),
+                Err(error) if !self.running => Err(error),
+                Err(error) => {
+                    window::forget(id);
+                    let message = format!("a window could not be opened: {error}");
+                    let error = crate::ReportedError::new(message);
+                    crate::panics::report(window::first_document().as_ref(), &error);
+                    Ok(None)
+                }
+            }
+        }
+
         fn open(
             &self,
             id: u64,
             spec: Option<&WindowSpec>,
             app: WindowApp,
         ) -> Result<WindowCommand, String> {
+            window::set_document(id, app.app.document());
             let accent = self.accent;
             let options = app.app.options().clone();
             app.app
@@ -431,17 +476,11 @@ mod desktop {
                         let Some(key) = window::key_of(id) else {
                             continue;
                         };
-                        #[cfg(feature = "menu")]
-                        let (view, menu) = self.with_menu(id, view);
-                        let app = self
-                            .defaults
-                            .build(&key, &spec, view)
-                            .map_err(|error| error.to_string())?;
-                        #[cfg(feature = "menu")]
-                        let app = WindowApp { key, app, menu };
-                        #[cfg(not(feature = "menu"))]
-                        let app = WindowApp { key, app };
-                        self.open(id, Some(&spec), app)?
+                        let command = self.build(id, key, &spec, view);
+                        match self.opened(id, command)? {
+                            Some(command) => command,
+                            None => continue,
+                        }
                     }
                     Request::Adopt { id, app } => {
                         let Some(key) = window::key_of(id) else {
@@ -453,7 +492,11 @@ mod desktop {
                             #[cfg(feature = "menu")]
                             menu: None,
                         };
-                        self.open(id, None, app)?
+                        let command = self.open(id, None, app);
+                        match self.opened(id, command)? {
+                            Some(command) => command,
+                            None => continue,
+                        }
                     }
                     Request::Close(id) => WindowCommand::Close(WindowId(id)),
                     Request::Focus(id) => WindowCommand::Focus(WindowId(id)),
@@ -712,10 +755,8 @@ mod desktop {
             static REPORTED: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
         }
 
-        #[test]
-        fn a_bad_icon_fails_the_start_but_does_not_end_a_running_app() {
-            window::reset();
-            let mut controller = Controller {
+        fn controller() -> Controller {
+            Controller {
                 defaults: Defaults {
                     title: "test".to_owned(),
                     id: None,
@@ -729,7 +770,51 @@ mod desktop {
                 exit_on_last_window_closed: true,
                 accent: None,
                 running: false,
-            };
+            }
+        }
+
+        #[test]
+        fn a_window_that_cannot_be_built_fails_the_start_but_does_not_end_a_running_app() {
+            thread_local! {
+                static ERRORS: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
+            }
+            window::reset();
+            let mut controller = controller();
+            window::open(WindowSpec::new("bad").size(0.0, 200.0), || "x");
+            assert!(controller.take_commands().is_err());
+            window::reset();
+
+            window::open(WindowSpec::new("main"), || {
+                crate::current_document().on_error(|error| {
+                    ERRORS.with_borrow_mut(|errors| errors.push(error.message.clone()));
+                });
+                "main"
+            });
+            // The commands own the windows' documents.
+            let first = controller.take_commands().unwrap();
+            assert_eq!(first.len(), 1);
+            let broken = [(0.0, 200.0), (200.0, f64::NAN), (-1.0, 200.0)].map(|(width, height)| {
+                window::open(
+                    WindowSpec::new(WindowKey::unique()).size(width, height),
+                    || "x",
+                )
+            });
+            let good = window::open(WindowSpec::new("tool").size(200.0, 200.0), || "tool");
+            let second = controller.take_commands().unwrap();
+            assert!(matches!(&second[..], [WindowCommand::Open { .. }]));
+            assert!(good.is_open());
+            assert!(broken.iter().all(|window| !window.is_open()));
+            ERRORS.with_borrow(|errors| {
+                assert_eq!(errors.len(), broken.len(), "{errors:?}");
+                assert!(errors[0].starts_with("a window could not be opened: "));
+            });
+            window::reset();
+        }
+
+        #[test]
+        fn a_bad_icon_fails_the_start_but_does_not_end_a_running_app() {
+            window::reset();
+            let mut controller = controller();
             let error = open_with_svg_icon(&mut controller).err().unwrap();
             assert!(error.contains("not image/svg+xml"), "{error}");
             window::reset();

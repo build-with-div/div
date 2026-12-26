@@ -155,7 +155,7 @@ pub(crate) struct DocumentInner {
     /// What the composition is doing, and the generation that does it.
     composition_step: Cell<(text_editing::CompositionStep, u64)>,
     modal_generation: Cell<u64>,
-    animation_events: RefCell<Vec<AnimationEvent>>,
+    pub(crate) animation_events: RefCell<div_engine::AnimationEventQueue>,
     pub(crate) animation_frames: RefCell<crate::animation_frame::AnimationFrameCallbacks>,
     pub(crate) resize_observers: RefCell<crate::resize_observer::ResizeObservers>,
     pub(crate) error_handlers: RefCell<crate::reported_error::ErrorHandlers>,
@@ -306,7 +306,7 @@ impl Document {
                 composition_generation: Cell::new(0),
                 composition_step: Default::default(),
                 modal_generation: Cell::new(0),
-                animation_events: RefCell::new(Vec::new()),
+                animation_events: RefCell::default(),
                 animation_frames: RefCell::default(),
                 resize_observers: RefCell::default(),
                 error_handlers: RefCell::default(),
@@ -370,7 +370,7 @@ impl Document {
                 composition_generation: Cell::new(0),
                 composition_step: Default::default(),
                 modal_generation: Cell::new(0),
-                animation_events: RefCell::new(Vec::new()),
+                animation_events: RefCell::default(),
                 animation_frames: RefCell::default(),
                 resize_observers: RefCell::default(),
                 error_handlers: RefCell::default(),
@@ -1760,13 +1760,18 @@ impl Document {
     }
 
     /// Take the animation events retained by this document, leaving the queue empty.
+    ///
+    /// These are the events of [`Element::animate`] and its siblings, which
+    /// also reach listeners, so an app that listens does not need this. An
+    /// app that polls has to do so regularly: only the newest 65,536 events
+    /// are kept.
     pub fn drain_animation_events(&self) -> Result<Vec<AnimationEvent>, Error> {
         let mut events = self
             .inner
             .animation_events
             .try_borrow_mut()
             .map_err(|_| Error::ReentrantMutation)?;
-        Ok(std::mem::take(&mut *events))
+        Ok(events.take())
     }
 
     /// Run the steps of one frame at `time_ms`, in the order of HTML's

@@ -1064,7 +1064,12 @@ fn visual_generations(engine: &div_engine::Engine) -> [u64; 5] {
 impl Drop for App {
     fn drop(&mut self) {
         if let Some(scope) = self.root_scope.take() {
-            dispose_scope(scope);
+            // The other windows go on when a cleanup of this one panics.
+            crate::panics::guard(
+                Some(&self.document),
+                || "a cleanup of the closing window".into(),
+                || dispose_scope(scope),
+            );
         }
     }
 }
