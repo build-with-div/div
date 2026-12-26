@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "chromium": {
-    "path": "/home/nero/code/open-ui/chrome/linux-147.0.7727.50/chrome-linux64/chrome",
+    "path": "chrome/linux-147.0.7727.50/chrome-linux64/chrome",
     "role": "pinned_stock_Chrome_binary",
     "sha256": "0ba87684df0afc11faaea40ac57bd2f1d68b67191443b38215a36b90e6f08848",
     "version": "147.0.7727.50"
