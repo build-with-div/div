@@ -4,6 +4,7 @@ use proc_macro::TokenStream;
 
 mod component;
 mod css_macro;
+mod css_place;
 mod font_face_tokens;
 mod style_macro;
 mod stylesheet_macro;
@@ -11,6 +12,7 @@ mod svg_names;
 mod typed_style_cases;
 mod view;
 mod view_attribute;
+mod view_mistakes;
 
 /// JSX-like declarative UI macro.
 ///

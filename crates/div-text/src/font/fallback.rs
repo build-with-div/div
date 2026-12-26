@@ -63,6 +63,9 @@ impl FontFallbackList {
                 }
             }
         }
+        if matched.fonts.is_empty() {
+            super::missing::report();
+        }
         Self {
             fonts: matched.fonts,
             tried_before_primary: matched.tried_before_primary,
