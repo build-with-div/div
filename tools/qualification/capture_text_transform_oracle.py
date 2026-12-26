@@ -27,7 +27,7 @@ the computed `text-transform` of an element that declares it. Chrome 147
 drops `full-width` and `full-size-kana` as invalid, so the texts for those
 forms are captured only under `none`, `uppercase` and `lowercase`.
 
-`--set capture-1` to `--set capture-5` write `chromium-linux-capture-N.json`
+`--set capture-1` to `--set capture-6` write `chromium-linux-capture-N.json`
 beside the fixture, by the same method, one case per block `div` with its
 `lang` (or none). Set 1 holds Greek uppercasing under `el` and its variants,
 `capitalize` after punctuation, marks and format characters, Turkish, Azeri
@@ -35,7 +35,10 @@ and Lithuanian casing under more language tags, and `math-auto` on single
 code points and on a text split by an element. Sets 2 and 3 hold more Greek
 cases, Georgian, and `capitalize` of supplementary-plane letters; set 4 more
 supplementary-plane letters; set 5 the inputs of baseline tests that assert
-locale and ligature casing. Each result records its part (and, in set 5, the
+locale and ligature casing; set 6 `capitalize` after a split followed by
+modifier letters, Greek letters with prosgegrammeni and the upsilon-hook
+symbols, and `math-auto` around white space under `white-space: normal` and
+`pre` (a case's `ws`). Each result records its part (and, in set 5, the
 test), the transform, the language, the input and the output as code points
 in hexadecimal.
 """
@@ -561,6 +564,23 @@ CAPTURE_SETS = {
             '0073 0074 0072 0061 00DF 0065 | 00DF 0074 0072 0061 00DF 0065',
             {'test': 'capitalize_eszett_to_ss'}),
     ],
+    'capture-6': [
+        ('A', 'capitalize', None,
+            '0061 002E 02BC 0062 | 0061 002E 02B0 0062 | 0061 003A 02BC 0062'
+            '| 0061 003A 02B0 0062 | 0061 002E 02C6 0062 | 0061 002E 0301 0062'
+            '| 0061 002E 00AD 0062 | 02B0 0061 0062 | 02BC 0061 0062 | 0061 002E 02BC 02BC 0062'
+            '| 0061 002E 3005 0062',
+            {}),
+        ('B', 'uppercase', 'el',
+            '03D3 | 03D4 | 03D2 | 03D2 0308 | 03AC 1FBE | 03B1 1FBE | 03AC 03B9 | 1FBE | 03B1 0301 1FBE',
+            {}),
+        ('C', 'math-auto', None,
+            '0020 0078 0020 | 0078 | 000A 0078 000A | 0009 0078 | 0020 0020 0078 | 0078 0020',
+            {'ws': 'normal'}),
+        ('C', 'math-auto', None,
+            '0020 0078 0020 | 0078 | 000A 0078 000A | 0009 0078 | 0020 0020 0078 | 0078 0020',
+            {'ws': 'pre'}),
+    ],
 }
 
 
@@ -573,6 +593,8 @@ def capture_set_cases(name: str) -> list[dict]:
         for sequence in "".join(inputs).split("|"):
             cps = [int(x, 16) for x in sequence.split()]
             case = {"part": part, "transform": transform, "lang": lang, "input": cps}
+            if extra.get("ws"):
+                case["ws"] = extra["ws"]
             if extra.get("test"):
                 case = {"part": part, "test": extra["test"], "transform": transform, "lang": lang, "input": cps}
             cases.append(case)
@@ -587,6 +609,7 @@ for (const [i, c] of cases.entries()) {
   d.id = 'c' + i;
   if (c.lang !== null) d.setAttribute('lang', c.lang);
   d.style.textTransform = c.transform;
+  if (c.ws !== undefined) d.style.whiteSpace = c.ws;
   if (c.html !== undefined) d.innerHTML = c.html;
   else d.appendChild(document.createTextNode(String.fromCodePoint(...c.input)));
   document.body.appendChild(d);
