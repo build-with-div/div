@@ -18,8 +18,8 @@ pub(super) struct BidiRuns {
 }
 
 impl BidiRuns {
-    /// The runs of `text` in a paragraph with the direction of `level`: its
-    /// own level is 0 or 1, as in Skia's iterator.
+    /// The runs of `text` in a paragraph with the direction of `level`, whose
+    /// own level is then 0 or 1.
     pub(super) fn new(text: &str, level: u8) -> Self {
         let level = level % 2;
         let mut runs: Vec<(usize, u8)> = Vec::new();
