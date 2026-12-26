@@ -8,7 +8,6 @@
 //! `text-selection-v1` captures record what Chromium 147 does with them in a
 //! selection.
 
-use crate::hit_geometry::WorldTransform;
 use crate::page_layout::{Collector, Found, Run};
 use crate::Engine;
 use div_compositor::SceneRect;
