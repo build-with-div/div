@@ -83,7 +83,19 @@ impl Engine {
             .pending
             .take()
             .unwrap_or_default();
-        if !result? || mutations.is_empty() {
+        if let Err(error) = result {
+            // An edit is done whole or not at all.
+            for mutation in mutations.iter().rev() {
+                self.replay_host_mutation(mutation, false)?;
+            }
+            self.restore_host_history_selection(host, before)?;
+            self.collect_host_history_nodes()?;
+            return Err(error);
+        }
+        if mutations.is_empty() {
+            // What is typed after a key that found nothing to delete is
+            // undone by itself (`table-letters`).
+            self.page_selection.host_history.join = false;
             self.collect_host_history_nodes()?;
             return Ok(None);
         }
@@ -96,7 +108,8 @@ impl Engine {
                 && last.after == before
                 && before.is_collapsed()
                 && match (last.kind, kind) {
-                    (HostEditKind::Typing, HostEditKind::Typing) => true,
+                    // What is typed after a deletion is undone with it.
+                    (_, HostEditKind::Typing) => last.kind != HostEditKind::Other,
                     (HostEditKind::Delete(..), HostEditKind::Delete(_, TextUnit::Grapheme)) => {
                         last.kind == kind
                             || matches!(last.kind, HostEditKind::Delete(_, TextUnit::Word))
@@ -110,6 +123,10 @@ impl Engine {
             match (last.kind, kind) {
                 (HostEditKind::Delete(_, TextUnit::Word), HostEditKind::Delete(direction, _)) => {
                     HostEditKind::Delete(direction, TextUnit::Word)
+                }
+                (_, HostEditKind::Typing) => {
+                    last.kind = kind;
+                    kind
                 }
                 _ => kind,
             }
@@ -192,7 +209,27 @@ impl Engine {
                     .resolve(s.focus.node)
                     .is_ok_and(|node| self.editing_root(node) == Some(root))
         }) {
-            return Ok(selection);
+            let anchor = self.out_of_break(selection.anchor);
+            let focus = self.out_of_break(selection.focus);
+            if selection.is_collapsed() {
+                let point = self.history_point(anchor, false);
+                return Ok(PageSelection {
+                    anchor: point,
+                    focus: point,
+                });
+            }
+            let flow = self.host_flow(root, host);
+            return Ok(if flow.index(anchor) < flow.index(focus) {
+                PageSelection {
+                    anchor,
+                    focus: self.history_point(focus, true),
+                }
+            } else {
+                PageSelection {
+                    anchor: self.history_point(anchor, true),
+                    focus,
+                }
+            });
         }
         let point = self.editing_host_caret(host, root);
         Ok(PageSelection {
@@ -519,6 +556,13 @@ impl Engine {
             .pending
             .take()
             .unwrap_or_default();
+        if result.is_err() {
+            for mutation in mutations.iter().rev() {
+                self.replay_host_mutation(mutation, false)?;
+            }
+            self.restore_host_history_selection(host, before)?;
+            return result;
+        }
         let after = self.host_history_selection(host)?;
         let mut anchor = after.focus;
         if !text.is_empty() && self.is_editing_text(anchor.node) {
