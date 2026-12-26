@@ -11,6 +11,10 @@ use std::{collections::HashMap, ops::Range};
 mod history;
 pub use history::HostEditKind;
 pub(super) use history::HostHistory;
+#[path = "editing_cells.rs"]
+mod cells;
+pub(super) use cells::has_own_lines;
+use cells::{is_cell, CellCut};
 #[path = "editing_joins.rs"]
 mod joins;
 #[path = "editing_moves.rs"]
@@ -151,7 +155,7 @@ impl Engine {
         let Some([(from, anchor), (to, focus)]) = self.host_ends(&flow, root, host)? else {
             return Ok(false);
         };
-        let (start, mut range) = if from <= to {
+        let (mut start, mut range) = if from <= to {
             (anchor, from..to)
         } else {
             (focus, to..from)
@@ -176,19 +180,46 @@ impl Engine {
                 } else {
                     previous_grapheme(&flow.text, at)
                 };
+                let to = self.deletion_in_cell(&flow, host, start, (at, to));
                 range = at.min(to)..at.max(to);
+                if range.is_empty() {
+                    return Ok(!forward && self.leave_line_after_table(&flow, host, start, at)?);
+                }
             }
             if range.is_empty() {
                 return Ok(false);
             }
         }
+        let typed = !text.is_empty();
+        let cut = self.cut_cells(&flow, host, &mut range, &mut start, typed)?;
+        if let Some(table) = cut.only_table {
+            let gap = self.editing_gap_before(table)?;
+            self.host_edit_remove(table)?;
+            self.set_page_selection(gap, gap)?;
+            let edges = Some((true, true));
+            let caret =
+                self.finish_editing_deletion(root, gap.node, gap, (false, false), edges)?;
+            self.set_page_selection(caret, caret)?;
+            self.reveal_editing_caret()?;
+            return Ok(true);
+        }
         // The lines at both ends of the range, and the one that stays.
-        let (first, last) = (flow.line_at(range.start), flow.line_at(range.end));
-        let keep = self.kept_host_line(&flow, &mut range, (first, last))?;
+        let (first, last) = cut.lines;
+        let keep = if cut.across {
+            first
+        } else {
+            self.kept_host_line(&flow, &mut range, (first, last))?
+        };
+        let join = if first < last {
+            Some(self.plan_host_join(&flow, &cut, keep, range.end)?)
+        } else {
+            None
+        };
         let covered: Vec<_> = flow
             .runs
             .iter()
             .filter(|run| run.range.start < range.end && range.start < run.range.end)
+            .filter(|run| !cut.takes(run))
             .collect();
         let atoms = covered
             .iter()
@@ -256,24 +287,20 @@ impl Engine {
             let mut parent = self.parent(node)?;
             self.host_edit_remove(node)?;
             while let Some(node) = parent.filter(|node| prune && *node != host) {
-                if !self.child_nodes(node)?.is_empty()
-                    || self
-                        .document
-                        .node(self.resolve(node)?)
-                        .style
-                        .display
-                        .is_block_level()
-                {
+                if self.first_child(node)?.is_some() || self.is_editing_block(node) {
                     break;
                 }
                 parent = self.parent(node)?;
                 self.host_edit_remove(node)?;
             }
         }
-        if first < last {
-            block = self.join_host_lines(host, &flow, (first, last), keep, !text.is_empty())?;
+        self.remove_covered_tables(&cut, flow.lines[keep].block, host)?;
+        if let Some(join) = join {
+            block = self.join_host_lines(host, &flow, &join, typed)?;
+            self.finish_emptied_cells(&cut, block, host)?;
             let line = &flow.lines[first];
-            if !text.is_empty()
+            if typed
+                && !cut.across
                 && keep == first
                 && range.start == line.start
                 && self
@@ -293,6 +320,20 @@ impl Engine {
         caret = self
             .page_selection()
             .map_or(caret, |selection| selection.focus);
+        if cut.across
+            && !cut.ends_cell
+            && self.is_editing_cell(block)
+            && self.first_child(block)?.is_none()
+        {
+            // The rest of the row gives the emptied cell its height.
+            let caret = PagePoint {
+                node: block,
+                offset: 0,
+            };
+            self.set_page_selection(caret, caret)?;
+            self.reveal_editing_caret()?;
+            return Ok(true);
+        }
         let caret = self.finish_editing_deletion(
             root,
             block,
@@ -300,7 +341,9 @@ impl Engine {
             (removed_boundary, atoms),
             text.is_empty().then_some((
                 range.start == 0 || flow.text[..range.start].ends_with('\n'),
-                range.end == flow.text.len() || flow.text[range.end..].starts_with('\n'),
+                !cut.joins
+                    || range.end == flow.text.len()
+                    || flow.text[range.end..].starts_with('\n'),
             )),
         )?;
         self.set_page_selection(caret, caret)?;
@@ -371,6 +414,16 @@ impl Engine {
             self.type_in_editing_host(host, lines[0])?;
             self.break_in_editing_host(host, false)?;
             self.type_in_editing_host(host, lines[1])?;
+            return Ok(true);
+        }
+        if self.is_editing_cell(block) {
+            // A cell is not split.
+            for (index, line) in lines.iter().enumerate() {
+                if index > 0 {
+                    self.break_in_editing_host(host, false)?;
+                }
+                self.type_in_editing_host(host, line)?;
+            }
             return Ok(true);
         }
         let keep_suffix_inline = block == host && after;
@@ -584,7 +637,8 @@ impl Engine {
         } else {
             None
         };
-        let caret = if !paragraph || plaintext {
+        // Enter in a table cell breaks the line, and the cell stays one.
+        let caret = if !paragraph || plaintext || self.is_editing_cell(block) {
             self.insert_editing_break(gap, plaintext)?;
             if collapse {
                 if let Some(next) = next {
@@ -907,10 +961,13 @@ impl Engine {
         (removed_boundary, removed_atoms): (bool, bool),
         deletion_edges: Option<(bool, bool)>,
     ) -> Result<PagePoint, EngineError> {
-        if self.child_nodes(block)?.is_empty() {
+        if self.first_child(block)?.is_none() {
             return self.fill_emptied_block(root, block, removed_atoms);
         }
-        if deletion_edges.is_some() && self.host_line_is_empty(caret)? {
+        let host = self
+            .page_point((root, 0))
+            .map_or(block, |point| point.node);
+        if deletion_edges.is_some() && self.host_line_is_empty(host, caret)? {
             // Only the text beside a block was in the line.
             self.insert_editing_break(caret, false)?;
             return Ok(caret);
@@ -1003,7 +1060,8 @@ struct HostFlow {
 struct HostLine {
     start: usize,
     block: NodeHandle,
-    /// The children of the block that make the line.
+    /// The nodes that make the line: children of the block, or of an inline
+    /// element that has other lines too.
     nodes: Vec<NodeHandle>,
 }
 
@@ -1053,15 +1111,22 @@ impl HostFlow {
         });
     }
 
-    fn walk(&mut self, engine: &Engine, id: NodeId, block: NodeHandle) {
+    /// The place where a line's text ends.
+    fn line_end(&self, line: usize) -> usize {
+        let next = self.lines.get(line + 1);
+        next.map_or(self.text.len(), |next| next.start - 1)
+    }
+
+    /// Whether the subtree has a line of its own.
+    fn walk(&mut self, engine: &Engine, id: NodeId, block: NodeHandle) -> bool {
         let Some(PagePoint { node, .. }) = engine.page_point((id, 0)) else {
-            return;
+            return false;
         };
         let data = engine.document.node(id);
         if data.tag != ElementTag::Text && data.style.display == Display::None {
-            return;
+            return false;
         }
-        let own_line = data.tag != ElementTag::Text && data.style.display.is_block_level();
+        let own_line = data.tag != ElementTag::Text && has_own_lines(data.style.display);
         if engine.is_editing_atom(id) {
             if own_line {
                 self.begin_block(node);
@@ -1069,7 +1134,7 @@ impl HostFlow {
                 self.begin_block(block);
                 self.push(block, HostRunKind::Atom(node), "\u{fffc}");
             }
-            return;
+            return own_line;
         }
         if data.tag == ElementTag::Text {
             let source = data.text.as_deref().unwrap_or_default();
@@ -1086,7 +1151,7 @@ impl HostFlow {
                         text: false,
                     },
                 );
-                return;
+                return false;
             }
             self.begin_block(block);
             self.places.insert(
@@ -1098,14 +1163,14 @@ impl HostFlow {
                 },
             );
             self.push(block, HostRunKind::Text(node), source);
-            return;
+            return false;
         }
         let block = if own_line { node } else { block };
         let entered = self.lines.len();
         let children: Vec<_> = authored_children(&engine.document, id).collect();
         if data.tag == ElementTag::Break {
             if self.placeholders.get(&block) == Some(&node) {
-                return;
+                return false;
             }
             self.begin_block(block);
             self.push(block, HostRunKind::Break(node), "\n");
@@ -1122,12 +1187,17 @@ impl HostFlow {
             }
         }
         let mut offsets = vec![self.text.len()];
+        let mut has_lines = own_line;
         for child in children {
-            self.walk(engine, child, block);
-            let inline = engine.document.node(child).tag == ElementTag::Text
-                || !engine.document.node(child).style.display.is_block_level();
-            if own_line && inline && !engine.is_space_between_blocks(child) {
-                if let Some(line) = self.lines.last_mut().filter(|line| line.block == node) {
+            let lines = self.lines.len();
+            let parts = self.lines.last().map_or(0, |line| line.nodes.len());
+            if self.walk(engine, child, block) {
+                has_lines = true;
+            } else if !engine.is_space_between_blocks(child) {
+                // The child is one part of the line, with what is in it.
+                let same_line = self.lines.len() == lines;
+                if let Some(line) = self.lines.last_mut().filter(|line| line.block == block) {
+                    line.nodes.truncate(if same_line { parts } else { 0 });
                     line.nodes
                         .extend(engine.page_point((child, 0)).map(|point| point.node));
                 }
@@ -1146,6 +1216,7 @@ impl HostFlow {
                 text: false,
             },
         );
+        has_lines
     }
 
     fn index(&self, point: PagePoint) -> Option<usize> {

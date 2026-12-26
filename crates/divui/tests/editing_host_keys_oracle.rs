@@ -162,6 +162,8 @@ fn drag(document: &Document, host: &Element, outside: &[Option<Element>; 2], nam
                 "other" => (left, top),
                 "margin" => (own.x - 4.0, bottom),
                 "below" => (right, own.y + own.height + 150.0),
+                "right" => (own.x + own.width + 4.0, top),
+                "above" => (right, own.y - 4.0),
                 "island-left" | "island-right" => {
                     let island = host.child_nodes().unwrap().remove(1);
                     let own = island.as_element().unwrap().bounding_rect().unwrap();
@@ -170,9 +172,12 @@ fn drag(document: &Document, host: &Element, outside: &[Option<Element>; 2], nam
                     (own.x + own.width * part, own.y + own.height / 2.0)
                 }
                 name => {
-                    let element = outside[usize::from(name == "after")].as_ref();
+                    let (end, far) = name
+                        .strip_suffix("-far")
+                        .map_or((name, false), |end| (end, true));
+                    let element = outside[usize::from(end == "after")].as_ref();
                     let to = element.unwrap().bounding_rect().unwrap().unwrap();
-                    let x = if name == "before" {
+                    let x = if (end == "before") != far {
                         to.x + 1.0
                     } else {
                         to.x + to.width - 2.0
@@ -199,21 +204,35 @@ fn drag(document: &Document, host: &Element, outside: &[Option<Element>; 2], nam
 
 #[test]
 fn editing_host_keys_match_chromium() {
-    replay(ORACLE);
+    replay(ORACLE, &[]);
 }
+
+/// The recorded cases in which Div still differs from Chrome. Each is a named
+/// gap in `docs/progress/2026-12-26-editing-keys.md`.
+const KNOWN_GAPS: &[&str] = &[
+];
 
 #[test]
 fn caret_keys_joined_lines_and_select_all_match_chromium() {
-    replay(MOVES);
+    replay(MOVES, KNOWN_GAPS);
 }
 
-fn replay(oracle: &str) {
+/// Replay all cases. Exactly the ones in `gaps` differ from Chromium.
+fn replay(oracle: &str, gaps: &[&str]) {
     let fixture: Value = serde_json::from_str(oracle).unwrap();
+    let cases = fixture["cases"].as_object().unwrap();
     let mut failures = Vec::new();
-    for (name, case) in fixture["cases"].as_object().unwrap() {
-        if let Err(failure) = replay_case(name, case) {
-            failures.push(failure);
+    for (name, case) in cases {
+        match replay_case(name, case) {
+            Err(failure) if !gaps.contains(&name.as_str()) => failures.push(failure),
+            Ok(()) if gaps.contains(&name.as_str()) => {
+                failures.push(format!("{name} matches now: take it off the list of gaps"));
+            }
+            _ => {}
         }
+    }
+    for gap in gaps {
+        assert!(cases.contains_key(*gap), "no such case: {gap}");
     }
     let count = failures.len();
     assert!(
@@ -221,6 +240,196 @@ fn replay(oracle: &str) {
         "{count} cases:\n{}",
         failures.join("\n")
     );
+}
+
+/// Numbers that look random and are the same in every run.
+struct Numbers(u64);
+
+impl Numbers {
+    fn below(&mut self, limit: usize) -> usize {
+        self.0 ^= self.0 << 13;
+        self.0 ^= self.0 >> 7;
+        self.0 ^= self.0 << 17;
+        (self.0 >> 11) as usize % limit
+    }
+
+    fn pick<T: Copy>(&mut self, from: &[T]) -> T {
+        from[self.below(from.len())]
+    }
+}
+
+/// Content for a host: blocks in inline elements, tables, lists, white space
+/// between blocks, breaks, images and noneditable elements.
+fn random_content(numbers: &mut Numbers, depth: usize) -> Value {
+    let count = 1 + numbers.below(3);
+    let nodes: Vec<Value> = (0..count)
+        .map(|_| {
+            let inside = |numbers: &mut Numbers| match depth {
+                0 => json!([numbers.pick(&["ab", "c", "d e", " f "])]),
+                _ => random_content(numbers, depth - 1),
+            };
+            match numbers.below(if depth == 0 { 6 } else { 16 }) {
+                0..=2 => json!(numbers.pick(&["gh", "i", "j k", " l"])),
+                3 => json!(numbers.pick(&["\n", " ", "m"])),
+                4 => json!(["br", []]),
+                5 => json!([
+                    "span",
+                    ["X"],
+                    { "contenteditable": "false" }
+                ]),
+                6..=8 => json!([numbers.pick(&["p", "div", "h1"]), inside(numbers)]),
+                9..=11 => {
+                    json!([numbers.pick(&["span", "b", "a", "i"]), inside(numbers)])
+                }
+                12 => json!([numbers.pick(&["p", "div"]), [["br", []]]]),
+                13 => {
+                    let items: Vec<_> = (0..1 + numbers.below(3))
+                        .map(|_| json!(["li", inside(numbers)]))
+                        .collect();
+                    json!(["ul", items])
+                }
+                _ => {
+                    let columns = 1 + numbers.below(3);
+                    let rows: Vec<_> = (0..1 + numbers.below(3))
+                        .map(|_| {
+                            let cells: Vec<_> = (0..columns)
+                                .map(|_| match numbers.below(5) {
+                                    0 => json!(["td", []]),
+                                    1 => json!(["td", [["br", []]]]),
+                                    _ => json!(["td", inside(numbers)]),
+                                })
+                                .collect();
+                            json!(["tr", cells])
+                        })
+                        .collect();
+                    json!(["table", [["tbody", rows]]])
+                }
+            }
+        })
+        .collect();
+    json!(nodes)
+}
+
+fn random_point(numbers: &mut Numbers, host: &Element) -> (Node, usize) {
+    let mut node: Node = host.clone().into();
+    loop {
+        if let Some(text) = node.as_text() {
+            let length = text.data().unwrap().chars().count();
+            return (node, numbers.below(length + 1));
+        }
+        let children = node.child_nodes().unwrap();
+        if children.is_empty() || numbers.below(8) == 0 {
+            return (node, numbers.below(children.len() + 1));
+        }
+        node = children[numbers.below(children.len())].clone();
+    }
+}
+
+/// No key ends in an error or loses content for good: undo brings the host
+/// back as it was. And a key at a caret takes no table cell away.
+#[test]
+fn any_key_in_any_host_can_be_undone() {
+    let hosts = std::env::var("DIV_RANDOM_HOSTS")
+        .ok()
+        .map_or(150, |count| count.parse().unwrap());
+    let keys = [
+        "Backspace",
+        "Delete",
+        "Control+Backspace",
+        "Control+Delete",
+        "x",
+        " ",
+        "Enter",
+        "Shift+Enter",
+        "ArrowLeft",
+        "ArrowDown",
+        "Shift+ArrowRight",
+        "Shift+ArrowDown",
+        "Control+x",
+    ];
+    let mut failures = Vec::new();
+    for seed in 1..=hosts {
+        let mut numbers = Numbers(seed * 0x9E37_79B9_7F4A_7C15);
+        let document = Document::new(800, 600).unwrap();
+        document.set_style_preset(StylePreset::BROWSER).unwrap();
+        let host = Element::create(&document, "div").unwrap();
+        host.set_attribute("contenteditable", "true").unwrap();
+        for child in random_content(&mut numbers, 3).as_array().unwrap() {
+            append(&document, &host, child);
+        }
+        document.body().append_child(&host).unwrap();
+        host.focus().unwrap();
+        document.begin_frame(0.0).unwrap();
+        let original = html(&host);
+        for _ in 0..25 {
+            if numbers.below(3) == 0 {
+                let (a, i) = random_point(&mut numbers, &host);
+                let (f, j) = if numbers.below(2) == 0 {
+                    (a.clone(), i)
+                } else {
+                    random_point(&mut numbers, &host)
+                };
+                let selection = document.selection();
+                selection.set_base_and_extent(a, i, f, j).unwrap();
+            }
+            let key = numbers.pick(&keys);
+            let (before, at) = (html(&host), selection(&document, &host));
+            let pressed = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                press(&document, key);
+            }));
+            let after = html(&host);
+            if pressed.is_err() {
+                failures.push(format!("host {seed}: {key} at {at} fails in {before}"));
+                break;
+            }
+            let cells = |html: &str| html.matches("<td>").count();
+            if at[0] == at[1] && cells(&before) != cells(&after) {
+                failures.push(format!("host {seed}: {key} at {at} took a cell: {before}"));
+            }
+        }
+        for _ in 0..60 {
+            press(&document, "Control+z");
+        }
+        if html(&host) != original {
+            failures.push(format!(
+                "host {seed}: undo gives {}, not {original}",
+                html(&host)
+            ));
+        }
+    }
+    let count = failures.len();
+    assert!(failures.is_empty(), "{count}:\n{}", failures.join("\n"));
+}
+
+/// White space between blocks costs a key no more than its share: twice the
+/// blocks take about twice the time, not four times.
+#[test]
+fn a_key_is_linear_in_the_white_space_between_blocks() {
+    let time = |blocks: usize| {
+        let document = Document::new(800, 600).unwrap();
+        document.set_style_preset(StylePreset::BROWSER).unwrap();
+        let host = Element::create(&document, "div").unwrap();
+        host.set_attribute("contenteditable", "true").unwrap();
+        for _ in 0..blocks {
+            append(&document, &host, &json!(["p", ["ab"]]));
+            append(&document, &host, &json!("\n"));
+        }
+        document.body().append_child(&host).unwrap();
+        host.focus().unwrap();
+        document.begin_frame(0.0).unwrap();
+        press(&document, "x");
+        (0..3)
+            .map(|_| {
+                let start = std::time::Instant::now();
+                press(&document, "x");
+                start.elapsed()
+            })
+            .min()
+            .unwrap()
+    };
+    let (some, more) = (time(1000), time(4000));
+    eprintln!("1000 blocks {some:?}, 4000 blocks {more:?}");
+    assert!(more < some * 10, "{some:?}, then {more:?}");
 }
 
 /// Replay one case up to its first difference from Chromium.

@@ -178,7 +178,9 @@ impl Engine {
 
     fn editing_caret_block(&self, mut node: NodeId, host: NodeHandle) -> NodeId {
         let root = self.resolve(host).unwrap_or(node);
-        while node != root && !self.document.node(node).style.display.is_block_level() {
+        let has_own_lines =
+            |node| super::editing_host::has_own_lines(self.document.node(node).style.display);
+        while node != root && !has_own_lines(node) {
             node = self.document.node(node).parent;
         }
         node

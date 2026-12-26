@@ -371,27 +371,266 @@ move('all-plaintext', 'ab\ncd', ['Control+a', 'x', 'Control+z'], mode='plaintext
 move('all-move', 'Hello', ['Control+a', 'ArrowLeft', 'Control+a', 'ArrowRight', 'Control+a',
                            'Shift+ArrowLeft', 'Control+a', 'Control+x'], **AROUND)
 
-# A selection that leaves the host, by the pointer or by a script.
+# A selection that leaves the host, by the pointer or by a script. The drags
+# that stay inside show that the pointer selects at all.
+TWO = '<div>hello</div><div>hello</div>'
+
+
+def drag(name, *points, markup=TWO, **options):
+    move(f'drag-{name}', markup, [['select', [0, 0] if markup == TWO else [0], 0],
+                                  ['drag', *points], 'x'], **options)
+
+
+drag('inside-down', 'start', 'other', **AROUND)
+drag('inside-up', 'end', 'other', **AROUND)
+drag('inside-back', 'start', 'other', 'start', **AROUND)
 for end in ['before', 'after']:
-    move(f'drag-{end}', '<div>hello</div><div>hello</div>', [
-        ['select', [0, 0], 0], ['drag', 'end' if end == 'before' else 'start', end], 'x'], **AROUND)
-    move(f'drag-over-{end}', '<div>hello</div><div>hello</div>', [
-        ['select', [0, 0], 0], ['drag', 'end' if end == 'before' else 'start', 'other', end],
-        'x'], **AROUND)
+    start = 'end' if end == 'before' else 'start'
+    drag(end, start, end, **AROUND)
+    drag(f'over-{end}', start, 'other', end, **AROUND)
+    drag(f'{end}-far-side', start, f'{end}-far', **AROUND)
+    drag(f'{end}-and-back', start, end, 'other', **AROUND)
     move(f'script-into-{end}', 'hello', [
         ['select', [0], 2], ['outside', end, 2, True], 'x', 'Backspace', 'ArrowRight'], **AROUND)
     move(f'script-{end}', 'hello', [['select', [0], 2], ['outside', end, 2], 'x'], **AROUND)
 
-for end in ['margin', 'below']:
+for end in ['margin', 'below', 'right', 'above']:
     for name, around in [('alone', {}), ('around', AROUND)]:
-        move(f'drag-{end}-{name}', '<div>hello</div><div>hello</div>', [
-            ['select', [0, 0], 0], ['drag', 'start', 'other', end], 'x'], **around)
+        start = 'end' if end == 'above' else 'start'
+        drag(f'{end}-{name}', start, 'other', end, **around)
 
 ISLAND = 'ab<span contenteditable="false">XXXXXX</span>cd'
 for part in ['island-left', 'island-right']:
-    move(f'drag-{part}', ISLAND, [['select', [0], 0], ['drag', 'start', part], 'x'])
-    move(f'drag-{part}-back', ISLAND, [['select', [0], 0], ['drag', 'end', part], 'x'])
+    drag(part, 'start', part, markup=ISLAND)
+    drag(f'{part}-back', 'end', part, markup=ISLAND)
     move(f'click-{part}', ISLAND, [['select', [0], 0], ['drag', part, part], 'x'])
+
+# Table cells: no key joins two of them or takes one away.
+TABLE = ('<p>ab</p><table><tbody><tr><td>cd</td><td>ef</td></tr><tr><td>gh</td><td>ij</td></tr>'
+         '</tbody></table><p>kl</p>')
+
+
+def cell(row, column, *inside):
+    return [1, 0, row, column, *(inside or [0])]
+
+
+BLOCK_CELLS = '<table><tbody><tr><td><p>ab</p></td><td><p>cd</p></td></tr></tbody></table>'
+MIXED_CELLS = '<table><tbody><tr><td><p>ab</p></td><td>cd</td></tr></tbody></table>'
+LONG_CELLS = ('<table><tbody><tr><td><p>ab</p><p>cd</p></td><td><p>ef</p><p>gh</p></td></tr>'
+              '</tbody></table>')
+SPACED_TABLE = ('<p>ab</p>\n<table>\n<tbody>\n<tr>\n<td>cd</td>\n<td>ef</td>\n</tr>\n<tr>\n'
+                '<td>gh</td>\n<td>ij</td>\n</tr>\n</tbody>\n</table>\n<p>kl</p>')
+
+
+def in_cell(column, *inside):
+    return [0, 0, 0, column, *inside]
+
+
+move('table-keys', TABLE, [['select', [0, 0], 2], 'ArrowRight', 'ArrowRight', 'ArrowRight',
+                           'ArrowRight', 'End', 'Home', 'ArrowLeft'], **AROUND)
+for name, at in [('cell', cell(0, 1)), ('row', cell(1, 0)), ('first', cell(0, 0)), ('after', [2, 0])]:
+    move(f'table-{name}-backspace', TABLE, [['select', at, 0], 'Backspace', 'x', 'Control+z'], **AROUND)
+    move(f'table-{name}-word', TABLE, [['select', at, 0], 'Control+Backspace'], **AROUND)
+for name, at in [('cell', cell(0, 0)), ('row', cell(0, 1)), ('last', cell(1, 1)), ('before', [0, 0])]:
+    move(f'table-{name}-delete', TABLE, [['select', at, 2], 'Delete', 'x', 'Control+z'], **AROUND)
+    move(f'table-{name}-word-delete', TABLE, [['select', at, 2], 'Control+Delete'], **AROUND)
+move('table-empty-cell', TABLE, [['select', cell(0, 1), 0, cell(0, 1), 2], 'Backspace', 'x'], **AROUND)
+move('table-letters', TABLE, [['select', cell(0, 1), 2], 'Backspace', 'Backspace', 'Backspace',
+                              'Delete', 'x', 'Control+z'], **AROUND)
+for name, ends in {
+    'cells': [cell(0, 0), 1, cell(0, 1), 1],
+    'whole-cells': [cell(0, 0), 0, cell(0, 1), 2],
+    'first-cell-whole': [cell(0, 0), 0, cell(0, 1), 1],
+    'last-cell-whole': [cell(0, 0), 1, cell(0, 1), 2],
+    'rows': [cell(0, 0), 1, cell(1, 1), 1],
+    'row-whole': [cell(0, 0), 0, cell(1, 0), 0],
+    'rows-whole': [cell(0, 0), 0, cell(1, 1), 2],
+    'into': [[0, 0], 1, cell(0, 0), 1],
+    'into-second': [[0, 0], 1, cell(0, 1), 1],
+    'into-last': [[0, 0], 1, cell(1, 1), 2],
+    'out': [cell(1, 1), 1, [2, 0], 1],
+    'out-of-first': [cell(0, 0), 1, [2, 0], 1],
+    'out-whole': [cell(0, 0), 0, [2, 0], 1],
+    'over': [[0, 0], 1, [2, 0], 1],
+}.items():
+    move(f'table-{name}-range', TABLE, [['select', *ends], 'Delete', 'x', 'Control+z', 'Control+z'],
+         **AROUND)
+    move(f'table-{name}-type', TABLE, [['select', *ends], 'x', 'Control+z'], **AROUND)
+move('table-cells-cut', TABLE, [['select', cell(0, 0), 1, cell(0, 1), 1], 'Control+x', 'Control+z'],
+     **AROUND)
+move('table-cells-enter', TABLE, [['select', cell(0, 0), 1, cell(0, 1), 1], 'Enter', 'x'], **AROUND)
+move('table-all-type', TABLE, ['Control+a', 'x'], **AROUND)
+for name, markup, at in [('blocks', BLOCK_CELLS, [0, 0]), ('mixed', MIXED_CELLS, [0])]:
+    first, second = in_cell(0, 0, 0), in_cell(1, *at)
+    move(f'cells-{name}-backspace', markup, [['select', second, 0], 'Backspace', 'x', 'Control+z'], **AROUND)
+    move(f'cells-{name}-delete', markup, [['select', first, 2], 'Delete', 'x', 'Control+z'], **AROUND)
+    move(f'cells-{name}-range', markup, [['select', first, 1, second, 1], 'Delete', 'x', 'Control+z',
+                                         'Control+z'], **AROUND)
+    move(f'cells-{name}-type', markup, [['select', first, 1, second, 1], 'x', 'Control+z'], **AROUND)
+    move(f'cells-{name}-whole', markup, [['select', first, 0, second, 2], 'Delete', 'x', 'Control+z'], **AROUND)
+move('cells-long-join', LONG_CELLS, [['select', in_cell(0, 1, 0), 0], 'Backspace', 'x', 'Control+z'], **AROUND)
+move('cells-long-join-delete', LONG_CELLS, [['select', in_cell(1, 0, 0), 2], 'Delete', 'x'], **AROUND)
+move('cells-long-next', LONG_CELLS, [['select', in_cell(1, 0, 0), 0], 'Backspace'], **AROUND)
+for name, ends in {'near': [in_cell(0, 1, 0), 1, in_cell(1, 0, 0), 1],
+                   'far': [in_cell(0, 0, 0), 1, in_cell(1, 1, 0), 1],
+                   'far-whole': [in_cell(0, 0, 0), 0, in_cell(1, 1, 0), 2],
+                   'left': [in_cell(0, 0, 0), 1, in_cell(1, 0, 0), 1],
+                   'right': [in_cell(0, 1, 0), 1, in_cell(1, 1, 0), 1]}.items():
+    move(f'cells-long-{name}', LONG_CELLS, [['select', *ends], 'Delete', 'x', 'Control+z'], **AROUND)
+SPACED = {'backspace': [[2, 1, 1, 3, 0], 0], 'range': [[2, 1, 1, 1, 0], 1, [2, 1, 1, 3, 0], 1],
+          'over': [[0, 0], 1, [4, 0], 1], 'rows': [[2, 1, 1, 3, 0], 1, [2, 1, 3, 1, 0], 1]}
+for name, ends in SPACED.items():
+    move(f'table-spaced-{name}', SPACED_TABLE, [['select', *ends], 'Backspace', 'x', 'Control+z'], **AROUND)
+move('table-spaced-keys', SPACED_TABLE, [['select', [2, 1, 1, 1, 0], 1], 'ArrowRight', 'ArrowRight',
+                                         'ArrowRight', 'ArrowDown'], **AROUND)
+move('table-blank-cell', '<table><tbody><tr><td><br></td><td>ab</td></tr></tbody></table>', [
+    ['select', in_cell(0), 0], 'Backspace', 'Delete', 'x', 'Backspace'], **AROUND)
+move('table-caption', '<table><caption>ab</caption><tbody><tr><td>cd</td></tr></tbody></table>', [
+    ['select', [0, 1, 0, 0, 0], 0], 'Backspace', ['select', [0, 0, 0], 2], 'Delete',
+    ['select', [0, 0, 0], 1, [0, 1, 0, 0, 0], 1], 'Delete'], **AROUND)
+move('table-in-cell', '<table><tbody><tr><td>ab' + BLOCK_CELLS + 'cd</td></tr></tbody></table>', [
+    ['select', in_cell(0, 0), 1, in_cell(0, 2), 1], 'Delete', 'Control+z',
+    ['select', in_cell(0, 0), 1, in_cell(0, 1, *in_cell(0, 0, 0)), 1], 'Delete'], **AROUND)
+
+ROWS = ('<table><tbody><tr><td>ab</td><td>cd</td></tr><tr><td>ef</td><td>gh</td></tr>'
+        '<tr><td>ij</td><td>kl</td></tr></tbody></table>')
+
+
+def row(number, column):
+    return [0, 0, number, column, 0]
+
+
+for name, ends in {
+    'over-row': [row(0, 1), 1, row(2, 0), 1],
+    'over-row-from-start': [row(0, 0), 0, row(2, 0), 1],
+    'to-row-end': [row(0, 0), 1, row(1, 1), 2],
+    'one-row': [row(1, 0), 0, row(1, 1), 2],
+    'first-row': [row(0, 0), 0, row(0, 1), 2],
+    'to-table-end': [row(0, 1), 1, row(2, 1), 2],
+    'last-rows': [row(1, 0), 0, row(2, 1), 2],
+    'whole': [row(0, 0), 0, row(2, 1), 2],
+}.items():
+    move(f'rows-{name}-range', ROWS, [['select', *ends], 'Delete', 'x', 'Control+z'], **AROUND)
+    move(f'rows-{name}-type', ROWS, [['select', *ends], 'x'], **AROUND)
+move('rows-into-second', '<p>xy</p>' + ROWS, [
+    ['select', [0, 0], 1, [1, 0, 1, 0, 0], 1], 'Delete', 'x', 'Control+z'], **AROUND)
+move('rows-out-of-second', ROWS + '<p>xy</p>', [
+    ['select', row(1, 0), 1, [1, 0], 1], 'Delete', 'x', 'Control+z'], **AROUND)
+SMALL = '<table><tbody><tr><td>ab</td><td>cd</td></tr></tbody></table>'
+for tag in ['p', 'div']:
+    blank = f'<{tag}><br></{tag}>'
+    move(f'table-blank-{tag}-after', SMALL + blank, [['select', [1], 0], 'Backspace', 'x'], **AROUND)
+    move(f'table-blank-{tag}-before', blank + SMALL, [['select', [0], 0], 'Delete', 'x'], **AROUND)
+    move(f'table-last-delete-blank-{tag}', SMALL + blank, [['select', row(0, 1), 2], 'Delete', 'x'], **AROUND)
+    move(f'table-first-backspace-blank-{tag}', blank + SMALL, [
+        ['select', [1, 0, 0, 0, 0], 0], 'Backspace', 'x'], **AROUND)
+    move(f'table-into-blank-{tag}-range', SMALL + blank, [['select', row(0, 1), 1, [1], 0], 'Delete', 'x'], **AROUND)
+    move(f'table-{tag}-after-backspace', f'{SMALL}<{tag}>ef</{tag}>', [['select', [1, 0], 0], 'Backspace'], **AROUND)
+move('table-text-after-backspace', SMALL + 'ef', [['select', [1], 0], 'Backspace', 'x'], **AROUND)
+move('table-text-before-delete', 'ef' + SMALL, [['select', [0], 2], 'Delete', 'x'], **AROUND)
+
+# Blocks inside inline elements: what is joined is the line, not the element
+# around it.
+INLINE = {
+    'span': '<span><div>ab</div>cd</span>',
+    'styled': '<span style="color:red"><div>ab</div>cd</span>',
+    'bold': '<b><p>ab</p>cd</b>',
+    'nested': '<b><i><p>ab</p>cd</i></b>',
+    'link': '<a href="#"><h2>ab</h2>cd</a>',
+}
+for name, markup in INLINE.items():
+    outer = [0, 0] if name == 'nested' else [0]
+    first, second = [*outer, 0, 0], [*outer, 1]
+    move(f'inline-{name}-backspace', markup, [['select', second, 0], 'Backspace', 'x', 'Control+z',
+                                              'Control+z'], **AROUND)
+    move(f'inline-{name}-delete', markup, [['select', first, 2], 'Delete', 'x', 'Control+z'], **AROUND)
+    move(f'inline-{name}-range', markup, [['select', first, 1, second, 1], 'x', 'Control+z'], **AROUND)
+for name, markup, first, second in [
+    ('bold-after', '<div><b>ab<p>cd</p></b></div>', [0, 0, 0], [0, 0, 1, 0]),
+    ('bold-out', '<p>ab</p><b>cd<p>ef</p></b>', [0, 0], [1, 0]),
+    ('bold-out-more', '<p>ab</p><b>cd<i>gh</i><p>ef</p></b>', [0, 0], [1, 0]),
+    ('bold-both', '<b><p>ab</p><p>cd</p></b>', [0, 0, 0], [0, 1, 0]),
+    ('span-both', '<span><div>ab</div><div>cd</div></span>', [0, 0, 0], [0, 1, 0]),
+    ('span-between', '<span><div>ab</div>cd<div>ef</div></span>', [0, 0, 0], [0, 1]),
+    ('span-between-end', '<span><div>ab</div>cd<div>ef</div></span>', [0, 1], [0, 2, 0]),
+    ('bold-between-end', '<b><p>ab</p>cd<p>ef</p></b>', [0, 1], [0, 2, 0]),
+    ('span-next', '<span><div>ab</div></span><span>cd</span>', [0, 0, 0], [1, 0]),
+    ('span-mixed', '<span><div>ab</div>cd<b>ef</b><br>gh</span>', [0, 0, 0], [0, 1]),
+]:
+    move(f'inline-{name}-backspace', markup, [['select', second, 0], 'Backspace', 'x', 'Control+z'], **AROUND)
+    move(f'inline-{name}-delete', markup, [['select', first, 2], 'Delete'], **AROUND)
+    move(f'inline-{name}-range', markup, [['select', first, 1, second, 1], 'Delete', 'x', 'Control+z'], **AROUND)
+    move(f'inline-{name}-whole', markup, [['select', first, 0, second, 2], 'Delete', 'x', 'Control+z'], **AROUND)
+
+for tag in ['em', 'u', 'code', 'mark']:
+    move(f'inline-{tag}-around', f'<{tag}><p>ab</p>cd</{tag}>', [['select', [0, 1], 0], 'Backspace'], **AROUND)
+for name, markup in {
+    'span': '<p>ab</p><p><span>cd</span></p>', 'span-class': '<p>ab</p><p><span class="c">cd</span></p>',
+    'span-style': '<p>ab</p><p><span style="color:red">cd</span></p>',
+    'span-bold': '<p>ab</p><p><span><b>cd</b>ef</span></p>', 'bold-span': '<p>ab</p><p><b><span>cd</span></b></p>',
+    'span-out': '<p>ab</p><span>cd<p>ef</p></span>',
+    'span-style-out': '<p>ab</p><span style="color:red">cd<p>ef</p></span>',
+    'link-out': '<p>ab</p><a href="#">cd<p>ef</p></a>',
+}.items():
+    inside = [1, 0, 0] if name in ('span-bold', 'bold-span') else [1, 0]
+    inside = [*inside, 0] if '<p><' in markup else inside
+    move(f'inline-moved-{name}', markup, [['select', inside, 0], 'Backspace'], **AROUND)
+
+# More of lists, links, headings, inline formatting, images and preserved text.
+NESTED = '<ul><li>ab<ul><li>cd</li></ul></li><li>ef</li></ul>'
+move('nest-keys', NESTED, [['select', [0, 0, 0], 1], 'ArrowRight', 'ArrowRight', 'ArrowDown', 'ArrowUp',
+                           'Home', 'ArrowLeft'], **AROUND)
+move('nest-inner', NESTED, [['select', [0, 0, 1, 0, 0], 0], 'Backspace'], **AROUND)
+move('nest-outer', NESTED, [['select', [0, 1, 0], 0], 'Backspace', 'x', 'Control+z'], **AROUND)
+move('nest-delete', NESTED, [['select', [0, 0, 0], 2], 'Delete'], **AROUND)
+ITEMS = '<ol><li>abc</li><li>def</li><li>ghi</li></ol>'
+move('items-type', ITEMS, [['select', [0, 0, 0], 1, [0, 2, 0], 1], 'x', 'Control+z'], **AROUND)
+move('items-delete', ITEMS, [['select', [0, 0, 0], 1, [0, 1, 0], 1], 'Delete'], **AROUND)
+move('items-enter', ITEMS, [['select', [0, 0, 0], 1, [0, 1, 0], 1], 'Enter', 'x'], **AROUND)
+LINK = 'ab<a href="#">cd</a>ef'
+move('link-keys', LINK, [['select', [0], 1], *['ArrowRight'] * 5], **AROUND)
+move('link-type-end', LINK, [['select', [1, 0], 2], 'x'], **AROUND)
+move('link-backspace', LINK, [['select', [2], 0], 'Backspace', 'Backspace', 'x'], **AROUND)
+HEADING = '<h1>abc</h1><p>def</p>'
+move('heading-backspace', HEADING, [['select', [1, 0], 0], 'Backspace', 'x', 'Control+z', 'Control+z',
+                                    'Control+y'], **AROUND)
+move('heading-delete', HEADING, [['select', [0, 0], 3], 'Delete', 'x'], **AROUND)
+move('heading-enter', HEADING, [['select', [0, 0], 3], 'Enter', 'x', 'Backspace', 'Backspace'], **AROUND)
+RICH = '<p>ab <b>cd</b></p><p><i>ef</i> gh</p>'
+move('rich-backspace', RICH, [['select', [1, 0, 0], 0], 'Backspace', 'x'], **AROUND)
+move('rich-range', RICH, [['select', [0, 1, 0], 1, [1, 1], 2], 'x'], **AROUND)
+move('rich-range-delete', RICH, [['select', [0, 0], 1, [1, 1], 1], 'Delete', 'x', 'Control+z'], **AROUND)
+move('rich-cut', RICH, [['select', [0, 1, 0], 1, [1, 0, 0], 1], 'Control+x', 'Control+z'], **AROUND)
+move('rich-words', RICH, [['select', [1, 1], 3], *['Control+ArrowLeft'] * 4, *['Control+ArrowRight'] * 2],
+     **AROUND)
+move('rich-word-backspace', RICH, [['select', [1, 0, 0], 0], 'Control+Backspace'], **AROUND)
+move('rich-word-delete', RICH, [['select', [0, 1, 0], 2], 'Control+Delete'], **AROUND)
+PRESERVED = {'style': 'white-space:pre-wrap'}
+move('preserved-keys', 'ab\ncd\n\nef', [['select', [0], 1], 'ArrowDown', 'End', 'ArrowRight', 'ArrowRight',
+                                        'ArrowUp', 'Home', 'ArrowLeft'], **PRESERVED, **AROUND)
+move('preserved-backspace', 'ab\ncd', [['select', [0], 3], 'Backspace', 'x', 'Enter', 'y', 'Backspace',
+                                       'Backspace'], **PRESERVED, **AROUND)
+move('space-join', '<p>ab </p><p> cd</p>', [['select', [1, 0], 1], 'Backspace', 'x'], **AROUND)
+move('space-join-left', '<p>ab </p><p>cd</p>', [['select', [1, 0], 0], 'Backspace'], **AROUND)
+move('space-typed-join', 'ab', [['select', [0], 2], ' ', 'Enter', 'c', 'ArrowLeft', 'Backspace', 'x'], **AROUND)
+move('column', '<div>abcdef</div><div>a</div><div>abcdef</div>', [
+    ['select', [0, 0], 5], 'ArrowDown', 'ArrowDown', 'ArrowUp', 'ArrowUp', 'Shift+ArrowDown',
+    'Shift+ArrowDown', 'Backspace'], **AROUND)
+move('break-typed', 'ab', [['select', [0], 1], 'Shift+Enter', 'Backspace', 'x', 'Shift+Enter', 'Shift+Enter',
+                           'ArrowUp', 'ArrowDown', 'Backspace'], **AROUND)
+move('edge-backspace', '<p>ab</p><p>cd</p>', [['select', [0, 0], 0], 'Backspace', 'x'], **AROUND)
+move('edge-delete', '<p>ab</p><p>cd</p>', [['select', [1, 0], 2], 'Delete', 'x'], **AROUND)
+PICTURE = '<p>ab</p><p><img width="10" height="10"></p><p>cd</p>'
+move('picture-keys', PICTURE, [['select', [0, 0], 2], 'ArrowRight', 'ArrowRight', 'ArrowRight', 'ArrowLeft',
+                               'ArrowDown'], **AROUND)
+move('picture-backspace', PICTURE, [['select', [2, 0], 0], 'Backspace', 'Backspace', 'x'], **AROUND)
+move('picture-delete', PICTURE, [['select', [0, 0], 2], 'Delete', 'x'], **AROUND)
+CHIP = '<span contenteditable="false">X</span>'
+move('chip-end', f'ab{CHIP}', [['select', [0], 2], 'ArrowRight', 'x', 'Backspace', 'Backspace', 'y'], **AROUND)
+move('chip-start', f'{CHIP}ab', [['select', [1], 0], 'ArrowLeft', 'x', 'Backspace'], **AROUND)
+move('chip-only', CHIP, ['Control+a', 'x'], **AROUND)
+move('typed-lines', '', ['a', 'b', 'Enter', 'c', 'd', 'ArrowUp', 'End', 'Enter', 'e', 'Control+a',
+                         'Backspace', 'f', 'Control+z', 'Control+z'], **AROUND)
 
 SETUP = r"""(mode, markup, recordCopy, options = {}) => {
   const host = document.createElement('div');
@@ -434,17 +673,22 @@ SETUP = r"""(mode, markup, recordCopy, options = {}) => {
     // The middle line of the other end of the host.
     if (name === 'other') return names[0] === 'start' ? [own.right - 2, own.bottom - 5]
       : [own.left + 1, own.top + 5];
-    // Beside the last line and well below it, where there is no element.
+    // Beside the last line and well below it, where there is no element, then
+    // beside the first line and above it.
     if (name === 'margin') return [own.left - 4, own.bottom - 5];
     if (name === 'below') return [own.right - 2, own.bottom + 150];
+    if (name === 'right') return [own.right + 4, own.top + 5];
+    if (name === 'above') return [own.right - 2, own.top - 4];
     // The left or right part of the noneditable element in the host.
     if (name.startsWith('island')) {
       const island = host.querySelector('[contenteditable=false]').getBoundingClientRect();
       const part = name === 'island-left' ? 0.2 : 0.8;
       return [island.left + island.width * part, island.top + island.height / 2];
     }
-    const to = outside[name].getBoundingClientRect();
-    return [name === 'before' ? to.left + 1 : to.right - 2, to.top + to.height / 2];
+    // An element beside the host, or the far side of it.
+    const [end, far] = name.split('-');
+    const to = outside[end].getBoundingClientRect();
+    return [(end === 'before') !== !!far ? to.left + 1 : to.right - 2, to.top + to.height / 2];
   });
   window.snapshot = () => ({...(options.scroll ? {scroll: scrollY} : {}), html: html(), text: host.textContent,
     rendered: host.innerText, selection: selection(), events: events.splice(0)});

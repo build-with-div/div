@@ -572,7 +572,7 @@ impl Engine {
             gap = outer;
             let block = self
                 .resolve(gap.node)
-                .is_ok_and(|id| self.document.node(id).style.display.is_block_level());
+                .is_ok_and(|id| has_own_lines(self.document.node(id).style.display));
             if block {
                 return if gap.offset == 0 { gap } else { point };
             }
