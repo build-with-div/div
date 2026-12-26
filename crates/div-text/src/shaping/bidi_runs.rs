@@ -124,8 +124,8 @@ mod tests {
         ];
         for text in texts {
             for level in 0..=3 {
-                let mut icu = Shaper::new_icu_bidi_run_iterator(text, level)
-                    .expect("Linux links ICU's data");
+                let mut icu =
+                    Shaper::new_icu_bidi_run_iterator(text, level).expect("Linux links ICU's data");
                 let mut expected = Vec::new();
                 while !icu.at_end() {
                     icu.consume();

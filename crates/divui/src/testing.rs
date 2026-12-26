@@ -862,6 +862,44 @@ mod tests {
     use super::*;
     use crate::{create_signal, view};
 
+    /// A test resizes and hides the window and holds a key as a person does.
+    #[test]
+    fn an_app_hears_of_its_window_and_of_held_keys() {
+        let log = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+        let mut app = TestApp::new(LogicalSize::new(320.0, 200.0))
+            .scale(1.5)
+            .mount(|| view! { <p>"Page"</p> });
+        let document = app.document().clone();
+        for event_type in ["resize", "visibilitychange", "keydown", "keyup"] {
+            let (log, reader) = (log.clone(), document.clone());
+            document
+                .on(event_type, move |event| {
+                    let viewport = reader.viewport().unwrap();
+                    log.borrow_mut().push(format!(
+                        "{event_type} {} {} {} {:?}",
+                        viewport.logical_width(),
+                        viewport.device_scale_factor(),
+                        event.code(),
+                        reader.visibility_state()
+                    ));
+                })
+                .unwrap();
+        }
+        app.resize(LogicalSize::new(400.0, 200.0));
+        app.key_down(Modifiers::NONE, Key::Char('w'));
+        app.key_up(Modifiers::NONE, Key::Char('w'));
+        app.set_visibility_state(crate::VisibilityState::Hidden);
+        assert_eq!(
+            *log.borrow(),
+            [
+                "resize 400 1.5  Visible",
+                "keydown 400 1.5 KeyW Visible",
+                "keyup 400 1.5 KeyW Visible",
+                "visibilitychange 400 1.5  Hidden",
+            ]
+        );
+    }
+
     fn scratch(name: &str) -> PathBuf {
         let directory =
             std::env::temp_dir().join(format!("div-testing-{name}-{}", std::process::id()));

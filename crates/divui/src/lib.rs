@@ -175,13 +175,13 @@ mod date_fields;
 mod dialog_element;
 mod dom_exception;
 mod drag_drop;
-mod popover_element;
-mod select_keys;
-mod search_field;
 mod find;
-pub use find::FindOptions;
+mod popover_element;
+mod search_field;
+mod select_keys;
 pub use dom_exception::DomException;
 pub use drag_drop::{DataTransfer, DroppedFile};
+pub use find::FindOptions;
 pub mod document;
 pub mod element;
 mod element_names;
@@ -247,8 +247,8 @@ pub mod shell;
 pub mod task;
 #[cfg(feature = "testing")]
 pub mod testing;
-pub mod window;
 mod viewport;
+pub mod window;
 mod window_focus;
 
 /// Convenience prelude for common imports.
@@ -281,7 +281,6 @@ pub use events::{
     ListenerOptions, Modifiers, MouseButton, MouseEventType, WheelDeltaMode,
 };
 pub use keyboard::{Key, KeyLocation};
-pub use viewport::VisibilityState;
 pub use node::{Node, NodeType};
 pub use pointer::{
     Buttons, MouseInfo, Point, PointerId, PointerInfo, PointerInput, PointerInputKind, PointerType,
@@ -296,6 +295,7 @@ pub use style::{Bitmap, Error, Rect};
 pub use style_preset::{StylePreset, UserAgentStyle};
 pub use text_geometry::CaretPosition;
 pub use text_node::{TextNode, WeakTextNode};
+pub use viewport::VisibilityState;
 
 /// Canonical typed style values shared with the engine, macro, and C schema.
 pub mod typed_style {

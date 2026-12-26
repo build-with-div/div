@@ -80,9 +80,7 @@ fn resize_fires_first_and_once_a_frame() {
         let queries = log.clone();
         let _query = query
             .on_change(move |event| {
-                queries
-                    .borrow_mut()
-                    .push(json!(["query", event.matches()]));
+                queries.borrow_mut().push(json!(["query", event.matches()]));
             })
             .unwrap();
         let observed = log.clone();

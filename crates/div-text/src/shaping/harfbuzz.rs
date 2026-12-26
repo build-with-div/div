@@ -713,10 +713,7 @@ fn segments(text: &str, level: u8) -> Vec<Segment> {
 /// iterator starts at end 0, so the first step consumes both; each later
 /// step consumes every iterator ending at the least end, and the queue stops
 /// once the iterator ending first is exhausted.
-fn intersect_runs(
-    bidi: &mut BidiRuns,
-    script: &mut shaper::ScriptRunIterator,
-) -> Vec<Segment> {
+fn intersect_runs(bidi: &mut BidiRuns, script: &mut shaper::ScriptRunIterator) -> Vec<Segment> {
     let mut out = Vec::new();
     let mut start = 0;
     loop {

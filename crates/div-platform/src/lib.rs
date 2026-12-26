@@ -9,18 +9,18 @@ mod desktop;
     all(feature = "linux", target_os = "linux"),
     all(feature = "windows", target_os = "windows")
 ))]
+mod key_names;
+#[cfg(any(
+    all(feature = "linux", target_os = "linux"),
+    all(feature = "windows", target_os = "windows")
+))]
 mod native_window_icon;
-mod window_icon;
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
     all(feature = "windows", target_os = "windows")
 ))]
 mod popup_windows;
-#[cfg(any(
-    all(feature = "linux", target_os = "linux"),
-    all(feature = "windows", target_os = "windows")
-))]
-mod key_names;
+mod window_icon;
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
     all(feature = "windows", target_os = "windows")

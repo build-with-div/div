@@ -2010,8 +2010,8 @@ impl Document {
             return Ok(());
         };
         let target = self.unfocused_key_target()?;
-        let mut event = Event::keyboard("keypress", char_code, key_text, modifiers)
-            .with_physical_key(physical);
+        let mut event =
+            Event::keyboard("keypress", char_code, key_text, modifiers).with_physical_key(physical);
         event.repeat = repeat;
         self.dispatch_to(target, &event)?;
         if event.default_prevented() {

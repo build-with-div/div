@@ -232,7 +232,8 @@ def capture(chrome: Path) -> dict:
             rows = []
             for vk, scan in keys:
                 # The key itself is down while its message is handled.
-                keyboard.state((*pressed, vk) if vk in LEFT else pressed, toggled)
+                own = vk in LEFT or vk in (0x5B, 0x5C)
+                keyboard.state((*pressed, vk) if own else pressed, toggled)
                 keyboard.post(vk, scan, True, alt=alt)
                 if repeat:
                     keyboard.post(vk, scan, True, alt=alt, repeat=True)

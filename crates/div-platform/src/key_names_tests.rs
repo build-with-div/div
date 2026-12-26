@@ -236,9 +236,7 @@ fn other_layouts_and_dead_keys_have_a_key_code() {
     );
     assert_eq!(key_text(&Key::Dead(None)).as_deref(), Some("Dead"));
     assert_eq!(
-        key_text(&Key::Unidentified(
-            winit::keyboard::NativeKey::Unidentified
-        )),
+        key_text(&Key::Unidentified(winit::keyboard::NativeKey::Unidentified)),
         None
     );
 }

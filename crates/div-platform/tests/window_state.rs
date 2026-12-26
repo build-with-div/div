@@ -115,6 +115,7 @@ mod windows {
         told: Rc<RefCell<Told>>,
         window: isize,
         opened: bool,
+        closing: bool,
         /// The keyup the script waits for, with its row.
         pressed: Option<(String, Value)>,
         keys: Rc<RefCell<usize>>,
@@ -224,6 +225,9 @@ mod windows {
                 self.pressed = None;
             }
             let Some(step) = self.steps.pop_front() else {
+                if std::mem::replace(&mut self.closing, true) {
+                    return Ok(Vec::new());
+                }
                 return Ok(vec![WindowCommand::Close(WINDOW)]);
             };
             Ok(match step {
@@ -241,6 +245,7 @@ mod windows {
                 }
                 Step::Key(group, row) => {
                     self.told.borrow_mut().keys.clear();
+                    eprintln!("window_state: {group} {row}");
                     self.press(&group, &row);
                     self.pressed = Some((group, row));
                     Vec::new()
@@ -284,7 +289,9 @@ mod windows {
             until("resized", |told| told.size == (500.0, 350.0)),
             Step::Change(WindowChange::MinSize(Some((450.0, 320.0)))),
             Step::Change(WindowChange::Size(100.0, 100.0)),
-            until("no smaller than its limit", |told| told.size == (450.0, 320.0)),
+            until("no smaller than its limit", |told| {
+                told.size == (450.0, 320.0)
+            }),
             Step::Change(WindowChange::MinSize(None)),
             Step::Change(WindowChange::MaxSize(Some((420.0, 310.0)))),
             until("shrunk to a new limit", |told| told.size == (420.0, 310.0)),
@@ -312,7 +319,11 @@ mod windows {
                 }),
                 Step::Change(WindowChange::Restore),
                 until("back to its size", |told| {
-                    status(told) == WindowStatus { focused: status(told).focused, ..Default::default() }
+                    status(told)
+                        == WindowStatus {
+                            focused: status(told).focused,
+                            ..Default::default()
+                        }
                         && told.size == (500.0, 350.0)
                 }),
             ]);
@@ -323,9 +334,9 @@ mod windows {
         .unwrap();
         // The capture's layout decides what the keys type.
         // SAFETY: reads this thread's keyboard layout.
-        let layout = unsafe {
-            windows_sys::Win32::UI::Input::KeyboardAndMouse::GetKeyboardLayout(0)
-        } as usize;
+        let layout =
+            unsafe { windows_sys::Win32::UI::Input::KeyboardAndMouse::GetKeyboardLayout(0) }
+                as usize;
         if layout >> 16 == 0x0409 {
             for (group, rows) in capture["groups"].as_object().unwrap() {
                 // The system types a posted key without the Shift, Caps Lock
@@ -350,6 +361,7 @@ mod windows {
             told: Rc::default(),
             window: 0,
             opened: false,
+            closing: false,
             pressed: None,
             keys: keys.clone(),
         })

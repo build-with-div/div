@@ -73,5 +73,8 @@ mod svg;
 mod tabs;
 #[path = "../../../examples/guides/theming.rs"]
 mod theming;
+#[cfg(feature = "desktop")]
+#[path = "../../../examples/guides/cookbook/title_bar.rs"]
+mod title_bar;
 #[path = "../../../examples/guides/cookbook/validated_field.rs"]
 mod validated_field;

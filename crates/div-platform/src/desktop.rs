@@ -1771,7 +1771,10 @@ impl<C: WindowController> ApplicationHandler<UserEvent> for Runtime<C> {
     ) {
         let Some(index) = self.index_of(window_id) else {
             let owner = self.windows.iter().enumerate().find_map(|(index, state)| {
-                let popup = state.popups.iter().position(|popup| popup.owns(window_id))?;
+                let popup = state
+                    .popups
+                    .iter()
+                    .position(|popup| popup.owns(window_id))?;
                 Some((index, popup))
             });
             if let Some((index, popup)) = owner {
@@ -1861,9 +1864,7 @@ impl<C: WindowController> ApplicationHandler<UserEvent> for Runtime<C> {
             .iter_mut()
             .filter_map(|window| window.application.next_wakeup())
             .chain(
-                file_drag.then(|| {
-                    std::time::Instant::now() + std::time::Duration::from_millis(16)
-                }),
+                file_drag.then(|| std::time::Instant::now() + std::time::Duration::from_millis(16)),
             )
             .min();
         event_loop.set_control_flow(match wakeup {

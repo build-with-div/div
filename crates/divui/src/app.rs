@@ -669,8 +669,12 @@ impl div_platform::PlatformApplication for App {
             PlatformEvent::HoveredFile(path) => {
                 self.file_drag.hovered.push(path.clone());
                 let (x, y) = self.file_drag.point;
-                self.document
-                    .dispatch_file_drag_move(x, y, &self.file_drag.hovered, crate::Modifiers::NONE)
+                self.document.dispatch_file_drag_move(
+                    x,
+                    y,
+                    &self.file_drag.hovered,
+                    crate::Modifiers::NONE,
+                )
             }
             // The system sends one event per file, so the drop goes to the
             // document with the next pending events (dispatch_pending_events).
@@ -683,8 +687,7 @@ impl div_platform::PlatformApplication for App {
                 self.file_drag.dropped.clear();
                 self.document.dispatch_file_drag_cancel()
             }
-            PlatformEvent::Presented { .. }
-            | PlatformEvent::CloseRequested => Ok(()),
+            PlatformEvent::Presented { .. } | PlatformEvent::CloseRequested => Ok(()),
         };
         result.map_err(|error| error.to_string())?;
         if let Some(handler) = self.platform_event_handler.as_mut() {
@@ -700,10 +703,7 @@ impl div_platform::PlatformApplication for App {
     fn key_input(&mut self, input: div_platform::KeyboardInput) -> Result<(), String> {
         use div_platform::KeyPhase;
         let physical = if input.physical == div_platform::PhysicalKey::default() {
-            crate::keyboard::PhysicalKey::on_us_keyboard(
-                input.key_code,
-                input.key_text.as_deref(),
-            )
+            crate::keyboard::PhysicalKey::on_us_keyboard(input.key_code, input.key_text.as_deref())
         } else {
             crate::keyboard::PhysicalKey {
                 code: input.physical.code.clone(),

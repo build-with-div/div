@@ -816,7 +816,9 @@ mod tests {
         // The size was 800 by 600 already, so it told nobody.
         let expected = [(Some(false), true), (Some(true), true), (None, false)];
         assert_eq!(seen.borrow()[..3], expected);
-        assert!(seen.borrow()[3..].iter().all(|entry| *entry == (None, false)));
+        assert!(seen.borrow()[3..]
+            .iter()
+            .all(|entry| *entry == (None, false)));
         // Later news about the closed window does nothing.
         note_state(handle.key(), maximized);
         reset();
