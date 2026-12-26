@@ -120,7 +120,6 @@ path = "crates/div-layout/src/inline/line_width.rs"
 class = "P"
 approval = "Initial baseline from the licence programme, 2026-12-09"
 [file.violations]
-"third_party/blink/renderer/core/layout/inline/line_width.cc" = 1
 
 [[file]]
 path = "crates/div-layout/src/inline/mod.rs"
