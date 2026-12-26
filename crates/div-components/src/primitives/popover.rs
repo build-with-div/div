@@ -47,6 +47,7 @@ use crate::css::set;
 use super::controllable::{Controllable, OnChange};
 use super::dismiss::Layer;
 use super::id::unique_id;
+use super::page_block::PageBlock;
 use super::popup::{place_popover, Placement};
 pub use super::popup::{Align, Side};
 use super::roving_focus::{focus_first, listen, set_attribute};
@@ -72,14 +73,13 @@ struct ModalHold {
     content: Element,
     hidden: Vec<Element>,
     trap: ListenerHandle,
+    /// Held, not read: the page takes no pointer input until it is dropped.
+    _page: PageBlock,
 }
 
 impl Drop for ModalHold {
     fn drop(&mut self) {
         let _ = self.trap.remove();
-        let _ = current_document()
-            .body()
-            .remove_property(StyleProperty::PointerEvents);
         let _ = self.content.remove_property(StyleProperty::PointerEvents);
         for element in &self.hidden {
             let _ = element.remove_attribute("aria-hidden");
@@ -366,7 +366,7 @@ impl PopoverState {
 fn hold_modal(content: &Element) -> ModalHold {
     let document = current_document();
     let body = document.body();
-    set(&body, &[("pointer-events", "none")]);
+    let page = PageBlock::new(&document);
     set(content, &[("pointer-events", "auto")]);
     // Hide every sibling of the content and of each of its ancestors.
     let mut hidden = Vec::new();
@@ -433,6 +433,7 @@ fn hold_modal(content: &Element) -> ModalHold {
         content: content.clone(),
         hidden,
         trap,
+        _page: page,
     }
 }
 

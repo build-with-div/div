@@ -165,6 +165,26 @@ impl Popup {
     }
 }
 
+impl OptionList {
+    /// Where the marked option is in the select's list of options now, which
+    /// a program may have changed since the list opened. `None` when it left
+    /// the select or can't be chosen any more.
+    fn chosen_now(&self, page: &Document, select: NodeHandle) -> Result<Option<usize>, Error> {
+        let Some(marked) = self
+            .at
+            .get()
+            .and_then(|at| self.rows.iter().find(|row| row.index == Some(at)))
+        else {
+            return Ok(None);
+        };
+        let rows = page.with_engine(|engine| engine.select_rows(select))??;
+        Ok(rows
+            .iter()
+            .find(|row| row.node == marked.node && !row.disabled)
+            .and_then(|row| row.index))
+    }
+}
+
 impl Content for OptionList {
     fn key(&self, popup: &Popup, key: &PopupKey<'_>) -> Result<After, Error> {
         let at = self.at.get();
@@ -229,8 +249,10 @@ impl Content for OptionList {
             return Ok(());
         };
         let keeps = why == Closing::Chosen || why != Closing::Forgotten && self.keyed.get();
-        if let Some(at) = self.at.get().filter(|_| keeps) {
-            popup.page.choose_as_user(select, &[at])?;
+        if keeps {
+            if let Some(at) = self.chosen_now(&popup.page, select)? {
+                popup.page.choose_as_user(select, &[at])?;
+            }
         }
         if why == Closing::Chosen && popup.page.target_is_live(select)? {
             popup

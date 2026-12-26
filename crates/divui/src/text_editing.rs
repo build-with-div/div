@@ -509,6 +509,22 @@ impl Document {
         Ok(Some((target, text.unwrap_or_default())))
     }
 
+    /// End the composition in the editing host `target` as its window loses
+    /// the focus: the preview stays as one step of the undo list, and an
+    /// empty one leaves the content as before it. Returns the preview, or
+    /// `None` when `target` isn't an editing host with a composition.
+    pub(crate) fn keep_host_composition(
+        &self,
+        target: NodeHandle,
+    ) -> Result<Option<String>, Error> {
+        let Some(preview) = self.host_composition_text(target)? else {
+            return Ok(None);
+        };
+        let keeps = !preview.is_empty();
+        self.with_engine_mut(|engine| engine.finish_host_composition(target, keeps))?;
+        Ok(Some(preview))
+    }
+
     /// Commit the preview as it is, as Chromium does when the focus leaves. A
     /// listener of the composition's own events that moves the focus doesn't
     /// start a second commit.

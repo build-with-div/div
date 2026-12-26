@@ -34,6 +34,7 @@ use div::{
     ScrollIntoViewOptions,
 };
 
+use super::page_block::PageBlock;
 use super::roving_focus::set_attribute;
 use crate::css::set;
 
@@ -372,6 +373,7 @@ pub(crate) struct Popup {
     previous_focus: RefCell<Option<WeakElement>>,
     /// Whether the page under it takes no pointer input while it shows.
     modal: Cell<bool>,
+    page_block: RefCell<Option<PageBlock>>,
     /// Whether it is hiding: mounted until its content's exit animation
     /// ends.
     closing: Cell<bool>,
@@ -414,6 +416,7 @@ impl Popup {
             detached_trigger: Cell::new(false),
             previous_focus: RefCell::new(None),
             modal: Cell::new(true),
+            page_block: RefCell::new(None),
             closing: Cell::new(false),
             followed: RefCell::new(None),
             following: Cell::new(false),
@@ -521,7 +524,8 @@ impl Popup {
                 .expect("attach the popup");
         }
         if self.modal.get() {
-            set(&body, &[("pointer-events", "none")]);
+            let block = PageBlock::new(&document);
+            *self.page_block.borrow_mut() = Some(block);
         }
         set(&self.wrapper, &[("pointer-events", "auto")]);
         self.place();
@@ -687,13 +691,8 @@ impl Popup {
         for listener in self.listeners.borrow_mut().drain(..) {
             let _ = listener.remove();
         }
-        if self.nested.get() || !self.modal.get() {
-            return;
-        }
-        let _ = self
-            .document
-            .body()
-            .remove_property(StyleProperty::PointerEvents);
+        let block = self.page_block.borrow_mut().take();
+        drop(block);
     }
 
     fn is_outside(&self, event: &Event) -> bool {

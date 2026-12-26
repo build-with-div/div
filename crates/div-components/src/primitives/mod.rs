@@ -27,6 +27,7 @@ pub mod id;
 pub mod keys;
 pub mod menu;
 pub mod menubar;
+mod page_block;
 pub mod popover;
 mod popup;
 pub(crate) mod presence;

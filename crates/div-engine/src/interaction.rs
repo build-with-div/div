@@ -366,7 +366,11 @@ impl ControlState {
     }
 
     /// The value that the control's markup gives it, with the caret before it.
+    /// The user's undo steps are about the text before it.
     pub(crate) fn set_default_text(&mut self, text: String) {
+        if self.value != text {
+            self.history.outdate();
+        }
         self.value = text;
         self.note_programmatic_value();
         self.select((0, 0, SelectionDirection::Forward));

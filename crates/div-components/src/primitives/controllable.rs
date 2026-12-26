@@ -63,6 +63,11 @@ impl<T: Clone + PartialEq + 'static> Controllable<T> {
         self.value.try_get()
     }
 
+    /// Whether the caller holds the value.
+    pub(crate) fn is_controlled(&self) -> bool {
+        self.controlled
+    }
+
     /// Request `next`: store it unless controlled, and report the change.
     /// Does nothing if the component that holds the value is gone.
     pub fn set(&self, next: T) {

@@ -2816,6 +2816,7 @@ impl Document {
         map.remove_nodes(&handles, &mut removed);
         drop(map);
         self.forget_removed_image_elements(&handles);
+        self.forget_reset_callbacks(&handles);
         drop(removed);
         Ok(())
     }

@@ -17,6 +17,7 @@
 //! and adds classes. Not built: several values, typing into the trigger
 //! itself (an editable combobox).
 
+use std::cell::Cell;
 use std::rc::Rc;
 
 use div::prelude::{create_effect, untrack, Element, Signal};
@@ -83,14 +84,19 @@ impl ComboboxState {
         };
         // Closing forgets the search and the active item, as unmounting
         // the content does: cmdk mounts again with the first item active.
-        let closing = state.clone();
+        // The pointer can make another one active as the content fades out.
+        let (again, was_closed) = (state.clone(), Cell::new(false));
         create_effect(move || {
-            if !closing.popover.is_open() {
-                untrack(|| {
-                    closing.command.set_search("");
-                    closing.command.filter_and_activate_first();
-                });
-            }
+            let closed = !again.popover.is_open();
+            untrack(|| {
+                if closed {
+                    again.command.set_search("");
+                }
+                if closed || was_closed.get() {
+                    again.command.filter_and_activate_first();
+                }
+            });
+            was_closed.set(closed);
         });
         state
     }
@@ -169,6 +175,11 @@ impl ComboboxState {
     ) -> Element {
         let state = self.clone();
         let choose: OnCommandSelect = Rc::new(move |chosen: &str| {
+            // The choice is made, and the list still shows as it fades out:
+            // the second click of a double click is not another choice.
+            if !untrack(|| state.is_open()) {
+                return;
+            }
             let current = state.value.try_get().unwrap_or_default();
             let next = if state.deselect && current == chosen {
                 String::new()
@@ -296,6 +307,41 @@ mod tests {
         page.driver.document.dispatch_text_input(text).unwrap();
         page.driver.document.update_all().unwrap();
         page.driver.frames(16.0);
+    }
+
+    #[test]
+    fn a_second_click_on_the_closing_list_chooses_nothing() {
+        let mut page = page();
+        let motion = div::StyleSheet::parse(
+            "@keyframes leave { from { opacity: 1 } to { opacity: 0 } }
+             [popover][data-state='closed'] { animation: leave 150ms }",
+        )
+        .unwrap();
+        page.driver.document.adopt_stylesheet(&motion).unwrap();
+        page.driver.click(&page.trigger);
+        page.driver.frames(200.0);
+        page.driver.click(&page.items[1]);
+        assert_eq!(page.state.value(), "SvelteKit");
+        page.driver.frames(32.0);
+        assert!(!page.state.is_open());
+        assert!(page.content.is_popover_open().unwrap(), "still fading out");
+        page.driver.click(&page.items[1]);
+        page.driver.press(Key::Enter);
+        assert_eq!(page.state.value(), "SvelteKit");
+        assert_eq!(*page.changes.borrow(), ["SvelteKit"]);
+        page.driver.hover(&page.items[3]);
+        page.driver.frames(400.0);
+        assert!(!page.content.is_popover_open().unwrap());
+        // Open, a click on the chosen item clears it, and the pointer's last
+        // way over the list left nothing behind.
+        page.driver.click(&page.trigger);
+        page.driver.frames(200.0);
+        assert_eq!(
+            attr(&page.input, "aria-activedescendant"),
+            attr(&page.items[0], "id")
+        );
+        page.driver.click(&page.items[1]);
+        assert_eq!(page.state.value(), "");
     }
 
     #[test]
