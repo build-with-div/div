@@ -66,6 +66,7 @@ export default defineConfig({
             { label: 'SVG', link: '/docs/guides/svg/' },
             { label: 'Dialogs', link: '/docs/guides/dialogs/' },
             { label: 'Theming', link: '/docs/guides/theming/' },
+            { label: 'From React and shadcn/ui', link: '/docs/guides/shadcn/' },
             { label: 'Packaging', link: '/docs/guides/packaging/' },
             { label: 'Cookbook', link: '/docs/cookbook/' },
           ],
