@@ -10,8 +10,8 @@ use div::prelude::*;
 use div::stylesheet;
 use div::typed_style::stylesheet::StyleSheet;
 use div::{
-    EngineOptions, MouseButton, Namespace, Node, PointerInput, PointerInputKind, RasterConfiguration,
-    SelectionPoint, SelectionType, ViewportMetrics,
+    EngineOptions, MouseButton, Namespace, Node, PointerInput, PointerInputKind,
+    RasterConfiguration, SelectionPoint, SelectionType, ViewportMetrics,
 };
 use serde_json::{json, Value};
 use std::cell::RefCell;
