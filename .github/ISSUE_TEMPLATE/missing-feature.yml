@@ -11,7 +11,7 @@ body:
     id: feature
     attributes:
       label: Which feature?
-      placeholder: "scroll-snap-align, <video>, IntersectionObserver"
+      placeholder: "IntersectionObserver, <video>, WebP images"
     validations:
       required: true
   - type: textarea
@@ -26,4 +26,4 @@ body:
     attributes:
       label: Web platform tests
       description: If you know it, the folder in web-platform-tests that covers it.
-      placeholder: css/css-scroll-snap
+      placeholder: intersection-observer
