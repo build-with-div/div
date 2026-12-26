@@ -48,13 +48,13 @@ fn svg(document: &Document, parent: &Element, name: &str, attributes: &[(&str, &
 }
 
 impl Panel {
-    fn new(in_svg: bool, scale: f64) -> Self {
+    fn new(in_svg: bool, scale: f64, (x, y): (&str, &str)) -> Self {
         let app = TestApp::new(LogicalSize::new(240.0, 200.0)).scale(scale);
         let document = app.document().clone();
         let body = document.body();
         body.set_attribute("style", "margin: 0; overflow: hidden")
             .unwrap();
-        let place = "position: absolute; left: 20px; top: 12px;";
+        let place = &format!("position: absolute; left: {x}px; top: {y}px;");
         let outer = if in_svg {
             let size = [
                 ("width", "240"),
@@ -62,12 +62,7 @@ impl Panel {
                 ("style", "display: block"),
             ];
             let root = svg(&document, &body, "svg", &size);
-            let html = [
-                ("x", "20"),
-                ("y", "12"),
-                ("width", "160"),
-                ("height", "150"),
-            ];
+            let html = [("x", x), ("y", y), ("width", "160"), ("height", "150")];
             svg(&document, &root, "foreignObject", &html)
         } else {
             element(&document, &body, "div", &[("style", place)])
@@ -116,8 +111,8 @@ impl Panel {
     }
 }
 
-fn run(scale: f64) {
-    let mut panels = [Panel::new(true, scale), Panel::new(false, scale)];
+fn run(scale: f64, place: (&str, &str)) {
+    let mut panels = [true, false].map(|in_svg| Panel::new(in_svg, scale, place));
     let mut check = |name: &str, step: &mut dyn FnMut(&mut Panel)| {
         let [svg, html] = &mut panels;
         step(svg);
@@ -186,8 +181,8 @@ fn run(scale: f64) {
         if panel.outer.get_attribute("x").unwrap().is_some() {
             panel.outer.set_attribute("x", "40").unwrap();
         } else {
-            let style = "position: absolute; left: 40px; top: 12px";
-            panel.outer.set_attribute("style", style).unwrap();
+            let style = format!("position: absolute; left: 40px; top: {}px", place.1);
+            panel.outer.set_attribute("style", &style).unwrap();
         }
     });
     check("gone", &mut |panel| panel.outer.remove().unwrap());
@@ -195,10 +190,18 @@ fn run(scale: f64) {
 
 #[test]
 fn html_in_svg_works_as_beside_it() {
-    run(1.0);
+    run(1.0, ("20", "12"));
 }
 
 #[test]
 fn html_in_svg_works_as_beside_it_at_twice_the_size() {
-    run(2.0);
+    run(2.0, ("20", "12"));
+}
+
+#[test]
+fn html_in_svg_works_as_beside_it_between_pixels() {
+    run(1.0, ("20.4", "10.6"));
+    run(1.25, ("20", "10"));
+    run(1.25, ("10.4", "10.6"));
+    run(1.5, ("20.4", "11"));
 }

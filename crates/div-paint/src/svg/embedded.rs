@@ -343,7 +343,9 @@ fn html_space(doc: &Document) -> Matrix {
 
 /// Where a `foreignObject`'s box is, in the layout pixels of its user space.
 fn html_offset(doc: &Document, place: Rect) -> PhysicalOffset {
-    let length = |length: f32| LayoutUnit::from_f64(f64::from(length) * doc.zoom());
+    // The product has the precision of a user unit: 20.4 at 1.25 is 25.5
+    // (`html-fraction` in `svg-embedded-v1`).
+    let length = |length: f32| LayoutUnit::from_f32(length * doc.zoom() as f32);
     PhysicalOffset::new(length(place.x), length(place.y))
 }
 

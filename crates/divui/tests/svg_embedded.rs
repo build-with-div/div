@@ -4,6 +4,8 @@
 //!
 //! The cases are `svg-embedded-v1/cases.json`; the pictures are Chromium's
 //! (`tools/qualification/capture_svg_embedded_oracle.py`).
+//! The `beside-*` cases are the HTML of `html-*` without an `svg` around it:
+//! Chromium paints both the same.
 //! `PIXEL_OUT=DIR` writes Div's pictures there.
 
 use div::{
@@ -24,8 +26,7 @@ const SCALES: [&str; 3] = ["1", "1.25", "2"];
 const PIXEL_GAPS: &[(&str, &str, usize)] = &[
     // Div draws a broken picture's sign itself.
     ("image-broken", "1", 1382),
-    // One level, only with the Skia build of Windows.
-    #[cfg(windows)]
+    // One level, in a turned picture.
     ("image-turned", "1", 162),
     // A `button` in a line of text is one device pixel lower. Not known: whether
     // it is outside an `svg` too.
@@ -36,11 +37,9 @@ const PIXEL_GAPS: &[(&str, &str, usize)] = &[
     ("image-broken", "1.25", 2152),
     // A pattern's tile of 37.5 device pixels; at most 8 levels.
     ("image-pattern", "1.25", 901),
-    #[cfg(windows)]
     ("image-turned", "1.25", 201),
     ("html-img", "2", 60),
     ("image-broken", "2", 5320),
-    #[cfg(windows)]
     ("image-turned", "2", 316),
 ];
 
@@ -69,6 +68,9 @@ const TEXT: &[&str] = &[
     "html-in-view-box",
     "html-fraction",
     "html-inherits",
+    "beside-plain",
+    "beside-text-lines",
+    "beside-fraction",
 ];
 
 fn fixture(name: &str) -> PathBuf {
