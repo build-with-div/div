@@ -10,6 +10,17 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::SystemTime;
 
+// Never part of this test's build: the declarations let rustfmt find the files.
+#[cfg(any())]
+#[path = "compile_messages"]
+mod cases {
+    mod components;
+    mod css;
+    mod names;
+    mod right;
+    mod view;
+}
+
 /// The builds of `div` beside this test, the newest first: the one this test
 /// was linked with, and any older ones with other features.
 fn libraries(folder: &Path) -> Vec<PathBuf> {
