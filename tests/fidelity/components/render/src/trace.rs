@@ -186,7 +186,9 @@ pub(crate) fn snapshot(
 
 /// One step of a trace: `{"press": key, "shift": bool}` presses and
 /// releases a key named as `KeyboardEvent.key`; `{"click": name}` clicks
-/// the centre of a slotted element.
+/// the centre of a slotted element, `{"hover": name}` only moves the
+/// pointer there, `{"down": name}` also presses the main button and holds
+/// it; `{"focus": name}` focuses the element as a script would.
 pub(crate) fn perform(
     document: &Document,
     whole_body: bool,
@@ -204,20 +206,39 @@ pub(crate) fn perform(
         document.dispatch_key_input(KeyEventType::Up, code, text, None, modifiers)?;
         return Ok(());
     }
-    if let Some(name) = step["click"].as_str() {
+    let find = |name: &str| -> Result<Element, Box<dyn std::error::Error>> {
         document.update_all()?;
-        let element = slotted(document, whole_body)?
+        slotted(document, whole_body)?
             .into_iter()
             .find_map(|(slotted, element)| (slotted == name).then_some(element))
-            .ok_or_else(|| format!("no element {name}"))?;
-        let rect = element.bounding_rect()?.ok_or("the element has no box")?;
+            .ok_or_else(|| format!("no element {name}").into())
+    };
+    if let Some(name) = step["focus"].as_str() {
+        find(name)?.focus()?;
+        return Ok(());
+    }
+    let pointer: [(&str, &[MouseEventType]); 3] = [
+        ("hover", &[MouseEventType::Move]),
+        ("down", &[MouseEventType::Move, MouseEventType::Down]),
+        (
+            "click",
+            &[
+                MouseEventType::Move,
+                MouseEventType::Down,
+                MouseEventType::Up,
+            ],
+        ),
+    ];
+    for (action, kinds) in pointer {
+        let Some(name) = step[action].as_str() else {
+            continue;
+        };
+        let rect = find(name)?
+            .bounding_rect()?
+            .ok_or("the element has no box")?;
         let (x, y) = (rect.x + rect.width / 2.0, rect.y + rect.height / 2.0);
-        for kind in [
-            MouseEventType::Move,
-            MouseEventType::Down,
-            MouseEventType::Up,
-        ] {
-            document.dispatch_mouse_event(kind, x, y, MouseButton::Main, Modifiers::NONE)?;
+        for kind in kinds {
+            document.dispatch_mouse_event(*kind, x, y, MouseButton::Main, Modifiers::NONE)?;
         }
         return Ok(());
     }

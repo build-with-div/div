@@ -239,6 +239,10 @@ pub struct PointerInput {
     /// the host platform's rule and default limits, at the time of the
     /// call. For a touch `Up` it is the tap count.
     pub click_count: Option<u32>,
+    /// When it happened, in milliseconds on any clock that all inputs of a
+    /// touch share. A fling's speed comes from it. `None` is the time of the
+    /// call.
+    pub time_ms: Option<f64>,
 }
 
 impl PointerInput {
@@ -254,6 +258,7 @@ impl PointerInput {
             modifiers: Modifiers::NONE,
             pressure: None,
             click_count: None,
+            time_ms: None,
         }
     }
 
@@ -275,6 +280,12 @@ impl PointerInput {
     /// Set the modifier keys held for this input.
     pub fn with_modifiers(mut self, modifiers: Modifiers) -> Self {
         self.modifiers = modifiers;
+        self
+    }
+
+    /// Set when the input happened, in milliseconds.
+    pub fn at_time(mut self, time_ms: f64) -> Self {
+        self.time_ms = Some(time_ms);
         self
     }
 

@@ -478,15 +478,19 @@ impl FontPlatformData {
         // positioning for aliased text, including a pinned deterministic
         // face drawn as control text (a `::scroll-button` label in Ahem):
         // Chromium asks Fontconfig per face, not per control. It asks nothing
-        // for a web font, which therefore never moves.
+        // for the face of an `@font-face` rule, which therefore never moves
+        // (`web-font-baseline-v1`, `text-raster-v1`: `url()` faces).
+        let css_face = source
+            .application_face()
+            .is_some_and(|face| face.is_css_face());
         let fontconfig_aliased_face = raster_configuration.author_text.edging == TextEdging::Alias
             && deterministic_aliased_face;
         if chromium_backend
             && !windows_chromium
             && display_scale > 1.0
-            && !web_font
             && settings.edging != TextEdging::Alias
             && !fontconfig_aliased_face
+            && !css_face
         {
             if let Some((ascent, descent)) =
                 linux_subpixel_ascent_borrow(metrics.ascent, metrics.descent)

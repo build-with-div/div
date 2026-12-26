@@ -1048,27 +1048,59 @@ impl Element {
             .1)
     }
 
-    /// Set both scroll offsets in CSS pixels, like DOM `scrollTo()`.
+    /// Set both scroll offsets in CSS pixels, like DOM `scrollTo()`: animated
+    /// if the element's `scroll-behavior` is `smooth`.
     pub fn scroll_to(&self, x: f64, y: f64) -> Result<(), Error> {
+        self.scroll_to_with(x, y, crate::ScrollToBehavior::Auto)
+    }
+
+    /// [`Self::scroll_to`] with DOM `scrollTo()`'s `behavior`.
+    pub fn scroll_to_with(
+        &self,
+        x: f64,
+        y: f64,
+        behavior: crate::ScrollToBehavior,
+    ) -> Result<(), Error> {
         let node = self.document.scroll_node(self.handle)?;
         self.document
-            .with_engine_mut(|engine| engine.scroll_to(node, x, y))?;
+            .with_engine_mut(|engine| engine.scroll_to_with(node, x, y, behavior))?;
         self.document.dispatch_animation_events()
     }
 
-    /// Add to the current scroll offsets in CSS pixels, like DOM `scrollBy()`.
+    /// Add to the current scroll offsets in CSS pixels, like DOM `scrollBy()`:
+    /// animated if the element's `scroll-behavior` is `smooth`.
     pub fn scroll_by(&self, dx: f64, dy: f64) -> Result<(), Error> {
+        self.scroll_by_with(dx, dy, crate::ScrollToBehavior::Auto)
+    }
+
+    /// [`Self::scroll_by`] with DOM `scrollBy()`'s `behavior`.
+    pub fn scroll_by_with(
+        &self,
+        dx: f64,
+        dy: f64,
+        behavior: crate::ScrollToBehavior,
+    ) -> Result<(), Error> {
         let node = self.document.scroll_node(self.handle)?;
         self.document
-            .with_engine_mut(|engine| engine.scroll_by(node, dx, dy))?;
+            .with_engine_mut(|engine| engine.scroll_by_with(node, dx, dy, behavior))?;
         self.document.dispatch_animation_events()
     }
 
     /// Reveal this element through enclosing scrollports and the native viewport.
     /// Logical alignment follows this element's writing mode and direction.
+    /// Each scrollport moves as its own `scroll-behavior` says.
     pub fn scroll_into_view(&self, options: crate::ScrollIntoViewOptions) -> Result<(), Error> {
+        self.scroll_into_view_with(options, crate::ScrollToBehavior::Auto)
+    }
+
+    /// [`Self::scroll_into_view`] with DOM `scrollIntoView()`'s `behavior`.
+    pub fn scroll_into_view_with(
+        &self,
+        options: crate::ScrollIntoViewOptions,
+        behavior: crate::ScrollToBehavior,
+    ) -> Result<(), Error> {
         self.document
-            .with_engine_mut(|engine| engine.scroll_into_view(self.handle, options))
+            .with_engine_mut(|engine| engine.scroll_into_view_with(self.handle, options, behavior))
     }
 
     /// Reveal using the retained animation clock and CSS ease curve. Zero

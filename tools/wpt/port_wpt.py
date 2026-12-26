@@ -4567,6 +4567,18 @@ class WptHtmlParser(HTMLParser):
         if not self.in_body:
             self.in_body = True
 
+        if self._in_svg_content() and (
+            tag in _SVG_BREAKOUT_TAGS
+            or (tag == 'font' and any(
+                name in attrs_dict for name in ('color', 'face', 'size')
+            ))
+        ):
+            # An HTML start tag ends the SVG content it appears in: the tree
+            # builder pops back to the HTML element around the `svg` and
+            # inserts the tag there (HTML Standard, section 13.2.6.5).
+            while self._in_svg_content():
+                self.stack.pop()
+
         if tag in self.P_IMPLICIT_END_TAGS:
             self._close_open_paragraph()
 
@@ -4604,6 +4616,15 @@ class WptHtmlParser(HTMLParser):
             self._append_with_table_foster_parenting(node)
         if tag not in self.VOID_TAGS:
             self.stack.append(node)
+
+    def _in_svg_content(self) -> bool:
+        """Whether the insertion point is SVG content, not HTML."""
+        for open_node in reversed(self.stack[1:]):
+            if open_node.tag in _SVG_HTML_INTEGRATION_POINTS:
+                return False
+            if open_node.tag == 'svg':
+                return True
+        return False
 
     def handle_startendtag(self, tag, attrs):
         """Handle self-closing tags like <div/>.
@@ -5478,6 +5499,172 @@ def _svg_number(value: str | None) -> float | None:
         return None
     match = re.fullmatch(r'\s*([0-9]+(?:\.[0-9]+)?)\s*(?:px)?\s*', value)
     return float(match.group(1)) if match else None
+
+
+# ─── Inline SVG as SVG-namespace elements ────────────────────────────────
+#
+# Python's HTMLParser lowers every tag and attribute name. HTML's tree
+# builder restores the case of SVG names (HTML Standard, section 13.2.6.5,
+# "adjust SVG attributes" and the SVG tag name table); these are the SVG
+# names that have upper-case letters.
+_SVG_ELEMENT_NAMES = {name.lower(): name for name in (
+    'altGlyph', 'altGlyphDef', 'altGlyphItem', 'animateColor', 'animateMotion',
+    'animateTransform', 'clipPath', 'feBlend', 'feColorMatrix',
+    'feComponentTransfer', 'feComposite', 'feConvolveMatrix',
+    'feDiffuseLighting', 'feDisplacementMap', 'feDistantLight', 'feDropShadow',
+    'feFlood', 'feFuncA', 'feFuncB', 'feFuncG', 'feFuncR', 'feGaussianBlur',
+    'feImage', 'feMerge', 'feMergeNode', 'feMorphology', 'feOffset',
+    'fePointLight', 'feSpecularLighting', 'feSpotLight', 'feTile',
+    'feTurbulence', 'foreignObject', 'glyphRef', 'linearGradient',
+    'radialGradient', 'textPath',
+)}
+_SVG_ATTRIBUTE_NAMES = {name.lower(): name for name in (
+    'attributeName', 'attributeType', 'baseFrequency', 'baseProfile',
+    'calcMode', 'clipPathUnits', 'diffuseConstant', 'edgeMode', 'filterUnits',
+    'glyphRef', 'gradientTransform', 'gradientUnits', 'kernelMatrix',
+    'kernelUnitLength', 'keyPoints', 'keySplines', 'keyTimes', 'lengthAdjust',
+    'limitingConeAngle', 'markerHeight', 'markerUnits', 'markerWidth',
+    'maskContentUnits', 'maskUnits', 'numOctaves', 'pathLength',
+    'patternContentUnits', 'patternTransform', 'patternUnits', 'pointsAtX',
+    'pointsAtY', 'pointsAtZ', 'preserveAlpha', 'preserveAspectRatio',
+    'primitiveUnits', 'refX', 'refY', 'repeatCount', 'repeatDur',
+    'requiredExtensions', 'requiredFeatures', 'specularConstant',
+    'specularExponent', 'spreadMethod', 'startOffset', 'stdDeviation',
+    'stitchTiles', 'surfaceScale', 'systemLanguage', 'tableValues', 'targetX',
+    'targetY', 'textLength', 'viewBox', 'viewTarget', 'xChannelSelector',
+    'yChannelSelector', 'zoomAndPan',
+)}
+# Start tags that end SVG content and are inserted as HTML elements (HTML
+# Standard, section 13.2.6.5, "any other start tag" in foreign content).
+_SVG_BREAKOUT_TAGS = {
+    'b', 'big', 'blockquote', 'body', 'br', 'center', 'code', 'dd', 'div',
+    'dl', 'dt', 'em', 'embed', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'head',
+    'hr', 'i', 'img', 'li', 'listing', 'menu', 'meta', 'nobr', 'ol', 'p',
+    'pre', 'ruby', 's', 'small', 'span', 'strong', 'strike', 'sub', 'sup',
+    'table', 'tt', 'u', 'ul', 'var',
+}
+# SVG elements whose content is HTML again (HTML integration points).
+_SVG_HTML_INTEGRATION_POINTS = {'foreignobject', 'desc', 'title'}
+# The elements Div's SVG paint draws or reads (crates/div-paint/src/svg),
+# and those SVG renders nothing for. Any other element stays in the page as
+# a named gap.
+_SVG_PAINTED_ELEMENTS = {
+    'svg', 'g', 'a', 'switch', 'use', 'symbol', 'defs', 'text', 'tspan',
+    'textPath', 'image', 'foreignObject', 'rect', 'circle', 'ellipse', 'line',
+    'polyline', 'polygon', 'path', 'linearGradient', 'radialGradient', 'stop',
+    'pattern', 'mask', 'clipPath', 'marker',
+}
+_SVG_NONRENDERING_ELEMENTS = {'desc', 'title', 'metadata', 'style'}
+# The attributes Div's SVG paint or the engine reads: presentation
+# attributes (the property names), geometry and the element-specific ones.
+_SVG_PRESENTATION_ATTRIBUTES = {
+    'clip-path', 'clip-rule', 'color', 'cursor', 'direction', 'display',
+    'dominant-baseline', 'fill', 'fill-opacity', 'fill-rule', 'filter',
+    'font-family', 'font-size', 'font-size-adjust', 'font-stretch',
+    'font-style', 'font-variant', 'font-weight', 'letter-spacing',
+    'marker-end', 'marker-mid', 'marker-start', 'mask', 'mask-type',
+    'opacity', 'overflow', 'paint-order', 'pointer-events',
+    'shape-rendering', 'stop-color', 'stop-opacity', 'stroke',
+    'stroke-dasharray', 'stroke-dashoffset', 'stroke-linecap',
+    'stroke-linejoin', 'stroke-miterlimit', 'stroke-opacity', 'stroke-width',
+    'text-anchor', 'text-decoration', 'text-rendering', 'transform',
+    'unicode-bidi', 'vector-effect', 'visibility', 'word-spacing',
+    'writing-mode',
+}
+_SVG_READ_ATTRIBUTES = _SVG_PRESENTATION_ATTRIBUTES | {
+    'x', 'y', 'width', 'height', 'cx', 'cy', 'r', 'rx', 'ry', 'x1', 'y1',
+    'x2', 'y2', 'dx', 'dy', 'rotate', 'fx', 'fy', 'fr', 'd', 'points',
+    'pathLength', 'viewBox', 'preserveAspectRatio', 'href', 'xlink:href',
+    'offset', 'gradientUnits', 'gradientTransform', 'spreadMethod',
+    'patternUnits', 'patternContentUnits', 'patternTransform',
+    'clipPathUnits', 'maskUnits', 'maskContentUnits', 'markerUnits',
+    'markerWidth', 'markerHeight', 'refX', 'refY', 'orient', 'textLength',
+    'lengthAdjust', 'startOffset', 'path', 'requiredExtensions',
+    'systemLanguage', 'decoding', 'style',
+}
+# Attributes that do not change what is drawn.
+_SVG_NONVISUAL_ATTRIBUTES = {
+    'id', 'class', 'xmlns', 'xmlns:xlink', 'version', 'baseProfile', 'lang',
+    'xml:lang', 'tabindex', 'role', 'focusable',
+}
+# CSS properties with no CSS box meaning that an outer `svg` passes to its
+# SVG content; the typed box styles do not carry them.
+_SVG_PAINT_PROPERTIES = {
+    'fill', 'fill-opacity', 'fill-rule', 'clip-rule', 'stroke',
+    'stroke-dasharray', 'stroke-dashoffset', 'stroke-linecap',
+    'stroke-linejoin', 'stroke-miterlimit', 'stroke-opacity', 'stroke-width',
+    'marker', 'marker-end', 'marker-mid', 'marker-start', 'paint-order',
+    'shape-rendering', 'text-rendering', 'stop-color', 'stop-opacity',
+    'text-anchor', 'dominant-baseline', 'vector-effect', 'mask-type',
+    'color-interpolation', 'color-interpolation-filters', 'color-rendering',
+    'flood-color', 'flood-opacity', 'lighting-color',
+}
+
+
+def _svg_element_name(tag: str) -> str:
+    """The local name HTML's tree builder gives an SVG element."""
+    return _SVG_ELEMENT_NAMES.get(tag, tag)
+
+
+def _svg_attribute(name: str) -> tuple[str | None, str]:
+    """The namespace (`xlink`, `xml` or none) and the qualified name HTML's
+    tree builder gives an attribute of an SVG element."""
+    if name.startswith('xlink:'):
+        return 'xlink', name
+    if name in ('xml:lang', 'xml:space', 'xml:base'):
+        return 'xml', name
+    return None, _SVG_ATTRIBUTE_NAMES.get(name, name)
+
+
+def _svg_attribute_lines(ws: str, var: str, attrs: dict) -> list[str]:
+    """The attribute calls of one SVG element, in name order."""
+    lines = []
+    for attr_name, attr_value in sorted(attrs.items()):
+        namespace, name = _svg_attribute(attr_name)
+        value = _rust_escape_string(attr_value or "")
+        if namespace is None:
+            lines.append(
+                f'{ws}doc.set_attribute({var}, "{_rust_escape_string(name)}", "{value}");'
+            )
+        else:
+            lines.append(
+                f'{ws}doc.set_attribute_ns({var}, "{namespace}", '
+                f'"{_rust_escape_string(name)}", "{value}");'
+            )
+    return lines
+
+
+def _svg_gaps(local_name: str, attrs: dict) -> list[str]:
+    """The named gaps of one SVG element: an element or an attribute Div's
+    SVG paint does not read, though Chromium draws with it."""
+    gaps = []
+    if local_name not in _SVG_PAINTED_ELEMENTS | _SVG_NONRENDERING_ELEMENTS:
+        gaps.append(f'SVG element <{local_name}> is not drawn by Div')
+    for attr_name in sorted(attrs):
+        _namespace, name = _svg_attribute(attr_name)
+        if name in _SVG_READ_ATTRIBUTES or name in _SVG_NONVISUAL_ATTRIBUTES:
+            continue
+        if name.startswith(('aria-', 'data-', 'on')):
+            continue
+        gaps.append(f'SVG attribute {name} on <{local_name}> is not read by Div')
+    return gaps
+
+
+def _svg_declaration_order(styles: dict) -> list[tuple[str, str]]:
+    """An element's cascaded declarations, lowest cascade priority first, so
+    that a later longhand or shorthand of the same property wins as it did
+    in the cascade. Custom properties only feed `var()`."""
+    priority = getattr(styles, 'cascade_priority', {})
+    names = [name for name in styles if not name.startswith('--')]
+    names.sort(key=lambda name: priority.get(name, ()))
+    return [(name, str(styles[name]).strip()) for name in names]
+
+
+def _has_inline_svg(node) -> bool:
+    """Whether a parsed page has an inline `svg` element."""
+    if node.is_text:
+        return False
+    return node.tag == 'svg' or any(_has_inline_svg(child) for child in node.children)
 
 
 def _resource_dimensions(path: Path, data: bytes, mime: str) -> tuple[float, float] | None:
@@ -10399,17 +10586,6 @@ def generate_rust_fn(
                 annotate_parent_tags(child)
 
     annotate_parent_tags(root)
-    svg_definitions = {}
-
-    def collect_svg_definitions(node):
-        node_id = node.attrs.get('id', '') if not node.is_text else ''
-        if node_id:
-            svg_definitions[node_id] = node
-        if not node.is_text:
-            for child in node.children:
-                collect_svg_definitions(child)
-
-    collect_svg_definitions(root)
     lines = []
     lines.append(f"fn {fn_name}() -> Document {{")
     if root_aware:
@@ -10846,35 +11022,6 @@ def generate_rust_fn(
                 return
 
         is_display_contents = node.styles.get('display', '').strip() == 'contents'
-        if node.tag == 'defs':
-            # SVG definitions contribute only when referenced by a graphics
-            # element; they never generate their own painted subtree.
-            return
-        if (
-            is_display_contents
-            and node.tag == 'svg'
-            and getattr(node, 'parent_tag', '') not in {
-                'svg', 'g', 'defs', 'text', 'tspan',
-            }
-        ):
-            # An outer SVG participates in HTML as a replaced element, so the
-            # unusual-element rule computes `display:contents` to no box.
-            return
-        if is_display_contents and node.tag == 'use':
-            href = node.attrs.get('xlink:href', node.attrs.get('href', ''))
-            referenced = svg_definitions.get(href.removeprefix('#'))
-            if referenced is not None:
-                gen_node(
-                    referenced, parent_var, indent, parent_font_size,
-                    inherited, custom_props, parent_zoom, html_table_border,
-                )
-            return
-        if is_display_contents and node.tag == 'text':
-            # SVG text is a graphics element, not an HTML-style transparent
-            # formatting wrapper. The unusual-element rule suppresses its
-            # own character data when its principal box computes to
-            # `display:contents`.
-            return
         if (
             node.tag == 'br'
             and node.styles.get('display', '').strip() in ('none', 'contents')
@@ -11096,6 +11243,11 @@ def generate_rust_fn(
             # show_modal at the end.
             lines.append(f"{ws}let {var} = doc.create_dialog();")
             dialog_vars.append((node, var))
+        elif node.tag == 'svg':
+            # An outer `svg` is an SVG-namespace element: the engine gives it
+            # its replaced box, its natural size from its attributes and
+            # SVG's user-agent style, and Div's SVG paint draws its content.
+            lines.append(f'{ws}let {var} = doc.create_svg_element("svg");')
         else:
             lines.append(f"{ws}let {var} = doc.create_node({element_tag});")
         scroll_left = getattr(node, 'scroll_left', 0.0)
@@ -11121,201 +11273,6 @@ def generate_rust_fn(
             )
         if node.tag == 'br':
             lines.append(f"{ws}doc.node_mut({var}).style.display = Display::Inline;")
-        elif node.tag == 'foreignobject':
-            # SVG foreignObject is an atomic graphics element; CSS width and
-            # height apply even though its HTML fallback tag maps to Div in
-            # the compact DOM vocabulary. Within its SVG viewport it starts a
-            # block formatting context at the graphics origin rather than
-            # aligning to an HTML inline baseline.
-            lines.append(f"{ws}doc.node_mut({var}).style.display = Display::Block;")
-            lines.append(f"{ws}doc.node_mut({var}).is_svg_foreign_object = true;")
-
-        if node.tag == 'svg':
-            # An outermost inline SVG viewport is a replaced element with the
-            # HTML default object size when neither dimension is authored.
-            # Width/height presentation attributes accept both CSS lengths
-            # and percentages; CSS declarations emitted below remain
-            # authoritative and can override them through normal cascade.
-            def svg_viewport_length(name, default):
-                token = node.attrs.get(name)
-                if token is None:
-                    # Missing SVG viewport dimensions remain `auto`. Replaced
-                    # sizing resolves that value from the available space,
-                    # intrinsic dimensions, and viewBox ratio; materializing a
-                    # percentage here changes flex base-size semantics.
-                    if node.attrs.get('viewbox'):
-                        if (
-                            name == 'width'
-                            and 'height' not in node.styles
-                            # A height limit passes through the ratio only
-                            # while the width is automatic.
-                            and 'max-height' not in node.styles
-                            and 'min-height' not in node.styles
-                            and 'height' not in node.attrs
-                        ):
-                            # An outer SVG with only a viewBox uses stretch-fit
-                            # inline sizing. Keep this as the sizing keyword so
-                            # flex main-axis sizing can subtract item margins;
-                            # `100%` would incorrectly overflow that margin box.
-                            return 'Length::stretch()'
-                        return None
-                    # The 300x150 fallback is an intrinsic replaced size, not
-                    # a specified width/height. Child-bearing SVG viewports
-                    # keep their descendants in the formatting tree, so leave
-                    # these axes auto and let flex/block sizing resolve them.
-                    return None
-                token = token.strip()
-                if re.fullmatch(r'[-+]?(?:\d+(?:\.\d*)?|\.\d+)', token):
-                    return f'Length::px({_zoomed_px(float(token))})'
-                return parse_length(token, parent_font_size)
-
-            svg_width = svg_viewport_length('width', 300.0)
-            svg_height = svg_viewport_length('height', 150.0)
-            if svg_width:
-                lines.append(f"{ws}doc.node_mut({var}).style.width = {svg_width};")
-            if svg_height:
-                lines.append(f"{ws}doc.node_mut({var}).style.height = {svg_height};")
-            if node.children:
-                lines.append(f"{ws}doc.node_mut({var}).style.position = Position::Relative;")
-
-        if node.tag == 'text':
-            # SVG text uses its x/y presentation coordinates, where y is the
-            # typographic baseline. Lower the graphics leaf to an absolutely
-            # positioned shrink-to-fit text box inside its SVG viewport.
-            def svg_text_number(name, default):
-                token = node.attrs.get(name, str(default)).strip()
-                return float(token) if re.fullmatch(
-                    r'[-+]?(?:\d+(?:\.\d*)?|\.\d+)', token
-                ) else float(default)
-
-            text_x = _zoomed_px(svg_text_number('x', 0.0))
-            text_y = _zoomed_px(svg_text_number('y', 0.0) - 13.0)
-            lines.append(f"{ws}doc.node_mut({var}).style.display = Display::Block;")
-            lines.append(f"{ws}doc.node_mut({var}).style.position = Position::Absolute;")
-            lines.append(f"{ws}doc.node_mut({var}).style.left = Length::px({text_x});")
-            lines.append(f"{ws}doc.node_mut({var}).style.top = Length::px({text_y});")
-
-        if node.tag == 'g':
-            # SVG container elements do not generate CSS layout boxes. Keep
-            # their presentation color available to vector descendants while
-            # letting those descendants position against the SVG viewport.
-            lines.append(f"{ws}doc.node_mut({var}).style.display = Display::Contents;")
-            svg_fill = parse_color(node.attrs.get('fill', 'black'))
-            if svg_fill:
-                lines.append(f"{ws}doc.node_mut({var}).style.color = {svg_fill};")
-
-        if node.tag == 'path':
-            # Lower deterministic rectilinear SVG paths to vector-painted
-            # boxes. This covers the common WPT reference idiom that spells a
-            # rectangle as M/H/V/h/v/z while preserving inherited SVG fill.
-            tokens = re.findall(
-                r'[MmHhVvZz]|[-+]?(?:\d+(?:\.\d*)?|\.\d+)',
-                node.attrs.get('d', ''),
-            )
-            cursor = 0
-            command = None
-            x = y = 0.0
-            points = []
-            valid = True
-            while cursor < len(tokens):
-                if re.fullmatch(r'[MmHhVvZz]', tokens[cursor]):
-                    command = tokens[cursor]
-                    cursor += 1
-                    if command in 'Zz':
-                        break
-                if command in ('M', 'm'):
-                    if cursor + 1 >= len(tokens):
-                        break
-                    nx, ny = float(tokens[cursor]), float(tokens[cursor + 1])
-                    cursor += 2
-                    if command == 'm':
-                        x += nx
-                        y += ny
-                    else:
-                        x, y = nx, ny
-                    points.append((x, y))
-                    command = 'l' if command == 'm' else 'L'
-                elif command in ('H', 'h'):
-                    if cursor >= len(tokens):
-                        break
-                    value = float(tokens[cursor])
-                    cursor += 1
-                    x = x + value if command == 'h' else value
-                    points.append((x, y))
-                elif command in ('V', 'v'):
-                    if cursor >= len(tokens):
-                        break
-                    value = float(tokens[cursor])
-                    cursor += 1
-                    y = y + value if command == 'v' else value
-                    points.append((x, y))
-                else:
-                    valid = False
-                    break
-            if valid and len(points) >= 3:
-                min_x = min(point[0] for point in points)
-                max_x = max(point[0] for point in points)
-                min_y = min(point[1] for point in points)
-                max_y = max(point[1] for point in points)
-                if max_x > min_x and max_y > min_y:
-                    lines.extend([
-                        f"{ws}doc.node_mut({var}).style.display = Display::Block;",
-                        f"{ws}doc.node_mut({var}).style.position = Position::Absolute;",
-                        f"{ws}doc.node_mut({var}).style.left = Length::px({_zoomed_px(min_x)});",
-                        f"{ws}doc.node_mut({var}).style.top = Length::px({_zoomed_px(min_y)});",
-                        f"{ws}doc.node_mut({var}).style.width = Length::px({_zoomed_px(max_x - min_x)});",
-                        f"{ws}doc.node_mut({var}).style.height = Length::px({_zoomed_px(max_y - min_y)});",
-                    ])
-                    explicit_fill = parse_color(node.attrs.get('fill', ''))
-                    if explicit_fill:
-                        lines.append(
-                            f"{ws}doc.node_mut({var}).style.background_color = {explicit_fill};"
-                        )
-                    else:
-                        lines.append(
-                            f"{ws}doc.node_mut({var}).style.background_color = "
-                            f"doc.node({parent_var}).style.color;"
-                        )
-
-        if node.tag == 'rect':
-            # Inline SVG rectangles are deterministic vector primitives, not
-            # HTML flow boxes. Represent the primitive as an absolutely
-            # positioned painted box inside the SVG viewport. Layout/paint
-            # containment on the SVG element then supplies the correct
-            # containing block and overflow-clip-margin behavior.
-            def svg_number(name, default):
-                token = node.attrs.get(name, str(default)).strip()
-                match = re.fullmatch(r'[-+]?(?:\d+(?:\.\d*)?|\.\d+)', token)
-                return float(token) if match else float(default)
-
-            svg_x = _zoomed_px(svg_number('x', 0.0))
-            svg_y = _zoomed_px(svg_number('y', 0.0))
-            svg_width = max(0.0, _zoomed_px(svg_number('width', 0.0)))
-            svg_height = max(0.0, _zoomed_px(svg_number('height', 0.0)))
-            lines.append(f"{ws}doc.node_mut({var}).style.display = Display::Block;")
-            lines.append(f"{ws}doc.node_mut({var}).style.position = Position::Absolute;")
-            lines.append(f"{ws}doc.node_mut({var}).style.left = Length::px({svg_x});")
-            lines.append(f"{ws}doc.node_mut({var}).style.top = Length::px({svg_y});")
-            lines.append(f"{ws}doc.node_mut({var}).style.width = Length::px({svg_width});")
-            lines.append(f"{ws}doc.node_mut({var}).style.height = Length::px({svg_height});")
-            svg_fill = parse_color(node.attrs.get('fill', 'black'))
-            if svg_fill:
-                lines.append(
-                    f"{ws}doc.node_mut({var}).style.background_color = {svg_fill};"
-                )
-            svg_transform = node.attrs.get('transform', '').strip()
-            if svg_transform:
-                transform = _transform_2d_rust(svg_transform, parent_font_size)
-                if transform:
-                    lines.append(f"{ws}doc.node_mut({var}).style.transform = {transform};")
-                    lines.append(
-                        f"{ws}doc.node_mut({var}).style.transform_origin = "
-                        "(Length::px(0.0), Length::px(0.0));"
-                    )
-                    lines.append(
-                        f"{ws}doc.node_mut({var}).style."
-                        "establishes_transform_containing_block = true;"
-                    )
 
         table_displays = {
             'table': 'Display::Table',
@@ -11368,7 +11325,7 @@ def generate_rust_fn(
                     "VerticalAlign::Middle;"
                 )
         elif node.tag in {
-            'img', 'canvas', 'svg', 'iframe', 'object', 'audio', 'video',
+            'img', 'canvas', 'iframe', 'object', 'audio', 'video',
             'input', 'button', 'meter', 'progress', 'textarea', 'select', 'embed',
             'marquee',
         }:
@@ -11386,16 +11343,15 @@ def generate_rust_fn(
             lines.append(f"{ws}doc.node_mut({var}).style.overflow_x = Overflow::Hidden;")
             lines.append(f"{ws}doc.node_mut({var}).style.overflow_y = Overflow::Hidden;")
 
-        if node.tag in {'img', 'iframe', 'video', 'embed', 'svg'}:
+        if node.tag in {'img', 'iframe', 'video', 'embed'}:
             # HTML's replaced-element UA rules use an `overflow: clip`
             # content-box edge. Author declarations are emitted below and
             # therefore retain normal precedence over this default.
-            ua_overflow = 'Hidden' if node.tag == 'svg' else 'Clip'
             lines.append(
-                f"{ws}doc.node_mut({var}).style.overflow_x = Overflow::{ua_overflow};"
+                f"{ws}doc.node_mut({var}).style.overflow_x = Overflow::Clip;"
             )
             lines.append(
-                f"{ws}doc.node_mut({var}).style.overflow_y = Overflow::{ua_overflow};"
+                f"{ws}doc.node_mut({var}).style.overflow_y = Overflow::Clip;"
             )
             lines.append(
                 f"{ws}doc.node_mut({var}).style.overflow_clip_box = "
@@ -11670,150 +11626,6 @@ def generate_rust_fn(
                         f"intrinsic_width: Some({intrinsic_width}), intrinsic_height: Some({intrinsic_height}), "
                         f"intrinsic_ratio: {ratio} }});"
                     )
-        elif node.tag == 'svg':
-            # An outer SVG viewport is atomic replaced content. Child-bearing
-            # roots remain represented by the same viewport fragment; simple
-            # full-viewport rectangles are lowered to its background paint.
-            # Preserve the HTML/SVG default object size and viewBox ratio so
-            # CSS sizing and flex layout see the native replaced contract.
-            intrinsic_width = _svg_number(node.attrs.get('width'))
-            intrinsic_height = _svg_number(node.attrs.get('height'))
-            svg_bounds_inferred = False
-            visual_children = [
-                child for child in node.children
-                if not child.is_text or (child.text_content or '').strip()
-            ]
-            if (
-                intrinsic_width is None
-                and intrinsic_height is None
-                and not node.attrs.get('viewbox')
-                and len(visual_children) == 1
-                and visual_children[0].tag == 'rect'
-            ):
-                # A child-bearing outer SVG whose percentage viewport is
-                # cyclic under max-content sizing exposes the numeric graphics
-                # bounds as its natural dimensions. This is distinct from an
-                # empty SVG, which keeps the HTML 300x150 default object size.
-                rect = visual_children[0]
-                rect_width = _svg_number(rect.attrs.get('width'))
-                rect_height = _svg_number(rect.attrs.get('height'))
-                rect_x = _svg_number(rect.attrs.get('x')) or 0.0
-                rect_y = _svg_number(rect.attrs.get('y')) or 0.0
-                if (
-                    rect_x == 0.0
-                    and rect_y == 0.0
-                    and rect_width is not None
-                    and rect_height is not None
-                    and rect_width > 0.0
-                    and rect_height > 0.0
-                ):
-                    intrinsic_width = rect_width
-                    intrinsic_height = rect_height
-                    svg_bounds_inferred = True
-            viewbox_ratio = None
-            viewbox = node.attrs.get('viewbox', '').replace(',', ' ').split()
-            if len(viewbox) == 4:
-                try:
-                    viewbox_width = float(viewbox[2])
-                    viewbox_height = float(viewbox[3])
-                    if viewbox_width > 0.0 and viewbox_height > 0.0:
-                        viewbox_ratio = (viewbox_width, viewbox_height)
-                except ValueError:
-                    pass
-            intrinsic_ratio = viewbox_ratio
-            if (
-                intrinsic_ratio is None
-                and not svg_bounds_inferred
-                and intrinsic_width is not None
-                and intrinsic_height is not None
-                and intrinsic_width > 0.0
-                and intrinsic_height > 0.0
-            ):
-                # An outer SVG with definite width/height attributes has a
-                # natural aspect ratio even without a viewBox. CSS can replace
-                # one preferred axis while max-sizing the other, so retaining
-                # only the two natural dimensions is insufficient.
-                intrinsic_ratio = (intrinsic_width, intrinsic_height)
-            ratio_rust = (
-                f"Some(({intrinsic_ratio[0]}, {intrinsic_ratio[1]}))"
-                if intrinsic_ratio is not None
-                else "None"
-            )
-            intrinsic_width_rust = (
-                f"Some({intrinsic_width})" if intrinsic_width is not None else "None"
-            )
-            intrinsic_height_rust = (
-                f"Some({intrinsic_height})" if intrinsic_height is not None else "None"
-            )
-            if visual_children:
-                # Keep vector descendants in the compact formatting tree so
-                # they can paint through mixed-axis overflow and
-                # overflow-clip-margin. The SVG viewport itself establishes
-                # their positioning context; authored position declarations
-                # emitted below retain precedence.
-                lines.append(
-                    f"{ws}doc.node_mut({var}).style.position = Position::Relative;"
-                )
-                if (
-                    intrinsic_width is None
-                    and 'width' not in node.styles
-                    and 'max-width' not in node.styles
-                ):
-                    lines.append(f"{ws}doc.node_mut({var}).style.width = Length::px(300.0);")
-                if (
-                    intrinsic_height is None
-                    and 'height' not in node.styles
-                    and 'max-height' not in node.styles
-                ):
-                    lines.append(f"{ws}doc.node_mut({var}).style.height = Length::px(150.0);")
-            else:
-                lines.append(
-                    f"{ws}doc.node_mut({var}).replaced = Some(div_dom::ReplacedContent {{ "
-                    "resource: div_dom::ReplacedResourceKind::TransparentCanvas, "
-                    f"intrinsic_width: {intrinsic_width_rust}, "
-                    f"intrinsic_height: {intrinsic_height_rust}, "
-                    f"intrinsic_ratio: {ratio_rust} }});"
-                )
-            if (
-                viewbox_ratio is not None
-                and 'width' not in node.attrs
-                and 'height' not in node.attrs
-                and 'height' not in node.styles
-                and 'max-height' not in node.styles
-            ):
-                # A ratio-only outer SVG participates as a stretch-fit block
-                # in HTML flow. Flex layout blockifies the same atomic item.
-                lines.append(f"{ws}doc.node_mut({var}).style.display = Display::Block;")
-            if len(visual_children) == 1 and visual_children[0].tag == 'rect':
-                rect = visual_children[0]
-                viewbox_width = (
-                    viewbox_ratio[0] if viewbox_ratio else (intrinsic_width or 300.0)
-                )
-                viewbox_height = (
-                    viewbox_ratio[1] if viewbox_ratio else (intrinsic_height or 150.0)
-                )
-
-                def covers_svg_axis(name, expected):
-                    token = rect.attrs.get(name, '').strip()
-                    if token == '100%':
-                        return True
-                    try:
-                        return float(token) == expected
-                    except ValueError:
-                        return False
-
-                x = _svg_number(rect.attrs.get('x')) or 0.0
-                y = _svg_number(rect.attrs.get('y')) or 0.0
-                if (
-                    x == 0.0 and y == 0.0
-                    and covers_svg_axis('width', viewbox_width)
-                    and covers_svg_axis('height', viewbox_height)
-                ):
-                    fill = parse_color(rect.attrs.get('fill', 'black'))
-                    if fill:
-                        lines.append(
-                            f"{ws}doc.node_mut({var}).style.background_color = {fill};"
-                        )
         elif node.tag == 'canvas':
             try:
                 intrinsic_width = max(0, int(node.attrs.get('width', '300')))
@@ -12737,18 +12549,23 @@ def generate_rust_fn(
                 f"{round(node_font_size * node_zoom, 12)};"
             )
 
+        if node.tag == 'svg':
+            lines.extend(svg_declaration_lines(ws, var, node, outer=True))
         lines.append(f"{ws}doc.append_child({parent_var}, {var});")
 
-        # Preserve source attributes for generated `attr()` values. The
-        # document keeps these separately from labels/debug metadata.
-        for attr_name, attr_value in sorted(node.attrs.items()):
-            if attr_name == 'open' and id(node) in modal_dialogs:
-                continue
-            lines.append(
-                f'{ws}doc.set_attribute({var}, '
-                f'"{_rust_escape_string(attr_name)}", '
-                f'"{_rust_escape_string(attr_value or "")}");'
-            )
+        if node.tag == 'svg':
+            lines.extend(_svg_attribute_lines(ws, var, node.attrs))
+        else:
+            # Preserve source attributes for generated `attr()` values. The
+            # document keeps these separately from labels/debug metadata.
+            for attr_name, attr_value in sorted(node.attrs.items()):
+                if attr_name == 'open' and id(node) in modal_dialogs:
+                    continue
+                lines.append(
+                    f'{ws}doc.set_attribute({var}, '
+                    f'"{_rust_escape_string(attr_name)}", '
+                    f'"{_rust_escape_string(attr_value or "")}");'
+                )
 
         # Build inherited props for children: parent inherited + this node's own
         child_inherited = _computed_child_boundary(inherited)
@@ -13199,7 +13016,15 @@ def generate_rust_fn(
                 f"{ws}        doc.append_child({default_summary}, {default_summary_text});",
             ])
 
-        if node.tag == 'details' and node.pseudo_styles.get('details-content'):
+        if node.tag == 'svg':
+            # The content of an `svg` is SVG elements, drawn by Div's SVG
+            # paint inside the replaced box, not CSS boxes.
+            for child in node.children:
+                gen_svg_node(
+                    child, var, indent + 1, node_font_size,
+                    child_inherited, node_custom_props, node_zoom,
+                )
+        elif node.tag == 'details' and node.pseudo_styles.get('details-content'):
             # CSS creates one ::details-content wrapper around every authored
             # child except the first summary. The pseudo is structural even
             # without generated `content`; its display and box decorations
@@ -13529,6 +13354,84 @@ def generate_rust_fn(
                     f"{ws}doc.node_mut({marker_group}).style.display = Display::None;"
                 )
         emit_generated_pseudo('after')
+
+    def svg_declaration_lines(ws: str, var: str, node: DomNode, *, outer: bool) -> list[str]:
+        """The author declarations of an SVG element, through the engine's
+        cascade, where they rank above its presentation attributes.
+
+        An outer `svg` takes its CSS box styles in the typed form every
+        element takes; it also declares here what SVG paint reads and the
+        properties its own presentation attributes set, which would else
+        outrank the typed styles."""
+        attribute_properties = set()
+        if outer:
+            for attr_name in node.attrs:
+                _namespace, name = _svg_attribute(attr_name)
+                if name in _SVG_PRESENTATION_ATTRIBUTES or name in ('width', 'height'):
+                    attribute_properties.add(name)
+        out = []
+        for name, value in _svg_declaration_order(node.styles):
+            if outer and name not in _SVG_PAINT_PROPERTIES | attribute_properties:
+                continue
+            if 'var(' in value:
+                out.append(
+                    f"{ws}// Named gap: the SVG declaration {name}: {value} "
+                    "uses var(), which this builder does not pass to the engine."
+                )
+                continue
+            out.append(
+                f'{ws}doc.set_author_declaration({var}, '
+                f'"{_rust_escape_string(name)}", "{_rust_escape_string(value)}");'
+            )
+        return out
+
+    def gen_svg_node(node: DomNode, parent_var: str, indent: int,
+                     parent_font_size: float, inherited: dict,
+                     custom_props: dict[str, str], parent_zoom: float):
+        """Emit SVG content as SVG-namespace elements and text. The engine
+        cascades and inherits their styles; Div's SVG paint draws them."""
+        ws = "    " * indent
+        if node.is_text:
+            text = getattr(node, 'text_content', '') or ''
+            if EMIT_TEXT_NODES and text:
+                counter[0] += 1
+                tvar = f"n{counter[0]}"
+                lines.append(
+                    f'{ws}let {tvar} = doc.create_text_node("{_rust_escape_string(text)}");'
+                )
+                lines.append(f"{ws}doc.append_child({parent_var}, {tvar});")
+            return
+        counter[0] += 1
+        var = f"n{counter[0]}"
+        local_name = _svg_element_name(node.tag)
+        for gap in _svg_gaps(local_name, node.attrs):
+            lines.append(f"{ws}// Named gap: {gap}.")
+        lines.append(
+            f'{ws}let {var} = doc.create_svg_element("{_rust_escape_string(local_name)}");'
+        )
+        lines.extend(svg_declaration_lines(ws, var, node, outer=False))
+        lines.append(f"{ws}doc.append_child({parent_var}, {var});")
+        lines.extend(_svg_attribute_lines(ws, var, node.attrs))
+        # The typed styles of HTML inside a foreignObject inherit what the
+        # SVG elements above it declare of the properties the builder
+        # threads; the engine inherits the rest.
+        child_inherited = _computed_child_boundary(inherited)
+        for prop in sorted(EXPLICIT_INHERIT_PROPS | (
+            TEXT_EXTRA_INHERITED if RETAIN_TEXT else set()
+        )):
+            if prop in node.styles:
+                child_inherited[prop] = node.styles[prop]
+        for child in node.children:
+            if local_name == 'foreignObject':
+                gen_node(
+                    child, var, indent + 1, parent_font_size, child_inherited,
+                    custom_props, parent_zoom,
+                )
+            else:
+                gen_svg_node(
+                    child, var, indent + 1, parent_font_size, child_inherited,
+                    custom_props, parent_zoom,
+                )
 
     # Process body children
     # Apply body-level styles if any

@@ -338,8 +338,11 @@ class Sp19ClosureAndPorterTests(unittest.TestCase):
             "svg{contain:size;contain-intrinsic-size:60px;aspect-ratio:1}",
             "<svg viewBox='0 0 1 1'></svg>",
         )
-        self.assertIn("ReplacedResourceKind::TransparentCanvas", empty_svg)
-        self.assertIn("intrinsic_ratio: Some((1.0, 1.0))", empty_svg)
+        # An inline `svg` is an SVG element: the engine takes its natural
+        # ratio from `viewBox`, so the builder carries the attribute.
+        self.assertIn('doc.create_svg_element("svg")', empty_svg)
+        self.assertIn('"viewBox", "0 0 1 1"', empty_svg)
+        self.assertNotIn("ReplacedResourceKind::TransparentCanvas", empty_svg)
 
     def test_19_form_control_roles_emit(self):
         rust = self.generate(

@@ -2190,6 +2190,7 @@ pub(crate) fn inline_layout_from_items_with_layout(
             let line_start_boxes = boxes_open_at_line_start.clone();
             let mut line_fragment = create_line_box(
                 doc,
+                node_id,
                 space,
                 line_items_data,
                 &line_info,
@@ -2247,6 +2248,7 @@ pub(crate) fn inline_layout_from_items_with_layout(
                 block_offset = full_height_line_avail.block_offset - bfc_block_start;
                 line_fragment = create_line_box(
                     doc,
+                    node_id,
                     space,
                     line_items_data,
                     &line_info,
@@ -2360,6 +2362,7 @@ pub(crate) fn inline_layout_from_items_with_layout(
                     );
                     let mut candidate = create_line_box(
                         doc,
+                        node_id,
                         space,
                         line_items_data,
                         &marked_line,
@@ -2420,6 +2423,7 @@ pub(crate) fn inline_layout_from_items_with_layout(
                 }
                 positioned_line = create_line_box(
                     doc,
+                    node_id,
                     space,
                     line_items_data,
                     &line_info,
@@ -3672,6 +3676,7 @@ pub(crate) fn inline_layout_for_children_with_layout(
             let line_start_boxes = boxes_open_at_line_start.clone();
             let line_fragment = create_line_box(
                 doc,
+                node_id,
                 space,
                 &items_data,
                 &line_info,
@@ -3771,6 +3776,7 @@ pub(crate) fn inline_layout_for_children_with_layout(
                     );
                     let mut candidate = create_line_box(
                         doc,
+                        node_id,
                         space,
                         &items_data,
                         &marked_line,
@@ -3831,6 +3837,7 @@ pub(crate) fn inline_layout_for_children_with_layout(
                 }
                 positioned_line = create_line_box(
                     doc,
+                    node_id,
                     space,
                     &items_data,
                     &line_info,
@@ -4032,6 +4039,7 @@ fn apply_text_box_trim(
 
 fn create_line_box(
     doc: &dyn LayoutDocument,
+    block_node_id: NodeId,
     space: &ConstraintSpace,
     items_data: &InlineItemsData,
     line_info: &LineInfo,
@@ -5180,8 +5188,7 @@ fn create_line_box(
                 // fragment; looking the DOM node up again during paint would
                 // lose pseudo colors, backgrounds, shadows, and decorations.
                 text_fragment.inherited_style = Some(Arc::clone(style));
-                text_fragment.text_style_is_the_nodes =
-                    !item.node_id.is_none() && **style == doc.node(item.node_id).style;
+                text_fragment.text_style_source = text_style_source(doc, item.node_id, style);
                 text_fragment.offset = PhysicalOffset::new(inline_offset, text_top);
                 // Store the baseline offset (distance from fragment top to baseline)
                 // so paint can use it directly instead of recomputing from metrics.
@@ -5620,6 +5627,13 @@ fn create_line_box(
             hyphen_text.clone(),
         );
         hyphen_fragment.inherited_style = Some(Arc::new(hyphen_style.clone()));
+        // The hyphen is of the last text on the line.
+        let hyphenated = children
+            .iter()
+            .rev()
+            .find(|child| child.kind == FragmentKind::Text)
+            .map_or(NodeId::NONE, |text| text.node_id);
+        hyphen_fragment.text_style_source = text_style_source(doc, hyphenated, hyphen_style);
         hyphen_fragment.baseline_offset = (hyphen_baseline - hyphen_top).to_f32();
         hyphen_fragment.text_run_orientation =
             resolve_text_run_orientation(hyphen_style, hyphen_text);
@@ -5691,6 +5705,8 @@ fn create_line_box(
             ellipsis_fragment.offset =
                 PhysicalOffset::new(text_align_offset + physical_text_indent, ellipsis_top);
             ellipsis_fragment.inherited_style = Some(Arc::new(block_style.clone()));
+            ellipsis_fragment.text_style_source =
+                text_style_source(doc, block_node_id, block_style);
             ellipsis_fragment.is_line_clamp_marker = line_info.ellipsis_is_line_clamp;
             ellipsis_fragment.baseline_offset = ellipsis_baseline_offset;
             ellipsis_fragment.text_run_orientation =
@@ -5716,6 +5732,8 @@ fn create_line_box(
                 ellipsis_top,
             );
             ellipsis_fragment.inherited_style = Some(Arc::new(block_style.clone()));
+            ellipsis_fragment.text_style_source =
+                text_style_source(doc, block_node_id, block_style);
             ellipsis_fragment.is_line_clamp_marker = line_info.ellipsis_is_line_clamp;
             ellipsis_fragment.baseline_offset = ellipsis_baseline_offset;
             ellipsis_fragment.text_run_orientation =
@@ -6691,14 +6709,25 @@ fn fragment_at_path_mut<'a>(
     }
 }
 
-fn last_text_style(fragment: &Fragment) -> Option<ComputedStyle> {
+/// The last text of a line, which gives a marker after it its style.
+fn last_text(fragment: &Fragment) -> Option<&Fragment> {
     fragment.children.iter().rev().find_map(|child| {
         if child.kind == FragmentKind::Text {
-            child.inherited_style.as_deref().cloned()
+            child.inherited_style.is_some().then_some(child)
         } else {
-            last_text_style(child)
+            last_text(child)
         }
     })
+}
+
+/// [`Fragment::text_style_source`] of a text with `style`, which `node` may
+/// have.
+fn text_style_source(doc: &dyn LayoutDocument, node: NodeId, style: &ComputedStyle) -> NodeId {
+    if !node.is_none() && doc.source_document().node(node).style == *style {
+        node
+    } else {
+        NodeId::NONE
+    }
 }
 
 fn trim_last_text_fragment_for_marker(
@@ -6803,7 +6832,12 @@ pub(crate) fn append_clamp_marker_to_last_line(
         }
         return;
     }
-    let marker_style = last_text_style(line).unwrap_or_else(|| fallback_style.clone());
+    let (marker_style, marker_source) = last_text(line)
+        .and_then(|text| Some((text.inherited_style.as_deref()?, text.text_style_source)))
+        .map_or_else(
+            || (fallback_style.clone(), NodeId::NONE),
+            |(style, source)| (style.clone(), source),
+        );
     let font = doc.resolve_font(style_to_font_description(&marker_style));
     let shaper = TextShaper::new();
     let shape = shaper.shape(marker, &font, div_text::TextDirection::Ltr);
@@ -6839,6 +6873,7 @@ pub(crate) fn append_clamp_marker_to_last_line(
         marker.to_string(),
     );
     marker_fragment.offset = PhysicalOffset::new(inline_end, top);
+    marker_fragment.text_style_source = marker_source;
     marker_fragment.inherited_style = Some(Arc::new(marker_style.clone()));
     marker_fragment.is_line_clamp_marker = true;
     marker_fragment.baseline_offset = (baseline - top).to_f32();

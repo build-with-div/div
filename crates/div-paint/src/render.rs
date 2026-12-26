@@ -714,6 +714,13 @@ fn record_fragment_impl(
         lcd_text_contents.draws_text,
         lcd_text_contents.has_save_layer,
     );
+    // The programs name every box of the page, the picture what it shows.
+    let shown = if capture_program {
+        None
+    } else {
+        crate::offscreen::without_offscreen(doc, fragment, width as f32, height as f32)
+    };
+    let fragment = shown.as_ref().unwrap_or(fragment);
     recording_canvas.clear(SkColor::WHITE);
     if fragment.viewport_scrollport.is_none() {
         crate::painter::paint_canvas_background(

@@ -18,6 +18,7 @@ fn engine(scale: f64) -> Engine {
         FontCollection::deterministic_test(),
     )
     .unwrap();
+    e.set_retained_scene_enabled(true);
     let root = e.root();
     e.set_property(root, StyleProperty::BackgroundColor, Color::WHITE.into())
         .unwrap();

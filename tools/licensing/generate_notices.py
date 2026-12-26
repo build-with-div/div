@@ -94,6 +94,27 @@ def source_sections(ledger: Ledger, sources: list[Source], root: Path, strip: st
     return lines
 
 
+def earlier_versions(ledger: Ledger, sources: list[Source], root: Path, strip: str, level: str,
+                     name: str) -> list[str]:
+    """Retired sources: the files earlier versions contained, and the notices
+    those versions carry."""
+    lines = [f"{level} Earlier versions", "",
+             f"Earlier versions of `{name}` contained code ported from the upstream files below. The ledger",
+             "records the commit that replaced each Div file with Div's own code. The notices stay for the",
+             "versions that contained the files.", "",
+             "| Ledger id | File | Revision | Ported to | Replaced in |",
+             "| --- | --- | --- | --- | --- |"]
+    for s in sources:
+        targets = [f for f in s.ported_to if f.startswith(strip)] or s.ported_to
+        lines.append(f"| {s.id} | {code(s.path)} | {s.revision} | {ported_list(targets, strip)} | "
+                     f"{s.retired_in[:12]} |")
+    lines.append("")
+    for notice_id in sorted({s.notice for s in sources}, key=lambda n: min(s.id for s in sources if s.notice == n)):
+        ids = ", ".join(s.id for s in sources if s.notice == notice_id)
+        lines += [f"Notice for {ids}:", "", *fence(notice_text(ledger, notice_id, root)), ""]
+    return lines
+
+
 def material_table(materials: list[Material]) -> list[str]:
     lines = ["| Material | Version | License | Where | How it is used |", "| --- | --- | --- | --- | --- |"]
     for m in materials:
@@ -102,8 +123,10 @@ def material_table(materials: list[Material]) -> list[str]:
 
 
 def crate_file(ledger: Ledger, crate: str, root: Path) -> str:
-    sources = sorted((s for s in ledger.sources if any(f.startswith(crate + "/") for f in s.ported_to)),
-                     key=lambda s: s.id)
+    sources = sorted((s for s in ledger.sources if not s.retired
+                      and any(f.startswith(crate + "/") for f in s.ported_to)), key=lambda s: s.id)
+    retired = sorted((s for s in ledger.sources if s.retired
+                      and any(f.startswith(crate + "/") for f in s.ported_to)), key=lambda s: s.id)
     materials = [m for m in ledger.materials if crate in m.crates]
     notes = ledger.crates.get(crate)
     name = Path(crate).name
@@ -121,6 +144,8 @@ def crate_file(ledger: Ledger, crate: str, root: Path) -> str:
         if sources:
             lines += ["## Bundled material", ""]
         lines += material_table(materials) + [""]
+    if retired:
+        lines += earlier_versions(ledger, retired, root, crate + "/", "##", name)
     if notes and notes.outro:
         lines += [notes.outro.rstrip("\n"), ""]
     return "\n".join(lines).rstrip("\n") + "\n"
@@ -145,8 +170,7 @@ def notice_file(ledger: Ledger, root: Path) -> str:
         if tree:
             lines += [f"Files governed by {name}'s LICENSE ({ledger.notices[TREE_NOTICE].spdx}):", ""]
             for s in tree:
-                lines.append(f"  {s.id}  {s.path} @ {s.revision}")
-                lines.append(f"         ported to {', '.join(s.ported_to)}")
+                lines += notice_entry(s)
             lines += ["", notice_text(ledger, TREE_NOTICE, root).rstrip("\n"), ""]
         own: dict[str, list[Source]] = defaultdict(list)
         for s in sources:
@@ -156,8 +180,7 @@ def notice_file(ledger: Ledger, root: Path) -> str:
             group = sorted(own[notice_id], key=lambda s: s.id)
             lines.append("-" * 78)
             for s in group:
-                lines.append(f"  {s.id}  {s.path} @ {s.revision}")
-                lines.append(f"         ported to {', '.join(s.ported_to)}")
+                lines += notice_entry(s)
             lines += ["", notice_text(ledger, notice_id, root).rstrip("\n"), ""]
     lines += ["=" * 78, "Bundled third-party material", "=" * 78, "",
               "Fonts and data are redistributed unmodified under their own licences, whose",
@@ -167,6 +190,13 @@ def notice_file(ledger: Ledger, root: Path) -> str:
         lines.append(f"  {m.id}  {strip_markdown(m.name)} {strip_markdown(m.version)}: {m.spdx}"
                      + (f"; licence text in {notice}" if notice else ""))
     return "\n".join(lines).rstrip("\n") + "\n"
+
+
+def notice_entry(s: Source) -> list[str]:
+    where = f"         ported to {', '.join(s.ported_to)}"
+    if s.retired:
+        where += f" in earlier versions; replaced in {s.retired_in[:12]}"
+    return [f"  {s.id}  {s.path} @ {s.revision}", where]
 
 
 def strip_markdown(text: str) -> str:

@@ -121,4 +121,44 @@ mod tests {
         field.blur().unwrap();
         assert_eq!(blink.advance(&document, at(1800), interval), None);
     }
+
+    #[test]
+    fn an_editing_host_blinks_only_at_a_collapsed_focused_selection() {
+        let document = Document::new(200, 60).unwrap();
+        let host = Element::create(&document, "div").unwrap();
+        host.set_attribute("contenteditable", "true").unwrap();
+        host.set_style("caret-color", "red").unwrap();
+        host.append_text_node("ab").unwrap();
+        document.body().append_child(&host).unwrap();
+        host.focus().unwrap();
+        let node = host.child_nodes().unwrap().remove(0);
+        let place = |a, b| {
+            document
+                .selection()
+                .set_base_and_extent(node.clone(), a, node.clone(), b)
+                .unwrap()
+        };
+        place(1, 1);
+        let shown = caret_pixels(&document);
+        assert!(shown > 0);
+
+        let mut blink = CaretBlink::default();
+        let start = Instant::now();
+        let interval = || Some(Duration::from_millis(500));
+        let at = |milliseconds| start + Duration::from_millis(milliseconds);
+        assert_eq!(blink.advance(&document, at(0), interval), Some(at(500)));
+        assert_eq!(blink.advance(&document, at(500), interval), Some(at(1000)));
+        assert_eq!(caret_pixels(&document), 0);
+        place(0, 0);
+        assert_eq!(blink.advance(&document, at(600), interval), Some(at(1100)));
+        assert_eq!(caret_pixels(&document), shown);
+        place(0, 1);
+        assert_eq!(blink.advance(&document, at(700), interval), None);
+        assert_eq!(caret_pixels(&document), 0);
+        place(1, 1);
+        assert_eq!(caret_pixels(&document), shown);
+        host.blur().unwrap();
+        assert_eq!(blink.advance(&document, at(800), interval), None);
+        assert_eq!(caret_pixels(&document), 0);
+    }
 }

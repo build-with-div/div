@@ -4,6 +4,7 @@
 //! The expected moves, selections and scroll offsets are recorded from
 //! Chromium 147 in `tests/fidelity/fixtures/text-control-v1`.
 
+use div_compositor::SceneRect;
 use div_dom::{ElementTag, FormControlRole, TextCaret};
 use div_layout::text_control::{line_scroll_range, value_editor, TextControlEditor};
 use div_style::InvalidationClass;
@@ -173,18 +174,33 @@ impl Engine {
         })
     }
 
+    pub(crate) fn restart_editing_caret_blink(&mut self) {
+        self.text_entry.caret_generation = self.text_entry.caret_generation.wrapping_add(1);
+        self.page_selection.caret_hidden = false;
+    }
+
     /// A number that changes whenever the caret is shown anew, so that its
     /// blinking starts over. `None` while there is no caret.
     pub fn caret_generation(&self) -> Option<u64> {
-        self.caret_control()
-            .map(|_| self.text_entry.caret_generation)
+        (self.caret_control().is_some() || self.editing_caret_point().is_some())
+            .then_some(self.text_entry.caret_generation)
     }
 
     /// Show or hide the focused control's caret, as it blinks. Returns whether
     /// there is a caret that changed.
     pub fn set_caret_visible(&mut self, visible: bool) -> bool {
         let Some(control) = self.caret_control() else {
-            return false;
+            let Some((host, _)) = self.editing_caret_point() else {
+                return false;
+            };
+            if self.page_selection.caret_hidden != visible {
+                return false;
+            }
+            self.page_selection.caret_hidden = !visible;
+            if let Ok(node) = self.resolve(host) {
+                self.mark_dirty_node(InvalidationClass::Paint, node);
+            }
+            return true;
         };
         let Ok(node) = self.resolve(control) else {
             return false;
@@ -617,6 +633,83 @@ impl Engine {
             css((right - x).abs()),
             css((bottom - y).abs()),
         )))
+    }
+
+    /// Scroll the control to show the caret as after typing, and return the
+    /// box, in device pixels of the viewport, that the scrollers around it
+    /// have to show.
+    ///
+    /// Measured in pinned Chromium 147 (`caret.json`, at 1 and 1.25): the
+    /// caret is one CSS pixel wide with its middle at the text's edge, starts
+    /// on a whole pixel of the control, and covers all the device pixels it
+    /// touches where the control is.
+    pub(crate) fn expose_caret(
+        &mut self,
+        handle: NodeHandle,
+    ) -> Result<Option<SceneRect>, EngineError> {
+        self.reveal_caret(handle)?;
+        self.update()?;
+        let Some(editor) = self.text_editor(handle)? else {
+            return Ok(None);
+        };
+        let node = self.resolve(handle)?;
+        let Some(world) = self.fragment_box_worlds.get(&node).copied() else {
+            return Ok(None);
+        };
+        let zoom = self.document.zoom();
+        let control = &self.controls[&handle.index];
+        let rect = editor.layout.caret_rect(
+            control.selection_focus,
+            control.caret_upstream,
+            caret_width(zoom),
+        );
+        let width = zoom.max(1.0) as f32;
+        let start = editor.layout.overflow.0.min(rect.x);
+        let caret = SceneRect {
+            x: (editor.origin.0 + (rect.x - width / 2.0).max(start)).round(),
+            y: (editor.origin.1 + rect.y).round(),
+            width,
+            height: rect.height.round(),
+        };
+        let data = self.document.node(node);
+        let (scroll_x, scroll_y) = (data.scroll_left, data.scroll_top);
+        let exposed = |x: f32, y: f32| {
+            let shown = world.project_rect(SceneRect {
+                x: caret.x - x,
+                y: caret.y - y,
+                ..caret
+            });
+            // Positions are multiples of 1/64; leave out the error of a float.
+            let (left, top) = ((shown.x + 0.005).floor(), (shown.y + 0.005).floor());
+            SceneRect {
+                x: left,
+                y: top,
+                width: (shown.x + shown.width - 0.005).ceil() - left,
+                height: (shown.y + shown.height - 0.005).ceil() - top,
+            }
+        };
+        let shown = exposed(scroll_x, scroll_y);
+        let local = world
+            .inverse()
+            .map_or(shown, |inverse| inverse.project_rect(shown));
+        let short = |start: f32, end: f32, from: f32, to: f32| {
+            if start < from {
+                (start - from).round()
+            } else {
+                (end - to).max(0.0).round()
+            }
+        };
+        let (left, top, right, bottom) = editor.viewport;
+        let (x, y) = (
+            short(local.x, local.x + local.width, left, right),
+            short(local.y, local.y + local.height, top, bottom),
+        );
+        if (x, y) == (0.0, 0.0) {
+            return Ok(Some(shown));
+        }
+        self.scroll_text(handle, scroll_x + x, scroll_y + y)?;
+        let data = self.document.node(node);
+        Ok(Some(exposed(data.scroll_left, data.scroll_top)))
     }
 
     /// Scroll the control as little as it takes to show the caret.

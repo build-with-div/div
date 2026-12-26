@@ -1,7 +1,7 @@
 //! The popup fixtures, closed and open: the Div side of the static pages
-//! the temporary runner workflow builds from
-//! `tests/fidelity/components/reference/popups/fixtures.tsx` (branch
-//! components/popups-reference-tmp). Each fixture here builds the same
+//! the workflow components-popups.yml builds from
+//! `tests/fidelity/components/reference/popups/fixtures.tsx`
+//! (`reference/popup-pages`). Each fixture here builds the same
 //! parts with the same text. Popups placed next to a trigger are aligned
 //! so that their place follows from the classes alone. The page puts
 //! Chrome's popup at that fixed anchor, and Div must place its own there.

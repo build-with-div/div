@@ -162,6 +162,14 @@ fn run(scale: f64, place: (&str, &str)) {
         panel.app.wheel(at, Point::new(0.0, 40.0));
         assert!(panel.list.scroll_top().unwrap() > 0.0);
     });
+    check("a finger", &mut |panel| {
+        let before = panel.list.scroll_top().unwrap();
+        let from = panel.app.center_of(&panel.list);
+        panel
+            .app
+            .touch_drag(from, Point::new(from.x, from.y - 25.0), 5);
+        assert!(panel.list.scroll_top().unwrap() > before);
+    });
     check("a selection", &mut |panel| {
         let place = panel.list.bounding_rect().unwrap().unwrap();
         let from = Point::new(f64::from(place.x) + 1.0, f64::from(place.y) + 8.0);

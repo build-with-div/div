@@ -191,33 +191,19 @@ fn check(found: Vec<Difference>, gaps: &[(&str, &str, usize, usize)]) {
 }
 
 /// Rows 8 and 17 of `transform` are turned by 5 degrees: small differences of
-/// level. The other rows of `transform` start on half a device pixel at 1.25;
-/// Chromium draws them one pixel lower, as if a transformed box started on a
-/// whole pixel. Row 78 of `web` has half opacity: one pixel, 5 of 255.
+/// level. Row 78 of `web` has half opacity: one pixel, 5 of 255.
 #[cfg(target_os = "linux")]
 const GAPS: &[(&str, &str, usize, usize)] = &[
     ("web", "1", 78, 1),
     ("transform", "1", 8, 130),
     ("transform", "1", 17, 146),
-    ("transform", "1.25", 1, 724),
-    ("transform", "1.25", 7, 685),
     ("transform", "1.25", 8, 168),
-    ("transform", "1.25", 9, 724),
-    ("transform", "1.25", 11, 1281),
-    ("transform", "1.25", 17, 930),
+    ("transform", "1.25", 17, 225),
     ("transform", "2", 8, 547),
     ("transform", "2", 17, 210),
 ];
-/// The rows of `transform` that start on half a device pixel at 1.25, as on
-/// Linux.
 #[cfg(windows)]
-const GAPS: &[(&str, &str, usize, usize)] = &[
-    ("transform", "1.25", 1, 660),
-    ("transform", "1.25", 7, 594),
-    ("transform", "1.25", 9, 659),
-    ("transform", "1.25", 11, 1180),
-    ("transform", "1.25", 17, 763),
-];
+const GAPS: &[(&str, &str, usize, usize)] = &[];
 
 #[test]
 fn text_has_the_pixels_of_pinned_chromium() {

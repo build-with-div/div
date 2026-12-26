@@ -1066,9 +1066,25 @@ fn is_formatting_helper(fragment: &Fragment) -> bool {
         && !fragment.owns_element_box()
 }
 
+/// [`Fragment::layout_style`] with the paint of `style`, the node's current
+/// one. A fieldset's content box has a style of its own from layout, which
+/// holds the overflow; what only paint reads may have changed since.
+fn current_layout_style<'a>(
+    fragment: &Fragment,
+    style: &'a ComputedStyle,
+) -> std::borrow::Cow<'a, ComputedStyle> {
+    match (
+        &fragment.anonymous_layout_box,
+        fragment.inherited_style.as_deref(),
+    ) {
+        (Some(_), Some(kept)) => std::borrow::Cow::Owned(div_dom::with_current_paint(kept, style)),
+        _ => std::borrow::Cow::Borrowed(style),
+    }
+}
+
 fn helper_paint_style(fragment: &Fragment, style: &ComputedStyle) -> Option<ComputedStyle> {
     is_formatting_helper(fragment).then(|| {
-        fragment.layout_style(style).derive(|adjusted| {
+        current_layout_style(fragment, style).derive(|adjusted| {
             adjusted.transform = div_style::Transform2D::IDENTITY;
             adjusted.native_transform = None;
             adjusted.transform_matrix = None;
@@ -1421,10 +1437,14 @@ fn paint_fragment_contents(
     // even though they have no DOM node. Use inherited style if available.
     if fragment.kind == FragmentKind::Text && fragment.node_id.is_none() {
         let default_style = ComputedStyle::default();
-        let style = fragment
-            .inherited_style
-            .as_deref()
-            .unwrap_or(&default_style);
+        let style = if fragment.text_style_source.is_none() {
+            fragment
+                .inherited_style
+                .as_deref()
+                .unwrap_or(&default_style)
+        } else {
+            &doc.node(fragment.text_style_source).style
+        };
         if style.visibility != Visibility::Visible {
             return;
         }
@@ -1795,6 +1815,7 @@ fn paint_fragment_contents(
         for child in &fragment.children {
             paint_fragment_tracked(canvas, child, doc, abs_offset);
         }
+        paint_editing_caret(canvas, fragment, doc, abs_offset);
         if clips_section {
             canvas.restore();
         }
@@ -1823,14 +1844,15 @@ fn paint_fragment_contents(
         });
         canvas_adjusted_style = Some(adjusted);
     }
-    let source_style = if fragment.kind == FragmentKind::Text && !fragment.text_style_is_the_nodes {
-        fragment
-            .inherited_style
-            .as_deref()
-            .unwrap_or(original_style)
-    } else {
-        canvas_adjusted_style.as_ref().unwrap_or(original_style)
-    };
+    let source_style =
+        if fragment.kind == FragmentKind::Text && fragment.text_style_source.is_none() {
+            fragment
+                .inherited_style
+                .as_deref()
+                .unwrap_or(original_style)
+        } else {
+            canvas_adjusted_style.as_ref().unwrap_or(original_style)
+        };
     let helper_style = helper_paint_style(fragment, source_style);
     let source_style = helper_style.as_ref().unwrap_or(source_style);
     let used_style = paint_style_with_used_overflow(fragment, source_style, doc);
@@ -1893,6 +1915,27 @@ fn paint_fragment_contents(
     };
     let transform = full_transform.compatibility_affine();
     let has_transform = fragment.owns_element_box() && !suppress_transform && style.has_transform();
+    // Chrome paints a transformed box, and everything inside it, at its
+    // offset rounded to whole device pixels on each axis the transform
+    // scales, flips, skews or rotates, and transforms around that box. It
+    // keeps the exact offset on an axis that a scale-and-translate matrix
+    // leaves at scale 1, and rounds both axes of a will-change: transform
+    // layer (measured with the pinned Chrome; record
+    // docs/progress/2026-12-26-transformed-box-offset.md).
+    let abs_offset = if has_transform {
+        let m = full_transform.0;
+        let scale_translate = full_transform.is_2d() && m[1] == 0.0 && m[4] == 0.0;
+        let axis = |value: LayoutUnit, scale: f64| {
+            if scale_translate && scale == 1.0 && !style.will_change_transform {
+                value
+            } else {
+                value.round()
+            }
+        };
+        PhysicalOffset::new(axis(abs_offset.left, m[0]), axis(abs_offset.top, m[5]))
+    } else {
+        abs_offset
+    };
     if has_transform {
         css_matrix = css_matrix.concat(fragment_applied_transform(style, fragment, abs_offset));
     }
@@ -2270,6 +2313,7 @@ fn paint_fragment_contents(
                 // Handled above (early return); unreachable here.
             }
         }
+        paint_editing_caret(canvas, fragment, doc, abs_offset);
     }
 
     let paint_outline_after_children = should_paint_outline_after_children(fragment, doc, style);
@@ -4975,7 +5019,7 @@ fn paint_direct_native_button_theme_rect(
     disabled: bool,
 ) {
     let line = line_width(doc);
-    let radius = doc.zoomed(2.0);
+    let radius = crate::theme_zoom::frame_corner_radius(doc);
     let rect = Rect::from_ltrb(
         bounds.left + line / 2.0,
         bounds.top + line / 2.0,
@@ -5041,7 +5085,7 @@ fn paint_direct_native_text_control_theme(
         )
     });
     let line = line_width(doc);
-    let radius = doc.zoomed(2.0);
+    let radius = crate::theme_zoom::frame_corner_radius(doc);
     let border_bounds = Rect::from_ltrb(
         left + line / 2.0,
         top + line / 2.0,
@@ -9157,7 +9201,7 @@ fn collect_shared_column_decorations<'a>(
             || style.display.is_flex()
             || (style.display.is_grid() && !positioned_grid)
             || style.display.is_inline_level()
-            || style.display.is_table_internal()
+            || style.display.is_table_part()
             || style.display.is_table_wrapper()
         {
             return;
@@ -9824,7 +9868,7 @@ fn fragment_has_positioned_table_internal_descendant(fragment: &Fragment, doc: &
                 | div_style::Position::Relative
                 | div_style::Position::Sticky
         );
-        (!is_formatting_helper(child) && positioned && style.display.is_table_internal())
+        (!is_formatting_helper(child) && positioned && style.display.is_table_part())
             || fragment_has_positioned_table_internal_descendant(child, doc)
     })
 }
@@ -10492,7 +10536,7 @@ fn collect_fragmented_positioned_phase<'a>(
             || style.display.is_inline_level()
             || fragment.is_inline_box_fragment
             || has_inline_ancestor(doc, fragment.node_id)
-            || style.display.is_table_internal()
+            || style.display.is_table_part()
             || style.display.is_table_wrapper()
             || ((style.display.is_flex() || style.display.is_grid())
                 && style.position == div_style::Position::Static)
@@ -13517,7 +13561,7 @@ fn sliced_physical_border_widths(
     let layout_owns_used_border = fragment.ignore_border_radius
         || fragment.paint_border_after_children
         || !fragment.collapsed_border_segments.is_empty()
-        || style.display.is_table_internal()
+        || style.display.is_table_part()
         || style.display.is_table_wrapper();
     let (mut top, mut right, mut bottom, mut left) = if layout_owns_used_border {
         // Table conflict resolution and logical-axis projection can replace
@@ -14528,7 +14572,8 @@ fn paint_element_scrollbars(
     let Some(scrollport) = owned_element_scrollport(fragment) else {
         return;
     };
-    let style = fragment.layout_style(&doc.node(fragment.node_id).style);
+    let repainted = current_layout_style(fragment, &doc.node(fragment.node_id).style);
+    let style = &*repainted;
     // Source-owned continuation offsets are not retained yet. Resolve this
     // checkpoint only for an actual first-and-last unsliced owned box.
     let geometry = overflow_controls_have_monolithic_offset(fragment).then(|| {
@@ -15174,6 +15219,64 @@ fn resolve_decoration_metrics(
 /// 3. Text glyphs
 /// 4. Emphasis marks (above/below each character per text-emphasis)
 /// 5. Line-through decoration (in front of text glyphs)
+fn paint_editing_caret(
+    canvas: &Canvas,
+    fragment: &Fragment,
+    doc: &Document,
+    offset: PhysicalOffset,
+) {
+    use div_dom::PageCaretOwner;
+    let Some(caret) = doc.page_caret() else {
+        return;
+    };
+    let (left, top) = match caret.owner {
+        PageCaretOwner::Text(node, start)
+            if fragment.kind == FragmentKind::Text
+                && fragment.node_id == node
+                && fragment.text_start == start =>
+        {
+            (0.0, 0.0)
+        }
+        PageCaretOwner::Box(node)
+            if fragment.owns_element_box()
+                && fragment.node_id == node
+                && fragment.is_first_for_node =>
+        {
+            let rect = fragment.border_box_rect();
+            (rect.offset.left.to_f32(), rect.offset.top.to_f32())
+        }
+        PageCaretOwner::Break(node) => {
+            let Some((_, place)) = fragment
+                .forced_break
+                .as_deref()
+                .filter(|(id, _)| *id == node)
+            else {
+                return;
+            };
+            (place.offset.left.to_f32(), place.offset.top.to_f32())
+        }
+        _ => return,
+    };
+    let [x, y, right, bottom] = caret.rect;
+    if right <= x || bottom <= y {
+        return;
+    }
+    let (left, top) = (left + offset.left.to_f32(), top + offset.top.to_f32());
+    let mut paint = Paint::default();
+    paint.set_style(PaintStyle::Fill);
+    paint.set_anti_alias(false);
+    set_paint_css_color(&mut paint, &caret.color);
+    canvas.draw_rect(
+        text_control_painter::snapped(Rect::from_ltrb(
+            left + x,
+            top + y,
+            left + right,
+            top + bottom,
+        )),
+        &paint,
+    );
+}
+
 fn paint_text_fragment(
     canvas: &Canvas,
     fragment: &Fragment,
@@ -15345,16 +15448,15 @@ fn paint_text_glyphs(
                 // The anonymous flex item's fractional Ahem advance would
                 // otherwise expose one pixel into the block-start padding.
                 + if native_vertical_button_text { 1.0 } else { 0.0 };
-            // The vertical-lr Ahem mask uses a physical block-axis column.
-            // Align the clockwise rotation anchor before rasterization so a
-            // fractional layout-unit advance cannot move the whole mask one
-            // device column. Other writing modes anchor the run differently.
-            let horizontal_translation = if style.writing_mode == div_style::WritingMode::VerticalLr
-                && all_ahem_runs
-                && style.raster_configuration.author_text.edging == TextEdging::Alias
-            {
-                RasterSnapping::new(style.device_scale_factor)
-                    .logical_coordinate(horizontal_translation, PhysicalSnap::Nearest)
+            // Chrome paints a sideways Ahem run with its baseline on the
+            // nearest device column, halves going right, in both vertical
+            // writing modes and with either edging; Skia would otherwise
+            // place a half-column baseline one column left (measured against
+            // the census frames; record
+            // docs/progress/2026-12-26-vertical-ahem-baseline-column.md).
+            let horizontal_translation = if all_ahem_runs {
+                let baseline_column = horizontal_translation - fragment.baseline_offset;
+                (baseline_column + 0.5).floor() + fragment.baseline_offset
             } else {
                 horizontal_translation
             };
@@ -15667,10 +15769,11 @@ fn snap_aliased_ahem_keyword_baseline(
         return baseline;
     }
     if !all_ahem_runs {
-        // The pinned Chromium/FreeType profile advances the real-font mask to
-        // the next device row after the fixed-point CSS subscript shift. Skia
-        // retains the fractional origin, so mirror that final raster step.
-        return baseline + 1.0;
+        // A real-font subscript paints on its nearest device row, like any
+        // other real-font text, so it needs no extra step here (measured
+        // with the pinned Chrome; record
+        // docs/progress/2026-12-26-real-font-subscript-row.md).
+        return baseline;
     }
     if baseline.rem_euclid(1.0) > 0.25 {
         // Chromium's pinned FreeType mask advances a 12px Ahem subscript at
@@ -30654,9 +30757,11 @@ mod tests {
             snap_aliased_ahem_keyword_baseline(100.265625, &style, true, false),
             101.265625
         );
+        // A real-font subscript keeps its baseline; the raster takes it to
+        // the nearest device row like any other real-font text.
         assert_eq!(
             snap_aliased_ahem_keyword_baseline(100.5, &style, false, false),
-            101.5
+            100.5
         );
 
         style.update_derived(|computed| {

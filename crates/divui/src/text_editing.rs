@@ -7,7 +7,7 @@
 //! `text-control-v1`.
 
 use super::*;
-use div_engine::{CaretMove, TextEdit, TextEntry};
+use div_engine::{CaretMove, HostEditKind, TextEdit, TextEntry};
 
 impl Document {
     /// Type `text` into the focused text control or editing host, as keys do.
@@ -30,26 +30,134 @@ impl Document {
         if text.is_empty() {
             return Ok(());
         }
-        let event = |name| {
-            Event::input(
+        self.edit_host(host, InputType::InsertText, Some(text), |engine| {
+            engine.type_in_editing_host(host, text)
+        })
+    }
+
+    fn edit_host(
+        &self,
+        host: NodeHandle,
+        input_type: InputType,
+        data: Option<&str>,
+        apply: impl FnOnce(&mut Engine) -> Result<bool, div_engine::EngineError>,
+    ) -> Result<(), Error> {
+        self.edit_host_with_transfer(host, input_type, data, None, apply)
+    }
+
+    fn edit_host_with_transfer(
+        &self,
+        host: NodeHandle,
+        input_type: InputType,
+        data: Option<&str>,
+        transfer: Option<&crate::drag_drop::DataTransfer>,
+        apply: impl FnOnce(&mut Engine) -> Result<bool, div_engine::EngineError>,
+    ) -> Result<(), Error> {
+        let event = |name, input_type| {
+            let mut event = Event::input(
                 name,
                 0,
-                Some(text),
+                key_text(input_type, data),
                 Modifiers::NONE,
-                InputType::InsertText,
-                Some(text),
+                input_type,
+                data,
                 false,
-            )
+            );
+            if let Some(transfer) = transfer {
+                event.set_data_transfer(transfer.clone());
+            }
+            event
         };
-        let before = event("beforeinput");
+        let before = event("beforeinput", input_type);
         self.dispatch_to(host, &before)?;
-        if !before.default_prevented()
-            && self.focused_editing_host()? == Some(host)
-            && self.with_engine_mut(|engine| engine.type_in_editing_host(host, text))?
-        {
-            self.dispatch_to(host, &event("input"))?;
+        if before.default_prevented() || self.focused_editing_host()? != Some(host) {
+            return Ok(());
+        }
+        let effective = match input_type {
+            InputType::HistoryUndo | InputType::HistoryRedo => {
+                self.with_engine_mut(apply)?.then_some(input_type)
+            }
+            _ => {
+                let kind = match input_type {
+                    InputType::InsertText => HostEditKind::Typing,
+                    InputType::DeleteContentBackward => {
+                        HostEditKind::Delete(TextDirection::Backward, TextUnit::Grapheme)
+                    }
+                    InputType::DeleteContentForward => {
+                        HostEditKind::Delete(TextDirection::Forward, TextUnit::Grapheme)
+                    }
+                    InputType::DeleteWordBackward => {
+                        HostEditKind::Delete(TextDirection::Backward, TextUnit::Word)
+                    }
+                    InputType::DeleteWordForward => {
+                        HostEditKind::Delete(TextDirection::Forward, TextUnit::Word)
+                    }
+                    _ => HostEditKind::Other,
+                };
+                self.with_engine_mut(|engine| engine.record_host_edit(host, kind, apply))?
+                    .map(|kind| match kind {
+                        HostEditKind::Delete(direction, unit) => {
+                            Self::edit_input_type(EditCommand::Delete { direction, unit })
+                                .unwrap_or(input_type)
+                        }
+                        _ => input_type,
+                    })
+            }
+        };
+        if let Some(effective) = effective {
+            self.dispatch_to(host, &event("input", effective))?;
         }
         Ok(())
+    }
+
+    /// Run editing keys against the page selection in a focused host.
+    pub(super) fn editing_host_key(
+        &self,
+        key_code: i32,
+        key: &str,
+        modifiers: Modifiers,
+    ) -> Result<bool, Error> {
+        if (key_code == 13 || key.eq_ignore_ascii_case("Enter"))
+            && (modifiers == Modifiers::NONE || modifiers == Modifiers::SHIFT)
+        {
+            let Some(host) = self.focused_editing_host()? else {
+                return Ok(false);
+            };
+            let paragraph = modifiers == Modifiers::NONE
+                && !self.with_engine(|engine| engine.editing_host_is_plaintext(host))??;
+            let input_type = if paragraph {
+                InputType::InsertParagraph
+            } else {
+                InputType::InsertLineBreak
+            };
+            self.edit_host(host, input_type, None, |engine| {
+                engine.break_in_editing_host(host, paragraph)
+            })?;
+            return Ok(true);
+        }
+        let direction = if key_code == 8 || key.eq_ignore_ascii_case("Backspace") {
+            TextDirection::Backward
+        } else if key_code == 46 || key.eq_ignore_ascii_case("Delete") {
+            TextDirection::Forward
+        } else {
+            return Ok(false);
+        };
+        if modifiers.contains(Modifiers::ALT) || modifiers.contains(Modifiers::META) {
+            return Ok(false);
+        }
+        let Some(host) = self.focused_editing_host()? else {
+            return Ok(false);
+        };
+        let unit = if modifiers.contains(Modifiers::CTRL) {
+            TextUnit::Word
+        } else {
+            TextUnit::Grapheme
+        };
+        let input_type = Self::edit_input_type(EditCommand::Delete { direction, unit }).unwrap();
+        self.edit_host(host, input_type, None, |engine| {
+            engine.delete_in_editing_host(host, direction, unit)
+        })?;
+        Ok(true)
     }
 
     /// The Enter key in a text area.
@@ -93,7 +201,11 @@ impl Document {
         data: Option<&str>,
         composing: bool,
     ) -> Result<(), Error> {
-        self.with_engine_mut(|engine| engine.reveal_caret(target))?;
+        self.with_engine_mut(|engine| match input_type {
+            // Undoing leaves the page where it is (`caret.json`, `undo_far`).
+            InputType::HistoryUndo | InputType::HistoryRedo => engine.reveal_caret(target),
+            _ => engine.reveal_caret_in_page(target),
+        })?;
         self.dispatch_to(
             target,
             &Event::input(
@@ -143,17 +255,30 @@ impl Document {
         self.after_edit(target, input_type, data.as_deref(), false)
     }
 
-    /// Begin an IME edit on the focused, enabled text control. A focus change
+    /// Begin an IME edit on the focused text control or editing host. A focus change
     /// commits the edit; later updates cannot move it to a different control.
     /// Listeners see the edit but can't cancel it, as in Chromium.
     pub fn dispatch_composition_start(&self) -> Result<(), Error> {
         self.dispatch_composition_cancel()?;
-        let Some(target) = self.editing_target()? else {
+        let host = self.focused_editing_host()?;
+        let Some(target) = host.or(self.editing_target()?) else {
             return Ok(());
         };
         let generation = self.inner.composition_generation.get().wrapping_add(1);
         self.inner.composition_generation.set(generation);
         self.inner.composition_target.set(Some(target));
+        if host.is_some() {
+            let replaced = self.with_engine_mut(|engine| {
+                let replaced = engine.editing_host_selection_text(target, false)?;
+                engine.begin_host_composition(target)?;
+                Ok(replaced.unwrap_or_default())
+            })?;
+            let _step = self.composition_step(CompositionStep::Starting);
+            return self.dispatch_to(
+                target,
+                &Event::editing_host_composition("compositionstart", &replaced),
+            );
+        }
         let replaced = self.selected_text(target)?.unwrap_or_default();
         let _step = self.composition_step(CompositionStep::Starting);
         self.dispatch_to(target, &Event::composition("compositionstart", &replaced))
@@ -191,6 +316,9 @@ impl Document {
         let Some(target) = self.active_composition_target()? else {
             return Ok(());
         };
+        if self.host_composition_text(target)?.is_some() {
+            return self.update_editing_host_composition(target, text, false);
+        }
         let generation = self.inner.composition_generation.get();
         let input_type = InputType::InsertCompositionText;
         {
@@ -210,7 +338,7 @@ impl Document {
             engine.update_composition(target, text)
         })?;
         if text.is_empty() {
-            self.with_engine_mut(|engine| engine.reveal_caret(target))?;
+            self.with_engine_mut(|engine| engine.reveal_caret_in_page(target))?;
         } else {
             let _step = self.composition_step(CompositionStep::Updated);
             self.after_edit(target, input_type, Some(text), true)?;
@@ -232,6 +360,9 @@ impl Document {
         let Some(target) = self.active_composition_target()? else {
             return Ok(());
         };
+        if self.host_composition_text(target)?.is_some() {
+            return self.update_editing_host_composition(target, text, true);
+        }
         let generation = self.inner.composition_generation.get();
         let input_type = InputType::InsertCompositionText;
         let start = self.composition_start(target)?;
@@ -277,6 +408,83 @@ impl Document {
         Ok(())
     }
 
+    fn host_composition_text(&self, target: NodeHandle) -> Result<Option<String>, Error> {
+        self.with_engine(|engine| engine.host_composition_text(target).map(str::to_owned))
+    }
+
+    fn update_editing_host_composition(
+        &self,
+        target: NodeHandle,
+        text: &str,
+        commit: bool,
+    ) -> Result<(), Error> {
+        let generation = self.inner.composition_generation.get();
+        let preview = self.host_composition_text(target)?.unwrap_or_default();
+        let still_active = || -> Result<bool, Error> {
+            Ok(self.inner.composition_generation.get() == generation
+                && self.inner.composition_target.get() == Some(target)
+                && self.focused_editing_host()? == Some(target))
+        };
+        let input = |name, data| {
+            Event::input(
+                name,
+                0,
+                data,
+                Modifiers::NONE,
+                InputType::InsertCompositionText,
+                data,
+                true,
+            )
+        };
+        {
+            let _step = self.composition_step(if commit {
+                CompositionStep::Committing
+            } else {
+                CompositionStep::Updating
+            });
+            self.with_engine_mut(|engine| engine.select_host_composition(target))?;
+            self.dispatch_to(
+                target,
+                &Event::editing_host_composition("compositionupdate", text),
+            )?;
+            if !still_active()? {
+                return Ok(());
+            }
+            self.dispatch_to(target, &input("beforeinput", Some(text)))?;
+            if !still_active()? {
+                return Ok(());
+            }
+        }
+        let changed =
+            self.with_engine_mut(|engine| engine.update_host_composition(target, text))?;
+        if commit {
+            self.with_engine_mut(|engine| engine.finish_host_composition(target, true))?;
+            self.inner.composition_target.set(None);
+        }
+        if changed {
+            let plain = self.with_engine(|engine| engine.editing_host_is_plaintext(target))??;
+            let data = if !text.is_empty() {
+                Some(text)
+            } else if !plain && !preview.is_empty() {
+                Some(preview.as_str())
+            } else {
+                None
+            };
+            let _step = self.composition_step(CompositionStep::Updated);
+            self.dispatch_to(target, &input("input", data))?;
+        }
+        if commit
+            && self.target_is_live(target)?
+            && self.inner.composition_generation.get() == generation
+        {
+            self.dispatch_to(
+                target,
+                &Event::editing_host_composition("compositionend", text),
+            )?;
+        }
+        Ok(())
+    }
+
     /// Where the composition's text begins, or the selection before a preview.
     fn composition_start(&self, target: NodeHandle) -> Result<usize, Error> {
         Ok(self.with_engine(|engine| {
@@ -312,6 +520,22 @@ impl Document {
             (step, generation) if generation == self.inner.composition_generation.get() => step,
             _ => CompositionStep::Idle,
         };
+        if let Some(preview) = self.host_composition_text(target)? {
+            return match step {
+                CompositionStep::Idle if !preview.is_empty() => {
+                    self.dispatch_composition_end(&preview)
+                }
+                CompositionStep::Updated | CompositionStep::Committing => {
+                    self.with_engine_mut(|engine| engine.finish_host_composition(target, true))?;
+                    self.inner.composition_target.set(None);
+                    self.dispatch_to(
+                        target,
+                        &Event::editing_host_composition("compositionend", &preview),
+                    )
+                }
+                _ => self.dispatch_composition_cancel(),
+            };
+        }
         match step {
             CompositionStep::Idle => {
                 let preview = self.with_engine(|engine| {
@@ -347,6 +571,16 @@ impl Document {
         let Some(target) = self.inner.composition_target.take() else {
             return Ok(());
         };
+        if self.host_composition_text(target)?.is_some() {
+            self.with_engine_mut(|engine| engine.finish_host_composition(target, false))?;
+            if self.target_is_live(target)? {
+                self.dispatch_to(
+                    target,
+                    &Event::editing_host_composition("compositionend", ""),
+                )?;
+            }
+            return Ok(());
+        }
         if !self.target_is_live(target)? {
             return Ok(());
         }
@@ -358,7 +592,7 @@ impl Document {
         let Some(target) = self.inner.composition_target.get() else {
             return Ok(None);
         };
-        if self.editing_target()? == Some(target) {
+        if self.editing_target()? == Some(target) || self.focused_editing_host()? == Some(target) {
             return Ok(Some(target));
         }
         self.dispatch_composition_cancel()?;
@@ -418,6 +652,36 @@ impl Document {
     /// only a caret, or in a password field, the clipboard stays as it is and
     /// nothing is deleted.
     pub(crate) fn copy_selection(&self, cut: bool) -> Result<(), Error> {
+        if let Some(host) = self.focused_editing_host()? {
+            let Some(text) =
+                self.with_engine_mut(|engine| engine.editing_host_selection_text(host, true))?
+            else {
+                return Ok(());
+            };
+            let transfer = crate::drag_drop::DataTransfer::clipboard(None);
+            if !self.dispatch_editing_clipboard(
+                host,
+                if cut { "cut" } else { "copy" },
+                &transfer,
+            )? {
+                if transfer.types().iter().any(|format| format == "text/plain") {
+                    self.set_clipboard_text(transfer.get_data("text/plain"))?;
+                }
+                return Ok(());
+            }
+            if !cut {
+                return self.set_clipboard_text(text);
+            }
+            let mut changed = false;
+            self.edit_host(host, InputType::DeleteByCut, None, |engine| {
+                changed = engine.cut_editing_host(host)?;
+                Ok(changed)
+            })?;
+            if changed {
+                self.set_clipboard_text(text)?;
+            }
+            return Ok(());
+        }
         let Some(target) = self.focused_text_control()? else {
             return if cut { Ok(()) } else { self.copy_page_text() };
         };
@@ -445,7 +709,40 @@ impl Document {
         Ok(())
     }
 
+    fn dispatch_editing_clipboard(
+        &self,
+        target: NodeHandle,
+        kind: &str,
+        transfer: &crate::drag_drop::DataTransfer,
+    ) -> Result<bool, Error> {
+        let mut event = Event::keyboard(kind, 0, None, Modifiers::NONE);
+        event.set_data_transfer(transfer.clone());
+        self.dispatch_to(target, &event)?;
+        Ok(!event.default_prevented())
+    }
+
     pub(crate) fn paste_clipboard(&self) -> Result<(), Error> {
+        if let Some(host) = self.focused_editing_host()? {
+            let Ok(text) = self.clipboard_text() else {
+                return Ok(());
+            };
+            let text = text.replace("\r\n", "\n").replace('\r', "\n");
+            let transfer = crate::drag_drop::DataTransfer::clipboard(Some(&text));
+            if !self.dispatch_editing_clipboard(host, "paste", &transfer)?
+                || self.focused_editing_host()? != Some(host)
+                || text.is_empty()
+            {
+                return Ok(());
+            }
+            let plaintext = self.with_engine(|engine| engine.editing_host_is_plaintext(host))??;
+            return self.edit_host_with_transfer(
+                host,
+                InputType::InsertFromPaste,
+                plaintext.then_some(text.as_str()),
+                (!plaintext).then_some(&transfer),
+                |engine| engine.paste_in_editing_host(host, &text),
+            );
+        }
         if self.editing_target()?.is_none() {
             return Ok(());
         }
@@ -458,6 +755,23 @@ impl Document {
     }
 
     pub(crate) fn edit_focused(&self, command: EditCommand) -> Result<(), Error> {
+        if matches!(command, EditCommand::Undo | EditCommand::Redo) {
+            if let Some(host) = self.focused_editing_host()? {
+                let redo = command == EditCommand::Redo;
+                if !self.with_engine(|engine| engine.can_traverse_host_history(host, redo))? {
+                    return Ok(());
+                }
+                let input_type = if redo {
+                    InputType::HistoryRedo
+                } else {
+                    InputType::HistoryUndo
+                };
+                return self.edit_host(host, input_type, None, |engine| {
+                    engine.traverse_host_history(host, redo)
+                });
+            }
+        }
+
         let Some(target) = self.with_engine(Engine::focused)? else {
             return Ok(());
         };
@@ -487,6 +801,7 @@ impl Document {
         target: NodeHandle,
         command: EditCommand,
     ) -> Result<(), Error> {
+        let before = self.caret_place(target)?;
         let edit: TextEdit = self.mutate_control(target, true, |engine| {
             engine.edit_text_with_result(target, command)
         })?;
@@ -495,8 +810,22 @@ impl Document {
                 self.after_edit(target, InputType::DeleteWordBackward, None, false)
             }
             Some(input_type) if edit.edited => self.after_edit(target, input_type, None, false),
+            _ if matches!(command, EditCommand::Move { .. })
+                && self.caret_place(target)? != before =>
+            {
+                self.with_engine_mut(|engine| engine.reveal_caret_in_page(target))
+            }
             _ => self.with_engine_mut(|engine| engine.reveal_caret(target)),
         }
+    }
+
+    /// The two ends of a control's selection.
+    fn caret_place(&self, target: NodeHandle) -> Result<Option<(usize, usize)>, Error> {
+        Ok(self.with_engine(|engine| {
+            engine
+                .control_state(target)
+                .map(|state| state.map(|state| (state.selection_anchor, state.selection_focus)))
+        })??)
     }
 
     fn edit_input_type(command: EditCommand) -> Option<InputType> {
@@ -626,7 +955,12 @@ impl Document {
             engine.move_caret(target, step, extend)
         });
         match moved {
-            Ok(moved) => Ok(!page || moved == Some(true)),
+            Ok(moved) => {
+                if moved == Some(true) {
+                    self.with_engine_mut(|engine| engine.reveal_caret_in_page(target))?;
+                }
+                Ok(!page || moved == Some(true))
+            }
             Err(Error::Engine(div_engine::EngineError::NotEditable)) => Ok(!page),
             Err(error) => Err(error),
         }
@@ -639,6 +973,16 @@ impl Document {
         all(feature = "windows", target_os = "windows")
     ))]
     pub(crate) fn text_input_area(&self) -> Result<Option<div_platform::TextInputArea>, Error> {
+        if let Some(host) = self.focused_editing_host()? {
+            let caret = self.with_engine_mut(|engine| engine.editing_caret_client_rect(host))?;
+            return Ok(caret.map(|rect| div_platform::TextInputArea {
+                x: rect.x,
+                y: rect.y,
+                width: rect.width,
+                height: rect.height,
+                password: false,
+            }));
+        }
         let Some(target) = self.editing_target()? else {
             return Ok(None);
         };

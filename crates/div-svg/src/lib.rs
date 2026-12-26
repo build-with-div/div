@@ -41,10 +41,9 @@
 //!
 //! [`text`] lays out `<text>` and `<tspan>`, answers the SVG text DOM
 //! queries (character positions, extents, rotations and the computed text
-//! length) and paints the glyphs. It ports Blink's BSD SVG text layout
-//! algorithm, query code and text fragment painter; the LGPL parts
-//! (attribute resolution, the scaled-font rule) are written from SVG 2 and
-//! black-box observation. `tests/text_corpus.rs` checks the positions
+//! length) and paints the glyphs. It is written from SVG 2 and the CSS
+//! specifications it refers to, and from black-box observation.
+//! `tests/text_corpus.rs` checks the positions
 //! exactly and the pixels byte for byte against Chromium per OS
 //! (`tests/fidelity/fixtures/svg-text-v1`).
 //!

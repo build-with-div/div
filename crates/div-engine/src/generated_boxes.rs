@@ -117,9 +117,21 @@ impl Engine {
     }
 
     /// Note that an attribute of `node` changed: `attr()` may read it.
-    /// So may the marker of a list item, which has no box of its own.
-    pub(crate) fn note_generated_attribute(&mut self, node: NodeId) {
-        if matches!(self.document.node(node).local_name(), Some("ol" | "li")) {
+    /// So may the marker of a list item, which has no box of its own, and
+    /// its number comes from attributes.
+    pub(crate) fn note_generated_attribute(&mut self, node: NodeId, name: &str) {
+        let data = self.document.node(node);
+        let is_marked = matches!(data.local_name(), Some("ol" | "li"))
+            || data.style.display == Display::ListItem;
+        let is_read = ["value", "start", "reversed", "type"]
+            .iter()
+            .any(|number| name.eq_ignore_ascii_case(number))
+            || data
+                .style
+                .marker_style
+                .as_ref()
+                .is_some_and(|marker| marker.content.is_some());
+        if is_marked && is_read {
             self.mark_dirty(InvalidationClass::Subtree);
         }
         for (_, kind) in BOXES {
