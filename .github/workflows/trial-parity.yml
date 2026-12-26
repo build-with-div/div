@@ -1,0 +1,148 @@
+name: TRIAL parity
+
+# Never to land. Runs the tests that depended on the machine's fonts, its
+# FreeType or its CPU on a hosted runner. No secrets, no artifacts, and
+# nothing is written to a cache.
+
+on:
+  push:
+    branches: [ci/trial-parity]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: trial-parity
+  cancel-in-progress: true
+
+jobs:
+  parity:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      # As in ci.yml's rust-parity.
+      BINDGEN_EXTRA_CLANG_ARGS: ""
+      CARGO_INCREMENTAL: "0"
+      CARGO_PROFILE_DEV_DEBUG: line-tables-only
+      CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUSTFLAGS: ""
+      CC: clang
+      CLANGCC: clang
+      CLANGCXX: clang++
+      CXX: clang++
+      CXXFLAGS: ""
+      FORCE_SKIA_BUILD: "1"
+      LIBCLANG_PATH: /usr/lib/llvm-18/lib
+      PKG_CONFIG_SYSROOT_DIR: ""
+      RUST_MIN_STACK: "4194304"
+      SKIA_GN_ARGS: >-
+        extra_cflags += [ "-DSK_SUPPORT_LEGACY_CONIC_CHOP",
+        "-DSK_ENABLE_LEGACY_SHADERCONTEXT", "-USK_ENABLE_AVX512_OPTS",
+        "-DSK_AVOID_SLOW_RASTER_PIPELINE_BLURS", "-DSK_SUPPORT_LEGACY_ANISOTROPIC_MIPMAP_SCALE",
+        "-DSK_SUPPORT_LEGACY_RRECT_TRANSFORM", "-DSK_LEGACY_INITWITHPREV_LAYER_SIZING",
+        "-DSK_USE_FREETYPE_EMBOLDEN", "-DSK_GAMMA_EXPONENT=1.2",
+        "-DSK_GAMMA_CONTRAST=0.2", "-USK_GAMMA_APPLY_TO_A8", "-fno-strict-aliasing", "-msse3",
+        "-O2" ]
+      SKIA_NINJA_COMMAND: ninja
+      NO_RUSTFLAGS: target.x86_64-unknown-linux-gnu.rustflags=[]
+      DIVUI: --package divui --features divui/async,divui/http,divui/testing
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Show the CPU and the fonts of the runner
+        run: |
+          lscpu | grep -i 'vendor\|model name'
+          fc-list | sort
+          for family in Arial 'Times New Roman' sans-serif serif monospace; do fc-match "$family"; done
+
+      - name: Install Rust and Skia build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends \
+            build-essential clang curl libclang-18-dev libfontconfig1-dev \
+            libfreetype-dev libgl1-mesa-dev libx11-dev \
+            libx11-xcb-dev libxcb1-dev libxkbcommon-dev ninja-build \
+            pkg-config python3 fonts-dejavu-core fonts-dejavu-mono
+          rustup toolchain install 1.94.1 --profile minimal
+          rustup default 1.94.1
+          dpkg-query -W 'fonts-*' 'libfreetype*' 'libfontconfig*' fontconfig-config
+          ls -l /usr/share/fonts/truetype/dejavu
+
+      - name: Show the CPU class
+        run: |
+          mkdir -p out
+          rustc --edition 2021 -O tools/canvas/rcpps_fingerprint.rs -o out/rcpps_fingerprint
+          out/rcpps_fingerprint
+          cat tests/fidelity/fixtures/canvas-traces-v1/cpu-classes.json
+
+      # Only restores: the action's save step is left out.
+      - uses: ./.github/actions/skia-ninja
+        with:
+          flags: dev
+
+      - name: Build the divui tests
+        run: cargo --config "$NO_RUSTFLAGS" test --locked --no-run $DIVUI
+
+      - id: recorded-freetype
+        uses: ./.github/actions/recorded-freetype
+
+      - name: Show both FreeTypes
+        env:
+          RECORDED: ${{ steps.recorded-freetype.outputs.path }}
+        run: |
+          cat > "$RUNNER_TEMP/freetype.py" <<'PY'
+          import ctypes
+          f = ctypes.CDLL("libfreetype.so.6")
+          library, version = ctypes.c_void_p(), [ctypes.c_int() for _ in range(3)]
+          assert f.FT_Init_FreeType(ctypes.byref(library)) == 0
+          f.FT_Library_Version(library, *map(ctypes.byref, version))
+          print("version", *(v.value for v in version),
+                "| FT_Library_SetLcdFilter returns", f.FT_Library_SetLcdFilter(library, 1))
+          PY
+          python3 -I "$RUNNER_TEMP/freetype.py"
+          LD_LIBRARY_PATH="$RECORDED" python3 -I "$RUNNER_TEMP/freetype.py"
+
+      # The repair. Each step runs whatever the ones before it said.
+      - name: divui, with the FreeType of the recordings
+        if: ${{ !cancelled() }}
+        env:
+          LD_LIBRARY_PATH: ${{ steps.recorded-freetype.outputs.path }}
+        run: cargo --config "$NO_RUSTFLAGS" test --locked --no-fail-fast $DIVUI
+
+      - name: The touched tests of div-engine, with the FreeType of the recordings
+        if: ${{ !cancelled() }}
+        env:
+          LD_LIBRARY_PATH: ${{ steps.recorded-freetype.outputs.path }}
+        run: >-
+          cargo --config "$NO_RUSTFLAGS" test --locked --no-fail-fast --package div-engine
+          --test animation_progress_timelines --test authored_property_removal --test canvas_element
+          --test canvas_element_pixels --test dialog --test dialog_accessibility_oracle
+          --test dialog_oracle --test focus_fixup_oracle --test rule_cascade
+          --test source_layer_raster --test state_pseudo_classes --test transform_reference_boxes
+
+      - name: The touched tests of div-canvas
+        if: ${{ !cancelled() }}
+        run: >-
+          cargo --config "$NO_RUSTFLAGS" test --locked --no-fail-fast --package div-canvas
+          --test chromium_traces --test filter_traces
+
+      # As components.yml and hardening.yml run them: the runner's FreeType.
+      - name: div-components and div-components-render
+        if: ${{ !cancelled() }}
+        run: >-
+          cargo --config "$NO_RUSTFLAGS" test --locked --no-fail-fast
+          --package div-components --package div-components-render
+
+      - name: The application conformance suite
+        if: ${{ !cancelled() }}
+        run: >-
+          cargo --config "$NO_RUSTFLAGS" test --locked --package divui
+          --test v02_conformance -- --test-threads=1
+
+      # For information: which tests need the newer FreeType. Expected to fail
+      # in text_raster_oracle.
+      - name: divui, with the runner's FreeType
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: cargo --config "$NO_RUSTFLAGS" test --locked --no-fail-fast $DIVUI
