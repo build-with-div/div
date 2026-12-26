@@ -1922,6 +1922,14 @@ impl<C: WindowController> ApplicationHandler<UserEvent> for Runtime<C> {
         self.exit_if_requested(event_loop);
     }
 
+    /// The windows close before the loop ends: winit sends the X server what is
+    /// still queued only then, and no window may stay on the screen while a
+    /// clipboard manager takes the text.
+    #[cfg(target_os = "linux")]
+    fn exiting(&mut self, _: &ActiveEventLoop) {
+        self.windows.clear();
+    }
+
     fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
         self.apply_commands(event_loop);
         if self.exit_if_requested(event_loop) {
@@ -2071,9 +2079,6 @@ pub fn run_windows<C: WindowController>(mut controller: C) -> Result<(), Platfor
     event_loop
         .run_app(&mut runtime)
         .map_err(|error| PlatformError::Initialization(error.to_string()))?;
-    // The windows close first, so none stays on the screen while a clipboard
-    // manager takes the text.
-    runtime.windows.clear();
     runtime.clipboard.hand_over();
     runtime.error.map_or(Ok(()), Err)
 }
