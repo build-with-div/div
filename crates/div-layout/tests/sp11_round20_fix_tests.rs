@@ -213,16 +213,17 @@ fn capitalize_leading_digits_in_word() {
 // ── Issue 6: to_titlecase ß → Ss, Armenian ligature, identity forms ─────
 
 #[test]
-fn capitalize_eszett_to_ss() {
-    // ß should titlecase to Ss, not SS.
+fn capitalize_keeps_word_initial_eszett() {
+    // Only the first letter of the word is capitalized; ß's simple titlecase is itself.
+    // Chrome 147, text-transform chromium-linux-capture-5.json.
     assert_eq!(
         apply_text_transform("straße", TextTransform::Capitalize, None),
-        "Straße", // Only first letter of the word is capitalized
+        "Straße",
     );
-    // When ß is the first letter:
+    // When ß is the first letter it stays:
     assert_eq!(
         apply_text_transform("ßtraße", TextTransform::Capitalize, None),
-        "Sstraße",
+        "ßtraße",
     );
 }
 
@@ -237,10 +238,11 @@ fn capitalize_titlecase_digraph_identity() {
 
 #[test]
 fn capitalize_armenian_ligature() {
-    // և (U+0587) should titlecase to Եւ.
+    // և (U+0587): its simple titlecase is itself, so capitalize leaves it unchanged.
+    // Chrome 147, text-transform chromium-linux-capture-5.json.
     assert_eq!(
         apply_text_transform("\u{0587}", TextTransform::Capitalize, None),
-        "\u{0535}\u{0582}",
+        "\u{0587}",
     );
 }
 
