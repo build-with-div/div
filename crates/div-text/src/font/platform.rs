@@ -30,6 +30,9 @@ use super::{FontFeatureDefault, FontMetricOverrides};
 pub enum GlyphRasterizer {
     FreeTypeOrFontations,
     DirectWrite,
+    /// macOS: Skia is built without FreeType there, so CoreText reads every
+    /// face, bundled and web fonts included, and draws its glyphs.
+    CoreText,
 }
 
 impl GlyphRasterizer {
@@ -37,6 +40,8 @@ impl GlyphRasterizer {
     pub const fn platform() -> Self {
         if cfg!(windows) {
             Self::DirectWrite
+        } else if cfg!(target_os = "macos") {
+            Self::CoreText
         } else {
             Self::FreeTypeOrFontations
         }
@@ -751,6 +756,16 @@ impl std::fmt::Debug for FontPlatformData {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn each_system_has_its_own_rasterizer() {
+        let expected = match std::env::consts::OS {
+            "windows" => GlyphRasterizer::DirectWrite,
+            "macos" => GlyphRasterizer::CoreText,
+            _ => GlyphRasterizer::FreeTypeOrFontations,
+        };
+        assert_eq!(GlyphRasterizer::platform(), expected);
+    }
 
     #[test]
     fn chromium_metric_subpixel_force_is_separate_from_raster_and_linear_flags() {

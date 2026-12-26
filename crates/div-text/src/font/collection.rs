@@ -1829,7 +1829,10 @@ fn platform_generic_alias(name: &str) -> Option<&'static str> {
     })
 }
 
-#[cfg(not(windows))]
+#[cfg(target_os = "macos")]
+use super::macos_generics::installed_family as platform_generic_alias;
+
+#[cfg(not(any(windows, target_os = "macos")))]
 fn platform_generic_alias(_name: &str) -> Option<&'static str> {
     None
 }

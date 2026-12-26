@@ -14,6 +14,8 @@ mod fallback;
 pub mod features;
 mod font;
 pub(crate) mod instance_key;
+#[cfg(any(test, target_os = "macos"))]
+mod macos_generics;
 mod metrics;
 mod platform;
 mod relative;
