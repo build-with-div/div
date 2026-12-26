@@ -5098,3 +5098,41 @@ used_by = [
     "tests/fidelity/fixtures/animated-image-v1",
     "tools/qualification/capture_animated_image_oracle.py",
 ]
+
+[[fact]]
+id = "F0036"
+kind = "observed"
+subject = "Touch panning, flings and smooth scrolls in the pinned Chrome 147"
+facts = [
+    "a finger that moves more than 15 CSS px from where it went down pans instead of tapping (`touch.json`, cases `slop_*`)",
+    "a pan that starts with 30 px or more to the side is free; otherwise it stays on its axis while the movement ahead is more than 1.25 times that to the side, until the finger is about 46.875 px to the side, which was measured between 46.8 and 46.9 (`rails.json`, cases `first_*` and `first_across_*`)",
+    "a fling takes its speed from the last 100 ms of the finger's movement, and a finger that rested for more than about 80 ms, measured between 78 and 81, lets go without speed (`flings.json`, cases `hold_*` and `path_*`)",
+    "a fling at v CSS px a second lasts v / 2300 seconds, at most 2, and goes 1000 px times the square of v / 2300 (the time before that limit), on cubic-bezier(0.2, min(0.2 * slope, 1), 0.55, 1), where the slope makes it start at the finger's speed (`curves.json`, `flung`, speeds 280 to 6000 px/s)",
+    "a fling goes at most three times the layout viewport's size on its axis, in the page and in a 160 px inner scroller alike; the finger's drag before it comes on top (`curves.json`, `fling_limits`, viewport heights 180, 457, 1500 and 3000)",
+    "a scripted smooth scroll lasts the square root of its longer side in device pixels divided by 60, in seconds, on cubic-bezier(0.4, 0, 0, 1) (`curves.json`, `scripted` and `scripted_at_2`; `smooth.json`)",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 on Linux with CDP input (tools/qualification/capture_touch_and_caret_oracle.py), in tests/fidelity/fixtures/touch-and-caret-v1."
+used_by = [
+    "crates/div-engine/src/scroll_motion.rs",
+    "crates/divui/src/touch_pan.rs",
+    "crates/divui/tests/touch_and_caret_oracle.rs",
+    "tests/fidelity/fixtures/touch-and-caret-v1",
+    "tools/qualification/capture_touch_and_caret_oracle.py",
+]
+
+[[fact]]
+id = "F0037"
+kind = "observed"
+subject = "Deletion in an HTML editing host in the pinned Chrome 147"
+facts = [
+    "a deletion first sends a cancelable `beforeinput` with the deletion's input type, then changes the tree, and sends a non-cancelable `input` with the same type only when something changed (`cases`, events of each step: 30 `beforeinput` and 26 `input`)",
+    "where a deletion in a `contenteditable=\"true\"` host leaves a space that whitespace collapsing would trim or merge with its new neighbour, that space becomes U+00A0 (cases `words`, `word-across-inline`)",
+    "in a `contenteditable=\"plaintext-only\"` host the same deletion keeps ordinary spaces (case `plaintext-deletion`)",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 on Linux with CDP input (tools/qualification/capture_editing_host_keys_oracle.py), in tests/fidelity/fixtures/editing-host-keys-v1/chromium-linux.json."
+used_by = [
+    "crates/div-engine/src/editing_host.rs",
+    "crates/divui/tests/editing_host_keys_oracle.rs",
+    "tests/fidelity/fixtures/editing-host-keys-v1",
+    "tools/qualification/capture_editing_host_keys_oracle.py",
+]
