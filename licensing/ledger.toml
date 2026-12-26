@@ -4197,7 +4197,7 @@ version = "`shadcn@4.23.0` (`96da9cc`)"
 spdx = "MIT"
 licence_display = "MIT"
 notice = "tests/fidelity/components/reference/shadcn/LICENSE.md"
-where = "`reference/shadcn/` with [LICENSE.md](../../tests/fidelity/components/reference/shadcn/LICENSE.md)"
+where = "`reference/shadcn/` with [LICENSE.md](../../tests/fidelity/components/reference/shadcn/LICENSE.md); an unmodified copy of that file at [licences/LICENSE-shadcn-ui.md](licences/LICENSE-shadcn-ui.md) in this crate, which `div build` puts into an app's notices"
 use = "Vendored; some are rendered into the reference pages. The Rust components are reimplementations of the same designs. The demo texts and sample data of `examples/rust/components-gallery` (alert, alert dialog, dialog, sheet, dropdown menu, progress, select, skeleton, table, tabs, toast, tooltip) follow the shadcn/ui documentation examples of the same repository (`apps/v4/registry/new-york-v4/examples/`), which are not vendored apart from `combobox-demo.tsx`."
 crates = ["crates/div-components"]
 
@@ -4244,8 +4244,8 @@ name = "Radix UI (`radix-ui`)"
 version = "1.8.1 (`@radix-ui/react-tabs` and `react-roving-focus` 1.2.1, `react-switch` and `react-checkbox` 1.4.1)"
 spdx = "MIT"
 licence_display = "MIT, Copyright (c) 2022 WorkOS"
-notice = ""
-where = "npm"
+notice = "crates/div-components/licences/LICENSE-radix-ui.txt"
+where = "npm; [licences/LICENSE-radix-ui.txt](licences/LICENSE-radix-ui.txt) in this crate holds the MIT licence text with the copyright line above, for an app's notices; it is not a copy of a file published by Radix"
 use = "The primitives shadcn's components render. Bundled, minified, into `reference/pages/interactive.js` with a license banner. `crates/div-components/src/primitives/` ports the behavior of its tabs, roving focus, switch and checkbox to Rust. `tests/fidelity/components/render/src/fixtures/switch.rs` and `checkbox.rs` rebuild the hidden form input that its switch and checkbox render next to the button (3 attributes and 5 style values). The other primitives and components are written from the WAI-ARIA Authoring Practices and the HTML Standard; they keep Radix's public option names and its `data-state`, `data-orientation` and `data-disabled` attributes, which shadcn's classes select, and `crates/div-components/src/navigation_menu.rs` keeps Radix NavigationMenu's default timing: a mouse pointer opens it after 200 ms and leaving closes it after 150 ms."
 crates = ["crates/div-components"]
 
@@ -4293,7 +4293,7 @@ version = "1.9.2"
 spdx = "OFL-1.1"
 licence_display = "SIL OFL 1.1"
 notice = "tests/fidelity/components/assets/fonts/geist/OFL.txt"
-where = "`assets/fonts/geist/` with [OFL.txt](../../tests/fidelity/components/assets/fonts/geist/OFL.txt)"
+where = "`assets/fonts/geist/` with [OFL.txt](../../tests/fidelity/components/assets/fonts/geist/OFL.txt); unmodified copies of the same three files in this crate's [assets/fonts/geist/](assets/fonts/geist/OFL.txt), which `div-components` compiles in and `div build` puts into an app's notices"
 use = "Bundled: `Geist-Variable.woff2` and `GeistMono-Variable.woff2`, unmodified. Loaded by the reference pages and compiled into `div-components`."
 crates = ["crates/div-components"]
 
@@ -4305,7 +4305,7 @@ version = "4.1.1"
 spdx = "OFL-1.1"
 licence_display = "SIL OFL 1.1"
 notice = "tests/fidelity/components/assets/fonts/inter/OFL.txt"
-where = "`assets/fonts/inter/` with [OFL.txt](../../tests/fidelity/components/assets/fonts/inter/OFL.txt)"
+where = "`assets/fonts/inter/` with [OFL.txt](../../tests/fidelity/components/assets/fonts/inter/OFL.txt); unmodified copies of the same two files in this crate's [assets/fonts/inter/](assets/fonts/inter/OFL.txt), which `div-components` compiles in and `div build` puts into an app's notices"
 use = "Bundled: `InterVariable.woff2`, unmodified. As for Geist."
 crates = ["crates/div-components"]
 
@@ -4329,7 +4329,7 @@ version = "1.70.0"
 spdx = "ISC AND MIT"
 licence_display = "ISC; MIT for the icons derived from Feather"
 notice = "tests/fidelity/components/assets/icons/lucide/LICENSE"
-where = "`assets/icons/lucide/` with [LICENSE](../../tests/fidelity/components/assets/icons/lucide/LICENSE); `tests/fidelity/fixtures/svg-lucide-v1/` and `tests/fidelity/fixtures/svg-paint-v1/`"
+where = "`assets/icons/lucide/` with [LICENSE](../../tests/fidelity/components/assets/icons/lucide/LICENSE); `tests/fidelity/fixtures/svg-lucide-v1/` and `tests/fidelity/fixtures/svg-paint-v1/`; an unmodified copy of the LICENSE at [assets/icons/lucide/LICENSE](assets/icons/lucide/LICENSE) in this crate, which `div build` puts into an app's notices"
 use = "Bundled: 21 icons the new-york-v4 components and examples import, unmodified. The shapes of 15 of them (check, chevron-down, chevron-right, chevron-up, chevrons-up-down, circle, circle-check, info, loader-2, more-horizontal, octagon-x, panel-left, search, triangle-alert, x) are copied unmodified into `crates/div-components/src/icons.rs`, which draws them as inline SVG; `crates/div-components/src/radio_group.rs` draws the circle as the radio's dot. `examples/rust/charts/src/icons.rs` copies the shapes of arrow-left, arrow-right and check unmodified. The SVG fixtures in `tests/fidelity/fixtures/svg-lucide-v1/` and `tests/fidelity/fixtures/svg-paint-v1/` embed the 20 originally captured icons' markup without the `@license` comment in their JSON, and their PNGs are renders of it; the notice is at tests/fidelity/components/assets/icons/lucide/LICENSE. Lucide is ISC; the icons its LICENSE lists as derived from Feather are also under Feather's MIT licence, whose text is in the same file."
 crates = ["crates/div-components"]
 
