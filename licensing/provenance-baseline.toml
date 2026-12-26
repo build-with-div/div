@@ -17,9 +17,8 @@ approval = "Initial baseline from the licence programme, 2026-12-09"
 path = "crates/div-canvas/tests/support/rcpps.rs"
 class = "P"
 owner = "canvas"
-approval = "Orchestrator ruling 2026-12-09 (round 2): pending a Skia fetch source (user decision), then ledger rows"
+approval = "Orchestrator ruling 2026-12-09 (round 2), settled by the orchestrator ruling of 2026-12-26: Skia source read from rust-skia's skia submodule, ledger records"
 [file.violations]
-"SkRasterPipeline_opts.h" = 1
 
 [[file]]
 path = "crates/div-components/src/primitives/mod.rs"
@@ -66,7 +65,6 @@ class = "P"
 owner = "engine"
 approval = "Orchestrator ruling 2026-12-09 (round 2): pending until the owner names the source or rewrites the wording"
 [file.violations]
-"<port claim without a file>" = 1
 
 [[file]]
 path = "crates/div-ffi/src/generated.rs"
@@ -157,7 +155,6 @@ class = "P"
 owner = "engine"
 approval = "Orchestrator ruling 2026-12-09 (round 2): pending until the owner names the source or rewrites the wording"
 [file.violations]
-"<port claim without a file>" = 1
 
 [[file]]
 path = "crates/div-paint/src/image_resource.rs"
@@ -450,9 +447,8 @@ approval = "Initial baseline from the licence programme, 2026-12-09"
 path = "tests/fidelity/fixtures/canvas-traces-v1/README.md"
 class = "P"
 owner = "canvas"
-approval = "Orchestrator ruling 2026-12-09 (round 2): pending a Skia fetch source (user decision), then ledger rows"
+approval = "Orchestrator ruling 2026-12-09 (round 2), settled by the orchestrator ruling of 2026-12-26: Skia source read from rust-skia's skia submodule, ledger records"
 [file.violations]
-"SkRasterPipeline_opts.h" = 1
 
 [[file]]
 path = "tests/wpt-script/src/runtime/input.rs"
@@ -468,7 +464,6 @@ class = "P"
 owner = "setup"
 approval = "Orchestrator ruling 2026-12-09 (round 2): pending until the owner names the source or rewrites the wording"
 [file.violations]
-"<port claim without a file>" = 1
 
 [[file]]
 path = "tools/qualification/reproducers/oklch_chromium_emulation.py"
@@ -481,9 +476,8 @@ approval = "Orchestrator ruling 2026-12-09 (round 2), settled by the orchestrato
 path = "tools/skia_prebuilt.py"
 class = "P"
 owner = "setup"
-approval = "Orchestrator ruling 2026-12-09 (round 2): pending a Skia fetch source (user decision), then ledger rows"
+approval = "Orchestrator ruling 2026-12-09 (round 2), settled by the orchestrator ruling of 2026-12-26: Skia source read from rust-skia's skia submodule, ledger records"
 [file.violations]
-"gn/BUILDCONFIG.gn" = 1
 
 [[file]]
 path = "tools/svg/paint_corpus.py"
@@ -491,7 +485,6 @@ class = "P"
 owner = "svg"
 approval = "Orchestrator ruling 2026-12-09 (round 2): pending until the owner names the source or rewrites the wording"
 [file.violations]
-"<port claim without a file>" = 1
 
 [[file]]
 path = "tools/svg/text_corpus.py"
@@ -499,7 +492,6 @@ class = "P"
 owner = "svg"
 approval = "Orchestrator ruling 2026-12-09 (round 2): pending until the owner names the source or rewrites the wording"
 [file.violations]
-"<port claim without a file>" = 1
 
 [[file]]
 path = "tools/wpt/port_wpt.py"
@@ -507,7 +499,6 @@ class = "P"
 owner = "components"
 approval = "Orchestrator ruling 2026-12-09 (round 2): pending until the owner names the source or rewrites the wording"
 [file.violations]
-"<port claim without a file>" = 1
 
 [[file]]
 path = "tools/wpt_script/capture_chromium_subtests.py"
