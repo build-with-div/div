@@ -49,7 +49,7 @@ fn parse(text: &str, from_element: bool) -> Result<Vec<Selector>, Error> {
             "`:scope` is not supported in a search from an element",
         ));
     }
-    div_style::parse_selector_list(text, None).map_err(|_| INVALID)
+    div_style::selector_parser::parse_selector_list(text, None).map_err(|_| INVALID)
 }
 
 fn matched(engine: &Engine, node: NodeHandle, list: &[Selector]) -> Result<bool, Error> {

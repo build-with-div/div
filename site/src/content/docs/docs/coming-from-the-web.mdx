@@ -51,6 +51,10 @@ is no JavaScript engine and no webview.
 | Web Workers | `spawn`, `spawn_blocking` |
 | `requestAnimationFrame` | `Document::request_animation_frame` |
 | `ResizeObserver`, `matchMedia` | the same names, in snake case |
+| `IntersectionObserver` | `IntersectionObserver::new(&document, IntersectionObserverInit { .. }, callback)` |
+| `querySelector`, `querySelectorAll` | `query_selector`, `query_selector_all` on `Document` and `Element` |
+| `matches`, `closest` | `Element::matches`, `Element::closest` |
+| `new CustomEvent(type, { detail })` | `Event::new(type, bubbles, cancelable).with_detail(value)`, read with `event.detail::<T>()` |
 | `navigator.clipboard` | `div::clipboard` |
 | `window.open(url)` | `div::shell::open_url`; a click on a link does nothing by itself |
 | `window.open` for your own window | `div::window::open` |
