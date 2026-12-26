@@ -358,6 +358,28 @@ fn ellipsis_goes_at_inline_end_in_each_writing_direction() {
     }
 }
 
+/// A box that scrolls shows the ellipsis too and still scrolls over the whole
+/// line.
+#[test]
+fn ellipsis_goes_in_a_scrolling_box() {
+    let capture = oracle();
+    assert_layout(&capture, "dots-overflow-x");
+    let recorded = &capture["layouts"]["dots-overflow-x"]["boxes"]["t"]["scroll"];
+    for overflow in ["auto", "scroll", "hidden"] {
+        let document = ahem_document(&capture);
+        let line = Element::create(&document, "div").unwrap();
+        line.set_attribute(
+            "style",
+            &format!("white-space: nowrap; text-overflow: ellipsis; width: 75px; height: 40px; overflow: {overflow}"),
+        )
+        .unwrap();
+        line.set_text("abcdefghijklmnop").unwrap();
+        document.body().append_child(&line).unwrap();
+        document.update_all().unwrap();
+        assert_eq!(line.scroll_width().unwrap(), recorded[0], "{overflow}");
+    }
+}
+
 #[test]
 fn ellipsis_does_not_hide_a_line_start_atomic_inline() {
     assert_layout(&oracle(), "dots-atomic-first");

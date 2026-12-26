@@ -70,6 +70,15 @@ impl Steps {
         }
     }
 
+    /// The allowed value nearest to `value`, the higher of two that are as
+    /// near. `None` without limits.
+    fn nearest(&self, value: f64) -> Option<f64> {
+        let (min, max) = (self.min?, self.max?);
+        let (least, most) = self.ends();
+        let nearest = self.aligned(value.clamp(min, max), |steps| (steps + 0.5 + 1e-9).floor());
+        Some(nearest.clamp(least?, most?.max(least?)))
+    }
+
     /// The smallest and largest allowed values.
     fn ends(&self) -> (Option<f64>, Option<f64>) {
         (
@@ -652,9 +661,36 @@ impl Engine {
         let steps = self.steps(handle).ok()??;
         let (min, max) = (steps.min?, steps.max?);
         let value = to_number("number", text).unwrap_or(min + (max - min) / 2.0);
-        let (least, most) = steps.ends();
-        let nearest = steps.aligned(value.clamp(min, max), |steps| (steps + 0.5 + 1e-9).floor());
-        number_text("range", nearest.clamp(least?, most?.max(least?)))
+        number_text("range", steps.nearest(value)?)
+    }
+
+    /// The value of a range at `fraction` of its way from the lowest value to
+    /// the highest. `None` for other controls.
+    pub(crate) fn range_number_at(
+        &self,
+        handle: NodeHandle,
+        fraction: f64,
+    ) -> Result<Option<f64>, EngineError> {
+        Ok(self.steps(handle)?.and_then(|steps| {
+            let (min, max) = (steps.min?, steps.max?);
+            steps.nearest(min + (max - min) * fraction)
+        }))
+    }
+
+    /// How far a range's value is from its lowest value (0) to its highest
+    /// (1), as the painter places the thumb.
+    pub(crate) fn range_position(&self, handle: NodeHandle) -> Result<f64, EngineError> {
+        let Some((min, max)) = self
+            .steps(handle)?
+            .and_then(|steps| Some((steps.min?, steps.max?)))
+            .filter(|(min, max)| max > min)
+        else {
+            return Ok(0.0);
+        };
+        let value = self
+            .field_number(handle)?
+            .unwrap_or(min + (max - min) / 2.0);
+        Ok(((value - min) / (max - min)).clamp(0.0, 1.0))
     }
 
     /// The colour an `<input type="color">` takes for `text`, as `#rrggbb`.

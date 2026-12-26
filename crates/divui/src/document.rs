@@ -38,6 +38,8 @@ mod label_activation;
 mod listener_tests;
 #[path = "pointer_dispatch.rs"]
 mod pointer_dispatch;
+#[path = "range_drag.rs"]
+mod range_drag;
 #[cfg(test)]
 #[path = "raw_event_tests.rs"]
 mod raw_event_tests;
@@ -2079,13 +2081,16 @@ impl Document {
     }
 
     /// Whether the focused element handles a space keypress itself: text
-    /// editing inserts it, and buttons, checkboxes, radios and selects
-    /// handle it as their activation key.
+    /// editing inserts it, and buttons, checkboxes, radios, selects and
+    /// summaries handle it as their activation key.
     fn space_keypress_consumed(&self) -> Result<bool, Error> {
         let Some(focused) = self.with_engine(Engine::focused)? else {
             return Ok(false);
         };
-        if self.is_editable_target(focused)? || self.focused_editing_host()?.is_some() {
+        if self.is_editable_target(focused)?
+            || self.focused_editing_host()?.is_some()
+            || self.with_engine(|engine| engine.opens_details(focused))?
+        {
             return Ok(true);
         }
         let role = self.with_engine(|engine| {
@@ -2166,7 +2171,7 @@ impl Document {
             {
                 let activate = self.with_engine(|engine| {
                     engine.control_state(target).map(|state| {
-                        state.is_some_and(|state| match state.role {
+                        state.map_or(engine.opens_details(target), |state| match state.role {
                             FormControlRole::Button | FormControlRole::Checkbox => true,
                             FormControlRole::Radio => !state.checked,
                             _ => false,
@@ -2352,10 +2357,11 @@ impl Document {
             return Ok(KeyDefault::Handled);
         }
         if is_space {
-            if matches!(
+            if (matches!(
                 role,
                 Some(FormControlRole::Button | FormControlRole::Checkbox | FormControlRole::Radio)
-            ) && self.with_engine(Engine::focused)? == Some(target)
+            ) || self.with_engine(|engine| engine.opens_details(target))?)
+                && self.with_engine(Engine::focused)? == Some(target)
                 && self.with_engine(|engine| engine.can_focus(target))??
             {
                 let generation = self

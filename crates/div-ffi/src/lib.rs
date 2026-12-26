@@ -2518,6 +2518,34 @@ pub extern "C" fn divui_document_dispatch_text_input_v1(
     })
 }
 
+/// Give a range the value the pointer dragged it to: `input` (16) for a new
+/// value, and `change` (17) at the end of a drag that changed it.
+fn apply_range_drag(
+    state: &Rc<DocumentState>,
+    event: &DivUiEvent,
+    update: &div_engine::PointerUpdate,
+) -> Result<(), ApiError> {
+    let mut changed = Vec::new();
+    if let Some((range, fraction)) = update.range_value {
+        if borrow_engine_mut(state)?.set_range_fraction(range, fraction)? {
+            changed.push((range, 16));
+        }
+    }
+    changed.extend(update.range_change.map(|range| (range, 17)));
+    for (range, event_type) in changed {
+        let mut sent = *event;
+        sent.event_type = event_type;
+        dispatch_event_to(
+            state,
+            range,
+            element_address(state, range)?,
+            &mut sent,
+            false,
+        )?;
+    }
+    Ok(())
+}
+
 // SAFETY CONTRACT: `document` is live and `event` is readable/writable for its
 // declared size through all synchronous callbacks. The event type is pointer
 // down, up, or move; hit testing supplies the target.
@@ -2566,6 +2594,7 @@ pub extern "C" fn divui_document_dispatch_pointer_event(
         // section 4). The frozen C ABI has no capture events to report it.
         let ends_capture = matches!(kind, PointerEventKind::Up | PointerEventKind::Cancel);
         let Some(target) = update.target else {
+            apply_range_drag(&state, event, &update)?;
             if ends_capture {
                 borrow_engine_mut(&state)?.end_pointer_capture(event.pointer_id as u64);
             }
@@ -2579,6 +2608,9 @@ pub extern "C" fn divui_document_dispatch_pointer_event(
             borrow_engine_mut(&state)?.end_pointer_capture(event.pointer_id as u64);
         }
         if event.flags & DIVUI_EVENT_FLAG_DEFAULT_PREVENTED != 0 {
+            if kind == PointerEventKind::Down {
+                borrow_engine_mut(&state)?.forget_range_drag(event.pointer_id as u64);
+            }
             return Ok(());
         }
         if kind == PointerEventKind::Down {
@@ -2587,20 +2619,7 @@ pub extern "C" fn divui_document_dispatch_pointer_event(
                 .focus_pointer_element_for_native_facade(target)
                 .map_err(native_app::native_error)?;
         }
-        if let Some((changed, fraction)) = update.range_value {
-            let did_change = borrow_engine_mut(&state)?.set_range_fraction(changed, fraction)?;
-            let changed_address = element_address(&state, changed)?;
-            if did_change {
-                let mut input = *event;
-                input.event_type = 16;
-                dispatch_event_to(&state, changed, changed_address, &mut input, false)?;
-            }
-            if kind == PointerEventKind::Up {
-                let mut change = *event;
-                change.event_type = 17;
-                dispatch_event_to(&state, changed, changed_address, &mut change, false)?;
-            }
-        }
+        apply_range_drag(&state, event, &update)?;
         if let Some(activation) = update.activation {
             let activation_address = element_address(&state, activation)?;
             let mut click = *event;

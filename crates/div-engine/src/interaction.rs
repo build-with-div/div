@@ -74,6 +74,8 @@ pub(crate) struct PointerStates {
     /// Pointers that don't hover: fingers. Their elements match `:hover` only
     /// after a tap, by the mouse events it makes.
     pub(crate) touches: HashSet<u64>,
+    /// The ranges whose thumbs pointers hold (`range_drag.rs`).
+    pub(crate) range_drags: HashMap<u64, crate::range_drag::RangeDrag>,
 }
 
 impl Default for PointerStates {
@@ -84,6 +86,7 @@ impl Default for PointerStates {
             buttons: HashMap::from([(MOUSE_POINTER_ID, 0)]),
             hover_target_removed: HashSet::new(),
             touches: HashSet::new(),
+            range_drags: HashMap::new(),
         }
     }
 }
@@ -107,9 +110,14 @@ pub struct PointerUpdate {
     /// target. `None` when no press is pending, as after another button's
     /// release consumed it.
     pub pressed: Option<NodeHandle>,
-    /// Deferred range-control default action. The frontend applies this only
-    /// after listeners have had an opportunity to prevent the pointer event.
-    pub range_value: Option<(NodeHandle, f32)>,
+    /// Deferred range-control default action: the range and how far along it
+    /// the pointer is, for [`Engine::set_range_fraction`]. The frontend applies
+    /// this only after listeners have had an opportunity to prevent the pointer
+    /// event, and calls [`Engine::forget_range_drag`] when one prevented a press.
+    pub range_value: Option<(NodeHandle, f64)>,
+    /// The range whose thumb this release let go of with another value than it
+    /// had at the press. The frontend sends it `change`.
+    pub range_change: Option<NodeHandle>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -599,7 +607,7 @@ impl Engine {
                 "pointer coordinates must be finite",
             ));
         }
-        self.pointers.buttons.insert(pointer_id, buttons);
+        let buttons_before = self.pointers.buttons.insert(pointer_id, buttons);
         let capture_changes = self.process_pending_capture(pointer_id);
         // A cancelled mouse is forgotten here. Another pointer leaves its
         // hover path after `pointercancel`, as a lifted touch does.
@@ -608,26 +616,8 @@ impl Engine {
         update.capture_changes = capture_changes;
         let target = update.target;
 
-        let range_target = match kind {
-            PointerEventKind::Down => target,
-            PointerEventKind::Move | PointerEventKind::Up => {
-                self.active_pointers.get(&pointer_id).copied()
-            }
-            PointerEventKind::Cancel => None,
-        };
-        update.range_value = if let Some(range) = range_target {
-            let is_range = self
-                .controls
-                .get(&range.index)
-                .is_some_and(|control| control.role == FormControlRole::Range)
-                && !self.is_disabled(range);
-            let bounds = is_range.then(|| self.bounds(range)).transpose()?.flatten();
-            bounds
-                .filter(|bounds| bounds.width > 0.0)
-                .map(|bounds| (range, ((x - bounds.x) / bounds.width).clamp(0.0, 1.0)))
-        } else {
-            None
-        };
+        let held = (buttons_before.unwrap_or(0), buttons);
+        self.follow_range_drag(pointer_id, kind, (x, y), held, &mut update)?;
         update.activation = match kind {
             PointerEventKind::Down => {
                 // The pressed element becomes active even when it is
@@ -718,6 +708,7 @@ impl Engine {
             activation: None,
             pressed: None,
             range_value: None,
+            range_change: None,
         })
     }
 
@@ -798,6 +789,7 @@ impl Engine {
         self.pointer_capture.remove(&pointer_id);
         self.active_pointers.remove(&pointer_id);
         self.active_chains.remove(&pointer_id);
+        self.forget_range_drag(pointer_id);
         self.hover_paths.remove(&pointer_id);
         self.note_selector_state_change();
     }
@@ -1654,22 +1646,9 @@ impl Engine {
             return Ok(ActivationResult { changed: vec![] });
         }
         let Some(role) = self.controls.get(&handle.index).map(|state| state.role) else {
-            if self.document.node(node).tag == ElementTag::Summary {
-                if let Some(details) = self.parent(handle)? {
-                    if self.element_tag(details)? == ElementTag::Details {
-                        let open = self.attribute(details, "open")?.is_none();
-                        if open {
-                            self.set_attribute(details, "open", "")?;
-                        } else {
-                            self.remove_attribute(details, "open")?;
-                        }
-                        return Ok(ActivationResult {
-                            changed: vec![details],
-                        });
-                    }
-                }
-            }
-            return Ok(ActivationResult { changed: vec![] });
+            return Ok(ActivationResult {
+                changed: self.toggle_details_from(handle)?.into_iter().collect(),
+            });
         };
 
         let mut changed = Vec::new();
@@ -1810,41 +1789,6 @@ impl Engine {
             }
             _ => Ok(ActivationResult { changed: vec![] }),
         }
-    }
-
-    /// Set a range control from a normalized track position. The value is
-    /// clamped and snapped to the control's typed min/max/step state.
-    pub fn set_range_fraction(
-        &mut self,
-        handle: NodeHandle,
-        fraction: f32,
-    ) -> Result<bool, EngineError> {
-        self.resolve(handle)?;
-        if !fraction.is_finite() {
-            return Err(EngineError::InvalidInput("range fraction must be finite"));
-        }
-        let state = self
-            .controls
-            .get(&handle.index)
-            .cloned()
-            .ok_or(EngineError::NotAControl)?;
-        if state.role != FormControlRole::Range || self.is_disabled(handle) {
-            return Ok(false);
-        }
-        let low = state.min.min(state.max);
-        let high = state.min.max(state.max);
-        let raw = state.min + (state.max - state.min) * fraction.clamp(0.0, 1.0) as f64;
-        let snapped = if state.step > 0.0 && state.step.is_finite() {
-            (state.min + ((raw - state.min) / state.step).round() * state.step).clamp(low, high)
-        } else {
-            raw.clamp(low, high)
-        };
-        let current = finite_number(&state.value).unwrap_or(state.min);
-        if (snapped - current).abs() <= f64::EPSILON {
-            return Ok(false);
-        }
-        self.set_control_value(handle, format_control_number(snapped))?;
-        Ok(true)
     }
 
     /// Assign live input state independently of activation eligibility.

@@ -146,7 +146,10 @@ fn supports_selector(text: &str) -> bool {
 /// The formats Div's font loader reads.
 fn supports_font_format(text: &str) -> bool {
     let name = text.trim().trim_matches(['"', '\'']).to_ascii_lowercase();
-    matches!(name.as_str(), "opentype" | "truetype" | "collection")
+    matches!(
+        name.as_str(),
+        "opentype" | "truetype" | "collection" | "woff" | "woff2"
+    )
 }
 
 #[cfg(test)]
@@ -171,6 +174,14 @@ mod tests {
             ("(width: 1px !important)", true),
             ("selector(a > b:hover)", true),
             ("selector(:no-such-thing)", false),
+            // css-fonts-4, section 4.3.1: these name what the loader decodes.
+            ("font-format(opentype)", true),
+            ("font-format(woff)", true),
+            ("font-format(woff2)", true),
+            ("font-format(\"woff2\")", true),
+            ("not font-format(WOFF2)", false),
+            ("font-format(embedded-opentype)", false),
+            ("font-format(svg)", false),
             ("no-such-function(1)", false),
             ("(some words)", false),
             // `not(` is a function, which `<general-enclosed>` takes.
