@@ -11,7 +11,7 @@
 //! All character data is Unicode 16.0, the version Chrome 147's case mapping follows: letters that Unicode 17.0 added
 //! have no case mapping here, as in Chrome (fixture case `unicode17`). The standard library's case conversions follow
 //! a later Unicode version and are therefore not used; the tables at the end of this file are generated from the
-//! Unicode 16.0 data files by `gen_tables.py` of the slice's tools.
+//! Unicode 16.0 data files by `tools/unicode/gen_transform_tables.py`.
 //!
 //! Rules inferred from the measurements, beyond what the specifications state:
 //!
@@ -567,9 +567,9 @@ fn find<T>(table: &[T], code: u32, range: impl Fn(&T) -> (u32, u32)) -> Option<&
         .map(|index| &table[index])
 }
 
-// Generated tables. `gen_tables.py` writes them from the Unicode 16.0 data files (`UnicodeData.txt`,
-// `SpecialCasing.txt`, `DerivedCoreProperties.txt`, `PropList.txt`, `DerivedAge.txt`), CSS Text 4 Appendix G and
-// MathML Core C.1, and checks every case run against `UnicodeData.txt` for all code points.
+// Generated tables. `tools/unicode/gen_transform_tables.py` writes them from the Unicode 16.0 data files
+// (`UnicodeData.txt`, `SpecialCasing.txt`, `DerivedCoreProperties.txt`, `PropList.txt`, `DerivedAge.txt`), CSS Text 4
+// Appendix G and MathML Core C.1, and checks every case run against `UnicodeData.txt` for all code points.
 
 /// Simple uppercase mappings, `UnicodeData.txt` 16.0 field 12, as `(first, last, stride, delta)` runs
 /// (see [`case_run_mapping`]).
