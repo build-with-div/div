@@ -688,6 +688,7 @@ ported_to = []
 referenced_by = [
     "crates/div-engine/src/focus_navigation.rs",
 ]
+retired_in = "5e6fa8723d9a356440a21b2cd1bbf7c2f2179662"
 
 [[source]]
 id = "L0032"
@@ -714,6 +715,7 @@ ported_to = []
 referenced_by = [
     "crates/div-engine/src/focus_navigation.rs",
 ]
+retired_in = "5e6fa8723d9a356440a21b2cd1bbf7c2f2179662"
 
 [[source]]
 id = "L0034"
@@ -1376,6 +1378,7 @@ ported_to = []
 referenced_by = [
     "crates/div-engine/src/focus_navigation.rs",
 ]
+retired_in = "5e6fa8723d9a356440a21b2cd1bbf7c2f2179662"
 
 [[source]]
 id = "L0083"
