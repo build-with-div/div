@@ -57,7 +57,7 @@ mod snippets {
     pub mod clipboard;
     #[cfg(feature = "dialog")]
     pub mod dialogs;
-    #[cfg(feature = "menu")]
+    #[cfg(all(feature = "dialog", feature = "menu"))]
     pub mod fragments;
     pub mod headless;
     #[cfg(feature = "http")]

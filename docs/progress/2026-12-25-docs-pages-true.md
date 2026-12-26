@@ -15,9 +15,9 @@ Named gaps, found here and not fixed:
 - `width` and `height` attributes don't size a `video`. Owner: engine.
 - `pattern` is not checked, `closedby` and `commandfor` are not read, `<filter>` in SVG draws nothing.
 
-Verified with `next` f347b280 merged in. Windows and Linux: `test -p divui --features async,http,testing,dialog,menu`, `element_pages` 14 passed, `site_pages` 5, `guides` 30, `box_layout_oracle` 2; `image_element` 7 and 1 ignored on Windows, 8 on Linux. Windows only: `inline_svg` 10, div-components `site_page` 2. Before the merge, Windows: div-layout `--lib` 778 passed, 3 ignored. A subset check against f347b280 (css_sizing, css2_floats, css_box, css_display, scale 1): 941 comparisons a side, 916 exact and 25 different on both, no changes. Not run: the Astro build (its packages aren't installed here), whole suites, a census.
+Verified with `next` f347b280 merged in. Windows and Linux: `cargo test -p divui --features async,http,testing,dialog,menu`, `element_pages` 14 passed, `site_pages` 5, `guides` 30, `box_layout_oracle` 2; `image_element` 7 and 1 ignored on Windows, 8 on Linux. Windows only: `inline_svg` 10, div-components `site_page` 2. Before the merge, Windows: div-layout `--lib` 778 passed, 3 ignored. A subset check against f347b280 (css_sizing, css2_floats, css_box, css_display, scale 1): 941 comparisons a side, 916 exact and 25 different on both, no changes. Not run: the Astro build (its packages aren't installed here), whole suites, a census.
 
-Waiting for the engine lane: the details, select, datalist and dragging pages.
+Not in this change: the details, select, datalist and dragging pages, which needed engine work first.
 
 ## Sources
 

@@ -58,9 +58,11 @@ and reference documentation. Runtime CSS text, runtime property-name strings,
 HTML loading, and stylesheet injection are not part of v0.2.
 
 The supported native target is Linux on x86_64 and aarch64, on X11 and native
-Wayland. Headless rendering remains platform independent. OpenGL is the
-accelerated backend and software raster is the mandatory fallback. Platform
-dependencies are feature-gated out of headless builds.
+Wayland. (Changed on 26 December 2026: X11 only, and Wayland desktops through
+XWayland; see [the record](../progress/2026-12-26-linux-without-plasma.md).)
+Headless rendering remains platform independent. OpenGL is the accelerated
+backend and software raster is the mandatory fallback. Platform dependencies
+are feature-gated out of headless builds.
 
 ## Compatibility baseline
 

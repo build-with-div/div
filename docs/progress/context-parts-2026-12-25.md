@@ -4,5 +4,5 @@
 - **Without a root:** a part with no root and no `state` panics, naming itself, for example "TabsTrigger must be inside a Tabs, or be given state".
 - **Compatibility:** existing `state={..}` markup is unchanged, including the fixture renderer's.
 - **Tests:** in `crates/div-components/src/tabs.rs` and `primitives/dialog/parts.rs`. Markup without part state builds the same DOM as markup with it, up to the counters in generated ids. The dialog's relations, open and close, and controlled tests run in both markups. Nested tabs each find their own root. A given `state` overrides the root's. One panic test per part.
-- **Verification:** `div.py cargo context-parts test -p div-components --lib`: 38 passed (Windows). The fixture renderer's tests, traces and pixel comparison run on `next` (fast mode).
+- **Verification:** `cargo test -p div-components --lib`: 38 passed (Windows). The fixture renderer's tests, traces and pixel comparison did not run on this branch.
 - **Not done:** the shadcn-styled Dialog (C3) waits for its vendored source.

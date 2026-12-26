@@ -1479,6 +1479,19 @@ class DependencyLicenceTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.data(row("cargo", "clean", "1.0.0", "COPYING.LIB", "fine"))
 
+    def test_a_bundled_licence_off_the_allowlist_needs_a_status(self):
+        def record(licence, status=None):
+            return (f'[[bundled]]\nname = "Lib (in Skia)"\nsource = "test"\nlicence = "{licence}"\nnote = "test"\n'
+                    + (f'status = "{status}"\n' if status else ""))
+
+        self.assertEqual(self.data(record("MIT (its manifest)"))[2], [])
+        for status in ("pending_user_decision", "approved"):
+            self.assertEqual(self.data(record("IJG AND Zlib (its README)", status))[2],
+                             [f"Lib (in Skia): IJG AND Zlib (bundled, {status})"])
+        for rows in (record("IJG AND Zlib (its README)"), record("FTL"), record("FTL", "fine"), record("MIT", "fine")):
+            with self.assertRaisesRegex(ValueError, "bundled record Lib"):
+                self.data(rows)
+
     def test_pinned_parsing(self):
         self.assertEqual(check_dependency_licences.pinned("npm", ["--prefix", "$P", "--no-save", "acorn@8.14.0"]),
                          [("acorn", "8.14.0")])

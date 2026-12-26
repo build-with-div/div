@@ -11,8 +11,8 @@
   - Dialog fields measure 409–871px, the content's padding edges. Sheet fields measure 913–1264px, inside its 16px padding.
   - The gap between label and input stays 6px: the examples' classes are not recorded.
 - **Measured:** the Sheet's close button centre is at (1256, 24), matching `top-4 right-4`. The Dialog's is at (847, 353), 25px too far in: the layout engine's grid fault, fixed on fix/layout-two. Its test follows when that is in `next`.
-- **Also:** the engine lane made links focusable (32bb5d0f), so the hover card focus test no longer sets a tabindex.
+- **Also:** links are focusable now (32bb5d0f), so the hover card focus test no longer sets a tabindex.
 - **Verification:**
-  - `div.py cargo --windows gallery-nav test -p div-components --lib`: 191 passed;
-  - `run -p components-gallery`: 56 PNGs; dialog-open-light and sheet-open-light inspected.
+  - `cargo test -p div-components --lib`: 191 passed;
+  - `cargo run -p components-gallery`: 56 PNGs; dialog-open-light and sheet-open-light inspected.
 - **Needs census:** no.

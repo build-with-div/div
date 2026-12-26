@@ -1,6 +1,6 @@
 # Input events (engine, 25 December 2026)
 
-Branch `engine/input-events` on `next`, fast mode. Captures are black-box runs of pinned Windows Chrome 147 (the scripts write the fixtures named below). Tests listed per item ran on this branch.
+Branch `engine/input-events`. Captures are black-box runs of pinned Windows Chrome 147 (the scripts write the fixtures named below). Tests listed per item ran on this branch.
 
 - **Drag and drop inside the app** (`divui/src/drag_drop.rs`): the 4 px threshold, `dragstart`/`drag`/`dragenter`/`dragover`/`dragleave`/`drop`/`dragend`, a `DataTransfer` with its protected, read-only and read-write modes, `effectAllowed` and `dropEffect`, Escape cancels, and the pointer is cancelled at the source. Oracle: `tools/qualification/capture_drag_drop_oracle.py` → `tests/fidelity/fixtures/drag-drop-v1/chromium-windows.json`; `cargo test -p divui --test drag_drop_oracle`: 3 pass, 8/8 scenarios. `drag` and `dragover` are compared apart from the strict sequence, because CDP's drag replay sends them in a different number than a real mouse does.
 - **Files dragged in from outside**: the platform sends `HoveredFile`, `DroppedFile` and `HoveredFileCancelled`. Windows adds `FileDragMoved` with the cursor position, polled every 16 ms while files hover, because winit gives no position. The App turns these into `dragenter`, `dragover` and `drop` with `DataTransfer.files`, or into a silent cancel. Tested by `input_events_app::files_dropped_from_outside_reach_the_page`.

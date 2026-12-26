@@ -595,8 +595,9 @@ impl TextShaper {
     /// `unicode-range` and glyphs cover the whole cluster (CSS Fonts 4, §5.2
     /// and §5.3 "Cluster matching"), so a web font restricted to some
     /// characters draws only those, and a combining mark, joiner or variation
-    /// selector stays with its base. A cluster that no face of the font
-    /// covers is left to the missing-glyph fallback.
+    /// selector stays with its base. A cluster that `shaped_with` has no
+    /// glyph for, or that no face of the font covers, is left to the
+    /// missing-glyph fallback.
     fn apply_cluster_faces(
         &self,
         result: &mut ShapeResult,
@@ -614,6 +615,17 @@ impl TextShaper {
         let mut start = 0;
         for cluster in text.graphemes(true) {
             let length = cluster.chars().count();
+            // A cluster the first face has no glyph for keeps the
+            // missing-glyph fallback, which inserts its runs in the order
+            // Chrome adds their widths.
+            let drawable = cluster.chars().all(|character| {
+                !glyph_required_for_fallback(character)
+                    || shaped_with.sk_font().unichar_to_glyph(character as i32) != 0
+            });
+            if !drawable {
+                start += length;
+                continue;
+            }
             if let Some(index) = font.fallback_index_for_text(cluster) {
                 let other_face = font
                     .fallback_list()

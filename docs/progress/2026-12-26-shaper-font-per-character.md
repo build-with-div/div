@@ -1,7 +1,7 @@
 # The shaper chooses the face per character cluster (26 December 2026)
 
-Owner: engine, `crates/div-text` (fidelity lane). Branch
-`fidelity/shaper-font-per-character`, based on `next` 63c94cce (R3 merged).
+Owning subsystem: `crates/div-text`. Branch
+`fidelity/shaper-font-per-character`, based on 63c94cce (R3 merged).
 
 ## Fault
 
@@ -38,9 +38,8 @@ DejaVuSans.ttf and DejaVuSerif.ttf, loaded as data URLs: "Latin" (Sans,
 U+20-7E), "Letters" (Sans, A-Z and a-z, no space) and "Fb" (Serif, no
 range). Results are the face per cluster (CDP `CSS.getPlatformFontsForNode`
 on one span per cluster and on the whole run) and the widths
-(`getBoundingClientRect`). Script and results are outside the repository, in
-`F:\div-out\fidelity\lost-work\exp\shapeface` (`chrome_shapeface.py`,
-`chrome.txt`). Windows was not recorded: new captures are Linux only. The
+(`getBoundingClientRect`). Script and results are outside the repository
+(`chrome_shapeface.py`, `chrome.txt`). Windows was not recorded: new captures are Linux only. The
 fonts are the same files, loaded as web fonts.
 
 | Text | Families | Chrome faces (S Sans, F Serif) | Width at 1, 1/64 px | Width at 1.5, device 1/64 px |
@@ -90,3 +89,26 @@ The line height (24 px at scale 1) does not change between these cases.
   Normal for text without a computed style (SVG, canvas), where Chrome's
   initial value is no-autospace (style-facts-v1). `font/description.rs` is a
   Class R file and was left alone.
+
+## Follow-up: clusters the first face cannot draw (branch `fidelity/shaper-cluster-missing-glyphs`)
+
+The whole Windows test of next 299a3eb0 failed one test,
+`div-canvas` `multi_run_width` `multi_run_widths_match_chromium`: 21 of 728
+`measureText` widths differed from Chrome in their last bits (for example
+1464.841796875 against 1464.8416748046875). The cluster pass above had also
+taken clusters that the first face has no glyph for. The missing-glyph
+fallback handled those before, and it adds the runs' widths in Chrome's
+order; the cluster pass added them in text order. Now the cluster pass skips
+a cluster the first face cannot draw, and the missing-glyph fallback handles
+it as before. The pass handles only the new case: a cluster the first face
+can draw but another face should.
+
+- Windows: div-text (lib and 21 integration tests), all of div-canvas, divui
+  font_face_rule, text_raster_oracle and native_webfont_fontations pass,
+  `multi_run_width` included. Without the fix `multi_run_width` fails; with
+  the cluster pass switched off it passes.
+- Linux: the same tests plus svg_label_text, web_font_baseline and
+  `multi_run_width`: 28 binaries, 1,199 passed, none failed.
+- `each_cluster_takes_the_first_face_that_covers_it` still passes.
+- Subset check against 63c94cce on the same text-heavy ids (6,492
+  comparisons): no change.

@@ -9,7 +9,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use div::prelude::*;
-use div::testing::TestApp;
+use div::testing::{Key, TestApp};
 use div::typed_style::Display;
 use div::{Image, LogicalSize, StylePreset};
 
@@ -392,6 +392,84 @@ fn controls_keep_their_size_on_a_scaled_display() {
         // Up to one device pixel at 2 of rounding, as in Chrome.
         assert!((width(kind, 2.0) - width(kind, 1.0)).abs() <= 0.5, "{kind}");
     }
+}
+
+// elements/select.mdx
+#[test]
+fn a_select_opens_its_list_with_and_without_the_preset() {
+    for preset in PRESETS {
+        let mut app = app(preset);
+        let select = make(&app, "select", &[BOX]);
+        let place = "position:absolute;left:400px;top:0;width:50px;height:50px";
+        let beside = make(&app, "div", &[("style", place)]);
+        for (name, attributes) in [
+            ("Light", vec![("value", "light")]),
+            ("Dark", vec![("label", "Night")]),
+            ("System", vec![("selected", ""), ("value", "system")]),
+        ] {
+            let option = Element::create(app.document(), "option").unwrap();
+            for (attribute, value) in attributes {
+                option.set_attribute(attribute, value).unwrap();
+            }
+            option.set_text(name).unwrap();
+            select.append_child(&option).unwrap();
+        }
+        assert_eq!(select.control_value().unwrap().as_deref(), Some("system"));
+        assert_eq!(select.selected_indices().unwrap(), [2]);
+
+        let log = heard(&select, &["input", "change"]);
+        app.click(&select);
+        assert!(app.document().has_open_popup(), "{preset:?}");
+        assert!(select.is_picker_open().unwrap());
+        app.press(Key::ArrowUp);
+        app.press(Key::Enter);
+        assert!(!app.document().has_open_popup());
+        // Without a `value` the option's text is the value, not its label.
+        assert_eq!(select.control_value().unwrap().as_deref(), Some("Dark"));
+        assert_eq!(*log.borrow(), ["input", "change"]);
+
+        // Escape takes the marked option too, and so does a click outside.
+        app.press(Key::Enter);
+        assert!(select.is_picker_open().unwrap());
+        app.press(Key::ArrowDown);
+        assert_eq!(select.control_value().unwrap().as_deref(), Some("Dark"));
+        app.press(Key::Escape);
+        assert!(!select.is_picker_open().unwrap());
+        assert_eq!(select.control_value().unwrap().as_deref(), Some("system"));
+        app.press(Key::Space);
+        app.press(Key::Home);
+        app.click(&beside);
+        assert!(!select.is_picker_open().unwrap());
+        assert_eq!(select.control_value().unwrap().as_deref(), Some("light"));
+    }
+}
+
+// elements/select.mdx
+#[test]
+fn a_select_without_a_chosen_option_takes_the_first_and_a_list_box_takes_several() {
+    let app = app(StylePreset::BROWSER);
+    let fill = |select: &Element| {
+        for name in ["One", "Two", "Three"] {
+            let option = Element::create(app.document(), "option").unwrap();
+            option.set_text(name).unwrap();
+            select.append_child(&option).unwrap();
+        }
+    };
+    let drop_down = make(&app, "select", &[]);
+    fill(&drop_down);
+    assert_eq!(drop_down.control_value().unwrap().as_deref(), Some("One"));
+
+    let several = make(&app, "select", &[("multiple", "")]);
+    fill(&several);
+    assert_eq!(several.selected_indices().unwrap(), [0; 0]);
+    several.set_selected_indices(&[0, 2]).unwrap();
+    assert_eq!(several.selected_indices().unwrap(), [0, 2]);
+    // A list box shows its rows in the page and is taller with more of them.
+    let two = make(&app, "select", &[("size", "2")]);
+    fill(&two);
+    let height = |select: &Element| size(select).unwrap().1;
+    assert!(height(&two) > height(&drop_down));
+    assert!(height(&several) > height(&two));
 }
 
 // elements/select.mdx: without the preset the options are also drawn inside

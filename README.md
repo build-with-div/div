@@ -73,9 +73,8 @@ older receipts) lives in
 pinned by `fidelity-data.lock`. `python3 tools/fidelity_data.py fetch`
 restores the part the gates read.
 
-This repository was imported from
-[zhuowcui/open-ui](https://github.com/zhuowcui/open-ui), where the earlier
-history, the retired C++/Blink backend and the progress logs remain.
+This repository was imported from Open UI, an archived repository where the
+earlier history, the retired C++/Blink backend and the progress logs remain.
 
 ## Documentation
 

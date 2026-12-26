@@ -1,6 +1,6 @@
 # Real-font subscripts paint on their nearest row (2026-12-26)
 
-Lane: Chromium fidelity. Owning subsystem: div-paint, text glyph origin
+Owning subsystem: div-paint, text glyph origin
 (`snap_aliased_ahem_keyword_baseline` in `crates/div-paint/src/painter.rs`).
 
 ## Problem
@@ -30,8 +30,8 @@ container's own fraction: every case fits the container top rounded to a
 device row plus the baseline's distance from that top, rounded (with the
 font's unrounded ascent). Div does not model that dependency yet (see
 Remaining); for the census pages here it makes no difference, because their
-containers sit on whole device rows. Raw output:
-`F:\div-out\fidelity\lost-work\exp\exp_sub_baseline.txt`.
+containers sit on whole device rows. The raw
+output (`exp_sub_baseline.txt`) is not in the repository.
 
 Scoring the candidate rules against the census frames of 313 pages at all
 four scales (an experiment build with a mode switch, not landed): rounding
@@ -48,9 +48,9 @@ untouched.
 
 ## Verification
 
-- Subset check against `next` e904ae80, 1,603 comparisons (the 313-page
-  scoring set plus every css_flexbox page, four scales; report
-  `/home/nero/div-out/census/subset/1225-210558-fid-alignbase`): 2 now
+- Subset check against e904ae80, 1,603 comparisons (the 313-page
+  scoring set plus every css_flexbox page, four scales; the report
+  is in the user's folder, not in the repository): 2 now
   exact (flexbox-align-self-baseline-horiz-001a and -001b at 1, 244 -> 0),
   none worse; both stay exact at 1.25 and 1.5. Subset check, not a census.
 - Linux: div-paint lib 309 passed (the subscript unit test now expects a

@@ -22,8 +22,7 @@ at 1, 1.25, 1.5 and 2. In device pixels of the snapped border box:
 - under 5 px across or down: the box is filled with the face colour (239) only, without line or rounded corners;
 - 5 px or more both ways: the usual look, line and rounded corners, also at 5 px.
 
-Script and output: `F:\div-out\fidelity\lost-work\exp\exp_smallbutton.py`, `smallbutton.txt` (not part of the
-branch).
+The script and its output (`exp_smallbutton.py`, `smallbutton.txt`) are not in the repository.
 
 ## Change
 
@@ -32,11 +31,10 @@ snapped box with the face colour below it, instead of drawing nothing below five
 
 ## Verification
 
-- Subset check against `next` ef6e722d, 146 pages (every expanded page with a button, scroll button or button-like
-  input, plus the control pages of `ctl-tests.txt`) at all four profiles, not a census result:
+- Subset check against ef6e722d, 146 pages (every expanded page with a button, scroll button or button-like
+  input, plus the other control pages) at all four profiles, not a census result:
   `button-column-wrap-crash` and `flexbox/button-in-multicol-crash` now exact at 1.25 and 2 (68 -> 0, 220 -> 0,
   16 -> 0, 60 -> 0) and better at 1.5 (122 -> 16, 32 -> 13); none worse.
-  `python C:/div-out/swarm/bin/subset.py fid-btnsmall --base next --tests-file F:/div-out/fidelity/lost-work/btn-check.txt`
 - Linux `div-paint` lib: 308 passed. divui (feature `testing`) `native_control_scales`, `element_pages`,
   `native_controls_oracle`, `ua_form_controls_oracle`, `native_control_geometry`: 1, 16, 3, 2 and 5 passed (Linux).
 

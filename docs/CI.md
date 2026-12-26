@@ -44,7 +44,8 @@ notices RUSTSEC-2026-0370, 0371 and 0372 for `zvariant`, `zbus_names` and
 `zbus` 5 (and `zbus` 6 requires Rust 1.89, above the 1.85 MSRV). On
 25 October 2026 these three notices received a reviewed exemption that
 expires on 25 January 2027 and fails the gate once it is unused; see
-[the review record](https://github.com/zhuowcui/open-ui/blob/29104c1575a21d9818ea60db238cf16ff125f03e/docs/progress/dependency-audit-zbus-exemption-2026-10-25.md).
+the review record `dependency-audit-zbus-exemption-2026-10-25.md` in the
+archived Open UI repository.
 
 `.github/workflows/hardening.yml` additionally runs the 43-scenario application
 suite, Linux C API tests, and real Rust/C/C++ windows under Xvfb with software
@@ -254,17 +255,42 @@ An archive holds the programs, a README, `LICENSE`, `NOTICE` and
 the programs, the libraries in Skia's build and the Rust standard library, each
 with its licence texts. The packing stops when
 
-- something has no licence text, or its text waits for a decision in
+- something has no text for its licence, or its text waits for a decision in
   `licensing/package-texts.toml`;
-- a program holds code of a package that the notices do not list, needs a
-  system library that nobody has looked at, or was built with another Rust;
+- a package has a file under a copyleft licence that no approved entry names;
+- a source file of a package has a copyright line that is in none of the texts
+  packed for it;
+- a program needs a system library that nobody has looked at, or was built with
+  another Rust;
+- a program still holds the source path of a crates.io package that the notices
+  do not list;
 - a program is missing, opens a console window, or holds paths of a person's
   own account; or a text names a folder of the machine.
 
-Licence texts are looked at before the long build:
+An approved entry is checked like any other, and the notices name every file
+under a copyleft licence that they leave out.
+
+**What the look inside the programs can find.** It searches each program for
+paths such as `index.crates.io-.../NAME-VERSION/`, which the compiler leaves
+behind for messages about errors. So it finds a package from crates.io, and only
+if such a path is still in the program. It does not see a package that left no
+path, nor one from a git repository or a local folder. In the programs tried on
+26 December 2026 it saw 33 of the 113 packages that are linked on Windows, and
+93 of 194 on Linux. It is a second look, for a program that was built together
+with something else; the list itself comes from Cargo's graph.
+
+**What the look at the source files can find.** It reads each file of a package
+that is source code by its suffix, also those for other systems, and compares
+the lines that name a year or a holder after "copyright" with the texts. It does
+not read tests, examples, documentation and README files, the sources of Skia
+and of the libraries in it, or the source files of a package that carries a
+file named after a copyleft licence; the notices say so for such a package.
+
+Licence texts are looked at before the long build, those of all libraries that
+Skia's build can have included:
 
 ```bash
-python3 tools/release/package_demos.py texts --system linux
+python3 tools/release/package_demos.py texts --system linux --skia-source cargo
 ```
 
 The input `test-package` packs all the same. The archive's name and its README

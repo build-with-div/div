@@ -14,7 +14,7 @@ Branch `engine/link-focus`, from `next` fa44d1e.
 
 - Script: `tools/qualification/capture_click_focus_oracle.py`, run in pinned Chrome 147 for Windows, with the page emulated as focused.
 - Output: `tests/fidelity/fixtures/click-focus-v1/chromium-windows.json`.
-- Replayed by `divui/tests/link_focus.rs`: 5 tests pass, run through the kit on Windows.
+- Replayed by `divui/tests/link_focus.rs`: 5 tests pass on Windows.
 
 Click focus and `:focus-visible` after one mouse click:
 

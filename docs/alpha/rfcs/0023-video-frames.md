@@ -1,7 +1,6 @@
 # RFC 0023: Video is left to the app; Div takes the frames
 
-**Status:** The division of work was decided by the project owner on
-26 December 2026. The API below is a sketch: its names are settled when it is
+**Status:** Accepted on 26 December 2026. The API below is a sketch: its names are settled when it is
 built, after `v0.2.0-alpha.1`.
 
 ## Problem

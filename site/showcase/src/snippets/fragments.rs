@@ -8,6 +8,7 @@
 
 use div::menu::{Menu, MenuItem};
 use div::prelude::*;
+use div::testing::TestApp;
 use div::{AppSpec, Image, StylePreset};
 use std::path::{Path, PathBuf};
 
@@ -285,6 +286,19 @@ fn div_heading_and_rule() -> ViewNode {
 // elements/input.mdx
 fn input_follows(draft: Signal<String>) -> ViewNode {
     view! { <input prop:value={draft.get()} /> }
+}
+
+// docs/services/testing.mdx
+fn testing_a_form(app: &mut TestApp) {
+    app.click(&app.by_label("Email"));
+    app.type_text("me@example.org");
+    app.click(&app.by_role("button", "Sign up"));
+}
+
+#[rustfmt::skip]
+fn testing_a_file_dialog(app: &mut TestApp) {
+    app.answer_file_dialog(["notes.txt"]);  // or app.cancel_file_dialog()
+    app.click(&app.by_role("button", "Open"));
 }
 
 // elements/meter-progress.mdx

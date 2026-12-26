@@ -26,8 +26,8 @@ pixels:
 Every probe case matches, apart from boxes whose edges round differently because layout stores positions in 1/64 px
 and my predictor used exact decimals (Div's layout does the same as Chrome there).
 
-Scripts and output: `F:\div-out\fidelity\lost-work\exp\exp_checkbox*.py` (not part of the branch; the native-control
-oracle `tests/fidelity/fixtures/native-control-boxes-v1` covers the layout box, not the painted square).
+The probe scripts and their output (`exp_checkbox*.py`) are not in the repository. The native-control oracle
+`tests/fidelity/fixtures/native-control-boxes-v1` covers the layout box, not the painted square.
 
 ## Change
 
@@ -36,10 +36,9 @@ unrounded border box and its centred square.
 
 ## Verification
 
-- Subset check against `fidelity/control-gaps-1x` (a5051384), 138 control pages (`ctl-tests.txt` patterns) at all
+- Subset check against `fidelity/control-gaps-1x` (a5051384), 138 control pages at all
   four profiles, not a census result: `stretch-flex-item-checkbox-input` and its reference now exact at 1.25
   (544 -> 0); `stretch-flex-item-radio-input` and its reference better (549 -> 10); none worse.
-  `python C:/div-out/swarm/bin/subset.py fid-cbcss --base a5051384 --tests-file F:/div-out/fidelity/lost-work/ctl-tests.txt`
 - Windows and Linux: divui `native_control_scales`, `element_pages`, `native_control_geometry`,
   `native_controls_oracle`, `ua_form_controls_oracle` pass; Linux `div-paint` lib 308 passed.
 

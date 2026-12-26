@@ -71,7 +71,7 @@ jobs:
 
       # Before the long build: a text that is missing stops the run here.
       - name: Look for missing licence texts
-        run: python3 tools/release/package_demos.py texts --system linux
+        run: python3 tools/release/package_demos.py texts --system linux --skia-source cargo
         continue-on-error: ${{ inputs.test-package }}
 
       - name: Build the demos
@@ -144,7 +144,7 @@ jobs:
 
       # Before the long build: a text that is missing stops the run here.
       - name: Look for missing licence texts
-        run: python tools/release/package_demos.py texts --system windows
+        run: python tools/release/package_demos.py texts --system windows --skia-source cargo
         continue-on-error: ${{ inputs.test-package }}
 
       - name: Build the demos

@@ -1,6 +1,6 @@
 # WPT 2D canvas suite on Div (RFC 0005 step 5, Amendment 2)
 
-25 December 2026, canvas lane. Fast mode.
+25 December 2026.
 
 **What changed.**
 - `tools/wpt_script/canvas.py` compiles the 1,084 generated testharness pages of `html/canvas/element` (WPT 09d377d9). It also compiles their helper `canvas-tests.js`.
@@ -12,7 +12,7 @@
 - Merged in: `hsl()`/`hsla()` and the `rgb()` edge forms (`2026-12-25-css-hsl-colors.md`).
 
 **Sources.**
-- WPT is never on this PC. The pages are compiled on a GitHub runner from a sparse checkout at the Chromium 147.0.7727.50 pins, by a push-triggered workflow on the temporary branch `canvas/wpt-canvas-tmp`.
+- The WPT pages are compiled on a GitHub runner from a sparse checkout at the Chromium 147.0.7727.50 pins, by a push-triggered workflow on the temporary branch `canvas/wpt-canvas-tmp`.
 - Only generated Rust and the ledger come back from the runner.
 - Chromium's result comes from the pinned `-expected.txt` baselines and `TestExpectations` lines held in the ledger. It is not a recording.
 
@@ -31,7 +31,7 @@
   - Negative control: with one page removed on the runner, the check names that page and fails.
   - Reference pages (`-expected.html`) are set aside rather than matched to their reftests.
 
-**WPT resource files** (the orchestrator's ruling of 25 December).
+**WPT resource files.**
 - The runner returns `tests/wpt-script/expected/canvas-resources.tsv`: the WPT path, byte size and sha256 of each file the pages name, or `absent` for a path the WPT server lacks (a 404). No file and none of its data is committed.
 - At run time (`runtime/resources.rs`) the files come from the WPT folder that `WPT_RESOURCE_ROOT` names. It is only read.
 - A wrong size or hash stops the run. With no root, or no file, the subtest is `NOTRUN` (`not-run:resource:<path>`), never passed.
@@ -67,7 +67,7 @@
   - `CanvasFilter`.
 - The YAML check runs only in the temporary runner workflow. The `python-accountability` job has no WPT checkout.
 
-**Verify.** Run `python C:/div-out/swarm/bin/div.py linux <task> test -p div-wpt-script --test canvas`, then `python tools/wpt_script/canvas.py --summary`. With the files, add `--env WPT_RESOURCE_ROOT=<wpt folder>` (from Git Bash, with `MSYS_NO_PATHCONV=1`) and use `--summary with-resources`. Regenerating needs the runner workflow (`.github/workflows/port-canvas-tmp.yml` on the temporary branch).
+**Verify.** Run `cargo test -p div-wpt-script --test canvas` on Linux, then `python tools/wpt_script/canvas.py --summary`. With the files, set the environment variable `WPT_RESOURCE_ROOT=<wpt folder>` and use `--summary with-resources`. Regenerating needs the runner workflow (`.github/workflows/port-canvas-tmp.yml` on the temporary branch).
 
 **Follow-ups.**
 - The PyYAML name check (CI only).

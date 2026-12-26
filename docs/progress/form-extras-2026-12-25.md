@@ -8,4 +8,4 @@ Evidence: `tools/qualification/capture_form_extras_oracle.py` against pinned Win
 - Number arrow held: steps again 250ms after the press, then every 50ms, on the frame clock (`control_keys.rs` `repeat_spin`); `change` on release.
 
 Gaps: Chrome's double click on inert text still selects the next word (a Chrome quirk, not copied); Tab past the last element goes to Chrome's toolbar, Div has none; Space on a summaryless details isn't captured; find has no match highlight UI.
-Regression (Windows, `div.py cargo root test -p divui --features "async http testing windows"`): dialog_*, focus_*, forms_activation*, link_focus, native_controls_oracle, native_focus, native_popups_draw, native_popup_windows, text_selection_oracle, input_events_app all pass.
+Regression (Windows, `cargo test -p divui --features "async http testing windows"`): dialog_*, focus_*, forms_activation*, link_focus, native_controls_oracle, native_focus, native_popups_draw, native_popup_windows, text_selection_oracle, input_events_app all pass.
