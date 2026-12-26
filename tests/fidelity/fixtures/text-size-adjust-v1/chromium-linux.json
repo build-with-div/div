@@ -1,0 +1,614 @@
+{
+ "chromium": "147.0.7727.50",
+ "platform": "linux",
+ "method": "headless CDP at 400x300 and 1x, desktop (no mobile emulation), no input, no network",
+ "page": "<!doctype html><meta charset=utf-8>{meta}<style>\nbody{{margin:0;font-family:\"DejaVu Sans\"}}\n#t{{font-size:16px;line-height:1.5}} #child{{font-size:1.5em}}\n#em{{display:inline-block;width:10em;height:1em;vertical-align:top}}\n</style><div id=t style=\"{declaration}\"><span id=run>Hamburgefonstiv</span><span id=em></span>\n<div id=child>Hamburgefonstiv</div></div>",
+ "pages": {
+  "no_meta": "",
+  "meta_device_width": "<meta name=viewport content='width=device-width'>"
+ },
+ "cases": {
+  "no_declaration": "",
+  "text-size-adjust: auto": "text-size-adjust: auto",
+  "text-size-adjust: none": "text-size-adjust: none",
+  "text-size-adjust: 0%": "text-size-adjust: 0%",
+  "text-size-adjust: 50%": "text-size-adjust: 50%",
+  "text-size-adjust: 100%": "text-size-adjust: 100%",
+  "text-size-adjust: 150%": "text-size-adjust: 150%",
+  "text-size-adjust: 200%": "text-size-adjust: 200%",
+  "text-size-adjust: 1000%": "text-size-adjust: 1000%",
+  "-webkit-text-size-adjust: auto": "-webkit-text-size-adjust: auto",
+  "-webkit-text-size-adjust: none": "-webkit-text-size-adjust: none",
+  "-webkit-text-size-adjust: 0%": "-webkit-text-size-adjust: 0%",
+  "-webkit-text-size-adjust: 50%": "-webkit-text-size-adjust: 50%",
+  "-webkit-text-size-adjust: 100%": "-webkit-text-size-adjust: 100%",
+  "-webkit-text-size-adjust: 150%": "-webkit-text-size-adjust: 150%",
+  "-webkit-text-size-adjust: 200%": "-webkit-text-size-adjust: 200%",
+  "-webkit-text-size-adjust: 1000%": "-webkit-text-size-adjust: 1000%"
+ },
+ "record": "computed font-size, line-height and text-size-adjust of #t and #child; width of #run; width and height of #em",
+ "results": {
+  "no_meta": {
+   "no_declaration": {
+    "t": {
+     "font_size": "16px",
+     "line_height": "24px",
+     "text_size_adjust": "auto"
+    },
+    "child": {
+     "font_size": "24px",
+     "line_height": "36px",
+     "text_size_adjust": "auto"
+    },
+    "run_width": 138.109375,
+    "em_box": [
+     160,
+     16
+    ]
+   },
+   "text-size-adjust: auto": {
+    "t": {
+     "font_size": "16px",
+     "line_height": "24px",
+     "text_size_adjust": "auto"
+    },
+    "child": {
+     "font_size": "24px",
+     "line_height": "36px",
+     "text_size_adjust": "auto"
+    },
+    "run_width": 138.109375,
+    "em_box": [
+     160,
+     16
+    ]
+   },
+   "text-size-adjust: none": {
+    "t": {
+     "font_size": "16px",
+     "line_height": "24px",
+     "text_size_adjust": "100%"
+    },
+    "child": {
+     "font_size": "24px",
+     "line_height": "36px",
+     "text_size_adjust": "100%"
+    },
+    "run_width": 138.109375,
+    "em_box": [
+     160,
+     16
+    ]
+   },
+   "text-size-adjust: 0%": {
+    "t": {
+     "font_size": "16px",
+     "line_height": "24px",
+     "text_size_adjust": "0%"
+    },
+    "child": {
+     "font_size": "24px",
+     "line_height": "36px",
+     "text_size_adjust": "0%"
+    },
+    "run_width": 138.109375,
+    "em_box": [
+     160,
+     16
+    ]
+   },
+   "text-size-adjust: 50%": {
+    "t": {
+     "font_size": "16px",
+     "line_height": "24px",
+     "text_size_adjust": "50%"
+    },
+    "child": {
+     "font_size": "24px",
+     "line_height": "36px",
+     "text_size_adjust": "50%"
+    },
+    "run_width": 138.109375,
+    "em_box": [
+     160,
+     16
+    ]
+   },
+   "text-size-adjust: 100%": {
+    "t": {
+     "font_size": "16px",
+     "line_height": "24px",
+     "text_size_adjust": "100%"
+    },
+    "child": {
+     "font_size": "24px",
+     "line_height": "36px",
+     "text_size_adjust": "100%"
+    },
+    "run_width": 138.109375,
+    "em_box": [
+     160,
+     16
+    ]
+   },
+   "text-size-adjust: 150%": {
+    "t": {
+     "font_size": "16px",
+     "line_height": "24px",
+     "text_size_adjust": "150%"
+    },
+    "child": {
+     "font_size": "24px",
+     "line_height": "36px",
+     "text_size_adjust": "150%"
+    },
+    "run_width": 138.109375,
+    "em_box": [
+     160,
+     16
+    ]
+   },
+   "text-size-adjust: 200%": {
+    "t": {
+     "font_size": "16px",
+     "line_height": "24px",
+     "text_size_adjust": "200%"
+    },
+    "child": {
+     "font_size": "24px",
+     "line_height": "36px",
+     "text_size_adjust": "200%"
+    },
+    "run_width": 138.109375,
+    "em_box": [
+     160,
+     16
+    ]
+   },
+   "text-size-adjust: 1000%": {
+    "t": {
+     "font_size": "16px",
+     "line_height": "24px",
+     "text_size_adjust": "1000%"
+    },
+    "child": {
+     "font_size": "24px",
+     "line_height": "36px",
+     "text_size_adjust": "1000%"
+    },
+    "run_width": 138.109375,
+    "em_box": [
+     160,
+     16
+    ]
+   },
+   "-webkit-text-size-adjust: auto": {
+    "t": {
+     "font_size": "16px",
+     "line_height": "24px",
+     "text_size_adjust": "auto"
+    },
+    "child": {
+     "font_size": "24px",
+     "line_height": "36px",
+     "text_size_adjust": "auto"
+    },
+    "run_width": 138.109375,
+    "em_box": [
+     160,
+     16
+    ]
+   },
+   "-webkit-text-size-adjust: none": {
+    "t": {
+     "font_size": "16px",
+     "line_height": "24px",
+     "text_size_adjust": "100%"
+    },
+    "child": {
+     "font_size": "24px",
+     "line_height": "36px",
+     "text_size_adjust": "100%"
+    },
+    "run_width": 138.109375,
+    "em_box": [
+     160,
+     16
+    ]
+   },
+   "-webkit-text-size-adjust: 0%": {
+    "t": {
+     "font_size": "16px",
+     "line_height": "24px",
+     "text_size_adjust": "0%"
+    },
+    "child": {
+     "font_size": "24px",
+     "line_height": "36px",
+     "text_size_adjust": "0%"
+    },
+    "run_width": 138.109375,
+    "em_box": [
+     160,
+     16
+    ]
+   },
+   "-webkit-text-size-adjust: 50%": {
+    "t": {
+     "font_size": "16px",
+     "line_height": "24px",
+     "text_size_adjust": "50%"
+    },
+    "child": {
+     "font_size": "24px",
+     "line_height": "36px",
+     "text_size_adjust": "50%"
+    },
+    "run_width": 138.109375,
+    "em_box": [
+     160,
+     16
+    ]
+   },
+   "-webkit-text-size-adjust: 100%": {
+    "t": {
+     "font_size": "16px",
+     "line_height": "24px",
+     "text_size_adjust": "100%"
+    },
+    "child": {
+     "font_size": "24px",
+     "line_height": "36px",
+     "text_size_adjust": "100%"
+    },
+    "run_width": 138.109375,
+    "em_box": [
+     160,
+     16
+    ]
+   },
+   "-webkit-text-size-adjust: 150%": {
+    "t": {
+     "font_size": "16px",
+     "line_height": "24px",
+     "text_size_adjust": "150%"
+    },
+    "child": {
+     "font_size": "24px",
+     "line_height": "36px",
+     "text_size_adjust": "150%"
+    },
+    "run_width": 138.109375,
+    "em_box": [
+     160,
+     16
+    ]
+   },
+   "-webkit-text-size-adjust: 200%": {
+    "t": {
+     "font_size": "16px",
+     "line_height": "24px",
+     "text_size_adjust": "200%"
+    },
+    "child": {
+     "font_size": "24px",
+     "line_height": "36px",
+     "text_size_adjust": "200%"
+    },
+    "run_width": 138.109375,
+    "em_box": [
+     160,
+     16
+    ]
+   },
+   "-webkit-text-size-adjust: 1000%": {
+    "t": {
+     "font_size": "16px",
+     "line_height": "24px",
+     "text_size_adjust": "1000%"
+    },
+    "child": {
+     "font_size": "24px",
+     "line_height": "36px",
+     "text_size_adjust": "1000%"
+    },
+    "run_width": 138.109375,
+    "em_box": [
+     160,
+     16
+    ]
+   }
+  },
+  "meta_device_width": {
+   "no_declaration": {
+    "t": {
+     "font_size": "16px",
+     "line_height": "24px",
+     "text_size_adjust": "auto"
+    },
+    "child": {
+     "font_size": "24px",
+     "line_height": "36px",
+     "text_size_adjust": "auto"
+    },
+    "run_width": 138.109375,
+    "em_box": [
+     160,
+     16
+    ]
+   },
+   "text-size-adjust: auto": {
+    "t": {
+     "font_size": "16px",
+     "line_height": "24px",
+     "text_size_adjust": "auto"
+    },
+    "child": {
+     "font_size": "24px",
+     "line_height": "36px",
+     "text_size_adjust": "auto"
+    },
+    "run_width": 138.109375,
+    "em_box": [
+     160,
+     16
+    ]
+   },
+   "text-size-adjust: none": {
+    "t": {
+     "font_size": "16px",
+     "line_height": "24px",
+     "text_size_adjust": "100%"
+    },
+    "child": {
+     "font_size": "24px",
+     "line_height": "36px",
+     "text_size_adjust": "100%"
+    },
+    "run_width": 138.109375,
+    "em_box": [
+     160,
+     16
+    ]
+   },
+   "text-size-adjust: 0%": {
+    "t": {
+     "font_size": "16px",
+     "line_height": "24px",
+     "text_size_adjust": "0%"
+    },
+    "child": {
+     "font_size": "24px",
+     "line_height": "36px",
+     "text_size_adjust": "0%"
+    },
+    "run_width": 138.109375,
+    "em_box": [
+     160,
+     16
+    ]
+   },
+   "text-size-adjust: 50%": {
+    "t": {
+     "font_size": "16px",
+     "line_height": "24px",
+     "text_size_adjust": "50%"
+    },
+    "child": {
+     "font_size": "24px",
+     "line_height": "36px",
+     "text_size_adjust": "50%"
+    },
+    "run_width": 138.109375,
+    "em_box": [
+     160,
+     16
+    ]
+   },
+   "text-size-adjust: 100%": {
+    "t": {
+     "font_size": "16px",
+     "line_height": "24px",
+     "text_size_adjust": "100%"
+    },
+    "child": {
+     "font_size": "24px",
+     "line_height": "36px",
+     "text_size_adjust": "100%"
+    },
+    "run_width": 138.109375,
+    "em_box": [
+     160,
+     16
+    ]
+   },
+   "text-size-adjust: 150%": {
+    "t": {
+     "font_size": "16px",
+     "line_height": "24px",
+     "text_size_adjust": "150%"
+    },
+    "child": {
+     "font_size": "24px",
+     "line_height": "36px",
+     "text_size_adjust": "150%"
+    },
+    "run_width": 138.109375,
+    "em_box": [
+     160,
+     16
+    ]
+   },
+   "text-size-adjust: 200%": {
+    "t": {
+     "font_size": "16px",
+     "line_height": "24px",
+     "text_size_adjust": "200%"
+    },
+    "child": {
+     "font_size": "24px",
+     "line_height": "36px",
+     "text_size_adjust": "200%"
+    },
+    "run_width": 138.109375,
+    "em_box": [
+     160,
+     16
+    ]
+   },
+   "text-size-adjust: 1000%": {
+    "t": {
+     "font_size": "16px",
+     "line_height": "24px",
+     "text_size_adjust": "1000%"
+    },
+    "child": {
+     "font_size": "24px",
+     "line_height": "36px",
+     "text_size_adjust": "1000%"
+    },
+    "run_width": 138.109375,
+    "em_box": [
+     160,
+     16
+    ]
+   },
+   "-webkit-text-size-adjust: auto": {
+    "t": {
+     "font_size": "16px",
+     "line_height": "24px",
+     "text_size_adjust": "auto"
+    },
+    "child": {
+     "font_size": "24px",
+     "line_height": "36px",
+     "text_size_adjust": "auto"
+    },
+    "run_width": 138.109375,
+    "em_box": [
+     160,
+     16
+    ]
+   },
+   "-webkit-text-size-adjust: none": {
+    "t": {
+     "font_size": "16px",
+     "line_height": "24px",
+     "text_size_adjust": "100%"
+    },
+    "child": {
+     "font_size": "24px",
+     "line_height": "36px",
+     "text_size_adjust": "100%"
+    },
+    "run_width": 138.109375,
+    "em_box": [
+     160,
+     16
+    ]
+   },
+   "-webkit-text-size-adjust: 0%": {
+    "t": {
+     "font_size": "16px",
+     "line_height": "24px",
+     "text_size_adjust": "0%"
+    },
+    "child": {
+     "font_size": "24px",
+     "line_height": "36px",
+     "text_size_adjust": "0%"
+    },
+    "run_width": 138.109375,
+    "em_box": [
+     160,
+     16
+    ]
+   },
+   "-webkit-text-size-adjust: 50%": {
+    "t": {
+     "font_size": "16px",
+     "line_height": "24px",
+     "text_size_adjust": "50%"
+    },
+    "child": {
+     "font_size": "24px",
+     "line_height": "36px",
+     "text_size_adjust": "50%"
+    },
+    "run_width": 138.109375,
+    "em_box": [
+     160,
+     16
+    ]
+   },
+   "-webkit-text-size-adjust: 100%": {
+    "t": {
+     "font_size": "16px",
+     "line_height": "24px",
+     "text_size_adjust": "100%"
+    },
+    "child": {
+     "font_size": "24px",
+     "line_height": "36px",
+     "text_size_adjust": "100%"
+    },
+    "run_width": 138.109375,
+    "em_box": [
+     160,
+     16
+    ]
+   },
+   "-webkit-text-size-adjust: 150%": {
+    "t": {
+     "font_size": "16px",
+     "line_height": "24px",
+     "text_size_adjust": "150%"
+    },
+    "child": {
+     "font_size": "24px",
+     "line_height": "36px",
+     "text_size_adjust": "150%"
+    },
+    "run_width": 138.109375,
+    "em_box": [
+     160,
+     16
+    ]
+   },
+   "-webkit-text-size-adjust: 200%": {
+    "t": {
+     "font_size": "16px",
+     "line_height": "24px",
+     "text_size_adjust": "200%"
+    },
+    "child": {
+     "font_size": "24px",
+     "line_height": "36px",
+     "text_size_adjust": "200%"
+    },
+    "run_width": 138.109375,
+    "em_box": [
+     160,
+     16
+    ]
+   },
+   "-webkit-text-size-adjust: 1000%": {
+    "t": {
+     "font_size": "16px",
+     "line_height": "24px",
+     "text_size_adjust": "1000%"
+    },
+    "child": {
+     "font_size": "24px",
+     "line_height": "36px",
+     "text_size_adjust": "1000%"
+    },
+    "run_width": 138.109375,
+    "em_box": [
+     160,
+     16
+    ]
+   }
+  }
+ }
+}
