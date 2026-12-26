@@ -3,6 +3,7 @@
 use div::prelude::*;
 
 use crate::primitives::popover::tests::Driver;
+use crate::primitives::{SelectOptions, SelectState};
 use crate::test_support::slot;
 use crate::*;
 
@@ -159,9 +160,10 @@ fn a_menu_a_select_and_a_dialog() {
     closes(
         "a select",
         || {
+            let state = SelectState::new(SelectOptions::default());
             view! {
                 <div style="padding: 100px 200px">
-                    <Select>
+                    <Select state={state}>
                         <SelectTrigger><SelectValue placeholder={"Theme"} /></SelectTrigger>
                         <SelectContent>
                             <SelectItem value={"light"}>"Light"</SelectItem>

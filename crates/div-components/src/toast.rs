@@ -766,7 +766,10 @@ mod tests {
             let before = toasts.toast("Working");
             assert!(toasts.state().toast_element(before.id()).is_some());
             shown.set(false);
-            assert_eq!(toasts.state().toasts(), [], "its toasts went with it");
+            assert!(
+                toasts.state().toasts().is_empty(),
+                "its toasts went with it"
+            );
             let late = toasts.toast(ToastOptions::new("Saved").action("Undo", || ()));
             assert!(toasts.state().toast_element(late.id()).is_none());
             late.dismiss();
@@ -781,7 +784,7 @@ mod tests {
         });
         // The clocks of the toasts that went do not run out later.
         app.advance_frames(400, 16.0).unwrap();
-        assert_eq!(toasts.state().toasts(), []);
+        assert!(toasts.state().toasts().is_empty());
     }
 
     #[test]
@@ -790,7 +793,7 @@ mod tests {
         let second = Page::new(ToasterPosition::TopLeft, Theme::LIGHT);
         let handle = first.run(|| toast("In the first")).expect("a toaster");
         assert!(first.shown(&handle).is_some());
-        assert_eq!(second.toasts.state().toasts(), []);
+        assert!(second.toasts.state().toasts().is_empty());
         drop(second);
         assert!(first.run(|| toast("Still there")).is_some());
         let empty = Document::new(80, 40).unwrap();
