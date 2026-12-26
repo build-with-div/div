@@ -677,6 +677,23 @@ impl NativeClipboard {
     }
 }
 
+impl NativeClipboard {
+    /// Leave the text this app copied with the desktop before the app ends.
+    /// Windows holds it itself.
+    fn hand_over(&self) {
+        match self {
+            #[cfg(target_os = "windows")]
+            Self::Windows(_) => {}
+            #[cfg(target_os = "linux")]
+            Self::X11(clipboard) => {
+                if let Err(error) = crate::x11::hand_over(clipboard) {
+                    window_recovery::stderr("handing over the clipboard", &error.to_string());
+                }
+            }
+        }
+    }
+}
+
 #[derive(Default)]
 struct ImeState {
     enabled: bool,
@@ -1014,8 +1031,9 @@ impl WindowState {
     }
 
     /// Where the system's cursor is over this window, in logical pixels.
-    /// The system's drag loop sends the window no mouse moves while files
-    /// are dragged over it, so the cursor is asked for.
+    /// While files are dragged over the window it gets no mouse moves: on
+    /// Windows from the system's drag loop, on X11 because the program they
+    /// come from has grabbed the pointer. So the cursor is asked for.
     fn system_cursor(&self) -> Option<LogicalPosition<f64>> {
         #[cfg(all(feature = "windows", target_os = "windows"))]
         {
@@ -1039,9 +1057,12 @@ impl WindowState {
                     .to_logical(self.scale_factor)
             })
         }
-        #[cfg(not(all(feature = "windows", target_os = "windows")))]
+        #[cfg(target_os = "linux")]
         {
-            None
+            let handle = self.window.window_handle().ok()?;
+            let window = crate::NativeWindow::from_raw(handle.as_raw()).x11()?;
+            let (x, y) = crate::x11::pointer(u32::try_from(window).ok()?, self.scale_factor)?;
+            Some(LogicalPosition::new(x, y))
         }
     }
 
@@ -1499,7 +1520,7 @@ struct Runtime<C: WindowController> {
     windows: Vec<WindowState>,
     controller: C,
     /// Only owned here: controllers hold weak handles to it.
-    _clipboard: Rc<NativeClipboard>,
+    clipboard: Rc<NativeClipboard>,
     display: OwnedDisplayHandle,
     proxy: EventLoopProxy<UserEvent>,
     started: Instant,
@@ -1990,7 +2011,7 @@ pub fn run_windows<C: WindowController>(mut controller: C) -> Result<(), Platfor
     let mut runtime = Runtime {
         windows: Vec::new(),
         controller,
-        _clipboard: clipboard,
+        clipboard,
         display,
         proxy,
         started: Instant::now(),
@@ -2004,6 +2025,10 @@ pub fn run_windows<C: WindowController>(mut controller: C) -> Result<(), Platfor
     event_loop
         .run_app(&mut runtime)
         .map_err(|error| PlatformError::Initialization(error.to_string()))?;
+    // The windows close first, so none stays on the screen while a clipboard
+    // manager takes the text.
+    runtime.windows.clear();
+    runtime.clipboard.hand_over();
     runtime.error.map_or(Ok(()), Err)
 }
 
