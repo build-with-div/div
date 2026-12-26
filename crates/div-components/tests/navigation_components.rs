@@ -6,6 +6,20 @@ use div_components::primitives::Key;
 #[path = "../../../examples/rust/components-gallery/src/navigation_menu.rs"]
 mod menu_gallery;
 
+/// The gallery's layout helper, which its Navigation Menu section calls.
+pub(crate) fn row(children: Vec<ViewNode>) -> ViewNode {
+    view! {
+        <div
+            style:display="flex"
+            style:flex-wrap="wrap"
+            style:align-items="center"
+            style:gap="8px"
+        >
+            {children}
+        </div>
+    }
+}
+
 fn page(width: i32, build: impl FnOnce() -> ViewNode) -> Document {
     let doc = Document::new(width, 300).unwrap();
     doc.set_style_preset(div_components::PRESET).unwrap();
@@ -39,7 +53,8 @@ fn attr(node: &Element, name: &str) -> Option<String> {
 fn disclosure_navigation_enters_panel_and_escape_restores_focus() {
     // APG Disclosure Navigation Menu Example, including optional arrow keys.
     let doc = page(600, menu_gallery::section);
-    let nav = child(&doc.body(), 0);
+    let row = child(&doc.body(), 0);
+    let nav = child(&row, 0);
     let list = child(&nav, 0);
     let item = child(&list, 0);
     let trigger = child(&item, 0);
