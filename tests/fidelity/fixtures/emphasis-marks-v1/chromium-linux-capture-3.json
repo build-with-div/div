@@ -1,0 +1,108 @@
+{
+ "chromium": "147.0.7727.50",
+ "platform": "linux",
+ "method": "headless CDP at 400x300 and 1x, no input, no network; each sample alone in a 40x40 cell, white-space: pre, DejaVu Sans 20px, text-emphasis: filled dot in pure blue over the text; screenshot decoded in the page",
+ "record": "input as code points in hexadecimal; mark is true when the cell has a pure blue pixel; blue_pixels is their count; marks is the number of 8-connected groups of them and groups_x each group's first and last column in the cell",
+ "results": [
+  {
+   "kind": "Lo",
+   "input": [
+    "1161"
+   ],
+   "mark": true,
+   "blue_pixels": 3,
+   "marks": 1,
+   "groups_x": [
+    [
+     19,
+     20
+    ]
+   ]
+  },
+  {
+   "kind": "Lo",
+   "input": [
+    "11a8"
+   ],
+   "mark": true,
+   "blue_pixels": 3,
+   "marks": 1,
+   "groups_x": [
+    [
+     19,
+     20
+    ]
+   ]
+  },
+  {
+   "kind": "Lo",
+   "input": [
+    "e33"
+   ],
+   "mark": true,
+   "blue_pixels": 3,
+   "marks": 1,
+   "groups_x": [
+    [
+     19,
+     20
+    ]
+   ]
+  },
+  {
+   "kind": "So",
+   "input": [
+    "1f1f5"
+   ],
+   "mark": true,
+   "blue_pixels": 3,
+   "marks": 1,
+   "groups_x": [
+    [
+     19,
+     20
+    ]
+   ]
+  },
+  {
+   "kind": "sequence",
+   "input": [
+    "61",
+    "1161"
+   ],
+   "mark": true,
+   "blue_pixels": 6,
+   "marks": 2,
+   "groups_x": [
+    [
+     13,
+     14
+    ],
+    [
+     25,
+     26
+    ]
+   ]
+  },
+  {
+   "kind": "sequence",
+   "input": [
+    "ac00",
+    "11a8"
+   ],
+   "mark": true,
+   "blue_pixels": 6,
+   "marks": 2,
+   "groups_x": [
+    [
+     13,
+     14
+    ],
+    [
+     25,
+     26
+    ]
+   ]
+  }
+ ]
+}

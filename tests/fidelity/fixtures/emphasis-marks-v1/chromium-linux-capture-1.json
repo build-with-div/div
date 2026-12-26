@@ -1,0 +1,749 @@
+{
+ "chromium": "147.0.7727.50",
+ "platform": "linux",
+ "method": "headless CDP at 400x300 and 1x, no input, no network; each sample alone in a 40x40 cell, white-space: pre, DejaVu Sans 20px, text-emphasis: filled dot in pure blue over the text; screenshot decoded in the page",
+ "record": "input as code points in hexadecimal; mark is true when the cell has a pure blue pixel; blue_pixels is their count; marks is the number of 8-connected groups of them and groups_x each group's first and last column in the cell",
+ "results": [
+  {
+   "kind": "Mn",
+   "input": [
+    "951"
+   ],
+   "mark": true,
+   "blue_pixels": 3,
+   "marks": 1,
+   "groups_x": [
+    [
+     19,
+     20
+    ]
+   ]
+  },
+  {
+   "kind": "Mn",
+   "input": [
+    "93c"
+   ],
+   "mark": true,
+   "blue_pixels": 3,
+   "marks": 1,
+   "groups_x": [
+    [
+     19,
+     20
+    ]
+   ]
+  },
+  {
+   "kind": "Mn",
+   "input": [
+    "941"
+   ],
+   "mark": true,
+   "blue_pixels": 3,
+   "marks": 1,
+   "groups_x": [
+    [
+     19,
+     20
+    ]
+   ]
+  },
+  {
+   "kind": "Mn",
+   "input": [
+    "962"
+   ],
+   "mark": true,
+   "blue_pixels": 3,
+   "marks": 1,
+   "groups_x": [
+    [
+     19,
+     20
+    ]
+   ]
+  },
+  {
+   "kind": "Mn",
+   "input": [
+    "bcd"
+   ],
+   "mark": true,
+   "blue_pixels": 3,
+   "marks": 1,
+   "groups_x": [
+    [
+     19,
+     20
+    ]
+   ]
+  },
+  {
+   "kind": "Mn",
+   "input": [
+    "d3b"
+   ],
+   "mark": true,
+   "blue_pixels": 3,
+   "marks": 1,
+   "groups_x": [
+    [
+     19,
+     20
+    ]
+   ]
+  },
+  {
+   "kind": "Mn",
+   "input": [
+    "f84"
+   ],
+   "mark": true,
+   "blue_pixels": 3,
+   "marks": 1,
+   "groups_x": [
+    [
+     19,
+     20
+    ]
+   ]
+  },
+  {
+   "kind": "Mn",
+   "input": [
+    "1039"
+   ],
+   "mark": true,
+   "blue_pixels": 3,
+   "marks": 1,
+   "groups_x": [
+    [
+     19,
+     20
+    ]
+   ]
+  },
+  {
+   "kind": "Mn",
+   "input": [
+    "a806"
+   ],
+   "mark": true,
+   "blue_pixels": 3,
+   "marks": 1,
+   "groups_x": [
+    [
+     19,
+     20
+    ]
+   ]
+  },
+  {
+   "kind": "Mn",
+   "input": [
+    "e3a"
+   ],
+   "mark": true,
+   "blue_pixels": 3,
+   "marks": 1,
+   "groups_x": [
+    [
+     19,
+     20
+    ]
+   ]
+  },
+  {
+   "kind": "Mn",
+   "input": [
+    "e31"
+   ],
+   "mark": true,
+   "blue_pixels": 3,
+   "marks": 1,
+   "groups_x": [
+    [
+     19,
+     20
+    ]
+   ]
+  },
+  {
+   "kind": "Mn",
+   "input": [
+    "e48"
+   ],
+   "mark": true,
+   "blue_pixels": 3,
+   "marks": 1,
+   "groups_x": [
+    [
+     19,
+     20
+    ]
+   ]
+  },
+  {
+   "kind": "Mn",
+   "input": [
+    "5b0"
+   ],
+   "mark": false,
+   "blue_pixels": 0,
+   "marks": 0,
+   "groups_x": []
+  },
+  {
+   "kind": "Mn",
+   "input": [
+    "64e"
+   ],
+   "mark": false,
+   "blue_pixels": 0,
+   "marks": 0,
+   "groups_x": []
+  },
+  {
+   "kind": "Mn",
+   "input": [
+    "334"
+   ],
+   "mark": false,
+   "blue_pixels": 0,
+   "marks": 0,
+   "groups_x": []
+  },
+  {
+   "kind": "Mn",
+   "input": [
+    "20d0"
+   ],
+   "mark": false,
+   "blue_pixels": 0,
+   "marks": 0,
+   "groups_x": []
+  },
+  {
+   "kind": "Mn",
+   "input": [
+    "f71"
+   ],
+   "mark": true,
+   "blue_pixels": 3,
+   "marks": 1,
+   "groups_x": [
+    [
+     19,
+     20
+    ]
+   ]
+  },
+  {
+   "kind": "Mn",
+   "input": [
+    "3099"
+   ],
+   "mark": true,
+   "blue_pixels": 3,
+   "marks": 1,
+   "groups_x": [
+    [
+     19,
+     20
+    ]
+   ]
+  },
+  {
+   "kind": "Mn",
+   "input": [
+    "302a"
+   ],
+   "mark": true,
+   "blue_pixels": 3,
+   "marks": 1,
+   "groups_x": [
+    [
+     19,
+     20
+    ]
+   ]
+  },
+  {
+   "kind": "Mn",
+   "input": [
+    "fe0f"
+   ],
+   "mark": false,
+   "blue_pixels": 0,
+   "marks": 0,
+   "groups_x": []
+  },
+  {
+   "kind": "Mn",
+   "input": [
+    "34f"
+   ],
+   "mark": false,
+   "blue_pixels": 0,
+   "marks": 0,
+   "groups_x": []
+  },
+  {
+   "kind": "Po",
+   "input": [
+    "2030"
+   ],
+   "mark": true,
+   "blue_pixels": 3,
+   "marks": 1,
+   "groups_x": [
+    [
+     19,
+     20
+    ]
+   ]
+  },
+  {
+   "kind": "Po",
+   "input": [
+    "2031"
+   ],
+   "mark": true,
+   "blue_pixels": 3,
+   "marks": 1,
+   "groups_x": [
+    [
+     19,
+     20
+    ]
+   ]
+  },
+  {
+   "kind": "Po",
+   "input": [
+    "66a"
+   ],
+   "mark": true,
+   "blue_pixels": 3,
+   "marks": 1,
+   "groups_x": [
+    [
+     19,
+     20
+    ]
+   ]
+  },
+  {
+   "kind": "Po",
+   "input": [
+    "609"
+   ],
+   "mark": true,
+   "blue_pixels": 3,
+   "marks": 1,
+   "groups_x": [
+    [
+     19,
+     20
+    ]
+   ]
+  },
+  {
+   "kind": "Po",
+   "input": [
+    "60a"
+   ],
+   "mark": true,
+   "blue_pixels": 3,
+   "marks": 1,
+   "groups_x": [
+    [
+     19,
+     20
+    ]
+   ]
+  },
+  {
+   "kind": "Po",
+   "input": [
+    "204a"
+   ],
+   "mark": true,
+   "blue_pixels": 3,
+   "marks": 1,
+   "groups_x": [
+    [
+     19,
+     20
+    ]
+   ]
+  },
+  {
+   "kind": "Po",
+   "input": [
+    "a7"
+   ],
+   "mark": true,
+   "blue_pixels": 3,
+   "marks": 1,
+   "groups_x": [
+    [
+     19,
+     20
+    ]
+   ]
+  },
+  {
+   "kind": "Po",
+   "input": [
+    "b6"
+   ],
+   "mark": true,
+   "blue_pixels": 3,
+   "marks": 1,
+   "groups_x": [
+    [
+     19,
+     20
+    ]
+   ]
+  },
+  {
+   "kind": "Po",
+   "input": [
+    "204b"
+   ],
+   "mark": true,
+   "blue_pixels": 3,
+   "marks": 1,
+   "groups_x": [
+    [
+     19,
+     20
+    ]
+   ]
+  },
+  {
+   "kind": "Po",
+   "input": [
+    "2053"
+   ],
+   "mark": true,
+   "blue_pixels": 3,
+   "marks": 1,
+   "groups_x": [
+    [
+     19,
+     20
+    ]
+   ]
+  },
+  {
+   "kind": "Po",
+   "input": [
+    "303d"
+   ],
+   "mark": true,
+   "blue_pixels": 3,
+   "marks": 1,
+   "groups_x": [
+    [
+     19,
+     20
+    ]
+   ]
+  },
+  {
+   "kind": "Po",
+   "input": [
+    "ff03"
+   ],
+   "mark": true,
+   "blue_pixels": 3,
+   "marks": 1,
+   "groups_x": [
+    [
+     19,
+     20
+    ]
+   ]
+  },
+  {
+   "kind": "Po",
+   "input": [
+    "ff05"
+   ],
+   "mark": true,
+   "blue_pixels": 3,
+   "marks": 1,
+   "groups_x": [
+    [
+     19,
+     20
+    ]
+   ]
+  },
+  {
+   "kind": "Po",
+   "input": [
+    "ff06"
+   ],
+   "mark": true,
+   "blue_pixels": 3,
+   "marks": 1,
+   "groups_x": [
+    [
+     19,
+     20
+    ]
+   ]
+  },
+  {
+   "kind": "Po",
+   "input": [
+    "ff20"
+   ],
+   "mark": true,
+   "blue_pixels": 3,
+   "marks": 1,
+   "groups_x": [
+    [
+     19,
+     20
+    ]
+   ]
+  },
+  {
+   "kind": "Po",
+   "input": [
+    "fe5f"
+   ],
+   "mark": true,
+   "blue_pixels": 3,
+   "marks": 1,
+   "groups_x": [
+    [
+     19,
+     20
+    ]
+   ]
+  },
+  {
+   "kind": "Po",
+   "input": [
+    "fe6a"
+   ],
+   "mark": true,
+   "blue_pixels": 3,
+   "marks": 1,
+   "groups_x": [
+    [
+     19,
+     20
+    ]
+   ]
+  },
+  {
+   "kind": "Po",
+   "input": [
+    "fe60"
+   ],
+   "mark": true,
+   "blue_pixels": 3,
+   "marks": 1,
+   "groups_x": [
+    [
+     19,
+     20
+    ]
+   ]
+  },
+  {
+   "kind": "Po",
+   "input": [
+    "fe6b"
+   ],
+   "mark": true,
+   "blue_pixels": 3,
+   "marks": 1,
+   "groups_x": [
+    [
+     19,
+     20
+    ]
+   ]
+  },
+  {
+   "kind": "sequence",
+   "input": [
+    "61",
+    "94d"
+   ],
+   "mark": true,
+   "blue_pixels": 6,
+   "marks": 2,
+   "groups_x": [
+    [
+     13,
+     14
+    ],
+    [
+     25,
+     26
+    ]
+   ]
+  },
+  {
+   "kind": "sequence",
+   "input": [
+    "915",
+    "94d"
+   ],
+   "mark": true,
+   "blue_pixels": 3,
+   "marks": 1,
+   "groups_x": [
+    [
+     19,
+     20
+    ]
+   ]
+  },
+  {
+   "kind": "sequence",
+   "input": [
+    "915",
+    "941"
+   ],
+   "mark": true,
+   "blue_pixels": 3,
+   "marks": 1,
+   "groups_x": [
+    [
+     19,
+     20
+    ]
+   ]
+  },
+  {
+   "kind": "sequence",
+   "input": [
+    "915",
+    "951"
+   ],
+   "mark": true,
+   "blue_pixels": 3,
+   "marks": 1,
+   "groups_x": [
+    [
+     19,
+     20
+    ]
+   ]
+  },
+  {
+   "kind": "sequence",
+   "input": [
+    "20",
+    "301"
+   ],
+   "mark": false,
+   "blue_pixels": 0,
+   "marks": 0,
+   "groups_x": []
+  },
+  {
+   "kind": "sequence",
+   "input": [
+    "a0",
+    "301"
+   ],
+   "mark": false,
+   "blue_pixels": 0,
+   "marks": 0,
+   "groups_x": []
+  },
+  {
+   "kind": "sequence",
+   "input": [
+    "3000",
+    "3099"
+   ],
+   "mark": false,
+   "blue_pixels": 0,
+   "marks": 0,
+   "groups_x": []
+  },
+  {
+   "kind": "sequence",
+   "input": [
+    "61",
+    "300",
+    "301"
+   ],
+   "mark": true,
+   "blue_pixels": 3,
+   "marks": 1,
+   "groups_x": [
+    [
+     19,
+     20
+    ]
+   ]
+  },
+  {
+   "kind": "sequence",
+   "input": [
+    "e01",
+    "e31"
+   ],
+   "mark": true,
+   "blue_pixels": 3,
+   "marks": 1,
+   "groups_x": [
+    [
+     19,
+     20
+    ]
+   ]
+  },
+  {
+   "kind": "sequence",
+   "input": [
+    "5d0",
+    "5b8"
+   ],
+   "mark": true,
+   "blue_pixels": 3,
+   "marks": 1,
+   "groups_x": [
+    [
+     19,
+     20
+    ]
+   ]
+  },
+  {
+   "kind": "sequence",
+   "input": [
+    "915",
+    "94d",
+    "937"
+   ],
+   "mark": true,
+   "blue_pixels": 6,
+   "marks": 2,
+   "groups_x": [
+    [
+     13,
+     14
+    ],
+    [
+     31,
+     32
+    ]
+   ]
+  }
+ ]
+}

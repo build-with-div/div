@@ -356,7 +356,6 @@ class = "P"
 owner = "fidelity"
 approval = "Orchestrator ruling 2026-12-09 (round 2): pending until the owner names the source or rewrites the wording"
 [file.violations]
-"emphasis_mark_info.cc" = 1
 
 [[file]]
 path = "crates/div-text/src/font/mod.rs"

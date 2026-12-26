@@ -1,0 +1,2646 @@
+{
+ "chromium": "147.0.7727.50",
+ "platform": "linux",
+ "method": "headless CDP at 400x300 and 1x, no input, no network; one block div per case, its text node built by script or its markup set with innerHTML, DejaVu Sans 10px, ::first-letter { font-size: 40px }",
+ "record": "for each text node of the block in document order: its code points in hexadecimal and marks with one letter per code point: L = in the first letter (box at least 30px tall), s = rendered outside it, - = not rendered; atomic_heights: the height of each image or inline-block, in px",
+ "results": [
+  {
+   "kind": "sweep",
+   "sample": "2000",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "2000",
+    "62",
+    "63"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "2000",
+      "62",
+      "63"
+     ],
+     "marks": "LLs"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "2000",
+   "pattern": "first",
+   "white_space": "pre",
+   "input": [
+    "2000",
+    "62",
+    "63"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "2000",
+      "62",
+      "63"
+     ],
+     "marks": "LLs"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "2000",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "2000",
+    "63"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "61",
+      "2000",
+      "63"
+     ],
+     "marks": "Lss"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "2000",
+   "pattern": "after_letter",
+   "white_space": "pre",
+   "input": [
+    "61",
+    "2000",
+    "63"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "61",
+      "2000",
+      "63"
+     ],
+     "marks": "Lss"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "2000",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "2000",
+    "62"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "28",
+      "2000",
+      "62"
+     ],
+     "marks": "sss"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "2000",
+   "pattern": "after_open_paren",
+   "white_space": "pre",
+   "input": [
+    "28",
+    "2000",
+    "62"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "28",
+      "2000",
+      "62"
+     ],
+     "marks": "sss"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "2001",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "2001",
+    "62",
+    "63"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "2001",
+      "62",
+      "63"
+     ],
+     "marks": "LLs"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "2001",
+   "pattern": "first",
+   "white_space": "pre",
+   "input": [
+    "2001",
+    "62",
+    "63"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "2001",
+      "62",
+      "63"
+     ],
+     "marks": "LLs"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "2001",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "2001",
+    "63"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "61",
+      "2001",
+      "63"
+     ],
+     "marks": "Lss"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "2001",
+   "pattern": "after_letter",
+   "white_space": "pre",
+   "input": [
+    "61",
+    "2001",
+    "63"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "61",
+      "2001",
+      "63"
+     ],
+     "marks": "Lss"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "2001",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "2001",
+    "62"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "28",
+      "2001",
+      "62"
+     ],
+     "marks": "sss"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "2001",
+   "pattern": "after_open_paren",
+   "white_space": "pre",
+   "input": [
+    "28",
+    "2001",
+    "62"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "28",
+      "2001",
+      "62"
+     ],
+     "marks": "sss"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "2002",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "2002",
+    "62",
+    "63"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "2002",
+      "62",
+      "63"
+     ],
+     "marks": "LLs"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "2002",
+   "pattern": "first",
+   "white_space": "pre",
+   "input": [
+    "2002",
+    "62",
+    "63"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "2002",
+      "62",
+      "63"
+     ],
+     "marks": "LLs"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "2002",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "2002",
+    "63"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "61",
+      "2002",
+      "63"
+     ],
+     "marks": "Lss"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "2002",
+   "pattern": "after_letter",
+   "white_space": "pre",
+   "input": [
+    "61",
+    "2002",
+    "63"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "61",
+      "2002",
+      "63"
+     ],
+     "marks": "Lss"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "2002",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "2002",
+    "62"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "28",
+      "2002",
+      "62"
+     ],
+     "marks": "sss"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "2002",
+   "pattern": "after_open_paren",
+   "white_space": "pre",
+   "input": [
+    "28",
+    "2002",
+    "62"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "28",
+      "2002",
+      "62"
+     ],
+     "marks": "sss"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "2004",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "2004",
+    "62",
+    "63"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "2004",
+      "62",
+      "63"
+     ],
+     "marks": "LLs"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "2004",
+   "pattern": "first",
+   "white_space": "pre",
+   "input": [
+    "2004",
+    "62",
+    "63"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "2004",
+      "62",
+      "63"
+     ],
+     "marks": "LLs"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "2004",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "2004",
+    "63"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "61",
+      "2004",
+      "63"
+     ],
+     "marks": "Lss"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "2004",
+   "pattern": "after_letter",
+   "white_space": "pre",
+   "input": [
+    "61",
+    "2004",
+    "63"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "61",
+      "2004",
+      "63"
+     ],
+     "marks": "Lss"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "2004",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "2004",
+    "62"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "28",
+      "2004",
+      "62"
+     ],
+     "marks": "sss"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "2004",
+   "pattern": "after_open_paren",
+   "white_space": "pre",
+   "input": [
+    "28",
+    "2004",
+    "62"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "28",
+      "2004",
+      "62"
+     ],
+     "marks": "sss"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "2005",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "2005",
+    "62",
+    "63"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "2005",
+      "62",
+      "63"
+     ],
+     "marks": "LLs"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "2005",
+   "pattern": "first",
+   "white_space": "pre",
+   "input": [
+    "2005",
+    "62",
+    "63"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "2005",
+      "62",
+      "63"
+     ],
+     "marks": "LLs"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "2005",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "2005",
+    "63"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "61",
+      "2005",
+      "63"
+     ],
+     "marks": "Lss"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "2005",
+   "pattern": "after_letter",
+   "white_space": "pre",
+   "input": [
+    "61",
+    "2005",
+    "63"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "61",
+      "2005",
+      "63"
+     ],
+     "marks": "Lss"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "2005",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "2005",
+    "62"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "28",
+      "2005",
+      "62"
+     ],
+     "marks": "sss"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "2005",
+   "pattern": "after_open_paren",
+   "white_space": "pre",
+   "input": [
+    "28",
+    "2005",
+    "62"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "28",
+      "2005",
+      "62"
+     ],
+     "marks": "sss"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "2006",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "2006",
+    "62",
+    "63"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "2006",
+      "62",
+      "63"
+     ],
+     "marks": "LLs"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "2006",
+   "pattern": "first",
+   "white_space": "pre",
+   "input": [
+    "2006",
+    "62",
+    "63"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "2006",
+      "62",
+      "63"
+     ],
+     "marks": "LLs"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "2006",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "2006",
+    "63"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "61",
+      "2006",
+      "63"
+     ],
+     "marks": "Lss"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "2006",
+   "pattern": "after_letter",
+   "white_space": "pre",
+   "input": [
+    "61",
+    "2006",
+    "63"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "61",
+      "2006",
+      "63"
+     ],
+     "marks": "Lss"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "2006",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "2006",
+    "62"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "28",
+      "2006",
+      "62"
+     ],
+     "marks": "sss"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "2006",
+   "pattern": "after_open_paren",
+   "white_space": "pre",
+   "input": [
+    "28",
+    "2006",
+    "62"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "28",
+      "2006",
+      "62"
+     ],
+     "marks": "sss"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "2007",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "2007",
+    "62",
+    "63"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "2007",
+      "62",
+      "63"
+     ],
+     "marks": "LLs"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "2007",
+   "pattern": "first",
+   "white_space": "pre",
+   "input": [
+    "2007",
+    "62",
+    "63"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "2007",
+      "62",
+      "63"
+     ],
+     "marks": "LLs"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "2007",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "2007",
+    "63"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "61",
+      "2007",
+      "63"
+     ],
+     "marks": "Lss"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "2007",
+   "pattern": "after_letter",
+   "white_space": "pre",
+   "input": [
+    "61",
+    "2007",
+    "63"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "61",
+      "2007",
+      "63"
+     ],
+     "marks": "Lss"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "2007",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "2007",
+    "62"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "28",
+      "2007",
+      "62"
+     ],
+     "marks": "sss"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "2007",
+   "pattern": "after_open_paren",
+   "white_space": "pre",
+   "input": [
+    "28",
+    "2007",
+    "62"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "28",
+      "2007",
+      "62"
+     ],
+     "marks": "sss"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "2008",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "2008",
+    "62",
+    "63"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "2008",
+      "62",
+      "63"
+     ],
+     "marks": "LLs"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "2008",
+   "pattern": "first",
+   "white_space": "pre",
+   "input": [
+    "2008",
+    "62",
+    "63"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "2008",
+      "62",
+      "63"
+     ],
+     "marks": "LLs"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "2008",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "2008",
+    "63"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "61",
+      "2008",
+      "63"
+     ],
+     "marks": "Lss"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "2008",
+   "pattern": "after_letter",
+   "white_space": "pre",
+   "input": [
+    "61",
+    "2008",
+    "63"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "61",
+      "2008",
+      "63"
+     ],
+     "marks": "Lss"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "2008",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "2008",
+    "62"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "28",
+      "2008",
+      "62"
+     ],
+     "marks": "sss"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "2008",
+   "pattern": "after_open_paren",
+   "white_space": "pre",
+   "input": [
+    "28",
+    "2008",
+    "62"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "28",
+      "2008",
+      "62"
+     ],
+     "marks": "sss"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "2009",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "2009",
+    "62",
+    "63"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "2009",
+      "62",
+      "63"
+     ],
+     "marks": "LLs"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "2009",
+   "pattern": "first",
+   "white_space": "pre",
+   "input": [
+    "2009",
+    "62",
+    "63"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "2009",
+      "62",
+      "63"
+     ],
+     "marks": "LLs"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "2009",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "2009",
+    "63"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "61",
+      "2009",
+      "63"
+     ],
+     "marks": "Lss"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "2009",
+   "pattern": "after_letter",
+   "white_space": "pre",
+   "input": [
+    "61",
+    "2009",
+    "63"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "61",
+      "2009",
+      "63"
+     ],
+     "marks": "Lss"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "2009",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "2009",
+    "62"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "28",
+      "2009",
+      "62"
+     ],
+     "marks": "sss"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "2009",
+   "pattern": "after_open_paren",
+   "white_space": "pre",
+   "input": [
+    "28",
+    "2009",
+    "62"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "28",
+      "2009",
+      "62"
+     ],
+     "marks": "sss"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "200a",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "200a",
+    "62",
+    "63"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "200a",
+      "62",
+      "63"
+     ],
+     "marks": "LLs"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "200a",
+   "pattern": "first",
+   "white_space": "pre",
+   "input": [
+    "200a",
+    "62",
+    "63"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "200a",
+      "62",
+      "63"
+     ],
+     "marks": "LLs"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "200a",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "200a",
+    "63"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "61",
+      "200a",
+      "63"
+     ],
+     "marks": "Lss"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "200a",
+   "pattern": "after_letter",
+   "white_space": "pre",
+   "input": [
+    "61",
+    "200a",
+    "63"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "61",
+      "200a",
+      "63"
+     ],
+     "marks": "Lss"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "200a",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "200a",
+    "62"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "28",
+      "200a",
+      "62"
+     ],
+     "marks": "sss"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "200a",
+   "pattern": "after_open_paren",
+   "white_space": "pre",
+   "input": [
+    "28",
+    "200a",
+    "62"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "28",
+      "200a",
+      "62"
+     ],
+     "marks": "sss"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "205f",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "205f",
+    "62",
+    "63"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "205f",
+      "62",
+      "63"
+     ],
+     "marks": "LLs"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "205f",
+   "pattern": "first",
+   "white_space": "pre",
+   "input": [
+    "205f",
+    "62",
+    "63"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "205f",
+      "62",
+      "63"
+     ],
+     "marks": "LLs"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "205f",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "205f",
+    "63"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "61",
+      "205f",
+      "63"
+     ],
+     "marks": "Lss"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "205f",
+   "pattern": "after_letter",
+   "white_space": "pre",
+   "input": [
+    "61",
+    "205f",
+    "63"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "61",
+      "205f",
+      "63"
+     ],
+     "marks": "Lss"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "205f",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "205f",
+    "62"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "28",
+      "205f",
+      "62"
+     ],
+     "marks": "sss"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "205f",
+   "pattern": "after_open_paren",
+   "white_space": "pre",
+   "input": [
+    "28",
+    "205f",
+    "62"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "28",
+      "205f",
+      "62"
+     ],
+     "marks": "sss"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "b",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "b",
+    "62",
+    "63"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "b",
+      "62",
+      "63"
+     ],
+     "marks": "LLs"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "b",
+   "pattern": "first",
+   "white_space": "pre",
+   "input": [
+    "b",
+    "62",
+    "63"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "b",
+      "62",
+      "63"
+     ],
+     "marks": "LLs"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "b",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "b",
+    "63"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "61",
+      "b",
+      "63"
+     ],
+     "marks": "Lss"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "b",
+   "pattern": "after_letter",
+   "white_space": "pre",
+   "input": [
+    "61",
+    "b",
+    "63"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "61",
+      "b",
+      "63"
+     ],
+     "marks": "Lss"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "b",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "b",
+    "62"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "28",
+      "b",
+      "62"
+     ],
+     "marks": "sss"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "b",
+   "pattern": "after_open_paren",
+   "white_space": "pre",
+   "input": [
+    "28",
+    "b",
+    "62"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "28",
+      "b",
+      "62"
+     ],
+     "marks": "sss"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "c",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "c",
+    "62",
+    "63"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "c",
+      "62",
+      "63"
+     ],
+     "marks": "LLs"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "c",
+   "pattern": "first",
+   "white_space": "pre",
+   "input": [
+    "c",
+    "62",
+    "63"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "c",
+      "62",
+      "63"
+     ],
+     "marks": "LLs"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "c",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "c",
+    "63"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "61",
+      "c",
+      "63"
+     ],
+     "marks": "Lss"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "c",
+   "pattern": "after_letter",
+   "white_space": "pre",
+   "input": [
+    "61",
+    "c",
+    "63"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "61",
+      "c",
+      "63"
+     ],
+     "marks": "Lss"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "c",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "c",
+    "62"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "28",
+      "c",
+      "62"
+     ],
+     "marks": "sss"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "c",
+   "pattern": "after_open_paren",
+   "white_space": "pre",
+   "input": [
+    "28",
+    "c",
+    "62"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "28",
+      "c",
+      "62"
+     ],
+     "marks": "sss"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "d",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "d",
+    "62",
+    "63"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "d",
+      "62",
+      "63"
+     ],
+     "marks": "LLs"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "d",
+   "pattern": "first",
+   "white_space": "pre",
+   "input": [
+    "d",
+    "62",
+    "63"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "d",
+      "62",
+      "63"
+     ],
+     "marks": "sss"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "d",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "d",
+    "63"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "61",
+      "d",
+      "63"
+     ],
+     "marks": "Lss"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "d",
+   "pattern": "after_letter",
+   "white_space": "pre",
+   "input": [
+    "61",
+    "d",
+    "63"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "61",
+      "d",
+      "63"
+     ],
+     "marks": "Lss"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "d",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "d",
+    "62"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "28",
+      "d",
+      "62"
+     ],
+     "marks": "sss"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "d",
+   "pattern": "after_open_paren",
+   "white_space": "pre",
+   "input": [
+    "28",
+    "d",
+    "62"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "28",
+      "d",
+      "62"
+     ],
+     "marks": "sss"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "1c",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "1c",
+    "62",
+    "63"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "1c",
+      "62",
+      "63"
+     ],
+     "marks": "Lss"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "1c",
+   "pattern": "first",
+   "white_space": "pre",
+   "input": [
+    "1c",
+    "62",
+    "63"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "1c",
+      "62",
+      "63"
+     ],
+     "marks": "Lss"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "1c",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "1c",
+    "63"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "61",
+      "1c",
+      "63"
+     ],
+     "marks": "Lss"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "1c",
+   "pattern": "after_letter",
+   "white_space": "pre",
+   "input": [
+    "61",
+    "1c",
+    "63"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "61",
+      "1c",
+      "63"
+     ],
+     "marks": "Lss"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "1c",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "1c",
+    "62"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "28",
+      "1c",
+      "62"
+     ],
+     "marks": "LLs"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "1c",
+   "pattern": "after_open_paren",
+   "white_space": "pre",
+   "input": [
+    "28",
+    "1c",
+    "62"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "28",
+      "1c",
+      "62"
+     ],
+     "marks": "LLs"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "1f",
+   "pattern": "first",
+   "white_space": "normal",
+   "input": [
+    "1f",
+    "62",
+    "63"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "1f",
+      "62",
+      "63"
+     ],
+     "marks": "Lss"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "1f",
+   "pattern": "first",
+   "white_space": "pre",
+   "input": [
+    "1f",
+    "62",
+    "63"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "1f",
+      "62",
+      "63"
+     ],
+     "marks": "Lss"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "1f",
+   "pattern": "after_letter",
+   "white_space": "normal",
+   "input": [
+    "61",
+    "1f",
+    "63"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "61",
+      "1f",
+      "63"
+     ],
+     "marks": "Lss"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "1f",
+   "pattern": "after_letter",
+   "white_space": "pre",
+   "input": [
+    "61",
+    "1f",
+    "63"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "61",
+      "1f",
+      "63"
+     ],
+     "marks": "Lss"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "1f",
+   "pattern": "after_open_paren",
+   "white_space": "normal",
+   "input": [
+    "28",
+    "1f",
+    "62"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "28",
+      "1f",
+      "62"
+     ],
+     "marks": "LLs"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "sweep",
+   "sample": "1f",
+   "pattern": "after_open_paren",
+   "white_space": "pre",
+   "input": [
+    "28",
+    "1f",
+    "62"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "28",
+      "1f",
+      "62"
+     ],
+     "marks": "LLs"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "text",
+   "white_space": "pre",
+   "input": [
+    "20",
+    "28",
+    "61",
+    "62",
+    "63"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "20",
+      "28",
+      "61",
+      "62",
+      "63"
+     ],
+     "marks": "LLLss"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "text",
+   "white_space": "normal",
+   "input": [
+    "20",
+    "28",
+    "61",
+    "62",
+    "63"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "20",
+      "28",
+      "61",
+      "62",
+      "63"
+     ],
+     "marks": "LLLss"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "text",
+   "white_space": "pre",
+   "input": [
+    "20",
+    "20",
+    "22",
+    "61",
+    "62",
+    "63"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "20",
+      "20",
+      "22",
+      "61",
+      "62",
+      "63"
+     ],
+     "marks": "LLLLss"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "text",
+   "white_space": "normal",
+   "input": [
+    "20",
+    "20",
+    "22",
+    "61",
+    "62",
+    "63"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "20",
+      "20",
+      "22",
+      "61",
+      "62",
+      "63"
+     ],
+     "marks": "LLLLss"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "text",
+   "white_space": "pre",
+   "input": [
+    "20",
+    "28",
+    "20",
+    "61",
+    "62",
+    "63"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "20",
+      "28",
+      "20",
+      "61",
+      "62",
+      "63"
+     ],
+     "marks": "ssssss"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "text",
+   "white_space": "normal",
+   "input": [
+    "20",
+    "28",
+    "20",
+    "61",
+    "62",
+    "63"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "20",
+      "28",
+      "20",
+      "61",
+      "62",
+      "63"
+     ],
+     "marks": "ssssss"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "text",
+   "white_space": "pre",
+   "input": [
+    "a0",
+    "28",
+    "61",
+    "62",
+    "63"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "a0",
+      "28",
+      "61",
+      "62",
+      "63"
+     ],
+     "marks": "LLLss"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "text",
+   "white_space": "normal",
+   "input": [
+    "a0",
+    "28",
+    "61",
+    "62",
+    "63"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "a0",
+      "28",
+      "61",
+      "62",
+      "63"
+     ],
+     "marks": "LLLss"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "text",
+   "white_space": "pre",
+   "input": [
+    "20",
+    "301",
+    "61",
+    "62",
+    "63"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "20",
+      "301",
+      "61",
+      "62",
+      "63"
+     ],
+     "marks": "LLsss"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "text",
+   "white_space": "normal",
+   "input": [
+    "20",
+    "301",
+    "61",
+    "62",
+    "63"
+   ],
+   "nodes": [
+    {
+     "text": [
+      "20",
+      "301",
+      "61",
+      "62",
+      "63"
+     ],
+     "marks": "LLsss"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "markup",
+   "white_space": "normal",
+   "html": "<img style=\"display:inline-block;width:10px;height:10px\">abc",
+   "nodes": [
+    {
+     "text": [
+      "61",
+      "62",
+      "63"
+     ],
+     "marks": "sss"
+    }
+   ],
+   "atomic_heights": [
+    10
+   ]
+  },
+  {
+   "kind": "markup",
+   "white_space": "pre",
+   "html": "<img style=\"display:inline-block;width:10px;height:10px\">abc",
+   "nodes": [
+    {
+     "text": [
+      "61",
+      "62",
+      "63"
+     ],
+     "marks": "sss"
+    }
+   ],
+   "atomic_heights": [
+    10
+   ]
+  },
+  {
+   "kind": "markup",
+   "white_space": "normal",
+   "html": "<span style=\"display:inline-block\">x</span>abc",
+   "nodes": [
+    {
+     "text": [
+      "78"
+     ],
+     "marks": "s"
+    },
+    {
+     "text": [
+      "61",
+      "62",
+      "63"
+     ],
+     "marks": "sss"
+    }
+   ],
+   "atomic_heights": [
+    11
+   ]
+  },
+  {
+   "kind": "markup",
+   "white_space": "pre",
+   "html": "<span style=\"display:inline-block\">x</span>abc",
+   "nodes": [
+    {
+     "text": [
+      "78"
+     ],
+     "marks": "s"
+    },
+    {
+     "text": [
+      "61",
+      "62",
+      "63"
+     ],
+     "marks": "sss"
+    }
+   ],
+   "atomic_heights": [
+    11
+   ]
+  },
+  {
+   "kind": "markup",
+   "white_space": "normal",
+   "html": "(<span style=\"display:inline-block\">x</span>abc",
+   "nodes": [
+    {
+     "text": [
+      "28"
+     ],
+     "marks": "s"
+    },
+    {
+     "text": [
+      "78"
+     ],
+     "marks": "s"
+    },
+    {
+     "text": [
+      "61",
+      "62",
+      "63"
+     ],
+     "marks": "sss"
+    }
+   ],
+   "atomic_heights": [
+    11
+   ]
+  },
+  {
+   "kind": "markup",
+   "white_space": "pre",
+   "html": "(<span style=\"display:inline-block\">x</span>abc",
+   "nodes": [
+    {
+     "text": [
+      "28"
+     ],
+     "marks": "s"
+    },
+    {
+     "text": [
+      "78"
+     ],
+     "marks": "s"
+    },
+    {
+     "text": [
+      "61",
+      "62",
+      "63"
+     ],
+     "marks": "sss"
+    }
+   ],
+   "atomic_heights": [
+    11
+   ]
+  },
+  {
+   "kind": "markup",
+   "white_space": "normal",
+   "html": "a<br>.bc",
+   "nodes": [
+    {
+     "text": [
+      "61"
+     ],
+     "marks": "L"
+    },
+    {
+     "text": [
+      "2e",
+      "62",
+      "63"
+     ],
+     "marks": "sss"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "markup",
+   "white_space": "pre",
+   "html": "a<br>.bc",
+   "nodes": [
+    {
+     "text": [
+      "61"
+     ],
+     "marks": "L"
+    },
+    {
+     "text": [
+      "2e",
+      "62",
+      "63"
+     ],
+     "marks": "sss"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "markup",
+   "white_space": "normal",
+   "html": "(<br>abc",
+   "nodes": [
+    {
+     "text": [
+      "28"
+     ],
+     "marks": "s"
+    },
+    {
+     "text": [
+      "61",
+      "62",
+      "63"
+     ],
+     "marks": "sss"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "markup",
+   "white_space": "pre",
+   "html": "(<br>abc",
+   "nodes": [
+    {
+     "text": [
+      "28"
+     ],
+     "marks": "s"
+    },
+    {
+     "text": [
+      "61",
+      "62",
+      "63"
+     ],
+     "marks": "sss"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "markup",
+   "white_space": "normal",
+   "html": "<span>(</span> abc",
+   "nodes": [
+    {
+     "text": [
+      "28"
+     ],
+     "marks": "s"
+    },
+    {
+     "text": [
+      "20",
+      "61",
+      "62",
+      "63"
+     ],
+     "marks": "ssss"
+    }
+   ],
+   "atomic_heights": []
+  },
+  {
+   "kind": "markup",
+   "white_space": "pre",
+   "html": "<span>(</span> abc",
+   "nodes": [
+    {
+     "text": [
+      "28"
+     ],
+     "marks": "s"
+    },
+    {
+     "text": [
+      "20",
+      "61",
+      "62",
+      "63"
+     ],
+     "marks": "ssss"
+    }
+   ],
+   "atomic_heights": []
+  }
+ ]
+}

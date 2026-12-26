@@ -798,13 +798,15 @@ mod tests {
     }
 
     #[test]
-    fn draw_on_punctuation_character() {
-        assert!(should_draw_emphasis_mark('!'));
+    fn no_mark_on_punctuation_character() {
+        // Chrome 147 draws no mark on U+0021 (tests/fidelity/fixtures/emphasis-marks-v1).
+        assert!(!should_draw_emphasis_mark('!'));
     }
 
     #[test]
-    fn soft_hyphen_draws_mark() {
-        assert!(should_draw_emphasis_mark('\u{00AD}'));
+    fn soft_hyphen_gets_no_mark() {
+        // Chrome 147 draws no mark on U+00AD, a format character (emphasis-marks-v1).
+        assert!(!should_draw_emphasis_mark('\u{00AD}'));
     }
 
     // ── Emphasis mark character resolution (via style enums) ──────────

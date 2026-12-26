@@ -1172,12 +1172,13 @@ fn wpt_emphasis_draw_on_digits() {
     assert!(should_draw_emphasis_mark('9'));
 }
 
-/// WPT: should_draw_emphasis_mark on punctuation.
+/// Punctuation other than the listed symbols gets no mark (CSS Text Decoration 3 §3.1); Chrome 147 draws none
+/// on U+0021, U+003F or U+3002 (tests/fidelity/fixtures/emphasis-marks-v1).
 #[test]
-fn wpt_emphasis_draw_on_punctuation() {
-    assert!(should_draw_emphasis_mark('!'));
-    assert!(should_draw_emphasis_mark('?'));
-    assert!(should_draw_emphasis_mark('。'));
+fn wpt_emphasis_skip_punctuation() {
+    assert!(!should_draw_emphasis_mark('!'));
+    assert!(!should_draw_emphasis_mark('?'));
+    assert!(!should_draw_emphasis_mark('。'));
 }
 
 /// WPT: should_draw_emphasis_mark skips whitespace.
@@ -1207,10 +1208,11 @@ fn wpt_emphasis_skip_separators() {
     assert!(!should_draw_emphasis_mark('\u{2029}')); // paragraph separator
 }
 
-/// WPT: soft hyphen is special-cased — draw emphasis mark.
+/// The soft hyphen is a format character and gets no mark; Chrome 147 draws none on U+00AD
+/// (tests/fidelity/fixtures/emphasis-marks-v1).
 #[test]
-fn wpt_emphasis_soft_hyphen_draws() {
-    assert!(should_draw_emphasis_mark('\u{00AD}'));
+fn wpt_emphasis_soft_hyphen_gets_no_mark() {
+    assert!(!should_draw_emphasis_mark('\u{00AD}'));
 }
 
 /// WPT: emoji gets emphasis marks.

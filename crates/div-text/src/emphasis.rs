@@ -1,221 +1,1406 @@
-//! Text emphasis mark resolution — CSS Text Decoration Module Level 3 §3.
+//! Which characters get a `text-emphasis` mark.
 //!
-//! Source: Blink `text_decoration_info.cc`, `emphasis_mark_info.cc`.
-//! Spec: <https://www.w3.org/TR/css-text-decor-3/#text-emphasis-style-property>
+//! CSS Text Decoration 3, §3.1 (`text-emphasis-style`) draws one emphasis
+//! mark per typographic character unit, except for separators, punctuation
+//! and control, format and unassigned characters. CSS Text Decoration 4,
+//! §3.5 (`text-emphasis-skip`) names the same sets `spaces`, `punctuation`
+//! and `symbols`; its initial value `spaces punctuation` skips the first two
+//! and keeps symbols. The Chrome 147 measurements match that initial value:
+//! punctuation gets no mark, symbols do.
+//!
+//! The decision is made from Unicode 16.0 character properties, the version
+//! Chrome 147 follows, not from the standard library's `char` methods, which
+//! follow a later Unicode version: a code point assigned after 16.0 is still
+//! unassigned (`Cn`) here.
+//!
+//! Measurements cited, all in `tests/fidelity/fixtures/emphasis-marks-v1/`
+//! and read by the tests at run time: the Chrome 147 oracle
+//! `chromium-linux.json` ("v1 oracle"), and capture results 1, 2 and 3
+//! (`chromium-linux-capture-{1,2,3}.json`), made in the same pinned Chrome
+//! with the same method.
 
-/// Checks whether emphasis marks should be applied to a character.
+/// Whether `text-emphasis` draws a mark for `ch`.
 ///
-/// Per CSS Text Decoration Level 3 §3.4, emphasis marks are drawn for
-/// every typographic character unit except:
-/// - Whitespace (Unicode general category Zs, plus U+0009 tab)
-/// - Control characters (Cc)
-/// - Format characters (Cf), except for soft hyphen (U+00AD)
-/// - Line and paragraph separators (Zl, Zp)
+/// The answer is for `ch` as the first character of a typographic character
+/// unit (CSS Text 3 §1.4; CSS Text Decoration 3 §3.1 draws one mark per
+/// unit). The Chrome 147 measurements show one mark per unit, decided by the
+/// unit's first character: a spacing mark, enclosing mark, conjoining jamo,
+/// emoji modifier or second regional indicator after its base adds no mark
+/// (capture result 2), although characters of each of these kinds get a
+/// mark alone (v1 oracle; capture result 3). The painter (`div-paint`'s `emphasis_painter`) at
+/// present asks for every character and draws a mark for each `true`, so a
+/// unit such as U+0915 U+093E gets two marks where Chrome draws one.
 ///
-/// Blink: `ShouldDrawEmphasisMark()` in `text_decoration_info.cc`.
+/// No mark is drawn for:
+///
+/// - **separators**, general categories `Zs`, `Zl` and `Zp` (CSS Text
+///   Decoration 3 §3.1; CSS Text Decoration 4 §3.5, `spaces`). Every Unicode
+///   16.0 `White_Space` character (`PropList.txt`) is either one of these or a
+///   control, so white space never gets a mark. Chrome 147 draws no mark for
+///   a space followed by a combining mark either (capture result 1), so this
+///   function needs no context;
+/// - **control, format and unassigned characters**, `Cc`, `Cf` and `Cn`,
+///   including U+00AD SOFT HYPHEN, which is `Cf` (CSS Text Decoration 3
+///   §3.1; CSS Text Decoration 4 §3.5 skips them whatever
+///   `text-emphasis-skip` says);
+/// - **punctuation**, `Pc`, `Pd`, `Ps`, `Pe`, `Pi`, `Pf` and `Po`, except the
+///   characters whose NFKD normalisation is one of the symbols listed in CSS
+///   Text Decoration 3 §3.1 (U+0023 `#`, U+0025 `%`, U+2030, U+2031, U+066A,
+///   U+0609, U+060A, U+0026 `&`, U+204A, U+0040 `@`, U+00A7 `§`, U+00B6 `¶`,
+///   U+204B, U+2053 and U+303D). Those, for example U+FF03 FULLWIDTH NUMBER
+///   SIGN, are symbols in CSS Text Decoration 4 §3.5 and keep their mark
+///   (v1 oracle and capture result 1);
+/// - **nonspacing marks**, `Mn`. The specifications do not skip them; this
+///   rule is inferred. A nonspacing mark after its base never adds a mark
+///   (U+0065 U+0301 in the v1 oracle; U+0915 U+0941, U+0E01 U+0E31, U+05D0
+///   U+05B8 and others in capture result 1). Alone, some nonspacing marks get
+///   a mark in Chrome and others do not (v1 oracle; capture result 1), and
+///   no Unicode 16.0 general category, combining class or `PropList.txt`
+///   property separates the two groups. The data is consistent with the
+///   font that renders the mark deciding it, but the cause is unmeasured.
+///   The answer is the one that holds after a base, and the tests list the
+///   lone marks where it differs from Chrome.
+///
+/// Every other character gets a mark: letters, numbers, symbols (`S*`),
+/// spacing and enclosing marks (`Mc`, `Me`) and private-use characters
+/// (`Co`), as the v1 oracle shows for each of these categories.
+///
+/// Runs in logarithmic time in the size of the no-mark table and never
+/// panics.
 pub fn should_draw_emphasis_mark(ch: char) -> bool {
-    if ch == '\u{00AD}' {
-        // Soft hyphen: draw emphasis mark (Blink special-case).
-        return true;
-    }
-
-    match unicode_general_category(ch) {
-        // Skip whitespace separators (Zs), control (Cc), format (Cf),
-        // line sep (Zl), paragraph sep (Zp).
-        GeneralCategory::SpaceSeparator
-        | GeneralCategory::Control
-        | GeneralCategory::Format
-        | GeneralCategory::LineSeparator
-        | GeneralCategory::ParagraphSeparator => false,
-        _ => true,
-    }
+    !in_no_mark_table(u32::from(ch))
 }
 
-/// Minimal Unicode General Category classification for emphasis mark filtering.
+/// Binary search of `NO_MARK` for `code_point`.
+fn in_no_mark_table(code_point: u32) -> bool {
+    NO_MARK
+        .binary_search_by(|&(first, last)| {
+            if last < code_point {
+                core::cmp::Ordering::Less
+            } else if first > code_point {
+                core::cmp::Ordering::Greater
+            } else {
+                core::cmp::Ordering::Equal
+            }
+        })
+        .is_ok()
+}
+
+/// Code points that get no emphasis mark, as sorted, disjoint, non-adjacent
+/// inclusive ranges.
 ///
-/// We only need to distinguish the categories relevant to `should_draw_emphasis_mark`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum GeneralCategory {
-    SpaceSeparator,
-    LineSeparator,
-    ParagraphSeparator,
-    Control,
-    Format,
-    Other,
-}
-
-/// Classifies a character into the relevant Unicode General Category.
-///
-/// This is a simplified classifier covering the ranges needed for emphasis
-/// mark filtering. Full Unicode data tables are not required here.
-fn unicode_general_category(ch: char) -> GeneralCategory {
-    let cp = ch as u32;
-
-    // Cc: C0 controls (U+0000–U+001F) and C1 controls (U+007F–U+009F)
-    if cp <= 0x001F || (0x007F..=0x009F).contains(&cp) {
-        return GeneralCategory::Control;
-    }
-
-    // Zl: Line Separator (U+2028)
-    if cp == 0x2028 {
-        return GeneralCategory::LineSeparator;
-    }
-
-    // Zp: Paragraph Separator (U+2029)
-    if cp == 0x2029 {
-        return GeneralCategory::ParagraphSeparator;
-    }
-
-    // Zs: Space Separator
-    // Covers ASCII space, no-break space, and Unicode space characters.
-    if is_space_separator(cp) {
-        return GeneralCategory::SpaceSeparator;
-    }
-
-    // Cf: Format characters
-    if is_format_char(cp) {
-        return GeneralCategory::Format;
-    }
-
-    GeneralCategory::Other
-}
-
-/// Returns `true` if the code point is in Unicode General Category Zs.
-fn is_space_separator(cp: u32) -> bool {
-    matches!(
-        cp,
-        0x0020  // SPACE
-        | 0x00A0  // NO-BREAK SPACE
-        | 0x1680  // OGHAM SPACE MARK
-        | 0x2000
-            ..=0x200A  // EN QUAD through HAIR SPACE
-        | 0x202F  // NARROW NO-BREAK SPACE
-        | 0x205F  // MEDIUM MATHEMATICAL SPACE
-        | 0x3000 // IDEOGRAPHIC SPACE
-    )
-}
-
-/// Returns `true` if the code point is in Unicode General Category Cf.
-fn is_format_char(cp: u32) -> bool {
-    matches!(
-        cp,
-        0x00AD  // SOFT HYPHEN
-        | 0x0600..=0x0605  // Arabic number sign, etc.
-        | 0x061C  // ARABIC LETTER MARK
-        | 0x06DD  // ARABIC END OF AYAH
-        | 0x070F  // SYRIAC ABBREVIATION MARK
-        | 0x0890..=0x0891  // Arabic pound/piastre marks
-        | 0x08E2  // ARABIC DISPUTED END OF AYAH
-        | 0x180E  // MONGOLIAN VOWEL SEPARATOR
-        | 0x200B..=0x200F  // ZWSP, ZWNJ, ZWJ, LRM, RLM
-        | 0x202A..=0x202E  // Bidi overrides
-        | 0x2060..=0x2064  // Word joiner, invisible operators
-        | 0x2066..=0x206F  // Bidi isolates + deprecated formatting
-        | 0xFEFF  // BOM / ZWNBSP
-        | 0xFFF9..=0xFFFB  // Interlinear annotation anchors
-        | 0x110BD | 0x110CD  // Kaithi number signs
-        | 0x13430..=0x1343F  // Egyptian hieroglyph formatting
-        | 0x1BCA0..=0x1BCA3  // Shorthand format controls
-        | 0x1D173..=0x1D17A  // Musical symbol formatting
-        | 0xE0001  // LANGUAGE TAG
-        | 0xE0020..=0xE007F  // TAG characters
-    )
-}
+/// Generated from Unicode 16.0 `UnicodeData.txt` (general category and
+/// decomposition mappings) by `tools/unicode/gen_emphasis_table.py`, which
+/// also checks
+/// every `White_Space` code point of Unicode 16.0 `PropList.txt` is inside.
+/// A code point is in the table when its general category is `Zs`, `Zl`,
+/// `Zp`, `Cc`, `Cf`, `Cn`, `Cs` or `Mn`, or is `P*` and its NFKD
+/// normalisation is not one of the symbols of CSS Text Decoration 3 §3.1.
+/// (`Cs` code points are never `char`s; they are included only so that the
+/// ranges merge.)
+const NO_MARK: &[(u32, u32)] = &[
+    (0x0000, 0x0022),
+    (0x0027, 0x002A),
+    (0x002C, 0x002F),
+    (0x003A, 0x003B),
+    (0x003F, 0x003F),
+    (0x005B, 0x005D),
+    (0x005F, 0x005F),
+    (0x007B, 0x007B),
+    (0x007D, 0x007D),
+    (0x007F, 0x00A1),
+    (0x00AB, 0x00AB),
+    (0x00AD, 0x00AD),
+    (0x00B7, 0x00B7),
+    (0x00BB, 0x00BB),
+    (0x00BF, 0x00BF),
+    (0x0300, 0x036F),
+    (0x0378, 0x0379),
+    (0x037E, 0x037E),
+    (0x0380, 0x0383),
+    (0x0387, 0x0387),
+    (0x038B, 0x038B),
+    (0x038D, 0x038D),
+    (0x03A2, 0x03A2),
+    (0x0483, 0x0487),
+    (0x0530, 0x0530),
+    (0x0557, 0x0558),
+    (0x055A, 0x055F),
+    (0x0589, 0x058C),
+    (0x0590, 0x05CF),
+    (0x05EB, 0x05EE),
+    (0x05F3, 0x0605),
+    (0x060C, 0x060D),
+    (0x0610, 0x061F),
+    (0x064B, 0x065F),
+    (0x066B, 0x066D),
+    (0x0670, 0x0670),
+    (0x06D4, 0x06D4),
+    (0x06D6, 0x06DD),
+    (0x06DF, 0x06E4),
+    (0x06E7, 0x06E8),
+    (0x06EA, 0x06ED),
+    (0x0700, 0x070F),
+    (0x0711, 0x0711),
+    (0x0730, 0x074C),
+    (0x07A6, 0x07B0),
+    (0x07B2, 0x07BF),
+    (0x07EB, 0x07F3),
+    (0x07F7, 0x07F9),
+    (0x07FB, 0x07FD),
+    (0x0816, 0x0819),
+    (0x081B, 0x0823),
+    (0x0825, 0x0827),
+    (0x0829, 0x083F),
+    (0x0859, 0x085F),
+    (0x086B, 0x086F),
+    (0x088F, 0x089F),
+    (0x08CA, 0x0902),
+    (0x093A, 0x093A),
+    (0x093C, 0x093C),
+    (0x0941, 0x0948),
+    (0x094D, 0x094D),
+    (0x0951, 0x0957),
+    (0x0962, 0x0965),
+    (0x0970, 0x0970),
+    (0x0981, 0x0981),
+    (0x0984, 0x0984),
+    (0x098D, 0x098E),
+    (0x0991, 0x0992),
+    (0x09A9, 0x09A9),
+    (0x09B1, 0x09B1),
+    (0x09B3, 0x09B5),
+    (0x09BA, 0x09BC),
+    (0x09C1, 0x09C6),
+    (0x09C9, 0x09CA),
+    (0x09CD, 0x09CD),
+    (0x09CF, 0x09D6),
+    (0x09D8, 0x09DB),
+    (0x09DE, 0x09DE),
+    (0x09E2, 0x09E5),
+    (0x09FD, 0x0A02),
+    (0x0A04, 0x0A04),
+    (0x0A0B, 0x0A0E),
+    (0x0A11, 0x0A12),
+    (0x0A29, 0x0A29),
+    (0x0A31, 0x0A31),
+    (0x0A34, 0x0A34),
+    (0x0A37, 0x0A37),
+    (0x0A3A, 0x0A3D),
+    (0x0A41, 0x0A58),
+    (0x0A5D, 0x0A5D),
+    (0x0A5F, 0x0A65),
+    (0x0A70, 0x0A71),
+    (0x0A75, 0x0A82),
+    (0x0A84, 0x0A84),
+    (0x0A8E, 0x0A8E),
+    (0x0A92, 0x0A92),
+    (0x0AA9, 0x0AA9),
+    (0x0AB1, 0x0AB1),
+    (0x0AB4, 0x0AB4),
+    (0x0ABA, 0x0ABC),
+    (0x0AC1, 0x0AC8),
+    (0x0ACA, 0x0ACA),
+    (0x0ACD, 0x0ACF),
+    (0x0AD1, 0x0ADF),
+    (0x0AE2, 0x0AE5),
+    (0x0AF0, 0x0AF0),
+    (0x0AF2, 0x0AF8),
+    (0x0AFA, 0x0B01),
+    (0x0B04, 0x0B04),
+    (0x0B0D, 0x0B0E),
+    (0x0B11, 0x0B12),
+    (0x0B29, 0x0B29),
+    (0x0B31, 0x0B31),
+    (0x0B34, 0x0B34),
+    (0x0B3A, 0x0B3C),
+    (0x0B3F, 0x0B3F),
+    (0x0B41, 0x0B46),
+    (0x0B49, 0x0B4A),
+    (0x0B4D, 0x0B56),
+    (0x0B58, 0x0B5B),
+    (0x0B5E, 0x0B5E),
+    (0x0B62, 0x0B65),
+    (0x0B78, 0x0B82),
+    (0x0B84, 0x0B84),
+    (0x0B8B, 0x0B8D),
+    (0x0B91, 0x0B91),
+    (0x0B96, 0x0B98),
+    (0x0B9B, 0x0B9B),
+    (0x0B9D, 0x0B9D),
+    (0x0BA0, 0x0BA2),
+    (0x0BA5, 0x0BA7),
+    (0x0BAB, 0x0BAD),
+    (0x0BBA, 0x0BBD),
+    (0x0BC0, 0x0BC0),
+    (0x0BC3, 0x0BC5),
+    (0x0BC9, 0x0BC9),
+    (0x0BCD, 0x0BCF),
+    (0x0BD1, 0x0BD6),
+    (0x0BD8, 0x0BE5),
+    (0x0BFB, 0x0C00),
+    (0x0C04, 0x0C04),
+    (0x0C0D, 0x0C0D),
+    (0x0C11, 0x0C11),
+    (0x0C29, 0x0C29),
+    (0x0C3A, 0x0C3C),
+    (0x0C3E, 0x0C40),
+    (0x0C45, 0x0C57),
+    (0x0C5B, 0x0C5C),
+    (0x0C5E, 0x0C5F),
+    (0x0C62, 0x0C65),
+    (0x0C70, 0x0C77),
+    (0x0C81, 0x0C81),
+    (0x0C84, 0x0C84),
+    (0x0C8D, 0x0C8D),
+    (0x0C91, 0x0C91),
+    (0x0CA9, 0x0CA9),
+    (0x0CB4, 0x0CB4),
+    (0x0CBA, 0x0CBC),
+    (0x0CBF, 0x0CBF),
+    (0x0CC5, 0x0CC6),
+    (0x0CC9, 0x0CC9),
+    (0x0CCC, 0x0CD4),
+    (0x0CD7, 0x0CDC),
+    (0x0CDF, 0x0CDF),
+    (0x0CE2, 0x0CE5),
+    (0x0CF0, 0x0CF0),
+    (0x0CF4, 0x0D01),
+    (0x0D0D, 0x0D0D),
+    (0x0D11, 0x0D11),
+    (0x0D3B, 0x0D3C),
+    (0x0D41, 0x0D45),
+    (0x0D49, 0x0D49),
+    (0x0D4D, 0x0D4D),
+    (0x0D50, 0x0D53),
+    (0x0D62, 0x0D65),
+    (0x0D80, 0x0D81),
+    (0x0D84, 0x0D84),
+    (0x0D97, 0x0D99),
+    (0x0DB2, 0x0DB2),
+    (0x0DBC, 0x0DBC),
+    (0x0DBE, 0x0DBF),
+    (0x0DC7, 0x0DCE),
+    (0x0DD2, 0x0DD7),
+    (0x0DE0, 0x0DE5),
+    (0x0DF0, 0x0DF1),
+    (0x0DF4, 0x0E00),
+    (0x0E31, 0x0E31),
+    (0x0E34, 0x0E3E),
+    (0x0E47, 0x0E4F),
+    (0x0E5A, 0x0E80),
+    (0x0E83, 0x0E83),
+    (0x0E85, 0x0E85),
+    (0x0E8B, 0x0E8B),
+    (0x0EA4, 0x0EA4),
+    (0x0EA6, 0x0EA6),
+    (0x0EB1, 0x0EB1),
+    (0x0EB4, 0x0EBC),
+    (0x0EBE, 0x0EBF),
+    (0x0EC5, 0x0EC5),
+    (0x0EC7, 0x0ECF),
+    (0x0EDA, 0x0EDB),
+    (0x0EE0, 0x0EFF),
+    (0x0F04, 0x0F12),
+    (0x0F14, 0x0F14),
+    (0x0F18, 0x0F19),
+    (0x0F35, 0x0F35),
+    (0x0F37, 0x0F37),
+    (0x0F39, 0x0F3D),
+    (0x0F48, 0x0F48),
+    (0x0F6D, 0x0F7E),
+    (0x0F80, 0x0F87),
+    (0x0F8D, 0x0FBD),
+    (0x0FC6, 0x0FC6),
+    (0x0FCD, 0x0FCD),
+    (0x0FD0, 0x0FD4),
+    (0x0FD9, 0x0FFF),
+    (0x102D, 0x1030),
+    (0x1032, 0x1037),
+    (0x1039, 0x103A),
+    (0x103D, 0x103E),
+    (0x104A, 0x104F),
+    (0x1058, 0x1059),
+    (0x105E, 0x1060),
+    (0x1071, 0x1074),
+    (0x1082, 0x1082),
+    (0x1085, 0x1086),
+    (0x108D, 0x108D),
+    (0x109D, 0x109D),
+    (0x10C6, 0x10C6),
+    (0x10C8, 0x10CC),
+    (0x10CE, 0x10CF),
+    (0x10FB, 0x10FB),
+    (0x1249, 0x1249),
+    (0x124E, 0x124F),
+    (0x1257, 0x1257),
+    (0x1259, 0x1259),
+    (0x125E, 0x125F),
+    (0x1289, 0x1289),
+    (0x128E, 0x128F),
+    (0x12B1, 0x12B1),
+    (0x12B6, 0x12B7),
+    (0x12BF, 0x12BF),
+    (0x12C1, 0x12C1),
+    (0x12C6, 0x12C7),
+    (0x12D7, 0x12D7),
+    (0x1311, 0x1311),
+    (0x1316, 0x1317),
+    (0x135B, 0x1368),
+    (0x137D, 0x137F),
+    (0x139A, 0x139F),
+    (0x13F6, 0x13F7),
+    (0x13FE, 0x1400),
+    (0x166E, 0x166E),
+    (0x1680, 0x1680),
+    (0x169B, 0x169F),
+    (0x16EB, 0x16ED),
+    (0x16F9, 0x16FF),
+    (0x1712, 0x1714),
+    (0x1716, 0x171E),
+    (0x1732, 0x1733),
+    (0x1735, 0x173F),
+    (0x1752, 0x175F),
+    (0x176D, 0x176D),
+    (0x1771, 0x177F),
+    (0x17B4, 0x17B5),
+    (0x17B7, 0x17BD),
+    (0x17C6, 0x17C6),
+    (0x17C9, 0x17D6),
+    (0x17D8, 0x17DA),
+    (0x17DD, 0x17DF),
+    (0x17EA, 0x17EF),
+    (0x17FA, 0x180F),
+    (0x181A, 0x181F),
+    (0x1879, 0x187F),
+    (0x1885, 0x1886),
+    (0x18A9, 0x18A9),
+    (0x18AB, 0x18AF),
+    (0x18F6, 0x18FF),
+    (0x191F, 0x1922),
+    (0x1927, 0x1928),
+    (0x192C, 0x192F),
+    (0x1932, 0x1932),
+    (0x1939, 0x193F),
+    (0x1941, 0x1945),
+    (0x196E, 0x196F),
+    (0x1975, 0x197F),
+    (0x19AC, 0x19AF),
+    (0x19CA, 0x19CF),
+    (0x19DB, 0x19DD),
+    (0x1A17, 0x1A18),
+    (0x1A1B, 0x1A1F),
+    (0x1A56, 0x1A56),
+    (0x1A58, 0x1A60),
+    (0x1A62, 0x1A62),
+    (0x1A65, 0x1A6C),
+    (0x1A73, 0x1A7F),
+    (0x1A8A, 0x1A8F),
+    (0x1A9A, 0x1AA6),
+    (0x1AA8, 0x1ABD),
+    (0x1ABF, 0x1B03),
+    (0x1B34, 0x1B34),
+    (0x1B36, 0x1B3A),
+    (0x1B3C, 0x1B3C),
+    (0x1B42, 0x1B42),
+    (0x1B4D, 0x1B4F),
+    (0x1B5A, 0x1B60),
+    (0x1B6B, 0x1B73),
+    (0x1B7D, 0x1B81),
+    (0x1BA2, 0x1BA5),
+    (0x1BA8, 0x1BA9),
+    (0x1BAB, 0x1BAD),
+    (0x1BE6, 0x1BE6),
+    (0x1BE8, 0x1BE9),
+    (0x1BED, 0x1BED),
+    (0x1BEF, 0x1BF1),
+    (0x1BF4, 0x1BFF),
+    (0x1C2C, 0x1C33),
+    (0x1C36, 0x1C3F),
+    (0x1C4A, 0x1C4C),
+    (0x1C7E, 0x1C7F),
+    (0x1C8B, 0x1C8F),
+    (0x1CBB, 0x1CBC),
+    (0x1CC0, 0x1CE0),
+    (0x1CE2, 0x1CE8),
+    (0x1CED, 0x1CED),
+    (0x1CF4, 0x1CF4),
+    (0x1CF8, 0x1CF9),
+    (0x1CFB, 0x1CFF),
+    (0x1DC0, 0x1DFF),
+    (0x1F16, 0x1F17),
+    (0x1F1E, 0x1F1F),
+    (0x1F46, 0x1F47),
+    (0x1F4E, 0x1F4F),
+    (0x1F58, 0x1F58),
+    (0x1F5A, 0x1F5A),
+    (0x1F5C, 0x1F5C),
+    (0x1F5E, 0x1F5E),
+    (0x1F7E, 0x1F7F),
+    (0x1FB5, 0x1FB5),
+    (0x1FC5, 0x1FC5),
+    (0x1FD4, 0x1FD5),
+    (0x1FDC, 0x1FDC),
+    (0x1FF0, 0x1FF1),
+    (0x1FF5, 0x1FF5),
+    (0x1FFF, 0x202F),
+    (0x2032, 0x2043),
+    (0x2045, 0x2049),
+    (0x204C, 0x2051),
+    (0x2054, 0x206F),
+    (0x2072, 0x2073),
+    (0x207D, 0x207E),
+    (0x208D, 0x208F),
+    (0x209D, 0x209F),
+    (0x20C1, 0x20DC),
+    (0x20E1, 0x20E1),
+    (0x20E5, 0x20FF),
+    (0x218C, 0x218F),
+    (0x2308, 0x230B),
+    (0x2329, 0x232A),
+    (0x242A, 0x243F),
+    (0x244B, 0x245F),
+    (0x2768, 0x2775),
+    (0x27C5, 0x27C6),
+    (0x27E6, 0x27EF),
+    (0x2983, 0x2998),
+    (0x29D8, 0x29DB),
+    (0x29FC, 0x29FD),
+    (0x2B74, 0x2B75),
+    (0x2B96, 0x2B96),
+    (0x2CEF, 0x2CF1),
+    (0x2CF4, 0x2CFC),
+    (0x2CFE, 0x2CFF),
+    (0x2D26, 0x2D26),
+    (0x2D28, 0x2D2C),
+    (0x2D2E, 0x2D2F),
+    (0x2D68, 0x2D6E),
+    (0x2D70, 0x2D7F),
+    (0x2D97, 0x2D9F),
+    (0x2DA7, 0x2DA7),
+    (0x2DAF, 0x2DAF),
+    (0x2DB7, 0x2DB7),
+    (0x2DBF, 0x2DBF),
+    (0x2DC7, 0x2DC7),
+    (0x2DCF, 0x2DCF),
+    (0x2DD7, 0x2DD7),
+    (0x2DDF, 0x2E2E),
+    (0x2E30, 0x2E4F),
+    (0x2E52, 0x2E7F),
+    (0x2E9A, 0x2E9A),
+    (0x2EF4, 0x2EFF),
+    (0x2FD6, 0x2FEF),
+    (0x3000, 0x3003),
+    (0x3008, 0x3011),
+    (0x3014, 0x301F),
+    (0x302A, 0x302D),
+    (0x3030, 0x3030),
+    (0x3040, 0x3040),
+    (0x3097, 0x309A),
+    (0x30A0, 0x30A0),
+    (0x30FB, 0x30FB),
+    (0x3100, 0x3104),
+    (0x3130, 0x3130),
+    (0x318F, 0x318F),
+    (0x31E6, 0x31EE),
+    (0x321F, 0x321F),
+    (0xA48D, 0xA48F),
+    (0xA4C7, 0xA4CF),
+    (0xA4FE, 0xA4FF),
+    (0xA60D, 0xA60F),
+    (0xA62C, 0xA63F),
+    (0xA66F, 0xA66F),
+    (0xA673, 0xA67E),
+    (0xA69E, 0xA69F),
+    (0xA6F0, 0xA6FF),
+    (0xA7CE, 0xA7CF),
+    (0xA7D2, 0xA7D2),
+    (0xA7D4, 0xA7D4),
+    (0xA7DD, 0xA7F1),
+    (0xA802, 0xA802),
+    (0xA806, 0xA806),
+    (0xA80B, 0xA80B),
+    (0xA825, 0xA826),
+    (0xA82C, 0xA82F),
+    (0xA83A, 0xA83F),
+    (0xA874, 0xA87F),
+    (0xA8C4, 0xA8CF),
+    (0xA8DA, 0xA8F1),
+    (0xA8F8, 0xA8FA),
+    (0xA8FC, 0xA8FC),
+    (0xA8FF, 0xA8FF),
+    (0xA926, 0xA92F),
+    (0xA947, 0xA951),
+    (0xA954, 0xA95F),
+    (0xA97D, 0xA982),
+    (0xA9B3, 0xA9B3),
+    (0xA9B6, 0xA9B9),
+    (0xA9BC, 0xA9BD),
+    (0xA9C1, 0xA9CE),
+    (0xA9DA, 0xA9DF),
+    (0xA9E5, 0xA9E5),
+    (0xA9FF, 0xA9FF),
+    (0xAA29, 0xAA2E),
+    (0xAA31, 0xAA32),
+    (0xAA35, 0xAA3F),
+    (0xAA43, 0xAA43),
+    (0xAA4C, 0xAA4C),
+    (0xAA4E, 0xAA4F),
+    (0xAA5A, 0xAA5F),
+    (0xAA7C, 0xAA7C),
+    (0xAAB0, 0xAAB0),
+    (0xAAB2, 0xAAB4),
+    (0xAAB7, 0xAAB8),
+    (0xAABE, 0xAABF),
+    (0xAAC1, 0xAAC1),
+    (0xAAC3, 0xAADA),
+    (0xAADE, 0xAADF),
+    (0xAAEC, 0xAAED),
+    (0xAAF0, 0xAAF1),
+    (0xAAF6, 0xAB00),
+    (0xAB07, 0xAB08),
+    (0xAB0F, 0xAB10),
+    (0xAB17, 0xAB1F),
+    (0xAB27, 0xAB27),
+    (0xAB2F, 0xAB2F),
+    (0xAB6C, 0xAB6F),
+    (0xABE5, 0xABE5),
+    (0xABE8, 0xABE8),
+    (0xABEB, 0xABEB),
+    (0xABED, 0xABEF),
+    (0xABFA, 0xABFF),
+    (0xD7A4, 0xD7AF),
+    (0xD7C7, 0xD7CA),
+    (0xD7FC, 0xDFFF),
+    (0xFA6E, 0xFA6F),
+    (0xFADA, 0xFAFF),
+    (0xFB07, 0xFB12),
+    (0xFB18, 0xFB1C),
+    (0xFB1E, 0xFB1E),
+    (0xFB37, 0xFB37),
+    (0xFB3D, 0xFB3D),
+    (0xFB3F, 0xFB3F),
+    (0xFB42, 0xFB42),
+    (0xFB45, 0xFB45),
+    (0xFBC3, 0xFBD2),
+    (0xFD3E, 0xFD3F),
+    (0xFD90, 0xFD91),
+    (0xFDC8, 0xFDCE),
+    (0xFDD0, 0xFDEF),
+    (0xFE00, 0xFE5E),
+    (0xFE61, 0xFE61),
+    (0xFE63, 0xFE63),
+    (0xFE67, 0xFE68),
+    (0xFE6C, 0xFE6F),
+    (0xFE75, 0xFE75),
+    (0xFEFD, 0xFF02),
+    (0xFF07, 0xFF0A),
+    (0xFF0C, 0xFF0F),
+    (0xFF1A, 0xFF1B),
+    (0xFF1F, 0xFF1F),
+    (0xFF3B, 0xFF3D),
+    (0xFF3F, 0xFF3F),
+    (0xFF5B, 0xFF5B),
+    (0xFF5D, 0xFF5D),
+    (0xFF5F, 0xFF65),
+    (0xFFBF, 0xFFC1),
+    (0xFFC8, 0xFFC9),
+    (0xFFD0, 0xFFD1),
+    (0xFFD8, 0xFFD9),
+    (0xFFDD, 0xFFDF),
+    (0xFFE7, 0xFFE7),
+    (0xFFEF, 0xFFFB),
+    (0xFFFE, 0xFFFF),
+    (0x1000C, 0x1000C),
+    (0x10027, 0x10027),
+    (0x1003B, 0x1003B),
+    (0x1003E, 0x1003E),
+    (0x1004E, 0x1004F),
+    (0x1005E, 0x1007F),
+    (0x100FB, 0x10106),
+    (0x10134, 0x10136),
+    (0x1018F, 0x1018F),
+    (0x1019D, 0x1019F),
+    (0x101A1, 0x101CF),
+    (0x101FD, 0x1027F),
+    (0x1029D, 0x1029F),
+    (0x102D1, 0x102E0),
+    (0x102FC, 0x102FF),
+    (0x10324, 0x1032C),
+    (0x1034B, 0x1034F),
+    (0x10376, 0x1037F),
+    (0x1039E, 0x1039F),
+    (0x103C4, 0x103C7),
+    (0x103D0, 0x103D0),
+    (0x103D6, 0x103FF),
+    (0x1049E, 0x1049F),
+    (0x104AA, 0x104AF),
+    (0x104D4, 0x104D7),
+    (0x104FC, 0x104FF),
+    (0x10528, 0x1052F),
+    (0x10564, 0x1056F),
+    (0x1057B, 0x1057B),
+    (0x1058B, 0x1058B),
+    (0x10593, 0x10593),
+    (0x10596, 0x10596),
+    (0x105A2, 0x105A2),
+    (0x105B2, 0x105B2),
+    (0x105BA, 0x105BA),
+    (0x105BD, 0x105BF),
+    (0x105F4, 0x105FF),
+    (0x10737, 0x1073F),
+    (0x10756, 0x1075F),
+    (0x10768, 0x1077F),
+    (0x10786, 0x10786),
+    (0x107B1, 0x107B1),
+    (0x107BB, 0x107FF),
+    (0x10806, 0x10807),
+    (0x10809, 0x10809),
+    (0x10836, 0x10836),
+    (0x10839, 0x1083B),
+    (0x1083D, 0x1083E),
+    (0x10856, 0x10857),
+    (0x1089F, 0x108A6),
+    (0x108B0, 0x108DF),
+    (0x108F3, 0x108F3),
+    (0x108F6, 0x108FA),
+    (0x1091C, 0x1091F),
+    (0x1093A, 0x1097F),
+    (0x109B8, 0x109BB),
+    (0x109D0, 0x109D1),
+    (0x10A01, 0x10A0F),
+    (0x10A14, 0x10A14),
+    (0x10A18, 0x10A18),
+    (0x10A36, 0x10A3F),
+    (0x10A49, 0x10A5F),
+    (0x10A7F, 0x10A7F),
+    (0x10AA0, 0x10ABF),
+    (0x10AE5, 0x10AEA),
+    (0x10AF0, 0x10AFF),
+    (0x10B36, 0x10B3F),
+    (0x10B56, 0x10B57),
+    (0x10B73, 0x10B77),
+    (0x10B92, 0x10BA8),
+    (0x10BB0, 0x10BFF),
+    (0x10C49, 0x10C7F),
+    (0x10CB3, 0x10CBF),
+    (0x10CF3, 0x10CF9),
+    (0x10D24, 0x10D2F),
+    (0x10D3A, 0x10D3F),
+    (0x10D66, 0x10D6E),
+    (0x10D86, 0x10D8D),
+    (0x10D90, 0x10E5F),
+    (0x10E7F, 0x10E7F),
+    (0x10EAA, 0x10EAF),
+    (0x10EB2, 0x10EC1),
+    (0x10EC5, 0x10EFF),
+    (0x10F28, 0x10F2F),
+    (0x10F46, 0x10F50),
+    (0x10F55, 0x10F6F),
+    (0x10F82, 0x10FAF),
+    (0x10FCC, 0x10FDF),
+    (0x10FF7, 0x10FFF),
+    (0x11001, 0x11001),
+    (0x11038, 0x11051),
+    (0x11070, 0x11070),
+    (0x11073, 0x11074),
+    (0x11076, 0x11081),
+    (0x110B3, 0x110B6),
+    (0x110B9, 0x110CF),
+    (0x110E9, 0x110EF),
+    (0x110FA, 0x11102),
+    (0x11127, 0x1112B),
+    (0x1112D, 0x11135),
+    (0x11140, 0x11143),
+    (0x11148, 0x1114F),
+    (0x11173, 0x11175),
+    (0x11177, 0x11181),
+    (0x111B6, 0x111BE),
+    (0x111C5, 0x111CD),
+    (0x111CF, 0x111CF),
+    (0x111DB, 0x111DB),
+    (0x111DD, 0x111E0),
+    (0x111F5, 0x111FF),
+    (0x11212, 0x11212),
+    (0x1122F, 0x11231),
+    (0x11234, 0x11234),
+    (0x11236, 0x1123E),
+    (0x11241, 0x1127F),
+    (0x11287, 0x11287),
+    (0x11289, 0x11289),
+    (0x1128E, 0x1128E),
+    (0x1129E, 0x1129E),
+    (0x112A9, 0x112AF),
+    (0x112DF, 0x112DF),
+    (0x112E3, 0x112EF),
+    (0x112FA, 0x11301),
+    (0x11304, 0x11304),
+    (0x1130D, 0x1130E),
+    (0x11311, 0x11312),
+    (0x11329, 0x11329),
+    (0x11331, 0x11331),
+    (0x11334, 0x11334),
+    (0x1133A, 0x1133C),
+    (0x11340, 0x11340),
+    (0x11345, 0x11346),
+    (0x11349, 0x1134A),
+    (0x1134E, 0x1134F),
+    (0x11351, 0x11356),
+    (0x11358, 0x1135C),
+    (0x11364, 0x1137F),
+    (0x1138A, 0x1138A),
+    (0x1138C, 0x1138D),
+    (0x1138F, 0x1138F),
+    (0x113B6, 0x113B6),
+    (0x113BB, 0x113C1),
+    (0x113C3, 0x113C4),
+    (0x113C6, 0x113C6),
+    (0x113CB, 0x113CB),
+    (0x113CE, 0x113CE),
+    (0x113D0, 0x113D0),
+    (0x113D2, 0x113D2),
+    (0x113D4, 0x113FF),
+    (0x11438, 0x1143F),
+    (0x11442, 0x11444),
+    (0x11446, 0x11446),
+    (0x1144B, 0x1144F),
+    (0x1145A, 0x1145E),
+    (0x11462, 0x1147F),
+    (0x114B3, 0x114B8),
+    (0x114BA, 0x114BA),
+    (0x114BF, 0x114C0),
+    (0x114C2, 0x114C3),
+    (0x114C6, 0x114C6),
+    (0x114C8, 0x114CF),
+    (0x114DA, 0x1157F),
+    (0x115B2, 0x115B7),
+    (0x115BC, 0x115BD),
+    (0x115BF, 0x115D7),
+    (0x115DC, 0x115FF),
+    (0x11633, 0x1163A),
+    (0x1163D, 0x1163D),
+    (0x1163F, 0x11643),
+    (0x11645, 0x1164F),
+    (0x1165A, 0x1167F),
+    (0x116AB, 0x116AB),
+    (0x116AD, 0x116AD),
+    (0x116B0, 0x116B5),
+    (0x116B7, 0x116B7),
+    (0x116B9, 0x116BF),
+    (0x116CA, 0x116CF),
+    (0x116E4, 0x116FF),
+    (0x1171B, 0x1171D),
+    (0x1171F, 0x1171F),
+    (0x11722, 0x11725),
+    (0x11727, 0x1172F),
+    (0x1173C, 0x1173E),
+    (0x11747, 0x117FF),
+    (0x1182F, 0x11837),
+    (0x11839, 0x1189F),
+    (0x118F3, 0x118FE),
+    (0x11907, 0x11908),
+    (0x1190A, 0x1190B),
+    (0x11914, 0x11914),
+    (0x11917, 0x11917),
+    (0x11936, 0x11936),
+    (0x11939, 0x1193C),
+    (0x1193E, 0x1193E),
+    (0x11943, 0x1194F),
+    (0x1195A, 0x1199F),
+    (0x119A8, 0x119A9),
+    (0x119D4, 0x119DB),
+    (0x119E0, 0x119E0),
+    (0x119E2, 0x119E2),
+    (0x119E5, 0x119FF),
+    (0x11A01, 0x11A0A),
+    (0x11A33, 0x11A38),
+    (0x11A3B, 0x11A4F),
+    (0x11A51, 0x11A56),
+    (0x11A59, 0x11A5B),
+    (0x11A8A, 0x11A96),
+    (0x11A98, 0x11A9C),
+    (0x11A9E, 0x11AAF),
+    (0x11AF9, 0x11BBF),
+    (0x11BE1, 0x11BEF),
+    (0x11BFA, 0x11BFF),
+    (0x11C09, 0x11C09),
+    (0x11C30, 0x11C3D),
+    (0x11C3F, 0x11C3F),
+    (0x11C41, 0x11C4F),
+    (0x11C6D, 0x11C71),
+    (0x11C90, 0x11CA8),
+    (0x11CAA, 0x11CB0),
+    (0x11CB2, 0x11CB3),
+    (0x11CB5, 0x11CFF),
+    (0x11D07, 0x11D07),
+    (0x11D0A, 0x11D0A),
+    (0x11D31, 0x11D45),
+    (0x11D47, 0x11D4F),
+    (0x11D5A, 0x11D5F),
+    (0x11D66, 0x11D66),
+    (0x11D69, 0x11D69),
+    (0x11D8F, 0x11D92),
+    (0x11D95, 0x11D95),
+    (0x11D97, 0x11D97),
+    (0x11D99, 0x11D9F),
+    (0x11DAA, 0x11EDF),
+    (0x11EF3, 0x11EF4),
+    (0x11EF7, 0x11F01),
+    (0x11F11, 0x11F11),
+    (0x11F36, 0x11F3D),
+    (0x11F40, 0x11F40),
+    (0x11F42, 0x11F4F),
+    (0x11F5A, 0x11FAF),
+    (0x11FB1, 0x11FBF),
+    (0x11FF2, 0x11FFF),
+    (0x1239A, 0x123FF),
+    (0x1246F, 0x1247F),
+    (0x12544, 0x12F8F),
+    (0x12FF1, 0x12FFF),
+    (0x13430, 0x13440),
+    (0x13447, 0x1345F),
+    (0x143FB, 0x143FF),
+    (0x14647, 0x160FF),
+    (0x1611E, 0x16129),
+    (0x1612D, 0x1612F),
+    (0x1613A, 0x167FF),
+    (0x16A39, 0x16A3F),
+    (0x16A5F, 0x16A5F),
+    (0x16A6A, 0x16A6F),
+    (0x16ABF, 0x16ABF),
+    (0x16ACA, 0x16ACF),
+    (0x16AEE, 0x16AFF),
+    (0x16B30, 0x16B3B),
+    (0x16B44, 0x16B44),
+    (0x16B46, 0x16B4F),
+    (0x16B5A, 0x16B5A),
+    (0x16B62, 0x16B62),
+    (0x16B78, 0x16B7C),
+    (0x16B90, 0x16D3F),
+    (0x16D6D, 0x16D6F),
+    (0x16D7A, 0x16E3F),
+    (0x16E97, 0x16EFF),
+    (0x16F4B, 0x16F4F),
+    (0x16F88, 0x16F92),
+    (0x16FA0, 0x16FDF),
+    (0x16FE2, 0x16FE2),
+    (0x16FE4, 0x16FEF),
+    (0x16FF2, 0x16FFF),
+    (0x187F8, 0x187FF),
+    (0x18CD6, 0x18CFE),
+    (0x18D09, 0x1AFEF),
+    (0x1AFF4, 0x1AFF4),
+    (0x1AFFC, 0x1AFFC),
+    (0x1AFFF, 0x1AFFF),
+    (0x1B123, 0x1B131),
+    (0x1B133, 0x1B14F),
+    (0x1B153, 0x1B154),
+    (0x1B156, 0x1B163),
+    (0x1B168, 0x1B16F),
+    (0x1B2FC, 0x1BBFF),
+    (0x1BC6B, 0x1BC6F),
+    (0x1BC7D, 0x1BC7F),
+    (0x1BC89, 0x1BC8F),
+    (0x1BC9A, 0x1BC9B),
+    (0x1BC9D, 0x1CBFF),
+    (0x1CCFA, 0x1CCFF),
+    (0x1CEB4, 0x1CF4F),
+    (0x1CFC4, 0x1CFFF),
+    (0x1D0F6, 0x1D0FF),
+    (0x1D127, 0x1D128),
+    (0x1D167, 0x1D169),
+    (0x1D173, 0x1D182),
+    (0x1D185, 0x1D18B),
+    (0x1D1AA, 0x1D1AD),
+    (0x1D1EB, 0x1D1FF),
+    (0x1D242, 0x1D244),
+    (0x1D246, 0x1D2BF),
+    (0x1D2D4, 0x1D2DF),
+    (0x1D2F4, 0x1D2FF),
+    (0x1D357, 0x1D35F),
+    (0x1D379, 0x1D3FF),
+    (0x1D455, 0x1D455),
+    (0x1D49D, 0x1D49D),
+    (0x1D4A0, 0x1D4A1),
+    (0x1D4A3, 0x1D4A4),
+    (0x1D4A7, 0x1D4A8),
+    (0x1D4AD, 0x1D4AD),
+    (0x1D4BA, 0x1D4BA),
+    (0x1D4BC, 0x1D4BC),
+    (0x1D4C4, 0x1D4C4),
+    (0x1D506, 0x1D506),
+    (0x1D50B, 0x1D50C),
+    (0x1D515, 0x1D515),
+    (0x1D51D, 0x1D51D),
+    (0x1D53A, 0x1D53A),
+    (0x1D53F, 0x1D53F),
+    (0x1D545, 0x1D545),
+    (0x1D547, 0x1D549),
+    (0x1D551, 0x1D551),
+    (0x1D6A6, 0x1D6A7),
+    (0x1D7CC, 0x1D7CD),
+    (0x1DA00, 0x1DA36),
+    (0x1DA3B, 0x1DA6C),
+    (0x1DA75, 0x1DA75),
+    (0x1DA84, 0x1DA84),
+    (0x1DA87, 0x1DEFF),
+    (0x1DF1F, 0x1DF24),
+    (0x1DF2B, 0x1E02F),
+    (0x1E06E, 0x1E0FF),
+    (0x1E12D, 0x1E136),
+    (0x1E13E, 0x1E13F),
+    (0x1E14A, 0x1E14D),
+    (0x1E150, 0x1E28F),
+    (0x1E2AE, 0x1E2BF),
+    (0x1E2EC, 0x1E2EF),
+    (0x1E2FA, 0x1E2FE),
+    (0x1E300, 0x1E4CF),
+    (0x1E4EC, 0x1E4EF),
+    (0x1E4FA, 0x1E5CF),
+    (0x1E5EE, 0x1E5EF),
+    (0x1E5FB, 0x1E7DF),
+    (0x1E7E7, 0x1E7E7),
+    (0x1E7EC, 0x1E7EC),
+    (0x1E7EF, 0x1E7EF),
+    (0x1E7FF, 0x1E7FF),
+    (0x1E8C5, 0x1E8C6),
+    (0x1E8D0, 0x1E8FF),
+    (0x1E944, 0x1E94A),
+    (0x1E94C, 0x1E94F),
+    (0x1E95A, 0x1EC70),
+    (0x1ECB5, 0x1ED00),
+    (0x1ED3E, 0x1EDFF),
+    (0x1EE04, 0x1EE04),
+    (0x1EE20, 0x1EE20),
+    (0x1EE23, 0x1EE23),
+    (0x1EE25, 0x1EE26),
+    (0x1EE28, 0x1EE28),
+    (0x1EE33, 0x1EE33),
+    (0x1EE38, 0x1EE38),
+    (0x1EE3A, 0x1EE3A),
+    (0x1EE3C, 0x1EE41),
+    (0x1EE43, 0x1EE46),
+    (0x1EE48, 0x1EE48),
+    (0x1EE4A, 0x1EE4A),
+    (0x1EE4C, 0x1EE4C),
+    (0x1EE50, 0x1EE50),
+    (0x1EE53, 0x1EE53),
+    (0x1EE55, 0x1EE56),
+    (0x1EE58, 0x1EE58),
+    (0x1EE5A, 0x1EE5A),
+    (0x1EE5C, 0x1EE5C),
+    (0x1EE5E, 0x1EE5E),
+    (0x1EE60, 0x1EE60),
+    (0x1EE63, 0x1EE63),
+    (0x1EE65, 0x1EE66),
+    (0x1EE6B, 0x1EE6B),
+    (0x1EE73, 0x1EE73),
+    (0x1EE78, 0x1EE78),
+    (0x1EE7D, 0x1EE7D),
+    (0x1EE7F, 0x1EE7F),
+    (0x1EE8A, 0x1EE8A),
+    (0x1EE9C, 0x1EEA0),
+    (0x1EEA4, 0x1EEA4),
+    (0x1EEAA, 0x1EEAA),
+    (0x1EEBC, 0x1EEEF),
+    (0x1EEF2, 0x1EFFF),
+    (0x1F02C, 0x1F02F),
+    (0x1F094, 0x1F09F),
+    (0x1F0AF, 0x1F0B0),
+    (0x1F0C0, 0x1F0C0),
+    (0x1F0D0, 0x1F0D0),
+    (0x1F0F6, 0x1F0FF),
+    (0x1F1AE, 0x1F1E5),
+    (0x1F203, 0x1F20F),
+    (0x1F23C, 0x1F23F),
+    (0x1F249, 0x1F24F),
+    (0x1F252, 0x1F25F),
+    (0x1F266, 0x1F2FF),
+    (0x1F6D8, 0x1F6DB),
+    (0x1F6ED, 0x1F6EF),
+    (0x1F6FD, 0x1F6FF),
+    (0x1F777, 0x1F77A),
+    (0x1F7DA, 0x1F7DF),
+    (0x1F7EC, 0x1F7EF),
+    (0x1F7F1, 0x1F7FF),
+    (0x1F80C, 0x1F80F),
+    (0x1F848, 0x1F84F),
+    (0x1F85A, 0x1F85F),
+    (0x1F888, 0x1F88F),
+    (0x1F8AE, 0x1F8AF),
+    (0x1F8BC, 0x1F8BF),
+    (0x1F8C2, 0x1F8FF),
+    (0x1FA54, 0x1FA5F),
+    (0x1FA6E, 0x1FA6F),
+    (0x1FA7D, 0x1FA7F),
+    (0x1FA8A, 0x1FA8E),
+    (0x1FAC7, 0x1FACD),
+    (0x1FADD, 0x1FADE),
+    (0x1FAEA, 0x1FAEF),
+    (0x1FAF9, 0x1FAFF),
+    (0x1FB93, 0x1FB93),
+    (0x1FBFA, 0x1FFFF),
+    (0x2A6E0, 0x2A6FF),
+    (0x2B73A, 0x2B73F),
+    (0x2B81E, 0x2B81F),
+    (0x2CEA2, 0x2CEAF),
+    (0x2EBE1, 0x2EBEF),
+    (0x2EE5E, 0x2F7FF),
+    (0x2FA1E, 0x2FFFF),
+    (0x3134B, 0x3134F),
+    (0x323B0, 0xEFFFF),
+    (0xFFFFE, 0xFFFFF),
+    (0x10FFFE, 0x10FFFF),
+];
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::path::Path;
 
-    // ── should_draw_emphasis_mark ──────────────────────────────────
+    fn ch(code_point: u32) -> char {
+        char::from_u32(code_point).expect("test code points are scalar values")
+    }
+
+    /// How many marks the painter draws for `text`: one per character for
+    /// which the function returns `true`.
+    fn marks(code_points: &[u32]) -> usize {
+        code_points
+            .iter()
+            .filter(|&&code_point| should_draw_emphasis_mark(ch(code_point)))
+            .count()
+    }
+
+    // ── The table itself ──────────────────────────────────────────────
 
     #[test]
-    fn draw_on_letters() {
-        assert!(should_draw_emphasis_mark('A'));
-        assert!(should_draw_emphasis_mark('漢'));
-        assert!(should_draw_emphasis_mark('α'));
-        assert!(should_draw_emphasis_mark('Я'));
+    fn table_is_sorted_disjoint_and_merged() {
+        assert!(!NO_MARK.is_empty());
+        for &(first, last) in NO_MARK {
+            assert!(first <= last && last <= 0x10_FFFF, "{first:X}..{last:X}");
+        }
+        for pair in NO_MARK.windows(2) {
+            assert!(
+                pair[0].1 + 1 < pair[1].0,
+                "ranges {:X?} and {:X?} overlap, are unsorted or should merge",
+                pair[0],
+                pair[1]
+            );
+        }
+    }
+
+    /// The number of scalar values with a mark under the rule of
+    /// `should_draw_emphasis_mark` applied to Unicode 16.0 `UnicodeData.txt`:
+    /// every assigned code point outside `Z*`, `Cc`, `Cf`, `Mn`, `Cs` and the
+    /// punctuation that is not a listed symbol, as the table's generator
+    /// counts them. Asking about every scalar value also shows that none
+    /// panics.
+    #[test]
+    fn marked_scalar_value_count_matches_unicode_16() {
+        let marked = (0..=0x10_FFFF_u32)
+            .filter_map(char::from_u32)
+            .filter(|&c| should_draw_emphasis_mark(c))
+            .count();
+        assert_eq!(marked, 289_425);
+    }
+
+    // ── CSS Text Decoration 3 §3.1 / 4 §3.5: spaces ───────────────────
+
+    #[test]
+    fn separators_get_no_mark() {
+        for code_point in [
+            0x20, 0xA0, 0x1680, 0x2000, 0x2003, 0x200A, 0x202F, 0x205F, 0x3000, 0x2028, 0x2029,
+        ] {
+            assert!(
+                !should_draw_emphasis_mark(ch(code_point)),
+                "U+{code_point:04X}"
+            );
+        }
+    }
+
+    /// Every `White_Space` code point of Unicode 16.0 `PropList.txt`.
+    #[test]
+    fn white_space_gets_no_mark() {
+        let white_space = (0x09..=0x0D)
+            .chain([0x20, 0x85, 0xA0, 0x1680])
+            .chain(0x2000..=0x200A)
+            .chain([0x2028, 0x2029, 0x202F, 0x205F, 0x3000]);
+        for code_point in white_space {
+            assert!(
+                !should_draw_emphasis_mark(ch(code_point)),
+                "U+{code_point:04X}"
+            );
+        }
+    }
+
+    // ── CSS Text Decoration 3 §3.1 / 4 §3.5: Cc, Cf, Cn ───────────────
+
+    #[test]
+    fn controls_format_and_unassigned_get_no_mark() {
+        let controls = (0x00..=0x1F).chain(0x7F..=0x9F);
+        let format = [
+            0xAD, 0x600, 0x61C, 0x200B, 0x200D, 0x200F, 0x2066, 0x2069, 0xFEFF, 0xFFF9, 0x110BD,
+            0xE0001, 0xE0020, 0xE007F,
+        ];
+        // U+20C1 is unassigned in Unicode 16.0 `UnicodeData.txt`.
+        let unassigned = [
+            0x378, 0x20C1, 0xFDD0, 0xFFFE, 0xFFFF, 0x2FFFF, 0xE01F0, 0xFFFFE, 0x10FFFF,
+        ];
+        for code_point in controls.chain(format).chain(unassigned) {
+            assert!(
+                !should_draw_emphasis_mark(ch(code_point)),
+                "U+{code_point:04X}"
+            );
+        }
     }
 
     #[test]
-    fn draw_on_digits() {
-        assert!(should_draw_emphasis_mark('0'));
-        assert!(should_draw_emphasis_mark('9'));
+    fn private_use_gets_a_mark() {
+        for code_point in [0xE000, 0xF8FF, 0xF0000, 0x10FFFD] {
+            assert!(
+                should_draw_emphasis_mark(ch(code_point)),
+                "U+{code_point:04X}"
+            );
+        }
+    }
+
+    // ── CSS Text Decoration 3 §3.1 / 4 §3.5: punctuation and symbols ──
+
+    #[test]
+    fn listed_symbols_and_their_nfkd_equivalents_get_a_mark() {
+        let listed = [
+            0x23, 0x25, 0x2030, 0x2031, 0x66A, 0x609, 0x60A, 0x26, 0x204A, 0x40, 0xA7, 0xB6,
+            0x204B, 0x2053, 0x303D,
+        ];
+        let equivalents = [
+            0xFE5F, 0xFE60, 0xFE6A, 0xFE6B, 0xFF03, 0xFF05, 0xFF06, 0xFF20,
+        ];
+        for code_point in listed.into_iter().chain(equivalents) {
+            assert!(
+                should_draw_emphasis_mark(ch(code_point)),
+                "U+{code_point:04X}"
+            );
+        }
     }
 
     #[test]
-    fn draw_on_punctuation() {
-        assert!(should_draw_emphasis_mark('!'));
-        assert!(should_draw_emphasis_mark('。'));
+    fn other_punctuation_gets_no_mark() {
+        let punctuation = [
+            0x21, 0x22, 0x27, 0x28, 0x29, 0x2A, 0x2C, 0x2D, 0x2E, 0x2F, 0x3A, 0x3B, 0x3F, 0x5B,
+            0x5C, 0x5D, 0x5F, 0x7B, 0x7D, 0xA1, 0xAB, 0xB7, 0xBB, 0xBF, 0x204F, 0x2010, 0x2014,
+            0x2018, 0x201D, 0x2022, 0x2026, 0x3001, 0x3002, 0x300C, 0x300D, 0xFE50, 0xFF01, 0xFF0C,
+            0xFF1F, 0x1361, 0x10100,
+        ];
+        for code_point in punctuation {
+            assert!(
+                !should_draw_emphasis_mark(ch(code_point)),
+                "U+{code_point:04X}"
+            );
+        }
     }
 
     #[test]
-    fn skip_ascii_space() {
-        assert!(!should_draw_emphasis_mark(' '));
+    fn symbols_letters_numbers_and_spacing_marks_get_a_mark() {
+        let kept = [
+            0x41, 0x7A, 0x3B1, 0x42F, 0x6F22, 0x3042, 0xAC00, 0x30, 0x39, 0x2160, 0xBD, 0x24, 0x2B,
+            0x3C, 0x5E, 0x60, 0x7C, 0x7E, 0x2052, 0x2190, 0x20AC, 0x1F600, 0x1F389, 0x1F3FB, 0x903,
+            0x93E, 0x20DD, 0x20E3, 0x488,
+        ];
+        for code_point in kept {
+            assert!(
+                should_draw_emphasis_mark(ch(code_point)),
+                "U+{code_point:04X}"
+            );
+        }
     }
 
-    #[test]
-    fn skip_tab() {
-        assert!(!should_draw_emphasis_mark('\t'));
+    // ── Chrome 147 measurements in `tests/fidelity/fixtures/emphasis-marks-v1` ──
+
+    /// One measured cell: its label (the v1 oracle's `category`, `null` for
+    /// a cluster, or a capture's `kind`), its code points, whether Chrome drew
+    /// a mark, and for the captures the number of separate marks.
+    struct Cell {
+        label: Option<String>,
+        input: Vec<u32>,
+        mark: bool,
+        marks: Option<usize>,
     }
 
-    #[test]
-    fn skip_newline() {
-        assert!(!should_draw_emphasis_mark('\n'));
+    /// Read the cells of one fixture; `label_key` is `"category"` for the v1
+    /// oracle and `"kind"` for the captures.
+    fn cells(file: &str, label_key: &str) -> Vec<Cell> {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../tests/fidelity/fixtures/emphasis-marks-v1")
+            .join(file);
+        let text = std::fs::read_to_string(&path)
+            .unwrap_or_else(|error| panic!("reading {}: {error}", path.display()));
+        let start = text.find("\"results\"").expect("the fixture has results");
+        let label_key = format!("\"{label_key}\":");
+        text[start..]
+            .split('{')
+            .skip(1)
+            .map(|object| Cell {
+                label: field_after(object, &label_key)
+                    .strip_prefix('"')
+                    .map(|rest| rest[..rest.find('"').expect("closed string")].to_owned()),
+                input: {
+                    let list = field_after(object, "\"input\":");
+                    let list = &list[1..list.find(']').expect("closed list")];
+                    list.split(',')
+                        .map(|item| {
+                            let hex = item.trim().trim_matches('"');
+                            u32::from_str_radix(hex, 16).expect("hexadecimal code point")
+                        })
+                        .collect()
+                },
+                mark: field_after(object, "\"mark\":").starts_with("true"),
+                marks: object.contains("\"marks\":").then(|| {
+                    let value = field_after(object, "\"marks\":");
+                    let end = value
+                        .find(|c: char| !c.is_ascii_digit())
+                        .unwrap_or(value.len());
+                    value[..end].parse().expect("a mark count")
+                }),
+            })
+            .collect()
     }
 
-    #[test]
-    fn skip_no_break_space() {
-        assert!(!should_draw_emphasis_mark('\u{00A0}'));
+    fn field_after<'a>(object: &'a str, key: &str) -> &'a str {
+        let at = object
+            .find(key)
+            .unwrap_or_else(|| panic!("{key} in {object}"));
+        object[at + key.len()..].trim_start()
     }
 
-    #[test]
-    fn skip_ideographic_space() {
-        assert!(!should_draw_emphasis_mark('\u{3000}'));
+    /// The single-character cells whose measured mark differs from the
+    /// function's answer.
+    fn single_disagreements(cells: &[Cell]) -> Vec<u32> {
+        cells
+            .iter()
+            .filter(|cell| cell.input.len() == 1)
+            .filter(|cell| should_draw_emphasis_mark(ch(cell.input[0])) != cell.mark)
+            .map(|cell| cell.input[0])
+            .collect()
     }
 
-    #[test]
-    fn skip_zero_width_space() {
-        assert!(!should_draw_emphasis_mark('\u{200B}'));
+    /// The multi-character cells whose measured mark count differs from
+    /// the painter's count, one mark per character answered `true`.
+    fn count_disagreements(cells: &[Cell]) -> Vec<Vec<u32>> {
+        cells
+            .iter()
+            .filter(|cell| cell.input.len() > 1)
+            .filter(|cell| Some(marks(&cell.input)) != cell.marks)
+            .map(|cell| cell.input.clone())
+            .collect()
     }
 
+    /// Every single character of the v1 oracle gets Chrome's answer except
+    /// U+094D DEVANAGARI SIGN VIRAMA, a nonspacing mark that Chrome marks
+    /// alone (the lone-mark gap in the doc of `should_draw_emphasis_mark`).
     #[test]
-    fn skip_zero_width_joiner() {
-        assert!(!should_draw_emphasis_mark('\u{200D}'));
+    fn oracle_single_characters() {
+        let cells = cells("chromium-linux.json", "category");
+        assert_eq!(cells.len(), 137);
+        let singles: Vec<_> = cells.iter().filter(|cell| cell.label.is_some()).collect();
+        assert_eq!(singles.len(), 131);
+        assert!(singles.iter().all(|cell| cell.input.len() == 1));
+        assert_eq!(single_disagreements(&cells), [0x94D]);
     }
 
+    /// Each cluster's first character decides whether the cluster is
+    /// marked; for U+0065 U+0301 and U+0915 U+094D U+0937 the painter's
+    /// count also matches Chrome's (one mark, from 3 blue pixels; two, from
+    /// 6), because a nonspacing mark after its base adds none.
     #[test]
-    fn skip_bom() {
-        assert!(!should_draw_emphasis_mark('\u{FEFF}'));
+    fn oracle_clusters() {
+        let clusters: Vec<_> = cells("chromium-linux.json", "category")
+            .into_iter()
+            .filter(|cell| cell.label.is_none())
+            .collect();
+        assert_eq!(clusters.len(), 6);
+        for cell in &clusters {
+            assert_eq!(should_draw_emphasis_mark(ch(cell.input[0])), cell.mark);
+        }
+        assert_eq!(marks(&[0x65, 0x301]), 1);
+        assert_eq!(marks(&[0x915, 0x94D, 0x937]), 2);
     }
 
+    /// Capture result 1, single characters: the 19 `Po` cells that are, or
+    /// NFKD-normalise to, a listed symbol all get a mark, as do the function's
+    /// answers; of the 21 lone nonspacing marks, the 6 Chrome leaves unmarked
+    /// (U+05B0, U+064E, U+0334, U+20D0, U+FE0F, U+034F) agree. The 15 that
+    /// Chrome marks alone are the known lone-mark gap.
     #[test]
-    fn skip_line_separator() {
-        assert!(!should_draw_emphasis_mark('\u{2028}'));
+    fn capture_1_single_characters() {
+        let cells = cells("chromium-linux-capture-1.json", "kind");
+        assert_eq!(cells.len(), 51);
+        assert_eq!(
+            single_disagreements(&cells),
+            [
+                0x951, 0x93C, 0x941, 0x962, 0xBCD, 0xD3B, 0xF84, 0x1039, 0xA806, 0xE3A, 0xE31,
+                0xE48, 0xF71, 0x3099, 0x302A
+            ]
+        );
     }
 
+    /// Capture result 1, sequences: a nonspacing mark after its base adds no
+    /// mark (U+0915 with U+094D, U+0941 or U+0951; U+0061 U+0300 U+0301;
+    /// U+0E01 U+0E31; U+05D0 U+05B8; the conjunct), and a space followed by a
+    /// combining mark gets none, so the painter's count matches Chrome's. The
+    /// one exception, U+0061 U+094D (two marks in Chrome), is the lone-mark
+    /// gap again: there Chrome marks U+094D as a unit of its own.
     #[test]
-    fn skip_paragraph_separator() {
-        assert!(!should_draw_emphasis_mark('\u{2029}'));
+    fn capture_1_sequences() {
+        let cells = cells("chromium-linux-capture-1.json", "kind");
+        assert_eq!(count_disagreements(&cells), [vec![0x61, 0x94D]]);
     }
 
+    /// Capture result 2: every sequence's first character gets Chrome's
+    /// answer. U+0061 U+0903 and U+0065 U+0488 get two marks in Chrome and
+    /// from the painter. The other nine get one mark in Chrome, but the
+    /// painter, asking about every character, draws one per character: that
+    /// is the painter's per-character loop, not this function, whose answers
+    /// for those characters alone match Chrome wherever measured (U+0903,
+    /// U+093E and U+20DD in the v1 oracle; U+0E33, U+1161 and U+1F1F5 in
+    /// capture result 3).
     #[test]
-    fn soft_hyphen_draws() {
-        // Special case: soft hyphen is Cf but should draw emphasis mark.
-        assert!(should_draw_emphasis_mark('\u{00AD}'));
+    fn capture_2_units_are_decided_by_their_first_character() {
+        let cells = cells("chromium-linux-capture-2.json", "kind");
+        assert_eq!(cells.len(), 11);
+        for cell in &cells {
+            assert_eq!(should_draw_emphasis_mark(ch(cell.input[0])), cell.mark);
+        }
+        let painter_over_counts: [&[u32]; 9] = [
+            &[0x915, 0x93E],
+            &[0x915, 0x903],
+            &[0x65, 0x20DD],
+            &[0x31, 0x20E3],
+            &[0x31, 0x20E3],
+            &[0xE01, 0xE33],
+            &[0x1100, 0x1161],
+            &[0x1F44D, 0x1F3FD],
+            &[0x1F1EF, 0x1F1F5],
+        ];
+        let disagreements = count_disagreements(&cells);
+        assert_eq!(disagreements.len(), painter_over_counts.len());
+        for (input, expected) in disagreements.iter().zip(painter_over_counts) {
+            let answered: Vec<u32> = input
+                .iter()
+                .copied()
+                .filter(|&code_point| should_draw_emphasis_mark(ch(code_point)))
+                .collect();
+            assert_eq!(answered, expected, "{input:X?}");
+        }
     }
 
+    /// Capture result 3: Hangul V and T jamo, Thai SARA AM and a regional
+    /// indicator each get a mark alone, and after another letter or syllable
+    /// they start a second mark.
     #[test]
-    fn skip_left_to_right_mark() {
-        assert!(!should_draw_emphasis_mark('\u{200E}'));
-    }
-
-    #[test]
-    fn skip_right_to_left_mark() {
-        assert!(!should_draw_emphasis_mark('\u{200F}'));
-    }
-
-    #[test]
-    fn draw_on_emoji() {
-        assert!(should_draw_emphasis_mark('😊'));
+    fn capture_3_continuation_letters_alone() {
+        let cells = cells("chromium-linux-capture-3.json", "kind");
+        assert_eq!(cells.len(), 6);
+        assert!(single_disagreements(&cells).is_empty());
+        assert!(count_disagreements(&cells).is_empty());
     }
 }
