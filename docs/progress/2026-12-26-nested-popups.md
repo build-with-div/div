@@ -22,7 +22,7 @@ HTML's top layer (CSS Positioned Layout 4, "Top Layer": a top-layer element is l
 
 `src/nested_popup_tests.rs` and `src/closing_menu_tests.rs` in `div-components`.
 
-On Windows: 194 unit tests of the primitives and the components that use them passed, and 69 tests in 12 of the crate's integration targets (`accessibility_tree`, `component_states`, `semantic_components`, `navigation_components`, `press_focus_ring`, `pinned_select`, `reactive_props`, `shadcn_classes`, `page_theme`, `disabled_follows_signal`, `disclosure_controls`, `readme`). Not run: the crate's other tests, Linux, and a pixel comparison.
+On Windows: 189 unit tests of the primitives and the components that use them passed, and 69 tests in 12 of the crate's integration targets (`accessibility_tree`, `component_states`, `semantic_components`, `navigation_components`, `press_focus_ring`, `pinned_select`, `reactive_props`, `shadcn_classes`, `page_theme`, `disabled_follows_signal`, `disclosure_controls`, `readme`). Not run: the crate's other tests, Linux, and a pixel comparison.
 
 ## Left
 
