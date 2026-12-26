@@ -173,6 +173,7 @@ fn layout_copy(node: &NodeData) -> NodeData {
         next_sibling: node.next_sibling,
         prev_sibling: node.prev_sibling,
         text: node.text.clone(),
+        marker_text: node.marker_text.clone(),
         label: None,
     }
 }
@@ -446,6 +447,7 @@ fn compare(before: &NodeData, now: &NodeData) -> Option<LayoutChange> {
         next_sibling: _,
         prev_sibling: _,
         text,
+        marker_text,
         label: _,
     } = now;
     let same = before.tag == *tag
@@ -475,7 +477,8 @@ fn compare(before: &NodeData, now: &NodeData) -> Option<LayoutChange> {
         && before.container_query_rules.is_empty()
         && container_query_rules.is_empty()
         && before.parent == *parent
-        && before.text == *text;
+        && before.text == *text
+        && before.marker_text == *marker_text;
     if !same {
         return Some(LayoutChange::Subtree);
     }

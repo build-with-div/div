@@ -34,7 +34,7 @@ use div_style::{
     BackgroundAttachment, BackgroundClip, BackgroundLayer, BackgroundPosition, BackgroundRepeat,
     BackgroundSize, BorderImage, BorderImageLength, BorderImageRepeat, BorderStyle, Color,
     ComputedStyle, ContentPosition, CssImage, Direction, Display, FontFamily, FontFamilyList,
-    GenericFontFamily, GradientColorSpace, GradientStopPosition, ListStylePosition, ListStyleType,
+    GenericFontFamily, GradientColorSpace, GradientStopPosition, ListStylePosition,
     ObjectFit, Overflow, OverflowClipBox, Position, RadialGradientShape, RadialGradientSize,
     StyleColor, Visibility,
 };
@@ -2293,8 +2293,7 @@ fn paint_fragment_contents(
                     && (style.overflow_x != Overflow::Visible
                         || style.overflow_y != Overflow::Visible);
                 if fragment.owns_element_box()
-                    && style.display == Display::ListItem
-                    && style.list_style_type != ListStyleType::None
+                    && style.has_list_marker()
                     && !outside_marker_clipped
                 {
                     crate::list_marker::paint(

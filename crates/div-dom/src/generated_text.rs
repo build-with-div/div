@@ -1,12 +1,15 @@
-//! The text of `content`: strings, `attr()`, quotes and counters.
+//! What `content` stands for: strings, `attr()`, quotes, counters and
+//! pictures.
 //!
 //! Counters are scoped as CSS Lists 3, section 4 has them: an element takes
 //! over the counters of its parent and of its previous sibling, with the
-//! values the element before it in tree order left them at.
+//! values the element before it in tree order left them at. A list item's
+//! number is the counter `list-item`, which lists and items keep without
+//! being asked (section 4.6).
 
 use div_style::{ComputedStyle, CounterOperation, Display};
 
-use crate::tree::resolve_generated_items;
+use crate::tree::{resolve_generated_items, GeneratedPiece};
 use crate::{Document, ElementTag, NodeId};
 
 /// One counter: its name, the element that made it and its value.
@@ -17,13 +20,17 @@ pub(crate) struct Counter {
     pub(crate) value: i32,
 }
 
+/// The counter that lists and their items keep.
+const LIST_ITEM: &str = "list-item";
+
 /// The counters in force at one element, outermost first.
 type Counters = Vec<Counter>;
 
 impl Document {
-    /// The text of every pseudo-element with `content`, in tree order. Empty
-    /// for an empty string and for `none`.
-    pub fn generated_texts(&self) -> Vec<(NodeId, String)> {
+    /// What every pseudo-element with `content` holds, in tree order: nothing
+    /// for an empty string and for `none`. A list item stands for its
+    /// `::marker`, which has no node.
+    pub fn generated_contents(&self) -> Vec<(NodeId, Vec<GeneratedPiece>)> {
         let mut texts = Vec::new();
         let mut last = Counters::new();
         let mut quotes = 0;
@@ -47,23 +54,29 @@ impl Document {
         sibling: Option<&Counters>,
         last: &mut Counters,
         quotes: &mut usize,
-        texts: &mut Vec<(NodeId, String)>,
+        texts: &mut Vec<(NodeId, Vec<GeneratedPiece>)>,
     ) -> Counters {
         let data = self.node(node);
         let style = &data.style;
         let mut counters = inherited(parent, sibling, last);
         self.count(node, style, &mut counters);
-        if data.pseudo_kind.is_some() {
-            if let Some(items) = style.content.as_deref() {
-                let text = resolve_generated_items(
-                    items,
-                    (!data.pseudo_origin.is_none()).then(|| self.node(data.pseudo_origin)),
-                    &counters,
-                    quotes,
-                    &style.quotes,
-                );
-                texts.push((node, text));
-            }
+        let content = match data.pseudo_kind {
+            Some(_) => (style.content.as_deref())
+                .map(|items| (items, data.pseudo_origin, &style.quotes)),
+            None if style.has_list_marker() => (style.marker_style.as_deref())
+                .and_then(|marker| Some((marker.content.as_deref()?, node, &marker.quotes))),
+            None => None,
+        };
+        if let Some((items, origin, marks)) = content {
+            let pieces = resolve_generated_items(
+                items,
+                (!origin.is_none()).then(|| self.node(origin)),
+                &counters,
+                self.counter_styles(),
+                quotes,
+                marks,
+            );
+            texts.push((node, pieces));
         }
         last.clone_from(&counters);
         let mut previous: Option<Counters> = None;
@@ -87,8 +100,18 @@ impl Document {
 
     /// `counter-reset`, then `counter-increment`, then `counter-set`.
     fn count(&self, node: NodeId, style: &ComputedStyle, counters: &mut Counters) {
+        let names_items =
+            |operations: &[CounterOperation]| operations.iter().any(|one| one.name == LIST_ITEM);
         for operation in &style.counter_reset {
             self.instantiate(node, operation, counters);
+        }
+        if self.is_list(node) && !names_items(&style.counter_reset) {
+            let (first, step) = self.list_numbering(node);
+            let before = CounterOperation {
+                name: LIST_ITEM.to_owned(),
+                value: first.saturating_sub(step),
+            };
+            self.instantiate(node, &before, counters);
         }
         let innermost = |counters: &mut Counters, operation: &CounterOperation| {
             let of_name = |counter: &Counter| counter.name == operation.name;
@@ -104,6 +127,21 @@ impl Document {
         for operation in &style.counter_increment {
             let at = innermost(counters, operation);
             counters[at].value = counters[at].value.saturating_add(operation.value);
+        }
+        if style.display == Display::ListItem {
+            let mut item = CounterOperation {
+                name: LIST_ITEM.to_owned(),
+                value: 0,
+            };
+            if !names_items(&style.counter_increment) {
+                let at = innermost(counters, &item);
+                item.value = self.list_step(counters[at].creator);
+                counters[at].value = counters[at].value.saturating_add(item.value);
+            }
+            if let Some(value) = self.own_ordinal(node) {
+                let at = innermost(counters, &item);
+                counters[at].value = value;
+            }
         }
         for operation in &style.counter_set {
             let at = innermost(counters, operation);

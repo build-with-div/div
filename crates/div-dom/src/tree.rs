@@ -8,8 +8,9 @@ use std::borrow::Cow;
 use std::sync::Arc;
 
 use div_geometry::RasterConfiguration;
+use div_style::counter_styles::CounterStyles;
 use div_style::{
-    apply_to_computed, Color, ComputedStyle, ContainerCondition, Containment, CounterStyle,
+    apply_to_computed, Color, ComputedStyle, ContainerCondition, Containment,
     Display, FontFamily, GeneratedContentItem, GenericFontFamily, ImageResourceId, Overflow,
     OverflowClipBox, PropertyTypeError, QuotePair, RendererInternalStyleValue, ScrollMarkerGroup,
     Style, StyleProperty, StyleValue,
@@ -450,6 +451,10 @@ pub struct NodeData {
     /// For text nodes: the text content.
     pub text: Option<String>,
 
+    /// For a list item whose `::marker` has `content`: the text it stands
+    /// for.
+    pub marker_text: Option<String>,
+
     /// How a focused text control's caret is shown.
     pub text_caret: TextCaret,
 
@@ -526,6 +531,7 @@ impl NodeData {
             next_sibling: NodeId::NONE,
             prev_sibling: NodeId::NONE,
             text: None,
+            marker_text: None,
             text_caret: TextCaret::default(),
             label: None,
         }
@@ -577,6 +583,7 @@ pub struct Document {
     released: Vec<bool>,
     root: NodeId,
     pub(crate) image_resources: ImageRegistry,
+    counter_styles: CounterStyles,
     /// Each canvas slot's current frame, indexed by [`CanvasSlotId`].
     canvas_frames: Vec<Option<CanvasFrame>>,
     /// Whether the root element's `color-scheme` is dark, which makes the
@@ -628,6 +635,7 @@ impl Document {
             released: Vec::new(),
             root: NodeId::NONE,
             image_resources: ImageRegistry::default(),
+            counter_styles: CounterStyles::default(),
             canvas_frames: Vec::new(),
             dark_canvas: false,
             prefers_dark: false,
@@ -1337,9 +1345,16 @@ impl Document {
     /// released arena entries.
     pub fn materialize_generated_content(&mut self) -> Vec<NodeId> {
         let mut created = Vec::new();
-        for (node, generated) in self.generated_texts() {
-            if !generated.is_empty() {
-                created.push(self.append_generated_text(node, generated));
+        for (node, pieces) in self.generated_contents() {
+            if self.node(node).pseudo_kind.is_none() {
+                self.set_marker_text(node, Some(text_of_pieces(&pieces)));
+                continue;
+            }
+            for piece in pieces {
+                created.push(match piece {
+                    GeneratedPiece::Text(text) => self.append_generated_text(node, text),
+                    GeneratedPiece::Image(_) => self.append_generated_image(node),
+                });
             }
         }
         created
@@ -1354,6 +1369,38 @@ impl Document {
         self.nodes[text.index()].text = Some(generated);
         self.append_child(node, text);
         text
+    }
+
+    /// Give the pseudo-element `node` a box for a picture of its content. As
+    /// its text does, it inherits from the pseudo-element and has none of its
+    /// box properties. It is empty until it is given its picture.
+    pub fn append_generated_image(&mut self, node: NodeId) -> NodeId {
+        let image = self.create_node(ElementTag::Image);
+        let style = ComputedStyle::for_pseudo(self.node(node).computed_style());
+        self.install_computed_style(image, style);
+        self.append_child(node, image);
+        image
+    }
+
+    /// Set the text that the `content` of a list item's `::marker` stands
+    /// for. Returns whether it changed.
+    pub fn set_marker_text(&mut self, node: NodeId, text: Option<String>) -> bool {
+        if self.node(node).marker_text == text {
+            return false;
+        }
+        self.nodes[node.index()].marker_text = text;
+        true
+    }
+
+    /// The counter styles in force.
+    pub fn counter_styles(&self) -> &CounterStyles {
+        &self.counter_styles
+    }
+
+    /// Replace the counter styles. Every number may look different after it.
+    pub fn set_counter_styles(&mut self, styles: CounterStyles) {
+        self.nodes.everything_changed();
+        self.counter_styles = styles;
     }
 
     /// Access a node immutably.
@@ -1721,13 +1768,31 @@ impl Default for Document {
     }
 }
 
+/// A part of generated content: text, or a picture beside it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum GeneratedPiece {
+    Text(String),
+    Image(ImageResourceId),
+}
+
+/// The text of `pieces` without the pictures.
+pub(crate) fn text_of_pieces(pieces: &[GeneratedPiece]) -> String {
+    let texts = pieces.iter().filter_map(|piece| match piece {
+        GeneratedPiece::Text(text) => Some(text.as_str()),
+        GeneratedPiece::Image(_) => None,
+    });
+    texts.collect()
+}
+
+/// Text next to other text is one piece, and an empty text is none.
 pub(crate) fn resolve_generated_items(
     items: &[GeneratedContentItem],
     origin: Option<&NodeData>,
     counters: &[Counter],
+    counter_styles: &CounterStyles,
     quote_depth: &mut usize,
     authored_quotes: &[QuotePair],
-) -> String {
+) -> Vec<GeneratedPiece> {
     let default_quotes = [
         QuotePair {
             open: "\u{201c}".to_string(),
@@ -1744,6 +1809,7 @@ pub(crate) fn resolve_generated_items(
         authored_quotes
     };
     let quote_at = |depth: usize| &quotes[depth.min(quotes.len() - 1)];
+    let mut pieces = Vec::new();
     let mut output = String::new();
     for item in items {
         match item {
@@ -1760,7 +1826,7 @@ pub(crate) fn resolve_generated_items(
                     .iter()
                     .rfind(|counter| counter.name == *name)
                     .map_or(0, |counter| counter.value);
-                output.push_str(&format_counter(value, *style));
+                output.push_str(&counter_styles.representation(style.name(), value));
             }
             GeneratedContentItem::Counters {
                 name,
@@ -1770,10 +1836,10 @@ pub(crate) fn resolve_generated_items(
                 let mut values: Vec<_> = counters
                     .iter()
                     .filter(|counter| counter.name == *name)
-                    .map(|counter| format_counter(counter.value, *style))
+                    .map(|counter| counter_styles.representation(style.name(), counter.value))
                     .collect();
                 if values.is_empty() {
-                    values.push(format_counter(0, *style));
+                    values.push(counter_styles.representation(style.name(), 0));
                 }
                 output.push_str(&values.join(separator));
             }
@@ -1789,78 +1855,18 @@ pub(crate) fn resolve_generated_items(
             GeneratedContentItem::NoCloseQuote => {
                 *quote_depth = quote_depth.saturating_sub(1);
             }
-        }
-    }
-    output
-}
-
-fn format_counter(value: i32, style: CounterStyle) -> String {
-    match style {
-        CounterStyle::Decimal => value.to_string(),
-        CounterStyle::DecimalLeadingZero => {
-            if (-9..=9).contains(&value) {
-                if value < 0 {
-                    format!("-0{}", value.unsigned_abs())
-                } else {
-                    format!("0{value}")
+            GeneratedContentItem::Image(image) => {
+                if !output.is_empty() {
+                    pieces.push(GeneratedPiece::Text(std::mem::take(&mut output)));
                 }
-            } else {
-                value.to_string()
+                pieces.push(GeneratedPiece::Image(*image));
             }
         }
-        CounterStyle::LowerAlpha => format_alpha(value, false),
-        CounterStyle::UpperAlpha => format_alpha(value, true),
-        CounterStyle::LowerRoman => format_roman(value, false),
-        CounterStyle::UpperRoman => format_roman(value, true),
     }
-}
-
-pub(crate) fn format_alpha(mut value: i32, upper: bool) -> String {
-    if value <= 0 {
-        return value.to_string();
+    if !output.is_empty() {
+        pieces.push(GeneratedPiece::Text(output));
     }
-    let mut bytes = Vec::new();
-    while value > 0 {
-        value -= 1;
-        bytes.push((if upper { b'A' } else { b'a' }) + (value % 26) as u8);
-        value /= 26;
-    }
-    bytes.reverse();
-    String::from_utf8(bytes).expect("ASCII alphabetic counter")
-}
-
-pub(crate) fn format_roman(value: i32, upper: bool) -> String {
-    if !(1..=3999).contains(&value) {
-        return value.to_string();
-    }
-    const ROMAN: &[(i32, &str)] = &[
-        (1000, "M"),
-        (900, "CM"),
-        (500, "D"),
-        (400, "CD"),
-        (100, "C"),
-        (90, "XC"),
-        (50, "L"),
-        (40, "XL"),
-        (10, "X"),
-        (9, "IX"),
-        (5, "V"),
-        (4, "IV"),
-        (1, "I"),
-    ];
-    let mut remaining = value;
-    let mut output = String::new();
-    for &(unit, token) in ROMAN {
-        while remaining >= unit {
-            remaining -= unit;
-            output.push_str(token);
-        }
-    }
-    if upper {
-        output
-    } else {
-        output.to_ascii_lowercase()
-    }
+    pieces
 }
 
 /// Iterator over children of a node.
@@ -1885,6 +1891,7 @@ impl<'a> Iterator for ChildIter<'a> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use div_style::CounterStyle;
 
     #[test]
     fn form_control_accent_follows_the_platform_accent() {

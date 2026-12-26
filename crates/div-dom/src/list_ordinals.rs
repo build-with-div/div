@@ -8,75 +8,65 @@
 
 use div_style::{Display, ListStyleType};
 
-use crate::tree::{format_alpha, format_roman};
+use crate::tree::text_of_pieces;
 use crate::{Document, ElementTag, NodeId};
-
-/// `lower-greek` (CSS Counter Styles 3, section 6.2): the 24 letters as an
-/// alphabet, without the final sigma. Numbers below one are decimal.
-fn lower_greek(value: i32) -> String {
-    const LETTERS: [char; 24] = [
-        'α', 'β', 'γ', 'δ', 'ε', 'ζ', 'η', 'θ', 'ι', 'κ', 'λ', 'μ', 'ν', 'ξ', 'ο', 'π', 'ρ', 'σ',
-        'τ', 'υ', 'φ', 'χ', 'ψ', 'ω',
-    ];
-    if value < 1 {
-        return value.to_string();
-    }
-    let mut rest = value as usize;
-    let mut letters = Vec::new();
-    while rest > 0 {
-        rest -= 1;
-        letters.push(LETTERS[rest % LETTERS.len()]);
-        rest /= LETTERS.len();
-    }
-    letters.iter().rev().collect()
-}
 
 impl Document {
     /// The text of a list item's marker, or `None` for a style that is drawn
-    /// as a shape and for `none`.
+    /// as a shape and for `none`. The `content` of its `::marker` comes first.
     pub fn list_marker_text(&self, node: NodeId, kind: ListStyleType) -> Option<String> {
-        if matches!(
-            kind,
-            ListStyleType::None
-                | ListStyleType::Disc
-                | ListStyleType::Circle
-                | ListStyleType::Square
-                | ListStyleType::DisclosureOpen
-                | ListStyleType::DisclosureClosed
-        ) {
-            return None;
-        }
-        if let ListStyleType::String(text) = kind {
-            return Some(text.as_str().to_owned());
-        }
-        let value = self.list_item_value(node);
-        let number = match kind {
-            ListStyleType::DecimalLeadingZero if (-9..=9).contains(&value) => {
-                let sign = if value < 0 { "-" } else { "" };
-                format!("{sign}0{}", value.unsigned_abs())
+        if let Some(items) = self.node(node).style.marker_content() {
+            if items.is_empty() {
+                return None;
             }
-            ListStyleType::LowerAlpha => format_alpha(value, false),
-            ListStyleType::UpperAlpha => format_alpha(value, true),
-            ListStyleType::LowerGreek => lower_greek(value),
-            ListStyleType::LowerRoman => format_roman(value, false),
-            ListStyleType::UpperRoman => format_roman(value, true),
-            _ => value.to_string(),
-        };
-        Some(number + ". ")
+            if let Some(text) = &self.node(node).marker_text {
+                return Some(text.clone());
+            }
+            // Nobody has resolved the counters of this tree yet.
+            let mut all = self.generated_contents().into_iter();
+            let own = all.find(|(item, _)| *item == node);
+            return Some(own.map_or_else(String::new, |(_, pieces)| text_of_pieces(&pieces)));
+        }
+        match kind {
+            ListStyleType::Disc
+            | ListStyleType::Circle
+            | ListStyleType::Square
+            | ListStyleType::DisclosureOpen
+            | ListStyleType::DisclosureClosed => None,
+            ListStyleType::String(text) => Some(text.as_str().to_owned()),
+            kind => {
+                let style = kind.counter_style()?;
+                let value = self.list_item_value(node);
+                Some(self.counter_styles().marker(style, value))
+            }
+        }
     }
 
     /// A list item's ordinal value.
     pub fn list_item_value(&self, node: NodeId) -> i32 {
         let owner = self.list_owner(node);
+        let (mut next, step) = self.list_numbering(owner);
+        let mut found = next;
+        self.visit_items(owner, &mut |item| {
+            let value = self.own_ordinal(item).unwrap_or(next);
+            found = value;
+            next = value.saturating_add(step);
+            item != node
+        });
+        found
+    }
+
+    /// The number of the first item that `owner` counts, and the step to the
+    /// next one.
+    pub(crate) fn list_numbering(&self, owner: NodeId) -> (i32, i32) {
         let ordered = self.node(owner).local_name() == Some("ol");
-        let reversed = ordered && self.attribute(owner, "reversed").is_some();
+        let step = self.list_step(owner);
         let start = ordered
             .then(|| self.attribute(owner, "start").and_then(parse_integer))
             .flatten();
-        let step = if reversed { -1 } else { 1 };
-        let mut next = match start {
+        let first = match start {
             Some(start) => start,
-            None if reversed => {
+            None if step < 0 => {
                 let mut count = 0;
                 self.visit_items(owner, &mut |_| {
                     count += 1;
@@ -86,17 +76,24 @@ impl Document {
             }
             None => 1,
         };
-        let mut found = next;
-        self.visit_items(owner, &mut |item| {
-            let value = (self.node(item).local_name() == Some("li"))
-                .then(|| self.attribute(item, "value").and_then(parse_integer))
-                .flatten()
-                .unwrap_or(next);
-            found = value;
-            next = value.saturating_add(step);
-            item != node
-        });
-        found
+        (first, step)
+    }
+
+    /// The step from one item that `owner` counts to the next.
+    pub(crate) fn list_step(&self, owner: NodeId) -> i32 {
+        let ordered = self.node(owner).local_name() == Some("ol");
+        if ordered && self.attribute(owner, "reversed").is_some() {
+            -1
+        } else {
+            1
+        }
+    }
+
+    /// The number that an item's `value` attribute gives it.
+    pub(crate) fn own_ordinal(&self, item: NodeId) -> Option<i32> {
+        (self.node(item).local_name() == Some("li"))
+            .then(|| self.attribute(item, "value").and_then(parse_integer))
+            .flatten()
     }
 
     pub(crate) fn is_list(&self, node: NodeId) -> bool {

@@ -8,7 +8,7 @@
 
 use div_dom::{Document, NodeId};
 use div_geometry::LayoutUnit;
-use div_style::{ComputedStyle, Direction, Display, ListStylePosition, ListStyleType};
+use div_style::{ComputedStyle, Direction, ListStylePosition, ListStyleType};
 use div_text::{Font, ShapeResult, TextDirection, TextShaper};
 
 use crate::inline::items_builder::style_to_font_description;
@@ -43,10 +43,14 @@ pub fn marker_style(style: &ComputedStyle) -> &ComputedStyle {
 
 /// The marker of a list item, or `None` when it has none.
 pub fn list_marker(doc: &Document, node: NodeId, style: &ComputedStyle) -> Option<ListMarker> {
-    let kind = style.list_style_type;
-    if style.display != Display::ListItem || kind == ListStyleType::None {
+    if !style.has_list_marker() {
         return None;
     }
+    // The `content` of `::marker` is text, whatever the type.
+    let kind = match style.marker_content() {
+        Some(_) => ListStyleType::None,
+        None => style.list_style_type,
+    };
     let marker = marker_style(style);
     let font: Font = doc.resolve_font(style_to_font_description(marker));
     let metrics = font.font_metrics().copied()?;
@@ -77,6 +81,9 @@ pub fn list_marker(doc: &Document, node: NodeId, style: &ComputedStyle) -> Optio
         }
         _ => {
             let text = doc.list_marker_text(node, kind)?;
+            if text.is_empty() {
+                return None;
+            }
             let direction = match style.direction {
                 Direction::Ltr => TextDirection::Ltr,
                 Direction::Rtl => TextDirection::Rtl,
@@ -96,8 +103,7 @@ pub fn list_marker(doc: &Document, node: NodeId, style: &ComputedStyle) -> Optio
 
 /// The space an inside marker takes at the start of an item's first line.
 pub(crate) fn inside_advance(doc: &Document, node: NodeId, style: &ComputedStyle) -> LayoutUnit {
-    if style.display != Display::ListItem || style.list_style_position != ListStylePosition::Inside
-    {
+    if style.list_style_position != ListStylePosition::Inside {
         return LayoutUnit::zero();
     }
     list_marker(doc, node, style).map_or(LayoutUnit::zero(), |marker| marker.advance)

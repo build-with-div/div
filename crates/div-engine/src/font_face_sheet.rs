@@ -17,6 +17,9 @@ use div_text::{
 
 use crate::{Engine, EngineError};
 
+/// Gives the bytes of the font file a URL names.
+pub(crate) type FontFileLoader = dyn Fn(&str) -> Option<Vec<u8>>;
+
 /// An `@font-face` rule of an adopted sheet.
 #[derive(Debug, Clone)]
 pub(crate) struct SheetFontFace {
@@ -61,6 +64,7 @@ impl Engine {
         }
         let media = self.media_values();
         let collection = Arc::clone(self.document.font_collection());
+        let loader = self.font_file_loader.as_deref();
         let mut ranked: Vec<((usize, u32), FontFaceHandle)> = Vec::new();
         let mut problems = Vec::new();
         for (index, sheet) in self.rule_set.sheets.iter_mut().enumerate() {
@@ -73,7 +77,7 @@ impl Engine {
                         face.state = FaceState::Unused;
                     }
                     FaceState::Unused if applies => {
-                        face.state = match load(&collection, &face.rule) {
+                        face.state = match load(&collection, &face.rule, loader) {
                             Ok(handle) => FaceState::Registered(handle),
                             Err(problem) => {
                                 problems.push(problem);
@@ -97,6 +101,25 @@ impl Engine {
         collection.order_sheet_faces(&handles);
         self.font_face_problems.append(&mut problems);
         self.synchronize_font_collection()
+    }
+
+    /// Where the font files come from that `url()` names in the sheets read
+    /// while the program runs. `loader` runs while a sheet is adopted and may
+    /// not use the engine.
+    pub fn set_font_file_loader(&mut self, loader: impl Fn(&str) -> Option<Vec<u8>> + 'static) {
+        self.font_file_loader = Some(Box::new(loader));
+    }
+
+    /// Ask again for the font files there were no bytes for.
+    pub fn retry_font_files(&mut self) -> Result<(), EngineError> {
+        let sheets = self.rule_set.sheets.iter_mut();
+        for face in sheets.flat_map(|sheet| &mut sheet.font_faces) {
+            let names_file = |source: &FontFaceSource| matches!(source, FontFaceSource::Url(_));
+            if face.state == FaceState::Failed && face.rule.sources.iter().any(names_file) {
+                face.state = FaceState::Unused;
+            }
+        }
+        self.sync_font_faces()
     }
 
     /// Unregister the faces of a sheet that is no longer adopted.
@@ -123,6 +146,7 @@ impl Engine {
 fn load(
     collection: &div_text::FontCollection,
     rule: &FontFaceRule,
+    loader: Option<&FontFileLoader>,
 ) -> Result<FontFaceHandle, String> {
     let (descriptor, limits) = descriptor(rule);
     let mut reasons = Vec::new();
@@ -143,10 +167,17 @@ fn load(
                     }
                 }
             }
-            FontFaceSource::Url(url) => {
-                reasons.push(format!("`{url}` was not loaded with the sheet"));
-                continue;
-            }
+            FontFaceSource::Url(url) => match loader.and_then(|loader| loader(url)) {
+                Some(bytes) => collection.register_sheet_face(
+                    Arc::from(bytes),
+                    descriptor.clone(),
+                    limits.clone(),
+                ),
+                None => {
+                    reasons.push(format!("`{url}` could not be loaded"));
+                    continue;
+                }
+            },
         };
         match result {
             Ok(handle) => return Ok(handle),

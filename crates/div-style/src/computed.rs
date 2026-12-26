@@ -90,10 +90,12 @@ pub enum GeneratedContentItem {
     CloseQuote,
     NoOpenQuote,
     NoCloseQuote,
+    /// A picture, in its natural size (CSS Content 3, section 2).
+    #[cfg_attr(feature = "constructor-tokens", constructor_tokens(unsupported))]
+    Image(ImageResourceId),
 }
 
-/// The representation of a counter's value: predefined styles of CSS Counter
-/// Styles Level 3.
+/// The representation of a counter's value (CSS Counter Styles Level 3).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[cfg_attr(
     feature = "constructor-tokens",
@@ -106,6 +108,8 @@ pub enum CounterStyle {
     UpperAlpha,
     LowerRoman,
     UpperRoman,
+    /// Another predefined style, or one that an `@counter-style` rule defines.
+    Named(crate::counter_names::Name),
 }
 
 /// One counter of `counter-reset`, `counter-set` or `counter-increment`

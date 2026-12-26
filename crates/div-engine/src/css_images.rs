@@ -5,7 +5,9 @@ use std::cell::RefCell;
 use std::collections::HashSet;
 use std::sync::Arc;
 
-use div_style::{BackgroundLayer, ComputedStyle, CssImage, ImageResourceId};
+use div_style::{
+    BackgroundLayer, ComputedStyle, CssImage, GeneratedContentItem, ImageResourceId,
+};
 
 use crate::{Engine, InvalidationClass};
 
@@ -51,13 +53,19 @@ impl Engine {
     pub(crate) fn want_css_images(&self, style: &ComputedStyle) {
         let layers = style.background_layers.iter().chain(&style.mask_layers);
         let border = style.border_image.as_ref().map(|image| &image.source);
-        for image in layers
+        let content = style.content.iter().flatten();
+        let pictures = content.filter_map(|item| match item {
+            GeneratedContentItem::Image(id) => Some(id),
+            _ => None,
+        });
+        let images = layers
             .map(|layer: &BackgroundLayer| &layer.image)
             .chain(border)
-        {
-            let CssImage::Raster(id) = image else {
-                continue;
-            };
+            .filter_map(|image| match image {
+                CssImage::Raster(id) => Some(id),
+                _ => None,
+            });
+        for id in images.chain(pictures) {
             if self.document.image_resource(*id).is_none() && !self.css_images.missing.contains(id)
             {
                 self.css_images.wanted.borrow_mut().push(*id);
@@ -85,6 +93,7 @@ impl Engine {
                 image.bytes,
             );
             self.document.name_image_resource(id, resource);
+            self.show_loaded_content_pictures(id);
             self.mark_dirty(InvalidationClass::Paint);
         }
     }

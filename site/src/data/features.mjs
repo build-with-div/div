@@ -180,8 +180,7 @@ export const areas = [
       'backface-visibility': 'Not in every nested 3D case',
       'transform-style': 'preserve-3d is not complete',
       'text-wrap-style': 'balance does nothing in a paragraph with a forced line break',
-      'list-style-type': 'Bullets, numbers, letters and Roman numerals; other scripts are missing',
-      content: 'Text, counters, quotes and attr(); no pictures',
+      content: 'Text, counters, quotes, attr() and pictures by url(); no gradients, and no pictures in ::marker',
     },
     notYet: {
       'empty-cells': 'Read, but has no effect',
@@ -228,12 +227,11 @@ export const areas = [
       },
       {
         name: 'Rules',
-        works: words`@media @supports @layer @property @keyframes`,
+        works: [...words`@media @supports @layer @property @keyframes @counter-style`, ['@font-face', 'From bundled files, data: and file: URLs and your app; not from a web server']],
         partly: [
           ['@container', 'Size and style queries work; scroll-state queries do not'],
-          ['@font-face', 'A sheet that is read while the app runs cannot load font files by url()'],
         ],
-        notYet: words`@import @scope @starting-style @counter-style @namespace @page @position-try @view-transition @font-feature-values @font-palette-values @function`,
+        notYet: words`@import @scope @starting-style @namespace @page @position-try @view-transition @font-feature-values @font-palette-values @function`,
       },
     ],
   },

@@ -282,6 +282,7 @@ impl Semantics<'_> {
             }
             if inert
                 || self.attribute(child_node, "inert").is_some()
+                || engine.is_content_picture(child_node)
                 || engine.is_unboxed_svg_content(child_node)
                 || closed_details && !self.is_disclosure(child_node)
                 || is_text && (!self.shows_text(child_node) || self.repeats_checkable(child_node))
@@ -339,16 +340,21 @@ impl Semantics<'_> {
 
     fn list_marker(&self, node: DomNodeId, role: Role) -> Option<Node> {
         let style = &self.document.node(node).style;
-        if style.display != div_style::Display::ListItem || role == Role::DisclosureTriangle {
+        if !style.has_list_marker() || role == Role::DisclosureTriangle {
             return None;
         }
-        let kind = style.list_style_type.clone();
-        let text = match kind {
+        let text = match style.list_style_type {
+            kind if style.marker_content().is_some() => {
+                self.document.list_marker_text(node, kind)?
+            }
             ListStyleType::Disc => "\u{2022} ".to_owned(),
             ListStyleType::Circle => "\u{25e6} ".to_owned(),
             ListStyleType::Square => "\u{25a0} ".to_owned(),
             kind => self.document.list_marker_text(node, kind)?,
         };
+        if text.is_empty() {
+            return None;
+        }
         // Outside a list item the marker is only text.
         let mut marker = Node::new(if role == Role::GenericContainer {
             Role::Label

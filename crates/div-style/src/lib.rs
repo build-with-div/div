@@ -22,6 +22,7 @@ pub mod constructor_tokens;
 pub mod container_query;
 mod contextual;
 pub mod counter_names;
+pub mod counter_styles;
 mod css_animations;
 mod css_math;
 mod css_tokens;

@@ -39,6 +39,16 @@ impl Source {
         Self::Unknown
     }
 
+    /// The bytes that are at hand: in the URL itself, from the provider or in
+    /// a file on the disk. A server is not asked.
+    pub(crate) fn local_bytes(self) -> Option<Vec<u8>> {
+        match self {
+            Self::Bytes(bytes) => Some(bytes),
+            Self::File(path) => std::fs::read(path).ok(),
+            _ => None,
+        }
+    }
+
     /// The image, or none, if no file or server has to be read for it.
     pub(crate) fn in_memory(&self) -> Option<Option<Image>> {
         match self {

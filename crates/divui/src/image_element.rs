@@ -333,7 +333,7 @@ impl Document {
     }
 
     /// Where the bytes that `source` names are.
-    fn find_image(&self, source: &str) -> Result<Source, Error> {
+    pub(crate) fn find_image(&self, source: &str) -> Result<Source, Error> {
         use crate::resource_provider::ResourceLookup;
         if Source::is_for_provider(source) {
             match self.lookup_resource(source)? {

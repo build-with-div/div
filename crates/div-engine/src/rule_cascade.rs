@@ -149,6 +149,7 @@ pub(crate) struct AdoptedSheet {
     rules: Vec<CompiledRule>,
     keyframes: Vec<CompiledKeyframes>,
     pub(crate) font_faces: Vec<crate::font_face_sheet::SheetFontFace>,
+    pub(crate) counter_styles: Vec<crate::counter_style_sheets::SheetCounterStyle>,
 }
 
 /// An `@property` rule of an adopted sheet.
@@ -813,6 +814,7 @@ impl RuleSet {
                     crate::font_face_sheet::SheetFontFace::new(face, layer)
                 })
                 .collect(),
+            counter_styles: crate::counter_style_sheets::rules_of(sheet),
             keyframes,
             id: StyleSheetId(self.next_id),
             origin: sheet.origin(),
@@ -962,6 +964,7 @@ impl RuleSet {
             || self.sheets.iter().any(|sheet| {
                 sheet.layer_order.iter().any(|(_, media)| !media.is_empty())
                     || sheet.properties.iter().any(|one| !one.media.is_empty())
+                    || (sheet.counter_styles.iter()).any(|one| !one.media.is_empty())
             })
     }
 
@@ -1129,12 +1132,14 @@ impl Engine {
         self.rule_set.sheets.push(adopted);
         let media = self.media_values();
         self.rule_set.rebuild(&media);
+        self.sync_counter_styles();
         if let Err(error) = self
             .sync_font_faces()
             .and_then(|()| self.restyle_document_for_rules())
         {
             let failed = self.rule_set.sheets.pop();
             self.rule_set.rebuild(&media);
+            self.sync_counter_styles();
             self.release_font_faces(&failed.map_or_else(Vec::new, |sheet| sheet.font_faces))?;
             return Err(error.into());
         }
@@ -1157,6 +1162,7 @@ impl Engine {
             self.rule_set.rebuild(&media);
             return Err(error.into());
         }
+        self.sync_counter_styles();
         self.release_font_faces(&removed.font_faces)?;
         Ok(())
     }
@@ -1677,7 +1683,9 @@ impl Engine {
             return;
         }
         let media = self.media_values();
-        if self.rule_set.evaluate_media(&media) {
+        let flipped = self.rule_set.evaluate_media(&media);
+        self.sync_counter_styles();
+        if flipped {
             let root = self.document.root();
             self.rule_set.pending.push((root, RestyleScope::Document));
             self.selector_restyle_pending = true;
@@ -2164,7 +2172,8 @@ impl Engine {
                 author_frame: false,
             });
         }
-        let matched = if self.rule_set.is_empty() {
+        let is_picture = slot.node.is_some_and(|node| self.is_content_picture(node));
+        let matched = if self.rule_set.is_empty() || is_picture {
             Vec::new()
         } else {
             match slot.node.and_then(|node| self.generated_box(node)) {

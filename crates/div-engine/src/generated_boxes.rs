@@ -8,27 +8,58 @@
 
 use std::collections::{HashMap, HashSet};
 
+use div_dom::GeneratedPiece;
 use div_style::selector::PseudoElement;
 
 use super::*;
-use div_style::Declaration;
+use div_style::{Declaration, ImageResourceId};
 
 /// The boxes style rules made, and what to look at before the next layout.
 #[derive(Debug, Default)]
 pub(crate) struct GeneratedBoxes {
-    /// Each `::before` or `::after` node, with the Text node of its content.
-    texts: HashMap<NodeId, Option<NodeId>>,
+    /// Each `::before` or `::after` node, with the nodes of its content.
+    boxes: HashMap<NodeId, Vec<Part>>,
+    /// Whether a `::marker` may have `content`.
+    markers: bool,
     /// The nodes whose style was resolved since the last look.
     stale: HashSet<NodeId>,
     /// Whether the tree changed, which can move counters and quotes.
     moved: bool,
 }
 
+/// A child of a generated box.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Part {
+    Text(NodeId),
+    Picture(NodeId, ImageResourceId),
+}
+
+impl Part {
+    fn node(self) -> NodeId {
+        match self {
+            Self::Text(node) | Self::Picture(node, _) => node,
+        }
+    }
+
+    fn fits(self, piece: &GeneratedPiece) -> bool {
+        matches!(
+            (self, piece),
+            (Self::Text(_), GeneratedPiece::Text(_))
+                | (Self::Picture(..), GeneratedPiece::Image(_))
+        )
+    }
+}
+
 impl GeneratedBoxes {
     /// Forget a node that is released.
     pub(crate) fn forget(&mut self, node: NodeId) {
-        self.texts.remove(&node);
+        self.boxes.remove(&node);
         self.stale.remove(&node);
+        self.moved = true;
+    }
+
+    /// Write every counter again.
+    pub(crate) fn renumber(&mut self) {
         self.moved = true;
     }
 }
@@ -54,20 +85,28 @@ impl Engine {
         let kind = data.pseudo_kind?;
         let (pseudo, _) = BOXES.iter().find(|(_, known)| *known == kind)?;
         self.generated
-            .texts
+            .boxes
             .contains_key(&node)
             .then_some((data.pseudo_origin, *pseudo))
     }
 
+    /// Whether `node` is a picture in the `content` of a generated box. No
+    /// rule selects it.
+    pub(crate) fn is_content_picture(&self, node: NodeId) -> bool {
+        let data = self.document.node(node);
+        data.tag == ElementTag::Image && self.generated.boxes.contains_key(&data.parent)
+    }
+
     /// The element a press on `node` belongs to: the originating element for
-    /// a generated box and for its text.
+    /// a generated box and for its text and pictures.
     pub(crate) fn authored_owner(&self, node: NodeId) -> NodeId {
         let mut owner = node;
         while !owner.is_none() {
             if let Some((origin, _)) = self.generated_box(owner) {
                 return origin;
             }
-            if self.document.node(owner).tag != ElementTag::Text {
+            if self.document.node(owner).tag != ElementTag::Text && !self.is_content_picture(owner)
+            {
                 break;
             }
             owner = self.document.node(owner).parent;
@@ -87,13 +126,13 @@ impl Engine {
     }
 
     fn box_of(&self, node: NodeId, kind: PseudoElementKind) -> Option<NodeId> {
-        if self.generated.texts.is_empty() {
+        if self.generated.boxes.is_empty() {
             return None;
         }
         self.document
             .children(node)
             .find(|child| self.document.node(*child).pseudo_kind == Some(kind))
-            .filter(|child| self.generated.texts.contains_key(child))
+            .filter(|child| self.generated.boxes.contains_key(child))
     }
 
     fn wants_box(&self, node: NodeId, pseudo: PseudoElement) -> Result<bool, EngineError> {
@@ -108,9 +147,12 @@ impl Engine {
 
     /// Note that `node`'s style was resolved.
     pub(crate) fn note_generated_boxes(&mut self, node: NodeId) {
+        self.generated.markers |= self.rule_set.styles_pseudo_element(PseudoElement::Marker)
+            || self.document.node(node).style.marker_content().is_some();
         if self.rule_set.styles_pseudo_element(PseudoElement::Before)
             || self.rule_set.styles_pseudo_element(PseudoElement::After)
-            || !self.generated.texts.is_empty()
+            || self.generated.markers
+            || !self.generated.boxes.is_empty()
         {
             self.generated.stale.insert(node);
         }
@@ -155,9 +197,10 @@ impl Engine {
         }
     }
 
-    /// Make, remove and fill the boxes of `::before` and `::after`.
+    /// Make, remove and fill the boxes of `::before` and `::after`, and write
+    /// the markers whose `::marker` has `content`.
     pub(crate) fn sync_generated_boxes(&mut self) -> Result<(), EngineError> {
-        if self.generated.stale.is_empty() {
+        if self.generated.stale.is_empty() && !self.generated.moved {
             return Ok(());
         }
         let stale = std::mem::take(&mut self.generated.stale);
@@ -170,7 +213,7 @@ impl Engine {
                 match (self.box_of(node, kind), self.wants_box(node, pseudo)?) {
                     (None, true) => {
                         let made = self.document.insert_pseudo_element(node, kind);
-                        self.generated.texts.insert(made, None);
+                        self.generated.boxes.insert(made, Vec::new());
                         self.register_native_node(made);
                         self.refresh_inherited_styles(made)?;
                         changed = true;
@@ -190,38 +233,140 @@ impl Engine {
         if changed {
             self.mark_dirty(InvalidationClass::Subtree);
         }
-        if changed || self.generated.moved || !self.generated.texts.is_empty() {
-            self.generated.moved = false;
-            self.fill_generated_boxes()?;
-        }
+        self.generated.moved = false;
+        self.fill_generated_boxes()?;
         Ok(())
     }
 
     fn fill_generated_boxes(&mut self) -> Result<(), EngineError> {
-        if self.generated.texts.is_empty() {
+        if self.generated.boxes.is_empty() && !self.generated.markers {
             return Ok(());
         }
-        for (node, generated) in self.document.generated_texts() {
-            let Some(&text) = self.generated.texts.get(&node) else {
-                continue;
-            };
-            match text {
-                Some(text) => {
-                    let handle = self.handle_for_slot(self.node_slots[&text]);
-                    self.set_text(handle, generated)?;
-                }
-                None if generated.is_empty() => {}
-                None => {
-                    let text = self.document.append_generated_text(node, generated);
-                    self.register_native_node(text);
-                    self.generated.texts.insert(node, Some(text));
-                    self.refresh_inherited_styles(text)?;
-                    self.mark_dirty(InvalidationClass::Subtree);
-                }
+        let mut markers = HashMap::new();
+        for (node, pieces) in self.document.generated_contents() {
+            if self.document.node(node).pseudo_kind.is_none() {
+                markers.insert(node, text_of(&pieces));
+            } else if self.generated.boxes.contains_key(&node) {
+                self.fill_generated_box(node, pieces)?;
             }
+        }
+        if self.generated.markers {
+            self.write_markers(&markers);
         }
         self.generated.stale.clear();
         Ok(())
+    }
+
+    /// Give `node` the content `pieces`. Its nodes stay if only their texts
+    /// and pictures changed.
+    fn fill_generated_box(
+        &mut self,
+        node: NodeId,
+        mut pieces: Vec<GeneratedPiece>,
+    ) -> Result<(), EngineError> {
+        let parts = self.generated.boxes.get(&node).cloned().unwrap_or_default();
+        if pieces.is_empty() && matches!(parts.as_slice(), [Part::Text(_)]) {
+            pieces.push(GeneratedPiece::Text(String::new()));
+        }
+        let same = parts.len() == pieces.len()
+            && parts.iter().zip(&pieces).all(|(part, piece)| part.fits(piece));
+        if same {
+            for (at, (part, piece)) in parts.into_iter().zip(pieces).enumerate() {
+                match (part, piece) {
+                    (Part::Text(text), GeneratedPiece::Text(generated)) => {
+                        let handle = self.handle_for_slot(self.node_slots[&text]);
+                        self.set_text(handle, generated)?;
+                    }
+                    (Part::Picture(picture, old), GeneratedPiece::Image(image))
+                        if old != image =>
+                    {
+                        if let Some(parts) = self.generated.boxes.get_mut(&node) {
+                            parts[at] = Part::Picture(picture, image);
+                        }
+                        self.show_content_picture(picture, image);
+                    }
+                    _ => {}
+                }
+            }
+            return Ok(());
+        }
+        for part in parts {
+            self.remove(self.handle_for_slot(self.node_slots[&part.node()]))?;
+        }
+        let mut made = Vec::with_capacity(pieces.len());
+        for piece in pieces {
+            let part = match piece {
+                GeneratedPiece::Text(text) => {
+                    Part::Text(self.document.append_generated_text(node, text))
+                }
+                GeneratedPiece::Image(image) => {
+                    Part::Picture(self.document.append_generated_image(node), image)
+                }
+            };
+            made.push(part);
+        }
+        self.generated.boxes.insert(node, made.clone());
+        for part in made {
+            self.register_native_node(part.node());
+            self.refresh_inherited_styles(part.node())?;
+            if let Part::Picture(picture, image) = part {
+                self.show_content_picture(picture, image);
+            }
+        }
+        self.mark_dirty(InvalidationClass::Subtree);
+        Ok(())
+    }
+
+    /// Show `image` in its natural size, or nothing while it isn't there.
+    fn show_content_picture(&mut self, picture: NodeId, image: ImageResourceId) {
+        let resource = self.document.registered_image(image);
+        let file = self
+            .document
+            .image_resource(resource)
+            .and_then(|image| crate::image::probe_image(&image.bytes).ok());
+        self.document.set_replaced_content(
+            picture,
+            file.map(|file| div_dom::ReplacedContent {
+                resource: if file.mime_type == "image/svg+xml" {
+                    div_dom::ReplacedResourceKind::StaticSvg(resource)
+                } else {
+                    div_dom::ReplacedResourceKind::Image(resource)
+                },
+                intrinsic_width: file.width,
+                intrinsic_height: file.height,
+                intrinsic_ratio: file.ratio,
+            }),
+        );
+        self.mark_dirty(InvalidationClass::Intrinsic);
+    }
+
+    /// The image `image` has loaded: show it where `content` names it.
+    pub(crate) fn show_loaded_content_pictures(&mut self, image: ImageResourceId) {
+        let parts = self.generated.boxes.values().flatten();
+        let pictures: Vec<NodeId> = parts
+            .filter_map(|part| match part {
+                Part::Picture(node, named) if *named == image => Some(*node),
+                _ => None,
+            })
+            .collect();
+        for picture in pictures {
+            self.show_content_picture(picture, image);
+        }
+    }
+
+    /// Give each list item the text of its `::marker`, and take it from those
+    /// whose `::marker` has no `content` any more.
+    fn write_markers(&mut self, markers: &HashMap<NodeId, String>) {
+        let mut changed = false;
+        let nodes: Vec<NodeId> = self.node_slots.keys().copied().collect();
+        for node in nodes {
+            changed |= self
+                .document
+                .set_marker_text(node, markers.get(&node).cloned());
+        }
+        if changed {
+            self.mark_dirty(InvalidationClass::Subtree);
+        }
     }
 
     /// The declarations for the pseudo-element an element carries: those of
@@ -252,6 +397,16 @@ impl Engine {
         let folded = self.pseudo_element_declarations(handle, pseudo, base, declared.as_ref())?;
         Ok(folded.or(declared))
     }
+}
+
+fn text_of(pieces: &[GeneratedPiece]) -> String {
+    pieces
+        .iter()
+        .filter_map(|piece| match piece {
+            GeneratedPiece::Text(text) => Some(text.as_str()),
+            GeneratedPiece::Image(_) => None,
+        })
+        .collect()
 }
 
 /// Whether an element has room for `::before` and `::after`: its content is

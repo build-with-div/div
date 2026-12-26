@@ -332,6 +332,7 @@ impl Document {
             }),
         };
         document.install_css_image_loader()?;
+        document.install_font_file_loader()?;
         Ok(document)
     }
 
@@ -395,6 +396,7 @@ impl Document {
             }),
         };
         document.install_css_image_loader()?;
+        document.install_font_file_loader()?;
         Ok(document)
     }
 
@@ -2528,6 +2530,13 @@ impl Document {
             .map_err(|_| Error::ReentrantMutation)?
             .replace(Rc::new(callback));
         drop(previous);
+        let problems = self.with_engine_mut(|engine| {
+            engine.retry_font_files()?;
+            Ok(engine.take_font_face_problems())
+        })?;
+        for problem in problems {
+            self.report_error(&problem);
+        }
         Ok(())
     }
 

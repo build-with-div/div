@@ -589,24 +589,8 @@ fn intrinsic_size(input: &str) -> Option<ContainIntrinsicLength> {
     Some(ContainIntrinsicLength { auto, fallback })
 }
 
-fn counter_style(part: &Part) -> Option<CounterStyle> {
-    keyword(
-        part.text,
-        &[
-            ("decimal", CounterStyle::Decimal),
-            ("decimal-leading-zero", CounterStyle::DecimalLeadingZero),
-            ("lower-alpha", CounterStyle::LowerAlpha),
-            ("lower-latin", CounterStyle::LowerAlpha),
-            ("upper-alpha", CounterStyle::UpperAlpha),
-            ("upper-latin", CounterStyle::UpperAlpha),
-            ("lower-roman", CounterStyle::LowerRoman),
-            ("upper-roman", CounterStyle::UpperRoman),
-        ],
-    )
-}
-
-/// `none | normal | [ <string> | <counter> | <quote> | attr() ]+`, with an
-/// alternative text that Div does not read.
+/// `none | normal | [ <string> | <counter> | <quote> | attr() | url() ]+`,
+/// with an alternative text that Div does not read.
 fn content(input: &str) -> Option<Option<Vec<GeneratedContentItem>>> {
     if input == "normal" {
         return Some(None);
@@ -639,12 +623,16 @@ fn content(input: &str) -> Option<Option<Vec<GeneratedContentItem>>> {
         ) {
             return Some(quote);
         }
+        if let Some(url) = crate::image_url::url(part.text) {
+            let image = crate::image_url::image_for_url(&url);
+            return Some(GeneratedContentItem::Image(image));
+        }
         let (name, body) = function(part.text)?;
         let arguments = parts(body);
         let arguments = comma_list(&arguments)?;
         let style = |index: usize| match arguments.get(index) {
             None => Some(CounterStyle::Decimal),
-            Some([part]) => counter_style(part),
+            Some([part]) => crate::counter_names::counter_style(part),
             Some(_) => None,
         };
         let [name_part] = arguments[0] else {

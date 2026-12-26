@@ -263,6 +263,21 @@ impl Document {
         })
     }
 
+    /// Let `url()` in an `@font-face` rule that is read while the program runs
+    /// name what the resource provider knows, a `data:` URL or a file.
+    pub(crate) fn install_font_file_loader(&self) -> Result<(), Error> {
+        let inner = Rc::downgrade(&self.inner);
+        self.with_engine_mut(|engine| {
+            engine.set_font_file_loader(move |url| {
+                let document = Self {
+                    inner: inner.upgrade()?,
+                };
+                document.find_image(url).ok()?.local_bytes()
+            });
+            Ok(())
+        })
+    }
+
     /// Add an image to the document's resources, for a component or a style
     /// that takes an [`ImageResourceId`](div_style::ImageResourceId). It stays
     /// for the life of the document; an `img` that names an image in `src`

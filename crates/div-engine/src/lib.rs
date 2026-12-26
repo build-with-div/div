@@ -18,6 +18,7 @@ mod container_queries;
 mod contextual_values;
 mod control_geometry;
 mod css_animations;
+mod counter_style_sheets;
 mod css_images;
 mod custom_properties;
 mod date_fields;
@@ -547,6 +548,7 @@ pub struct Engine {
     font_collection_generation: u64,
     /// Rules of adopted sheets whose font could not be loaded.
     font_face_problems: Vec<String>,
+    font_file_loader: Option<Box<font_face_sheet::FontFileLoader>>,
     document: NativeDocument,
     image_fallbacks: image_fallback::ImageFallbacks,
     slots: Vec<Slot>,
@@ -700,6 +702,7 @@ impl Engine {
             raster_configuration: options.raster_configuration,
             font_collection_generation,
             font_face_problems: Vec::new(),
+            font_file_loader: None,
             document,
             slots: vec![root_slot],
             free_slots: Vec::new(),

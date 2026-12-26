@@ -24,7 +24,7 @@ use div_geometry::{
 use div_style::{
     BoxDecorationBreak, BoxSizing, BreakInside, BreakValue, Clear, ColumnSpan, ComputedStyle,
     ContentPosition, Direction, Display, Float, FontFamily, ItemPosition, ListStylePosition,
-    ListStyleType, MarginTrim, Overflow, Position, PositionArea, TextAlign, TextEmphasisMark,
+    MarginTrim, Overflow, Position, PositionArea, TextAlign, TextEmphasisMark,
     VerticalAlign, WebkitBoxOrient, WhiteSpace,
 };
 
@@ -2310,8 +2310,7 @@ pub(crate) fn block_layout_contents(
     // that marker occupies an anonymous line before the first block child.
     // Make the line part of normal block flow (and a margin-collapse barrier),
     // rather than merely using it as an auto-height minimum below.
-    if style.display == Display::ListItem
-        && style.list_style_type != ListStyleType::None
+    if style.has_list_marker()
         && style.list_style_position == ListStylePosition::Inside
         && has_block
         && !has_inline
@@ -5120,8 +5119,7 @@ pub(crate) fn block_layout_contents(
         MarginStrut::new()
     };
 
-    if style.display == Display::ListItem
-        && style.list_style_type != ListStyleType::None
+    if style.has_list_marker()
         && height_is_effectively_auto
     {
         intrinsic_block_size = intrinsic_block_size
@@ -7079,8 +7077,7 @@ fn layout_block_child(
     // the list item's marker/line participation even when every authored
     // descendant has zero block size, so the item's trailing margin must not
     // collapse through it as though the item were empty.
-    let child_has_list_marker_content = child_style.display == Display::ListItem
-        && child_style.list_style_type != div_style::ListStyleType::None;
+    let child_has_list_marker_content = child_style.has_list_marker();
     let child_is_self_collapsing = child_fragment.size.height == LayoutUnit::zero()
         && child_bp_block == LayoutUnit::zero()
         && !child_is_new_fc
@@ -35838,8 +35835,7 @@ fn layout_multicol(
             if spanner_frag.size.height == LayoutUnit::zero() {
                 spanner_frag.size.height = collapsed_spanner_content_margin_height(&spanner_frag);
                 if spanner_frag.size.height == LayoutUnit::zero()
-                    && style.display == Display::ListItem
-                    && style.list_style_type != ListStyleType::None
+                    && style.has_list_marker()
                     && style.list_style_position == ListStylePosition::Inside
                     && resolved.count == 1
                 {
@@ -35985,8 +35981,7 @@ fn layout_multicol(
     let container_block_size = explicit_block_size.unwrap_or_else(|| {
         let mut auto_block_size =
             total_block_offset.max_of(extracted_inline_block_extent) + border_padding_block;
-        if style.display == Display::ListItem
-            && style.list_style_type != ListStyleType::None
+        if style.has_list_marker()
             && style.list_style_position == ListStylePosition::Inside
         {
             auto_block_size = auto_block_size.max_of(

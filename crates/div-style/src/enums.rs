@@ -2288,9 +2288,10 @@ pub enum ListStyleType {
     LowerGreek,
     /// A string, which is the whole marker (CSS Lists 3, section 3.1).
     String(crate::counter_names::Name),
-    /// A counter style nobody has defined. It counts as `decimal` does
-    /// (CSS Counter Styles 3, section 2).
-    Unknown(crate::counter_names::Name),
+    /// Another style of CSS Counter Styles 3, or one that an
+    /// `@counter-style` rule defines. A name nobody defined counts as
+    /// `decimal` does (section 2).
+    Named(crate::counter_names::Name),
 }
 
 impl ListStyleType {

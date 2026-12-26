@@ -138,6 +138,11 @@ fn expand_sheet(input: TokenStream, source: Option<String>) -> syn::Result<Token
                     .map_err(|message| syn::Error::new(span, message))?;
                 quote!(sheet.push_property(#property);)
             }
+            SheetItem::CounterStyle(style) => {
+                let style = counter_style_tokens(style, &root, &media_root)
+                    .map_err(|message| syn::Error::new(span, message))?;
+                quote!(sheet.push_counter_style(#style);)
+            }
             SheetItem::Rule(rule) => {
                 let rule = rule_tokens(rule, &text, &root, &selector_root, &media_root)
                     .map_err(|message| syn::Error::new(span, message))?;
@@ -329,6 +334,33 @@ fn registration_tokens(
         .map_err(|error| error.to_string())?;
     Ok(quote!(#root::stylesheet::LayeredProperty {
         rule: #rule,
+        layer: #layer,
+        media: #media,
+    }))
+}
+
+/// The rule is read again from its descriptors when the sheet is built.
+fn counter_style_tokens(
+    style: &div_style::stylesheet::LayeredCounterStyle,
+    root: &TokenStream,
+    media_root: &TokenStream,
+) -> Result<TokenStream, String> {
+    let (prelude, descriptors) = style.rule.source();
+    let descriptors = descriptors.iter().map(|(name, value)| quote!((#name, #value)));
+    let layer = match &style.layer {
+        Some(layer) => quote!(::core::option::Option::Some(#layer.into())),
+        None => quote!(::core::option::Option::None),
+    };
+    let media = style
+        .media
+        .constructor_tokens(media_root)
+        .map_err(|error| error.to_string())?;
+    Ok(quote!(#root::stylesheet::LayeredCounterStyle {
+        rule: #root::counter_styles::CounterStyleRule::from_descriptors(
+            #prelude,
+            &[#(#descriptors),*],
+        )
+        .expect("the rule was read when the program was compiled"),
         layer: #layer,
         media: #media,
     }))

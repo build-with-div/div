@@ -157,12 +157,22 @@ pub struct StyleSheet {
     keyframes: Vec<LayeredKeyframes>,
     font_faces: Vec<LayeredFontFace>,
     properties: Vec<LayeredProperty>,
+    counter_styles: Vec<LayeredCounterStyle>,
 }
 
 /// An `@property` rule of a sheet, with the layer and media queries it is in.
 #[derive(Debug, Clone, PartialEq)]
 pub struct LayeredProperty {
     pub rule: crate::registered_property::PropertyRegistration,
+    pub layer: Option<String>,
+    pub media: Vec<MediaQueryListData>,
+}
+
+/// An `@counter-style` rule of a sheet, with the layer and media queries it is
+/// in.
+#[derive(Debug, Clone, PartialEq)]
+pub struct LayeredCounterStyle {
+    pub rule: crate::counter_styles::CounterStyleRule,
     pub layer: Option<String>,
     pub media: Vec<MediaQueryListData>,
 }
@@ -193,6 +203,7 @@ impl StyleSheet {
             keyframes: Vec::new(),
             font_faces: Vec::new(),
             properties: Vec::new(),
+            counter_styles: Vec::new(),
         }
     }
 
@@ -292,6 +303,20 @@ impl StyleSheet {
             self.declare_layers_in([layer.clone()], &property.media);
         }
         self.properties.push(property);
+    }
+
+    /// Append an `@counter-style` rule. Of the rules for one name, the last in
+    /// cascade order is used.
+    pub fn push_counter_style(&mut self, counter_style: LayeredCounterStyle) {
+        if let Some(layer) = &counter_style.layer {
+            self.declare_layers_in([layer.clone()], &counter_style.media);
+        }
+        self.counter_styles.push(counter_style);
+    }
+
+    /// The sheet's `@counter-style` rules, in order.
+    pub fn counter_styles(&self) -> &[LayeredCounterStyle] {
+        &self.counter_styles
     }
 
     /// The sheet's `@property` rules, in order.

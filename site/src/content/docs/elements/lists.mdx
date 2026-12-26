@@ -30,11 +30,31 @@ indented; without it they are plain blocks.
 
 ## Markers
 
-`list-style-type` takes `disc`, `circle`, `square`, `decimal`,
-`decimal-leading-zero`, `lower-alpha`, `upper-alpha`, `lower-roman`,
-`upper-roman`, `lower-greek`, a string in quotes, or `none`.
-`list-style-position` is `outside` or `inside`, and `list-style` sets both.
-Style the marker with `::marker`.
+`list-style-type` takes `disc`, `circle`, `square`, every predefined counter
+style of CSS Counter Styles 3 (such as `decimal`, `lower-alpha`,
+`upper-roman`, `devanagari`, `hebrew` or `cjk-decimal`), a string in quotes, or
+`none`. `list-style-position` is `outside` or `inside`, and `list-style` sets
+both.
+
+`@counter-style` defines a style of your own:
+
+```css
+@counter-style steps {
+  system: extends decimal;
+  prefix: "Step ";
+  suffix: ": ";
+}
+ol.steps { list-style-type: steps }
+```
+
+Style the marker with `::marker`. Its `content` replaces the bullet or number,
+and the counter `list-item` holds the number of the item:
+
+```css
+li::marker { content: counter(list-item) ") "; color: gray }
+```
+
+`counter()` and `counters()` take the same counter styles.
 
 ## Attributes and events
 
@@ -63,5 +83,6 @@ its place in the list. The marker is a node of its own. `<dl>` is a
 | HTML | Div |
 | --- | --- |
 | Lists always have margins, padding and numbers | Only with the browser preset |
-| The counter styles of other scripts, and `@counter-style` | None |
+| Pictures in the `content` of `::marker` | None |
+| `counter-reset` and `counter-increment` of `list-item` number the markers | They change what `counter(list-item)` writes, not a plain marker's number |
 | `list-style-image` | None |
