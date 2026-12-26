@@ -112,7 +112,8 @@
         "crates/div-layout/src/inline/items_builder.rs",
         "crates/div-paint/src/content_layer.rs",
         "crates/div-paint/src/painter.rs",
-        "crates/div-paint/src/render.rs"
+        "crates/div-paint/src/render.rs",
+        "crates/div-engine/src/dialog.rs"
       ],
       "css_name": "background-color",
       "field": "background_color",
@@ -511,7 +512,8 @@
         "crates/div-layout/src/resolved_table_borders.rs",
         "crates/div-layout/src/table.rs",
         "crates/div-paint/src/painter.rs",
-        "crates/div-paint/src/render.rs"
+        "crates/div-paint/src/render.rs",
+        "crates/div-engine/src/dialog.rs"
       ],
       "css_name": "border-top-width",
       "field": "border_top_width",
@@ -1084,6 +1086,7 @@
         "crates/div-engine/src/accessibility.rs",
         "crates/div-engine/src/authored_source.rs",
         "crates/div-engine/src/control_geometry.rs",
+        "crates/div-engine/src/dialog.rs",
         "crates/div-engine/src/element_dimensions.rs",
         "crates/div-engine/src/interaction.rs",
         "crates/div-engine/src/lib.rs",
@@ -1755,6 +1758,7 @@
         "crates/div-engine/src/canvas_element.rs",
         "crates/div-engine/src/client_geometry.rs",
         "crates/div-engine/src/control_geometry.rs",
+        "crates/div-engine/src/dialog.rs",
         "crates/div-engine/src/element_dimensions.rs",
         "crates/div-engine/src/focus_navigation.rs",
         "crates/div-engine/src/hit_geometry.rs",
@@ -2539,6 +2543,7 @@
         "crates/div-engine/src/animation_timeline.rs",
         "crates/div-engine/src/compositor_scene.rs",
         "crates/div-engine/src/control_geometry.rs",
+        "crates/div-engine/src/dialog.rs",
         "crates/div-engine/src/focus_navigation.rs",
         "crates/div-engine/src/keyboard_scroll.rs",
         "crates/div-engine/src/lib.rs"
@@ -2583,7 +2588,8 @@
         "crates/div-layout/src/logical_geometry.rs",
         "crates/div-layout/src/new_formatting_context.rs",
         "crates/div-paint/src/painter.rs",
-        "crates/div-paint/src/render.rs"
+        "crates/div-paint/src/render.rs",
+        "crates/div-engine/src/dialog.rs"
       ],
       "css_name": "padding-left",
       "field": "padding_left",
@@ -2691,6 +2697,7 @@
         "crates/div-engine/src/animation.rs",
         "crates/div-engine/src/canvas_element.rs",
         "crates/div-engine/src/custom_properties.rs",
+        "crates/div-engine/src/dialog.rs",
         "crates/div-engine/src/focus_navigation.rs",
         "crates/div-engine/src/interaction.rs",
         "crates/div-engine/src/lib.rs",
@@ -3768,6 +3775,7 @@
         "crates/div-engine/src/canvas_element.rs",
         "crates/div-engine/src/client_geometry.rs",
         "crates/div-engine/src/control_geometry.rs",
+        "crates/div-engine/src/dialog.rs",
         "crates/div-engine/src/element_dimensions.rs",
         "crates/div-engine/src/focus_navigation.rs",
         "crates/div-engine/src/hit_geometry.rs",
