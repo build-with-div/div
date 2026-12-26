@@ -127,7 +127,7 @@ def desktop_name() -> str:
     return buffer.value
 
 
-def run_on_private_desktop(arguments: list[str], script: str = __file__) -> int:
+def run_on_private_desktop(arguments: list[str], script: str | Path = __file__) -> int:
     """Run the script again, with the browser it starts, on its own desktop."""
     desktop = user32.CreateDesktopW(DESKTOP, None, None, 0, 0x10000000, None)
     if not desktop:

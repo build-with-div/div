@@ -73,6 +73,8 @@ pub use click::DoubleClickLimits;
 pub use text_input::{caret_blink_interval, TextInputArea};
 mod wheel;
 pub use wheel::{WheelDeltaMode, WheelDeltas, WheelSettings, WHEEL_PAGESCROLL};
+mod linux_text_raster;
+pub use linux_text_raster::fontconfig_raster_configuration;
 mod text_raster;
 pub use text_raster::system_raster_configuration;
 mod preferences;

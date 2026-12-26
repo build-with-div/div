@@ -36,18 +36,6 @@ pub enum TextRasterPolicy {
     ChromiumAuthorAliased,
 }
 
-/// Match Chromium's retained 10px LCD mask in the one fixed-point phase cell
-/// where direct Skia switches to the following cached mask early. Larger
-/// strikes use Skia's native phase boundary.
-fn chromium_lcd_raster_x(device_x: f32, font_size: f32) -> f32 {
-    let phase = device_x.rem_euclid(1.0);
-    if (font_size - 10.0).abs() < f32::EPSILON && (24.0 / 64.0..25.0 / 64.0).contains(&phase) {
-        device_x - phase + 1.0 / 3.0
-    } else {
-        device_x
-    }
-}
-
 /// The font a run's strike is built from: the resolved font itself, or an
 /// adjusted copy (compatible outlines, or the physical size).
 enum RasterFont<'a> {
@@ -160,12 +148,7 @@ fn run_raster<'a>(
 /// The x handed to Skia for a glyph whose origin is `local_x` from the blob
 /// origin. Monochrome runs keep their local positions. LCD runs select a
 /// mask phase from the enclosing device origin.
-fn raster_x(
-    local_x: f32,
-    device_origin_x: Option<f32>,
-    raster_policy: TextRasterPolicy,
-    font_size: f32,
-) -> f32 {
+fn raster_x(local_x: f32, device_origin_x: Option<f32>, raster_policy: TextRasterPolicy) -> f32 {
     if raster_policy == TextRasterPolicy::ChromiumAuthorAliased {
         return local_x;
     }
@@ -180,7 +163,7 @@ fn raster_x(
             // pixel boundary before Skia selects its LCD phase.
             device_x = (device_x * 64.0).round() / 64.0;
         }
-        chromium_lcd_raster_x(device_x, font_size) - origin
+        device_x - origin
     })
 }
 
@@ -746,13 +729,7 @@ impl ShapeResult {
         self.to_text_blob_with_raster_policy(None, TextRasterPolicy::Skia)
     }
 
-    /// Build a text blob using Chromium's Linux 10px LCD phase boundary.
-    ///
-    /// Skia's direct FreeType path changes its cached RGB mask at 24/64 px,
-    /// while the pinned Chromium FreeType display-list path retains the prior
-    /// phase until 25/64 px. Positions in that single fixed-point cell are
-    /// represented at the middle third without changing logical advances or
-    /// fragment geometry.
+    /// Build a text blob for a run that starts at `device_origin_x`.
     pub fn to_text_blob_with_lcd_origin(&self, device_origin_x: Option<f32>) -> Option<TextBlob> {
         self.to_text_blob_with_raster_policy(device_origin_x, TextRasterPolicy::Skia)
     }
@@ -813,7 +790,6 @@ impl ShapeResult {
             }
             let (raster_policy, raster_font) =
                 run_raster(run, raster_policy, device_scale, device_matrix);
-            let font_size = run.font_data.sk_font().size();
             let (glyphs_out, positions_out) =
                 builder.alloc_run_pos(raster_font.font(), run.num_glyphs, None);
             glyphs_out.copy_from_slice(&run.glyphs);
@@ -821,7 +797,7 @@ impl ShapeResult {
             let mut x = run_x;
             for i in 0..run.num_glyphs {
                 let local_x = x + run.offsets[i].0;
-                let raster_x = raster_x(local_x, device_origin_x, raster_policy, font_size);
+                let raster_x = raster_x(local_x, device_origin_x, raster_policy);
                 positions_out[i] =
                     Point::new(raster_x * device_scale, run.offsets[i].1 * device_scale);
                 x += run.advances[i];
@@ -918,12 +894,11 @@ impl ShapeResult {
         for (run, glyphs) in pieces {
             let (raster_policy, raster_font) =
                 run_raster(run, raster_policy, device_scale, device_matrix);
-            let font_size = run.font_data.sk_font().size();
             let (glyphs_out, positions_out) =
                 builder.alloc_run_pos(raster_font.font(), glyphs.len(), None);
             glyphs_out.copy_from_slice(&run.glyphs[glyphs]);
             for (position, &(x, y)) in positions_out.iter_mut().zip(&mut placements) {
-                let raster_x = raster_x(x, device_origin_x, raster_policy, font_size);
+                let raster_x = raster_x(x, device_origin_x, raster_policy);
                 *position = Point::new(raster_x * device_scale, y * device_scale);
             }
             fingerprint.run(raster_font.font(), glyphs_out, positions_out);
@@ -1278,8 +1253,6 @@ impl std::fmt::Debug for ShapeResultRun {
 
 #[cfg(test)]
 mod tests {
-    use super::chromium_lcd_raster_x;
-
     /// The same glyphs of the same font drawn the same way get the same
     /// typeface object in every frame, so a text blob of them keeps its
     /// fingerprint (RFC 0006 A1, A4). New glyphs get a new typeface
@@ -1442,14 +1415,5 @@ mod tests {
                 );
             }
         }
-    }
-
-    #[test]
-    fn chromium_lcd_phase_retains_only_the_24_to_25_sixty_fourths_cell() {
-        let retained = chromium_lcd_raster_x(269.384_77, 10.0);
-        assert!((retained - (269.0 + 1.0 / 3.0)).abs() < 0.000_01);
-        assert_eq!(chromium_lcd_raster_x(269.390_625, 10.0), 269.390_625);
-        assert_eq!(chromium_lcd_raster_x(269.374_97, 10.0), 269.374_97);
-        assert_eq!(chromium_lcd_raster_x(269.384_77, 20.0), 269.384_77);
     }
 }

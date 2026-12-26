@@ -29,12 +29,6 @@ approval = "Orchestrator ruling 2026-12-09 (round 2): pending until the owner na
 [file.violations]
 
 [[file]]
-path = "crates/div-engine/src/dialog.rs"
-class = "P"
-approval = "Initial baseline from the licence programme, 2026-12-09"
-[file.violations]
-
-[[file]]
 path = "crates/div-engine/src/interaction.rs"
 class = "P"
 approval = "Initial baseline from the licence programme, 2026-12-09"

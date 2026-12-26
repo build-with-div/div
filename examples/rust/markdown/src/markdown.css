@@ -92,7 +92,8 @@
 .markdown img { max-width: 100%; vertical-align: middle; }
 .markdown hr { height: 1px; margin: 28px 0; border: 0; background-color: var(--line); }
 
-.markdown code, .markdown tt, .markdown samp, .markdown kbd {
+/* `pre` too: its font takes part in the height of every line of code. */
+.markdown pre, .markdown code, .markdown tt, .markdown samp, .markdown kbd {
     font-family: Consolas, "Cascadia Mono", "DejaVu Sans Mono", "Liberation Mono", monospace;
     font-size: 13px;
 }
@@ -162,7 +163,7 @@
 .markdown dd { margin: 0 0 14px; padding: 0 0 0 20px; }
 
 .markdown table { border-collapse: collapse; border-spacing: 0; }
-.markdown th, .markdown td { padding: 5px 10px; border-bottom: 1px solid var(--line); }
+.markdown th, .markdown td { padding: 5px 10px; border-bottom: 1px solid var(--line); vertical-align: middle; }
 .markdown th { border-bottom-width: 2px; font-weight: 650; text-align: left; }
 .markdown tbody tr:hover { background-color: var(--block); }
 .markdown [align=left] { text-align: left; }
