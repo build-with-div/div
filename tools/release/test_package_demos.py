@@ -18,8 +18,8 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from tools.release import demo_notices, package_demos
-from tools.release.demo_notices import ROOT, Component, Decision, NoticeError
+from tools.release import demo_notices, package_demos, source_notices
+from tools.release.demo_notices import ROOT, CommentDecision, Component, Decision, NoticeError
 from tools.release.package_demos import PackageError
 
 MIT = "Permission is hereby granted, free of\ncharge, to any person"
@@ -100,6 +100,18 @@ class Texts(unittest.TestCase):
         entry = Component("lost", "1.0.0", "Apache-2.0")
         self.assertIn("wait for a decision", demo_notices.settle(entry, self.decision("pending_user_decision"), ROOT)[0])
 
+    def test_an_approved_entry_must_still_bring_the_licence(self) -> None:
+        def settled(licence: str, files: list[str], texts: list[tuple[str, str]]) -> list[str]:
+            entry = Component("lost", "1.0.0", licence, texts=texts)
+            decision = Decision("lost", "1.0.0", licence, files, "approved", "Said why.")
+            return demo_notices.settle(entry, {("lost", "1.0.0"): decision}, ROOT)
+
+        self.assertIn("no licence text for MIT", settled("MIT", [], [])[0])
+        self.assertIn("no licence text for MIT", settled("MIT", ["LICENSE"], [])[0])
+        self.assertIn("no licence text for MIT", settled("MIT", [], [("LICENSE", APACHE)])[0])
+        self.assertIn("no licence text for MIT AND Apache-2.0", settled("MIT AND Apache-2.0", ["LICENSE"], [])[0])
+        self.assertEqual(settled("MIT AND Apache-2.0", ["LICENSE"], [("LICENSE", MIT)]), [])
+
     def test_a_decision_does_not_hold_for_another_licence_or_version(self) -> None:
         for entry in (Component("lost", "1.0.0", "MIT"), Component("lost", "1.0.1", "Apache-2.0")):
             self.assertIn("no licence text", demo_notices.settle(entry, self.decision("approved"), ROOT)[0])
@@ -124,6 +136,31 @@ class Texts(unittest.TestCase):
         self.assertIn(name, problems[0])
         self.assertEqual([text[0] for text in entry.texts], ["LICENSE"])
 
+    def test_a_decision_does_not_hide_a_copyleft_file(self) -> None:
+        name = "LICENSES/" + "L" + "GPL-2.1-or-later.txt"
+        granted = "This library is free software; you can redistribute it under the terms of the GNU " + "General Public License."
+
+        def settled(files: list[str], status: str = "approved") -> tuple[list[str], str, list[str]]:
+            entry = Component("mixed", "1.0.0", "MIT", texts=[("LICENSE", MIT), (name, ""), ("COPYING", granted)],
+                              copyleft_sources=["a.xml"])
+            decision = Decision("mixed", "1.0.0", "MIT", [], status, "Said why.", copyleft=files)
+            problems = demo_notices.settle(entry, {("mixed", "1.0.0"): decision}, ROOT)
+            return problems, demo_notices.render("x", [entry]), [text[0] for text in entry.texts]
+
+        problems, text, _ = settled([])
+        for file in (name, "COPYING", "a.xml"):
+            self.assertEqual(len([problem for problem in problems if f"its file {file} " in problem]), 1, problems)
+            self.assertIn(f"Its file {file} ", text)
+        self.assertEqual(len(settled([name])[0]), 2)
+        # The entry names all three: no problem, but the notices still do.
+        problems, text, packed = settled([name, "COPYING", "a.xml"])
+        self.assertEqual(problems, [])
+        self.assertIn(f"Its file {name} is named after a copyleft licence; it is not reproduced", text)
+        self.assertIn("Its file a.xml places itself under a copyleft licence; it is not reproduced", text)
+        self.assertEqual(packed, ["LICENSE", "COPYING"])
+        self.assertEqual(len(settled([name, "COPYING", "a.xml"], "pending_user_decision")[0]), 4)
+        self.assertIn("does not have: b.xml", settled([name, "COPYING", "a.xml", "b.xml"])[0][0])
+
     def test_vendored_texts_are_found_and_tests_are_not(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
@@ -147,6 +184,107 @@ class Texts(unittest.TestCase):
         self.assertEqual(text.count("Permission is hereby"), 1)
         self.assertIn("  a 1 (LICENSE)\n  b 2 (LICENSE)\n", text)
         self.assertEqual(text.count("MISSING HERE"), 1)
+
+
+class SourceFiles(unittest.TestCase):
+    """Copyright lines in the source files of a package."""
+
+    def test_statements_are_told_from_mentions(self) -> None:
+        for line, wanted in (
+                ("/* Copyright 2014 Google Inc. All Rights Reserved.", "copyright 2014 google inc"),
+                ("// Copyright (c) 2015-2020 The rust-hex Developers.", "copyright 2015-2020 the rust-hex developers"),
+                ("// Copyright 2015 The X Developers. See the COPYRIGHT", "copyright 2015 the x developers"),
+                ("Copyright \N{COPYRIGHT SIGN} 2008\N{EN DASH}2011 Kristian H", "copyright 2008-2011 kristian h"),
+                ("Based on a test suite; (C) 2001-2006 Bart Massey, and Josh", "copyright 2001-2006 bart massey, and josh"),
+                ("// Copyright Sebastian Wiesner <a@example.org>", "copyright sebastian wiesner"),
+                ("copyright Alexander Huszagh.", "copyright alexander huszagh"),
+                ("# SPDX-FileCopyrightText: 2015 Somebody", "copyright 2015 somebody"),
+                ("Copyright: 2002 MIT", "copyright 2002 mit"),
+                ("the text at \N{COPYRIGHT SIGN} WHATWG, CC BY 4.0", "copyright whatwg")):
+            self.assertEqual(source_notices.statement_in(line), wanted, line)
+        for line in ("See the COPYRIGHT file", "// http://rust-lang.org/COPYRIGHT.", "IN NO EVENT SHALL THE COPYRIGHT HOLDERS BE",
+                     "The above copyright notice and this", "pub const XK_copyright: c_uint = 0x0a9;", "0 => Copyright,",
+                     "pub CopyrightInfo: [u16; 128],", "pub const COPYRIGHT: Self = Self(61);", "(c) You must retain",
+                     'let name = "Copyright 2022 The Font Authors";', "Copyright [yyyy] [name of copyright owner]"):
+            self.assertIsNone(source_notices.statement_in(line), line)
+        self.assertEqual(source_notices.statement_in("// Copyright (c)", "// 2018 Somebody"), "copyright 2018 somebody")
+
+    def test_a_statement_is_found_in_another_spelling_of_it(self) -> None:
+        texts = source_notices.normal("Copyright (c) 2014 The Rust\nProject Developers\n\n\N{COPYRIGHT SIGN} 2015 Google LLC")
+        self.assertTrue(source_notices.holds(texts, "copyright 2014 the rust project developers"))
+        self.assertTrue(source_notices.holds(texts, "copyright the rust project developers"))
+        self.assertTrue(source_notices.holds(texts, "copyright 2015 google"))
+        for other in ("copyright 2015 the rust project developers", "copyright 2015 goo", "copyright project developers"):
+            self.assertFalse(source_notices.holds(texts, other), other)
+
+    def test_the_whole_comment_is_taken(self) -> None:
+        source = ("//! What this is for.\n\n// Copyright 2013 One\n//\n// Do as you like.\n\n// Without warranty.\n"
+                  "use x; // Copyright 2014 Two\n/* A\n * Copyright 2015 Three\n */\nfn f() {}\n")
+        found = source_notices.notices_in("a.rs", source)
+        self.assertEqual([notice.statements for notice in found],
+                         [("copyright 2013 one",), ("copyright 2014 two",), ("copyright 2015 three",)])
+        self.assertEqual(found[0].text, "Copyright 2013 One\n\nDo as you like.\n\nWithout warranty.")
+        self.assertEqual(found[2].text, "A\nCopyright 2015 Three")
+        page = "<protocol>\n  <copyright>\n    Copyright 2010 One\n    Copyright 2011 Two\n\n    Do.\n  </copyright>\n  <x/>\n"
+        found = source_notices.notices_in("a.xml", page)
+        self.assertEqual([notice.statements for notice in found], [("copyright 2010 one", "copyright 2011 two")])
+        self.assertTrue(found[0].text.startswith("Copyright 2010 One\nCopyright 2011 Two\n\nDo."), found[0].text)
+
+    def package(self, files: dict[str, str], name: str = "ported") -> Component:
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        for file, text in files.items():
+            path = Path(folder.name) / file
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text, encoding="utf-8")
+        return demo_notices.component(
+            {"name": name, "version": "1.0.0", "license": "MIT", "source": "registry+x", "repository": None,
+             "homepage": None, "manifest_path": str(Path(folder.name) / "Cargo.toml")}, ROOT)
+
+    PORTED = {"LICENSE": f"Copyright 2020 One\n{MIT}", "src/lib.rs": "// Copyright 2020 One\nmod table;\n",
+              "src/table.rs": "/* Copyright 2014 Two Inc. All Rights Reserved.\n\n   Distributed under MIT license. */\n",
+              "tests/a.rs": "// Copyright 2001 Three\n", "other/Cargo.toml": "", "other/a.rs": "// Copyright 2002 Four\n"}
+
+    def test_a_line_that_no_text_has_is_a_problem(self) -> None:
+        entry = self.package(self.PORTED)
+        problems = demo_notices.settle(entry, {}, ROOT)
+        self.assertEqual(problems, ["ported 1.0.0: copyright lines of its source files are in none of its texts: "
+                                    "'copyright 2014 two inc' in src/table.rs"])
+        # A decision about the licence text, approved or not, does not settle it.
+        decision = Decision("ported", "1.0.0", "MIT", ["LICENSE"], "approved", "Said why.")
+        problems = demo_notices.settle(self.package(self.PORTED), {("ported", "1.0.0"): decision}, ROOT)
+        self.assertEqual(len(problems), 1)
+        self.assertIn("'copyright 2014 two inc' in src/table.rs", problems[0])
+
+    def test_an_entry_adds_the_comments(self) -> None:
+        for status, wanted in (("approved", []), ("pending_user_decision",
+                               ["ported 1.0.0: the notices in its source files wait for a decision (package-texts.toml)"])):
+            entry = self.package(self.PORTED)
+            comments = {"ported 1.0.0": CommentDecision(["ported 1.0.0"], status, "Said so.")}
+            self.assertEqual(demo_notices.settle(entry, {}, ROOT, comments), wanted)
+            text = demo_notices.render("x", [entry])
+            self.assertIn("In src/table.rs:\n\nCopyright 2014 Two Inc. All Rights Reserved.\n\n", text)
+            self.assertIn("Said so.", text)
+        sound = {name: text for name, text in self.PORTED.items() if name != "src/table.rs"}
+        self.assertIn("without need", demo_notices.settle(self.package(sound), {}, ROOT, comments)[0])
+        # The comment of a file does not stand in for the package's licence text.
+        bare = {"src/lib.rs": f"// Copyright 2020 One\n// {MIT.replace(chr(10), ' ')}\n"}
+        problems = demo_notices.settle(self.package(bare), {}, ROOT, comments)
+        self.assertIn("no licence text for MIT", problems[0])
+
+    def test_a_source_file_under_a_copyleft_licence_is_named(self) -> None:
+        secret = "<!-- SPDX-License-Identifier: " + "L" + "GPL-2.1-or-later\n     Copyright 2015 Five -->\n"
+        entry = self.package(self.PORTED | {"src/table.rs": "", "p/five.xml": secret})
+        problems = demo_notices.settle(entry, {}, ROOT)
+        self.assertEqual(problems, ["ported 1.0.0: its file p/five.xml places itself under a copyleft licence; it is not reproduced"])
+        self.assertNotIn("2015 Five", demo_notices.render("x", [entry]))
+
+    def test_no_source_is_opened_beside_a_copyleft_licence(self) -> None:
+        with mock.patch.object(source_notices, "read_source", side_effect=AssertionError("opened")):
+            entry = self.package(self.PORTED | {"LICENSES/" + "L" + "GPL-2.1-only.txt": "x"})
+        problems = demo_notices.settle(entry, {}, ROOT)
+        self.assertEqual(len(problems), 1)
+        self.assertIn("neither it nor the package's source files were read", problems[0])
 
 
 class SkiaLibraries(unittest.TestCase):
@@ -190,6 +328,38 @@ class SkiaLibraries(unittest.TestCase):
         self.assertEqual(found[0].texts[0][1], "a stand-in")
         self.assertFalse(any("text is missing" in problem for problem in problems))
 
+    def test_an_approved_icu_text_is_still_checked(self) -> None:
+        source = self.folder / "source"
+        (source / "third_party/externals/icu").mkdir(parents=True)
+        file = source / "third_party/externals/icu/LICENSE"
+
+        def problems(text: str, copyleft: list[str]) -> list[str]:
+            file.write_text(text)
+            name = file.relative_to(source).as_posix()
+            decision = Decision("ICU", "74.2", "Unicode-3.0", [name], "approved", "Said why.", copyleft=copyleft)
+            return demo_notices.skia_components(None, source, {("ICU", "74.2"): decision}, ROOT)[1]
+
+        granted = "\nThis file is free software; you can redistribute it under the terms of the GNU " + "General Public License.\n"
+        self.assertEqual(problems("UNICODE LICENSE V3", []), [])
+        self.assertIn("is not the text of Unicode-3.0", problems("a stand-in", [])[0])
+        self.assertIn("places something under a copyleft licence", problems("UNICODE LICENSE V3" + granted, [])[0])
+        self.assertEqual(problems("UNICODE LICENSE V3" + granted, ["third_party/externals/icu/LICENSE"]), [])
+
+    def test_before_a_build_every_library_is_looked_at(self) -> None:
+        found, problems = demo_notices.skia_components(None, None, self.decisions, ROOT)
+        self.assertEqual({entry.name for entry in found}, {name for _, name, *_ in demo_notices.SKIA_LIBRARIES})
+        self.assertEqual([problem for problem in problems if not problem.startswith("ICU 74.2: ")], [])
+        self.assertTrue(any("text is missing" in problem for problem in problems))
+
+    def test_the_command_texts_names_icu(self) -> None:
+        output = io.StringIO()
+        with mock.patch.object(demo_notices, "linked_packages", return_value=set()), \
+                mock.patch.object(demo_notices, "package_components", return_value=[]), \
+                mock.patch.object(demo_notices, "standard_library", return_value=(Component("Rust"), COMMIT)), \
+                contextlib.redirect_stderr(output):
+            self.assertEqual(package_demos.main(["texts", "--system", "windows", "--offline"]), 1)
+        self.assertIn("ICU 74.2: its licence text is missing; pass --skia-source", output.getvalue())
+
     def test_the_list_is_the_one_of_div_build(self) -> None:
         rust = (ROOT / "crates/div-cli/src/notices.rs").read_text(encoding="utf-8")
         table = rust[rust.index("const NATIVE:"):rust.index("/// Skia and the libraries built into it")]
@@ -217,9 +387,23 @@ class Decisions(unittest.TestCase):
                 for file in decision.files:
                     self.assertTrue((ROOT / file).is_file(), file)
 
+        for title in demo_notices.load_comment_decisions():
+            self.assertIn(tuple(title.split()), locked)
+
+    def test_the_ports_of_googles_code_bring_its_licence(self) -> None:
+        decisions, comments = demo_notices.load_decisions(), demo_notices.load_comment_decisions()
+        for key in (("wuff", "0.2.9"), ("brotli-decompressor", "5.0.3")):
+            texts = [demo_notices.read_text(ROOT / file) for file in decisions[key].files]
+            self.assertTrue(demo_notices.covers("MIT", texts), key)
+            self.assertIn("Google", decisions[key].note)
+            self.assertIn(" ".join(key), comments)
+
     def test_an_unknown_status_is_refused(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "texts.toml"
+            path.write_text('[[comments]]\npackages=["a 1"]\nstatus="fine"\nnote=""\n')
+            with self.assertRaisesRegex(NoticeError, "unknown status"):
+                demo_notices.load_comment_decisions(path)
             path.write_text('[[text]]\nname="a"\nversion="1"\nlicence="MIT"\nfiles=[]\nstatus="fine"\nnote=""\n')
             with self.assertRaisesRegex(NoticeError, "unknown status"):
                 demo_notices.load_decisions(path)
@@ -247,6 +431,14 @@ class Programs(unittest.TestCase):
                   + f"/rustc/{COMMIT}/library/core".encode())
         self.assertEqual(self.problems(windows_program("kernel32.dll", "api-ms-win-crt-heap-l1-1-0.dll", inside=inside)), [])
         self.assertEqual(self.problems(linux_program("libc.so.6", inside=b"/home/runner/x\0"), "linux"), [])
+
+    def test_only_a_path_of_the_registry_names_a_package(self) -> None:
+        """What docs/CI.md says of this check: it sees no other package."""
+        paths = {b"/registry/src/index.crates.io-1949cf8c6b5b557f/ring-0.17.14/src/lib.rs": {("ring", "0.17.14")},
+                 b"/git/checkouts/ring-1949cf8c6b5b557f/a31b86b/src/lib.rs": set(), b"/home/runner/ring/src/lib.rs": set(),
+                 b"ring 0.17.14": set()}
+        for path, wanted in paths.items():
+            self.assertEqual(package_demos.crates_inside(linux_program(inside=path)), wanted, path)
 
     def test_what_is_wrong_with_a_program(self) -> None:
         for data, system, wanted in (
