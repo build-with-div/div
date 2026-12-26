@@ -4292,25 +4292,27 @@ fn paint_checkable_control(
         && node
             .form_control_indeterminate
             .unwrap_or_else(|| doc.attribute(fragment.node_id, "indeterminate").is_some());
-    let item_rect = Rect::from_ltrb(
-        abs_offset.left.round().to_f32(),
-        abs_offset.top.round().to_f32(),
-        (abs_offset.left + fragment.size.width).round().to_f32(),
-        (abs_offset.top + fragment.size.height).round().to_f32(),
-    );
-    // The theme draws on the border box as laid out, which can end between
-    // device pixels (WPT `stretch-flex-item-checkbox-input` at 1.25).
-    let left = abs_offset.left.to_f32();
-    let top = abs_offset.top.to_f32();
-    let width = fragment.size.width.to_f32().max(0.0);
-    let height = fragment.size.height.to_f32().max(0.0);
+    // Chrome's theme draws a check box or radio button in the border box
+    // snapped to device pixels, each side floored to whole CSS pixels. The
+    // square is centred in that box (across exactly, down to a quarter pixel,
+    // halves going down) and clipped at the box's rounded far edges. Measured
+    // with the pinned Chrome at 1.25, 1.5, 1.75, 2 and 3 (WPT
+    // `stretch-flex-item-checkbox-input` at 1.25; record
+    // docs/progress/2026-12-26-checkable-control-box.md).
+    let zoom = doc.zoom() as f32;
+    let snap_left = abs_offset.left.round().to_f32();
+    let snap_top = abs_offset.top.round().to_f32();
+    let whole_css = |device: f32| (device / zoom + 1e-4).floor().max(0.0) * zoom;
+    let width = whole_css((abs_offset.left + fragment.size.width).round().to_f32() - snap_left);
+    let height = whole_css((abs_offset.top + fragment.size.height).round().to_f32() - snap_top);
     let side = width.min(height);
     if side <= 0.0 {
         return;
     }
+    let item_rect = Rect::from_xywh(snap_left, snap_top, width.round(), height.round());
     let rect = Rect::from_xywh(
-        left + (width - side) / 2.0,
-        top + (height - side) / 2.0,
+        snap_left + (width - side) / 2.0,
+        snap_top + ((height - side) / 2.0 * 4.0 + 0.5).floor() / 4.0,
         side,
         side,
     );
