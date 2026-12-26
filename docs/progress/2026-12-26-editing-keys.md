@@ -29,7 +29,7 @@ The first recording of the drags was wrong: the capture sent the pointer's moves
 
 **Verify:** `cargo test -p divui --features async,http,testing --test editing_host_keys_oracle`
 
-**Run on Windows:** 21 `divui` suites about editing, selection, focus, dragging and scrolling: 75 passed, 3 ignored there (Linux pictures). Not run: the whole suites and the pixel census. The census is needed, because the caret and the edited content paint.
+**Run on Windows:** 21 `divui` suites about editing, selection, focus, dragging and scrolling: 75 passed, 3 ignored there (Linux pictures). **On Linux:** `editing_host_keys_oracle` with the caret pictures, `editor_oracle`, `text_selection_oracle` and `touch_and_caret_oracle`: 30 passed, none ignored. Not run: the whole suites and the pixel census. The census is needed, because the caret and the edited content paint.
 
 **What is left**
 
