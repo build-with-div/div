@@ -1079,12 +1079,13 @@ impl App {
 
 /// The window has closed. Its view's cleanups run first, on the whole page.
 /// Then the document ends, if the app made it: a listener that holds an
-/// element or the document would keep both in memory.
+/// element or the document would keep both in memory. An app that its thread
+/// drops at the very end, as one an effect owns, leaves that to the thread.
 impl Drop for App {
     fn drop(&mut self) {
         let mut panics = crate::runtime::FirstPanic::default();
         panics.run(|| self.dispose_root_scope());
-        if self.owns_document {
+        if self.owns_document && !crate::context::thread_is_ending() {
             panics.run(|| with_document(&self.document, || self.document.tear_down()));
         }
         panics.resume();

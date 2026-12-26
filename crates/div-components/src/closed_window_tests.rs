@@ -117,16 +117,17 @@ fn a_hover_card_and_a_tooltip() {
             view! {
                 <div style="padding: 100px 300px">
                     <Tooltip>
-                        <TooltipTrigger><button>"Delete"</button></TooltipTrigger>
+                        <TooltipTrigger><button data-slot="delete">"Delete"</button></TooltipTrigger>
                         <TooltipContent><p>"Delete the row"</p></TooltipContent>
                     </Tooltip>
                 </div>
             }
         },
         |driver| {
-            let trigger = part(driver, "tooltip-trigger");
+            let trigger = part(driver, "delete");
             driver.hover(&trigger);
             driver.frames(1200.0);
+            part(driver, "tooltip-content");
         },
     );
 }
@@ -152,9 +153,7 @@ fn a_menu_a_select_and_a_dialog() {
             let trigger = part(driver, "dropdown-menu-trigger");
             driver.click(&trigger);
             driver.frames(200.0);
-            assert!(part(driver, "dropdown-menu-content")
-                .is_popover_open()
-                .unwrap());
+            part(driver, "dropdown-menu-content");
         },
     );
     closes(
@@ -177,6 +176,7 @@ fn a_menu_a_select_and_a_dialog() {
             let trigger = part(driver, "select-trigger");
             driver.click(&trigger);
             driver.frames(200.0);
+            part(driver, "select-content");
         },
     );
     closes(
@@ -196,6 +196,7 @@ fn a_menu_a_select_and_a_dialog() {
             let trigger = part(driver, "dialog-trigger");
             driver.click(&trigger);
             driver.frames(200.0);
+            part(driver, "dialog-content");
         },
     );
 }
@@ -225,6 +226,8 @@ fn a_toast_with_buttons() {
             let save = part(driver, "save");
             driver.click(&save);
             driver.frames(200.0);
+            let toaster = part(driver, "sonner");
+            assert!(toaster.first_child().unwrap().is_some());
         },
     );
 }

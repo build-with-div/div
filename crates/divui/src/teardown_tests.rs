@@ -334,3 +334,26 @@ fn detaching_many_elements_keeps_no_list_of_them() {
     }
     assert!(document.detached_elements() <= super::FIRST_PRUNE);
 }
+
+/// An effect owns the app, and the end of the thread drops the effect, before
+/// or after the slot of the current document.
+#[test]
+fn an_app_may_be_dropped_by_the_end_of_its_thread() {
+    for document_first in [true, false] {
+        let thread = std::thread::spawn(move || {
+            if document_first {
+                drop(crate::context::current_document_weak());
+            } else {
+                create_signal(0);
+            }
+            let mut app = app();
+            app.mount(|| {
+                let document = current_document();
+                view! { <p on:click={move |_| drop(document.clone())}>"text"</p> }
+            })
+            .unwrap();
+            create_effect(move || drop(app.document().body()));
+        });
+        assert!(thread.join().is_ok());
+    }
+}
