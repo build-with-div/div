@@ -20,7 +20,7 @@ path = "src/main.rs"
 [dependencies]
 # The features compile the app-service snippets (src/snippets); the
 # renderer itself uses only HeadlessApp.
-divui = { version = "=0.2.0", path = "../../crates/divui", features = ["desktop", "menu", "dialog", "http", "testing"] }
+divui = { version = "=0.2.0", path = "../../crates/divui", features = ["desktop", "menu", "dialog", "http", "testing", "tray"] }
 div-components = { path = "../../crates/div-components" }
 serde_json = "=1.0.157"
 

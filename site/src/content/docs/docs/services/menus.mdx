@@ -71,6 +71,11 @@ A listener that calls `prevent_default()` on `contextmenu` keeps the menu
 closed. For menus that you style yourself, the [component
 library](/components/) has a dropdown menu, a context menu and a menubar.
 
+## Tray menus
+
+The icon beside the clock takes the same `Menu`: see
+[Tray icon](/docs/services/tray/).
+
 ## Platforms
 
 On **Windows** the menu bar is the native Win32 menu bar. On **Linux**
@@ -81,7 +86,7 @@ through it.
 <Aside type="caution" title="Not yet">
 - Menus are app-wide: every window gets the same bar. There is no
   per-window menu.
-- No tray menus, and context menus are not the system's own.
+- Context menus are not the system's own.
 - On Linux, the drawn bar has no dark theme, and its checked and disabled
   states reach assistive technology only as a description.
 - Apps started with the older `App::builder()` have no menu bar; use

@@ -14,4 +14,5 @@ pub mod headless;
 pub mod http;
 pub mod menus;
 pub mod testing;
+pub mod tray;
 pub mod windows;

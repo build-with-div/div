@@ -150,6 +150,8 @@ jobs:
           cargo test --locked --package div-platform --features "linux dialog" --lib dialog
           DIV_REQUIRE_SESSION_BUS=1 dbus-run-session -- \
             cargo test --locked --package div-platform --features "linux dialog" --test dialog_portal
+      - name: Show a tray icon to a stand-in panel, without a session bus
+        run: cargo test --locked --package div-platform --features "linux tray" --lib tray
       - name: Read the appearance settings from a stand-in portal, without a session bus
         # Twenty runs, stopping at the first failure: one local incremental
         # build aborted inside zbus's handshake, unexplained (see #164).
