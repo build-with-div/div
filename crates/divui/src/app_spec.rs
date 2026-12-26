@@ -106,7 +106,9 @@ impl AppSpec {
         self
     }
 
-    /// Whether closing the last window exits the app (the default).
+    /// Whether closing the last window exits the app (the default). Turn it
+    /// off for an app that stays in the tray (`div::tray`, with the `tray`
+    /// feature).
     pub fn exit_on_last_window_closed(mut self, exit: bool) -> Self {
         self.exit_on_last_window_closed = exit;
         self
@@ -276,6 +278,8 @@ pub(crate) fn run_windows(
     crate::clipboard::set_native(None);
     #[cfg(all(feature = "dialog", any(target_os = "linux", target_os = "windows")))]
     crate::dialog::reset();
+    #[cfg(all(feature = "tray", any(target_os = "linux", target_os = "windows")))]
+    crate::tray::reset();
     window::reset();
     result
 }
@@ -466,8 +470,32 @@ mod desktop {
                     Request::SetMenu(id, entries) => WindowCommand::SetMenu(WindowId(id), entries),
                 });
             }
+            // Read after the windows' requests, so an icon whose app fails to
+            // start is never shown.
+            #[cfg(feature = "tray")]
+            commands.extend(
+                crate::tray::take_commands(&self.defaults.title)
+                    .into_iter()
+                    .map(|(id, command)| WindowCommand::Tray(id, command)),
+            );
             self.running = true;
             Ok(commands)
+        }
+
+        #[cfg(feature = "tray")]
+        fn tray_event(
+            &mut self,
+            id: div_platform::tray::TrayId,
+            event: div_platform::tray::TrayEvent,
+        ) -> Result<(), String> {
+            use crate::menu::Role;
+            match crate::tray::dispatch(id, event) {
+                Some(Role::Quit) => crate::app::exit(),
+                Some(Role::About) => about_window(),
+                // The menu has every other role disabled.
+                _ => {}
+            }
+            Ok(())
         }
 
         fn close_requested(&mut self, id: WindowId) -> Result<bool, String> {

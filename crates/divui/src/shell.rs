@@ -53,7 +53,7 @@ impl Keep {
 impl Drop for Keep {
     fn drop(&mut self) {
         // An app in a thread local can go after this one.
-        let _ = KEPT.try_with(|kept| {
+        let none_left = KEPT.try_with(|kept| {
             let mut kept = kept.borrow_mut();
             kept.keepers -= 1;
             if kept.keepers == 0 {
@@ -61,7 +61,15 @@ impl Drop for Keep {
                 #[cfg(all(feature = "dialog", any(target_os = "linux", target_os = "windows")))]
                 crate::dialog::forget_headless();
             }
+            kept.keepers == 0
         });
+        // Runs the app's effects, so nothing is borrowed here.
+        #[cfg(all(feature = "tray", any(target_os = "linux", target_os = "windows")))]
+        if none_left == Ok(true) {
+            crate::tray::forget_headless();
+        }
+        #[cfg(not(all(feature = "tray", any(target_os = "linux", target_os = "windows"))))]
+        let _ = none_left;
     }
 }
 

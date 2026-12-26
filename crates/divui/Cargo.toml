@@ -26,6 +26,9 @@ desktop = ["linux", "windows", "async"]
 async = ["dep:async-executor", "dep:async-io", "dep:async-task", "dep:blocking", "dep:futures-lite"]
 # App menus (`menu`): native on Windows; accelerators and roles everywhere.
 menu = ["desktop", "div-platform/menu"]
+# Tray icons (`tray`): the notification area on Windows, a status notifier
+# item on Linux.
+tray = ["menu", "div-platform/tray"]
 # Native open, save and folder dialogs (`dialog`).
 dialog = ["desktop", "div-platform/dialog"]
 # Headless UI tests and snapshots (`testing`), for dev-dependencies.

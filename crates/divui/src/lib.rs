@@ -248,6 +248,8 @@ pub mod shell;
 pub mod task;
 #[cfg(feature = "testing")]
 pub mod testing;
+#[cfg(all(feature = "tray", any(target_os = "linux", target_os = "windows")))]
+pub mod tray;
 mod viewport;
 pub mod window;
 mod window_focus;

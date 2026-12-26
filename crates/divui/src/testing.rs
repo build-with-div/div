@@ -46,6 +46,12 @@
 //! [`answer_file_dialog`](TestApp::answer_file_dialog) prepares what the next
 //! one returns.
 //!
+//! # Tray icons
+//!
+//! A test shows no tray icon. With the `tray` feature, `TestApp::trays`
+//! returns the icons the app would show, and `TestApp::click_tray` and
+//! `TestApp::choose_tray_item` act as the user.
+//!
 //! # Input and waiting
 //!
 //! Input returns once the event is dispatched and the UI work it made
@@ -78,6 +84,10 @@
 //! next to the snapshot as `<name>.<os>.actual.png`.
 
 mod queries;
+#[cfg(all(feature = "tray", any(target_os = "linux", target_os = "windows")))]
+mod tray;
+#[cfg(all(feature = "tray", any(target_os = "linux", target_os = "windows")))]
+pub use tray::{TestTray, TrayClick};
 
 pub use crate::lifecycle_counts::LifecycleCounts;
 #[cfg(all(feature = "dialog", any(target_os = "linux", target_os = "windows")))]
