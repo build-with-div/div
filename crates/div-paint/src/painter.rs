@@ -15388,16 +15388,15 @@ fn paint_text_glyphs(
                 // The anonymous flex item's fractional Ahem advance would
                 // otherwise expose one pixel into the block-start padding.
                 + if native_vertical_button_text { 1.0 } else { 0.0 };
-            // The vertical-lr Ahem mask uses a physical block-axis column.
-            // Align the clockwise rotation anchor before rasterization so a
-            // fractional layout-unit advance cannot move the whole mask one
-            // device column. Other writing modes anchor the run differently.
-            let horizontal_translation = if style.writing_mode == div_style::WritingMode::VerticalLr
-                && all_ahem_runs
-                && style.raster_configuration.author_text.edging == TextEdging::Alias
-            {
-                RasterSnapping::new(style.device_scale_factor)
-                    .logical_coordinate(horizontal_translation, PhysicalSnap::Nearest)
+            // Chrome paints a sideways Ahem run with its baseline on the
+            // nearest device column, halves going right, in both vertical
+            // writing modes and with either edging; Skia would otherwise
+            // place a half-column baseline one column left (measured against
+            // the census frames; record
+            // docs/progress/2026-12-26-vertical-ahem-baseline-column.md).
+            let horizontal_translation = if all_ahem_runs {
+                let baseline_column = horizontal_translation - fragment.baseline_offset;
+                (baseline_column + 0.5).floor() + fragment.baseline_offset
             } else {
                 horizontal_translation
             };
