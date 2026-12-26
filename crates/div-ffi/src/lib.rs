@@ -824,6 +824,7 @@ pub extern "C" fn divui_app_create(
         // A build without a desktop runtime never opens the app's window.
         #[cfg(any(
             all(feature = "linux", target_os = "linux"),
+            all(feature = "macos", target_os = "macos"),
             all(feature = "windows", target_os = "windows")
         ))]
         document
@@ -834,11 +835,13 @@ pub extern "C" fn divui_app_create(
             document,
             #[cfg(any(
                 all(feature = "linux", target_os = "linux"),
+                all(feature = "macos", target_os = "macos"),
                 all(feature = "windows", target_os = "windows")
             ))]
             title: _title,
             #[cfg(any(
                 all(feature = "linux", target_os = "linux"),
+                all(feature = "macos", target_os = "macos"),
                 all(feature = "windows", target_os = "windows")
             ))]
             backend: config.backend,

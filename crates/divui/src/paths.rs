@@ -73,6 +73,7 @@ pub fn current() -> Result<AppFolders, Error> {
 pub fn of(id: &str) -> Result<AppFolders, Error> {
     #[cfg(any(
         all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     ))]
     {
@@ -85,6 +86,7 @@ pub fn of(id: &str) -> Result<AppFolders, Error> {
     }
     #[cfg(not(any(
         all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     )))]
     {

@@ -274,10 +274,15 @@ impl Modifiers {
     pub const SHIFT: Self = Self(2);
     /// Require Alt.
     pub const ALT: Self = Self(4);
-    /// The Windows or Super key.
+    /// The Windows, Super or Command key.
     pub const META: Self = Self(8);
-    /// The platform's command modifier: Ctrl on Windows and Linux.
-    pub const PRIMARY: Self = Self::CTRL;
+    /// The platform's command modifier: Ctrl on Windows and Linux, Command
+    /// on macOS.
+    pub const PRIMARY: Self = if cfg!(target_os = "macos") {
+        Self::META
+    } else {
+        Self::CTRL
+    };
 
     /// Return whether every modifier in `other` is set.
     pub const fn contains(self, other: Self) -> bool {
@@ -330,7 +335,14 @@ impl Accelerator {
             (Modifiers::CTRL, "Ctrl"),
             (Modifiers::ALT, "Alt"),
             (Modifiers::SHIFT, "Shift"),
-            (Modifiers::META, "Super"),
+            (
+                Modifiers::META,
+                if cfg!(target_os = "macos") {
+                    "Cmd"
+                } else {
+                    "Super"
+                },
+            ),
         ] {
             if self.modifiers.contains(modifier) {
                 parts.push(name.to_owned());

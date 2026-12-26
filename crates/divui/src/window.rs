@@ -32,6 +32,7 @@
 #![cfg_attr(
     not(any(
         all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     )),
     allow(dead_code)

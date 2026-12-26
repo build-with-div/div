@@ -70,6 +70,7 @@ impl MediaQueryListeners {
 
     #[cfg(any(
         all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     ))]
     pub(crate) fn report_pending(&self) -> bool {

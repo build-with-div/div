@@ -17,14 +17,15 @@ name = "div"
 [features]
 default = []
 linux = ["dep:div-platform", "div-platform/linux"]
+macos = ["dep:div-platform", "div-platform/macos"]
 windows = ["dep:div-platform", "div-platform/windows"]
-# The native runtime of the host: Win32 on Windows, X11 on Linux.
-# Platform code is gated on both the feature and the target, so enabling
-# both platform features selects the host one.
-desktop = ["linux", "windows", "async"]
+# The native runtime of the host: Win32 on Windows, AppKit on macOS, X11 on
+# Linux. Platform code is gated on both the feature and the target, so
+# enabling every platform feature selects the host's.
+desktop = ["linux", "macos", "windows", "async"]
 # UI and background tasks (`task`), `Signal::sender` and `create_resource`.
 async = ["dep:async-executor", "dep:async-io", "dep:async-task", "dep:blocking", "dep:futures-lite"]
-# App menus (`menu`): native on Windows; accelerators and roles everywhere.
+# App menus (`menu`): native on Windows and macOS; accelerators and roles everywhere.
 menu = ["desktop", "div-platform/menu"]
 # Native open, save and folder dialogs (`dialog`).
 dialog = ["desktop", "div-platform/dialog"]

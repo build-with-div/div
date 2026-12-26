@@ -21,6 +21,7 @@ enum Backend {
     Memory(String),
     #[cfg(any(
         all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     ))]
     Native(div_platform::Clipboard),
@@ -37,6 +38,7 @@ pub fn read_text() -> Result<String, Error> {
         Backend::Memory(text) => Ok(text.clone()),
         #[cfg(any(
             all(feature = "linux", target_os = "linux"),
+            all(feature = "macos", target_os = "macos"),
             all(feature = "windows", target_os = "windows")
         ))]
         Backend::Native(native) => native
@@ -52,6 +54,7 @@ pub fn write_text(text: impl Into<String>) {
         Backend::Memory(stored) => *stored = text,
         #[cfg(any(
             all(feature = "linux", target_os = "linux"),
+            all(feature = "macos", target_os = "macos"),
             all(feature = "windows", target_os = "windows")
         ))]
         Backend::Native(native) => native.write_text(text),
@@ -67,6 +70,7 @@ pub(crate) fn is_native() -> bool {
 /// to the private one.
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
+    all(feature = "macos", target_os = "macos"),
     all(feature = "windows", target_os = "windows")
 ))]
 pub(crate) fn set_native(native: Option<div_platform::Clipboard>) {

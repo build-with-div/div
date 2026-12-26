@@ -201,6 +201,7 @@ pub(crate) struct Defaults {
     #[cfg_attr(
         not(any(
             all(feature = "linux", target_os = "linux"),
+            all(feature = "macos", target_os = "macos"),
             all(feature = "windows", target_os = "windows")
         )),
         allow(dead_code)
@@ -242,6 +243,7 @@ pub(crate) fn run_windows(
 ) -> Result<(), Error> {
     #[cfg(any(
         all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     ))]
     let result = {
@@ -261,6 +263,7 @@ pub(crate) fn run_windows(
     };
     #[cfg(not(any(
         all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     )))]
     let result = {
@@ -271,10 +274,14 @@ pub(crate) fn run_windows(
     crate::task::set_loop_waker(None);
     #[cfg(any(
         all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     ))]
     crate::clipboard::set_native(None);
-    #[cfg(all(feature = "dialog", any(target_os = "linux", target_os = "windows")))]
+    #[cfg(all(
+        feature = "dialog",
+        any(target_os = "linux", target_os = "macos", target_os = "windows")
+    ))]
     crate::dialog::reset();
     window::reset();
     result
@@ -282,6 +289,7 @@ pub(crate) fn run_windows(
 
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
+    all(feature = "macos", target_os = "macos"),
     all(feature = "windows", target_os = "windows")
 ))]
 mod desktop {
@@ -474,13 +482,19 @@ mod desktop {
             Ok(window::close_requested(id.0))
         }
 
-        #[cfg(all(feature = "dialog", any(target_os = "linux", target_os = "windows")))]
+        #[cfg(all(
+            feature = "dialog",
+            any(target_os = "linux", target_os = "macos", target_os = "windows")
+        ))]
         fn window_opened(&mut self, id: WindowId, native: div_platform::NativeWindow) {
             crate::dialog::window_opened(id.0, native);
         }
 
         fn window_closed(&mut self, id: WindowId) -> Result<(), String> {
-            #[cfg(all(feature = "dialog", any(target_os = "linux", target_os = "windows")))]
+            #[cfg(all(
+                feature = "dialog",
+                any(target_os = "linux", target_os = "macos", target_os = "windows")
+            ))]
             crate::dialog::window_closed(id.0);
             window::forget(id.0);
             Ok(())

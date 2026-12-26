@@ -970,6 +970,7 @@ impl Document {
     /// system's input methods.
     #[cfg(any(
         all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     ))]
     pub(crate) fn text_input_area(&self) -> Result<Option<div_platform::TextInputArea>, Error> {

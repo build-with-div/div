@@ -58,7 +58,10 @@ impl Drop for Keep {
             kept.keepers -= 1;
             if kept.keepers == 0 {
                 kept.opened.clear();
-                #[cfg(all(feature = "dialog", any(target_os = "linux", target_os = "windows")))]
+                #[cfg(all(
+                    feature = "dialog",
+                    any(target_os = "linux", target_os = "macos", target_os = "windows")
+                ))]
                 crate::dialog::forget_headless();
             }
         });
@@ -72,6 +75,7 @@ pub(crate) fn take_kept() -> Vec<Opened> {
 /// Whether this thread keeps `opened`, and does not open it.
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
+    all(feature = "macos", target_os = "macos"),
     all(feature = "windows", target_os = "windows")
 ))]
 fn kept(opened: Opened) -> bool {
@@ -99,6 +103,7 @@ pub(crate) fn keeps_opened() -> bool {
 pub fn open_url(url: &str) -> Result<(), Error> {
     #[cfg(any(
         all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     ))]
     {
@@ -110,6 +115,7 @@ pub fn open_url(url: &str) -> Result<(), Error> {
     }
     #[cfg(not(any(
         all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     )))]
     {
@@ -124,6 +130,7 @@ pub fn reveal(path: impl AsRef<Path>) -> Result<(), Error> {
     let path = path.as_ref();
     #[cfg(any(
         all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     ))]
     {
@@ -137,6 +144,7 @@ pub fn reveal(path: impl AsRef<Path>) -> Result<(), Error> {
     }
     #[cfg(not(any(
         all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     )))]
     {
@@ -150,6 +158,7 @@ pub fn reveal(path: impl AsRef<Path>) -> Result<(), Error> {
 pub fn system_time_zone() -> Option<String> {
     #[cfg(any(
         all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     ))]
     {
@@ -157,6 +166,7 @@ pub fn system_time_zone() -> Option<String> {
     }
     #[cfg(not(any(
         all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     )))]
     None
@@ -167,6 +177,7 @@ pub fn system_time_zone() -> Option<String> {
 pub(crate) fn utc_offset_seconds() -> i32 {
     #[cfg(any(
         all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     ))]
     {
@@ -174,6 +185,7 @@ pub(crate) fn utc_offset_seconds() -> i32 {
     }
     #[cfg(not(any(
         all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     )))]
     0
@@ -183,6 +195,7 @@ pub(crate) fn utc_offset_seconds() -> i32 {
     test,
     any(
         all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     )
 ))]

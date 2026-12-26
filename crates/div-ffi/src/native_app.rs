@@ -234,12 +234,14 @@ thread_local! {
 
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
+    all(feature = "macos", target_os = "macos"),
     all(feature = "windows", target_os = "windows")
 ))]
 struct RunGuard(Rc<AppState>);
 
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
+    all(feature = "macos", target_os = "macos"),
     all(feature = "windows", target_os = "windows")
 ))]
 impl Drop for RunGuard {
@@ -292,11 +294,13 @@ pub extern "C" fn divui_app_run(
         }
         #[cfg(not(any(
             all(feature = "linux", target_os = "linux"),
+            all(feature = "macos", target_os = "macos"),
             all(feature = "windows", target_os = "windows")
         )))]
         return Err(native_error(div::Error::PlatformUnavailable));
         #[cfg(any(
             all(feature = "linux", target_os = "linux"),
+            all(feature = "macos", target_os = "macos"),
             all(feature = "windows", target_os = "windows")
         ))]
         {
@@ -352,6 +356,7 @@ pub extern "C" fn divui_app_request_exit(app_handle: *mut DivUiApp) -> DivUiStat
 
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
+    all(feature = "macos", target_os = "macos"),
     all(feature = "windows", target_os = "windows")
 ))]
 pub(crate) fn native_application(state: &AppState) -> Result<div::App, ApiError> {
@@ -374,6 +379,7 @@ pub(crate) fn native_application(state: &AppState) -> Result<div::App, ApiError>
 
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
+    all(feature = "macos", target_os = "macos"),
     all(feature = "windows", target_os = "windows")
 ))]
 fn platform_event(event: &div_platform::PlatformEvent) -> Option<DivUiPlatformEvent> {

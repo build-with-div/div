@@ -1244,6 +1244,7 @@ impl Document {
     /// events.
     #[cfg(any(
         all(feature = "linux", target_os = "linux"),
+        all(feature = "macos", target_os = "macos"),
         all(feature = "windows", target_os = "windows")
     ))]
     pub(crate) fn has_pending_media_query_report(&self) -> bool {

@@ -167,6 +167,7 @@ pub mod canvas;
 #[cfg(any(
     test,
     all(feature = "linux", target_os = "linux"),
+    all(feature = "macos", target_os = "macos"),
     all(feature = "windows", target_os = "windows")
 ))]
 mod caret_blink;
@@ -232,7 +233,10 @@ mod app_spec;
 pub mod clipboard;
 #[cfg(feature = "menu")]
 mod context_menu;
-#[cfg(all(feature = "dialog", any(target_os = "linux", target_os = "windows")))]
+#[cfg(all(
+    feature = "dialog",
+    any(target_os = "linux", target_os = "macos", target_os = "windows")
+))]
 pub mod dialog;
 #[cfg(feature = "http")]
 pub mod http;
@@ -352,6 +356,7 @@ pub use div_engine::{
 pub use div_engine::{StyleSheetError, StyleSheetId};
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
+    all(feature = "macos", target_os = "macos"),
     all(feature = "windows", target_os = "windows")
 ))]
 pub use div_platform::{KeyboardInput, PlatformEvent};
