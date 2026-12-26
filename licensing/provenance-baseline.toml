@@ -350,7 +350,6 @@ path = "crates/div-style/src/transform_composition.rs"
 class = "P"
 approval = "Initial baseline from the licence programme, 2026-12-09"
 [file.violations]
-"<port claim without a file>" = 1
 
 [[file]]
 path = "crates/div-style/src/transform_literal.rs"
@@ -368,9 +367,8 @@ approval = "Initial baseline from the licence programme, 2026-12-09"
 path = "crates/div-svg/src/arc.rs"
 class = "P"
 owner = "svg"
-approval = "Orchestrator ruling 2026-12-09 (round 2): pending a Skia fetch source (user decision), then ledger rows"
+approval = "Orchestrator ruling 2026-12-09 (round 2), settled by the orchestrator ruling of 2026-12-26: Skia source read from rust-skia's skia submodule, ledger L0300"
 [file.violations]
-"src/core/SkPathBuilder.cpp" = 1
 
 [[file]]
 path = "crates/div-svg/src/lib.rs"

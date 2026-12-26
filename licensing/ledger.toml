@@ -45,6 +45,11 @@ name = "softbuffer (Rust crate)"
 url = "https://docs.rs/softbuffer/{revision}/softbuffer/{path}"
 revisions = ["0.4.8"]
 
+[upstream.skia]
+name = "Skia, as rust-skia's skia submodule"
+url = "https://github.com/rust-skia/skia/blob/{revision}/{path}"
+revisions = ["2b5c647f2843dae179b02e10e267403e6e80ce29"]
+
 [scan]
 # Tracked files the citation scan skips, with the reason. Licence texts and
 # the generated notice files are skipped by name (tools/licensing/citations.py).
@@ -267,6 +272,12 @@ id = "wpt"
 spdx = "BSD-3-Clause"
 file = "crates/div-text/fonts/certification/LICENSE-WPT.md"
 description = "web-platform-tests' LICENSE.md."
+
+[[notice]]
+id = "skia-sk-path-builder-cpp"
+spdx = "BSD-3-Clause"
+file = "licensing/notices/skia-sk-path-builder-cpp.txt"
+description = "The header of `src/core/SkPathBuilder.cpp` as read at the revision above, then Skia's LICENSE, to which the header points. The revision is the one read; the revision the port was made from is not recorded."
 
 [[notice]]
 id = "whatwg-html"
@@ -4182,6 +4193,97 @@ referenced_by = []
 
 # Crates whose THIRD_PARTY.md carries hand-written framing around the
 # generated tables. Other crates get the default framing.
+
+[[source]]
+id = "L0300"
+upstream = "skia"
+path = "src/core/SkPathBuilder.cpp"
+revision = "2b5c647f2843dae179b02e10e267403e6e80ce29"
+spdx = "BSD-3-Clause"
+notice = "skia-sk-path-builder-cpp"
+licence_evidence = "Read on 2026-12-26 in the skia submodule of rust-skia a31b86ba (skia at 2b5c647f2843dae179b02e10e267403e6e80ce29), the Skia sources Div's builds use: src/core/SkPathBuilder.cpp (38438 bytes, sha256 b2e2f71536c57599f5e30b46455cb2ea213fc1b5df49c21a753d2c391d9f54e2) has a leading comment block with the line Copyright 2015 Google Inc. and a pointer to the BSD-style licence in Skia's LICENSE file; LICENSE (1507 bytes, sha256 5f787c1dee3c56547f09ccc2906ab5f5293c4d8dd6c8654e573216c38e908dbd) is BSD-3-Clause and identical to crates/div-cli/src/licences/skia/LICENSE-skia"
+copyright = "2015 Google Inc."
+note = "the revision is the one read; the port's own revision is not recorded"
+ported_to = [
+    "crates/div-svg/src/arc.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0301"
+upstream = "chromium"
+path = "ui/gfx/geometry/matrix44.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "tools/licensing/fetch_upstream.py, 2026-12-26: the file at revision 147.0.7727.50 of chromium/src on chromium.googlesource.com (22998 bytes, sha256 b564c4e773b9f74e7a573445fcaef6d9c734f661d0bcab1de344f228d02ff31a); its leading comment block refers to the BSD-style licence in Chromium's LICENSE file (BSD-3-Clause)"
+copyright = "2022 The Chromium Authors"
+note = "defines Matrix44::Flatten, Matrix44::Decompose and Matrix44::Zoom"
+ported_to = [
+    "crates/div-style/src/transform_composition.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0302"
+upstream = "chromium"
+path = "ui/gfx/geometry/transform.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "tools/licensing/fetch_upstream.py, 2026-12-26: the file at revision 147.0.7727.50 of chromium/src on chromium.googlesource.com (35769 bytes, sha256 de65241a8d36423ffbd7411f81ecf5a76f7c57c6e2b029646c139ee261749cc1); its leading comment block refers to the BSD-style licence in Chromium's LICENSE file (BSD-3-Clause)"
+copyright = "2012 The Chromium Authors"
+note = "defines Transform::Scale3d, Decompose, Compose, Blend and Accumulate; the zero-box matrix decomposition that the Div file names for a mismatched suffix is not placed in the files read"
+ported_to = [
+    "crates/div-style/src/transform_composition.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0303"
+upstream = "chromium"
+path = "ui/gfx/geometry/quaternion.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "tools/licensing/fetch_upstream.py, 2026-12-26: the file at revision 147.0.7727.50 of chromium/src on chromium.googlesource.com (3920 bytes, sha256 4792c9e7fceec87246ea35f5c34485859cfd99e1bd0b22a19f00ae3ece32669e); its leading comment block refers to the BSD-style licence in Chromium's LICENSE file (BSD-3-Clause)"
+copyright = "2017 The Chromium Authors"
+note = "defines Quaternion::Slerp and Quaternion::Lerp"
+ported_to = [
+    "crates/div-style/src/transform_composition.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0304"
+upstream = "chromium"
+path = "ui/gfx/geometry/transform_util.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "tools/licensing/fetch_upstream.py, 2026-12-26: the file at revision 147.0.7727.50 of chromium/src on chromium.googlesource.com (6483 bytes, sha256 f0f97f95f8b221777aafaae5bce39195aee7d8d8cbd49e8e36bdc4f6567fa514); its leading comment block refers to the BSD-style licence in Chromium's LICENSE file (BSD-3-Clause)"
+copyright = "2012 The Chromium Authors"
+note = "defines BlendDecomposedTransforms, which Transform::Blend calls"
+ported_to = [
+    "crates/div-style/src/transform_composition.rs",
+]
+referenced_by = []
+
+[[source]]
+id = "L0305"
+upstream = "chromium"
+path = "ui/gfx/geometry/decomposed_transform.h"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "tools/licensing/fetch_upstream.py, 2026-12-26: the file at revision 147.0.7727.50 of chromium/src on chromium.googlesource.com (1277 bytes, sha256 7f51207746c4c47c99ad7a9348e8181b1ed3f672d4b940b4528a7c99117224f2); its leading comment block refers to the BSD-style licence in Chromium's LICENSE file (BSD-3-Clause)"
+copyright = "2022 The Chromium Authors"
+note = "defines the DecomposedTransform components"
+ported_to = [
+    "crates/div-style/src/transform_composition.rs",
+]
+referenced_by = []
+
 [[crate]]
 path = "crates/div-components"
 title = "Third-party material in `components/`"

@@ -74,7 +74,7 @@ def source_sections(ledger: Ledger, sources: list[Source], root: Path, strip: st
                   "| --- | --- | --- | --- | --- |"]
         for s in tree:
             name = code(s.path) + (f" ({s.note})" if s.note else "")
-            lines.append(f"| {s.id} | {name} | {s.revision} | {s.copyright or 'The Chromium Authors'} | "
+            lines.append(f"| {s.id} | {name} | {s.revision} | {('Copyright ' + s.copyright) if s.copyright else 'The Chromium Authors'} | "
                          f"{ported_list([f for f in s.ported_to if f.startswith(strip)] or s.ported_to, strip)} |")
         lines += ["", *fence(notice_text(ledger, TREE_NOTICE, root)), ""]
     if own:
