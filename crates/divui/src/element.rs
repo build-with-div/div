@@ -834,6 +834,24 @@ impl Element {
             .with_engine_mut(|engine| engine.set_accessibility_label(self.handle, label))
     }
 
+    /// The label [`set_accessibility_label`](Self::set_accessibility_label) set.
+    #[cfg(feature = "testing")]
+    pub(crate) fn accessibility_label(&self) -> Result<Option<String>, Error> {
+        Ok(self.document.with_engine(|engine| {
+            engine
+                .accessibility_label(self.handle)
+                .map(|label| label.map(str::to_owned))
+        })??)
+    }
+
+    /// The element's node in the accessibility tree.
+    #[cfg(feature = "testing")]
+    pub(crate) fn accessibility_node_id(&self) -> Result<crate::AccessibilityNodeId, Error> {
+        Ok(self
+            .document
+            .with_engine(|engine| engine.accessibility_node_id(self.handle))??)
+    }
+
     /// Set the description exposed to accessibility clients.
     pub fn set_accessibility_description(&self, description: &str) -> Result<(), Error> {
         self.document.with_engine_mut(|engine| {

@@ -297,6 +297,35 @@ fn with_paint_of(before: &ComputedStyle, now: &ComputedStyle) -> ComputedStyle {
     style
 }
 
+/// Whether text looks the same in both styles, as far as a change of these
+/// values asks for no layout.
+fn same_text_paint(before: &ComputedStyle, now: &ComputedStyle) -> bool {
+    macro_rules! same {
+        ($($field:ident),* $(,)?) => { $(before.$field == now.$field)&&* };
+    }
+    same!(
+        color,
+        text_fill_color,
+        text_stroke_color,
+        text_stroke_width,
+        text_decoration_line,
+        text_decoration_style,
+        text_decoration_color,
+        text_decoration_thickness,
+        text_decoration_skip_ink,
+        text_underline_offset,
+        text_underline_position,
+        text_emphasis_mark,
+        text_emphasis_fill,
+        text_emphasis_position,
+        text_emphasis_color,
+        text_shadow,
+        font_palette,
+        paint_order,
+        visibility,
+    )
+}
+
 /// `before` with the values of its own box, which a descendant's layout does
 /// not read, replaced by the ones of `now`.
 fn with_own_box_of(before: &ComputedStyle, now: &ComputedStyle) -> ComputedStyle {
@@ -470,6 +499,20 @@ impl Document {
             touched: vec![false; self.nodes.len()],
             ..Journal::default()
         });
+    }
+
+    /// Whether text may have to be painted in another style than at the last
+    /// layout. A text fragment keeps the style that layout found, which may
+    /// be of a first line or a first letter, so only layout can renew it.
+    #[doc(hidden)]
+    pub fn text_paint_changed(&self) -> bool {
+        self.nodes.journal.as_ref().is_some_and(|journal| {
+            journal.before.iter().any(|(index, before)| {
+                before.as_ref().is_some_and(|before| {
+                    !same_text_paint(&before.style, &self.nodes[*index as usize].style)
+                })
+            })
+        })
     }
 
     /// The nodes whose layout inputs differ from what they were at the last

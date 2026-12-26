@@ -1,6 +1,7 @@
 //! Running Cargo and reading its JSON output. The CLI never builds anything
 //! itself.
 
+use std::collections::HashSet;
 use std::ffi::OsString;
 use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
@@ -198,9 +199,78 @@ pub struct Build<'a> {
     pub locked: bool,
 }
 
-/// Build one binary and return its path. Cargo renders diagnostics to
-/// stderr; the JSON on stdout gives the executable.
-pub fn build(build: &Build) -> Result<PathBuf> {
+/// What a build made.
+#[derive(Debug, Default)]
+pub struct Built {
+    pub executable: PathBuf,
+    /// The ids of the packages Cargo compiled, or had compiled before.
+    pub packages: HashSet<String>,
+    /// The output folder of each build script that ran, by package id.
+    pub out_dirs: Vec<(String, PathBuf)>,
+}
+
+impl Built {
+    /// Note what one line of Cargo's JSON output says.
+    fn note(&mut self, line: &str) {
+        let Ok(message) = serde_json::from_str::<Value>(line) else {
+            return;
+        };
+        let Some(package) = message["package_id"].as_str() else {
+            return;
+        };
+        match message["reason"].as_str() {
+            Some("compiler-artifact") => {
+                self.packages.insert(package.to_owned());
+            }
+            Some("build-script-executed") => {
+                if let Some(folder) = message["out_dir"].as_str() {
+                    self.out_dirs.push((package.to_owned(), folder.into()));
+                }
+            }
+            _ => {}
+        }
+    }
+}
+
+/// `cargo metadata` for the app and every package it depends on here, with
+/// more `arguments` for Cargo.
+pub fn metadata(manifest: &Path, arguments: &[&str]) -> Result<Value> {
+    let version = command()
+        .arg("-vV")
+        .output()
+        .map_err(|error| format!("cannot run cargo: {error}"))?;
+    let version = String::from_utf8_lossy(&version.stdout).into_owned();
+    let host = version
+        .lines()
+        .find_map(|line| line.strip_prefix("host: "))
+        .ok_or("cargo -vV names no host")?;
+    let mut command = command();
+    command
+        .args([
+            "metadata",
+            "--format-version",
+            "1",
+            "--filter-platform",
+            host,
+        ])
+        .arg("--manifest-path")
+        .arg(manifest)
+        .args(arguments)
+        .current_dir(manifest.parent().expect("a manifest has a parent"))
+        .stderr(Stdio::inherit());
+    let output = command
+        .output()
+        .map_err(|error| format!("cannot run cargo: {error}"))?;
+    if !output.status.success() {
+        return Err(format!("cargo metadata failed for {}", manifest.display()));
+    }
+    serde_json::from_slice(&output.stdout)
+        .map_err(|error| format!("cannot parse cargo metadata: {error}"))
+}
+
+/// Build one binary. Cargo renders diagnostics to stderr; the JSON on stdout
+/// gives the executable and the packages in it.
+pub fn build(build: &Build) -> Result<Built> {
     let mut command = command();
     // Cargo reads `.cargo/config.toml`, which carries the Skia build profile,
     // from the working directory rather than from the manifest's.
@@ -227,11 +297,13 @@ pub fn build(build: &Build) -> Result<PathBuf> {
         .map_err(|error| format!("cannot run cargo: {error}"))?;
     let stdout = child.stdout.take().expect("stdout is piped");
     let mut executable = None;
+    let mut built = Built::default();
     for line in BufReader::new(stdout).lines() {
         let line = line.map_err(|error| format!("cannot read cargo output: {error}"))?;
         if let Some(path) = artifact_executable(&line, &build.app.manifest_path, build.bin) {
             executable = Some(path);
         }
+        built.note(&line);
     }
     let status = child
         .wait()
@@ -239,7 +311,9 @@ pub fn build(build: &Build) -> Result<PathBuf> {
     if !status.success() {
         return Err("build failed".into());
     }
-    executable.ok_or_else(|| format!("cargo built no executable for `{}`", build.bin))
+    built.executable =
+        executable.ok_or_else(|| format!("cargo built no executable for `{}`", build.bin))?;
+    Ok(built)
 }
 
 /// The executable in a `compiler-artifact` message for `bin` of the package
@@ -333,5 +407,22 @@ mod tests {
             None
         );
         assert_eq!(artifact_executable("not json", &manifest, "divui"), None);
+    }
+
+    #[test]
+    fn a_build_names_its_packages_and_build_script_folders() {
+        let mut built = Built::default();
+        for message in [
+            serde_json::json!({ "reason": "compiler-artifact", "package_id": "a", "fresh": true }),
+            serde_json::json!({ "reason": "compiler-artifact", "package_id": "a" }),
+            serde_json::json!({ "reason": "build-script-executed", "package_id": "b", "out_dir": "/out" }),
+            serde_json::json!({ "reason": "compiler-message", "package_id": "c" }),
+            serde_json::json!({ "reason": "build-finished", "success": true }),
+        ] {
+            built.note(&message.to_string());
+        }
+        built.note("not json");
+        assert_eq!(built.packages, HashSet::from(["a".to_owned()]));
+        assert_eq!(built.out_dirs, [("b".to_owned(), PathBuf::from("/out"))]);
     }
 }

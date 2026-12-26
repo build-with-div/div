@@ -40,9 +40,10 @@ exist.
 | `--path <dir>` | Create it somewhere other than `./<name>`. |
 | `--framework-path <dir>` | Depend on a local Div checkout instead of the Git repository. |
 
-The app depends on Div's `main` branch from GitHub, and gets the
-framework's `Cargo.lock` and a `.cargo/config.toml` with the settings the
-Skia build needs. The first build compiles Skia from source and takes
+The app depends on Div from GitHub at the commit your `div` command was built
+from (`div --version` prints it), so it keeps building when Div changes. It
+gets the framework's `Cargo.lock` and a `.cargo/config.toml` with the settings
+the Skia build needs. The first build compiles Skia from source and takes
 several minutes. The Skia settings differ between Windows and Linux: after
 moving a project to the other system, run `div dev` or `div build` once,
 which rewrites an unedited `.cargo/config.toml`. Plain `cargo build` does
@@ -75,6 +76,12 @@ div build
 Builds a release binary and copies it, with the assets folder, into
 `dist/<name>-<version>-<os>-<arch>/`, then prints the path. Options:
 `--debug`, `--locked`, `--out <dir>`, `--bin` and `--manifest-path`.
+
+The folder also gets `THIRD-PARTY-NOTICES.txt`: the crates compiled into the
+app, the libraries inside Skia and Rust's standard library, each with the
+licence and notice texts it came with. Ship it with the app. `build` warns
+when a text is missing on your machine. Add the licences of your own fonts
+and pictures yourself.
 
 <Aside type="note">
 `dev` and `build` pass no `--features`, so the app's `Cargo.toml` must

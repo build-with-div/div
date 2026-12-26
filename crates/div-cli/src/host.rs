@@ -229,7 +229,10 @@ mod tests {
     #[test]
     fn a_generated_app_reserves_its_stack() {
         let template = Path::new(env!("CARGO_MANIFEST_DIR")).join("templates/minimal");
-        let build = std::env::temp_dir().join(format!("div-cli-stack-{}", std::process::id()));
+        // The system gives process ids out again, and the folder stays.
+        let now = std::time::UNIX_EPOCH.elapsed().unwrap().as_nanos();
+        let build =
+            std::env::temp_dir().join(format!("div-cli-stack-{}-{now}", std::process::id()));
         std::fs::create_dir_all(&build).unwrap();
         assert!(stack_of("divui", &build).is_err());
         std::fs::copy(template.join("build.rs.tmpl"), build.join("build.rs")).unwrap();

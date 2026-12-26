@@ -3644,6 +3644,11 @@ impl Engine {
         if let Some(phase) = phase {
             self.phase_times.style += phase.elapsed();
         }
+        // Text is painted with the style its fragment has from layout. Its
+        // geometry stays, so the layout generation does too.
+        if !self.dirty.layout && self.dirty.visual() && self.document.text_paint_changed() {
+            self.dirty.layout = true;
+        }
         if !self.dirty.layout && self.dirty.visual() {
             fn source_policy_changed(document: &NativeDocument, fragment: &Fragment) -> bool {
                 fragment

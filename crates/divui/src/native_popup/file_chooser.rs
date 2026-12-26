@@ -128,8 +128,9 @@ fn extensions(part: &str) -> &[&str] {
 
 #[cfg(all(feature = "dialog", feature = "async"))]
 fn open_system_dialog(request: FileChooserRequest) {
-    if crate::shell::keeps_opened() {
-        // A headless app shows no dialog; the choice stays open.
+    if crate::shell::keeps_opened() && !crate::dialog::has_answer() {
+        // A headless app shows no dialog; without a prepared answer the
+        // choice stays open.
         return;
     }
     let mut dialog = crate::dialog::open_file();
@@ -164,7 +165,8 @@ fn open_system_dialog(request: FileChooserRequest) {
         if let Err(error) = told {
             request.input().document.report_error(&error.to_string());
         }
-    });
+    })
+    .detach();
 }
 
 /// Without the `dialog` feature an app answers with

@@ -1303,6 +1303,14 @@ impl Document {
         self.dispatch_animation_events()
     }
 
+    /// The whole accessibility tree, without taking it from the updates.
+    #[cfg(feature = "testing")]
+    pub(crate) fn accessibility_snapshot(
+        &self,
+    ) -> Result<Vec<(crate::AccessibilityNodeId, crate::AccessibilityNode)>, Error> {
+        self.with_engine_mut(Engine::accessibility_snapshot)
+    }
+
     /// Compute an accessibility tree update to send to a platform adapter.
     pub fn accessibility_update(&self) -> Result<AccessibilityTreeUpdate, Error> {
         self.with_engine_mut(Engine::accessibility_update)
@@ -1331,7 +1339,8 @@ impl Document {
 
     /// Set the color scheme `prefers-color-scheme` media queries see. The
     /// default is light. Rules it switches on or off apply at the next
-    /// update.
+    /// update, and so do the colors of elements whose `color-scheme` is
+    /// `light dark`.
     pub fn set_color_scheme(&self, scheme: ColorScheme) -> Result<(), Error> {
         self.with_engine_mut(|engine| {
             engine.set_color_scheme(scheme);

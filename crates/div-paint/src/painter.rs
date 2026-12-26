@@ -4292,17 +4292,22 @@ fn paint_checkable_control(
         && node
             .form_control_indeterminate
             .unwrap_or_else(|| doc.attribute(fragment.node_id, "indeterminate").is_some());
-    let left = abs_offset.left.round().to_f32();
-    let top = abs_offset.top.round().to_f32();
-    let right = (abs_offset.left + fragment.size.width).round().to_f32();
-    let bottom = (abs_offset.top + fragment.size.height).round().to_f32();
-    let width = (right - left).max(0.0);
-    let height = (bottom - top).max(0.0);
+    let item_rect = Rect::from_ltrb(
+        abs_offset.left.round().to_f32(),
+        abs_offset.top.round().to_f32(),
+        (abs_offset.left + fragment.size.width).round().to_f32(),
+        (abs_offset.top + fragment.size.height).round().to_f32(),
+    );
+    // The theme draws on the border box as laid out, which can end between
+    // device pixels (WPT `stretch-flex-item-checkbox-input` at 1.25).
+    let left = abs_offset.left.to_f32();
+    let top = abs_offset.top.to_f32();
+    let width = fragment.size.width.to_f32().max(0.0);
+    let height = fragment.size.height.to_f32().max(0.0);
     let side = width.min(height);
     if side <= 0.0 {
         return;
     }
-    let item_rect = Rect::from_ltrb(left, top, right, bottom);
     let rect = Rect::from_xywh(
         left + (width - side) / 2.0,
         top + (height - side) / 2.0,
@@ -21354,6 +21359,31 @@ fn paint_box_decoration_background(
                     let bw = (br - bx).max(0.0);
                     let bh = (bb - by).max(0.0);
                     Rect::from_xywh(bx, by, bw, bh)
+                }
+                // Chromium rounds the content box as laid out: the border box,
+                // less borders and padding, before snapping (WPT
+                // `background-clip-content-box-001` at 1.25).
+                BackgroundClip::ContentBox
+                    if fragment.decoration_slice.is_none()
+                        && decoration_block_size.is_none()
+                        && !has_radius
+                        && background_box == border_box_rect =>
+                {
+                    let left = abs_offset.left + fragment.border.left + fragment.padding.left;
+                    let top = abs_offset.top + fragment.border.top + fragment.padding.top;
+                    let right = abs_offset.left + fragment.size.width
+                        - fragment.border.right
+                        - fragment.padding.right;
+                    let bottom = abs_offset.top + fragment.size.height
+                        - fragment.border.bottom
+                        - fragment.padding.bottom;
+                    let (left, top) = (left.round().to_f32(), top.round().to_f32());
+                    Rect::from_ltrb(
+                        left,
+                        top,
+                        right.round().to_f32().max(left),
+                        bottom.round().to_f32().max(top),
+                    )
                 }
                 BackgroundClip::ContentBox => {
                     let bx = background_box.left
