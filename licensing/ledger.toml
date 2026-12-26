@@ -4245,7 +4245,7 @@ version = "1.8.1 (`@radix-ui/react-tabs` and `react-roving-focus` 1.2.1, `react-
 spdx = "MIT"
 licence_display = "MIT, Copyright (c) 2022 WorkOS"
 notice = "crates/div-components/licences/LICENSE-radix-ui.txt"
-where = "npm; [licences/LICENSE-radix-ui.txt](licences/LICENSE-radix-ui.txt) in this crate holds the MIT licence text with the copyright line above, for an app's notices; it is not a copy of a file published by Radix"
+where = "npm; [licences/LICENSE-radix-ui.txt](licences/LICENSE-radix-ui.txt) in this crate is identical to `package/LICENSE` of `radix-ui` 1.8.1 (https://registry.npmjs.org/radix-ui/-/radix-ui-1.8.1.tgz, integrity sha512-HPfpVGizO9xANlsFSauruLhRe/3+iOt3vPX0MXYle/UQi3gorQrSYtBcdiv0BZYewcl2rvL59qrIuLFMGAmUrw==; the file is 1,063 bytes, sha256 0e80a2d229d2fd4fc7e8636142ec5d0ff0bc031f14c15b682e2ac01dfd5b5138), for an app's notices. The licence file is compared for `radix-ui` 1.8.1 only; the `@radix-ui` packages named in the version are as recorded"
 use = "The primitives shadcn's components render. Bundled, minified, into `reference/pages/interactive.js` with a license banner. `crates/div-components/src/primitives/` ports the behavior of its tabs, roving focus, switch and checkbox to Rust. `tests/fidelity/components/render/src/fixtures/switch.rs` and `checkbox.rs` rebuild the hidden form input that its switch and checkbox render next to the button (3 attributes and 5 style values). The other primitives and components are written from the WAI-ARIA Authoring Practices and the HTML Standard; they keep Radix's public option names and its `data-state`, `data-orientation` and `data-disabled` attributes, which shadcn's classes select, and `crates/div-components/src/navigation_menu.rs` keeps Radix NavigationMenu's default timing: a mouse pointer opens it after 200 ms and leaving closes it after 150 ms."
 crates = ["crates/div-components"]
 
@@ -5082,4 +5082,19 @@ used_by = [
     "tests/fidelity/fixtures/grid-ratio-v1",
     "tools/qualification/capture_content_sized_items_oracle.py",
     "tools/qualification/capture_grid_ratio_oracle.py",
+]
+
+[[fact]]
+id = "F0035"
+kind = "observed"
+subject = "Frame delays and repetitions of animated GIFs in the pinned Chrome 147"
+facts = [
+    "a GIF frame whose delay is 0 or 1 hundredths of a second is shown for 100 ms; a delay of 2 hundredths or more is shown as written (recorded for 0, 1, 2, 3, 4, 5, 6, 8, 10, 11 and 15 hundredths: `delays`)",
+    "a GIF without a NETSCAPE loop extension plays once, and one whose loop extension asks for n repetitions plays n + 1 times (recorded for no extension and for 1, 2 and 4 repetitions: `plays`); a loop count of 0, for ever, is not part of the recording",
+]
+basis = "Captured by running the pinned Chrome 147.0.7727.50 on Linux (tools/qualification/capture_animated_image_oracle.py), in tests/fidelity/fixtures/animated-image-v1/chromium-linux.json."
+used_by = [
+    "crates/div-paint/src/image_decoding.rs",
+    "tests/fidelity/fixtures/animated-image-v1",
+    "tools/qualification/capture_animated_image_oracle.py",
 ]
