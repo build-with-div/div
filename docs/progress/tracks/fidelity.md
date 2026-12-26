@@ -24,6 +24,18 @@ Each named gap is pinned by a test that fails if its count changes.
 | `root-offsets-unmeasured`: offsets of `body`'s descendants when `html` has a margin, border or padding, or when `body` or `html` is positioned, are not measured (the S6c oracle uses the default `html` and `body`); the engine treats a positioned `body` as a padding-edge origin and returns a positioned `html` as an offset parent, where CSSOM View stops at `body` | fidelity (oracle case), then engine (`offset_metrics.rs`) | none yet: unmeasured | unknown | 11 December 2026 |
 | `html-offset-size`: the engine gives the document element the viewport's offset size, where Chromium gives `html`'s own border box (as tall as its content) | engine (`offset_metrics.rs`) | `document_root_oracle.rs` | 5 values (one per case) | 11 December 2026 |
 
+## 24 to 26 December 2026: what the records cover
+
+Many changes were made side by side on these two days and merged together.
+Each has its own record with its evidence, commands and named gaps; this entry
+only links them. The whole suites passed on Linux at `b823d0ee` (11,273 tests);
+on Windows 11,257 passed and 3 documentation examples overflowed their stack,
+which was repaired afterwards. The measurement of the final state is waiting.
+
+- **Scaled displays:** [images](../2026-12-25-device-pixel-images.md), [native controls](../2026-12-25-native-control-scales.md), [checkboxes and radio buttons](../2026-12-26-checkable-control-box.md), [small buttons](../2026-12-26-small-native-buttons.md), [content-box backgrounds](../2026-12-25-content-box-clip.md).
+- **Census pages:** [overflow and root background](../2026-12-25-census-overflow-and-root-background.md), [regressions](../regressions-2026-12-25.md), [regressions after the merge](../2026-12-25-merge-regressions.md), [the broken-image sign](../2026-12-25-broken-image.md).
+- **Buttons:** [content in the middle](../2026-12-25-button-content-centring.md).
+
 ## 11 December 2026: the document's `html` and `body` (S6c)
 
 Every `divui` document is now made with an `html` element under the

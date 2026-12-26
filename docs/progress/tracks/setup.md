@@ -1,5 +1,17 @@
 # Setup track progress
 
+## 24 and 25 December 2026: what the records cover
+
+Many changes were made side by side on these two days and merged together.
+Each has its own record with its evidence, commands and named gaps; this entry
+only links them. The whole suites passed on Linux at `b823d0ee` (11,273 tests);
+on Windows 11,257 passed and 3 documentation examples overflowed their stack,
+which was repaired afterwards. The measurement of the final state is waiting.
+
+- **CI:** [one Skia build](../2026-12-24-ci-speed.md), [compile settings](../2026-12-24-ci-compile-settings.md), [what a pull request runs](../2026-12-24-ci-pull-request-scope.md), [gates](../2026-12-25-next-gates.md).
+- **Tools:** [lock files on Windows](../2026-12-25-windows-lock-release.md).
+- **Repository docs:** [status, plan and changelog](../2026-12-25-repository-docs.md).
+
 ## Rust format check 10 December 2026
 
 `tools/ci/check_rust_format.py` replaces `cargo fmt --all --check` in

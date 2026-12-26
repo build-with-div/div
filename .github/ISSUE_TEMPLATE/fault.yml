@@ -1,0 +1,36 @@
+name: Something is broken
+description: A crash, an error, or an app, command or build that does not do what it should.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: The smallest code or steps that show it
+      description: A single `view!` with its style sheet is ideal.
+      render: rust
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Commit of Div
+      description: "`div --version` prints it, or see `rev` in your Cargo.toml."
+    validations:
+      required: true
+  - type: textarea
+    id: system
+    attributes:
+      label: Your system
+      description: The output of `div doctor`, or the operating system, the Rust version and the display scale. On Linux, also X11 or Wayland.
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Error text or pictures
