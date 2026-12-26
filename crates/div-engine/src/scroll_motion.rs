@@ -8,8 +8,8 @@
 //! - a scripted smooth scroll takes 1/60 s times the square root of its longer
 //!   side in device pixels, on `cubic-bezier(0.4, 0, 0, 1)`;
 //! - a fling at `v` CSS pixels a second takes `v / 2300` seconds, at most two,
-//!   and goes 1000 pixels times the square of that time, at most three
-//!   viewports. It starts at the finger's speed.
+//!   and goes 1000 pixels times the square of the uncapped time, at most
+//!   three layout viewports. It starts at the finger's speed.
 
 use crate::{Engine, EngineError, NodeHandle, ScrollAnimationId};
 use div_dom::{ElementTag, FormControlRole, NodeId};
@@ -28,13 +28,14 @@ pub enum ScrollToBehavior {
 }
 
 /// The deceleration a fling's duration comes from, in CSS pixels per second
-/// squared.
+/// squared (`curves.json`, `flung`: the uncapped swipes through 2600 px/s).
 const FLING_DECELERATION: f64 = 2300.0;
-/// The longest fling, in seconds.
+/// The longest fling time, in seconds (`curves.json`, fast `flung` traces).
 const FLING_LONGEST: f64 = 2.0;
-/// How far a fling of one second goes, in CSS pixels.
+/// How far a fling of one second goes, in CSS pixels (`flung`, 2300 px/s).
 const FLING_REACH: f64 = 1000.0;
-/// A fling goes at most this many viewports.
+/// The cap is relative to the layout viewport, not the target scrollport
+/// (`curves.json`, `fling_limits`: e.g. the two 457 px / 6000 px/s cases).
 const FLING_VIEWPORTS: f64 = 3.0;
 
 /// A scroll that goes on after the finger left.
@@ -46,6 +47,8 @@ struct Fling {
     duration_ms: f64,
     /// In device pixels.
     distance: (f64, f64),
+    /// The unrounded pan offset relative to the exposed offset at release.
+    fraction: (f64, f64),
     applied: (f64, f64),
     easing: Easing,
 }
@@ -396,8 +399,9 @@ impl Engine {
             return Ok(());
         };
         let speed = vx.abs().max(vy.abs());
-        let seconds = (speed / FLING_DECELERATION).min(FLING_LONGEST);
-        let reach = FLING_REACH * seconds * seconds;
+        let natural_seconds = speed / FLING_DECELERATION;
+        let seconds = natural_seconds.min(FLING_LONGEST);
+        let reach = FLING_REACH * natural_seconds * natural_seconds;
         let (width, height) = self.viewport().logical_size();
         let distance = |velocity: f64, viewport: f64, scrolls: bool| {
             if !scrolls || speed == 0.0 {
@@ -412,9 +416,15 @@ impl Engine {
             distance(vy, height, area.overflow_y.is_scrollable()),
         );
         let from = self.device_scroll_offset(scroller)?;
+        let mut fraction = if panned.published == from {
+            (panned.offset.0 - from.0, panned.offset.1 - from.1)
+        } else {
+            (0.0, 0.0)
+        };
         let end = self.clamp_scroll_offset(scroller, from.0 + distance.0, from.1 + distance.1)?;
         let snapped = self.resolve_native_scroll_endpoint(scroller, end.0, end.1)?;
         if snapped != end {
+            fraction = (0.0, 0.0);
             distance = (f64::from(snapped.0) - from.0, f64::from(snapped.1) - from.1);
             if speed == 0.0 {
                 return self.smooth_scroll_by_script(
@@ -428,14 +438,17 @@ impl Engine {
         if longer < 0.5 {
             return Ok(());
         }
-        // The curve leaves at the finger's speed as long as its handle
-        // stays in the unit square.
+        // Approximate the flung frame traces in `curves.json`. The curve
+        // leaves at the finger's speed if its first handle fits the unit
+        // square and levels off at the endpoint. Endpoint parity does not
+        // imply that the intermediate samples match.
         let slope = self.device_px(speed) * seconds / longer;
         self.scroll_motion.fling = Some(Fling {
             scroller,
             started_ms: None,
             duration_ms: seconds * 1000.0,
             distance,
+            fraction,
             applied: (0.0, 0.0),
             easing: Easing::CubicBezier {
                 x1: 0.2,
@@ -469,15 +482,30 @@ impl Engine {
         let started = *fling.started_ms.get_or_insert(now);
         let progress = ((now - started) / fling.duration_ms).clamp(0.0, 1.0);
         let along = fling.easing.sample(progress);
-        let target = (fling.distance.0 * along, fling.distance.1 * along);
-        let step = (target.0 - fling.applied.0, target.1 - fling.applied.1);
-        let whole = (step.0.round(), step.1.round());
+        // Publish whole device pixels reached along the curve, including the
+        // pan's last fraction. Do not round each delta or publish a pixel
+        // the fling has not reached yet. The initial pan may have rounded up.
+        let reached = |distance: f64, fraction: f64| {
+            let traveled = distance * along;
+            if distance > 0.0 {
+                (traveled + fraction).floor().max(0.0)
+            } else if distance < 0.0 {
+                (traveled + fraction).ceil().min(0.0)
+            } else {
+                0.0
+            }
+        };
+        let target = (
+            reached(fling.distance.0, fling.fraction.0),
+            reached(fling.distance.1, fling.fraction.1),
+        );
+        let whole = (target.0 - fling.applied.0, target.1 - fling.applied.1);
         let before = self.device_scroll_offset(fling.scroller)?;
         if whole != (0.0, 0.0) {
             let (x, y) =
                 self.clamp_scroll_offset(fling.scroller, before.0 + whole.0, before.1 + whole.1)?;
             self.scroll_to_resolved(fling.scroller, x, y)?;
-            fling.applied = (fling.applied.0 + whole.0, fling.applied.1 + whole.1);
+            fling.applied = target;
             if self.device_scroll_offset(fling.scroller)? == before {
                 return Ok(()); // At the limit.
             }

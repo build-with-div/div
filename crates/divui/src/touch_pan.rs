@@ -17,7 +17,7 @@
 //! - The scroller found at the start keeps the pan to its end.
 //! - Several fingers pan by their middle. When one leaves, the pan is over.
 //! - The speed at the end is that of a parabola through the last 100 ms of
-//!   movement. A finger that rested for more than 80 ms, or that turned back,
+//!   movement. A finger that rested for at least 80 ms, or that turned back,
 //!   lets go without speed.
 //! - A finger on a fling stops it, and is no tap.
 
@@ -25,18 +25,17 @@ use super::*;
 use crate::pointer::{PointerId, PointerInput, PointerInputKind, PointerType};
 use std::collections::VecDeque;
 
-/// How far a finger may move and still tap, in CSS pixels.
+/// How far a finger may move and still tap, in CSS pixels (`touch`, `slop_vertical`).
 pub(super) const TAP_SLOP: f64 = 15.0;
-/// A pan that starts with this much to the side is free.
+/// At this sideways displacement the pan starts free (`touch_calibration`, `rail_side_30`).
 const STRAIGHT_SIDE: f64 = 30.0;
-/// The movement ahead must be more than this many times that to the side.
+/// The pan rails only above this ratio (`touch_calibration`, `rail_ratio_25` and `_25.01`).
 const STRAIGHT_RATIO: f64 = 1.25;
-/// How far to the side the finger goes until the pan is free: measured
-/// between 46.8 and 46.9.
+/// The rail breaks above this displacement (`touch_calibration`, `rail_release_46.875` and `_46.876`).
 const RAIL_WIDTH: f64 = 46.875;
-/// The movement that the last speed is read from, in milliseconds.
+/// The speed history in ms (`touch_calibration`, `speed_sample_age_100` and `_101`).
 const SPEED_WINDOW: f64 = 100.0;
-/// How long a finger may rest and still fling: measured between 78 and 81.
+/// The first rest duration in ms that stops a fling (`touch_calibration`, `fling_hold_79` and `_80`).
 const LONGEST_REST: f64 = 80.0;
 
 #[derive(Debug, Clone, Copy)]
@@ -130,7 +129,7 @@ impl Pan {
         let Some(&(last, _)) = self.trail.back() else {
             return (0.0, 0.0);
         };
-        if now - last > LONGEST_REST {
+        if now - last >= LONGEST_REST {
             return (0.0, 0.0);
         }
         let along = |axis: usize| {
