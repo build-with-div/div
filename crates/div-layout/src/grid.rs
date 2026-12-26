@@ -683,7 +683,15 @@ pub(crate) fn grid_layout_contents(
     let layout_child = |item: &GridItem, subgrid| {
         let ((_, inline), (_, block)) = areas(item);
         let text = grid.text.of(item.node_id);
-        layout_grid_child(doc, item.node_id, text, space, style, (inline, block), subgrid)
+        layout_grid_child(
+            doc,
+            item.node_id,
+            text,
+            space,
+            style,
+            (inline, block),
+            subgrid,
+        )
     };
     // The items that are no subgrids come first, for the baselines that they
     // share with the items of subgrids.
