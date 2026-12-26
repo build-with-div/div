@@ -14,7 +14,6 @@ use crate::runtime::{current_scope, ScopeId};
 use crate::scope::{create_kept_scope, dispose_scope};
 use crate::signal::{create_signal, Signal};
 use crate::view_node::{IntoView, ViewNode};
-use div_style::{Display, StyleProperty};
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 

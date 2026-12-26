@@ -76,10 +76,6 @@ impl NodeArena {
         self.nodes.iter()
     }
 
-    pub(crate) fn as_slice(&self) -> &[NodeData] {
-        &self.nodes
-    }
-
     pub(crate) fn iter_mut(&mut self) -> std::slice::IterMut<'_, NodeData> {
         self.everything_changed();
         self.nodes.iter_mut()

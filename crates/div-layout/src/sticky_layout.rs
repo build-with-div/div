@@ -9,7 +9,7 @@ use crate::{Fragment, ScrollArea, StickyTimelineGeometry};
 #[cfg(test)]
 use div_dom::Document;
 use div_dom::NodeId;
-use div_geometry::{BoxStrut, LayoutUnit, Length, PhysicalOffset, PhysicalRect, PhysicalSize};
+use div_geometry::{BoxStrut, LayoutUnit, Length, PhysicalOffset, PhysicalRect};
 use div_style::{Display, Position};
 use std::collections::HashMap;
 

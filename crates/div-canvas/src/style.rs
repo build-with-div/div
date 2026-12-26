@@ -14,7 +14,7 @@ use std::cell::RefCell;
 use std::fmt;
 use std::rc::Rc;
 
-use div_style::{Color, SpacedColor};
+use div_style::SpacedColor;
 use skia_safe::{
     gradient::{self, interpolation, Interpolation},
     shaders, Color4f, Matrix, Paint, Point, Shader, TileMode,

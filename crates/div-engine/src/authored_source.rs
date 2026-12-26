@@ -423,7 +423,6 @@ impl Engine {
         declarations: &AuthoredStyleDeclarations,
     ) -> Result<ComputedStyle, EngineError> {
         let initial = ComputedStyle::initial();
-        let slot = &self.slots[index as usize];
         let parent_node = self
             .scroll_buttons
             .bindings

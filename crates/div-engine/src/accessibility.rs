@@ -2,10 +2,9 @@
 
 use crate::{ActivationResult, ControlAdjustment, Engine, EngineError, FocusOrigin, NodeHandle};
 use accesskit::{
-    Action, ActionData, ActionRequest, Live, Node, NodeId, Rect, Role, TextPosition, TextSelection,
-    Toggled, TreeId, TreeInfo, TreeUpdate,
+    Action, ActionData, ActionRequest, Live, Node, NodeId, Rect, Role, TreeId, TreeInfo, TreeUpdate,
 };
-use div_dom::{ElementTag, FormControlRole, Namespace, NodeId as DomNodeId};
+use div_dom::{ElementTag, FormControlRole, NodeId as DomNodeId};
 use std::collections::HashMap;
 
 pub use accesskit::{

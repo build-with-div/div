@@ -2745,14 +2745,6 @@ impl Engine {
         Ok(origin)
     }
 
-    fn refresh_inherited_descendants(&mut self, parent: NodeId) -> Result<(), EngineError> {
-        let children: Vec<_> = self.document.children(parent).collect();
-        for child in children {
-            self.refresh_inherited_styles(child)?;
-        }
-        Ok(())
-    }
-
     fn resolve_native_lengths(
         property: StyleProperty,
         value: &StyleValue,
