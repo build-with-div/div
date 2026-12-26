@@ -1,8 +1,6 @@
 //! Native reveal operations over the retained fragment geometry.
 
-use crate::{
-    Engine, EngineError, NodeHandle, ScrollAnimationId, ScrollToBehavior, WorldTransform,
-};
+use crate::{Engine, EngineError, NodeHandle, ScrollAnimationId, ScrollToBehavior, WorldTransform};
 use div_compositor::SceneRect;
 use div_dom::NodeId;
 use div_geometry::PhysicalOffset;

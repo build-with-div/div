@@ -327,8 +327,16 @@ impl Engine {
         };
         let before = self.device_scroll_offset(handle)?;
         let step = |delta: f64, scrolls: bool| if scrolls { delta.signum() } else { 0.0 };
-        let dx = if dx == 0.0 { 0.0 } else { step(dx, area.overflow_x.is_scrollable()) };
-        let dy = if dy == 0.0 { 0.0 } else { step(dy, area.overflow_y.is_scrollable()) };
+        let dx = if dx == 0.0 {
+            0.0
+        } else {
+            step(dx, area.overflow_x.is_scrollable())
+        };
+        let dy = if dy == 0.0 {
+            0.0
+        } else {
+            step(dy, area.overflow_y.is_scrollable())
+        };
         let after = self.clamp_scroll_offset(handle, before.0 + dx, before.1 + dy)?;
         Ok((f64::from(after.0), f64::from(after.1)) != before)
     }
@@ -408,10 +416,7 @@ impl Engine {
         let end = self.clamp_scroll_offset(scroller, from.0 + distance.0, from.1 + distance.1)?;
         let snapped = self.resolve_native_scroll_endpoint(scroller, end.0, end.1)?;
         if snapped != end {
-            distance = (
-                f64::from(snapped.0) - from.0,
-                f64::from(snapped.1) - from.1,
-            );
+            distance = (f64::from(snapped.0) - from.0, f64::from(snapped.1) - from.1);
             if speed == 0.0 {
                 return self.smooth_scroll_by_script(
                     scroller,
@@ -470,11 +475,8 @@ impl Engine {
         let whole = (step.0.round(), step.1.round());
         let before = self.device_scroll_offset(fling.scroller)?;
         if whole != (0.0, 0.0) {
-            let (x, y) = self.clamp_scroll_offset(
-                fling.scroller,
-                before.0 + whole.0,
-                before.1 + whole.1,
-            )?;
+            let (x, y) =
+                self.clamp_scroll_offset(fling.scroller, before.0 + whole.0, before.1 + whole.1)?;
             self.scroll_to_resolved(fling.scroller, x, y)?;
             fling.applied = (fling.applied.0 + whole.0, fling.applied.1 + whole.1);
             if self.device_scroll_offset(fling.scroller)? == before {

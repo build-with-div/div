@@ -1060,8 +1060,7 @@ impl Document {
         } else {
             (step.x, step.y)
         };
-        let (offset_x, offset_y) =
-            self.with_engine_mut(|engine| engine.local_point(node, x, y))?;
+        let (offset_x, offset_y) = self.with_engine_mut(|engine| engine.local_point(node, x, y))?;
         let client = Point::new(f64::from(x), f64::from(y));
         Ok(MouseInfo {
             button,

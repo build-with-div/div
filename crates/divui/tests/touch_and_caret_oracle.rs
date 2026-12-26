@@ -35,19 +35,61 @@ const GAPS: &[(Option<&str>, &str, &str, usize, &str)] = &[
     // the platform's is: the first finger's movement starts the pan.
     (None, "touch", "two_fingers", 2, "touch-frame (framework)"),
     // The pointer sets a range's value as if its thumb had no width.
-    (None, "touch", "range_horizontal", 1, "range-thumb-width (form controls)"),
-    (None, "touch", "range_horizontal", 2, "range-thumb-width (form controls)"),
-    (None, "touch", "range_horizontal", 3, "range-thumb-width (form controls)"),
+    (
+        None,
+        "touch",
+        "range_horizontal",
+        1,
+        "range-thumb-width (form controls)",
+    ),
+    (
+        None,
+        "touch",
+        "range_horizontal",
+        2,
+        "range-thumb-width (form controls)",
+    ),
+    (
+        None,
+        "touch",
+        "range_horizontal",
+        3,
+        "range-thumb-width (form controls)",
+    ),
     // The scroller can go 0.5 device pixels further than its offset shows, so
     // Chromium pans it; Div's scroll range has whole device pixels.
-    (Some("1.25"), "touch", "none_horizontal", 2, "fractional-scroll-range (engine)"),
-    (Some("1.25"), "touch", "none_horizontal", 3, "fractional-scroll-range (engine)"),
-    (Some("1.25"), "touch", "none_horizontal", 4, "fractional-scroll-range (engine)"),
+    (
+        Some("1.25"),
+        "touch",
+        "none_horizontal",
+        2,
+        "fractional-scroll-range (engine)",
+    ),
+    (
+        Some("1.25"),
+        "touch",
+        "none_horizontal",
+        3,
+        "fractional-scroll-range (engine)",
+    ),
+    (
+        Some("1.25"),
+        "touch",
+        "none_horizontal",
+        4,
+        "fractional-scroll-range (engine)",
+    ),
     // Chromium shows a moving finger 5 ms ahead of where it is, and leaves
     // the content there when the finger rests and lifts.
     (None, "flings", "hold_81", 1, "touch-prediction (framework)"),
     (None, "flings", "hold_90", 1, "touch-prediction (framework)"),
-    (None, "flings", "hold_100", 1, "touch-prediction (framework)"),
+    (
+        None,
+        "flings",
+        "hold_100",
+        1,
+        "touch-prediction (framework)",
+    ),
 ];
 
 const FRAME: f64 = 1000.0 / 60.0;
@@ -513,7 +555,10 @@ impl Page {
                 "body" => &self.document.document_element(),
                 _ => element,
             };
-            let at = [element.scroll_left().unwrap(), element.scroll_top().unwrap()];
+            let at = [
+                element.scroll_left().unwrap(),
+                element.scroll_top().unwrap(),
+            ];
             if at != [0.0, 0.0] {
                 offsets.insert(name.clone(), at.to_vec().into());
             }
@@ -639,7 +684,9 @@ fn replay(
     }
     for (seen, (_, group, scenario, step, gap)) in gaps.iter().zip(GAPS) {
         if *group == group_name && !seen {
-            failures.push(format!("{scenario} step {step} matches: remove the gap {gap}"));
+            failures.push(format!(
+                "{scenario} step {step} matches: remove the gap {gap}"
+            ));
         }
     }
     assert!(
@@ -652,69 +699,112 @@ fn replay(
 
 #[test]
 fn a_finger_pans_as_in_chromium() {
-    replay("touch", fixture!("touch"), false, |_| false, |_, _, _, _, _| {});
+    replay(
+        "touch",
+        fixture!("touch"),
+        false,
+        |_| false,
+        |_, _, _, _, _| {},
+    );
 }
 
 #[test]
 fn a_straight_pan_keeps_to_its_axis_as_in_chromium() {
-    replay("rails", fixture!("rails"), false, |_| false, |_, _, _, _, _| {});
+    replay(
+        "rails",
+        fixture!("rails"),
+        false,
+        |_| false,
+        |_, _, _, _, _| {},
+    );
 }
 
 #[test]
 fn hover_follows_moved_content_as_in_chromium() {
-    replay("hover", fixture!("hover"), false, |_| false, |_, _, _, _, _| {});
+    replay(
+        "hover",
+        fixture!("hover"),
+        false,
+        |_| false,
+        |_, _, _, _, _| {},
+    );
 }
 
 #[test]
 fn removal_blurs_as_in_chromium() {
-    replay("removal", fixture!("removal"), false, |_| false, |_, _, _, _, _| {});
+    replay(
+        "removal",
+        fixture!("removal"),
+        false,
+        |_| false,
+        |_, _, _, _, _| {},
+    );
 }
 
 /// The same with [`Element::remove`]: an element that was destroyed hears and
 /// has nothing more.
 #[test]
 fn destroying_a_focused_element_blurs_it_first() {
-    replay("removal", fixture!("removal"), true, |_| false, |name, _, _, got, want| {
-        for step in [got, want] {
-            step.remove("values");
-            if let Some(events) = step.get_mut("events").and_then(Value::as_array_mut) {
-                events.retain(|event| !text(event).ends_with("connected=false"));
-                for event in events.iter_mut().filter(|_| name == "remove_in_blur") {
-                    // Nor is it an event's related target.
-                    *event = text(event).replace("related=child", "related=null").into();
-                }
-                if events.is_empty() {
-                    step.remove("events");
+    replay(
+        "removal",
+        fixture!("removal"),
+        true,
+        |_| false,
+        |name, _, _, got, want| {
+            for step in [got, want] {
+                step.remove("values");
+                if let Some(events) = step.get_mut("events").and_then(Value::as_array_mut) {
+                    events.retain(|event| !text(event).ends_with("connected=false"));
+                    for event in events.iter_mut().filter(|_| name == "remove_in_blur") {
+                        // Nor is it an event's related target.
+                        *event = text(event).replace("related=child", "related=null").into();
+                    }
+                    if events.is_empty() {
+                        step.remove("events");
+                    }
                 }
             }
-        }
-    });
+        },
+    );
 }
 
 /// The caret's place depends on the capture's fonts.
 #[test]
 #[cfg_attr(not(target_os = "linux"), ignore = "linux-oracle")]
 fn typing_reveals_the_caret_as_in_chromium() {
-    replay("caret", fixture!("caret"), false, |_| false, |_, _, _, _, _| {});
+    replay(
+        "caret",
+        fixture!("caret"),
+        false,
+        |_| false,
+        |_, _, _, _, _| {},
+    );
 }
 
 #[test]
 fn scroll_behavior_animates_as_in_chromium() {
-    replay("smooth", fixture!("smooth"), false, |_| false, |name, index, last, got, want| {
-        // "between" says that the offset was neither the start nor the end.
-        if !last && want.get("offsets").and_then(Value::as_str) == Some("between") {
-            assert!(got.contains_key("offsets"), "{name} step {index} did not start");
-        }
-    });
+    replay(
+        "smooth",
+        fixture!("smooth"),
+        false,
+        |_| false,
+        |name, index, last, got, want| {
+            // "between" says that the offset was neither the start nor the end.
+            if !last && want.get("offsets").and_then(Value::as_str) == Some("between") {
+                assert!(
+                    got.contains_key("offsets"),
+                    "{name} step {index} did not start"
+                );
+            }
+        },
+    );
 }
 
 /// Flings that reach a limit, or that something stops. Offsets are recorded
 /// at the end only, and how many moves come before a pan is not.
 #[test]
 fn a_fling_ends_as_in_chromium() {
-    let timed = |name: &str| {
-        ["tap_stops", "press_stops", "script_during", "slow"].contains(&name)
-    };
+    let timed = |name: &str| ["tap_stops", "press_stops", "script_during", "slow"].contains(&name);
     replay(
         "flings",
         fixture!("flings"),
@@ -731,7 +821,11 @@ fn a_fling_ends_as_in_chromium() {
                     }
                 }
             }
-            if want.get("events").and_then(Value::as_array).is_some_and(Vec::is_empty) {
+            if want
+                .get("events")
+                .and_then(Value::as_array)
+                .is_some_and(Vec::is_empty)
+            {
                 want.remove("events");
             }
         },

@@ -78,9 +78,11 @@ pub(super) struct Pan {
 impl Pan {
     fn middle(&self, point: impl Fn(&Finger) -> (f64, f64)) -> (f64, f64) {
         let count = self.fingers.len().max(1) as f64;
-        let sum = self.fingers.iter().map(point).fold((0.0, 0.0), |sum, at| {
-            (sum.0 + at.0, sum.1 + at.1)
-        });
+        let sum = self
+            .fingers
+            .iter()
+            .map(point)
+            .fold((0.0, 0.0), |sum, at| (sum.0 + at.0, sum.1 + at.1));
         (sum.0 / count, sum.1 / count)
     }
 
@@ -173,18 +175,14 @@ fn last_slope(points: &[(f64, f64)]) -> f64 {
         sum(&|t, _| t * t * t),
         sum(&|t, _| t * t * t * t),
     );
-    let (p0, p1, p2) = (
-        sum(&|_, p| p),
-        sum(&|t, p| t * p),
-        sum(&|t, p| t * t * p),
-    );
+    let (p0, p1, p2) = (sum(&|_, p| p), sum(&|t, p| t * p), sum(&|t, p| t * t * p));
     if points.len() > 2 {
         // Cramer's rule on the normal equations.
-        let determinant = count * (t2 * t4 - t3 * t3) - t1 * (t1 * t4 - t3 * t2)
-            + t2 * (t1 * t3 - t2 * t2);
+        let determinant =
+            count * (t2 * t4 - t3 * t3) - t1 * (t1 * t4 - t3 * t2) + t2 * (t1 * t3 - t2 * t2);
         if determinant.abs() > 1e-18 {
-            let slope = count * (p1 * t4 - t3 * p2) - p0 * (t1 * t4 - t3 * t2)
-                + t2 * (t1 * p2 - p1 * t2);
+            let slope =
+                count * (p1 * t4 - t3 * p2) - p0 * (t1 * t4 - t3 * t2) + t2 * (t1 * p2 - p1 * t2);
             return slope / determinant;
         }
     }
@@ -208,7 +206,11 @@ impl Document {
 
     /// Follow a touch before the page gets it. Whether a pan keeps it from
     /// the page. A touch that stopped a fling is `spent`: it doesn't tap.
-    pub(super) fn follow_touch(&self, input: &PointerInput, spent: &mut bool) -> Result<bool, Error> {
+    pub(super) fn follow_touch(
+        &self,
+        input: &PointerInput,
+        spent: &mut bool,
+    ) -> Result<bool, Error> {
         let at = (f64::from(input.x), f64::from(input.y));
         let now = self.input_time(input)?;
         match input.kind {
@@ -442,11 +444,13 @@ mod tests {
             for point in &mut points {
                 point.0 -= last;
             }
-            let end = steps[steps.len() - 1]["offsets"]["outer"][1].as_f64().unwrap();
+            let end = steps[steps.len() - 1]["offsets"]["outer"][1]
+                .as_f64()
+                .unwrap();
             let reach = end - (place - 15.0);
             let (square, linear) = (1000.0 / (2300.0 * 2300.0), 0.005);
-            let chromium = (-linear + f64::sqrt(linear * linear + 4.0 * square * reach))
-                / (2.0 * square);
+            let chromium =
+                (-linear + f64::sqrt(linear * linear + 4.0 * square * reach)) / (2.0 * square);
             let slope = last_slope(&points);
             assert!(
                 (slope - chromium).abs() < tolerance,

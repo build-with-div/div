@@ -43,8 +43,7 @@ const ORACLE: (&str, &str) = if cfg!(target_os = "windows") {
 
 /// Steps (scale, scenario, step indices) that differ from Chromium, with the
 /// gap's name and owner. A scale of `None` means both scales.
-const GAPS: &[(Option<&str>, &str, &[usize], &str)] = &[
-];
+const GAPS: &[(Option<&str>, &str, &[usize], &str)] = &[];
 
 const EVENTS: &[&str] = &["keydown", "keypress", "keyup", "click"];
 const MODIFIER_KEYS: &[&str] = &["Shift", "Control", "Alt", "Meta"];

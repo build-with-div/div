@@ -38,8 +38,6 @@ mod label_activation;
 mod listener_tests;
 #[path = "pointer_dispatch.rs"]
 mod pointer_dispatch;
-#[path = "touch_pan.rs"]
-mod touch_pan;
 #[cfg(test)]
 #[path = "raw_event_tests.rs"]
 mod raw_event_tests;
@@ -50,6 +48,8 @@ mod scroll_notification_tests;
 mod selection_tasks;
 #[path = "text_editing.rs"]
 mod text_editing;
+#[path = "touch_pan.rs"]
+mod touch_pan;
 
 pub use form_data::FormData;
 

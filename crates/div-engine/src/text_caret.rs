@@ -590,16 +590,14 @@ impl Engine {
     ) -> Result<Option<(f32, f32, f32, f32)>, EngineError> {
         let css = |value: f32| self.css_px(f64::from(value)) as f32;
         let scale = css(1.0);
-        Ok(self
-            .text_offset_world_rect(handle, start)?
-            .map(|rect| {
-                (
-                    rect.x * scale,
-                    rect.y * scale,
-                    rect.width * scale,
-                    rect.height * scale,
-                )
-            }))
+        Ok(self.text_offset_world_rect(handle, start)?.map(|rect| {
+            (
+                rect.x * scale,
+                rect.y * scale,
+                rect.width * scale,
+                rect.height * scale,
+            )
+        }))
     }
 
     /// The caret's box in the viewport, in device pixels.

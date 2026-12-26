@@ -164,7 +164,7 @@ fn a_finger_moves_a_slider_thumb() {
     ] {
         doc.dispatch_pointer_input(PointerInput::touch(div::PointerId(7), kind, x, y))
             .unwrap();
-        let value = thumb.attribute("aria-valuenow").unwrap().unwrap();
+        let value = thumb.get_attribute("aria-valuenow").unwrap().unwrap();
         values.push(value.parse::<f64>().unwrap());
     }
     // A pan would have ended the drag at the first movement.
