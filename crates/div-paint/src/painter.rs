@@ -1893,6 +1893,24 @@ fn paint_fragment_contents(
     };
     let transform = full_transform.compatibility_affine();
     let has_transform = fragment.owns_element_box() && !suppress_transform && style.has_transform();
+    // Chrome paints a transformed box, and everything inside it, at its
+    // offset rounded to whole device pixels on each axis the transform
+    // scales, flips, skews or rotates, and transforms around that box. It
+    // keeps the exact offset on an axis that a scale-and-translate matrix
+    // leaves at scale 1, and rounds both axes of a will-change: transform
+    // layer (measured with the pinned Chrome; record
+    // docs/progress/2026-12-26-transformed-box-offset.md).
+    let abs_offset = if has_transform {
+        let m = full_transform.0;
+        let scale_translate = full_transform.is_2d() && m[1] == 0.0 && m[4] == 0.0;
+        let keep_exact = |scale: f64| scale_translate && scale == 1.0 && !style.will_change_transform;
+        PhysicalOffset::new(
+            if keep_exact(m[0]) { abs_offset.left } else { abs_offset.left.round() },
+            if keep_exact(m[5]) { abs_offset.top } else { abs_offset.top.round() },
+        )
+    } else {
+        abs_offset
+    };
     if has_transform {
         css_matrix = css_matrix.concat(fragment_applied_transform(style, fragment, abs_offset));
     }
