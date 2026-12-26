@@ -152,21 +152,23 @@ fn linux_subpixel_ascent_borrow(ascent: f32, descent: f32) -> Option<(f32, f32)>
     (descent.round() < descent && ascent.round() >= 1.0).then(|| (ascent - 1.0, descent + 1.0))
 }
 
+/// The hinting of a face drawn with `requested_hinting`, on a display with
+/// `display_scale` device pixels per CSS pixel.
+///
+/// Linux Chromium asks Fontconfig about a system face together with the
+/// display's scale. Above a scale of 1 the answer positions glyphs at
+/// subpixels and turns hinting off, whatever the family and the size. A web
+/// font has no Fontconfig entry: it keeps the process-wide settings, light
+/// hinting at every scale (`text-raster-v1`).
 fn resolve_hinting(
     requested_hinting: TextHinting,
     requested_edging: TextEdging,
     family_name: &str,
     size: f32,
-    device_scale_factor: f64,
+    display_scale: f64,
+    web_font: bool,
 ) -> FontHinting {
     let is_ahem = family_name.eq_ignore_ascii_case("Ahem");
-    let computed_size = size / device_scale_factor as f32;
-    // The unit-scale 20px proportional strike is light-fitted by the pinned
-    // Chromium font profile. Its unhinted outline moves the first ink row,
-    // while a 20px physical strike reached from a fractional device scale
-    // follows the unfitted policy.
-    let unit_scale_20px_strike =
-        (device_scale_factor - 1.0).abs() <= f64::EPSILON && (computed_size - 20.0).abs() <= 1.0e-4;
     match requested_hinting {
         // Chromium's Fontconfig `hinting=false` path still grid-fits the
         // aliased 8px Ahem face. Skia's direct API needs slight hinting to
@@ -182,31 +184,10 @@ fn resolve_hinting(
             FontHinting::Slight
         }
         TextHinting::None => FontHinting::None,
-        // Chromium asks Fontconfig for render parameters for every resolved
-        // family and physical strike. The pinned proportional Sans/Serif
-        // faces are generally returned without outline fitting, while the
-        // exact 16px and 24px strikes remain lightly fitted. The pinned
-        // monospace face keeps light fitting at every strike. Preserve those
-        // family/strike distinctions instead of applying one global SkFont
-        // hinting mode to all document-owned fonts.
-        TextHinting::Slight
-            if requested_edging == TextEdging::SubpixelAntiAlias
-                && (family_name.eq_ignore_ascii_case("DejaVu Sans")
-                    || family_name.eq_ignore_ascii_case("DejaVu Serif"))
-                && (computed_size >= 16.0 || device_scale_factor > 1.0)
-                && (size - 16.0).abs() > 1.0e-4
-                && (size - 24.0).abs() > 1.0e-4
-                && !unit_scale_20px_strike =>
-        {
-            FontHinting::None
-        }
-        // At a fractional physical Ahem strike, Skia's light-fitting drops
-        // the trailing coverage cell that Chromium keeps. Integral strikes
-        // retain light fitting; removing it there regresses exact glyphs.
-        TextHinting::Slight
-            if requested_edging == TextEdging::SubpixelAntiAlias
-                && is_ahem
-                && (size - size.round()).abs() > 1.0e-4 =>
+        _ if requested_edging != TextEdging::Alias
+            && !web_font
+            && display_scale > 1.0
+            && GlyphRasterizer::platform() == GlyphRasterizer::FreeTypeOrFontations =>
         {
             FontHinting::None
         }
@@ -329,6 +310,9 @@ impl FontPlatformData {
         // CSS pixels or already in device pixels (RFC 0011).
         let display_scale = device_scale_factor * raster_configuration.display_scale();
         let source = source.with_external_typeface(&typeface);
+        let web_font = source
+            .application_face()
+            .is_some_and(|face| face.is_web_font());
         let cache_lifetime = FontCacheLifetime::new();
         // Font matching may return a regular face when a family has no bold
         // member (Ahem is the canonical example). CSS font synthesis requires
@@ -396,10 +380,23 @@ impl FontPlatformData {
                 family_name.as_str(),
                 physical_font_size(size, device_scale_factor),
                 display_scale,
+                web_font,
             )
         };
         sk_font.set_hinting(hinting);
-        sk_font.set_linear_metrics(subpixel && !windows_chromium);
+        // Linux Chromium asks for subpixel positioning only for system faces
+        // on a scaled display. Everywhere else advances are the hinter's, and
+        // full hinting also puts every glyph on a whole pixel. Light fitting
+        // leaves advances alone, so only the stronger modes show it
+        // (`text-raster-v1`, settings-medium-hinting and -full-hinting).
+        let fitted_advances = chromium_backend
+            && !windows_chromium
+            && settings.edging != TextEdging::Alias
+            && matches!(hinting, FontHinting::Normal | FontHinting::Full);
+        let linear_metrics = subpixel && !windows_chromium && !fitted_advances;
+        let subpixel = subpixel && !(fitted_advances && hinting == FontHinting::Full);
+        sk_font.set_subpixel(subpixel);
+        sk_font.set_linear_metrics(linear_metrics);
         sk_font.set_embedded_bitmaps(true);
         match settings.edging {
             TextEdging::Alias => {
@@ -437,7 +434,7 @@ impl FontPlatformData {
             let chromium_full_hinting =
                 hinting == FontHinting::Full || settings.edging == TextEdging::Alias;
             shaping_font.set_subpixel(!chromium_full_hinting || subpixel);
-            shaping_font.set_linear_metrics(subpixel);
+            shaping_font.set_linear_metrics(linear_metrics);
         }
 
         let (_, sk_metrics) = sk_font.metrics();
@@ -480,12 +477,14 @@ impl FontPlatformData {
         // and keeps the content area. Fontconfig disables subpixel
         // positioning for aliased text, including a pinned deterministic
         // face drawn as control text (a `::scroll-button` label in Ahem):
-        // Chromium asks Fontconfig per face, not per control.
+        // Chromium asks Fontconfig per face, not per control. It asks nothing
+        // for a web font, which therefore never moves.
         let fontconfig_aliased_face = raster_configuration.author_text.edging == TextEdging::Alias
             && deterministic_aliased_face;
         if chromium_backend
             && !windows_chromium
             && display_scale > 1.0
+            && !web_font
             && settings.edging != TextEdging::Alias
             && !fontconfig_aliased_face
         {
@@ -494,8 +493,6 @@ impl FontPlatformData {
             {
                 metrics.ascent = ascent;
                 metrics.descent = descent;
-                sk_font.set_hinting(FontHinting::None);
-                shaping_font.set_hinting(FontHinting::None);
             }
         }
         // Skia measures a font of size zero as if it had some size.
@@ -936,142 +933,51 @@ mod tests {
 
     #[test]
     fn aliased_ahem_hinting_tracks_computed_font_size() {
-        assert_eq!(
-            resolve_hinting(TextHinting::None, TextEdging::Alias, "Ahem", 8.0, 1.0),
-            FontHinting::Slight
-        );
-        assert_eq!(
-            resolve_hinting(TextHinting::None, TextEdging::Alias, "Ahem", 10.0, 1.0),
-            FontHinting::None
-        );
-        // An 8 CSS-pixel face at 2x selects the 16 physical-pixel strike; it
-        // must not take the special 8px grid-fit path.
-        assert_eq!(
+        let hinting = |size, scale| {
             resolve_hinting(
                 TextHinting::None,
                 TextEdging::Alias,
                 "Ahem",
-                physical_font_size(8.0, 2.0),
-                2.0,
-            ),
+                size,
+                scale,
+                false,
+            )
+        };
+        assert_eq!(hinting(8.0, 1.0), FontHinting::Slight);
+        assert_eq!(hinting(10.0, 1.0), FontHinting::None);
+        // An 8 CSS-pixel face at 2x selects the 16 physical-pixel strike; it
+        // must not take the special 8px grid-fit path.
+        assert_eq!(
+            hinting(physical_font_size(8.0, 2.0), 2.0),
             FontHinting::None
         );
     }
 
+    /// The captures behind this are `tests/fidelity/fixtures/text-raster-v1`.
     #[test]
-    fn lcd_ahem_hinting_tracks_physical_strike_fraction() {
-        assert_eq!(
-            resolve_hinting(
-                TextHinting::Slight,
-                TextEdging::SubpixelAntiAlias,
-                "Ahem",
-                physical_font_size(50.0, 1.25),
-                1.25,
-            ),
-            FontHinting::None
-        );
-        for (css_size, scale) in [(16.0, 1.0), (16.0, 1.5), (50.0, 1.5)] {
-            assert_eq!(
-                resolve_hinting(
-                    TextHinting::Slight,
-                    TextEdging::SubpixelAntiAlias,
-                    "Ahem",
-                    physical_font_size(css_size, scale),
-                    scale,
-                ),
-                FontHinting::Slight
-            );
+    fn a_scaled_display_turns_hinting_off_for_system_faces_only() {
+        if GlyphRasterizer::platform() == GlyphRasterizer::DirectWrite {
+            return;
         }
-    }
-
-    #[test]
-    fn author_lcd_light_hinting_is_immutable_across_device_scales() {
-        for scale in [1.0, 1.25, 1.5, 2.0, 3.0] {
-            assert_eq!(
-                resolve_hinting(
-                    TextHinting::Slight,
-                    TextEdging::SubpixelAntiAlias,
-                    "DejaVu Sans Mono",
-                    16.0 * scale as f32,
-                    scale,
-                ),
-                FontHinting::Slight
-            );
+        let hinting = |family, size, scale, web_font| {
+            resolve_hinting(
+                TextHinting::Slight,
+                TextEdging::SubpixelAntiAlias,
+                family,
+                size,
+                scale,
+                web_font,
+            )
+        };
+        for family in ["DejaVu Sans", "DejaVu Serif", "DejaVu Sans Mono", "Ahem"] {
+            for size in [10.0, 12.5, 16.0, 18.0, 20.0, 24.0, 30.0, 32.0] {
+                assert_eq!(hinting(family, size, 1.0, false), FontHinting::Slight);
+                for scale in [1.25, 1.5, 2.0] {
+                    assert_eq!(hinting(family, size, scale, false), FontHinting::None);
+                    assert_eq!(hinting(family, size, scale, true), FontHinting::Slight);
+                }
+            }
         }
-    }
-
-    #[test]
-    fn chromium_lcd_hinting_tracks_pinned_fontconfig_family_policy() {
-        assert_eq!(
-            resolve_hinting(
-                TextHinting::Slight,
-                TextEdging::SubpixelAntiAlias,
-                "DejaVu Sans",
-                20.0,
-                1.0,
-            ),
-            FontHinting::Slight
-        );
-        assert_eq!(
-            resolve_hinting(
-                TextHinting::Slight,
-                TextEdging::SubpixelAntiAlias,
-                "DejaVu Sans",
-                20.0,
-                1.25,
-            ),
-            FontHinting::None
-        );
-        assert_eq!(
-            resolve_hinting(
-                TextHinting::Slight,
-                TextEdging::SubpixelAntiAlias,
-                "DejaVu Serif",
-                20.0,
-                1.25,
-            ),
-            FontHinting::None
-        );
-        assert_eq!(
-            resolve_hinting(
-                TextHinting::Slight,
-                TextEdging::SubpixelAntiAlias,
-                "DejaVu Sans Mono",
-                20.0,
-                1.25,
-            ),
-            FontHinting::Slight
-        );
-        assert_eq!(
-            resolve_hinting(
-                TextHinting::Slight,
-                TextEdging::SubpixelAntiAlias,
-                "DejaVu Sans",
-                30.0,
-                1.25,
-            ),
-            FontHinting::None
-        );
-        assert_eq!(
-            resolve_hinting(
-                TextHinting::Slight,
-                TextEdging::SubpixelAntiAlias,
-                "DejaVu Sans",
-                24.0,
-                1.0,
-            ),
-            FontHinting::Slight
-        );
-        assert_eq!(
-            resolve_hinting(
-                TextHinting::Slight,
-                TextEdging::SubpixelAntiAlias,
-                "DejaVu Sans",
-                12.5,
-                1.25,
-            ),
-            FontHinting::None
-        );
     }
 
     #[test]

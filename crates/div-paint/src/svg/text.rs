@@ -8,19 +8,27 @@ use div_svg::glyph_paint::glyph_paint;
 use div_svg::{Matrix, Rect};
 
 use super::bounds::{map_rect, union};
+use super::embedded::axis_scales;
 use super::{style::Viewport, to_sk_matrix, Canvas, Element, Painter, Space};
 
 impl<'a> Painter<'a> {
     pub(super) fn text(&self, canvas: &Canvas, element: &Element<'a>, ctm: &Matrix, space: Space) {
         canvas.save();
         self.enter(canvas, ctm, space);
-        let matrix = canvas.local_to_device_as_3x3();
         // Use a single physical strike size, leaving anisotropy and rotation
-        // in the canvas transform. Keep the advance in SVG user units.
-        let device = self.source.style(element.node).device_scale_factor as f32;
-        let x = matrix.scale_x().hypot(matrix.skew_y());
-        let y = matrix.scale_y().hypot(matrix.skew_x());
-        let scale = (x.hypot(y) * std::f32::consts::FRAC_1_SQRT_2 * device).clamp(0.001, 1024.0);
+        // in the canvas transform. Keep the advance in SVG user units. The
+        // canvas counts device pixels, except in the recording of a pattern
+        // or a mask, whose units have a size of their own on the device.
+        let device_matrix = || {
+            let mut matrix = canvas.local_to_device_as_3x3();
+            matrix.post_scale(self.recording_scale.get(), None);
+            matrix
+        };
+        // The mean square is taken in f64: a uniform scale must come out as
+        // itself, since a strike a rounding error smaller has other masks.
+        let (x, y) = axis_scales(&device_matrix());
+        let scale = ((f64::from(x).powi(2) + f64::from(y).powi(2)) / 2.0).sqrt() as f32;
+        let scale = scale.clamp(0.001, 1024.0);
         if scale.is_finite() {
             let pieces = self.layout_text(element, space.viewport, scale);
             let bounds = pieces
@@ -53,7 +61,7 @@ impl<'a> Painter<'a> {
                     None,
                     div_text::shaping::TextRasterPolicy::Skia,
                     1.0,
-                    Some(&canvas.local_to_device_as_3x3()),
+                    Some(&device_matrix()),
                 ) {
                     for layer in style.paint_order.0 {
                         if let Some(paint) = glyph_paint(&style, layer, bounds, &transform, scale) {
