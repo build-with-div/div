@@ -15,7 +15,8 @@ div new my-app --template shadcn
 
 The preset in `src/main.rs` has the browser's styles, the theme and Tailwind's
 reset, which a shadcn/ui page expects. Copy the `:root` and `.dark` blocks of
-your `globals.css` into `src/app.css`, without `@import`, `@theme` and `@apply`.
+your `globals.css` to the end of `src/app.css`. Leave out the rest of that file:
+Div has no `@theme` and no `@apply`.
 
 ## 2. Translate the page
 
@@ -119,7 +120,7 @@ Line by line:
 | `import { Button } from "@/components/ui/button"` | `use div_components::*;`, because a tag needs `Button` and `ButtonProps` |
 | `useState([…])` | `create_signal(vec![…])`; read with `get()` or `with(…)`, change with `set` or `update` |
 | The function runs again after a change | It runs once. Only the `{…}` that read the signal run again |
-| `members.map(…)` with `key` | `For(items, key, row)`. A row is built once for its key |
+| `members.map(…)` with `key` | `For(items, key, row)`. A row is built once for its key, so a value that changes in it has to be a signal |
 | `{empty && …}` | `Show(when, otherwise, then)` if a signal decides, `bool::then` if it never changes |
 | `variant="ghost"` | `variant={ButtonVariant::Ghost}` |
 | `onClick` | `on:click` |
@@ -152,7 +153,7 @@ See [Properties](/components/#properties) for `css` and `ref`.
 | In a shadcn/ui project | In Div |
 | --- | --- |
 | Radix `open` and `onOpenChange` | `DialogState` and its options; see [State](/components/#state) |
-| `asChild` on a `Button` for a link | `<Button href={"…"}>` |
+| `asChild` on a `Button` for a link | `<Button href="…">` |
 | `<DialogTrigger asChild><Button variant="outline">` | `<DialogTrigger variant={ButtonVariant::Outline}>`. `DropdownMenuTrigger` takes a `Button` inside it |
 | `react-hook-form` and `zod` | `Form`, `Field` and `validate`; see [Form](/components/#form) |
 | `next-themes` | The class `dark` on the root; see [Colors and dark mode](/components/#colors-and-dark-mode) |
@@ -170,5 +171,5 @@ A link doesn't open anything by itself: call `div::shell::open_url` in
 
 `cargo test` runs the template's tests without a window. Write one for the page
 with [`TestApp`](/docs/services/testing/), then compare it with the original at
-the same window size. Measure before you correct: a part that looks shifted is
-often a missing `line-height` or `gap` from a class that was not carried over.
+the same window size. If a part looks shifted, first check that the `gap`,
+`padding` and `line-height` of every class were carried over.

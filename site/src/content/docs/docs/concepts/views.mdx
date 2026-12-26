@@ -83,8 +83,11 @@ Stat(StatProps { label: "Uptime".into(), value: "99.98%".into() })
 
 Rules for component tags:
 
-- `name="literal"` passes a `String`, so it works only for `String` props.
-  Pass anything else with `name={expr}`.
+- `name="literal"` passes a `String`, so it works for `String` props and for
+  `#[prop(into)]` props that a `String` converts to. Pass anything else with
+  `name={expr}`.
+- A prop's value is read once, when the component is built. For a value that
+  changes, make the prop a `Signal`.
 - Every prop must be passed, except those marked `#[prop(optional)]`, which
   start from the type's `Default`, and `#[prop(default = 1)]`. With
   `#[prop(into)]` a prop takes anything that converts into its type.

@@ -466,10 +466,16 @@ fn a_dialog_closes_when_its_form_is_sent() {
     let input = app.document().elements_of_kind(ElementTag::Input).unwrap()[0].clone();
     app.click(&input);
     app.type_text("New");
+    let is_open = |element: &Element| element.get_attribute("open").unwrap().is_some();
+    let dialog = std::iter::successors(Some(input.clone()), |one| one.parent().unwrap())
+        .find(is_open)
+        .expect("an open dialog around the field");
     app.click(&app.by_text("Save"));
     app.advance_frames(20, 16.0);
     assert_eq!(name.get(), "New");
-    assert!(app.find_text("Rename the project").is_none());
+    assert!(!is_open(&dialog));
+    // The closed dialog keeps what was typed, as the page says.
+    assert_eq!(input.control_value().unwrap().as_deref(), Some("New"));
 }
 
 #[test]

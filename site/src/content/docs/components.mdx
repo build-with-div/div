@@ -76,17 +76,22 @@ imports with `*` make those names ambiguous.
 ## Properties
 
 - Most properties can be left out. `<Button>"Save"</Button>` is a whole button.
-  A few can't yet: `css` on `Card`, `TableHead` and `TableCell` (`css={&[]}`
-  for none), `selected` on `TableRow` (`selected={None}`), `input_type` on
-  `Input`, and `state` where the table below says so.
+  Some that you might expect to be optional are not yet: `css` on `Card`,
+  `TableHead`, `TableCell`, `Progress` and `Skeleton` (`css={&[]}` for none),
+  `selected` on `TableRow` (`selected={None}`), `input_type` on `Input`, and
+  `state` where the table below says so.
+- `label="Search"` passes a `String`. A few properties take a text that is
+  fixed in the program, a `&'static str`, and need braces: `input_type` and
+  `placeholder` of `Input`, `button_type`, and `value` of `TabsTrigger`,
+  `TabsContent` and `RadioGroupItem`. Write `input_type={"email"}`.
 - `disabled` and `invalid` take a `bool`, a signal or a closure:
   `disabled=saving` follows the signal `saving`, and `disabled={saving.get()}`
   is read once.
 - `on:click={…}` and other `on:` handlers go to the element that the component
   makes, and so does `ref={…}`.
-- `class`, `class:` and `style:` don't work on a component. `Card`, `TableHead`
-  and `TableCell` take `css`. For the others put a `div` around it, or reach
-  the element with `ref`:
+- `class`, `class:` and `style:` don't work on a component. The five
+  components above and `ScrollArea` take `css`. For the others put a `div`
+  around it, or reach the element with `ref`:
 
 ```rust
 fn wide_button() -> ViewNode {
@@ -119,8 +124,9 @@ Composed components have parts with shadcn/ui's names, such as `CardHeader` and
 `DialogContent`. The behavior without the look is in
 `div_components::primitives`. The repository's
 [`components-gallery`](https://github.com/build-with-div/div/tree/main/examples/rust/components-gallery)
-example shows every component; its `src` folder has one file for each, which
-is the place to look for one that this page doesn't show.
+example shows every component. Look there for one that this page doesn't show:
+most have a file of their own in its `src` folder, and the others are in
+`main.rs`.
 
 shadcn/ui also has Button Group, Calendar, Carousel, Chart, Data Table, Date
 Picker, Drawer, Empty, Input Group, Input OTP, Item and Native Select. Div
@@ -133,7 +139,7 @@ A component with a choice, such as a switch or a dialog, has a state object:
 | Component | `state` |
 | --- | --- |
 | `Checkbox`, `Switch`, `RadioGroup`, `Select`, `Slider`, `Tabs`, `Accordion`, `Collapsible`, `Toggle`, `ToggleGroup`, `Form`, `SidebarProvider`, `ResizablePanelGroup` | Required: `SwitchState::new(SwitchOptions::default())` and so on |
-| `Dialog`, `AlertDialog`, `Sheet`, `Popover`, `HoverCard`, `Tooltip`, `Combobox`, `Command` and the menus | Only to open, close or read it from your code |
+| `Dialog`, `AlertDialog`, `Sheet`, `Popover`, `HoverCard`, `Tooltip`, `Combobox`, `Command`, `DropdownMenu`, `ContextMenu`, `Menubar` | Optional: only to change or read it from your code |
 
 By default the component keeps the value. To keep it in a signal of yours,
 give the signal **and** a callback that writes it. As in React, a component
@@ -280,7 +286,8 @@ fn invite_form(invite: impl Fn(&str) + 'static) -> ViewNode {
   then `validate`. It gets the value and the whole form's data, and returns the
   error or `None`.
 - `FormState::set_error("email", Some(…))` shows an error that a server found,
-  `reset()` empties the form, and `data()` reads it at any time.
+  `reset()` gives every control its first value back, and `data()` reads the
+  form at any time.
 - Checkboxes, switches, radio groups and selects work in a field too. Their
   `required` is in their options.
 
@@ -290,8 +297,9 @@ plain elements.
 
 ## Dialog
 
-`DialogTrigger` opens it and `DialogClose` closes it, both as buttons with the
-`variant` you give. Escape and a click outside close it too. A dialog that has
+`DialogTrigger` opens it and `DialogClose` closes it. Both are buttons: with a
+`variant` they look like `Button`, without one they have no style. Escape and a
+click outside close the dialog too. A dialog that has
 no more than that needs no state. This one closes itself after its form is
 sent:
 
@@ -327,6 +335,9 @@ fn rename_dialog(name: Signal<String>) -> ViewNode {
     }
 }
 ```
+
+A closed dialog stays in the document, unlike in React, so its fields keep what
+was typed. Call the form's `reset()` if it should open with its first values.
 
 `AlertDialog` is for a question that must be answered: a click outside doesn't
 close it. Its buttons are `AlertDialogCancel` and `AlertDialogAction`; add
@@ -376,7 +387,9 @@ fn invoice_table(invoices: Signal<Vec<Invoice>>) -> ViewNode {
 }
 ```
 
-`Table` scrolls sideways when it is too wide. A row with
+`For` builds a row once for its key, so a row here doesn't follow a changed
+`status`. Make a value that changes in a row a signal. `Table` scrolls sideways
+when it is too wide. A row with
 `selected={Some(signal)}` is highlighted while the signal is true. For a cell
 across columns, set `colspan` through `ref`. Sorting, filtering and pages are
 yours to write; there is no Data Table.
@@ -484,15 +497,16 @@ fn dark_mode_switch() -> ViewNode {
 }
 ```
 
-Put the class on the root, not on a part of the page: dialogs and menus are
-placed on the body, outside that part. Add
+Put the class on the root, not on a part of the page: the lists of menus and
+selects are placed on the body, outside that part. Add
 `:root.dark { color-scheme: dark }` to your stylesheet for dark scroll bars;
 the template has it.
 
 For your own colors, set the variables again in a stylesheet. The variables of
 a shadcn/ui theme can be copied from its `globals.css`: the `:root` and `.dark`
-blocks, without `@theme`, `@apply` and `@import`. Hex colors need a CSS file,
-`stylesheet!(brand, "src/brand.css")`; inside the macro write `rgb(…)`:
+blocks, without `@theme`, `@apply` and `@import`. Rust can't
+read every hex color inside the macro (`#2563eb` is an error), so write `rgb(…)`
+there, or keep the rules in a CSS file with `stylesheet!(brand, "src/brand.css")`:
 
 ```rust
 stylesheet!(brand {
