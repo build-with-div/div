@@ -44,7 +44,7 @@ use super::controllable::{Controllable, OnChange};
 use super::form_input::FormInput;
 use super::id::unique_id;
 use super::keys::{Held, Key};
-use super::popup::{Align, Popup};
+use super::popup::{focus_option, Align, Popup};
 use super::roving_focus::{is_primary_press, listen, same, set_attribute};
 use crate::bool_prop::{BoolProp, Disabled, DISABLED};
 
@@ -579,7 +579,7 @@ impl SelectState {
                     (Key::ArrowDown, None) => 0,
                     _ => last,
                 };
-                let _ = options[next].0.focus();
+                focus_option(&options[next].0);
                 return;
             }
             Some(_) => return,
@@ -587,7 +587,7 @@ impl SelectState {
         }
         if let Some(character) = typed(event) {
             if let Some(index) = self.typeahead(event, character, &options, current) {
-                let _ = options[index].0.focus();
+                focus_option(&options[index].0);
             }
         }
     }
@@ -672,9 +672,7 @@ impl SelectState {
                 .find(|(_, option)| Some(option) == value.as_ref())
                 .or(options.first());
             match chosen {
-                Some((element, _)) => {
-                    let _ = element.focus();
-                }
+                Some((element, _)) => focus_option(element),
                 None => {
                     let _ = content.focus();
                 }

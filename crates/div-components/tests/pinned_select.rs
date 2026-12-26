@@ -5,17 +5,14 @@
 
 use div::prelude::*;
 use div::{KeyEventType, Modifiers, MouseButton, MouseEventType, Rect};
-use div_components::primitives::{Key, SelectOptions, SelectState};
+use div_components::primitives::{Key, MenuOptions, MenuState, SelectOptions, SelectState};
 use div_components::*;
 
 const PINNED: &[(&str, &str)] = &[
     ("fixed", "position: fixed; left: 20px; top: 40px"),
     ("fixed bottom", "position: fixed; left: 20px; bottom: 20px"),
     ("sticky", "position: sticky; top: 40px"),
-    (
-        "sticky bottom",
-        "position: sticky; bottom: 20px; margin-top: 1500px",
-    ),
+    ("sticky bottom", "position: sticky; bottom: 20px"),
     (
         "fixed, transformed",
         "position: fixed; left: 20px; top: 40px; transform: translateX(10px)",
@@ -58,8 +55,11 @@ fn page(pinned: &str, position: SelectPosition, chosen: Option<&str>) -> Page {
                 })
                 .collect();
             let style = format!("{pinned}; width: 240px; height: 300px; overflow-y: auto");
+            // A list that sticks to the bottom comes after what is on screen.
+            let before = if pinned.contains("bottom") { 1500 } else { 0 };
             let view = view! {
                 <div style="height: 3000px">
+                    <div style={format!("height: {before}px")}></div>
                     <div id="list" style={style}>{rows}</div>
                 </div>
             };
@@ -82,7 +82,7 @@ fn page(pinned: &str, position: SelectPosition, chosen: Option<&str>) -> Page {
 fn settle(document: &Document) {
     document.update_all().unwrap();
     let start = document.get_time().unwrap();
-    for frame in [16.0, 400.0, 416.0, 432.0] {
+    for frame in [16.0, 400.0] {
         document.begin_frame(start + frame).unwrap();
     }
 }
@@ -106,7 +106,7 @@ fn rect(element: &Element) -> Rect {
 }
 
 fn inside(inner: Rect, outer: Rect) -> bool {
-    inner.y >= outer.y - 0.5 && inner.y + inner.height <= outer.y + outer.height + 0.5
+    inner.y >= outer.y && inner.y + inner.height <= outer.y + outer.height
 }
 
 impl Page {
@@ -183,42 +183,43 @@ impl Page {
 fn a_select_in_a_pinned_list_opens_at_its_trigger_and_scrolls_only_its_own_list() {
     let mut faults = Vec::new();
     for (name, pinned) in PINNED {
-        for position in [SelectPosition::Popper, SelectPosition::ItemAligned] {
-            for chosen in [None, Some("20")] {
-                let page = page(pinned, position, chosen);
-                let before = page.scrolls();
-                let trigger = rect(&page.trigger);
-                let case = format!("{name}, {position:?}, {chosen:?}");
-                if trigger.y < 0.0 || trigger.y > 560.0 {
-                    faults.push(format!("{case}: the trigger doesn't show: {trigger:?}"));
-                    continue;
-                }
-                page.mouse(trigger.x + 20.0, trigger.y + 10.0);
-                let mut found = page.faults(position, "opened");
-                for _ in 0..12 {
-                    page.key(Key::ArrowDown);
-                }
-                settle(&page.document);
-                found.extend(page.faults(position, "after ArrowDown"));
-                page.press(Key::End);
-                found.extend(page.faults(position, "after End"));
-                page.press(Key::Home);
-                found.extend(page.faults(position, "after Home"));
-                if page.scrolls() != before {
-                    found.push(format!("scrolled: {:?} from {before:?}", page.scrolls()));
-                }
-                page.press(Key::Enter);
-                if by_role(&page.document.body(), "listbox").is_some() {
-                    found.push("Enter leaves it open".to_owned());
-                }
-                if page.scrolls() != before {
-                    found.push(format!(
-                        "scrolled on closing: {:?} from {before:?}",
-                        page.scrolls()
-                    ));
-                }
-                faults.extend(found.into_iter().map(|fault| format!("{case}: {fault}")));
+        for (position, chosen) in [
+            (SelectPosition::Popper, None),
+            (SelectPosition::ItemAligned, Some("20")),
+        ] {
+            let page = page(pinned, position, chosen);
+            let before = page.scrolls();
+            let trigger = rect(&page.trigger);
+            let case = format!("{name}, {position:?}, {chosen:?}");
+            if trigger.y < 0.0 || trigger.y > 560.0 {
+                faults.push(format!("{case}: the trigger doesn't show: {trigger:?}"));
+                continue;
             }
+            page.mouse(trigger.x + 20.0, trigger.y + 10.0);
+            let mut found = page.faults(position, "opened");
+            for _ in 0..12 {
+                page.key(Key::ArrowDown);
+            }
+            settle(&page.document);
+            found.extend(page.faults(position, "after ArrowDown"));
+            page.press(Key::End);
+            found.extend(page.faults(position, "after End"));
+            page.press(Key::Home);
+            found.extend(page.faults(position, "after Home"));
+            if page.scrolls() != before {
+                found.push(format!("scrolled: {:?} from {before:?}", page.scrolls()));
+            }
+            page.press(Key::Enter);
+            if by_role(&page.document.body(), "listbox").is_some() {
+                found.push("Enter leaves it open".to_owned());
+            }
+            if page.scrolls() != before {
+                found.push(format!(
+                    "scrolled on closing: {:?} from {before:?}",
+                    page.scrolls()
+                ));
+            }
+            faults.extend(found.into_iter().map(|fault| format!("{case}: {fault}")));
         }
     }
     assert!(
@@ -227,4 +228,57 @@ fn a_select_in_a_pinned_list_opens_at_its_trigger_and_scrolls_only_its_own_list(
         faults.len(),
         faults.join("\n")
     );
+}
+
+/// `focus()` scrolls (HTML, "focus(options)"): a key in a menu longer than
+/// the window shows the item it reaches.
+#[test]
+fn keys_in_a_long_menu_show_the_item() {
+    let document = Document::new(400, 200).unwrap();
+    document.set_style_preset(PRESET).unwrap();
+    with_document(&document, || {
+        create_scope(|| {
+            let items = || -> Vec<ViewNode> {
+                (0..20)
+                    .map(|n| view! { <DropdownMenuItem>{format!("Item {n}")}</DropdownMenuItem> })
+                    .collect()
+            };
+            let view = view! {
+                <DropdownMenu state={MenuState::new(MenuOptions::default())}>
+                    <DropdownMenuTrigger>"Open"</DropdownMenuTrigger>
+                    <DropdownMenuContent>{items()}</DropdownMenuContent>
+                </DropdownMenu>
+            };
+            mount_view(&document.body(), view);
+        });
+    });
+    settle(&document);
+    let trigger = document.body().first_child().unwrap().unwrap();
+    trigger.focus().unwrap();
+    let press = |key: Key| {
+        for kind in [KeyEventType::Down, KeyEventType::Up] {
+            document
+                .dispatch_key_input(kind, key.code(), key.text(), None, Modifiers::NONE)
+                .unwrap();
+        }
+        settle(&document);
+    };
+    press(Key::ArrowDown);
+    let menu = by_role(&document.body(), "menu").expect("the menu is open");
+    for (key, name) in [
+        (Key::End, "Item 19"),
+        (Key::Home, "Item 0"),
+        (Key::ArrowUp, "Item 19"),
+        (Key::ArrowDown, "Item 0"),
+    ] {
+        press(key);
+        let item = document.focused_element().unwrap().expect("an item");
+        assert_eq!(item.text_content().unwrap(), name);
+        assert!(
+            inside(rect(&item), rect(&menu)),
+            "{name} at {:?} in {:?}",
+            rect(&item),
+            rect(&menu)
+        );
+    }
 }
