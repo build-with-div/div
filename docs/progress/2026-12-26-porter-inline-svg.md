@@ -1,6 +1,6 @@
 # WPT porter: inline SVG as real SVG elements (26 December 2026)
 
-Lane: fidelity. Branch `fidelity/porter-inline-svg`, based on `e904ae80`.
+Branch `fidelity/porter-inline-svg`, based on `e904ae80`.
 
 ## Problem
 
@@ -39,13 +39,12 @@ never saw these pages.
 
 ## Changed pages (47)
 
-List: `tools/wpt/inline_svg_ids.json` (also `F:/div-out/fidelity/lost-work/svgport-ids.txt`).
+List: `tools/wpt/inline_svg_ids.json`.
 41 census builders (8 modules) and 6 css_grid coverage builders. A page is
 in the list when its frozen template parses to a tree with an `svg` element
 (`port_wpt._has_inline_svg`); SVG images in `data:` URLs are not inline SVG.
-To count them separately in results, select these ids, for example
-`subset.py <task> --tests-file <list>` or filter a census report by the ids
-in the JSON file.
+To count them separately in results, filter a pixel comparison report
+by the ids in the JSON file.
 
 Census builders were spliced with `splice_text_port.prepare_changes(…,
 preserve_templates=True)` (templates, the Chrome input, unchanged), with
@@ -118,12 +117,10 @@ gaps; they are now visible.
   `pixel_comparison/results/summary.json` restored first).
 - `rustfmt --edition 2021 --check tests/fidelity/pixel-compare/src/main.rs`
   (WSL): clean.
-- `cargo check -p pixel-compare` was refused by the build kit on Windows
-  (19 GB); the subset check below built pixel-compare with these pages.
-- Subset check (not a census result):
-  `python subset.py fid-svgport --base e904ae80 --tests-file
-  F:/div-out/fidelity/lost-work/svgport-ids.txt --show 60` on commit
-  `d55921b5`; all 47 ids known; exit 1.
+- `cargo check -p pixel-compare` was not run on Windows, because it needs
+  about 19 GB of memory; the partial comparison below built pixel-compare with these pages.
+- Partial pixel comparison of the 47 pages, commit `d55921b5` against
+  e904ae80 (not a census result); all 47 ids known, and some pages got worse:
 
 | Profile | Base exact / different | Head exact / different |
 | --- | --- | --- |

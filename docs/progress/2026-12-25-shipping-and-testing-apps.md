@@ -1,6 +1,6 @@
 # Shipping and testing apps, 25 December 2026
 
-- `div build` writes `THIRD-PARTY-NOTICES.txt` into the `dist` folder: the packages Cargo compiled for this build (normal dependencies only), the static libraries found in Skia's build, and the Rust standard library, each with the texts on this machine. Same texts are written once. A missing text is a warning and is named in the file; a Skia library without an entry in `notices.rs` is an error.
+- `div build` writes `THIRD-PARTY-NOTICES.txt` into the `dist` folder: the packages Cargo compiled for this build (normal dependencies only), the static libraries found in Skia's build, and the Rust standard library, each with the licence texts found on the building machine. Same texts are written once. A missing text is a warning and is named in the file; a Skia library without an entry in `notices.rs` is an error.
 - `TestApp`: `by_role`, `find_role`, `find_by_role`, `all_by_role`, `by_label`, `find_label`, `find_by_label` over the accessibility tree; `scale`; `answer_file_dialog`, `cancel_file_dialog`, `take_file_dialogs`. While a thread has a `HeadlessApp` no native file dialog opens.
 - Fix: `<input type="file">` with the `dialog` feature dropped the task that waits for the system's dialog, so a choice never reached the page (`file_chooser.rs`; `test_app_dialogs.rs` fails without it).
 - `div-components` builds from its own copies of the fonts and carries the licences of what it bundles; `assets_manifest.rs` compares them with the originals.

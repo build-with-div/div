@@ -1,6 +1,6 @@
 # Sideways Ahem baselines go to the nearest device column (2026-12-26)
 
-Lane: Chromium fidelity. Owning subsystem: div-paint, glyph origin of a
+Owning subsystem: div-paint, glyph origin of a
 clockwise (sideways) text run (`paint_text_glyphs` in
 `crates/div-paint/src/painter.rs`).
 
@@ -31,9 +31,9 @@ up: `floor(column + 0.5)`. It replaces the vertical-lr-only anchor snap.
   ids plus the 33 rows) at all four scales: 795 exact without the rule, 828
   with it, none worse. Rounding the anchor instead of the baseline column
   scored 787 (worse).
-- Subset check of d73a5d8b against `next` e904ae80, 4,540 comparisons
-  (those 222 ids plus every css_grid page, four scales; report
-  `/home/nero/div-out/census/subset/1225-211629-fid-vahem`): 33 now exact
+- Subset check of d73a5d8b against e904ae80, 4,540 comparisons
+  (those 222 ids plus every css_grid page, four scales; the report
+  is in the user's folder, not in the repository): 33 now exact
   (all at 1.5), 4 better (the three -007-ref pages at 1.5 and
   scroll-markers_scroll-buttons-enabled-vertical-ltr at 1.25, 64 -> 38),
   none worse. Subset check, not a census.

@@ -17,6 +17,6 @@
   - a Select test now waits for the closing list before clicking the trigger again: the item-aligned list covers the trigger while it fades;
   - the dialog motion test is driven by frames.
 - **Verification:**
-  - `div.py cargo --windows gallery-nav test -p div-components --lib`: 213 passed, 2 ignored (engine gaps), 2 failed (`primitives::toggle` from big/more-components, unrelated; the engine lane reported them too);
-  - `test -p components-gallery`: 9 + 1 passed; the gallery renders its 56 pictures settled (sub-menu beside its sub-trigger, checked in the picture).
+  - `cargo test -p div-components --lib`: 213 passed, 2 ignored (engine gaps), 2 failed (`primitives::toggle` unrelated to this change, and seen in other runs too);
+  - `cargo test -p components-gallery`: 9 + 1 passed; the gallery renders its 56 pictures settled (sub-menu beside its sub-trigger, checked in the picture).
 - **Needs census:** no.

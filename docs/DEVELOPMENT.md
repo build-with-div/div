@@ -113,7 +113,7 @@ differences as historical changes, not renderer failures.
 The frozen Chromium-compatible raster environment was reproduced with a
 Cargo profile of the maintainer workstation's pinned Chromium sysroot and
 compiler paths, kept in the archived
-[Open UI repository](https://github.com/zhuowcui/open-ui). Hosted CI sets an
+Open UI repository. Hosted CI sets an
 equivalent portable toolchain explicitly.
 
 ## Windows x64 MSVC
@@ -217,17 +217,17 @@ debug-info path of their output directory.) The
 [setup track record](progress/tracks/setup.md) has the proof.
 
 ```powershell
-. E:\open-ui\out\win-env-a8.ps1        # the CI Skia variables above
+# first set the CI Skia variables above
 python tools\skia_prebuilt.py build    # once per set of build inputs
-$env:CARGO_TARGET_DIR = "E:\open-ui\out\cargo-<track>"
+$env:CARGO_TARGET_DIR = "$PWD\out\cargo-target"
 python tools\skia_prebuilt.py env | Out-String | Invoke-Expression
 cargo test --locked -p div-paint
 ```
 
 Archives live in `<shared out>\skia-prebuilt\<rev>-<hash>\`, where the
 shared `out` is `DIV_SHARED_OUT` if set, else `out` of the outermost main
-checkout: a clone kept under `E:\open-ui\out\` and its worktrees use
-`E:\open-ui\out`, as the census lock does. rust-skia's
+checkout: a clone kept under another checkout's `out\` folder, and its worktrees,
+use that outer `out`. rust-skia's
 key names only the rust-skia commit, target and Skia features, so the
 directory also hashes `SKIA_GN_ARGS`, `SKIA_DEBUG`, the compiler variables and
 the `clang` version: a changed input finds no archive instead of a stale

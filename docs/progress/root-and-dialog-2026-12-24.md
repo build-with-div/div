@@ -14,7 +14,7 @@ Branch `engine/root-and-dialog`, from `next`. Fast-mode record.
   - `click` goes to the press and release targets' nearest common ancestor;
   - `html`'s offset size is its own border box;
   - `getComputedStyle` reports the computed overflow pair.
-- **Verified** (focused tests, Windows, `div.py cargo root test`):
+- **Verified** (focused tests, Windows, `cargo test`):
   - `div-engine --test dialog_oracle`: 3/3; max size and backdrop now match field by field;
   - divui `dialog_wpt` 32/32, `dialog_oracle`, lib `dialog_oracle` 5/5, `document_root_oracle` 8/8, `pointer_events_oracle`, `focus_fixup_oracle`, `offset_metrics_oracle`, `overflow_computed`, `top_layer_paint`.
   - Closed rows: `click_inert` and `nested` replayed, the calc pending fields, the root-press pending row, and `click-common-ancestor`.
@@ -23,7 +23,7 @@ Branch `engine/root-and-dialog`, from `next`. Fast-mode record.
 - **Porter:** `tools/wpt/port_wpt.py` cascades each `::backdrop` rule onto the modal dialogs its selector matches, and emits `doc.set_backdrop_literal`. Only rules it can't carry are listed in `backdrop_rules_dropped`. `python -m unittest tools.wpt.test_dialog_porter`: 24 passed, 1 skipped.
 - **Subset `html_dialog` at e0a7a1bc** (SUBSET CHECK, NOT A CENSUS RESULT): 51 better, 15 now exact, 50 worse, 6 lost exact.
   - The losses are pages that style `::backdrop`: their fixtures dropped those rules, and Div now draws the default backdrop.
-  - The porter change fixes that, but the fixtures (`wpt_html_dialog/part_*.rs`) still have to be regenerated with `CHROMIUM_WPT_ROOT` and the pinned Acorn. This machine has neither.
+  - The porter change fixes that, but the fixtures (`wpt_html_dialog/part_*.rs`) still have to be regenerated with `CHROMIUM_WPT_ROOT` and the pinned Acorn, which were not available for this change.
   - `css_overflow`: no change.
 - **Named gaps (follow-ups):**
   - non-modal backdrop computed style;

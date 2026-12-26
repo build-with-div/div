@@ -131,15 +131,15 @@ const KNOWN_GAPS: &[(&str, &str, &str)] = &[
 /// `filter-state.shadow` (max 3), 78 in `filter-state.shadow-alpha` (max 1).
 /// Twelve of the thirteen other composite modes with a shadow match. Drawing
 /// shadow and shape in one layer made all three worse. Cause not found, as
-/// for the drop-shadow layer gap of `chromium_traces.rs`; div-canvas,
-/// canvas lane.
+/// for the drop-shadow layer gap of `chromium_traces.rs`; owned by
+/// div-canvas.
 const FILTER_SHADOW: &str = "shadow under a filter: some pixels 1 to 3 off in a channel";
 
 /// A colour function after a blur in one list (`grayscale(0.5) blur(1px)
 /// brightness(1.4) drop-shadow(...)`): semi-transparent edge pixels differ,
 /// 36 of 3000 on shapes (max 9, at alpha 30) and 168 of 3000 on an image
 /// (max 4). Each function alone matches, so the rounding of the blurred
-/// intermediate before the lookup table differs. div-canvas, canvas lane.
+/// intermediate before the lookup table differs. Owned by div-canvas.
 const COLOR_AFTER_BLUR: &str = "colour function after a blur: edge pixels differ";
 
 /// `cpu-classes.json`: each class's fingerprint, and the canvases that have

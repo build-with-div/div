@@ -317,7 +317,7 @@ impl CanvasRenderingContext2D {
         // bounds. div-text draws a web font through a custom typeface that
         // keeps the flag, so canvas asks for grayscale directly. Windows
         // Chromium draws web fonts with DirectWrite, which keeps it.
-        // Removed by the engine lane's fix: div-text's web-font path gives
+        // To be removed with a fix in div-text: its web-font path gives
         // plain grayscale on a surface without pixel geometry. A run that
         // mixes web and system fonts stays approximate until then. See
         // "Temporary compensations" in

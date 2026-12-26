@@ -17,7 +17,7 @@
   - Popover: open, place and focus; Escape and focus return; light dismiss, with a press inside keeping it open; the flip; open from the start.
   - Hover Card: the open delay; moving onto the card while closing waits; a short pass opens nothing; focus and Escape.
 - **Verification:** this branch has the current `next` (1ad5a62) merged in.
-  - `div.py cargo --windows gallery-nav test -p div-components --lib`: 161 passed, 1 ignored (the link gap).
-  - `test -p components-gallery`: 9 passed.
-  - `run -p components-gallery`: 56 PNGs.
+  - `cargo test -p div-components --lib`: 161 passed, 1 ignored (the link gap).
+  - `cargo test -p components-gallery`: 9 passed.
+  - `cargo run -p components-gallery`: 56 PNGs.
 - **Needs census:** no.

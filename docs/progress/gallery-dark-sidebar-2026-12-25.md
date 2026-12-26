@@ -8,6 +8,6 @@
   - Aspect Ratio's box uses the theme's muted token; `var(--muted)` drew nothing.
 - **Command and Combobox after big/grid-2:** the list has its height now, on the page and in the open Combobox card. The Form's `w-fit` Select trigger fits its text too. The command and alert-dialog `#[ignore]`d tests pass when run with `--ignored`, but their ignores stay for fix/flex-percent and fix/two-gaps to remove. The ::backdrop fade test still fails, which is fix/two-gaps.
 - **Verify:**
-  - `div.py cargo --windows gallery-nav test -p div-components --lib`: 230 passed, 3 ignored.
-  - `test -p components-gallery`: 9 + 1 passed.
-  - `run -p components-gallery`: every page rendered.
+  - `cargo test -p div-components --lib`: 230 passed, 3 ignored.
+  - `cargo test -p components-gallery`: 9 + 1 passed.
+  - `cargo run -p components-gallery`: every page rendered.

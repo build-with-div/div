@@ -6,8 +6,8 @@
   - Top and bottom: full width, as tall as the content.
   - The border is on the inner edge, and the corner close button is the dialog's.
 - **Gallery:** two alert dialogs (the default size; a small one with a destructive action) and a sheet per side.
-- **Tests:** `test -p div-components --features divui/async --lib` 73 passed (4 alert-dialog and 4 sheet tests new). `test -p components-gallery --features divui/async` 4 passed. I looked at a render of the open right sheet.
-- **Engine gap (found here):** in a scrolled document, a `position: fixed` box is reported by `bounding_rect()` and hit-tested as if it scrolled with the page, though it paints in the right place. In a scrolled gallery, a press on an open dialog lands on its backdrop and closes it. The two failing reproduction tests went to the engine lane, not into this branch. The gallery tests press dialog buttons from the keyboard.
+- **Tests:** `cargo test -p div-components --features divui/async --lib` 73 passed (4 alert-dialog and 4 sheet tests new). `cargo test -p components-gallery --features divui/async` 4 passed. I looked at a render of the open right sheet.
+- **Engine gap (found here):** in a scrolled document, a `position: fixed` box is reported by `bounding_rect()` and hit-tested as if it scrolled with the page, though it paints in the right place. In a scrolled gallery, a press on an open dialog lands on its backdrop and closes it. Two failing tests reproduce it; they are not in this branch, because the fix belongs to the engine. The gallery tests press dialog buttons from the keyboard.
 - **Other gaps:**
   - No animations.
   - No `AlertDialogMedia`.

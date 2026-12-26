@@ -1,6 +1,6 @@
 # Fidelity named gaps parked on 2026-12-26
 
-Lane: Chromium fidelity. These differences from the pinned Chrome are known,
+These differences from the pinned Chrome are known,
 investigated as far as written here, and left open. Each names its owning
 subsystem and what was measured. Measurements are from the head-3 census of
 `next` and focused subset checks, not a new census.
@@ -15,7 +15,7 @@ subsystem and what was measured. Measurements are from the head-3 census of
   lines plus an 8px under-annotation). Div's box is 71 device px (lines of
   20 device px at 0/20/40, the ruby fragment 30 = 20 + 10). The extra device
   pixel is not in the ruby fragment; it comes from the clamp's block size.
-- Probe: `exp_layout_rects.py` (lane experiments).
+- Probe: `exp_layout_rects.py`, not in the repository.
 
 ## css_multicol firefox-bug-1906768 at 1 (3,840 px) and 1.5 (8,640 px)
 

@@ -17,6 +17,6 @@
   - styled: size, offset, padding, gap and radius; the exit animation on a trigger press; the 700/300 ms hover card;
   - layers: nested popovers close one Escape at a time with focus going back; a popover in a dialog takes Escape before the dialog.
 - **Verification:**
-  - `div.py cargo --windows gallery-nav test -p div-components --lib`: 218 passed, 2 ignored, 2 failed (`primitives::toggle`, big/more-components);
-  - `test -p components-gallery`: 9 + 1 passed; pictures rendered.
+  - `cargo test -p div-components --lib`: 218 passed, 2 ignored, 2 failed (`primitives::toggle`, big/more-components);
+  - `cargo test -p components-gallery`: 9 + 1 passed; pictures rendered.
 - **Needs census:** no.

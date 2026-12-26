@@ -60,8 +60,8 @@ investigations, consolidated on 13 November 2026), with the API of
 They come before the remaining dogfood gaps and RFC 0003 requests, which
 jump the queue only when they block a sample, in the order 0.10, 0.11,
 0.12 A, 0.9, 0.12 B, 0.12 C, then keyboard scrolling. (0.12 was split in
-three and 0.9 moved after 0.12 A on 16 November 2026, agreed through the
-parent session: 0.12 A brings passive listeners, which the wheel work
+three and 0.9 moved after 0.12 A on 16 November 2026:
+0.12 A brings passive listeners, which the wheel work
 uses.)
 
 | # | Item | State |
@@ -79,8 +79,8 @@ uses.)
 ## T3: WPT script translation (item 0.13, RFC 0005)
 
 The framework track took T3 on 21 November 2026, in the re-plan that moves
-the large Tier 0 items forward (approved through the parent session). It
-follows RFC 0005, which the user accepted on 21 November 2026 with the
+the large Tier 0 items forward. It
+follows RFC 0005, which was accepted on 21 November 2026 with the
 framework track as its owner. The translator is a new
 `tools/wpt_script/`; `tools/wpt` and the renderer contract stay untouched.
 Item 1.2 (`matchMedia` change events, OS reduced-motion and colour-scheme,
@@ -142,7 +142,7 @@ no current scope, as in a listener or an async task. Providing a type twice
 in one scope keeps the last value, and the earlier one is dropped then.
 `provide_context` with no current scope panics, since no scope would own the
 value. Values are dropped when their scope is disposed, after the runtime
-borrow ends. Approved by the orchestrator: the split into parts A and B, the
+borrow ends. Approved: the split into parts A and B, the
 last-wins rule and the panic outside a scope.
 
 For context to reach the right place:
@@ -230,8 +230,7 @@ per file on the five changed files.
 
 ### 11 December 2026: RFC 0004 amendment, `BROWSER` as the default preset (proposed)
 
-At the orchestrator's request, `docs/alpha/rfcs/0004-style-presets.md`
-gains a proposed amendment: new documents and windows would start with
+`docs/alpha/rfcs/0004-style-presets.md` gains a proposed amendment: new documents and windows would start with
 `StylePreset::BROWSER`, with `StylePreset::NONE` as an explicit opt-out. It
 sets out the trade-offs for app authors and page ports, the migration
 (first-party opt-outs first, then one flip PR), the effect on tests and
@@ -239,7 +238,7 @@ snapshots (census and coverage cannot change; `divui` tests, examples, the C
 ABI and the components harness can), and the evidence needed before the
 flip: the samples' and components' opt-in results, S5b, S6c (root-aware
 `divui` documents through the engine's existing `html` and `body` support;
-the fidelity lane builds it and the framework track reviews its `Document`
+the fidelity track builds it and the framework track reviews its `Document`
 API), and the cost. The decision is
 deferred to that evidence. Docs only; engine reviews as the RFC's owner.
 
@@ -448,7 +447,7 @@ its filtering and its end.
 
 Remaining gaps:
 
-- Not run against a real portal: this machine's WSL has none installed.
+- Not run against a real portal: the WSL used for the tests has none installed.
 - The portal's other appearance keys, `accent-color` and `contrast`, are
   not read.
 - On a machine whose portal prefers dark, an App built in a Linux test
@@ -483,8 +482,8 @@ under `unshare --net` with Rust 1.94.1:
 ### 27 November 2026: `matchMedia` change events and the system's preferences (item 1.2)
 
 The framework's half of `matchMedia()` (RFC 0014 step 3). The engine's
-lists and its report merged in #154. The public items were approved by the
-user on 27 November 2026, relayed by the parent session: `MediaQueryList::on_change`,
+lists and its report merged in #154. The public items were approved on
+27 November 2026: `MediaQueryList::on_change`,
 `MediaQueryListEvent`, `div_platform::SystemPreferences` with `system()`, and
 `PlatformEvent::SystemPreferencesChanged`.
 
@@ -1062,7 +1061,7 @@ Verification:
 - `python tools/wpt_script/ledger.py --check` passes on Windows, against a
   checkout with only the two suites' directories (as CI has).
 - The recordings were made in WSL with the pinned Linux build
-  (`~/openui-oracle/chrome/linux-147.0.7727.50`).
+  (Chrome for Testing 147.0.7727.50).
 - No Rust, engine or census change (D4 does not apply).
 
 ### 19 November 2026: Chromium's text raster as the Windows default (RFC 0012)
@@ -1125,7 +1124,7 @@ Tests:
 
 Verification (this branch on main `992d4d68`):
 
-- Windows (MSVC, this machine: ClearType on, RGB, no per-display key):
+- Windows (MSVC, ClearType on, RGB, no per-display key):
   - `system_raster_configuration()` returns exactly
     `RasterConfiguration::chromium_windows_lcd()`.
   - `cargo test --locked -p div-platform --features windows --lib
@@ -1143,12 +1142,12 @@ Verification (this branch on main `992d4d68`):
   - Rebased on main 2c25496a, the same set (`div-platform`, `divui`,
     `div-ffi`, `div-macros`, `div-components`, `div-cli`) runs 65 suites:
     654 tests pass, none fail, 13 are ignored.
-  - Rebased on main 848551a6, which adds the fidelity lane's Windows
+  - Rebased on main 848551a6, which adds the fidelity track's Windows
     web-font fixture (#100, step 3 of RFC 0012's migration):
     `native_webfont_fontations` (1 test) and `native_raster_options` (5)
     pass. That fixture's page selects `chromium_windows_lcd` explicitly and
     is exact at 1x; an app that sets no options now gets the same
-    configuration on this machine.
+    configuration on that machine.
 - Linux (WSL): `cargo test --locked --no-fail-fast -p divui --features
   "linux testing"` passes 51 of 52 suites (387 tests), and `-p div-platform
   --features linux` passes 16. The one failure, `native_rounded_clip`'s
@@ -1959,7 +1958,7 @@ scale. Chromium sources read: `event_handler.cc`,
 
 Change:
 
-- **Engine** (reviewed by the engine lane; `interaction.rs`, `lib.rs`):
+- **Engine** (reviewed by the engine track; `interaction.rs`, `lib.rs`):
   capture is pending until the pointer's next event, which reports
   `Got`/`Lost` changes; the caller ends it after an up or cancel
   (`end_pointer_capture`) and hit-tests again (`pointer_rehover`); a
@@ -2055,7 +2054,7 @@ Verification (Windows, MSVC, this branch on main `c174f970`):
 Problem: `examples/c/scroll_metrics.c` asserts the same Chromium values at
 1x, 1.25x, 1.5x, 2x and 3x, but the values above 1x came from CDP-emulated
 device scale. Since #59 non-1x oracles use `--force-device-scale-factor`
-(RFC 0010; the fidelity lane's addendum lists this example).
+(RFC 0010; the fidelity track's addendum lists this example).
 
 Oracle: `tools/qualification/capture_scroll_metrics_oracle.py` loads the
 example's `viewport`, `nested` and `integer_api` scenarios as HTML in pinned
@@ -2299,7 +2298,7 @@ regenerated style inventory (unchanged) pass.
 
 ### 16 November 2026: dropping a `TextNode` no longer removes it
 
-Problem (reported by the fidelity lane): a text node made with
+Problem (reported by the fidelity track): a text node made with
 `Element::create_text_child` never painted, even directly under `body`,
 while `set_text` with the same text did. `create_text_child` returned a
 `TextNode` whose `Drop` removed the node from the document

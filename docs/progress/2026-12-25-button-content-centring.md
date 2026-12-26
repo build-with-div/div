@@ -7,8 +7,8 @@
   `align-content` on ordinary blocks too. Flex and grid buttons keep their own layout.
 - **Evidence:** HTML Standard, Rendering, "Button layout"; 80 cases captured from pinned Chrome 147 (Linux, headless, no
   network) by `tools/qualification/capture_button_layout_oracle.py` into `tests/fidelity/fixtures/button-layout-v1/`.
-- **Verify:** `test -p divui --features async,testing --test button_layout_oracle` (every rectangle exact, native
-  appearance on and off; 144 mismatches with the old layout code) and `test -p div-components --lib radio_group`.
+- **Verify:** `cargo test -p divui --features async,testing --test button_layout_oracle` (every rectangle exact, native
+  appearance on and off; 144 mismatches with the old layout code) and `cargo test -p div-components --lib radio_group`.
 - **Named gaps:** `<input type=button|submit|reset>` has no content box in Div and its `value` isn't painted, so there is
   nothing to centre (div-engine, div-paint). The style parser has no `aspect-ratio` literal; the test sets the typed value
   (div-style). `::scroll-button()` boxes keep their earlier path; no case covers them. No case has text.

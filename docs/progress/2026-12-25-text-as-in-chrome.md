@@ -6,5 +6,5 @@
 - **Verify:** `--test text_raster_oracle`, `svg_label_text` (all 28 rows exact), `native_webfont_fontations`, `svg_embedded`, div-svg `text_corpus`, div-canvas `chromium_traces`, on Linux and Windows.
 - **Gaps, listed in the tests:** text turned by an angle (Linux, small levels); Inter's kerned pairs under full hinting; aliased text; one pixel at half opacity.
 - **Gaps outside them:** Arial and Times New Roman on Windows differ in single glyphs, and Div's own result changed between runs; cause unknown.
-- **Open for the owner:** Linux windows keep the grayscale default. RFC 0012 leaves that to an RFC of its own. `div_platform::fontconfig_raster_configuration()` reads the desktop's settings for an app that asks.
+- **Open:** Linux windows keep the grayscale default. RFC 0012 leaves that to an RFC of its own. `div_platform::fontconfig_raster_configuration()` reads the desktop's settings for an app that asks.
 - **Needs census:** yes.

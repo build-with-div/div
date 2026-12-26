@@ -1,6 +1,6 @@
 # RFC 0008: Canvas 2D in a `div-canvas` crate
 
-Status: proposed, 15 November 2026; Amendment 1, 23 November 2026. Owner: the Canvas 2D lane, working in
+Status: proposed, 15 November 2026; Amendment 1, 23 November 2026. Owner: the Canvas 2D track, working in
 engine-owned code (platform decision 8: the engine owns Canvas 2D in a new
 `div-canvas` crate). Consumers: sample-canvas (Konva, Fabric, rough.js,
 PixiJS, Excalidraw), sample-charts (Chart.js, ECharts), sample-motion
@@ -8,7 +8,7 @@ PixiJS, Excalidraw), sample-charts (Chart.js, ECharts), sample-motion
 to: the engine track (the replaced canvas in `div-dom`, `div-layout`,
 `div-paint` and `div-engine`), the framework track (the public `divui`
 types), the components track (RFC 0005's canvas YAML generator) and the
-inline SVG lane (one SVG path-data parser). Covers plan rows C1–C3 (items
+inline SVG track (one SVG path-data parser). Covers plan rows C1–C3 (items
 1.6 and 2.1) and the canvas part of R4 (item 2.2).
 
 ## Problem
@@ -296,7 +296,7 @@ Chromium on that OS and records any mismatch as a gap.
     slot mechanism, holding a GPU texture instead of a CPU image.
     `div-canvas` does not depend on wgpu.
   - Until C1, a translucent WebGPU canvas over Div content keeps its current
-    limitation. WebGPU is outside this lane. Its oracle (SwiftShader under
+    limitation. WebGPU is outside this track. Its oracle (SwiftShader under
     Chromium 147, verified by sample-canvas) needs GPU flags, while 2D
     canvas uses `--disable-gpu`. The two oracles are never mixed.
 
@@ -380,11 +380,11 @@ is weakened. The required profiles are defined as follows:
 
 | Track | What changes |
 | --- | --- |
-| engine | Agrees the boundary in §1. The Canvas 2D lane opens its own PRs that touch `div-dom`, `div-engine` and `div-paint`: the `ReplacedResourceKind::Canvas` variant, the canvas table, canvas paint and slot chunks on A2. Each such PR names the engine-track files it touches. The coordinator orders them with the engine track, and the merge queue tests them together. RFC 0006 C1 gets the one-line foreign-layer amendment (§6). Glyph-origin snapping (S12, engine text) comes before canvas text |
+| engine | Agrees the boundary in §1. The Canvas 2D track opens its own PRs that touch `div-dom`, `div-engine` and `div-paint`: the `ReplacedResourceKind::Canvas` variant, the canvas table, canvas paint and slot chunks on A2. Each such PR names the engine-track files it touches. The coordinator orders them with the engine track, and the merge queue tests them together. RFC 0006 C1 gets the one-line foreign-layer amendment (§6). Glyph-origin snapping (S12, engine text) comes before canvas text |
 | framework | Owns the `divui` surface in §3 (`HtmlCanvasElement`, `CanvasRenderingContext2d`, value types), C4 export, `devicePixelRatio` (W12), `FontFace` (W15), `node_ref` and WebGPU (C5) |
 | components | RFC 0005's canvas YAML generator (its step 5) targets the §3 API, and reports per YAML file |
-| inline SVG lane | `div-svg`'s clean-room path-data parser (RFC 0009 step 2), shared with `Path2D`; the static-image painter, which `drawImage` of an SVG image uses. Arc code is not shared |
-| fidelity lane | The fonts the oracles use |
+| inline SVG track | `div-svg`'s clean-room path-data parser (RFC 0009 step 2), shared with `Path2D`; the static-image painter, which `drawImage` of an SVG image uses. Arc code is not shared |
+| fidelity track | The fonts the oracles use |
 | samples | Replace the `image/x-openui-rgba8` workaround with the context, member by member, and record Chart.js and ECharts traces |
 
 ## Migration
@@ -428,7 +428,7 @@ the public `divui` types, the WebIDL attribute and `getContext` rules, and the
 element gate in §7 item 5. 5a carries its own exact tests and does not claim
 that gate.
 
-The user approved the §1 `div-paint` text above and each public item below on
+The §1 `div-paint` text above and each public item below were approved on
 23 November 2026. 5a changes no FFI and no `divui` API.
 
 | Crate | Public item | Purpose |

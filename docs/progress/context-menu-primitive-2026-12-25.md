@@ -14,6 +14,6 @@
 - **Not built:** opening on a touch long-press.
 - **Tests:** five, through the public API: the pointer opening and its ARIA; the flip and shift; Shift+F10, the menu key, focus return and choosing; outside presses and moving; a disabled area.
 - **Verification:**
-  - `div.py cargo --windows gallery-nav test -p div-components --lib`: 166 passed, 1 ignored (the link focus gap).
-  - `test -p components-gallery`: 9 passed.
+  - `cargo test -p div-components --lib`: 166 passed, 1 ignored (the link focus gap).
+  - `cargo test -p components-gallery`: 9 passed.
 - **Needs census:** no.

@@ -134,7 +134,7 @@ No image hash, status or mismatch count changed. Both sides had census
 16,297 exact and 7,431 different, and coverage 1,473 exact, 2,575 different
 and 156 errors. Only build identity, cache identity and result hashes
 differ. Results in this window are therefore the same images that CI's flags
-give on this machine. They are still not CI builds, and they are not
+give on the same machine. They are still not CI builds, and they are not
 evidence for a CPU with AVX-512.
 
 - The script installed at 13:04:40 UTC on 24 November reads Linux's
@@ -195,7 +195,7 @@ stages, and Chromium's does not.
   so the flag is Windows' alone.
 - `crates/div-cli/src/skia.rs` has a Windows profile, `WINDOWS_GN_ARGS`,
   that `div new` writes on Windows, and its drift test pins windows-msvc to
-  it. The framework lane reviewed it.
+  it. The framework track reviewed it.
 - `docs/DEVELOPMENT.md` gives the flag in the Windows snippet.
 
 Measured on Windows at main `848551a`, under the census lock, with CI's
@@ -229,12 +229,12 @@ same three test commands. Each side took `SKIA_GN_ARGS` from its own
 - The svg-paint mismatch dumps fall from 10 files to 8. The two that are gone
   are `svg-paint-v4-2x-rad-focal` and `svg-paint-v4-2x-rad-repeat`.
 - **Toolset:** this run used MSVC 14.52.37025 and SDK 10.0.26100, not CI's
-  pinned 14.44.35207, which is no longer installed on this machine. It is
+  pinned 14.44.35207, which was not installed on the machine used. It is
   not a measurement of CI's toolset.
 - **Skia:** ninja found the libraries up to date. They were compiled at 14.52
   with the same flags by the first attempt at this pair, whose Rust bindings
   step failed. Only #112's side has the flag on its `hsw` target.
-- **Overlap:** another lane ran a 21-second Windows Cargo test module, without
+- **Overlap:** another track ran a 21-second Windows Cargo test module, without
   Skia, between 01:09 and 01:35 UTC on 24 November. The base workspace stage
   ran from 01:19:34 to 01:37:32 UTC, so the two may have overlapped. Every
   stage exited 0 with no timeout, so none was rerun.
@@ -285,8 +285,8 @@ image and passed on 20261103.298.1, whichever runner a job got.
 
 ## alpha.1 definition 16 November 2026
 
-The user decided to update the alpha.1 definition ("yes let's update the
-definition", 16 November 2026). `docs/alpha/plan.md` now defines alpha.1
+The alpha.1 definition was updated on 16 November 2026.
+`docs/alpha/plan.md` now defines alpha.1
 in five parts: developer experience; the web platform foundations from the
 six samples (all of Tier 0, keyboard scrolling, V1 inline SVG core, C1 and
 C2 Canvas 2D core, and web fonts), with the rest of Tiers 1–3 listed for
@@ -295,12 +295,12 @@ real-zoom fidelity baseline (RFC 0010); and the samples as proof. Each item
 names its owner and its state (done, in progress or not started) with PR
 links, as measured on `main` at `82d27be` and in the open PRs on 16
 November. The 9 November definition stays below it as history. The risks
-gain the engine lane's capacity, recorded and not decided. D5 is
+gain the engine track's capacity, recorded and not decided. D5 is
 recorded as decided: the product has been named Div since 11 November.
 Section 5 also accounts for sample-git, the first dogfood app.
 
-The platform plan and the 13 November decisions, until now only in the
-parent session's notes, are in the repository as
+The platform plan and the 13 November decisions, until now only in
+private notes, are in the repository as
 `docs/alpha/platform-plan.md`, unchanged except for one local path.
 `docs/status.md` gains `requestAnimationFrame`, `ResizeObserver`, tabs,
 the pending real-zoom oracle and a current "Not yet" line.
@@ -310,7 +310,7 @@ changed documents resolves (a local script over their Markdown links).
 
 ## Merge queue 14 November 2026
 
-The user chose a GitHub merge queue for `main`, to replace the rule that
+`main` now has a GitHub merge queue, to replace the rule that
 every PR rebases and reruns CI whenever `main` gains code. `AGENTS.md` and
 `CONTRIBUTING.md` now describe the queue process: a PR whose own CI is green
 is queued with `python tools/enqueue_pr.py <number>` (see below), the queue
@@ -395,8 +395,7 @@ changed only other lines of `.github/workflows/ci.yml`, so the merge onto
 
 `tools/qualification/census_lock.py` runs a command while holding
 `<main checkout>/out/census.lock`, an exclusively created file that Windows
-(`E:\open-ui\out\census.lock`) and WSL (`/mnt/e/open-ui/out/census.lock`)
-both see. It finds the main checkout without git, because WSL git cannot
+and WSL both see. It finds the main checkout without git, because WSL git cannot
 follow a worktree made by Windows git. A dead holder on the same system is
 reclaimed; a holder on the other system needs `release --force`.
 
@@ -410,7 +409,7 @@ reclaimed; a holder on the other system needs `release --force`.
 `run --wait` used to poll the lock every 30 seconds, so after a release
 whichever waiter polled first took it, and `status` could not name the
 waiters. On 17 November 2026 the rounded-clip census rerun nearly took the
-lock ahead of the engine's T4 census, which had waited longer. Lanes gated
+lock ahead of the engine's T4 census, which had waited longer. Tracks gated
 on each other's waiter pids by hand until this change.
 
 Now each waiter writes a ticket, an exclusively created file in
@@ -430,12 +429,11 @@ queue in order and marks stale tickets.
 ### One shared `out/` for every clone (18 November 2026)
 
 `census_lock.py` and `skia_prebuilt.py` found the shared `out/` through
-the main checkout of the checkout they ran from. A lane working in its own
-clone kept under `E:\open-ui\out\` (for example `E:\open-ui\out\div-fidelity`
-and its worktrees) therefore got that clone's `out/`. Its census lock was a
+the main checkout of the checkout they ran from. A track working in its own
+clone kept under the main checkout's `out/` (and that clone's worktrees) therefore got that clone's `out/`. Its census lock was a
 private file that excluded no one, and `skia_prebuilt.py env` found no
-archive, so Skia compiled from source again. Lanes had to call the copies in
-the `E:\open-ui` checkout by full path.
+archive, so Skia compiled from source again. Tracks had to call the copies in
+the main checkout by full path.
 
 Both now use one resolver, `census_lock.shared_out()`. It returns
 `DIV_SHARED_OUT` if that is set. Otherwise it takes the main checkout and,
@@ -446,8 +444,8 @@ outer one, then returns its `out/`. `skia_prebuilt.py` no longer asks git.
 | --- | --- | --- |
 | `python -m unittest tools.qualification.test_census_lock tools.test_skia_prebuilt` | Windows | 23 passed. The new cases: a nested clone, its worktree, the outer checkout and the outer checkout's worktree all resolve to the outer `out/`; a standalone checkout's worktree resolves to its own `out/`; `DIV_SHARED_OUT` wins; `skia_prebuilt` uses the same rule |
 | `python3 -m unittest tools.qualification.test_census_lock` | WSL | 19 passed |
-| `census_lock.py status` from a worktree of the `E:\open-ui\out\div-fidelity` clone | WSL | `free (/mnt/e/open-ui/out/census.lock)`, the shared lock (before: the clone's own `out/census.lock`) |
-| `default_lock_path()` and `main_checkout_out()` from that worktree | Windows | `E:\open-ui\out\census.lock` and `E:\open-ui\out` |
+| `census_lock.py status` from a worktree of such a clone | WSL | `free`, with the path of the shared lock (before: the clone's own `out/census.lock`) |
+| `default_lock_path()` and `main_checkout_out()` from that worktree | Windows | the shared lock and the shared `out` |
 
 ### Shared prebuilt Skia (Windows)
 
@@ -482,7 +480,7 @@ Findings:
   shared between worktrees that build concurrently.
 
 Verification on this branch (based on `a0eae3ed`), Windows, with
-`E:\open-ui\out\win-env-a8.ps1`:
+the CI Skia variables set:
 
 | Check | Command | Result |
 | --- | --- | --- |
@@ -490,7 +488,7 @@ Verification on this branch (based on `a0eae3ed`), Windows, with
 | Install in a fresh target | `skia_prebuilt.py env`, then `cargo test --locked --no-fail-fast -p div-paint` in `out\skc` | build script reports `DOWNLOAD AND INSTALL SUCCEEDED`; no Skia compile |
 | Focused tests, source vs prebuilt | `cargo test --locked --no-fail-fast -p div-paint` in `out\skp` (`FORCE_SKIA_BUILD`) and `out\skc` (archive) | 1,284 passed, 0 failed, 1 ignored in both |
 | Installed files | SHA-256 of the installed `*.lib`, `icudtl.dat`, `bindings.rs` | `out\skc` equals the archive's source build exactly |
-| Every registered test rendered, source vs prebuilt | `pixel_compare render <id> <png>` for all 7,209 IDs from `pixel_compare list`, with each build's `pixel-compare` | 7,168 PNGs byte-identical, 0 different; the same 41 `css-grid` tests fail to render in both (layout panics and unbounded growth already recorded in the [grid coverage record](https://github.com/zhuowcui/open-ui/blob/29104c1575a21d9818ea60db238cf16ff125f03e/docs/progress/grid-coverage-2026-11-09.md)) |
+| Every registered test rendered, source vs prebuilt | `pixel_compare render <id> <png>` for all 7,209 IDs from `pixel_compare list`, with each build's `pixel-compare` | 7,168 PNGs byte-identical, 0 different; the same 41 `css-grid` tests fail to render in both (layout panics and unbounded growth already recorded in the grid coverage record (`grid-coverage-2026-11-09.md` in the archived Open UI repository)) |
 
 `pixel_compare render-all` itself cannot write these IDs on Windows: it
 does not create the subdirectories that IDs containing `/` need. The
