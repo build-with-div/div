@@ -4858,6 +4858,7 @@ subject = "What the pinned Chrome 147 does when a window loses the focus and get
 facts = [
     "losing it fires change for an edit, blur and focusout on the focused element, blur on the window, then compositionend, and keeps the composition's text",
     "getting it back fires focus on the window, then focus and focusin on the focused element",
+    "in a visible window that was never active, moving the focus fires nothing and the window gets no blur; with an element focused, its first activation fires focus on the window, then focus and focusin on that element",
     "while it is away the focused element stays, and nothing matches :focus, :focus-visible or :focus-within",
     "a pressed button stops matching :active for good and its ancestors do not; a held Space key makes the button alone match :active, until the window loses the focus",
 ]

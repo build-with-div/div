@@ -188,7 +188,11 @@ rejected. Owned document handles remain valid after the run and app destruction.
 
 The [C](../../examples/c/native/window.c) and
 [C++](../../examples/c/native/window.cc) window consumers verify
-callback mutation, a second presentation, and exit. With a Linux library and
+callback mutation, a second presentation, and exit. `divui_element_focus`
+fires focus and blur events only while the window has the system's focus
+(`DIVUI_PLATFORM_FOCUSED`), as in Chrome. Without it, for example on X11
+without a window manager, the focus moves silently and the element gets its
+focus event when the window does; the consumers check both. With a Linux library and
 an available display, run `python3 tools/ffi/verify_native_window.py --protocol
 x11 --backend software`, or `--protocol xwayland` in a Wayland session; X11 also
 supports `--backend opengl`. `--report` writes source and binary identities
