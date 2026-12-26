@@ -355,6 +355,26 @@ fn add_replacements(
     }
 }
 
+/// Whether `face` has a glyph for each painted character of `cluster` and its
+/// `unicode-range` leaves none of them out (CSS Fonts 4, section 4.5).
+fn draws(face: &FontPlatformData, cluster: &str) -> bool {
+    let source = face.source_info();
+    let ranges = source
+        .application_face()
+        .map(|face| face.face_info().descriptor.unicode_ranges.as_slice())
+        .unwrap_or_default();
+    cluster
+        .chars()
+        .filter(|&character| glyph_required_for_fallback(character))
+        .all(|character| {
+            let in_range = ranges.is_empty()
+                || ranges
+                    .iter()
+                    .any(|range| (range.start..=range.end).contains(&u32::from(character)));
+            in_range && face.sk_font().unichar_to_glyph(character as i32) != 0
+        })
+}
+
 /// The face for each of the adjacent clusters `group`, `None` where no font
 /// has one. At least one of the clusters is painted.
 fn choose_faces(text: &str, group: &[Missing], font: &Font) -> Vec<Option<Choice>> {
@@ -364,7 +384,9 @@ fn choose_faces(text: &str, group: &[Missing], font: &Font) -> Vec<Option<Choice
         .map(|cluster| {
             let cluster = cluster.painted.then(|| &text[cluster.bytes.clone()])?;
             steps::add(cluster.len());
-            list.first_fallback_for(cluster)
+            list.iter()
+                .skip(1)
+                .find(|face| draws(face, cluster))
                 .cloned()
                 .map(Choice::Listed)
         })
