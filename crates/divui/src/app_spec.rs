@@ -838,6 +838,9 @@ mod desktop {
                 panic!("one list opens, not {}", popups.len());
             };
             assert_eq!((list.x, list.y), (10.0, 190.0), "below the select");
+            // Nothing changes, so the window loop rests.
+            assert!(!application.needs_redraw());
+            assert!(frame(application, 24.0).is_none());
             let height = list.frame.viewport.logical_height() as f32;
             press(
                 application,
