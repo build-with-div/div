@@ -2,6 +2,9 @@
 //! fixture identify authored child nodes. Chrome expresses text offsets in
 //! UTF-16; Div's selection API expresses them in UTF-8 bytes.
 
+#[path = "support/recorded_fonts.rs"]
+mod recorded_fonts;
+
 use div::prelude::*;
 use div::{Key, KeyEventType, Modifiers, StylePreset};
 use serde_json::{json, Value};

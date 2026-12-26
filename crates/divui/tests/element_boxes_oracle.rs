@@ -4,6 +4,10 @@
 //! elements, inside an outer `svg` and outside one, into containers of six
 //! displays, followed by a 5px `div`. Chromium recorded the container's
 //! height and the position of that `div`: only an outer `svg` takes room.
+
+#[path = "support/recorded_fonts.rs"]
+mod recorded_fonts;
+
 use div::prelude::*;
 use div::Namespace;
 use serde_json::Value;

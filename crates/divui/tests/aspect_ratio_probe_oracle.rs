@@ -7,6 +7,9 @@
 //! each case the same way and requires Chromium's four sizes exactly. The
 //! boxes use no text, so every platform compares every case.
 
+#[path = "support/recorded_fonts.rs"]
+mod recorded_fonts;
+
 use div::prelude::*;
 use div::typed_style::{parse_literal, AspectRatio, RendererStyleValue, StyleValue};
 use serde_json::Value;

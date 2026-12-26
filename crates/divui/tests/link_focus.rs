@@ -7,6 +7,9 @@
 //! does not. A press on a popover's `source` (not a `popovertarget`
 //! button) light-dismisses it, and the click that follows runs as usual.
 
+#[path = "support/recorded_fonts.rs"]
+mod recorded_fonts;
+
 use div::{Document, Element, Event, Key, KeyEventType, Modifiers, MouseButton, MouseEventType};
 use serde_json::{json, Value};
 use std::cell::RefCell;

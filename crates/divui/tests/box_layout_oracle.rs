@@ -5,6 +5,10 @@
 //! `atomic-inline-sizes-v1` comes from
 //! `tools/qualification/capture_box_layout_oracle.py`. Each test builds each
 //! case's markup in Div and compares every element's rectangle exactly.
+
+#[path = "support/recorded_fonts.rs"]
+mod recorded_fonts;
+
 use div::prelude::*;
 use serde_json::{json, Value};
 use std::collections::BTreeMap;

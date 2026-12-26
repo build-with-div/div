@@ -2,6 +2,9 @@
 //! clone and slot lifetime (RFC 0008 §2). The expected values are the `state`
 //! key of `tests/fidelity/fixtures/canvas-element-v1/chromium-<platform>.json`.
 
+#[path = "../../divui/tests/support/recorded_fonts.rs"]
+mod recorded_fonts;
+
 use div_canvas::CanvasStyleValue;
 use div_dom::{CanvasSlotId, ElementTag, ReplacedContent, ReplacedResourceKind};
 use div_engine::{Engine, EngineError, NodeHandle, RendererNodeState, ViewportMetrics};

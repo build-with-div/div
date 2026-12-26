@@ -15,6 +15,9 @@
 //! control's selection, halfway down, the middle of another element's box,
 //! or (1, 1) with nothing focused, truncated to whole pixels.
 
+#[path = "support/recorded_fonts.rs"]
+mod recorded_fonts;
+
 use div::{
     Document, Element, Key, KeyEventType, Modifiers, MouseButton, MouseEventType,
     SelectionDirection,

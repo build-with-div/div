@@ -5,6 +5,9 @@
 //! same values.
 #![cfg(feature = "testing")]
 
+#[path = "support/recorded_fonts.rs"]
+mod recorded_fonts;
+
 use div::prelude::*;
 use div::{ScrollAlignment, ScrollButtonDirection, ScrollIntoViewOptions};
 use serde_json::{Map, Value};

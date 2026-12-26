@@ -12,6 +12,9 @@
 //! The `ch`, `ex` and `lh` units read the selected font's metrics. The fixture
 //! was measured with Windows' Arial, so those values are compared on Windows.
 
+#[path = "support/recorded_fonts.rs"]
+mod recorded_fonts;
+
 use div::prelude::*;
 use div::typed_style::{parse_literal, AspectRatio, RendererStyleValue, StyleValue};
 use serde_json::Value;

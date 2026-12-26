@@ -4,6 +4,9 @@
 //! Replays `tests/fidelity/fixtures/blockify-v1`, recorded by
 //! `tools/qualification/capture_blockify_oracle.py`.
 
+#[path = "support/recorded_fonts.rs"]
+mod recorded_fonts;
+
 use div::prelude::*;
 use serde_json::Value;
 

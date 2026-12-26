@@ -7,6 +7,10 @@
 //! `integer_api` scenarios through `divui` and compares every value the web
 //! can observe: integer client and scroll sizes, scroll offsets and bounding
 //! rectangles. Every value must equal Chromium's.
+
+#[path = "support/recorded_fonts.rs"]
+mod recorded_fonts;
+
 use div::prelude::*;
 use serde_json::{json, Value};
 

@@ -15,6 +15,9 @@
 //! the page's CSS animation (`animation-name`) is not a property Div has. The
 //! records Div does not match yet are listed in [`gaps`].
 
+#[path = "support/recorded_fonts.rs"]
+mod recorded_fonts;
+
 use div::prelude::*;
 use div::typed_style::parse_literal;
 use div_engine::EngineError;

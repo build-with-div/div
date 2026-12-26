@@ -2,6 +2,9 @@
 //! Chromium 147 (`tests/fidelity/fixtures/font-relative-units-v1`, written by
 //! `tools/qualification/capture_font_relative_units_oracle.py`).
 
+#[path = "support/recorded_fonts.rs"]
+mod recorded_fonts;
+
 use div::prelude::*;
 use div::FontFaceDescriptor;
 use serde_json::Value;

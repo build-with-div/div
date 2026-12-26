@@ -1,6 +1,9 @@
 //! What a 2D canvas does with its sources, against the canvas-sources-v1
 //! capture of the pinned Chromium (`tools/canvas/capture_canvas_sources.py`).
 
+#[path = "support/recorded_fonts.rs"]
+mod recorded_fonts;
+
 use div::canvas::CanvasImage;
 use div::prelude::*;
 use div::{

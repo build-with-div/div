@@ -31,6 +31,9 @@
 //! their owner, and a pending field that matches fails the test. The
 //! `::backdrop` records are RFC 0015 PR 4's.
 
+#[path = "../../divui/tests/support/recorded_fonts.rs"]
+mod recorded_fonts;
+
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use div_dom::ElementTag;

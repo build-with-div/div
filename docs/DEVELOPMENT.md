@@ -60,6 +60,12 @@ Headless is the default: Linux window dependencies are behind the `linux`
 feature. Set `DIV_BACKEND=software` or `DIV_BACKEND=opengl` to force native
 presentation. `Auto` attempts OpenGL and reports/falls back to software without
 changing engine or scene semantics.
+Tests that compare with a recording of Chromium need the DejaVu fonts it was
+made with, on Ubuntu the packages `fonts-dejavu-core` and `fonts-dejavu-mono`,
+and use no other font of the machine; a test says so when they are missing.
+`text_raster_oracle` also depends on the machine's FreeType: its lists were
+checked with 2.14.2, and it fails on the hosted Ubuntu 24.04 runner, which has
+2.13.2 ([CI](CI.md#fonts-of-the-recordings)).
 The workspace test command uses the same 4 MiB libtest worker-thread stack as
 CI; a fragmented multicol integration case exceeds libtest's 2 MiB default.
 

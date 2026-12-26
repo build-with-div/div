@@ -6,6 +6,9 @@
 //! are compared too. [`GAPS`] lists what differs and must keep differing
 //! until it is fixed.
 
+#[path = "support/recorded_fonts.rs"]
+mod recorded_fonts;
+
 use div::prelude::*;
 use serde_json::Value;
 

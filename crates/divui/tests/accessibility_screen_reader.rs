@@ -5,6 +5,9 @@
 //! `accessibility-tree-v1` captures also goes through it. The announced names
 //! and roles are Chromium's for the same pages.
 
+#[path = "support/recorded_fonts.rs"]
+mod recorded_fonts;
+
 #[path = "support/accessibility_tree.rs"]
 #[allow(dead_code)]
 mod accessibility_tree;

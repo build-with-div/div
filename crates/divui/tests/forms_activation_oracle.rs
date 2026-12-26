@@ -14,6 +14,9 @@
 //! cause, with the value Div has there. Each must still differ in exactly that
 //! way; every other part must equal Chromium's.
 
+#[path = "support/recorded_fonts.rs"]
+mod recorded_fonts;
+
 use div::prelude::*;
 use div::{Error, Modifiers, PointerInput, PointerInputKind};
 use serde_json::{json, Map, Value};

@@ -25,6 +25,9 @@
 //! change, better or worse, fails.
 #![cfg(all(target_os = "linux", feature = "testing"))]
 
+#[path = "support/recorded_fonts.rs"]
+mod recorded_fonts;
+
 use div::typed_style::{
     parse_literal, BackgroundAttachment, BackgroundClip, BackgroundLayer, Color, CssImage,
     CssLinearGradient, GradientColorSpace, GradientStop, GradientStopPosition, RendererStyleValue,

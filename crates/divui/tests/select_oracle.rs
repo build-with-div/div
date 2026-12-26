@@ -8,6 +8,9 @@
 //! Div doesn't draw a select's open list yet, so a run is played up to the
 //! step that opens it. `UNPLAYED` counts the runs that end there.
 
+#[path = "support/recorded_fonts.rs"]
+mod recorded_fonts;
+
 use div::prelude::*;
 use div::StylePreset;
 use div::{KeyEventType, Modifiers, PointerInput, PointerInputKind};

@@ -2,6 +2,9 @@
 //! pickers over the page, chosen files, and the arrows of number fields.
 #![cfg(feature = "testing")]
 
+#[path = "support/recorded_fonts.rs"]
+mod recorded_fonts;
+
 use div::testing::TestApp;
 use div::{Element, Key, LogicalSize, Modifiers, MouseButton, Point, StylePreset};
 use serde_json::Value;
