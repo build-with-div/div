@@ -4,7 +4,10 @@
 Cargo's locked graph links into the programs, the native libraries in their
 Skia and the Rust standard library, each with its licence texts. Whatever has
 no text, or needs a decision about its text, is a problem that stops the
-packaging: nothing is left out in silence.
+packaging. So is a copyright line in a package's source files that is in none
+of its texts (`source_notices.py`). A decision never ends the checks: an
+approved entry must still bring a text for the licence, and a file named
+after a copyleft licence is named in the notices whatever was decided.
 
 `div build` writes the same kind of file for an app
 (`crates/div-cli/src/notices.rs`); the licence copies come from there, and
@@ -26,6 +29,8 @@ if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from tools.licensing.common import SpdxError, copyleft_grant, parse_spdx  # noqa: E402
+from tools.release import source_notices  # noqa: E402
+from tools.release.source_notices import SourceNotice  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 DECISIONS = ROOT / "licensing" / "package-texts.toml"
@@ -101,6 +106,10 @@ class Component:
     source: str | None = None
     remark: str | None = None
     texts: list[tuple[str, str]] = field(default_factory=list)
+    # What the comments in its source files say, and which of those files
+    # place themselves under a copyleft licence.
+    comments: list[SourceNotice] = field(default_factory=list)
+    copyleft_sources: list[str] = field(default_factory=list)
 
     @property
     def title(self) -> str:
@@ -119,6 +128,30 @@ class Decision:
     note: str
     # The package that contains it, where it is not a package of its own.
     part_of: str = ""
+    # The files under a copyleft licence that the decision knows about.
+    copyleft: list[str] = field(default_factory=list)
+
+    @property
+    def approved(self) -> bool:
+        return self.status == "approved"
+
+
+@dataclass(frozen=True)
+class CommentDecision:
+    """An entry [[comments]] of licensing/package-texts.toml."""
+
+    packages: list[str]
+    status: str
+    note: str
+
+    @property
+    def approved(self) -> bool:
+        return self.status == "approved"
+
+
+def check_status(path: Path, name: str, status: str) -> None:
+    if status not in ("approved", "pending_user_decision"):
+        raise NoticeError(f"{path.name}: {name} has the unknown status {status!r}")
 
 
 def load_decisions(path: Path = DECISIONS) -> dict[tuple[str, str], Decision]:
@@ -126,11 +159,23 @@ def load_decisions(path: Path = DECISIONS) -> dict[tuple[str, str], Decision]:
     decisions = {}
     for entry in entries:
         decision = Decision(**entry)
-        if decision.status not in ("approved", "pending_user_decision"):
-            raise NoticeError(f"{path.name}: {decision.name} has the unknown status {decision.status!r}")
+        check_status(path, decision.name, decision.status)
         if (decision.name, decision.version) in decisions:
             raise NoticeError(f"{path.name}: {decision.name} {decision.version} is there twice")
         decisions[decision.name, decision.version] = decision
+    return decisions
+
+
+def load_comment_decisions(path: Path = DECISIONS) -> dict[str, CommentDecision]:
+    """By package, as "name version"."""
+    decisions = {}
+    for entry in tomllib.loads(path.read_text(encoding="utf-8")).get("comments", []):
+        decision = CommentDecision(**entry)
+        for title in decision.packages:
+            check_status(path, title, decision.status)
+            if title in decisions:
+                raise NoticeError(f"{path.name}: the comments of {title} are there twice")
+            decisions[title] = decision
     return decisions
 
 
@@ -243,9 +288,15 @@ def component(package: dict, root: Path) -> Component:
     if not from_registry and not any(is_licence(path.name) for path in files if path.parent == base):
         texts += [(path.name, path) for path in repository_files(folder)]
     own = package["repository"] or package["homepage"]
-    return Component(
+    entry = Component(
         name=package["name"], version=package["version"], licence=package["license"], source=own,
         texts=[(name, "" if COPYLEFT_NAME.search(path.name) else read_text(path)) for name, path in texts])
+    # With a copyleft licence in the package, no source file of it is opened:
+    # any of them can be the one it is for.
+    if not any(COPYLEFT_NAME.search(path.name) for path in files):
+        entry.comments, entry.copyleft_sources = source_notices.look_through(
+            folder, NOT_SHIPPED | ({"skia"} if package["name"] == SKIA_GLUE else set()))
+    return entry
 
 
 def flat(text: str) -> str:
@@ -268,35 +319,90 @@ def covers(expression: str, texts: list[str]) -> bool:
     return has(parse_spdx(expression.replace("/", " OR ")))
 
 
-def settle(entry: Component, decisions: dict[tuple[str, str], Decision], root: Path) -> list[str]:
+def copyleft_files(entry: Component) -> list[tuple[str, str]]:
+    """The files of a package that have to do with a copyleft licence, and
+    what is said about each."""
+    found = []
+    for name, body in entry.texts:
+        if COPYLEFT_NAME.search(name.rsplit("/", 1)[-1]):
+            found.append((name, "is named after a copyleft licence; it is not reproduced, and the package's source "
+                                "files were not searched for copyright lines"))
+        elif copyleft_grant(body) and LLVM_EXCEPTION not in flat(body):
+            found.append((name, "places something under a copyleft licence"))
+    return found + [(name, "places itself under a copyleft licence; it is not reproduced")
+                    for name in entry.copyleft_sources]
+
+
+def settle(entry: Component, decisions: dict[tuple[str, str], Decision], root: Path,
+           comments: dict[str, CommentDecision] | None = None) -> list[str]:
     """Complete a package's texts from the recorded decisions. Returns what is
-    still wrong with them."""
-    problems = []
+    still wrong with them: an approved decision is checked like any other."""
+    problems, remarks = [], []
     decision = decisions.get((entry.name, entry.version))
     if decision and decision.licence != entry.licence:
         decision = None
-    for name, body in entry.texts:
-        if decision and decision.status == "approved":
-            break
-        if COPYLEFT_NAME.search(name.rsplit("/", 1)[-1]):
-            problems.append(f"{entry.title}: its file {name} is named after a copyleft licence (it was not read)")
-        elif copyleft_grant(body) and LLVM_EXCEPTION not in flat(body):
-            problems.append(f"{entry.title}: its file {name} places something under a copyleft licence")
+    if decision:
+        remarks.append(decision.note)
+
+    copyleft = copyleft_files(entry)
+    for name, what in copyleft:
+        remarks.append(f"Its file {name} {what}.")
+        if not (decision and decision.approved and name in decision.copyleft):
+            problems.append(f"{entry.title}: its file {name} {what}")
+    if decision and (gone := set(decision.copyleft) - {name for name, _ in copyleft}):
+        problems.append(f"{entry.title}: its entry names copyleft files that it does not have: {', '.join(sorted(gone))}")
+
     entry.texts = [(name, body) for name, body in entry.texts if body]
+    if decision:
+        entry.texts += [(f"{Path(file).name}, from Div's repository", read_text(root / file)) for file in decision.files]
     if not entry.licence:
-        return [*problems, f"{entry.title}: it declares no licence"]
-    try:
-        if covers(entry.licence, [body for _, body in entry.texts]) and decision is None:
-            return problems
-    except SpdxError as error:
-        return [*problems, f"{entry.title}: its licence {entry.licence!r} cannot be read: {error}"]
-    if decision is None:
-        return [*problems, f"{entry.title}: no licence text for {entry.licence}, and no entry in {DECISIONS.name}"]
-    entry.texts += [(f"{Path(file).name}, from Div's repository", read_text(root / file)) for file in decision.files]
-    entry.remark = decision.note
-    if decision.status != "approved":
+        problems.append(f"{entry.title}: it declares no licence")
+    else:
+        try:
+            if not covers(entry.licence, [body for _, body in entry.texts]):
+                problems.append(f"{entry.title}: no licence text for {entry.licence}, "
+                                + (f"also not in its entry in {DECISIONS.name}" if decision
+                                   else f"and no entry in {DECISIONS.name}"))
+        except SpdxError as error:
+            problems.append(f"{entry.title}: its licence {entry.licence!r} cannot be read: {error}")
+    if decision and not decision.approved:
         problems.append(f"{entry.title}: its licence texts wait for a decision ({DECISIONS.name})")
+
+    problems += settle_comments(entry, (comments or {}).get(entry.title), remarks)
+    entry.remark = " ".join(remarks) or None
     return problems
+
+
+def settle_comments(entry: Component, decision: CommentDecision | None, remarks: list[str]) -> list[str]:
+    """Add the notices in the package's source files when a decision says so.
+    Returns what is still wrong: also each copyright line that no text has."""
+    problems = []
+    lacking = lacking_statements(entry)
+    if decision:
+        if not lacking:
+            problems.append(f"{entry.title}: [[comments]] in {DECISIONS.name} names it without need")
+        else:
+            entry.texts.append(("notices in its source files", source_notices.written_out(entry.comments)))
+            remarks.append(decision.note)
+            if not decision.approved:
+                problems.append(f"{entry.title}: the notices in its source files wait for a decision ({DECISIONS.name})")
+            lacking = lacking_statements(entry)
+    if lacking:
+        listing = "; ".join(f"{statement!r} in {file}" for statement, file in lacking.items())
+        problems.append(f"{entry.title}: copyright lines of its source files are in none of its texts: {listing}")
+    return problems
+
+
+def lacking_statements(entry: Component) -> dict[str, str]:
+    """Each copyright statement in the source files that is in none of the
+    package's texts, with the first file that has it."""
+    texts = source_notices.normal("\n".join(body for _, body in entry.texts))
+    lacking: dict[str, str] = {}
+    for notice in entry.comments:
+        for statement in notice.statements:
+            if statement not in lacking and not source_notices.holds(texts, statement):
+                lacking[statement] = notice.file
+    return lacking
 
 
 def contained(linked: list[Component], decisions: dict[tuple[str, str], Decision],
@@ -313,26 +419,30 @@ def contained(linked: list[Component], decisions: dict[tuple[str, str], Decision
                           texts=[(Path(file).name, read_text(root / file)) for file in decision.files])
         if not covers(decision.licence, [body for _, body in entry.texts]):
             problems.append(f"{entry.title}: its licence text is missing ({DECISIONS.name})")
-        elif decision.status != "approved":
+        if not decision.approved:
             problems.append(f"{entry.title}: its licence text waits for a decision ({DECISIONS.name})")
         found.append(entry)
     return found, problems
 
 
-def skia_components(libraries: Path, source: Path | None, decisions: dict[tuple[str, str], Decision],
+def skia_components(libraries: Path | None, source: Path | None, decisions: dict[tuple[str, str], Decision],
                     root: Path) -> tuple[list[Component], list[str]]:
-    """Skia and what is built into it, from the static libraries of its build."""
+    """Skia and what is built into it, from the static libraries of its
+    build. Before there is a build (`libraries` is None) it is everything
+    that a build can have."""
+    if libraries is None:
+        names = [(name, name) for known, *_ in SKIA_LIBRARIES for name in known]
+    else:
+        names = [(path.stem.removeprefix("lib"), path.name) for path in sorted(libraries.iterdir())
+                 if path.suffix in (".a", ".lib")]
     found: dict[str, Component] = {}
     problems = []
-    for path in sorted(libraries.iterdir()):
-        if path.suffix not in (".a", ".lib"):
-            continue
-        library = path.stem.removeprefix("lib")
+    for library, file in names:
         if library == SKIA_GLUE:
             continue
         known = next((entry for entry in SKIA_LIBRARIES if library in entry[0]), None)
         if known is None:
-            raise NoticeError(f"{path.name} is a library in Skia's build that has no entry in SKIA_LIBRARIES")
+            raise NoticeError(f"{file} is a library in Skia's build that has no entry in SKIA_LIBRARIES")
         _, name, url, copies = known
         if name in found:
             continue
@@ -340,26 +450,40 @@ def skia_components(libraries: Path, source: Path | None, decisions: dict[tuple[
         entry.texts = [(copy, read_text(root / SKIA_COPIES / copy)) for copy in copies]
         found[name] = entry
         if name == "ICU":
-            decision = next((value for value in decisions.values() if value.name == "ICU"), None)
-            if decision is None:
-                raise NoticeError(f"{DECISIONS.name} has no entry for ICU")
-            entry.version, entry.licence = decision.version, decision.licence
-            entry.remark = f"Built into Skia. {decision.note}"
-            if decision.status != "approved":
-                problems.append(f"{entry.title}: its licence text waits for a decision ({DECISIONS.name})")
-            file = source / decision.files[0] if source else None
-            if file and file.is_file():
-                entry.texts = [(f"LICENSE of {name} in Skia's sources", read_text(file))]
-            else:
-                problems.append(f"{entry.title}: its licence text is missing; pass --skia-source with Skia's sources")
+            problems += settle_icu(entry, source, decisions)
     if "Skia" not in found:
         raise NoticeError(f"no Skia libraries in {libraries.name}")
     return list(found.values()), problems
 
 
-def fetched_skia(root: Path) -> Path:
-    """Skia's sources, where Cargo put them with rust-skia."""
-    metadata = json.loads(cargo(root, "metadata", "--locked", "--offline", "--all-features", "--format-version", "1"))
+def settle_icu(entry: Component, source: Path | None, decisions: dict[tuple[str, str], Decision]) -> list[str]:
+    """ICU's text, from Skia's sources."""
+    decision = next((value for value in decisions.values() if value.name == "ICU"), None)
+    if decision is None:
+        raise NoticeError(f"{DECISIONS.name} has no entry for ICU")
+    entry.version, entry.licence = decision.version, decision.licence
+    entry.remark = f"Built into Skia. {decision.note}"
+    problems = []
+    if not decision.approved:
+        problems.append(f"{entry.title}: its licence text waits for a decision ({DECISIONS.name})")
+    name = decision.files[0]
+    if source is None or not (source / name).is_file():
+        return [*problems, f"{entry.title}: its licence text is missing; pass --skia-source with Skia's sources"]
+    body = read_text(source / name)
+    entry.texts = [(f"LICENSE of {entry.name} in Skia's sources", body)]
+    if copyleft_grant(body):
+        entry.remark += " It places a part under a copyleft licence."
+        if not (decision.approved and name in decision.copyleft):
+            problems.append(f"{entry.title}: its file {name} places something under a copyleft licence")
+    if not covers(decision.licence, [body]):
+        problems.append(f"{entry.title}: its file {name} is not the text of {decision.licence}")
+    return problems
+
+
+def fetched_skia(root: Path, offline: bool = True) -> Path:
+    """Skia's sources, where Cargo puts them with rust-skia."""
+    network = ["--offline"] if offline else []
+    metadata = json.loads(cargo(root, "metadata", "--locked", *network, "--all-features", "--format-version", "1"))
     manifest = next(package["manifest_path"] for package in metadata["packages"] if package["name"] == SKIA_GLUE)
     return Path(manifest).with_name("skia")
 
@@ -435,21 +559,21 @@ class Notices:
 
 def collect(root: Path, packages: list[str], system: str, libraries: Path | None, source: Path | None = None,
             offline: bool = False) -> Notices:
-    """The notices of `packages` built together for `system`. Without
-    `libraries`, Skia's build is left to a later call."""
+    """The notices of `packages` built together for `system`. `libraries` is
+    the folder with Skia's build, None before there is one."""
     decisions = load_decisions(root / "licensing" / DECISIONS.name)
+    comments = load_comment_decisions(root / "licensing" / DECISIONS.name)
     problems = []
     components = package_components(root, linked_packages(root, packages, system, offline), offline)
     for entry in components:
-        problems += settle(entry, decisions, root)
+        problems += settle(entry, decisions, root, comments)
     inside, more = contained(components, decisions, root)
     components += inside
     problems += more
     if f"#{SKIA_REVISION}" not in (root / "Cargo.lock").read_text(encoding="utf-8"):
         raise NoticeError(f"the licence copies in {SKIA_COPIES} belong to another rust-skia than Cargo.lock's")
-    if libraries is not None:
-        native, more = skia_components(libraries, source, decisions, root)
-        components += native
-        problems += more
+    native, more = skia_components(libraries, source, decisions, root)
+    components += native
+    problems += more
     rust, commit = standard_library(root)
     return Notices([*components, rust], problems, commit)
