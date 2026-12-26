@@ -26,24 +26,26 @@
 `x11rb` 0.13.2 is now a direct dependency of the Linux runtime. winit and
 x11-clipboard already used it; the lockfiles gain an edge and no package.
 
-**Verify.** `cargo test -p div-platform --features "linux dialog" --lib` on
-Linux, and `--test dialog_portal` under `dbus-run-session`. The decisions are
-plain functions, so their tests (`dialog::save`, `frame_pacing`, `x11`) also run
-on Windows.
+**Verify.** `cargo test -p div-platform --features "linux dialog" --lib -- dialog
+x11 frame_pacing` on Linux (19 tests pass), and `--test dialog_portal` under
+`dbus-run-session`, which passes against a stand-in portal and a stand-in zenity.
+It fails when the selected file type is ignored and when an activation error does
+not lead to zenity. The decisions are plain functions, so their tests also run on
+Windows with `--features "windows dialog"` (15 tests pass).
 
-With each repair switched off, 12 of these tests fail.
-
-**Not run.** Nothing here was built or run on Linux: no X server, portal, zenity
-or clipboard manager. The Linux code was type-checked on Windows with a stand-in
-for x11-clipboard, and the dialog tests for Linux passed that way. That zenity 3
-needs the option and version 4 always asks is from its documented options.
+**Not run.** Nothing here was run against an X server, a real portal, a real
+zenity or a clipboard manager: the pointer during a drag, the paste from another
+program, the frame rate of a window and the clipboard at exit are compiled, and
+only their decisions are tested. That zenity 3 needs the option and version 4
+always asks is from its documented options.
 
 **Named gaps.**
 
 - A paste that takes longer than 2 seconds in all still inserts nothing. A
   limit for each piece needs a clipboard reader of our own.
 - x11-clipboard 0.9.3 does not serve the `MULTIPLE` target. A clipboard manager
-  that asks for it cannot take over the text at exit.
+  that asks for it cannot take over the text at exit, so the text is still lost
+  there, and the app may end up to a second later.
 - A name that the document portal shares with a sandboxed app keeps its bare
   form, because the app may write that one name only.
 - On Windows the software presenter still draws unpaced. There a paced frame
