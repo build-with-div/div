@@ -1245,7 +1245,8 @@ impl Engine {
             state.snap_targets = [None, None];
         }
         if snap_axes(style)[axis] {
-            let Some(root) = self.latest_fragment.as_ref() else {
+            let owner = self.resolve(binding.origin).ok();
+            let Some(root) = owner.and_then(|owner| self.layout_of(owner)) else {
                 return state;
             };
             let geometry = match self.snap_geometry(root, binding.origin) {
@@ -1656,7 +1657,7 @@ impl Engine {
         if self.retained_scroll_style(node).scroll_snap_axis == ScrollSnapAxis::None {
             return Ok((x, y));
         }
-        let Some(root) = self.latest_fragment.as_ref() else {
+        let Some(root) = self.layout_of(node) else {
             return Ok((x, y));
         };
         let geometry = self
@@ -1705,9 +1706,9 @@ impl Engine {
     /// End a native scrolling operation at the nearest authored snap state.
     /// This consumes retained layout data, not application-provided point lists.
     pub fn settle_native_scroll_snap(&mut self, origin: NodeHandle) -> Result<bool, EngineError> {
-        self.resolve(origin)?;
+        let node = self.resolve(origin)?;
         self.update()?;
-        let Some(root) = self.latest_fragment.as_ref() else {
+        let Some(root) = self.layout_of(node) else {
             return Ok(false);
         };
         let Some(geometry) = self
@@ -1767,8 +1768,9 @@ impl Engine {
             .collect();
         for origin in origins {
             let geometry = self
-                .latest_fragment
-                .as_ref()
+                .resolve(origin)
+                .ok()
+                .and_then(|owner| self.layout_of(owner))
                 .and_then(|root| self.snap_geometry(root, origin).ok().flatten());
             let targets = self
                 .scroll_buttons

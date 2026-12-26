@@ -274,7 +274,7 @@ impl Engine {
                 PhysicalSize::new(LayoutUnit::from_f64(width), LayoutUnit::from_f64(height))
             });
         }
-        let root = self.latest_fragment.as_ref()?;
+        let root = self.layout_of(node)?;
         let mut boxes = Vec::new();
         collect_boxes(root, node, &mut boxes);
         if boxes.is_empty() {
@@ -290,7 +290,7 @@ impl Engine {
     /// AX scrolling belongs to the authored layout box, not an anonymous box
     /// delegated by element programmatic scrolling (such as fieldset content).
     pub(crate) fn retained_authored_scroll_area(&self, node: NodeId) -> Option<ScrollArea> {
-        let root = self.latest_fragment.as_ref()?;
+        let root = self.layout_of(node)?;
         let mut boxes = Vec::new();
         collect_boxes(root, node, &mut boxes);
         let first = *boxes.first()?;
@@ -317,7 +317,7 @@ impl Engine {
         } else {
             node
         };
-        let Some(root) = self.latest_fragment.as_ref() else {
+        let Some(root) = self.layout_of(metric_node) else {
             return [0; 4];
         };
         let mut boxes = Vec::new();

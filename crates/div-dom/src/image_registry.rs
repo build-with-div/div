@@ -1,6 +1,6 @@
 //! The encoded images of a document, by [`ImageResourceId`].
 
-use crate::tree::{EncodedImageResource, ReplacedContent, ReplacedResourceKind};
+use crate::tree::{Document, EncodedImageResource, ReplacedContent, ReplacedResourceKind};
 use div_style::ImageResourceId;
 use std::collections::HashMap;
 
@@ -17,6 +17,10 @@ pub(crate) struct ImageRegistry {
     /// An identifier never names a second image, so what still holds the one
     /// of a dropped image finds nothing, and not another picture.
     next: u32,
+    /// The frame an animated image shows, where it is not the first.
+    frames: HashMap<u32, usize>,
+    /// Large pictures are decoded in the background.
+    decodes_later: bool,
 }
 
 #[derive(Clone)]
@@ -105,9 +109,55 @@ impl ImageRegistry {
                 return;
             }
         }
+        self.frames.remove(&id.0);
         if let Some(StoredImage { resource, .. }) = self.images.remove(&id.0) {
             self.ids.remove(&(resource.source, resource.sha256));
         }
+    }
+}
+
+impl Document {
+    /// The identifier an image was registered with, for one that also has
+    /// that of a URL.
+    pub fn registered_image(&self, id: ImageResourceId) -> ImageResourceId {
+        let registry = &self.image_resources;
+        ImageResourceId::new(*registry.named.get(&id.0).unwrap_or(&id.0))
+    }
+
+    /// The frame an animated image shows now, counted from 0.
+    pub fn image_frame(&self, id: ImageResourceId) -> usize {
+        let id = self.registered_image(id);
+        self.image_resources.frames.get(&id.0).copied().unwrap_or(0)
+    }
+
+    pub fn set_image_frame(&mut self, id: ImageResourceId, frame: usize) {
+        let id = self.registered_image(id);
+        if frame == 0 || !self.image_resources.images.contains_key(&id.0) {
+            self.image_resources.frames.remove(&id.0);
+        } else {
+            self.image_resources.frames.insert(id.0, frame);
+        }
+    }
+
+    /// Whether `node` shows the image `id` and nothing else does.
+    pub fn alone_shows_image(&self, node: crate::NodeId, id: ImageResourceId) -> bool {
+        let shown = self.node(node).replaced.and_then(image_of);
+        shown == Some(id)
+            && self
+                .image_resources
+                .images
+                .get(&id.0)
+                .is_some_and(|image| !image.for_good && image.shown_by == 1)
+    }
+
+    /// Whether a paint leaves out large pictures nobody has decoded yet, for
+    /// a host that decodes them in the background and paints again.
+    pub fn decodes_images_later(&self) -> bool {
+        self.image_resources.decodes_later
+    }
+
+    pub fn set_decodes_images_later(&mut self, later: bool) {
+        self.image_resources.decodes_later = later;
     }
 }
 

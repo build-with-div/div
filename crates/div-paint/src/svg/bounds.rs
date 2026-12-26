@@ -89,6 +89,22 @@ impl<'a> Painter<'a> {
             })?,
             Kind::Text => self.text_bounds(element, viewport, kind != Bounds::Fill),
             Kind::Shape => self.shape_bounds(element, viewport, kind),
+            Kind::Image => {
+                let rect = self.source.image_box(element.node, viewport);
+                if kind != Bounds::Drawable {
+                    return Some(rect);
+                }
+                (self.image_draws(element, viewport) != Some(0)).then(|| enclosing(rect))
+            }
+            Kind::Html if element.instance => None,
+            Kind::Html => {
+                let rect = self.source.html_box(element.node, viewport);
+                if kind != Bounds::Drawable {
+                    return Some(rect);
+                }
+                // What overflows is drawn too.
+                self.clips(element.node).then(|| enclosing(rect))
+            }
         }
     }
 
@@ -152,13 +168,7 @@ impl<'a> Painter<'a> {
         if kind == Bounds::Visual {
             return Some(rect);
         }
-        let (x, y) = (rect.x.floor(), rect.y.floor());
-        Some(Rect::new(
-            x,
-            y,
-            (rect.x + rect.width).ceil() - x,
-            (rect.y + rect.height).ceil() - y,
-        ))
+        Some(enclosing(rect))
     }
 
     pub(super) fn stroke_width(&self, element: &Element<'a>, viewport: Viewport) -> f32 {
@@ -224,7 +234,8 @@ impl<'a> Painter<'a> {
     ) -> Option<usize> {
         match self.kind(element.node) {
             Kind::Nothing => Some(0),
-            Kind::Viewport | Kind::Text => None,
+            Kind::Viewport | Kind::Text | Kind::Html => None,
+            Kind::Image => self.image_draws(element, viewport),
             Kind::Group => self
                 .rendered_children(element)
                 .iter()
@@ -283,6 +294,17 @@ pub(super) fn has_markers(element: &Element) -> bool {
     ]
     .into_iter()
     .any(|marker| *marker != SvgReference::None)
+}
+
+/// The smallest rectangle of whole units around `rect`.
+fn enclosing(rect: Rect) -> Rect {
+    let (x, y) = (rect.x.floor(), rect.y.floor());
+    Rect::new(
+        x,
+        y,
+        (rect.x + rect.width).ceil() - x,
+        (rect.y + rect.height).ceil() - y,
+    )
 }
 
 pub(super) fn union(a: Rect, b: Rect) -> Rect {

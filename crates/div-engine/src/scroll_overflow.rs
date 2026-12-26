@@ -7,6 +7,10 @@ use std::sync::Arc;
 
 impl Engine {
     pub(crate) fn refresh_retained_scroll_overflow(&mut self) {
+        if self.svg_html_overflow_changed() {
+            self.mark_dirty(InvalidationClass::Layout);
+            return;
+        }
         let Some(fragment) = self.latest_fragment.as_mut() else {
             return;
         };
