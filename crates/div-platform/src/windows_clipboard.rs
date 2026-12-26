@@ -1,12 +1,18 @@
-//! Win32 Unicode text clipboard for the Windows desktop runtime.
+//! The Win32 clipboard's Unicode text and HTML for the Windows desktop runtime.
 
 use windows_sys::Win32::Foundation::{GlobalFree, HANDLE, HGLOBAL};
 use windows_sys::Win32::System::DataExchange::{
     CloseClipboard, EmptyClipboard, GetClipboardData, IsClipboardFormatAvailable, OpenClipboard,
-    SetClipboardData,
+    RegisterClipboardFormatW, SetClipboardData,
 };
-use windows_sys::Win32::System::Memory::{GlobalAlloc, GlobalLock, GlobalUnlock, GMEM_MOVEABLE};
+use windows_sys::Win32::System::Memory::{
+    GlobalAlloc, GlobalLock, GlobalSize, GlobalUnlock, GMEM_MOVEABLE,
+};
 use windows_sys::Win32::System::Ole::CF_UNICODETEXT;
+
+use crate::clipboard_formats::{
+    decode_windows_html, encode_windows_html, ClipboardContent, WINDOWS_HTML_FORMAT,
+};
 
 /// The clipboard is a process-global Win32 resource; this owns nothing.
 pub(crate) struct WindowsClipboard;
@@ -57,33 +63,103 @@ impl WindowsClipboard {
     }
 
     pub(crate) fn store(&self, text: String) {
-        let utf16: Vec<u16> = text.encode_utf16().chain(std::iter::once(0)).collect();
+        self.store_content(&ClipboardContent::from_text(text));
+    }
+
+    /// The text and the HTML, read in one go so that they belong together.
+    pub(crate) fn load_content(&self) -> Result<ClipboardContent, String> {
+        let _scope = OpenScope::open().ok_or("the clipboard is in use")?;
+        let html = html_format()
+            .and_then(global_bytes)
+            .and_then(|data| decode_windows_html(&data))
+            .map(|html| html.markup);
+        let text = global_bytes(u32::from(CF_UNICODETEXT)).map(|data| {
+            let units: Vec<u16> = data
+                .chunks_exact(2)
+                .map(|unit| u16::from_le_bytes([unit[0], unit[1]]))
+                .take_while(|unit| *unit != 0)
+                .collect();
+            String::from_utf16_lossy(&units)
+        });
+        Ok(ClipboardContent { text, html })
+    }
+
+    /// Replace everything on the clipboard with this content.
+    pub(crate) fn store_content(&self, content: &ClipboardContent) {
         let Some(_scope) = OpenScope::open() else {
             return;
         };
         // SAFETY: the clipboard is open and owned by this task.
         unsafe { EmptyClipboard() };
-        let bytes = utf16.len() * std::mem::size_of::<u16>();
-        // SAFETY: allocates a movable object that the clipboard may own.
-        let memory = unsafe { GlobalAlloc(GMEM_MOVEABLE, bytes) };
-        if memory.is_null() {
-            return;
+        if let Some(text) = &content.text {
+            let data: Vec<u8> = text
+                .encode_utf16()
+                .chain(std::iter::once(0))
+                .flat_map(u16::to_le_bytes)
+                .collect();
+            set_global_bytes(u32::from(CF_UNICODETEXT), &data);
         }
-        // SAFETY: `memory` is a fresh movable object of `bytes` bytes.
-        let target = unsafe { GlobalLock(memory) } as *mut u16;
-        if target.is_null() {
-            unsafe { GlobalFree(memory) };
-            return;
+        if let Some((format, html)) = html_format().zip(content.html.as_ref()) {
+            let mut data = encode_windows_html(html, None);
+            // Programs read the data as a C string.
+            data.push(0);
+            set_global_bytes(format, &data);
         }
-        // SAFETY: both buffers hold `utf16.len()` code units and do not overlap.
-        unsafe {
-            std::ptr::copy_nonoverlapping(utf16.as_ptr(), target, utf16.len());
-            GlobalUnlock(memory);
-        }
-        // SAFETY: on success the clipboard owns `memory`; otherwise free it.
-        if unsafe { SetClipboardData(u32::from(CF_UNICODETEXT), memory as HANDLE) }.is_null() {
-            unsafe { GlobalFree(memory) };
-        }
+    }
+}
+
+/// The number this session gives the HTML format.
+fn html_format() -> Option<u32> {
+    let name: Vec<u16> = WINDOWS_HTML_FORMAT
+        .encode_utf16()
+        .chain(std::iter::once(0))
+        .collect();
+    // SAFETY: `name` is a NUL-terminated string that outlives the call.
+    let format = unsafe { RegisterClipboardFormatW(name.as_ptr()) };
+    (format != 0).then_some(format)
+}
+
+/// A copy of the open clipboard's data in `format`.
+fn global_bytes(format: u32) -> Option<Vec<u8>> {
+    // SAFETY: the callers hold the clipboard open; the handle stays owned by it.
+    let handle = unsafe { GetClipboardData(format) } as HGLOBAL;
+    if handle.is_null() {
+        return None;
+    }
+    // SAFETY: both formats are movable global memory objects.
+    let (size, data) = unsafe { (GlobalSize(handle), GlobalLock(handle) as *const u8) };
+    if data.is_null() {
+        return None;
+    }
+    // SAFETY: the locked object is `size` bytes long.
+    let bytes = unsafe { std::slice::from_raw_parts(data, size) }.to_vec();
+    // SAFETY: balances the GlobalLock above.
+    unsafe { GlobalUnlock(handle) };
+    Some(bytes)
+}
+
+/// Give the open clipboard `data` in `format`.
+fn set_global_bytes(format: u32, data: &[u8]) {
+    // SAFETY: allocates a movable object that the clipboard may own.
+    let memory = unsafe { GlobalAlloc(GMEM_MOVEABLE, data.len()) };
+    if memory.is_null() {
+        return;
+    }
+    // SAFETY: `memory` is a fresh movable object of `data.len()` bytes.
+    let target = unsafe { GlobalLock(memory) } as *mut u8;
+    if target.is_null() {
+        // SAFETY: the clipboard does not own the object yet.
+        unsafe { GlobalFree(memory) };
+        return;
+    }
+    // SAFETY: both buffers hold `data.len()` bytes and do not overlap.
+    unsafe {
+        std::ptr::copy_nonoverlapping(data.as_ptr(), target, data.len());
+        GlobalUnlock(memory);
+    }
+    // SAFETY: on success the clipboard owns `memory`; otherwise free it.
+    if unsafe { SetClipboardData(format, memory as HANDLE) }.is_null() {
+        unsafe { GlobalFree(memory) };
     }
 }
 

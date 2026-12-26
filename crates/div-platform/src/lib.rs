@@ -28,8 +28,12 @@ mod window_icon;
 mod window_recovery;
 pub use window_icon::WindowIcon;
 
+pub mod clipboard_formats;
+pub use clipboard_formats::ClipboardContent;
 #[cfg(all(feature = "windows", target_os = "windows"))]
 mod windows_clipboard;
+#[cfg(all(feature = "linux", target_os = "linux"))]
+mod x11_selection;
 
 #[cfg(all(feature = "dialog", any(target_os = "linux", target_os = "windows")))]
 pub mod dialog;
@@ -347,7 +351,7 @@ impl NativeWindow {
     }
 }
 
-/// The system clipboard's text while a native runtime runs. Use it on the
+/// The system clipboard while a native runtime runs. Use it on the
 /// event-loop thread; it is not `Send`.
 #[derive(Clone)]
 pub struct Clipboard(std::rc::Weak<dyn ClipboardBackend>);
@@ -355,6 +359,8 @@ pub struct Clipboard(std::rc::Weak<dyn ClipboardBackend>);
 pub(crate) trait ClipboardBackend {
     fn load(&self) -> Result<String, PlatformError>;
     fn store(&self, text: String);
+    fn load_content(&self) -> Result<ClipboardContent, PlatformError>;
+    fn store_content(&self, content: ClipboardContent);
 }
 
 impl Clipboard {
@@ -380,6 +386,23 @@ impl Clipboard {
     pub fn write_text(&self, text: impl Into<String>) {
         if let Some(backend) = self.0.upgrade() {
             backend.store(text.into());
+        }
+    }
+
+    /// The clipboard's text and HTML. A format it does not hold is `None`.
+    /// Fails if another program is using it or the runtime has ended.
+    pub fn read_content(&self) -> Result<ClipboardContent, PlatformError> {
+        self.0
+            .upgrade()
+            .ok_or(PlatformError::Unavailable)?
+            .load_content()
+    }
+
+    /// Replace the clipboard's contents with all formats of `content`. Does
+    /// nothing once the runtime has ended.
+    pub fn write_content(&self, content: ClipboardContent) {
+        if let Some(backend) = self.0.upgrade() {
+            backend.store_content(content);
         }
     }
 }
