@@ -5,9 +5,15 @@
 //! until the Engine resolves fonts and the layout supplies the reference box.
 //! Matrix/quaternion arithmetic retains doubles until the raster boundary.
 //!
-//! The matrix/quaternion algorithms are derived from Chromium ui/gfx (BSD
-//! license; Copyright 2013–2023 The Chromium Authors). Source receipts and the
-//! operation-specific provenance are retained in the qualification evidence.
+//! The matrix/quaternion algorithms are derived from these Chromium
+//! 147.0.7727.50 files, used under Chromium's BSD-3-Clause LICENSE (ledger
+//! L0301 to L0305):
+//! - `ui/gfx/geometry/matrix44.cc`, Copyright 2022 The Chromium Authors
+//! - `ui/gfx/geometry/transform.cc`, Copyright 2012 The Chromium Authors
+//! - `ui/gfx/geometry/quaternion.cc`, Copyright 2017 The Chromium Authors
+//! - `ui/gfx/geometry/transform_util.cc`, Copyright 2012 The Chromium Authors
+//! - `ui/gfx/geometry/decomposed_transform.h`, Copyright 2022 The Chromium
+//!   Authors
 
 use crate::{LengthValue, Transform2D, Transform3D, TransformList, TransformOperation};
 

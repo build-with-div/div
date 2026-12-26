@@ -3,8 +3,10 @@
 //! Ported from Skia's `SkPathBuilder::arcTo(SkPoint rad, SkScalar angle,
 //! ArcSize, SkPathDirection, SkPoint)` (src/core/SkPathBuilder.cpp), with
 //! the `SkMatrix` operations it uses (`setRotate`, `preRotate`, `setScale`,
-//! `preScale`, affine point mapping) inlined. Skia is Copyright 2015 Google
-//! Inc. and is used under its BSD-style licence (Skia's LICENSE file).
+//! `preScale`, affine point mapping) inlined. Skia's
+//! `src/core/SkPathBuilder.cpp` is used under Skia's BSD-3-Clause LICENSE
+//! (ledger L0300). Its header has the line:
+//! Copyright 2015 Google Inc.
 //!
 //! The port keeps every operation in single precision and in Skia's
 //! order, so the conics are bit-identical to Skia's, with one deliberate

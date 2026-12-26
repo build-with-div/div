@@ -17,10 +17,15 @@ These files say they are governed by a BSD-style licence found in Chromium's
 | L0021 | `third_party/blink/renderer/core/css/parser/conditional_parser.cc` | 147.0.7727.50 | The Chromium Authors | `src/media_query.rs` |
 | L0022 | `third_party/blink/renderer/core/css/parser/media_query_parser.cc` | 147.0.7727.50 | The Chromium Authors | `src/media_query.rs` |
 | L0135 | `third_party/blink/renderer/platform/geometry/calculation_value.cc` | 147.0.7727.50 | The Chromium Authors | `src/math.rs` |
-| L0216 | `third_party/blink/renderer/core/css/resolver/style_cascade.cc` (The revert/revert-layer rollback in crates/div-engine/src/rule_cascade.rs also draws on this file. That file is not listed, so that its other, unrelated port claims stay in the provenance baseline.) | 147.0.7727.50 | 2019 The Chromium Authors | `src/custom_property.rs` |
-| L0217 | `third_party/blink/renderer/core/css/resolver/style_cascade.h` | 147.0.7727.50 | 2019 The Chromium Authors | `src/custom_property.rs` |
-| L0218 | `third_party/blink/renderer/core/css/css_variable_data.h` | 147.0.7727.50 | 2015 The Chromium Authors | `src/custom_property.rs` |
-| L0219 | `third_party/blink/renderer/core/style/style_variables.h` | 147.0.7727.50 | 2019 The Chromium Authors | `src/custom_property.rs` |
+| L0216 | `third_party/blink/renderer/core/css/resolver/style_cascade.cc` (The revert/revert-layer rollback in crates/div-engine/src/rule_cascade.rs also draws on this file. That file is not listed, so that its other, unrelated port claims stay in the provenance baseline.) | 147.0.7727.50 | Copyright 2019 The Chromium Authors | `src/custom_property.rs` |
+| L0217 | `third_party/blink/renderer/core/css/resolver/style_cascade.h` | 147.0.7727.50 | Copyright 2019 The Chromium Authors | `src/custom_property.rs` |
+| L0218 | `third_party/blink/renderer/core/css/css_variable_data.h` | 147.0.7727.50 | Copyright 2015 The Chromium Authors | `src/custom_property.rs` |
+| L0219 | `third_party/blink/renderer/core/style/style_variables.h` | 147.0.7727.50 | Copyright 2019 The Chromium Authors | `src/custom_property.rs` |
+| L0301 | `ui/gfx/geometry/matrix44.cc` (defines Matrix44::Flatten, Matrix44::Decompose and Matrix44::Zoom) | 147.0.7727.50 | Copyright 2022 The Chromium Authors | `src/transform_composition.rs` |
+| L0302 | `ui/gfx/geometry/transform.cc` (defines Transform::Scale3d, Decompose, Compose, Blend and Accumulate; the zero-box matrix decomposition that the Div file names for a mismatched suffix is not placed in the files read) | 147.0.7727.50 | Copyright 2012 The Chromium Authors | `src/transform_composition.rs` |
+| L0303 | `ui/gfx/geometry/quaternion.cc` (defines Quaternion::Slerp and Quaternion::Lerp) | 147.0.7727.50 | Copyright 2017 The Chromium Authors | `src/transform_composition.rs` |
+| L0304 | `ui/gfx/geometry/transform_util.cc` (defines BlendDecomposedTransforms, which Transform::Blend calls) | 147.0.7727.50 | Copyright 2012 The Chromium Authors | `src/transform_composition.rs` |
+| L0305 | `ui/gfx/geometry/decomposed_transform.h` (defines the DecomposedTransform components) | 147.0.7727.50 | Copyright 2022 The Chromium Authors | `src/transform_composition.rs` |
 
 ```text
 Copyright 2015 The Chromium Authors

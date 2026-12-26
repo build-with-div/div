@@ -19,8 +19,8 @@ These files say they are governed by a BSD-style licence found in Chromium's
 | L0095 | `third_party/blink/renderer/core/paint/text_decoration_painter.cc` | 147.0.7727.50 | The Chromium Authors | `src/decoration_painter.rs` and `src/lib.rs` |
 | L0097 | `third_party/blink/renderer/core/paint/text_painter.cc` | 147.0.7727.50 | The Chromium Authors | `src/emphasis_painter.rs`, `src/lib.rs`, `src/painter.rs` and `src/text_painter.rs` |
 | L0172 | `third_party/blink/renderer/core/paint/box_border_painter.cc` | 147.0.7727.50 | The Chromium Authors | `src/painter.rs` |
-| L0208 | `third_party/blink/renderer/core/paint/html_canvas_painter.cc` | 147.0.7727.50 | The Chromium Authors | `src/painter.rs` |
-| L0209 | `components/viz/service/display/software_renderer.cc` | 147.0.7727.50 | The Chromium Authors | `src/painter.rs` |
+| L0208 | `third_party/blink/renderer/core/paint/html_canvas_painter.cc` | 147.0.7727.50 | Copyright The Chromium Authors | `src/painter.rs` |
+| L0209 | `components/viz/service/display/software_renderer.cc` | 147.0.7727.50 | Copyright The Chromium Authors | `src/painter.rs` |
 
 ```text
 Copyright 2015 The Chromium Authors
