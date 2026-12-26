@@ -613,6 +613,12 @@ mod tests {
         page.settle();
         page.click_at(&page.option("System"));
         assert_eq!(page.shown(), "System");
+        // The pointer left the option when the list let it through; the
+        // focus stays on the trigger, also once the list is gone.
+        assert!(page.trigger.has_focus().unwrap());
+        page.settle();
+        assert!(page.listbox().is_none());
+        assert!(page.trigger.has_focus().unwrap());
     }
 
     #[test]
