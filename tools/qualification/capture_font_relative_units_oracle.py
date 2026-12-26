@@ -28,6 +28,7 @@ import capture_offset_metrics_oracle as offsets  # noqa: E402
 ROOT = Path(__file__).resolve().parents[2]
 PLATFORM = "windows" if sys.platform == "win32" else "linux"
 FIXTURE = ROOT / f"tests/fidelity/fixtures/font-relative-units-v1/chromium-{PLATFORM}.json"
+VIEWPORT = (800, 600)
 SCALES = [1, 1.25, 1.5, 2, 3]
 SIZES = ["16px", "32px"]
 HEIGHTS = ["1.5", "2ch", "2.5ex", "2lh"]
@@ -50,7 +51,7 @@ class ScaledChrome(offsets.LinuxChrome):
     def __init__(self, chrome: Path, scale: float):
         super().__init__(chrome)
         launch = self.harness.device_scale_launch
-        self.harness.device_scale_launch = lambda width, height, _scale: launch(width, height, scale)
+        self.harness.device_scale_launch = lambda _width, _height, _scale: launch(*VIEWPORT, scale)
 
 
 def launch(chrome: Path | None, scale: float):
@@ -60,7 +61,7 @@ def launch(chrome: Path | None, scale: float):
         return ScaledChrome(chrome, scale)
     import windows_chrome
 
-    return windows_chrome.WindowsChrome(chrome or windows_chrome.DEFAULT_CHROME, 800, 600, scale)
+    return windows_chrome.WindowsChrome(chrome or windows_chrome.DEFAULT_CHROME, *VIEWPORT, scale)
 
 
 def record(chrome: Path | None, scale: float, page: Path) -> list[float]:

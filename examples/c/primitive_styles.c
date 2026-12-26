@@ -112,10 +112,10 @@ static void native_styles(double scale) {
   assert(divui_element_get_bounds(card, &original) == DIVUI_OK);
   assert(original.x == 40.0f && original.y == 24.0f);
   /* 80px and 40px with borders of 2px and 3px, and of 4px and 1px. */
-  const float width = css_pixels(
-      80.0 * scale + border_device(2.0, scale) + border_device(3.0, scale), scale);
-  const float height = css_pixels(
-      40.0 * scale + border_device(4.0, scale) + border_device(1.0, scale), scale);
+  const float width =
+      css_pixels(80.0 * scale + border_device(2.0, scale) + border_device(3.0, scale), scale);
+  const float height =
+      css_pixels(40.0 * scale + border_device(4.0, scale) + border_device(1.0, scale), scale);
   assert(original.width == width && original.height == height);
   DivUiBitmap before = {sizeof(before), DIVUI_ABI_VERSION, 0, 0, 0, NULL};
   assert(divui_document_render_rgba(document, &before) == DIVUI_OK);

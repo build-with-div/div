@@ -131,8 +131,9 @@ static void consumer(const char* display, double scale) {
   dimensions(container, 100, 80, 100, 80);
   size(child, box_width, box_height, scale);
   property(container, DIVUI_STYLE_PROPERTY_SCROLLBAR_WIDTH, "thin");
-  dimensions(container, whole_pixels(box_width - thin, scale), whole_pixels(box_height - thin, scale),
-             whole_pixels(box_width - thin, scale), whole_pixels(box_height - thin, scale));
+  dimensions(container, whole_pixels(box_width - thin, scale),
+             whole_pixels(box_height - thin, scale), whole_pixels(box_width - thin, scale),
+             whole_pixels(box_height - thin, scale));
   size(child, box_width - thin, box_height - thin, scale);
   property(container, DIVUI_STYLE_PROPERTY_SCROLLBAR_WIDTH, "auto");
   property(container, DIVUI_STYLE_PROPERTY_PADDING, "5px");
@@ -200,7 +201,8 @@ static void consumer(const char* display, double scale) {
   property(child, DIVUI_STYLE_PROPERTY_HEIGHT, "120px");
   dimensions(container, inner_width, inner_height, 150, 120);
   assert(divui_element_scroll_to(container, 1000.0, 1000.0) == DIVUI_OK);
-  offset(container, css_offset(furthest(150.0, 100.0, scale), scale), css_offset(furthest(120.0, 80.0, scale), scale));
+  offset(container, css_offset(furthest(150.0, 100.0, scale), scale),
+         css_offset(furthest(120.0, 80.0, scale), scale));
   property(child, DIVUI_STYLE_PROPERTY_WIDTH, "20px");
   property(child, DIVUI_STYLE_PROPERTY_HEIGHT, "20px");
   dimensions(container, 100, 80, 100, 80);
@@ -393,10 +395,11 @@ static void body_consumer(double scale) {
   offset(body, 0.0, 0.0);
   /* Disabling propagation transfers actual scroll ownership to the body. */
   property(html, DIVUI_STYLE_PROPERTY_OVERFLOW, "hidden");
-  dimensions(body, whole_pixels(100.0 * scale - bar, scale), whole_pixels(80.0 * scale - bar, scale),
-             150, 120);
+  dimensions(body, whole_pixels(100.0 * scale - bar, scale),
+             whole_pixels(80.0 * scale - bar, scale), 150, 120);
   assert(divui_element_scroll_to(body, 1000.0, 1000.0) == DIVUI_OK);
-  offset(body, css_offset(furthest(150.0, 100.0, scale), scale), css_offset(furthest(120.0, 80.0, scale), scale));
+  offset(body, css_offset(furthest(150.0, 100.0, scale), scale),
+         css_offset(furthest(120.0, 80.0, scale), scale));
   property(html, DIVUI_STYLE_PROPERTY_OVERFLOW, "visible");
   dimensions(body, 100, 80, 150, 120);
   offset(body, 0.0, 0.0);

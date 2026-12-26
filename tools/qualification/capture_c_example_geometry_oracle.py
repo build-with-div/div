@@ -150,7 +150,8 @@ CASES = {
             [None, "table", {**SIZE, "border-spacing": "0px", "border": "3px solid black", "padding": "4px",
                              "scrollbar-gutter": "stable", "overflow": "hidden"}],
             [0, "tr", {}],
-            [1, "td", {"height": "80px", "padding": "0px"}],
+            # Div's rows do not have the default `vertical-align: middle` yet.
+            [1, "td", {"height": "80px", "padding": "0px", "vertical-align": "top"}],
             [2, "div", {"width": "10px", "height": "10px", "position": "relative", "left": "200px", "top": "150px"}],
         ],
         "steps": [
