@@ -11,8 +11,8 @@ export const states = [
   { key: 'notYet', sign: 'n', count: 'not yet', label: 'Not yet', param: 'not-yet' },
 ];
 const stateKeys = states.map((state) => state.key);
-const groupKeys = new Set([...stateKeys, 'name', 'names', 'from', 'also', 'absent']);
-const areaKeys = new Set(['id', 'name', 'intro', 'more', 'code', 'from', 'tags', 'ariaGroup', 'groups', 'hidden', 'notes', ...stateKeys]);
+const groupKeys = new Set([...stateKeys, 'name', 'names', 'from', 'also', 'absent', 'find']);
+const areaKeys = new Set(['id', 'name', 'intro', 'more', 'code', 'from', 'tags', 'ariaGroup', 'groups', 'hidden', 'notes', 'find', ...stateKeys]);
 
 const has = (object, key) => Object.prototype.hasOwnProperty.call(object ?? {}, key);
 
@@ -34,12 +34,19 @@ export function buildFeatures({ areas, left }, { elements, properties, tree }) {
     const known = knownNames(area, { elements, properties, tree });
     const shown = new Set();
     const usedExceptions = new Set();
+    const searched = new Set();
     const placed = area.from === 'properties' ? placeProperties(area, { properties, tree }, fail) : null;
 
     const groups = area.groups.map((group) => {
       for (const key of Object.keys(group)) if (!groupKeys.has(key)) fail(`${group.name}: unknown state or key "${key}"`);
       const items = [];
-      const add = (name, state, note, bare = null) => items.push({ name, state, note: note ?? '', bare });
+      const add = (name, state, note, bare = null) => {
+        // Other words that the search of the page finds this entry by.
+        const key = bare ?? name;
+        if (has(area.find, key)) searched.add(key);
+        const find = [group.find, has(area.find, key) ? area.find[key] : ''].filter(Boolean).join(' ');
+        items.push({ name, state, note: note ?? '', bare, find });
+      };
 
       // Names from the source, each with the state of its exception.
       let names = group.names ?? [];
@@ -86,6 +93,7 @@ export function buildFeatures({ areas, left }, { elements, properties, tree }) {
         if (key === 'notes' ? !shown.has(name) : !usedExceptions.has(name)) fail(`${name} has a state or a note, but is not on the page`);
       }
     }
+    for (const name of Object.keys(area.find ?? {})) if (!searched.has(name)) fail(`${name} has other words for the search, but is not on the page`);
     if (known) for (const name of known) if (!shown.has(name) && !covered(area, name, shown)) fail(`${name} is in the source, but not on the page: give it a group in src/data/features.mjs`);
     checkSelectorsAndTags(area, items, tree, fail);
     return { ...area, groups, items, count: count(items) };
@@ -122,7 +130,10 @@ function knownNames(area, { elements, properties, tree }) {
   return null;
 }
 
-/** The entry a component function belongs to: the longest name it starts with. */
+/**
+ * The entry a component function belongs to: the longest name it starts with.
+ * A new component whose name starts like another one counts as its part.
+ */
 function entryOf(part, names) {
   return names
     .filter((name) => part.startsWith(joined(name)))

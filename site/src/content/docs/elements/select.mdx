@@ -3,6 +3,7 @@ title: select and option
 description: A drop-down or a list box with option and optgroup, how its list opens, and how to read the choice.
 ---
 
+import { Aside } from '@astrojs/starlight/components';
 import ElementTable from '../../../components/ElementTable.astro';
 import Example from '../../../components/Example.astro';
 
@@ -11,6 +12,11 @@ with `multiple` or a `size` above 1, a list box that shows its options in the
 page.
 
 <Example name="el_select" browser alt="A closed select box with rounded corners that shows Light and an arrow at its right end" />
+
+<Aside type="caution" title="Turn on the browser preset">
+Without `StylePreset::BROWSER` the list opens too, but the options are also
+drawn inside the closed box, over the chosen text.
+</Aside>
 
 <ElementTable tags={['select', 'option', 'optgroup']} links={false} />
 

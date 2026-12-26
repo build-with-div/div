@@ -59,7 +59,7 @@ examples! {
     el_textarea: 480 browser,
     el_select: 480 browser,
     el_meter_progress: 480 browser,
-    el_details: 480,
+    el_details: 480 browser,
     el_fieldset: 480 browser,
     el_form: 480 browser,
     el_embedded: 480 browser,

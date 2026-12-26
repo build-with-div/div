@@ -58,7 +58,7 @@ const description = `Every feature of Div with its state: ${number(count.works)}
           {states.map((state) => <li><i class={state.sign} aria-hidden="true"></i><b>{number(count[state.key])}</b> {state.count}</li>)}
         </ul>
       </div>
-      <nav class="ft-map" aria-label="Areas">
+      <nav class="ft-map" id="areas" aria-label="Areas">
         {
           areas.map((area) => (
             <a href={`#${area.id}`} class={width(area.items.length, area.name)} aria-label={`${area.name}: ${area.count.works} of ${area.items.length} work`}>
@@ -75,7 +75,7 @@ const description = `Every feature of Div with its state: ${number(count.works)}
   <div class="ft-bar ft-js">
     <div class="container">
       <form class="ft-tools" role="search">
-        <input id="ft-q" type="search" placeholder="Find a feature, such as grid or drag" aria-label="Find a feature" autocomplete="off" spellcheck="false" />
+        <input id="ft-q" type="search" placeholder="Find a feature" aria-label="Find a feature" autocomplete="off" spellcheck="false" />
         <button type="button" data-show="" aria-pressed="true">All</button>
         {
           states.map((state) => (
@@ -104,6 +104,7 @@ const description = `Every feature of Div with its state: ${number(count.works)}
               </div>
               <p>{states.filter((state) => area.count[state.key]).map((state) => `${area.count[state.key]} ${state.count}`).join(', ')}</p>
             </div>
+            <a class="ft-up" href="#areas">All areas</a>
           </div>
           {area.groups.map((group) => (
             <div class="ft-group">
@@ -112,7 +113,7 @@ const description = `Every feature of Div with its state: ${number(count.works)}
                 {group.items.map((item) => {
                   const href = reference(area, item);
                   return (
-                    <li class={sign[item.state]}>{href ? <a href={href}>{item.name}</a> : <span>{item.name}</span>}{item.note && <small>{item.note}</small>}<span class="ft-state">{label[item.state]}</span></li>
+                    <li class={sign[item.state]} data-find={item.find || undefined}>{href ? <a href={href}>{item.name}</a> : <span>{item.name}</span>}{item.note && <small>{item.note}</small>}<span class="ft-state">{label[item.state]}</span></li>
                   );
                 })}
               </ul>
@@ -129,7 +130,7 @@ const description = `Every feature of Div with its state: ${number(count.works)}
         </div>
       </div>
       <div class="ft-group ft-wide">
-        <ul>{left.names.map(([name, note]) => <li class="o"><span>{name}</span><small>{note}</small></li>)}</ul>
+        <ul>{left.names.map(([name, note, find]) => <li class="o" data-find={find}><span>{name}</span><small>{note}</small></li>)}</ul>
       </div>
     </section>
   </div>
@@ -163,7 +164,7 @@ const description = `Every feature of Div with its state: ${number(count.works)}
     <div class="container ft-two">
       <section aria-labelledby="left-out">
         <h2 id="left-out">Left out on purpose</h2>
-        <ul>{leftOut.map((text) => <li>{text}</li>)}</ul>
+        <ul>{leftOut.map((entry) => [entry].flat()).map(([text, find]) => <li data-find={find}>{text}</li>)}</ul>
       </section>
       <section aria-labelledby="count">
         <h2 id="count">How to read the count</h2>
@@ -188,6 +189,7 @@ const description = `Every feature of Div with its state: ${number(count.works)}
 <script>
   const list = document.getElementById('ft-list')!;
   const map = document.querySelector<HTMLElement>('.ft-map')!;
+  const bar = document.querySelector<HTMLElement>('.ft-bar')!;
   const input = document.getElementById('ft-q') as HTMLInputElement;
   const said = document.getElementById('ft-said')!;
   const tip = document.getElementById('ft-tip')!;
@@ -208,21 +210,26 @@ const description = `Every feature of Div with its state: ${number(count.works)}
         square: drawn[at]?.[index],
         sign: line.className,
         label: `${name}: ${line.querySelector('.ft-state')?.textContent ?? ''}${note && `. ${note}`}`,
-        text: `${name} ${note} ${group} ${head}`.toLowerCase(),
+        text: `${name} ${note} ${group} ${head} ${line.dataset.find ?? ''}`.toLowerCase(),
       };
     });
   });
   const bySquare = new Map(entries.map((entry) => [entry.square, entry]));
+  const leftOut = [...document.querySelectorAll<HTMLElement>('#left-out ~ ul li')].map((line) =>
+    `${line.textContent} ${line.dataset.find ?? ''}`.toLowerCase(),
+  );
 
   let show = '';
   const plural = (count: number, word: string) => `${count.toLocaleString('en-US')} ${word}${count === 1 ? '' : 's'}`;
   function run() {
-    const terms = input.value.toLowerCase().split(/\s+/).filter(Boolean);
+    // "display: grid;" is a search for "display" and "grid", "fetch()" for "fetch".
+    const terms = input.value.toLowerCase().split(/[\s:;,]+/).map((term) => term.replace(/(.)\(\)$/, '$1')).filter(Boolean);
+    const holds = (text: string) => terms.every((term) => text.includes(term));
     const sign = buttons.find((button) => button.dataset.show === show)?.dataset.sign;
     let found = 0;
     let others = 0;
     for (const { line, square, sign: own, text } of entries) {
-      const ok = (!sign || own === sign) && terms.every((term) => text.includes(term));
+      const ok = (!sign || own === sign) && holds(text);
       line.hidden = !ok;
       square?.classList.toggle('off', !ok);
       if (ok) own === 'o' ? others++ : found++;
@@ -231,8 +238,19 @@ const description = `Every feature of Div with its state: ${number(count.works)}
     for (const area of areas) area.hidden = !area.querySelector('.ft-group:not([hidden])');
     for (const button of buttons) button.setAttribute('aria-pressed', String(button.dataset.show === show));
     if (!terms.length && !sign) said.textContent = everything;
-    else if (!found && !others) said.textContent = 'Nothing found. Try a shorter word, or choose All.';
-    else said.textContent = `${plural(found, 'feature')} found${others ? `, and ${others} left to your app or to other tools` : ''}`;
+    else if (found || others) said.textContent = `${plural(found, 'feature')} found${others ? `, and ${others} left to your app or to other tools` : ''}`;
+    else said.textContent = `Nothing found${sign ? ' with this state' : ''}.`;
+    if (terms.length && leftOut.some(holds)) {
+      const link = Object.assign(document.createElement('a'), { href: '#left-out', textContent: 'Left out on purpose' });
+      said.append(found || others ? '. See also “' : ' See “', link, '”.');
+    } else if (!found && !others) said.append(sign ? ' Choose All to see the others.' : ' Try a shorter or another word.');
+  }
+
+  // Put the list right below the bar when its start is above it: the results
+  // are there, and not where the reader was in the longer list.
+  function toList(always = false) {
+    const top = list.getBoundingClientRect().top + scrollY - bar.offsetHeight - parseFloat(getComputedStyle(bar).top);
+    if (always || scrollY > top + 1) scrollTo({ top, behavior: 'instant' });
   }
 
   // The search and the filter are in the address: /features/?q=grid&show=works
@@ -258,13 +276,19 @@ const description = `Every feature of Div with its state: ${number(count.works)}
     run();
   }
 
-  input.addEventListener('input', () => (run(), remember()));
-  input.form!.addEventListener('submit', (event) => event.preventDefault());
+  input.addEventListener('input', () => (run(), toList(), remember()));
+  input.form!.addEventListener('submit', (event) => {
+    event.preventDefault();
+    // The keyboard of a phone would cover the results.
+    if (matchMedia('(pointer: coarse)').matches) input.blur();
+    toList(true);
+  });
   input.form!.addEventListener('click', (event) => {
     const button = (event.target as Element).closest('button');
     if (!button) return;
     show = button.dataset.show!;
     run();
+    toList();
     remember();
   });
   addEventListener('popstate', read);
@@ -283,7 +307,19 @@ const description = `Every feature of Div with its state: ${number(count.works)}
     const y = at.y - size.height - 8;
     tip.style.translate = `${Math.round(x)}px ${Math.round(y < 68 ? at.bottom + 8 : y)}px`;
   }
-  const under = (event: PointerEvent) => document.elementFromPoint(event.clientX, event.clientY)?.closest('.ft-sq i');
+  /** The square at the pointer, or the nearest one: squares are small, and there are gaps between them. */
+  function under({ clientX: x, clientY: y, pointerType }: PointerEvent) {
+    const target = document.elementFromPoint(x, y);
+    const box = target?.closest('.ft-sq');
+    if (!box || target !== box) return box && target;
+    let [nearest, least]: [Element | null, number] = [null, pointerType === 'mouse' ? 12 : Infinity];
+    for (const square of box.children) {
+      const { left, right, top, bottom } = square.getBoundingClientRect();
+      const away = Math.hypot(Math.max(left - x, 0, x - right), Math.max(top - y, 0, y - bottom));
+      if (away < least) [nearest, least] = [square, away];
+    }
+    return nearest;
+  }
   map.addEventListener('pointermove', (event) => name(under(event)));
   map.addEventListener('pointerdown', (event) => name(under(event)));
   map.addEventListener('pointerleave', (event) => event.pointerType === 'mouse' && name(null));
@@ -294,15 +330,19 @@ const description = `Every feature of Div with its state: ${number(count.works)}
   map.addEventListener('click', (event) => {
     const link = (event.target as Element).closest('a');
     if (!link) return;
-    // A tap on a square reads its name; the area's name is the link.
-    if ((event as PointerEvent).pointerType === 'touch' && (event.target as Element).closest('.ft-sq i')) return event.preventDefault();
+    // A tap on the squares reads a name; the area's name is the link.
+    if (['touch', 'pen'].includes((event as PointerEvent).pointerType) && (event.target as Element).closest('.ft-sq')) return event.preventDefault();
     // An area that the search hides comes back when it is chosen.
     if (document.querySelector(link.hash)?.closest<HTMLElement>('.ft-area')?.hidden) {
       input.value = show = '';
       run();
     }
-    // Going to an area reads the address again, so it has to be up to date.
-    write();
   });
+  // Going to a place on the page reads the address again, so it has to be up to date.
+  document.addEventListener('click', (event) => (event.target as Element).closest('a[href^="#"]') && write());
   read();
+  // An address with a search or a filter starts at the list. A page that is
+  // loaded again or gone back to keeps its place.
+  const [visit] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[];
+  if ((input.value || show) && !location.hash && visit?.type === 'navigate') toList(true);
 </script>

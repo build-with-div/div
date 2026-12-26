@@ -8,14 +8,22 @@
 :root {
   --ft-band: #1648b8;
   --ft-sign: #6c9dff;
+  /* How much of the sign's color the outline of "Not yet" has: at least 3:1. */
+  --ft-outline: 62%;
 }
 :root[data-theme='light'] {
   --ft-band: #1f62ea;
   --ft-sign: #1f62ea;
+  --ft-outline: 75%;
 }
+/* The site's header and the bar below it stay at the top. The room for them is
+ * on what one goes to, not on the page: typing in the bar would scroll there. */
 html:has(.ft-band) {
-  /* The site's header and the bar below it stay at the top. */
-  scroll-padding-top: 184px;
+  scroll-padding-top: 0;
+}
+.ft-area :is(h2, a),
+.ft-end :is(h2, a) {
+  scroll-margin-top: 184px;
 }
 .ft-band *,
 .ft-bar *,
@@ -64,7 +72,7 @@ li.b::before {
 i.n,
 u.n,
 li.n::before {
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 62%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) var(--ft-outline), transparent);
 }
 .ft-area li.o::before {
   top: 10px;
@@ -277,9 +285,13 @@ li.n::before {
 }
 .ft-head a,
 .ft-measured a,
-.ft-end a {
+.ft-end a,
+#ft-said a {
   color: var(--ou-accent-text);
   text-underline-offset: 0.2em;
+}
+.ft-head .ft-up {
+  display: none;
 }
 .ft-count div {
   display: flex;
@@ -460,8 +472,9 @@ li.n::before {
   }
 }
 @media (max-width: 900px) {
-  html:has(.ft-band) {
-    scroll-padding-top: 76px;
+  .ft-area :is(h2, a),
+  .ft-end :is(h2, a) {
+    scroll-margin-top: 76px;
   }
   .ft-bar {
     position: static;
@@ -477,15 +490,23 @@ li.n::before {
   }
   .ft-map {
     grid-template-columns: repeat(6, minmax(0, 1fr));
-    grid-auto-flow: dense;
+    scroll-margin-top: 96px;
   }
   .ft-map a,
   .ft-map a.x2 {
     grid-column: span 3;
   }
+  /* The first area has a row of its own, so the order is the list's. */
+  .ft-map a:first-child,
   .ft-map a.x3,
   .ft-hint {
     grid-column: span 6;
+  }
+  .ft-head .ft-up {
+    display: inline-block;
+    justify-self: start;
+    padding: 8px 0;
+    font-size: 15px;
   }
 }
 @media (max-width: 480px) {

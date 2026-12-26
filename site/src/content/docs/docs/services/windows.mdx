@@ -25,6 +25,7 @@ resizable, decorated 800×600 window; chain options onto it:
 | `min_size(w, h)`, `max_size(w, h)` | Limits on resizing. |
 | `resizable(bool)` | Whether the user can resize it. |
 | `decorations(bool)` | Whether it has the system title bar and border. |
+| `maximized(bool)`, `fullscreen(bool)` | Open it maximized, or over the whole screen without a title bar. |
 | `on_close_requested(f)` | Called when the user asks to close it; return `Close::Allow` or `Close::Prevent`. |
 
 The **key** names the window. Opening a window whose key is already open
@@ -52,6 +53,11 @@ A `WindowHandle` stays valid after its window closes.
 | `set_title(text)` | Change the title. |
 | `set_icon(image)` | Change the icon; `None` goes back to the system's. |
 | `close()` | Close it. |
+| `maximize()`, `minimize()`, `restore()` | What the buttons of the title bar do. `restore()` undoes the state on top. |
+| `set_fullscreen(bool)` | Fill the screen without a title bar, or go back. |
+| `state()` | Whether it is maximized, minimized, fullscreen or focused. A view that reads it follows it. |
+| `size()`, `set_size(w, h)` | The inner size, in logical pixels. The system may give another than you ask for. |
+| `set_min_size(size)`, `set_max_size(size)`, `set_resizable(bool)`, `set_decorations(bool)` | Change what the `WindowSpec` set. |
 
 <Aside type="caution" title="close() does not ask">
 `WindowHandle::close()` closes the window without calling its
@@ -59,8 +65,7 @@ A `WindowHandle` stays valid after its window closes.
 menu's Close Window item ask the handler.
 </Aside>
 
-There are no methods yet to move, resize, minimize or maximize a window
-from code, and no fullscreen.
+There is no method yet to read or set a window's position.
 
 ## Exiting
 

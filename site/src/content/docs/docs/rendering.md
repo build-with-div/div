@@ -27,9 +27,9 @@ drawn by Chromium from HTML and by Div from Rust.
   than at 1x.
 - **Text.** The fonts and the shaping are the browser's, but some pages
   differ in the smoothing of glyph edges.
-- **Features that are not there.** Subgrid, for example. The
-  [properties](/reference/properties/) and each [element's
-  page](/elements/) say what is missing.
+- **Features that are not there.** Text does not follow `shape-outside`, for
+  example. The [features page](/features/) lists what works and what does not,
+  and each [element's page](/elements/) says what differs.
 
 [What is measured](/reference/support/) counts the comparisons for each CSS
 area and property, and how many are exact. The records behind them are in the
