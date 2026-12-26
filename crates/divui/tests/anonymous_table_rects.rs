@@ -73,7 +73,10 @@ fn table_parts_outside_a_table_have_chromes_boxes() {
                 continue;
             }
             if found != expected {
-                wrong.push(format!("{} {i} {found:?}, Chrome {expected:?}", case["box"]));
+                wrong.push(format!(
+                    "{} {i} {found:?}, Chrome {expected:?}",
+                    case["box"]
+                ));
             }
         }
     }

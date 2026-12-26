@@ -2896,7 +2896,11 @@ fn compute_logical_intrinsic_inline_sizes_uncached(
     definite_border_box_block_size: Option<LayoutUnit>,
 ) -> MinMaxSizes {
     if let Some(tables) = crate::layout_context::AnonymousTablesContext::new(doc, node_id) {
-        return compute_logical_intrinsic_inline_sizes_uncached(&tables, node_id, definite_border_box_block_size);
+        return compute_logical_intrinsic_inline_sizes_uncached(
+            &tables,
+            node_id,
+            definite_border_box_block_size,
+        );
     }
     let node = doc.node(node_id);
     let logical_contained_size = || {
@@ -3127,7 +3131,12 @@ fn compute_intrinsic_inline_sizes_with_block_size_uncached(
     containing_inline_size: LayoutUnit,
 ) -> MinMaxSizes {
     if let Some(tables) = crate::layout_context::AnonymousTablesContext::new(doc, node_id) {
-        return compute_intrinsic_inline_sizes_with_block_size_uncached(&tables, node_id, border_box_block_size, containing_inline_size);
+        return compute_intrinsic_inline_sizes_with_block_size_uncached(
+            &tables,
+            node_id,
+            border_box_block_size,
+            containing_inline_size,
+        );
     }
     let style = &doc.node(node_id).style;
     if doc.node(node_id).replaced.is_some() {
@@ -3659,7 +3668,9 @@ fn compute_replaced_intrinsic_sizes_for_node_impl(
             LengthType::MinContent => min_content,
             LengthType::MaxContent | LengthType::FitContent | LengthType::Content => max_content,
             // A maximum with a percentage is none, a minimum resolves it to zero.
-            LengthType::Calculated if !is_minimum && crate::compressible::has_percentage(length) => {
+            LengthType::Calculated
+                if !is_minimum && crate::compressible::has_percentage(length) =>
+            {
                 return None;
             }
             LengthType::Calculated => {

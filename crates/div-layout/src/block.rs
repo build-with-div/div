@@ -14363,8 +14363,7 @@ fn split_portions_have_finite_principal_source(
         || probe.fragmentation_visual_offset != PhysicalOffset::zero()
         || containing_block_height.is_indefinite()
         || containing_block_height <= LayoutUnit::zero()
-        || doc.used_overflow_pair(container_id)
-            != (Overflow::Visible, Overflow::Visible)
+        || doc.used_overflow_pair(container_id) != (Overflow::Visible, Overflow::Visible)
     {
         return false;
     }
@@ -16203,8 +16202,7 @@ fn project_completed_split_principal_rows(
         || style.has_paint_containment()
         || style.has_layout_containment()
         || style.has_block_size_containment()
-        || doc.used_overflow_pair(owner)
-            != (Overflow::Visible, Overflow::Visible)
+        || doc.used_overflow_pair(owner) != (Overflow::Visible, Overflow::Visible)
     {
         trace_completed_split_row_event(original, source_start, source_size, "reject-03");
         return None;
@@ -16313,8 +16311,7 @@ fn project_completed_split_principal_rows(
                     || cb_style.has_outline()
                     || cb_style.effective_border_top() != 0
                     || cb_style.effective_border_bottom() != 0
-                    || doc.used_overflow_pair(cb.node_id)
-                        != (Overflow::Visible, Overflow::Visible)
+                    || doc.used_overflow_pair(cb.node_id) != (Overflow::Visible, Overflow::Visible)
                     || !ordinary_source(doc, cb.node_id, direction)
                 {
                     trace_completed_split_row_event(

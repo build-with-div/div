@@ -1774,9 +1774,10 @@ impl<'a> InlineItemsBuilder<'a> {
             };
             let min = if self.inline_writing_direction.is_horizontal() {
                 let edges = div_geometry::LayoutUnit::from_f32(own_line_edges);
-                crate::compressible::min_content_width(self.doc, node_id, edges).map_or(min, |width| {
-                    (width - edges).clamp_negative_to_zero().to_f32()
-                })
+                crate::compressible::min_content_width(self.doc, node_id, edges)
+                    .map_or(min, |width| {
+                        (width - edges).clamp_negative_to_zero().to_f32()
+                    })
             } else {
                 min
             };

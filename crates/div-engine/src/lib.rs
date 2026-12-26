@@ -46,14 +46,14 @@ mod keyboard_scroll;
 mod native_pickers;
 pub use native_pickers::{day_date, day_number, week_of_year, RangeMove, SelectRow};
 mod cursor_auto;
-mod search_field;
-mod details_summary;
-mod inert_attribute;
-mod find_text;
 mod datalist;
+mod details_summary;
+mod find_text;
 mod html_serialize;
-pub use html_serialize::escape_html;
+mod inert_attribute;
+mod search_field;
 pub use datalist::Suggestion;
+pub use html_serialize::escape_html;
 mod links;
 mod match_media;
 mod node_tree;
@@ -987,7 +987,9 @@ impl Engine {
             let mut first_summary_seen = false;
             let children: Vec<_> = self.document.children(details).collect();
             for child in children {
-                if self.is_generated_child(child) { continue; }
+                if self.is_generated_child(child) {
+                    continue;
+                }
                 if self.document.node(child).tag == ElementTag::Summary && !first_summary_seen {
                     first_summary_seen = true;
                     continue;
@@ -1816,7 +1818,12 @@ impl Engine {
         if self.document.node(node).text.as_deref() == Some(text.as_str()) {
             return Ok(());
         }
-        let was_empty = self.document.node(node).text.as_deref().is_none_or(str::is_empty);
+        let was_empty = self
+            .document
+            .node(node)
+            .text
+            .as_deref()
+            .is_none_or(str::is_empty);
         let is_empty = text.is_empty();
         self.document.node_mut(node).text = Some(text);
         self.reset_selection_in_text(handle);

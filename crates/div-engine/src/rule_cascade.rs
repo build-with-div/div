@@ -658,7 +658,8 @@ fn add_compound_flags(compound: &Compound, tag: Option<&str>, flags: &mut RuleFl
                         relative.combinator,
                         Combinator::Child | Combinator::Descendant
                     );
-                    let known = tag.filter(|_| below && !reads_beyond_ancestors(&relative.selector));
+                    let known =
+                        tag.filter(|_| below && !reads_beyond_ancestors(&relative.selector));
                     note_tag(&mut flags.relational_tags, &mut flags.relational, known);
                     add_flags(&relative.selector, flags);
                 }

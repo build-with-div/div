@@ -98,9 +98,7 @@ impl Page {
         self.nodes
             .iter()
             .zip(placed)
-            .map(|(node, placed)| {
-                placed.is_some() && node.computed_style().unwrap().order == 1
-            })
+            .map(|(node, placed)| placed.is_some() && node.computed_style().unwrap().order == 1)
             .collect()
     }
 

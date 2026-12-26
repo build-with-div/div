@@ -69,8 +69,8 @@ fn padding_follows_the_end_of_lines() {
                 wrong.push(format!("{} starts at {found}, Chrome {start}", case["box"]));
             }
         }
-        let found = [element.scroll_width(), element.scroll_height()]
-            .map(|size| f64::from(size.unwrap()));
+        let found =
+            [element.scroll_width(), element.scroll_height()].map(|size| f64::from(size.unwrap()));
         if let Some((name, gap)) = GAPS.iter().find(|(name, _)| case["box"] == *name) {
             assert_ne!(*gap, expected);
             assert_eq!(found, *gap, "{name}");

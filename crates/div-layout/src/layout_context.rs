@@ -344,11 +344,10 @@ impl<'a> AnonymousTablesContext<'a> {
             if is_part(child) {
                 if !in_table {
                     let style = style.get_or_insert_with(|| {
-                        ComputedStyle::for_anonymous_box(&data.style)
-                            .derive(|table| {
-                                table.display = Display::Table;
-                                table.border_spacing = data.style.border_spacing.clone();
-                            })
+                        ComputedStyle::for_anonymous_box(&data.style).derive(|table| {
+                            table.display = Display::Table;
+                            table.border_spacing = data.style.border_spacing.clone();
+                        })
                     });
                     let mut data = data.clone();
                     data.style = style.clone();
