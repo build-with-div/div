@@ -5014,6 +5014,6016 @@
           ]
         }
       ]
+    },
+    "enter-text-0-Enter": {
+      "mode": "true",
+      "markup": "abc",
+      "children": [
+        "abc"
+      ],
+      "initial": {
+        "html": "abc",
+        "text": "abc",
+        "rendered": "abc",
+        "selection": [
+          [
+            [
+              0
+            ],
+            0
+          ],
+          [
+            [
+              0
+            ],
+            0
+          ]
+        ],
+        "events": []
+      },
+      "steps": [
+        {
+          "action": [
+            "select",
+            [
+              0
+            ],
+            0
+          ],
+          "html": "abc",
+          "text": "abc",
+          "rendered": "abc",
+          "selection": [
+            [
+              [
+                0
+              ],
+              0
+            ],
+            [
+              [
+                0
+              ],
+              0
+            ]
+          ],
+          "events": []
+        },
+        {
+          "action": [
+            "key",
+            "Enter"
+          ],
+          "html": "<div><br></div>abc",
+          "text": "abc",
+          "rendered": "\n\nabc",
+          "selection": [
+            [
+              [
+                1
+              ],
+              0
+            ],
+            [
+              [
+                1
+              ],
+              0
+            ]
+          ],
+          "events": [
+            {
+              "type": "beforeinput",
+              "inputType": "insertParagraph",
+              "data": null,
+              "clipboard": null,
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "abc",
+              "selection": [
+                [
+                  [
+                    0
+                  ],
+                  0
+                ],
+                [
+                  [
+                    0
+                  ],
+                  0
+                ]
+              ]
+            },
+            {
+              "type": "input",
+              "inputType": "insertParagraph",
+              "data": null,
+              "clipboard": null,
+              "composing": false,
+              "cancelable": false,
+              "prevented": false,
+              "html": "<div><br></div>abc",
+              "selection": [
+                [
+                  [
+                    1
+                  ],
+                  0
+                ],
+                [
+                  [
+                    1
+                  ],
+                  0
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "enter-text-0-Shift+Enter": {
+      "mode": "true",
+      "markup": "abc",
+      "children": [
+        "abc"
+      ],
+      "initial": {
+        "html": "abc",
+        "text": "abc",
+        "rendered": "abc",
+        "selection": [
+          [
+            [
+              0
+            ],
+            0
+          ],
+          [
+            [
+              0
+            ],
+            0
+          ]
+        ],
+        "events": []
+      },
+      "steps": [
+        {
+          "action": [
+            "select",
+            [
+              0
+            ],
+            0
+          ],
+          "html": "abc",
+          "text": "abc",
+          "rendered": "abc",
+          "selection": [
+            [
+              [
+                0
+              ],
+              0
+            ],
+            [
+              [
+                0
+              ],
+              0
+            ]
+          ],
+          "events": []
+        },
+        {
+          "action": [
+            "key",
+            "Shift+Enter"
+          ],
+          "html": "<br>abc",
+          "text": "abc",
+          "rendered": "\nabc",
+          "selection": [
+            [
+              [
+                1
+              ],
+              0
+            ],
+            [
+              [
+                1
+              ],
+              0
+            ]
+          ],
+          "events": [
+            {
+              "type": "beforeinput",
+              "inputType": "insertLineBreak",
+              "data": null,
+              "clipboard": null,
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "abc",
+              "selection": [
+                [
+                  [
+                    0
+                  ],
+                  0
+                ],
+                [
+                  [
+                    0
+                  ],
+                  0
+                ]
+              ]
+            },
+            {
+              "type": "input",
+              "inputType": "insertLineBreak",
+              "data": null,
+              "clipboard": null,
+              "composing": false,
+              "cancelable": false,
+              "prevented": false,
+              "html": "<br>abc",
+              "selection": [
+                [
+                  [
+                    1
+                  ],
+                  0
+                ],
+                [
+                  [
+                    1
+                  ],
+                  0
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "enter-text-1-Enter": {
+      "mode": "true",
+      "markup": "abc",
+      "children": [
+        "abc"
+      ],
+      "initial": {
+        "html": "abc",
+        "text": "abc",
+        "rendered": "abc",
+        "selection": [
+          [
+            [
+              0
+            ],
+            0
+          ],
+          [
+            [
+              0
+            ],
+            0
+          ]
+        ],
+        "events": []
+      },
+      "steps": [
+        {
+          "action": [
+            "select",
+            [
+              0
+            ],
+            1
+          ],
+          "html": "abc",
+          "text": "abc",
+          "rendered": "abc",
+          "selection": [
+            [
+              [
+                0
+              ],
+              1
+            ],
+            [
+              [
+                0
+              ],
+              1
+            ]
+          ],
+          "events": []
+        },
+        {
+          "action": [
+            "key",
+            "Enter"
+          ],
+          "html": "a<div>bc</div>",
+          "text": "abc",
+          "rendered": "a\nbc",
+          "selection": [
+            [
+              [
+                1,
+                0
+              ],
+              0
+            ],
+            [
+              [
+                1,
+                0
+              ],
+              0
+            ]
+          ],
+          "events": [
+            {
+              "type": "beforeinput",
+              "inputType": "insertParagraph",
+              "data": null,
+              "clipboard": null,
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "abc",
+              "selection": [
+                [
+                  [
+                    0
+                  ],
+                  1
+                ],
+                [
+                  [
+                    0
+                  ],
+                  1
+                ]
+              ]
+            },
+            {
+              "type": "input",
+              "inputType": "insertParagraph",
+              "data": null,
+              "clipboard": null,
+              "composing": false,
+              "cancelable": false,
+              "prevented": false,
+              "html": "a<div>bc</div>",
+              "selection": [
+                [
+                  [
+                    1,
+                    0
+                  ],
+                  0
+                ],
+                [
+                  [
+                    1,
+                    0
+                  ],
+                  0
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "enter-text-1-Shift+Enter": {
+      "mode": "true",
+      "markup": "abc",
+      "children": [
+        "abc"
+      ],
+      "initial": {
+        "html": "abc",
+        "text": "abc",
+        "rendered": "abc",
+        "selection": [
+          [
+            [
+              0
+            ],
+            0
+          ],
+          [
+            [
+              0
+            ],
+            0
+          ]
+        ],
+        "events": []
+      },
+      "steps": [
+        {
+          "action": [
+            "select",
+            [
+              0
+            ],
+            1
+          ],
+          "html": "abc",
+          "text": "abc",
+          "rendered": "abc",
+          "selection": [
+            [
+              [
+                0
+              ],
+              1
+            ],
+            [
+              [
+                0
+              ],
+              1
+            ]
+          ],
+          "events": []
+        },
+        {
+          "action": [
+            "key",
+            "Shift+Enter"
+          ],
+          "html": "a<br>bc",
+          "text": "abc",
+          "rendered": "a\nbc",
+          "selection": [
+            [
+              [
+                2
+              ],
+              0
+            ],
+            [
+              [
+                2
+              ],
+              0
+            ]
+          ],
+          "events": [
+            {
+              "type": "beforeinput",
+              "inputType": "insertLineBreak",
+              "data": null,
+              "clipboard": null,
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "abc",
+              "selection": [
+                [
+                  [
+                    0
+                  ],
+                  1
+                ],
+                [
+                  [
+                    0
+                  ],
+                  1
+                ]
+              ]
+            },
+            {
+              "type": "input",
+              "inputType": "insertLineBreak",
+              "data": null,
+              "clipboard": null,
+              "composing": false,
+              "cancelable": false,
+              "prevented": false,
+              "html": "a<br>bc",
+              "selection": [
+                [
+                  [
+                    2
+                  ],
+                  0
+                ],
+                [
+                  [
+                    2
+                  ],
+                  0
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "enter-text-3-Enter": {
+      "mode": "true",
+      "markup": "abc",
+      "children": [
+        "abc"
+      ],
+      "initial": {
+        "html": "abc",
+        "text": "abc",
+        "rendered": "abc",
+        "selection": [
+          [
+            [
+              0
+            ],
+            0
+          ],
+          [
+            [
+              0
+            ],
+            0
+          ]
+        ],
+        "events": []
+      },
+      "steps": [
+        {
+          "action": [
+            "select",
+            [
+              0
+            ],
+            3
+          ],
+          "html": "abc",
+          "text": "abc",
+          "rendered": "abc",
+          "selection": [
+            [
+              [
+                0
+              ],
+              3
+            ],
+            [
+              [
+                0
+              ],
+              3
+            ]
+          ],
+          "events": []
+        },
+        {
+          "action": [
+            "key",
+            "Enter"
+          ],
+          "html": "abc<div><br></div>",
+          "text": "abc",
+          "rendered": "abc\n\n",
+          "selection": [
+            [
+              [
+                1
+              ],
+              0
+            ],
+            [
+              [
+                1
+              ],
+              0
+            ]
+          ],
+          "events": [
+            {
+              "type": "beforeinput",
+              "inputType": "insertParagraph",
+              "data": null,
+              "clipboard": null,
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "abc",
+              "selection": [
+                [
+                  [
+                    0
+                  ],
+                  3
+                ],
+                [
+                  [
+                    0
+                  ],
+                  3
+                ]
+              ]
+            },
+            {
+              "type": "input",
+              "inputType": "insertParagraph",
+              "data": null,
+              "clipboard": null,
+              "composing": false,
+              "cancelable": false,
+              "prevented": false,
+              "html": "abc<div><br></div>",
+              "selection": [
+                [
+                  [
+                    1
+                  ],
+                  0
+                ],
+                [
+                  [
+                    1
+                  ],
+                  0
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "enter-text-3-Shift+Enter": {
+      "mode": "true",
+      "markup": "abc",
+      "children": [
+        "abc"
+      ],
+      "initial": {
+        "html": "abc",
+        "text": "abc",
+        "rendered": "abc",
+        "selection": [
+          [
+            [
+              0
+            ],
+            0
+          ],
+          [
+            [
+              0
+            ],
+            0
+          ]
+        ],
+        "events": []
+      },
+      "steps": [
+        {
+          "action": [
+            "select",
+            [
+              0
+            ],
+            3
+          ],
+          "html": "abc",
+          "text": "abc",
+          "rendered": "abc",
+          "selection": [
+            [
+              [
+                0
+              ],
+              3
+            ],
+            [
+              [
+                0
+              ],
+              3
+            ]
+          ],
+          "events": []
+        },
+        {
+          "action": [
+            "key",
+            "Shift+Enter"
+          ],
+          "html": "abc<br><br>",
+          "text": "abc",
+          "rendered": "abc\n\n",
+          "selection": [
+            [
+              [],
+              2
+            ],
+            [
+              [],
+              2
+            ]
+          ],
+          "events": [
+            {
+              "type": "beforeinput",
+              "inputType": "insertLineBreak",
+              "data": null,
+              "clipboard": null,
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "abc",
+              "selection": [
+                [
+                  [
+                    0
+                  ],
+                  3
+                ],
+                [
+                  [
+                    0
+                  ],
+                  3
+                ]
+              ]
+            },
+            {
+              "type": "input",
+              "inputType": "insertLineBreak",
+              "data": null,
+              "clipboard": null,
+              "composing": false,
+              "cancelable": false,
+              "prevented": false,
+              "html": "abc<br><br>",
+              "selection": [
+                [
+                  [],
+                  2
+                ],
+                [
+                  [],
+                  2
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "enter-inline-0-Enter": {
+      "mode": "true",
+      "markup": "<span><b>abc</b></span><i>def</i>",
+      "children": [
+        [
+          "span",
+          [
+            [
+              "b",
+              [
+                "abc"
+              ]
+            ]
+          ]
+        ],
+        [
+          "i",
+          [
+            "def"
+          ]
+        ]
+      ],
+      "initial": {
+        "html": "<span><b>abc</b></span><i>def</i>",
+        "text": "abcdef",
+        "rendered": "abcdef",
+        "selection": [
+          [
+            [
+              0,
+              0,
+              0
+            ],
+            0
+          ],
+          [
+            [
+              0,
+              0,
+              0
+            ],
+            0
+          ]
+        ],
+        "events": []
+      },
+      "steps": [
+        {
+          "action": [
+            "select",
+            [
+              0,
+              0,
+              0
+            ],
+            0
+          ],
+          "html": "<span><b>abc</b></span><i>def</i>",
+          "text": "abcdef",
+          "rendered": "abcdef",
+          "selection": [
+            [
+              [
+                0,
+                0,
+                0
+              ],
+              0
+            ],
+            [
+              [
+                0,
+                0,
+                0
+              ],
+              0
+            ]
+          ],
+          "events": []
+        },
+        {
+          "action": [
+            "key",
+            "Enter"
+          ],
+          "html": "<div><span><b><br></b></span></div><span><b>abc</b></span><i>def</i>",
+          "text": "abcdef",
+          "rendered": "\n\nabcdef",
+          "selection": [
+            [
+              [
+                1,
+                0,
+                0
+              ],
+              0
+            ],
+            [
+              [
+                1,
+                0,
+                0
+              ],
+              0
+            ]
+          ],
+          "events": [
+            {
+              "type": "beforeinput",
+              "inputType": "insertParagraph",
+              "data": null,
+              "clipboard": null,
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "<span><b>abc</b></span><i>def</i>",
+              "selection": [
+                [
+                  [
+                    0,
+                    0,
+                    0
+                  ],
+                  0
+                ],
+                [
+                  [
+                    0,
+                    0,
+                    0
+                  ],
+                  0
+                ]
+              ]
+            },
+            {
+              "type": "input",
+              "inputType": "insertParagraph",
+              "data": null,
+              "clipboard": null,
+              "composing": false,
+              "cancelable": false,
+              "prevented": false,
+              "html": "<div><span><b><br></b></span></div><span><b>abc</b></span><i>def</i>",
+              "selection": [
+                [
+                  [
+                    1,
+                    0,
+                    0
+                  ],
+                  0
+                ],
+                [
+                  [
+                    1,
+                    0,
+                    0
+                  ],
+                  0
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "enter-inline-0-Shift+Enter": {
+      "mode": "true",
+      "markup": "<span><b>abc</b></span><i>def</i>",
+      "children": [
+        [
+          "span",
+          [
+            [
+              "b",
+              [
+                "abc"
+              ]
+            ]
+          ]
+        ],
+        [
+          "i",
+          [
+            "def"
+          ]
+        ]
+      ],
+      "initial": {
+        "html": "<span><b>abc</b></span><i>def</i>",
+        "text": "abcdef",
+        "rendered": "abcdef",
+        "selection": [
+          [
+            [
+              0,
+              0,
+              0
+            ],
+            0
+          ],
+          [
+            [
+              0,
+              0,
+              0
+            ],
+            0
+          ]
+        ],
+        "events": []
+      },
+      "steps": [
+        {
+          "action": [
+            "select",
+            [
+              0,
+              0,
+              0
+            ],
+            0
+          ],
+          "html": "<span><b>abc</b></span><i>def</i>",
+          "text": "abcdef",
+          "rendered": "abcdef",
+          "selection": [
+            [
+              [
+                0,
+                0,
+                0
+              ],
+              0
+            ],
+            [
+              [
+                0,
+                0,
+                0
+              ],
+              0
+            ]
+          ],
+          "events": []
+        },
+        {
+          "action": [
+            "key",
+            "Shift+Enter"
+          ],
+          "html": "<span><b><br>abc</b></span><i>def</i>",
+          "text": "abcdef",
+          "rendered": "\nabcdef",
+          "selection": [
+            [
+              [
+                0,
+                0,
+                1
+              ],
+              0
+            ],
+            [
+              [
+                0,
+                0,
+                1
+              ],
+              0
+            ]
+          ],
+          "events": [
+            {
+              "type": "beforeinput",
+              "inputType": "insertLineBreak",
+              "data": null,
+              "clipboard": null,
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "<span><b>abc</b></span><i>def</i>",
+              "selection": [
+                [
+                  [
+                    0,
+                    0,
+                    0
+                  ],
+                  0
+                ],
+                [
+                  [
+                    0,
+                    0,
+                    0
+                  ],
+                  0
+                ]
+              ]
+            },
+            {
+              "type": "input",
+              "inputType": "insertLineBreak",
+              "data": null,
+              "clipboard": null,
+              "composing": false,
+              "cancelable": false,
+              "prevented": false,
+              "html": "<span><b><br>abc</b></span><i>def</i>",
+              "selection": [
+                [
+                  [
+                    0,
+                    0,
+                    1
+                  ],
+                  0
+                ],
+                [
+                  [
+                    0,
+                    0,
+                    1
+                  ],
+                  0
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "enter-inline-1-Enter": {
+      "mode": "true",
+      "markup": "<span><b>abc</b></span><i>def</i>",
+      "children": [
+        [
+          "span",
+          [
+            [
+              "b",
+              [
+                "abc"
+              ]
+            ]
+          ]
+        ],
+        [
+          "i",
+          [
+            "def"
+          ]
+        ]
+      ],
+      "initial": {
+        "html": "<span><b>abc</b></span><i>def</i>",
+        "text": "abcdef",
+        "rendered": "abcdef",
+        "selection": [
+          [
+            [
+              0,
+              0,
+              0
+            ],
+            0
+          ],
+          [
+            [
+              0,
+              0,
+              0
+            ],
+            0
+          ]
+        ],
+        "events": []
+      },
+      "steps": [
+        {
+          "action": [
+            "select",
+            [
+              0,
+              0,
+              0
+            ],
+            1
+          ],
+          "html": "<span><b>abc</b></span><i>def</i>",
+          "text": "abcdef",
+          "rendered": "abcdef",
+          "selection": [
+            [
+              [
+                0,
+                0,
+                0
+              ],
+              1
+            ],
+            [
+              [
+                0,
+                0,
+                0
+              ],
+              1
+            ]
+          ],
+          "events": []
+        },
+        {
+          "action": [
+            "key",
+            "Enter"
+          ],
+          "html": "<span><b>a</b></span><div><span><b>bc</b></span><i>def</i></div>",
+          "text": "abcdef",
+          "rendered": "a\nbcdef",
+          "selection": [
+            [
+              [
+                1,
+                0,
+                0,
+                0
+              ],
+              0
+            ],
+            [
+              [
+                1,
+                0,
+                0,
+                0
+              ],
+              0
+            ]
+          ],
+          "events": [
+            {
+              "type": "beforeinput",
+              "inputType": "insertParagraph",
+              "data": null,
+              "clipboard": null,
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "<span><b>abc</b></span><i>def</i>",
+              "selection": [
+                [
+                  [
+                    0,
+                    0,
+                    0
+                  ],
+                  1
+                ],
+                [
+                  [
+                    0,
+                    0,
+                    0
+                  ],
+                  1
+                ]
+              ]
+            },
+            {
+              "type": "input",
+              "inputType": "insertParagraph",
+              "data": null,
+              "clipboard": null,
+              "composing": false,
+              "cancelable": false,
+              "prevented": false,
+              "html": "<span><b>a</b></span><div><span><b>bc</b></span><i>def</i></div>",
+              "selection": [
+                [
+                  [
+                    1,
+                    0,
+                    0,
+                    0
+                  ],
+                  0
+                ],
+                [
+                  [
+                    1,
+                    0,
+                    0,
+                    0
+                  ],
+                  0
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "enter-inline-1-Shift+Enter": {
+      "mode": "true",
+      "markup": "<span><b>abc</b></span><i>def</i>",
+      "children": [
+        [
+          "span",
+          [
+            [
+              "b",
+              [
+                "abc"
+              ]
+            ]
+          ]
+        ],
+        [
+          "i",
+          [
+            "def"
+          ]
+        ]
+      ],
+      "initial": {
+        "html": "<span><b>abc</b></span><i>def</i>",
+        "text": "abcdef",
+        "rendered": "abcdef",
+        "selection": [
+          [
+            [
+              0,
+              0,
+              0
+            ],
+            0
+          ],
+          [
+            [
+              0,
+              0,
+              0
+            ],
+            0
+          ]
+        ],
+        "events": []
+      },
+      "steps": [
+        {
+          "action": [
+            "select",
+            [
+              0,
+              0,
+              0
+            ],
+            1
+          ],
+          "html": "<span><b>abc</b></span><i>def</i>",
+          "text": "abcdef",
+          "rendered": "abcdef",
+          "selection": [
+            [
+              [
+                0,
+                0,
+                0
+              ],
+              1
+            ],
+            [
+              [
+                0,
+                0,
+                0
+              ],
+              1
+            ]
+          ],
+          "events": []
+        },
+        {
+          "action": [
+            "key",
+            "Shift+Enter"
+          ],
+          "html": "<span><b>a<br>bc</b></span><i>def</i>",
+          "text": "abcdef",
+          "rendered": "a\nbcdef",
+          "selection": [
+            [
+              [
+                0,
+                0,
+                2
+              ],
+              0
+            ],
+            [
+              [
+                0,
+                0,
+                2
+              ],
+              0
+            ]
+          ],
+          "events": [
+            {
+              "type": "beforeinput",
+              "inputType": "insertLineBreak",
+              "data": null,
+              "clipboard": null,
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "<span><b>abc</b></span><i>def</i>",
+              "selection": [
+                [
+                  [
+                    0,
+                    0,
+                    0
+                  ],
+                  1
+                ],
+                [
+                  [
+                    0,
+                    0,
+                    0
+                  ],
+                  1
+                ]
+              ]
+            },
+            {
+              "type": "input",
+              "inputType": "insertLineBreak",
+              "data": null,
+              "clipboard": null,
+              "composing": false,
+              "cancelable": false,
+              "prevented": false,
+              "html": "<span><b>a<br>bc</b></span><i>def</i>",
+              "selection": [
+                [
+                  [
+                    0,
+                    0,
+                    2
+                  ],
+                  0
+                ],
+                [
+                  [
+                    0,
+                    0,
+                    2
+                  ],
+                  0
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "enter-inline-3-Enter": {
+      "mode": "true",
+      "markup": "<span><b>abc</b></span><i>def</i>",
+      "children": [
+        [
+          "span",
+          [
+            [
+              "b",
+              [
+                "abc"
+              ]
+            ]
+          ]
+        ],
+        [
+          "i",
+          [
+            "def"
+          ]
+        ]
+      ],
+      "initial": {
+        "html": "<span><b>abc</b></span><i>def</i>",
+        "text": "abcdef",
+        "rendered": "abcdef",
+        "selection": [
+          [
+            [
+              0,
+              0,
+              0
+            ],
+            0
+          ],
+          [
+            [
+              0,
+              0,
+              0
+            ],
+            0
+          ]
+        ],
+        "events": []
+      },
+      "steps": [
+        {
+          "action": [
+            "select",
+            [
+              0,
+              0,
+              0
+            ],
+            3
+          ],
+          "html": "<span><b>abc</b></span><i>def</i>",
+          "text": "abcdef",
+          "rendered": "abcdef",
+          "selection": [
+            [
+              [
+                0,
+                0,
+                0
+              ],
+              3
+            ],
+            [
+              [
+                0,
+                0,
+                0
+              ],
+              3
+            ]
+          ],
+          "events": []
+        },
+        {
+          "action": [
+            "key",
+            "Enter"
+          ],
+          "html": "<span><b>abc</b></span><div><i>def</i></div>",
+          "text": "abcdef",
+          "rendered": "abc\ndef",
+          "selection": [
+            [
+              [
+                1,
+                0,
+                0
+              ],
+              0
+            ],
+            [
+              [
+                1,
+                0,
+                0
+              ],
+              0
+            ]
+          ],
+          "events": [
+            {
+              "type": "beforeinput",
+              "inputType": "insertParagraph",
+              "data": null,
+              "clipboard": null,
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "<span><b>abc</b></span><i>def</i>",
+              "selection": [
+                [
+                  [
+                    0,
+                    0,
+                    0
+                  ],
+                  3
+                ],
+                [
+                  [
+                    0,
+                    0,
+                    0
+                  ],
+                  3
+                ]
+              ]
+            },
+            {
+              "type": "input",
+              "inputType": "insertParagraph",
+              "data": null,
+              "clipboard": null,
+              "composing": false,
+              "cancelable": false,
+              "prevented": false,
+              "html": "<span><b>abc</b></span><div><i>def</i></div>",
+              "selection": [
+                [
+                  [
+                    1,
+                    0,
+                    0
+                  ],
+                  0
+                ],
+                [
+                  [
+                    1,
+                    0,
+                    0
+                  ],
+                  0
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "enter-inline-3-Shift+Enter": {
+      "mode": "true",
+      "markup": "<span><b>abc</b></span><i>def</i>",
+      "children": [
+        [
+          "span",
+          [
+            [
+              "b",
+              [
+                "abc"
+              ]
+            ]
+          ]
+        ],
+        [
+          "i",
+          [
+            "def"
+          ]
+        ]
+      ],
+      "initial": {
+        "html": "<span><b>abc</b></span><i>def</i>",
+        "text": "abcdef",
+        "rendered": "abcdef",
+        "selection": [
+          [
+            [
+              0,
+              0,
+              0
+            ],
+            0
+          ],
+          [
+            [
+              0,
+              0,
+              0
+            ],
+            0
+          ]
+        ],
+        "events": []
+      },
+      "steps": [
+        {
+          "action": [
+            "select",
+            [
+              0,
+              0,
+              0
+            ],
+            3
+          ],
+          "html": "<span><b>abc</b></span><i>def</i>",
+          "text": "abcdef",
+          "rendered": "abcdef",
+          "selection": [
+            [
+              [
+                0,
+                0,
+                0
+              ],
+              3
+            ],
+            [
+              [
+                0,
+                0,
+                0
+              ],
+              3
+            ]
+          ],
+          "events": []
+        },
+        {
+          "action": [
+            "key",
+            "Shift+Enter"
+          ],
+          "html": "<span><b>abc<br></b></span><i>def</i>",
+          "text": "abcdef",
+          "rendered": "abc\ndef",
+          "selection": [
+            [
+              [
+                1,
+                0
+              ],
+              0
+            ],
+            [
+              [
+                1,
+                0
+              ],
+              0
+            ]
+          ],
+          "events": [
+            {
+              "type": "beforeinput",
+              "inputType": "insertLineBreak",
+              "data": null,
+              "clipboard": null,
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "<span><b>abc</b></span><i>def</i>",
+              "selection": [
+                [
+                  [
+                    0,
+                    0,
+                    0
+                  ],
+                  3
+                ],
+                [
+                  [
+                    0,
+                    0,
+                    0
+                  ],
+                  3
+                ]
+              ]
+            },
+            {
+              "type": "input",
+              "inputType": "insertLineBreak",
+              "data": null,
+              "clipboard": null,
+              "composing": false,
+              "cancelable": false,
+              "prevented": false,
+              "html": "<span><b>abc<br></b></span><i>def</i>",
+              "selection": [
+                [
+                  [
+                    1,
+                    0
+                  ],
+                  0
+                ],
+                [
+                  [
+                    1,
+                    0
+                  ],
+                  0
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "enter-block-0-Enter": {
+      "mode": "true",
+      "markup": "<div>abc</div><div>def</div>",
+      "children": [
+        [
+          "div",
+          [
+            "abc"
+          ]
+        ],
+        [
+          "div",
+          [
+            "def"
+          ]
+        ]
+      ],
+      "initial": {
+        "html": "<div>abc</div><div>def</div>",
+        "text": "abcdef",
+        "rendered": "abc\ndef",
+        "selection": [
+          [
+            [
+              0,
+              0
+            ],
+            0
+          ],
+          [
+            [
+              0,
+              0
+            ],
+            0
+          ]
+        ],
+        "events": []
+      },
+      "steps": [
+        {
+          "action": [
+            "select",
+            [
+              0,
+              0
+            ],
+            0
+          ],
+          "html": "<div>abc</div><div>def</div>",
+          "text": "abcdef",
+          "rendered": "abc\ndef",
+          "selection": [
+            [
+              [
+                0,
+                0
+              ],
+              0
+            ],
+            [
+              [
+                0,
+                0
+              ],
+              0
+            ]
+          ],
+          "events": []
+        },
+        {
+          "action": [
+            "key",
+            "Enter"
+          ],
+          "html": "<div><br></div><div>abc</div><div>def</div>",
+          "text": "abcdef",
+          "rendered": "\n\nabc\ndef",
+          "selection": [
+            [
+              [
+                1,
+                0
+              ],
+              0
+            ],
+            [
+              [
+                1,
+                0
+              ],
+              0
+            ]
+          ],
+          "events": [
+            {
+              "type": "beforeinput",
+              "inputType": "insertParagraph",
+              "data": null,
+              "clipboard": null,
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "<div>abc</div><div>def</div>",
+              "selection": [
+                [
+                  [
+                    0,
+                    0
+                  ],
+                  0
+                ],
+                [
+                  [
+                    0,
+                    0
+                  ],
+                  0
+                ]
+              ]
+            },
+            {
+              "type": "input",
+              "inputType": "insertParagraph",
+              "data": null,
+              "clipboard": null,
+              "composing": false,
+              "cancelable": false,
+              "prevented": false,
+              "html": "<div><br></div><div>abc</div><div>def</div>",
+              "selection": [
+                [
+                  [
+                    1,
+                    0
+                  ],
+                  0
+                ],
+                [
+                  [
+                    1,
+                    0
+                  ],
+                  0
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "enter-block-0-Shift+Enter": {
+      "mode": "true",
+      "markup": "<div>abc</div><div>def</div>",
+      "children": [
+        [
+          "div",
+          [
+            "abc"
+          ]
+        ],
+        [
+          "div",
+          [
+            "def"
+          ]
+        ]
+      ],
+      "initial": {
+        "html": "<div>abc</div><div>def</div>",
+        "text": "abcdef",
+        "rendered": "abc\ndef",
+        "selection": [
+          [
+            [
+              0,
+              0
+            ],
+            0
+          ],
+          [
+            [
+              0,
+              0
+            ],
+            0
+          ]
+        ],
+        "events": []
+      },
+      "steps": [
+        {
+          "action": [
+            "select",
+            [
+              0,
+              0
+            ],
+            0
+          ],
+          "html": "<div>abc</div><div>def</div>",
+          "text": "abcdef",
+          "rendered": "abc\ndef",
+          "selection": [
+            [
+              [
+                0,
+                0
+              ],
+              0
+            ],
+            [
+              [
+                0,
+                0
+              ],
+              0
+            ]
+          ],
+          "events": []
+        },
+        {
+          "action": [
+            "key",
+            "Shift+Enter"
+          ],
+          "html": "<div><br>abc</div><div>def</div>",
+          "text": "abcdef",
+          "rendered": "\nabc\ndef",
+          "selection": [
+            [
+              [
+                0,
+                1
+              ],
+              0
+            ],
+            [
+              [
+                0,
+                1
+              ],
+              0
+            ]
+          ],
+          "events": [
+            {
+              "type": "beforeinput",
+              "inputType": "insertLineBreak",
+              "data": null,
+              "clipboard": null,
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "<div>abc</div><div>def</div>",
+              "selection": [
+                [
+                  [
+                    0,
+                    0
+                  ],
+                  0
+                ],
+                [
+                  [
+                    0,
+                    0
+                  ],
+                  0
+                ]
+              ]
+            },
+            {
+              "type": "input",
+              "inputType": "insertLineBreak",
+              "data": null,
+              "clipboard": null,
+              "composing": false,
+              "cancelable": false,
+              "prevented": false,
+              "html": "<div><br>abc</div><div>def</div>",
+              "selection": [
+                [
+                  [
+                    0,
+                    1
+                  ],
+                  0
+                ],
+                [
+                  [
+                    0,
+                    1
+                  ],
+                  0
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "enter-block-1-Enter": {
+      "mode": "true",
+      "markup": "<div>abc</div><div>def</div>",
+      "children": [
+        [
+          "div",
+          [
+            "abc"
+          ]
+        ],
+        [
+          "div",
+          [
+            "def"
+          ]
+        ]
+      ],
+      "initial": {
+        "html": "<div>abc</div><div>def</div>",
+        "text": "abcdef",
+        "rendered": "abc\ndef",
+        "selection": [
+          [
+            [
+              0,
+              0
+            ],
+            0
+          ],
+          [
+            [
+              0,
+              0
+            ],
+            0
+          ]
+        ],
+        "events": []
+      },
+      "steps": [
+        {
+          "action": [
+            "select",
+            [
+              0,
+              0
+            ],
+            1
+          ],
+          "html": "<div>abc</div><div>def</div>",
+          "text": "abcdef",
+          "rendered": "abc\ndef",
+          "selection": [
+            [
+              [
+                0,
+                0
+              ],
+              1
+            ],
+            [
+              [
+                0,
+                0
+              ],
+              1
+            ]
+          ],
+          "events": []
+        },
+        {
+          "action": [
+            "key",
+            "Enter"
+          ],
+          "html": "<div>a</div><div>bc</div><div>def</div>",
+          "text": "abcdef",
+          "rendered": "a\nbc\ndef",
+          "selection": [
+            [
+              [
+                1,
+                0
+              ],
+              0
+            ],
+            [
+              [
+                1,
+                0
+              ],
+              0
+            ]
+          ],
+          "events": [
+            {
+              "type": "beforeinput",
+              "inputType": "insertParagraph",
+              "data": null,
+              "clipboard": null,
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "<div>abc</div><div>def</div>",
+              "selection": [
+                [
+                  [
+                    0,
+                    0
+                  ],
+                  1
+                ],
+                [
+                  [
+                    0,
+                    0
+                  ],
+                  1
+                ]
+              ]
+            },
+            {
+              "type": "input",
+              "inputType": "insertParagraph",
+              "data": null,
+              "clipboard": null,
+              "composing": false,
+              "cancelable": false,
+              "prevented": false,
+              "html": "<div>a</div><div>bc</div><div>def</div>",
+              "selection": [
+                [
+                  [
+                    1,
+                    0
+                  ],
+                  0
+                ],
+                [
+                  [
+                    1,
+                    0
+                  ],
+                  0
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "enter-block-1-Shift+Enter": {
+      "mode": "true",
+      "markup": "<div>abc</div><div>def</div>",
+      "children": [
+        [
+          "div",
+          [
+            "abc"
+          ]
+        ],
+        [
+          "div",
+          [
+            "def"
+          ]
+        ]
+      ],
+      "initial": {
+        "html": "<div>abc</div><div>def</div>",
+        "text": "abcdef",
+        "rendered": "abc\ndef",
+        "selection": [
+          [
+            [
+              0,
+              0
+            ],
+            0
+          ],
+          [
+            [
+              0,
+              0
+            ],
+            0
+          ]
+        ],
+        "events": []
+      },
+      "steps": [
+        {
+          "action": [
+            "select",
+            [
+              0,
+              0
+            ],
+            1
+          ],
+          "html": "<div>abc</div><div>def</div>",
+          "text": "abcdef",
+          "rendered": "abc\ndef",
+          "selection": [
+            [
+              [
+                0,
+                0
+              ],
+              1
+            ],
+            [
+              [
+                0,
+                0
+              ],
+              1
+            ]
+          ],
+          "events": []
+        },
+        {
+          "action": [
+            "key",
+            "Shift+Enter"
+          ],
+          "html": "<div>a<br>bc</div><div>def</div>",
+          "text": "abcdef",
+          "rendered": "a\nbc\ndef",
+          "selection": [
+            [
+              [
+                0,
+                2
+              ],
+              0
+            ],
+            [
+              [
+                0,
+                2
+              ],
+              0
+            ]
+          ],
+          "events": [
+            {
+              "type": "beforeinput",
+              "inputType": "insertLineBreak",
+              "data": null,
+              "clipboard": null,
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "<div>abc</div><div>def</div>",
+              "selection": [
+                [
+                  [
+                    0,
+                    0
+                  ],
+                  1
+                ],
+                [
+                  [
+                    0,
+                    0
+                  ],
+                  1
+                ]
+              ]
+            },
+            {
+              "type": "input",
+              "inputType": "insertLineBreak",
+              "data": null,
+              "clipboard": null,
+              "composing": false,
+              "cancelable": false,
+              "prevented": false,
+              "html": "<div>a<br>bc</div><div>def</div>",
+              "selection": [
+                [
+                  [
+                    0,
+                    2
+                  ],
+                  0
+                ],
+                [
+                  [
+                    0,
+                    2
+                  ],
+                  0
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "enter-block-3-Enter": {
+      "mode": "true",
+      "markup": "<div>abc</div><div>def</div>",
+      "children": [
+        [
+          "div",
+          [
+            "abc"
+          ]
+        ],
+        [
+          "div",
+          [
+            "def"
+          ]
+        ]
+      ],
+      "initial": {
+        "html": "<div>abc</div><div>def</div>",
+        "text": "abcdef",
+        "rendered": "abc\ndef",
+        "selection": [
+          [
+            [
+              0,
+              0
+            ],
+            0
+          ],
+          [
+            [
+              0,
+              0
+            ],
+            0
+          ]
+        ],
+        "events": []
+      },
+      "steps": [
+        {
+          "action": [
+            "select",
+            [
+              0,
+              0
+            ],
+            3
+          ],
+          "html": "<div>abc</div><div>def</div>",
+          "text": "abcdef",
+          "rendered": "abc\ndef",
+          "selection": [
+            [
+              [
+                0,
+                0
+              ],
+              3
+            ],
+            [
+              [
+                0,
+                0
+              ],
+              3
+            ]
+          ],
+          "events": []
+        },
+        {
+          "action": [
+            "key",
+            "Enter"
+          ],
+          "html": "<div>abc</div><div><br></div><div>def</div>",
+          "text": "abcdef",
+          "rendered": "abc\n\n\ndef",
+          "selection": [
+            [
+              [
+                1
+              ],
+              0
+            ],
+            [
+              [
+                1
+              ],
+              0
+            ]
+          ],
+          "events": [
+            {
+              "type": "beforeinput",
+              "inputType": "insertParagraph",
+              "data": null,
+              "clipboard": null,
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "<div>abc</div><div>def</div>",
+              "selection": [
+                [
+                  [
+                    0,
+                    0
+                  ],
+                  3
+                ],
+                [
+                  [
+                    0,
+                    0
+                  ],
+                  3
+                ]
+              ]
+            },
+            {
+              "type": "input",
+              "inputType": "insertParagraph",
+              "data": null,
+              "clipboard": null,
+              "composing": false,
+              "cancelable": false,
+              "prevented": false,
+              "html": "<div>abc</div><div><br></div><div>def</div>",
+              "selection": [
+                [
+                  [
+                    1
+                  ],
+                  0
+                ],
+                [
+                  [
+                    1
+                  ],
+                  0
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "enter-block-3-Shift+Enter": {
+      "mode": "true",
+      "markup": "<div>abc</div><div>def</div>",
+      "children": [
+        [
+          "div",
+          [
+            "abc"
+          ]
+        ],
+        [
+          "div",
+          [
+            "def"
+          ]
+        ]
+      ],
+      "initial": {
+        "html": "<div>abc</div><div>def</div>",
+        "text": "abcdef",
+        "rendered": "abc\ndef",
+        "selection": [
+          [
+            [
+              0,
+              0
+            ],
+            0
+          ],
+          [
+            [
+              0,
+              0
+            ],
+            0
+          ]
+        ],
+        "events": []
+      },
+      "steps": [
+        {
+          "action": [
+            "select",
+            [
+              0,
+              0
+            ],
+            3
+          ],
+          "html": "<div>abc</div><div>def</div>",
+          "text": "abcdef",
+          "rendered": "abc\ndef",
+          "selection": [
+            [
+              [
+                0,
+                0
+              ],
+              3
+            ],
+            [
+              [
+                0,
+                0
+              ],
+              3
+            ]
+          ],
+          "events": []
+        },
+        {
+          "action": [
+            "key",
+            "Shift+Enter"
+          ],
+          "html": "<div>abc<br><br></div><div>def</div>",
+          "text": "abcdef",
+          "rendered": "abc\n\n\ndef",
+          "selection": [
+            [
+              [
+                0
+              ],
+              2
+            ],
+            [
+              [
+                0
+              ],
+              2
+            ]
+          ],
+          "events": [
+            {
+              "type": "beforeinput",
+              "inputType": "insertLineBreak",
+              "data": null,
+              "clipboard": null,
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "<div>abc</div><div>def</div>",
+              "selection": [
+                [
+                  [
+                    0,
+                    0
+                  ],
+                  3
+                ],
+                [
+                  [
+                    0,
+                    0
+                  ],
+                  3
+                ]
+              ]
+            },
+            {
+              "type": "input",
+              "inputType": "insertLineBreak",
+              "data": null,
+              "clipboard": null,
+              "composing": false,
+              "cancelable": false,
+              "prevented": false,
+              "html": "<div>abc<br><br></div><div>def</div>",
+              "selection": [
+                [
+                  [
+                    0
+                  ],
+                  2
+                ],
+                [
+                  [
+                    0
+                  ],
+                  2
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "enter-item-0-Enter": {
+      "mode": "true",
+      "markup": "<ul><li>abc</li><li>def</li></ul>",
+      "children": [
+        [
+          "ul",
+          [
+            [
+              "li",
+              [
+                "abc"
+              ]
+            ],
+            [
+              "li",
+              [
+                "def"
+              ]
+            ]
+          ]
+        ]
+      ],
+      "initial": {
+        "html": "<ul><li>abc</li><li>def</li></ul>",
+        "text": "abcdef",
+        "rendered": "abc\ndef",
+        "selection": [
+          [
+            [
+              0,
+              0,
+              0
+            ],
+            0
+          ],
+          [
+            [
+              0,
+              0,
+              0
+            ],
+            0
+          ]
+        ],
+        "events": []
+      },
+      "steps": [
+        {
+          "action": [
+            "select",
+            [
+              0,
+              0,
+              0
+            ],
+            0
+          ],
+          "html": "<ul><li>abc</li><li>def</li></ul>",
+          "text": "abcdef",
+          "rendered": "abc\ndef",
+          "selection": [
+            [
+              [
+                0,
+                0,
+                0
+              ],
+              0
+            ],
+            [
+              [
+                0,
+                0,
+                0
+              ],
+              0
+            ]
+          ],
+          "events": []
+        },
+        {
+          "action": [
+            "key",
+            "Enter"
+          ],
+          "html": "<ul><li><br></li><li>abc</li><li>def</li></ul>",
+          "text": "abcdef",
+          "rendered": "\n\nabc\ndef",
+          "selection": [
+            [
+              [
+                0,
+                1,
+                0
+              ],
+              0
+            ],
+            [
+              [
+                0,
+                1,
+                0
+              ],
+              0
+            ]
+          ],
+          "events": [
+            {
+              "type": "beforeinput",
+              "inputType": "insertParagraph",
+              "data": null,
+              "clipboard": null,
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "<ul><li>abc</li><li>def</li></ul>",
+              "selection": [
+                [
+                  [
+                    0,
+                    0,
+                    0
+                  ],
+                  0
+                ],
+                [
+                  [
+                    0,
+                    0,
+                    0
+                  ],
+                  0
+                ]
+              ]
+            },
+            {
+              "type": "input",
+              "inputType": "insertParagraph",
+              "data": null,
+              "clipboard": null,
+              "composing": false,
+              "cancelable": false,
+              "prevented": false,
+              "html": "<ul><li><br></li><li>abc</li><li>def</li></ul>",
+              "selection": [
+                [
+                  [
+                    0,
+                    1,
+                    0
+                  ],
+                  0
+                ],
+                [
+                  [
+                    0,
+                    1,
+                    0
+                  ],
+                  0
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "enter-item-0-Shift+Enter": {
+      "mode": "true",
+      "markup": "<ul><li>abc</li><li>def</li></ul>",
+      "children": [
+        [
+          "ul",
+          [
+            [
+              "li",
+              [
+                "abc"
+              ]
+            ],
+            [
+              "li",
+              [
+                "def"
+              ]
+            ]
+          ]
+        ]
+      ],
+      "initial": {
+        "html": "<ul><li>abc</li><li>def</li></ul>",
+        "text": "abcdef",
+        "rendered": "abc\ndef",
+        "selection": [
+          [
+            [
+              0,
+              0,
+              0
+            ],
+            0
+          ],
+          [
+            [
+              0,
+              0,
+              0
+            ],
+            0
+          ]
+        ],
+        "events": []
+      },
+      "steps": [
+        {
+          "action": [
+            "select",
+            [
+              0,
+              0,
+              0
+            ],
+            0
+          ],
+          "html": "<ul><li>abc</li><li>def</li></ul>",
+          "text": "abcdef",
+          "rendered": "abc\ndef",
+          "selection": [
+            [
+              [
+                0,
+                0,
+                0
+              ],
+              0
+            ],
+            [
+              [
+                0,
+                0,
+                0
+              ],
+              0
+            ]
+          ],
+          "events": []
+        },
+        {
+          "action": [
+            "key",
+            "Shift+Enter"
+          ],
+          "html": "<ul><li><br>abc</li><li>def</li></ul>",
+          "text": "abcdef",
+          "rendered": "\nabc\ndef",
+          "selection": [
+            [
+              [
+                0,
+                0,
+                1
+              ],
+              0
+            ],
+            [
+              [
+                0,
+                0,
+                1
+              ],
+              0
+            ]
+          ],
+          "events": [
+            {
+              "type": "beforeinput",
+              "inputType": "insertLineBreak",
+              "data": null,
+              "clipboard": null,
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "<ul><li>abc</li><li>def</li></ul>",
+              "selection": [
+                [
+                  [
+                    0,
+                    0,
+                    0
+                  ],
+                  0
+                ],
+                [
+                  [
+                    0,
+                    0,
+                    0
+                  ],
+                  0
+                ]
+              ]
+            },
+            {
+              "type": "input",
+              "inputType": "insertLineBreak",
+              "data": null,
+              "clipboard": null,
+              "composing": false,
+              "cancelable": false,
+              "prevented": false,
+              "html": "<ul><li><br>abc</li><li>def</li></ul>",
+              "selection": [
+                [
+                  [
+                    0,
+                    0,
+                    1
+                  ],
+                  0
+                ],
+                [
+                  [
+                    0,
+                    0,
+                    1
+                  ],
+                  0
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "enter-item-1-Enter": {
+      "mode": "true",
+      "markup": "<ul><li>abc</li><li>def</li></ul>",
+      "children": [
+        [
+          "ul",
+          [
+            [
+              "li",
+              [
+                "abc"
+              ]
+            ],
+            [
+              "li",
+              [
+                "def"
+              ]
+            ]
+          ]
+        ]
+      ],
+      "initial": {
+        "html": "<ul><li>abc</li><li>def</li></ul>",
+        "text": "abcdef",
+        "rendered": "abc\ndef",
+        "selection": [
+          [
+            [
+              0,
+              0,
+              0
+            ],
+            0
+          ],
+          [
+            [
+              0,
+              0,
+              0
+            ],
+            0
+          ]
+        ],
+        "events": []
+      },
+      "steps": [
+        {
+          "action": [
+            "select",
+            [
+              0,
+              0,
+              0
+            ],
+            1
+          ],
+          "html": "<ul><li>abc</li><li>def</li></ul>",
+          "text": "abcdef",
+          "rendered": "abc\ndef",
+          "selection": [
+            [
+              [
+                0,
+                0,
+                0
+              ],
+              1
+            ],
+            [
+              [
+                0,
+                0,
+                0
+              ],
+              1
+            ]
+          ],
+          "events": []
+        },
+        {
+          "action": [
+            "key",
+            "Enter"
+          ],
+          "html": "<ul><li>a</li><li>bc</li><li>def</li></ul>",
+          "text": "abcdef",
+          "rendered": "a\nbc\ndef",
+          "selection": [
+            [
+              [
+                0,
+                1,
+                0
+              ],
+              0
+            ],
+            [
+              [
+                0,
+                1,
+                0
+              ],
+              0
+            ]
+          ],
+          "events": [
+            {
+              "type": "beforeinput",
+              "inputType": "insertParagraph",
+              "data": null,
+              "clipboard": null,
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "<ul><li>abc</li><li>def</li></ul>",
+              "selection": [
+                [
+                  [
+                    0,
+                    0,
+                    0
+                  ],
+                  1
+                ],
+                [
+                  [
+                    0,
+                    0,
+                    0
+                  ],
+                  1
+                ]
+              ]
+            },
+            {
+              "type": "input",
+              "inputType": "insertParagraph",
+              "data": null,
+              "clipboard": null,
+              "composing": false,
+              "cancelable": false,
+              "prevented": false,
+              "html": "<ul><li>a</li><li>bc</li><li>def</li></ul>",
+              "selection": [
+                [
+                  [
+                    0,
+                    1,
+                    0
+                  ],
+                  0
+                ],
+                [
+                  [
+                    0,
+                    1,
+                    0
+                  ],
+                  0
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "enter-item-1-Shift+Enter": {
+      "mode": "true",
+      "markup": "<ul><li>abc</li><li>def</li></ul>",
+      "children": [
+        [
+          "ul",
+          [
+            [
+              "li",
+              [
+                "abc"
+              ]
+            ],
+            [
+              "li",
+              [
+                "def"
+              ]
+            ]
+          ]
+        ]
+      ],
+      "initial": {
+        "html": "<ul><li>abc</li><li>def</li></ul>",
+        "text": "abcdef",
+        "rendered": "abc\ndef",
+        "selection": [
+          [
+            [
+              0,
+              0,
+              0
+            ],
+            0
+          ],
+          [
+            [
+              0,
+              0,
+              0
+            ],
+            0
+          ]
+        ],
+        "events": []
+      },
+      "steps": [
+        {
+          "action": [
+            "select",
+            [
+              0,
+              0,
+              0
+            ],
+            1
+          ],
+          "html": "<ul><li>abc</li><li>def</li></ul>",
+          "text": "abcdef",
+          "rendered": "abc\ndef",
+          "selection": [
+            [
+              [
+                0,
+                0,
+                0
+              ],
+              1
+            ],
+            [
+              [
+                0,
+                0,
+                0
+              ],
+              1
+            ]
+          ],
+          "events": []
+        },
+        {
+          "action": [
+            "key",
+            "Shift+Enter"
+          ],
+          "html": "<ul><li>a<br>bc</li><li>def</li></ul>",
+          "text": "abcdef",
+          "rendered": "a\nbc\ndef",
+          "selection": [
+            [
+              [
+                0,
+                0,
+                2
+              ],
+              0
+            ],
+            [
+              [
+                0,
+                0,
+                2
+              ],
+              0
+            ]
+          ],
+          "events": [
+            {
+              "type": "beforeinput",
+              "inputType": "insertLineBreak",
+              "data": null,
+              "clipboard": null,
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "<ul><li>abc</li><li>def</li></ul>",
+              "selection": [
+                [
+                  [
+                    0,
+                    0,
+                    0
+                  ],
+                  1
+                ],
+                [
+                  [
+                    0,
+                    0,
+                    0
+                  ],
+                  1
+                ]
+              ]
+            },
+            {
+              "type": "input",
+              "inputType": "insertLineBreak",
+              "data": null,
+              "clipboard": null,
+              "composing": false,
+              "cancelable": false,
+              "prevented": false,
+              "html": "<ul><li>a<br>bc</li><li>def</li></ul>",
+              "selection": [
+                [
+                  [
+                    0,
+                    0,
+                    2
+                  ],
+                  0
+                ],
+                [
+                  [
+                    0,
+                    0,
+                    2
+                  ],
+                  0
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "enter-item-3-Enter": {
+      "mode": "true",
+      "markup": "<ul><li>abc</li><li>def</li></ul>",
+      "children": [
+        [
+          "ul",
+          [
+            [
+              "li",
+              [
+                "abc"
+              ]
+            ],
+            [
+              "li",
+              [
+                "def"
+              ]
+            ]
+          ]
+        ]
+      ],
+      "initial": {
+        "html": "<ul><li>abc</li><li>def</li></ul>",
+        "text": "abcdef",
+        "rendered": "abc\ndef",
+        "selection": [
+          [
+            [
+              0,
+              0,
+              0
+            ],
+            0
+          ],
+          [
+            [
+              0,
+              0,
+              0
+            ],
+            0
+          ]
+        ],
+        "events": []
+      },
+      "steps": [
+        {
+          "action": [
+            "select",
+            [
+              0,
+              0,
+              0
+            ],
+            3
+          ],
+          "html": "<ul><li>abc</li><li>def</li></ul>",
+          "text": "abcdef",
+          "rendered": "abc\ndef",
+          "selection": [
+            [
+              [
+                0,
+                0,
+                0
+              ],
+              3
+            ],
+            [
+              [
+                0,
+                0,
+                0
+              ],
+              3
+            ]
+          ],
+          "events": []
+        },
+        {
+          "action": [
+            "key",
+            "Enter"
+          ],
+          "html": "<ul><li>abc</li><li><br></li><li>def</li></ul>",
+          "text": "abcdef",
+          "rendered": "abc\n\n\ndef",
+          "selection": [
+            [
+              [
+                0,
+                1
+              ],
+              0
+            ],
+            [
+              [
+                0,
+                1
+              ],
+              0
+            ]
+          ],
+          "events": [
+            {
+              "type": "beforeinput",
+              "inputType": "insertParagraph",
+              "data": null,
+              "clipboard": null,
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "<ul><li>abc</li><li>def</li></ul>",
+              "selection": [
+                [
+                  [
+                    0,
+                    0,
+                    0
+                  ],
+                  3
+                ],
+                [
+                  [
+                    0,
+                    0,
+                    0
+                  ],
+                  3
+                ]
+              ]
+            },
+            {
+              "type": "input",
+              "inputType": "insertParagraph",
+              "data": null,
+              "clipboard": null,
+              "composing": false,
+              "cancelable": false,
+              "prevented": false,
+              "html": "<ul><li>abc</li><li><br></li><li>def</li></ul>",
+              "selection": [
+                [
+                  [
+                    0,
+                    1
+                  ],
+                  0
+                ],
+                [
+                  [
+                    0,
+                    1
+                  ],
+                  0
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "enter-item-3-Shift+Enter": {
+      "mode": "true",
+      "markup": "<ul><li>abc</li><li>def</li></ul>",
+      "children": [
+        [
+          "ul",
+          [
+            [
+              "li",
+              [
+                "abc"
+              ]
+            ],
+            [
+              "li",
+              [
+                "def"
+              ]
+            ]
+          ]
+        ]
+      ],
+      "initial": {
+        "html": "<ul><li>abc</li><li>def</li></ul>",
+        "text": "abcdef",
+        "rendered": "abc\ndef",
+        "selection": [
+          [
+            [
+              0,
+              0,
+              0
+            ],
+            0
+          ],
+          [
+            [
+              0,
+              0,
+              0
+            ],
+            0
+          ]
+        ],
+        "events": []
+      },
+      "steps": [
+        {
+          "action": [
+            "select",
+            [
+              0,
+              0,
+              0
+            ],
+            3
+          ],
+          "html": "<ul><li>abc</li><li>def</li></ul>",
+          "text": "abcdef",
+          "rendered": "abc\ndef",
+          "selection": [
+            [
+              [
+                0,
+                0,
+                0
+              ],
+              3
+            ],
+            [
+              [
+                0,
+                0,
+                0
+              ],
+              3
+            ]
+          ],
+          "events": []
+        },
+        {
+          "action": [
+            "key",
+            "Shift+Enter"
+          ],
+          "html": "<ul><li>abc<br><br></li><li>def</li></ul>",
+          "text": "abcdef",
+          "rendered": "abc\n\n\ndef",
+          "selection": [
+            [
+              [
+                0,
+                0
+              ],
+              2
+            ],
+            [
+              [
+                0,
+                0
+              ],
+              2
+            ]
+          ],
+          "events": [
+            {
+              "type": "beforeinput",
+              "inputType": "insertLineBreak",
+              "data": null,
+              "clipboard": null,
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "<ul><li>abc</li><li>def</li></ul>",
+              "selection": [
+                [
+                  [
+                    0,
+                    0,
+                    0
+                  ],
+                  3
+                ],
+                [
+                  [
+                    0,
+                    0,
+                    0
+                  ],
+                  3
+                ]
+              ]
+            },
+            {
+              "type": "input",
+              "inputType": "insertLineBreak",
+              "data": null,
+              "clipboard": null,
+              "composing": false,
+              "cancelable": false,
+              "prevented": false,
+              "html": "<ul><li>abc<br><br></li><li>def</li></ul>",
+              "selection": [
+                [
+                  [
+                    0,
+                    0
+                  ],
+                  2
+                ],
+                [
+                  [
+                    0,
+                    0
+                  ],
+                  2
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "enter-break-3-Enter": {
+      "mode": "true",
+      "markup": "abc<br>def",
+      "children": [
+        "abc",
+        [
+          "br",
+          []
+        ],
+        "def"
+      ],
+      "initial": {
+        "html": "abc<br>def",
+        "text": "abcdef",
+        "rendered": "abc\ndef",
+        "selection": [
+          [
+            [
+              0
+            ],
+            0
+          ],
+          [
+            [
+              0
+            ],
+            0
+          ]
+        ],
+        "events": []
+      },
+      "steps": [
+        {
+          "action": [
+            "select",
+            [
+              0
+            ],
+            3
+          ],
+          "html": "abc<br>def",
+          "text": "abcdef",
+          "rendered": "abc\ndef",
+          "selection": [
+            [
+              [
+                0
+              ],
+              3
+            ],
+            [
+              [
+                0
+              ],
+              3
+            ]
+          ],
+          "events": []
+        },
+        {
+          "action": [
+            "key",
+            "Enter"
+          ],
+          "html": "abc<div><br>def</div>",
+          "text": "abcdef",
+          "rendered": "abc\n\ndef",
+          "selection": [
+            [
+              [
+                1
+              ],
+              0
+            ],
+            [
+              [
+                1
+              ],
+              0
+            ]
+          ],
+          "events": [
+            {
+              "type": "beforeinput",
+              "inputType": "insertParagraph",
+              "data": null,
+              "clipboard": null,
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "abc<br>def",
+              "selection": [
+                [
+                  [
+                    0
+                  ],
+                  3
+                ],
+                [
+                  [
+                    0
+                  ],
+                  3
+                ]
+              ]
+            },
+            {
+              "type": "input",
+              "inputType": "insertParagraph",
+              "data": null,
+              "clipboard": null,
+              "composing": false,
+              "cancelable": false,
+              "prevented": false,
+              "html": "abc<div><br>def</div>",
+              "selection": [
+                [
+                  [
+                    1
+                  ],
+                  0
+                ],
+                [
+                  [
+                    1
+                  ],
+                  0
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "enter-break-3-Shift+Enter": {
+      "mode": "true",
+      "markup": "abc<br>def",
+      "children": [
+        "abc",
+        [
+          "br",
+          []
+        ],
+        "def"
+      ],
+      "initial": {
+        "html": "abc<br>def",
+        "text": "abcdef",
+        "rendered": "abc\ndef",
+        "selection": [
+          [
+            [
+              0
+            ],
+            0
+          ],
+          [
+            [
+              0
+            ],
+            0
+          ]
+        ],
+        "events": []
+      },
+      "steps": [
+        {
+          "action": [
+            "select",
+            [
+              0
+            ],
+            3
+          ],
+          "html": "abc<br>def",
+          "text": "abcdef",
+          "rendered": "abc\ndef",
+          "selection": [
+            [
+              [
+                0
+              ],
+              3
+            ],
+            [
+              [
+                0
+              ],
+              3
+            ]
+          ],
+          "events": []
+        },
+        {
+          "action": [
+            "key",
+            "Shift+Enter"
+          ],
+          "html": "abc<br><br>def",
+          "text": "abcdef",
+          "rendered": "abc\n\ndef",
+          "selection": [
+            [
+              [],
+              2
+            ],
+            [
+              [],
+              2
+            ]
+          ],
+          "events": [
+            {
+              "type": "beforeinput",
+              "inputType": "insertLineBreak",
+              "data": null,
+              "clipboard": null,
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "abc<br>def",
+              "selection": [
+                [
+                  [
+                    0
+                  ],
+                  3
+                ],
+                [
+                  [
+                    0
+                  ],
+                  3
+                ]
+              ]
+            },
+            {
+              "type": "input",
+              "inputType": "insertLineBreak",
+              "data": null,
+              "clipboard": null,
+              "composing": false,
+              "cancelable": false,
+              "prevented": false,
+              "html": "abc<br><br>def",
+              "selection": [
+                [
+                  [],
+                  2
+                ],
+                [
+                  [],
+                  2
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "enter-plain-0-Enter": {
+      "mode": "plaintext-only",
+      "markup": "abc",
+      "children": [
+        "abc"
+      ],
+      "initial": {
+        "html": "abc",
+        "text": "abc",
+        "rendered": "abc",
+        "selection": [
+          [
+            [
+              0
+            ],
+            0
+          ],
+          [
+            [
+              0
+            ],
+            0
+          ]
+        ],
+        "events": []
+      },
+      "steps": [
+        {
+          "action": [
+            "select",
+            [
+              0
+            ],
+            0
+          ],
+          "html": "abc",
+          "text": "abc",
+          "rendered": "abc",
+          "selection": [
+            [
+              [
+                0
+              ],
+              0
+            ],
+            [
+              [
+                0
+              ],
+              0
+            ]
+          ],
+          "events": []
+        },
+        {
+          "action": [
+            "key",
+            "Enter"
+          ],
+          "html": "\nabc",
+          "text": "\nabc",
+          "rendered": "\nabc",
+          "selection": [
+            [
+              [
+                1
+              ],
+              0
+            ],
+            [
+              [
+                1
+              ],
+              0
+            ]
+          ],
+          "events": [
+            {
+              "type": "beforeinput",
+              "inputType": "insertLineBreak",
+              "data": null,
+              "clipboard": null,
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "abc",
+              "selection": [
+                [
+                  [
+                    0
+                  ],
+                  0
+                ],
+                [
+                  [
+                    0
+                  ],
+                  0
+                ]
+              ]
+            },
+            {
+              "type": "input",
+              "inputType": "insertLineBreak",
+              "data": null,
+              "clipboard": null,
+              "composing": false,
+              "cancelable": false,
+              "prevented": false,
+              "html": "\nabc",
+              "selection": [
+                [
+                  [
+                    1
+                  ],
+                  0
+                ],
+                [
+                  [
+                    1
+                  ],
+                  0
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "enter-plain-0-Shift+Enter": {
+      "mode": "plaintext-only",
+      "markup": "abc",
+      "children": [
+        "abc"
+      ],
+      "initial": {
+        "html": "abc",
+        "text": "abc",
+        "rendered": "abc",
+        "selection": [
+          [
+            [
+              0
+            ],
+            0
+          ],
+          [
+            [
+              0
+            ],
+            0
+          ]
+        ],
+        "events": []
+      },
+      "steps": [
+        {
+          "action": [
+            "select",
+            [
+              0
+            ],
+            0
+          ],
+          "html": "abc",
+          "text": "abc",
+          "rendered": "abc",
+          "selection": [
+            [
+              [
+                0
+              ],
+              0
+            ],
+            [
+              [
+                0
+              ],
+              0
+            ]
+          ],
+          "events": []
+        },
+        {
+          "action": [
+            "key",
+            "Shift+Enter"
+          ],
+          "html": "\nabc",
+          "text": "\nabc",
+          "rendered": "\nabc",
+          "selection": [
+            [
+              [
+                1
+              ],
+              0
+            ],
+            [
+              [
+                1
+              ],
+              0
+            ]
+          ],
+          "events": [
+            {
+              "type": "beforeinput",
+              "inputType": "insertLineBreak",
+              "data": null,
+              "clipboard": null,
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "abc",
+              "selection": [
+                [
+                  [
+                    0
+                  ],
+                  0
+                ],
+                [
+                  [
+                    0
+                  ],
+                  0
+                ]
+              ]
+            },
+            {
+              "type": "input",
+              "inputType": "insertLineBreak",
+              "data": null,
+              "clipboard": null,
+              "composing": false,
+              "cancelable": false,
+              "prevented": false,
+              "html": "\nabc",
+              "selection": [
+                [
+                  [
+                    1
+                  ],
+                  0
+                ],
+                [
+                  [
+                    1
+                  ],
+                  0
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "enter-plain-1-Enter": {
+      "mode": "plaintext-only",
+      "markup": "abc",
+      "children": [
+        "abc"
+      ],
+      "initial": {
+        "html": "abc",
+        "text": "abc",
+        "rendered": "abc",
+        "selection": [
+          [
+            [
+              0
+            ],
+            0
+          ],
+          [
+            [
+              0
+            ],
+            0
+          ]
+        ],
+        "events": []
+      },
+      "steps": [
+        {
+          "action": [
+            "select",
+            [
+              0
+            ],
+            1
+          ],
+          "html": "abc",
+          "text": "abc",
+          "rendered": "abc",
+          "selection": [
+            [
+              [
+                0
+              ],
+              1
+            ],
+            [
+              [
+                0
+              ],
+              1
+            ]
+          ],
+          "events": []
+        },
+        {
+          "action": [
+            "key",
+            "Enter"
+          ],
+          "html": "a\nbc",
+          "text": "a\nbc",
+          "rendered": "a\nbc",
+          "selection": [
+            [
+              [
+                2
+              ],
+              0
+            ],
+            [
+              [
+                2
+              ],
+              0
+            ]
+          ],
+          "events": [
+            {
+              "type": "beforeinput",
+              "inputType": "insertLineBreak",
+              "data": null,
+              "clipboard": null,
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "abc",
+              "selection": [
+                [
+                  [
+                    0
+                  ],
+                  1
+                ],
+                [
+                  [
+                    0
+                  ],
+                  1
+                ]
+              ]
+            },
+            {
+              "type": "input",
+              "inputType": "insertLineBreak",
+              "data": null,
+              "clipboard": null,
+              "composing": false,
+              "cancelable": false,
+              "prevented": false,
+              "html": "a\nbc",
+              "selection": [
+                [
+                  [
+                    2
+                  ],
+                  0
+                ],
+                [
+                  [
+                    2
+                  ],
+                  0
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "enter-plain-1-Shift+Enter": {
+      "mode": "plaintext-only",
+      "markup": "abc",
+      "children": [
+        "abc"
+      ],
+      "initial": {
+        "html": "abc",
+        "text": "abc",
+        "rendered": "abc",
+        "selection": [
+          [
+            [
+              0
+            ],
+            0
+          ],
+          [
+            [
+              0
+            ],
+            0
+          ]
+        ],
+        "events": []
+      },
+      "steps": [
+        {
+          "action": [
+            "select",
+            [
+              0
+            ],
+            1
+          ],
+          "html": "abc",
+          "text": "abc",
+          "rendered": "abc",
+          "selection": [
+            [
+              [
+                0
+              ],
+              1
+            ],
+            [
+              [
+                0
+              ],
+              1
+            ]
+          ],
+          "events": []
+        },
+        {
+          "action": [
+            "key",
+            "Shift+Enter"
+          ],
+          "html": "a\nbc",
+          "text": "a\nbc",
+          "rendered": "a\nbc",
+          "selection": [
+            [
+              [
+                2
+              ],
+              0
+            ],
+            [
+              [
+                2
+              ],
+              0
+            ]
+          ],
+          "events": [
+            {
+              "type": "beforeinput",
+              "inputType": "insertLineBreak",
+              "data": null,
+              "clipboard": null,
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "abc",
+              "selection": [
+                [
+                  [
+                    0
+                  ],
+                  1
+                ],
+                [
+                  [
+                    0
+                  ],
+                  1
+                ]
+              ]
+            },
+            {
+              "type": "input",
+              "inputType": "insertLineBreak",
+              "data": null,
+              "clipboard": null,
+              "composing": false,
+              "cancelable": false,
+              "prevented": false,
+              "html": "a\nbc",
+              "selection": [
+                [
+                  [
+                    2
+                  ],
+                  0
+                ],
+                [
+                  [
+                    2
+                  ],
+                  0
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "enter-plain-3-Enter": {
+      "mode": "plaintext-only",
+      "markup": "abc",
+      "children": [
+        "abc"
+      ],
+      "initial": {
+        "html": "abc",
+        "text": "abc",
+        "rendered": "abc",
+        "selection": [
+          [
+            [
+              0
+            ],
+            0
+          ],
+          [
+            [
+              0
+            ],
+            0
+          ]
+        ],
+        "events": []
+      },
+      "steps": [
+        {
+          "action": [
+            "select",
+            [
+              0
+            ],
+            3
+          ],
+          "html": "abc",
+          "text": "abc",
+          "rendered": "abc",
+          "selection": [
+            [
+              [
+                0
+              ],
+              3
+            ],
+            [
+              [
+                0
+              ],
+              3
+            ]
+          ],
+          "events": []
+        },
+        {
+          "action": [
+            "key",
+            "Enter"
+          ],
+          "html": "abc\n\n",
+          "text": "abc\n\n",
+          "rendered": "abc\n\n",
+          "selection": [
+            [
+              [
+                2
+              ],
+              0
+            ],
+            [
+              [
+                2
+              ],
+              0
+            ]
+          ],
+          "events": [
+            {
+              "type": "beforeinput",
+              "inputType": "insertLineBreak",
+              "data": null,
+              "clipboard": null,
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "abc",
+              "selection": [
+                [
+                  [
+                    0
+                  ],
+                  3
+                ],
+                [
+                  [
+                    0
+                  ],
+                  3
+                ]
+              ]
+            },
+            {
+              "type": "input",
+              "inputType": "insertLineBreak",
+              "data": null,
+              "clipboard": null,
+              "composing": false,
+              "cancelable": false,
+              "prevented": false,
+              "html": "abc\n\n",
+              "selection": [
+                [
+                  [
+                    2
+                  ],
+                  0
+                ],
+                [
+                  [
+                    2
+                  ],
+                  0
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "enter-plain-3-Shift+Enter": {
+      "mode": "plaintext-only",
+      "markup": "abc",
+      "children": [
+        "abc"
+      ],
+      "initial": {
+        "html": "abc",
+        "text": "abc",
+        "rendered": "abc",
+        "selection": [
+          [
+            [
+              0
+            ],
+            0
+          ],
+          [
+            [
+              0
+            ],
+            0
+          ]
+        ],
+        "events": []
+      },
+      "steps": [
+        {
+          "action": [
+            "select",
+            [
+              0
+            ],
+            3
+          ],
+          "html": "abc",
+          "text": "abc",
+          "rendered": "abc",
+          "selection": [
+            [
+              [
+                0
+              ],
+              3
+            ],
+            [
+              [
+                0
+              ],
+              3
+            ]
+          ],
+          "events": []
+        },
+        {
+          "action": [
+            "key",
+            "Shift+Enter"
+          ],
+          "html": "abc\n\n",
+          "text": "abc\n\n",
+          "rendered": "abc\n\n",
+          "selection": [
+            [
+              [
+                2
+              ],
+              0
+            ],
+            [
+              [
+                2
+              ],
+              0
+            ]
+          ],
+          "events": [
+            {
+              "type": "beforeinput",
+              "inputType": "insertLineBreak",
+              "data": null,
+              "clipboard": null,
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "abc",
+              "selection": [
+                [
+                  [
+                    0
+                  ],
+                  3
+                ],
+                [
+                  [
+                    0
+                  ],
+                  3
+                ]
+              ]
+            },
+            {
+              "type": "input",
+              "inputType": "insertLineBreak",
+              "data": null,
+              "clipboard": null,
+              "composing": false,
+              "cancelable": false,
+              "prevented": false,
+              "html": "abc\n\n",
+              "selection": [
+                [
+                  [
+                    2
+                  ],
+                  0
+                ],
+                [
+                  [
+                    2
+                  ],
+                  0
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "enter-empty-plain-0-Enter": {
+      "mode": "plaintext-only",
+      "markup": "",
+      "children": [],
+      "initial": {
+        "html": "",
+        "text": "",
+        "rendered": "",
+        "selection": [
+          [
+            [],
+            0
+          ],
+          [
+            [],
+            0
+          ]
+        ],
+        "events": []
+      },
+      "steps": [
+        {
+          "action": [
+            "select",
+            [],
+            0
+          ],
+          "html": "",
+          "text": "",
+          "rendered": "",
+          "selection": [
+            [
+              [],
+              0
+            ],
+            [
+              [],
+              0
+            ]
+          ],
+          "events": []
+        },
+        {
+          "action": [
+            "key",
+            "Enter"
+          ],
+          "html": "\n\n",
+          "text": "\n\n",
+          "rendered": "\n\n",
+          "selection": [
+            [
+              [
+                1
+              ],
+              0
+            ],
+            [
+              [
+                1
+              ],
+              0
+            ]
+          ],
+          "events": [
+            {
+              "type": "beforeinput",
+              "inputType": "insertLineBreak",
+              "data": null,
+              "clipboard": null,
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "",
+              "selection": [
+                [
+                  [],
+                  0
+                ],
+                [
+                  [],
+                  0
+                ]
+              ]
+            },
+            {
+              "type": "input",
+              "inputType": "insertLineBreak",
+              "data": null,
+              "clipboard": null,
+              "composing": false,
+              "cancelable": false,
+              "prevented": false,
+              "html": "\n\n",
+              "selection": [
+                [
+                  [
+                    1
+                  ],
+                  0
+                ],
+                [
+                  [
+                    1
+                  ],
+                  0
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "enter-empty-plain-0-Shift+Enter": {
+      "mode": "plaintext-only",
+      "markup": "",
+      "children": [],
+      "initial": {
+        "html": "",
+        "text": "",
+        "rendered": "",
+        "selection": [
+          [
+            [],
+            0
+          ],
+          [
+            [],
+            0
+          ]
+        ],
+        "events": []
+      },
+      "steps": [
+        {
+          "action": [
+            "select",
+            [],
+            0
+          ],
+          "html": "",
+          "text": "",
+          "rendered": "",
+          "selection": [
+            [
+              [],
+              0
+            ],
+            [
+              [],
+              0
+            ]
+          ],
+          "events": []
+        },
+        {
+          "action": [
+            "key",
+            "Shift+Enter"
+          ],
+          "html": "\n\n",
+          "text": "\n\n",
+          "rendered": "\n\n",
+          "selection": [
+            [
+              [
+                1
+              ],
+              0
+            ],
+            [
+              [
+                1
+              ],
+              0
+            ]
+          ],
+          "events": [
+            {
+              "type": "beforeinput",
+              "inputType": "insertLineBreak",
+              "data": null,
+              "clipboard": null,
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "",
+              "selection": [
+                [
+                  [],
+                  0
+                ],
+                [
+                  [],
+                  0
+                ]
+              ]
+            },
+            {
+              "type": "input",
+              "inputType": "insertLineBreak",
+              "data": null,
+              "clipboard": null,
+              "composing": false,
+              "cancelable": false,
+              "prevented": false,
+              "html": "\n\n",
+              "selection": [
+                [
+                  [
+                    1
+                  ],
+                  0
+                ],
+                [
+                  [
+                    1
+                  ],
+                  0
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "enter-empty-rich-0-Enter": {
+      "mode": "true",
+      "markup": "",
+      "children": [],
+      "initial": {
+        "html": "",
+        "text": "",
+        "rendered": "",
+        "selection": [
+          [
+            [],
+            0
+          ],
+          [
+            [],
+            0
+          ]
+        ],
+        "events": []
+      },
+      "steps": [
+        {
+          "action": [
+            "select",
+            [],
+            0
+          ],
+          "html": "",
+          "text": "",
+          "rendered": "",
+          "selection": [
+            [
+              [],
+              0
+            ],
+            [
+              [],
+              0
+            ]
+          ],
+          "events": []
+        },
+        {
+          "action": [
+            "key",
+            "Enter"
+          ],
+          "html": "<div><br></div><div><br></div>",
+          "text": "",
+          "rendered": "\n\n\n",
+          "selection": [
+            [
+              [
+                1
+              ],
+              0
+            ],
+            [
+              [
+                1
+              ],
+              0
+            ]
+          ],
+          "events": [
+            {
+              "type": "beforeinput",
+              "inputType": "insertParagraph",
+              "data": null,
+              "clipboard": null,
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "",
+              "selection": [
+                [
+                  [],
+                  0
+                ],
+                [
+                  [],
+                  0
+                ]
+              ]
+            },
+            {
+              "type": "input",
+              "inputType": "insertParagraph",
+              "data": null,
+              "clipboard": null,
+              "composing": false,
+              "cancelable": false,
+              "prevented": false,
+              "html": "<div><br></div><div><br></div>",
+              "selection": [
+                [
+                  [
+                    1
+                  ],
+                  0
+                ],
+                [
+                  [
+                    1
+                  ],
+                  0
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "enter-empty-rich-0-Shift+Enter": {
+      "mode": "true",
+      "markup": "",
+      "children": [],
+      "initial": {
+        "html": "",
+        "text": "",
+        "rendered": "",
+        "selection": [
+          [
+            [],
+            0
+          ],
+          [
+            [],
+            0
+          ]
+        ],
+        "events": []
+      },
+      "steps": [
+        {
+          "action": [
+            "select",
+            [],
+            0
+          ],
+          "html": "",
+          "text": "",
+          "rendered": "",
+          "selection": [
+            [
+              [],
+              0
+            ],
+            [
+              [],
+              0
+            ]
+          ],
+          "events": []
+        },
+        {
+          "action": [
+            "key",
+            "Shift+Enter"
+          ],
+          "html": "<br><br>",
+          "text": "",
+          "rendered": "\n\n",
+          "selection": [
+            [
+              [],
+              1
+            ],
+            [
+              [],
+              1
+            ]
+          ],
+          "events": [
+            {
+              "type": "beforeinput",
+              "inputType": "insertLineBreak",
+              "data": null,
+              "clipboard": null,
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "",
+              "selection": [
+                [
+                  [],
+                  0
+                ],
+                [
+                  [],
+                  0
+                ]
+              ]
+            },
+            {
+              "type": "input",
+              "inputType": "insertLineBreak",
+              "data": null,
+              "clipboard": null,
+              "composing": false,
+              "cancelable": false,
+              "prevented": false,
+              "html": "<br><br>",
+              "selection": [
+                [
+                  [],
+                  1
+                ],
+                [
+                  [],
+                  1
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "enter-space-2-Enter": {
+      "mode": "true",
+      "markup": "ab cd",
+      "children": [
+        "ab cd"
+      ],
+      "initial": {
+        "html": "ab cd",
+        "text": "ab cd",
+        "rendered": "ab cd",
+        "selection": [
+          [
+            [
+              0
+            ],
+            0
+          ],
+          [
+            [
+              0
+            ],
+            0
+          ]
+        ],
+        "events": []
+      },
+      "steps": [
+        {
+          "action": [
+            "select",
+            [
+              0
+            ],
+            2
+          ],
+          "html": "ab cd",
+          "text": "ab cd",
+          "rendered": "ab cd",
+          "selection": [
+            [
+              [
+                0
+              ],
+              2
+            ],
+            [
+              [
+                0
+              ],
+              2
+            ]
+          ],
+          "events": []
+        },
+        {
+          "action": [
+            "key",
+            "Enter"
+          ],
+          "html": "ab<div>&nbsp;cd</div>",
+          "text": "ab cd",
+          "rendered": "ab\n cd",
+          "selection": [
+            [
+              [
+                1,
+                0
+              ],
+              0
+            ],
+            [
+              [
+                1,
+                0
+              ],
+              0
+            ]
+          ],
+          "events": [
+            {
+              "type": "beforeinput",
+              "inputType": "insertParagraph",
+              "data": null,
+              "clipboard": null,
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "ab cd",
+              "selection": [
+                [
+                  [
+                    0
+                  ],
+                  2
+                ],
+                [
+                  [
+                    0
+                  ],
+                  2
+                ]
+              ]
+            },
+            {
+              "type": "input",
+              "inputType": "insertParagraph",
+              "data": null,
+              "clipboard": null,
+              "composing": false,
+              "cancelable": false,
+              "prevented": false,
+              "html": "ab<div>&nbsp;cd</div>",
+              "selection": [
+                [
+                  [
+                    1,
+                    0
+                  ],
+                  0
+                ],
+                [
+                  [
+                    1,
+                    0
+                  ],
+                  0
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "enter-space-2-Shift+Enter": {
+      "mode": "true",
+      "markup": "ab cd",
+      "children": [
+        "ab cd"
+      ],
+      "initial": {
+        "html": "ab cd",
+        "text": "ab cd",
+        "rendered": "ab cd",
+        "selection": [
+          [
+            [
+              0
+            ],
+            0
+          ],
+          [
+            [
+              0
+            ],
+            0
+          ]
+        ],
+        "events": []
+      },
+      "steps": [
+        {
+          "action": [
+            "select",
+            [
+              0
+            ],
+            2
+          ],
+          "html": "ab cd",
+          "text": "ab cd",
+          "rendered": "ab cd",
+          "selection": [
+            [
+              [
+                0
+              ],
+              2
+            ],
+            [
+              [
+                0
+              ],
+              2
+            ]
+          ],
+          "events": []
+        },
+        {
+          "action": [
+            "key",
+            "Shift+Enter"
+          ],
+          "html": "ab<br>&nbsp;cd",
+          "text": "ab cd",
+          "rendered": "ab\n cd",
+          "selection": [
+            [
+              [
+                2
+              ],
+              0
+            ],
+            [
+              [
+                2
+              ],
+              0
+            ]
+          ],
+          "events": [
+            {
+              "type": "beforeinput",
+              "inputType": "insertLineBreak",
+              "data": null,
+              "clipboard": null,
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "ab cd",
+              "selection": [
+                [
+                  [
+                    0
+                  ],
+                  2
+                ],
+                [
+                  [
+                    0
+                  ],
+                  2
+                ]
+              ]
+            },
+            {
+              "type": "input",
+              "inputType": "insertLineBreak",
+              "data": null,
+              "clipboard": null,
+              "composing": false,
+              "cancelable": false,
+              "prevented": false,
+              "html": "ab<br>&nbsp;cd",
+              "selection": [
+                [
+                  [
+                    2
+                  ],
+                  0
+                ],
+                [
+                  [
+                    2
+                  ],
+                  0
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "enter-space-3-Enter": {
+      "mode": "true",
+      "markup": "ab cd",
+      "children": [
+        "ab cd"
+      ],
+      "initial": {
+        "html": "ab cd",
+        "text": "ab cd",
+        "rendered": "ab cd",
+        "selection": [
+          [
+            [
+              0
+            ],
+            0
+          ],
+          [
+            [
+              0
+            ],
+            0
+          ]
+        ],
+        "events": []
+      },
+      "steps": [
+        {
+          "action": [
+            "select",
+            [
+              0
+            ],
+            3
+          ],
+          "html": "ab cd",
+          "text": "ab cd",
+          "rendered": "ab cd",
+          "selection": [
+            [
+              [
+                0
+              ],
+              3
+            ],
+            [
+              [
+                0
+              ],
+              3
+            ]
+          ],
+          "events": []
+        },
+        {
+          "action": [
+            "key",
+            "Enter"
+          ],
+          "html": "ab&nbsp;<div>cd</div>",
+          "text": "ab cd",
+          "rendered": "ab \ncd",
+          "selection": [
+            [
+              [
+                1,
+                0
+              ],
+              0
+            ],
+            [
+              [
+                1,
+                0
+              ],
+              0
+            ]
+          ],
+          "events": [
+            {
+              "type": "beforeinput",
+              "inputType": "insertParagraph",
+              "data": null,
+              "clipboard": null,
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "ab cd",
+              "selection": [
+                [
+                  [
+                    0
+                  ],
+                  3
+                ],
+                [
+                  [
+                    0
+                  ],
+                  3
+                ]
+              ]
+            },
+            {
+              "type": "input",
+              "inputType": "insertParagraph",
+              "data": null,
+              "clipboard": null,
+              "composing": false,
+              "cancelable": false,
+              "prevented": false,
+              "html": "ab&nbsp;<div>cd</div>",
+              "selection": [
+                [
+                  [
+                    1,
+                    0
+                  ],
+                  0
+                ],
+                [
+                  [
+                    1,
+                    0
+                  ],
+                  0
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "enter-space-3-Shift+Enter": {
+      "mode": "true",
+      "markup": "ab cd",
+      "children": [
+        "ab cd"
+      ],
+      "initial": {
+        "html": "ab cd",
+        "text": "ab cd",
+        "rendered": "ab cd",
+        "selection": [
+          [
+            [
+              0
+            ],
+            0
+          ],
+          [
+            [
+              0
+            ],
+            0
+          ]
+        ],
+        "events": []
+      },
+      "steps": [
+        {
+          "action": [
+            "select",
+            [
+              0
+            ],
+            3
+          ],
+          "html": "ab cd",
+          "text": "ab cd",
+          "rendered": "ab cd",
+          "selection": [
+            [
+              [
+                0
+              ],
+              3
+            ],
+            [
+              [
+                0
+              ],
+              3
+            ]
+          ],
+          "events": []
+        },
+        {
+          "action": [
+            "key",
+            "Shift+Enter"
+          ],
+          "html": "ab <br>cd",
+          "text": "ab cd",
+          "rendered": "ab\ncd",
+          "selection": [
+            [
+              [
+                2
+              ],
+              0
+            ],
+            [
+              [
+                2
+              ],
+              0
+            ]
+          ],
+          "events": [
+            {
+              "type": "beforeinput",
+              "inputType": "insertLineBreak",
+              "data": null,
+              "clipboard": null,
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "ab cd",
+              "selection": [
+                [
+                  [
+                    0
+                  ],
+                  3
+                ],
+                [
+                  [
+                    0
+                  ],
+                  3
+                ]
+              ]
+            },
+            {
+              "type": "input",
+              "inputType": "insertLineBreak",
+              "data": null,
+              "clipboard": null,
+              "composing": false,
+              "cancelable": false,
+              "prevented": false,
+              "html": "ab <br>cd",
+              "selection": [
+                [
+                  [
+                    2
+                  ],
+                  0
+                ],
+                [
+                  [
+                    2
+                  ],
+                  0
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "enter-prevented": {
+      "mode": "true",
+      "markup": "<span>abc</span><b>def</b>",
+      "children": [
+        [
+          "span",
+          [
+            "abc"
+          ]
+        ],
+        [
+          "b",
+          [
+            "def"
+          ]
+        ]
+      ],
+      "initial": {
+        "html": "<span>abc</span><b>def</b>",
+        "text": "abcdef",
+        "rendered": "abcdef",
+        "selection": [
+          [
+            [
+              0,
+              0
+            ],
+            0
+          ],
+          [
+            [
+              0,
+              0
+            ],
+            0
+          ]
+        ],
+        "events": []
+      },
+      "steps": [
+        {
+          "action": [
+            "select",
+            [
+              0,
+              0
+            ],
+            1,
+            [
+              1,
+              0
+            ],
+            2
+          ],
+          "html": "<span>abc</span><b>def</b>",
+          "text": "abcdef",
+          "rendered": "abcdef",
+          "selection": [
+            [
+              [
+                0,
+                0
+              ],
+              1
+            ],
+            [
+              [
+                1,
+                0
+              ],
+              2
+            ]
+          ],
+          "events": []
+        },
+        {
+          "action": [
+            "prevent",
+            "insertParagraph"
+          ],
+          "html": "<span>abc</span><b>def</b>",
+          "text": "abcdef",
+          "rendered": "abcdef",
+          "selection": [
+            [
+              [
+                0,
+                0
+              ],
+              1
+            ],
+            [
+              [
+                1,
+                0
+              ],
+              2
+            ]
+          ],
+          "events": []
+        },
+        {
+          "action": [
+            "key",
+            "Enter"
+          ],
+          "html": "<span>abc</span><b>def</b>",
+          "text": "abcdef",
+          "rendered": "abcdef",
+          "selection": [
+            [
+              [
+                0,
+                0
+              ],
+              1
+            ],
+            [
+              [
+                1,
+                0
+              ],
+              2
+            ]
+          ],
+          "events": [
+            {
+              "type": "beforeinput",
+              "inputType": "insertParagraph",
+              "data": null,
+              "clipboard": null,
+              "composing": false,
+              "cancelable": true,
+              "prevented": true,
+              "html": "<span>abc</span><b>def</b>",
+              "selection": [
+                [
+                  [
+                    0,
+                    0
+                  ],
+                  1
+                ],
+                [
+                  [
+                    1,
+                    0
+                  ],
+                  2
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "action": [
+            "prevent",
+            "insertLineBreak"
+          ],
+          "html": "<span>abc</span><b>def</b>",
+          "text": "abcdef",
+          "rendered": "abcdef",
+          "selection": [
+            [
+              [
+                0,
+                0
+              ],
+              1
+            ],
+            [
+              [
+                1,
+                0
+              ],
+              2
+            ]
+          ],
+          "events": []
+        },
+        {
+          "action": [
+            "key",
+            "Shift+Enter"
+          ],
+          "html": "<span>abc</span><b>def</b>",
+          "text": "abcdef",
+          "rendered": "abcdef",
+          "selection": [
+            [
+              [
+                0,
+                0
+              ],
+              1
+            ],
+            [
+              [
+                1,
+                0
+              ],
+              2
+            ]
+          ],
+          "events": [
+            {
+              "type": "beforeinput",
+              "inputType": "insertLineBreak",
+              "data": null,
+              "clipboard": null,
+              "composing": false,
+              "cancelable": true,
+              "prevented": true,
+              "html": "<span>abc</span><b>def</b>",
+              "selection": [
+                [
+                  [
+                    0,
+                    0
+                  ],
+                  1
+                ],
+                [
+                  [
+                    1,
+                    0
+                  ],
+                  2
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "action": [
+            "prevent",
+            null
+          ],
+          "html": "<span>abc</span><b>def</b>",
+          "text": "abcdef",
+          "rendered": "abcdef",
+          "selection": [
+            [
+              [
+                0,
+                0
+              ],
+              1
+            ],
+            [
+              [
+                1,
+                0
+              ],
+              2
+            ]
+          ],
+          "events": []
+        },
+        {
+          "action": [
+            "key",
+            "Enter"
+          ],
+          "html": "<span>a</span><div><b>f</b></div>",
+          "text": "af",
+          "rendered": "a\nf",
+          "selection": [
+            [
+              [
+                1,
+                0,
+                0
+              ],
+              0
+            ],
+            [
+              [
+                1,
+                0,
+                0
+              ],
+              0
+            ]
+          ],
+          "events": [
+            {
+              "type": "beforeinput",
+              "inputType": "insertParagraph",
+              "data": null,
+              "clipboard": null,
+              "composing": false,
+              "cancelable": true,
+              "prevented": false,
+              "html": "<span>abc</span><b>def</b>",
+              "selection": [
+                [
+                  [
+                    0,
+                    0
+                  ],
+                  1
+                ],
+                [
+                  [
+                    1,
+                    0
+                  ],
+                  2
+                ]
+              ]
+            },
+            {
+              "type": "input",
+              "inputType": "insertParagraph",
+              "data": null,
+              "clipboard": null,
+              "composing": false,
+              "cancelable": false,
+              "prevented": false,
+              "html": "<span>a</span><div><b>f</b></div>",
+              "selection": [
+                [
+                  [
+                    1,
+                    0,
+                    0
+                  ],
+                  0
+                ],
+                [
+                  [
+                    1,
+                    0,
+                    0
+                  ],
+                  0
+                ]
+              ]
+            }
+          ]
+        }
+      ]
     }
   }
 }

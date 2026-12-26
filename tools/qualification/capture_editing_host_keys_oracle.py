@@ -72,6 +72,31 @@ CASES = {
         ['select', [0], 1, [0], 2], ['compose', 'n'], ['compose', 'に'], ['commit', '日本'],
     ]),
 }
+# Keep the original sequences intact. Probe splits at the start, middle and
+# end independently so that each begins with the same authored tree.
+for name, mode, markup, path, offsets in [
+    ('text', 'true', 'abc', [0], [0, 1, 3]),
+    ('inline', 'true', '<span><b>abc</b></span><i>def</i>', [0, 0, 0], [0, 1, 3]),
+    ('block', 'true', '<div>abc</div><div>def</div>', [0, 0], [0, 1, 3]),
+    ('item', 'true', '<ul><li>abc</li><li>def</li></ul>', [0, 0, 0], [0, 1, 3]),
+    ('break', 'true', 'abc<br>def', [0], [3]),
+    ('plain', 'plaintext-only', 'abc', [0], [0, 1, 3]),
+    ('empty-plain', 'plaintext-only', '', [], [0]),
+    ('empty-rich', 'true', '', [], [0]),
+    ('space', 'true', 'ab cd', [0], [2, 3]),
+]:
+    for offset in offsets:
+        for key in ['Enter', 'Shift+Enter']:
+            CASES[f'enter-{name}-{offset}-{key}'] = (mode, markup, [
+                ['select', path, offset], ['key', key],
+            ])
+CASES['enter-prevented'] = ('true', '<span>abc</span><b>def</b>', [
+    ['select', [0, 0], 1, [1, 0], 2],
+    ['prevent', 'insertParagraph'], ['key', 'Enter'],
+    ['prevent', 'insertLineBreak'], ['key', 'Shift+Enter'],
+    ['prevent', None], ['key', 'Enter'],
+])
+
 SETUP = r"""(mode, markup) => {
   const host = document.createElement('div');
   host.contentEditable = mode;

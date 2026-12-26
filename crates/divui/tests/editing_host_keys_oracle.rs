@@ -130,17 +130,13 @@ fn press(document: &Document, chord: &str) {
 // Stop a case at its first unsupported operation so follow-on steps don't
 // replay against a different tree. A later typed key may depend on that edit.
 const GAPS: &[(&str, &str, &str)] = &[
-    ("linebreak", "Shift+Enter", "editing-host-line-break"),
-    ("list", "Enter", "editing-host-paragraph-split"),
-    ("empty", "Enter", "editing-host-paragraph-split"),
-    ("trailing-space", "Enter", "editing-host-paragraph-split"),
     ("clipboard", "Control+x", "editing-host-clipboard"),
     ("history", "Control+z", "editing-host-history"),
     ("ime", "compose", "editing-host-composition"),
 ];
 
 #[test]
-fn deletion_and_selection_replacement_match_chromium() {
+fn editing_host_keys_match_chromium() {
     let fixture: Value = serde_json::from_str(ORACLE).unwrap();
     let mut stopped = Vec::new();
     for (name, case) in fixture["cases"].as_object().unwrap() {

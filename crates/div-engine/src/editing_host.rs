@@ -224,6 +224,20 @@ impl Engine {
             }
         }
         if !text.is_empty() {
+            let text = if text == " "
+                && flow.placeholders.contains_key(&block)
+                && !self.editing_host_is_plaintext(host)?
+                && self
+                    .document
+                    .node(self.resolve(block)?)
+                    .style
+                    .white_space_collapse
+                    == WhiteSpaceCollapse::Collapse
+            {
+                "\u{a0}"
+            } else {
+                text
+            };
             caret = self.insert_at_editing_caret(caret, text)?;
             if let Some(placeholder) = flow.placeholders.get(&block) {
                 remove.push((*placeholder, false));
@@ -273,6 +287,360 @@ impl Engine {
         self.set_page_selection(caret, caret)?;
         self.reveal_editing_caret()?;
         Ok(true)
+    }
+
+    /// Whether paragraph keys insert a literal line feed instead of markup.
+    pub fn editing_host_is_plaintext(&self, host: NodeHandle) -> Result<bool, EngineError> {
+        Ok(self
+            .document
+            .attribute(self.resolve(host)?, "contenteditable")
+            .is_some_and(|value| value.eq_ignore_ascii_case("plaintext-only")))
+    }
+
+    /// Split the current paragraph, or insert a hard line break at the selection.
+    pub fn break_in_editing_host(
+        &mut self,
+        host: NodeHandle,
+        paragraph: bool,
+    ) -> Result<bool, EngineError> {
+        self.update()?;
+        let root = self.resolve(host)?;
+        if self.page_selection().is_some_and(|s| {
+            s.anchor != s.focus
+                && self
+                    .resolve(s.focus.node)
+                    .is_ok_and(|id| self.editing_root(id) == Some(root))
+        }) && !self.change_editing_host(host, "", None)?
+        {
+            return Ok(false);
+        }
+        let point = self
+            .page_selection()
+            .map(|s| s.focus)
+            .filter(|p| {
+                self.resolve(p.node)
+                    .is_ok_and(|id| self.editing_root(id) == Some(root))
+            })
+            .or_else(|| self.first_editing_point(root))
+            .unwrap_or(PagePoint {
+                node: host,
+                offset: 0,
+            });
+        let mut flow = HostFlow::default();
+        flow.walk(self, root, host);
+        let Some(at) = flow.index(point) else {
+            return Ok(false);
+        };
+        let block = flow.places[&point.node].block;
+        let following = flow.runs.iter().find(|run| {
+            run.block == block
+                && !matches!(run.kind, HostRunKind::Join(..))
+                && run.range.start <= at
+                && at < run.range.end
+        });
+        let preceding = flow.runs.iter().find(|run| {
+            run.block == block
+                && !matches!(run.kind, HostRunKind::Join(..))
+                && run.range.start < at
+                && at <= run.range.end
+        });
+        let plaintext = self.editing_host_is_plaintext(host)?;
+        let collapse = !plaintext
+            && self
+                .document
+                .node(self.resolve(point.node)?)
+                .style
+                .white_space_collapse
+                == WhiteSpaceCollapse::Collapse;
+        let gap = self.split_editing_text(point)?;
+        let next = if let Some(child) = self.child_nodes(gap.node)?.get(gap.offset).copied() {
+            Some(self.editing_leading_point(child)?)
+        } else if let Some(HostRunKind::Text(node)) = following.map(|run| run.kind) {
+            Some(PagePoint { node, offset: 0 })
+        } else {
+            None
+        };
+        let caret = if !paragraph || plaintext {
+            self.insert_editing_break(gap, plaintext)?;
+            if collapse {
+                if let Some(next) = next {
+                    self.preserve_editing_space(next.node, true)?;
+                }
+            }
+            let after = PagePoint {
+                offset: gap.offset + 1,
+                ..gap
+            };
+            if following.is_none() && !flow.placeholders.contains_key(&block) {
+                let placeholder = self.insert_editing_break(after, plaintext)?;
+                if plaintext {
+                    PagePoint {
+                        node: placeholder,
+                        offset: 0,
+                    }
+                } else {
+                    after
+                }
+            } else {
+                next.filter(|next| self.is_editing_text(next.node))
+                    .unwrap_or(after)
+            }
+        } else {
+            if collapse {
+                if let Some(HostRunKind::Text(node)) = preceding.map(|run| run.kind) {
+                    self.preserve_editing_space(node, false)?;
+                }
+                if let Some(next) = next {
+                    self.preserve_editing_space(next.node, true)?;
+                }
+            }
+            let after_break = block == host
+                && preceding.is_some_and(|run| matches!(run.kind, HostRunKind::Break(_)));
+            if preceding.is_none() && following.is_some() {
+                self.insert_editing_paragraph_before(host, block, gap)?
+            } else {
+                self.split_editing_paragraph(host, block, gap, after_break)?
+            }
+        };
+        self.set_page_selection(caret, caret)?;
+        self.reveal_editing_caret()?;
+        Ok(true)
+    }
+
+    fn split_editing_text(&mut self, point: PagePoint) -> Result<PagePoint, EngineError> {
+        if !self.is_editing_text(point.node) {
+            return Ok(point);
+        }
+        let gap = self.editing_gap_before(point.node)?;
+        if point.offset == 0 {
+            return Ok(gap);
+        }
+        let after = PagePoint {
+            offset: gap.offset + 1,
+            ..gap
+        };
+        let value = self.text_data(point.node)?.to_owned();
+        if point.offset < value.len() {
+            let (left, right) = value.split_at(point.offset);
+            self.set_text(point.node, left)?;
+            let right = self.create_text(right)?;
+            self.insert_editing_node(after, right)?;
+        }
+        Ok(after)
+    }
+
+    fn editing_gap_before(&self, node: NodeHandle) -> Result<PagePoint, EngineError> {
+        let parent = self
+            .parent(node)?
+            .ok_or(EngineError::InvalidInput("detached caret"))?;
+        let offset = self
+            .child_nodes(parent)?
+            .iter()
+            .position(|&child| child == node)
+            .ok_or(EngineError::InvalidInput("detached caret"))?;
+        Ok(PagePoint {
+            node: parent,
+            offset,
+        })
+    }
+
+    fn insert_editing_node(&mut self, gap: PagePoint, node: NodeHandle) -> Result<(), EngineError> {
+        if let Some(before) = self.child_nodes(gap.node)?.get(gap.offset).copied() {
+            self.insert_before(gap.node, node, before)
+        } else {
+            self.append_child(gap.node, node)
+        }
+    }
+
+    fn insert_editing_break(
+        &mut self,
+        gap: PagePoint,
+        plaintext: bool,
+    ) -> Result<NodeHandle, EngineError> {
+        let node = if plaintext {
+            self.create_text("\n")?
+        } else {
+            self.create_native_element(ElementTag::Break)?
+        };
+        self.insert_editing_node(gap, node)?;
+        Ok(node)
+    }
+
+    fn editing_leading_point(&self, mut node: NodeHandle) -> Result<PagePoint, EngineError> {
+        loop {
+            let at = PagePoint { node, offset: 0 };
+            let Some(child) = self.first_child(node)? else {
+                return Ok(at);
+            };
+            if self.document.node(self.resolve(child)?).tag == ElementTag::Break
+                || editable_attribute(&self.document, self.resolve(child)?) == Some(false)
+            {
+                return Ok(at);
+            }
+            node = child;
+        }
+    }
+
+    fn preserve_editing_space(
+        &mut self,
+        node: NodeHandle,
+        leading: bool,
+    ) -> Result<(), EngineError> {
+        if self.is_editing_text(node) {
+            let mut value = self.text_data(node)?.to_owned();
+            if leading && value.starts_with(' ') {
+                value.replace_range(..1, "\u{a0}");
+                self.set_text(node, value)?;
+            } else if !leading && value.ends_with(' ') {
+                value.pop();
+                value.push('\u{a0}');
+                self.set_text(node, value)?;
+            }
+        }
+        Ok(())
+    }
+
+    fn new_editing_paragraph(
+        &mut self,
+        host: NodeHandle,
+        block: NodeHandle,
+    ) -> Result<NodeHandle, EngineError> {
+        if host == block {
+            self.create_native_element(ElementTag::Div)
+        } else {
+            self.clone_authored(block, false)
+        }
+    }
+
+    fn insert_editing_paragraph_before(
+        &mut self,
+        host: NodeHandle,
+        block: NodeHandle,
+        mut gap: PagePoint,
+    ) -> Result<PagePoint, EngineError> {
+        // Leave the existing nodes on the right. The new empty paragraph
+        // inherits the inline wrappers at the split.
+        let mut chain = Vec::new();
+        while gap.node != block {
+            chain.push(gap.node);
+            gap = self.editing_gap_before(gap.node)?;
+        }
+        let original = if host == block {
+            *self
+                .child_nodes(host)?
+                .get(gap.offset)
+                .ok_or(EngineError::InvalidInput("missing paragraph start"))?
+        } else {
+            block
+        };
+        let before = self.editing_gap_before(original)?;
+        let blank = self.new_editing_paragraph(host, block)?;
+        self.insert_editing_node(before, blank)?;
+        let mut container = blank;
+        for original in chain.into_iter().rev() {
+            let wrapper = self.clone_authored(original, false)?;
+            self.append_child(container, wrapper)?;
+            container = wrapper;
+        }
+        self.insert_editing_break(
+            PagePoint {
+                node: container,
+                offset: 0,
+            },
+            false,
+        )?;
+        self.editing_leading_point(original)
+    }
+
+    fn split_editing_paragraph(
+        &mut self,
+        host: NodeHandle,
+        block: NodeHandle,
+        mut gap: PagePoint,
+        after_break: bool,
+    ) -> Result<PagePoint, EngineError> {
+        // Move the suffix up through the inline ancestors, preserving their
+        // formatting without duplicating the children that remain on the left.
+        let mut tail = None;
+        while gap.node != block {
+            let before = self.editing_gap_before(gap.node)?;
+            if gap.offset == 0 && tail.is_none() {
+                gap = before;
+                continue;
+            }
+            let children = self.child_nodes(gap.node)?;
+            if tail.is_some() || gap.offset < children.len() {
+                let shell = self.clone_authored(gap.node, false)?;
+                if let Some(child) = tail.take() {
+                    self.append_child(shell, child)?;
+                }
+                for &child in &children[gap.offset..] {
+                    self.append_or_move_child(shell, child)?;
+                }
+                tail = Some(shell);
+            }
+            gap = PagePoint {
+                offset: before.offset + 1,
+                ..before
+            };
+        }
+        let right = self.new_editing_paragraph(host, block)?;
+        if let Some(tail) = tail {
+            self.append_child(right, tail)?;
+        }
+        let children = self.child_nodes(block)?;
+        for &child in &children[gap.offset..] {
+            if block == host
+                && self
+                    .document
+                    .node(self.resolve(child)?)
+                    .style
+                    .display
+                    .is_block_level()
+            {
+                break;
+            }
+            self.append_or_move_child(right, child)?;
+        }
+        if block == host {
+            if children.is_empty() {
+                let left = self.new_editing_paragraph(host, host)?;
+                self.append_child(host, left)?;
+                self.insert_editing_break(
+                    PagePoint {
+                        node: left,
+                        offset: 0,
+                    },
+                    false,
+                )?;
+                gap.offset += 1;
+            } else if after_break {
+                self.insert_editing_break(gap, false)?;
+                gap.offset += 1;
+            }
+            self.insert_editing_node(gap, right)?;
+        } else {
+            let before = self.editing_gap_before(block)?;
+            self.insert_editing_node(
+                PagePoint {
+                    offset: before.offset + 1,
+                    ..before
+                },
+                right,
+            )?;
+        }
+        for paragraph in [block, right] {
+            if self.child_nodes(paragraph)?.is_empty() {
+                self.insert_editing_break(
+                    PagePoint {
+                        node: paragraph,
+                        offset: 0,
+                    },
+                    false,
+                )?;
+            }
+        }
+        self.editing_leading_point(right)
     }
 
     fn insert_at_editing_caret(
@@ -485,7 +853,6 @@ impl HostFlow {
                 self.placeholders.insert(block, point.node);
             }
         }
-        let first_run = self.runs.len();
         let mut offsets = vec![self.text.len()];
         for child in children {
             if !placeholder {

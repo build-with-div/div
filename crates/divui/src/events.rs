@@ -12,6 +12,8 @@ pub enum InputType {
     InsertText,
     /// Insert a line break, as DOM `insertLineBreak`.
     InsertLineBreak,
+    /// Split a paragraph, as DOM `insertParagraph`.
+    InsertParagraph,
     /// Delete backward, as DOM `deleteContentBackward`.
     DeleteContentBackward,
     /// Delete forward, as DOM `deleteContentForward`.
@@ -44,6 +46,7 @@ impl InputType {
         match self {
             Self::InsertText => "insertText",
             Self::InsertLineBreak => "insertLineBreak",
+            Self::InsertParagraph => "insertParagraph",
             Self::DeleteContentBackward => "deleteContentBackward",
             Self::DeleteContentForward => "deleteContentForward",
             Self::HistoryUndo => "historyUndo",

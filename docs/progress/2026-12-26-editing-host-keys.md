@@ -11,3 +11,7 @@
 ## Sources
 
 Original work.
+
+### Follow-up: paragraph and line-break keys
+
+Enter splits rich paragraphs and list items; Shift+Enter inserts a hard break. In plaintext-only hosts both keys insert text-node line feeds. The oracle adds pinned Chrome splits of plain text, nested spans, blocks, items, breaks, whitespace and empty hosts, including canceled edits across inline nodes. All 17 original recordings are unchanged. Two Chrome captures agreed; script SHA-256 `c68ad21e777c95476d2b606263f20e0f968fb750819bd1121719d704377398d9`, fixture `89bfe79ef9f926c34e0b408d54a1de9547bb86dd49e6c334482926c0e77e7a9d`. Windows `editing_host_keys_oracle`: 1 passed. Authored-style preservation at unrecorded paragraph boundaries and visual caret/scroll geometry in empty lines are not yet qualified.

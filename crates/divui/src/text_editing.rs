@@ -64,13 +64,31 @@ impl Document {
         Ok(())
     }
 
-    /// Run Backspace or Delete against the page selection in a focused host.
+    /// Run editing keys against the page selection in a focused host.
     pub(super) fn editing_host_key(
         &self,
         key_code: i32,
         key: &str,
         modifiers: Modifiers,
     ) -> Result<bool, Error> {
+        if (key_code == 13 || key.eq_ignore_ascii_case("Enter"))
+            && (modifiers == Modifiers::NONE || modifiers == Modifiers::SHIFT)
+        {
+            let Some(host) = self.focused_editing_host()? else {
+                return Ok(false);
+            };
+            let paragraph = modifiers == Modifiers::NONE
+                && !self.with_engine(|engine| engine.editing_host_is_plaintext(host))??;
+            let input_type = if paragraph {
+                InputType::InsertParagraph
+            } else {
+                InputType::InsertLineBreak
+            };
+            self.edit_host(host, input_type, None, |engine| {
+                engine.break_in_editing_host(host, paragraph)
+            })?;
+            return Ok(true);
+        }
         let direction = if key_code == 8 || key.eq_ignore_ascii_case("Backspace") {
             TextDirection::Backward
         } else if key_code == 46 || key.eq_ignore_ascii_case("Delete") {
