@@ -274,12 +274,17 @@ impl std::fmt::Display for FontCollectionError {
             Self::InvalidDescriptor(reason) => {
                 write!(formatter, "invalid font descriptor: {reason}")
             }
-            Self::UnsupportedContainer => formatter.write_str("unsupported font container"),
-            Self::MalformedFont => formatter.write_str("font bytes are malformed"),
-            Self::InvalidFaceIndex => formatter.write_str("font collection index is invalid"),
-            Self::DuplicateDescriptor => {
-                formatter.write_str("font descriptor is already registered")
+            Self::UnsupportedContainer => {
+                formatter.write_str("the data is no TTF, OTF, TTC, WOFF or WOFF2 font")
             }
+            Self::MalformedFont => formatter.write_str("the font file is damaged or incomplete"),
+            Self::InvalidFaceIndex => {
+                formatter.write_str("the font file has no face with this index")
+            }
+            Self::DuplicateDescriptor => formatter.write_str(
+                "a font with this family, weight, width and style is already registered; \
+                     unregister it first",
+            ),
             Self::InputTooLarge => {
                 formatter.write_str("font input exceeds the per-face byte limit")
             }

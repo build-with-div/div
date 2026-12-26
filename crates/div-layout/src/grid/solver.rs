@@ -32,6 +32,7 @@ use super::subgrid::{
 use super::template::{
     add_implicit_tracks, collapse_empty_auto_fit_tracks, expand_tracks, AxisTracks, RepeatSpace,
 };
+use super::text_run::{text_run_sizes, TextRuns};
 use super::track_sizing::{cyclic_ratio_contribution, grid_item_min_contribution};
 use super::vertical_sizes::vertical_inline_sizes;
 
@@ -59,8 +60,10 @@ pub(super) struct Grid<'a> {
     pub(super) column_axis: Axis,
     pub(super) row_axis: Axis,
     pub(super) items: Vec<GridItem>,
-    /// The boxes in the container, positioned ones included.
+    /// The boxes in the container, positioned and anonymous ones included.
     pub(super) children: Vec<NodeId>,
+    /// What the anonymous ones hold.
+    pub(super) text: TextRuns,
 }
 
 /// The layouts that size the tracks of one grid.
@@ -100,11 +103,24 @@ impl<'a> Measure<'a> {
         self.definite_block = definite;
     }
 
-    fn intrinsic(&mut self, doc: &dyn LayoutDocument, node: NodeId) -> IntrinsicSizes {
-        *self
-            .intrinsic
-            .entry(node)
-            .or_insert_with(|| compute_child_intrinsic_contribution_with_layout(doc, node))
+    /// The intrinsic sizes of an item, which is anonymous if it has `text`.
+    fn intrinsic(
+        &mut self,
+        doc: &dyn LayoutDocument,
+        node: NodeId,
+        text: &[NodeId],
+    ) -> IntrinsicSizes {
+        *self.intrinsic.entry(node).or_insert_with(|| {
+            if text.is_empty() {
+                return compute_child_intrinsic_contribution_with_layout(doc, node);
+            }
+            let sizes = text_run_sizes(doc, node, text);
+            IntrinsicSizes {
+                min_content_inline_size: sizes.min,
+                max_content_inline_size: sizes.max,
+                ..IntrinsicSizes::zero()
+            }
+        })
     }
 }
 
@@ -156,6 +172,7 @@ impl<'a> Grid<'a> {
         let mut row_tracks = axis(inherited.and_then(|space| space.rows.as_ref()), rows, false);
         let mut children = Vec::new();
         collect_grid_children(doc, node_id, &mut children);
+        let (children, text) = TextRuns::group(doc, &children);
         let (placements, before_columns, before_rows) =
             item_placements(doc, &children, &column_tracks.lines, &row_tracks.lines);
         let mut items = place_items(
@@ -207,6 +224,7 @@ impl<'a> Grid<'a> {
             row_axis: rows.axis,
             items,
             children,
+            text,
         }
     }
 
@@ -430,6 +448,7 @@ impl<'a> Grid<'a> {
         layout_grid_child(
             self.doc,
             item.node_id,
+            self.text.of(item.node_id),
             space,
             self.style,
             (area_inline, area_block),
@@ -480,9 +499,10 @@ impl<'a> Grid<'a> {
         };
         let subgrid = self.subgrid_space(item, sized.0, sized.1, None);
         let horizontal = self.doc.node(node).style.writing_mode.is_horizontal();
+        let text = self.text.of(node);
         let (base_content, min_content, max_content) = with_subgrid(node, subgrid.as_ref(), || {
             if horizontal {
-                let intrinsic = measure.intrinsic(self.doc, node);
+                let intrinsic = measure.intrinsic(self.doc, node, text);
                 let minimum = grid_item_min_contribution(self.doc, node, intrinsic, true);
                 let cyclic = cyclic_ratio_contribution(self.doc, node, true);
                 let min = cyclic.unwrap_or(intrinsic.min_content_inline_size);
@@ -494,7 +514,12 @@ impl<'a> Grid<'a> {
                 };
                 (base, min, max)
             } else {
-                let (min, max) = vertical_inline_sizes(self.doc, node);
+                let (min, max) = if text.is_empty() {
+                    vertical_inline_sizes(self.doc, node)
+                } else {
+                    let sizes = text_run_sizes(self.doc, node, text);
+                    (sizes.min, sizes.max)
+                };
                 (min + margins, min + margins, max + margins)
             }
         });
@@ -729,7 +754,7 @@ impl<'a> Grid<'a> {
         };
         if measure.space.is_none() && !columns {
             // The block size of a grid whose own size is still being measured.
-            let intrinsic = measure.intrinsic(self.doc, node);
+            let intrinsic = measure.intrinsic(self.doc, node, self.text.of(node));
             let least = grid_item_min_contribution(self.doc, node, intrinsic, false);
             contribution.base_content = least;
             contribution.min_content = least;

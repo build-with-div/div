@@ -111,9 +111,7 @@ pub(crate) fn parse_declaration(
         )));
     }
     let Some(colon) = top_level_position(declaration, b':') else {
-        return Err(error(format!(
-            "`{declaration}`: expected `property: value`"
-        )));
+        return Err(error(crate::advice::not_a_declaration(declaration.trim())));
     };
     let name = declaration[..colon].trim();
     if name.starts_with("--") {
@@ -129,13 +127,13 @@ pub(crate) fn parse_declaration(
     }
     let (value, important) = split_important(declaration[colon + 1..].trim());
     let Some(declarations) = crate::shorthand::expand(name, value) else {
-        return Err(error(format!("unknown Div style property `{name}`")));
+        return Err(error(crate::advice::unknown_property(name)));
     };
     if value.is_empty() {
         return Err(error(format!("`{name}` has no value")));
     }
     Ok(declarations
-        .map_err(error)?
+        .map_err(|message| error(crate::advice::invalid_value(name, value, &message)))?
         .into_iter()
         .map(|(property, value)| BlockDeclaration {
             target: BlockTarget::Property(property, value),

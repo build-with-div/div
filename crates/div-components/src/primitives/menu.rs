@@ -20,7 +20,8 @@
 //!   focused item: the menu closes after the item's action and its
 //!   `on_select`. Disabled items take no focus and cannot be chosen.
 //! - Moving the pointer over an item focuses it; leaving it focuses the
-//!   menu, so the focus style follows the pointer.
+//!   menu, so the focus style follows the pointer. A menu that is closing
+//!   takes nothing from the pointer while it fades.
 //! - Escape, Tab, choosing an item and a press outside the menu close it,
 //!   and focus returns to the trigger. While open the menu is modal for the
 //!   pointer: the body gets `pointer-events: none`, so the page under a press
@@ -398,7 +399,7 @@ impl MenuState {
             } else {
                 Entry::Content
             };
-            state.open_at(point, entry);
+            state.open_at(point, event.target().as_ref(), entry);
         });
     }
 
@@ -447,10 +448,12 @@ impl MenuState {
         }
     }
 
-    /// Open the context menu at `point`, or move it there if open.
-    fn open_at(&self, point: (f32, f32), entry: Entry) {
+    /// Open the context menu at `point`, above the element `pressed` there,
+    /// or move it there if open.
+    fn open_at(&self, point: (f32, f32), pressed: Option<&Element>, entry: Entry) {
         if let Some(popup) = self.menu.popup.borrow().as_ref() {
             popup.set_point(Some(point));
+            popup.set_origin(pressed);
             if popup.is_shown() {
                 popup.place();
                 return;
@@ -785,7 +788,9 @@ impl MenuState {
 
     /// Record `item` and give it the pointer behaviour of an item: an
     /// item that runs `action` and closes every menu, or with `submenu`
-    /// the trigger whose `action` opens that submenu.
+    /// the trigger whose `action` opens that submenu. The pointer does
+    /// nothing to an item of a menu that is closing: the focus is where the
+    /// close or the chosen action put it.
     fn register_item(
         &self,
         item: &Element,
@@ -807,7 +812,7 @@ impl MenuState {
         let is_trigger = opens.is_some();
         let blocked = disabled.clone();
         listen(item, "pointermove", move |event| {
-            let Some(item) = weak.upgrade() else {
+            let Some(item) = weak.upgrade().filter(|_| state.is_still_open()) else {
                 return;
             };
             if state.in_grace(event, &item) {
@@ -828,7 +833,7 @@ impl MenuState {
         let weak = item.downgrade();
         let sub = opens.clone();
         listen(item, "pointerleave", move |event| {
-            let Some(item) = weak.upgrade() else {
+            let Some(item) = weak.upgrade().filter(|_| state.is_still_open()) else {
                 return;
             };
             if state.in_grace(event, &item) {
@@ -848,7 +853,7 @@ impl MenuState {
         });
         let state = self.clone();
         listen(item, "click", move |_| {
-            if disabled.get_untracked() {
+            if disabled.get_untracked() || !state.is_still_open() {
                 return;
             }
             match opens.as_ref().and_then(Weak::upgrade) {
@@ -1112,7 +1117,7 @@ impl MenuState {
                 Some(parent) => popup.show_nested(&parent),
                 None => {
                     let state = self.clone();
-                    popup.show(move |_| state.set_open(false));
+                    popup.show(move || state.set_open(false));
                 }
             }
             match self.menu.entry.replace(Entry::Content) {
@@ -1142,6 +1147,9 @@ impl MenuState {
                 popup.dispose();
             } else if self.menu.parent.is_none() || holds_focus {
                 popup.hide();
+                // A press right after a choice is for the page, not for the
+                // menu that is still fading: it would choose again.
+                popup.let_pointer_through();
             } else {
                 popup.dispose();
             }

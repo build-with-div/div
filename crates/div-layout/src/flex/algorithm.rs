@@ -1637,13 +1637,13 @@ fn layout_flex_item_uncached(
 fn flex_box_children(doc: &dyn LayoutDocument, parent_id: NodeId) -> Vec<NodeId> {
     let mut flattened = Vec::new();
     flatten_flex_box_children(doc, parent_id, &mut flattened);
+    // A child without a box is no item, and the text before and after it is
+    // one run.
+    flattened.retain(|child_id| doc.node(*child_id).style.display != div_style::Display::None);
     let mut children = Vec::new();
     let mut in_anonymous_text_run = false;
     for (index, child_id) in flattened.iter().copied().enumerate() {
         let child_style = &doc.node(child_id).style;
-        if child_style.display == div_style::Display::None {
-            continue;
-        }
         // A marker pseudo belongs to its originating scroller's external
         // scroll-marker group. It does not also generate a flex item in the
         // origin's principal box.
@@ -1731,48 +1731,22 @@ fn anonymous_flex_text_run(doc: &dyn LayoutDocument, representative: NodeId) -> 
     }
     let mut flattened = Vec::new();
     flatten_flex_box_children(doc, flex_parent, &mut flattened);
-    let mut result = Vec::new();
-    let mut collecting = false;
-    for child_id in flattened {
-        if child_id == representative {
-            collecting = true;
-        }
-        if !collecting {
-            continue;
-        }
-        if matches!(doc.node(child_id).tag, ElementTag::Text | ElementTag::Break) {
-            result.push(child_id);
-        } else {
-            break;
-        }
+    let run = super::text_run::starting_at(doc, &flattened, representative);
+    if run.is_empty() {
+        vec![representative]
+    } else {
+        run
     }
-    if result.is_empty() {
-        result.push(representative);
-    }
-    result
 }
 
-fn anonymous_flex_text_run_max_inline_size(
-    doc: &dyn LayoutDocument,
-    representative: NodeId,
-) -> Option<LayoutUnit> {
-    let run = anonymous_flex_text_run(doc, representative);
-    let mut current = LayoutUnit::zero();
-    let mut maximum = LayoutUnit::zero();
-    for child_id in run {
-        let child = doc.node(child_id);
-        if child.tag == ElementTag::Break {
-            maximum = maximum.max_of(current);
-            current = LayoutUnit::zero();
-        } else {
-            current = current
-                + crate::intrinsic_sizing::compute_intrinsic_inline_sizes_with_layout(
-                    doc, child_id,
-                )
-                .max;
-        }
+/// The min- and max-content border-box inline sizes of a flex item. The item
+/// of a text node is the anonymous one around its whole run of text.
+fn flex_item_inline_sizes(doc: &dyn LayoutDocument, child_id: NodeId) -> MinMaxSizes {
+    if doc.node(child_id).tag == ElementTag::Text {
+        super::text_run::inline_sizes(doc, &anonymous_flex_text_run(doc, child_id))
+    } else {
+        crate::intrinsic_sizing::compute_intrinsic_inline_sizes_with_layout(doc, child_id)
     }
-    Some(maximum.max_of(current))
 }
 
 fn flex_abspos_children(doc: &dyn LayoutDocument, parent_id: NodeId) -> Vec<NodeId> {
@@ -2173,10 +2147,9 @@ fn resolve_content_based_size(
     resolved_alignment: ItemPosition,
 ) -> LayoutUnit {
     let axis_mapping = FlexItemAxisMapping::new(child_style, is_column, is_main_axis_horizontal);
-    if is_main_axis_horizontal && doc.node(child_id).tag == ElementTag::Text {
-        if let Some(max_inline) = anonymous_flex_text_run_max_inline_size(doc, child_id) {
-            return (max_inline - main_axis_border_padding).clamp_negative_to_zero();
-        }
+    if axis_mapping.main_axis_is_child_inline && doc.node(child_id).tag == ElementTag::Text {
+        let max_inline = flex_item_inline_sizes(doc, child_id).max;
+        return (max_inline - main_axis_border_padding).clamp_negative_to_zero();
     }
     let effective_aspect_ratio = effective_flex_item_aspect_ratio(doc, child_id, child_style);
     let (container_main_percentage, container_cross_percentage) = axis_mapping
@@ -2602,9 +2575,7 @@ fn resolve_content_based_size(
                 // max-content cross size is wider.
                 (child_percentage_inline - cross_margin).clamp_negative_to_zero()
             } else {
-                let min_max = crate::intrinsic_sizing::compute_intrinsic_inline_sizes_with_layout(
-                    doc, child_id,
-                );
+                let min_max = flex_item_inline_sizes(doc, child_id);
                 // The width that the item will have: it fits its content into
                 // the container (CSS Flexbox 1, section 9.4, step 7).
                 let fits = if child_style.width.is_min_content() {
@@ -3226,7 +3197,7 @@ fn resolve_main_axis_min_max(
                     None
                 };
                 let min_max = constrained_cross.map_or_else(
-                    || crate::intrinsic_sizing::compute_intrinsic_inline_sizes_with_layout(doc, child_id),
+                    || flex_item_inline_sizes(doc, child_id),
                     |block_size| {
                         crate::intrinsic_sizing::compute_intrinsic_inline_sizes_with_block_size_with_layout(
                             doc, child_id, block_size, pct_inline,
@@ -3241,21 +3212,6 @@ fn resolve_main_axis_min_max(
                     min_max.min
                 };
                 let mut cs = (content - main_axis_border_padding).clamp_negative_to_zero();
-                if doc.node(child_id).tag == ElementTag::Text
-                    && anonymous_flex_text_run(doc, child_id).len() > 1
-                {
-                    if let Some(run_minimum) =
-                        anonymous_flex_text_run_max_inline_size(doc, child_id)
-                    {
-                        // Contiguous text nodes form one anonymous flex item.
-                        // Their min-content boundary is computed across the
-                        // concatenated run, not independently per DOM text
-                        // node; an explicit break remains a forced boundary.
-                        cs = cs.max_of(
-                            (run_minimum - main_axis_border_padding).clamp_negative_to_zero(),
-                        );
-                    }
-                }
                 // CSS Flexbox §4.5: When the item has AR and a definite cross
                 // size, the content size suggestion is clamped by min/max cross
                 // sizes transferred through the AR. Also, if the raw min-content
@@ -4195,9 +4151,7 @@ fn resolve_cross_size(
             // space, with specified margins reducing that space and auto
             // margins contributing zero during hypothetical sizing.
             let mut intrinsic = if doc.node(item.node_id).tag == ElementTag::Text {
-                let max = anonymous_flex_text_run_max_inline_size(doc, item.node_id)
-                    .unwrap_or(LayoutUnit::zero());
-                div_geometry::MinMaxSizes { min: max, max }
+                flex_item_inline_sizes(doc, item.node_id)
             } else if axis_mapping.child_writing_direction.is_horizontal()
                 && !item.flexed_border_box_size().is_indefinite()
                 && crate::intrinsic_sizing::has_block_dependent_replaced_descendant(
@@ -4286,28 +4240,9 @@ fn resolve_cross_size(
             return (border_box - cross_border_padding).clamp_negative_to_zero();
         }
 
-        let (cross_min_prop, _) = if is_main_axis_horizontal {
-            (&child_style.min_height, &child_style.max_height)
-        } else {
-            (&child_style.min_width, &child_style.max_width)
-        };
-        if !(doc.node(item.node_id).form_control == Some(div_dom::FormControlRole::TextArea)
-            && child_style.field_sizing == div_style::FieldSizing::Content)
-            && !cross_min_prop.is_auto()
-            && !cross_min_prop.is_none()
-            && (!pct_base.is_indefinite()
-                || cross_min_prop.is_fixed()
-                || cross_min_prop.is_calculated())
-        {
-            let resolved = crate::length_resolver::resolve_min_size(cross_min_prop, pct_base);
-            return if child_style.box_sizing == div_style::BoxSizing::BorderBox {
-                (resolved - cross_border_padding).clamp_negative_to_zero()
-            } else {
-                resolved
-            };
-        }
-
-        // Auto cross size → lay out child to get intrinsic size.
+        // Auto cross size → lay out child to get intrinsic size. A minimum or
+        // maximum cross size only clamps this result, in the caller: CSS
+        // Flexbox §9.4 step 7 sizes the item by its content first.
         // For row flex: we know the inline size (main axis), need intrinsic block (cross).
         // For column flex: we know the block size (main axis), need intrinsic inline (cross).
         let axis_mapping =
