@@ -2059,7 +2059,7 @@ impl Document {
         let Some(focused) = self.with_engine(Engine::focused)? else {
             return Ok(false);
         };
-        if self.is_editable_target(focused)? {
+        if self.is_editable_target(focused)? || self.focused_editing_host()?.is_some() {
             return Ok(true);
         }
         let role = self.with_engine(|engine| {
