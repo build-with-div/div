@@ -180,10 +180,12 @@ impl Document {
         for_pan: bool,
         spent: bool,
     ) -> Result<(), Error> {
-        let step = Step {
-            pointless: for_pan,
-            ..self.record_pointer_input(&input)?
-        };
+        let mut step = self.record_pointer_input(&input)?;
+        if for_pan {
+            // The events of its end say button 0, not -1.
+            step.pointless = true;
+            step.changed = Some(MouseButton::Main);
+        }
         if spent {
             self.update_pointer(step.id, |pointer| pointer.moved = true)?;
         }

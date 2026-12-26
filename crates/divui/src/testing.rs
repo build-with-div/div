@@ -915,6 +915,30 @@ mod tests {
         );
     }
 
+    /// A slow finger leaves the content where it is; a quick one flings it on.
+    #[test]
+    fn a_quick_swipe_flings_and_a_slow_drag_does_not() {
+        let mut app = TestApp::new(LogicalSize::new(200.0, 200.0)).mount(|| {
+            view! {
+                <div style:width="200px" style:height="200px" style:overflow="auto">
+                    <div style:height="4000px"></div>
+                </div>
+            }
+        });
+        let port = app.document().body().first_child().unwrap().unwrap();
+        let (from, to) = (Point::new(100.0, 180.0), Point::new(100.0, 80.0));
+        app.touch_drag(from, to, 10);
+        app.advance_frame(1000.0);
+        // The first 15 pixels only tell a pan from a tap.
+        assert_eq!(port.scroll_top().unwrap(), 85.0);
+        app.swipe(from, to, 10);
+        for _ in 0..100 {
+            app.advance_frame(1000.0 / 60.0);
+        }
+        // 1000 px/s runs 1000 * (1000 / 2300)^2 pixels.
+        assert_eq!(port.scroll_top().unwrap(), 85.0 + 85.0 + 189.0);
+    }
+
     fn scratch(name: &str) -> PathBuf {
         let directory =
             std::env::temp_dir().join(format!("div-testing-{name}-{}", std::process::id()));

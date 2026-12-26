@@ -32,6 +32,7 @@ pub fn Slider(
             ("display", "flex"),
             ("align-items", "center"),
             ("user-select", "none"),
+            ("touch-action", "none"),
         ],
     );
     styled(

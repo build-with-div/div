@@ -207,6 +207,7 @@ fn bar(root: &Element, viewport: &Element, vertical: bool, both: bool, dir: Dire
             ("position", "absolute"),
             ("display", "none"),
             ("user-select", "none"),
+            ("touch-action", "none"),
         ],
     );
     let side = if dir == Direction::Rtl {

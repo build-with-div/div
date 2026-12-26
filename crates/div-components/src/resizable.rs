@@ -224,6 +224,7 @@ pub fn ResizableHandle(
             ("justify-content", "center"),
             ("flex-shrink", "0"),
             ("user-select", "none"),
+            ("touch-action", "none"),
             ("z-index", "1"),
             (
                 "cursor",

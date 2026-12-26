@@ -27,9 +27,28 @@ macro_rules! fixture {
     };
 }
 
-/// Scenarios (group, scenario, step or `None` for all) that differ from
+/// Steps (scale or `None` for all, group, scenario, step) that differ from
 /// Chromium, with the gap's name.
-const GAPS: &[(&str, &str, Option<usize>, &str)] = &[];
+const GAPS: &[(Option<&str>, &str, &str, usize, &str)] = &[
+    // One touch event moves both fingers there, so both `pointermove` events
+    // come before the pan's cancels. Div's input is one finger at a time, as
+    // the platform's is: the first finger's movement starts the pan.
+    (None, "touch", "two_fingers", 2, "touch-frame (framework)"),
+    // The pointer sets a range's value as if its thumb had no width.
+    (None, "touch", "range_horizontal", 1, "range-thumb-width (form controls)"),
+    (None, "touch", "range_horizontal", 2, "range-thumb-width (form controls)"),
+    (None, "touch", "range_horizontal", 3, "range-thumb-width (form controls)"),
+    // The scroller can go 0.5 device pixels further than its offset shows, so
+    // Chromium pans it; Div's scroll range has whole device pixels.
+    (Some("1.25"), "touch", "none_horizontal", 2, "fractional-scroll-range (engine)"),
+    (Some("1.25"), "touch", "none_horizontal", 3, "fractional-scroll-range (engine)"),
+    (Some("1.25"), "touch", "none_horizontal", 4, "fractional-scroll-range (engine)"),
+    // Chromium shows a moving finger 5 ms ahead of where it is, and leaves
+    // the content there when the finger rests and lifts.
+    (None, "flings", "hold_81", 1, "touch-prediction (framework)"),
+    (None, "flings", "hold_90", 1, "touch-prediction (framework)"),
+    (None, "flings", "hold_100", 1, "touch-prediction (framework)"),
+];
 
 const FRAME: f64 = 1000.0 / 60.0;
 
@@ -597,10 +616,11 @@ fn replay(
                 let mut want = step.as_object().unwrap().clone();
                 want.remove("action");
                 prepare(name, index, index + 1 == steps.len(), &mut got, &mut want);
-                let gap = GAPS.iter().position(|(group, scenario, step, _)| {
-                    *group == group_name
+                let gap = GAPS.iter().position(|(at, group, scenario, step, _)| {
+                    at.is_none_or(|at| at == scale)
+                        && *group == group_name
                         && scenario == name
-                        && step.is_none_or(|step| step == index)
+                        && *step == index
                 });
                 let same = same(&got, &want, page.scale);
                 compared += 1;
@@ -617,9 +637,9 @@ fn replay(
             }
         }
     }
-    for (seen, (group, scenario, _, gap)) in gaps.iter().zip(GAPS) {
+    for (seen, (_, group, scenario, step, gap)) in gaps.iter().zip(GAPS) {
         if *group == group_name && !seen {
-            failures.push(format!("{scenario} now matches: remove the gap {gap}"));
+            failures.push(format!("{scenario} step {step} matches: remove the gap {gap}"));
         }
     }
     assert!(
@@ -654,11 +674,15 @@ fn removal_blurs_as_in_chromium() {
 /// has nothing more.
 #[test]
 fn destroying_a_focused_element_blurs_it_first() {
-    replay("removal", fixture!("removal"), true, |_| false, |_, _, _, got, want| {
+    replay("removal", fixture!("removal"), true, |_| false, |name, _, _, got, want| {
         for step in [got, want] {
             step.remove("values");
             if let Some(events) = step.get_mut("events").and_then(Value::as_array_mut) {
                 events.retain(|event| !text(event).ends_with("connected=false"));
+                for event in events.iter_mut().filter(|_| name == "remove_in_blur") {
+                    // Nor is it an event's related target.
+                    *event = text(event).replace("related=child", "related=null").into();
+                }
                 if events.is_empty() {
                     step.remove("events");
                 }
