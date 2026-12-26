@@ -238,6 +238,9 @@ pub struct ControlState {
     /// The start of an option's text typed in a select, and when.
     pub(crate) typed: Option<(String, std::time::Instant)>,
     pending_user_edit: bool,
+    /// HTML's user validity: the user changed the control or submitted its
+    /// form, which `:user-valid` and `:user-invalid` ask.
+    pub(crate) user_validity: bool,
     /// The authored `value`, which `value` returns to when its form is
     /// reset. The live value shares the `value` attribute with it.
     pub(crate) default_value: Option<String>,
@@ -304,6 +307,7 @@ impl ControlState {
             custom_validity: String::new(),
             files: Vec::new(),
             default_value: None,
+            user_validity: false,
             default_selected: false,
         })
     }
@@ -1190,9 +1194,13 @@ impl Engine {
         if !is_editable_role(control.role) {
             return Ok(false);
         }
-        let changed = control.pending_user_edit && control.value != control.last_committed_value;
+        let edited = control.pending_user_edit;
+        let changed = edited && control.value != control.last_committed_value;
         control.last_committed_value = control.value.clone();
         control.pending_user_edit = false;
+        if edited {
+            self.set_user_validity(handle, true);
+        }
         Ok(changed)
     }
 

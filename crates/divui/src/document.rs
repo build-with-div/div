@@ -7,7 +7,7 @@ use crate::events::{
 };
 use crate::pointer::{PointerInput, PointerInputKind};
 use crate::style::{Bitmap, Error};
-use crate::{ColorScheme, MediaQueryList};
+use crate::{ColorScheme, ContrastPreference, MediaQueryList};
 use div_compositor::SoftwareCompositor;
 use div_dom::{ElementTag, FormControlRole};
 use div_engine::{
@@ -1344,6 +1344,38 @@ impl Document {
         Ok(())
     }
 
+    /// The contrast `prefers-contrast` media queries see.
+    pub fn contrast_preference(&self) -> Result<ContrastPreference, Error> {
+        self.with_engine(Engine::contrast_preference)
+    }
+
+    /// Set what `prefers-contrast` media queries see, for example from a
+    /// setting of the app.
+    pub fn set_contrast_preference(&self, contrast: ContrastPreference) -> Result<(), Error> {
+        self.with_engine_mut(|engine| {
+            engine.set_contrast_preference(contrast);
+            Ok(())
+        })?;
+        self.note_media_input_change();
+        Ok(())
+    }
+
+    /// Whether `prefers-reduced-transparency` media queries match.
+    pub fn prefers_reduced_transparency(&self) -> Result<bool, Error> {
+        self.with_engine(Engine::prefers_reduced_transparency)
+    }
+
+    /// Set what `prefers-reduced-transparency` media queries see, for example
+    /// from a setting of the app.
+    pub fn set_prefers_reduced_transparency(&self, reduced: bool) -> Result<(), Error> {
+        self.with_engine_mut(|engine| {
+            engine.set_prefers_reduced_transparency(reduced);
+            Ok(())
+        })?;
+        self.note_media_input_change();
+        Ok(())
+    }
+
     /// The color scheme `prefers-color-scheme` media queries see.
     pub fn color_scheme(&self) -> Result<ColorScheme, Error> {
         self.with_engine(Engine::color_scheme)
@@ -1439,10 +1471,7 @@ impl Document {
         ) {
             for changed in changes.changed {
                 self.dispatch_to(changed, &Event::keyboard("input", 0, None, Modifiers::NONE))?;
-                self.dispatch_to(
-                    changed,
-                    &Event::keyboard("change", 0, None, Modifiers::NONE),
-                )?;
+                self.dispatch_user_change(changed, Modifiers::NONE)?;
             }
         }
         Ok(())
@@ -2965,7 +2994,7 @@ impl Document {
         }
         self.dispatch_to(target, &Event::keyboard("input", 0, None, Modifiers::NONE))?;
         if self.control_target_is_live(target)? {
-            self.dispatch_to(target, &Event::keyboard("change", 0, None, Modifiers::NONE))?;
+            self.dispatch_user_change(target, Modifiers::NONE)?;
         }
         Ok(())
     }
@@ -3336,9 +3365,19 @@ impl Document {
         Ok(())
     }
 
+    /// The `change` event of a control that the user changed.
+    pub(crate) fn dispatch_user_change(
+        &self,
+        target: NodeHandle,
+        modifiers: Modifiers,
+    ) -> Result<(), Error> {
+        self.with_engine_mut(|engine| engine.note_user_change(target))?;
+        self.dispatch_to(target, &Event::keyboard("change", 0, None, modifiers))
+    }
+
     pub(crate) fn commit_text_edit(&self, target: NodeHandle) -> Result<(), Error> {
         if self.with_engine_mut(|engine| engine.commit_text_edit(target))? {
-            self.dispatch_to(target, &Event::keyboard("change", 0, None, Modifiers::NONE))?;
+            self.dispatch_user_change(target, Modifiers::NONE)?;
         }
         Ok(())
     }
@@ -3401,10 +3440,7 @@ impl Document {
         let result = self.with_engine_mut(|engine| engine.adjust_control(target, adjustment))?;
         for changed in result.changed {
             self.dispatch_to(changed, &Event::keyboard("input", 0, None, Modifiers::NONE))?;
-            self.dispatch_to(
-                changed,
-                &Event::keyboard("change", 0, None, Modifiers::NONE),
-            )?;
+            self.dispatch_user_change(changed, Modifiers::NONE)?;
         }
         Ok(())
     }

@@ -8,7 +8,7 @@
 //! with its style, and new effects take part in the frame that follows.
 
 use crate::animation::AnimationInstance;
-use crate::rule_cascade::longhand_properties;
+use crate::rule_cascade::{longhand_properties, RulesFor};
 use crate::{AnimationEventKind, AnimationId, Engine, EngineError, NodeHandle};
 use div_dom::NodeId;
 use div_style::{
@@ -274,7 +274,9 @@ impl Engine {
             return Ok(None);
         };
         if let Some(parent) = self.css_after_change(self.style_parent(node))? {
-            return self.unanimated_style_under(node, index, &parent).map(Some);
+            return self
+                .unanimated_style_under(node, index, &parent, RulesFor::Style)
+                .map(Some);
         }
         let Some(effects) = self
             .css_animations
@@ -694,12 +696,30 @@ impl Engine {
         // style alone, and the child's own transition starts one frame later,
         // once the inherited value moves (`css-animations-v1`).
         let unmoved = !has_effects && before == Some(&style);
-        if !first && !unmoved {
-            let inherited = self.css_after_change(self.style_parent(node))?;
+        // An element that was not rendered has no style to start from but
+        // the one `@starting-style` gives it (CSS Transitions 2, section 3.3).
+        let starts = first && self.rule_set.starting;
+        if starts || (!first && !unmoved) {
+            let style_parent = self.style_parent(node);
+            let inherited = self.css_after_change(style_parent)?;
+            let starting = if starts {
+                let parent = match &inherited {
+                    Some(parent) => parent.clone(),
+                    None if style_parent.is_none() => ComputedStyle::initial(),
+                    None => self.document.node(style_parent).computed_style().clone(),
+                };
+                let purpose = RulesFor::StartingStyle;
+                Some(self.unanimated_style_under(node, handle.index, &parent, purpose)?)
+            } else {
+                None
+            };
             let after = match &inherited {
-                Some(parent) => self.unanimated_style_under(node, handle.index, parent)?,
+                Some(parent) => {
+                    self.unanimated_style_under(node, handle.index, parent, RulesFor::Style)?
+                }
                 None => style,
             };
+            let before = starting.as_ref().or(before);
             changed |= self.settle_transitions(handle, node, before, &after)?;
         }
         if self

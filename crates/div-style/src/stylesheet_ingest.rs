@@ -134,6 +134,12 @@ fn build(items: Vec<SheetItem>) -> StyleSheet {
                 for query in rule.containers {
                     built = built.with_container(query);
                 }
+                for scope in rule.scopes {
+                    built = built.with_scope(scope);
+                }
+                if rule.starting {
+                    built = built.starting();
+                }
                 sheet.push(built);
             }
             SheetItem::Keyframes(keyframes) => {

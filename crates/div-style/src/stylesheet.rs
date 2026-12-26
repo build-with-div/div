@@ -8,7 +8,7 @@
 
 use crate::container_query::ContainerQuery;
 use crate::media_query::MediaQueryListData;
-use crate::selector::Selector;
+use crate::selector::{Selector, StyleScope};
 use crate::Style;
 
 /// The origin of a style sheet. Div has no user origin.
@@ -71,6 +71,8 @@ pub struct StyleRule {
     layer: Option<String>,
     media: Vec<MediaQueryListData>,
     containers: Vec<ContainerQuery>,
+    scopes: Vec<StyleScope>,
+    starting: bool,
 }
 
 impl StyleRule {
@@ -83,6 +85,8 @@ impl StyleRule {
             layer: None,
             media: Vec::new(),
             containers: Vec::new(),
+            scopes: Vec::new(),
+            starting: false,
         }
     }
 
@@ -117,6 +121,22 @@ impl StyleRule {
         self
     }
 
+    /// Apply the rule only inside `scope`, as `@scope` does. Each call adds a
+    /// scope in the one before it, and `:scope` in the rule's selectors is a
+    /// root of the last one.
+    pub fn with_scope(mut self, scope: StyleScope) -> Self {
+        self.scopes.push(scope);
+        self
+    }
+
+    /// Make this a rule of `@starting-style`: it gives an element that was
+    /// not rendered before the style its first transitions start from, and
+    /// nothing else.
+    pub fn starting(mut self) -> Self {
+        self.starting = true;
+        self
+    }
+
     pub fn selectors(&self) -> &[Selector] {
         &self.selectors
     }
@@ -141,6 +161,16 @@ impl StyleRule {
     /// The container conditions the rule applies under, outermost first.
     pub fn containers(&self) -> &[ContainerQuery] {
         &self.containers
+    }
+
+    /// The scopes the rule is in, outermost first.
+    pub fn scopes(&self) -> &[StyleScope] {
+        &self.scopes
+    }
+
+    /// Whether this is a rule of `@starting-style`.
+    pub fn is_starting(&self) -> bool {
+        self.starting
     }
 }
 

@@ -7,7 +7,7 @@
 //! default backdrop dims the page with `rgba(0, 0, 0, 0.1)`.
 
 use crate::hit_geometry::WorldTransform;
-use crate::rule_cascade::{fold, Cascaded};
+use crate::rule_cascade::{fold, Cascaded, RulesFor};
 use crate::{Engine, EngineError, HitEntry, NodeHandle};
 use div_dom::{NodeId, PseudoElementKind, TopLayerBox};
 use div_style::selector::{Compound, PseudoClass, PseudoElement, Selector, SimpleSelector};
@@ -312,6 +312,14 @@ impl Engine {
         &self,
         handle: NodeHandle,
     ) -> Result<Cascaded<'static>, EngineError> {
+        self.backdrop_declarations_for(handle, RulesFor::Style)
+    }
+
+    pub(crate) fn backdrop_declarations_for(
+        &self,
+        handle: NodeHandle,
+        purpose: RulesFor,
+    ) -> Result<Cascaded<'static>, EngineError> {
         // One cascade: a custom property's winner is known before any
         // `var()` is replaced (CSS Variables 1).
         let none = AuthoredStyleDeclarations::default();
@@ -331,6 +339,7 @@ impl Engine {
             PseudoElement::Backdrop,
             base.clone(),
             declared.as_ref(),
+            purpose,
         )?;
         let (mut declarations, mut important) = match ruled {
             Some(ruled) => ruled,

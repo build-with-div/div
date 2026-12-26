@@ -182,6 +182,20 @@ pub enum MediaFeatureName {
     Pointer,
     AnyPointer,
     ForcedColors,
+    Color,
+    ColorIndex,
+    Monochrome,
+    Grid,
+    ColorGamut,
+    DynamicRange,
+    VideoDynamicRange,
+    PrefersContrast,
+    PrefersReducedTransparency,
+    InvertedColors,
+    OverflowBlock,
+    OverflowInline,
+    Update,
+    Scripting,
 }
 
 impl MediaFeatureName {
@@ -200,6 +214,20 @@ impl MediaFeatureName {
             "pointer" => Self::Pointer,
             "any-pointer" => Self::AnyPointer,
             "forced-colors" => Self::ForcedColors,
+            "color" => Self::Color,
+            "color-index" => Self::ColorIndex,
+            "monochrome" => Self::Monochrome,
+            "grid" => Self::Grid,
+            "color-gamut" => Self::ColorGamut,
+            "dynamic-range" => Self::DynamicRange,
+            "video-dynamic-range" => Self::VideoDynamicRange,
+            "prefers-contrast" => Self::PrefersContrast,
+            "prefers-reduced-transparency" => Self::PrefersReducedTransparency,
+            "inverted-colors" => Self::InvertedColors,
+            "overflow-block" => Self::OverflowBlock,
+            "overflow-inline" => Self::OverflowInline,
+            "update" => Self::Update,
+            "scripting" => Self::Scripting,
             _ => return None,
         })
     }
@@ -214,6 +242,9 @@ impl MediaFeatureName {
                 | Self::AspectRatio
                 | Self::Resolution
                 | Self::WebkitDevicePixelRatio
+                | Self::Color
+                | Self::ColorIndex
+                | Self::Monochrome
         )
     }
 }
@@ -221,27 +252,13 @@ impl MediaFeatureName {
 /// Media features Chromium 147 evaluates and Div does not yet. A query
 /// naming one is rejected by `stylesheet!`; at run time it is unknown.
 const UNSUPPORTED_FEATURES: &[&str] = &[
-    "color",
-    "color-index",
-    "monochrome",
-    "grid",
     "device-width",
     "device-height",
     "device-aspect-ratio",
     "transform-3d",
     "display-mode",
     "scan",
-    "color-gamut",
-    "dynamic-range",
-    "video-dynamic-range",
-    "prefers-contrast",
     "prefers-reduced-data",
-    "prefers-reduced-transparency",
-    "inverted-colors",
-    "overflow-inline",
-    "overflow-block",
-    "update",
-    "scripting",
 ];
 
 #[cfg_attr(
@@ -349,6 +366,21 @@ pub enum MediaKeyword {
     NoPreference,
     Reduce,
     Active,
+    Srgb,
+    P3,
+    Rec2020,
+    Standard,
+    High,
+    More,
+    Less,
+    Custom,
+    Inverted,
+    Scroll,
+    Paged,
+    Slow,
+    Fast,
+    InitialOnly,
+    Enabled,
 }
 
 impl MediaKeyword {
@@ -368,6 +400,21 @@ impl MediaKeyword {
             "no-preference" => Self::NoPreference,
             "reduce" => Self::Reduce,
             "active" => Self::Active,
+            "srgb" => Self::Srgb,
+            "p3" => Self::P3,
+            "rec2020" => Self::Rec2020,
+            "standard" => Self::Standard,
+            "high" => Self::High,
+            "more" => Self::More,
+            "less" => Self::Less,
+            "custom" => Self::Custom,
+            "inverted" => Self::Inverted,
+            "scroll" => Self::Scroll,
+            "paged" => Self::Paged,
+            "slow" => Self::Slow,
+            "fast" => Self::Fast,
+            "initial-only" => Self::InitialOnly,
+            "enabled" => Self::Enabled,
             _ => return None,
         };
         let valid = match feature {
@@ -375,7 +422,22 @@ impl MediaKeyword {
             F::Pointer | F::AnyPointer => matches!(keyword, Self::None | Self::Coarse | Self::Fine),
             F::Hover | F::AnyHover => matches!(keyword, Self::None | Self::Hover),
             F::PrefersColorScheme => matches!(keyword, Self::Light | Self::Dark),
-            F::PrefersReducedMotion => matches!(keyword, Self::NoPreference | Self::Reduce),
+            F::PrefersReducedMotion | F::PrefersReducedTransparency => {
+                matches!(keyword, Self::NoPreference | Self::Reduce)
+            }
+            F::PrefersContrast => matches!(
+                keyword,
+                Self::NoPreference | Self::More | Self::Less | Self::Custom
+            ),
+            F::ColorGamut => matches!(keyword, Self::Srgb | Self::P3 | Self::Rec2020),
+            F::DynamicRange | F::VideoDynamicRange => {
+                matches!(keyword, Self::Standard | Self::High)
+            }
+            F::InvertedColors => matches!(keyword, Self::None | Self::Inverted),
+            F::OverflowBlock => matches!(keyword, Self::None | Self::Scroll | Self::Paged),
+            F::OverflowInline => matches!(keyword, Self::None | Self::Scroll),
+            F::Update => matches!(keyword, Self::None | Self::Slow | Self::Fast),
+            F::Scripting => matches!(keyword, Self::None | Self::InitialOnly | Self::Enabled),
             F::ForcedColors => matches!(keyword, Self::None | Self::Active),
             _ => false,
         };
@@ -398,6 +460,18 @@ pub enum HoverCapability {
     Hover,
 }
 
+/// Whether the user asks for more or less contrast between colors that are
+/// next to each other.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum ContrastPreference {
+    #[default]
+    NoPreference,
+    More,
+    Less,
+    /// Colors of the user's own, whose contrast is neither.
+    Custom,
+}
+
 /// The accuracy of a pointing device.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum PointerAccuracy {
@@ -415,6 +489,8 @@ pub struct MediaValues {
     pub device_pixel_ratio: f64,
     pub color_scheme: ColorScheme,
     pub reduced_motion: bool,
+    pub reduced_transparency: bool,
+    pub contrast: ContrastPreference,
     /// The primary pointing device.
     pub hover: HoverCapability,
     pub pointer: PointerAccuracy,
@@ -438,6 +514,8 @@ impl MediaValues {
             device_pixel_ratio,
             color_scheme: ColorScheme::Light,
             reduced_motion: false,
+            reduced_transparency: false,
+            contrast: ContrastPreference::NoPreference,
             hover: HoverCapability::Hover,
             pointer: PointerAccuracy::Fine,
             any_hover_none: false,
@@ -1010,6 +1088,12 @@ fn consume_value(
         (FeatureValue::Number { value, .. }, F::Width | F::Height) => *value == 0.0,
         (FeatureValue::Resolution { value, .. }, F::Resolution) => *value >= 0.0,
         (FeatureValue::Number { .. }, F::WebkitDevicePixelRatio) => true,
+        (FeatureValue::Number { value, integer }, F::Color | F::ColorIndex | F::Monochrome) => {
+            *integer && *value >= 0.0
+        }
+        (FeatureValue::Number { value, integer }, F::Grid) => {
+            *integer && matches!(*value, 0.0 | 1.0)
+        }
         _ => false,
     };
     if valid {
@@ -1176,6 +1260,20 @@ impl MediaFeatureName {
             Self::Pointer => "pointer",
             Self::AnyPointer => "any-pointer",
             Self::ForcedColors => "forced-colors",
+            Self::Color => "color",
+            Self::ColorIndex => "color-index",
+            Self::Monochrome => "monochrome",
+            Self::Grid => "grid",
+            Self::ColorGamut => "color-gamut",
+            Self::DynamicRange => "dynamic-range",
+            Self::VideoDynamicRange => "video-dynamic-range",
+            Self::PrefersContrast => "prefers-contrast",
+            Self::PrefersReducedTransparency => "prefers-reduced-transparency",
+            Self::InvertedColors => "inverted-colors",
+            Self::OverflowBlock => "overflow-block",
+            Self::OverflowInline => "overflow-inline",
+            Self::Update => "update",
+            Self::Scripting => "scripting",
         }
     }
 }
@@ -1278,6 +1376,21 @@ impl std::fmt::Display for FeatureValue {
                 MediaKeyword::NoPreference => "no-preference",
                 MediaKeyword::Reduce => "reduce",
                 MediaKeyword::Active => "active",
+                MediaKeyword::Srgb => "srgb",
+                MediaKeyword::P3 => "p3",
+                MediaKeyword::Rec2020 => "rec2020",
+                MediaKeyword::Standard => "standard",
+                MediaKeyword::High => "high",
+                MediaKeyword::More => "more",
+                MediaKeyword::Less => "less",
+                MediaKeyword::Custom => "custom",
+                MediaKeyword::Inverted => "inverted",
+                MediaKeyword::Scroll => "scroll",
+                MediaKeyword::Paged => "paged",
+                MediaKeyword::Slow => "slow",
+                MediaKeyword::Fast => "fast",
+                MediaKeyword::InitialOnly => "initial-only",
+                MediaKeyword::Enabled => "enabled",
             }),
         }
     }
@@ -1631,6 +1744,60 @@ fn evaluate_feature(
         },
         // Div has no forced colors mode.
         F::ForcedColors => matches!(value, Some(FeatureValue::Keyword(MediaKeyword::None))),
+        // Div draws eight bits of red, green and blue each, on a screen
+        // that is not made of characters.
+        F::Color | F::ColorIndex | F::Monochrome | F::Grid => {
+            let actual = if name == F::Color { 8.0 } else { 0.0 };
+            match value {
+                None => actual != 0.0,
+                Some(FeatureValue::Number { value, .. }) => {
+                    compare_float(actual, *value as f32, op)
+                }
+                Some(_) => false,
+            }
+        }
+        F::ColorGamut => matches!(
+            value,
+            None | Some(FeatureValue::Keyword(MediaKeyword::Srgb))
+        ),
+        F::DynamicRange | F::VideoDynamicRange => matches!(
+            value,
+            None | Some(FeatureValue::Keyword(MediaKeyword::Standard))
+        ),
+        F::PrefersContrast => match value {
+            None => values.contrast != ContrastPreference::NoPreference,
+            Some(FeatureValue::Keyword(keyword)) => {
+                *keyword
+                    == match values.contrast {
+                        ContrastPreference::NoPreference => MediaKeyword::NoPreference,
+                        ContrastPreference::More => MediaKeyword::More,
+                        ContrastPreference::Less => MediaKeyword::Less,
+                        ContrastPreference::Custom => MediaKeyword::Custom,
+                    }
+            }
+            Some(_) => false,
+        },
+        F::PrefersReducedTransparency => match value {
+            None => values.reduced_transparency,
+            Some(FeatureValue::Keyword(MediaKeyword::Reduce)) => values.reduced_transparency,
+            Some(FeatureValue::Keyword(MediaKeyword::NoPreference)) => !values.reduced_transparency,
+            Some(_) => false,
+        },
+        F::InvertedColors => matches!(value, Some(FeatureValue::Keyword(MediaKeyword::None))),
+        F::OverflowBlock | F::OverflowInline => matches!(
+            value,
+            None | Some(FeatureValue::Keyword(MediaKeyword::Scroll))
+        ),
+        F::Update => matches!(
+            value,
+            None | Some(FeatureValue::Keyword(MediaKeyword::Fast))
+        ),
+        // The code of an app is there from the start and stays: what
+        // `scripting: none` styles, a page without its script, never is.
+        F::Scripting => matches!(
+            value,
+            None | Some(FeatureValue::Keyword(MediaKeyword::Enabled))
+        ),
     }
 }
 

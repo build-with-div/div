@@ -27,6 +27,7 @@ mod focus_navigation;
 mod font_face_sheet;
 mod font_size_defaults;
 mod foreign_elements;
+mod form_pseudo_classes;
 mod form_validation;
 mod forms;
 mod generated_boxes;
@@ -630,6 +631,10 @@ pub struct Engine {
     reduced_motion: bool,
     /// What `prefers-color-scheme` media queries see.
     color_scheme: div_style::media_query::ColorScheme,
+    /// What `prefers-contrast` media queries see.
+    contrast: div_style::media_query::ContrastPreference,
+    /// What `prefers-reduced-transparency` media queries see.
+    reduced_transparency: bool,
     /// `matchMedia()` lists, in creation order.
     match_media_lists: match_media::MatchMediaLists,
     stats: LifecycleStats,
@@ -769,6 +774,8 @@ impl Engine {
             scroll_animations: BTreeMap::new(),
             next_scroll_animation_id: 1,
             reduced_motion: false,
+            contrast: Default::default(),
+            reduced_transparency: false,
             color_scheme: Default::default(),
             match_media_lists: Default::default(),
             stats: LifecycleStats::default(),

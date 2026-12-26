@@ -362,7 +362,7 @@ impl Document {
                     self.dispatch_to(range, &Event::keyboard("input", 0, None, step.modifiers))?;
                 }
                 if input.kind == PointerInputKind::Up {
-                    self.dispatch_to(range, &Event::keyboard("change", 0, None, step.modifiers))?;
+                    self.dispatch_user_change(range, step.modifiers)?;
                 }
             }
         }

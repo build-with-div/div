@@ -321,6 +321,7 @@ impl Engine {
         // After every radio, because checking one marks its group as changed.
         for control in controls {
             self.clean_checkedness(control);
+            self.set_user_validity(control, false);
         }
         Ok(())
     }

@@ -234,6 +234,21 @@ pub enum PseudoClass {
     Valid,
     /// `:lang()` with its language ranges.
     Lang(Vec<String>),
+    /// `:scope`: the root of the `@scope` rule around the selector, or the
+    /// root element outside one.
+    Scope,
+    /// `:user-valid` and `:user-invalid`: like `:valid` and `:invalid`, once
+    /// the user has changed the control or tried to submit its form.
+    UserValid,
+    UserInvalid,
+    /// `:in-range` and `:out-of-range`, for a field with `min` or `max`.
+    InRange,
+    OutOfRange,
+    /// `:default`: a form's default button, or a box or option that starts
+    /// out checked or selected.
+    Default,
+    /// `:dir()` with its argument in lower case.
+    Dir(String),
 }
 
 /// An argument of `:has()`: a selector and the combinator that relates its
@@ -246,6 +261,22 @@ pub enum PseudoClass {
 pub struct RelativeSelector {
     pub combinator: Combinator,
     pub selector: Selector,
+}
+
+/// An `@scope` rule: where the rules in it apply (CSS Cascade 6, section
+/// 2.5).
+#[cfg_attr(
+    feature = "constructor-tokens",
+    derive(crate::constructor_tokens::ConstructorTokens)
+)]
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StyleScope {
+    /// The selectors of the scoping roots. `:scope` in them is the root of
+    /// the `@scope` rule around this one.
+    pub start: Vec<Selector>,
+    /// The selectors of the scoping limits, which are out of scope with all
+    /// that is in them. `:scope` is a root that `start` selects.
+    pub end: Vec<Selector>,
 }
 
 /// A selector's specificity, packed as Blink packs it: ID-like in bits

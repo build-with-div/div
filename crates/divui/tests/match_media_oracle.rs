@@ -18,13 +18,6 @@ use div::{ColorScheme, Document, ViewportMetrics};
 /// are owned by `div-style`'s media query evaluator, and `stylesheet!`
 /// rejects each of them at compile time.
 const GAPS: &[(&str, &str)] = &[
-    ("(color)", "the `color` feature is not evaluated (unknown, so false)"),
-    ("((color))", "the `color` feature is not evaluated"),
-    (
-        "(  color  )",
-        "the `color` feature is not evaluated; as `<general-enclosed>` its          text keeps one space each side, where Chromium writes the feature",
-    ),
-    ("(min-color: 8)", "the `color` feature is not evaluated"),
     ("(min-width: 2ex)", "`ex` is not a supported media query unit"),
     ("(min-width: 2ch)", "`ch` is not a supported media query unit"),
     ("(min-width: 2lh)", "`lh` is not a supported media query unit"),

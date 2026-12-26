@@ -1,5 +1,6 @@
 //! Permanent declaration-free source, distinct from effect presentation/cache.
 use crate::custom_properties::is_cascade_value;
+use crate::rule_cascade::RulesFor;
 use crate::{Engine, EngineError};
 use div_dom::NodeId;
 use div_style::{
@@ -448,19 +449,20 @@ impl Engine {
     }
 
     /// The style without effects of an element whose parent's style is
-    /// `parent`, as the cascade adjusts it.
+    /// `parent`, as the cascade adjusts it, from the rules for `purpose`.
     pub(crate) fn unanimated_style_under(
         &self,
         node: NodeId,
         index: u32,
         parent: &ComputedStyle,
+        purpose: RulesFor,
     ) -> Result<ComputedStyle, EngineError> {
         if let Some(origin) = self.backdrop_origin(node) {
             let handle = self.handle_for_slot(self.node_slots[&origin]);
-            let cascaded = self.backdrop_declarations(handle)?;
+            let cascaded = self.backdrop_declarations_for(handle, purpose)?;
             return self.resolve_backdrop_base(parent, &cascaded.declarations);
         }
-        let cascaded = self.cascaded_declarations(index)?;
+        let cascaded = self.cascaded_declarations_for(index, purpose)?;
         let mut style =
             self.resolve_native_source_under(node, index, &cascaded.declarations, parent)?;
         style.resolve_current_color_dependencies();

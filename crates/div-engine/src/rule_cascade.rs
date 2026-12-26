@@ -57,16 +57,18 @@
 
 use crate::sibling_rules::{self, PlaceMarks, SiblingGap, SiblingRules};
 use std::borrow::Cow;
+use std::cmp::Reverse;
 use std::collections::{BTreeMap, HashMap, HashSet};
 
 use div_dom::{ElementTag, Namespace, NodeId};
 use div_style::container_query::ContainerQuery;
 use div_style::media_query::{
-    ColorScheme, HoverCapability, MediaQueryListData, MediaValues, PointerAccuracy,
+    ColorScheme, ContrastPreference, HoverCapability, MediaQueryListData, MediaValues, PointerAccuracy,
 };
 use div_style::registered_property::PropertyRegistration;
 use div_style::selector::{
     Combinator, Compound, PseudoClass, PseudoElement, Selector, SimpleSelector, Specificity,
+    StyleScope,
 };
 use div_style::stylesheet::{CascadeOrigin, StyleSheet};
 use div_style::{
@@ -137,6 +139,10 @@ struct CompiledRule {
     /// container table.
     containers: Vec<ContainerQuery>,
     container_slots: Vec<u32>,
+    /// The `@scope` rules around the rule, outermost first.
+    scopes: Vec<StyleScope>,
+    /// In `@starting-style`.
+    starting: bool,
 }
 
 pub(crate) struct AdoptedSheet {
@@ -181,7 +187,7 @@ pub(crate) struct RuleFlags {
 }
 
 /// The state pseudo-classes, each one bit of an element's selector state.
-const STATE_PSEUDO_CLASSES: [PseudoClass; 19] = [
+const STATE_PSEUDO_CLASSES: [PseudoClass; 24] = [
     PseudoClass::Hover,
     PseudoClass::Active,
     PseudoClass::Focus,
@@ -201,6 +207,11 @@ const STATE_PSEUDO_CLASSES: [PseudoClass; 19] = [
     PseudoClass::Optional,
     PseudoClass::Valid,
     PseudoClass::Invalid,
+    PseudoClass::UserValid,
+    PseudoClass::UserInvalid,
+    PseudoClass::InRange,
+    PseudoClass::OutOfRange,
+    PseudoClass::Default,
 ];
 
 fn state_bit(pseudo: &PseudoClass) -> Option<usize> {
@@ -312,6 +323,27 @@ pub(crate) struct InvalidationIndex {
     states: [Positions; STATE_PSEUDO_CLASSES.len()],
 }
 
+/// The selectors that say what the scoping roots and limits of `scopes` are,
+/// as they bear on an element in scope: each root and limit is the element
+/// or an ancestor of it.
+fn scope_selectors(scopes: &[StyleScope]) -> impl Iterator<Item = Selector> + '_ {
+    let lists = scopes
+        .iter()
+        .flat_map(|scope| scope.start.iter().chain(&scope.end));
+    lists.flat_map(|selector| {
+        let mut ancestors = vec![(Combinator::Descendant, selector.subject.clone())];
+        ancestors.extend(selector.ancestors.iter().cloned());
+        let of_ancestor = Selector {
+            subject: Compound {
+                simple: vec![SimpleSelector::Universal],
+            },
+            ancestors,
+            pseudo_element: None,
+        };
+        [selector.clone(), of_ancestor]
+    })
+}
+
 /// The properties no other property's fields are a strict subset of. A
 /// shorthand (`border-top`, say) is left out: its longhands account for
 /// every change it would, with their own invalidation classes.
@@ -401,6 +433,12 @@ impl InvalidationIndex {
                             positions.insert(position);
                             positions.insert(position.left_of(Combinator::Descendant));
                         }
+                    }
+                    // An element without a `dir` takes its parent's direction.
+                    PseudoClass::Dir(_) => {
+                        let positions = self.attributes.entry("dir".to_owned()).or_default();
+                        positions.insert(position);
+                        positions.insert(position.left_of(Combinator::Descendant));
                     }
                     PseudoClass::Has(list) => {
                         for relative in list {
@@ -506,6 +544,8 @@ pub(crate) struct RuleSet {
     pub(crate) registered: BTreeMap<String, PropertyRegistration>,
     /// The pseudo-elements some rule styles.
     pseudo_elements: Vec<PseudoElement>,
+    /// Whether some rule is in `@starting-style`.
+    pub(crate) starting: bool,
 }
 
 /// The layers of an origin, each with its sublayers in order.
@@ -782,6 +822,8 @@ impl RuleSet {
                 media_slot: None,
                 containers: rule.containers().to_vec(),
                 container_slots: Vec::new(),
+                scopes: rule.scopes().to_vec(),
+                starting: rule.is_starting(),
             });
         }
         let mut keyframes = Vec::new();
@@ -928,12 +970,19 @@ impl RuleSet {
         self.by_tag.clear();
         self.universal.clear();
         self.flags = RuleFlags::default();
+        self.starting = false;
         self.siblings = SiblingRules::default();
         self.index = InvalidationIndex::default();
         self.state_cache.clear();
         self.pending.clear();
         for (sheet_index, sheet) in self.sheets.iter().enumerate() {
             for (rule_index, rule) in sheet.rules.iter().enumerate() {
+                self.starting |= rule.starting;
+                for selector in scope_selectors(&rule.scopes) {
+                    add_flags(&selector, &mut self.flags);
+                    self.siblings.add(&selector);
+                    self.index.add_selector(&selector, Position::Subject);
+                }
                 for (selector_index, (selector, _)) in rule.selectors.iter().enumerate() {
                     add_flags(selector, &mut self.flags);
                     self.siblings.add(selector);
@@ -1065,6 +1114,19 @@ struct Matched {
     sheet: u32,
     rule: u32,
     specificity: Specificity,
+    /// How far the scoping root is, which that selector matched under;
+    /// `u32::MAX` outside `@scope`. Nearer wins after specificity (CSS
+    /// Cascade 6, section 2.6).
+    proximity: u32,
+}
+
+/// Which rules a cascade takes.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum RulesFor {
+    /// All but those of `@starting-style`.
+    Style,
+    /// All, for the style that the first transitions start from.
+    StartingStyle,
 }
 
 /// An element's parsed `style` attribute.
@@ -1646,6 +1708,8 @@ impl Engine {
         let mut values = MediaValues::screen(width, height, self.viewport.device_scale_factor());
         values.color_scheme = self.color_scheme;
         values.reduced_motion = self.reduced_motion;
+        values.contrast = self.contrast;
+        values.reduced_transparency = self.reduced_transparency;
         if !self.document.mouse_available() {
             values.hover = HoverCapability::None;
             values.pointer = PointerAccuracy::None;
@@ -1685,6 +1749,34 @@ impl Engine {
             // must see the flip before anything else asks for a frame.
             self.dirty.ink = true;
             self.dirty_generations.paint += 1;
+        }
+    }
+
+    /// The contrast media queries see as `prefers-contrast`.
+    pub fn contrast_preference(&self) -> ContrastPreference {
+        self.contrast
+    }
+
+    /// Set the contrast media queries see. Rules whose `prefers-contrast`
+    /// result changes apply at the next `update()`.
+    pub fn set_contrast_preference(&mut self, contrast: ContrastPreference) {
+        if self.contrast != contrast {
+            self.contrast = contrast;
+            self.note_media_change();
+        }
+    }
+
+    /// Whether media queries see `prefers-reduced-transparency: reduce`.
+    pub fn prefers_reduced_transparency(&self) -> bool {
+        self.reduced_transparency
+    }
+
+    /// Set what `prefers-reduced-transparency` media queries see. Rules whose
+    /// result changes apply at the next `update()`.
+    pub fn set_prefers_reduced_transparency(&mut self, reduced: bool) {
+        if self.reduced_transparency != reduced {
+            self.reduced_transparency = reduced;
+            self.note_media_change();
         }
     }
 
@@ -2008,6 +2100,7 @@ impl Engine {
         &self,
         handle: NodeHandle,
         pseudo_element: Option<PseudoElement>,
+        purpose: RulesFor,
     ) -> Result<Vec<Matched>, EngineError> {
         let rules = &self.rule_set;
         let node = self.resolve(handle)?;
@@ -2038,7 +2131,9 @@ impl Engine {
         let mut matched: Vec<Matched> = Vec::new();
         for reference in candidates {
             let rule = &rules.sheets[reference.sheet as usize].rules[reference.rule as usize];
-            if !rules.media_applies(rule) {
+            if !rules.media_applies(rule)
+                || (rule.starting && purpose != RulesFor::StartingStyle)
+            {
                 continue;
             }
             // The user-agent sheet is HTML's: `p` or `[hidden]` in it says
@@ -2053,24 +2148,27 @@ impl Engine {
             {
                 continue;
             }
-            let matches = match self.matches_selector(handle, selector) {
-                Ok(matches) => matches,
+            let proximity = match self.match_scoped(handle, selector, &rule.scopes) {
+                Ok(Some(proximity)) => proximity,
+                Ok(None) => continue,
                 Err(SelectorMatchError::Engine(error)) => return Err(error),
                 // Adoption rejects selectors the matcher cannot read.
-                Err(SelectorMatchError::UnsupportedPseudoClass(_)) => false,
+                Err(SelectorMatchError::UnsupportedPseudoClass(_)) => continue,
             };
-            if !matches {
-                continue;
-            }
             match matched
                 .iter_mut()
                 .find(|m| m.sheet == reference.sheet && m.rule == reference.rule)
             {
-                Some(existing) => existing.specificity = existing.specificity.max(*specificity),
+                Some(existing) => {
+                    let best = (existing.specificity, Reverse(existing.proximity))
+                        .max((*specificity, Reverse(proximity)));
+                    (existing.specificity, existing.proximity) = (best.0, best.1 .0);
+                }
                 None => matched.push(Matched {
                     sheet: reference.sheet,
                     rule: reference.rule,
                     specificity: *specificity,
+                    proximity,
                 }),
             }
         }
@@ -2083,7 +2181,8 @@ impl Engine {
         handle: NodeHandle,
         pseudo: PseudoElement,
     ) -> Result<bool, EngineError> {
-        Ok(!self.matched_rules(handle, Some(pseudo))?.is_empty())
+        let matched = self.matched_rules(handle, Some(pseudo), RulesFor::Style)?;
+        Ok(!matched.is_empty())
     }
 
     /// `base`, then what the rules for this pseudo-element of `handle`'s
@@ -2098,7 +2197,7 @@ impl Engine {
         declared: Option<&AuthoredStyleDeclarations>,
     ) -> Result<Option<AuthoredStyleDeclarations>, EngineError> {
         Ok(self
-            .cascade_pseudo_element(handle, pseudo, base, declared)?
+            .cascade_pseudo_element(handle, pseudo, base, declared, RulesFor::Style)?
             .map(|(declarations, _)| declarations))
     }
 
@@ -2109,9 +2208,10 @@ impl Engine {
         pseudo: PseudoElement,
         base: AuthoredStyleDeclarations,
         declared: Option<&AuthoredStyleDeclarations>,
+        purpose: RulesFor,
     ) -> Result<Option<(AuthoredStyleDeclarations, CanonicalStyleFields)>, EngineError> {
         let rules = &self.rule_set;
-        let mut matched = self.matched_rules(handle, Some(pseudo))?;
+        let mut matched = self.matched_rules(handle, Some(pseudo), purpose)?;
         if matched.is_empty() {
             return Ok(None);
         }
@@ -2127,6 +2227,7 @@ impl Engine {
                     (sheet.origin == CascadeOrigin::Author) != important,
                     rules.layer_rank(m.sheet, rule, important),
                     m.specificity,
+                    Reverse(m.proximity),
                     m.sheet,
                     m.rule,
                 )
@@ -2153,6 +2254,14 @@ impl Engine {
     /// The declarations the cascade gives the element in `index`'s slot,
     /// before animations.
     pub(crate) fn cascaded_declarations(&self, index: u32) -> Result<Cascaded<'_>, EngineError> {
+        self.cascaded_declarations_for(index, RulesFor::Style)
+    }
+
+    pub(crate) fn cascaded_declarations_for(
+        &self,
+        index: u32,
+        purpose: RulesFor,
+    ) -> Result<Cascaded<'_>, EngineError> {
         let slot = &self.slots[index as usize];
         if self.rule_set.is_empty()
             && slot.presentational_hints.contributions().is_empty()
@@ -2170,9 +2279,9 @@ impl Engine {
             match slot.node.and_then(|node| self.generated_box(node)) {
                 Some((origin, pseudo)) => {
                     let origin = self.handle_for_slot(self.node_slots[&origin]);
-                    self.matched_rules(origin, Some(pseudo))?
+                    self.matched_rules(origin, Some(pseudo), purpose)?
                 }
-                None => self.matched_rules(self.handle_for_slot(index), None)?,
+                None => self.matched_rules(self.handle_for_slot(index), None, purpose)?,
             }
         };
         let rules = &self.rule_set;
@@ -2186,6 +2295,7 @@ impl Engine {
                 (
                     rules.layer_rank(m.sheet, rule, important),
                     m.specificity,
+                    Reverse(m.proximity),
                     m.sheet,
                     m.rule,
                 )

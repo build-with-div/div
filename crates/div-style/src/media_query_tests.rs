@@ -110,10 +110,10 @@ fn unknown_terms_never_match_even_negated() {
         assert!(!parsed.list.matches(&values), "{text}");
     }
     // Unknown or true is true.
-    let parsed = parse("(color) or (width)");
+    let parsed = parse("(scan) or (width)");
     assert_eq!(parsed.problems.len(), 1);
     assert!(parsed.list.matches(&values));
-    assert!(parse("(color)").problems[0].contains("not supported yet"));
+    assert!(parse("(display-mode: browser)").problems[0].contains("not supported yet"));
     assert!(parse("(min-width: calc(1px))").problems[0].contains("calc()"));
 }
 

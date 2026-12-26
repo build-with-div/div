@@ -121,6 +121,7 @@ impl Document {
         form: NodeHandle,
         submitter: Option<NodeHandle>,
     ) -> Result<bool, Error> {
+        self.with_engine_mut(|engine| engine.note_submission(form))?;
         if !self.with_engine(|engine| engine.submission_validates(form, submitter))?? {
             return Ok(true);
         }

@@ -19,7 +19,7 @@
 use div_dom::{AttributeNamespace, ElementTag, Namespace};
 use div_style::selector::{
     AttributeMatcher, AttributeSelector, Combinator, Compound, PseudoClass, RelativeSelector,
-    Selector, SimpleSelector,
+    Selector, SimpleSelector, StyleScope,
 };
 
 use crate::{ControlState, Engine, EngineError, NodeHandle};
@@ -40,6 +40,10 @@ impl From<EngineError> for SelectorMatchError {
 
 type MatchResult = Result<bool, SelectorMatchError>;
 
+/// What `:scope` matches: the root of the `@scope` rule around the selector,
+/// or the root element when there is none.
+type ScopeRoot = Option<NodeHandle>;
+
 /// Whether the name in a type or attribute selector is the element's or the
 /// attribute's `local` name. The parser lowercases the ASCII letters of
 /// `selector`, as in an HTML document. An HTML element compares it exactly,
@@ -59,7 +63,76 @@ impl Engine {
         if !self.is_selector_element(element)? {
             return Ok(false);
         }
-        self.match_complex(element, selector)
+        self.match_complex(None, element, selector)
+    }
+
+    /// How far `element` is from the root of the innermost of `scopes`, in
+    /// generations, when it is in scope and `selector` matches it there. With
+    /// more than one such root the nearest counts (CSS Cascade 6, sections
+    /// 2.5 and 2.6). Without scopes it is `u32::MAX`, farther than any root.
+    pub(crate) fn match_scoped(
+        &self,
+        element: NodeHandle,
+        selector: &Selector,
+        scopes: &[StyleScope],
+    ) -> Result<Option<u32>, SelectorMatchError> {
+        if !self.is_selector_element(element)? {
+            return Ok(None);
+        }
+        if scopes.is_empty() {
+            let matches = self.match_complex(None, element, selector)?;
+            return Ok(matches.then_some(u32::MAX));
+        }
+        for (root, distance) in self.scoping_roots(element, scopes)? {
+            if self.match_complex(Some(root), element, selector)? {
+                return Ok(Some(distance));
+            }
+        }
+        Ok(None)
+    }
+
+    /// The roots of the innermost of `scopes` that have `element` in scope,
+    /// nearest first, with their distances from it. A root is in scope of the
+    /// `@scope` rule around its own, and so is `element`.
+    fn scoping_roots(
+        &self,
+        element: NodeHandle,
+        scopes: &[StyleScope],
+    ) -> Result<Vec<(NodeHandle, u32)>, SelectorMatchError> {
+        let Some((scope, outer)) = scopes.split_last() else {
+            return Ok(Vec::new());
+        };
+        let outer_roots = match outer {
+            [] => None,
+            outer => Some(self.scoping_roots(element, outer)?),
+        };
+        let mut path = vec![element];
+        path.extend(self.ancestor_elements(element)?);
+        let mut roots = Vec::new();
+        for (distance, root) in path.iter().copied().enumerate() {
+            let starts = match &outer_roots {
+                None => self.match_any_complex(None, root, &scope.start)?,
+                Some(outer) => {
+                    let mut starts = false;
+                    for (outer, above) in outer {
+                        starts |= *above as usize >= distance
+                            && self.match_any_complex(Some(*outer), root, &scope.start)?;
+                    }
+                    starts
+                }
+            };
+            if !starts {
+                continue;
+            }
+            let mut limited = false;
+            for between in &path[..=distance] {
+                limited |= self.match_any_complex(Some(root), *between, &scope.end)?;
+            }
+            if !limited {
+                roots.push((root, distance as u32));
+            }
+        }
+        Ok(roots)
     }
 
     /// Whether `element` matches any selector of `list`.
@@ -80,7 +153,7 @@ impl Engine {
         pseudo: &PseudoClass,
     ) -> bool {
         matches!(self.is_selector_element(element), Ok(true))
-            && matches!(self.match_pseudo(element, pseudo), Ok(true))
+            && matches!(self.match_pseudo(None, element, pseudo), Ok(true))
     }
 
     fn is_selector_element(&self, handle: NodeHandle) -> Result<bool, EngineError> {
@@ -91,29 +164,29 @@ impl Engine {
         Ok(self.namespace(handle)? == Some(Namespace::Html))
     }
 
-    fn match_complex(&self, element: NodeHandle, selector: &Selector) -> MatchResult {
-        if !self.match_compound(element, &selector.subject)? {
+    fn match_complex(&self, root: ScopeRoot, element: NodeHandle, selector: &Selector) -> MatchResult {
+        if !self.match_compound(root, element, &selector.subject)? {
             return Ok(false);
         }
-        self.match_leftwards(element, &selector.ancestors)
+        self.match_leftwards(root, element, &selector.ancestors)
     }
 
     /// Match the compounds left of the one `element` matched.
-    fn match_leftwards(&self, element: NodeHandle, rest: &[(Combinator, Compound)]) -> MatchResult {
+    fn match_leftwards(&self, root: ScopeRoot, element: NodeHandle, rest: &[(Combinator, Compound)]) -> MatchResult {
         let Some(((combinator, compound), further)) = rest.split_first() else {
             return Ok(true);
         };
         match combinator {
             Combinator::Child => match self.parent_element(element)? {
-                Some(parent) => Ok(self.match_compound(parent, compound)?
-                    && self.match_leftwards(parent, further)?),
+                Some(parent) => Ok(self.match_compound(root, parent, compound)?
+                    && self.match_leftwards(root, parent, further)?),
                 None => Ok(false),
             },
             Combinator::Descendant => {
                 let mut current = self.parent_element(element)?;
                 while let Some(ancestor) = current {
-                    if self.match_compound(ancestor, compound)?
-                        && self.match_leftwards(ancestor, further)?
+                    if self.match_compound(root, ancestor, compound)?
+                        && self.match_leftwards(root, ancestor, further)?
                     {
                         return Ok(true);
                     }
@@ -122,14 +195,14 @@ impl Engine {
                 Ok(false)
             }
             Combinator::NextSibling => match self.sibling_place(element)?.before().next() {
-                Some(sibling) => Ok(self.match_compound(sibling, compound)?
-                    && self.match_leftwards(sibling, further)?),
+                Some(sibling) => Ok(self.match_compound(root, sibling, compound)?
+                    && self.match_leftwards(root, sibling, further)?),
                 None => Ok(false),
             },
             Combinator::SubsequentSibling => {
                 for sibling in self.sibling_place(element)?.before() {
-                    if self.match_compound(sibling, compound)?
-                        && self.match_leftwards(sibling, further)?
+                    if self.match_compound(root, sibling, compound)?
+                        && self.match_leftwards(root, sibling, further)?
                     {
                         return Ok(true);
                     }
@@ -139,16 +212,16 @@ impl Engine {
         }
     }
 
-    fn match_compound(&self, element: NodeHandle, compound: &Compound) -> MatchResult {
+    fn match_compound(&self, root: ScopeRoot, element: NodeHandle, compound: &Compound) -> MatchResult {
         for simple in &compound.simple {
-            if !self.match_simple(element, simple)? {
+            if !self.match_simple(root, element, simple)? {
                 return Ok(false);
             }
         }
         Ok(true)
     }
 
-    fn match_simple(&self, element: NodeHandle, simple: &SimpleSelector) -> MatchResult {
+    fn match_simple(&self, root: ScopeRoot, element: NodeHandle, simple: &SimpleSelector) -> MatchResult {
         Ok(match simple {
             SimpleSelector::Universal => true,
             SimpleSelector::Tag(name) => {
@@ -163,7 +236,7 @@ impl Engine {
                 .attribute_ns(element, AttributeNamespace::None, "class")?
                 .is_some_and(|classes| classes.split(is_html_space).any(|token| token == class)),
             SimpleSelector::Attribute(attribute) => self.match_attribute(element, attribute)?,
-            SimpleSelector::PseudoClass(pseudo) => return self.match_pseudo(element, pseudo),
+            SimpleSelector::PseudoClass(pseudo) => return self.match_pseudo(root, element, pseudo),
         })
     }
 
@@ -233,13 +306,13 @@ impl Engine {
         })
     }
 
-    fn match_pseudo(&self, element: NodeHandle, pseudo: &PseudoClass) -> MatchResult {
+    fn match_pseudo(&self, root: ScopeRoot, element: NodeHandle, pseudo: &PseudoClass) -> MatchResult {
         Ok(match pseudo {
             PseudoClass::Is(list) | PseudoClass::Where(list) => {
-                self.match_any_complex(element, list)?
+                self.match_any_complex(root, element, list)?
             }
-            PseudoClass::Not(list) => !self.match_any_complex(element, list)?,
-            PseudoClass::Has(list) => self.match_has(element, list)?,
+            PseudoClass::Not(list) => !self.match_any_complex(root, element, list)?,
+            PseudoClass::Has(list) => self.match_has(root, element, list)?,
             PseudoClass::FirstChild => self.sibling_place(element)?.before().len() == 0,
             PseudoClass::LastChild => self.sibling_place(element)?.after().len() == 0,
             PseudoClass::OnlyChild => {
@@ -248,22 +321,22 @@ impl Engine {
             }
             PseudoClass::NthChild { step, offset, of } => {
                 if let Some(list) = of {
-                    if !self.match_any_complex(element, list)? {
+                    if !self.match_any_complex(root, element, list)? {
                         return Ok(false);
                     }
                 }
                 let place = self.sibling_place(element)?;
-                let index = 1 + self.count_matching(place.before(), of.as_deref())?;
+                let index = 1 + self.count_matching(root, place.before(), of.as_deref())?;
                 nth_matches(i64::from(*step), i64::from(*offset), index)
             }
             PseudoClass::NthLastChild { step, offset, of } => {
                 if let Some(list) = of {
-                    if !self.match_any_complex(element, list)? {
+                    if !self.match_any_complex(root, element, list)? {
                         return Ok(false);
                     }
                 }
                 let place = self.sibling_place(element)?;
-                let index = 1 + self.count_matching(place.after(), of.as_deref())?;
+                let index = 1 + self.count_matching(root, place.after(), of.as_deref())?;
                 nth_matches(i64::from(*step), i64::from(*offset), index)
             }
             PseudoClass::NthOfType { step, offset } => {
@@ -286,10 +359,21 @@ impl Engine {
                 None => false,
             },
             PseudoClass::Empty => self.is_empty_element(element)?,
-            PseudoClass::Root => match self.parent(element)? {
-                Some(parent) => self.element_tag(parent)? == ElementTag::Viewport,
-                None => false,
+            PseudoClass::Root => self.is_root_element(element)?,
+            PseudoClass::Scope => match root {
+                Some(root) => root == element,
+                None => self.is_root_element(element)?,
             },
+            PseudoClass::Dir(name) => match name.as_str() {
+                "ltr" => self.directionality(element)? == TextDirection::Ltr,
+                "rtl" => self.directionality(element)? == TextDirection::Rtl,
+                _ => false,
+            },
+            PseudoClass::UserValid => self.user_validity(element)? == Some(true),
+            PseudoClass::UserInvalid => self.user_validity(element)? == Some(false),
+            PseudoClass::InRange => self.is_in_range(element)? == Some(true),
+            PseudoClass::OutOfRange => self.is_in_range(element)? == Some(false),
+            PseudoClass::Default => self.is_default_control(element)?,
             PseudoClass::Hover => self.is_hovered(element)?,
             PseudoClass::Active => self.is_active(element)?,
             PseudoClass::Focus => self.focused_in_window() == Some(element),
@@ -348,9 +432,9 @@ impl Engine {
     /// Whether `element` matches a selector in a pseudo-class's list. One of
     /// a pseudo-element matches no element; only `&` puts one in a list (CSS
     /// Nesting 1, section 3).
-    fn match_any_complex(&self, element: NodeHandle, list: &[Selector]) -> MatchResult {
+    fn match_any_complex(&self, root: ScopeRoot, element: NodeHandle, list: &[Selector]) -> MatchResult {
         for selector in list {
-            if selector.pseudo_element.is_none() && self.match_complex(element, selector)? {
+            if selector.pseudo_element.is_none() && self.match_complex(root, element, selector)? {
                 return Ok(true);
             }
         }
@@ -360,6 +444,7 @@ impl Engine {
     /// How many of `siblings` match the `of` list, or all of them without one.
     fn count_matching(
         &self,
+        root: ScopeRoot,
         siblings: impl ExactSizeIterator<Item = NodeHandle>,
         of: Option<&[Selector]>,
     ) -> Result<i64, SelectorMatchError> {
@@ -368,7 +453,7 @@ impl Engine {
         };
         let mut count = 0;
         for sibling in siblings {
-            count += i64::from(self.match_any_complex(sibling, list)?);
+            count += i64::from(self.match_any_complex(root, sibling, list)?);
         }
         Ok(count)
     }
@@ -417,7 +502,7 @@ impl Engine {
 
     /// `:has()`: some element in the relation each relative selector's
     /// combinator names, relative to `anchor`, matches it.
-    fn match_has(&self, anchor: NodeHandle, list: &[RelativeSelector]) -> MatchResult {
+    fn match_has(&self, root: ScopeRoot, anchor: NodeHandle, list: &[RelativeSelector]) -> MatchResult {
         for relative in list {
             let candidates = match relative.combinator {
                 Combinator::Descendant => self.descendant_elements(anchor)?,
@@ -430,7 +515,7 @@ impl Engine {
                 Combinator::SubsequentSibling => self.next_element_siblings(anchor)?,
             };
             for candidate in candidates {
-                if self.match_relative(anchor, candidate, relative)? {
+                if self.match_relative(root, anchor, candidate, relative)? {
                     return Ok(true);
                 }
             }
@@ -442,21 +527,23 @@ impl Engine {
     /// compound in the right relation to `anchor`.
     fn match_relative(
         &self,
+        root: ScopeRoot,
         anchor: NodeHandle,
         candidate: NodeHandle,
         relative: &RelativeSelector,
     ) -> MatchResult {
         let selector = &relative.selector;
-        if !self.match_compound(candidate, &selector.subject)? {
+        if !self.match_compound(root, candidate, &selector.subject)? {
             return Ok(false);
         }
         // Extend the selector with the anchor as its leftmost compound: the
         // anchor matches only itself.
-        self.match_leftwards_to_anchor(candidate, &selector.ancestors, anchor, relative.combinator)
+        self.match_leftwards_to_anchor(root, candidate, &selector.ancestors, anchor, relative.combinator)
     }
 
     fn match_leftwards_to_anchor(
         &self,
+        root: ScopeRoot,
         element: NodeHandle,
         rest: &[(Combinator, Compound)],
         anchor: NodeHandle,
@@ -476,8 +563,8 @@ impl Engine {
             Combinator::SubsequentSibling => self.previous_element_siblings(element)?,
         };
         for candidate in candidates {
-            if self.match_compound(candidate, compound)?
-                && self.match_leftwards_to_anchor(candidate, further, anchor, anchor_combinator)?
+            if self.match_compound(root, candidate, compound)?
+                && self.match_leftwards_to_anchor(root, candidate, further, anchor, anchor_combinator)?
             {
                 return Ok(true);
             }
@@ -501,6 +588,13 @@ impl Engine {
             Combinator::SubsequentSibling => {
                 self.previous_element_siblings(element)?.contains(&anchor)
             }
+        })
+    }
+
+    fn is_root_element(&self, element: NodeHandle) -> Result<bool, EngineError> {
+        Ok(match self.parent(element)? {
+            Some(parent) => self.element_tag(parent)? == ElementTag::Viewport,
+            None => false,
         })
     }
 

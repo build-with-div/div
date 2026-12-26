@@ -7,8 +7,8 @@
 //!
 //! - style rules, with nested style rules (`&` and implicit nesting);
 //! - `@layer`, with sublayers, dotted names and anonymous layers;
-//! - `@media`, `@supports` and `@container`; these and `@layer` blocks nest
-//!   in each other and in style rules;
+//! - `@media`, `@supports`, `@container`, `@scope` and `@starting-style`;
+//!   these and `@layer` blocks nest in each other and in style rules;
 //! - `@property`, `@keyframes` and `@font-face`.
 //!
 //! [`parse_stylesheet`] makes anything else an error that names the
@@ -25,8 +25,13 @@ use crate::declaration_block::{
 use crate::font_face_rule::FontFaceRule;
 use crate::media_query::{parse_media_query_list, MediaQueryListData};
 use crate::registered_property::PropertyRegistration;
-use crate::selector::{PseudoClass, RelativeSelector, Selector, SimpleSelector};
-use crate::selector_parser::{parse_selector_list, parse_selector_list_forgiving};
+use crate::selector::{
+    Compound, PseudoClass, RelativeSelector, Selector, SimpleSelector, StyleScope,
+};
+use crate::selector_parser::{
+    parse_scoped_selector_list, parse_scoped_selector_list_forgiving, parse_selector_list,
+    parse_selector_list_forgiving, scoping_root, SelectorError,
+};
 use crate::stylesheet::{LayeredFontFace, LayeredProperty};
 
 /// One style rule of the sheet, with nesting already resolved: its selectors
@@ -42,6 +47,10 @@ pub struct SheetRule {
     pub media: Vec<MediaQueryListData>,
     /// The `@container` conditions around the rule, outermost first.
     pub containers: Vec<ContainerQuery>,
+    /// The `@scope` rules around the rule, outermost first.
+    pub scopes: Vec<StyleScope>,
+    /// Whether the rule is in `@starting-style`.
+    pub starting: bool,
 }
 
 /// A statement of the sheet, in source order.
@@ -126,7 +135,11 @@ pub fn class_names(items: &[SheetItem]) -> Vec<String> {
     let mut names = Vec::new();
     for item in items {
         if let SheetItem::Rule(rule) = item {
-            for selector in &rule.selectors {
+            let scopes = rule.scopes.iter();
+            for selector in scopes
+                .flat_map(|scope| scope.start.iter().chain(&scope.end))
+                .chain(&rule.selectors)
+            {
                 selector_classes(selector, &mut names);
             }
         }
@@ -201,6 +214,10 @@ struct Scope {
     layer: Option<String>,
     media: Vec<MediaQueryListData>,
     containers: Vec<ContainerQuery>,
+    scopes: Vec<StyleScope>,
+    starting: bool,
+    /// Directly inside `@scope`, not in a style rule there.
+    in_scope: bool,
 }
 
 struct SheetParser<'a> {
@@ -287,17 +304,12 @@ impl SheetParser<'_> {
         let lowercase = name.to_ascii_lowercase();
         let group = matches!(
             lowercase.as_str(),
-            "layer" | "media" | "supports" | "container"
+            "layer" | "media" | "supports" | "container" | "scope" | "starting-style"
         );
-        if selectors.is_some() && !group {
+        if selectors.is_some() && !group && !scope.in_scope {
+            // CSS Nesting allows no other rule there.
             let message = format!("`@{name}` inside a style rule is not supported");
-            // CSS Nesting allows these two there, and nothing else.
-            if matches!(lowercase.as_str(), "scope" | "starting-style") {
-                self.unsupported(message, whole);
-            } else {
-                self.error(message, whole);
-            }
-            return;
+            return self.error(message, whole);
         }
         match lowercase.as_str() {
             "layer" => self.layer_rule(whole, prelude, block, scope, selectors),
@@ -357,6 +369,28 @@ impl SheetParser<'_> {
                     Err(message) => self.error(message, whole),
                 }
             }
+            "scope" => {
+                let Some(block) = block else {
+                    return self.error("`@scope` needs a block", whole);
+                };
+                if let Some(limits) = self.scope_prelude(prelude, scope, selectors) {
+                    let mut scope = scope.clone();
+                    scope.scopes.push(limits);
+                    scope.in_scope = true;
+                    self.style_block(block, &[scoping_root()], &scope);
+                }
+            }
+            "starting-style" => match block {
+                Some(block) if self.text[prelude].trim().is_empty() => {
+                    let mut scope = scope.clone();
+                    scope.starting = true;
+                    self.group(block, &scope, selectors);
+                }
+                _ => self.error(
+                    "`@starting-style` needs a block, and nothing before it",
+                    whole,
+                ),
+            },
             "property" => match block {
                 Some(block) => self.property_rule(whole, prelude, block, scope),
                 None => self.error("`@property` needs a block", whole),
@@ -377,7 +411,7 @@ impl SheetParser<'_> {
                 "`@import` is not supported in a style sheet; adopt the other sheet before this one",
                 whole,
             ),
-            "scope" | "starting-style" | "namespace" | "page" | "counter-style"
+            "namespace" | "page" | "counter-style"
             | "font-feature-values" | "font-palette-values" | "position-try"
             | "view-transition" | "function" | "custom-media" => self.unsupported(
                 format!("`@{name}` is not supported in a style sheet"),
@@ -387,6 +421,119 @@ impl SheetParser<'_> {
                 format!("`@{name}` is not supported in a style sheet: CSS has no such rule"),
                 whole,
             ),
+        }
+    }
+
+    /// `(<scope-start>)? [to (<scope-end>)]?`. Without a start, the root is
+    /// the root element: an adopted sheet has no element of its own.
+    fn scope_prelude(
+        &mut self,
+        prelude: Range<usize>,
+        scope: &Scope,
+        parent: Option<&[Selector]>,
+    ) -> Option<StyleScope> {
+        let source = trimmed_range(self.text, prelude);
+        let wrong = "`@scope` takes `(<selectors>)`, `to (<selectors>)`, or both in that order";
+        let (start, rest) = match self.parenthesized(source.clone()) {
+            Some((inside, rest)) => (Some(inside), rest),
+            None => (None, source.clone()),
+        };
+        let keyword = self.text[rest.clone()].get(..2);
+        let end = if rest.is_empty() {
+            None
+        } else if keyword.is_some_and(|word| word.eq_ignore_ascii_case("to")) {
+            let after = trimmed_range(self.text, rest.start + 2..rest.end);
+            match self.parenthesized(after) {
+                Some((inside, rest)) if rest.is_empty() => Some(inside),
+                _ => {
+                    self.error(wrong, source);
+                    return None;
+                }
+            }
+        } else {
+            self.error(wrong, source);
+            return None;
+        };
+        let start = match start {
+            Some(range) => {
+                let nested = parent.filter(|_| !scope.in_scope);
+                self.scope_selectors(range, nested, scope.in_scope)?
+            }
+            None => vec![Selector {
+                subject: Compound {
+                    simple: vec![SimpleSelector::PseudoClass(PseudoClass::Root)],
+                },
+                ancestors: Vec::new(),
+                pseudo_element: None,
+            }],
+        };
+        let end = match end {
+            Some(range) => self.scope_selectors(range, None, true)?,
+            None => Vec::new(),
+        };
+        Some(StyleScope { start, end })
+    }
+
+    /// What is inside the parentheses that `range` starts with, and what
+    /// comes after them.
+    fn parenthesized(&self, range: Range<usize>) -> Option<(Range<usize>, Range<usize>)> {
+        let bytes = self.text.as_bytes();
+        if range.is_empty() || bytes[range.start] != b'(' {
+            return None;
+        }
+        let (mut depth, mut quote, mut at) = (0usize, None, range.start);
+        while at < range.end {
+            match (bytes[at], quote) {
+                (b'\\', _) => at += 1,
+                (byte, Some(open)) => {
+                    if byte == open {
+                        quote = None;
+                    }
+                }
+                (byte @ (b'"' | b'\''), None) => quote = Some(byte),
+                (b'(' | b'[', None) => depth += 1,
+                (b')' | b']', None) => {
+                    depth = depth.checked_sub(1)?;
+                    if depth == 0 {
+                        let rest = trimmed_range(self.text, at + 1..range.end);
+                        return Some((range.start + 1..at, rest));
+                    }
+                }
+                _ => {}
+            }
+            at += 1;
+        }
+        None
+    }
+
+    /// The selectors of a scoping root or limit. One that can't be read
+    /// makes the whole `@scope` rule invalid.
+    fn scope_selectors(
+        &mut self,
+        range: Range<usize>,
+        parent: Option<&[Selector]>,
+        scoped: bool,
+    ) -> Option<Vec<Selector>> {
+        let text = &self.text[range.clone()];
+        let parsed = if scoped {
+            parse_scoped_selector_list(text)
+        } else {
+            parse_selector_list(text, parent)
+        };
+        match parsed {
+            Ok(list) if list.iter().any(|one| one.pseudo_element.is_some()) => {
+                self.error("`@scope` cannot start or end at a pseudo-element", range);
+                None
+            }
+            Ok(list) => Some(list),
+            Err(error) => {
+                self.errors.push(SheetError {
+                    message: format!("`@scope`: {}", error.message),
+                    source: range,
+                    unsupported: error.unsupported,
+                });
+                None
+            }
         }
     }
 
@@ -646,10 +793,15 @@ impl SheetParser<'_> {
                 Item::Declaration(range) => declarations.extend(self.declarations(range)),
                 Item::Qualified { prelude, block } => {
                     self.push_rule(selectors, std::mem::take(&mut declarations), scope);
-                    let Some(nested) = self.selectors(prelude, Some(selectors)) else {
+                    let parent = (!scope.in_scope).then_some(selectors);
+                    let Some(nested) = self.nested_selectors(prelude, parent) else {
                         continue;
                     };
-                    self.style_block(block, &nested, scope);
+                    let inner = Scope {
+                        in_scope: false,
+                        ..scope.clone()
+                    };
+                    self.style_block(block, &nested, &inner);
                 }
                 Item::AtRule {
                     name,
@@ -680,6 +832,8 @@ impl SheetParser<'_> {
             layer: scope.layer.clone(),
             media: scope.media.clone(),
             containers: scope.containers.clone(),
+            scopes: scope.scopes.clone(),
+            starting: scope.starting,
         }));
     }
 
@@ -694,6 +848,35 @@ impl SheetParser<'_> {
         } else {
             parse_selector_list(text, parent).map(|list| (list, Vec::new()))
         };
+        self.keep_selectors(prelude, parsed)
+    }
+
+    /// The selectors of a rule in a style rule with the selectors `parent`,
+    /// or without one, directly in `@scope`.
+    fn nested_selectors(
+        &mut self,
+        prelude: Range<usize>,
+        parent: Option<&[Selector]>,
+    ) -> Option<Vec<Selector>> {
+        if parent.is_some() {
+            return self.selectors(prelude, parent);
+        }
+        let text = &self.text[prelude.clone()];
+        let parsed = if self.browser {
+            parse_scoped_selector_list_forgiving(text)
+        } else {
+            parse_scoped_selector_list(text).map(|list| (list, Vec::new()))
+        };
+        self.keep_selectors(prelude, parsed)
+    }
+
+    /// The selectors that could be read, once the others are reported.
+    fn keep_selectors(
+        &mut self,
+        prelude: Range<usize>,
+        parsed: Result<(Vec<Selector>, Vec<SelectorError>), SelectorError>,
+    ) -> Option<Vec<Selector>> {
+        let text = &self.text[prelude.clone()];
         let (selectors, errors) = match parsed {
             Ok((selectors, dropped)) => (Some(selectors), dropped),
             Err(error) => (None, vec![error]),
@@ -1169,6 +1352,72 @@ mod tests {
         assert!(message(".a { color: red").contains("never closed"));
         assert!(message(".a { color: red } }").contains("no opening bracket"));
         assert!(message(".a { colr: red }").contains("colr"));
+    }
+
+    // CSS Cascade 6, section 2.5: what is written directly in `@scope` is
+    // about the scoping root with no specificity of its own.
+    #[test]
+    fn scopes_wrap_rules_and_declarations() {
+        let items = rules(
+            "@scope (.card, #main) to (> .content) { color: red; img { opacity: 1 } \
+             :scope { opacity: 0 } > p { opacity: 1 } & + a { opacity: 1 } \
+             @media (width > 1px) { b { opacity: 1 } } @keyframes k { from { opacity: 0 } } }",
+        );
+        let specificities: Vec<_> = items
+            .iter()
+            .filter_map(|item| match item {
+                SheetItem::Rule(rule) => Some(rule.selectors[0].specificity().tuple()),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(
+            specificities,
+            [(0, 0, 0), (0, 0, 1), (0, 1, 0), (0, 0, 1), (0, 0, 1), (0, 0, 1)]
+        );
+        assert!(matches!(items.last(), Some(SheetItem::Keyframes(_))));
+        let scope = &rule(&items[1]).scopes[0];
+        assert_eq!((scope.start.len(), scope.end.len()), (2, 1));
+        assert_eq!(rule(&items[1]).selectors[0].ancestors.len(), 1);
+        assert!(rule(&items[2]).selectors[0].ancestors.is_empty());
+        assert_eq!(rule(&items[5]).media.len(), 1);
+        assert_eq!(class_names(&items), ["card", "content"]);
+        let nested = rules(".a { @scope (.b) { .c { opacity: 1 } } @scope { opacity: 1 } }");
+        assert_eq!(rule(&nested[0]).scopes[0].start[0].ancestors.len(), 1);
+        assert_eq!(rule(&nested[1]).scopes.len(), 1);
+    }
+
+    // css/css-cascade/at-scope-parsing.html of WPT.
+    #[test]
+    fn scope_preludes_are_read_as_a_whole() {
+        for valid in [
+            "(.a)", "(.a + .b)", "(.a:hover, #b, div)", "(:is(div, span))", "(.a) to (.b)",
+            "(.a)to (.b)", "(.a) to (.b:hover, #c, div)", "", "to (.a)", "(.a) to (&)",
+            "(.a) to (& > &)", "(.a) to (> .b)", "(.a) to (+ .b)", "(.a) to (~ .b)",
+        ] {
+            let items = rules(&format!("@scope {valid} {{ b {{ opacity: 1 }} }}"));
+            assert_eq!(items.len(), 1, "{valid}");
+        }
+        for invalid in [
+            "()", "to ()", "() to ()", "(.c <> .d)", "(.a, .c <> .d)", "(div::before)",
+            "(.a) to (div::before)", "(> &) to (>>)", "div", "(.a) unknown (.c)",
+            "(.a) to unknown (.c)", "(.a) 1px (.c)", "(.a) to unknown(c)", "unknown(.a)", "1px",
+            "creep", "to", "(.a) from (.c)",
+        ] {
+            let text = format!("@scope {invalid} {{ b {{ opacity: 1 }} }}");
+            let (items, errors) = parse_stylesheet_as_browser(&text);
+            assert!(items.is_empty() && !errors.is_empty(), "{invalid}");
+        }
+    }
+
+    #[test]
+    fn starting_style_marks_its_rules() {
+        let items = rules(
+            "@starting-style { .a { opacity: 0 } } \
+             .b { opacity: 1; @starting-style { opacity: 0; &:hover { opacity: 0 } } }",
+        );
+        let starting: Vec<_> = items.iter().map(|item| rule(item).starting).collect();
+        assert_eq!(starting, [true, false, true, true]);
+        assert!(message("@starting-style x { }").contains("nothing before it"));
     }
 
     #[test]
