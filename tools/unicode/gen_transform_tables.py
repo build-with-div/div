@@ -10,13 +10,16 @@ of the repository:
 
     UnicodeData.txt            simple case mappings (fields 12, 13, 14), general category (field 2),
                                canonical combining class (field 3), decompositions (field 5), names
+                               (field 1)
     SpecialCasing.txt          unconditional full uppercase mappings
     DerivedCoreProperties.txt  Cased, Case_Ignorable, Grapheme_Extend
     PropList.txt               Soft_Dotted, Prepended_Concatenation_Mark
     DerivedAge.txt             which code points have an age in Unicode 16.0
 
-Two tables come from specifications and are written below as literals, with their sections cited:
-CSS Text Module Level 4, Appendix G (Small Kana Mappings) and MathML Core, Appendix C.1 (italic mappings).
+Every table is derived from these files; the script holds no copy of a specification's table. Two tables serve
+behaviour that a specification defines: SMALL_KANA serves `full-size-kana` (CSS Text Module Level 3 and 4,
+Appendix G, Small Kana Mappings) and MATH_ITALIC_RUNS serves `math-auto` (MathML Core, section 4.2 and
+Appendix C.1, italic mappings).
 
 The tables and their rules:
 
@@ -37,7 +40,11 @@ The tables and their rules:
                                     decomposition starts with a letter, with flags for accent, dialytika and
                                     ypogegrammeni; a singleton decomposition counts only if it gives Ll or Lu
     FULL_WIDTH_RUNS                 <wide> decompositions mapped back, <narrow> decompositions mapped forward
-    SMALL_KANA, MATH_ITALIC_RUNS    the specification literals below
+    SMALL_KANA                      every HIRAGANA, KATAKANA or HALFWIDTH KATAKANA character named "... SMALL X",
+                                    mapped to the character with the same name without "SMALL"
+    MATH_ITALIC_RUNS                the <font> decompositions of the MATHEMATICAL ITALIC characters and of U+210E
+                                    PLANCK CONSTANT (italic h), mapped from the original to the italic character,
+                                    as (first, last, first italic) runs
     UNICODE_16_ASSIGNED             DerivedAge.txt code points as toggle points [first, last + 1, ...]
 
 Without --check, the script prints the tables as Rust source. With --check TRANSFORM_RS, it compares each
@@ -54,45 +61,22 @@ import sys
 UNICODE_VERSION = "16.0.0"
 SAVED_PREFIX = "www.unicode.org_Public_16.0.0_ucd_"
 
-# CSS Text Module Level 4, Appendix G, Small Kana Mappings: (small kana, full-size kana).
-SMALL_KANA = [
-    (0x3041, 0x3042), (0x3043, 0x3044), (0x3045, 0x3046), (0x3047, 0x3048), (0x3049, 0x304A),
-    (0x3063, 0x3064), (0x3083, 0x3084), (0x3085, 0x3086), (0x3087, 0x3088), (0x308E, 0x308F),
-    (0x3095, 0x304B), (0x3096, 0x3051), (0x30A1, 0x30A2), (0x30A3, 0x30A4), (0x30A5, 0x30A6),
-    (0x30A7, 0x30A8), (0x30A9, 0x30AA), (0x30C3, 0x30C4), (0x30E3, 0x30E4), (0x30E5, 0x30E6),
-    (0x30E7, 0x30E8), (0x30EE, 0x30EF), (0x30F5, 0x30AB), (0x30F6, 0x30B1), (0x31F0, 0x30AF),
-    (0x31F1, 0x30B7), (0x31F2, 0x30B9), (0x31F3, 0x30C8), (0x31F4, 0x30CC), (0x31F5, 0x30CF),
-    (0x31F6, 0x30D2), (0x31F7, 0x30D5), (0x31F8, 0x30D8), (0x31F9, 0x30DB), (0x31FA, 0x30E0),
-    (0x31FB, 0x30E9), (0x31FC, 0x30EA), (0x31FD, 0x30EB), (0x31FE, 0x30EC), (0x31FF, 0x30ED),
-    (0xFF67, 0xFF71), (0xFF68, 0xFF72), (0xFF69, 0xFF73), (0xFF6A, 0xFF74), (0xFF6B, 0xFF75),
-    (0xFF6C, 0xFF94), (0xFF6D, 0xFF95), (0xFF6E, 0xFF96), (0xFF6F, 0xFF82), (0x1B132, 0x3053),
-    (0x1B150, 0x3090), (0x1B151, 0x3091), (0x1B152, 0x3092), (0x1B155, 0x30B3), (0x1B164, 0x30F0),
-    (0x1B165, 0x30F1), (0x1B166, 0x30F2), (0x1B167, 0x30F3),
-]
-
-# MathML Core, Appendix C.1, italic mappings (112 rows), as (first original, last original, first italic) runs of
-# consecutive originals with consecutive italic forms.
-MATH_ITALIC_RUNS = [
-    (0x0041, 0x005A, 0x1D434), (0x0061, 0x0067, 0x1D44E), (0x0068, 0x0068, 0x210E), (0x0069, 0x007A, 0x1D456),
-    (0x0131, 0x0131, 0x1D6A4), (0x0237, 0x0237, 0x1D6A5), (0x0391, 0x03A1, 0x1D6E2), (0x03A3, 0x03A9, 0x1D6F4),
-    (0x03B1, 0x03C9, 0x1D6FC), (0x03D1, 0x03D1, 0x1D717), (0x03D5, 0x03D5, 0x1D719), (0x03D6, 0x03D6, 0x1D71B),
-    (0x03F0, 0x03F0, 0x1D718), (0x03F1, 0x03F1, 0x1D71A), (0x03F4, 0x03F4, 0x1D6F3), (0x03F5, 0x03F5, 0x1D716),
-    (0x2202, 0x2202, 0x1D715), (0x2207, 0x2207, 0x1D6FB),
-]
-
 # Flags of GREEK_LETTERS: 1 accent (varia, oxia or tonos, perispomeni), 2 dialytika, 4 ypogegrammeni. Breathings,
 # the vrachy and the macron need no flag.
 GREEK_MARK_FLAGS = {0x300: 1, 0x301: 1, 0x342: 1, 0x308: 2, 0x345: 4, 0x313: 0, 0x314: 0, 0x306: 0, 0x304: 0}
 
 DOCS = {
-    "UPPERCASE_RUNS": "Simple uppercase mappings, `UnicodeData.txt` 16.0 field 12, as `(first, last, stride, delta)` runs\n"
+    "UPPERCASE_RUNS": "Simple uppercase mappings, `UnicodeData.txt` 16.0 field 12, "
+    "as `(first, last, stride, delta)` runs\n"
     "(see [`case_run_mapping`]).",
-    "LOWERCASE_RUNS": "Simple lowercase mappings, `UnicodeData.txt` 16.0 field 13, as `(first, last, stride, delta)` runs\n"
+    "LOWERCASE_RUNS": "Simple lowercase mappings, `UnicodeData.txt` 16.0 field 13, "
+    "as `(first, last, stride, delta)` runs\n"
     "(see [`case_run_mapping`]).",
     "TITLECASE_EXCEPTIONS": "Code points whose simple titlecase mapping (`UnicodeData.txt` 16.0 field 14) differs from "
-    "the simple\nuppercase one, as `(first, last, titlecase)`; `None` means the character is its own titlecase.",
-    "SPECIAL_UPPERCASE": "Unconditional full uppercase mappings of `SpecialCasing.txt` 16.0 that differ from the simple "
-    "ones,\nsorted by code point.",
+    "the simple\nuppercase one, as `(first, last, titlecase)`; `None` means the character is its own "
+    "titlecase.",
+    "SPECIAL_UPPERCASE": "Unconditional full uppercase mappings of `SpecialCasing.txt` 16.0 that differ from the "
+    "simple ones,\nsorted by code point.",
     "CASED": "The `Cased` property, `DerivedCoreProperties.txt` 16.0, as inclusive ranges.",
     "CASE_IGNORABLE": "The `Case_Ignorable` property, `DerivedCoreProperties.txt` 16.0, as inclusive ranges.",
     "WORD_BREAK_IGNORED": "The characters UAX #29 (revision 45) rule WB4 passes over, Word_Break Extend, Format and "
@@ -108,9 +92,12 @@ DOCS = {
     "PROSGEGRAMMENI, which decomposes to `ι`.",
     "FULL_WIDTH_RUNS": "Full-width forms from the `<wide>` and `<narrow>` decompositions of `UnicodeData.txt` 16.0 "
     "(CSS Text 3,\n§2.1.1), as `(first, last, first full-width form)` runs.",
-    "SMALL_KANA": "CSS Text 3 and 4, Appendix G (Small Kana Mappings), as `(small kana, full-size kana)` sorted by the "
-    "small kana.",
-    "MATH_ITALIC_RUNS": "MathML Core, C.1 italic mappings, as `(first, last, first italic character)` runs.",
+    "SMALL_KANA": "Small kana and their full-size kana, as `(small kana, full-size kana)` sorted by the small kana; "
+    "`full-size-kana`\nmaps them as CSS Text 3 and 4, Appendix G defines. Derived from `UnicodeData.txt` 16.0: each "
+    "Hiragana or Katakana\nletter named `... SMALL X` maps to the letter of the same name without `SMALL`.",
+    "MATH_ITALIC_RUNS": "Italic forms, as `(first, last, first italic character)` runs; `math-auto` maps a single "
+    "character to them\nas MathML Core, §4.2 and C.1 define. Derived from `UnicodeData.txt` 16.0: the `<font>` "
+    "decompositions of the\nMATHEMATICAL ITALIC characters, and of U+210E PLANCK CONSTANT for `h`.",
     "UNICODE_16_ASSIGNED": "The code points that have an age in `DerivedAge.txt` 16.0 (assigned characters, private "
     "use, surrogates,\nnoncharacters), as toggle points: ranges `[first, last + 1)` one after another.",
 }
@@ -325,9 +312,32 @@ def build(ucd):
         else:
             width_runs.append([code, code, widths[code]])
 
-    for small, full in SMALL_KANA:
-        if ucd.name(small).replace("SMALL ", "") != ucd.name(full):
-            sys.exit(f"U+{small:04X} and U+{full:04X} are not a small and full-size kana")
+    by_name = {fields[1]: code for code, fields in ucd.fields.items() if not fields[1].startswith("<")}
+    small_kana = []
+    for code, fields in sorted(ucd.fields.items()):
+        name = fields[1]
+        if name.startswith(("HIRAGANA ", "KATAKANA ", "HALFWIDTH KATAKANA ")) and " SMALL " in name:
+            full = by_name.get(name.replace(" SMALL ", " ", 1))
+            if full is None:
+                sys.exit(f"U+{code:04X} {name} has no full-size kana")
+            small_kana.append((code, full))
+
+    italic = {}
+    for code, fields in ucd.fields.items():
+        kind, _, original = fields[5].partition(" ")
+        if kind == "<font>" and (fields[1].startswith("MATHEMATICAL ITALIC ") or code == 0x210E):
+            if int(original, 16) in italic:
+                sys.exit(f"two italic forms of U+{original}")
+            italic[int(original, 16)] = code
+    if ucd.name(0x210E) != "PLANCK CONSTANT" or italic.get(0x68) != 0x210E:
+        sys.exit("U+210E is not the italic h")
+    italic_runs = []
+    for code in sorted(italic):
+        run = italic_runs[-1] if italic_runs else None
+        if run and run[1] + 1 == code and run[2] + (code - run[0]) == italic[code]:
+            run[1] = code
+        else:
+            italic_runs.append([code, code, italic[code]])
 
     aged = set()
     for fields in ucd.lines("DerivedAge.txt"):
@@ -366,8 +376,8 @@ def build(ucd):
          [f"({hex4(a)}, {hex4(b)}, {'true' if k else 'false'})" for a, b, k in classes], 4),
         ("GREEK_LETTERS", "(u32, u32, u8)", [f"({hex4(c)}, {hex4(b)}, {f})" for c, b, f in greek], 5),
         ("FULL_WIDTH_RUNS", "(u32, u32, u32)", [f"({hex4(a)}, {hex4(b)}, {hex4(t)})" for a, b, t in width_runs], 4),
-        ("SMALL_KANA", "(u32, u32)", pairs(SMALL_KANA), 5),
-        ("MATH_ITALIC_RUNS", "(u32, u32, u32)", [f"({hex4(a)}, {hex4(b)}, {hex4(t)})" for a, b, t in MATH_ITALIC_RUNS], 4),
+        ("SMALL_KANA", "(u32, u32)", pairs(small_kana), 5),
+        ("MATH_ITALIC_RUNS", "(u32, u32, u32)", [f"({hex4(a)}, {hex4(b)}, {hex4(t)})" for a, b, t in italic_runs], 4),
         ("UNICODE_16_ASSIGNED", "u32", [hex4(x) for x in toggles], 10),
     ]
 
