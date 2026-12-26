@@ -1358,7 +1358,11 @@ impl WindowState {
                 {
                     self.window.set_cursor(winit_cursor(icon));
                 }
-                self.request_redraw();
+                // A pointer crossing the window moves many times a second,
+                // mostly over what looks the same as before.
+                if !self.application.is_settled() {
+                    self.request_redraw();
+                }
             }
             WindowEvent::CursorLeft { .. } => {
                 self.pointer(PointerPhase::Leave, PointerButton::Other(0))?;
@@ -2252,7 +2256,7 @@ mod tests {
             height: 1,
             viewport,
             stride: 8,
-            pixels: vec![255, 0, 0, 255, 0, 0, 255, 255],
+            pixels: vec![255, 0, 0, 255, 0, 0, 255, 255].into(),
             damage: None,
         };
         let mut output = [0; 2];
@@ -2269,7 +2273,7 @@ mod tests {
             height: 2,
             viewport,
             stride: 8,
-            pixels: vec![0; 15],
+            pixels: vec![0; 15].into(),
             damage: None,
         };
         assert!(matches!(
@@ -2282,7 +2286,7 @@ mod tests {
             height: 2,
             viewport,
             stride: 12,
-            pixels: vec![0; 24],
+            pixels: vec![0; 24].into(),
             damage: None,
         };
         validate_frame(&padded).unwrap();

@@ -122,7 +122,7 @@ mod tests {
             height: 1,
             viewport: viewport(original, 1.0).unwrap(),
             stride: 8,
-            pixels: vec![255; 8],
+            pixels: vec![255; 8].into(),
             damage: None,
         };
         let zero = PhysicalSize::new(0, 0);

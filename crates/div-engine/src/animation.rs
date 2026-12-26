@@ -1813,7 +1813,7 @@ impl Engine {
     /// hover change on an animated element would never reach its `~`, `+` or
     /// `:has()` dependents. Sampling then restyles every root, as before
     /// RFC 0006 B, which also applies a pending media or font restyle early.
-    fn restyle_pending(&self) -> bool {
+    pub(crate) fn restyle_pending(&self) -> bool {
         self.selector_restyle_pending
             || self.font_collection().generation() != self.font_collection_generation
     }

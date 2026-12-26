@@ -507,6 +507,8 @@ struct PaintChanges {
     unattributed: bool,
     structural: bool,
     nodes: Vec<NodeId>,
+    /// The same nodes, to find one among many.
+    noted: std::collections::HashSet<NodeId>,
 }
 
 impl PaintChanges {
@@ -517,8 +519,10 @@ impl PaintChanges {
             _ => {}
         }
         match node {
+            // Such a recording reuses nothing, whatever the nodes are.
+            Some(_) if self.structural || self.unattributed => {}
             Some(node) => {
-                if !self.nodes.contains(&node) {
+                if self.noted.insert(node) {
                     self.nodes.push(node);
                 }
             }
@@ -902,6 +906,16 @@ impl Engine {
     }
     pub fn dirty_generations(&self) -> DirtyGenerations {
         self.dirty_generations
+    }
+    /// Whether [`Engine::scene`] would return the scene of `generation`
+    /// again: nothing changed since that waits to be drawn.
+    pub fn is_scene_current(&self, generation: SceneGeneration) -> bool {
+        !self.dirty.visual()
+            && !self.restyle_pending()
+            && self
+                .latest_scene
+                .as_ref()
+                .is_some_and(|scene| scene.generation() == generation)
     }
     pub fn native_document(&self) -> &NativeDocument {
         &self.document
@@ -5502,6 +5516,61 @@ mod tests {
         engine.append_or_move_child(root, a).unwrap();
         assert_eq!(engine.children(root).unwrap(), vec![c, b, a]);
         assert_eq!(engine.parent(a).unwrap(), Some(root));
+    }
+
+    #[test]
+    fn a_scene_is_current_until_something_waits_to_be_drawn() {
+        let mut engine =
+            Engine::new(ViewportMetrics::from_logical_size(64.0, 64.0, 1.0).unwrap()).unwrap();
+        let node = engine.create_element(ElementTag::Div).unwrap();
+        engine.append_child(engine.root(), node).unwrap();
+        let first = engine.scene().unwrap().generation();
+        assert!(engine.is_scene_current(first));
+        assert!(!engine.is_scene_current(SceneGeneration(first.0 + 1)));
+
+        engine
+            .set_property(node, StyleProperty::BackgroundColor, Color::RED.into())
+            .unwrap();
+        assert!(!engine.is_scene_current(first));
+        let second = engine.scene().unwrap().generation();
+        assert!(engine.is_scene_current(second));
+        assert!(!engine.is_scene_current(first));
+    }
+
+    #[test]
+    fn paint_changes_name_each_node_once_until_they_name_none() {
+        use div_paint::{FullRecordReason, RecordingChanges};
+        let mut engine =
+            Engine::new(ViewportMetrics::from_logical_size(64.0, 64.0, 1.0).unwrap()).unwrap();
+        let [a, b, c, d] = [(); 4].map(|()| {
+            let handle = engine.create_element(ElementTag::Div).unwrap();
+            engine.resolve(handle).unwrap()
+        });
+        let mut changes = PaintChanges::default();
+        for node in [c, a, c, b, a] {
+            changes.note(InvalidationClass::Paint, Some(node));
+        }
+        // An accessible name draws nothing.
+        changes.note(InvalidationClass::Accessibility, Some(d));
+        let RecordingChanges::Nodes(named) = changes.take() else {
+            panic!("the nodes are known");
+        };
+        assert_eq!(named, [c, a, b]);
+
+        changes.note(InvalidationClass::Subtree, Some(a));
+        changes.note(InvalidationClass::Paint, Some(b));
+        assert!(changes.nodes.is_empty());
+        assert!(matches!(
+            changes.take(),
+            RecordingChanges::Unknown(FullRecordReason::Structure)
+        ));
+        changes.note(InvalidationClass::Paint, None);
+        assert!(matches!(
+            changes.take(),
+            RecordingChanges::Unknown(FullRecordReason::Unattributed)
+        ));
+        changes.note(InvalidationClass::Paint, Some(d));
+        assert!(matches!(changes.take(), RecordingChanges::Nodes(nodes) if nodes == [d]));
     }
 
     #[test]

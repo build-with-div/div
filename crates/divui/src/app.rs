@@ -165,7 +165,7 @@ impl AppBuilder {
                 all(feature = "linux", target_os = "linux"),
                 all(feature = "windows", target_os = "windows")
             ))]
-            rendered_generations: Cell::new(None),
+            shown: Cell::new(None),
             #[cfg(any(
                 all(feature = "linux", target_os = "linux"),
                 all(feature = "windows", target_os = "windows")
@@ -252,7 +252,7 @@ pub struct App {
         all(feature = "linux", target_os = "linux"),
         all(feature = "windows", target_os = "windows")
     ))]
-    rendered_generations: Cell<Option<[u64; 5]>>,
+    shown: Cell<Option<Shown>>,
     #[cfg(any(
         all(feature = "linux", target_os = "linux"),
         all(feature = "windows", target_os = "windows")
@@ -380,7 +380,7 @@ impl App {
                 all(feature = "linux", target_os = "linux"),
                 all(feature = "windows", target_os = "windows")
             ))]
-            rendered_generations: Cell::new(None),
+            shown: Cell::new(None),
             #[cfg(any(
                 all(feature = "linux", target_os = "linux"),
                 all(feature = "windows", target_os = "windows")
@@ -445,7 +445,30 @@ impl App {
         view: impl FnOnce() -> V,
     ) -> Result<(), Error> {
         self.document.enter_window()?;
+        #[cfg(any(
+            all(feature = "linux", target_os = "linux"),
+            all(feature = "windows", target_os = "windows")
+        ))]
+        if std::env::var_os(RENDER_PNG_ENV).is_none() {
+            self.expect_window_scale(div_platform::initial_scale_factor())?;
+        }
         self.mount(view)
+    }
+
+    /// Lay the page out for a window at `scale` from the start, so that the
+    /// window's first size changes nothing when it opens there.
+    #[cfg(any(
+        all(feature = "linux", target_os = "linux"),
+        all(feature = "windows", target_os = "windows")
+    ))]
+    fn expect_window_scale(&self, scale: f64) -> Result<(), Error> {
+        let size = self.options.size;
+        self.document
+            .set_viewport(ViewportMetrics::from_logical_size(
+                size.width,
+                size.height,
+                scale,
+            )?)
     }
 
     /// Run the owned native event loop.
@@ -814,9 +837,9 @@ impl div_platform::PlatformApplication for App {
         self.document
             .start_image_decodes()
             .map_err(|error| error.to_string())?;
-        self.rendered_generations.set(Some(
+        self.shown.set(Some(
             self.document
-                .with_engine(visual_generations)
+                .with_engine(|engine| Shown::now(engine, scene.generation()))
                 .map_err(|error| error.to_string())?,
         ));
         Ok(div_platform::SoftwareFrame {
@@ -879,12 +902,29 @@ impl div_platform::PlatformApplication for App {
     fn needs_redraw(&self) -> bool {
         self.document
             .with_engine(visual_generations)
-            .is_ok_and(|generations| self.rendered_generations.get() != Some(generations))
+            .is_ok_and(|generations| {
+                self.shown.get().map(|shown| shown.visual) != Some(generations)
+            })
             || self.document.popups_need_redraw()
             || self.document.image_frame_is_due()
             || self
                 .document
                 .with_engine(|engine| engine.has_uncommitted_canvas_frames())
+                .unwrap_or(false)
+    }
+
+    fn is_settled(&self) -> bool {
+        let Some(shown) = self.shown.get() else {
+            return false;
+        };
+        !self.is_animating()
+            && !self.needs_redraw()
+            && !self.document.drag_active()
+            && self
+                .document
+                .with_engine(|engine| {
+                    engine.is_scene_current(shown.scene) && Shown::now(engine, shown.scene) == shown
+                })
                 .unwrap_or(false)
     }
 
@@ -1046,6 +1086,34 @@ fn platform_modifiers(value: div_platform::Modifiers) -> crate::Modifiers {
     result
 }
 
+/// What the last frame of a window showed, and told the system.
+#[cfg(any(
+    all(feature = "linux", target_os = "linux"),
+    all(feature = "windows", target_os = "windows")
+))]
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct Shown {
+    scene: div_compositor::SceneGeneration,
+    visual: [u64; 5],
+    accessibility: u64,
+    focused: Option<div_engine::NodeHandle>,
+}
+
+#[cfg(any(
+    all(feature = "linux", target_os = "linux"),
+    all(feature = "windows", target_os = "windows")
+))]
+impl Shown {
+    fn now(engine: &div_engine::Engine, scene: div_compositor::SceneGeneration) -> Self {
+        Self {
+            scene,
+            visual: visual_generations(engine),
+            accessibility: engine.dirty_generations().accessibility,
+            focused: engine.focused(),
+        }
+    }
+}
+
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
     all(feature = "windows", target_os = "windows")
@@ -1160,7 +1228,7 @@ impl HeadlessApp {
                     all(feature = "linux", target_os = "linux"),
                     all(feature = "windows", target_os = "windows")
                 ))]
-                rendered_generations: Cell::new(None),
+                shown: Cell::new(None),
                 #[cfg(any(
                     all(feature = "linux", target_os = "linux"),
                     all(feature = "windows", target_os = "windows")
@@ -1650,6 +1718,157 @@ mod tests {
         items.set(vec![3, 1, 4]);
         let after = app.render_at(0.0).unwrap();
         assert_ne!(before.pixels(), after.pixels());
+    }
+
+    #[cfg(any(
+        all(feature = "linux", target_os = "linux"),
+        all(feature = "windows", target_os = "windows")
+    ))]
+    #[test]
+    fn a_pointer_move_that_changes_nothing_needs_no_frame() {
+        use div_platform::{PlatformApplication, PlatformEvent, PointerButton, PointerPhase};
+
+        let mut app = App::builder()
+            .size(LogicalSize::new(200.0, 200.0))
+            .build()
+            .unwrap();
+        let document = app.document().clone();
+        let sheet = "div { height: 40px } #hover:hover { background: red }";
+        document
+            .adopt_stylesheet(&div_style::stylesheet::StyleSheet::parse(sheet).unwrap())
+            .unwrap();
+        let ids = ["plain", "hover", "listens", "field"];
+        let [plain, hover, listens, field] = ids.map(|id| {
+            let element = crate::Element::create(&document, "div").unwrap();
+            element.set_attribute("id", id).unwrap();
+            document.body().append_child(&element).unwrap();
+            element
+        });
+        field.set_attribute("tabindex", "0").unwrap();
+        field.set_attribute("style", "outline: none").unwrap();
+        // The window looks the cursor up after each move, which updates the
+        // page, and then asks.
+        let move_to = |app: &mut App, element: &crate::Element, dx: f32| {
+            let at = element.bounding_rect().unwrap().unwrap();
+            let (x, y) = (at.x + 20.0 + dx, at.y + 20.0);
+            app.event(PlatformEvent::Pointer {
+                pointer_id: 0,
+                phase: PointerPhase::Move,
+                x,
+                y,
+                button: PointerButton::Other(0),
+                modifiers: Default::default(),
+            })
+            .unwrap();
+            app.cursor_icon(x, y).unwrap();
+            app.is_settled()
+        };
+        assert!(!app.is_settled(), "nothing was drawn yet");
+        app.render(0.0).unwrap();
+        assert!(app.is_settled());
+
+        app.render(16.0).unwrap();
+        assert!(move_to(&mut app, &plain, 0.0));
+        assert!(move_to(&mut app, &plain, 5.0));
+        // Onto an element with a hover style, within it, and off it.
+        assert!(!move_to(&mut app, &hover, 0.0));
+        let red = app.render(32.0).unwrap();
+        assert!(move_to(&mut app, &hover, 5.0));
+        assert_eq!(app.render(48.0).unwrap().pixels, red.pixels);
+        assert!(!move_to(&mut app, &plain, 0.0));
+        app.render(64.0).unwrap();
+        assert!(app.is_settled());
+
+        // What a listener changes: a name for screen readers, the focused
+        // element without a visible ring, and a requested frame.
+        let step = std::rc::Rc::new(Cell::new(0));
+        let (now, target, page) = (step.clone(), field.clone(), document.clone());
+        listens
+            .on("pointermove", move |_| match now.get() {
+                1 => target.set_attribute("aria-label", "Name").unwrap(),
+                2 => target.focus().unwrap(),
+                3 => {
+                    page.request_animation_frame(|_| {});
+                }
+                _ => {}
+            })
+            .unwrap();
+        for (at, settled) in [(0, true), (1, false), (2, false), (3, false), (4, true)] {
+            step.set(at);
+            assert_eq!(move_to(&mut app, &listens, at as f32), settled, "step {at}");
+            app.render(80.0 + f64::from(at) * 16.0).unwrap();
+            assert!(app.is_settled(), "after step {at}");
+        }
+    }
+
+    #[cfg(any(
+        all(feature = "linux", target_os = "linux"),
+        all(feature = "windows", target_os = "windows")
+    ))]
+    #[test]
+    fn a_window_that_opens_at_the_expected_scale_lays_nothing_out_again() {
+        use div_platform::{PlatformApplication, PlatformEvent};
+
+        let layouts = |app: &App| {
+            app.document()
+                .with_engine(|engine| engine.stats().layouts)
+                .unwrap()
+        };
+        for (expected, opened, again) in [(1.25, 1.25, 0), (1.0, 1.25, 1), (1.0, 1.0, 0)] {
+            let mut app = App::builder()
+                .size(LogicalSize::new(200.0, 100.0))
+                .build()
+                .unwrap();
+            app.expect_window_scale(expected).unwrap();
+            app.mount(|| "text").unwrap();
+            let mounted = layouts(&app);
+            let (width, height) = ((200.0 * opened) as u32, (100.0 * opened) as u32);
+            let window = ViewportMetrics::from_physical_size(width, height, opened).unwrap();
+            app.event(PlatformEvent::Resized(window)).unwrap();
+            let frame = app.render(0.0).unwrap();
+            assert_eq!((frame.width, frame.height), (width, height));
+            assert_eq!(layouts(&app) - mounted, again, "{expected} then {opened}");
+        }
+    }
+
+    #[cfg(any(
+        all(feature = "linux", target_os = "linux"),
+        all(feature = "windows", target_os = "windows")
+    ))]
+    #[test]
+    fn a_frame_shares_its_pixels_and_keeps_them_when_the_next_one_differs() {
+        use div_platform::PlatformApplication;
+
+        let document = Document::new(80, 40).unwrap();
+        document
+            .body()
+            .set_attribute("style", "background: red")
+            .unwrap();
+        let mut app = App::from_document(document.clone(), WindowOptions::default()).unwrap();
+        let first = app.render(0.0).unwrap();
+        let same = app.render(0.0).unwrap();
+        assert_eq!(first.pixels.as_ptr(), same.pixels.as_ptr());
+        let red = first.pixels.to_vec();
+
+        document
+            .body()
+            .set_attribute("style", "background: blue")
+            .unwrap();
+        let second = app.render(0.0).unwrap();
+        assert_eq!(first.pixels, red);
+        assert_ne!(second.pixels, red);
+
+        // Once every presenter is done with a frame, the next is written
+        // where it was.
+        let at = second.pixels.as_ptr();
+        drop((first, same, second));
+        document
+            .body()
+            .set_attribute("style", "background: red")
+            .unwrap();
+        let third = app.render(0.0).unwrap();
+        assert_eq!(third.pixels.as_ptr(), at);
+        assert_eq!(third.pixels, red);
     }
 
     #[cfg(any(

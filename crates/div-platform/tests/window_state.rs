@@ -74,7 +74,7 @@ mod windows {
                 height,
                 viewport,
                 stride,
-                pixels: vec![0x80; stride * height as usize],
+                pixels: vec![0x80; stride * height as usize].into(),
                 damage: None,
             })
         }

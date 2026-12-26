@@ -176,7 +176,8 @@ mod tests {
         let stride = width as usize * 4 + 8;
         let pixels = (0..stride * height as usize)
             .map(|i| (i as u8).wrapping_mul(31).wrapping_add(seed))
-            .collect();
+            .collect::<Vec<u8>>()
+            .into();
         SoftwareFrame {
             width,
             height,

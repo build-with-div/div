@@ -144,8 +144,8 @@ mod costs {
 
     /// Whether the window draws after a pointer move, as the event loop
     /// decides it.
-    fn move_needs_a_frame(_app: &App) -> bool {
-        true
+    fn move_needs_a_frame(app: &App) -> bool {
+        !app.is_settled()
     }
 
     /// Runs the page as the event loop does when no input comes, and returns

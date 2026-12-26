@@ -20,12 +20,14 @@ mod native_window_icon;
     all(feature = "windows", target_os = "windows")
 ))]
 mod popup_windows;
+mod scale;
 mod window_icon;
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
     all(feature = "windows", target_os = "windows")
 ))]
 mod window_recovery;
+pub use scale::initial_scale_factor;
 pub use window_icon::WindowIcon;
 
 #[cfg(all(feature = "windows", target_os = "windows"))]
@@ -82,6 +84,7 @@ pub use preferences::SystemPreferences;
 mod damage;
 pub use damage::DamageRect;
 
+pub use div_geometry::PixelBuffer;
 use div_geometry::ViewportMetrics;
 use std::path::PathBuf;
 
@@ -624,7 +627,9 @@ pub struct SoftwareFrame {
     pub height: u32,
     pub viewport: ViewportMetrics,
     pub stride: usize,
-    pub pixels: Vec<u8>,
+    /// Rows of RGBA. The application may still share them: a presenter reads
+    /// them and drops the frame once it is shown.
+    pub pixels: PixelBuffer,
     /// The rects whose pixels can differ from the frame the application
     /// returned before this one, or `None` when any pixel can. A presenter
     /// that still shows that frame may present only these rects (RFC 0006
@@ -708,6 +713,14 @@ pub trait PlatformApplication: 'static {
     }
 
     fn needs_redraw(&self) -> bool {
+        false
+    }
+
+    /// Whether a frame drawn now would be the last one again and would tell
+    /// the system nothing new, such as another focused element. The window
+    /// asks after a pointer move, and then draws nothing. The default draws
+    /// a frame after every move.
+    fn is_settled(&self) -> bool {
         false
     }
 

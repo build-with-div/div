@@ -1,5 +1,6 @@
 //! Immutable, backend-independent scene snapshots.
 
+pub use div_geometry::PixelBuffer;
 use div_geometry::{RasterConfiguration, RasterSnapping, ViewportMetrics};
 use div_layout::Fragment;
 use div_paint::{rasterize_picture, LayeredPaintCapture, RecordedPicture, RetainedRaster};
@@ -383,8 +384,9 @@ pub struct Frame {
     pub raster_configuration: RasterConfiguration,
     pub raster_backend_identity: RasterBackendIdentity,
     pub stride: usize,
-    /// Top-to-bottom RGBA8888 rows with premultiplied color channels.
-    pub pixels: Vec<u8>,
+    /// Top-to-bottom RGBA8888 rows with premultiplied color channels. The
+    /// compositor that made the frame may still share them.
+    pub pixels: PixelBuffer,
     pub scene_generation: SceneGeneration,
 }
 
@@ -762,7 +764,7 @@ fn frame_from_surface(
         raster_configuration: scene.raster_configuration,
         raster_backend_identity: RasterBackendIdentity::cpu_skia(),
         stride,
-        pixels,
+        pixels: pixels.into(),
         scene_generation: scene.generation,
     })
 }
