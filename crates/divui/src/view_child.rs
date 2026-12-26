@@ -138,9 +138,13 @@ impl<F: Fn() -> Text + 'static> __ChildText for &Child<F> {
         let text_weak = text_node.downgrade();
         // The enclosing scope owns the text: its cleanup removes the
         // node. (Dropping a `TextNode` handle leaves the node in place.)
-        let owned = text_node.clone();
+        // Without a scope the cleanup is never dropped, so it must not keep
+        // the document.
+        let owned = text_weak.clone();
         crate::on_cleanup(move || {
-            let _ = owned.remove();
+            if let Some(text) = owned.upgrade() {
+                let _ = text.remove();
+            }
         });
         let update = move || {
             if let Some(node) = text_weak.upgrade() {

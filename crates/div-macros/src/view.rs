@@ -570,17 +570,29 @@ pub(crate) fn view_macro(input: TokenStream) -> TokenStream {
 fn generate(body: &ViewBody) -> TokenStream {
     match body.nodes.len() {
         0 => quote! { ::div::ViewNode::Empty },
-        1 => gen_view_node(&body.nodes[0], Context::Root),
+        1 => gen_built_node(&body.nodes[0], Context::Root),
         _ => {
             let items: Vec<_> = body
                 .nodes
                 .iter()
-                .map(|node| gen_view_node(node, Context::Root))
+                .map(|node| gen_built_node(node, Context::Root))
                 .collect();
             quote! {
                 ::div::ViewNode::Fragment(::std::vec![#(#items),*])
             }
         }
+    }
+}
+
+/// Generate code for a node without a parent yet: at the top level, or a
+/// component's child. An element, or what a component returns, goes to the
+/// current scope through `div::__built`, which removes it with the scope if
+/// nobody mounts it. Everything below it has a parent.
+fn gen_built_node(node: &ViewNode, context: Context) -> TokenStream {
+    let view = gen_view_node(node, context);
+    match node {
+        ViewNode::Element { .. } => quote! { ::div::__built(#view) },
+        ViewNode::Text(_) | ViewNode::Dynamic { .. } => view,
     }
 }
 
@@ -896,7 +908,7 @@ fn gen_component_call_expr(
         }
         let child_exprs: Vec<_> = children
             .iter()
-            .map(|child| gen_view_node(child, context))
+            .map(|child| gen_built_node(child, context))
             .collect();
         // Built when the component calls `build()`, or, for a
         // `Vec<ViewNode>` prop, when the setter converts them. The closure

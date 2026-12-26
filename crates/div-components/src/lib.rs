@@ -34,6 +34,8 @@ mod bool_prop;
 mod button;
 mod card;
 mod checkbox;
+#[cfg(test)]
+mod closed_window_tests;
 mod collapsible;
 mod combobox;
 mod command;

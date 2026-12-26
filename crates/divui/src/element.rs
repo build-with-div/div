@@ -230,8 +230,13 @@ impl Element {
     /// Rust event listeners. Scroll offsets inside it return to zero. Attach it
     /// again with [`Self::append_child`] or [`Self::insert_before`]. Use
     /// [`Self::remove`] to destroy it instead.
+    ///
+    /// A detached element is the caller's: the end of the scope that built
+    /// it does not remove it.
     pub fn detach(&self) -> Result<(), Error> {
-        self.document.detach_node(self.handle)
+        self.document.detach_node(self.handle)?;
+        self.document.note_detached(self.handle);
+        Ok(())
     }
 
     /// Return the first authored element child, skipping text nodes.
@@ -1418,11 +1423,15 @@ impl Element {
     /// the component's body and move the value in.
     ///
     /// What the callback creates belongs to no scope either. Build a view with
-    /// dynamic text (`{signal.get()}`) inside a
+    /// dynamic text (`{signal.get()}`) or components inside a
     /// [`create_scope`](crate::create_scope), and dispose that scope when the
-    /// view goes away: outside a scope, the text keeps its document in memory
-    /// after the window closes. An effect created outside a scope runs until
-    /// its document is gone.
+    /// view goes away: outside a scope, their effects run until the window
+    /// closes, and an element that is built and never mounted stays until then.
+    ///
+    /// The callback may hold elements and the document. The document holds the
+    /// callback too, so they keep each other in memory until the listener or
+    /// its element is removed or the window closes. For a [`Document`] made
+    /// without an [`App`](crate::App), hold a [`WeakElement`] instead.
     pub fn on<F>(&self, event_type: &str, callback: F) -> Result<ListenerHandle, Error>
     where
         F: Fn(&Event) + 'static,

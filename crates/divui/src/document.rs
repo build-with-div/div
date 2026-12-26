@@ -181,6 +181,7 @@ pub(crate) struct DocumentInner {
     style_preset: Cell<crate::StylePreset>,
     /// The classes of the `css!` blocks this document has adopted.
     pub(crate) scoped_styles: RefCell<HashSet<&'static str>>,
+    pub(crate) lifetimes: crate::teardown::Lifetimes,
     #[cfg(feature = "ffi-integration")]
     foreign_event_handler: RefCell<Option<Rc<ForeignEventHandler>>>,
 }
@@ -327,6 +328,7 @@ impl Document {
                 compositor: RefCell::new(None),
                 style_preset: Cell::new(crate::StylePreset::NONE),
                 scoped_styles: RefCell::default(),
+                lifetimes: Default::default(),
                 #[cfg(feature = "ffi-integration")]
                 foreign_event_handler: RefCell::new(None),
             }),
@@ -391,6 +393,7 @@ impl Document {
                 compositor: RefCell::new(None),
                 style_preset: Cell::new(crate::StylePreset::NONE),
                 scoped_styles: RefCell::default(),
+                lifetimes: Default::default(),
                 foreign_event_handler: RefCell::new(None),
             }),
         };

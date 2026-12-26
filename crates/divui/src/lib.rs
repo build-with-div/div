@@ -145,6 +145,7 @@ mod listener_store;
 mod panics;
 mod reported_error;
 mod resource_provider;
+mod teardown;
 mod text_replacement;
 mod view_traversal;
 pub use error_boundary::{use_error_boundary, ErrorBoundary, ErrorBoundaryHandle};
@@ -262,6 +263,7 @@ pub use reactive_context::{expect_context, provide_context, use_context};
 #[cfg(feature = "async")]
 pub use resource::{create_resource, Resource};
 pub use runtime::{EffectId, ScopeId, SignalId};
+pub use scope::{__create_scope_in, __current_scope};
 pub use scope::{create_scope, dispose_scope, on_cleanup};
 #[cfg(feature = "async")]
 pub use signal::SignalSender;
@@ -323,6 +325,7 @@ pub use children::Children;
 pub use context::{current_document, with_document};
 pub use renderer::{DynChild, For, Show};
 #[doc(hidden)]
+pub use teardown::__built;
 pub use view_node::{__component, __forward_listener};
 #[doc(hidden)]
 #[path = "props.rs"]

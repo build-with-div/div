@@ -206,6 +206,16 @@ impl Popup {
     }
 }
 
+impl NativePopups {
+    /// Take the open popups, for the caller to drop. Nothing tells their
+    /// controls: the page ends too.
+    pub(crate) fn take_open(&self) -> Vec<Rc<Popup>> {
+        let open = self.open.try_borrow_mut();
+        open.map(|mut open| std::mem::take(&mut *open))
+            .unwrap_or_default()
+    }
+}
+
 /// The popups of a document, and what its controls remember between events.
 #[derive(Default)]
 pub(crate) struct NativePopups {

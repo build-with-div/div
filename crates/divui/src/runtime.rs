@@ -24,6 +24,7 @@ use std::panic::{catch_unwind, resume_unwind, AssertUnwindSafe, Location};
 use std::rc::{Rc, Weak};
 
 use crate::document::DocumentInner;
+use crate::teardown::BuiltView;
 use crate::Document;
 
 mod arena;
@@ -139,6 +140,8 @@ pub(crate) struct ScopeSlot {
     disposing: bool,
     /// Values given to `provide_context` in this scope, one per type.
     pub(crate) contexts: Vec<(TypeId, Rc<dyn Any>)>,
+    /// The views built in this scope, which go with it unless mounted.
+    views: Vec<BuiltView>,
 }
 
 /// The thread-local reactive runtime.
@@ -672,6 +675,17 @@ impl Runtime {
         (tree, closures)
     }
 
+    /// The views built in a scope tree.
+    fn take_views(&mut self, root: ScopeId) -> Vec<BuiltView> {
+        let mut views = Vec::new();
+        for id in self.scope_tree(root) {
+            if let Some(slot) = self.scopes.get_mut(id.0) {
+                views.append(&mut slot.views);
+            }
+        }
+        views
+    }
+
     /// Free a scope tree and everything it owns.
     fn free_tree(&mut self, root: ScopeId) -> Freed {
         let mut freed = Freed::default();
@@ -702,10 +716,10 @@ impl Default for Runtime {
 /// Runs several pieces of user code and keeps the first panic, so that one
 /// panicking does not keep the others from running.
 #[derive(Default)]
-struct FirstPanic(Option<Panic>);
+pub(crate) struct FirstPanic(Option<Panic>);
 
 impl FirstPanic {
-    fn run(&mut self, f: impl FnOnce()) {
+    pub(crate) fn run(&mut self, f: impl FnOnce()) {
         self.keep(catch_unwind(AssertUnwindSafe(f)));
     }
 
@@ -716,7 +730,7 @@ impl FirstPanic {
     }
 
     /// Continue the first panic, if there was one.
-    fn resume(self) {
+    pub(crate) fn resume(self) {
         if let Some(panic) = self.0 {
             resume_unwind(panic);
         }
@@ -1070,6 +1084,33 @@ pub(crate) fn free_idle_effect(id: EffectId) {
     }
 }
 
+/// Remove the effects created while `document` was current, wherever they
+/// were created: the document ends. Memos stay, since what reads one may
+/// outlive the document.
+pub(crate) fn free_document_effects(document: &Rc<DocumentInner>) {
+    let document = Rc::downgrade(document);
+    let mut effects = with_runtime(|rt| {
+        let of_document = |effect: &EffectSlot| {
+            let current = effect.document.as_ref();
+            effect.memo.is_none() && current.is_some_and(|current| current.ptr_eq(&document))
+        };
+        let effects = rt.effects.iter();
+        effects
+            .filter(|(_, effect)| of_document(effect))
+            .map(|(key, _)| EffectId(key))
+            .collect::<Vec<_>>()
+    })
+    .unwrap_or_default();
+    effects.sort_unstable();
+    let mut panics = FirstPanic::default();
+    deferred(|| {
+        for effect in effects {
+            panics.run(|| free_effect(effect));
+        }
+    });
+    panics.resume();
+}
+
 /// Run `f` outside any effect, so the signals it reads gain no subscriber.
 /// The running effect is restored afterwards, also when `f` panics.
 pub(crate) fn untracked<R>(f: impl FnOnce() -> R) -> R {
@@ -1264,7 +1305,8 @@ pub(crate) fn create_scope_in(parent: Option<ScopeId>, f: impl FnOnce()) -> Scop
 /// 1. all its effects are stopped and their closures dropped;
 /// 2. the cleanups run, children before parents, with no current scope and
 ///    no current effect. The scope's signals and memos still work;
-/// 3. signals, memos and context values are freed and dropped.
+/// 3. the views built in it that nobody mounted are removed;
+/// 4. signals, memos and context values are freed and dropped.
 ///
 /// Everything that is dropped is dropped with no current scope and no current
 /// effect too. A panic does not cut this short; the first one continues at the end.
@@ -1293,6 +1335,9 @@ pub(crate) fn dispose(id: ScopeId) {
                     }
                 }
             }
+            for view in with_runtime(|rt| rt.take_views(id)).unwrap_or_default() {
+                panics.run(|| view.remove_unless_mounted());
+            }
             let freed = with_runtime(|rt| rt.free_tree(id)).unwrap_or_default();
             for effect in freed.effects {
                 panics.run(|| drop(effect));
@@ -1318,6 +1363,19 @@ pub(crate) fn add_cleanup(f: Box<dyn FnOnce()>) {
         }
     });
     std::mem::forget(cleanup);
+}
+
+/// Give a view to the current scope, which removes it when it ends unless it
+/// was mounted. Without a current scope `view` is not called.
+pub(crate) fn own_view(view: impl FnOnce() -> BuiltView) {
+    if current_scope().is_some() {
+        let view = view();
+        with_runtime(|rt| {
+            if let Some(slot) = rt.current_scope_slot() {
+                slot.views.push(view);
+            }
+        });
+    }
 }
 
 // ─── Tests and diagnostics ───────────────────────────────────────────

@@ -37,7 +37,9 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-use div::prelude::{create_effect, current_document, on_cleanup, Element, Signal, WeakElement};
+use div::prelude::{
+    create_effect, current_document, on_cleanup, Document, Element, Signal, WeakElement,
+};
 use div::typed_style::StyleProperty;
 use div::ListenerHandle;
 
@@ -69,6 +71,8 @@ pub struct PopoverOptions {
 
 /// What a modal popover changed while open, undone when it closes.
 struct ModalHold {
+    /// Its own, as it can end while no document is current.
+    document: Document,
     content: Element,
     hidden: Vec<Element>,
     trap: ListenerHandle,
@@ -77,9 +81,8 @@ struct ModalHold {
 impl Drop for ModalHold {
     fn drop(&mut self) {
         let _ = self.trap.remove();
-        let _ = current_document()
-            .body()
-            .remove_property(StyleProperty::PointerEvents);
+        let body = self.document.body();
+        let _ = body.remove_property(StyleProperty::PointerEvents);
         let _ = self.content.remove_property(StyleProperty::PointerEvents);
         for element in &self.hidden {
             let _ = element.remove_attribute("aria-hidden");
@@ -430,6 +433,7 @@ fn hold_modal(content: &Element) -> ModalHold {
         })
         .expect("trap Tab");
     ModalHold {
+        document,
         content: content.clone(),
         hidden,
         trap,

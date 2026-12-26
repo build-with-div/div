@@ -47,6 +47,21 @@ pub fn on_cleanup(f: impl FnOnce() + 'static) {
     runtime::add_cleanup(Box::new(f));
 }
 
+/// The scope that is current, to create a scope in it later with
+/// [`__create_scope_in`]. For Div's own components; not a stable API.
+#[doc(hidden)]
+pub fn __current_scope() -> Option<ScopeId> {
+    runtime::current_scope()
+}
+
+/// Run `f` in a new scope that belongs to `owner` and not to the current
+/// scope, untracked: for content that a listener or an effect adds to a
+/// component. For Div's own components; not a stable API.
+#[doc(hidden)]
+pub fn __create_scope_in(owner: Option<ScopeId>, f: impl FnOnce()) -> ScopeId {
+    create_kept_scope(owner, f)
+}
+
 /// Create a scope from inside an effect that outlives the effect's run: it
 /// belongs to `owner`, the scope the effect was created in. `Show` and `For`
 /// keep their content in such scopes while their effect runs again, and

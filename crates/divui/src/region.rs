@@ -14,6 +14,7 @@
 
 use crate::document::{Document, DocumentInner};
 use crate::element::Element;
+use crate::teardown::BuiltView;
 use crate::view_node::ViewNode;
 use div_engine::NodeHandle;
 use std::cell::RefCell;
@@ -147,12 +148,29 @@ fn retain_existing(document: &Document, nodes: &mut Vec<NodeHandle>) {
 impl Region {
     pub(crate) fn new(document: &Document) -> Self {
         let end = document.create_text_node("").expect("mark a region");
-        Self(Rc::new(Inner {
+        let region = Self(Rc::new(Inner {
             document: Rc::downgrade(&document.inner),
             end: end.handle,
             contents: RefCell::default(),
             each: RefCell::default(),
-        }))
+        }));
+        crate::runtime::own_view(|| BuiltView::Region(region.clone()));
+        region
+    }
+
+    /// Remove and destroy the region and what it shows if it has no parent:
+    /// the scope it was made in ends and nobody mounted it.
+    pub(crate) fn remove_unless_mounted(&self) {
+        let Some(document) = self.document() else {
+            return;
+        };
+        if self.parent(&document).is_none() {
+            let mut nodes = Vec::new();
+            self.collect(&mut nodes);
+            self.0.contents.take();
+            retain_existing(&document, &mut nodes);
+            let _ = document.remove_nodes(&nodes);
+        }
     }
 
     /// The document, while the region is still in it.

@@ -25,8 +25,9 @@
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 
-use div::prelude::{current_document, Element, WeakElement};
-use div::{AccessibilityLive, AccessibilityRole};
+use div::prelude::{current_document, dispose_scope, on_cleanup, Element, WeakElement};
+use div::scope::{__create_scope_in, __current_scope};
+use div::{AccessibilityLive, AccessibilityRole, ScopeId};
 
 use super::roving_focus::{listen, set_attribute};
 use super::timer::{after, FrameTimer};
@@ -70,6 +71,10 @@ pub type ToastId = u64;
 struct Entry {
     id: ToastId,
     element: Element,
+    /// The region it is in, by its number.
+    region: u64,
+    /// Owns what the content's components and texts created.
+    scope: Cell<Option<ScopeId>>,
     duration_ms: f64,
     /// When the running clock started, in document time, and the time left
     /// at that moment.
@@ -80,7 +85,12 @@ struct Entry {
 
 #[derive(Default)]
 struct Toaster {
+    /// The last region built, until its component goes away.
     region: RefCell<Option<WeakElement>>,
+    /// The scope that region was built in, which owns its toasts' scopes.
+    scope: Cell<Option<ScopeId>>,
+    /// How many regions were built: the number of the last one.
+    regions: Cell<u64>,
     toasts: RefCell<Vec<Rc<Entry>>>,
     next_id: Cell<ToastId>,
 }
@@ -120,12 +130,46 @@ impl ToasterState {
 
     /// The region: a `section` with `aria-label="Notifications"` that
     /// holds the toasts. Build one per state and put it in the document.
+    /// Its toasts go when the component that built it does.
     pub fn region(&self) -> Element {
         let region = create("section");
         set_attribute(&region, "aria-label", "Notifications");
         set_attribute(&region, "tabindex", "-1");
         *self.toaster.region.borrow_mut() = Some(region.downgrade());
+        self.toaster.scope.set(__current_scope());
+        let number = self.toaster.regions.get() + 1;
+        self.toaster.regions.set(number);
+        let toaster = Rc::downgrade(&self.toaster);
+        on_cleanup(move || {
+            if let Some(toaster) = toaster.upgrade() {
+                ToasterState { toaster }.end_region(number);
+            }
+        });
         region
+    }
+
+    /// The component that built the region `number` goes away, and its toasts
+    /// with it. A page built anew may have its region already.
+    fn end_region(&self, number: u64) {
+        if self.toaster.regions.get() == number {
+            self.toaster.region.borrow_mut().take();
+            self.toaster.scope.set(None);
+        }
+        let ended: Vec<_> = {
+            let mut toasts = self.toaster.toasts.borrow_mut();
+            let all = std::mem::take(&mut *toasts);
+            let (ended, kept) = all.into_iter().partition(|entry| entry.region == number);
+            *toasts = kept;
+            ended
+        };
+        for entry in ended {
+            end(&entry);
+        }
+    }
+
+    /// Whether the state has a region, in the document or about to be.
+    pub fn has_region(&self) -> bool {
+        self.region_element().is_some()
     }
 
     /// Put a toast at the top of the region: `content(handle)` builds what
@@ -133,25 +177,53 @@ impl ToasterState {
     /// toast dismisses itself after `duration_ms` (not at all when
     /// infinite).
     ///
+    /// What `content` creates belongs to the toast and goes with it.
+    ///
+    /// Once the region is gone, nothing is shown: the handle is of a toast
+    /// that has been dismissed.
+    ///
     /// # Panics
     ///
-    /// If the state has no region in a document.
+    /// If the state never had a region.
     pub fn push(
         &self,
         variant: ToastVariant,
         duration_ms: f64,
         content: impl FnOnce(&ToastHandle) -> Element,
     ) -> ToastHandle {
-        let region = self
-            .region_element()
-            .expect("push a toast after the Toaster's region is built");
+        assert!(
+            self.toaster.regions.get() > 0,
+            "push a toast after the Toaster's region is built"
+        );
         let id = self.toaster.next_id.get() + 1;
         self.toaster.next_id.set(id);
         let handle = ToastHandle {
             toaster: Rc::downgrade(&self.toaster),
             id,
         };
+        let Some(region) = self.region_element() else {
+            return handle;
+        };
+        let mut shown = None;
+        let scope = __create_scope_in(self.toaster.scope.get(), || {
+            shown = Some(self.show(&region, &handle, variant, duration_ms, content));
+        });
+        if let Some(entry) = shown {
+            entry.scope.set(Some(scope));
+        }
+        handle
+    }
 
+    /// Build a toast in the current scope and put it in the region.
+    fn show(
+        &self,
+        region: &Element,
+        handle: &ToastHandle,
+        variant: ToastVariant,
+        duration_ms: f64,
+        content: impl FnOnce(&ToastHandle) -> Element,
+    ) -> Rc<Entry> {
+        let id = handle.id;
         let toast = create("div");
         let (role, live, platform_role, platform_live) = if variant == ToastVariant::Error {
             (
@@ -179,7 +251,7 @@ impl ToasterState {
         toast
             .set_accessibility_live(platform_live)
             .unwrap_or_else(|error| panic!("set the toast's politeness: {error}"));
-        let body = content(&handle);
+        let body = content(handle);
         toast
             .append_child(&body)
             .unwrap_or_else(|error| panic!("fill the toast: {error}"));
@@ -193,6 +265,8 @@ impl ToasterState {
         let entry = Rc::new(Entry {
             id,
             element: toast.clone(),
+            region: self.toaster.regions.get(),
+            scope: Cell::new(None),
             duration_ms,
             started_ms: Cell::new(0.0),
             remaining_ms: Cell::new(duration_ms),
@@ -215,7 +289,7 @@ impl ToasterState {
                 ToasterState { toaster }.start_clock(&entry);
             }
         });
-        handle
+        entry
     }
 
     /// Remove the toast `id`, if it is still shown.
@@ -227,9 +301,7 @@ impl ToasterState {
             };
             toasts.remove(index)
         };
-        if let Some(timer) = entry.timer.borrow_mut().take() {
-            timer.cancel();
-        }
+        end(&entry);
         // A toast's own button may be dismissing it from inside its click;
         // Div's dispatch allows removing the target.
         entry
@@ -282,6 +354,16 @@ impl ToasterState {
             }
         });
         *entry.timer.borrow_mut() = Some(timer);
+    }
+}
+
+/// Stop the clock of a toast that goes away and free what its content created.
+fn end(entry: &Entry) {
+    if let Some(timer) = entry.timer.borrow_mut().take() {
+        timer.cancel();
+    }
+    if let Some(scope) = entry.scope.take() {
+        dispose_scope(scope);
     }
 }
 

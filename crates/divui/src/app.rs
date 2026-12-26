@@ -150,6 +150,7 @@ impl AppBuilder {
             options: self.options,
             engine_options: self.engine_options,
             root_scope: None,
+            owns_document: true,
             exit_requested: AppExitHandle::default(),
             #[cfg(any(
                 all(feature = "linux", target_os = "linux"),
@@ -237,6 +238,8 @@ pub struct App {
     )]
     engine_options: Option<EngineOptions>,
     root_scope: Option<ScopeId>,
+    /// The app made the document, so the document ends with it.
+    owns_document: bool,
     exit_requested: AppExitHandle,
     #[cfg(any(
         all(feature = "linux", target_os = "linux"),
@@ -344,6 +347,10 @@ impl App {
     }
 
     /// Borrow the app's document for DOM operations.
+    ///
+    /// When the app goes away, at the latest when its window closes, the
+    /// document ends: its listeners, effects and content are removed. A
+    /// document given to [`from_document`](Self::from_document) keeps them.
     pub fn document(&self) -> &Document {
         &self.document
     }
@@ -365,6 +372,7 @@ impl App {
             options,
             engine_options,
             root_scope: None,
+            owns_document: false,
             exit_requested: AppExitHandle::default(),
             #[cfg(any(
                 all(feature = "linux", target_os = "linux"),
@@ -421,9 +429,7 @@ impl App {
     /// Build a view in this document, replacing the previously mounted root and its reactive
     /// scope.
     pub fn mount<V: IntoView>(&mut self, view: impl FnOnce() -> V) -> Result<(), Error> {
-        if let Some(scope) = self.root_scope.take() {
-            dispose_scope(scope);
-        }
+        self.dispose_root_scope();
         self.document.body().remove_all_children()?;
         let document = self.document.clone();
         let (scope, content) = with_document(&document, || {
@@ -1061,11 +1067,27 @@ fn visual_generations(engine: &div_engine::Engine) -> [u64; 5] {
     ]
 }
 
+impl App {
+    /// Dispose the mounted view's scope with the document current, as it is
+    /// for a cleanup that runs while the app does.
+    fn dispose_root_scope(&mut self) {
+        if let Some(scope) = self.root_scope.take() {
+            with_document(&self.document, || dispose_scope(scope));
+        }
+    }
+}
+
+/// The window has closed. Its view's cleanups run first, on the whole page.
+/// Then the document ends, if the app made it: a listener that holds an
+/// element or the document would keep both in memory.
 impl Drop for App {
     fn drop(&mut self) {
-        if let Some(scope) = self.root_scope.take() {
-            dispose_scope(scope);
+        let mut panics = crate::runtime::FirstPanic::default();
+        panics.run(|| self.dispose_root_scope());
+        if self.owns_document {
+            panics.run(|| with_document(&self.document, || self.document.tear_down()));
         }
+        panics.resume();
     }
 }
 
@@ -1144,6 +1166,7 @@ impl HeadlessApp {
                     ..WindowOptions::default()
                 },
                 root_scope: None,
+                owns_document: true,
                 exit_requested: AppExitHandle::default(),
                 engine_options: Some(options),
                 #[cfg(any(
