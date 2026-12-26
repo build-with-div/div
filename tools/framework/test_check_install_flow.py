@@ -61,6 +61,12 @@ class PictureTest(unittest.TestCase):
     # Two rows of two pixels: red and green above blue and white.
     ROWS = [bytes([255, 0, 0, 255, 0, 255, 0, 255]), bytes([0, 0, 255, 255, 255, 255, 255, 255])]
 
+    def test_the_program_is_named_after_the_package(self) -> None:
+        manifest = '[package]\nname = "my_app"\nversion = "0.1.0"\n\n[package.metadata.div]\nname = "my-app"\n'
+        self.assertEqual(flow.program_name(manifest), "my_app")
+        with self.assertRaises(SystemExit):
+            flow.program_name('[package]\nversion = "0.1.0"\n\n[package.metadata.div]\nname = "my-app"\n')
+
     def test_every_row_filter_gives_the_same_pixels(self) -> None:
         def filtered(method: int) -> bytes:
             out, above = b"", bytes(8)

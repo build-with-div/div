@@ -86,6 +86,14 @@ def pinned_commits(manifest: str) -> set[str]:
     return {found.group(1) if (found := re.search(r'rev = "([^"]*)"', line)) else "no commit" for line in lines}
 
 
+def program_name(manifest: str) -> str:
+    """The name of an app's program: that of its package, which `div new` makes from the folder's name."""
+    package = re.search(r'^\[package\]\n(?:(?!\[).*\n)*?name = "([^"]+)"$', manifest, re.MULTILINE)
+    if package is None:
+        raise SystemExit("the app's Cargo.toml has no package name")
+    return package.group(1)
+
+
 def png_pixels(data: bytes) -> tuple[int, int, int, bytes]:
     """Width, height, bytes per pixel and samples of an 8-bit PNG."""
     if not data.startswith(b"\x89PNG\r\n\x1a\n"):
@@ -212,14 +220,15 @@ def main() -> int:
     new = the_command(guide, "div", "new")
     report["new_seconds"] = run([div, *new[1:]], work, env)
     app = work / new[2]
-    pinned = pinned_commits((app / "Cargo.toml").read_text(encoding="utf-8"))
+    manifest = (app / "Cargo.toml").read_text(encoding="utf-8")
+    pinned = pinned_commits(manifest)
     if pinned != {args.rev}:
         raise SystemExit(f"the app is pinned to {', '.join(sorted(pinned))}, not to {args.rev}")
     the_command(guide, "div", "build")
     report["build_seconds"] = run([div, "build"], app, env)
     report["total_seconds"] = round(sum(report[f"{step}_seconds"] for step in ("install", "new", "build")), 1)
 
-    programs = list((app / "dist").glob(f"*/{new[2]}{EXE}"))
+    programs = list((app / "dist").glob(f"*/{program_name(manifest)}{EXE}"))
     if len(programs) != 1:
         raise SystemExit(f"`div build` left {len(programs)} programs in dist, not 1")
     picture = args.picture.resolve() if args.picture else work / "first-frame.png"
