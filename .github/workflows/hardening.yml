@@ -303,7 +303,7 @@ jobs:
   fuzz-smoke:
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v6
       - name: Install fuzz toolchain and native dependencies
@@ -318,7 +318,13 @@ jobs:
         working-directory: fuzz
         run: |
           cargo +nightly-2026-09-01 metadata --locked --format-version=1 > /dev/null
-          for target in ffi_style_values tree_mutations event_sequences resources animation_sampling; do
-            cargo +nightly-2026-09-01 fuzz run "$target" -- -max_total_time=30
-            git diff --exit-code
-          done
+          # Every target of fuzz/targets.txt, with its seeds and limits.
+          TOOLCHAIN=+nightly-2026-09-01 ./run.sh 30
+          git diff --exit-code
+      - name: Keep the inputs that failed
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: fuzz-artifacts
+          path: fuzz/artifacts
+          if-no-files-found: ignore

@@ -1,0 +1,1 @@
+filter: blur(2px) drop-shadow(1px 1px red); clip-path: polygon(0 0, 100% 0, 50% 100%)

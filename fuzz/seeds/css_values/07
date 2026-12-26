@@ -1,0 +1,1 @@
+(min-width: 400px) and (not (orientation: portrait)), print and (200px <= width < 80em)

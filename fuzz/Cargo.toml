@@ -13,6 +13,8 @@ div-dom = { path = "../crates/div-dom" }
 div-engine = { path = "../crates/div-engine" }
 div-ffi = { path = "../crates/div-ffi" }
 div-style = { path = "../crates/div-style" }
+div-svg = { path = "../crates/div-svg" }
+divui = { path = "../crates/divui" }
 
 [[bin]]
 name = "ffi_style_values"
@@ -45,6 +47,83 @@ bench = false
 [[bin]]
 name = "animation_sampling"
 path = "fuzz_targets/animation_sampling.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "colors_and_gradients"
+path = "fuzz_targets/colors_and_gradients.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "css_values"
+path = "fuzz_targets/css_values.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "dom_layout"
+path = "fuzz_targets/dom_layout.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "ffi_calls"
+path = "fuzz_targets/ffi_calls.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "font_files"
+path = "fuzz_targets/font_files.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "html_elements"
+path = "fuzz_targets/html_elements.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "selectors"
+path = "fuzz_targets/selectors.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "stylesheets"
+path = "fuzz_targets/stylesheets.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "svg_files"
+path = "fuzz_targets/svg_files.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "svg_path_data"
+path = "fuzz_targets/svg_path_data.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "text_editing"
+path = "fuzz_targets/text_editing.rs"
 test = false
 doc = false
 bench = false

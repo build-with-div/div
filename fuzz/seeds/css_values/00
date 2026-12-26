@@ -1,0 +1,1 @@
+width: calc(100% - (2 * var(--a, 3px)) + min(1em, 2vw)); --a: 4px

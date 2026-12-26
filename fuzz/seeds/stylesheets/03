@@ -1,0 +1,1 @@
+@keyframes k { from { width: 0 } 50%, 60% { width: 5px; animation-timing-function: steps(2) } to { width: 10px } } ul { animation: k 1s infinite; container-type: size }

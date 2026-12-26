@@ -1,0 +1,19 @@
+# One target a line: its name, the longest input in bytes, its dictionary or
+# "-", and the folders its seeds are in, from the repository's root.
+# run.sh, tests/seeds.rs and the hardening workflow read this file.
+animation_sampling 512 - -
+event_sequences 4096 - -
+ffi_style_values 64 - -
+resources 4096 - -
+tree_mutations 1536 - -
+colors_and_gradients 512 css fuzz/seeds/colors_and_gradients
+css_values 1024 css fuzz/seeds/css_values
+dom_layout 1024 - fuzz/seeds/dom_layout
+ffi_calls 1024 - fuzz/seeds/ffi_calls
+font_files 32768 font crates/div-text/fonts/certification crates/div-text/tests/data
+html_elements 2048 html fuzz/seeds/html_elements
+selectors 512 css fuzz/seeds/selectors
+stylesheets 2048 css fuzz/seeds/stylesheets
+svg_files 4096 svg fuzz/seeds/svg_files
+svg_path_data 512 svg fuzz/seeds/svg_path_data
+text_editing 1024 - fuzz/seeds/text_editing
