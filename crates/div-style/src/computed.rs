@@ -1693,6 +1693,11 @@ mod tests {
         let initial = ComputedStyle::initial();
         let mut compared = 0;
         for metadata in PROPERTY_METADATA {
+            // The mark of a row without an initial text. It is no value, but
+            // some grammars, such as that of a grid line, read any name.
+            if metadata.initial == "renderer-initial" {
+                continue;
+            }
             let Ok(value) = parse_literal(metadata.property, metadata.initial) else {
                 continue;
             };
