@@ -160,6 +160,7 @@ impl Engine {
         } else {
             (focus, to..from)
         };
+        let selected = !range.is_empty();
         if let Some((direction, unit)) = delete {
             if range.is_empty() {
                 if direction == TextDirection::Backward && self.leave_blank_block(host, &flow)? {
@@ -191,7 +192,7 @@ impl Engine {
             }
         }
         let typed = !text.is_empty();
-        let cut = self.cut_cells(&flow, host, &mut range, &mut start, typed)?;
+        let cut = self.cut_cells(&flow, host, &mut range, &mut start, (selected, typed))?;
         if let Some(table) = cut.only_table {
             let gap = self.editing_gap_before(table)?;
             self.host_edit_remove(table)?;
@@ -277,9 +278,10 @@ impl Engine {
             } else {
                 text
             };
+            let blank = self.blank_line_break(host, caret)?;
             caret = self.insert_at_editing_caret(caret, text)?;
-            if let Some(placeholder) = flow.placeholders.get(&block) {
-                remove.push((*placeholder, false));
+            if let Some(placeholder) = flow.placeholders.get(&block).copied().or(blank) {
+                remove.push((placeholder, false));
             }
         }
         self.set_page_selection(caret, caret)?;

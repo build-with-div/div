@@ -223,7 +223,8 @@ fn replay(oracle: &str, gaps: &[&str]) {
     let cases = fixture["cases"].as_object().unwrap();
     let mut failures = Vec::new();
     for (name, case) in cases {
-        match replay_case(name, case) {
+        let replayed = std::panic::catch_unwind(|| replay_case(name, case));
+        match replayed.unwrap_or_else(|_| Err(format!("{name} panics"))) {
             Err(failure) if !gaps.contains(&name.as_str()) => failures.push(failure),
             Ok(()) if gaps.contains(&name.as_str()) => {
                 failures.push(format!("{name} matches now: take it off the list of gaps"));
@@ -314,8 +315,10 @@ fn random_point(numbers: &mut Numbers, host: &Element) -> (Node, usize) {
     let mut node: Node = host.clone().into();
     loop {
         if let Some(text) = node.as_text() {
-            let length = text.data().unwrap().chars().count();
-            return (node, numbers.below(length + 1));
+            let data = text.data().unwrap();
+            let places: Vec<_> = data.char_indices().map(|(at, _)| at).collect();
+            let at = numbers.below(places.len() + 1);
+            return (node, places.get(at).copied().unwrap_or(data.len()));
         }
         let children = node.child_nodes().unwrap();
         if children.is_empty() || numbers.below(8) == 0 {
@@ -349,7 +352,7 @@ fn any_key_in_any_host_can_be_undone() {
     ];
     let mut failures = Vec::new();
     for seed in 1..=hosts {
-        let mut numbers = Numbers(seed * 0x9E37_79B9_7F4A_7C15);
+        let mut numbers = Numbers(u64::wrapping_mul(seed, 0x9E37_79B9_7F4A_7C15));
         let document = Document::new(800, 600).unwrap();
         document.set_style_preset(StylePreset::BROWSER).unwrap();
         let host = Element::create(&document, "div").unwrap();

@@ -143,14 +143,16 @@ impl Engine {
 
     /// Decide what a deletion does to the tables that it reaches. A table that
     /// leaves whole takes its part out of the range. `start` is the point of
-    /// the range's start, and `typed` says that text comes in its place.
+    /// the range's start. A table with one cell leaves only if it was
+    /// `selected`, and any table that begins the range only if nothing is
+    /// `typed` in its place.
     pub(super) fn cut_cells(
         &self,
         flow: &HostFlow,
         host: NodeHandle,
         range: &mut Range<usize>,
         start: &mut PagePoint,
-        typed: bool,
+        (selected, typed): (bool, bool),
     ) -> Result<CellCut, EngineError> {
         let (mut first, mut last) = (flow.line_at(range.start), flow.line_at(range.end));
         let mut cut = CellCut {
@@ -160,7 +162,8 @@ impl Engine {
         };
         let cell = |line: usize| self.editing_cell(flow.lines[line].block, host);
         let own = cell(first);
-        if (first..=last).all(|line| cell(line) == own) {
+        let one_cell = (first..=last).all(|line| cell(line) == own);
+        if one_cell && (own.is_none() || typed || !selected) {
             return Ok(cut);
         }
         for (table, from, to) in self.covered_tables(flow, host, range, (first, last)) {

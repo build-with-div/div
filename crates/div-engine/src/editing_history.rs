@@ -84,6 +84,9 @@ impl Engine {
             .take()
             .unwrap_or_default();
         if !result? || mutations.is_empty() {
+            // What is typed after a key that found nothing to delete is
+            // undone by itself (`table-letters`).
+            self.page_selection.host_history.join = false;
             self.collect_host_history_nodes()?;
             return Ok(None);
         }

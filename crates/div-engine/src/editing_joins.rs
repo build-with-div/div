@@ -106,8 +106,7 @@ impl Engine {
         };
         let before = sibling(|document, node| document.node(node).prev_sibling).map(is_block);
         let after = sibling(|document, node| document.node(node).next_sibling).map(is_block);
-        is_block(data.parent)
-            && (before == Some(true) || after == Some(true))
+        (before == Some(true) || after == Some(true))
             && before != Some(false)
             && after != Some(false)
     }
@@ -414,7 +413,7 @@ impl Engine {
         }
         let mut parts = Vec::new();
         if !flow.placeholders.contains_key(&right) {
-            for &node in &flow.lines[last].nodes {
+            for node in self.without_bare_spans(&flow.lines[last].nodes)? {
                 let mut around = Vec::new();
                 let mut up = self.parent(node)?;
                 while let Some(element) = up.filter(|element| *element != right) {
@@ -435,8 +434,26 @@ impl Engine {
         Ok(join)
     }
 
+    /// The parts of a line that moves: of a `<span>` without attributes, which
+    /// says nothing about its text, only what is in it.
+    fn without_bare_spans(&self, nodes: &[NodeHandle]) -> Result<Vec<NodeHandle>, EngineError> {
+        let mut parts = Vec::new();
+        let mut pending: Vec<_> = nodes.iter().rev().copied().collect();
+        while let Some(node) = pending.pop() {
+            let data = self.document.node(self.resolve(node)?);
+            if data.local_name() == Some("span") && data.attributes.is_empty() {
+                let from = pending.len();
+                pending.extend(self.child_nodes(node)?);
+                pending[from..].reverse();
+            } else {
+                parts.push(node);
+            }
+        }
+        Ok(parts)
+    }
+
     /// Whether text that leaves an inline element for `target` takes a copy of
-    /// it along. Chrome repeats these four even inside themselves.
+    /// it along. Chrome repeats these six even inside themselves.
     fn repeats_around(
         &self,
         element: NodeHandle,
@@ -445,7 +462,7 @@ impl Engine {
         let data = self.document.node(self.resolve(element)?);
         let name = data.local_name();
         Ok(if self.holds_editing_node(element, target) {
-            matches!(name, Some("b" | "i" | "em" | "u"))
+            matches!(name, Some("b" | "strong" | "i" | "em" | "u" | "s"))
         } else {
             name != Some("span") || !data.attributes.is_empty()
         })
@@ -455,7 +472,7 @@ impl Engine {
     fn move_line_rest(
         &mut self,
         flow: &HostFlow,
-        left: NodeHandle,
+        (left, right): (NodeHandle, NodeHandle),
         rest: &LineRest,
         typed: bool,
     ) -> Result<(), EngineError> {
@@ -492,7 +509,15 @@ impl Engine {
                 self.place_line_part(rest, open.last().map(|(_, copy)| *copy), copy)?;
                 open.push((element, copy));
             }
+            let mut emptied = self.parent(node)?;
             self.place_line_part(rest, open.last().map(|(_, copy)| *copy), node)?;
+            while let Some(element) = emptied.filter(|element| *element != right) {
+                if self.first_child(element)?.is_some() {
+                    break;
+                }
+                emptied = self.parent(element)?;
+                self.host_edit_remove(element)?;
+            }
         }
         Ok(())
     }
@@ -522,7 +547,7 @@ impl Engine {
         let (first, last) = join.lines;
         let left = flow.lines[join.keep].block;
         if let Some(rest) = &join.rest {
-            self.move_line_rest(flow, left, rest, typed)?;
+            self.move_line_rest(flow, (left, flow.lines[last].block), rest, typed)?;
         }
         for &(line, space) in &flow.gaps {
             if (first..last).contains(&line) && self.parent(space)?.is_some() {
@@ -702,6 +727,12 @@ impl Engine {
             return Ok(false);
         }
         let children = self.child_nodes(point.node)?;
+        if let Some(before) = point.offset.checked_sub(1).and_then(|at| children.get(at)) {
+            if self.is_editing_break(*before) && self.ends_block(host, *before) {
+                // A `<br>` at the end of a block begins no line by itself.
+                return Ok(true);
+            }
+        }
         let edge = |child: Option<&NodeHandle>, ends: bool| match child {
             Some(child) => self.has_block_at(*child, !ends),
             None => {
@@ -715,6 +746,46 @@ impl Engine {
             edge(before.and_then(|before| children.get(before)), false)
                 && edge(children.get(point.offset), true),
         )
+    }
+
+    /// The `<br>` at a point that only gives a blank line its height. It ends
+    /// its block, so it goes when the line gets text.
+    pub(super) fn blank_line_break(
+        &self,
+        host: NodeHandle,
+        point: PagePoint,
+    ) -> Result<Option<NodeHandle>, EngineError> {
+        if self.is_editing_text(point.node) {
+            return Ok(None);
+        }
+        let children = self.child_nodes(point.node)?;
+        let Some(&only) = children
+            .get(point.offset)
+            .filter(|node| self.is_editing_break(**node))
+        else {
+            return Ok(None);
+        };
+        let begins = match point.offset.checked_sub(1).and_then(|at| children.get(at)) {
+            Some(before) => self.is_editing_break(*before) || self.has_block_at(*before, true),
+            None => self.is_at_line_edge(host, only, false),
+        };
+        Ok((begins && self.ends_block(host, only)).then_some(only))
+    }
+
+    fn is_editing_break(&self, node: NodeHandle) -> bool {
+        self.resolve(node)
+            .is_ok_and(|id| self.document.node(id).tag == ElementTag::Break)
+    }
+
+    /// Whether nothing comes after a node in the block that it is in.
+    fn ends_block(&self, host: NodeHandle, mut node: NodeHandle) -> bool {
+        while self.next_sibling(node).is_ok_and(|next| next.is_none()) {
+            match self.parent(node).ok().flatten() {
+                Some(parent) if parent != host && !self.is_editing_block(parent) => node = parent,
+                _ => return true,
+            }
+        }
+        false
     }
 
     /// Give a block that a deletion emptied its line. A plain `<div>` that was
@@ -734,8 +805,18 @@ impl Engine {
             return Ok(line);
         }
         if !is_host && self.is_plain_div(block) {
+            // Inline elements around it change nothing.
             let gap = self.editing_gap_before(block)?;
-            if self.resolve(gap.node)? == root && self.child_nodes(gap.node)?.len() == 1 {
+            let mut around = gap.node;
+            let mut alone = self.child_nodes(around)?.len() == 1;
+            while alone && self.resolve(around)? != root {
+                alone = !self.is_editing_block(around);
+                if let Some(outer) = self.parent(around)?.filter(|_| alone) {
+                    around = outer;
+                    alone = self.child_nodes(around)?.len() == 1;
+                }
+            }
+            if alone {
                 self.host_edit_remove(block)?;
                 line = gap;
             }

@@ -490,7 +490,8 @@ move('table-caption', '<table><caption>ab</caption><tbody><tr><td>cd</td></tr></
     ['select', [0, 0, 0], 1, [0, 1, 0, 0, 0], 1], 'Delete'], **AROUND)
 move('table-in-cell', '<table><tbody><tr><td>ab' + BLOCK_CELLS + 'cd</td></tr></tbody></table>', [
     ['select', in_cell(0, 0), 1, in_cell(0, 2), 1], 'Delete', 'Control+z',
-    ['select', in_cell(0, 0), 1, in_cell(0, 1, *in_cell(0, 0, 0)), 1], 'Delete'], **AROUND)
+    ['select', in_cell(0, 0), 1, in_cell(0, 1, *in_cell(0, 0, 0)[1:]), 1], 'Delete', 'x',
+    'Control+z', 'Control+z'], **AROUND)
 
 ROWS = ('<table><tbody><tr><td>ab</td><td>cd</td></tr><tr><td>ef</td><td>gh</td></tr>'
         '<tr><td>ij</td><td>kl</td></tr></tbody></table>')
@@ -526,6 +527,15 @@ for tag in ['p', 'div']:
         ['select', [1, 0, 0, 0, 0], 0], 'Backspace', 'x'], **AROUND)
     move(f'table-into-blank-{tag}-range', SMALL + blank, [['select', row(0, 1), 1, [1], 0], 'Delete', 'x'], **AROUND)
     move(f'table-{tag}-after-backspace', f'{SMALL}<{tag}>ef</{tag}>', [['select', [1, 0], 0], 'Backspace'], **AROUND)
+ONE_CELL = '<table><tbody><tr><td>abcd</td></tr></tbody></table>'
+move('table-one-cell-whole', ONE_CELL, [['select', in_cell(0, 0), 0, in_cell(0, 0), 4], 'Delete', 'x'], **AROUND)
+for name, at in {'start': 0, 'middle': 2, 'end': 4}.items():
+    move(f'table-enter-{name}', ONE_CELL, [['select', in_cell(0, 0), at], 'Enter', 'x', 'Backspace',
+                                           'Backspace'], **AROUND)
+    move(f'table-paste-{name}', ONE_CELL, [
+        ['clipboard', 'x\ny'], ['select', in_cell(0, 0), at], 'Control+v'], **AROUND)
+move('table-enter-blank', '<table><tbody><tr><td><br></td></tr></tbody></table>', [
+    ['select', in_cell(0), 0], 'Enter', 'x'], **AROUND)
 move('table-text-after-backspace', SMALL + 'ef', [['select', [1], 0], 'Backspace', 'x'], **AROUND)
 move('table-text-before-delete', 'ef' + SMALL, [['select', [0], 2], 'Delete', 'x'], **AROUND)
 
@@ -554,6 +564,7 @@ for name, markup, first, second in [
     ('span-between', '<span><div>ab</div>cd<div>ef</div></span>', [0, 0, 0], [0, 1]),
     ('span-between-end', '<span><div>ab</div>cd<div>ef</div></span>', [0, 1], [0, 2, 0]),
     ('bold-between-end', '<b><p>ab</p>cd<p>ef</p></b>', [0, 1], [0, 2, 0]),
+    ('bold-spaced', '<b><p>ab</p>\n<p>cd</p></b>', [0, 0, 0], [0, 2, 0]),
     ('span-next', '<span><div>ab</div></span><span>cd</span>', [0, 0, 0], [1, 0]),
     ('span-mixed', '<span><div>ab</div>cd<b>ef</b><br>gh</span>', [0, 0, 0], [0, 1]),
 ]:
@@ -562,7 +573,7 @@ for name, markup, first, second in [
     move(f'inline-{name}-range', markup, [['select', first, 1, second, 1], 'Delete', 'x', 'Control+z'], **AROUND)
     move(f'inline-{name}-whole', markup, [['select', first, 0, second, 2], 'Delete', 'x', 'Control+z'], **AROUND)
 
-for tag in ['em', 'u', 'code', 'mark']:
+for tag in ['em', 'u', 'strong', 's', 'small', 'sub', 'code', 'mark']:
     move(f'inline-{tag}-around', f'<{tag}><p>ab</p>cd</{tag}>', [['select', [0, 1], 0], 'Backspace'], **AROUND)
 for name, markup in {
     'span': '<p>ab</p><p><span>cd</span></p>', 'span-class': '<p>ab</p><p><span class="c">cd</span></p>',
