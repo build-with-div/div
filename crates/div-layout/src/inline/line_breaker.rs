@@ -4560,7 +4560,7 @@ mod tests {
         let mut line = LineInfo::new(LayoutUnit::from_f32(200.0));
         let items: Vec<InlineItem> = vec![];
         let styles: Vec<Arc<ComputedStyle>> = vec![];
-        strip_trailing_spaces(&mut line, &items, "", &styles);
+        strip_trailing_spaces(&mut line, &items, "", &ByteToCharMap::new(""), &styles);
 
         assert_eq!(line.hang_width, LayoutUnit::zero());
         assert_eq!(line.used_width, LayoutUnit::zero());
@@ -4600,6 +4600,7 @@ mod tests {
             &mut line,
             &[item],
             "",
+            &ByteToCharMap::new(""),
             &[Arc::new(ComputedStyle::default())],
         );
 

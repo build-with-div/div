@@ -44,6 +44,9 @@ Named gaps:
 - A box between the translucent one and the containing block that clips or
   scrolls, also clips and scrolls a positioned box in the group; in Chromium
   it doesn't.
+- An absolutely positioned box that is the only improper child in its place in
+  a table still counts as a cell in the flow; with another one beside it, it
+  is placed by its insets.
 - A `colspan` larger than the table still reserves border spacing for the
   columns that no cell starts in. A recording with spacing above 0 has to show
   how many gaps Chromium keeps.
