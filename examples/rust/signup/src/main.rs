@@ -176,15 +176,41 @@ fn application_view() -> ViewNode {
         account.set(format!("Account created. {}", summary(data)));
         Ok(())
     });
+    // The answer stands above the form, and the button that asks for it below.
+    let answer = create_node_ref();
+    create_effect(move || {
+        if account.with(String::is_empty) {
+            return;
+        }
+        if let Some(answer) = answer.get() {
+            answer
+                .scroll_into_view(Default::default())
+                .expect("show the answer");
+        }
+    });
     view! {
         <main
             style:display="flex"
             style:justify-content="center"
-            style:padding="32px 16px"
+            style:padding="16px"
             style:background-color={theme.background.color()}
             style:color={theme.foreground.color()}
         >
             <div style:width="100%" style:max-width="440px">
+                <p
+                    id="account"
+                    role="status"
+                    ref={answer}
+                    style:display={if account.with(String::is_empty) { "none" } else { "block" }}
+                    style:box-sizing="border-box"
+                    style:margin="0px 0px 12px"
+                    style:padding="12px 16px"
+                    style:border-radius="10px"
+                    style:background-color={theme.muted.color()}
+                    style:font-size="14px"
+                >
+                    {account.get()}
+                </p>
                 <Card css={&[]}>
                     <CardHeader>
                         <CardTitle>"Create an account"</CardTitle>
@@ -192,9 +218,6 @@ fn application_view() -> ViewNode {
                     </CardHeader>
                     <CardContent>{form}</CardContent>
                 </Card>
-                <p id="account" role="status" style:font-size="14px">
-                    {account.get()}
-                </p>
             </div>
         </main>
     }

@@ -679,6 +679,9 @@ impl SelectState {
             }
         } else if !open && popup.is_shown() {
             popup.hide();
+            // A press right after a choice is for the page, not for the
+            // list that is still fading: it would choose again.
+            popup.let_pointer_through();
             self.select.search.borrow_mut().0.clear();
         }
     }

@@ -592,6 +592,29 @@ mod tests {
         }
     }
 
+    /// A choice closes the list at once for the pointer, though the list is
+    /// still fading: the next press reaches the page and chooses nothing.
+    #[test]
+    fn a_closing_list_takes_no_press() {
+        let page = select(Theme::LIGHT, SelectOptions::default());
+        page.trigger.focus().unwrap();
+        page.press(Key::ArrowDown);
+        page.press(Key::Enter);
+        assert!(!page.is_open());
+        assert_eq!(page.shown(), "Light");
+        assert!(page.listbox().is_some(), "still fading");
+        page.click_at(&page.option("System"));
+        assert_eq!(page.shown(), "Light");
+        page.settle();
+        assert!(page.listbox().is_none());
+        // Opened again, it takes the pointer again.
+        page.trigger.focus().unwrap();
+        page.press(Key::ArrowDown);
+        page.settle();
+        page.click_at(&page.option("System"));
+        assert_eq!(page.shown(), "System");
+    }
+
     #[test]
     fn select_trigger_is_a_combobox_showing_the_placeholder() {
         let page = select(Theme::LIGHT, SelectOptions::default());

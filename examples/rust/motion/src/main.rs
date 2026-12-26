@@ -10,7 +10,7 @@ mod tests;
 
 use div::prelude::*;
 
-const SIZE: (f64, f64) = (640.0, 560.0);
+const SIZE: (f64, f64) = (640.0, 680.0);
 stylesheet!(sheet, "src/motion.css");
 
 fn view() -> ViewNode {
