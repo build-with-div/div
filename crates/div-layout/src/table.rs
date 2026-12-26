@@ -227,13 +227,34 @@ pub(crate) fn is_space_between_parts(doc: &dyn LayoutDocument, node: NodeId) -> 
 }
 
 fn collect_row_cells(doc: &dyn LayoutDocument, row_id: NodeId, cells: &mut Vec<NodeId>) {
+    let children: Vec<NodeId> = doc
+        .children(row_id)
+        .filter(|&child| {
+            doc.node(child).style.display != Display::None && !is_space_between_parts(doc, child)
+        })
+        .collect();
+    let improper = |child: NodeId| {
+        let display = doc.node(child).style.display;
+        !display.is_table_part() && display != Display::Contents
+    };
+    if children.len() > 1 && children.into_iter().all(improper) {
+        // Consecutive children of a row that are no cells share one
+        // anonymous cell (CSS 2.2, section 17.2.1, rule 2.1). When that is
+        // all the row holds, the row carries the cell, as a row group does.
+        cells.push(row_id);
+        return;
+    }
+    collect_cells_of(doc, row_id, cells);
+}
+
+fn collect_cells_of(doc: &dyn LayoutDocument, row_id: NodeId, cells: &mut Vec<NodeId>) {
     for child in doc.children(row_id) {
         let display = doc.node(child).style.display;
         if display == Display::None || is_space_between_parts(doc, child) {
             continue;
         }
         if display == Display::Contents {
-            collect_row_cells(doc, child, cells);
+            collect_cells_of(doc, child, cells);
         } else if display == Display::TableCell || !display.is_table_part() {
             cells.push(child);
         }
@@ -1535,6 +1556,7 @@ fn layout_cell(
     }
     cell_space.needs_first_baseline = true;
     cell_space.needs_last_baseline = true;
+    cell_space.table_cell = Some(slot.node_id);
     let mut fragment = if doc.node(slot.node_id).tag == ElementTag::Text {
         // Text directly inside a CSS table is wrapped by an anonymous cell.
         // Format that one-node inline sequence through a detached anonymous
@@ -1575,7 +1597,10 @@ fn layout_cell(
     // enclosing authored group owns its element box and effects.
     if matches!(
         style.display,
-        Display::TableRowGroup | Display::TableHeaderGroup | Display::TableFooterGroup
+        Display::TableRow
+            | Display::TableRowGroup
+            | Display::TableHeaderGroup
+            | Display::TableFooterGroup
     ) {
         fragment.box_ownership = FragmentBoxOwnership::LayoutHelper;
     }
