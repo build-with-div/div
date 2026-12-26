@@ -16,8 +16,6 @@ R crates/div-geometry/src/length.rs
 P crates/div-layout/src/flex/alignment.rs
 P crates/div-layout/src/fragment.rs
 P crates/div-layout/src/grid.rs
-P crates/div-layout/src/inline/first_letter.rs
-P crates/div-layout/src/inline/line_width.rs
 P crates/div-layout/src/inline/mod.rs
 P crates/div-layout/src/intrinsic_sizing.rs
 P crates/div-layout/src/lib.rs
@@ -57,14 +55,12 @@ P crates/div-style/src/transform_literal.rs
 P crates/div-style/src/typography.rs
 P crates/div-svg/src/arc.rs
 P crates/div-svg/src/lib.rs
-P crates/div-text/src/emphasis.rs
 P crates/div-text/src/font/mod.rs
 P crates/div-text/src/hyphenation/mod.rs
 P crates/div-text/src/lib.rs
 P crates/div-text/src/shaping/harfbuzz.rs
 P crates/div-text/src/shaping/mod.rs
 P crates/div-text/src/shaping/web_font_outlines.rs
-P crates/div-text/src/transform.rs
 P crates/divui/src/generated_style_setters.rs
 P docs/v02/generated/style-properties.md
 P include/divui.h

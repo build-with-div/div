@@ -1611,7 +1611,6 @@ ported_to = []
 referenced_by = [
     "crates/div-paint/src/decoration_painter.rs",
     "crates/div-paint/src/emphasis_painter.rs",
-    "crates/div-text/src/emphasis.rs",
 ]
 
 [[source]]
@@ -2563,6 +2562,7 @@ ported_to = [
     "crates/div-text/src/transform.rs",
 ]
 referenced_by = []
+retired_in = "bd5dcdffb811c69948ee470b911d9552662879be"
 
 [[source]]
 id = "L0162"
