@@ -1,9 +1,7 @@
-//! Typed CSS style properties — extracted from Blink's `ComputedStyle`.
+//! Typed CSS values, computed styles and property metadata for Div.
 //!
-//! Properties are set programmatically through typed Rust APIs. Native literal
-//! helpers admit documented value subsets; they do not parse stylesheets.
-//! Every enum, every initial value, every type is extracted character-by-character
-//! from Blink's generated `computed_style_base.h` and `computed_style_constants.h`.
+//! The property tables are generated from `property-schema.csv` and its
+//! companion files by `tools/style/generate_properties.py`.
 
 mod animation;
 mod animation_value;
@@ -11,8 +9,8 @@ mod authored_style;
 mod color;
 mod color_function;
 mod computed;
-#[cfg(feature = "constructor-tokens")]
 #[doc(hidden)]
+#[cfg(feature = "constructor-tokens")]
 pub mod constructor_tokens;
 mod css_tokens;
 mod custom_property;
@@ -28,12 +26,12 @@ pub mod media_query;
 mod property;
 mod radius_axes;
 pub mod selector;
-#[cfg(feature = "constructor-tokens")]
 #[doc(hidden)]
+#[cfg(feature = "constructor-tokens")]
 pub mod selector_parser;
 pub mod stylesheet;
-#[cfg(feature = "constructor-tokens")]
 #[doc(hidden)]
+#[cfg(feature = "constructor-tokens")]
 pub mod stylesheet_parser;
 mod transform_composition;
 mod transform_literal;

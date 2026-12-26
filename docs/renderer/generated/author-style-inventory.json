@@ -128,7 +128,7 @@
       ],
       "css_name": null,
       "field": "background_current_color",
-      "internal_rationale": "Retains the authored background currentcolor dependency while the public Color field exposes its final used value.",
+      "internal_rationale": "Remembers that background-color was the keyword currentcolor, so a later color change reaches it.",
       "property_id": null,
       "rust_type": "bool"
     },
@@ -350,7 +350,7 @@
       ],
       "css_name": null,
       "field": "border_radius_lengths",
-      "internal_rationale": "Retains resolved native length pairs and source kinds per corner while the existing numeric and percentage transports remain explicit computed overrides.",
+      "internal_rationale": "Source lengths of the corner axes, kept so that percentages and calc() resolve against the used border box.",
       "property_id": null,
       "rust_type": "[Option<(Length, Length)>; 4]"
     },
@@ -987,7 +987,7 @@
       ],
       "css_name": null,
       "field": "custom_properties",
-      "internal_rationale": "Holds the computed custom properties from --name declarations (RFC 0014); they are not schema properties and are read through ComputedStyle::custom_property.",
+      "internal_rationale": "Computed custom properties; authors reach them by name and not by a property id.",
       "property_id": null,
       "rust_type": "crate::CustomProperties"
     },
@@ -1011,7 +1011,7 @@
       ],
       "css_name": null,
       "field": "device_scale_factor",
-      "internal_rationale": "Retains physical-pixel scale for font strike selection without changing logical text metrics.",
+      "internal_rationale": "Device pixels per CSS pixel of the viewport; the engine writes it with the raster settings.",
       "property_id": null,
       "rust_type": "f64"
     },
@@ -1107,7 +1107,7 @@
       ],
       "css_name": null,
       "field": "embedded_document_text",
-      "internal_rationale": "Marks text in a statically lowered nested document for the platform raster policy.",
+      "internal_rationale": "Selects the text raster policy of text inside an embedded document.",
       "property_id": null,
       "rust_type": "bool"
     },
@@ -1122,7 +1122,7 @@
       ],
       "css_name": null,
       "field": "establishes_transform_containing_block",
-      "internal_rationale": "Caches containing-block behavior derived from authored transform-related declarations.",
+      "internal_rationale": "Set when a property other than a transform makes the box a containing block for fixed descendants.",
       "property_id": null,
       "rust_type": "bool"
     },
@@ -1167,7 +1167,7 @@
       ],
       "css_name": null,
       "field": "first_letter_style",
-      "internal_rationale": "Stores the resolved immutable pseudo-element snapshot owned by style resolution.",
+      "internal_rationale": "Resolved ::first-letter style, stored on the originating element.",
       "property_id": null,
       "rust_type": "Option<Box<ComputedStyle>>"
     },
@@ -1182,7 +1182,7 @@
       ],
       "css_name": null,
       "field": "first_line_style",
-      "internal_rationale": "Stores the resolved immutable pseudo-element snapshot owned by style resolution.",
+      "internal_rationale": "Resolved ::first-line style, stored on the originating element.",
       "property_id": null,
       "rust_type": "Option<Box<ComputedStyle>>"
     },
@@ -1821,7 +1821,7 @@
       ],
       "css_name": null,
       "field": "is_first_letter_pseudo",
-      "internal_rationale": "Identifies a generated first-letter box created by style resolution.",
+      "internal_rationale": "Marks the style of a generated ::first-letter box.",
       "property_id": null,
       "rust_type": "bool"
     },
@@ -1930,7 +1930,7 @@
       ],
       "css_name": null,
       "field": "legacy_webkit_box",
-      "internal_rationale": "Records normalized legacy display semantics after the authored display value is consumed.",
+      "internal_rationale": "Marks a box authored with the legacy -webkit-box display value.",
       "property_id": null,
       "rust_type": "bool"
     },
@@ -1943,7 +1943,7 @@
       ],
       "css_name": null,
       "field": "legacy_webkit_line_clamp",
-      "internal_rationale": "Records whether normalized line clamping came from the legacy WebKit property.",
+      "internal_rationale": "Marks a clamp authored with -webkit-line-clamp, which only acts in a vertical legacy box.",
       "property_id": null,
       "rust_type": "bool"
     },
@@ -2019,7 +2019,7 @@
       ],
       "css_name": null,
       "field": "list_item_is_flow_root",
-      "internal_rationale": "Caches a layout classification derived from the authored display value.",
+      "internal_rationale": "Whether a list item establishes a formatting context; Display has one list-item value for both forms.",
       "property_id": null,
       "rust_type": "bool"
     },
@@ -2176,7 +2176,7 @@
       ],
       "css_name": null,
       "field": "marker_style",
-      "internal_rationale": "Stores the resolved immutable marker pseudo-element snapshot owned by style resolution.",
+      "internal_rationale": "Resolved ::marker style, stored on the originating element.",
       "property_id": null,
       "rust_type": "Option<Box<ComputedStyle>>"
     },
@@ -2289,7 +2289,7 @@
       ],
       "css_name": null,
       "field": "native_button_text_metrics",
-      "internal_rationale": "Selects platform metrics for engine-generated native button content.",
+      "internal_rationale": "Selects the text metrics of native buttons.",
       "property_id": null,
       "rust_type": "bool"
     },
@@ -2302,7 +2302,7 @@
       ],
       "css_name": null,
       "field": "native_control_text",
-      "internal_rationale": "Marks engine-generated native control text for platform rasterization.",
+      "internal_rationale": "Selects the text raster policy of native form controls.",
       "property_id": null,
       "rust_type": "bool"
     },
@@ -2318,9 +2318,9 @@
       ],
       "css_name": null,
       "field": "native_transform",
-      "internal_rationale": "Retains the owned typed native transform source for effect composition and actual post-layout reference-box resolution.",
+      "internal_rationale": "The transform list as authored, kept so that percentages resolve against the reference box.",
       "property_id": null,
-      "rust_type": "Option<crate::TransformList>"
+      "rust_type": "Option<TransformList>"
     },
     {
       "canonical_schema_entry": true,
@@ -2643,7 +2643,7 @@
       ],
       "css_name": null,
       "field": "placeholder_style",
-      "internal_rationale": "Stores the resolved immutable placeholder pseudo-element snapshot owned by style resolution.",
+      "internal_rationale": "Resolved ::placeholder style, stored on the originating element.",
       "property_id": null,
       "rust_type": "Option<Box<ComputedStyle>>"
     },
@@ -2657,7 +2657,7 @@
       "field": "pointer_events",
       "internal_rationale": null,
       "property_id": 46,
-      "rust_type": "crate::PointerEvents"
+      "rust_type": "PointerEvents"
     },
     {
       "canonical_schema_entry": true,
@@ -2745,7 +2745,7 @@
       ],
       "css_name": null,
       "field": "raster_configuration",
-      "internal_rationale": "Retains the immutable engine raster policy on every detached style snapshot used by text and paint.",
+      "internal_rationale": "Raster settings of the surface the engine lays out for; no CSS property sets them.",
       "property_id": null,
       "rust_type": "RasterConfiguration"
     },
@@ -3604,7 +3604,7 @@
       ],
       "css_name": null,
       "field": "transform_matrix",
-      "internal_rationale": "Retains a complete constant native transform matrix while the existing affine field remains a compatibility view.",
+      "internal_rationale": "Resolved three-dimensional matrix for a caller that supplies one instead of a transform list.",
       "property_id": null,
       "rust_type": "Option<crate::TransformMatrix>"
     },
@@ -3798,7 +3798,7 @@
       ],
       "css_name": null,
       "field": "will_change_transform",
-      "internal_rationale": "Caches compositing intent derived from authored will-change declarations.",
+      "internal_rationale": "Records a will-change that names transform; Div has no will-change property.",
       "property_id": null,
       "rust_type": "bool"
     },

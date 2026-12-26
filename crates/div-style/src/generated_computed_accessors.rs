@@ -594,7 +594,7 @@ impl ComputedStyle {
         &self.fields.native_control_text
     }
     #[inline]
-    pub fn native_transform(&self) -> &Option<crate::TransformList> {
+    pub fn native_transform(&self) -> &Option<TransformList> {
         &self.fields.native_transform
     }
     #[inline]
@@ -674,7 +674,7 @@ impl ComputedStyle {
         &self.fields.placeholder_style
     }
     #[inline]
-    pub fn pointer_events(&self) -> &crate::PointerEvents {
+    pub fn pointer_events(&self) -> &PointerEvents {
         &self.fields.pointer_events
     }
     #[inline]
