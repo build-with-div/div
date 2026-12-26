@@ -208,30 +208,6 @@ approval = "Initial baseline from the licence programme, 2026-12-09"
 [file.violations]
 
 [[file]]
-path = "crates/div-style/canonical-style-field-ids.csv"
-class = "R"
-approval = "Initial baseline from the licence programme, 2026-12-09"
-[file.violations]
-
-[[file]]
-path = "crates/div-style/canonical-style-fields.csv"
-class = "R"
-approval = "Initial baseline from the licence programme, 2026-12-09"
-[file.violations]
-
-[[file]]
-path = "crates/div-style/internal-style-fields.csv"
-class = "R"
-approval = "Initial baseline from the licence programme, 2026-12-09"
-[file.violations]
-
-[[file]]
-path = "crates/div-style/property-schema.csv"
-class = "R"
-approval = "Initial baseline from the licence programme, 2026-12-09"
-[file.violations]
-
-[[file]]
 path = "crates/div-style/src/animation.rs"
 class = "P"
 approval = "Initial baseline from the licence programme, 2026-12-09"
@@ -273,17 +249,6 @@ path = "crates/div-style/src/color_function_tests.rs"
 class = "P"
 approval = "Initial baseline from the licence programme, 2026-12-09"
 [file.violations]
-
-[[file]]
-path = "crates/div-style/src/computed.rs"
-class = "R"
-approval = "Initial baseline from the licence programme, 2026-12-09"
-[file.violations]
-"computed_style_base.h" = 2
-"computed_style_initial_values.h" = 1
-"core/style/computed_style.h" = 1
-"style_adjuster.cc" = 1
-"third_party/blink/renderer/core/style/computed_style.h" = 1
 
 [[file]]
 path = "crates/div-style/src/constructor_tokens.rs"
@@ -339,14 +304,6 @@ path = "crates/div-style/src/layout_systems.rs"
 class = "P"
 approval = "Initial baseline from the licence programme, 2026-12-09"
 [file.violations]
-
-[[file]]
-path = "crates/div-style/src/lib.rs"
-class = "R"
-approval = "Initial baseline from the licence programme, 2026-12-09"
-[file.violations]
-"computed_style_base.h" = 1
-"computed_style_constants.h" = 1
 
 [[file]]
 path = "crates/div-style/src/math.rs"
