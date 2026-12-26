@@ -34,6 +34,8 @@ mod bool_prop;
 mod button;
 mod card;
 mod checkbox;
+#[cfg(test)]
+mod closing_menu_tests;
 mod collapsible;
 mod combobox;
 mod command;
@@ -49,6 +51,8 @@ mod input;
 mod label;
 mod menubar;
 mod motion;
+#[cfg(test)]
+mod nested_popup_tests;
 mod popover;
 mod preset;
 pub mod primitives;

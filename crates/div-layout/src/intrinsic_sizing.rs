@@ -3422,6 +3422,18 @@ fn compute_text_intrinsic_sizes_impl(
     sizes
 }
 
+/// The min-content and max-content size of `run`, text and line breaks that
+/// are broken into lines together in an anonymous box with the style of
+/// `node`.
+pub(crate) fn compute_text_run_intrinsic_sizes(
+    doc: &dyn LayoutDocument,
+    node: NodeId,
+    run: &[NodeId],
+) -> MinMaxSizes {
+    let collected = crate::inline::collected_items::collect(doc, node, Some(run));
+    compute_inline_items_intrinsic_sizes(&collected.shaped(doc, node), &doc.node(node).style, false)
+}
+
 // ── Auto block size from content ─────────────────────────────────────────
 
 /// Compute the auto block size of an element from its children.
