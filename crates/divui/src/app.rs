@@ -1099,7 +1099,10 @@ impl Drop for App {
         if self.owns_document && !crate::context::thread_is_ending() {
             panics.run(|| with_document(&self.document, || self.document.tear_down()));
         }
-        panics.resume();
+        // A second panic while one unwinds would end the process.
+        if !std::thread::panicking() {
+            panics.resume();
+        }
     }
 }
 

@@ -234,9 +234,7 @@ impl Element {
     /// A detached element is the caller's: the end of the scope that built
     /// it does not remove it.
     pub fn detach(&self) -> Result<(), Error> {
-        self.document.detach_node(self.handle)?;
-        self.document.note_detached(self.handle);
-        Ok(())
+        self.document.detach_node(self.handle)
     }
 
     /// Return the first authored element child, skipping text nodes.

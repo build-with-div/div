@@ -13,7 +13,7 @@ use crate::events::Event;
 use crate::style::Error;
 use div_dom::ElementTag;
 use div_engine::{NodeHandle, Validity};
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::fmt;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -71,11 +71,15 @@ type ResetCallback = Rc<dyn Fn()>;
 
 /// The controls that asked to hear of their form's reset.
 #[derive(Default)]
-pub(super) struct ResetCallbacks(RefCell<Vec<(NodeHandle, ResetCallback)>>);
+pub(super) struct ResetCallbacks {
+    registered: RefCell<Vec<(NodeHandle, ResetCallback)>>,
+    /// How many to hold before those of dead controls are looked for.
+    prune_at: Cell<usize>,
+}
 
 impl fmt::Debug for ResetCallbacks {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(formatter, "ResetCallbacks({})", self.0.borrow().len())
+        write!(formatter, "ResetCallbacks({})", self.registered.borrow().len())
     }
 }
 
@@ -131,10 +135,37 @@ impl Document {
         Ok(valid)
     }
 
+    /// Drop the callbacks of controls that are gone, once there may be as many
+    /// as of live ones.
+    fn forget_dead_reset_callbacks(&self) {
+        let callbacks = &self.inner.form_events.reset_callbacks;
+        let mut registered = callbacks.registered.borrow_mut();
+        if registered.len() < callbacks.prune_at.get().max(64) {
+            return;
+        }
+        let (live, dead): (Vec<_>, Vec<_>) = registered
+            .drain(..)
+            .partition(|(control, _)| self.target_is_live(*control).unwrap_or(true));
+        callbacks.prune_at.set(live.len() * 2);
+        *registered = live;
+        // A capture's `Drop` may use the document.
+        drop(registered);
+        drop(dead);
+    }
+
+    /// Take every callback, for the caller to drop: the document ends.
+    pub(crate) fn take_reset_callbacks(&self) -> Vec<(NodeHandle, Rc<dyn Fn()>)> {
+        let callbacks = &self.inner.form_events.reset_callbacks;
+        let registered = callbacks.registered.try_borrow_mut();
+        registered
+            .map(|mut registered| std::mem::take(&mut *registered))
+            .unwrap_or_default()
+    }
+
     /// Tell the controls of `form` that it was reset.
     pub(super) fn run_reset_callbacks(&self, form: NodeHandle) -> Result<(), Error> {
         let callbacks = {
-            let mut registered = self.inner.form_events.reset_callbacks.0.borrow_mut();
+            let mut registered = self.inner.form_events.reset_callbacks.registered.borrow_mut();
             let mut live = Vec::with_capacity(registered.len());
             for (control, callback) in registered.drain(..) {
                 if self.target_is_live(control)? {
@@ -246,13 +277,10 @@ impl Element {
     pub fn on_form_reset(&self, callback: impl Fn() + 'static) -> Result<(), Error> {
         self.document
             .with_engine(|engine| engine.associated_form(self.handle))??;
-        self.document
-            .inner
-            .form_events
-            .reset_callbacks
-            .0
-            .borrow_mut()
-            .push((self.handle, Rc::new(callback)));
+        self.document.forget_dead_reset_callbacks();
+        let callbacks = &self.document.inner.form_events.reset_callbacks;
+        let mut registered = callbacks.registered.borrow_mut();
+        registered.push((self.handle, Rc::new(callback)));
         Ok(())
     }
 }

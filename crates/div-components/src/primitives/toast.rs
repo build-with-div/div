@@ -301,13 +301,13 @@ impl ToasterState {
             };
             toasts.remove(index)
         };
-        end(&entry);
         // A toast's own button may be dismissing it from inside its click;
-        // Div's dispatch allows removing the target.
-        entry
-            .element
-            .remove()
-            .unwrap_or_else(|error| panic!("remove the toast: {error}"));
+        // Div's dispatch allows removing the target. The element leaves
+        // first: a button with the focus gets its last events while what its
+        // listeners read still works.
+        let removed = entry.element.clone().remove();
+        end(&entry);
+        removed.unwrap_or_else(|error| panic!("remove the toast: {error}"));
     }
 
     /// The ids of the toasts shown, newest first.

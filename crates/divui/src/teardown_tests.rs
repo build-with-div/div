@@ -5,12 +5,17 @@ use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::rc::{Rc, Weak};
 
 use crate::document::DocumentInner;
-use crate::lifecycle_counts::LifecycleCounts;
 use crate::prelude::*;
 use crate::{App, WindowOptions};
 
 fn app() -> HeadlessApp {
     HeadlessApp::new(ViewportMetrics::from_logical_size(200.0, 100.0, 1.0).unwrap()).unwrap()
+}
+
+/// How many nodes and listeners the document has.
+fn in_document(document: &Document) -> (usize, usize) {
+    let nodes = document.with_engine(|engine| engine.object_counts().live_nodes);
+    (nodes.unwrap(), document.inner.listeners.borrow().len())
 }
 
 fn weak(app: &HeadlessApp) -> Weak<DocumentInner> {
@@ -47,7 +52,13 @@ fn a_listener_may_hold_an_element_or_the_document() {
 #[test]
 fn every_callback_a_document_keeps_may_hold_it() {
     type Register = fn(Document);
-    let all: [(&str, Register); 8] = [
+    let all: [(&str, Register); 9] = [
+        ("form reset", |document| {
+            let field = Element::create(&document, "input").unwrap();
+            document.body().append_child(&field).unwrap();
+            let held = field.clone();
+            field.on_form_reset(move || drop(held.clone())).unwrap();
+        }),
         ("document listener", |document| {
             let held = document.clone();
             document.on("keydown", move |_| drop(held.body())).unwrap();
@@ -184,7 +195,7 @@ fn a_document_that_is_still_held_is_emptied() {
     drop(app);
     assert_eq!(Rc::strong_count(&token), 1);
     assert_eq!(document.body().text_content().unwrap(), "");
-    assert_eq!(LifecycleCounts::read(&document).unwrap().listeners, 0);
+    assert_eq!(in_document(&document).1, 0);
 }
 
 /// `from_document` presents a document that is the caller's.
@@ -240,16 +251,30 @@ fn stays_flat(name: &str, view: impl Fn(Signal<i32>) -> ViewNode + 'static) {
     })
     .unwrap();
     let count = slot.get().unwrap();
-    let counts = || {
-        let counts = LifecycleCounts::read(app.document()).unwrap();
-        (counts.engine.live_nodes, counts.listeners, counts.reactive)
-    };
+    let counts = || (in_document(app.document()), crate::runtime::live_counts());
     count.set(1);
     let early = counts();
     for value in 2..50 {
         count.set(value);
     }
     assert_eq!(counts(), early, "{name}");
+}
+
+/// The callback of a field that is gone goes too, with no reset and no end of
+/// the document.
+#[test]
+fn fields_that_come_and_go_keep_no_reset_callbacks() {
+    let app = app();
+    let body = app.document().body();
+    let token = Rc::new(());
+    for _ in 0..1_000 {
+        let field = Element::create(app.document(), "input").unwrap();
+        body.append_child(&field).unwrap();
+        let held = token.clone();
+        field.on_form_reset(move || drop(held.clone())).unwrap();
+        field.remove().unwrap();
+    }
+    assert!(Rc::strong_count(&token) <= 65);
 }
 
 /// Takes children and shows none.
@@ -318,6 +343,55 @@ fn a_mounted_or_detached_element_outlives_the_scope_that_built_it() {
         let title = built[1].get_attribute("title").unwrap();
         assert_eq!(title.as_deref(), Some("detached"));
         assert!(built[2].get_attribute("title").is_err());
+    });
+}
+
+/// `Node::detach` and `Element::detach_child` keep an element too.
+#[test]
+fn every_way_to_detach_an_element_keeps_it() {
+    type Detach = fn(&Element, &Element);
+    let ways: [Detach; 2] = [
+        |_, child| crate::Node::Element(child.clone()).detach().unwrap(),
+        |parent, child| {
+            let child = crate::Node::Element(child.clone());
+            parent.detach_child(&child).unwrap();
+        },
+    ];
+    let app = app();
+    let body = app.document().body();
+    for detach in ways {
+        with_document(app.document(), || {
+            let mut built = None;
+            let scope = create_scope(|| {
+                let ViewNode::Element(element) = (view! { <p title="kept" /> }) else {
+                    unreachable!()
+                };
+                body.append_child(&element).unwrap();
+                detach(&body, &element);
+                built = Some(element);
+            });
+            dispose_scope(scope);
+            let title = built.unwrap().get_attribute("title").unwrap();
+            assert_eq!(title.as_deref(), Some("kept"));
+        });
+    }
+}
+
+/// An effect's run is a scope too, also when a view is all it made.
+#[test]
+fn a_view_an_effect_drops_goes_before_the_next_run() {
+    let app = app();
+    with_document(app.document(), || {
+        let count = create_signal(0);
+        create_effect(move || {
+            count.get();
+            drop(view! { <button on:click={|_| ()}>"More"</button> });
+        });
+        let early = in_document(app.document());
+        for value in 1..20 {
+            count.set(value);
+        }
+        assert_eq!(in_document(app.document()), early);
     });
 }
 

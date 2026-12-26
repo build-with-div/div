@@ -68,6 +68,8 @@ impl Document {
         panics.run(|| runtime::drop_unowned(frames));
         let handlers = with(&inner.error_handlers, |all| all.take_handlers());
         panics.run(|| runtime::drop_unowned(handlers));
+        let resets = self.take_reset_callbacks();
+        panics.run(|| runtime::drop_unowned(resets));
         let error_view = take(&inner.error_view);
         panics.run(|| runtime::drop_unowned(error_view));
         let provider = take(&inner.resource_provider);

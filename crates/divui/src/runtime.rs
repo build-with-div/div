@@ -540,6 +540,7 @@ impl Runtime {
                 && scope.children.is_empty()
                 && scope.cleanups.is_empty()
                 && scope.contexts.is_empty()
+                && scope.views.is_empty()
         });
         if empty {
             self.scopes.remove(run_scope.0);

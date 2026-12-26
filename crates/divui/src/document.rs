@@ -964,9 +964,13 @@ impl Document {
         self.with_engine(|engine| engine.focused().unwrap_or(body))
     }
 
+    /// Take a node out of its parent for its caller to use again, so the end
+    /// of the scope that built it does not remove it.
     pub(crate) fn detach_node(&self, target: NodeHandle) -> Result<(), Error> {
         self.validate_document_root_move(target)?;
         self.with_engine(|engine| engine.validate_detach(target))??;
+        // Before the events: a listener may end that scope.
+        self.note_detached(target);
         self.popup_owner_leaves(target)?;
         self.blur_subtree_before_move(target)?;
         self.with_engine_mut(|engine| engine.detach(target))?;
