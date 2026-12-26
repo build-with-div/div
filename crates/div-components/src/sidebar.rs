@@ -6,14 +6,14 @@ use std::rc::Rc;
 use div::prelude::*;
 
 use crate::button::style_button;
-use crate::css::{element, set, set_border, set_color, with_opacity};
+use crate::css::{element, set, set_border, set_color, set_transition, with_opacity};
 use crate::dialog::{black_backdrop, corner_close, display_when_open};
 use crate::icons::{icon_element, Icon};
 use crate::landmark_parts::{mount, name};
 use crate::primitives::id::unique_id;
 use crate::primitives::roving_focus::{listen, set_attribute};
 use crate::primitives::{Controllable, DialogOptions, DialogState, Held, OnChange};
-use crate::states::{ring, theme_name, StateRules, When};
+use crate::states::{adopt_once, ring_of, theme_name, StateRules, When};
 use crate::theme::look;
 use crate::{ButtonSize, ButtonVariant};
 
@@ -252,6 +252,7 @@ pub fn Sidebar(#[prop(into)] label: String, children: Vec<ViewNode>) -> ViewNode
             ("overflow", "hidden"),
         ],
     );
+    adopt_once("div-sidebar-rail", &rail::SHEET);
     set_attribute(&panel, "id", &context.panel_id);
     name(&panel, &label);
     crate::landmark_parts::role(&panel, div::AccessibilityRole::Complementary);
@@ -366,15 +367,14 @@ pub fn SidebarTrigger(
         &button,
         "sidebar-trigger",
         ButtonVariant::Ghost,
-        ButtonSize::Sm,
+        ButtonSize::Icon,
         disabled,
     );
     name(&button, &label);
     if disabled {
         set_attribute(&button, "disabled", "");
     }
-    // `size="icon"` with `size-7`. Children of its own may be wider.
-    set_attribute(&button, "data-size", "icon");
+    // `size-7`. Children of its own may be wider.
     let own_width = if children.is_empty() {
         "28px"
     } else {
@@ -450,7 +450,6 @@ pub fn SidebarInset(children: Vec<ViewNode>) -> ViewNode {
             ("flex-shrink", "1"),
             ("flex-basis", "0%"),
             ("width", "100%"),
-            ("min-width", "0px"),
         ],
     );
     set_color(&inset, "background-color", look().background);
@@ -500,8 +499,9 @@ pub fn SidebarContent(children: Vec<ViewNode>) -> ViewNode {
                 ("flex-direction", "column"),
                 ("gap", "8px"),
                 ("flex-grow", "1"),
+                ("flex-shrink", "1"),
+                ("flex-basis", "0%"),
                 ("min-height", "0px"),
-                ("overflow", "auto"),
             ],
         ),
         children,
@@ -566,6 +566,8 @@ pub fn SidebarMenu(children: Vec<ViewNode>) -> ViewNode {
             "sidebar-menu",
             &[
                 ("display", "flex"),
+                ("width", "100%"),
+                ("min-width", "0px"),
                 ("flex-direction", "column"),
                 ("gap", "4px"),
             ],
@@ -591,6 +593,8 @@ pub fn SidebarMenuItem(children: Vec<ViewNode>) -> ViewNode {
 div::stylesheet!(rail {
     [data-slot="sidebar"][data-rail="true"] [data-slot="sidebar-menu-button"][data-icon] [data-slot="sidebar-menu-label"],
     [data-slot="sidebar"][data-rail="true"] [data-slot="sidebar-group-label"] { display: none }
+    [data-slot="sidebar-content"] { overflow: auto }
+    [data-slot="sidebar"][data-rail="true"] [data-slot="sidebar-content"] { overflow: hidden }
 });
 
 /// A sidebar action or link. `label` supplies the accessible name in the icon rail.
@@ -619,8 +623,9 @@ pub fn SidebarMenuButton(
             ("width", "100%"),
             ("height", "32px"),
             ("padding", "8px"),
+            // `text-sm`: 0.875rem with line-height calc(1.25 / 0.875).
             ("font-size", "14px"),
-            ("line-height", "20px"),
+            ("line-height", "calc(1.25 / 0.875)"),
             ("text-align", "left"),
             ("white-space", "nowrap"),
             ("text-decoration-line", "none"),
@@ -629,6 +634,8 @@ pub fn SidebarMenuButton(
             ("border-radius", &theme.radius(0.8)),
         ],
     );
+    // `transition-[width,height,padding]`.
+    set_transition(&node, "width, height, padding");
     name(&node, &label);
     if link {
         set_attribute(&node, "href", &href);
@@ -659,7 +666,8 @@ pub fn SidebarMenuButton(
                 .set("font-weight", "500")
         })
         .rule(&[When::FocusVisible], |r| {
-            r.shadow(vec![ring(with_opacity(theme.sidebar_ring, 50))])
+            // `focus-visible:ring-2` in `ring-sidebar-ring`.
+            r.shadow(vec![ring_of(theme.sidebar_ring, 2.0)])
         })
         .apply(
             &node,
@@ -695,7 +703,6 @@ pub fn SidebarMenuButton(
     }
     node.append_child(&caption)
         .expect("append sidebar menu caption");
-    crate::states::adopt_once("div-sidebar-rail", &rail::SHEET);
     listen(&node, "click", move |event| {
         if let Some(action) = &on_activate {
             action(event.clone());

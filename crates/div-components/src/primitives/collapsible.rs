@@ -18,6 +18,7 @@ use super::controllable::{Controllable, OnChange};
 use super::id::unique_id;
 use super::reveal::Reveal;
 use super::roving_focus::{listen, set_attribute};
+use crate::bool_prop::{BoolProp, Disabled};
 
 /// How a [`CollapsibleState`] starts.
 #[derive(Clone, Default)]
@@ -36,7 +37,7 @@ pub struct CollapsibleOptions {
 
 struct Collapsible {
     open: Controllable<bool>,
-    disabled: bool,
+    disabled: Disabled,
     animated: bool,
     content_id: String,
     controls: crate::landmark_parts::Controls,
@@ -59,7 +60,7 @@ impl CollapsibleState {
         Self {
             collapsible: Rc::new(Collapsible {
                 open,
-                disabled: options.disabled,
+                disabled: Disabled::new(options.disabled),
                 animated: options.animated,
                 content_id: unique_id("collapsible"),
                 controls: Default::default(),
@@ -83,9 +84,17 @@ impl CollapsibleState {
         self.set_open(!self.is_open());
     }
 
-    /// Whether the button is disabled.
+    /// Whether the button is disabled. Inside an effect, the effect reruns
+    /// when that changes.
     pub fn disabled(&self) -> bool {
-        self.collapsible.disabled
+        self.collapsible.disabled.get()
+    }
+
+    /// Disable the button while `disabled` is true, or the option is, for as
+    /// long as the component that calls this is there. An open panel stays
+    /// open.
+    pub fn disable_while(&self, disabled: impl Into<BoolProp>) {
+        self.collapsible.disabled.add(disabled.into());
     }
 
     /// The `div` around the button and the panel.
@@ -108,9 +117,10 @@ impl CollapsibleState {
     pub fn attach_trigger(&self, trigger: &Element) {
         set_attribute(trigger, "aria-controls", &self.collapsible.content_id);
         self.collapsible.controls.controller(trigger);
-        if self.collapsible.disabled {
-            set_attribute(trigger, "disabled", "");
-        }
+        self.collapsible
+            .disabled
+            .prop()
+            .attributes(trigger, &[("disabled", "")]);
         self.mark(trigger);
         let state = self.clone();
         let weak = trigger.downgrade();
@@ -126,7 +136,7 @@ impl CollapsibleState {
         });
         let state = self.clone();
         listen(trigger, "click", move |_| {
-            if !state.collapsible.disabled {
+            if !state.collapsible.disabled.get_untracked() {
                 state.toggle();
             }
         });
@@ -152,9 +162,10 @@ impl CollapsibleState {
 
     /// Keep `data-state` and `data-disabled` on a part.
     fn mark(&self, part: &Element) {
-        if self.collapsible.disabled {
-            set_attribute(part, "data-disabled", "");
-        }
+        self.collapsible
+            .disabled
+            .prop()
+            .attributes(part, &[("data-disabled", "")]);
         let state = self.clone();
         let weak = part.downgrade();
         create_effect(move || {

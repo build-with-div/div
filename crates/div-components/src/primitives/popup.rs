@@ -29,7 +29,10 @@ use std::rc::Rc;
 
 use div::prelude::{current_document, with_document, Document, Element, Event, WeakElement};
 use div::typed_style::StyleProperty;
-use div::{ListenerHandle, Rect};
+use div::{
+    FocusOptions, ListenerHandle, Rect, ScrollAlignment, ScrollIntoViewContainer,
+    ScrollIntoViewOptions,
+};
 
 use super::roving_focus::set_attribute;
 use crate::css::set;
@@ -117,6 +120,23 @@ pub(crate) struct Placement {
     pub(crate) align: Align,
     pub(crate) side_offset: f32,
     pub(crate) align_offset: f32,
+}
+
+/// Focus an item of a popup as the DOM's `focus()` does, which scrolls it
+/// into view.
+pub(crate) fn focus_in_view(item: &Element) {
+    let _ = item.focus_with(FocusOptions::default());
+}
+
+/// Focus an option of a list box and scroll its own list, and nothing around
+/// it, just as far as it takes to show the option.
+pub(crate) fn focus_option(option: &Element) {
+    let _ = option.scroll_into_view(ScrollIntoViewOptions {
+        block: ScrollAlignment::Nearest,
+        inline: ScrollAlignment::Nearest,
+        container: ScrollIntoViewContainer::Nearest,
+    });
+    let _ = option.focus();
 }
 
 /// Place a `width` by `height` box against `anchor` in a viewport of
@@ -618,8 +638,16 @@ impl Popup {
         } else {
             self.trigger()
         };
-        if let Some(element) = back {
-            let _ = element.focus();
+        let returned = back.is_some_and(|element| element.focus().is_ok());
+        if !returned {
+            // A trigger that was disabled meanwhile takes no focus: leave
+            // none in the closing popup.
+            let focused = self.document.focused_element().ok().flatten();
+            if let Some(focused) = focused {
+                if self.wrapper.contains(&focused).unwrap_or(false) {
+                    let _ = focused.blur();
+                }
+            }
         }
         self.closing.set(true);
         let popup = Rc::downgrade(self);

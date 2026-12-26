@@ -25,6 +25,7 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use div::prelude::{create_effect, current_document, Element, Event, Signal, WeakElement};
+use div::FocusOptions;
 
 use super::controllable::{Controllable, OnChange};
 use super::keys::{Held, Key};
@@ -154,6 +155,10 @@ struct Slider {
     thumbs: RefCell<Vec<WeakElement>>,
     /// The thumb the pointer is dragging.
     dragged: Cell<Option<usize>>,
+    /// Whether the press focuses the thumb by itself.
+    native_focus: Cell<bool>,
+    /// The thumb that a press on the track focused, without a focus ring.
+    quiet_focus: Cell<Option<usize>>,
 }
 
 /// The state of one slider, shared by its parts. Clones share it.
@@ -187,6 +192,8 @@ impl SliderState {
                 name: options.name,
                 thumbs: RefCell::new(Vec::new()),
                 dragged: Cell::new(None),
+                native_focus: Cell::new(false),
+                quiet_focus: Cell::new(None),
             }),
         }
     }
@@ -276,11 +283,13 @@ impl SliderState {
                 let _ = root.set_pointer_capture(info.pointer_id);
             }
             state.set_thumb(index, value);
-            state.focus_thumb(index);
+            state.press_thumb(index, event);
         });
-        // The press focused the thumb; its default would take the focus away.
-        listen(&root, "mousedown", |event| {
-            if is_primary_press(event) {
+        // A press on the thumb focuses it; one on the track would take the
+        // focus away from it again.
+        let state = self.clone();
+        listen(&root, "mousedown", move |event| {
+            if is_primary_press(event) && !state.slider.native_focus.get() {
                 event.prevent_default();
             }
         });
@@ -419,7 +428,10 @@ impl SliderState {
         });
 
         let state = self.clone();
+        listen(&thumb, "blur", move |_| state.slider.quiet_focus.set(None));
+        let state = self.clone();
         listen(&thumb, "keydown", move |event| {
+            state.show_focus(index);
             if !state.slider.disabled.get_untracked() {
                 state.key(index, event);
             }
@@ -459,15 +471,53 @@ impl SliderState {
         self.commit();
     }
 
-    fn focus_thumb(&self, index: usize) {
-        let thumb = self
-            .slider
+    fn thumb_element(&self, index: usize) -> Option<Element> {
+        self.slider
             .thumbs
             .borrow()
             .get(index)
-            .and_then(WeakElement::upgrade);
-        if let Some(thumb) = thumb {
-            let _ = thumb.focus();
+            .and_then(WeakElement::upgrade)
+    }
+
+    /// Give the thumb `index` the focus of the press `event`, without a
+    /// focus ring, as an `<input type="range">` has it (`press-focus-v1`).
+    fn press_thumb(&self, index: usize, event: &Event) {
+        let Some(thumb) = self.thumb_element(index) else {
+            return;
+        };
+        // A mouse press on the thumb focuses it by itself.
+        let on_thumb = event
+            .target()
+            .is_some_and(|target| thumb.contains(&target).unwrap_or(false));
+        let mouse = event
+            .pointer_info()
+            .is_none_or(|info| info.pointer_type == div::PointerType::Mouse);
+        self.slider.native_focus.set(on_thumb && mouse);
+        if on_thumb && mouse || thumb.has_focus().unwrap_or(false) {
+            return;
+        }
+        let focused = thumb.focus_with(FocusOptions {
+            prevent_scroll: true,
+            focus_visible: Some(false),
+        });
+        if focused.is_ok() {
+            self.slider.quiet_focus.set(Some(index));
+        }
+    }
+
+    /// Show the focus ring of the thumb `index` once a key goes down, if a
+    /// press on the track focused it: an element keeps the `focusVisible` it
+    /// was focused with, so it is focused again.
+    fn show_focus(&self, index: usize) {
+        if self.slider.quiet_focus.get() != Some(index) {
+            return;
+        }
+        if let Some(thumb) = self.thumb_element(index) {
+            let _ = thumb.blur();
+            let _ = thumb.focus_with(FocusOptions {
+                prevent_scroll: true,
+                focus_visible: Some(true),
+            });
         }
     }
 
