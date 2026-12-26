@@ -630,7 +630,7 @@ impl Document {
     pub fn set_clipboard_text(&self, text: impl Into<String>) -> Result<(), Error> {
         let text = text.into();
         if crate::clipboard::is_native() {
-            let _ = crate::clipboard::write_text(text); return Ok(());
+            return crate::clipboard::write_text(text);
         }
         *self
             .inner

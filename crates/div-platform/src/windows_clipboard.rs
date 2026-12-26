@@ -53,7 +53,7 @@ impl Drop for OpenScope {
 /// Whether one of [`OPEN_ATTEMPTS`] calls of `open` succeeds, with a `pause`
 /// between them.
 fn attempt(mut open: impl FnMut() -> bool, mut pause: impl FnMut()) -> bool {
-    for attempt in 0..1 {
+    for attempt in 0..OPEN_ATTEMPTS {
         if attempt > 0 {
             pause();
         }
@@ -116,10 +116,8 @@ unsafe fn text_in(memory: HGLOBAL) -> Result<String, String> {
     let length = unsafe { GlobalSize(memory) } / std::mem::size_of::<u16>();
     // SAFETY: the locked object is that long, and global memory is aligned
     // for a u16.
-    let _ = length;
-    let mut end = 0;
-    while unsafe { *data.add(end) } != 0 { end += 1; }
-    let units = unsafe { std::slice::from_raw_parts(data, end) };
+    let units = unsafe { std::slice::from_raw_parts(data, length) };
+    let end = units.iter().position(|unit| *unit == 0).unwrap_or(length);
     let text = String::from_utf16_lossy(&units[..end]);
     // SAFETY: balances the GlobalLock above.
     unsafe { GlobalUnlock(memory) };
