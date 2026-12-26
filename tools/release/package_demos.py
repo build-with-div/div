@@ -103,9 +103,6 @@ LINUX_LIBRARIES = {
     "libm.so.6": "libc6",
     "libpthread.so.0": "libc6",
     "libstdc++.so.6": "libstdc++6",
-    "libwayland-client.so.0": "libwayland-client0",
-    "libwayland-cursor.so.0": "libwayland-cursor0",
-    "libwayland-egl.so.1": "libwayland-egl1",
     "libxcb.so.1": "libxcb1",
     "libxkbcommon-x11.so.0": "libxkbcommon-x11-0",
     "libxkbcommon.so.0": "libxkbcommon0",
@@ -291,8 +288,8 @@ def readme(system: str, version: str, demos: list[Demo], programs: dict[str, byt
                 line = "       "
             line += f" {package}"
         parts.append(
-            f"WHAT ELSE IT NEEDS\n\nglibc {major}.{minor} or newer, a desktop with X11 or Wayland, and these packages (their\n"
-            "names on Debian and Ubuntu; most desktops have them already):\n\n" + "\n".join([*lines, line]))
+            f"WHAT ELSE IT NEEDS\n\nglibc {major}.{minor} or newer, a desktop with X11 (on Wayland, with XWayland), and these\n"
+            "packages (their names on Debian and Ubuntu; most desktops have them already):\n\n" + "\n".join([*lines, line]))
     built = f"\n\nBuilt from commit {commit}." if commit else ""
     parts.append(
         "LICENCES\n\nDiv is licensed under the Apache License 2.0 (LICENSE). NOTICE lists the code in\n"

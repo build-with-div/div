@@ -27,10 +27,7 @@ pub(crate) fn attributes(
 ) -> WindowAttributes {
     #[cfg(target_os = "linux")]
     let attributes = match &options.app_id {
-        // One call sets both the Wayland app id and the X11 class.
-        Some(id) => {
-            winit::platform::wayland::WindowAttributesExtWayland::with_name(attributes, id, id)
-        }
+        Some(id) => winit::platform::x11::WindowAttributesExtX11::with_name(attributes, id, id),
         None => attributes,
     };
     let Some(icon) = &options.icon else {

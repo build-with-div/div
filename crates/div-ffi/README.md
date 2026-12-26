@@ -190,10 +190,10 @@ The [C](../../examples/c/native/window.c) and
 [C++](../../examples/c/native/window.cc) window consumers verify
 callback mutation, a second presentation, and exit. With a Linux library and
 an available display, run `python3 tools/ffi/verify_native_window.py --protocol
-x11 --backend software` or `--protocol wayland --backend software`; X11 also
+x11 --backend software`, or `--protocol xwayland` in a Wayland session; X11 also
 supports `--backend opengl`. `--report` writes source and binary identities
 with both consumers' results. Hosted checks exercise X11 software/Mesa GL
-and pure Wayland software; release-lab AT-SPI operation, physical GPUs, context
+and XWayland software; release-lab AT-SPI operation, physical GPUs, context
 loss, and packaged application qualification remain separate gates.
 
 ## Named native animation timelines

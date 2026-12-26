@@ -49,7 +49,7 @@ expires on 25 January 2027 and fails the gate once it is unused; see
 `.github/workflows/hardening.yml` additionally runs the 43-scenario application
 suite, Linux C API tests, and real Rust/C/C++ windows under Xvfb with software
 and Mesa OpenGL presentation. A headless Weston session runs the Rust and
-C/C++ consumers on pure Wayland with software presentation.
+C/C++ consumers through XWayland with software presentation.
 
 ## What a pull request runs
 
@@ -230,7 +230,7 @@ architectures it:
 2. builds the SDK twice with a fixed source epoch and compares hashes;
 3. builds `.deb` and `.rpm` packages in Ubuntu/Fedora environments;
 4. installs each package and compiles/runs the packaged C example; Debian
-   consumers also open native C/C++ windows on X11 software/GL and Wayland
+   consumers also open native C/C++ windows on X11 software/GL and XWayland
    software;
 5. uploads checksums, SBOM, provenance, detached symbols, and artifacts;
 6. produces keyless signatures and GitHub attestations when running from the

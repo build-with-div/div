@@ -1,7 +1,7 @@
 //! The system clipboard's text.
 //!
 //! While an app runs on a native runtime these read and write the system
-//! clipboard (Win32, X11 or Wayland). Without one, for example in headless
+//! clipboard (Win32 or X11). Without one, for example in headless
 //! tests, they use a clipboard private to the UI thread, so the same code
 //! runs in both.
 //!
