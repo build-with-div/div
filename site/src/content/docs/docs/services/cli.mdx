@@ -49,6 +49,10 @@ moving a project to the other system, run `div dev` or `div build` once,
 which rewrites an unedited `.cargo/config.toml`. Plain `cargo build` does
 not.
 
+The app is a Cargo workspace of its own, so it can also be inside another
+Cargo project. If that project is a workspace whose `members` match the app's
+folder, `div new` tells you to add the folder to the workspace's `exclude`.
+
 ## div dev
 
 ```bash
@@ -59,6 +63,10 @@ Builds and runs the app, then watches `src`, `build.rs`, `Cargo.toml` and
 the assets folder. When you save, it rebuilds; if the build succeeds, it
 closes the running app and starts the new one, and if the build fails, the
 old app keeps running.
+
+Windows locks the file of a running program. There the app runs from a copy
+next to Cargo's own file, such as `target/debug/my_app.dev-1.exe`, so that
+Cargo can build while the app is open.
 
 | Option | Effect |
 | --- | --- |
@@ -74,7 +82,8 @@ div build
 ```
 
 Builds a release binary and copies it, with the assets folder, into
-`dist/<name>-<version>-<os>-<arch>/`, then prints the path. Options:
+`dist/<name>-<version>-<os>-<arch>/`, then prints the path. On Windows, close
+an app you started from that folder first. Options:
 `--debug`, `--locked`, `--out <dir>`, `--bin` and `--manifest-path`.
 
 The folder also gets `THIRD-PARTY-NOTICES.txt`: the crates compiled into the

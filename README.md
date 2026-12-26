@@ -46,8 +46,18 @@ cargo run --locked --package hello                    # headless, writes hello.p
 cargo run --locked --package hello --features linux   # a native window on Linux
 cargo run --locked --package hello --features windows # the same on Windows
 cargo install --locked --path crates/div-cli          # the `div` command
-div new my-app
 ```
+
+Then make an app, outside this repository:
+
+```bash
+cd ..
+div new my-app
+cd my-app
+div dev                                               # opens it, and restarts it on save
+```
+
+The first build compiles Skia and takes several minutes.
 
 Applications depend on the `divui` package and write `use div::…`.
 

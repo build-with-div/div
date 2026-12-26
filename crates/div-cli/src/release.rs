@@ -1,7 +1,9 @@
 //! `div build`: a release binary, its assets and the notices of its
 //! third-party code in a `dist/` folder.
 
+use std::ffi::OsStr;
 use std::fs;
+use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
 use crate::args::BuildOptions;
@@ -29,16 +31,13 @@ pub fn run(options: &BuildOptions) -> Result<()> {
         std::env::consts::OS,
         std::env::consts::ARCH,
     ));
-    if folder.exists() {
-        fs::remove_dir_all(&folder)
-            .map_err(|error| format!("cannot replace {}: {error}", folder.display()))?;
-    }
-    fs::create_dir_all(&folder)
-        .map_err(|error| format!("cannot create {}: {error}", folder.display()))?;
     let file_name = built
         .executable
         .file_name()
         .ok_or_else(|| format!("{} has no file name", built.executable.display()))?;
+    remove_old(&folder, file_name)?;
+    fs::create_dir_all(&folder)
+        .map_err(|error| format!("cannot create {}: {error}", folder.display()))?;
     let packaged = folder.join(file_name);
     copy_file(&built.executable, &packaged)?;
     crate::icon::apply(&app, &folder, &packaged)?;
@@ -72,6 +71,28 @@ pub fn run(options: &BuildOptions) -> Result<()> {
     }
     println!("{}", folder.display());
     Ok(())
+}
+
+/// Remove what an earlier build left. The program goes first: Windows does
+/// not delete the file of a running program, and then the files that program
+/// uses have to stay as well.
+fn remove_old(folder: &Path, program: &OsStr) -> Result<()> {
+    let program = folder.join(program);
+    match fs::remove_file(&program) {
+        Err(error) if error.kind() != ErrorKind::NotFound => {
+            return Err(format!(
+                "cannot replace {}: {error}; close the app if it is still running",
+                program.display()
+            ))
+        }
+        _ => {}
+    }
+    match fs::remove_dir_all(folder) {
+        Err(error) if error.kind() != ErrorKind::NotFound => {
+            Err(format!("cannot replace {}: {error}", folder.display()))
+        }
+        _ => Ok(()),
+    }
 }
 
 fn dist_name(name: &str, version: &str, os: &str, arch: &str) -> String {
@@ -115,6 +136,43 @@ mod tests {
             dist_name("notes", "0.1.0", "windows", "x86_64"),
             "notes-0.1.0-windows-x86_64"
         );
+    }
+
+    /// On Windows a running program refuses to go and its files stay; on
+    /// other systems, and once it has exited, the folder goes.
+    #[test]
+    fn a_running_program_keeps_its_folder_whole() {
+        use std::process::{Command, Stdio};
+        let folder = std::env::temp_dir().join(format!("div-old-dist-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&folder);
+        fs::create_dir_all(folder.join("assets")).unwrap();
+        fs::write(folder.join("assets/logo.svg"), "<svg/>").unwrap();
+        // `sort` waits for its stdin to close.
+        let source = if cfg!(windows) {
+            r"C:\Windows\System32\sort.exe"
+        } else {
+            "/usr/bin/sort"
+        };
+        let name = OsStr::new("notes.exe");
+        fs::copy(source, folder.join(name)).unwrap();
+        let mut program = Command::new(folder.join(name))
+            .stdin(Stdio::piped())
+            .stdout(Stdio::null())
+            .spawn()
+            .unwrap();
+        let removed = remove_old(&folder, name);
+        let whole = folder.join("assets/logo.svg").exists() && folder.join(name).exists();
+        drop(program.stdin.take());
+        program.wait().unwrap();
+        if cfg!(windows) {
+            assert!(removed.unwrap_err().contains("still running"));
+            assert!(whole);
+            remove_old(&folder, name).unwrap();
+        } else {
+            removed.unwrap();
+        }
+        assert!(!folder.exists());
+        remove_old(&folder, name).unwrap();
     }
 
     #[test]
