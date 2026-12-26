@@ -513,6 +513,56 @@ impl TestApp {
         self.run_ready_tasks();
     }
 
+    /// Press `key` and keep it down while the test does something else, such
+    /// as clicking. `modifiers` are the other keys held down. End it with
+    /// [`Self::key_up`].
+    pub fn key_down(&mut self, modifiers: Modifiers, key: Key) {
+        let document = self.document().clone();
+        document
+            .dispatch_key(KeyEventType::Down, key, modifiers, false)
+            .expect("the key dispatches");
+        self.run_ready_tasks();
+    }
+
+    /// Release a key pressed with [`Self::key_down`].
+    pub fn key_up(&mut self, modifiers: Modifiers, key: Key) {
+        let document = self.document().clone();
+        document
+            .dispatch_key(KeyEventType::Up, key, modifiers, false)
+            .expect("the key dispatches");
+        self.run_ready_tasks();
+    }
+
+    /// Give the window another size in logical pixels, at the scale it has,
+    /// and run the frame that fires `resize`.
+    ///
+    /// # Panics
+    ///
+    /// Panics if the size is not a positive one.
+    #[track_caller]
+    pub fn resize(&mut self, size: LogicalSize) {
+        let document = self.document().clone();
+        // Listeners hear of a change from the size they were shown at.
+        self.advance_frame(0.0);
+        let scale = document.device_pixel_ratio().expect("the document answers");
+        let viewport = ViewportMetrics::from_logical_size(size.width, size.height, scale)
+            .expect("a positive, finite size");
+        document
+            .set_viewport(viewport)
+            .expect("the viewport changes");
+        self.advance_frame(0.0);
+    }
+
+    /// Minimize the window or show it again, as far as the document can tell:
+    /// `visibilitychange` fires.
+    pub fn set_visibility_state(&mut self, state: crate::VisibilityState) {
+        self.document()
+            .clone()
+            .set_visibility_state(state)
+            .expect("the event dispatches");
+        self.run_ready_tasks();
+    }
+
     /// Run the UI tasks that are ready now, without waiting for timers or
     /// background work. Input runs this after its events.
     pub fn run_ready_tasks(&mut self) {

@@ -1,4 +1,7 @@
 //! Keys, as named by keyboard events, menu accelerators and test input.
+//!
+//! The names and codes are those pinned Chromium 147 gives native keys
+//! (`tests/fidelity/fixtures/native-keys-v1`).
 
 /// A key on the keyboard, as the DOM's `KeyboardEvent.key` names it.
 ///
@@ -45,6 +48,61 @@ pub enum Key {
     Function(u8),
     /// The context menu (application) key.
     ContextMenu,
+    /// The Insert key.
+    Insert,
+    /// A Shift key. [`Event::location`](crate::Event::location) tells the
+    /// left one from the right one, as for the other modifier keys.
+    Shift,
+    /// A Control key.
+    Control,
+    /// An Alt key.
+    Alt,
+    /// The right Alt key of layouts that use it for a third character.
+    AltGraph,
+    /// The Windows, Command or Super key.
+    Meta,
+    /// The Caps Lock key.
+    CapsLock,
+    /// The Num Lock key.
+    NumLock,
+    /// The Scroll Lock key.
+    ScrollLock,
+    /// The Pause key.
+    Pause,
+    /// The Print Screen key.
+    PrintScreen,
+}
+
+/// Which of the keys with the same meaning an event is about, as the DOM's
+/// `KeyboardEvent.location`.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+pub enum KeyLocation {
+    /// The key has only one place, or its place is not known.
+    #[default]
+    Standard,
+    /// The left one of two modifier keys.
+    Left,
+    /// The right one of two modifier keys.
+    Right,
+    /// A key of the numeric keypad.
+    Numpad,
+}
+
+/// The key an event is about, whatever the keyboard layout makes of it.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub(crate) struct PhysicalKey {
+    /// The DOM's `KeyboardEvent.code`, or empty.
+    pub(crate) code: String,
+    pub(crate) location: KeyLocation,
+}
+
+impl PhysicalKey {
+    /// The key of a US keyboard for an event that names no physical key.
+    pub(crate) fn on_us_keyboard(key_code: i32, key_text: Option<&str>) -> Self {
+        Key::from_code_and_text(key_code, key_text.unwrap_or_default())
+            .map(Key::us_position)
+            .unwrap_or_default()
+    }
 }
 
 macro_rules! letter_keys {
@@ -85,7 +143,74 @@ impl Key {
             Self::Function(number @ 1..=24) => 111 + i32::from(number),
             Self::Function(_) => return None,
             Self::ContextMenu => 93,
+            Self::Shift => 16,
+            Self::Control => 17,
+            Self::Alt | Self::AltGraph => 18,
+            Self::Pause => 19,
+            Self::CapsLock => 20,
+            Self::PrintScreen => 44,
+            Self::Insert => 45,
+            Self::Meta => 91,
+            Self::NumLock => 144,
+            Self::ScrollLock => 145,
         })
+    }
+
+    /// The key code of an event for this key: [`Self::code`], and for a
+    /// punctuation character that of its key on a US keyboard.
+    pub(crate) fn event_code(self) -> i32 {
+        self.code().unwrap_or_else(|| match self {
+            Self::Char(character) => match us_key(character) {
+                Some("Semicolon") => 186,
+                Some("Equal") => 187,
+                Some("Comma") => 188,
+                Some("Minus") => 189,
+                Some("Period") => 190,
+                Some("Slash") => 191,
+                Some("Backquote") => 192,
+                Some("BracketLeft") => 219,
+                Some("Backslash") => 220,
+                Some("BracketRight") => 221,
+                Some("Quote") => 222,
+                Some(digit) => digit.bytes().last().map_or(0, i32::from),
+                None => 0,
+            },
+            _ => 0,
+        })
+    }
+
+    /// Where a US keyboard has this key. Of two modifier keys it is the left
+    /// one.
+    pub(crate) fn us_position(self) -> PhysicalKey {
+        let (code, location) = match self {
+            Self::Char(character) if character.is_ascii_alphabetic() => (
+                format!("Key{}", character.to_ascii_uppercase()),
+                KeyLocation::Standard,
+            ),
+            Self::Char(character) => (
+                us_key(character).unwrap_or_default().into(),
+                KeyLocation::Standard,
+            ),
+            Self::Space => ("Space".into(), KeyLocation::Standard),
+            Self::Shift => ("ShiftLeft".into(), KeyLocation::Left),
+            Self::Control => ("ControlLeft".into(), KeyLocation::Left),
+            Self::Alt => ("AltLeft".into(), KeyLocation::Left),
+            Self::AltGraph => ("AltRight".into(), KeyLocation::Right),
+            Self::Meta => ("MetaLeft".into(), KeyLocation::Left),
+            key => (key.dom_text(), KeyLocation::Standard),
+        };
+        PhysicalKey { code, location }
+    }
+
+    /// The modifier flag this key sets while it is down.
+    pub(crate) fn modifier(self) -> Option<crate::Modifiers> {
+        match self {
+            Self::Shift => Some(crate::Modifiers::SHIFT),
+            Self::Control => Some(crate::Modifiers::CTRL),
+            Self::Alt => Some(crate::Modifiers::ALT),
+            Self::Meta => Some(crate::Modifiers::META),
+            _ => None,
+        }
     }
 
     /// The key a keyboard event's code and key text name. Named keys come
@@ -109,6 +234,26 @@ impl Key {
             46 => Some(Self::Delete),
             93 => Some(Self::ContextMenu),
             112..=135 => Some(Self::Function((key_code - 111) as u8)),
+            _ => None,
+        };
+        if named.is_some() {
+            return named;
+        }
+        // These codes are also those of `,`, `-`, `[` and `\` as characters,
+        // so a typed character comes first.
+        let named = match key_code {
+            _ if !key_text.is_empty() && key_text.chars().nth(1).is_none() => None,
+            16 => Some(Self::Shift),
+            17 => Some(Self::Control),
+            18 if key_text == "AltGraph" => Some(Self::AltGraph),
+            18 => Some(Self::Alt),
+            19 => Some(Self::Pause),
+            20 => Some(Self::CapsLock),
+            44 => Some(Self::PrintScreen),
+            45 => Some(Self::Insert),
+            91 | 92 => Some(Self::Meta),
+            144 => Some(Self::NumLock),
+            145 => Some(Self::ScrollLock),
             _ => None,
         };
         if named.is_some() {
@@ -151,6 +296,17 @@ impl Key {
             Self::ArrowRight => "ArrowRight".into(),
             Self::Function(number) => format!("F{number}"),
             Self::ContextMenu => "ContextMenu".into(),
+            Self::Insert => "Insert".into(),
+            Self::Shift => "Shift".into(),
+            Self::Control => "Control".into(),
+            Self::Alt => "Alt".into(),
+            Self::AltGraph => "AltGraph".into(),
+            Self::Meta => "Meta".into(),
+            Self::CapsLock => "CapsLock".into(),
+            Self::NumLock => "NumLock".into(),
+            Self::ScrollLock => "ScrollLock".into(),
+            Self::Pause => "Pause".into(),
+            Self::PrintScreen => "PrintScreen".into(),
         }
     }
 
@@ -197,8 +353,40 @@ impl Key {
             Self::ArrowRight => "Right".into(),
             Self::Function(number) => format!("F{number}"),
             Self::ContextMenu => "Menu".into(),
+            Self::Insert => "Ins".into(),
+            Self::PrintScreen => "PrtSc".into(),
+            key => key.dom_text(),
         }
     }
+}
+
+/// The `code` of the US keyboard's key for a digit or punctuation character,
+/// with or without Shift.
+fn us_key(character: char) -> Option<&'static str> {
+    Some(match character {
+        '0' | ')' => "Digit0",
+        '1' | '!' => "Digit1",
+        '2' | '@' => "Digit2",
+        '3' | '#' => "Digit3",
+        '4' | '$' => "Digit4",
+        '5' | '%' => "Digit5",
+        '6' | '^' => "Digit6",
+        '7' | '&' => "Digit7",
+        '8' | '*' => "Digit8",
+        '9' | '(' => "Digit9",
+        '-' | '_' => "Minus",
+        '=' | '+' => "Equal",
+        '[' | '{' => "BracketLeft",
+        ']' | '}' => "BracketRight",
+        '\\' | '|' => "Backslash",
+        ';' | ':' => "Semicolon",
+        '\'' | '"' => "Quote",
+        '`' | '~' => "Backquote",
+        ',' | '<' => "Comma",
+        '.' | '>' => "Period",
+        '/' | '?' => "Slash",
+        _ => return None,
+    })
 }
 
 #[cfg(test)]

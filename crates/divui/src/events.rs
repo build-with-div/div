@@ -137,6 +137,7 @@ struct EventState {
     submitter: Option<WeakElement>,
     toggle_source: Option<WeakElement>,
     data_transfer: Option<crate::drag_drop::DataTransfer>,
+    physical_key: crate::keyboard::PhysicalKey,
 }
 
 impl EventState {
@@ -151,6 +152,7 @@ impl EventState {
                     | "pointerenter"
                     | "pointerleave"
                     | "scroll"
+                    | "resize"
             ),
             // Native input/change notifications report a completed mutation.
             // Chromium creates them as noncancelable; beforeinput remains
@@ -167,6 +169,8 @@ impl EventState {
                     | "select"
                     | "selectionchange"
                     | "scroll"
+                    | "resize"
+                    | "visibilitychange"
                     // Chromium 147.0.7727.50 PointerEventFactory::
                     // SetEventSpecificFields and MouseEventManager's native
                     // boundary event initializer. Explicit Event::new options
@@ -401,6 +405,33 @@ impl Event {
             },
             _ => None,
         }
+    }
+
+    /// The key a `keydown`, `keypress` or `keyup` event is about by its
+    /// place on the keyboard, as the DOM's `KeyboardEvent.code`: `"KeyW"` is
+    /// the key above `S` on every layout, whatever it types. Use it for keys
+    /// chosen by position, such as W, A, S and D in a game, and
+    /// [`Self::key`] for everything else. Empty for other events and for keys
+    /// the system does not identify.
+    ///
+    /// An event dispatched without a native key has the code of its key on a
+    /// US keyboard.
+    pub fn code(&self) -> &str {
+        &self.state.physical_key.code
+    }
+
+    /// Which of the keys with the same meaning a key event is about, as the
+    /// DOM's `KeyboardEvent.location`: the left or the right Shift, or the
+    /// Enter of the keypad.
+    pub fn location(&self) -> crate::KeyLocation {
+        self.state.physical_key.location
+    }
+
+    pub(crate) fn with_physical_key(mut self, key: &crate::keyboard::PhysicalKey) -> Self {
+        Rc::get_mut(&mut self.state)
+            .expect("new event state")
+            .physical_key = key.clone();
+        self
     }
 
     /// Timestamp supplied by the native event source, or zero when unavailable.
@@ -869,6 +900,11 @@ impl Modifiers {
     /// Return the raw modifier bit mask.
     pub fn bits(self) -> u32 {
         self.0
+    }
+
+    /// These flags with those of `other` cleared.
+    pub(crate) fn without(self, other: Self) -> Self {
+        Self(self.0 & !other.0)
     }
 
     /// Return whether all bits in `other` are set.

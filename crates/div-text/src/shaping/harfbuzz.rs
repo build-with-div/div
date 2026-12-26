@@ -20,6 +20,7 @@ use std::ffi::{c_char, c_int, c_uint, c_void};
 use std::ops::Range;
 use std::sync::{Mutex, OnceLock};
 
+use super::bidi_runs::BidiRuns;
 use skia_safe::shaper::{self, RunIterator};
 use skia_safe::{Font as SkFont, GlyphId, Typeface};
 
@@ -705,14 +706,7 @@ struct Segment {
 /// bidi and script runs (the font and language runs cover the whole text).
 fn segments(text: &str, level: u8) -> Vec<Segment> {
     let mut script = shaper::Shaper::new_hb_icu_script_run_iterator(text);
-    match shaper::Shaper::new_icu_bidi_run_iterator(text, level) {
-        Some(mut bidi) => intersect_runs(&mut bidi, &mut script),
-        None => {
-            #[allow(deprecated)]
-            let mut bidi = shaper::Shaper::new_trivial_bidi_run_iterator(level, text.len());
-            intersect_runs(&mut bidi, &mut script)
-        }
-    }
+    intersect_runs(&mut BidiRuns::new(text, level), &mut script)
 }
 
 /// `RunIteratorQueue::advanceRuns` over the bidi and script iterators. Every
@@ -720,7 +714,7 @@ fn segments(text: &str, level: u8) -> Vec<Segment> {
 /// step consumes every iterator ending at the least end, and the queue stops
 /// once the iterator ending first is exhausted.
 fn intersect_runs(
-    bidi: &mut shaper::BiDiRunIterator,
+    bidi: &mut BidiRuns,
     script: &mut shaper::ScriptRunIterator,
 ) -> Vec<Segment> {
     let mut out = Vec::new();

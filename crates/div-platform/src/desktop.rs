@@ -3,7 +3,8 @@ use crate::window_recovery::{self, FrameFit, PresentationFailures};
 use crate::{
     BackendPreference, BackendStatus, Clipboard, ClipboardBackend, CursorIcon, KeyPhase, LoopWaker,
     Modifiers, PlatformApplication, PlatformError, PlatformEvent, PointerButton, PointerPhase,
-    SoftwareFrame, WheelDeltas, WheelSettings, WindowCommand, WindowController, WindowOptions,
+    SoftwareFrame, WheelDeltas, WheelSettings, WindowChange, WindowCommand, WindowController,
+    WindowOptions, WindowStatus,
 };
 use accesskit_winit::{Adapter as AccessibilityAdapter, WindowEvent as AccessibilityEvent};
 use glutin::config::{ConfigTemplateBuilder, GlConfig};
@@ -30,8 +31,9 @@ use winit::event::{ElementState, Ime, MouseButton, MouseScrollDelta, TouchPhase,
 use winit::event_loop::{
     ActiveEventLoop, ControlFlow, EventLoop, EventLoopProxy, OwnedDisplayHandle,
 };
-use winit::keyboard::{Key, NamedKey};
-use winit::window::{CursorIcon as WinitCursorIcon, Window, WindowAttributes, WindowId};
+use winit::window::{
+    CursorIcon as WinitCursorIcon, Fullscreen, Window, WindowAttributes, WindowId,
+};
 
 #[derive(Debug)]
 enum UserEvent {
@@ -553,6 +555,8 @@ fn initialize_presenter(
         .with_inner_size(LogicalSize::new(options.width, options.height))
         .with_resizable(options.resizable)
         .with_decorations(options.decorations)
+        .with_maximized(options.maximized)
+        .with_fullscreen(options.fullscreen.then_some(Fullscreen::Borderless(None)))
         .with_visible(false);
     let attributes = match options.min_size {
         Some((width, height)) => attributes.with_min_inner_size(LogicalSize::new(width, height)),
@@ -767,6 +771,9 @@ struct WindowState {
     screen_area: Option<(f32, f32, f32, f32)>,
     scale_factor: f64,
     modifiers: Modifiers,
+    held_modifiers: crate::key_names::HeldModifiers,
+    /// The state last sent as [`PlatformEvent::StatusChanged`].
+    status: Option<WindowStatus>,
     ime: ImeState,
     /// Where the focused text field's caret was at the last frame.
     text_input: Option<crate::TextInputArea>,
@@ -824,6 +831,8 @@ impl WindowState {
                 popups: Vec::new(),
                 screen_area: None,
                 modifiers: Modifiers::default(),
+                held_modifiers: Default::default(),
+                status: None,
                 ime: ImeState::default(),
                 text_input: None,
                 presented_frames: 0,
@@ -844,7 +853,60 @@ impl WindowState {
         let physical = self.window.inner_size();
         self.resize(physical);
         self.send_screen_area();
+        self.send_status();
         Ok(())
+    }
+
+    /// Tell the application how the system shows the window, when that
+    /// changed.
+    fn send_status(&mut self) {
+        let status = WindowStatus {
+            maximized: self.window.is_maximized(),
+            // Wayland does not tell a window that it is minimized.
+            minimized: self.window.is_minimized() == Some(true),
+            fullscreen: self.window.fullscreen().is_some(),
+            focused: self.window.has_focus(),
+        };
+        if self.status != Some(status) {
+            self.status = Some(status);
+            window_recovery::send(
+                self.application.as_mut(),
+                PlatformEvent::StatusChanged(status),
+            );
+            self.request_redraw();
+        }
+    }
+
+    fn change(&mut self, change: WindowChange) {
+        let logical = |(width, height)| LogicalSize::<f64>::new(width, height);
+        let window = &self.window;
+        match change {
+            WindowChange::Size(width, height) => {
+                // Some systems apply the size at once and send no event.
+                if let Some(size) = window.request_inner_size(logical((width, height))) {
+                    self.resize(size);
+                }
+            }
+            WindowChange::MinSize(size) => window.set_min_inner_size(size.map(logical)),
+            WindowChange::MaxSize(size) => window.set_max_inner_size(size.map(logical)),
+            WindowChange::Resizable(resizable) => window.set_resizable(resizable),
+            WindowChange::Decorations(decorations) => window.set_decorations(decorations),
+            WindowChange::Maximize => window.set_maximized(true),
+            WindowChange::Minimize => window.set_minimized(true),
+            WindowChange::Restore => {
+                if window.is_minimized() == Some(true) {
+                    window.set_minimized(false);
+                } else if window.fullscreen().is_some() {
+                    window.set_fullscreen(None);
+                } else {
+                    window.set_maximized(false);
+                }
+            }
+            WindowChange::Fullscreen(fullscreen) => {
+                window.set_fullscreen(fullscreen.then_some(Fullscreen::Borderless(None)));
+            }
+        }
+        self.send_status();
     }
 
     /// Tell the application where popups may go, when that changed.
@@ -1187,7 +1249,11 @@ impl WindowState {
 
     fn handle_key(&mut self, event: winit::event::KeyEvent) -> Result<(), PlatformError> {
         let pressed = event.state == ElementState::Pressed;
-        let key_text = logical_key_text(&event.logical_key);
+        let key_text = crate::key_names::key_text(&event.logical_key);
+        let physical = crate::key_names::physical(&event.physical_key, event.location);
+        let modifiers =
+            self.held_modifiers
+                .apply(key_text.as_deref(), &physical, pressed, self.modifiers);
         window_recovery::call(self.application.as_mut(), "a keyboard event", |app| {
             app.key_input(crate::KeyboardInput {
                 phase: if pressed {
@@ -1195,11 +1261,12 @@ impl WindowState {
                 } else {
                     KeyPhase::Up
                 },
-                key_code: key_code(&event.logical_key),
+                key_code: crate::key_names::key_code(&event),
                 key_text,
                 text: event.text.as_ref().map(ToString::to_string),
-                modifiers: self.modifiers,
+                modifiers,
                 repeat: event.repeat,
+                physical,
             })
         });
         self.request_redraw();
@@ -1253,8 +1320,14 @@ impl WindowState {
             WindowEvent::Resized(physical) => {
                 self.resize(physical);
                 self.send_screen_area();
+                self.send_status();
             }
-            WindowEvent::Moved(_) => self.send_screen_area(),
+            WindowEvent::Moved(_) => {
+                self.send_screen_area();
+                self.send_status();
+            }
+            // On X11 a minimized window keeps its size, but stops showing.
+            WindowEvent::Occluded(_) => self.send_status(),
             WindowEvent::ScaleFactorChanged { scale_factor, .. } => {
                 self.scale_factor = scale_factor;
                 self.resize(self.window.inner_size());
@@ -1342,7 +1415,9 @@ impl WindowState {
             }
             WindowEvent::Focused(focused) => {
                 self.ime.focus_changed(focused);
+                self.held_modifiers.clear();
                 self.send(PlatformEvent::Focused(focused))?;
+                self.send_status();
                 self.request_redraw();
             }
             WindowEvent::DroppedFile(path) => {
@@ -1506,6 +1581,11 @@ impl<C: WindowController> Runtime<C> {
                 if let Some(index) = self.index_of_id(id) {
                     crate::native_window_icon::set(&self.windows[index].window, icon.as_ref());
                     self.windows[index].options.icon = icon;
+                }
+            }
+            WindowCommand::Change(id, change) => {
+                if let Some(index) = self.index_of_id(id) {
+                    self.windows[index].change(change);
                 }
             }
             #[cfg(all(feature = "menu", target_os = "windows"))]
@@ -2023,84 +2103,6 @@ fn winit_cursor(cursor: CursorIcon) -> WinitCursorIcon {
     }
 }
 
-fn logical_key_text(key: &Key) -> Option<String> {
-    match key {
-        Key::Character(value) => Some(value.to_string()),
-        Key::Named(value) => Some(named_key_name(*value).to_owned()),
-        // A dead key types nothing itself; the DOM names it "Dead", and the
-        // key after it carries the composed character as its text.
-        Key::Dead(_) => Some("Dead".to_owned()),
-        Key::Unidentified(_) => None,
-    }
-}
-
-fn named_key_name(key: NamedKey) -> &'static str {
-    match key {
-        NamedKey::Tab => "Tab",
-        NamedKey::Enter => "Enter",
-        NamedKey::Space => " ",
-        NamedKey::ArrowLeft => "ArrowLeft",
-        NamedKey::ArrowRight => "ArrowRight",
-        NamedKey::ArrowUp => "ArrowUp",
-        NamedKey::ArrowDown => "ArrowDown",
-        NamedKey::Home => "Home",
-        NamedKey::End => "End",
-        NamedKey::PageUp => "PageUp",
-        NamedKey::PageDown => "PageDown",
-        NamedKey::Backspace => "Backspace",
-        NamedKey::Delete => "Delete",
-        NamedKey::Escape => "Escape",
-        NamedKey::ContextMenu => "ContextMenu",
-        _ => "",
-    }
-}
-
-fn key_code(key: &Key) -> i32 {
-    match key {
-        Key::Named(NamedKey::Tab) => 9,
-        Key::Named(NamedKey::Enter) => 13,
-        Key::Named(NamedKey::Space) => 32,
-        Key::Named(NamedKey::PageUp) => 33,
-        Key::Named(NamedKey::PageDown) => 34,
-        Key::Named(NamedKey::End) => 35,
-        Key::Named(NamedKey::Home) => 36,
-        Key::Named(NamedKey::ArrowLeft) => 37,
-        Key::Named(NamedKey::ArrowUp) => 38,
-        Key::Named(NamedKey::ArrowRight) => 39,
-        Key::Named(NamedKey::ArrowDown) => 40,
-        Key::Named(NamedKey::Delete) => 46,
-        Key::Named(NamedKey::Backspace) => 8,
-        Key::Named(NamedKey::Escape) => 27,
-        Key::Named(NamedKey::F1) => 112,
-        Key::Named(NamedKey::F2) => 113,
-        Key::Named(NamedKey::F3) => 114,
-        Key::Named(NamedKey::F4) => 115,
-        Key::Named(NamedKey::F5) => 116,
-        Key::Named(NamedKey::F6) => 117,
-        Key::Named(NamedKey::F7) => 118,
-        Key::Named(NamedKey::F8) => 119,
-        Key::Named(NamedKey::F9) => 120,
-        Key::Named(NamedKey::F10) => 121,
-        Key::Named(NamedKey::F11) => 122,
-        Key::Named(NamedKey::F12) => 123,
-        Key::Named(NamedKey::ContextMenu) => 93,
-        // Character code points collide with the navigation/control codes.
-        // Letters and digits keep their conventional codes; other characters
-        // carry their identity in key_text and committed text.
-        Key::Character(value) => {
-            let mut characters = value.chars();
-            characters.next().map_or(0, |character| {
-                if character.is_ascii_alphanumeric() && characters.next().is_none() {
-                    character.to_ascii_uppercase() as i32
-                } else {
-                    0
-                }
-            })
-        }
-        _ => 0,
-    }
-}
-
 /// Copies `frame` into `buffer`, the software presenter's buffer for a
 /// `physical`-sized window, and presents it, whole or only its damage.
 fn present_software(
@@ -2202,36 +2204,6 @@ mod tests {
         assert!(state
             .events(Ime::Preedit("late".into(), Some((0, 0))))
             .is_empty());
-    }
-
-    #[test]
-    fn character_keys_do_not_alias_navigation_and_editing_keys() {
-        for text in ["!", "\"", "#", "$", "%", "&", "'", "(", ".", "é", "é"] {
-            assert_eq!(key_code(&Key::Character(text.into())), 0, "{text}");
-        }
-        assert_eq!(key_code(&Key::Character("a".into())), 65);
-        assert_eq!(key_code(&Key::Character("1".into())), 49);
-        assert_eq!(key_code(&Key::Named(NamedKey::Delete)), 46);
-        assert_eq!(key_code(&Key::Named(NamedKey::ArrowLeft)), 37);
-        assert_eq!(
-            logical_key_text(&Key::Named(NamedKey::Escape)).as_deref(),
-            Some("Escape")
-        );
-    }
-
-    #[test]
-    fn dead_and_context_menu_keys_have_their_dom_names() {
-        assert_eq!(
-            logical_key_text(&Key::Dead(Some('\u{b4}'))).as_deref(),
-            Some("Dead")
-        );
-        assert_eq!(logical_key_text(&Key::Dead(None)).as_deref(), Some("Dead"));
-        assert_eq!(key_code(&Key::Dead(Some('\u{b4}'))), 0);
-        assert_eq!(
-            logical_key_text(&Key::Named(NamedKey::ContextMenu)).as_deref(),
-            Some("ContextMenu")
-        );
-        assert_eq!(key_code(&Key::Named(NamedKey::ContextMenu)), 93);
     }
 
     #[test]

@@ -94,10 +94,11 @@ winit = { version = "=0.30.13", default-features = false, features = ["rwh_06"],
 muda = { version = "=0.19.3", default-features = false, optional = true }
 windows = { version = "=0.62.2", features = ["Win32_Foundation", "Win32_Graphics_DirectWrite", "Win32_System_Com", "Win32_UI_Shell", "Win32_UI_Shell_Common", "Win32_UI_WindowsAndMessaging"], optional = true }
 # Time-zone discovery is available even without a desktop runtime feature.
-windows-sys = { version = "=0.61.2", features = ["Win32_Foundation", "Win32_Globalization", "Win32_System_LibraryLoader", "Win32_System_Time"] }
+windows-sys = { version = "=0.61.2", features = ["Win32_Foundation", "Win32_Globalization", "Win32_System_LibraryLoader", "Win32_System_Time", "Win32_UI_Input_KeyboardAndMouse"] }
 
 [dev-dependencies]
 accesskit = "=0.25.0"
+serde_json.workspace = true
 
 [target.'cfg(target_os = "linux")'.dev-dependencies]
 # The portal settings tests serve a stand-in portal over a peer-to-peer

@@ -13,6 +13,21 @@
 //! let note = window::open(WindowSpec::new(WindowKey::unique()).title("Note"), || "Text");
 //! note.set_title("Renamed");
 //! ```
+//!
+//! A window's state is reactive, so a title bar of the app's own can follow
+//! it whoever changes it:
+//!
+//! ```no_run
+//! # use div::window::{self, WindowKey, WindowSpec};
+//! let maximize = || {
+//!     let Some(window) = window::current() else { return };
+//!     match window.state() {
+//!         Some(state) if state.maximized => window.restore(),
+//!         _ => window.maximize(),
+//!     }
+//! };
+//! # let _ = maximize;
+//! ```
 // Without a desktop runtime nothing applies queued requests.
 #![cfg_attr(
     not(any(
@@ -23,7 +38,9 @@
 )]
 
 use crate::app::LogicalSize;
+use crate::runtime::ScopeId;
 use crate::view_node::{IntoView, ViewNode};
+use crate::Signal;
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::fmt;
@@ -94,6 +111,20 @@ pub enum Close {
     Prevent,
 }
 
+/// How the system shows a window; see [`WindowHandle::state`].
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct WindowState {
+    /// The window fills the screen's work area.
+    pub maximized: bool,
+    /// The window is only in the taskbar or dock. Always false on Wayland,
+    /// which does not tell a window.
+    pub minimized: bool,
+    /// The window fills the screen, without a title bar.
+    pub fullscreen: bool,
+    /// The window has the keyboard.
+    pub focused: bool,
+}
+
 /// A window's key and native attributes.
 #[derive(Clone)]
 pub struct WindowSpec {
@@ -105,6 +136,8 @@ pub struct WindowSpec {
     pub(crate) max_size: Option<LogicalSize>,
     pub(crate) resizable: bool,
     pub(crate) decorations: bool,
+    pub(crate) maximized: bool,
+    pub(crate) fullscreen: bool,
     pub(crate) style_preset: Option<crate::StylePreset>,
     pub(crate) on_close_requested: Option<Rc<dyn Fn() -> Close>>,
 }
@@ -121,6 +154,8 @@ impl WindowSpec {
             max_size: None,
             resizable: true,
             decorations: true,
+            maximized: false,
+            fullscreen: false,
             style_preset: None,
             on_close_requested: None,
         }
@@ -177,6 +212,18 @@ impl WindowSpec {
         self
     }
 
+    /// Open the window maximized. [`Self::size`] is its size once restored.
+    pub fn maximized(mut self, maximized: bool) -> Self {
+        self.maximized = maximized;
+        self
+    }
+
+    /// Open the window filling the screen, without a title bar.
+    pub fn fullscreen(mut self, fullscreen: bool) -> Self {
+        self.fullscreen = fullscreen;
+        self
+    }
+
     /// Decide whether a close the user asked for goes ahead. Runs on the UI
     /// thread with [`current`] returning this window.
     pub fn on_close_requested(mut self, handler: impl Fn() -> Close + 'static) -> Self {
@@ -201,6 +248,8 @@ impl fmt::Debug for WindowSpec {
             .field("max_size", &self.max_size)
             .field("resizable", &self.resizable)
             .field("decorations", &self.decorations)
+            .field("maximized", &self.maximized)
+            .field("fullscreen", &self.fullscreen)
             .field("on_close_requested", &self.on_close_requested.is_some())
             .finish()
     }
@@ -227,11 +276,90 @@ impl WindowHandle {
 
     /// Close the window without asking its close handler.
     pub fn close(&self) {
+        let closed = with_registry(|registry| {
+            let entry = registry.windows.remove(&self.key)?;
+            registry.queue.push(Request::Close(entry.id));
+            Some(entry)
+        });
+        if let Some(entry) = closed {
+            entry.retire();
+        }
+    }
+
+    /// Whether the window is maximized, minimized, fullscreen or focused, or
+    /// `None` once it is closed. A view or effect that reads it runs again
+    /// when the user or the app changes it.
+    pub fn state(&self) -> Option<WindowState> {
+        self.live()?.state.try_get()
+    }
+
+    /// The size of the window's content in logical pixels, or `None` once it
+    /// is closed: the size asked for until the window opens, then the one it
+    /// has. A view or effect that reads it runs again when it changes.
+    pub fn size(&self) -> Option<LogicalSize> {
+        self.live()?.size.try_get()
+    }
+
+    /// Ask for a size of the window's content in logical pixels, if it is
+    /// open. The system may give another; [`Self::size`] tells which.
+    pub fn set_size(&self, width: f64, height: f64) {
+        self.change(Change::Size(width, height));
+    }
+
+    /// Change the smallest content size the user can give the window, or
+    /// allow any for `None`.
+    pub fn set_min_size(&self, size: Option<LogicalSize>) {
+        self.change(Change::MinSize(size));
+    }
+
+    /// Change the largest content size the user can give the window, or
+    /// allow any for `None`.
+    pub fn set_max_size(&self, size: Option<LogicalSize>) {
+        self.change(Change::MaxSize(size));
+    }
+
+    /// Choose whether the user can resize the window.
+    pub fn set_resizable(&self, resizable: bool) {
+        self.change(Change::Resizable(resizable));
+    }
+
+    /// Show or hide the system title bar and borders.
+    pub fn set_decorations(&self, decorations: bool) {
+        self.change(Change::Decorations(decorations));
+    }
+
+    /// Fill the screen's work area, as the title bar's button does.
+    pub fn maximize(&self) {
+        self.change(Change::Maximize);
+    }
+
+    /// Put the window away into the taskbar or dock.
+    pub fn minimize(&self) {
+        self.change(Change::Minimize);
+    }
+
+    /// Undo the state on top: show a minimized window again, else leave
+    /// fullscreen, else go back to the size before maximizing. Wayland does
+    /// not let a window undo its own minimizing.
+    pub fn restore(&self) {
+        self.change(Change::Restore);
+    }
+
+    /// Fill the screen the window is on, without a title bar, or go back.
+    pub fn set_fullscreen(&self, fullscreen: bool) {
+        self.change(Change::Fullscreen(fullscreen));
+    }
+
+    fn change(&self, change: Change) {
         with_registry(|registry| {
-            if let Some(entry) = registry.windows.remove(&self.key) {
-                registry.queue.push(Request::Close(entry.id));
+            if let Some(entry) = registry.windows.get(&self.key) {
+                registry.queue.push(Request::Change(entry.id, change));
             }
         });
+    }
+
+    fn live(&self) -> Option<Live> {
+        with_registry(|registry| registry.windows.get(&self.key).map(|entry| entry.live))
     }
 
     /// Ask the native runtime to focus this window if it is open.
@@ -273,11 +401,13 @@ impl WindowHandle {
 /// the app starts.
 pub fn open<V: IntoView>(spec: WindowSpec, view: impl FnOnce() -> V + 'static) -> WindowHandle {
     let key = spec.key.clone();
+    let open = WindowHandle { key: key.clone() };
+    if open.is_open() {
+        open.focus();
+        return open;
+    }
+    let live = Live::new(spec.size);
     with_registry(|registry| {
-        if let Some(entry) = registry.windows.get(&key) {
-            registry.queue.push(Request::Focus(entry.id));
-            return;
-        }
         let id = registry.next_id;
         registry.next_id += 1;
         registry.windows.insert(
@@ -285,6 +415,7 @@ pub fn open<V: IntoView>(spec: WindowSpec, view: impl FnOnce() -> V + 'static) -
             Entry {
                 id,
                 on_close_requested: spec.on_close_requested.clone(),
+                live,
             },
         );
         registry.queue.push(Request::Open {
@@ -299,6 +430,7 @@ pub fn open<V: IntoView>(spec: WindowSpec, view: impl FnOnce() -> V + 'static) -
 /// Register an existing app's window under a fresh key.
 pub(crate) fn adopt(app: crate::App) -> WindowHandle {
     let key = WindowKey::unique();
+    let live = Live::new(app.options().size);
     with_registry(|registry| {
         let id = registry.next_id;
         registry.next_id += 1;
@@ -307,6 +439,7 @@ pub(crate) fn adopt(app: crate::App) -> WindowHandle {
             Entry {
                 id,
                 on_close_requested: None,
+                live,
             },
         );
         registry.queue.push(Request::Adopt {
@@ -338,6 +471,20 @@ pub fn all() -> Vec<WindowHandle> {
     })
 }
 
+/// A change to an open window, as [`WindowHandle`]'s methods ask for it.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) enum Change {
+    Size(f64, f64),
+    MinSize(Option<LogicalSize>),
+    MaxSize(Option<LogicalSize>),
+    Resizable(bool),
+    Decorations(bool),
+    Maximize,
+    Minimize,
+    Restore,
+    Fullscreen(bool),
+}
+
 pub(crate) type ViewFn = Box<dyn FnOnce() -> ViewNode>;
 
 pub(crate) enum Request {
@@ -356,6 +503,7 @@ pub(crate) enum Request {
     Focus(u64),
     SetTitle(u64, String),
     SetIcon(u64, Option<crate::image::NativeIcon>),
+    Change(u64, Change),
     #[cfg(feature = "menu")]
     SetMenu(u64, Vec<div_platform::MenuEntry>),
 }
@@ -363,6 +511,59 @@ pub(crate) enum Request {
 struct Entry {
     id: u64,
     on_close_requested: Option<Rc<dyn Fn() -> Close>>,
+    live: Live,
+}
+
+impl Entry {
+    /// Run what reads the window's state once more, now that it is not in
+    /// the registry and reads as closed, and free the signals.
+    fn retire(self) {
+        self.live.state.update(|_| {});
+        self.live.size.update(|_| {});
+        crate::scope::dispose_scope(self.live.scope);
+    }
+}
+
+/// An open window's state, in signals that live as long as the window and
+/// not as long as the view that opened it.
+#[derive(Clone, Copy)]
+struct Live {
+    scope: ScopeId,
+    state: Signal<WindowState>,
+    size: Signal<LogicalSize>,
+}
+
+impl Live {
+    fn new(size: LogicalSize) -> Self {
+        let mut signals = None;
+        let scope = crate::runtime::create_scope_in(None, || {
+            signals = Some((
+                crate::create_signal(WindowState::default()),
+                crate::create_signal(size),
+            ));
+        });
+        let (state, size) = signals.expect("the scope ran");
+        Self { scope, state, size }
+    }
+}
+
+/// The system shows the window with `key` in another way.
+pub(crate) fn note_state(key: &WindowKey, state: WindowState) {
+    if let Some(live) = (WindowHandle { key: key.clone() }).live() {
+        if live.state.get_untracked() != state {
+            live.state.set(state);
+        }
+    }
+}
+
+/// The content of the window with `key` has another size.
+pub(crate) fn note_size(key: &WindowKey, viewport: crate::ViewportMetrics) {
+    let size = LogicalSize::new(viewport.logical_width(), viewport.logical_height());
+    if let Some(live) = (WindowHandle { key: key.clone() }).live() {
+        if live.size.get_untracked() != size {
+            live.size.set(size);
+        }
+    }
 }
 
 /// The UI thread's windows: open or waiting to open, keyed by their key.
@@ -458,7 +659,12 @@ pub(crate) fn request_close(key: &WindowKey) {
 
 /// Forget a window the event loop closed.
 pub(crate) fn forget(id: u64) {
-    with_registry(|registry| registry.windows.retain(|_, entry| entry.id != id));
+    let Some(key) = key_of(id) else {
+        return;
+    };
+    if let Some(entry) = with_registry(|registry| registry.windows.remove(&key)) {
+        entry.retire();
+    }
 }
 
 pub(crate) fn has_windows() -> bool {
@@ -476,7 +682,10 @@ pub(crate) fn exit_requested() -> bool {
 /// Clear every window and request after the event loop ends, so a later
 /// run on this thread starts empty.
 pub(crate) fn reset() {
-    let old = with_registry(std::mem::take);
+    let mut old = with_registry(std::mem::take);
+    for entry in std::mem::take(&mut old.windows).into_values() {
+        entry.retire();
+    }
     drop(old);
 }
 
@@ -537,6 +746,79 @@ mod tests {
         let requests = take_requests();
         assert_eq!(requests.len(), 2);
         assert!(matches!(requests[1], Request::Close(_)));
+        reset();
+    }
+
+    #[test]
+    fn state_and_size_changes_are_queued_and_reported() {
+        reset();
+        let handle = open(WindowSpec::new("main").size(640.0, 480.0), || "a");
+        let id = opened(&take_requests())[0];
+        assert_eq!(handle.state(), Some(WindowState::default()));
+        assert_eq!(handle.size(), Some(LogicalSize::new(640.0, 480.0)));
+        handle.set_size(300.0, 200.0);
+        handle.set_min_size(Some(LogicalSize::new(100.0, 50.0)));
+        handle.maximize();
+        handle.set_fullscreen(true);
+        handle.restore();
+        handle.minimize();
+        let changes: Vec<_> = take_requests()
+            .into_iter()
+            .map(|request| match request {
+                Request::Change(window, change) if window == id => change,
+                _ => panic!("not a change of this window"),
+            })
+            .collect();
+        assert_eq!(
+            changes,
+            [
+                Change::Size(300.0, 200.0),
+                Change::MinSize(Some(LogicalSize::new(100.0, 50.0))),
+                Change::Maximize,
+                Change::Fullscreen(true),
+                Change::Restore,
+                Change::Minimize,
+            ]
+        );
+        reset();
+    }
+
+    /// The signals outlive the scope that opened the window, and what reads
+    /// them runs again for a new state, not for the same one, and on close.
+    #[test]
+    fn effects_follow_a_window_until_it_closes() {
+        reset();
+        let mut handle = None;
+        let opener = crate::create_scope(|| {
+            handle = Some(open(WindowSpec::new("main"), || "a"));
+        });
+        crate::dispose_scope(opener);
+        let handle = handle.unwrap();
+        let seen = Rc::new(RefCell::new(Vec::new()));
+        crate::create_effect({
+            let (handle, seen) = (handle.clone(), seen.clone());
+            move || {
+                let state = handle.state().map(|state| state.maximized);
+                seen.borrow_mut().push((state, handle.size().is_some()));
+            }
+        });
+        let maximized = WindowState {
+            maximized: true,
+            ..WindowState::default()
+        };
+        note_state(handle.key(), maximized);
+        note_state(handle.key(), maximized);
+        let viewport = crate::ViewportMetrics::from_physical_size(1200, 900, 1.5).unwrap();
+        note_size(handle.key(), viewport);
+        assert_eq!(handle.size(), Some(LogicalSize::new(800.0, 600.0)));
+        handle.close();
+        assert_eq!(handle.state(), None);
+        // The size was 800 by 600 already, so it told nobody.
+        let expected = [(Some(false), true), (Some(true), true), (None, false)];
+        assert_eq!(seen.borrow()[..3], expected);
+        assert!(seen.borrow()[3..].iter().all(|entry| *entry == (None, false)));
+        // Later news about the closed window does nothing.
+        note_state(handle.key(), maximized);
         reset();
     }
 

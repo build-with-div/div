@@ -248,6 +248,7 @@ pub mod task;
 #[cfg(feature = "testing")]
 pub mod testing;
 pub mod window;
+mod viewport;
 mod window_focus;
 
 /// Convenience prelude for common imports.
@@ -279,7 +280,8 @@ pub use events::{
     AnimationEventInfo, Event, EventPhase, InputEventInfo, InputType, KeyEventType, ListenerHandle,
     ListenerOptions, Modifiers, MouseButton, MouseEventType, WheelDeltaMode,
 };
-pub use keyboard::Key;
+pub use keyboard::{Key, KeyLocation};
+pub use viewport::VisibilityState;
 pub use node::{Node, NodeType};
 pub use pointer::{
     Buttons, MouseInfo, Point, PointerId, PointerInfo, PointerInput, PointerInputKind, PointerType,

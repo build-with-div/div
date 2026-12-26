@@ -379,12 +379,31 @@ mod desktop {
                 native.max_size = spec.max_size.map(|size| (size.width, size.height));
                 native.resizable = spec.resizable;
                 native.decorations = spec.decorations;
+                native.maximized = spec.maximized;
+                native.fullscreen = spec.fullscreen;
             }
             Ok(WindowCommand::Open {
                 id: WindowId(id),
                 options: native,
                 application: Box::new(app),
             })
+        }
+    }
+
+    fn platform_change(change: window::Change) -> div_platform::WindowChange {
+        use div_platform::WindowChange as Platform;
+        use window::Change;
+        let pair = |size: crate::LogicalSize| (size.width, size.height);
+        match change {
+            Change::Size(width, height) => Platform::Size(width, height),
+            Change::MinSize(size) => Platform::MinSize(size.map(pair)),
+            Change::MaxSize(size) => Platform::MaxSize(size.map(pair)),
+            Change::Resizable(resizable) => Platform::Resizable(resizable),
+            Change::Decorations(decorations) => Platform::Decorations(decorations),
+            Change::Maximize => Platform::Maximize,
+            Change::Minimize => Platform::Minimize,
+            Change::Restore => Platform::Restore,
+            Change::Fullscreen(fullscreen) => Platform::Fullscreen(fullscreen),
         }
     }
 
@@ -440,6 +459,9 @@ mod desktop {
                     Request::Focus(id) => WindowCommand::Focus(WindowId(id)),
                     Request::SetIcon(id, icon) => WindowCommand::SetIcon(WindowId(id), icon),
                     Request::SetTitle(id, title) => WindowCommand::SetTitle(WindowId(id), title),
+                    Request::Change(id, change) => {
+                        WindowCommand::Change(WindowId(id), platform_change(change))
+                    }
                     #[cfg(feature = "menu")]
                     Request::SetMenu(id, entries) => WindowCommand::SetMenu(WindowId(id), entries),
                 });
@@ -568,6 +590,19 @@ mod desktop {
         }
 
         fn event(&mut self, event: PlatformEvent) -> Result<(), String> {
+            match &event {
+                PlatformEvent::StatusChanged(status) => window::note_state(
+                    &self.key,
+                    window::WindowState {
+                        maximized: status.maximized,
+                        minimized: status.minimized,
+                        fullscreen: status.fullscreen,
+                        focused: status.focused,
+                    },
+                ),
+                PlatformEvent::Resized(viewport) => window::note_size(&self.key, *viewport),
+                _ => {}
+            }
             self.with(|app| app.event(event))?;
             #[cfg(feature = "menu")]
             self.run_chosen()?;
