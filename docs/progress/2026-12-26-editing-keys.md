@@ -10,22 +10,41 @@
 
 - No key moved a collapsed page selection: the text-field path covers fields only, and the page path only extends a range.
 - An edit gave up when a joined block was the host itself, was blank, or was not a sibling of the other one.
+- Table cells had no lines of their own, so a key ran from one into the next.
 - Ctrl+A knew fields and the page, not a focused host. A drag had the same fault: it could end outside the host, and the next key was then dropped.
 
 **Repair**
 
 - `editing_moves.rs`: the places where the caret of a host can stand, and all caret keys on them, inside the host: by character, word, line, paragraph, page and to the edges, with Shift, in right-to-left blocks, past images and noneditable elements, and with the end of a wrapped line told apart from the start of the next one. Ctrl+A selects the host's content.
-- `editing_joins.rs`: a deletion over several lines keeps one line's block, moves what is left of the last line into it and removes the blocks that are empty. White space between blocks in the source is not text.
-- A drag that began in a host stays in it, and an end that a script put outside counts as the edge of the host on that side. If the selection starts before the host, a key sends no `beforeinput`.
-- What is typed after a deletion is undone together with it.
+- `editing_joins.rs`: a deletion over several lines keeps one line's block, moves what is left of the last line into it and removes the blocks that are empty. Where everything goes is decided before anything changes, also when blocks are inside `<span>`, `<b>` or `<a>`. White space between blocks in the source is not text, and a key looks only at a node's two neighbours to tell.
+- `editing_cells.rs`: a table cell or caption has its own lines. No key at a caret joins two cells or removes one. A range over several cells empties them; rows after the first one that it empties and tables that it covers whole go away, as in Chrome. Enter in a cell adds a line to it.
+- A drag that began in a host ends at the nearest place in it while the pointer is outside, and at the near edge of a noneditable element while it is over one. An end that a script put outside counts as the edge of the host on that side. If the selection starts before the host, a key sends no `beforeinput`.
+- What is typed after a deletion is undone together with it. An edit that ends in an error is taken back whole, and an edit that stops after its deletion keeps its place in the undo history.
 
-**Evidence.** `moves-linux.json` holds 181 cases (888 steps) of the pinned Linux Chrome 147.0.7727.50, taken offline with `capture_editing_host_keys_oracle.py --moves-output`; two passes in each run agreed. `chromium-linux.json` and `carets-linux.json` are unchanged. The replay compares elements, text, selection and events after each step, and where a page scrolls only whether it did. Before the repair 159 of the first 175 cases differed; now none of them all does. Six cases with a noneditable element under the pointer came later.
+**Evidence.** `moves-linux.json` holds 429 cases (1,789 steps) of the pinned Linux Chrome 147.0.7727.50, taken offline and headless with `capture_editing_host_keys_oracle.py --moves-output`; two passes in each run agreed. `chromium-linux.json` and `carets-linux.json` are unchanged. The replay compares elements, text, selection and events after each step, and where a page scrolls only whether it did. 385 cases match. The other 44 are in the test's list `KNOWN_GAPS`, which has to name exactly the cases that differ.
+
+The first recording of the drags was wrong: the capture sent the pointer's moves without the button that was down, and Chrome does not take those for a drag. `capture_touch_and_caret_oracle.py` now names the button, and the drags were recorded again, with three inside the host as a control. The other 169 earlier cases came out the same, and so did `hover.json` and `removal.json` of `touch-and-caret-v1`, the other recordings with a held button.
+
+`any_key_in_any_host_can_be_undone` presses 25 random keys in each of 150 random hosts with tables, lists, blocks inside inline elements, white space and noneditable elements: no key fails, undo brings the original back, and no key at a caret changes the number of cells. It also passed with 2,500 hosts (`DIV_RANDOM_HOSTS=2500`).
 
 **Verify:** `cargo test -p divui --features async,http,testing --test editing_host_keys_oracle`
 
-**Run on Windows:** 15 `divui` suites about editing, selection, focus and scrolling: 80 passed, 3 ignored there (Linux pictures). Library tests of `div-engine` and `divui` about carets, selection and scrolling: 66 passed. Not run: the Linux tests, the whole suites and the pixel census. The census is needed, because the caret and the edited content paint.
+**Run on Windows:** 21 `divui` suites about editing, selection, focus, dragging and scrolling: 75 passed, 3 ignored there (Linux pictures). Not run: the whole suites and the pixel census. The census is needed, because the caret and the edited content paint.
 
 **What is left**
+
+Recorded, and in the list of gaps in the test:
+
+- Beside a table: Backspace in the text after it does nothing; Chrome takes the text out of its paragraph, and Ctrl+Backspace moves it into the last cell. Delete before a table does nothing; Chrome selects the table. The arrow keys skip Chrome's stop before a table. At the end of a caption, and in bare text after a table, Chrome sends an `input` event for a key that changes nothing.
+- Pasting two lines into a cell puts a `<br>` between them; Chrome makes further cells.
+- Joining lines inside inline elements: where the second block follows text in the same `<b>` or `<span>`, Chrome takes the joined text out of that element, and it splits a link around a heading. Chrome also drops a `<span>` whose class or place gives the text no style, writes a `<span>` in place of a repeated `<sub>`, and keeps the style of deleted text for what is typed next. The text and its order are the same.
+- Spaces: a space typed at the end of a line stays plain; Chrome writes `&nbsp;`. Joining `<p>ab </p><p>cd</p>` keeps the space; Chrome drops it.
+- Enter at the end of an `<h1>` makes another `<h1>`; Chrome makes a `<div>`. Enter at the end of bare text before a `<div>` gives other markup. What is typed after Enter is undone by itself; Chrome undoes both together.
+- Text typed at the end of a link goes inside it; Chrome puts it after.
+- An image alone in a paragraph has other caret stops.
+- Right Arrow from a caret that a script put into the `<br>` of a blank line moves it to the start of the line.
+
+Not in the replay:
 
 - Enter in an empty list item adds another item; Chrome leaves the list.
 - Enter at the end of a line that is all `<b>` starts a plain line; Chrome keeps the bold. The same after the whole of such a line is deleted and typed anew.
