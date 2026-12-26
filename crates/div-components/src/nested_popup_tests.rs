@@ -20,6 +20,9 @@ div::stylesheet!(stack {
         border-bottom: 3px solid black;
         padding-bottom: 5px;
     }
+    .nested-popup-next > * + * { margin-top: 8px }
+    .nested-popup-ends > :first-child { padding-top: 11px }
+    .nested-popup-ends > :last-child { padding-bottom: 13px }
 });
 
 fn driver(build: impl FnOnce() -> ViewNode) -> Driver {
@@ -190,6 +193,50 @@ fn an_open_list_leaves_the_card_as_it_was() {
         list.bounding_rect().unwrap(),
         "the wrapper has no border and no padding"
     );
+}
+
+/// Nor do rules for the first child, the last or the next one see it.
+#[test]
+fn an_open_menu_is_no_first_last_or_next_child() {
+    for class in [
+        stack::classes::nested_popup_stack.as_ref(),
+        stack::classes::nested_popup_next.as_ref(),
+        stack::classes::nested_popup_ends.as_ref(),
+    ] {
+        let mut driver = driver(|| {
+            view! {
+                <div style="padding: 100px 250px">
+                    <Popover>
+                        <PopoverTrigger>"Filter"</PopoverTrigger>
+                        <PopoverContent>
+                            <p data-slot="first">"One"</p>
+                            <div>
+                                <DropdownMenu>
+                                    <DropdownMenuTrigger>"More"</DropdownMenuTrigger>
+                                    <DropdownMenuContent>
+                                        <DropdownMenuItem>"Two"</DropdownMenuItem>
+                                    </DropdownMenuContent>
+                                </DropdownMenu>
+                            </div>
+                            <p data-slot="last">"Three"</p>
+                        </PopoverContent>
+                    </Popover>
+                </div>
+            }
+        });
+        driver.document.adopt_stylesheet(&stack::SHEET).unwrap();
+        part(&driver, "popover-content").add_class(class).unwrap();
+        open_popover(&mut driver);
+        let boxes = |driver: &Driver| {
+            ["popover-content", "first", "last"]
+                .map(|name| part(driver, name).bounding_rect().unwrap().unwrap())
+        };
+        let before = boxes(&driver);
+        driver.click(&part(&driver, "dropdown-menu-trigger"));
+        driver.frames(500.0);
+        assert!(is_hit(&driver, &part(&driver, "dropdown-menu-item")));
+        assert_eq!(boxes(&driver), before, "{class}");
+    }
 }
 
 /// A card with a transform or a filter is what a fixed element inside is
@@ -492,6 +539,54 @@ fn a_select_in_a_hover_card_shows_above_it() {
     assert!(card.is_popover_open().unwrap(), "the list is the card's");
     driver.click(&items[1]);
     assert!(card.is_popover_open().unwrap());
+}
+
+/// A menu takes the page's pointer input, so the pointer leaves the card
+/// without moving when it opens beside its trigger: the card and the menu
+/// stay, and the card closes once the menu has and the pointer is elsewhere.
+#[test]
+fn a_menu_in_a_hover_card_stays_until_it_is_used() {
+    let mut driver = driver(|| {
+        view! {
+            <div style="padding: 100px 250px">
+                <HoverCard>
+                    <HoverCardTrigger>"@div"</HoverCardTrigger>
+                    <HoverCardContent>
+                        <DropdownMenu>
+                            <DropdownMenuTrigger>"More"</DropdownMenuTrigger>
+                            <DropdownMenuContent>
+                                <DropdownMenuItem>"Follow"</DropdownMenuItem>
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+                    </HoverCardContent>
+                </HoverCard>
+            </div>
+        }
+    });
+    driver.hover(&part(&driver, "hover-card-trigger"));
+    driver.frames(1200.0);
+    let card = part(&driver, "hover-card-content");
+    let trigger = part(&driver, "dropdown-menu-trigger");
+    driver.click(&trigger);
+    driver.frames(1000.0);
+    assert!(card.is_popover_open().unwrap(), "the card stays");
+    assert!(is_hit(&driver, &part(&driver, "dropdown-menu-item")));
+    // Closed with the pointer still on the trigger: the card stays.
+    driver.press(Key::Escape);
+    driver.frames(1000.0);
+    assert!(slot(&driver.document.body(), "dropdown-menu-content").is_none());
+    assert!(
+        card.is_popover_open().unwrap(),
+        "the pointer is on the card"
+    );
+    // Closed by a press beside the card: the card follows.
+    driver.click(&trigger);
+    driver.frames(500.0);
+    driver.mouse(&[Move, Down, Up], 5.0, 595.0);
+    assert!(card.is_popover_open().unwrap(), "the press closes the menu");
+    driver.frames(1000.0);
+    assert!(!card.is_popover_open().unwrap(), "the pointer is elsewhere");
+    assert!(page_takes_the_pointer(&driver));
 }
 
 /// A list still open when its popover closes would go on taking the page's

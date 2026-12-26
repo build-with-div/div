@@ -2,8 +2,8 @@
 //! fixed` wrapper that is appended to the body while open, placed against
 //! its trigger, and modal for the pointer.
 //!
-//! Div has no popover API and no anchor positioning, so this does what a
-//! browser page does without them:
+//! Div has no anchor positioning, so this does what a browser page does
+//! without it:
 //!
 //! - the wrapper is appended to the body on [`Popup::show`] (or mounted in
 //!   the open modal dialog or the popover holding the trigger, which the rest
@@ -350,9 +350,11 @@ fn top_layer_of(element: &Element) -> Option<Element> {
 /// - It is a popover too, so it is above the card whatever the card's
 ///   transform, filter or overflow: a top-layer element is laid out in the
 ///   viewport and clipped by no ancestor.
-/// - It goes before the card's children: classes such as `space-y-2` and
-///   `divide-y` style every child but the last, and mounting after the last
-///   would change the card's own layout.
+/// - It goes after the card's first child, so that the first, the last and
+///   the next child stay what they were for the card's own rules: classes
+///   such as `space-y-2` and `divide-y` style every child but the last, and
+///   `> * + *` every child but the first. Before a lone child, for the same
+///   classes.
 pub(crate) fn mount_above(
     part: &Element,
     origin: Option<&Element>,
@@ -376,7 +378,10 @@ pub(crate) fn mount_above(
     }
     if !mounted {
         match host.first_child()? {
-            Some(first) => host.insert_before(part, &first)?,
+            Some(first) => {
+                let second = first.next_sibling()?;
+                host.insert_before(part, second.as_ref().unwrap_or(&first))?;
+            }
             None => host.append_child(part)?,
         }
     }
