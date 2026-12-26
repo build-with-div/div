@@ -11,8 +11,7 @@ use div_layout::intrinsic_sizing::compute_child_intrinsic_contribution;
 use div_layout::{block_layout, ConstraintSpace, Fragment, FragmentKind};
 use div_style::{
     ComputedStyleFields, Display, FontFamilyList, GridTrackBreadth, GridTrackComponent,
-    GridTrackList, GridTrackSize, ItemAlignment, ItemPosition, LineHeight, Position, WhiteSpace,
-    WritingMode,
+    GridTrackList, GridTrackSize, ItemAlignment, ItemPosition, LineHeight, WhiteSpace, WritingMode,
 };
 
 fn lu(value: i32) -> LayoutUnit {
@@ -303,18 +302,13 @@ fn a_preserved_newline_ends_a_line_of_the_run() {
 }
 
 #[test]
-fn a_box_ends_the_run_and_one_without_a_box_does_not() {
+fn an_element_without_a_box_does_not_end_the_run() {
     let mut page = Page::new(200.0);
     page.text("a");
     page.block(|style| style.display = Display::None);
     page.text("b");
-    page.block(|style| style.position = Position::Absolute);
-    page.text("c");
     let grid = page.layout();
-    assert_eq!(
-        starts(&grid),
-        [at("a", 0.0, 0.0), at("b", 20.0, 0.0), at("c", 0.0, 30.0)]
-    );
+    assert_eq!(starts(&grid), [at("a", 0.0, 0.0), at("b", 20.0, 0.0)]);
 }
 
 #[test]

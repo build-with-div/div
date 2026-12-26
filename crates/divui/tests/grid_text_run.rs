@@ -62,3 +62,21 @@ fn a_line_break_does_not_end_the_item() {
         picture(|| view! { <div style=CENTRED><div>"Ada"<br/>"Love"<wbr/>"lace"</div></div> });
     assert!(bare == wrapped);
 }
+
+/// The characters of every text of the item have a place on the screen, which
+/// is also where the pointer finds text.
+#[test]
+fn every_text_of_the_item_has_a_place() {
+    let document = document();
+    let grid = Element::create(&document, "div").unwrap();
+    grid.set_style("display", "grid").unwrap();
+    document.body().append_child(&grid).unwrap();
+    let label = grid.create_text_child("Count: ").unwrap();
+    let value = grid.create_text_child("3").unwrap();
+    let label = label.range_client_rects(0..7).unwrap();
+    let value = value.range_client_rects(0..1).unwrap();
+    assert_eq!((label.len(), value.len()), (1, 1));
+    assert_eq!(value[0].x, label[0].x + label[0].width);
+    assert_eq!(value[0].y, label[0].y);
+    assert!(value[0].width > 0.0);
+}
