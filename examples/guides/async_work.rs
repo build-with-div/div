@@ -6,6 +6,7 @@ use std::time::Duration;
 use div::create_resource;
 use div::prelude::*;
 use div::task::{spawn_blocking, spawn_local, time};
+#[cfg(test)]
 use div::testing::TestApp;
 
 fn lookup() -> ViewNode {
