@@ -257,7 +257,8 @@ with its licence texts. The packing stops when
 
 - something has no text for its licence, or its text waits for a decision in
   `licensing/package-texts.toml`;
-- a package has a file under a copyleft licence that no approved entry names;
+- a package has a file that the search below takes for one under a copyleft
+  licence, and no approved entry names it;
 - a source file of a package has a copyright line that is in none of the texts
   packed for it;
 - a program needs a system library that nobody has looked at, or was built with
@@ -267,31 +268,55 @@ with its licence texts. The packing stops when
 - a program is missing, opens a console window, or holds paths of a person's
   own account; or a text names a folder of the machine.
 
-An approved entry is checked like any other, and the notices name every file
-under a copyleft licence that they leave out.
+An approved entry is checked like any other, and the notices name each such file
+whatever was decided.
 
 **What the look inside the programs can find.** It searches each program for
 paths such as `index.crates.io-.../NAME-VERSION/`, which the compiler leaves
 behind for messages about errors. So it finds a package from crates.io, and only
 if such a path is still in the program. It does not see a package that left no
-path, nor one from a git repository or a local folder. In the programs tried on
-26 December 2026 it saw 33 of the 113 packages that are linked on Windows, and
-93 of 194 on Linux. It is a second look, for a program that was built together
-with something else; the list itself comes from Cargo's graph.
+path, nor one from a git repository or a local folder. On 26 December 2026
+Cargo's graph linked 113 packages on Windows and 167 on Linux, the demos
+included. The search saw 33 of them in eight Windows programs, and 74 in two
+Linux programs that were built before Div dropped its Wayland packages. It is a
+second look, for a program that was built together with something else; the list
+itself comes from Cargo's graph.
 
 **What the look at the source files can find.** It reads each file of a package
-that is source code by its suffix, also those for other systems, and compares
-the lines that name a year or a holder after "copyright" with the texts. It does
-not read tests, examples, documentation and README files, the sources of Skia
-and of the libraries in it, or the source files of a package that carries a
-file named after a copyleft licence; the notices say so for such a package.
+that is source code by its suffix, also those for other systems, and finds two
+things:
 
-Licence texts are looked at before the long build, those of all libraries that
-Skia's build can have included:
+- Lines that name a year or a holder after "copyright". It compares them with
+  the texts.
+- Files that place themselves, or a part of them, under a copyleft licence. It
+  knows an SPDX line, "under the terms of", "licensed under" and the like
+  followed by the name of such a licence, and the opening sentences of the GPL
+  and MPL notices. It does not find a file that says it in other words or only
+  names the licence. Licence files are searched for the same words, and a file
+  that is called after a licence of the GPL family counts by its name.
+
+It does not find a comment that names an origin without a copyright line, such
+as "based on" and a link. `licensing/package-texts.toml` has entries for four
+packages with such comments, found by hand: `skrifa`, `fastrand`, `libc` and
+`zvariant`. There can be others.
+
+It does not read tests, examples, documentation and README files, scripts and
+data files, the sources of Skia and of the libraries in it, or the source files
+of a package that carries a file named after a copyleft licence; the notices say
+so for such a package.
+
+Licence texts are looked at before the long build, so that a missing one or an
+open decision is reported early:
 
 ```bash
 python3 tools/release/package_demos.py texts --system linux --skia-source cargo
 ```
+
+This covers all libraries that Skia's build can have included. Of ICU it reports
+only what `licensing/package-texts.toml` says, as long as its licence file is
+not there: Cargo does not fetch that file, Skia's build script does. The packing
+reads the file after the build, and stops if it is missing or is not what the
+entry says.
 
 The input `test-package` packs all the same. The archive's name and its README
 then say that it is not for sharing, and the README lists what is wrong.

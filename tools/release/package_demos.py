@@ -487,7 +487,10 @@ def main(argv: list[str] | None = None) -> int:
     options = parser.parse_args(argv)
     try:
         if options.command == "texts":
-            problems = collect(options, None).problems
+            notices = collect(options, None)
+            problems = notices.problems
+            for unread in filter(None, (entry.unread for entry in notices.components)):
+                print(f"package_demos: {unread}")
         elif options.command == "pack":
             options.epoch = commit_time(ROOT) if options.epoch is None else options.epoch
             pack(options)

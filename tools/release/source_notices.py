@@ -10,13 +10,18 @@ also a file for another system or an unused feature, since nothing here knows
 what the compiler chose. What is not read: tests, examples, benchmarks and
 documentation, and files in other packages. A line counts when it names a
 year or a holder ("Copyright 2015 The X Authors", "(C) 2001 X"); a file that
-only says "see the COPYRIGHT file" has none.
+only says "see the COPYRIGHT file" has none. Nor has a comment that only names
+an origin ("based on X"): nothing here finds those.
+
+Each file is also searched for the wording that places it, or a part of it,
+under a copyleft licence.
 """
 
 from __future__ import annotations
 
 import re
 import sys
+from collections.abc import Collection
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -30,13 +35,15 @@ from tools.licensing.common import copyleft_grant  # noqa: E402
 NOT_CODE = frozenset({
     "", "bat", "csv", "html", "json", "lock", "markdown", "md", "mkd", "orig", "pl", "ps1", "py", "rst", "sh", "toml",
     "txt", "yaml", "yml"})
-# A quick look at the bytes before the text is taken apart; \\xa9 is the sign
-# in Latin-1.
-MENTION = re.compile(rb"copyright|\(c\)|\xa9|spdx-|general public", re.I)
-# How much of a file's start is searched for a copyleft licence.
-HEADER = 8000
+# The marks of comments at the start and the end of a line.
+MARKS = re.compile(r"^[ \t]*(?://+!?|/\*+!?|\*+/?|--+>?|;+|<!--|#+)[ \t]?|(?<![ \t])[ \t]*\*+/?[ \t]*\r?$", re.M)
+# From the LLVM exception to Apache-2.0: what the work may be combined with, not
+# what it is under itself.
+LLVM_EXCEPTION = re.compile(
+    r"combine\s+or\s+link\s+compiled\s+forms\s+of\s+this\s+Software\s+with\s+software\s+that\s+is\s+licensed\s+under\s+the"
+    r"\s+GPLv2", re.I)
 
-# The same for a line.
+# A quick look at a file or a line before it is taken apart.
 WORD = re.compile("copyright|\\(c\\)|[©\N{REPLACEMENT CHARACTER}]", re.I)
 
 SIGN = r"(?:\([cC]\)|©|\N{REPLACEMENT CHARACTER}|&copy;)"
@@ -179,10 +186,17 @@ def source_files(folder: Path, skip: frozenset[str]) -> list[Path]:
     return found
 
 
+def under_copyleft(text: str) -> bool:
+    """Whether `text` places itself, or a part of it, under a copyleft
+    licence: by one of the usual sentences, also over several lines of a
+    comment, or by an SPDX line. Naming such a licence is not enough."""
+    return copyleft_grant(LLVM_EXCEPTION.sub("", MARKS.sub("", text))) is not None
+
+
 def read_source(path: Path) -> str | None:
-    """The text of a source file that mentions a copyright, else None."""
+    """The text of a source file, None if it is not text."""
     data = path.read_bytes()
-    if b"\0" in data or not MENTION.search(data):
+    if b"\0" in data:
         return None
     try:
         return data.decode("utf-8-sig")
@@ -190,18 +204,21 @@ def read_source(path: Path) -> str | None:
         return data.decode("latin-1")
 
 
-def look_through(folder: Path, skip: frozenset[str]) -> tuple[list[SourceNotice], list[str]]:
+def look_through(folder: Path, skip: frozenset[str], texts: Collection[Path] = ()) -> tuple[list[SourceNotice], list[str]]:
     """The notices in the source files under `folder`, and the files that
-    place themselves under a copyleft licence: their notices are not kept."""
+    place something under a copyleft licence: their notices are not kept.
+    `texts` are the files that are packed as they are."""
     notices, copyleft = [], []
     for path in source_files(folder, skip):
-        text = read_source(path)
+        text = None if path in texts else read_source(path)
         if text is None:
             continue
         name = path.relative_to(folder).as_posix()
-        if copyleft_grant(text[:HEADER]):
+        # No quick look before this one: a file can be under such a licence
+        # without a word about copyright.
+        if under_copyleft(text):
             copyleft.append(name)
-        else:
+        elif WORD.search(text):
             notices += notices_in(name, text)
     return notices, copyleft
 
