@@ -25,7 +25,7 @@
 
 The first recording of the drags was wrong: the capture sent the pointer's moves without the button that was down, and Chrome does not take those for a drag. `capture_touch_and_caret_oracle.py` now names the button, and the drags were recorded again, with three inside the host as a control. The other 169 cases of that time came out the same, and so did `hover.json` and `removal.json` of `touch-and-caret-v1`, the other recordings with a held button.
 
-`any_key_in_any_host_can_be_undone` presses 25 random keys in each of 150 random hosts with tables, lists, blocks inside inline elements, white space and noneditable elements: no key fails, undo brings the original back, and no key at a caret changes the number of cells. 
+`any_key_in_any_host_can_be_undone` presses 25 random keys in each of 150 random hosts with tables, lists, blocks inside inline elements, white space and noneditable elements: no key fails, undo brings the original back, and no key at a caret changes the number of cells.
 
 The review pressed other keys, pastes, compositions and drags in over 20,000 more random hosts, and also compared every letter outside the selection. That found edits that took something beside the selection, or dropped what was typed. They are repaired, and the cases `behind-*`, `beside-*`, `chip-*` and `paste-*` record them:
 
