@@ -13,6 +13,11 @@
 - **Tests:** `crates/div-layout/tests/grid_text_run_tests.rs` (positions and sizes that follow from the standard with a
   font of square glyphs) and `crates/divui/tests/grid_text_run.rs` (a view paints a label and a value as it paints one
   text node with the same content, also after the value changed).
+- **Verified on Windows:** without the repair 13 of the 14 layout tests and all 3 view tests fail; with it all pass. Also
+  passed: `grid_layout_oracle` (6), `grid_tracks_oracle` (8), `box_layout_oracle` (2), `oof_layout_oracle` (1),
+  `button_layout_oracle` (1), four other grid test files of `div-layout` (11), `sp13r_multicol_tests` (116),
+  `sp18_generated_text_tests` (4), two grid test files of `div-engine` (3) and `div-layout --lib grid` (17). Whole suites
+  and a pixel comparison were not run.
 - **Evidence:** the standard. A search of the recorded fixtures found none with text around a `<br>`, `<wbr>` or `<span>`
   directly in a grid container.
 - **Left:**
