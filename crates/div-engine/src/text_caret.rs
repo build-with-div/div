@@ -174,18 +174,33 @@ impl Engine {
         })
     }
 
+    pub(crate) fn restart_editing_caret_blink(&mut self) {
+        self.text_entry.caret_generation = self.text_entry.caret_generation.wrapping_add(1);
+        self.page_selection.caret_hidden = false;
+    }
+
     /// A number that changes whenever the caret is shown anew, so that its
     /// blinking starts over. `None` while there is no caret.
     pub fn caret_generation(&self) -> Option<u64> {
-        self.caret_control()
-            .map(|_| self.text_entry.caret_generation)
+        (self.caret_control().is_some() || self.editing_caret_point().is_some())
+            .then_some(self.text_entry.caret_generation)
     }
 
     /// Show or hide the focused control's caret, as it blinks. Returns whether
     /// there is a caret that changed.
     pub fn set_caret_visible(&mut self, visible: bool) -> bool {
         let Some(control) = self.caret_control() else {
-            return false;
+            let Some((host, _)) = self.editing_caret_point() else {
+                return false;
+            };
+            if self.page_selection.caret_hidden != visible {
+                return false;
+            }
+            self.page_selection.caret_hidden = !visible;
+            if let Ok(node) = self.resolve(host) {
+                self.mark_dirty_node(InvalidationClass::Paint, node);
+            }
+            return true;
         };
         let Ok(node) = self.resolve(control) else {
             return false;

@@ -170,6 +170,9 @@ abbr[title], acronym[title] { text-decoration: dotted underline; }
 ins, u { text-decoration: underline; }
 del, s, strike { text-decoration: line-through; }
 
+/* Plaintext editing represents hard breaks and repeated spaces as text. */
+[contenteditable="plaintext-only" i] { white-space: pre-wrap; }
+
 nobr { white-space: nowrap; }
 
 /* 15.3.6 Sections and headings. The section selects headings with

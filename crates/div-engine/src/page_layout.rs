@@ -32,6 +32,7 @@ pub(crate) struct Piece {
     /// From the fragment's top left corner to the viewport's device pixels.
     world: WorldTransform,
     size: (f32, f32),
+    baseline: f32,
     /// The line box: left, top, right and bottom, from the same corner.
     line: [f32; 4],
     pub characters: usize,
@@ -178,6 +179,7 @@ impl<'a> Collector<'a> {
             orientation: fragment.text_run_orientation,
             world,
             size,
+            baseline: fragment.baseline_offset,
             line: line.rect,
             characters: text.chars().count(),
         };
@@ -230,6 +232,29 @@ impl Piece {
             TextRunOrientation::CounterClockwise => self.size.1 - at,
             _ => at,
         }
+    }
+
+    /// A glyph edge over the font's ascent and descent, in fragment space.
+    pub fn caret(
+        &self,
+        glyph: usize,
+        width: f32,
+        ascent: f32,
+        descent: f32,
+    ) -> ([f32; 4], WorldTransform) {
+        let edge = self.edge(glyph);
+        let x = edge;
+        let rect = if self.is_vertical() {
+            [self.line[0], x, self.line[2], x + width]
+        } else {
+            [
+                x,
+                self.baseline - ascent,
+                x + width,
+                self.baseline + descent,
+            ]
+        };
+        (rect, self.world)
     }
 
     /// The character edge nearest to a point of the viewport in device

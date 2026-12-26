@@ -63,7 +63,7 @@ jobs:
         run: node build.mjs --check
 
       - name: Harness unit tests
-        run: python3 -m unittest tests/fidelity/components/harness/test_reference_harness.py
+        run: python3 -m unittest tests/fidelity/components/harness/test_reference_harness.py tests/fidelity/components/harness/test_state_pictures.py
 
   rust:
     name: components-rust

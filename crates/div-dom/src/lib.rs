@@ -31,7 +31,7 @@ pub use namespace::{
     attribute_name_parts, element_name_parts, is_valid_element_name, AttributeNamespace, NameError,
     Namespace,
 };
-pub use selected_text::{SelectedText, SelectionColors};
+pub use selected_text::{PageCaret, PageCaretOwner, SelectedText, SelectionColors};
 pub use top_layer::{backdrop_rect, TopLayerBox};
 
 pub use tree::{

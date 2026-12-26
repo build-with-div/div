@@ -127,22 +127,9 @@ fn press(document: &Document, chord: &str) {
     }
 }
 
-// Stop a case at its first unsupported operation so follow-on steps don't
-// replay against a different tree. A later typed key may depend on that edit.
-const GAPS: &[(&str, &str, &str)] = &[
-    ("linebreak", "Shift+Enter", "editing-host-line-break"),
-    ("list", "Enter", "editing-host-paragraph-split"),
-    ("empty", "Enter", "editing-host-paragraph-split"),
-    ("trailing-space", "Enter", "editing-host-paragraph-split"),
-    ("clipboard", "Control+x", "editing-host-clipboard"),
-    ("history", "Control+z", "editing-host-history"),
-    ("ime", "compose", "editing-host-composition"),
-];
-
 #[test]
-fn deletion_and_selection_replacement_match_chromium() {
+fn editing_host_keys_match_chromium() {
     let fixture: Value = serde_json::from_str(ORACLE).unwrap();
-    let mut stopped = Vec::new();
     for (name, case) in fixture["cases"].as_object().unwrap() {
         let document = Document::new(800, 600).unwrap();
         document.set_style_preset(StylePreset::BROWSER).unwrap();
@@ -164,7 +151,16 @@ fn deletion_and_selection_replacement_match_chromium() {
             .unwrap();
         let events = Rc::new(RefCell::new(Vec::new()));
         let prevent: Rc<RefCell<Option<String>>> = Rc::default();
-        for event_type in ["beforeinput", "input"] {
+        for event_type in [
+            "beforeinput",
+            "input",
+            "copy",
+            "cut",
+            "paste",
+            "compositionstart",
+            "compositionupdate",
+            "compositionend",
+        ] {
             let (host, document, events, prevent) = (
                 host.clone(),
                 document.clone(),
@@ -172,13 +168,13 @@ fn deletion_and_selection_replacement_match_chromium() {
                 prevent.clone(),
             );
             host.clone().on(event_type, move |event| {
-                let input = event.input_info().unwrap();
-                if event_type == "beforeinput" && prevent.borrow().as_deref() == Some(input.input_type().as_str()) {
+                let input = event.input_info();
+                if event_type == "beforeinput" && input.is_some_and(|i| prevent.borrow().as_deref() == Some(i.input_type().as_str())) {
                     event.prevent_default();
                 }
                 events.borrow_mut().push(json!({
-                    "type": event_type, "inputType": input.input_type().as_str(), "data": input.data(),
-                    "clipboard": null, "composing": input.is_composing(), "cancelable": event.cancelable(),
+                    "type": event_type, "inputType": input.map(|i| i.input_type().as_str()), "data": if event_type.starts_with("composition") { Some(event.key_text.as_str()) } else { input.and_then(|i| i.data()) },
+                    "clipboard": event.data_transfer().map(|data| data.get_data("text/plain")), "composing": input.is_some_and(|i| i.is_composing()), "cancelable": event.cancelable(),
                     "prevented": event.default_prevented(), "html": html(&host),
                     "selection": selection(&document, &host),
                 }));
@@ -197,13 +193,6 @@ fn deletion_and_selection_replacement_match_chromium() {
             } else {
                 action_type
             };
-            if let Some(gap) = GAPS
-                .iter()
-                .find(|(case, at, _)| *case == name && *at == key)
-            {
-                stopped.push(*gap);
-                break;
-            }
             match action_type {
                 "select" => {
                     let (a, i) = decode(&host, &action[1], &action[2]);
@@ -218,6 +207,28 @@ fn deletion_and_selection_replacement_match_chromium() {
                         .unwrap();
                 }
                 "prevent" => *prevent.borrow_mut() = action[1].as_str().map(str::to_owned),
+                "set-text" => {
+                    let (node, _) = decode(&host, &action[1], &json!(0));
+                    node.as_text()
+                        .unwrap()
+                        .set_data(action[2].as_str().unwrap())
+                        .unwrap();
+                }
+                "clipboard" => document
+                    .set_clipboard_text(action[1].as_str().unwrap())
+                    .unwrap(),
+                "compose" => {
+                    if index == 0 || case["steps"][index - 1]["action"][0] != "compose" {
+                        document.dispatch_composition_start().unwrap();
+                    }
+                    document
+                        .dispatch_composition_update(action[1].as_str().unwrap())
+                        .unwrap();
+                }
+                "commit" => document
+                    .dispatch_composition_end(action[1].as_str().unwrap())
+                    .unwrap(),
+                "empty-composition" => document.dispatch_composition_end("").unwrap(),
                 "key" => press(&document, key),
                 _ => panic!("unexpected operation {action:?}"),
             }
@@ -237,19 +248,148 @@ fn deletion_and_selection_replacement_match_chromium() {
                 step["selection"],
                 "selection: {label}"
             );
-            let mut got = json!(std::mem::take(&mut *events.borrow_mut()));
-            // editing-host-history: Chrome attributes a character deletion
-            // joined to the preceding word deletion to that word transaction.
-            if name == "plaintext-deletion" && index == 2 {
-                assert_eq!(got[1]["inputType"], "deleteContentForward");
-                assert_eq!(step["events"][1]["inputType"], "deleteWordForward");
-                got[1]["inputType"] = step["events"][1]["inputType"].clone();
-            }
+            let got = json!(std::mem::take(&mut *events.borrow_mut()));
             assert_eq!(got, step["events"], "events: {label}");
         }
     }
-    stopped.sort();
-    let mut expected = GAPS.to_vec();
-    expected.sort();
-    assert_eq!(stopped, expected);
+}
+
+#[test]
+fn native_composition_cancel_restores_the_original_range_and_tree() {
+    let document = Document::new(800, 600).unwrap();
+    let host = Element::create(&document, "div").unwrap();
+    host.set_attribute("contenteditable", "true").unwrap();
+    let first = Element::create(&document, "b").unwrap();
+    let second = Element::create(&document, "i").unwrap();
+    first.append_text_node("abc").unwrap();
+    second.append_text_node("def").unwrap();
+    host.append_child(&first).unwrap();
+    host.append_child(&second).unwrap();
+    document.body().append_child(&host).unwrap();
+    host.focus().unwrap();
+    document.begin_frame(0.0).unwrap();
+    document
+        .selection()
+        .set_base_and_extent(
+            first.child_nodes().unwrap().remove(0),
+            1,
+            second.child_nodes().unwrap().remove(0),
+            3,
+        )
+        .unwrap();
+    let original_html = html(&host);
+    let original_selection = selection(&document, &host);
+    document.dispatch_composition_start().unwrap();
+    document.dispatch_composition_update("n").unwrap();
+    document.dispatch_composition_update("に").unwrap();
+    assert_ne!(html(&host), original_html);
+    document.dispatch_composition_cancel().unwrap();
+    assert_eq!(html(&host), original_html);
+    assert_eq!(selection(&document, &host), original_selection);
+    press(&document, "Control+z");
+    assert_eq!(html(&host), original_html);
+}
+
+#[test]
+#[cfg_attr(not(target_os = "linux"), ignore = "Linux Chromium raster oracle")]
+fn editing_host_caret_pixels_match_chromium() {
+    let fixture: Value = serde_json::from_str(include_str!(
+        "../../../tests/fidelity/fixtures/editing-host-keys-v1/carets-linux.json"
+    ))
+    .unwrap();
+    let width = fixture["width"].as_u64().unwrap();
+    let height = fixture["height"].as_u64().unwrap();
+    let mut mismatches = Vec::new();
+    let expected = |runs: &Value| -> Vec<[u8; 4]> {
+        runs.as_array()
+            .unwrap()
+            .iter()
+            .flat_map(|run| {
+                let rgb = u32::from_str_radix(run[1].as_str().unwrap(), 16).unwrap();
+                std::iter::repeat_n(
+                    [(rgb >> 16) as u8, (rgb >> 8) as u8, rgb as u8, 255],
+                    run[0].as_u64().unwrap() as usize,
+                )
+            })
+            .collect()
+    };
+    let caret_bounds = |pixels: &[u8]| {
+        let mut bounds = [width, height, 0, 0];
+        for (index, pixel) in pixels.chunks_exact(4).enumerate() {
+            if pixel == [255, 0, 0, 255] {
+                let (x, y) = (index as u64 % width, index as u64 / width);
+                bounds = [
+                    bounds[0].min(x),
+                    bounds[1].min(y),
+                    bounds[2].max(x + 1),
+                    bounds[3].max(y + 1),
+                ];
+            }
+        }
+        bounds
+    };
+    for (name, case) in fixture["cases"].as_object().unwrap() {
+        let document = Document::with_options(
+            div::ViewportMetrics::from_logical_size(width as f64, height as f64, 1.0).unwrap(),
+            div::EngineOptions {
+                raster_configuration: div::RasterConfiguration::chromium_linux_lcd(),
+            },
+        )
+        .unwrap();
+        document.set_style_preset(StylePreset::BROWSER).unwrap();
+        document
+            .register_font_face(
+                std::sync::Arc::<[u8]>::from(
+                    include_bytes!("../../div-text/fonts/Ahem.ttf").as_slice(),
+                ),
+                div::FontFaceDescriptor::new("Ahem"),
+            )
+            .unwrap();
+        document
+            .body()
+            .set_attribute("style", fixture["style"].as_str().unwrap())
+            .unwrap();
+        let host = Element::create(&document, "div").unwrap();
+        host.set_attribute("style", fixture["host_style"].as_str().unwrap())
+            .unwrap();
+        host.set_attribute("contenteditable", case["mode"].as_str().unwrap())
+            .unwrap();
+        for child in case["children"].as_array().unwrap() {
+            append(&document, &host, child);
+        }
+        document.body().append_child(&host).unwrap();
+        host.focus().unwrap();
+        let (node, offset) = decode(&host, &case["select"][0], &case["select"][1]);
+        document
+            .selection()
+            .set_base_and_extent(node.clone(), offset, node, offset)
+            .unwrap();
+        if let Some(key) = case["key"].as_str() {
+            press(&document, key);
+        }
+        assert_eq!(selection(&document, &host), case["selection"], "{name}");
+        for phase in ["visible", "hidden"] {
+            if phase == "hidden" {
+                host.set_style("caret-color", "transparent").unwrap();
+            }
+            let bitmap = document.render_to_bitmap().unwrap();
+            let pixels = bitmap.pixels();
+            let expected = expected(&case[phase]);
+            assert_eq!(pixels.len(), expected.len() * 4);
+            let different = pixels
+                .chunks_exact(4)
+                .zip(expected)
+                .filter(|(actual, expected)| *actual != expected)
+                .count();
+            let bounds = caret_bounds(pixels);
+            eprintln!(
+                "{name} {phase}: {different} different pixels, caret {bounds:?} (Chrome {})",
+                case["caret"]
+            );
+            if different != 0 {
+                mismatches.push((name, phase, different, bounds));
+            }
+        }
+    }
+    assert!(mismatches.is_empty(), "{mismatches:?}");
 }
