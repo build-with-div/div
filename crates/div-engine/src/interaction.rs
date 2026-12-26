@@ -630,9 +630,11 @@ impl Engine {
         };
         update.activation = match kind {
             PointerEventKind::Down => {
-                // As in Blink's `Document::UpdateActiveState`, the pressed
-                // element becomes active even when it is disabled; only its
-                // activation on release checks the disabled state.
+                // The pressed element becomes active even when it is
+                // disabled; only its activation on release checks the
+                // disabled state. Measured on pinned Chrome 147 with real
+                // mouse input (tools/qualification/capture_active_chain_oracle.py);
+                // crates/divui/tests/active_chain.rs replays it.
                 if let Some(target) = target {
                     self.active_pointers.insert(pointer_id, target);
                     self.active_chains.insert(pointer_id, target);
@@ -831,8 +833,7 @@ impl Engine {
         Ok((css(local_x - border_left), css(local_y - border_top)))
     }
 
-    /// The pointer left the window. As in Blink's
-    /// `EventHandler::HandleMouseLeaveEvent`, nothing is hit-tested: the
+    /// The pointer left the window. Nothing is hit-tested: the
     /// pointer's whole hover path is left, from the former target toward the
     /// root, and loses `:hover`. There is no target, so no pointer event
     /// other than the boundary events is dispatched. The pressed target and

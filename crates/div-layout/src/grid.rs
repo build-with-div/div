@@ -73,10 +73,11 @@ fn place_items(
 ) -> Vec<GridItem> {
     let mut occupied = Occupied::default();
     let mut result = Vec::new();
-    // The step 4 auto-placement cursor. As in Blink's
-    // `GridPlacement::RunAutoPlacementAlgorithm`, it starts at the first
-    // row and column once steps 1 and 2 are done; items placed in those
-    // steps do not move it.
+    // The step 4 auto-placement cursor. It starts at the first row and
+    // column once steps 1 and 2 are done; items placed in those steps do not
+    // move it. Measured on pinned Chrome 147
+    // (tools/qualification/capture_grid_placement_oracle.py); the cases are in
+    // tests/grid_auto_placement_cursor_tests.rs.
     let mut cursor_row = 0usize;
     let mut cursor_column = 0usize;
     // Step 2's sparse cursors: the end line of the last item locked to each

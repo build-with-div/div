@@ -39,7 +39,6 @@ path = "crates/div-engine/src/interaction.rs"
 class = "P"
 approval = "Initial baseline from the licence programme, 2026-12-09"
 [file.violations]
-"<port claim without a file>" = 2
 
 [[file]]
 path = "crates/div-engine/src/lib.rs"
@@ -53,7 +52,6 @@ class = "P"
 owner = "engine"
 approval = "Orchestrator ruling 2026-12-09 (round 2): pending until the owner names the source or rewrites the wording"
 [file.violations]
-"<port claim without a file>" = 2
 
 [[file]]
 path = "crates/div-engine/src/selector_match.rs"
@@ -61,7 +59,6 @@ class = "P"
 owner = "engine"
 approval = "Orchestrator ruling 2026-12-09 (round 2): pending until the owner names the source or rewrites the wording"
 [file.violations]
-"<port claim without a file>" = 1
 
 [[file]]
 path = "crates/div-engine/tests/native_scrollbar_arrow_chromium_oracles/README.md"
@@ -91,7 +88,6 @@ path = "crates/div-layout/src/flex/alignment.rs"
 class = "P"
 approval = "Initial baseline from the licence programme, 2026-12-09"
 [file.violations]
-"<port claim without a file>" = 1
 
 [[file]]
 path = "crates/div-layout/src/fragment.rs"
@@ -105,7 +101,6 @@ class = "P"
 owner = "engine"
 approval = "Orchestrator ruling 2026-12-09 (round 2): pending until the owner names the source or rewrites the wording"
 [file.violations]
-"<port claim without a file>" = 1
 
 [[file]]
 path = "crates/div-layout/src/inline/first_letter.rs"
@@ -134,7 +129,6 @@ class = "P"
 owner = "engine"
 approval = "Orchestrator ruling 2026-12-09 (round 2): pending until the owner names the source or rewrites the wording"
 [file.violations]
-"<port claim without a file>" = 1
 
 [[file]]
 path = "crates/div-layout/src/lib.rs"
@@ -169,9 +163,8 @@ approval = "Orchestrator ruling 2026-12-09 (round 2): pending until the owner na
 path = "crates/div-paint/src/image_resource.rs"
 class = "P"
 owner = "fidelity"
-approval = "Orchestrator ruling 2026-12-09 (round 2): pending a Skia fetch source (user decision), then ledger rows"
+approval = "Orchestrator ruling 2026-12-09 (round 2), settled by the orchestrator ruling of 2026-12-26: Skia source read from rust-skia's skia submodule, ledger records"
 [file.violations]
-"SkScan_Antihair.cpp" = 1
 
 [[file]]
 path = "crates/div-paint/src/lib.rs"
@@ -226,7 +219,6 @@ path = "crates/div-style/src/color_function.rs"
 class = "P"
 approval = "Initial baseline from the licence programme, 2026-12-09"
 [file.violations]
-"skcms.cc" = 1
 
 [[file]]
 path = "crates/div-style/src/color_function_tests.rs"
@@ -408,8 +400,6 @@ path = "crates/div-text/src/shaping/harfbuzz.rs"
 class = "P"
 approval = "Initial baseline from the licence programme, 2026-12-09"
 [file.violations]
-"SkShaper_harfbuzz.cpp" = 1
-"modules/skshaper/src/SkShaper_harfbuzz.cpp" = 1
 
 [[file]]
 path = "crates/div-text/src/shaping/mod.rs"
@@ -421,10 +411,8 @@ approval = "Initial baseline from the licence programme, 2026-12-09"
 path = "crates/div-text/src/shaping/web_font_outlines.rs"
 class = "P"
 owner = "fidelity"
-approval = "Orchestrator ruling 2026-12-09 (round 2): pending a Skia fetch source (user decision), then ledger rows"
+approval = "Orchestrator ruling 2026-12-09 (round 2), settled by the orchestrator ruling of 2026-12-26: Skia source read from rust-skia's skia submodule, ledger records"
 [file.violations]
-"SkTypeface_fontations.cpp" = 1
-"src/ports/SkTypeface_fontations.cpp" = 1
 
 [[file]]
 path = "crates/div-text/src/transform.rs"
@@ -486,9 +474,8 @@ approval = "Orchestrator ruling 2026-12-09 (round 2): pending until the owner na
 path = "tools/qualification/reproducers/oklch_chromium_emulation.py"
 class = "P"
 owner = "fidelity"
-approval = "Orchestrator ruling 2026-12-09 (round 2): pending a Skia fetch source (user decision), then ledger rows"
+approval = "Orchestrator ruling 2026-12-09 (round 2), settled by the orchestrator ruling of 2026-12-26: Skia source read from rust-skia's skia submodule, ledger records"
 [file.violations]
-"skcms.cc" = 1
 
 [[file]]
 path = "tools/skia_prebuilt.py"

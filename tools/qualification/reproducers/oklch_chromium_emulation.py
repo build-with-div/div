@@ -4,6 +4,10 @@ Follows ui/gfx/color_conversions.cc, skia/ext/skcms_ext.cc,
 third_party/blink/renderer/platform/graphics/color.cc and skcms.cc exactly
 (operation order, float vs double). powf/cosf/sinf are emulated as the
 correctly rounded float32 of the double-precision result.
+
+skcms.cc is Skia's modules/skcms/skcms.cc (ledger L0307), used under Skia's
+BSD-3-Clause LICENSE. Its header has the line:
+Copyright 2018 Google Inc.
 """
 import math
 import numpy as np

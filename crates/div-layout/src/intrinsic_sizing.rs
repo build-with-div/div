@@ -2056,7 +2056,7 @@ fn compute_flex_intrinsic_sizes(
 
         // CSS Flexbox §9.9.1: When the flex container has a definite cross size
         // and a child has aspect-ratio with auto main size, the child's main-axis
-        // contribution should be derived from the definite cross size via AR.
+        // contribution should be computed from the definite cross size via AR.
         // This handles cases like `inline-flex; height:100px` with child `aspect-ratio:1/1`.
         let natural_ratio = doc
             .node(child_id)
@@ -2335,7 +2335,7 @@ fn compute_flex_intrinsic_sizes(
     };
     // Negative item margins may pull the summed max-content contribution
     // below the min-content contribution. Intrinsic max-content still cannot
-    // be smaller than min-content (as in Blink's flex intrinsic sizing).
+    // be smaller than min-content.
     let max_main = max_main.max_of(min_main);
 
     // For column+wrap, the cross-axis (inline) size depends on wrapping.
@@ -2633,7 +2633,7 @@ pub(crate) fn compute_child_intrinsic_contribution_with_layout(
         };
 
     // CSS Sizing 4 §5.1: Reverse AR transfer — when min-height (or explicit height)
-    // inflates the block size beyond what was derived from inline, transfer back
+    // inflates the block size beyond what was computed from inline, transfer back
     // through AR to inflate inline size.
     // The transferred values are still subject to the element's explicit max-width.
     let (min_inline, max_inline) = if let Some(ref ar) = child_style.aspect_ratio {

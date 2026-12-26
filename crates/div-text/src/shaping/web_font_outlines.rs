@@ -9,7 +9,10 @@
 //! options `SkScalerContext_Fontations` derives from the resolved font
 //! (`src/ports/SkTypeface_fontations.cpp` and
 //! `src/ports/fontations/src/hinting.rs` in Skia), so Skia rasterizes the same
-//! paths into the same masks.
+//! paths into the same masks. Both files (ledger L0309 and L0310) are used
+//! under Skia's BSD-3-Clause LICENSE. Their headers have these lines:
+//! Copyright 2023 Google Inc.
+//! Copyright 2023 Google LLC
 //!
 //! Building a custom typeface gives it a new Skia typeface id, which misses
 //! Skia's glyph cache. The typefaces are therefore kept in a small process
