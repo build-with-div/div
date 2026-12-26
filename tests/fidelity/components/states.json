@@ -1,6 +1,6 @@
 {
  "schema": "div-components-states-v1",
- "description": "State pictures: the reference pages with the pointer or the keyboard on them, in pinned Chrome and in Div. `page` says which page shows the fixture: `static` (reference/pages/<fixture>-<theme>.html), `live` (the trace page, where React and Radix run) or `popup` (reference/popup-pages). A step is `hover` (the pointer moves onto the element's centre), `down` (it moves there and the main button goes down and stays down), `press` (a key, `shift` optional) or `focus` (script focus); elements are named slot#k in tree order. Every fixture is also compared at rest. `state: disabled` presses a disabled control, which must not react.",
+ "description": "State pictures: the reference pages with the pointer or the keyboard on them, in pinned Chrome and in Div. `page` says which page shows the fixture: `static` (reference/pages/<fixture>-<theme>.html), `live` (the trace page, where React and Radix run) or `popup` (reference/popup-pages). A step is `hover` (the pointer moves onto the element's centre), `down` (it moves there and the main button goes down and stays down), `click` (the button also comes up), `press` (a key, `shift` optional) or `focus` (script focus); elements are named slot#k in tree order. Every fixture is also compared at rest. `state: disabled` presses a disabled control, which must not react.",
  "chromium_flags": ["--blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4"],
  "chromium_flags_reason": "Headless Chrome reports no pointer, so `@media (hover: hover)`, which holds every hover rule of Tailwind's sheet, does not match. With this flag it reports a mouse, as a desktop does.",
  "settle_ms": 1000,
@@ -74,6 +74,8 @@
   {"id": "tabs-default-focus-visible-moved", "component": "tabs", "fixture": "tabs-default", "page": "live", "state": "focus-visible", "steps": [{"press": "Tab"}, {"press": "ArrowRight"}]},
   {"id": "tabs-default-focus-visible-panel", "component": "tabs", "fixture": "tabs-default", "page": "live", "state": "focus-visible", "steps": [{"press": "Tab"}, {"press": "Tab"}]},
   {"id": "tabs-default-pressed", "component": "tabs", "fixture": "tabs-default", "page": "live", "state": "pressed", "steps": [{"down": "tabs-trigger#1"}]},
+  {"id": "tabs-default-focus-visible-clicked", "component": "tabs", "fixture": "tabs-default", "page": "live", "state": "focus-visible", "steps": [{"click": "tabs-trigger#1"}]},
+  {"id": "tabs-default-focus-visible-clicked-twice", "component": "tabs", "fixture": "tabs-default", "page": "live", "state": "focus-visible", "steps": [{"click": "tabs-trigger#1"}, {"click": "tabs-trigger#0"}]},
   {"id": "tabs-default-disabled", "component": "tabs", "fixture": "tabs-default", "page": "live", "state": "disabled", "steps": [{"down": "tabs-trigger#2"}]},
   {"id": "tabs-manual-focus-visible-inactive", "component": "tabs", "fixture": "tabs-manual", "page": "live", "state": "focus-visible", "steps": [{"press": "Tab"}, {"press": "ArrowRight"}]},
   {"id": "tabs-vertical-hover", "component": "tabs", "fixture": "tabs-vertical", "page": "live", "state": "hover", "steps": [{"hover": "tabs-trigger#1"}]},

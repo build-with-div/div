@@ -201,10 +201,13 @@ def do_step(client, step: dict) -> str | None:
         f"(() => {{ const r = {element}.getBoundingClientRect();"
         " return [r.x + r.width / 2, r.y + r.height / 2]; })()"))
     client.command("Input.dispatchMouseEvent", {"type": "mouseMoved", "x": x, "y": y})
-    if action == "down":
+    if action in ("down", "click"):
         client.command("Input.dispatchMouseEvent", {
             "type": "mousePressed", "x": x, "y": y, "button": "left", "buttons": 1, "clickCount": 1})
-    elif action != "hover":
+    if action == "click":
+        client.command("Input.dispatchMouseEvent", {
+            "type": "mouseReleased", "x": x, "y": y, "button": "left", "buttons": 0, "clickCount": 1})
+    if action not in ("hover", "down", "click"):
         raise RuntimeError(f"unknown step {step}")
     return name
 
@@ -367,6 +370,7 @@ def main(argv: list[str] | None = None) -> int:
     version = harness.chromium_version(args.chrome)
     if version != harness.EXPECTED_CHROMIUM:
         raise SystemExit(f"Chromium {version} is not the pinned {harness.EXPECTED_CHROMIUM}")
+    repository = harness.repository_identity(args.repository_commit)
     profiles = [p for p in harness.census_profiles() if not args.profile or p.name in args.profile]
     with tempfile.TemporaryDirectory(prefix="div-popup-pages-") as scratch:
         popup_pages = harness.stage_popup_pages(Path(scratch))
@@ -378,7 +382,7 @@ def main(argv: list[str] | None = None) -> int:
         "schema": RESULTS_SCHEMA,
         "measured_on": datetime.date.today().isoformat(),
         "complete": not args.picture and not args.profile,
-        "repository": harness.repository_identity(args.repository_commit),
+        "repository": repository,
         "chromium": {"version": version, "binary_sha256": harness.sha256_file(args.chrome),
                      "font_profile": harness.FONT_PROFILE, "flags": states["chromium_flags"]},
         "reference": {
