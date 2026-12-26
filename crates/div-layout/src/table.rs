@@ -1,5 +1,8 @@
 //! CSS table formatting model.
 //!
+//! Upstream source referenced by this file (ledger L0080): Chromium 147.0.7727.50
+//! `third_party/blink/renderer/core/layout/table/table_borders.cc`.
+//!
 //! The table algorithm owns structural fixup, track measurement, spanning-cell
 //! placement, row baselines, captions, and the layered column/section/row/cell
 //! fragment tree.  It intentionally consumes typed DOM/style data only; HTML
