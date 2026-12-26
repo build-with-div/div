@@ -1957,85 +1957,21 @@ pub(crate) fn block_layout_contents(
         // multicol declarations on ordinary descendants remain effective.
         .filter(|_| doc.node(node_id).form_control != Some(div_dom::FormControlRole::Button));
     if let Some(algo) = column_layout {
-        // The multicol formatting context owns its complete writing direction.
-        // Most callers already provide a matching child space, but direct
-        // layout entry points historically only carried horizontal-ltr. Keep
-        // the public ConstraintSpace contract intact while making direction
-        // polarity (including asymmetric logical edges) container-owned.
-        let multicol_writing_direction = physical_style
-            .direction
-            .writing_direction(physical_style.writing_mode);
-        let mut multicol_space = space.clone();
-        multicol_space.writing_direction = multicol_writing_direction;
-        let multicol_border = algorithm_box_from_logical_strut(
-            physical_border.to_logical(multicol_writing_direction),
-        );
-        let multicol_padding = algorithm_box_from_logical_strut(
-            physical_padding.to_logical(multicol_writing_direction),
-        );
-        let mut fragment = layout_multicol(
+        return layout_block_as_multicol(
             doc,
             node_id,
             style,
-            &multicol_space,
+            physical_style,
+            space,
             &algo,
-            &multicol_border,
-            &multicol_padding,
+            physical_border,
+            physical_padding,
             border_padding_inline,
             border_padding_block,
             child_available_inline,
             content_inline_size,
             border_box_inline,
         );
-        if physical_style.display == Display::TableCell {
-            // A table cell's authored height is a minimum. Multicol chooses
-            // its intrinsic/balanced column height first; the cell then grows
-            // to its minimum and aligns the column content within that used
-            // block size just like any other table-cell contents.
-            let resolve_cell_block_size = |length: &Length| {
-                let resolved = resolve_length(
-                    length,
-                    space.percentage_resolution_block_size,
-                    LayoutUnit::zero(),
-                    LayoutUnit::zero(),
-                );
-                if style.box_sizing == BoxSizing::BorderBox {
-                    resolved
-                } else {
-                    resolved + border_padding_block
-                }
-            };
-            let natural = fragment.size.height;
-            let mut used = natural;
-            if !style.max_height.is_none() && !style.max_height.is_auto() {
-                used = used.min_of(resolve_cell_block_size(&style.max_height));
-            }
-            if !style.min_height.is_none() && !style.min_height.is_auto() {
-                used = used.max_of(resolve_cell_block_size(&style.min_height));
-            }
-            if used > natural {
-                let spare = used - natural;
-                let offset = match physical_style.vertical_align {
-                    VerticalAlign::Middle => spare / 2,
-                    VerticalAlign::Bottom => spare,
-                    _ => LayoutUnit::zero(),
-                };
-                if offset > LayoutUnit::zero() {
-                    for child in &mut fragment.children {
-                        child.offset.top = child.offset.top + offset;
-                    }
-                }
-            }
-            fragment.size.height = used;
-        }
-        finalize_multicol_fragment(
-            doc,
-            &mut fragment,
-            multicol_writing_direction,
-            physical_border,
-            physical_padding,
-        );
-        return fragment;
     }
 
     // ── Step 3: Layout children (the main loop) ─────────────────────
@@ -2654,10 +2590,9 @@ pub(crate) fn block_layout_contents(
                 }
             }
 
-            // Pre-collect inline items to detect block-in-inline (CSS 2.2 §9.2.1.1).
-
-            if !items_data.block_in_inline.is_empty() {
-                reconstructed_block_in_inline = true;
+            // Keep the reconstruction's working fragments off the ordinary inline path.
+            let has_interruptions = !items_data.block_in_inline.is_empty();
+            let mut layout_interrupted_inline = || {
                 // ── Block-in-inline: split IFC around block-level elements ──
                 // CSS 2.2 §9.2.1.1: When block elements appear inside inline
                 // content (e.g. <span>text<div>block</div>text</span>), we split
@@ -3215,6 +3150,10 @@ pub(crate) fn block_layout_contents(
 
                 intrinsic_block_size = current_block_offset;
                 block_offset = intrinsic_block_size;
+            };
+            if has_interruptions {
+                reconstructed_block_in_inline = true;
+                layout_interrupted_inline();
             } else {
                 // No block-in-inline: standard inline layout path.
                 // Build constraint space with exclusion data for per-line float avoidance.
@@ -5662,6 +5601,102 @@ pub(crate) fn block_layout_contents(
         suppress_nested_principal_decoration_duplicates(&mut fragment);
     }
 
+    fragment
+}
+
+// Keep the column-specific working values off the recursive block-flow path.
+#[cfg_attr(debug_assertions, inline(never))]
+fn layout_block_as_multicol(
+    doc: &dyn LayoutDocument,
+    node_id: NodeId,
+    style: &ComputedStyle,
+    physical_style: &ComputedStyle,
+    space: &ConstraintSpace,
+    algo: &crate::multicol::ColumnLayoutAlgorithm,
+    physical_border: BoxStrut,
+    physical_padding: BoxStrut,
+    border_padding_inline: LayoutUnit,
+    border_padding_block: LayoutUnit,
+    child_available_inline: LayoutUnit,
+    content_inline_size: LayoutUnit,
+    border_box_inline: LayoutUnit,
+) -> Fragment {
+    // The multicol formatting context owns its complete writing direction.
+    // Most callers already provide a matching child space, but direct
+    // layout entry points historically only carried horizontal-ltr. Keep
+    // the public ConstraintSpace contract intact while making direction
+    // polarity (including asymmetric logical edges) container-owned.
+    let multicol_writing_direction = physical_style
+        .direction
+        .writing_direction(physical_style.writing_mode);
+    let mut multicol_space = space.clone();
+    multicol_space.writing_direction = multicol_writing_direction;
+    let multicol_border =
+        algorithm_box_from_logical_strut(physical_border.to_logical(multicol_writing_direction));
+    let multicol_padding =
+        algorithm_box_from_logical_strut(physical_padding.to_logical(multicol_writing_direction));
+    let mut fragment = layout_multicol(
+        doc,
+        node_id,
+        style,
+        &multicol_space,
+        algo,
+        &multicol_border,
+        &multicol_padding,
+        border_padding_inline,
+        border_padding_block,
+        child_available_inline,
+        content_inline_size,
+        border_box_inline,
+    );
+    if physical_style.display == Display::TableCell {
+        // A table cell's authored height is a minimum. Multicol chooses
+        // its intrinsic/balanced column height first; the cell then grows
+        // to its minimum and aligns the column content within that used
+        // block size just like any other table-cell contents.
+        let resolve_cell_block_size = |length: &Length| {
+            let resolved = resolve_length(
+                length,
+                space.percentage_resolution_block_size,
+                LayoutUnit::zero(),
+                LayoutUnit::zero(),
+            );
+            if style.box_sizing == BoxSizing::BorderBox {
+                resolved
+            } else {
+                resolved + border_padding_block
+            }
+        };
+        let natural = fragment.size.height;
+        let mut used = natural;
+        if !style.max_height.is_none() && !style.max_height.is_auto() {
+            used = used.min_of(resolve_cell_block_size(&style.max_height));
+        }
+        if !style.min_height.is_none() && !style.min_height.is_auto() {
+            used = used.max_of(resolve_cell_block_size(&style.min_height));
+        }
+        if used > natural {
+            let spare = used - natural;
+            let offset = match physical_style.vertical_align {
+                VerticalAlign::Middle => spare / 2,
+                VerticalAlign::Bottom => spare,
+                _ => LayoutUnit::zero(),
+            };
+            if offset > LayoutUnit::zero() {
+                for child in &mut fragment.children {
+                    child.offset.top = child.offset.top + offset;
+                }
+            }
+        }
+        fragment.size.height = used;
+    }
+    finalize_multicol_fragment(
+        doc,
+        &mut fragment,
+        multicol_writing_direction,
+        physical_border,
+        physical_padding,
+    );
     fragment
 }
 
