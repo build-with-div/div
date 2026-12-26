@@ -23,6 +23,8 @@ typedef struct NativeContext {
   int resized;
   int window_focused;
   int textarea_focused;
+  int needs_active_window;
+  int started;
 } NativeContext;
 
 static DivUiUtf8 text(const char* value) {
@@ -119,6 +121,14 @@ static void platform_event(DivUiApp* app, const DivUiPlatformEvent* event, void*
     window_focus(context, (event->flags & DIVUI_PLATFORM_FLAG_FOCUSED) != 0);
   if (event->event_type == DIVUI_PLATFORM_PRESENTED) {
     context->frames = event->frame_number;
+    const int start =
+        !context->started && (context->window_focused || !context->needs_active_window);
+    /* The system activates a window after it appears, so often after its first
+     * frame. Getting the focus draws another one. */
+    if (!start && !context->started && event->frame_number == 1) {
+      printf("native C: waiting for the system's focus\n");
+      fflush(stdout);
+    }
     DivUiBitmap bitmap = {sizeof(bitmap), DIVUI_ABI_VERSION, 0, 0, 0, NULL};
     if (check(context, divui_document_render_rgba(context->document, &bitmap))) {
       uint64_t hash = UINT64_C(14695981039346656037);
@@ -126,7 +136,8 @@ static void platform_event(DivUiApp* app, const DivUiPlatformEvent* event, void*
       for (size_t index = 0; index < divui_buffer_length(bitmap.pixels); ++index)
         hash = (hash ^ bytes[index]) * UINT64_C(1099511628211);
       check(context, divui_buffer_destroy(bitmap.pixels));
-      if (event->frame_number == 1) {
+      if (start) {
+        context->started = 1;
         context->first_hash = hash;
         check(context, divui_element_focus(context->textarea));
         check(context, divui_element_focus(context->textarea));
@@ -176,7 +187,7 @@ static void platform_event(DivUiApp* app, const DivUiPlatformEvent* event, void*
         color.data.color = (DivUiColor){0, 0, 255, 255};
         check(context, divui_element_set_property(context->card,
                                                   DIVUI_STYLE_PROPERTY_BACKGROUND_COLOR, &color));
-      } else {
+      } else if (context->started) {
         if (hash == context->first_hash)
           context->failed = 1;
         check(context, divui_app_request_exit(app));
@@ -187,9 +198,12 @@ static void platform_event(DivUiApp* app, const DivUiPlatformEvent* event, void*
     divui_app_request_exit(app);
 }
 
+/* window [BACKEND [active]]: with "active" the steps wait until the system
+ * activates the window, however long that takes. */
 int main(int argc, char** argv) {
   NativeContext context = {0};
   context.backend = argc > 1 ? (uint32_t)atoi(argv[1]) : DIVUI_BACKEND_SOFTWARE;
+  context.needs_active_window = argc > 2 && strcmp(argv[2], "active") == 0;
   DivUiAppConfig config = {
       sizeof(config), DIVUI_ABI_VERSION, text("Div native C"), 240, 120, context.backend, 0};
   DivUiApp* app = NULL;
