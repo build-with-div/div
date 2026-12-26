@@ -49,8 +49,10 @@ date.
 Windows, `cargo test -p div-engine -p divui -p div-components` with the features
 `divui/async,divui/http,divui/testing`: the library tests of the three packages
 and 37 named test files about controls, forms, selection and `view!`, among them
-`text_entry_oracle`, `text_control_oracle` and `date_fields_oracle`: 887 passed,
-0 failed, 2 ignored. The other test files and Linux were not run.
+`text_entry_oracle`, `text_control_oracle` and `date_fields_oracle`: 890 passed,
+0 failed, 2 ignored. After a later merge of the shared branch, the library tests
+and the 14 of these files nearest to the change: 704 passed, 0 failed, 1 ignored.
+The other test files and Linux were not run.
 
 ## What is left
 
