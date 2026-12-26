@@ -284,7 +284,7 @@ class SourceFiles(unittest.TestCase):
             entry = self.package(self.PORTED | {"LICENSES/" + "L" + "GPL-2.1-only.txt": "x"})
         problems = demo_notices.settle(entry, {}, ROOT)
         self.assertEqual(len(problems), 1)
-        self.assertIn("neither it nor the package's source files were read", problems[0])
+        self.assertIn("the package's source files were not searched", problems[0])
 
 
 class SkiaLibraries(unittest.TestCase):

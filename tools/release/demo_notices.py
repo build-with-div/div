@@ -325,8 +325,8 @@ def copyleft_files(entry: Component) -> list[tuple[str, str]]:
     found = []
     for name, body in entry.texts:
         if COPYLEFT_NAME.search(name.rsplit("/", 1)[-1]):
-            found.append((name, "is named after a copyleft licence; it is not reproduced, and neither it nor the "
-                                "package's source files were read"))
+            found.append((name, "is named after a copyleft licence; it is not reproduced, and the package's source "
+                                "files were not searched for copyright lines"))
         elif copyleft_grant(body) and LLVM_EXCEPTION not in flat(body):
             found.append((name, "places something under a copyleft licence"))
     return found + [(name, "places itself under a copyleft licence; it is not reproduced")

@@ -108,9 +108,9 @@ files = ["LICENSE"]
 status = "pending_user_decision"
 note = "The package on crates.io has a file with its copyright lines that names both licences, without their texts. The second text here is the common one of Apache-2.0."
 
-# The file named in `copyleft` says so itself; the tool found that, nobody
-# read the file. The two Linux programs that were tried do not hold the names
-# of its protocol.
+# smithay-clipboard needs this package, for the clipboard on Wayland. The tool
+# finds a copyleft licence in the head of the file named in `copyleft`. The two
+# Linux programs that were tried do not hold the names of its protocol.
 [[text]]
 name = "wayland-protocols-misc"
 version = "0.3.12"
@@ -123,7 +123,7 @@ note = "The package declares MIT."
 # winit needs this package for windows on Wayland, for one protocol: blur. The
 # Linux programs that were tried hold its names. The package declares MIT and
 # carries the text of a copyleft licence for some of the protocol descriptions
-# it is generated from. For which ones was not looked at.
+# it is generated from. Whether blur is one of them is open.
 [[text]]
 name = "wayland-protocols-plasma"
 version = "0.3.12"

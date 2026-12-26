@@ -12,7 +12,7 @@ Open:
 
 - `licensing/package-texts.toml` lists the packages whose text waits for a decision. Until then only a test package can be made.
 - Tailwind CSS 4.3.5 (M0002): its licence text is packed; its entry still waits for the decision.
-- `wayland-protocols-plasma` 0.3.12 (Linux, through winit) declares MIT and carries the text of a copyleft licence for some of its protocol descriptions. winit uses one of its protocols, blur; the tried Linux programs hold its names. Which licence that description has was not looked at.
+- `wayland-protocols-plasma` 0.3.12 (Linux, through winit) declares MIT and carries the text of a copyleft licence for some of its protocol descriptions. winit uses one of its protocols, blur; the tried Linux programs hold its names. Which licence that description has is open.
 - `wayland-protocols-misc` 0.3.12 (Linux, through smithay-clipboard) declares MIT; its file `protocols/server-decoration.xml` places itself under a copyleft licence. The tried Linux programs do not hold the names of that protocol.
 - `cursor-icon` and `winit` have names and descriptions from W3C specifications, under the W3C's licence, which `LICENSING.md` does not list.
 - Copyright lines in `crates/div-svg/src/arc.rs` (Google, 2015) and `crates/div-style/src/transform_composition.rs` (The Chromium Authors, 2013 to 2023) are not in `NOTICE`. The packing stops for them.
