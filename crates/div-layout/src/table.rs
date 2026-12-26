@@ -30,9 +30,8 @@ use crate::intrinsic_sizing::{
 use crate::length_resolver::resolve_length;
 use crate::out_of_flow::OutOfFlowCandidate;
 use crate::resolved_table_borders::{
-    canonical_cell_geometry, BorderBoxInput, BorderSourceKind, CanonicalColumnLocation,
-    CanonicalRowSize, CollapsedTableBorderData, CollapsedTableSectionData, GridRegion,
-    LogicalBorderCandidates, ResolvedCollapsedBorders,
+    locate_cell, CollapsedBorders, CollapsedGrid, ColumnTrack, FragmentRows, GridArea,
+    GridDimensions, RowTrack, TableBox, TableBoxKind,
 };
 
 #[derive(Clone)]
@@ -562,12 +561,10 @@ fn place_cells(doc: &dyn LayoutDocument, rows: &[TableRow]) -> (Vec<CellSlot>, u
     (slots, column_count)
 }
 
-fn cell_region(slot: CellSlot) -> GridRegion {
-    GridRegion {
-        row: slot.row,
-        column: slot.column,
-        row_span: slot.row_span,
-        column_span: slot.column_span,
+fn cell_area(slot: CellSlot) -> GridArea {
+    GridArea {
+        rows: slot.row..slot.row + slot.row_span,
+        columns: slot.column..slot.column + slot.column_span,
     }
 }
 
@@ -578,65 +575,51 @@ fn resolve_collapsed_grid(
     slots: &[CellSlot],
     column_count: usize,
     direction: WritingDirectionMode,
-) -> Option<ResolvedCollapsedBorders> {
+) -> Option<CollapsedBorders> {
     if doc.node(table_id).style.border_collapse != BorderCollapse::Collapse {
         return None;
     }
-    let source = |node_id, region, kind, order| BorderBoxInput {
-        region,
-        borders: LogicalBorderCandidates::from_style(
+    let row_count = model.rows.len();
+    let source = |node_id, area, kind, order| {
+        TableBox::for_node(
+            kind,
+            area,
+            order,
             node_id,
             &doc.node(node_id).style,
-            kind,
-            order,
             direction,
-        ),
-        source_kind: kind,
+        )
     };
+    let mut boxes = Vec::new();
     let mut order = 0;
-    let cells: Vec<_> = slots
-        .iter()
-        .map(|slot| {
-            let region = cell_region(*slot);
-            let input = if doc.node(slot.node_id).tag != ElementTag::Text
+    for slot in slots {
+        let area = cell_area(*slot);
+        boxes.push(
+            if doc.node(slot.node_id).tag != ElementTag::Text
                 && doc.node(slot.node_id).style.display == Display::TableCell
             {
-                source(slot.node_id, region, BorderSourceKind::Cell, order)
+                source(slot.node_id, area, TableBoxKind::Cell, order)
             } else {
                 // The wrapper is the cell border source, not its authored child.
-                BorderBoxInput {
-                    region,
-                    borders: LogicalBorderCandidates::none(order),
-                    source_kind: BorderSourceKind::Cell,
-                }
-            };
-            order += 1;
-            input
-        })
-        .collect();
-    let rows: Vec<_> = model
-        .rows
-        .iter()
-        .enumerate()
-        .filter_map(|(row, data)| {
-            let input = row_owns_authored_element_box(doc, data).then(|| {
-                source(
-                    data.node_id,
-                    GridRegion {
-                        row,
-                        column: 0,
-                        row_span: 1,
-                        column_span: column_count,
-                    },
-                    BorderSourceKind::Row,
-                    order,
-                )
-            });
-            order += 1;
-            input
-        })
-        .collect();
-    let mut sections = Vec::new();
+                TableBox::anonymous_cell(area)
+            },
+        );
+        order += 1;
+    }
+    for (row, data) in model.rows.iter().enumerate() {
+        if row_owns_authored_element_box(doc, data) {
+            boxes.push(source(
+                data.node_id,
+                GridArea {
+                    rows: row..row + 1,
+                    columns: 0..column_count,
+                },
+                TableBoxKind::Row,
+                order,
+            ));
+        }
+        order += 1;
+    }
     let mut start = 0;
     while start < model.rows.len() {
         let end = group_end(&model.rows, start);
@@ -644,51 +627,43 @@ fn resolve_collapsed_grid(
             .group_id
             .filter(|id| is_authored_row_group(doc, *id))
         {
-            sections.push(source(
+            boxes.push(source(
                 group,
-                GridRegion {
-                    row: start,
-                    column: 0,
-                    row_span: end - start,
-                    column_span: column_count,
+                GridArea {
+                    rows: start..end,
+                    columns: 0..column_count,
                 },
-                BorderSourceKind::Section,
+                TableBoxKind::RowGroup,
                 order,
             ));
         }
         order += 1;
         start = end;
     }
-    let mut columns = Vec::new();
     order += 1;
     for column in &model.column_sources {
         // Pinned VisitCol merges each generated column of a spanned col.
         for index in column.start..column.start + column.span {
-            columns.push(source(
+            boxes.push(source(
                 column.node_id,
-                GridRegion {
-                    row: 0,
-                    column: index,
-                    row_span: model.rows.len(),
-                    column_span: 1,
+                GridArea {
+                    rows: 0..row_count,
+                    columns: index..index + 1,
                 },
-                BorderSourceKind::Column,
+                TableBoxKind::Column,
                 order,
             ));
         }
     }
-    let mut groups = Vec::new();
     order += 1;
     for group in &model.column_group_sources {
-        groups.push(source(
+        boxes.push(source(
             group.node_id,
-            GridRegion {
-                row: 0,
-                column: group.start,
-                row_span: model.rows.len(),
-                column_span: group.span,
+            GridArea {
+                rows: 0..row_count,
+                columns: group.start..group.start + group.span,
             },
-            BorderSourceKind::ColumnGroup,
+            TableBoxKind::ColumnGroup,
             order,
         ));
     }
@@ -696,36 +671,37 @@ fn resolve_collapsed_grid(
     // column group, then advances once for the table. Per-group increments
     // would change equal-width/style perpendicular-joint paint precedence.
     order += 1;
-    let table = source(
+    boxes.push(source(
         table_id,
-        GridRegion {
-            row: 0,
-            column: 0,
-            row_span: model.rows.len(),
-            column_span: column_count,
+        GridArea {
+            rows: 0..row_count,
+            columns: 0..column_count,
         },
-        BorderSourceKind::Table,
+        TableBoxKind::Table,
         order,
-    );
-    ResolvedCollapsedBorders::build(
-        model.rows.len(),
-        column_count,
-        &cells,
-        &rows,
-        &sections,
-        &columns,
-        &groups,
-        Some(table),
-    )
+    ));
+    let dimensions = GridDimensions {
+        rows: row_count,
+        columns: column_count,
+    };
+    match CollapsedBorders::resolve(dimensions, &boxes) {
+        Ok(borders) => Some(borders),
+        Err(error) => {
+            // Only a mistake in the boxes built above leads here. Release
+            // builds then lay the table out with its own border.
+            debug_assert!(false, "collapsed table boxes do not fit: {error:?}");
+            None
+        }
+    }
 }
 
 fn cell_used_border(
-    resolved: Option<&ResolvedCollapsedBorders>,
+    resolved: Option<&CollapsedBorders>,
     slot: CellSlot,
     direction: WritingDirectionMode,
 ) -> Option<BoxStrut> {
     resolved.map(|grid| {
-        grid.used_cell_border(cell_region(slot))
+        grid.cell_border_widths(&cell_area(slot))
             .to_physical(direction)
     })
 }
@@ -796,7 +772,7 @@ fn measure_tracks(
     slots: &[CellSlot],
     column_count: usize,
     writing_direction: WritingDirectionMode,
-    resolved: Option<&ResolvedCollapsedBorders>,
+    resolved: Option<&CollapsedBorders>,
 ) -> Vec<TrackContribution> {
     let mut tracks = vec![TrackContribution::default(); column_count];
     let inline_spacing = resolved_spacing(doc, table_id, LayoutUnit::zero()).0;
@@ -970,7 +946,7 @@ pub(crate) fn compute_table_intrinsic_sizes_with_layout(
         || logical_border(style, writing_direction),
         |grid| {
             logical_box_strut(
-                grid.used_table_border().to_physical(writing_direction),
+                grid.table_border_widths().to_physical(writing_direction),
                 writing_direction,
             )
         },
@@ -1168,7 +1144,7 @@ fn distribute_fixed_tracks(
     column_count: usize,
     target: LayoutUnit,
     writing_direction: WritingDirectionMode,
-    resolved: Option<&ResolvedCollapsedBorders>,
+    resolved: Option<&CollapsedBorders>,
 ) -> Vec<LayoutUnit> {
     if column_count == 0 {
         return Vec::new();
@@ -1694,7 +1670,7 @@ pub(crate) fn table_layout_contents(
     );
     let used_table_border = resolved.as_ref().map(|grid| {
         logical_box_strut(
-            grid.used_table_border().to_physical(writing_direction),
+            grid.table_border_widths().to_physical(writing_direction),
             writing_direction,
         )
     });
@@ -2213,7 +2189,7 @@ pub(crate) fn table_layout_contents(
         grid_decoration.table_part = Some(FragmentTablePart::GridDecoration);
         grid_decoration.collapsed_table_border_participant = resolved.is_some();
         grid_decoration.offset = PhysicalOffset::new(LayoutUnit::zero(), block_cursor);
-        grid_decoration.border = if style.border_collapse == BorderCollapse::Collapse {
+        grid_decoration.border = if resolved.is_some() {
             BoxStrut::zero()
         } else {
             border
@@ -2309,10 +2285,10 @@ pub(crate) fn table_layout_contents(
         .iter()
         .enumerate()
         .map(|(index, &size)| {
-            let column = CanonicalColumnLocation {
-                offset: column_cursor,
-                size,
-                is_collapsed: collapsed_columns[index],
+            let column = ColumnTrack {
+                start: column_cursor,
+                inline_size: size,
+                collapsed: collapsed_columns[index],
             };
             column_cursor = column_cursor + size + inline_spacing;
             column
@@ -2321,9 +2297,9 @@ pub(crate) fn table_layout_contents(
     let canonical_rows: Vec<_> = row_heights
         .iter()
         .enumerate()
-        .map(|(index, &size)| CanonicalRowSize {
-            size,
-            is_collapsed: collapsed_rows[index],
+        .map(|(index, &size)| RowTrack {
+            block_size: size,
+            collapsed: collapsed_rows[index],
         })
         .collect();
     let mut row_cells: Vec<Vec<Fragment>> = vec![Vec::new(); model.rows.len()];
@@ -2367,19 +2343,18 @@ pub(crate) fn table_layout_contents(
         cell.fragment.table_part = Some(FragmentTablePart::Cell {
             column_index: cell.slot.column,
         });
-        let geometry = canonical_cell_geometry(
-            cell_region(cell.slot),
+        let geometry = locate_cell(
+            &cell_area(cell.slot),
             &canonical_columns,
             &canonical_rows,
-            inline_spacing,
-            block_spacing,
+            LogicalSize::new(inline_spacing, block_spacing),
         )
         .expect("placed cell has canonical grid tracks");
         cell.fragment.size = PhysicalSize::new(
-            geometry.rect_in_starting_row.size.inline_size,
-            geometry.rect_in_starting_row.size.block_size,
+            geometry.rect.size.inline_size,
+            geometry.rect.size.block_size,
         );
-        let logical_left = geometry.rect_in_starting_row.offset.inline_offset;
+        let logical_left = geometry.rect.offset.inline_offset;
         let left = table_part_inline_offset(
             logical_left,
             cell.fragment.size.width,
@@ -2388,8 +2363,7 @@ pub(crate) fn table_layout_contents(
         );
         cell.fragment.offset = PhysicalOffset::new(left, LayoutUnit::zero());
         cell.fragment.collapsed_table_border_participant = resolved.is_some();
-        cell.fragment.is_hidden_for_paint |=
-            geometry.hidden_for_paint || collapsed_rows[cell.slot.row];
+        cell.fragment.is_hidden_for_paint |= geometry.hidden || collapsed_rows[cell.slot.row];
         if cell.fragment.principal_box_rect.is_some() {
             // The originating cell adopts the assigned border box. Real
             // continuation ownership remains unchanged; fragmentation must
@@ -2464,15 +2438,15 @@ pub(crate) fn table_layout_contents(
                 },
             |_| block_cursor + grid_border_box_height,
         );
-        let section_data = resolved.as_ref().map(|_| CollapsedTableSectionData {
-            global_start_row: group_start,
-            row_offsets: row_starts[group_start..group_end_index]
+        let section_data = resolved.as_ref().map(|_| FragmentRows {
+            first_row: group_start,
+            boundaries: row_starts[group_start..group_end_index]
                 .iter()
                 .map(|&offset| offset - group_top)
                 .chain(std::iter::once(group_bottom - group_top))
                 .collect(),
-            is_start_row_fragmented: false,
-            is_end_row_fragmented: false,
+            first_row_is_cut: false,
+            last_row_is_cut: false,
         });
         let mut row_fragments = Vec::new();
         for index in group_start..group_end_index {
@@ -2672,13 +2646,13 @@ pub(crate) fn table_layout_contents(
     table.skip_box_decoration = !model.captions.is_empty();
     table.collapsed_table_border_participant = resolved.is_some();
     if let Some(borders) = resolved {
-        table.collapsed_table_border_data = Some(std::sync::Arc::new(CollapsedTableBorderData {
-            borders,
-            columns: canonical_columns,
-            rows: canonical_rows,
-            grid_offset: LogicalOffset::new(table_inline_start, grid_top),
-            grid_size: LogicalSize::new(actual_grid_width, cells_height),
-            writing_direction,
+        table.collapsed_table_border_data = Some(std::sync::Arc::new(CollapsedGrid {
+            resolved_borders: borders,
+            column_tracks: canonical_columns,
+            row_tracks: canonical_rows,
+            origin: LogicalOffset::new(table_inline_start, grid_top),
+            extent: LogicalSize::new(actual_grid_width, cells_height),
+            flow: writing_direction,
         }));
     }
     table.oof_candidates = adopt_child_oof_candidates(&mut table.children);
@@ -2769,7 +2743,7 @@ pub(crate) fn populate_column_background_positioning(
             let writing_direction = fragment
                 .collapsed_table_border_data
                 .as_ref()
-                .map(|data| data.writing_direction)
+                .map(|data| data.flow)
                 .or(fragment.fragmentation_writing_direction)
                 .unwrap_or_else(|| {
                     let style = &doc.node(fragment.node_id).style;
@@ -2917,8 +2891,8 @@ mod tests {
         assert!(section.skip_box_decoration);
         assert!(!section.owns_element_box());
         let metadata = section.collapsed_table_section.as_ref().unwrap();
-        assert_eq!(metadata.global_start_row, 0);
-        assert_eq!(metadata.row_offsets, [0, 10, 20].map(LayoutUnit::from_i32));
+        assert_eq!(metadata.first_row, 0);
+        assert_eq!(metadata.boundaries, [0, 10, 20].map(LayoutUnit::from_i32));
         assert_eq!(
             section
                 .children
@@ -3016,7 +2990,7 @@ mod tests {
                         .find(|child| child.collapsed_table_section.is_some())
                         .unwrap();
                     let expected_inline_start = LayoutUnit::from_i32(if rtl { 3 } else { 1 });
-                    assert_eq!(graph.grid_offset.inline_offset, expected_inline_start);
+                    assert_eq!(graph.origin.inline_offset, expected_inline_start);
                     if rtl {
                         assert_eq!(
                             section.offset.left + section.size.width,
@@ -3210,6 +3184,53 @@ mod tests {
             compute_table_intrinsic_sizes_with_layout(&doc, empty).min_content_block_size,
             LayoutUnit::zero(),
         );
+    }
+
+    #[test]
+    fn collapsed_table_without_cells_has_no_border() {
+        let mut doc = Document::new();
+        let table = |doc: &mut Document| {
+            let table = doc.create_node(ElementTag::Table);
+            doc.append_child(doc.root(), table);
+            doc.update_resolved_style(table, |style| {
+                style.display = Display::Table;
+                style.border_collapse = BorderCollapse::Collapse;
+                style.border_top_style = BorderStyle::Solid;
+                style.border_right_style = BorderStyle::Solid;
+                style.border_bottom_style = BorderStyle::Solid;
+                style.border_left_style = BorderStyle::Solid;
+                style.border_top_width = 10;
+                style.border_right_width = 10;
+                style.border_bottom_width = 10;
+                style.border_left_width = 10;
+            });
+            table
+        };
+        let empty = table(&mut doc);
+        let with_row = table(&mut doc);
+        let group = doc.create_node(ElementTag::TableBody);
+        let row = doc.create_node(ElementTag::TableRow);
+        doc.append_child(with_row, group);
+        doc.append_child(group, row);
+        doc.update_resolved_style(group, |style| style.display = Display::TableRowGroup);
+        doc.update_resolved_style(row, |style| {
+            style.display = Display::TableRow;
+            style.height = Length::px(10.0);
+        });
+        let space = ConstraintSpace::for_root(LayoutUnit::from_i32(200), LayoutUnit::from_i32(200));
+        for (table, height) in [(empty, 0), (with_row, 10)] {
+            let fragment = table_layout_with_layout(&doc, table, &space);
+            assert_eq!(
+                fragment.size,
+                PhysicalSize::new(LayoutUnit::zero(), LayoutUnit::from_i32(height)),
+            );
+            assert_eq!(fragment.border, BoxStrut::zero());
+            assert!(fragment.collapsed_table_border_participant);
+            let grid = fragment.collapsed_table_border_data.as_ref().unwrap();
+            assert!(!grid.resolved_borders.has_cells());
+            let sizes = compute_table_intrinsic_sizes_with_layout(&doc, table);
+            assert_eq!(sizes.min_content_inline_size, LayoutUnit::zero());
+        }
     }
 
     #[test]
@@ -3559,7 +3580,7 @@ mod tests {
 
     #[test]
     fn collapsed_column_groups_share_marker_order_before_the_table() {
-        use crate::resolved_table_borders::ResolvedEdge;
+        use crate::resolved_table_borders::GridSegment;
 
         let mut doc = Document::new();
         let table = doc.create_node(ElementTag::Table);
@@ -3615,35 +3636,33 @@ mod tests {
             WritingDirectionMode::horizontal_ltr(),
         )
         .expect("collapsed borders");
-        let winner = |edge| {
-            let ResolvedEdge::Winner(candidate) = edge else {
-                panic!("expected authored structural border winner");
-            };
-            candidate
+        let winner = |segment| {
+            grid.border_at(segment)
+                .expect("expected authored structural border winner")
         };
-        let first_group = winner(grid.block_edge(0, 0));
-        let second_group = winner(grid.block_edge(0, 1));
-        assert_eq!(first_group.node_id, groups[0]);
-        assert_eq!(second_group.node_id, groups[1]);
-        assert_eq!(first_group.source_kind, BorderSourceKind::ColumnGroup);
-        assert_eq!(second_group.source_kind, BorderSourceKind::ColumnGroup);
+        let first_group = winner(GridSegment::BetweenRows { line: 0, column: 0 });
+        let second_group = winner(GridSegment::BetweenRows { line: 0, column: 1 });
+        assert_eq!(first_group.owner, groups[0]);
+        assert_eq!(second_group.owner, groups[1]);
+        assert_eq!(first_group.owner_kind, TableBoxKind::ColumnGroup);
+        assert_eq!(second_group.owner_kind, TableBoxKind::ColumnGroup);
         assert_eq!(first_group.width, second_group.width);
         assert_eq!(first_group.style, second_group.style);
-        assert_eq!(first_group.box_order, second_group.box_order);
+        assert_eq!(first_group.tree_position, second_group.tree_position);
 
-        let first_column = winner(grid.inline_edge(0, 0));
-        let second_column = winner(grid.inline_edge(0, 1));
-        assert_eq!(first_column.node_id, columns[0]);
-        assert_eq!(second_column.node_id, columns[1]);
-        assert_eq!(first_column.source_kind, BorderSourceKind::Column);
-        assert_eq!(second_column.source_kind, BorderSourceKind::Column);
-        assert_eq!(first_column.box_order, second_column.box_order);
-        assert_eq!(first_column.box_order + 1, first_group.box_order);
+        let first_column = winner(GridSegment::BetweenColumns { line: 0, row: 0 });
+        let second_column = winner(GridSegment::BetweenColumns { line: 1, row: 0 });
+        assert_eq!(first_column.owner, columns[0]);
+        assert_eq!(second_column.owner, columns[1]);
+        assert_eq!(first_column.owner_kind, TableBoxKind::Column);
+        assert_eq!(second_column.owner_kind, TableBoxKind::Column);
+        assert_eq!(first_column.tree_position, second_column.tree_position);
+        assert_eq!(first_column.tree_position + 1, first_group.tree_position);
 
-        let table_edge = winner(grid.block_edge(1, 0));
-        assert_eq!(table_edge.node_id, table);
-        assert_eq!(table_edge.source_kind, BorderSourceKind::Table);
-        assert_eq!(table_edge.box_order, first_group.box_order + 1);
+        let table_edge = winner(GridSegment::BetweenRows { line: 1, column: 0 });
+        assert_eq!(table_edge.owner, table);
+        assert_eq!(table_edge.owner_kind, TableBoxKind::Table);
+        assert_eq!(table_edge.tree_position, first_group.tree_position + 1);
     }
 
     #[test]

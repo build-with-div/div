@@ -50,9 +50,9 @@ impl ScrollArea {
         if fragment.owns_element_box() {
             if let Some(data) = &fragment.collapsed_table_border_data {
                 return data
-                    .borders
-                    .used_table_border()
-                    .to_physical(data.writing_direction);
+                    .resolved_borders
+                    .table_border_widths()
+                    .to_physical(data.flow);
             }
             if let Some(grid) = fragment
                 .children

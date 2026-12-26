@@ -77,9 +77,8 @@ pub use new_formatting_context::{creates_new_formatting_context, layout_new_form
 pub use out_of_flow::{layout_out_of_flow_children, OutOfFlowCandidate, StaticPositionEdge};
 pub use relative::apply_relative_offset;
 pub use resolved_table_borders::{
-    BorderCandidate, BorderSourceKind, CanonicalColumnLocation, CanonicalRowSize,
-    CollapsedTableBorderData, CollapsedTableSectionData, PhysicalBorderSide,
-    ResolvedCollapsedBorders, ResolvedEdge,
+    CollapsedBorder, CollapsedBorders, CollapsedGrid, ColumnTrack, FragmentRows, GridDimensions,
+    GridSegment, PhysicalSide, RowTrack, TableBoxKind,
 };
 pub use ruby::{clamp_overhang, compute_ruby_layout, max_ruby_overhang, RubyInfo, RubyLayout};
 pub use scroll_area::{
