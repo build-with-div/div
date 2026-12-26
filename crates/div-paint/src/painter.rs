@@ -4975,7 +4975,7 @@ fn paint_direct_native_button_theme_rect(
     disabled: bool,
 ) {
     let line = line_width(doc);
-    let radius = doc.zoomed(2.0);
+    let radius = crate::theme_zoom::frame_corner_radius(doc);
     let rect = Rect::from_ltrb(
         bounds.left + line / 2.0,
         bounds.top + line / 2.0,
@@ -5041,7 +5041,7 @@ fn paint_direct_native_text_control_theme(
         )
     });
     let line = line_width(doc);
-    let radius = doc.zoomed(2.0);
+    let radius = crate::theme_zoom::frame_corner_radius(doc);
     let border_bounds = Rect::from_ltrb(
         left + line / 2.0,
         top + line / 2.0,
