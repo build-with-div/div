@@ -474,6 +474,13 @@ licence = "MIT (its COPYING calls it the Old MIT licence and says that parts und
 note = "Built into Skia. div build carries its licence text: crates/div-cli/src/licences/skia/LICENSE-harfbuzz."
 
 [[bundled]]
+name = "American English hyphenation patterns (hyph-en-us, in div-text)"
+source = "https://github.com/hyphenation/tex-hyphen at 5684c0f51c0b81133db2efbe60a408b4155a3ff5, hyph-utf8/tex/generic/hyph-utf8/patterns/tex/hyph-en-us.tex (34,128 bytes, sha256 f4ffcd96c5cbc886bdad23f95dcae8edc3cd3620eae62f7946eceda97c4e68f8, git blob bd9b757d89074e3e11b590311ce13ba6667544aa), downloaded on 26 December 2026"
+licence = "LicenseRef-hyph-en-us (the terms in the file's header: Copying and distribution of this file, with or without modification, are permitted in any medium without royalty provided the copyright notice and this notice are preserved.)"
+note = "crates/div-text/src/hyphenation/patterns.rs holds the same 4,938 patterns as the file's patterns block (compared on 26 December 2026) and is compiled into every program. The file's header has the line Copyright (C) 1990, 2004, 2005 Gerard D.C. Kuiken and says that it also contains the original patterns and hyphenations from Knuth's hyphen.tex. div build carries the line and the terms: crates/div-text/licences/LICENSE-hyph-en-us.txt. The terms are not on the allowlist."
+status = "pending_user_decision"
+
+[[bundled]]
 name = "ICU 74.2 (in Skia)"
 source = "https://github.com/rust-skia/skia.git at 2b5c647f2843dae179b02e10e267403e6e80ce29, third_party/externals/icu at 364118a1d9da24bb5b770ac3d762ac144d6da5a4 (https://chromium.googlesource.com/chromium/deps/icu.git)"
 licence = "Unicode-3.0 (ICU's published licence)"

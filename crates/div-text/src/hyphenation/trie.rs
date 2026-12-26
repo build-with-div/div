@@ -7,6 +7,13 @@
 //!
 //! Reference: Liang, F.M. (1983). "Word Hy-phen-a-tion by Com-put-er".
 //! Stanford University Department of Computer Science technical report.
+//!
+//! Part of Div's changed version of the Android Open Source Project's
+//! hyphenator, derived from Chromium 147.0.7727.50's
+//! `third_party/blink/renderer/platform/text/hyphenation/hyphenator_aosp.cc`
+//! and `hyphenator_aosp.h` (ledger L0313 and L0314; see `mod.rs`), used under
+//! the Apache License, Version 2.0. Their headers have the line:
+//! Copyright (C) 2015 The Android Open Source Project
 
 use std::collections::HashMap;
 
