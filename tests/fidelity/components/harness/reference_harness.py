@@ -15,6 +15,11 @@ React) and on Div, and compares the DOM state and focus after each step.
     reference_harness.py fonts --output tests/fidelity/components/evidence/fonts-v1.json
     reference_harness.py compare --renderer PATH --evidence tests/fidelity/components/evidence/reference-v1.json
     reference_harness.py trace --renderer PATH --output tests/fidelity/components/evidence/traces-v1.json
+    reference_harness.py compare --popups --renderer PATH --evidence tests/fidelity/components/evidence/popups-v1.json
+    reference_harness.py trace --popups --renderer PATH
+
+state_pictures.py compares the same components hovered, focused, pressed and
+disabled.
 
 Run it on Linux (WSL here) with the pinned Chrome-for-Testing 147. Chromium
 uses the census real-font environment (`sp16_real_font.conf` and the
@@ -46,6 +51,9 @@ ROOT = Path(__file__).resolve().parents[4]
 REFERENCE = ROOT / "tests/fidelity/components/reference"
 PAGES = REFERENCE / "pages"
 MANIFEST = PAGES / "manifest.json"
+# The popup pages and Dialog traces a GitHub runner built from
+# reference/popups (see .github/workflows/components-popups.yml).
+POPUP_PAGES = REFERENCE / "popup-pages"
 CONTRACT = ROOT / "docs/renderer/generated/qualification-contract-v2.json"
 DEFAULT_CHROME = Path.home() / (
     "openui-oracle/chrome/linux-147.0.7727.50/chrome-linux64/chrome"
@@ -241,7 +249,7 @@ def token_entry(row: dict[str, str]) -> dict[str, object]:
 
 
 @contextmanager
-def chromium_page(chrome: Path, profile: Profile | None = None):
+def chromium_page(chrome: Path, profile: Profile | None = None, flags: list[str] | None = None):
     """A headless pinned Chromium with one page, driven over CDP.
 
     With a `profile`, the browser is launched for its device scale as the
@@ -271,6 +279,7 @@ def chromium_page(chrome: Path, profile: Profile | None = None):
                 "--remote-debugging-port=0",
                 f"--user-data-dir={profile_dir}",
                 *scale_flags,
+                *(flags or []),
                 "about:blank",
             ],
             env=env,
@@ -544,6 +553,22 @@ def renderer_fixtures(renderer: Path, command: str = "list") -> list[str]:
     return completed.stdout.split()
 
 
+def stage_popup_pages(scratch: Path) -> Path:
+    """The committed popup pages, copied where their font URLs resolve: they
+    name the fonts relative to a checkout's out/component-popups/pages.
+    Returns the directory with the pages, their digests checked."""
+    load_popup_pages(POPUP_PAGES / "pages")
+    prefix = json.loads((POPUP_PAGES / "provenance.json").read_text(encoding="utf-8"))["fontPrefix"]
+    pages = scratch / "out/component-popups/pages"
+    pages.mkdir(parents=True)
+    for source in (POPUP_PAGES / "pages").iterdir():
+        (pages / source.name).write_bytes(source.read_bytes())
+    fonts = Path(os.path.normpath(pages / prefix))
+    fonts.parent.mkdir(parents=True)
+    fonts.symlink_to(ASSETS_MANIFEST.parent, target_is_directory=True)
+    return pages
+
+
 def load_popup_pages(pages: Path) -> tuple[dict, list[dict]]:
     """The runner-built popup pages in `pages` (an extracted `component-popups`
     artifact): their provenance, checked file by file, and one fixture row per
@@ -565,6 +590,13 @@ def load_popup_pages(pages: Path) -> tuple[dict, list[dict]]:
 
 
 def command_compare(args: argparse.Namespace) -> int:
+    if args.popups:
+        with tempfile.TemporaryDirectory(prefix="div-popup-pages-") as scratch:
+            args.popups, args.pages = False, stage_popup_pages(Path(scratch))
+            # The digests are checked; the provenance stays with the pages.
+            (args.pages.parent / "provenance.json").write_bytes(
+                (POPUP_PAGES / "provenance.json").read_bytes())
+            return command_compare(args)
     pages = args.pages or PAGES
     if args.pages:
         provenance, fixtures = load_popup_pages(args.pages)
@@ -985,6 +1017,9 @@ def trace_differences(script: dict, chromium: list[dict], div: list[dict],
 
 
 def command_trace(args: argparse.Namespace) -> int:
+    if args.popups:
+        args.traces = ROOT / "tests/fidelity/components/popup-traces.json"
+        args.chromium_snapshots = POPUP_PAGES / "traces-chromium.json"
     traces_path = args.traces or TRACES
     traces = load_traces(traces_path)
     scripts = traces["traces"]
@@ -1086,6 +1121,8 @@ def main(argv: list[str] | None = None) -> int:
     compare.add_argument("--fixture", action="append", default=[])
     compare.add_argument("--profile", action="append", default=[])
     compare.add_argument("--jobs", type=int, default=4)
+    compare.add_argument("--popups", action="store_true",
+                         help="compare the committed popup pages (reference/popup-pages)")
     compare.add_argument("--pages", type=Path,
                          help="runner-built popup pages (an extracted component-popups "
                               "artifact's pages/ folder) instead of the reference pages")
@@ -1108,6 +1145,8 @@ def main(argv: list[str] | None = None) -> int:
     trace.add_argument("--renderer", type=Path, required=True)
     trace.add_argument("--output", type=Path)
     trace.add_argument("--trace", action="append", default=[])
+    trace.add_argument("--popups", action="store_true",
+                       help="run popup-traces.json against the committed runner snapshots")
     trace.add_argument("--traces", type=Path,
                        help="another traces file (popup-traces.json); default traces.json")
     trace.add_argument("--chromium-snapshots", type=Path,

@@ -22,7 +22,7 @@ impl Rt {
     /// `document.createElement(name)`: an HTML document lowercases the name.
     pub(super) fn create_element(&self, name: &Value) -> Result<Element, Throw> {
         let name = self.to_string(name)?.to_ascii_lowercase();
-        Element::create(self.document(), &name)
+        self.new_element(&name)
             .map_err(|error| dom_error(&format!("document.createElement({name})"), error))
     }
 

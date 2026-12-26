@@ -11,7 +11,7 @@
 //!   onto the card and stay there (SC 1.4.13 "hoverable").
 //! - The content has `data-state` and `popover="manual"`: while open it is
 //!   in the top layer. Escape (SC 1.4.13 "dismissible") and a press outside
-//!   it and its trigger close it ([`super::dismiss`]), through its state, so
+//!   it and its trigger close it (`dismiss.rs`), through its state, so
 //!   a styled content animates out first. Opening does not move focus.
 //!   As a hint for sighted pointer users, it gets no role; what it shows
 //!   should be reachable elsewhere.

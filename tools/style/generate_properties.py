@@ -128,6 +128,11 @@ LINE_WIDTHS = ("BorderTopWidth", "BorderRightWidth", "BorderBottomWidth", "Borde
                "OutlineWidth", "ColumnRuleWidth")
 
 
+# Groups a property owns besides those its canonical row names: `display` also
+# resets the flag that a legacy box keyword sets.
+COMPANION_GROUPS = {"Display": ["WebkitBoxDisplay"]}
+
+
 def companion_fields() -> dict[str, list[str]]:
     """Fields a property resets besides those its canonical row names.
 
@@ -207,8 +212,13 @@ def canonical_rows(schema: list[dict[str, str]]) -> list[dict[str, str]]:
             raise SystemExit("invalid canonical groups for " + row["property"])
         if any(not groups[name] and name != "Cursor" and not FLOW_RELATIVE.fullmatch(name) for name in names):
             raise SystemExit("canonical owner has no projection: " + row["property"])
-        expected = list(dict.fromkeys(field for name in names for field in groups[name]))
         writes = [] if row["mutation_fields"] == "-" else row["mutation_fields"].split(";")
+        for name in COMPANION_GROUPS.get(row["property"], []):
+            if name not in names:
+                names.append(name)
+                writes += [field for field in groups[name] if field not in writes]
+        row["canonical_groups"] = ";".join(names)
+        expected = list(dict.fromkeys(field for name in names for field in groups[name]))
         writes += [field for name in names for field in companion_fields().get(name, []) if field not in writes]
         row["mutation_fields"] = ";".join(writes) or "-"
         if set(writes) != set(expected) or len(writes) != len(set(writes)):

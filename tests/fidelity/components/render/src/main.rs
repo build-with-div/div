@@ -4,6 +4,7 @@
 //!     div-components-render render <fixture-id> <out.png> [--viewport WxH] [--scale S]
 //!     div-components-render geometry <fixture-id> [--viewport WxH] [--scale S]
 //!     div-components-render trace <traces.json> <trace-id>
+//!     div-components-render states <states.json> <directory> [--viewport WxH] [--scale S] [--only ID]...
 //!
 //! `geometry` prints, as JSON, the border box of the fixture's root (the
 //! page's `<main>`) and of every element inside it, depth first, in CSS
@@ -15,6 +16,9 @@
 //! element with a data-slot before the first step and after each one. The
 //! harness compares it with Radix running in Chromium.
 //!
+//! `states` writes the pictures of `tests/fidelity/components/states.json`:
+//! fixtures hovered, focused, pressed or disabled, and the same at rest.
+//!
 //! Each fixture ID matches a page built by `tests/fidelity/components/reference/build.mjs`
 //! from the pinned shadcn/ui sources. A page is `<body>` with shadcn's
 //! `bg-background text-foreground`, holding `<main class="p-4">` with the
@@ -22,6 +26,7 @@
 //! crate and renders it with Chromium's Linux LCD raster configuration.
 
 mod fixtures;
+mod states;
 mod trace;
 
 use div::prelude::*;
@@ -29,6 +34,7 @@ use div::{Modifiers, MouseButton, MouseEventType};
 use div_components::{register_fonts, with_theme, Theme};
 
 use crate::fixtures::{context_click, fixtures, popup_fixtures, Fixture};
+use crate::states::state_pictures;
 use crate::trace::trace;
 
 const THEMES: [(&str, Theme); 2] = [("light", Theme::LIGHT), ("dark", Theme::DARK)];
@@ -269,9 +275,24 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             println!("{}", trace(path, id)?);
             Ok(())
         }
+        Some("states") => {
+            let states = args.get(1).ok_or("missing states file")?;
+            let directory = args.get(2).ok_or("missing output directory")?;
+            let (mut surface, mut only) = (Vec::new(), Vec::new());
+            for option in args[3..].chunks(2) {
+                match option {
+                    [flag, id] if flag == "--only" => only.push(id.clone()),
+                    other => surface.extend_from_slice(other),
+                }
+            }
+            let drawn = state_pictures(states, directory, &only, parse_surface(&surface)?)?;
+            println!("{drawn}");
+            Ok(())
+        }
         _ => Err("usage: div-components-render list | render <id> <out.png> \
                   [--viewport WxH] [--scale S] | geometry <id> [--viewport WxH] [--scale S] \
-                  | trace <traces.json> <trace-id>"
+                  | trace <traces.json> <trace-id> \
+                  | states <states.json> <directory> [--viewport WxH] [--scale S] [--only ID]..."
             .into()),
     }
 }

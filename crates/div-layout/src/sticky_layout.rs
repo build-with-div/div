@@ -9,7 +9,7 @@ use crate::{Fragment, ScrollArea, StickyTimelineGeometry};
 #[cfg(test)]
 use div_dom::Document;
 use div_dom::NodeId;
-use div_geometry::{BoxStrut, LayoutUnit, Length, PhysicalOffset, PhysicalRect, PhysicalSize};
+use div_geometry::{BoxStrut, LayoutUnit, Length, PhysicalOffset, PhysicalRect};
 use div_style::{Display, Position};
 use std::collections::HashMap;
 
@@ -534,7 +534,7 @@ mod tests {
     use super::*;
     use crate::{FragmentBoxGeometry, FragmentBoxOwnership};
     use div_dom::ElementTag;
-    use div_geometry::WritingDirectionMode;
+    use div_geometry::{PhysicalSize, WritingDirectionMode};
     use div_style::Overflow;
     fn lu(value: i32) -> LayoutUnit {
         LayoutUnit::from_i32(value)
@@ -577,6 +577,7 @@ mod tests {
             negative_x: false,
             negative_y: false,
             contents_snap_origin: div_geometry::PhysicalOffset::zero(),
+            table_gutters: div_geometry::PhysicalSize::zero(),
             integer_offsets: true,
         });
         fragment

@@ -215,10 +215,6 @@ impl Tree {
         self.nodes.values().find(|node| node.html_id() == Some(id))
     }
 
-    pub fn node(&self, id: NodeId) -> &Node {
-        &self.nodes[&id]
-    }
-
     fn children(&self, node: &Node) -> Vec<Seen> {
         node.children()
             .iter()

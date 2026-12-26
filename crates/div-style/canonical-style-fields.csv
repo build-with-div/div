@@ -1,5 +1,5 @@
 property,canonical_groups,mutation_fields
-Display,Display;WebkitBoxDisplay,display;webkit_box_display
+Display,Display,display
 Position,Position,position
 Overflow,OverflowX;OverflowY,overflow_x;overflow_y
 Width,Width,width

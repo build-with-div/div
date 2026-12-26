@@ -105,7 +105,10 @@ impl Engine {
         };
         let place = match &siblings.places {
             Some(places) => places.get(&element).copied(),
-            None => siblings.elements.iter().position(|sibling| *sibling == element),
+            None => siblings
+                .elements
+                .iter()
+                .position(|sibling| *sibling == element),
         };
         let place = place.unwrap_or(siblings.elements.len());
         Ok(SiblingPlace { siblings, place })

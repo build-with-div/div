@@ -18,6 +18,7 @@ impl Engine {
     /// text nodes whose part changed.
     pub(crate) fn sync_selected_text(&mut self) -> Result<(), EngineError> {
         self.sync_field_selection()?;
+        self.sync_editing_caret();
         let range = self
             .page_selection()
             .is_some_and(|selection| !selection.is_collapsed());

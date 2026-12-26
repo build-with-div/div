@@ -197,11 +197,11 @@ html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.detachedcanvas.htm
 html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.floatsource.html	Canvas test: 2d.drawImage.floatsource	PASS	
 html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.composite.html	Canvas test: 2d.drawImage.composite	PASS	
 html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.incomplete.emptysrc.html	Canvas test: 2d.drawImage.incomplete.emptysrc	PASS	
-html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.incomplete.immediate.html	Canvas test: 2d.drawImage.incomplete.immediate	FAIL	InvalidStateError: Failed to execute 'drawImage' on 'CanvasRenderingContext2D'
+html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.incomplete.immediate.html	Canvas test: 2d.drawImage.incomplete.immediate	PASS	
 html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.incomplete.nosrc.html	Canvas test: 2d.drawImage.incomplete.nosrc	PASS	
 html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.negativedest.html	Negative destination width/height represents the correct rectangle	PASS	
 html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.incomplete.removedsrc.html	Canvas test: 2d.drawImage.incomplete.removedsrc	PASS	
-html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.incomplete.reload.html	Canvas test: 2d.drawImage.incomplete.reload	FAIL	InvalidStateError: Failed to execute 'drawImage' on 'CanvasRenderingContext2D'
+html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.incomplete.reload.html	Canvas test: 2d.drawImage.incomplete.reload	PASS	
 html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.nonexistent.html	Canvas test: 2d.drawImage.nonexistent	PASS	
 html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.negativedir.html	Negative dimensions do not affect the direction of the image	PASS	
 html/canvas/element/drawing-images-to-the-canvas/2d.drawImage.negativesource.html	Negative source width/height represents the correct rectangle	PASS	
@@ -455,12 +455,12 @@ html/canvas/element/fill-and-stroke-styles/2d.pattern.image.incomplete.emptysrc.
 html/canvas/element/fill-and-stroke-styles/2d.pattern.crosscanvas.html	Canvas test: 2d.pattern.crosscanvas	PASS	
 html/canvas/element/fill-and-stroke-styles/2d.pattern.image.broken.html	Canvas test: 2d.pattern.image.broken	PASS	
 html/canvas/element/fill-and-stroke-styles/2d.pattern.image.incomplete.nosrc.html	Canvas test: 2d.pattern.image.incomplete.nosrc	PASS	
-html/canvas/element/fill-and-stroke-styles/2d.pattern.image.incomplete.immediate.html	Canvas test: 2d.pattern.image.incomplete.immediate	FAIL	InvalidStateError: Failed to execute 'createPattern' on 'CanvasRenderingContext2D'
+html/canvas/element/fill-and-stroke-styles/2d.pattern.image.incomplete.immediate.html	Canvas test: 2d.pattern.image.incomplete.immediate	PASS	
 html/canvas/element/fill-and-stroke-styles/2d.pattern.image.incomplete.removedsrc.html	Canvas test: 2d.pattern.image.incomplete.removedsrc	PASS	
 html/canvas/element/fill-and-stroke-styles/2d.pattern.image.nosrc.html	Canvas test: 2d.pattern.image.nosrc	UNSUPPORTED	surface:document.createElementNS
 html/canvas/element/fill-and-stroke-styles/2d.pattern.image.nonexistent.html	Canvas test: 2d.pattern.image.nonexistent	PASS	
-html/canvas/element/fill-and-stroke-styles/2d.pattern.image.nonexistent-but-loading.html	Canvas test: 2d.pattern.image.nonexistent-but-loading	FAIL	InvalidStateError: Failed to execute 'createPattern' on 'CanvasRenderingContext2D'
-html/canvas/element/fill-and-stroke-styles/2d.pattern.image.incomplete.reload.html	Canvas test: 2d.pattern.image.incomplete.reload	FAIL	InvalidStateError: Failed to execute 'createPattern' on 'CanvasRenderingContext2D'
+html/canvas/element/fill-and-stroke-styles/2d.pattern.image.nonexistent-but-loading.html	Canvas test: 2d.pattern.image.nonexistent-but-loading	UNSUPPORTED	surface:document.createElementNS
+html/canvas/element/fill-and-stroke-styles/2d.pattern.image.incomplete.reload.html	Canvas test: 2d.pattern.image.incomplete.reload	PASS	
 html/canvas/element/fill-and-stroke-styles/2d.pattern.image.null.html	Canvas test: 2d.pattern.image.null	PASS	
 html/canvas/element/fill-and-stroke-styles/2d.pattern.image.string.html	Canvas test: 2d.pattern.image.string	PASS	
 html/canvas/element/fill-and-stroke-styles/2d.pattern.image.undefined.html	Canvas test: 2d.pattern.image.undefined	PASS	
