@@ -92,6 +92,14 @@ TEXT_BOXES_SCRIPT = r"""
 })()
 """
 
+DARK_SCRIPT = """
+new MutationObserver((_, observer) => {
+  if (!document.documentElement) return;
+  document.documentElement.classList.add('dark');
+  observer.disconnect();
+}).observe(document, {childList: true});
+"""
+
 # What must hold in Chromium for a picture to show its state.
 STATE_CHECKS = {
     "hover": "element.matches(':hover')",
@@ -222,12 +230,18 @@ def chromium_picture(client, page: Path, profile, theme: str, live: bool, pictur
         "type": "mouseReleased", **corner, "button": "left", "buttons": 0, "clickCount": 1})
     client.command("Emulation.setDeviceMetricsOverride", harness.viewport_override(profile))
     client.command("Page.navigate", {"url": "about:blank"})
+    dark = None
+    if live and theme == "dark":
+        # As the static dark pages: the class on the root element, there
+        # before the first paint so that no transition starts from light.
+        dark = client.command("Page.addScriptToEvaluateOnNewDocument", {"source": DARK_SCRIPT})
     client.command("Page.navigate", {"url": "file:" + urllib.request.pathname2url(str(page))})
     if live:
         harness.evaluate(client, harness.TRACE_READY_SCRIPT)
-        if theme == "dark":
-            # As the static dark pages: the class on the root element.
-            harness.evaluate(client, "document.documentElement.classList.add('dark')")
+    if dark:
+        client.command("Page.removeScriptToEvaluateOnNewDocument", dark)
+        if not harness.evaluate(client, "document.documentElement.matches('.dark')"):
+            raise RuntimeError(f"{page.name}: the page is not dark")
     harness.evaluate(client, SETTLE_SCRIPT)
     if picture:
         target = None
