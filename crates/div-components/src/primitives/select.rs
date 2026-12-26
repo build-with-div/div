@@ -36,7 +36,7 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use div::prelude::{
-    create_effect, current_document, on_cleanup, Element, Event, Signal, WeakElement,
+    create_effect, current_document, on_cleanup, untrack, Element, Event, Signal, WeakElement,
 };
 
 use super::collection::sort_in_tree_order;
@@ -44,7 +44,7 @@ use super::controllable::{Controllable, OnChange};
 use super::form_input::FormInput;
 use super::id::unique_id;
 use super::keys::{Held, Key};
-use super::popup::{Align, Popup};
+use super::popup::{focus_option, Align, Popup};
 use super::roving_focus::{is_primary_press, listen, same, set_attribute};
 use crate::bool_prop::{BoolProp, Disabled, DISABLED};
 
@@ -173,7 +173,7 @@ impl SelectState {
     }
 
     /// Take no input while `disabled` is true, or the option is, for as long
-    /// as the component that calls this is there. An open list stays open.
+    /// as the component that calls this is there. An open list closes.
     pub fn disable_while(&self, disabled: impl Into<BoolProp>) {
         self.select.disabled.add(disabled.into());
     }
@@ -206,6 +206,16 @@ impl SelectState {
                 } else {
                     let _ = trigger.remove_attribute("data-placeholder");
                 }
+            }
+        });
+        let state = self.clone();
+        create_effect(move || {
+            if state.is_disabled() {
+                untrack(|| {
+                    if state.is_open() {
+                        state.set_open(false);
+                    }
+                });
             }
         });
         let state = self.clone();
@@ -478,6 +488,10 @@ impl SelectState {
     /// select (say, a theme switch that rebuilds the view) leaves nothing
     /// open.
     fn choose(&self, value: String) {
+        // Disabled while the list was still closing.
+        if self.select.disabled.get_untracked() {
+            return;
+        }
         self.set_open(false);
         self.set_value(Some(value));
     }
@@ -565,7 +579,7 @@ impl SelectState {
                     (Key::ArrowDown, None) => 0,
                     _ => last,
                 };
-                let _ = options[next].0.focus();
+                focus_option(&options[next].0);
                 return;
             }
             Some(_) => return,
@@ -573,7 +587,7 @@ impl SelectState {
         }
         if let Some(character) = typed(event) {
             if let Some(index) = self.typeahead(event, character, &options, current) {
-                let _ = options[index].0.focus();
+                focus_option(&options[index].0);
             }
         }
     }
@@ -658,9 +672,7 @@ impl SelectState {
                 .find(|(_, option)| Some(option) == value.as_ref())
                 .or(options.first());
             match chosen {
-                Some((element, _)) => {
-                    let _ = element.focus();
-                }
+                Some((element, _)) => focus_option(element),
                 None => {
                     let _ = content.focus();
                 }

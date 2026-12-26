@@ -324,7 +324,7 @@ impl Engine {
         }
         let node = self.resolve(handle)?;
         self.update()?;
-        let Some(root) = self.latest_fragment.clone() else {
+        let Some(root) = self.layout_of(node).cloned() else {
             return Ok(Vec::new());
         };
         let mut runs = Vec::new();
@@ -340,7 +340,7 @@ impl Engine {
             &self.document,
             &path,
             &root,
-            WorldTransform::IDENTITY,
+            self.layout_world(node),
             0.0,
             &mut runs,
         );

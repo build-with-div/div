@@ -1,6 +1,7 @@
 # RFC 0003: Component primitives
 
-Status: proposed, 10 November 2026. Owner: components track
+Status: implemented in `crates/div-components/src/primitives`, with the
+amendments below. Proposed 10 November 2026. Owner: components track
 (Workstream C, unit C2). Consumers: shadcn components (C3). Requests to: the
 framework track (`divui`, events and context) and the engine track (A1 data
 attributes, A3 top layer). Updated 12 November 2026 for the Div import:

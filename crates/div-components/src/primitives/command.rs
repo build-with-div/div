@@ -48,6 +48,7 @@ use super::controllable::{Controllable, OnChange};
 use super::id::unique_id;
 use super::keys::{Held, Key};
 use super::roving_focus::{listen, same, set_attribute};
+use crate::bool_prop::BoolProp;
 use crate::css::set;
 
 /// Scores an item for a search: `(value, search, keywords)` to a score,
@@ -102,7 +103,7 @@ struct Item {
     element: WeakElement,
     value: String,
     keywords: Vec<String>,
-    disabled: bool,
+    disabled: BoolProp,
     on_select: Option<OnCommandSelect>,
     score: Cell<f64>,
 }
@@ -294,12 +295,13 @@ impl CommandState {
     }
 
     /// An item with `value` (matched by the search, with `keywords`),
-    /// running `on_select` with the value when chosen.
+    /// running `on_select` with the value when chosen, except while
+    /// `disabled` is true.
     pub fn item(
         &self,
         value: &str,
         keywords: &[&str],
-        disabled: bool,
+        disabled: impl Into<BoolProp>,
         on_select: Option<OnCommandSelect>,
     ) -> Element {
         let element = create("div");
@@ -309,10 +311,21 @@ impl CommandState {
         set_attribute(&element, "data-value", value);
         set_attribute(&element, "aria-selected", "false");
         set_attribute(&element, "data-selected", "false");
-        if disabled {
-            set_attribute(&element, "aria-disabled", "true");
-            set_attribute(&element, "data-disabled", "true");
-        }
+        let disabled = disabled.into();
+        disabled.attributes(
+            &element,
+            &[("aria-disabled", "true"), ("data-disabled", "true")],
+        );
+        // The active item is one that can be chosen: look again.
+        let weak = Rc::downgrade(&self.command);
+        let before = Cell::new(disabled.get_untracked());
+        disabled.follow(&element, move |_, disabled| {
+            if before.replace(disabled) != disabled {
+                if let Some(command) = weak.upgrade() {
+                    CommandState { command }.schedule();
+                }
+            }
+        });
         let item = Rc::new(Item {
             element: element.downgrade(),
             value: value.to_owned(),
@@ -324,22 +337,22 @@ impl CommandState {
             on_select,
             score: Cell::new(1.0),
         });
-        if !disabled {
-            let (state, weak) = (self.clone(), Rc::downgrade(&item));
-            listen(&element, "pointermove", move |_| {
-                if let Some(item) = weak.upgrade() {
-                    if state.command.active.try_get().as_deref() != Some(&item.value) {
-                        state.command.active.set(item.value.clone());
-                    }
+        let (state, weak) = (self.clone(), Rc::downgrade(&item));
+        listen(&element, "pointermove", move |_| {
+            if let Some(item) = weak.upgrade() {
+                if !item.disabled.get_untracked()
+                    && state.command.active.try_get().as_deref() != Some(&item.value)
+                {
+                    state.command.active.set(item.value.clone());
                 }
-            });
-            let (state, weak) = (self.clone(), Rc::downgrade(&item));
-            listen(&element, "click", move |_| {
-                if let Some(item) = weak.upgrade() {
-                    state.choose(&item);
-                }
-            });
-        }
+            }
+        });
+        let (state, weak) = (self.clone(), Rc::downgrade(&item));
+        listen(&element, "click", move |_| {
+            if let Some(item) = weak.upgrade() {
+                state.choose(&item);
+            }
+        });
         // Hidden until scored, if a search is under way.
         let search = self.command.search.try_get().unwrap_or_default();
         self.score_item(&item, &search);
@@ -421,7 +434,7 @@ impl CommandState {
     fn enabled_left(&self) -> Vec<(Rc<Item>, Element)> {
         self.items()
             .into_iter()
-            .filter(|(item, _)| !item.disabled && item.score.get() > 0.0)
+            .filter(|(item, _)| !item.disabled.get_untracked() && item.score.get() > 0.0)
             .collect()
     }
 
@@ -634,7 +647,7 @@ impl CommandState {
     }
 
     fn choose(&self, item: &Item) {
-        if item.disabled {
+        if item.disabled.get_untracked() {
             return;
         }
         self.set_active(item.value.clone());

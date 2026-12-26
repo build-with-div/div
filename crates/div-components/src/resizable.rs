@@ -6,7 +6,8 @@ use std::rc::Rc;
 
 use div::prelude::*;
 
-use crate::css::{element, set, set_color};
+use crate::css::{element, set, set_border, set_border_color, set_color};
+use crate::icons::{icon_element, Icon};
 use crate::landmark_parts::{mount, name};
 use crate::primitives::id::unique_id;
 use crate::primitives::roving_focus::{is_primary_press, listen, set_attribute};
@@ -234,20 +235,14 @@ pub fn ResizableHandle(
                     "row-resize"
                 },
             ),
-            ("flex-basis", "9px"),
+            // `w-px`, or `h-px w-full` between stacked panels.
+            ("width", if horizontal { "1px" } else { "100%" }),
+            ("height", if horizontal { "auto" } else { "1px" }),
+            ("outline-style", "none"),
+            ("touch-action", "none"),
         ],
     );
-    if horizontal {
-        set(
-            &handle,
-            &[("margin-left", "-4px"), ("margin-right", "-4px")],
-        );
-    } else {
-        set(
-            &handle,
-            &[("margin-top", "-4px"), ("margin-bottom", "-4px")],
-        );
-    }
+    set_color(&handle, "background-color", theme.border);
     set_attribute(&handle, "role", "separator");
     crate::landmark_parts::role(&handle, div::AccessibilityRole::Splitter);
     state.controls.controller(&handle);
@@ -266,43 +261,55 @@ pub fn ResizableHandle(
     };
     set_attribute(&handle, "aria-valuemin", &min.to_string());
     set_attribute(&handle, "aria-valuemax", &state.options.max.to_string());
-    let line = element(
-        "span",
-        "resizable-line",
+    // Where the pointer finds the line: 9px across, as wide as Div makes it
+    // for a 1px line. shadcn's `after:w-1` is 4px, which its library widens.
+    let grab = element(
+        "div",
+        "resizable-grab",
         &[
             ("position", "absolute"),
-            ("pointer-events", "none"),
-            ("width", if horizontal { "1px" } else { "100%" }),
-            ("height", if horizontal { "100%" } else { "1px" }),
+            ("top", if horizontal { "0px" } else { "-4px" }),
+            ("bottom", if horizontal { "0px" } else { "-4px" }),
+            ("left", if horizontal { "-4px" } else { "0px" }),
+            ("right", if horizontal { "-4px" } else { "0px" }),
         ],
     );
-    set_color(&line, "background-color", theme.border);
-    handle.append_child(&line).expect("splitter line");
+    handle
+        .append_child(&grab)
+        .expect("the splitter's pointer area");
     if with_handle {
+        // `z-10 flex h-4 w-3 items-center justify-center rounded-xs border
+        // bg-border`.
         let grip = element(
-            "span",
+            "div",
             "resizable-grip",
             &[
-                ("position", "relative"),
-                ("pointer-events", "none"),
+                ("z-index", "10"),
+                ("display", "flex"),
+                ("flex-shrink", "0"),
+                ("align-items", "center"),
+                ("justify-content", "center"),
                 ("width", "12px"),
                 ("height", "16px"),
-                ("text-align", "center"),
-                ("line-height", "16px"),
-                ("border-radius", "3px"),
+                ("border-radius", "2px"),
             ],
         );
+        set_border(&grip, "1");
+        set_border_color(&grip, theme.border);
         set_color(&grip, "background-color", theme.border);
         if !horizontal {
             set(&grip, &[("transform", "rotate(90deg)")]);
         }
         set_attribute(&grip, "aria-hidden", "true");
-        mount_view(&grip, view! { "⋮" });
+        grip.append_child(&icon_element(Icon::GripVertical, 10.0))
+            .expect("splitter grip icon");
         handle.append_child(&grip).expect("splitter grip");
     }
+    // `focus-visible:ring-1 focus-visible:ring-ring
+    // focus-visible:ring-offset-1`, over the offset's default white.
     StateRules::default()
         .rule(&[When::FocusVisible], |r| {
-            r.shadow(vec![ring_of(theme.ring, 1.0)])
+            r.shadow(vec![ring_of("#fff", 1.0), ring_of(theme.ring, 2.0)])
         })
         .apply(
             &handle,
@@ -359,7 +366,6 @@ fn attach_drag(handle: &Element, state: ResizableState) {
         };
         let size = if horizontal { rect.width } else { rect.height } - 1.0;
         if size > 0.0 && handle.set_pointer_capture(info.pointer_id).is_ok() {
-            let _ = handle.focus();
             active.set(Some((
                 info.pointer_id,
                 at(event),

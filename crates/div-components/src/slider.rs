@@ -3,7 +3,7 @@
 use div::prelude::*;
 
 use crate::bool_prop::BoolProp;
-use crate::css::{black_shadow, set, set_border, set_color, styled, with_opacity};
+use crate::css::{black_shadow, set, set_border, set_color, set_transition, styled, with_opacity};
 use crate::primitives::slider::SliderState;
 use crate::states::{ring_of, theme_name, StateRules, When};
 use crate::theme::look;
@@ -50,13 +50,13 @@ pub fn Slider(
                 ("flex-direction", "column"),
                 ("min-height", "176px"),
                 ("height", "100%"),
-                ("width", "16px"),
+                ("width", "auto"),
             ],
         );
         set(&track, &[("width", "6px"), ("height", "100%")]);
         set(&range, &[("width", "100%"), ("left", "0px")]);
     } else {
-        set(&root, &[("width", "100%"), ("min-height", "16px")]);
+        set(&root, &[("width", "100%")]);
         set(&track, &[("height", "6px"), ("width", "100%")]);
         set(&range, &[("height", "100%"), ("top", "0px")]);
     }
@@ -96,24 +96,24 @@ pub fn Slider(
                 ("box-sizing", "border-box"),
             ],
         );
-        if vertical {
-            set(&thumb, &[("left", "0px")]);
-        }
         set_border(&thumb, "1");
-        let shadow = black_shadow(0.0, 1.0, 3.0, 0.0, 0.1);
+        // `transition-[color,box-shadow]`.
+        set_transition(&thumb, "color, box-shadow");
+        // `shadow-sm`.
+        let shadow = [
+            black_shadow(0.0, 1.0, 3.0, 0.0, 0.1),
+            black_shadow(0.0, 1.0, 2.0, -1.0, 0.1),
+        ];
         let focus = ring_of(with_opacity(theme.ring, 50), 4.0);
         StateRules::default()
             .rule(&[], |r| {
-                r.border_color(theme.primary).shadow(vec![shadow.clone()])
-            })
-            .rule(&[When::FocusVisible], |r| {
-                r.shadow(vec![focus.clone(), shadow.clone()])
+                r.border_color(theme.primary).shadow(shadow.to_vec())
             })
             .rule(&[When::Hover], |r| {
-                r.shadow(vec![focus.clone(), shadow.clone()])
+                r.shadow([&[focus.clone()], &shadow[..]].concat())
             })
-            .rule(&[When::Present("data-disabled")], |r| {
-                r.set("pointer-events", "none")
+            .rule(&[When::FocusVisible], |r| {
+                r.shadow([&[focus.clone()], &shadow[..]].concat())
             })
             .apply(&thumb, &format!("div-slider-thumb-{}", theme_name(theme)));
         root.append_child(&thumb).expect("attach thumb");

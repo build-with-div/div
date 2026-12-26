@@ -1461,6 +1461,16 @@ impl Document {
         self.with_engine_mut(|engine| Ok(engine.take_phase_times()))
     }
 
+    /// Layouts and paint recordings so far. For measuring frame costs; not
+    /// stable API.
+    #[doc(hidden)]
+    pub fn update_counts(&self) -> Result<(u64, u64), Error> {
+        self.with_engine_mut(|engine| {
+            let stats = engine.stats();
+            Ok((stats.layouts, stats.paints))
+        })
+    }
+
     /// Partially rastered frames, their tiles and their pixels so far, and
     /// the damaged physical area of the last render (`None`: all of it).
     /// For measuring frame costs; not stable API.
@@ -1531,6 +1541,8 @@ impl Document {
     pub fn render_to_bitmap(&self) -> Result<Bitmap, Error> {
         let scene = self.with_engine_mut(|engine| engine.scene())?;
         self.dispatch_animation_events()?;
+        #[cfg(feature = "async")]
+        self.start_image_decodes()?;
         let frame = self
             .inner
             .compositor
@@ -1792,7 +1804,10 @@ impl Document {
         // frame (`focus-fixup-v1`), so not when script reads layout. Focus
         // moves to the viewport and the sequential focus navigation starting
         // point stays where the element was.
-        self.settle_focus_eligibility()
+        self.settle_focus_eligibility()?;
+        #[cfg(feature = "async")]
+        self.start_image_decodes()?;
+        Ok(())
     }
 
     pub(crate) fn dispatch_animation_events(&self) -> Result<(), Error> {
@@ -2065,7 +2080,7 @@ impl Document {
         let Some(focused) = self.with_engine(Engine::focused)? else {
             return Ok(false);
         };
-        if self.is_editable_target(focused)? {
+        if self.is_editable_target(focused)? || self.focused_editing_host()?.is_some() {
             return Ok(true);
         }
         let role = self.with_engine(|engine| {

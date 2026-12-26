@@ -1917,7 +1917,7 @@ impl Engine {
         };
         for update in updates {
             assert!(
-                update.style == update.old_style,
+                update.style == *update.old_style(self),
                 "RFC 0006 B: targeted animation sampling left slot {} unequal to a full cascade",
                 update.index
             );
@@ -1925,7 +1925,7 @@ impl Engine {
             if self.animations.has_target(target) {
                 if let Some(base) = &self.slots[update.index as usize].animation_base_style {
                     assert!(
-                        *base == update.base,
+                        Some(base) == update.base.as_ref(),
                         "RFC 0006 B: targeted animation sampling left slot {}'s base style unequal to a full cascade",
                         update.index
                     );

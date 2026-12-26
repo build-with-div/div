@@ -3,12 +3,13 @@
 use div::prelude::*;
 use div::AccessibilityRole;
 
-use crate::css::{black_shadow, element, set, set_border, set_transition, with_opacity};
-use crate::icons::{icon_element, Icon};
+use crate::button::style_button;
+use crate::css::{element, set};
+use crate::icons::{icon_element, unsized_icon, Icon};
 use crate::landmark_parts::{decoration, mount, name};
 use crate::primitives::roving_focus::set_attribute;
-use crate::states::{adopt_once, ring, theme_name, StateRules, When};
-use crate::theme::look;
+use crate::states::adopt_once;
+use crate::{ButtonSize, ButtonVariant};
 
 div::stylesheet!(responsive {
     [data-slot="pagination-content"] { list-style: none }
@@ -63,64 +64,25 @@ pub fn PaginationItem(children: Vec<ViewNode>) -> ViewNode {
     mount(element("li", "pagination-item", &[]), children)
 }
 
-fn link(href: &str, active: bool) -> Element {
-    let theme = look();
-    let node = element(
-        "a",
-        "pagination-link",
-        &[
-            ("display", "inline-flex"),
-            ("align-items", "center"),
-            ("justify-content", "center"),
-            ("gap", "8px"),
-            ("height", "36px"),
-            ("font-size", "14px"),
-            ("line-height", "20px"),
-            ("font-weight", "500"),
-            ("white-space", "nowrap"),
-            ("border-radius", &theme.radius(0.8)),
-        ],
-    );
-    if active {
-        set_border(&node, "1");
-    }
-    set_transition(&node, "all");
-    let shadow = if active {
-        vec![black_shadow(0.0, 1.0, 2.0, 0.0, 0.05)]
+/// `buttonVariants` on an `<a>`: `outline` for the current page, else
+/// `ghost`.
+fn link(href: &str, active: bool, size: ButtonSize) -> Element {
+    let node = Element::create(&current_document(), "a").expect("create a page link");
+    let variant = if active {
+        ButtonVariant::Outline
     } else {
-        vec![]
+        ButtonVariant::Ghost
     };
-    let mut focus = vec![ring(with_opacity(theme.ring, 50))];
-    focus.extend(shadow.iter().cloned());
-    StateRules::default()
-        .rule(&[], |r| {
-            let r = r.set("color", theme.foreground);
-            if active {
-                r.set("background-color", theme.background)
-                    .border_color(theme.border)
-                    .shadow(shadow.clone())
-            } else {
-                r
-            }
-        })
-        .rule(&[When::Hover], |r| {
-            r.set("background-color", theme.accent)
-                .set("color", theme.accent_foreground)
-        })
-        .rule(&[When::FocusVisible], |r| {
-            r.shadow(focus.clone()).border_color(theme.ring)
-        })
-        .apply(
-            &node,
-            &format!("div-pagination-link-{active}-{}", theme_name(theme)),
-        );
+    style_button(&node, "pagination-link", variant, size, false);
+    for name in ["data-variant", "data-size"] {
+        node.remove_attribute(name).expect("only the button's");
+    }
     set_attribute(&node, "href", href);
     crate::landmark_parts::role(&node, AccessibilityRole::Link);
-    set_attribute(&node, "data-active", if active { "true" } else { "false" });
     if active {
+        set_attribute(&node, "data-active", "true");
         set_attribute(&node, "aria-current", "page");
     }
-    set(&node, &[("text-decoration-line", "none")]);
     node
 }
 
@@ -133,8 +95,7 @@ pub fn PaginationLink(
     #[prop(optional, into)] label: String,
     children: Vec<ViewNode>,
 ) -> ViewNode {
-    let node = link(&href, active);
-    set(&node, &[("width", "36px"), ("padding", "0px")]);
+    let node = link(&href, active, ButtonSize::Icon);
     if !label.is_empty() {
         name(&node, &label);
     }
@@ -143,30 +104,22 @@ pub fn PaginationLink(
 
 fn direction(href: &str, label: &str, previous: bool) -> ViewNode {
     adopt_once("div-pagination-responsive", &responsive::SHEET);
-    let node = link(href, false);
-    let (slot, rel, text) = if previous {
-        ("pagination-previous", "prev", "Previous")
+    // `gap-1 px-2.5 sm:pl-2.5` over the default size. Its padding stays the
+    // 12px of `has-[>svg]:px-3`: that selector is more specific, and
+    // tailwind-merge keeps it.
+    let node = link(href, false, ButtonSize::Default);
+    let (rel, text, icon) = if previous {
+        ("prev", "Previous", Icon::ChevronLeft)
     } else {
-        ("pagination-next", "next", "Next")
+        ("next", "Next", Icon::ChevronRight)
     };
-    set_attribute(&node, "data-slot", slot);
     set_attribute(&node, "rel", rel);
     name(&node, label);
-    set(
-        &node,
-        &[
-            ("gap", "4px"),
-            ("padding-left", "10px"),
-            ("padding-right", "10px"),
-        ],
-    );
+    set(&node, &[("gap", "4px")]);
     let caption = element("span", "pagination-direction-label", &[]);
     set_attribute(&caption, "data-pagination-direction-label", "");
     mount_view(&caption, view! { {text} });
-    let icon = icon_element(Icon::ChevronRight, 16.0);
-    if previous {
-        set(&icon, &[("transform", "scaleX(-1)")]);
-    }
+    let icon = unsized_icon(icon);
     let mut children = vec![ViewNode::Element(caption), ViewNode::Element(icon)];
     if previous {
         children.reverse();

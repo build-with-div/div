@@ -14,7 +14,7 @@ const ORACLE: &str =
 /// Chromium's for reasons other than blockification. The computed display
 /// matches in each; the size does not.
 /// - An empty static span: Chromium's rect is 0×0, Div's has the line height.
-/// - A lone table row, row group or column inside a block, which Chromium
+/// - A lone table row group inside a block, which Chromium
 ///   wraps in an anonymous table that sizes it from its (absent) cells.
 /// - `display: contents` with `position: absolute | fixed` or a float: the
 ///   element has no box, but Div's layout lays it out as positioned or
@@ -22,8 +22,6 @@ const ORACLE: &str =
 const KNOWN_GAPS: &[(&str, &str)] = &[
     ("static", "inline"),
     ("static", "table-row-group"),
-    ("static", "table-row"),
-    ("static", "table-column"),
     ("absolute", "contents"),
     ("fixed", "contents"),
     ("float", "contents"),

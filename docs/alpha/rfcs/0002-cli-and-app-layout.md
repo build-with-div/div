@@ -2,14 +2,14 @@
 
 | | |
 | --- | --- |
-| Status | Proposed, 9 November 2026 |
+| Status | Implemented: steps 1 to 9 of [Delivery](#6-delivery) are merged. Proposed 9 November 2026 |
 | Track | Framework (Workstream B, units B1 and B3) |
 | Owns | `openui`, `div-platform`, new `div-cli` |
 | Affects | Components (templates), release engineering (lockfile, Skia profile) |
 | Requires from engine | Nothing for alpha.1 |
 
-Names are working names. `openui`, `div-cli` and the `openui` binary are
-renamed mechanically once D5 picks the product name.
+The text below keeps the working names of its time. Since D5 the crate is
+`divui`, used as `div`, and the command is `div`.
 
 ## Summary
 

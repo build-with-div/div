@@ -1066,9 +1066,25 @@ fn is_formatting_helper(fragment: &Fragment) -> bool {
         && !fragment.owns_element_box()
 }
 
+/// [`Fragment::layout_style`] with the paint of `style`, the node's current
+/// one. A fieldset's content box has a style of its own from layout, which
+/// holds the overflow; what only paint reads may have changed since.
+fn current_layout_style<'a>(
+    fragment: &Fragment,
+    style: &'a ComputedStyle,
+) -> std::borrow::Cow<'a, ComputedStyle> {
+    match (
+        &fragment.anonymous_layout_box,
+        fragment.inherited_style.as_deref(),
+    ) {
+        (Some(_), Some(kept)) => std::borrow::Cow::Owned(div_dom::with_current_paint(kept, style)),
+        _ => std::borrow::Cow::Borrowed(style),
+    }
+}
+
 fn helper_paint_style(fragment: &Fragment, style: &ComputedStyle) -> Option<ComputedStyle> {
     is_formatting_helper(fragment).then(|| {
-        fragment.layout_style(style).derive(|adjusted| {
+        current_layout_style(fragment, style).derive(|adjusted| {
             adjusted.transform = div_style::Transform2D::IDENTITY;
             adjusted.native_transform = None;
             adjusted.transform_matrix = None;
@@ -1421,10 +1437,14 @@ fn paint_fragment_contents(
     // even though they have no DOM node. Use inherited style if available.
     if fragment.kind == FragmentKind::Text && fragment.node_id.is_none() {
         let default_style = ComputedStyle::default();
-        let style = fragment
-            .inherited_style
-            .as_deref()
-            .unwrap_or(&default_style);
+        let style = if fragment.text_style_source.is_none() {
+            fragment
+                .inherited_style
+                .as_deref()
+                .unwrap_or(&default_style)
+        } else {
+            &doc.node(fragment.text_style_source).style
+        };
         if style.visibility != Visibility::Visible {
             return;
         }
@@ -1823,14 +1843,15 @@ fn paint_fragment_contents(
         });
         canvas_adjusted_style = Some(adjusted);
     }
-    let source_style = if fragment.kind == FragmentKind::Text && !fragment.text_style_is_the_nodes {
-        fragment
-            .inherited_style
-            .as_deref()
-            .unwrap_or(original_style)
-    } else {
-        canvas_adjusted_style.as_ref().unwrap_or(original_style)
-    };
+    let source_style =
+        if fragment.kind == FragmentKind::Text && fragment.text_style_source.is_none() {
+            fragment
+                .inherited_style
+                .as_deref()
+                .unwrap_or(original_style)
+        } else {
+            canvas_adjusted_style.as_ref().unwrap_or(original_style)
+        };
     let helper_style = helper_paint_style(fragment, source_style);
     let source_style = helper_style.as_ref().unwrap_or(source_style);
     let used_style = paint_style_with_used_overflow(fragment, source_style, doc);
@@ -6583,7 +6604,27 @@ fn paint_replaced_content(
         };
         (None, size)
     } else {
-        let Ok(image) = crate::image_resource::decode_image_resource(doc, image_id) else {
+        // `decoding="sync"` waits for the pixels (HTML Standard, "The img
+        // element").
+        let at_once = doc
+            .attribute(fragment.node_id, "decoding")
+            .is_some_and(|decoding| decoding.eq_ignore_ascii_case("sync"));
+        let image = crate::image_decoding::decode_for_element(doc, image_id, at_once);
+        let Ok(image) = image else {
+            // The pixels come in the background, for the size drawn here.
+            let place = resource_content_rect(fragment, abs_offset);
+            let scale = style.device_scale_factor.max(f64::EPSILON) as f32;
+            let natural = replaced.intrinsic_width.zip(replaced.intrinsic_height);
+            let (width, height) = natural.unwrap_or((place.width(), place.height()));
+            let (_, _, width, height) = replaced_object_rect(style, place, width, height);
+            crate::image_decoding::expect_draw_size(
+                doc,
+                image_id,
+                (
+                    (width.round() * scale).round() as i32,
+                    (height.round() * scale).round() as i32,
+                ),
+            );
             return;
         };
         let size = (image.width() as f32, image.height() as f32);
@@ -12030,7 +12071,10 @@ fn antialias_rectangular_overflow_clip(
     !is_embedded_viewport
         && !is_button_content_clip
         && !style.has_border_radius()
-        && ((fragment
+        // The box of a `foreignObject` clips in the space of its `svg`, whose
+        // transform the fragment does not know (`svg-embedded-v1`).
+        && (crate::svg::is_html_in_svg(doc, fragment.node_id)
+            || (fragment
             .resolved_transform
             .unwrap_or_else(|| div_layout::resolved_fragment_transform(fragment, style))
             .matrix
@@ -14505,7 +14549,8 @@ fn paint_element_scrollbars(
     let Some(scrollport) = owned_element_scrollport(fragment) else {
         return;
     };
-    let style = fragment.layout_style(&doc.node(fragment.node_id).style);
+    let repainted = current_layout_style(fragment, &doc.node(fragment.node_id).style);
+    let style = &*repainted;
     // Source-owned continuation offsets are not retained yet. Resolve this
     // checkpoint only for an actual first-and-last unsliced owned box.
     let geometry = overflow_controls_have_monolithic_offset(fragment).then(|| {

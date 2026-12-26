@@ -271,7 +271,7 @@ impl Engine {
             engine.compose_css_effects(
                 target.index,
                 pseudo,
-                &base,
+                base.clone(),
                 &parent,
                 engine.root_font_size(),
                 engine.css_viewport(),
@@ -414,6 +414,7 @@ impl Engine {
                     clips: Default::default(),
                     takes_hits: true,
                     outer_svg: false,
+                    svg_html: None,
                     key: Default::default(),
                 });
             }

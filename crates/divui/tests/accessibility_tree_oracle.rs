@@ -25,11 +25,6 @@ const KNOWN: &[(&str, &str, &str)] = &[
          a `details` without one; and Chromium describes a `summary` outside `details`",
     ),
     (
-        "focusable_generics",
-        "Chromium [\"generic#tab",
-        "`contenteditable` makes nothing editable or focusable in Div",
-    ),
-    (
         "inert_references",
         "describedby: Chromium [\"far\"], Div []",
         "Chromium keeps a relation to a node that is not in the tree, which an adapter can't follow",
@@ -83,5 +78,72 @@ fn the_tree_of_each_page_matches_chromium() {
         "{} differences:\n{}",
         failures.len(),
         failures.join("\n")
+    );
+}
+
+#[test]
+fn editing_host_values_keep_rendered_line_breaks() {
+    // Pinned Chromium 147 CDP probe using capture_accessibility_tree_oracle.py:
+    // fixtures record plain host text, but not block boundaries or <br>.
+    let document = build(&serde_json::json!({"body": [
+        ["div", {"id":"blocks", "contenteditable":""},
+            ["div", {}, "One"], ["div", {}, "Two", ["br", {}], "Three"], ["div", {}, "Four"]],
+        ["div", {"id":"paragraphs", "contenteditable":""}, ["p", {}, "One"], ["p", {}, "Two"]],
+        ["div", {"id":"trailing", "contenteditable":""}, "One", ["br", {}], ["br", {}]],
+        ["div", {"id":"empty-block", "contenteditable":""},
+            "One", ["div", {}, ["br", {}]], ["div", {}, "Two"]],
+        ["div", {"id":"empty", "contenteditable":""}],
+        ["div", {"id":"lines", "contenteditable":"", "style":"text-transform:uppercase"},
+            "one", ["br", {}], ["br", {}], ["span", {"aria-label":"label"}, "two"],
+            ["br", {"style":"display:none"}], ["br", {"style":"visibility:hidden"}], "three"],
+        ["div", {"id":"table", "contenteditable":""}, "A", ["table", {},
+            ["tr", {}, ["td", {}, "B"], ["td", {}, "C"]], ["tr", {}, ["td", {}, "D"]]], "E"],
+    ]}));
+    let tree = Tree::read(&document);
+    for (id, expected) in [
+        ("blocks", Some("One\nTwo\nThree\nFour")),
+        ("paragraphs", Some("One\n\nTwo")),
+        ("trailing", Some("One\n\n")),
+        ("empty-block", Some("One\n\n\nTwo")),
+        ("empty", None),
+        ("lines", Some("ONE\n\nTWOTHREE")),
+        ("table", Some("A\nB\tC\nD\nE")),
+    ] {
+        assert_eq!(tree.by_html_id(id).unwrap().value(), expected, "{id}");
+    }
+}
+
+#[test]
+fn typing_updates_an_editing_hosts_accessibility_value() {
+    // The focusable_generics fixture records the initial value. In the
+    // pinned Chromium CDP probe, insertText("X") after focus yields "XEdit".
+    let document = build(&serde_json::json!({"focus":"typed", "body": [
+        ["div", {"id":"typed", "contenteditable":""}, "Edit"]
+    ]}));
+    let initial = Tree::read(&document);
+    assert_eq!(initial.by_html_id("typed").unwrap().value(), Some("Edit"));
+    document.dispatch_text_input("X").unwrap();
+    let update = document.accessibility_update().unwrap();
+    let host = update
+        .nodes
+        .iter()
+        .find(|(_, node)| node.html_id() == Some("typed"))
+        .expect("the edited host must be in the incremental update");
+    assert_eq!(host.1.value(), Some("XEdit"));
+}
+
+#[test]
+fn a_password_inside_an_editing_host_stays_masked() {
+    // The `inputs` fixture records the masked native value; the CDP probe
+    // confirms that a nested password contributes no text to the host value.
+    let document = build(&serde_json::json!({"body": [
+        ["div", {"id":"host", "contenteditable":""}, "x",
+            ["input", {"id":"password", "type":"password", "value":"secret"}], "y"]
+    ]}));
+    let tree = Tree::read(&document);
+    assert_eq!(tree.by_html_id("host").unwrap().value(), Some("xy"));
+    assert_eq!(
+        tree.by_html_id("password").unwrap().value(),
+        Some("\u{2022}\u{2022}\u{2022}\u{2022}\u{2022}\u{2022}")
     );
 }

@@ -10,6 +10,10 @@ use crate::{Engine, EngineError, InvalidationClass, NodeHandle, SceneRect};
 use div_dom::{ElementTag, NodeId, ReplacedResourceKind};
 use div_style::{Overflow, UserSelect};
 
+#[path = "editing_host.rs"]
+mod editing_host;
+pub(crate) use editing_host::editable_attribute;
+
 /// How near to a scroller's edge a dragged selection scrolls it, in CSS
 /// pixels (`autoscroll` in the captures).
 const AUTOSCROLL_EDGE: f32 = 20.0;

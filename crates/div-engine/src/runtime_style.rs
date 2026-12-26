@@ -131,7 +131,7 @@ impl Engine {
                         .iter()
                         .filter(|&&property| {
                             property != StyleProperty::Transform
-                                || div_style::value_from_computed(&update.old_style, property)
+                                || div_style::value_from_computed(update.old_style(self), property)
                                     != div_style::value_from_computed(&update.style, property)
                         })
                         .map(|property| (property.metadata().invalidation, node)),
@@ -139,7 +139,7 @@ impl Engine {
             }
             if custom {
                 changes.extend(
-                    computed_change(&update.old_style, &update.style, viewport)
+                    computed_change(update.old_style(self), &update.style, viewport)
                         .map(|class| (class, update.node)),
                 );
             }

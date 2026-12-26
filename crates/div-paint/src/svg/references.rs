@@ -210,9 +210,16 @@ impl<'a> Painter<'a> {
             to_host: Matrix::IDENTITY,
             viewport,
         };
+        // Pictures in it are read at the size they have on the device.
+        let place = self.place_scale.get();
+        let outer_scale = self.recording_scale.get();
+        self.recording_scale
+            .set((outer_scale.0 * place.0, outer_scale.1 * place.1));
         let markers = self.marker_transforms.take();
         self.children(canvas, &self.resource(node), &Matrix::IDENTITY, space);
         self.marker_transforms.replace(markers);
+        self.recording_scale.set(outer_scale);
+        self.place_scale.set(place);
         let chunks = chunks.map(ChunkScope::finish);
         let picture = recorder
             .finish_recording_as_picture(None)

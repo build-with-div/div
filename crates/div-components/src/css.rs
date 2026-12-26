@@ -86,6 +86,19 @@ pub(crate) fn set_border(element: &Element, width: &str) {
     }
 }
 
+div::stylesheet!(preflight {
+    .div-text-inherit { color: inherit }
+});
+
+/// Preflight's `color: inherit` on a button whose class list names no color,
+/// for a page without [`PRESET`](crate::PRESET). State rules outrank it.
+pub(crate) fn inherit_color(element: &Element) {
+    crate::states::adopt_once("div-text-inherit", &preflight::SHEET);
+    element
+        .add_class(preflight::classes::div_text_inherit.as_ref())
+        .expect("add the class");
+}
+
 /// Set all four border colors (`border-color`, which Div has only as
 /// longhands).
 pub(crate) fn set_border_color(element: &Element, color: impl AsRef<str>) {

@@ -1,8 +1,8 @@
 # Framework track progress
 
-Workstream B of the [alpha plan](../../alpha/plan.md): the public `openui`
-crate, `div-platform` and the CLI and tooling crates. Names are working
-names until D5 picks the product name.
+Workstream B of the [alpha plan](../../alpha/plan.md): the public `divui`
+crate, `div-platform` and the CLI and tooling crates. Older entries use the
+working name `openui`.
 
 ## Plan for alpha.1
 
@@ -46,11 +46,11 @@ each, small fixes first, in the order 1, 2, 6, 5, RFC 0003 requests 3 and
 | --- | --- | --- |
 | 1 | `on:` on a component tag was silently dropped | Merged (#29) |
 | 2 | `{expr}` children that are views (`For`, `Show`) | Merged (#30) |
-| 3 | App services: `contextmenu` and popup menus, window activation, app data directory, reveal in file manager | Not started |
+| 3 | App services: `contextmenu` and popup menus, window activation, app data directory, reveal in file manager | Done, December 2026: `contextmenu_oracle.rs`, `app_services.rs`; [record](../2026-12-24-app-services.md) |
 | 4 | Headless pointer events and pointer capture for drags | Merged (#68, #72) |
 | 5 | `current_document()` in effect re-runs (sample-git 25) | Merged (#196) |
 | 6 | zbus fails to build with a fresh lockfile (sample-git 24) | Merged (#31) |
-| 7 | Public SVG drawing, for icons | Folded into RFC 0009 (inline SVG); the framework part is F1 below |
+| 7 | Public SVG drawing, for icons | Done with inline SVG in `view!`: [record](../svg-apps-2026-12-25.md) |
 
 ## Platform plan, Tier 0
 
@@ -117,6 +117,20 @@ element identity) merges, because the samples' icons are written in `view!`.
 | F1 | RFC 0009: `Element::create_ns`, and `view!` with SVG's namespace and spellings (waits on the engine's E1) | Not started |
 
 ## Log
+
+### 24 and 25 December 2026: what the records cover
+
+Many changes were made side by side on these two days and merged together.
+Each has its own record with its evidence, commands and named gaps; this entry
+only links them. The whole suites passed on Linux at `b823d0ee` (11,273 tests);
+on Windows 11,257 passed and 3 documentation examples overflowed their stack,
+which was repaired afterwards. The measurement of the final state is waiting.
+
+- **Runtime:** [signals and scopes](../2026-12-25-runtime.md), [listeners](../2026-12-25-listeners.md), [rows without wrappers](../2026-12-25-rows-without-wrappers.md), [recovery from panics](../2026-12-25-app-resilience.md), [long-running apps](../2026-12-25-long-running-apps.md), [memory of removed elements](../2026-12-25-free-nodes.md).
+- **Elements:** [nodes](../2026-12-25-dom-nodes.md), [forms](../2026-12-25-forms.md), [more on forms](../form-extras-2026-12-25.md), [images](../2026-12-25-images.md), [pickers](../2026-12-25-native-popups.md), [browser look](../2026-12-25-defaults.md).
+- **Apps:** [services](../2026-12-24-app-services.md), [windows and keys](../window-and-keyboard-2026-12-25.md), [shipping and testing](../2026-12-25-shipping-and-testing-apps.md), [window recovery](../2026-12-25-native-window-recovery.md).
+- **CLI and docs:** [the first hour](../2026-12-24-dx-first-hour.md), [new projects](../2026-12-25-new-project-look.md), [guides](../2026-12-25-app-developer-guides.md), [site pages](../2026-12-25-docs-pages-true.md), [API comments](../2026-12-25-rust-api-documentation.md).
+- **Samples and examples:** [motion and interactions](../2026-12-25-samples-motion-interactions.md), [editor and markdown](../2026-12-25-editor-markdown.md), [board and charts](../2026-12-25-samples-canvas-charts.md), [editor app](../2026-12-25-editor-app.md), [markdown app](../markdown-app-2026-12-25.md), [chart app](../charts-app-2026-12-25.md), [motion app](../2026-12-25-motion-app.md).
 
 ### 11 December 2026: context scoped to the reactive owner (RFC 0003 request 1, part A)
 

@@ -60,8 +60,7 @@ impl Engine {
                 self.resolve(*handle).is_ok_and(|node| {
                     self.node_is_connected(node)
                         && self
-                            .latest_fragment
-                            .as_ref()
+                            .layout_of(node)
                             .is_some_and(|fragment| fragment.contains_element_box(node))
                 })
             })
@@ -71,7 +70,7 @@ impl Engine {
         while let Some(handle) = current {
             let owner = self.resolve(handle)?;
             let in_scroll_box = handle == root
-                || self.latest_fragment.as_ref().is_some_and(|fragment| {
+                || self.layout_of(owner).is_some_and(|fragment| {
                     fragment.scroll_box_contains_element(owner, start_node)
                 });
             if in_scroll_box && self.scroll_one_logical(handle, direction, granularity)? {

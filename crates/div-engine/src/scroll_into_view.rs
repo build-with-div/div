@@ -1036,16 +1036,14 @@ impl Engine {
             }
             fragment.children.iter().find_map(|child| find(child, node))
         }
-        self.latest_fragment
-            .as_ref()
-            .and_then(|root| find(root, node))
+        self.layout_of(node).and_then(|root| find(root, node))
     }
 
     /// Client rectangles include the principal border-box origin, while the
     /// input world map already starts at that origin. Recover fragment space
     /// before comparing either the client rect or its padding-reduced snapport.
     fn reveal_scroll_geometry(&self, node: NodeId) -> Option<(ScrollArea, WorldTransform)> {
-        let fragment = self.latest_fragment.as_ref()?.find_scroll_box(node)?;
+        let fragment = self.layout_of(node)?.find_scroll_box(node)?;
         let area = fragment.scroll_area?;
         let authored = self.reveal_fragment(node)?;
         let principal = authored.border_box_rect().offset;
@@ -1162,8 +1160,7 @@ impl Engine {
             };
             let handle = self.handle_for_slot(index);
             if self
-                .latest_fragment
-                .as_ref()
+                .layout_of(node)
                 .and_then(|root| root.find_scroll_box(node))
                 .is_some_and(|box_| {
                     box_.anonymous_layout_box.is_some() && !box_.contains_element_box(target_node)

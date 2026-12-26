@@ -6,7 +6,7 @@ use std::rc::Rc;
 use div::prelude::*;
 use div::{PointerId, ResizeObserver, ResizeObserverBox};
 
-use crate::css::{element, set, set_color, with_opacity};
+use crate::css::{element, set, set_color, set_transition, with_opacity};
 use crate::landmark_parts::{decoration, name};
 use crate::primitives::roving_focus::{is_primary_press, listen, set_attribute};
 use crate::primitives::Direction;
@@ -26,7 +26,7 @@ pub enum ScrollAxes {
 }
 
 div::stylesheet!(overlay {
-    [data-slot="scroll-area-viewport"] { scrollbar-width: none }
+    [data-slot="scroll-area-viewport"] { scrollbar-width: none; border-radius: inherit }
     [data-slot="scroll-area-scrollbar"] { opacity: 0; transition: opacity 150ms }
     [data-slot="scroll-area"]:hover > [data-slot="scroll-area-scrollbar"],
     [data-slot="scroll-area"]:focus-within > [data-slot="scroll-area-scrollbar"] { opacity: 1 }
@@ -54,7 +54,6 @@ pub fn ScrollArea(
         &[
             ("height", "100%"),
             ("width", "100%"),
-            ("outline-style", "none"),
             ("overflow-x", if horizontal { "auto" } else { "hidden" }),
             ("overflow-y", if vertical { "auto" } else { "hidden" }),
         ],
@@ -66,13 +65,20 @@ pub fn ScrollArea(
     set_attribute(&viewport, "tabindex", "0");
     let theme = look();
     StateRules::default()
+        // `focus-visible:outline-1` in the base layer's `outline-ring/50`.
+        .rule(&[], |r| r.set("outline-style", "none"))
         .rule(&[When::FocusVisible], |r| {
             r.shadow(vec![ring(with_opacity(theme.ring, 50))])
+                .set("outline-style", "solid")
+                .set("outline-width", "1")
+                .set("outline-color", with_opacity(theme.ring, 50))
         })
         .apply(
             &viewport,
             &format!("div-scroll-area-viewport-{}", theme_name(theme)),
         );
+    // `transition-[color,box-shadow]`.
+    set_transition(&viewport, "color, box-shadow");
     let content = element("div", "scroll-area-content", &[]);
     if horizontal {
         set(&content, &[("width", "max-content"), ("min-width", "100%")]);
@@ -107,6 +113,16 @@ pub fn ScrollArea(
     on_cleanup(move || observer.disconnect());
     adopt_once("div-scroll-area", &overlay::SHEET);
     ViewNode::Element(root)
+}
+
+/// The scrollbar's `p-px`.
+const TRACK_PADDING: f32 = 1.0;
+
+/// `share` of the track inside its padding, plus `offset` pixels, as a CSS
+/// length.
+fn along_track(share: f64, offset: f32) -> String {
+    let pixels = f64::from(offset) - share * f64::from(2.0 * TRACK_PADDING);
+    format!("calc({}% + {pixels}px)", share * 100.0)
 }
 
 #[derive(Clone)]
@@ -144,12 +160,13 @@ impl Bar {
             return;
         }
         set(&track, &[("display", "block")]);
-        let size = client / total * 100.0;
+        let size = client / total;
         let position = if self.rtl {
-            100.0 - size + offset / total * 100.0
+            1.0 - size + offset / total
         } else {
-            offset / total * 100.0
+            offset / total
         };
+        let position = position.clamp(0.0, 1.0 - size);
         let (dimension, edge) = if self.vertical {
             ("height", "top")
         } else {
@@ -158,8 +175,8 @@ impl Bar {
         set(
             &thumb,
             &[
-                (dimension, &format!("{size}%")),
-                (edge, &format!("{}%", position.clamp(0.0, 100.0 - size))),
+                (dimension, &along_track(size, 0.0)),
+                (edge, &along_track(position, TRACK_PADDING)),
             ],
         );
     }
@@ -177,6 +194,8 @@ impl Bar {
         } else {
             (event.mouse_x - rect.x, rect.width)
         };
+        // The thumb moves inside the track's padding.
+        let (at, length) = (at - TRACK_PADDING, length - 2.0 * TRACK_PADDING);
         if length <= 0.0 || total <= client {
             return;
         }
@@ -248,10 +267,12 @@ fn bar(root: &Element, viewport: &Element, vertical: bool, both: bool, dir: Dire
         "scroll-area-thumb",
         &[("position", "absolute"), ("border-radius", "9999px")],
     );
+    // The track's 10px less a transparent 1px `border-l` (or `border-t`) and
+    // the padding on both sides.
     if vertical {
-        set(&thumb, &[("width", "8px"), ("left", "1px")]);
+        set(&thumb, &[("width", "7px"), ("left", "2px")]);
     } else {
-        set(&thumb, &[("height", "8px"), ("top", "1px")]);
+        set(&thumb, &[("height", "7px"), ("top", "2px")]);
     }
     set_color(&thumb, "background-color", look().border);
     track.append_child(&thumb).expect("attach scrollbar thumb");
@@ -291,7 +312,6 @@ fn bar(root: &Element, viewport: &Element, vertical: bool, both: bool, dir: Dire
         if track.set_pointer_capture(info.pointer_id).is_ok() {
             active.set(Some((info.pointer_id, grabbed)));
         }
-        let _ = viewport.focus();
         press.move_to(&viewport, event, grabbed);
     });
     let weak = viewport.downgrade();

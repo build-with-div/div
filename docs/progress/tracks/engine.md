@@ -9,13 +9,29 @@ Results here are from this branch's tests unless marked otherwise.
 | Unit | State |
 | --- | --- |
 | RFC 0001 typed style rules | Merged, PR #89 (`b8dcfaf8`) |
-| A1 typed style rules | In progress. Step 1, `view!` emits typed constructors: [record](https://github.com/zhuowcui/open-ui/blob/29104c1575a21d9818ea60db238cf16ff125f03e/docs/progress/typed-style-constructors-2026-11-09.md). Step 2, `style!`: [record](https://github.com/zhuowcui/open-ui/blob/29104c1575a21d9818ea60db238cf16ff125f03e/docs/progress/style-macro-2026-11-10.md). Step 3, selectors and Blink specificity: [record](../selector-specificity-2026-11-10.md). Step 4, matching on the element tree: [record](../selector-matching-2026-11-10.md). Step 5, interaction pseudo-classes: [record](../state-pseudo-classes-2026-11-10.md). Step 6, form pseudo-classes: [record](../form-state-pseudo-classes-2026-11-10.md). Next: `:invalid`, `:open` and `:modal`, then `stylesheet!` and `css!` |
+| A1 typed style rules | Done: `style!`, `css!`, `stylesheet!` and sheets read at run time ([record](../2026-12-25-style-sheets.md)). Step 1, `view!` emits typed constructors: [record](https://github.com/zhuowcui/open-ui/blob/29104c1575a21d9818ea60db238cf16ff125f03e/docs/progress/typed-style-constructors-2026-11-09.md). Step 2, `style!`: [record](https://github.com/zhuowcui/open-ui/blob/29104c1575a21d9818ea60db238cf16ff125f03e/docs/progress/style-macro-2026-11-10.md). Step 3, selectors and Blink specificity: [record](../selector-specificity-2026-11-10.md). Step 4, matching on the element tree: [record](../selector-matching-2026-11-10.md). Step 5, interaction pseudo-classes: [record](../state-pseudo-classes-2026-11-10.md). Step 6, form pseudo-classes: [record](../form-state-pseudo-classes-2026-11-10.md). Next: `:invalid`, `:open` and `:modal`, then `stylesheet!` and `css!` |
 | A2 colors (`oklch()`, `color-mix()`) | Merged, PR #95 (`ee46e350`); 54/54 Chromium swatches exact; [record](https://github.com/zhuowcui/open-ui/blob/29104c1575a21d9818ea60db238cf16ff125f03e/docs/progress/color-functions-2026-11-09.md) |
-| A2 tokens and media | Not started; needs RFC 0002 |
-| A3 top layer and dialog | Not started |
+| A2 tokens and media | Done, as custom properties and media queries (RFC 0014): [custom properties](../custom-properties-2026-11-27.md), [`matchMedia`](../match-media-2026-11-26.md) |
+| A3 top layer and dialog | Done (RFC 0015): `dialog_oracle.rs`, `top_layer_paint.rs`; [popovers](../popover-2026-12-25.md) |
 | A5 performance baseline | First internal baseline taken 9 November on one shared Windows host, outside the repository; not publishable. Finding: each dashboard relayout costs about 205 ms, all in layout; not yet profiled |
 | A6 real-font baseline | Not measured; fonts are the components track's C4 files (PR #94). WOFF2 decoding on every platform merged, PR #97 (`c4b2e42e`; [record](https://github.com/zhuowcui/open-ui/blob/29104c1575a21d9818ea60db238cf16ff125f03e/docs/progress/woff2-decode-2026-11-09.md)) |
 | RFC 0008 Canvas 2D | RFC merged (build-with-div/div#43). Step 2, core state and paths in `div-canvas`: 54 of 54 trace canvases and 108 of 108 observations exact against Chromium; [record](../canvas-core-2026-11-15.md). Step 3, text: 68 of 68 canvases and 201 of 201 observations exact on Windows, 67 of 68 and 201 of 201 on Linux (one named gap); [record](../canvas-text-2026-11-21.md). Readback: 74 of 75 canvases and 258 of 258 observations exact on Linux (the same gap), Windows checked by CI; [record](../canvas-readback-2026-11-22.md). Gradients: 176 of 177 canvases and 381 of 381 observations exact on Linux (the same gap), Windows checked by CI; [record](../canvas-gradients-2026-11-22.md). `measureText` space bounds: 177 of 178 canvases and 476 of 477 observations exact on Linux (the same gap and one named word-spacing gap in `div-text`), Windows checked by CI; [record](../canvas-measure-spaces-2026-11-22.md) |
+
+## 24 and 25 December 2026: what the records cover
+
+Many changes were made side by side on these two days and merged together.
+Each has its own record with its evidence, commands and named gaps; this entry
+only links them. The whole suites passed on Linux at `b823d0ee` (11,273 tests);
+on Windows 11,257 passed and 3 documentation examples overflowed their stack,
+which was repaired afterwards. The measurement of the final state is waiting.
+
+- **Style:** [sheets](../2026-12-25-style-sheets.md), [shorthands](../2026-12-25-shorthand-core.md), [animations](../2026-12-25-css-animations.md), [everyday properties](../everyday-css-2026-12-25.md), [`hsl()`](../2026-12-25-css-hsl-colors.md), [review](../2026-12-25-style-review-fixes.md).
+- **Layout:** [device pixels](../2026-12-24-device-pixel-layout.md), [incremental layout](../2026-12-25-incremental-layout.md), [inline cost](../2026-12-25-inline-cost.md), [grid at 1x](../2026-12-25-grid-1x.md), [grid, second part](../2026-12-25-grid-2.md), [percentages in flex](../2026-12-25-flex-percent.md), [line clamping](../2026-12-25-line-clamp.md), [review](../2026-12-25-layout-review-fixes.md).
+- **Painting and frames:** [frame cost](../2026-12-25-frame-cost.md), [stacking](../2026-12-25-next-stacking-and-vertical-static-position.md), [review](../2026-12-25-area-paint-review.md), [frame state](../2026-12-25-engine-frames-review.md).
+- **Text:** [selection](../2026-12-25-text-selection.md), [fonts and fields](../2026-12-24-text-fonts.md), [wrapping](../2026-12-25-wrap-quality.md).
+- **SVG:** [elements](../2026-12-25-svg-dom.md), [drawing](../svg-apps-2026-12-25.md), [text](../2026-12-25-svg-text-in-document.md).
+- **Canvas:** [API](../2026-12-25-canvas-api.md), [images](../2026-12-25-canvas-images.md), [shadows](../2026-12-25-canvas-shadows.md), [filter](../2026-12-25-canvas-filter.md), [export](../2026-12-25-canvas-export-bitmaps.md), [focus](../2026-12-25-canvas-fallback-focus.md), [WPT pages](../2026-12-25-wpt-canvas.md).
+- **Input and top layer:** [input events](../input-events-2026-12-25.md), [default drags](../default-drag-2026-12-25.md), [popovers](../popover-2026-12-25.md), [popup windows](../native-popup-windows-2026-12-25.md), [screen readers](../2026-12-25-aria-tree.md).
 
 ## Findings while writing RFC 0001
 

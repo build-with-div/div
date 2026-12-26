@@ -251,17 +251,19 @@ impl<'a> Source<'a> {
         self.attribute(node, name).and_then(Length::parse)
     }
 
-    /// What `href`, or else `xlink:href`, names in this document.
-    pub fn href(self, node: NodeId) -> Option<&'a str> {
+    /// The value of `href`, or else of `xlink:href`.
+    pub fn link(self, node: NodeId) -> Option<&'a str> {
         let data = self.doc.node(node);
-        data.plain_attribute("href")
-            .or_else(|| {
-                data.attributes
-                    .get_ns(AttributeNamespace::XLink, "href")
-                    .map(String::as_str)
-            })?
-            .trim()
-            .strip_prefix('#')
+        data.plain_attribute("href").or_else(|| {
+            data.attributes
+                .get_ns(AttributeNamespace::XLink, "href")
+                .map(String::as_str)
+        })
+    }
+
+    /// What it names in this document.
+    pub fn href(self, node: NodeId) -> Option<&'a str> {
+        self.link(node)?.trim().strip_prefix('#')
     }
 
     /// The first element of the document with this `id`.
