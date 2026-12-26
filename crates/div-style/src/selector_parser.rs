@@ -1252,7 +1252,7 @@ mod tests {
         let relative = &parse_selector_list("> .c", Some(&parent.clone().into())).unwrap()[0];
         assert_eq!(relative.ancestors[0].0, Combinator::Child);
         let explicit = &parse_selector_list(".c &", Some(&parent.clone().into())).unwrap()[0];
-        assert_eq!(explicit.subject, nesting_compound(&parent));
+        assert_eq!(explicit.subject, nesting_compound(&parent.clone().into()));
     }
 
     #[test]
