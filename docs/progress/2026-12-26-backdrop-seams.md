@@ -33,9 +33,11 @@ backdrop is all that is painted behind the element (Filter Effects 2, `backdrop-
   recording drawn on one canvas; outside it equals the page without it.
 - `divui` `native_popups_draw`: a fixed header and a `::backdrop` over a pattern that repeats every 40 px; the result
   must repeat too.
+- `divui` `native_popups_draw`, second test: the same for a fixed header over a scrolled page and a sticky header in a
+  scrolled panel.
 - An element's own `filter` (blur and shadow) is drawn again in each tile; a test shows that it has no seams.
-- With the repair switched off, the six backdrop tests and the `divui` one fail, the headers with a pattern that breaks
-  beside x = 255.
+- With the repair switched off, the six backdrop tests and the two `divui` ones fail: the pattern breaks near the first tile
+  edge, x = 255.
 - Unit tests in `backdrop_raster.rs` for what is left to a tile and what a raster holds.
 
 Windows: `div-paint` (lib and all test targets) and the `div-compositor` lib pass, and so do the raster, damage and
@@ -47,6 +49,9 @@ everyday paint tests of `divui` and `div-engine`.
 - No Chrome recording has a blurred backdrop over a tile's edge. Inside the replaced area, the edge pixels of rounded
   shapes and a gradient's dither follow the extra raster's origin; Chrome's are not measured there.
 - Frames with a filtered backdrop are still rastered in full; no partial raster for them.
+- In a check with 300 random pages (nested panes, clips, group filters, scales 1, 1.25 and 1.5), 288 were within 2 of
+  255 of the recording drawn on one canvas, against 100 without the repair. The other 12 have a pane rotated by an
+  angle, and differ in 2 to 352 pixels. The check is not in the repository.
 
 ## Sources
 
