@@ -29,6 +29,11 @@ const DECODED_IMAGE_BUDGET: usize = 128 * 1024 * 1024;
 /// The bytes of parsed SVG shapes one thread keeps for later paints.
 const PARSED_SVG_BUDGET: usize = 8 * 1024 * 1024;
 
+/// About what an entry takes besides its pixels or shapes: its key, twice, and
+/// the objects around the value. Without it a stream of tiny pictures would
+/// fill the budget with hundreds of thousands of entries.
+const ENTRY_BYTES: usize = 1024;
+
 type RecordedCanvas = dyn crate::paint_record::PaintCanvas;
 
 /// A decoded image: the SHA-256 of its encoded bytes and how it was decoded.
@@ -95,7 +100,11 @@ pub(crate) fn cache_image(key: DecodedImageKey, image: &Image) {
         || image.image_info().compute_min_byte_size(),
         |encoded| encoded.len(),
     );
-    IMAGE_CACHE.with(|cache| cache.borrow_mut().insert(key, image.clone(), bytes));
+    IMAGE_CACHE.with(|cache| {
+        cache
+            .borrow_mut()
+            .insert(key, image.clone(), bytes.saturating_add(ENTRY_BYTES));
+    });
 }
 
 /// Return the software-raster decode selected for a raster image draw.
@@ -2207,9 +2216,11 @@ fn parsed_svg_resource(resource: &EncodedImageResource) -> Result<Rc<SvgImage>, 
     })?;
     let svg = Rc::new(svg);
     SVG_CACHE.with(|cache| {
-        cache
-            .borrow_mut()
-            .insert(resource.sha256.clone(), svg.clone(), svg.byte_size());
+        cache.borrow_mut().insert(
+            resource.sha256.clone(),
+            svg.clone(),
+            svg.byte_size().saturating_add(ENTRY_BYTES),
+        );
     });
     Ok(svg)
 }

@@ -29,6 +29,9 @@ const PIXELS_WITH_A_PAINT: usize = 512 * 512;
 /// frame is decoded, whatever its size.
 const FRAMES_IN_ONE_GO: usize = 8 * 1024 * 1024;
 
+/// The most pictures remembered that could not be decoded.
+const MOST_FAILED: usize = 1024;
+
 thread_local! {
     static PAINTED: RefCell<PaintedImages> = RefCell::default();
     static PIXELS_DECODED: Cell<usize> = const { Cell::new(0) };
@@ -175,7 +178,13 @@ pub fn keep(decoded: DecodedPicture) {
         form,
     };
     if !decoded.is_decoded() {
-        FAILED.with_borrow_mut(|failed| failed.insert(key(decoded.form)));
+        FAILED.with_borrow_mut(|failed| {
+            // Past the limit they are asked for once more.
+            if failed.len() >= MOST_FAILED {
+                failed.clear();
+            }
+            failed.insert(key(decoded.form));
+        });
     }
     for (form, image) in &decoded.images {
         cache_image(key(*form), image);

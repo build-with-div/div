@@ -286,7 +286,7 @@ enum StyleChange {
 }
 
 /// What a change to one element restyles.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub(crate) enum RestyleScope {
     /// The element, and its subtree only if the element's style changes.
     Element,
@@ -867,6 +867,11 @@ impl RuleSet {
             self.state_cache.resize(index + 1, None);
         }
         self.state_cache[index].replace(bits)
+    }
+
+    /// How many restyles wait for the next update.
+    pub(crate) fn pending_count(&self) -> usize {
+        self.pending.len()
     }
 
     /// The slot's element is new, or new at its place: its state did not
@@ -1634,6 +1639,12 @@ impl Engine {
         if let Some(scope) = scope {
             self.rule_set.pending.push((node, scope));
             self.selector_restyle_pending = true;
+            // Attributes also change while no frame is drawn, as in a
+            // minimized window: the same change again asks for nothing more.
+            if self.rule_set.pending.len() > 8 * self.node_slots.len() + 64 {
+                let mut known = std::collections::HashSet::new();
+                self.rule_set.pending.retain(|entry| known.insert(*entry));
+            }
             self.dirty.ink = true;
         }
     }

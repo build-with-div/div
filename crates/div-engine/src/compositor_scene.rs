@@ -53,6 +53,11 @@ pub(crate) struct SceneIdentityRegistry {
 }
 
 impl SceneIdentityRegistry {
+    /// How many entries it holds, for tests that look for leaks.
+    pub(crate) fn retained(&self) -> usize {
+        self.nodes.len() + self.recordings.len()
+    }
+
     pub(crate) fn retire(&mut self, released: &[NodeHandle]) {
         for handle in released {
             self.nodes.remove(handle);

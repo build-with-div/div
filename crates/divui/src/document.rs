@@ -58,6 +58,9 @@ type ResourceProvider = dyn Fn(&str) -> Option<Vec<u8>>;
 type ForeignEventHandler =
     dyn Fn(NodeHandle, NodeHandle, &Event, Option<bool>) -> Result<(), Error>;
 
+/// How many animation events wait for [`Document::drain_animation_events`].
+const KEPT_ANIMATION_EVENTS: usize = 4096;
+
 static NEXT_LISTENER_REGISTRATION_ID: AtomicU64 = AtomicU64::new(1);
 
 /// A new listener id, unique across every document and listener kind, so a
@@ -181,6 +184,8 @@ pub(crate) struct DocumentInner {
     style_preset: Cell<crate::StylePreset>,
     /// The classes of the `css!` blocks this document has adopted.
     pub(crate) scoped_styles: RefCell<HashSet<&'static str>>,
+    #[cfg(feature = "testing")]
+    _counted: crate::lifecycle_counts::CountedDocument,
     #[cfg(feature = "ffi-integration")]
     foreign_event_handler: RefCell<Option<Rc<ForeignEventHandler>>>,
 }
@@ -327,6 +332,8 @@ impl Document {
                 compositor: RefCell::new(None),
                 style_preset: Cell::new(crate::StylePreset::NONE),
                 scoped_styles: RefCell::default(),
+                #[cfg(feature = "testing")]
+                _counted: Default::default(),
                 #[cfg(feature = "ffi-integration")]
                 foreign_event_handler: RefCell::new(None),
             }),
@@ -391,6 +398,8 @@ impl Document {
                 compositor: RefCell::new(None),
                 style_preset: Cell::new(crate::StylePreset::NONE),
                 scoped_styles: RefCell::default(),
+                #[cfg(feature = "testing")]
+                _counted: Default::default(),
                 foreign_event_handler: RefCell::new(None),
             }),
         };
@@ -1759,7 +1768,8 @@ impl Document {
         self.with_engine_mut(|engine| engine.cancel_smooth_scroll(animation))
     }
 
-    /// Take the animation events retained by this document, leaving the queue empty.
+    /// Take the animation events retained by this document, leaving the queue
+    /// empty. It retains the latest 4096.
     pub fn drain_animation_events(&self) -> Result<Vec<AnimationEvent>, Error> {
         let mut events = self
             .inner
@@ -1832,11 +1842,16 @@ impl Document {
                 &Event::keyboard(event_type, 0, None, Modifiers::NONE),
             )?;
         }
-        self.inner
+        let mut kept = self
+            .inner
             .animation_events
             .try_borrow_mut()
-            .map_err(|_| Error::ReentrantMutation)?
-            .extend(events);
+            .map_err(|_| Error::ReentrantMutation)?;
+        kept.extend(events);
+        // Most applications listen and never take them.
+        let excess = kept.len().saturating_sub(KEPT_ANIMATION_EVENTS);
+        kept.drain(..excess);
+        drop(kept);
         for event in self.with_engine_mut(|engine| Ok(engine.drain_css_animation_events()))? {
             if self.with_engine(|engine| engine.event_route(event.target).is_ok())? {
                 self.dispatch_to(event.target, &Event::css_animation(&event))?;
@@ -2770,6 +2785,35 @@ impl Document {
         // Last application captures can run Drop; release every list borrow first.
         drop(removed);
         Ok(())
+    }
+
+    /// Let go of the callbacks the application gave, when the app that owns
+    /// the document ends or its window closes. A callback often holds the
+    /// document or one of its elements, and the document holds the callback:
+    /// neither would ever be freed. The elements stay for who still has one.
+    pub(crate) fn release_callbacks(&self) {
+        let inner = &self.inner;
+        // Dropped after every borrow: what a callback captured can use the
+        // document in its `Drop`.
+        let listeners = inner.listeners.try_borrow_mut().map(|mut all| std::mem::take(&mut *all));
+        let frames = inner
+            .animation_frames
+            .try_borrow_mut()
+            .map(|mut all| all.take_all());
+        let errors = inner
+            .error_handlers
+            .try_borrow_mut()
+            .map(|mut all| std::mem::take(&mut *all));
+        let media = inner
+            .media_query_listeners
+            .try_borrow_mut()
+            .map(|mut all| all.take_listened());
+        let view = inner.error_view.try_borrow_mut().map(|mut view| view.take());
+        let provider = inner
+            .resource_provider
+            .try_borrow_mut()
+            .map(|mut provider| provider.take());
+        crate::runtime::drop_unowned((listeners, frames, errors, media, view, provider));
     }
 
     pub(crate) fn remove_node(&self, handle: NodeHandle) -> Result<(), Error> {

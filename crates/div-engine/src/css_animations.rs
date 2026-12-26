@@ -153,9 +153,19 @@ pub(crate) struct CssAnimations {
 }
 
 impl CssAnimations {
+    /// How many entries it holds, for tests that look for leaks.
+    pub(crate) fn retained(&self) -> usize {
+        self.changed.len() + self.unrendered.len() + self.elements.len() + self.events.len()
+    }
+
     pub(crate) fn note_created(&mut self, handle: NodeHandle) {
         self.unrendered.insert(handle);
         self.changed.insert(handle, None);
+    }
+
+    /// The styles that changes since the last style change event replaced.
+    pub(crate) fn styles_before_change(&self) -> impl Iterator<Item = &ComputedStyle> {
+        self.changed.values().filter_map(Option::as_deref)
     }
 
     pub(crate) fn has_events(&self) -> bool {

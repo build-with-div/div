@@ -170,6 +170,13 @@ fn wanted(reason: MissingImage, style: &ComputedStyle, alt: Option<&str>) -> Sho
     })
 }
 
+impl ImageFallbacks {
+    /// How many entries it holds, for tests that look for leaks.
+    pub(crate) fn retained(&self) -> usize {
+        self.0.len()
+    }
+}
+
 impl Engine {
     /// Show no picture in this `img` element, and what the HTML Standard
     /// has for the reason instead. [`Engine::show_image`] ends it.

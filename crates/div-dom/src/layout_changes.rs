@@ -99,6 +99,12 @@ impl NodeArena {
     pub(crate) fn changed(&mut self, node: NodeId) {
         if let Some(journal) = &mut self.journal {
             journal.named.push(node);
+            // A document that is not laid out for long, as in a minimized
+            // window, still changes. A node named twice says no more.
+            if journal.named.len() > 2 * self.nodes.len() + 64 {
+                journal.named.sort_unstable_by_key(|node| node.0);
+                journal.named.dedup();
+            }
         }
     }
 

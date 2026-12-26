@@ -93,6 +93,11 @@ impl MediaQueryListeners {
         ))
     }
 
+    /// Take every list with listeners out, for the caller to drop.
+    pub(crate) fn take_listened(&mut self) -> impl Sized {
+        std::mem::take(&mut self.listened)
+    }
+
     /// Whether the listener `id` is still registered.
     fn contains(&self, id: u64) -> bool {
         self.listened

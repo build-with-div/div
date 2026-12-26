@@ -76,6 +76,17 @@ pub(crate) struct PointerStates {
     pub(crate) touches: HashSet<u64>,
 }
 
+impl PointerStates {
+    /// How many entries it holds, for tests that look for leaks.
+    pub(crate) fn retained(&self) -> usize {
+        self.pending_capture.len()
+            + self.lost_to_root.len()
+            + self.buttons.len()
+            + self.hover_target_removed.len()
+            + self.touches.len()
+    }
+}
+
 impl Default for PointerStates {
     fn default() -> Self {
         Self {

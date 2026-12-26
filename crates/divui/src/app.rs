@@ -1066,6 +1066,7 @@ impl Drop for App {
         if let Some(scope) = self.root_scope.take() {
             dispose_scope(scope);
         }
+        self.document.release_callbacks();
     }
 }
 

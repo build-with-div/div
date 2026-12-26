@@ -67,6 +67,7 @@ mod page_text;
 mod popover;
 mod progress_motion;
 mod removed_nodes;
+mod retained_sizes;
 mod rendered_text;
 mod resize_observation;
 mod rule_cascade;

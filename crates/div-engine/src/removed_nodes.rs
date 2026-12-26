@@ -24,6 +24,11 @@ pub(crate) struct RemovedNodes {
 }
 
 impl RemovedNodes {
+    /// How many entries it holds, for tests that look for leaks.
+    pub(crate) fn retained(&self) -> usize {
+        self.awaiting_layout.len() + self.marker_groups.len() + self.marker_origins.len()
+    }
+
     /// Forget a removed node, as an origin and as a group.
     fn forget_marker_groups(&mut self, node: NodeId) {
         for group in self.marker_groups.remove(&node).into_iter().flatten() {
