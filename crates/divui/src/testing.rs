@@ -466,6 +466,20 @@ impl TestApp {
         self.run_ready_tasks();
     }
 
+    /// Pan with [`FIRST_TOUCH`]: as [`touch_drag`](Self::touch_drag), but one
+    /// step every 10 milliseconds of the event clock, so a quick one flings
+    /// ([`advance_frame`](Self::advance_frame) shows it run out).
+    pub fn swipe(&mut self, from: Point, to: Point, steps: usize) {
+        self.send(touch(FIRST_TOUCH, PointerInputKind::Down, from).at_time(0.0));
+        let mut time = 0.0;
+        for at in path(from, to, steps) {
+            time += 10.0;
+            self.send(touch(FIRST_TOUCH, PointerInputKind::Move, at).at_time(time));
+        }
+        self.send(touch(FIRST_TOUCH, PointerInputKind::Up, to).at_time(time + 10.0));
+        self.run_ready_tasks();
+    }
+
     fn send(&self, input: PointerInput) {
         self.document()
             .clone()
@@ -680,7 +694,8 @@ fn mouse(kind: PointerInputKind, at: Point) -> PointerInput {
 }
 
 fn touch(id: PointerId, kind: PointerInputKind, at: Point) -> PointerInput {
-    PointerInput::touch(id, kind, at.x as f32, at.y as f32)
+    // All at one time: a touch without a speed of its own doesn't fling.
+    PointerInput::touch(id, kind, at.x as f32, at.y as f32).at_time(0.0)
 }
 
 /// The points of `steps` equal steps from `from` to `to`, ending at `to`.
@@ -898,6 +913,30 @@ mod tests {
                 "visibilitychange 400 1.5  Hidden",
             ]
         );
+    }
+
+    /// A slow finger leaves the content where it is; a quick one flings it on.
+    #[test]
+    fn a_quick_swipe_flings_and_a_slow_drag_does_not() {
+        let mut app = TestApp::new(LogicalSize::new(200.0, 200.0)).mount(|| {
+            view! {
+                <div style:width="200px" style:height="200px" style:overflow="auto">
+                    <div style:height="4000px"></div>
+                </div>
+            }
+        });
+        let port = app.document().body().first_child().unwrap().unwrap();
+        let (from, to) = (Point::new(100.0, 180.0), Point::new(100.0, 80.0));
+        app.touch_drag(from, to, 10);
+        app.advance_frame(1000.0);
+        // The first 15 pixels only tell a pan from a tap.
+        assert_eq!(port.scroll_top().unwrap(), 85.0);
+        app.swipe(from, to, 10);
+        for _ in 0..100 {
+            app.advance_frame(1000.0 / 60.0);
+        }
+        // 1000 px/s runs 1000 * (1000 / 2300)^2 pixels.
+        assert_eq!(port.scroll_top().unwrap(), 85.0 + 85.0 + 189.0);
     }
 
     fn scratch(name: &str) -> PathBuf {

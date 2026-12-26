@@ -1958,6 +1958,12 @@ impl Engine {
             if !classes.contains(&class) {
                 classes.push(class);
             }
+            if property == StyleProperty::ClipPath
+                && !classes.contains(&InvalidationClass::Composite)
+            {
+                // Hover follows a clip as it follows a transform.
+                classes.push(InvalidationClass::Composite);
+            }
             for style in [&mut from_old, &mut from_new] {
                 if div_style::apply_to_computed(style, property, &value, viewport).is_err() {
                     return subtree();

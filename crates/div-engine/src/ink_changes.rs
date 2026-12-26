@@ -81,6 +81,10 @@ impl Engine {
         } else {
             self.dirty.hit_test = true;
             self.mark_dirty_node(property.metadata().invalidation, node);
+            if property == StyleProperty::ClipPath {
+                // What is under a resting pointer can change with it.
+                self.scroll_motion.moved += 1;
+            }
         }
     }
 

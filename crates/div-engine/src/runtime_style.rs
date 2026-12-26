@@ -145,6 +145,9 @@ impl Engine {
             }
         }
         self.publish_prepared_native_cascade(updates);
+        if written.contains(&StyleProperty::ClipPath) {
+            self.scroll_motion.moved += 1;
+        }
         self.dirty.hit_test |= !changes.is_empty();
         for (class, node) in changes {
             self.mark_dirty_node(class, node);

@@ -136,7 +136,7 @@ impl Engine {
         }
         self.rule_set.browser_controls = on;
         let mut hovered = HashSet::new();
-        for path in self.hover_paths.values() {
+        for path in self.hovering_paths() {
             self.collect_with_labeled(path, &mut hovered)?;
         }
         let mut pressed = HashSet::new();

@@ -73,6 +73,7 @@ mod rule_cascade;
 mod runtime_style;
 mod scroll_button;
 mod scroll_into_view;
+mod scroll_motion;
 mod scroll_notifications;
 mod scroll_overflow;
 mod select_input;
@@ -110,6 +111,7 @@ pub use resize_observation::{LogicalBoxSize, ResizeObservation};
 pub use rule_cascade::{StyleSheetError, StyleSheetId};
 
 pub use scroll_into_view::{ScrollAlignment, ScrollIntoViewContainer, ScrollIntoViewOptions};
+pub use scroll_motion::ScrollToBehavior;
 pub use selector_match::SelectorMatchError;
 
 pub use accessibility::{
@@ -586,6 +588,7 @@ pub struct Engine {
     /// Blink's `MouseEventManager::MousePressNode`: the node the latest
     /// press hit, where keyboard scrolling starts without focus.
     mouse_press_node: Option<NodeHandle>,
+    scroll_motion: scroll_motion::ScrollMotion,
     /// The sequential focus navigation starting point (`focus_navigation.rs`).
     focus_start: Option<focus_navigation::FocusStart>,
     controls: HashMap<u32, ControlState>,
@@ -734,6 +737,7 @@ impl Engine {
             active_pointers: HashMap::new(),
             active_chains: HashMap::new(),
             mouse_press_node: None,
+            scroll_motion: scroll_motion::ScrollMotion::default(),
             focus_start: None,
             controls: HashMap::new(),
             canvases: Default::default(),
@@ -1408,6 +1412,19 @@ impl Engine {
         self.place_child(parent_node, child_node, NodeId::NONE)
     }
 
+    /// Take removed elements out of the hover paths, without events for them.
+    fn forget_hovered(&mut self, handles: &[NodeHandle]) {
+        for (pointer_id, path) in &self.hover_paths {
+            if path.first().is_some_and(|target| handles.contains(target)) {
+                self.pointers.hover_target_removed.insert(*pointer_id);
+            }
+        }
+        self.hover_paths.retain(|_, path| {
+            path.retain(|node| !handles.contains(node));
+            !path.is_empty()
+        });
+    }
+
     /// What removing a node and inserting it again loses in the browser.
     fn forget_moved_state(&mut self, child: NodeHandle, child_node: NodeId) {
         self.note_top_layer_move(child);
@@ -1435,6 +1452,10 @@ impl Engine {
                 .map(|index| self.handle_for_slot(*index))
                 .collect();
             self.forget_css_effects(&moved);
+            // A press and a hover don't survive the removal that a move is.
+            self.active_pointers
+                .retain(|_, active| !moved.contains(active));
+            self.forget_hovered(&moved);
         }
         self.move_selection_for_removal(child_node);
         let left = self.sibling_gap(child_node);
@@ -1757,15 +1778,7 @@ impl Engine {
             }
             true
         });
-        for (pointer_id, path) in &self.hover_paths {
-            if path.first().is_some_and(|target| handles.contains(target)) {
-                self.pointers.hover_target_removed.insert(*pointer_id);
-            }
-        }
-        self.hover_paths.retain(|_, path| {
-            path.retain(|node| !handles.contains(node));
-            !path.is_empty()
-        });
+        self.forget_hovered(handles);
         if self
             .modal_root
             .is_some_and(|modal| handles.contains(&modal))
@@ -3315,6 +3328,7 @@ impl Engine {
 
     fn invalidate_scroll(&mut self, node: NodeId) {
         self.enqueue_scroll_notification(node);
+        self.scroll_motion.moved += 1;
         // Sticky fragment positions currently resolve during layout. Invalidate
         // that dependency only when this scrollport owns a sticky descendant;
         // ordinary scrolling retains its existing compositor-only path.
@@ -3452,6 +3466,11 @@ impl Engine {
         }
         let node = self.resolve(handle)?;
         self.update()?;
+        if self.scrolls_by_script(handle) {
+            // A scripted animation goes on to its own end (`smooth.json`,
+            // `wheel_during`).
+            return Ok(true);
+        }
         let Some((origin, area)) = self.layout_of(node).and_then(|root| {
             scroll_box_with_origin(root, node, div_geometry::PhysicalOffset::zero())
         }) else {
@@ -3536,14 +3555,8 @@ impl Engine {
             }
             // `overscroll-behavior` other than `auto` keeps what this scroll
             // container did not use from its ancestors.
-            let style = &self.document.node(owner).style;
-            if in_scroll_box && style.is_scroll_container() {
-                if style.overscroll_behavior_x != div_style::OverscrollBehavior::Auto {
-                    delta_x = 0.0;
-                }
-                if style.overscroll_behavior_y != div_style::OverscrollBehavior::Auto {
-                    delta_y = 0.0;
-                }
+            if in_scroll_box {
+                self.keep_overscroll(owner, &mut delta_x, &mut delta_y);
                 if delta_x == 0.0 && delta_y == 0.0 {
                     return Ok(false);
                 }
@@ -3641,6 +3654,7 @@ impl Engine {
         self.start_awaiting_css_effects();
         self.sample_animations()?;
         self.sample_scroll_animations()?;
+        self.sample_fling()?;
         if self.animations.has_progress_timelines() {
             self.update_once()?;
             self.sample_progress_animations_after_layout()?;

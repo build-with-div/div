@@ -44,7 +44,7 @@ use crate::pointer::{
 use div_engine::{CaptureChange, PointerUpdate};
 
 /// The distance a touch may move and still tap, in CSS pixels.
-const TAP_SLOP: f32 = 15.0;
+const TAP_SLOP: f32 = super::touch_pan::TAP_SLOP as f32;
 
 /// Whether `contextmenu` follows the secondary button's press, as on Linux,
 /// rather than its release, as on Windows.
@@ -56,7 +56,9 @@ pub(crate) struct PointerDispatchState {
     clicks: ClickCounter,
     taps: TapCounter,
     /// The clock of the click and tap counters.
-    epoch: std::time::Instant,
+    pub(super) epoch: std::time::Instant,
+    /// The fingers on the page and the pan they make.
+    pub(super) pan: Option<super::touch_pan::Pan>,
 }
 
 impl Default for PointerDispatchState {
@@ -66,6 +68,7 @@ impl Default for PointerDispatchState {
             clicks: ClickCounter::new(ClickCountRule::host(), DoubleClickSettings::DEFAULT),
             taps: TapCounter::new(),
             epoch: std::time::Instant::now(),
+            pan: None,
         }
     }
 }
@@ -84,13 +87,15 @@ struct ActivePointer {
     down_time: std::time::Duration,
     /// The point of its last input, for `movementX` and `movementY`.
     last_at: (f32, f32),
-    /// A touch moved beyond the tap slop.
+    /// A touch moved beyond the tap slop, or stopped a fling: it is no tap.
     moved: bool,
+    /// The mouse is in the window and was the last to move there.
+    inside: bool,
 }
 
 /// What one input changed, as dispatch needs it.
 #[derive(Clone, Copy)]
-struct Step {
+pub(super) struct Step {
     id: PointerId,
     pointer_type: PointerType,
     is_primary: bool,
@@ -110,6 +115,9 @@ struct Step {
     movement: Point,
     /// The click count: of a mouse press or release, or of a tap.
     detail: u32,
+    /// Its events report the point (0, 0), as those of a touch that became a
+    /// pan do.
+    pointless: bool,
 }
 
 /// `movementX` and `movementY`: the difference of the two points in whole
@@ -151,7 +159,36 @@ impl Document {
         if input.kind == PointerInputKind::Leave {
             return self.dispatch_window_leave(&input);
         }
-        let step = self.record_pointer_input(&input)?;
+        let mut spent = false;
+        let touch = input.pointer_type == PointerType::Touch;
+        if touch && self.follow_touch(&input, &mut spent)? {
+            return Ok(());
+        }
+        let moves = touch && input.kind == PointerInputKind::Move;
+        self.dispatch_input_step(input, false, spent)?;
+        if moves {
+            self.begin_touch_pan()?;
+        }
+        Ok(())
+    }
+
+    /// One input for the page. `for_pan` cancels a touch that began to pan;
+    /// its events have no point. A `spent` touch stopped a fling.
+    pub(super) fn dispatch_input_step(
+        &self,
+        input: PointerInput,
+        for_pan: bool,
+        spent: bool,
+    ) -> Result<(), Error> {
+        let mut step = self.record_pointer_input(&input)?;
+        if for_pan {
+            // The events of its end say button 0, not -1.
+            step.pointless = true;
+            step.changed = Some(MouseButton::Main);
+        }
+        if spent {
+            self.update_pointer(step.id, |pointer| pointer.moved = true)?;
+        }
         let step = self.count_clicks(&input, step)?;
         // A press of a mouse or pen, or a touch's release, is a user
         // activation (HTML's activation-triggering input events).
@@ -168,6 +205,9 @@ impl Document {
             PointerInputKind::Cancel | PointerInputKind::Leave => PointerEventKind::Cancel,
         };
         let update = self.with_engine_mut(|engine| {
+            if touch {
+                engine.note_touch_pointer(step.id.engine());
+            }
             engine.pointer_event_with_buttons(
                 step.id.engine(),
                 kind,
@@ -371,6 +411,7 @@ impl Document {
             pressure: None,
             movement: Point::default(),
             detail: 0,
+            pointless: false,
         };
         let cancel = self.pointer_event(&step, "pointercancel", source, None, true)?;
         self.dispatch_to(source, &cancel)?;
@@ -450,8 +491,10 @@ impl Document {
                 down_time: now,
                 last_at: (input.x, input.y),
                 moved: false,
+                inside: true,
             });
         pointer.pointer_type = input.pointer_type;
+        pointer.inside = true;
         let before = pointer.buttons;
         let (after, changed) = match input.kind {
             PointerInputKind::Down => (before.with(Buttons::of(input.button)), Some(input.button)),
@@ -498,6 +541,7 @@ impl Document {
                 (PointerType::Touch, PointerInputKind::Up) => input.click_count.unwrap_or(0),
                 _ => 0,
             },
+            pointless: false,
         })
     }
 
@@ -760,6 +804,7 @@ impl Document {
             pressure: None,
             movement: Point::default(),
             detail: 0,
+            pointless: false,
         };
         let menu = self.pointer_event(&step, "contextmenu", target, None, false)?;
         self.dispatch_to(target, &menu)
@@ -785,6 +830,9 @@ impl Document {
         activation: Option<NodeHandle>,
         suppressed: bool,
     ) -> Result<(), Error> {
+        // The tap moves the mouse's hover, but the mouse rests elsewhere:
+        // content that moves now leaves it (`hover.json`, `after_tap`).
+        self.update_pointer(PointerId::MOUSE, |mouse| mouse.inside = false)?;
         let mouse = PointerId::MOUSE.engine();
         let mouse_step = Step {
             id: PointerId::MOUSE,
@@ -884,11 +932,56 @@ impl Document {
             pressure: input.pressure,
             movement: Point::default(),
             detail: 0,
+            pointless: false,
         };
+        self.update_pointer(input.pointer_id, |pointer| pointer.inside = false)?;
         let step = self.count_clicks(input, step)?;
         let update =
             self.with_engine_mut(|engine| Ok(engine.pointer_leave(input.pointer_id.engine())))?;
         self.dispatch_boundaries(&step, &update, true, step.mouse_like())
+    }
+
+    /// The mouse as it rests in the window, if it does.
+    pub(super) fn resting_mouse(&self) -> Result<Option<Step>, Error> {
+        let state = self
+            .inner
+            .pointers
+            .try_borrow()
+            .map_err(|_| Error::ReentrantMutation)?;
+        Ok(state
+            .pointers
+            .get(&PointerId::MOUSE)
+            .filter(|mouse| mouse.inside)
+            .map(|mouse| Step {
+                id: PointerId::MOUSE,
+                pointer_type: mouse.pointer_type,
+                is_primary: true,
+                buttons: mouse.buttons,
+                changed: None,
+                first_down: false,
+                last_up: false,
+                x: mouse.last_at.0,
+                y: mouse.last_at.1,
+                modifiers: Modifiers::NONE,
+                pressure: None,
+                movement: Point::default(),
+                detail: 0,
+                pointless: false,
+            }))
+    }
+
+    /// Hit-test a resting pointer again and send what it left and entered.
+    /// Whether that was anything.
+    pub(super) fn rehover(&self, step: &Step) -> Result<bool, Error> {
+        let update = self.with_engine_mut(|engine| {
+            engine.pointer_content_moved(step.id.engine(), step.x, step.y)
+        })?;
+        self.dispatch_capture_changes(step, &update.capture_changes)?;
+        self.dispatch_boundaries(step, &update, true, true)?;
+        Ok(!update.capture_changes.is_empty()
+            || !update.left.is_empty()
+            || !update.entered.is_empty()
+            || update.previous_target != update.target)
     }
 
     fn dispatch_capture_changes(
@@ -962,9 +1055,13 @@ impl Document {
         node: NodeHandle,
         button: Option<MouseButton>,
     ) -> Result<MouseInfo, Error> {
-        let (offset_x, offset_y) =
-            self.with_engine_mut(|engine| engine.local_point(node, step.x, step.y))?;
-        let client = Point::new(f64::from(step.x), f64::from(step.y));
+        let (x, y) = if step.pointless {
+            (0.0, 0.0)
+        } else {
+            (step.x, step.y)
+        };
+        let (offset_x, offset_y) = self.with_engine_mut(|engine| engine.local_point(node, x, y))?;
+        let client = Point::new(f64::from(x), f64::from(y));
         Ok(MouseInfo {
             button,
             buttons: step.buttons,

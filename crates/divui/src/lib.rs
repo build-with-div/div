@@ -345,8 +345,9 @@ pub use div_engine::{
     EditCommand, EngineError, EngineOptions, FocusOrigin, PhaseTimes, PointerEventKind,
     RangeSelectionMode, RasterBackend, RasterConfiguration, RasterPixelGeometry, ScrollAlignment,
     ScrollAnimationId, ScrollIntoViewContainer, ScrollIntoViewOptions, ScrollMetrics,
-    SelectionDirection, TextDirection, TextEdging, TextHinting, TextRasterConfiguration, TextUnit,
-    Validity, ViewportAuthority, ViewportMetrics, ViewportMetricsError,
+    ScrollToBehavior, SelectionDirection, TextDirection, TextEdging, TextHinting,
+    TextRasterConfiguration, TextUnit, Validity, ViewportAuthority, ViewportMetrics,
+    ViewportMetricsError,
 };
 pub use div_engine::{StyleSheetError, StyleSheetId};
 #[cfg(any(
