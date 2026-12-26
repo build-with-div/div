@@ -54,8 +54,8 @@ cd my-app
 div dev         # opens the app, and restarts it when you save a file
 ```
 
-The first `div dev` compiles the Skia graphics library, which takes 8 to 16
-minutes on our CI machines. In your code the package `divui` is called `div`:
+The first `div dev` compiles the Skia graphics library, which takes
+about 8 to 16 minutes on CI machines. In your code the package `divui` is called `div`:
 `use div::prelude::*`.
 
 ## Run the examples
@@ -76,6 +76,34 @@ that the tests need.
 
 Make your own app outside this folder. Inside it, Cargo takes the app for a
 part of Div's workspace and refuses it.
+
+## Learn Div
+
+The documentation website is not public yet. Until it is, read its pages here:
+
+1. [Getting started](site/src/content/docs/docs/getting-started.md): install
+   the tools, make an app, change, test and build it.
+2. [Tutorial](site/src/content/docs/docs/tutorial.mdx): a notes app. Its code
+   is [`examples/guides/notes.rs`](examples/guides/notes.rs).
+3. Concepts: [views](site/src/content/docs/docs/concepts/views.mdx),
+   [elements](site/src/content/docs/docs/concepts/elements.mdx),
+   [styling](site/src/content/docs/docs/concepts/styling.mdx),
+   [layout](site/src/content/docs/docs/concepts/layout.mdx),
+   [events and state](site/src/content/docs/docs/concepts/events-and-state.mdx),
+   [apps and windows](site/src/content/docs/docs/concepts/windows.mdx). Their
+   code is in [`site/showcase/src/docs`](site/showcase/src/docs) and
+   [`snippets`](site/showcase/src/snippets).
+4. [Guides](site/src/content/docs/docs/guides) for one task each, and a
+   [cookbook](site/src/content/docs/docs/cookbook.mdx). Their code is in
+   [`examples/guides`](examples/guides).
+5. [The `div` command](site/src/content/docs/docs/services/cli.mdx) and
+   [testing](site/src/content/docs/docs/services/testing.mdx).
+
+On GitHub these pages do not show the code they include, so open the named
+files beside them, and their links to other pages lead nowhere: come back to
+this list. For the Rust interface, run `cargo doc --open` in your app.
+
+From C or C++, start with [the C ABI](crates/div-ffi/README.md#quick-start).
 
 ## Repository
 
@@ -99,32 +127,6 @@ restores the part the gates read.
 
 This repository was imported from Open UI, an archived repository where the
 earlier history, the retired C++/Blink backend and the progress logs remain.
-
-## Learn Div
-
-The documentation website is not public yet. Until it is, read its pages here:
-
-1. [Getting started](site/src/content/docs/docs/getting-started.md): install
-   the tools, make an app, change, test and build it.
-2. [Tutorial](site/src/content/docs/docs/tutorial.mdx): a notes app. Its code
-   is [`examples/guides/notes.rs`](examples/guides/notes.rs).
-3. Concepts: [views](site/src/content/docs/docs/concepts/views.mdx),
-   [elements](site/src/content/docs/docs/concepts/elements.mdx),
-   [styling](site/src/content/docs/docs/concepts/styling.mdx),
-   [layout](site/src/content/docs/docs/concepts/layout.mdx),
-   [events and state](site/src/content/docs/docs/concepts/events-and-state.mdx),
-   [apps and windows](site/src/content/docs/docs/concepts/windows.mdx).
-4. [Guides](site/src/content/docs/docs/guides) for one task each, and a
-   [cookbook](site/src/content/docs/docs/cookbook.mdx). Their code is in
-   [`examples/guides`](examples/guides).
-5. [The `div` command](site/src/content/docs/docs/services/cli.mdx) and
-   [testing](site/src/content/docs/docs/services/testing.mdx).
-
-On GitHub these pages do not show the code they include, so open the named
-files beside them, and their links to other pages lead nowhere: come back to
-this list. For the Rust interface, run `cargo doc --open` in your app.
-
-From C or C++, start with [the C ABI](crates/div-ffi/README.md#quick-start).
 
 ## More documentation
 
