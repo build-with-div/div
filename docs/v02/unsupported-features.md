@@ -28,7 +28,8 @@ October and November 2026, is in this file's Git history.
 
 ## Elements
 
-- Video and audio.
+- Video and audio. Div will take video frames from the app but has no player of
+  its own ([RFC 0023](../alpha/rfcs/0023-video-frames.md)).
 - Typing into a `contenteditable` element. It takes the focus and shows the
   focus ring. `<input>` and `<textarea>` have full editing.
 - Images in the WebP, AVIF, BMP and ICO formats count as broken. A canvas asked
