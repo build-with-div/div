@@ -22,7 +22,7 @@
       "property": "display",
       "group": "Layout and box model",
       "setter": "set_display(Display)",
-      "literal": "`none`, `inline`, `block`, `flex`, `grid`, `inline-block`, `inline-flex`, `inline-grid`, `flow-root`, `table`, `list-item`, `contents`, `inline-table`, `table-row-group`, `table-header-group`, `table-footer-group`, \u2026 (+5)",
+      "literal": "`none`, `inline`, `block`, `flex`, `grid`, `inline-block`, `inline-flex`, `inline-grid`, `flow-root`, `table`, `list-item`, `contents`, `inline-table`, `table-row-group`, `table-header-group`, `table-footer-group`, \u2026 (+7)",
       "expr": "yes, `Display`",
       "inherited": false,
       "initial": "inline"
@@ -88,7 +88,7 @@
       "literal": "**L**; `10px 20px`, `1px 2px 3px 4px`, `10px 10px`, `0 0`, `50% 50%`",
       "expr": "yes, `Edges<LengthValue>`",
       "inherited": false,
-      "initial": "0px"
+      "initial": "0"
     },
     {
       "property": "margin-top",
@@ -97,7 +97,7 @@
       "literal": "**L** except `none`; `calc(10px + 5%)`",
       "expr": "yes, `LengthValue`",
       "inherited": false,
-      "initial": "0px"
+      "initial": "0"
     },
     {
       "property": "margin-right",
@@ -106,7 +106,7 @@
       "literal": "**L** except `none`; `calc(10px + 5%)`",
       "expr": "yes, `LengthValue`",
       "inherited": false,
-      "initial": "0px"
+      "initial": "0"
     },
     {
       "property": "margin-bottom",
@@ -115,7 +115,7 @@
       "literal": "**L** except `none`; `calc(10px + 5%)`",
       "expr": "yes, `LengthValue`",
       "inherited": false,
-      "initial": "0px"
+      "initial": "0"
     },
     {
       "property": "margin-left",
@@ -124,7 +124,7 @@
       "literal": "**L** except `none`; `calc(10px + 5%)`",
       "expr": "yes, `LengthValue`",
       "inherited": false,
-      "initial": "0px"
+      "initial": "0"
     },
     {
       "property": "padding",
@@ -133,7 +133,7 @@
       "literal": "**L**; `10px 20px`, `1px 2px 3px 4px`, `10px 10px`, `0 0`, `50% 50%`",
       "expr": "yes, `Edges<LengthValue>`",
       "inherited": false,
-      "initial": "0px"
+      "initial": "0"
     },
     {
       "property": "padding-top",
@@ -142,7 +142,7 @@
       "literal": "**L** except `auto`, `none`; `calc(10px + 5%)`",
       "expr": "yes, `LengthValue`",
       "inherited": false,
-      "initial": "0px"
+      "initial": "0"
     },
     {
       "property": "padding-right",
@@ -151,7 +151,7 @@
       "literal": "**L** except `auto`, `none`; `calc(10px + 5%)`",
       "expr": "yes, `LengthValue`",
       "inherited": false,
-      "initial": "0px"
+      "initial": "0"
     },
     {
       "property": "padding-bottom",
@@ -160,7 +160,7 @@
       "literal": "**L** except `auto`, `none`; `calc(10px + 5%)`",
       "expr": "yes, `LengthValue`",
       "inherited": false,
-      "initial": "0px"
+      "initial": "0"
     },
     {
       "property": "padding-left",
@@ -169,7 +169,7 @@
       "literal": "**L** except `auto`, `none`; `calc(10px + 5%)`",
       "expr": "yes, `LengthValue`",
       "inherited": false,
-      "initial": "0px"
+      "initial": "0"
     },
     {
       "property": "vertical-align",
@@ -196,7 +196,7 @@
       "literal": "`slice`, `clone`",
       "expr": "no: `BoxDecorationBreak` has no `Into<StyleValue>`",
       "inherited": false,
-      "initial": null
+      "initial": "slice"
     },
     {
       "property": "box-sizing",
@@ -205,7 +205,7 @@
       "literal": "`border-box`, `content-box`",
       "expr": "no: `BoxSizing` has no `Into<StyleValue>`",
       "inherited": false,
-      "initial": null
+      "initial": "content-box"
     },
     {
       "property": "clear",
@@ -295,7 +295,7 @@
       "literal": "`hidden`, `visible`, `collapse`",
       "expr": "no: `Visibility` has no `Into<StyleValue>`",
       "inherited": true,
-      "initial": null
+      "initial": "visible"
     },
     {
       "property": "container-name",
@@ -475,7 +475,7 @@
       "literal": "`0`, `1`, `2`, `-1`, `600`",
       "expr": "yes, `i32`",
       "inherited": false,
-      "initial": null
+      "initial": "0"
     },
     {
       "property": "align-items",
@@ -529,7 +529,7 @@
       "literal": "`normal`, `center`, `start`, `space-between`, `safe center`, `unsafe end`, `first baseline`, `end`, `flex-start`, `flex-end`, `baseline`, `space-around`, `space-evenly`, `stretch`",
       "expr": "yes, `ContentAlignment`",
       "inherited": false,
-      "initial": null
+      "initial": "normal"
     },
     {
       "property": "align-self",
@@ -538,7 +538,7 @@
       "literal": "`auto`, `normal`, `center`, `start`, `safe center`, `unsafe end`, `first baseline`, `last baseline`, `stretch`, `baseline`, `end`, `self-start`, `self-end`, `flex-start`, `flex-end`",
       "expr": "yes, `ItemAlignment`",
       "inherited": false,
-      "initial": null
+      "initial": "auto"
     },
     {
       "property": "justify-items",
@@ -547,7 +547,7 @@
       "literal": "`normal`, `center`, `start`, `safe center`, `unsafe end`, `first baseline`, `last baseline`, `stretch`, `baseline`, `end`, `self-start`, `self-end`, `flex-start`, `flex-end`, `left`, `right`, \u2026 (+1)",
       "expr": "yes, `ItemAlignment`",
       "inherited": false,
-      "initial": null
+      "initial": "normal"
     },
     {
       "property": "justify-self",
@@ -556,7 +556,7 @@
       "literal": "`auto`, `normal`, `center`, `start`, `safe center`, `unsafe end`, `first baseline`, `last baseline`, `stretch`, `baseline`, `end`, `self-start`, `self-end`, `flex-start`, `flex-end`, `left`, \u2026 (+1)",
       "expr": "yes, `ItemAlignment`",
       "inherited": false,
-      "initial": null
+      "initial": "auto"
     },
     {
       "property": "grid-auto-columns",
@@ -565,7 +565,7 @@
       "literal": "`0`, `10px`, `50%`, `1fr`, `calc(10px + 5%)`, `auto`, `1fr 2fr`, `200px 1fr`, `auto 1fr`, `minmax(100px, 1fr)`, `10px 20px`, `1px 2px 3px 4px`, `10px 10px`, `0 0`, `50% 50%`",
       "expr": "no: `view!` cannot name `Vec<GridTrackSize>`",
       "inherited": false,
-      "initial": null
+      "initial": "auto"
     },
     {
       "property": "grid-auto-flow",
@@ -583,7 +583,7 @@
       "literal": "`0`, `10px`, `50%`, `1fr`, `calc(10px + 5%)`, `auto`, `1fr 2fr`, `200px 1fr`, `auto 1fr`, `minmax(100px, 1fr)`, `10px 20px`, `1px 2px 3px 4px`, `10px 10px`, `0 0`, `50% 50%`",
       "expr": "no: `view!` cannot name `Vec<GridTrackSize>`",
       "inherited": false,
-      "initial": null
+      "initial": "auto"
     },
     {
       "property": "grid-column",
@@ -619,7 +619,7 @@
       "literal": "**L** except `1.5em`, `2rem`, `10vw`, `10vh`, `10vmin`, `2ch`, `1ex`, `1lh`; `1fr`, `calc(10px + 5%)`, `repeat(3, 1fr)`, `1fr 2fr`, `200px 1fr`, `auto 1fr`, `minmax(100px, 1fr)`, `[start] 1fr [end]`, `10px 20px`, `1px 2px 3px 4px`, `10px 10px`, `0 0`, `50% 50%`",
       "expr": "no: `GridTrackList` has no `Into<StyleValue>`",
       "inherited": false,
-      "initial": null
+      "initial": "none"
     },
     {
       "property": "grid-template-rows",
@@ -628,7 +628,7 @@
       "literal": "**L** except `1.5em`, `2rem`, `10vw`, `10vh`, `10vmin`, `2ch`, `1ex`, `1lh`; `1fr`, `calc(10px + 5%)`, `repeat(3, 1fr)`, `1fr 2fr`, `200px 1fr`, `auto 1fr`, `minmax(100px, 1fr)`, `[start] 1fr [end]`, `10px 20px`, `1px 2px 3px 4px`, `10px 10px`, `0 0`, `50% 50%`",
       "expr": "no: `GridTrackList` has no `Into<StyleValue>`",
       "inherited": false,
-      "initial": null
+      "initial": "none"
     },
     {
       "property": "grid-row-start",
@@ -691,7 +691,7 @@
       "literal": "**L** except `none`; `calc(10px + 5%)`",
       "expr": "no: `Length` has no `Into<StyleValue>`",
       "inherited": false,
-      "initial": null
+      "initial": "auto"
     },
     {
       "property": "left",
@@ -700,7 +700,7 @@
       "literal": "**L** except `none`; `calc(10px + 5%)`",
       "expr": "no: `Length` has no `Into<StyleValue>`",
       "inherited": false,
-      "initial": null
+      "initial": "auto"
     },
     {
       "property": "position-anchor",
@@ -727,7 +727,7 @@
       "literal": "**L** except `none`; `calc(10px + 5%)`",
       "expr": "no: `Length` has no `Into<StyleValue>`",
       "inherited": false,
-      "initial": null
+      "initial": "auto"
     },
     {
       "property": "top",
@@ -736,7 +736,7 @@
       "literal": "**L** except `none`; `calc(10px + 5%)`",
       "expr": "no: `Length` has no `Into<StyleValue>`",
       "inherited": false,
-      "initial": null
+      "initial": "auto"
     },
     {
       "property": "anchor-name",
@@ -754,7 +754,7 @@
       "literal": "`separate`, `collapse`",
       "expr": "no: `BorderCollapse` has no `Into<StyleValue>`",
       "inherited": true,
-      "initial": null
+      "initial": "separate"
     },
     {
       "property": "border-spacing",
@@ -763,7 +763,7 @@
       "literal": "`0`, `10px`, `10px 20px`, `10px 10px`, `0 0`",
       "expr": "no: `view!` cannot name `(Length, Length)`",
       "inherited": true,
-      "initial": null
+      "initial": "0"
     },
     {
       "property": "caption-side",
@@ -799,7 +799,7 @@
       "literal": "`auto`, `avoid`, `avoid-page`, `avoid-column`, `page`, `column`, `left`, `right`, `always`",
       "expr": "no: `BreakValue` has no `Into<StyleValue>`",
       "inherited": false,
-      "initial": null
+      "initial": "auto"
     },
     {
       "property": "break-before",
@@ -808,7 +808,7 @@
       "literal": "`auto`, `avoid`, `avoid-page`, `avoid-column`, `page`, `column`, `left`, `right`, `always`",
       "expr": "no: `BreakValue` has no `Into<StyleValue>`",
       "inherited": false,
-      "initial": null
+      "initial": "auto"
     },
     {
       "property": "break-inside",
@@ -817,7 +817,7 @@
       "literal": "`auto`, `avoid`, `avoid-page`, `avoid-column`",
       "expr": "no: `BreakInside` has no `Into<StyleValue>`",
       "inherited": false,
-      "initial": null
+      "initial": "auto"
     },
     {
       "property": "column-count",
@@ -826,7 +826,7 @@
       "literal": "`1`, `2`, `auto`, `600`",
       "expr": "no: `view!` cannot name `Option<u32>`",
       "inherited": false,
-      "initial": null
+      "initial": "auto"
     },
     {
       "property": "column-fill",
@@ -835,7 +835,7 @@
       "literal": "`auto`, `balance`, `balance-all`",
       "expr": "no: `ColumnFill` has no `Into<StyleValue>`",
       "inherited": false,
-      "initial": null
+      "initial": "balance"
     },
     {
       "property": "column-height",
@@ -844,7 +844,7 @@
       "literal": "**L** except `50%`, `none`",
       "expr": "no: `view!` cannot name `Option<Length>`",
       "inherited": false,
-      "initial": null
+      "initial": "auto"
     },
     {
       "property": "column-rule-color",
@@ -853,7 +853,7 @@
       "literal": "**C**; `rgb(255 0 0 / 50%)`, `hsl(210 50% 40%)`, `hsl(210, 50%, 40%)`, `hwb(210 10% 20%)`, `lab(50% 20 30)`, `lch(50% 30 120)`, `color(display-p3 1 0 0)`",
       "expr": "yes, `StyleColor`",
       "inherited": false,
-      "initial": null
+      "initial": "currentcolor"
     },
     {
       "property": "column-rule-style",
@@ -862,7 +862,7 @@
       "literal": "`none`, `hidden`, `solid`, `dotted`, `dashed`, `double`, `groove`, `ridge`, `inset`, `outset`",
       "expr": "no: `BorderStyle` has no `Into<StyleValue>`",
       "inherited": false,
-      "initial": null
+      "initial": "none"
     },
     {
       "property": "column-rule-width",
@@ -871,7 +871,7 @@
       "literal": "**L** except `50%`, `auto`, `none`; `1`, `2`, `600`",
       "expr": "yes, `i32`",
       "inherited": false,
-      "initial": null
+      "initial": "3"
     },
     {
       "property": "column-span",
@@ -880,7 +880,7 @@
       "literal": "`none`, `all`",
       "expr": "no: `ColumnSpan` has no `Into<StyleValue>`",
       "inherited": false,
-      "initial": null
+      "initial": "none"
     },
     {
       "property": "column-width",
@@ -889,7 +889,7 @@
       "literal": "**L** except `50%`, `none`",
       "expr": "no: `view!` cannot name `Option<Length>`",
       "inherited": false,
-      "initial": null
+      "initial": "auto"
     },
     {
       "property": "column-wrap",
@@ -898,7 +898,7 @@
       "literal": "`auto`, `wrap`, `nowrap`",
       "expr": "no: `ColumnWrap` has no `Into<StyleValue>`",
       "inherited": false,
-      "initial": null
+      "initial": "auto"
     },
     {
       "property": "orphans",
@@ -907,7 +907,7 @@
       "literal": "`0`, `1`, `2`, `600`",
       "expr": "no: `u32` has no `Into<StyleValue>`",
       "inherited": true,
-      "initial": null
+      "initial": "2"
     },
     {
       "property": "widows",
@@ -916,7 +916,7 @@
       "literal": "`0`, `1`, `2`, `600`",
       "expr": "no: `u32` has no `Into<StyleValue>`",
       "inherited": true,
-      "initial": null
+      "initial": "2"
     },
     {
       "property": "color",
@@ -952,7 +952,7 @@
       "literal": "`1`, `2`, `1.5`, `normal`, `bold`, `600`",
       "expr": "yes, `FontWeight`",
       "inherited": true,
-      "initial": "400"
+      "initial": "normal"
     },
     {
       "property": "direction",
@@ -1168,7 +1168,7 @@
       "literal": "**L**; `calc(10px + 5%)`",
       "expr": "yes, `LengthValue`",
       "inherited": true,
-      "initial": "0px"
+      "initial": "0"
     },
     {
       "property": "text-align",
@@ -1294,7 +1294,7 @@
       "literal": "`normal`, `no-autospace`",
       "expr": "yes, `TextAutospace`",
       "inherited": true,
-      "initial": "normal"
+      "initial": "no-autospace"
     },
     {
       "property": "text-spacing-trim",
@@ -1348,7 +1348,7 @@
       "literal": "**C**; `rgb(255 0 0 / 50%)`, `hsl(210 50% 40%)`, `hsl(210, 50%, 40%)`, `hwb(210 10% 20%)`, `lab(50% 20 30)`, `lch(50% 30 120)`, `color(display-p3 1 0 0)`",
       "expr": "yes, `StyleColor`",
       "inherited": false,
-      "initial": "currentColor"
+      "initial": "currentcolor"
     },
     {
       "property": "text-decoration-thickness",
@@ -1374,7 +1374,7 @@
       "setter": "set_text_underline_offset(LengthValue)",
       "literal": "**L**; `calc(10px + 5%)`",
       "expr": "yes, `LengthValue`",
-      "inherited": false,
+      "inherited": true,
       "initial": "auto"
     },
     {
@@ -1411,7 +1411,7 @@
       "literal": "**C**; `rgb(255 0 0 / 50%)`, `hsl(210 50% 40%)`, `hsl(210, 50%, 40%)`, `hwb(210 10% 20%)`, `lab(50% 20 30)`, `lch(50% 30 120)`, `color(display-p3 1 0 0)`",
       "expr": "yes, `StyleColor`",
       "inherited": true,
-      "initial": "currentColor"
+      "initial": "currentcolor"
     },
     {
       "property": "text-shadow",
@@ -1446,7 +1446,7 @@
       "setter": "set_text_combine_upright(TextCombineUpright)",
       "literal": "`none`, `all`",
       "expr": "yes, `TextCombineUpright`",
-      "inherited": false,
+      "inherited": true,
       "initial": "none"
     },
     {
@@ -1536,7 +1536,7 @@
       "setter": "set_text_box_edge(TextBoxEdge)",
       "literal": "`auto`, `text`, `cap`, `ex`, `ideographic`, `ideographic-ink`, `alphabetic`",
       "expr": "yes, `TextBoxEdge`",
-      "inherited": false,
+      "inherited": true,
       "initial": "auto"
     },
     {
@@ -1555,7 +1555,7 @@
       "literal": "`1px solid red`, `2px dashed currentcolor`, `16px/1.5 sans-serif`, `bold 16px Inter`, `italic 600 14px/20px system-ui`, `2px wavy red underline`",
       "expr": "yes, `FontShorthand`",
       "inherited": true,
-      "initial": "medium sans-serif"
+      "initial": "16px sans-serif"
     },
     {
       "property": "font-variant",
@@ -1573,7 +1573,7 @@
       "literal": "`auto`, `none`, `weight`, `style`, `small-caps`, `position`",
       "expr": "yes, `FontSynthesisShorthand`",
       "inherited": true,
-      "initial": "auto"
+      "initial": "weight style small-caps"
     },
     {
       "property": "white-space",
@@ -1663,7 +1663,7 @@
       "literal": "**C**; `rgb(255 0 0 / 50%)`, `hsl(210 50% 40%)`, `hsl(210, 50%, 40%)`, `hwb(210 10% 20%)`, `lab(50% 20 30)`, `lch(50% 30 120)`, `color(display-p3 1 0 0)`",
       "expr": "yes, `StyleColor`",
       "inherited": true,
-      "initial": "currentColor"
+      "initial": "currentcolor"
     },
     {
       "property": "text-anchor",
@@ -1888,7 +1888,7 @@
       "literal": "`none`, `1px solid red`, `1px solid #000`, `1px solid rgb(0,0,0)`",
       "expr": "yes, `Border`",
       "inherited": false,
-      "initial": "medium none currentColor"
+      "initial": "none"
     },
     {
       "property": "border-top",
@@ -1897,7 +1897,7 @@
       "literal": "`none`, `1px solid red`, `1px solid #000`, `1px solid rgb(0,0,0)`",
       "expr": "yes, `Border`",
       "inherited": false,
-      "initial": "medium none currentColor"
+      "initial": "none"
     },
     {
       "property": "border-right",
@@ -1906,7 +1906,7 @@
       "literal": "`none`, `1px solid red`, `1px solid #000`, `1px solid rgb(0,0,0)`",
       "expr": "yes, `Border`",
       "inherited": false,
-      "initial": "medium none currentColor"
+      "initial": "none"
     },
     {
       "property": "border-bottom",
@@ -1915,7 +1915,7 @@
       "literal": "`none`, `1px solid red`, `1px solid #000`, `1px solid rgb(0,0,0)`",
       "expr": "yes, `Border`",
       "inherited": false,
-      "initial": "medium none currentColor"
+      "initial": "none"
     },
     {
       "property": "border-left",
@@ -1924,7 +1924,7 @@
       "literal": "`none`, `1px solid red`, `1px solid #000`, `1px solid rgb(0,0,0)`",
       "expr": "yes, `Border`",
       "inherited": false,
-      "initial": "medium none currentColor"
+      "initial": "none"
     },
     {
       "property": "border-radius",
@@ -1933,7 +1933,7 @@
       "literal": "**L**; `10px 20px`, `1px 2px 3px 4px`, `10px 10px`, `0 0`, `50% 50%`",
       "expr": "yes, `CornerRadii`",
       "inherited": false,
-      "initial": "0px"
+      "initial": "0"
     },
     {
       "property": "border-bottom-color",
@@ -1942,7 +1942,7 @@
       "literal": "**C**; `rgb(255 0 0 / 50%)`, `hsl(210 50% 40%)`, `hsl(210, 50%, 40%)`, `hwb(210 10% 20%)`, `lab(50% 20 30)`, `lch(50% 30 120)`, `color(display-p3 1 0 0)`",
       "expr": "yes, `StyleColor`",
       "inherited": false,
-      "initial": null
+      "initial": "currentcolor"
     },
     {
       "property": "border-bottom-left-radius",
@@ -1969,7 +1969,7 @@
       "literal": "`none`, `hidden`, `solid`, `dotted`, `dashed`, `double`, `groove`, `ridge`, `inset`, `outset`",
       "expr": "no: `BorderStyle` has no `Into<StyleValue>`",
       "inherited": false,
-      "initial": null
+      "initial": "none"
     },
     {
       "property": "border-bottom-width",
@@ -1978,7 +1978,7 @@
       "literal": "**L** except `50%`, `auto`, `none`; `1`, `2`, `600`",
       "expr": "yes, `i32`",
       "inherited": false,
-      "initial": null
+      "initial": "3"
     },
     {
       "property": "border-image",
@@ -1996,7 +1996,7 @@
       "literal": "**C**; `rgb(255 0 0 / 50%)`, `hsl(210 50% 40%)`, `hsl(210, 50%, 40%)`, `hwb(210 10% 20%)`, `lab(50% 20 30)`, `lch(50% 30 120)`, `color(display-p3 1 0 0)`",
       "expr": "yes, `StyleColor`",
       "inherited": false,
-      "initial": null
+      "initial": "currentcolor"
     },
     {
       "property": "border-left-style",
@@ -2005,7 +2005,7 @@
       "literal": "`none`, `hidden`, `solid`, `dotted`, `dashed`, `double`, `groove`, `ridge`, `inset`, `outset`",
       "expr": "no: `BorderStyle` has no `Into<StyleValue>`",
       "inherited": false,
-      "initial": null
+      "initial": "none"
     },
     {
       "property": "border-left-width",
@@ -2014,7 +2014,7 @@
       "literal": "**L** except `50%`, `auto`, `none`; `1`, `2`, `600`",
       "expr": "yes, `i32`",
       "inherited": false,
-      "initial": null
+      "initial": "3"
     },
     {
       "property": "border-radius-percent",
@@ -2032,7 +2032,7 @@
       "literal": "**C**; `rgb(255 0 0 / 50%)`, `hsl(210 50% 40%)`, `hsl(210, 50%, 40%)`, `hwb(210 10% 20%)`, `lab(50% 20 30)`, `lch(50% 30 120)`, `color(display-p3 1 0 0)`",
       "expr": "yes, `StyleColor`",
       "inherited": false,
-      "initial": null
+      "initial": "currentcolor"
     },
     {
       "property": "border-right-style",
@@ -2041,7 +2041,7 @@
       "literal": "`none`, `hidden`, `solid`, `dotted`, `dashed`, `double`, `groove`, `ridge`, `inset`, `outset`",
       "expr": "no: `BorderStyle` has no `Into<StyleValue>`",
       "inherited": false,
-      "initial": null
+      "initial": "none"
     },
     {
       "property": "border-right-width",
@@ -2050,7 +2050,7 @@
       "literal": "**L** except `50%`, `auto`, `none`; `1`, `2`, `600`",
       "expr": "yes, `i32`",
       "inherited": false,
-      "initial": null
+      "initial": "3"
     },
     {
       "property": "border-top-color",
@@ -2059,7 +2059,7 @@
       "literal": "**C**; `rgb(255 0 0 / 50%)`, `hsl(210 50% 40%)`, `hsl(210, 50%, 40%)`, `hwb(210 10% 20%)`, `lab(50% 20 30)`, `lch(50% 30 120)`, `color(display-p3 1 0 0)`",
       "expr": "yes, `StyleColor`",
       "inherited": false,
-      "initial": null
+      "initial": "currentcolor"
     },
     {
       "property": "border-top-left-radius",
@@ -2086,7 +2086,7 @@
       "literal": "`none`, `hidden`, `solid`, `dotted`, `dashed`, `double`, `groove`, `ridge`, `inset`, `outset`",
       "expr": "no: `BorderStyle` has no `Into<StyleValue>`",
       "inherited": false,
-      "initial": null
+      "initial": "none"
     },
     {
       "property": "border-top-width",
@@ -2095,7 +2095,7 @@
       "literal": "**L** except `50%`, `auto`, `none`; `1`, `2`, `600`",
       "expr": "yes, `i32`",
       "inherited": false,
-      "initial": null
+      "initial": "3"
     },
     {
       "property": "outline-color",
@@ -2104,7 +2104,7 @@
       "literal": "**C**; `rgb(255 0 0 / 50%)`, `hsl(210 50% 40%)`, `hsl(210, 50%, 40%)`, `hwb(210 10% 20%)`, `lab(50% 20 30)`, `lch(50% 30 120)`, `color(display-p3 1 0 0)`",
       "expr": "yes, `StyleColor`",
       "inherited": false,
-      "initial": null
+      "initial": "currentcolor"
     },
     {
       "property": "outline-offset",
@@ -2113,7 +2113,7 @@
       "literal": "`0`, `1`, `2`, `-1`, `10px`, `600`",
       "expr": "yes, `i32`",
       "inherited": false,
-      "initial": null
+      "initial": "0"
     },
     {
       "property": "outline-style",
@@ -2122,7 +2122,7 @@
       "literal": "`auto`, `none`, `solid`, `dotted`, `dashed`, `double`, `groove`, `ridge`, `inset`, `outset`",
       "expr": "no: `BorderStyle` has no `Into<StyleValue>`",
       "inherited": false,
-      "initial": null
+      "initial": "none"
     },
     {
       "property": "outline-width",
@@ -2131,7 +2131,7 @@
       "literal": "**L** except `50%`, `auto`, `none`; `1`, `2`, `600`",
       "expr": "yes, `i32`",
       "inherited": false,
-      "initial": null
+      "initial": "3"
     },
     {
       "property": "border-block-start-width",
@@ -2347,7 +2347,7 @@
       "literal": "`0`, `1`, `2`, `1.5`, `-1`, `10px`, `600`",
       "expr": "yes, `f32`",
       "inherited": false,
-      "initial": null
+      "initial": "0"
     },
     {
       "property": "overflow-x",
@@ -2356,7 +2356,7 @@
       "literal": "`auto`, `hidden`, `visible`, `scroll`, `clip`",
       "expr": "yes, `Overflow`",
       "inherited": false,
-      "initial": null
+      "initial": "visible"
     },
     {
       "property": "overflow-y",
@@ -2365,7 +2365,7 @@
       "literal": "`auto`, `hidden`, `visible`, `scroll`, `clip`",
       "expr": "yes, `Overflow`",
       "inherited": false,
-      "initial": null
+      "initial": "visible"
     },
     {
       "property": "scroll-marker-group",
@@ -2383,7 +2383,7 @@
       "literal": "`none`, `center`, `start`, `start center`, `end`",
       "expr": "no: `ScrollSnapAlign` has no `Into<StyleValue>`",
       "inherited": false,
-      "initial": null
+      "initial": "none"
     },
     {
       "property": "scrollbar-gutter",
@@ -2392,7 +2392,7 @@
       "literal": "`auto`, `stable both-edges`, `stable`",
       "expr": "no: `ScrollbarGutter` has no `Into<StyleValue>`",
       "inherited": false,
-      "initial": null
+      "initial": "auto"
     },
     {
       "property": "scrollbar-width",
@@ -2401,7 +2401,7 @@
       "literal": "`auto`, `none`, `thin`",
       "expr": "no: `ScrollbarWidth` has no `Into<StyleValue>`",
       "inherited": false,
-      "initial": null
+      "initial": "auto"
     },
     {
       "property": "scroll-target-group",
@@ -2419,7 +2419,7 @@
       "literal": "**L** except `none`; `calc(10px + 5%)`; parsed but rejected on apply: `none`",
       "expr": "yes, `LengthValue`",
       "inherited": false,
-      "initial": null
+      "initial": "auto"
     },
     {
       "property": "scroll-padding-right",
@@ -2428,7 +2428,7 @@
       "literal": "**L** except `none`; `calc(10px + 5%)`; parsed but rejected on apply: `none`",
       "expr": "yes, `LengthValue`",
       "inherited": false,
-      "initial": null
+      "initial": "auto"
     },
     {
       "property": "scroll-padding-bottom",
@@ -2437,7 +2437,7 @@
       "literal": "**L** except `none`; `calc(10px + 5%)`; parsed but rejected on apply: `none`",
       "expr": "yes, `LengthValue`",
       "inherited": false,
-      "initial": null
+      "initial": "auto"
     },
     {
       "property": "scroll-padding-left",
@@ -2446,7 +2446,7 @@
       "literal": "**L** except `none`; `calc(10px + 5%)`; parsed but rejected on apply: `none`",
       "expr": "yes, `LengthValue`",
       "inherited": false,
-      "initial": null
+      "initial": "auto"
     },
     {
       "property": "scroll-margin-top",
@@ -2455,7 +2455,7 @@
       "literal": "**L** except `50%`, `auto`, `none`; parsed but rejected on apply: `50%`, `calc(10px + 5%)`, `auto`, `none`",
       "expr": "yes, `LengthValue`",
       "inherited": false,
-      "initial": null
+      "initial": "0"
     },
     {
       "property": "scroll-margin-right",
@@ -2464,7 +2464,7 @@
       "literal": "**L** except `50%`, `auto`, `none`; parsed but rejected on apply: `50%`, `calc(10px + 5%)`, `auto`, `none`",
       "expr": "yes, `LengthValue`",
       "inherited": false,
-      "initial": null
+      "initial": "0"
     },
     {
       "property": "scroll-margin-bottom",
@@ -2473,7 +2473,7 @@
       "literal": "**L** except `50%`, `auto`, `none`; parsed but rejected on apply: `50%`, `calc(10px + 5%)`, `auto`, `none`",
       "expr": "yes, `LengthValue`",
       "inherited": false,
-      "initial": null
+      "initial": "0"
     },
     {
       "property": "scroll-margin-left",
@@ -2482,7 +2482,7 @@
       "literal": "**L** except `50%`, `auto`, `none`; parsed but rejected on apply: `50%`, `calc(10px + 5%)`, `auto`, `none`",
       "expr": "yes, `LengthValue`",
       "inherited": false,
-      "initial": null
+      "initial": "0"
     },
     {
       "property": "scroll-snap-stop",
@@ -2491,7 +2491,7 @@
       "literal": "`normal`, `always`",
       "expr": "no: `ScrollSnapStop` has no `Into<StyleValue>`",
       "inherited": false,
-      "initial": null
+      "initial": "normal"
     },
     {
       "property": "scroll-behavior",
@@ -2578,7 +2578,7 @@
       "property": "list-style",
       "group": "Lists and generated content",
       "setter": "set_list_style(ListStyleType)",
-      "literal": "`none`, `disc`, `circle`, `square`, `disclosure-open`, `disclosure-closed`, `decimal`, `decimal-leading-zero`, `lower-alpha`, `lower-latin`, `upper-alpha`, `upper-latin`, `lower-roman`, `upper-roman`",
+      "literal": "`auto`, `none`, `normal`, `red`, `rebeccapurple`, `RED`, `currentcolor`, `transparent`, `sans-serif`, `\"tnum\"`, `italic`, `bold`, `center`, `start`, `space-between`, `underline`, \u2026 (+6)",
       "expr": "yes, `ListStyleType`",
       "inherited": true,
       "initial": "disc"
@@ -2662,7 +2662,7 @@
       "literal": "`0`, `1`, `2`, `1.5`, `-1`, `600`",
       "expr": "yes, `f32`",
       "inherited": false,
-      "initial": null
+      "initial": "0"
     },
     {
       "property": "shape-margin",
@@ -2671,7 +2671,7 @@
       "literal": "**L**; `calc(10px + 5%)`",
       "expr": "no: `Length` has no `Into<StyleValue>`",
       "inherited": false,
-      "initial": null
+      "initial": "0"
     },
     {
       "property": "shape-outside",

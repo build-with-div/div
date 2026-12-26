@@ -174,6 +174,10 @@ renderer = arms(gen_lines, "fn parse_renderer_author_literal(", GENERATED_RS, "S
 for table in (typo, renderer):
     for k, v in table.items():
         literal_arms.setdefault(k, v)
+# The keywords of `display` are the arguments of a macro in a file of its own.
+display_keywords = re.search(r"^display_keywords! \{\n(.*?)^\}", (STYLE / "display.rs").read_text(encoding="utf-8"),
+                             re.M | re.S).group(1)
+literal_arms["Display"] = (literal_arms["Display"][0], re.findall(r'"([^"]+)"', display_keywords))
 
 # ── 3. From<T> for StyleValue (what `style:prop={expr}` can convert) ─────────
 from_types = {}
