@@ -10,16 +10,13 @@ fn title_bar(window: window::WindowHandle) -> ViewNode {
         let window = window.clone();
         move || window.state().is_some_and(|state| state.maximized)
     };
-    let label = {
-        let maximized = maximized.clone();
-        move || if maximized() { "Restore" } else { "Maximize" }
-    };
+    let shown = maximized.clone();
     let (minimize, toggle, close) = (window.clone(), window.clone(), window);
     view! {
         <div style:display="flex" style:gap="8px" style:padding="8px">
             <button on:click={move |_| minimize.minimize()}>"Minimize"</button>
             <button on:click={move |_| if maximized() { toggle.restore() } else { toggle.maximize() }}>
-                {label}
+                {if shown() { "Restore" } else { "Maximize" }}
             </button>
             <button on:click={move |_| close.close()}>"Close"</button>
         </div>
