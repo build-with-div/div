@@ -378,13 +378,25 @@ fn is_notice(name: &str) -> bool {
 }
 
 /// A library in Skia's build: the names of its static libraries without
-/// `lib`, what it is, and its texts under Skia's source.
+/// `lib`, what it is, its texts under Skia's source, and the copies of those
+/// texts that `div build` carries (in the same order), for a build whose Skia
+/// came without its sources.
 struct NativeLibrary {
     libraries: &'static [&'static str],
     name: &'static str,
     source: &'static str,
     files: &'static [&'static str],
+    copies: &'static [&'static str],
 }
+
+/// The rust-skia revision whose Skia source holds the files that
+/// `licences/skia` reproduces. A test holds it equal to the revision the
+/// workspace pins, so that an update of Skia cannot leave old texts behind.
+const COPIES_REVISION: &str = "a31b86ba3b767344d39af3b8c30043003d8fc991";
+
+/// Libraries whose licence text `div build` does not carry yet. A build that
+/// lacks their text only warns; any other missing text is an error.
+pub const PENDING: &[&str] = &["ICU"];
 
 /// What Skia's build makes a static library for. Skia links them all into one.
 const NATIVE: &[NativeLibrary] = &[
@@ -404,39 +416,43 @@ const NATIVE: &[NativeLibrary] = &[
         name: "Skia",
         source: "https://skia.org",
         files: &["LICENSE"],
+        copies: &[include_str!("licences/skia/LICENSE-skia")],
     },
     NativeLibrary {
         libraries: &["brotli"],
         name: "Brotli",
         source: "https://github.com/google/brotli",
         files: &["third_party/externals/brotli/LICENSE"],
+        copies: &[include_str!("licences/skia/LICENSE-brotli")],
     },
     NativeLibrary {
         libraries: &["expat"],
         name: "Expat",
         source: "https://libexpat.github.io",
         files: &["third_party/externals/expat/COPYING"],
+        copies: &[include_str!("licences/skia/LICENSE-expat")],
     },
     NativeLibrary {
         libraries: &["freetype", "freetype2"],
         name: "FreeType",
         source: "https://freetype.org",
-        files: &[
-            "third_party/externals/freetype/LICENSE.TXT",
-            "third_party/externals/freetype/docs/FTL.TXT",
-        ],
+        // Only the FreeType License, the terms under which Div uses it.
+        files: &["third_party/externals/freetype/docs/FTL.TXT"],
+        copies: &[include_str!("licences/skia/LICENSE-freetype-FTL.TXT")],
     },
     NativeLibrary {
         libraries: &["harfbuzz"],
         name: "HarfBuzz",
         source: "https://harfbuzz.github.io",
         files: &["third_party/externals/harfbuzz/COPYING"],
+        copies: &[include_str!("licences/skia/LICENSE-harfbuzz")],
     },
     NativeLibrary {
         libraries: &["icu"],
         name: "ICU",
         source: "https://icu.unicode.org",
         files: &["third_party/externals/icu/LICENSE"],
+        copies: &[],
     },
     NativeLibrary {
         libraries: &["jpeg", "jpeg12", "jpeg16"],
@@ -446,30 +462,38 @@ const NATIVE: &[NativeLibrary] = &[
             "third_party/externals/libjpeg-turbo/LICENSE.md",
             "third_party/externals/libjpeg-turbo/README.ijg",
         ],
+        copies: &[
+            include_str!("licences/skia/LICENSE-libjpeg-turbo.md"),
+            include_str!("licences/skia/LICENSE-libjpeg-turbo-README.ijg"),
+        ],
     },
     NativeLibrary {
         libraries: &["png"],
         name: "libpng",
         source: "http://www.libpng.org/pub/png/libpng.html",
         files: &["third_party/externals/libpng/LICENSE"],
+        copies: &[include_str!("licences/skia/LICENSE-libpng")],
     },
     NativeLibrary {
         libraries: &["webp", "webp_sse41"],
         name: "libwebp",
         source: "https://chromium.googlesource.com/webm/libwebp",
         files: &["third_party/externals/libwebp/COPYING"],
+        copies: &[include_str!("licences/skia/LICENSE-libwebp")],
     },
     NativeLibrary {
         libraries: &["wuffs"],
         name: "Wuffs",
         source: "https://github.com/google/wuffs",
         files: &["third_party/externals/wuffs/LICENSE"],
+        copies: &[include_str!("licences/skia/LICENSE-wuffs")],
     },
     NativeLibrary {
         libraries: &["zlib"],
         name: "zlib",
         source: "https://zlib.net",
         files: &["third_party/externals/zlib/LICENSE"],
+        copies: &[include_str!("licences/skia/LICENSE-zlib")],
     },
 ];
 
@@ -499,8 +523,8 @@ fn skia(metadata: &Value, built: &Built) -> Result<Vec<Component>> {
 }
 
 /// The components of the static libraries in `out`, with their texts under
-/// `source`. A component keeps no text when one of its files is missing: a
-/// prebuilt Skia comes without its libraries' sources.
+/// `source`. A prebuilt Skia comes without its libraries' sources: then a
+/// component gets the copies `div build` carries, or no text if it has none.
 fn native_components(out: &Path, source: &Path) -> Result<Vec<Component>> {
     let mut found: BTreeMap<&str, Component> = BTreeMap::new();
     for path in entries(out)? {
@@ -535,7 +559,15 @@ fn native_components(out: &Path, source: &Path) -> Result<Vec<Component>> {
                 .map(|file| read(source, file))
                 .collect::<Result<_>>()?
         } else {
-            Vec::new()
+            known
+                .files
+                .iter()
+                .zip(known.copies)
+                .map(|(file, body)| Text {
+                    file: (*file).to_owned(),
+                    body: (*body).to_owned(),
+                })
+                .collect()
         };
         found.insert(
             known.name,
@@ -939,6 +971,60 @@ mod tests {
         folder.file("out/libnew.a", "");
         let error = native_components(&out, &folder.0.join("source")).unwrap_err();
         assert!(error.contains("libnew.a"), "{error}");
+    }
+
+    #[test]
+    fn the_copies_belong_to_the_pinned_skia() {
+        let lock = fs::read_to_string(repository().join("Cargo.lock")).unwrap();
+        let entry = lock
+            .split("[[package]]")
+            .find(|entry| entry.contains("name = \"skia-bindings\""))
+            .expect("skia-bindings is in Cargo.lock");
+        assert!(
+            entry.contains(&format!("#{COPIES_REVISION}\"")),
+            "licences/skia holds the texts of rust-skia {COPIES_REVISION}; Cargo.lock pins {entry}: \
+             copy the texts of the new revision and change COPIES_REVISION"
+        );
+        for native in NATIVE {
+            let expected = if PENDING.contains(&native.name) {
+                0
+            } else {
+                native.files.len()
+            };
+            assert_eq!(native.copies.len(), expected, "{}", native.name);
+        }
+    }
+
+    #[test]
+    fn a_build_without_skias_sources_gets_every_text() {
+        let folder = Folder::new("prebuilt");
+        for native in NATIVE {
+            folder.file(&format!("out/lib{}.a", native.libraries[0]), "");
+        }
+        let found = native_components(&folder.0.join("out"), &folder.0.join("absent")).unwrap();
+        assert_eq!(found.len(), NATIVE.len());
+        for component in &found {
+            let native = NATIVE
+                .iter()
+                .find(|native| native.name == component.name)
+                .unwrap();
+            if PENDING.contains(&native.name) {
+                assert!(component.texts.is_empty(), "{}", native.name);
+            } else {
+                assert_eq!(files(component), native.files, "{}", native.name);
+                assert!(component
+                    .texts
+                    .iter()
+                    .all(|text| !text.body.trim().is_empty()));
+            }
+        }
+        let file = render("app", "1.0.0", &found);
+        for native in NATIVE {
+            assert!(file.contains(native.name), "{}", native.name);
+        }
+        if std::env::var_os("DIV_NOTICES_PRINT").is_some() {
+            println!("{file}");
+        }
     }
 
     #[test]
