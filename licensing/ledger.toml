@@ -4577,21 +4577,6 @@ path = "crates/div-components"
 title = "Third-party material in `components/`"
 outro = "The fonts are under the SIL Open Font License 1.1: they may be bundled and\nredistributed with their license, but not sold by themselves, and a modified\nfont (subsetting counts) may not keep the Reserved Font Name. They are\ntherefore bundled unmodified, byte for byte as published; `build.mjs --check`\nand `tests/fidelity/components/assets/manifest.json` hold their SHA-256 digests, and\n`.gitattributes` keeps git from converting the CRLF line endings of the\nlicense and SVG files."
 
-[[crate]]
-path = "crates/div-components"
-title = "Third-party material in `components/`"
-outro = "The fonts are under the SIL Open Font License 1.1: they may be bundled and\nredistributed with their license, but not sold by themselves, and a modified\nfont (subsetting counts) may not keep the Reserved Font Name. They are\ntherefore bundled unmodified, byte for byte as published; `build.mjs --check`\nand `tests/fidelity/components/assets/manifest.json` hold their SHA-256 digests, and\n`.gitattributes` keeps git from converting the CRLF line endings of the\nlicense and SVG files."
-
-[[crate]]
-path = "crates/div-components"
-title = "Third-party material in `components/`"
-outro = "The fonts are under the SIL Open Font License 1.1: they may be bundled and\nredistributed with their license, but not sold by themselves, and a modified\nfont (subsetting counts) may not keep the Reserved Font Name. They are\ntherefore bundled unmodified, byte for byte as published; `build.mjs --check`\nand `tests/fidelity/components/assets/manifest.json` hold their SHA-256 digests, and\n`.gitattributes` keeps git from converting the CRLF line endings of the\nlicense and SVG files."
-
-[[crate]]
-path = "crates/div-components"
-title = "Third-party material in `components/`"
-outro = "The fonts are under the SIL Open Font License 1.1: they may be bundled and\nredistributed with their license, but not sold by themselves, and a modified\nfont (subsetting counts) may not keep the Reserved Font Name. They are\ntherefore bundled unmodified, byte for byte as published; `build.mjs --check`\nand `tests/fidelity/components/assets/manifest.json` hold their SHA-256 digests, and\n`.gitattributes` keeps git from converting the CRLF line endings of the\nlicense and SVG files."
-
 [[material]]
 id = "M0001"
 kind = "material"

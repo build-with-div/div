@@ -410,6 +410,18 @@ class LedgerAndNoticeTests(unittest.TestCase):
                     self.load()
                 self.assertIn(message, str(caught.exception))
 
+    def test_crate_notes_are_given_once_per_crate(self):
+        path = self.root / "licensing" / "ledger.toml"
+        block = '\n[[crate]]\npath = "crates/demo"\noutro = "Notes."\n'
+        path.write_text(path.read_text() + block)
+        self.assertEqual(self.load().crates["crates/demo"].outro, "Notes.")
+        # A second block for the same crate, even an identical one, is refused:
+        # loading kept only the last one, so a different first one was lost.
+        path.write_text(path.read_text() + block)
+        with self.assertRaises(common.LedgerError) as caught:
+            self.load()
+        self.assertIn("duplicate crate notes for crates/demo", str(caught.exception))
+
     def test_generation_and_check(self):
         self.assertEqual(self.generate()[0], 0)
         self.assertEqual(self.generate("--check")[0], 0)
