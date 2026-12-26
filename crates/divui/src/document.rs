@@ -2795,7 +2795,10 @@ impl Document {
         let inner = &self.inner;
         // Dropped after every borrow: what a callback captured can use the
         // document in its `Drop`.
-        let listeners = inner.listeners.try_borrow_mut().map(|mut all| std::mem::take(&mut *all));
+        let listeners = inner
+            .listeners
+            .try_borrow_mut()
+            .map(|mut all| std::mem::take(&mut *all));
         let frames = inner
             .animation_frames
             .try_borrow_mut()
@@ -2808,7 +2811,10 @@ impl Document {
             .media_query_listeners
             .try_borrow_mut()
             .map(|mut all| all.take_listened());
-        let view = inner.error_view.try_borrow_mut().map(|mut view| view.take());
+        let view = inner
+            .error_view
+            .try_borrow_mut()
+            .map(|mut view| view.take());
         let provider = inner
             .resource_provider
             .try_borrow_mut()
