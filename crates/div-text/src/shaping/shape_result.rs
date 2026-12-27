@@ -17,6 +17,7 @@ use skrifa::{
     FontRef, GlyphId as SkrifaGlyphId, MetadataProvider,
 };
 
+use super::clusters::{character_advances, clusters, glyph_range, part_of_run, Cluster};
 use crate::font::FontPlatformData;
 
 /// Selects the outline rasterizer used when a shaped run becomes a Skia
@@ -408,6 +409,7 @@ pub struct ShapeResultRun {
     /// X/Y offset for each glyph (for combining marks, kerning adjustments).
     pub offsets: Vec<(f32, f32)>,
     /// Per-glyph cluster mapping: character index (relative to run start) each glyph belongs to.
+    /// In order: ascending, or descending in a right-to-left run.
     pub clusters: Vec<usize>,
     /// Start character index in original text.
     pub start_index: usize,
@@ -544,9 +546,11 @@ impl ShapeResult {
     /// character advances.
     fn rebuild_x_positions(&mut self) {
         let mut x = 0i64;
-        for i in 0..self.num_characters.min(self.character_data.len()) {
-            self.character_data[i].x_position = units_to_px(x);
-            x += px_to_nearest_units(self.char_advance_for(i));
+        let count = self.num_characters.min(self.character_data.len());
+        let advances = character_advances(&self.runs, count);
+        for (character, advance) in self.character_data.iter_mut().zip(advances) {
+            character.x_position = units_to_px(x);
+            x += px_to_nearest_units(advance);
         }
     }
 
@@ -682,35 +686,11 @@ impl ShapeResult {
             let clip_start = start.max(run_start);
             let clip_end = end.min(run_end);
 
-            // Find which glyphs correspond to the clipped character range.
-            // Use cluster data stored in the run to map characters to glyphs.
-            let (glyph_start, glyph_end) =
-                Self::glyph_range_for_char_range(run, clip_start - run_start, clip_end - run_start);
-
-            if glyph_start >= glyph_end {
-                continue;
-            }
-
-            sub_runs.push(ShapeResultRun {
-                font_data: Arc::clone(&run.font_data),
-                glyphs: run.glyphs[glyph_start..glyph_end].to_vec(),
-                advance_units: run.advance_units[glyph_start..glyph_end].to_vec(),
-                advances: run.advances[glyph_start..glyph_end].to_vec(),
-                offsets: run.offsets[glyph_start..glyph_end].to_vec(),
-                clusters: if !run.clusters.is_empty() {
-                    let char_offset = clip_start - run_start;
-                    run.clusters[glyph_start..glyph_end]
-                        .iter()
-                        .map(|c| c.saturating_sub(char_offset))
-                        .collect()
-                } else {
-                    Vec::new()
-                },
-                start_index: clip_start - start,
-                num_characters: clip_end - clip_start,
-                num_glyphs: glyph_end - glyph_start,
-                direction: run.direction,
-            });
+            sub_runs.extend(part_of_run(
+                run,
+                clip_start - run_start..clip_end - run_start,
+                clip_start - start,
+            ));
         }
 
         ShapeResult {
@@ -927,41 +907,7 @@ impl ShapeResult {
         // Group glyphs with the same cluster value together. The coverage
         // of a cluster group is [cluster_value, next_different_cluster_value).
         if !run.clusters.is_empty() {
-            // Build sorted unique cluster values with their glyph indices.
-            let mut glyph_by_cluster: Vec<(usize, usize)> = run
-                .clusters
-                .iter()
-                .enumerate()
-                .map(|(gi, &c)| (c, gi))
-                .collect();
-            glyph_by_cluster.sort_by_key(|(c, gi)| (*c, *gi));
-
-            // Deduplicate cluster values to find distinct cluster boundaries.
-            let mut unique_clusters: Vec<usize> =
-                glyph_by_cluster.iter().map(|(c, _)| *c).collect();
-            unique_clusters.dedup();
-
-            let mut glyph_start = run.num_glyphs;
-            let mut glyph_end = 0;
-            for (_idx, &(cluster, gi)) in glyph_by_cluster.iter().enumerate() {
-                // Find the next *different* cluster value.
-                let unique_pos = unique_clusters.iter().position(|&c| c == cluster).unwrap();
-                let next_cluster = if unique_pos + 1 < unique_clusters.len() {
-                    unique_clusters[unique_pos + 1]
-                } else {
-                    run.num_characters
-                };
-                // Glyph covers characters [cluster, next_cluster).
-                // Include if it overlaps with [char_start, char_end).
-                if cluster < char_end && next_cluster > char_start {
-                    glyph_start = glyph_start.min(gi);
-                    glyph_end = glyph_end.max(gi + 1);
-                }
-            }
-            if glyph_start >= glyph_end {
-                return (0, 0);
-            }
-            return (glyph_start, glyph_end);
+            return glyph_range(&run.clusters, run.num_characters, char_start, char_end);
         }
 
         // For 1:1 mapping (common in Latin text):
@@ -1074,36 +1020,15 @@ impl ShapeResult {
                 // characters, add extra_per_gap * (N - 1) to the first glyph
                 // in the cluster group (if it's not covering the last character).
                 // Skip duplicate-cluster glyphs (don't add extra spacing).
-                let mut sorted_pairs: Vec<(usize, usize)> = run
-                    .clusters
-                    .iter()
-                    .enumerate()
-                    .map(|(gi, &c)| (c, gi))
-                    .collect();
-                sorted_pairs.sort_by_key(|(c, gi)| (*c, *gi));
-
-                let mut unique_clusters: Vec<usize> =
-                    sorted_pairs.iter().map(|(c, _)| *c).collect();
-                unique_clusters.dedup();
-
-                // Track which cluster groups we've already processed.
-                let mut processed_clusters = std::collections::HashSet::new();
-                for &(cluster, gi) in &sorted_pairs {
-                    if processed_clusters.contains(&cluster) {
-                        // Duplicate-cluster glyph — skip.
-                        continue;
-                    }
-                    processed_clusters.insert(cluster);
-
-                    let abs_cluster = run_start + cluster;
-                    let unique_pos = unique_clusters.iter().position(|&c| c == cluster).unwrap();
-                    let next_cluster = if unique_pos + 1 < unique_clusters.len() {
-                        unique_clusters[unique_pos + 1]
-                    } else {
-                        run.num_characters
-                    };
-                    let chars_covered = next_cluster - cluster;
-                    let abs_end = run_start + next_cluster;
+                for Cluster {
+                    characters,
+                    first_glyph,
+                    ..
+                } in clusters(run)
+                {
+                    let abs_cluster = run_start + characters.start;
+                    let chars_covered = characters.len();
+                    let abs_end = run_start + characters.end;
 
                     // Count gaps: each character boundary within/after this
                     // cluster contributes a gap, except the very last character
@@ -1125,7 +1050,7 @@ impl ShapeResult {
 
                     if gaps > 0 {
                         let gaps = i32::try_from(gaps).unwrap_or(i32::MAX);
-                        run.add_advance_units(gi, extra_units.saturating_mul(gaps));
+                        run.add_advance_units(first_glyph, extra_units.saturating_mul(gaps));
                     }
                 }
             } else if run.num_glyphs == run.num_characters {
@@ -1160,72 +1085,6 @@ impl ShapeResult {
         if !self.character_data.is_empty() {
             self.rebuild_x_positions();
         }
-    }
-
-    /// Compute the advance width for a specific character from the glyph runs.
-    fn char_advance_for(&self, char_idx: usize) -> f32 {
-        for run in &self.runs {
-            let run_start = run.start_index;
-            let run_end = run.start_index + run.num_characters;
-            if char_idx >= run_start && char_idx < run_end {
-                let local_idx = char_idx - run_start;
-                if run.num_glyphs == run.num_characters {
-                    // For RTL runs, glyphs are in visual order so glyph
-                    // local_idx may map to a different character. Use cluster
-                    // data when available to find the correct glyph.
-                    if !run.clusters.is_empty() {
-                        for gi in 0..run.num_glyphs {
-                            if run.clusters[gi] == local_idx {
-                                return run.advances[gi];
-                            }
-                        }
-                    }
-                    return run.advances[local_idx];
-                } else {
-                    // Non-1:1 mapping: use cluster data for precise advance.
-                    // Issue 6 fix: distribute based on cluster boundaries
-                    // rather than averaging uniformly.
-                    if !run.clusters.is_empty() {
-                        // Build unique cluster groups and sum advances of
-                        // all glyphs sharing the same cluster value.
-                        let mut glyph_by_cluster: Vec<(usize, usize)> = run
-                            .clusters
-                            .iter()
-                            .enumerate()
-                            .map(|(gi, &c)| (c, gi))
-                            .collect();
-                        glyph_by_cluster.sort_by_key(|(c, _)| *c);
-
-                        let mut unique_clusters: Vec<usize> =
-                            glyph_by_cluster.iter().map(|(c, _)| *c).collect();
-                        unique_clusters.dedup();
-
-                        for (uc_idx, &uc) in unique_clusters.iter().enumerate() {
-                            let next_cluster = if uc_idx + 1 < unique_clusters.len() {
-                                unique_clusters[uc_idx + 1]
-                            } else {
-                                run.num_characters
-                            };
-                            if local_idx >= uc && local_idx < next_cluster {
-                                // Sum advances of all glyphs in this cluster group.
-                                let cluster_advance: f32 = run
-                                    .clusters
-                                    .iter()
-                                    .enumerate()
-                                    .filter(|(_, &c)| c == uc)
-                                    .map(|(gi, _)| run.advances[gi])
-                                    .sum();
-                                let chars_in_cluster = next_cluster - uc;
-                                return cluster_advance / chars_in_cluster as f32;
-                            }
-                        }
-                    }
-                    let total: f32 = run.advances.iter().sum();
-                    return total / run.num_characters.max(1) as f32;
-                }
-            }
-        }
-        0.0
     }
 }
 impl std::fmt::Debug for ShapeResult {
