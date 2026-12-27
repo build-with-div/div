@@ -14,7 +14,7 @@ These files say they are governed by a BSD-style licence found in Chromium's
 | Ledger id | File | Revision | Copyright | Ported to |
 | --- | --- | --- | --- | --- |
 | L0036 | `third_party/blink/renderer/core/layout/block_break_token.h` | 147.0.7727.50 | The Chromium Authors | `src/fragmentation/mod.rs` |
-| L0037 | `third_party/blink/renderer/core/layout/block_layout_algorithm.cc` | 147.0.7727.50 | The Chromium Authors | `src/bfc_resolution.rs`, `src/block.rs` and `src/margin_collapsing.rs` |
+| L0037 | `third_party/blink/renderer/core/layout/block_layout_algorithm.cc` | 147.0.7727.50 | The Chromium Authors | `src/bfc_resolution.rs`, `src/block.rs`, `src/inline/algorithm.rs` and `src/margin_collapsing.rs` |
 | L0038 | `third_party/blink/renderer/core/layout/block_layout_algorithm.h` | 147.0.7727.50 | The Chromium Authors | `src/inflow_position.rs` |
 | L0039 | `third_party/blink/renderer/core/layout/break_appeal.h` | 147.0.7727.50 | The Chromium Authors | `src/fragmentation/mod.rs` |
 | L0041 | `third_party/blink/renderer/core/layout/constraint_space.h` | 147.0.7727.50 | The Chromium Authors | `src/constraint_space.rs` |
