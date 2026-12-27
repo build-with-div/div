@@ -17,6 +17,9 @@ const PATH: &str = "/org/freedesktop/Notifications";
 const INTERFACE: &str = "org.freedesktop.Notifications";
 /// The key of the action that a click on the notification itself invokes.
 const DEFAULT_ACTION: &str = "default";
+/// The specification's urgency levels.
+const NORMAL: u8 = 1;
+const CRITICAL: u8 = 2;
 /// How long the service may take to answer. It can have to start first.
 const ANSWER_LIMIT: Duration = Duration::from_secs(10);
 
@@ -56,7 +59,19 @@ pub(super) fn call(
     app_icon: Option<String>,
 ) -> Call {
     let can = |capability: &str| capabilities.iter().any(|name| name == capability);
-    let mut hints = HashMap::from([("desktop-entry", Value::from(app_id.to_owned()))]);
+    let mut hints = HashMap::from([
+        ("desktop-entry", Value::from(app_id.to_owned())),
+        // Some desktops keep only a critical one on the screen, whatever its
+        // timeout says.
+        (
+            "urgency",
+            Value::from(if request.require_interaction {
+                CRITICAL
+            } else {
+                NORMAL
+            }),
+        ),
+    ]);
     if let Some(icon) = icon {
         hints.insert("image-path", Value::from(icon));
     }
@@ -276,6 +291,7 @@ mod tests {
             HashMap::from([
                 ("desktop-entry", Value::from("dev.example.notes")),
                 ("image-path", Value::from("file:///i.png")),
+                ("urgency", Value::from(2u8)),
             ])
         );
 
@@ -288,6 +304,77 @@ mod tests {
         assert!(plain.actions.is_empty());
         assert_eq!(plain.app_icon, "");
         assert_eq!(plain.timeout, -1);
+    }
+
+    /// The pinned Chrome asked a stand-in service for the same
+    /// notifications. Its body starts with the page's address.
+    #[test]
+    fn options_reach_the_service_as_chrome_sends_them() {
+        let recorded: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../../tests/fidelity/fixtures/notifications-v1/chromium-linux.json"
+        ))
+        .unwrap();
+        let request = |title: &str| NotificationRequest {
+            title: title.into(),
+            ..NotificationRequest::default()
+        };
+        let requests = [
+            NotificationRequest {
+                body: "<b>1 & \"2\"</b>\nnext".into(),
+                ..request("a < b & \"c\"")
+            },
+            NotificationRequest {
+                silent: true,
+                ..request("silent")
+            },
+            request("loud"),
+            NotificationRequest {
+                require_interaction: true,
+                ..request("stays")
+            },
+        ];
+        let records = recorded["scenarios"]["options"]["records"]
+            .as_array()
+            .unwrap();
+        assert_eq!(records.len(), requests.len());
+        for (request, record) in requests.iter().zip(records) {
+            let chrome = &record["calls"][0][1];
+            let ours = call(
+                "a.b",
+                request,
+                &capable(&["actions", "body", "body-markup", "persistence"]),
+                None,
+                None,
+                None,
+            );
+            assert_eq!(ours.replaces, chrome["replaces"].as_u64().unwrap() as u32);
+            assert_eq!(ours.summary, chrome["summary"].as_str().unwrap());
+            let body = chrome["body"]
+                .as_str()
+                .unwrap()
+                .strip_prefix("127.0.0.1:8147")
+                .unwrap();
+            assert_eq!(ours.body, body.strip_prefix("\n\n").unwrap_or(body));
+            assert_eq!(ours.actions[0], chrome["actions"][0].as_str().unwrap());
+            assert_eq!(i64::from(ours.timeout), chrome["timeout"].as_i64().unwrap());
+            let theirs = chrome["hints"].as_object().unwrap();
+            assert_eq!(
+                ours.hints
+                    .keys()
+                    .copied()
+                    .collect::<std::collections::BTreeSet<_>>(),
+                theirs.keys().map(String::as_str).collect()
+            );
+            for (name, hint) in theirs {
+                let value = &ours.hints[name.as_str()];
+                assert_eq!(value.value_signature().to_string(), hint[0].as_str().unwrap());
+                match value {
+                    Value::U8(level) => assert_eq!(Some(u64::from(*level)), hint[1].as_u64()),
+                    Value::Bool(set) => assert_eq!(Some(*set), hint[1].as_bool()),
+                    _ => assert_eq!(name, "desktop-entry"),
+                }
+            }
+        }
     }
 
     #[test]

@@ -27,9 +27,9 @@ fn click(app: &mut HeadlessApp, notification: &Notification) {
 }
 
 #[test]
-fn a_click_brings_the_window_that_made_it_to_the_front() {
+fn a_click_runs_for_the_window_that_made_it_and_moves_none() {
     let mut app = headless();
-    let first = window::open(WindowSpec::new("first"), || "page");
+    let _first = window::open(WindowSpec::new("first"), || "page");
     let second = window::open(WindowSpec::new("second"), || "page");
     let id = |window: &WindowHandle| window::id_of(window.key()).unwrap();
     let show = || Notification::new("mail", NotificationOptions::default()).unwrap();
@@ -39,23 +39,29 @@ fn a_click_brings_the_window_that_made_it_to_the_front() {
     app.run_ready_tasks().unwrap();
     focused();
 
-    let current = Rc::new(RefCell::new(None));
-    let seen = current.clone();
-    made.on_click(move |_| *seen.borrow_mut() = window::current());
+    let current = Rc::new(RefCell::new(Vec::new()));
+    for notification in [&made, &by_task] {
+        let seen = current.clone();
+        notification.on_click(move |_| seen.borrow_mut().push(window::current()));
+    }
+    click(&mut app, &made);
+    click(&mut app, &by_task);
+    assert_eq!(current.take(), [Some(second.clone()), None]);
+    // Chrome raises nothing by itself either: `click_raises_the_page` in
+    // tests/fidelity/fixtures/notifications-v1.
+    assert!(focused().is_empty());
+
+    made.on_click(|_| window::current().unwrap().focus());
     click(&mut app, &made);
     assert_eq!(focused(), [id(&second)]);
-    assert_eq!(*current.borrow(), Some(second.clone()));
-
-    click(&mut app, &by_task);
-    assert_eq!(focused(), [id(&first)]);
 
     second.close();
-    click(&mut app, &made);
-    assert_eq!(focused(), [id(&first)]);
-
-    made.on_click(NotificationEvent::prevent_default);
-    click(&mut app, &made);
-    assert!(focused().is_empty());
+    current.take();
+    let seen = current.clone();
+    let late = by_task.clone();
+    late.on_click(move |_| seen.borrow_mut().push(window::current()));
+    click(&mut app, &by_task);
+    assert_eq!(current.take(), [None, None]);
     window::reset();
 }
 

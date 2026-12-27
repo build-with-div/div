@@ -49,9 +49,9 @@ fn push_escaped(xml: &mut String, text: &str) {
             '<' => xml.push_str("&lt;"),
             '>' => xml.push_str("&gt;"),
             '"' => xml.push_str("&quot;"),
-            // Written plainly, a parser turns it into a line feed.
-            '\r' => xml.push_str("&#13;"),
-            '\t' | '\n' => xml.push(character),
+            // A parser makes one line feed of a carriage return, with or
+            // without a line feed after it (XML 1.0, section 2.11).
+            '\t' | '\n' | '\r' => xml.push(character),
             '\0'..='\u{1f}' | '\u{fffe}' | '\u{ffff}' => {}
             _ => xml.push(character),
         }

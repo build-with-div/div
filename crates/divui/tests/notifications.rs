@@ -1,5 +1,6 @@
-//! Notifications in a test app: the events and rules of the Notifications
-//! API standard, with nothing on the desktop.
+//! Notifications in a test app, with nothing on the desktop: the events and
+//! attributes that the pinned Chrome gives a page
+//! (`tests/fidelity/fixtures/notifications-v1`), and what is Div's own.
 
 #![cfg(all(
     feature = "testing",
@@ -12,6 +13,7 @@ use div::prelude::*;
 use div::task::spawn_local;
 use div::testing::TestApp;
 use div::{DomException, Notification, NotificationOptions, NotificationPermission};
+use serde_json::Value;
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -107,7 +109,7 @@ fn a_click_and_a_dismissal_are_heard() {
     let log = Log::default();
     let options = NotificationOptions {
         body: "from Ann".into(),
-        silent: Some(true),
+        silent: true,
         require_interaction: true,
         ..Default::default()
     };
@@ -120,7 +122,7 @@ fn a_click_and_a_dismissal_are_heard() {
     assert_eq!(shown.len(), 2);
     assert_eq!(shown[0], first);
     assert_eq!(shown[0].body(), "from Ann");
-    assert_eq!(shown[0].silent(), Some(true));
+    assert!(shown[0].silent());
     assert!(shown[0].require_interaction());
     assert!(!shown[0].renotify());
     assert_eq!(shown[0].icon(), None);
@@ -185,10 +187,14 @@ fn the_app_closes_a_notification() {
     app.run_ready_tasks();
     assert_eq!(taken(&log), ["shown close"]);
 
-    // Closed before the desktop has it.
-    show(&log, "early", NotificationOptions::default()).close();
+    // Before the desktop has it there is nothing to close, as in Chrome.
+    let early = show(&log, "early", NotificationOptions::default());
+    early.close();
     app.run_until_idle();
-    assert_eq!(taken(&log), ["early show", "early close"]);
+    assert_eq!(taken(&log), ["early show"]);
+    early.close();
+    app.run_until_idle();
+    assert_eq!(taken(&log), ["early close"]);
     assert!(app.notifications().is_empty());
 
     // Closed by its own click.
@@ -203,25 +209,229 @@ fn the_app_closes_a_notification() {
     );
 }
 
-#[test]
-fn only_a_click_has_a_default_action() {
-    let mut app = granted();
-    let prevented = Rc::new(RefCell::new(Vec::new()));
-    let notification = Notification::new("a", NotificationOptions::default()).unwrap();
-    for kind in [
-        NotificationEventKind::Show,
-        NotificationEventKind::Click,
-        NotificationEventKind::Close,
-    ] {
-        let prevented = prevented.clone();
-        notification.on(kind, move |event| {
-            event.prevent_default();
-            prevented.borrow_mut().push(event.default_prevented());
-        });
+fn recorded() -> Value {
+    serde_json::from_str(include_str!(
+        "../../../tests/fidelity/fixtures/notifications-v1/chromium-linux.json"
+    ))
+    .unwrap()
+}
+
+/// The page's `make`, `made` and `log` in the recording's scripts.
+#[derive(Default)]
+struct Page {
+    made: Vec<Notification>,
+    log: Log,
+}
+
+impl Page {
+    fn make(&mut self, name: &'static str, title: &str, options: NotificationOptions) {
+        let notification = Notification::new(title, options).unwrap();
+        for kind in [
+            NotificationEventKind::Show,
+            NotificationEventKind::Click,
+            NotificationEventKind::Error,
+            NotificationEventKind::Close,
+        ] {
+            let log = self.log.clone();
+            notification.on(kind, move |_| {
+                log.borrow_mut().push(format!("{name} {}", kind.name()));
+            });
+        }
+        self.made.push(notification);
     }
-    app.run_ready_tasks();
-    app.click_notification(&notification);
-    assert_eq!(*prevented.borrow(), [false, true, false]);
+
+    /// Do what `script` does on the page, and return its value.
+    fn run(&mut self, app: &mut TestApp, script: &str) -> Value {
+        let plain = NotificationOptions::default;
+        match script {
+            "make('one', 'first'), 0" | "make('one', 'first'), log.length" => {
+                self.make("one", "first", plain());
+            }
+            "make('one', 'first', {body: 'from Ann'}), log.length" => {
+                let body = "from Ann".into();
+                self.make("one", "first", NotificationOptions { body, ..plain() });
+            }
+            "make('one', 'first', {tag: 'a'}), 0" => self.make("one", "first", tagged("a")),
+            "make('one', 'first', {tag: 'a'}), make('two', 'second'), 0" => {
+                self.make("one", "first", tagged("a"));
+                self.make("two", "second", plain());
+            }
+            "make('two', 'second', {tag: 'a', renotify: true}), 0" => {
+                let renotify = true;
+                let options = NotificationOptions {
+                    renotify,
+                    ..tagged("a")
+                };
+                self.make("two", "second", options);
+            }
+            "make('three', 'third', {tag: 'a'}), 0" => self.make("three", "third", tagged("a")),
+            "make('three', 'third', {tag: 'a', renotify: true, silent: true}), 0" => {
+                let options = NotificationOptions {
+                    renotify: true,
+                    silent: true,
+                    ..tagged("a")
+                };
+                self.make("three", "third", options);
+            }
+            "make('one', 'first').addEventListener('click', event => event.target.close()), 0" => {
+                self.make("one", "first", plain());
+                self.made[0].on_click(|event| event.target().close());
+            }
+            "make('two', 'second').close(), log.length" => {
+                self.make("two", "second", plain());
+                self.made[1].close();
+            }
+            "made.one.close(), made.one.close(), log.length" => {
+                self.made[0].close();
+                self.made[0].close();
+            }
+            "made.one.close()" => {
+                self.made[0].close();
+                return Value::Null;
+            }
+            "made.two.close()" => {
+                self.made[1].close();
+                return Value::Null;
+            }
+            "Notification.permission" => return permission_name(Notification::permission()),
+            "Notification.requestPermission()" => {
+                let answer = Rc::new(RefCell::new(None));
+                let answered = answer.clone();
+                spawn_local(async move {
+                    *answered.borrow_mut() = Some(Notification::request_permission().await);
+                })
+                .detach();
+                app.run_until_idle();
+                let answer = answer.take();
+                return permission_name(answer.unwrap());
+            }
+            _ => panic!("this test does not know the script {script:?}"),
+        }
+        // Each of these scripts returns the number of events so far, or 0.
+        self.log.borrow().len().into()
+    }
+}
+
+fn permission_name(permission: NotificationPermission) -> Value {
+    match permission {
+        NotificationPermission::Default => "default",
+        NotificationPermission::Granted => "granted",
+        NotificationPermission::Denied => "denied",
+    }
+    .into()
+}
+
+/// The same steps as on the recording's page give the same events in the same
+/// order. The recording's desktop leaves a clicked notification where it is
+/// until the next step dismisses it; the test app's takes it away itself.
+#[test]
+fn an_app_hears_what_a_page_in_chrome_hears() {
+    let recorded = recorded();
+    for name in [
+        "click_then_dismiss",
+        "replaced_by_tag",
+        "replaced_again",
+        "closed_by_the_page",
+        "closed_by_its_click",
+        "denied",
+        "nobody_asked",
+        "asking_when_granted",
+    ] {
+        let scenario = &recorded["scenarios"][name];
+        let mut app = app();
+        app.set_notification_permission(match scenario["permission"].as_str().unwrap() {
+            "granted" => NotificationPermission::Granted,
+            "denied" => NotificationPermission::Denied,
+            _ => NotificationPermission::Default,
+        });
+        let mut page = Page::default();
+        let (mut ours, mut chrome) = (Vec::new(), Vec::new());
+        let steps = scenario["steps"].as_array().unwrap();
+        let records = scenario["records"].as_array().unwrap();
+        assert_eq!(steps.len(), records.len());
+        for (step, record) in steps.iter().zip(records) {
+            let argument = step[1].as_str().unwrap();
+            let on_desktop = |app: &TestApp| {
+                let mut shown = app.notifications().into_iter();
+                shown.find(|shown| shown.title() == argument)
+            };
+            match step[0].as_str().unwrap() {
+                "run" => {
+                    let value = page.run(&mut app, argument);
+                    assert_eq!(value, record["value"], "{name}: {argument}");
+                }
+                "click" => {
+                    let clicked = on_desktop(&app).unwrap();
+                    app.click_notification(&clicked);
+                }
+                "dismiss" => {
+                    if let Some(shown) = on_desktop(&app) {
+                        app.dismiss_notification(&shown);
+                    }
+                }
+                other => panic!("this test does not know the step {other:?}"),
+            }
+            app.run_until_idle();
+            ours.append(&mut page.log.borrow_mut());
+            for event in record["log"].as_array().unwrap() {
+                // No event can be canceled, and each has its notification as
+                // the target.
+                assert_eq!((&event[2], &event[3]), (&false.into(), &true.into()));
+                let text = |index: usize| event[index].as_str().unwrap();
+                chrome.push(format!("{} {}", text(0), text(1)));
+            }
+        }
+        assert_eq!(ours, chrome, "{name}");
+    }
+}
+
+#[test]
+fn attributes_are_those_of_chrome() {
+    let _app = granted();
+    let recorded = recorded();
+    let scenario = &recorded["scenarios"]["attributes"];
+    let everything = NotificationOptions {
+        body: "x\ny".into(),
+        tag: "t".into(),
+        renotify: true,
+        silent: true,
+        require_interaction: true,
+        ..Default::default()
+    };
+    let renotify = NotificationOptions {
+        renotify: true,
+        ..Default::default()
+    };
+    // The first script reads the constructor, and the last leaves the title
+    // out, which does not compile here.
+    let made = [
+        ("a", NotificationOptions::default()),
+        ("", NotificationOptions::default()),
+        ("b", everything),
+        ("c", NotificationOptions::default()),
+        ("d", renotify.clone()),
+        ("e", renotify),
+    ];
+    let records = scenario["records"].as_array().unwrap();
+    assert_eq!(records.len(), made.len() + 2);
+    for ((title, options), record) in made.into_iter().zip(&records[1..]) {
+        let chrome = &record["value"];
+        match Notification::new(title, options) {
+            Err(error) => {
+                assert_eq!(error, DomException::TYPE);
+                assert_eq!(chrome[0], "TypeError", "{title}");
+            }
+            Ok(ours) => {
+                assert_eq!(chrome["title"], ours.title());
+                assert_eq!(chrome["body"], ours.body());
+                assert_eq!(chrome["tag"], ours.tag());
+                assert_eq!(chrome["renotify"], ours.renotify());
+                assert_eq!(chrome["silent"], ours.silent());
+                assert_eq!(chrome["requireInteraction"], ours.require_interaction());
+                assert_eq!(chrome["icon"] == "", ours.icon().is_none());
+            }
+        }
+    }
 }
 
 #[test]

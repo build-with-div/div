@@ -62,7 +62,8 @@ pub struct NotificationRequest {
     /// A new notification takes the place of the one with the same tag. An
     /// empty tag is none.
     pub tag: String,
-    /// Alert the user again when this replaces another notification.
+    /// Alert the user again when this replaces another notification. Without
+    /// it the replacement makes no sound.
     pub renotify: bool,
     /// Make no sound.
     pub silent: bool,

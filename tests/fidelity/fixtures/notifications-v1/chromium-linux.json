@@ -1,0 +1,1485 @@
+{
+ "chromium": "147.0.7727.50",
+ "platform": "linux",
+ "method": "headless CDP with a stand-in notification service on a private session bus",
+ "record": "after each step: the script's value, the events since the step before, and the calls the service got, with each hint's D-Bus type",
+ "scenarios": {
+  "attributes": {
+   "permission": "granted",
+   "steps": [
+    [
+     "run",
+     "[Notification.name, Notification.length, Notification.permission]"
+    ],
+    [
+     "run",
+     "attempt(() => new Notification('a'))"
+    ],
+    [
+     "run",
+     "attempt(() => new Notification(''))"
+    ],
+    [
+     "run",
+     "attempt(() => new Notification('b', {body: 'x\\ny', tag: 't', renotify: true, silent: true, requireInteraction: true}))"
+    ],
+    [
+     "run",
+     "attempt(() => new Notification('c', {silent: false}))"
+    ],
+    [
+     "run",
+     "attempt(() => new Notification('d', {renotify: true}))"
+    ],
+    [
+     "run",
+     "attempt(() => new Notification('e', {renotify: true, tag: ''}))"
+    ],
+    [
+     "run",
+     "attempt(() => new Notification())"
+    ]
+   ],
+   "records": [
+    {
+     "value": [
+      "Notification",
+      1,
+      "granted"
+     ],
+     "log": [],
+     "calls": []
+    },
+    {
+     "value": {
+      "title": "a",
+      "body": "",
+      "dir": "auto",
+      "lang": "",
+      "icon": "",
+      "tag": "",
+      "renotify": false,
+      "silent": false,
+      "requireInteraction": false,
+      "data": null
+     },
+     "log": [],
+     "calls": [
+      [
+       "Notify",
+       {
+        "replaces": 0,
+        "app_icon": true,
+        "summary": "a",
+        "body": "127.0.0.1:8147",
+        "actions": [
+         "default",
+         "Activate",
+         "settings",
+         "Settings"
+        ],
+        "timeout": -1,
+        "hints": {
+         "desktop-entry": [
+          "s"
+         ],
+         "urgency": [
+          "y",
+          1
+         ]
+        }
+       }
+      ]
+     ]
+    },
+    {
+     "value": {
+      "title": "",
+      "body": "",
+      "dir": "auto",
+      "lang": "",
+      "icon": "",
+      "tag": "",
+      "renotify": false,
+      "silent": false,
+      "requireInteraction": false,
+      "data": null
+     },
+     "log": [],
+     "calls": [
+      [
+       "Notify",
+       {
+        "replaces": 0,
+        "app_icon": true,
+        "summary": "",
+        "body": "127.0.0.1:8147",
+        "actions": [
+         "default",
+         "Activate",
+         "settings",
+         "Settings"
+        ],
+        "timeout": -1,
+        "hints": {
+         "desktop-entry": [
+          "s"
+         ],
+         "urgency": [
+          "y",
+          1
+         ]
+        }
+       }
+      ]
+     ]
+    },
+    {
+     "value": {
+      "title": "b",
+      "body": "x\ny",
+      "dir": "auto",
+      "lang": "",
+      "icon": "",
+      "tag": "t",
+      "renotify": true,
+      "silent": true,
+      "requireInteraction": true,
+      "data": null
+     },
+     "log": [],
+     "calls": [
+      [
+       "Notify",
+       {
+        "replaces": 0,
+        "app_icon": true,
+        "summary": "b",
+        "body": "127.0.0.1:8147\n\nx\ny",
+        "actions": [
+         "default",
+         "Activate",
+         "settings",
+         "Settings"
+        ],
+        "timeout": 0,
+        "hints": {
+         "desktop-entry": [
+          "s"
+         ],
+         "suppress-sound": [
+          "b",
+          true
+         ],
+         "urgency": [
+          "y",
+          2
+         ]
+        }
+       }
+      ]
+     ]
+    },
+    {
+     "value": {
+      "title": "c",
+      "body": "",
+      "dir": "auto",
+      "lang": "",
+      "icon": "",
+      "tag": "",
+      "renotify": false,
+      "silent": false,
+      "requireInteraction": false,
+      "data": null
+     },
+     "log": [],
+     "calls": [
+      [
+       "Notify",
+       {
+        "replaces": 0,
+        "app_icon": true,
+        "summary": "c",
+        "body": "127.0.0.1:8147",
+        "actions": [
+         "default",
+         "Activate",
+         "settings",
+         "Settings"
+        ],
+        "timeout": -1,
+        "hints": {
+         "desktop-entry": [
+          "s"
+         ],
+         "urgency": [
+          "y",
+          1
+         ]
+        }
+       }
+      ]
+     ]
+    },
+    {
+     "value": [
+      "TypeError"
+     ],
+     "log": [],
+     "calls": []
+    },
+    {
+     "value": [
+      "TypeError"
+     ],
+     "log": [],
+     "calls": []
+    },
+    {
+     "value": [
+      "TypeError"
+     ],
+     "log": [],
+     "calls": []
+    }
+   ]
+  },
+  "click_then_dismiss": {
+   "permission": "granted",
+   "steps": [
+    [
+     "run",
+     "make('one', 'first', {body: 'from Ann'}), log.length"
+    ],
+    [
+     "click",
+     "first"
+    ],
+    [
+     "dismiss",
+     "first"
+    ],
+    [
+     "run",
+     "made.one.close()"
+    ]
+   ],
+   "records": [
+    {
+     "value": 0,
+     "log": [
+      [
+       "one",
+       "show",
+       false,
+       true
+      ]
+     ],
+     "calls": [
+      [
+       "Notify",
+       {
+        "replaces": 0,
+        "app_icon": true,
+        "summary": "first",
+        "body": "127.0.0.1:8147\n\nfrom Ann",
+        "actions": [
+         "default",
+         "Activate",
+         "settings",
+         "Settings"
+        ],
+        "timeout": -1,
+        "hints": {
+         "desktop-entry": [
+          "s"
+         ],
+         "urgency": [
+          "y",
+          1
+         ]
+        }
+       }
+      ]
+     ]
+    },
+    {
+     "log": [
+      [
+       "one",
+       "click",
+       false,
+       true
+      ]
+     ],
+     "calls": []
+    },
+    {
+     "log": [
+      [
+       "one",
+       "close",
+       false,
+       true
+      ]
+     ],
+     "calls": []
+    },
+    {
+     "value": null,
+     "log": [],
+     "calls": []
+    }
+   ]
+  },
+  "replaced_by_tag": {
+   "permission": "granted",
+   "steps": [
+    [
+     "run",
+     "make('one', 'first', {tag: 'a'}), make('two', 'second'), 0"
+    ],
+    [
+     "run",
+     "make('three', 'third', {tag: 'a'}), 0"
+    ],
+    [
+     "click",
+     "third"
+    ],
+    [
+     "dismiss",
+     "third"
+    ],
+    [
+     "dismiss",
+     "second"
+    ]
+   ],
+   "records": [
+    {
+     "value": 0,
+     "log": [
+      [
+       "one",
+       "show",
+       false,
+       true
+      ],
+      [
+       "two",
+       "show",
+       false,
+       true
+      ]
+     ],
+     "calls": [
+      [
+       "Notify",
+       {
+        "replaces": 0,
+        "app_icon": true,
+        "summary": "first",
+        "body": "127.0.0.1:8147",
+        "actions": [
+         "default",
+         "Activate",
+         "settings",
+         "Settings"
+        ],
+        "timeout": -1,
+        "hints": {
+         "desktop-entry": [
+          "s"
+         ],
+         "urgency": [
+          "y",
+          1
+         ]
+        }
+       }
+      ],
+      [
+       "Notify",
+       {
+        "replaces": 0,
+        "app_icon": true,
+        "summary": "second",
+        "body": "127.0.0.1:8147",
+        "actions": [
+         "default",
+         "Activate",
+         "settings",
+         "Settings"
+        ],
+        "timeout": -1,
+        "hints": {
+         "desktop-entry": [
+          "s"
+         ],
+         "urgency": [
+          "y",
+          1
+         ]
+        }
+       }
+      ]
+     ]
+    },
+    {
+     "value": 0,
+     "log": [
+      [
+       "one",
+       "close",
+       false,
+       true
+      ],
+      [
+       "three",
+       "show",
+       false,
+       true
+      ]
+     ],
+     "calls": [
+      [
+       "Notify",
+       {
+        "replaces": 1,
+        "app_icon": true,
+        "summary": "third",
+        "body": "127.0.0.1:8147",
+        "actions": [
+         "default",
+         "Activate",
+         "settings",
+         "Settings"
+        ],
+        "timeout": -1,
+        "hints": {
+         "desktop-entry": [
+          "s"
+         ],
+         "urgency": [
+          "y",
+          1
+         ]
+        }
+       }
+      ]
+     ]
+    },
+    {
+     "log": [
+      [
+       "three",
+       "click",
+       false,
+       true
+      ]
+     ],
+     "calls": []
+    },
+    {
+     "log": [
+      [
+       "three",
+       "close",
+       false,
+       true
+      ]
+     ],
+     "calls": []
+    },
+    {
+     "log": [
+      [
+       "two",
+       "close",
+       false,
+       true
+      ]
+     ],
+     "calls": []
+    }
+   ]
+  },
+  "replaced_again": {
+   "permission": "granted",
+   "steps": [
+    [
+     "run",
+     "make('one', 'first', {tag: 'a'}), 0"
+    ],
+    [
+     "run",
+     "make('two', 'second', {tag: 'a', renotify: true}), 0"
+    ],
+    [
+     "run",
+     "make('three', 'third', {tag: 'a', renotify: true, silent: true}), 0"
+    ]
+   ],
+   "records": [
+    {
+     "value": 0,
+     "log": [
+      [
+       "one",
+       "show",
+       false,
+       true
+      ]
+     ],
+     "calls": [
+      [
+       "Notify",
+       {
+        "replaces": 0,
+        "app_icon": true,
+        "summary": "first",
+        "body": "127.0.0.1:8147",
+        "actions": [
+         "default",
+         "Activate",
+         "settings",
+         "Settings"
+        ],
+        "timeout": -1,
+        "hints": {
+         "desktop-entry": [
+          "s"
+         ],
+         "urgency": [
+          "y",
+          1
+         ]
+        }
+       }
+      ]
+     ]
+    },
+    {
+     "value": 0,
+     "log": [
+      [
+       "one",
+       "close",
+       false,
+       true
+      ],
+      [
+       "two",
+       "show",
+       false,
+       true
+      ]
+     ],
+     "calls": [
+      [
+       "Notify",
+       {
+        "replaces": 1,
+        "app_icon": true,
+        "summary": "second",
+        "body": "127.0.0.1:8147",
+        "actions": [
+         "default",
+         "Activate",
+         "settings",
+         "Settings"
+        ],
+        "timeout": -1,
+        "hints": {
+         "desktop-entry": [
+          "s"
+         ],
+         "urgency": [
+          "y",
+          1
+         ]
+        }
+       }
+      ]
+     ]
+    },
+    {
+     "value": 0,
+     "log": [
+      [
+       "two",
+       "close",
+       false,
+       true
+      ],
+      [
+       "three",
+       "show",
+       false,
+       true
+      ]
+     ],
+     "calls": [
+      [
+       "Notify",
+       {
+        "replaces": 1,
+        "app_icon": true,
+        "summary": "third",
+        "body": "127.0.0.1:8147",
+        "actions": [
+         "default",
+         "Activate",
+         "settings",
+         "Settings"
+        ],
+        "timeout": -1,
+        "hints": {
+         "desktop-entry": [
+          "s"
+         ],
+         "suppress-sound": [
+          "b",
+          true
+         ],
+         "urgency": [
+          "y",
+          1
+         ]
+        }
+       }
+      ]
+     ]
+    }
+   ]
+  },
+  "closed_by_the_page": {
+   "permission": "granted",
+   "steps": [
+    [
+     "run",
+     "make('one', 'first'), 0"
+    ],
+    [
+     "run",
+     "made.one.close(), made.one.close(), log.length"
+    ],
+    [
+     "run",
+     "make('two', 'second').close(), log.length"
+    ],
+    [
+     "run",
+     "made.two.close()"
+    ],
+    [
+     "dismiss",
+     "second"
+    ]
+   ],
+   "records": [
+    {
+     "value": 0,
+     "log": [
+      [
+       "one",
+       "show",
+       false,
+       true
+      ]
+     ],
+     "calls": [
+      [
+       "Notify",
+       {
+        "replaces": 0,
+        "app_icon": true,
+        "summary": "first",
+        "body": "127.0.0.1:8147",
+        "actions": [
+         "default",
+         "Activate",
+         "settings",
+         "Settings"
+        ],
+        "timeout": -1,
+        "hints": {
+         "desktop-entry": [
+          "s"
+         ],
+         "urgency": [
+          "y",
+          1
+         ]
+        }
+       }
+      ]
+     ]
+    },
+    {
+     "value": 0,
+     "log": [
+      [
+       "one",
+       "close",
+       false,
+       true
+      ]
+     ],
+     "calls": [
+      [
+       "CloseNotification",
+       1
+      ]
+     ]
+    },
+    {
+     "value": 0,
+     "log": [
+      [
+       "two",
+       "show",
+       false,
+       true
+      ]
+     ],
+     "calls": [
+      [
+       "Notify",
+       {
+        "replaces": 0,
+        "app_icon": true,
+        "summary": "second",
+        "body": "127.0.0.1:8147",
+        "actions": [
+         "default",
+         "Activate",
+         "settings",
+         "Settings"
+        ],
+        "timeout": -1,
+        "hints": {
+         "desktop-entry": [
+          "s"
+         ],
+         "urgency": [
+          "y",
+          1
+         ]
+        }
+       }
+      ]
+     ]
+    },
+    {
+     "value": null,
+     "log": [
+      [
+       "two",
+       "close",
+       false,
+       true
+      ]
+     ],
+     "calls": [
+      [
+       "CloseNotification",
+       2
+      ]
+     ]
+    },
+    {
+     "log": [],
+     "calls": []
+    }
+   ]
+  },
+  "closed_by_its_click": {
+   "permission": "granted",
+   "steps": [
+    [
+     "run",
+     "make('one', 'first').addEventListener('click', event => event.target.close()), 0"
+    ],
+    [
+     "click",
+     "first"
+    ]
+   ],
+   "records": [
+    {
+     "value": 0,
+     "log": [
+      [
+       "one",
+       "show",
+       false,
+       true
+      ]
+     ],
+     "calls": [
+      [
+       "Notify",
+       {
+        "replaces": 0,
+        "app_icon": true,
+        "summary": "first",
+        "body": "127.0.0.1:8147",
+        "actions": [
+         "default",
+         "Activate",
+         "settings",
+         "Settings"
+        ],
+        "timeout": -1,
+        "hints": {
+         "desktop-entry": [
+          "s"
+         ],
+         "urgency": [
+          "y",
+          1
+         ]
+        }
+       }
+      ]
+     ]
+    },
+    {
+     "log": [
+      [
+       "one",
+       "click",
+       false,
+       true
+      ],
+      [
+       "one",
+       "close",
+       false,
+       true
+      ]
+     ],
+     "calls": [
+      [
+       "CloseNotification",
+       1
+      ]
+     ]
+    }
+   ]
+  },
+  "click_raises_the_page": {
+   "permission": "granted",
+   "steps": [
+    [
+     "run",
+     "make('one', 'first'), 0"
+    ],
+    [
+     "cover"
+    ],
+    [
+     "click",
+     "first"
+    ],
+    [
+     "run",
+     "[document.visibilityState, document.hasFocus()]"
+    ]
+   ],
+   "records": [
+    {
+     "value": 0,
+     "log": [
+      [
+       "one",
+       "show",
+       false,
+       true
+      ]
+     ],
+     "calls": [
+      [
+       "Notify",
+       {
+        "replaces": 0,
+        "app_icon": true,
+        "summary": "first",
+        "body": "127.0.0.1:8147",
+        "actions": [
+         "default",
+         "Activate",
+         "settings",
+         "Settings"
+        ],
+        "timeout": -1,
+        "hints": {
+         "desktop-entry": [
+          "s"
+         ],
+         "urgency": [
+          "y",
+          1
+         ]
+        }
+       }
+      ]
+     ]
+    },
+    {
+     "log": [
+      [
+       "window",
+       "blur"
+      ],
+      [
+       "document",
+       "hidden"
+      ]
+     ],
+     "calls": []
+    },
+    {
+     "log": [
+      [
+       "one",
+       "click",
+       false,
+       true
+      ]
+     ],
+     "calls": []
+    },
+    {
+     "value": [
+      "hidden",
+      false
+     ],
+     "log": [],
+     "calls": []
+    }
+   ]
+  },
+  "click_calls_window_focus": {
+   "permission": "granted",
+   "steps": [
+    [
+     "run",
+     "make('one', 'first').addEventListener('click', () => window.focus()), 0"
+    ],
+    [
+     "cover"
+    ],
+    [
+     "click",
+     "first"
+    ],
+    [
+     "run",
+     "[document.visibilityState, document.hasFocus()]"
+    ]
+   ],
+   "records": [
+    {
+     "value": 0,
+     "log": [
+      [
+       "one",
+       "show",
+       false,
+       true
+      ]
+     ],
+     "calls": [
+      [
+       "Notify",
+       {
+        "replaces": 0,
+        "app_icon": true,
+        "summary": "first",
+        "body": "127.0.0.1:8147",
+        "actions": [
+         "default",
+         "Activate",
+         "settings",
+         "Settings"
+        ],
+        "timeout": -1,
+        "hints": {
+         "desktop-entry": [
+          "s"
+         ],
+         "urgency": [
+          "y",
+          1
+         ]
+        }
+       }
+      ]
+     ]
+    },
+    {
+     "log": [
+      [
+       "window",
+       "blur"
+      ],
+      [
+       "document",
+       "hidden"
+      ]
+     ],
+     "calls": []
+    },
+    {
+     "log": [
+      [
+       "one",
+       "click",
+       false,
+       true
+      ],
+      [
+       "document",
+       "visible"
+      ],
+      [
+       "window",
+       "focus"
+      ]
+     ],
+     "calls": []
+    },
+    {
+     "value": [
+      "visible",
+      true
+     ],
+     "log": [],
+     "calls": []
+    }
+   ]
+  },
+  "prevented_click": {
+   "permission": "granted",
+   "steps": [
+    [
+     "run",
+     "make('one', 'first').addEventListener('click', event => event.preventDefault()), 0"
+    ],
+    [
+     "cover"
+    ],
+    [
+     "click",
+     "first"
+    ],
+    [
+     "run",
+     "[document.visibilityState, document.hasFocus()]"
+    ]
+   ],
+   "records": [
+    {
+     "value": 0,
+     "log": [
+      [
+       "one",
+       "show",
+       false,
+       true
+      ]
+     ],
+     "calls": [
+      [
+       "Notify",
+       {
+        "replaces": 0,
+        "app_icon": true,
+        "summary": "first",
+        "body": "127.0.0.1:8147",
+        "actions": [
+         "default",
+         "Activate",
+         "settings",
+         "Settings"
+        ],
+        "timeout": -1,
+        "hints": {
+         "desktop-entry": [
+          "s"
+         ],
+         "urgency": [
+          "y",
+          1
+         ]
+        }
+       }
+      ]
+     ]
+    },
+    {
+     "log": [
+      [
+       "window",
+       "blur"
+      ],
+      [
+       "document",
+       "hidden"
+      ]
+     ],
+     "calls": []
+    },
+    {
+     "log": [
+      [
+       "one",
+       "click",
+       false,
+       true
+      ]
+     ],
+     "calls": []
+    },
+    {
+     "value": [
+      "hidden",
+      false
+     ],
+     "log": [],
+     "calls": []
+    }
+   ]
+  },
+  "refused_by_the_desktop": {
+   "permission": "granted",
+   "steps": [
+    [
+     "run",
+     "make('one', 'refused'), 0"
+    ]
+   ],
+   "records": [
+    {
+     "value": 0,
+     "log": [
+      [
+       "one",
+       "show",
+       false,
+       true
+      ]
+     ],
+     "calls": [
+      [
+       "Notify",
+       {
+        "replaces": 0,
+        "app_icon": true,
+        "summary": "refused",
+        "body": "127.0.0.1:8147",
+        "actions": [
+         "default",
+         "Activate",
+         "settings",
+         "Settings"
+        ],
+        "timeout": -1,
+        "hints": {
+         "desktop-entry": [
+          "s"
+         ],
+         "urgency": [
+          "y",
+          1
+         ]
+        }
+       }
+      ]
+     ]
+    }
+   ]
+  },
+  "options": {
+   "permission": "granted",
+   "steps": [
+    [
+     "run",
+     "make('one', 'a < b & \"c\"', {body: '<b>1 & \"2\"</b>\\nnext'}), 0"
+    ],
+    [
+     "run",
+     "make('two', 'silent', {silent: true}), 0"
+    ],
+    [
+     "run",
+     "make('three', 'loud', {silent: false}), 0"
+    ],
+    [
+     "run",
+     "make('four', 'stays', {requireInteraction: true}), 0"
+    ]
+   ],
+   "records": [
+    {
+     "value": 0,
+     "log": [
+      [
+       "one",
+       "show",
+       false,
+       true
+      ]
+     ],
+     "calls": [
+      [
+       "Notify",
+       {
+        "replaces": 0,
+        "app_icon": true,
+        "summary": "a < b & \"c\"",
+        "body": "127.0.0.1:8147\n\n&lt;b&gt;1 &amp; \"2\"&lt;/b&gt;\nnext",
+        "actions": [
+         "default",
+         "Activate",
+         "settings",
+         "Settings"
+        ],
+        "timeout": -1,
+        "hints": {
+         "desktop-entry": [
+          "s"
+         ],
+         "urgency": [
+          "y",
+          1
+         ]
+        }
+       }
+      ]
+     ]
+    },
+    {
+     "value": 0,
+     "log": [
+      [
+       "two",
+       "show",
+       false,
+       true
+      ]
+     ],
+     "calls": [
+      [
+       "Notify",
+       {
+        "replaces": 0,
+        "app_icon": true,
+        "summary": "silent",
+        "body": "127.0.0.1:8147",
+        "actions": [
+         "default",
+         "Activate",
+         "settings",
+         "Settings"
+        ],
+        "timeout": -1,
+        "hints": {
+         "desktop-entry": [
+          "s"
+         ],
+         "suppress-sound": [
+          "b",
+          true
+         ],
+         "urgency": [
+          "y",
+          1
+         ]
+        }
+       }
+      ]
+     ]
+    },
+    {
+     "value": 0,
+     "log": [
+      [
+       "three",
+       "show",
+       false,
+       true
+      ]
+     ],
+     "calls": [
+      [
+       "Notify",
+       {
+        "replaces": 0,
+        "app_icon": true,
+        "summary": "loud",
+        "body": "127.0.0.1:8147",
+        "actions": [
+         "default",
+         "Activate",
+         "settings",
+         "Settings"
+        ],
+        "timeout": -1,
+        "hints": {
+         "desktop-entry": [
+          "s"
+         ],
+         "urgency": [
+          "y",
+          1
+         ]
+        }
+       }
+      ]
+     ]
+    },
+    {
+     "value": 0,
+     "log": [
+      [
+       "four",
+       "show",
+       false,
+       true
+      ]
+     ],
+     "calls": [
+      [
+       "Notify",
+       {
+        "replaces": 0,
+        "app_icon": true,
+        "summary": "stays",
+        "body": "127.0.0.1:8147",
+        "actions": [
+         "default",
+         "Activate",
+         "settings",
+         "Settings"
+        ],
+        "timeout": 0,
+        "hints": {
+         "desktop-entry": [
+          "s"
+         ],
+         "urgency": [
+          "y",
+          2
+         ]
+        }
+       }
+      ]
+     ]
+    }
+   ]
+  },
+  "denied": {
+   "permission": "denied",
+   "steps": [
+    [
+     "run",
+     "Notification.permission"
+    ],
+    [
+     "run",
+     "make('one', 'first'), log.length"
+    ],
+    [
+     "run",
+     "Notification.requestPermission()"
+    ]
+   ],
+   "records": [
+    {
+     "value": "denied",
+     "log": [],
+     "calls": []
+    },
+    {
+     "value": 0,
+     "log": [
+      [
+       "one",
+       "error",
+       false,
+       true
+      ]
+     ],
+     "calls": []
+    },
+    {
+     "value": "denied",
+     "log": [],
+     "calls": []
+    }
+   ]
+  },
+  "nobody_asked": {
+   "permission": "prompt",
+   "steps": [
+    [
+     "run",
+     "Notification.permission"
+    ],
+    [
+     "run",
+     "make('one', 'first'), log.length"
+    ]
+   ],
+   "records": [
+    {
+     "value": "default",
+     "log": [],
+     "calls": []
+    },
+    {
+     "value": 0,
+     "log": [
+      [
+       "one",
+       "error",
+       false,
+       true
+      ]
+     ],
+     "calls": []
+    }
+   ]
+  },
+  "asking_when_granted": {
+   "permission": "granted",
+   "steps": [
+    [
+     "run",
+     "Notification.requestPermission()"
+    ],
+    [
+     "run",
+     "Notification.permission"
+    ]
+   ],
+   "records": [
+    {
+     "value": "granted",
+     "log": [],
+     "calls": []
+    },
+    {
+     "value": "granted",
+     "log": [],
+     "calls": []
+    }
+   ]
+  }
+ }
+}

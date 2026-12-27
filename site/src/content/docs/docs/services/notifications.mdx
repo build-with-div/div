@@ -8,7 +8,8 @@ import Snippet from '../../../../components/Snippet.astro';
 
 `div::Notification` is the web's `Notification`: ask for permission, make one,
 and it appears on the desktop. It needs the `notification` feature, and an app
-that runs through `App::new` with its id.
+that runs through `App::new` with its id. The events come in the order in which
+a page in Chrome 147 gets them.
 
 <Snippet name="notifications" title="src/build.rs" />
 
@@ -37,11 +38,12 @@ On Linux the permission is `Default` in every run until you have asked.
 | `icon` | An `Image` from a PNG, JPEG or GIF file. |
 | `tag` | A new notification takes the place of the one with the same tag. |
 | `renotify` | Make a sound again when it replaces another. Without a tag this is a `TypeError`. |
-| `silent` | `Some(true)` makes no sound. |
+| `silent` | Make no sound. |
 | `require_interaction` | Stay on the screen until the user acts. A Linux desktop may ignore it. |
 
-`close()` removes it. Dropping the value does not: a notification stays until
-the user or your app removes it, also when the app ends.
+`close()` removes it once it is there; before `on_show` it does nothing, as in
+Chrome. Dropping the value does not remove it: a notification stays until the
+user or your app removes it, also when the app ends.
 
 ## Events
 
@@ -52,10 +54,11 @@ the user or your app removes it, also when the app ends.
 | `on_close` | It is gone: dismissed, replaced or closed by the app. |
 | `on_error` | It could not be shown, for example without permission. `event.reason()` says why. |
 
-After `on_click`, the window that made the notification comes to the front, or
-the app's first window if a task made it. Call `event.prevent_default()` to
-keep the windows as they are. Windows may only flash the window's button in the
-task bar when another app has the keyboard.
+A click does nothing by itself, as in Chrome. To bring your window to the front,
+call `focus()` on its `WindowHandle` in `on_click`, which also shows a minimized
+window again. Take the handle from `window::current()` before you start a task,
+as the example does: a task belongs to no window. Windows may only flash the
+window's button in the task bar when another app has the keyboard.
 
 Listeners run on the UI thread and can set signals. They live as long as the
 notification, so a signal they use must live that long too: create it outside
@@ -119,4 +122,6 @@ The permission starts as `Default`, and asking grants it.
 - A sandboxed Linux app (Flatpak, Snap) needs the desktop portal's
   notifications, which Div does not use.
 - On Linux a tag replaces only what this run of the app has shown.
+- When the desktop refuses a notification, Div reports `error`; Chrome reports
+  `show`.
 </Aside>

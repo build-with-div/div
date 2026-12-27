@@ -2,13 +2,17 @@
 //! [Notifications API](https://notifications.spec.whatwg.org/).
 //!
 //! Ask for permission, then make a [`Notification`]: that shows it. Its
-//! listeners run on the UI thread.
+//! listeners run on the UI thread. What a page sees of its notifications in
+//! Chrome 147 is what the app sees here, except that a notification the
+//! desktop refuses is an `error`; Chrome reports a `show`.
 //!
 //! ```no_run
 //! use div::notification::{Notification, NotificationOptions, NotificationPermission};
-//! use div::task;
+//! use div::{task, window};
 //!
-//! task::spawn_local(async {
+//! // In a component or a listener: a task belongs to no window.
+//! let window = window::current();
+//! task::spawn_local(async move {
 //!     if Notification::request_permission().await != NotificationPermission::Granted {
 //!         return;
 //!     }
@@ -18,7 +22,11 @@
 //!         ..Default::default()
 //!     };
 //!     let done = Notification::new("Build finished", options).expect("the options fit");
-//!     done.on_click(|_| println!("show the build"));
+//!     done.on_click(move |_| {
+//!         if let Some(window) = &window {
+//!             window.focus();
+//!         }
+//!     });
 //! })
 //! .detach();
 //! ```
@@ -93,8 +101,8 @@ pub struct NotificationOptions {
     /// Alert the user again when this notification replaces another. Needs a
     /// [`tag`](Self::tag).
     pub renotify: bool,
-    /// Make no sound. `None` leaves it to the desktop.
-    pub silent: Option<bool>,
+    /// Make no sound.
+    pub silent: bool,
     /// Stay on the screen until the user acts, where the desktop does that.
     pub require_interaction: bool,
 }
@@ -130,7 +138,6 @@ pub struct NotificationEvent {
     kind: NotificationEventKind,
     target: Notification,
     reason: Option<String>,
-    default_prevented: Cell<bool>,
 }
 
 impl NotificationEvent {
@@ -148,19 +155,6 @@ impl NotificationEvent {
     /// does not say.
     pub fn reason(&self) -> Option<&str> {
         self.reason.as_deref()
-    }
-
-    /// Do not bring the app's window to the front, which is what a `click`
-    /// does otherwise. The other events have no default action.
-    pub fn prevent_default(&self) {
-        if self.kind == NotificationEventKind::Click {
-            self.default_prevented.set(true);
-        }
-    }
-
-    /// Whether a listener called [`prevent_default`](Self::prevent_default).
-    pub fn default_prevented(&self) -> bool {
-        self.default_prevented.get()
     }
 }
 
@@ -180,8 +174,6 @@ struct Inner {
     title: String,
     options: NotificationOptions,
     state: Cell<State>,
-    /// `close` was called while waiting.
-    close_when_shown: Cell<bool>,
     /// The app closed it, and its `close` event is still to come.
     closing: Cell<bool>,
     listeners: RefCell<Vec<(NotificationEventKind, Listener)>>,
@@ -239,7 +231,6 @@ impl Notification {
                 title: title.into(),
                 options,
                 state: Cell::new(State::Waiting),
-                close_when_shown: Cell::new(false),
                 closing: Cell::new(false),
                 listeners: RefCell::default(),
                 document: crate::context::current_document_weak(),
@@ -309,27 +300,25 @@ impl Notification {
         }
     }
 
-    /// Close the notification and fire `close`. One that the desktop has not
-    /// shown yet closes as soon as it has.
+    /// Close the notification; `close` follows. As in Chrome this does
+    /// nothing before `show`: close one that you no longer want from
+    /// [`on_show`](Self::on_show).
     pub fn close(&self) {
-        match self.inner.state.get() {
-            State::Waiting => self.inner.close_when_shown.set(true),
-            State::Shown => {
-                let key = self.inner.key;
-                self.inner.state.set(State::Ended);
-                self.inner.closing.set(true);
-                CENTER.with_borrow_mut(|center| take(&mut center.shown, key));
-                if let Desk::Native(notifier) = desk() {
-                    notifier.close(key);
-                }
-                let closed = self.clone();
-                crate::task::spawn_local_unscoped(async move {
-                    closed.fire(NotificationEventKind::Close, None);
-                })
-                .detach();
-            }
-            State::Ended => {}
+        if self.inner.state.get() != State::Shown {
+            return;
         }
+        let key = self.inner.key;
+        self.inner.state.set(State::Ended);
+        self.inner.closing.set(true);
+        CENTER.with_borrow_mut(|center| take(&mut center.shown, key));
+        if let Desk::Native(notifier) = desk() {
+            notifier.close(key);
+        }
+        let closed = self.clone();
+        crate::task::spawn_local_unscoped(async move {
+            closed.fire(NotificationEventKind::Close, None);
+        })
+        .detach();
     }
 
     /// Run `listener` when the desktop has taken the notification.
@@ -337,9 +326,11 @@ impl Notification {
         self.on(NotificationEventKind::Show, listener);
     }
 
-    /// Run `listener` when the user clicks the notification. Afterwards the
-    /// window that made it comes to the front, unless the listener calls
-    /// [`NotificationEvent::prevent_default`].
+    /// Run `listener` when the user clicks the notification. As in Chrome
+    /// the click does nothing else: a listener that wants the app's window
+    /// in front calls [`WindowHandle::focus`]. While it runs,
+    /// [`window::current`](crate::window::current) is the window whose code
+    /// made the notification, or `None` for one that a task made.
     pub fn on_click(&self, listener: impl Fn(&NotificationEvent) + 'static) {
         self.on(NotificationEventKind::Click, listener);
     }
@@ -397,8 +388,8 @@ impl Notification {
         self.inner.options.renotify
     }
 
-    /// Whether it makes no sound; `None` leaves it to the desktop.
-    pub fn silent(&self) -> Option<bool> {
+    /// Whether it makes no sound.
+    pub fn silent(&self) -> bool {
         self.inner.options.silent
     }
 
@@ -415,19 +406,18 @@ impl Notification {
             icon: options.icon.as_ref().and_then(icon_file),
             tag: options.tag.clone(),
             renotify: options.renotify,
-            silent: options.silent == Some(true),
+            silent: options.silent,
             require_interaction: options.require_interaction,
         }
     }
 
     /// Run the listeners of `kind`, as code of the document and the window
     /// that made the notification. They run without them when those are gone.
-    fn fire(&self, kind: NotificationEventKind, reason: Option<String>) -> NotificationEvent {
+    fn fire(&self, kind: NotificationEventKind, reason: Option<String>) {
         let event = NotificationEvent {
             kind,
             target: self.clone(),
             reason,
-            default_prevented: Cell::new(false),
         };
         // A listener may add listeners.
         let listeners: Vec<Listener> = self
@@ -456,7 +446,8 @@ impl Notification {
                     });
                 }
             };
-            match self.open_window() {
+            let window = self.inner.window.as_ref();
+            match window.filter(|window| window.is_open()) {
                 Some(window) => window::with_current(window.key(), run),
                 None => run(),
             }
@@ -469,28 +460,10 @@ impl Notification {
             self.inner.closing.set(false);
             self.forget_listeners();
         }
-        event
     }
 
     fn forget_listeners(&self) {
         drop(self.inner.listeners.take());
-    }
-
-    fn open_window(&self) -> Option<&WindowHandle> {
-        self.inner.window.as_ref().filter(|window| window.is_open())
-    }
-
-    /// Bring the app's window to the front: the one that made this, or the
-    /// app's first when a task did or that one is closed.
-    fn focus_window(&self) {
-        let first = || window::all().into_iter().next();
-        let Some(window) = self.open_window().cloned().or_else(first) else {
-            return;
-        };
-        if window.state().is_some_and(|state| state.minimized) {
-            window.restore();
-        }
-        window.focus();
     }
 }
 
@@ -611,9 +584,6 @@ fn happened(key: u64, event: platform::NotificationEvent) {
                 replaced.fire(NotificationEventKind::Close, None);
             }
             new.fire(NotificationEventKind::Show, None);
-            if new.inner.close_when_shown.get() {
-                new.close();
-            }
         }
         platform::NotificationEvent::Failed(reason) => {
             let failed = CENTER.with_borrow_mut(|center| {
@@ -633,10 +603,7 @@ fn happened(key: u64, event: platform::NotificationEvent) {
                     .cloned()
             });
             if let Some(clicked) = clicked {
-                let event = clicked.fire(NotificationEventKind::Click, None);
-                if !event.default_prevented() {
-                    clicked.focus_window();
-                }
+                clicked.fire(NotificationEventKind::Click, None);
             }
         }
         platform::NotificationEvent::Closed => {

@@ -367,7 +367,8 @@ impl WindowHandle {
         with_registry(|registry| registry.windows.get(&self.key).map(|entry| entry.live))
     }
 
-    /// Ask the native runtime to focus this window if it is open.
+    /// Ask the native runtime to bring this window to the front and give it
+    /// the focus, if it is open. A minimized one is shown again.
     pub fn focus(&self) {
         with_registry(|registry| {
             if let Some(entry) = registry.windows.get(&self.key) {

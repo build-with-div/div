@@ -1732,7 +1732,12 @@ impl<C: WindowController> Runtime<C> {
             }
             WindowCommand::Focus(id) => {
                 if let Some(index) = self.index_of_id(id) {
-                    self.windows[index].window.focus_window();
+                    let window = &self.windows[index].window;
+                    // winit focuses no minimized window.
+                    if window.is_minimized() == Some(true) {
+                        window.set_minimized(false);
+                    }
+                    window.focus_window();
                 }
             }
             WindowCommand::SetTitle(id, title) => {

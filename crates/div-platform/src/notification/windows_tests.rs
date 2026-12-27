@@ -158,14 +158,5 @@ fn windows_reads_the_toast() {
             .to_string()
     };
     assert_eq!(inner(0), "Tom & <Ann> \u{1f600}");
-    assert_eq!(inner(1), "1\r\n2");
-}
-
-/// Asks this computer's Windows, so it runs only by hand. It shows nothing
-/// and writes nothing.
-#[test]
-#[ignore = "asks the notification settings of the computer it runs on"]
-fn windows_does_not_know_an_app_that_is_not_registered() {
-    let id = "dev.example.never-registered";
-    assert_eq!(permission(id), Some(NotificationPermission::Default));
+    assert_eq!(inner(1), "1\n2");
 }
