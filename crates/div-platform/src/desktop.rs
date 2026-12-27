@@ -1648,6 +1648,10 @@ impl<C: WindowController> Runtime<C> {
     fn exit(&self, event_loop: &ActiveEventLoop) {
         if !event_loop.exiting() {
             event_loop.exit();
+            #[cfg(all(feature = "tray", target_os = "windows"))]
+            if let Some(trays) = &self.trays {
+                trays.close_menu();
+            }
             let _ = self.proxy.send_event(UserEvent::Wake);
         }
     }
@@ -2021,10 +2025,15 @@ impl<C: WindowController> ApplicationHandler<UserEvent> for Runtime<C> {
 
     /// The windows close before the loop ends: winit sends the X server what is
     /// still queued only then, and no window may stay on the screen while a
-    /// clipboard manager takes the text.
-    #[cfg(target_os = "linux")]
+    /// clipboard manager takes the text. Nor may a tray icon.
+    #[cfg(any(target_os = "linux", feature = "tray"))]
     fn exiting(&mut self, _: &ActiveEventLoop) {
+        #[cfg(target_os = "linux")]
         self.windows.clear();
+        #[cfg(feature = "tray")]
+        {
+            self.trays = None;
+        }
     }
 
     fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
@@ -2120,7 +2129,11 @@ pub fn run<A: PlatformApplication>(
 pub fn run_windows<C: WindowController>(mut controller: C) -> Result<(), PlatformError> {
     #[cfg(target_os = "linux")]
     require_x11_display()?;
-    let event_loop = EventLoop::<UserEvent>::with_user_event()
+    let mut builder = EventLoop::<UserEvent>::with_user_event();
+    // A unit test runs on a thread of its own.
+    #[cfg(all(test, target_os = "windows"))]
+    winit::platform::windows::EventLoopBuilderExtWindows::with_any_thread(&mut builder, true);
+    let event_loop = builder
         .build()
         .map_err(|error| PlatformError::Initialization(error.to_string()))?;
     event_loop.set_control_flow(ControlFlow::Wait);

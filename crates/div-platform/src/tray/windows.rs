@@ -33,10 +33,11 @@ use windows_sys::Win32::UI::Shell::{
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     ChangeWindowMessageFilterEx, CreateIconFromResourceEx, CreateWindowExW, DefWindowProcW,
-    DestroyIcon, DestroyWindow, GetForegroundWindow, KillTimer, PostMessageW, RegisterClassExW,
-    RegisterWindowMessageW, SetTimer, HICON, LR_DEFAULTCOLOR, MSGFLT_ALLOW, SM_CXSMICON, WM_APP,
-    WM_CONTEXTMENU, WM_DISPLAYCHANGE, WM_DPICHANGED, WM_LBUTTONDBLCLK, WM_LBUTTONDOWN,
-    WM_MBUTTONUP, WM_NULL, WM_SETTINGCHANGE, WM_TIMER, WNDCLASSEXW, WS_EX_TOOLWINDOW, WS_POPUP,
+    DestroyIcon, DestroyWindow, EndMenu, GetForegroundWindow, KillTimer, PostMessageW,
+    RegisterClassExW, RegisterWindowMessageW, SetTimer, HICON, LR_DEFAULTCOLOR, MSGFLT_ALLOW,
+    SM_CXSMICON, WM_APP, WM_CONTEXTMENU, WM_DISPLAYCHANGE, WM_DPICHANGED, WM_LBUTTONDBLCLK,
+    WM_LBUTTONDOWN, WM_MBUTTONUP, WM_NULL, WM_SETTINGCHANGE, WM_TIMER, WNDCLASSEXW,
+    WS_EX_TOOLWINDOW, WS_POPUP,
 };
 
 /// What the icons send to the hidden window.
@@ -60,6 +61,8 @@ trait Taskbar {
     /// Show `menu` at a point of the screen and wait until it closes. True
     /// if the user closed it with the keyboard and chose nothing.
     fn show_menu(&self, hwnd: HWND, tray: TrayId, menu: &[MenuEntry], at: (i32, i32)) -> bool;
+    /// Close the menu that is open now, as if the user had chosen nothing.
+    fn close_menu(&self);
 }
 
 /// The user's taskbar.
@@ -119,6 +122,11 @@ impl Taskbar for Desktop {
         //
         // SAFETY: the call takes nothing.
         !chosen && unsafe { GetForegroundWindow() } == hwnd
+    }
+
+    fn close_menu(&self) {
+        // SAFETY: the call takes nothing and ends a menu of this thread.
+        unsafe { EndMenu() };
     }
 }
 
@@ -223,6 +231,8 @@ struct Shared {
     /// The size the pictures were made for.
     size: Cell<u32>,
     retries: Cell<u32>,
+    /// The icon whose menu is open.
+    open_menu: Cell<Option<TrayId>>,
 }
 
 impl Shared {
@@ -292,6 +302,10 @@ impl Shared {
                 if let Some(item) = items.remove(&id) {
                     self.taskbar
                         .notify(NIM_DELETE, &blank(self.hwnd.get(), item.uid));
+                }
+                drop(items);
+                if self.open_menu.get() == Some(id) {
+                    self.taskbar.close_menu();
                 }
             }
             command => {
@@ -421,8 +435,16 @@ impl Shared {
                 // The menu runs a message loop, in which the app may change
                 // its icons.
                 drop(items);
+                // Windows shows one menu at a time. The click that asks for
+                // another one closes the first.
+                if self.open_menu.get().is_some() {
+                    return;
+                }
                 let hwnd = self.hwnd.get();
-                if self.taskbar.show_menu(hwnd, id, &menu, at) {
+                self.open_menu.set(Some(id));
+                let escaped = self.taskbar.show_menu(hwnd, id, &menu, at);
+                self.open_menu.set(None);
+                if escaped {
                     // The keyboard goes back to the icon.
                     self.taskbar.notify(NIM_SETFOCUS, &blank(hwnd, uid));
                 }
@@ -467,7 +489,12 @@ pub(crate) struct Trays(Rc<Shared>);
 impl Trays {
     /// `notify` hears from the icons. Call it on the event loop's thread.
     pub(crate) fn new(notify: Notify) -> Result<Self, PlatformError> {
-        Self::on(Box::new(Desktop), notify)
+        // A unit test never reaches the user's taskbar.
+        #[cfg(test)]
+        let taskbar = tests::stand_in();
+        #[cfg(not(test))]
+        let taskbar = Box::new(Desktop);
+        Self::on(taskbar, notify)
     }
 
     fn on(taskbar: Box<dyn Taskbar>, notify: Notify) -> Result<Self, PlatformError> {
@@ -520,6 +547,7 @@ impl Trays {
             taskbar_created,
             items: RefCell::default(),
             retries: Cell::new(0),
+            open_menu: Cell::new(None),
         });
         WINDOWS.with_borrow_mut(|windows| {
             windows.insert(hwnd as isize, Rc::downgrade(&shared));
@@ -529,6 +557,13 @@ impl Trays {
 
     pub(crate) fn apply(&mut self, id: TrayId, command: TrayCommand) {
         self.0.apply(id, command);
+    }
+
+    /// Close an icon's open menu. The event loop cannot end before.
+    pub(crate) fn close_menu(&self) {
+        if self.0.open_menu.get().is_some() {
+            self.0.taskbar.close_menu();
+        }
     }
 }
 

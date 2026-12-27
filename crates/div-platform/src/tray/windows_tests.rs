@@ -3,13 +3,17 @@
 //! desktop of the test's own.
 
 use super::*;
+use crate::{LoopWaker, WindowCommand, WindowController};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 use windows_sys::Win32::Graphics::Gdi::{DeleteObject, GetObjectW, BITMAP};
 use windows_sys::Win32::System::StationsAndDesktops::{CreateDesktopW, SetThreadDesktop};
+use windows_sys::Win32::UI::Input::KeyboardAndMouse::{VK_DOWN, VK_RETURN};
 use windows_sys::Win32::UI::Shell::{NIN_BALLOONSHOW, NIN_POPUPOPEN};
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     DispatchMessageW, GetIconInfo, IsWindow, IsWindowVisible, PeekMessageW, SendMessageW, ICONINFO,
-    MSG, PM_REMOVE, WM_LBUTTONUP,
+    MSG, PM_REMOVE, WM_KEYDOWN, WM_LBUTTONUP,
 };
 
 /// The taskbar's notes.
@@ -24,9 +28,53 @@ struct Notes {
     /// Escape closes its menus.
     escaped: Cell<bool>,
     menus: RefCell<Vec<(TrayId, usize, (i32, i32))>>,
+    /// Menus were closed for the app.
+    closed: Cell<u32>,
+    /// The window that hears from the icons, as they said.
+    listener: Cell<HWND>,
+    /// Menus open for real, on the test's desktop, and in each one the first
+    /// thing that happens is a middle click on the icon.
+    real_menus: Cell<bool>,
+    /// Whether a real menu is open.
+    open: Cell<bool>,
+    /// The tooltips set while a real menu was open.
+    set_while_open: RefCell<Vec<String>>,
+}
+
+impl Notes {
+    /// Post `message` to the window that hears from the icons.
+    fn post(&self, message: u32, wparam: WPARAM, lparam: LPARAM) {
+        // SAFETY: the messages of these tests carry numbers only.
+        let posted = unsafe { PostMessageW(self.listener.get(), message, wparam, lparam) };
+        assert_ne!(posted, 0);
+    }
+
+    /// Post the taskbar's message about icon 1.
+    fn post_icon(&self, message: u32) {
+        let (at, what) = about(1, message);
+        self.post(ICON_MESSAGE, at, what);
+    }
+}
+
+/// The two parameters of the taskbar's message about icon `uid`, at the
+/// point (-20, 1060).
+fn about(uid: u16, message: u32) -> (WPARAM, LPARAM) {
+    let at = (1060usize << 16) | usize::from(-20i16 as u16);
+    (at, ((u32::from(uid) << 16) | message) as LPARAM)
 }
 
 struct Fake(Rc<Notes>);
+
+thread_local! {
+    /// The taskbar of the next `Trays::new` on this thread.
+    static STAND_IN: RefCell<Option<Box<dyn Taskbar>>> = const { RefCell::new(None) };
+}
+
+pub(super) fn stand_in() -> Box<dyn Taskbar> {
+    STAND_IN
+        .take()
+        .expect("a test sets the taskbar it stands in for")
+}
 
 fn icon_side(icon: HICON) -> i32 {
     // SAFETY: `icon` is live, and the out values have the sizes given. The
@@ -69,6 +117,11 @@ impl Taskbar for Fake {
                 let text = data.szTip;
                 let end = text.iter().position(|unit| *unit == 0).expect("an end");
                 let tip = String::from_utf16(&text[..end]).expect("whole characters");
+                assert_eq!({ data.uCallbackMessage }, ICON_MESSAGE);
+                self.0.listener.set(data.hWnd);
+                if self.0.open.get() {
+                    self.0.set_while_open.borrow_mut().push(tip.clone());
+                }
                 icons.insert(uid, (icon_side(data.hIcon), tip));
                 true
             }
@@ -86,9 +139,45 @@ impl Taskbar for Fake {
         self.0.size.get()
     }
 
-    fn show_menu(&self, _: HWND, tray: TrayId, menu: &[MenuEntry], at: (i32, i32)) -> bool {
+    fn show_menu(&self, hwnd: HWND, tray: TrayId, menu: &[MenuEntry], at: (i32, i32)) -> bool {
         self.0.menus.borrow_mut().push((tray, menu.len(), at));
-        self.0.escaped.get()
+        if !self.0.real_menus.get() {
+            return self.0.escaped.get();
+        }
+        self.0.open.set(true);
+        // It waits in the queue for the menu's message loop.
+        self.0.post_icon(WM_MBUTTONUP);
+        let escaped = Desktop.show_menu(hwnd, tray, menu, at);
+        self.0.open.set(false);
+        escaped
+    }
+
+    fn close_menu(&self) {
+        self.0.closed.set(self.0.closed.get() + 1);
+        if self.0.open.get() {
+            Desktop.close_menu();
+        }
+    }
+}
+
+/// Put this thread on a desktop of its own, which nobody sees.
+fn own_desktop(name: &str) {
+    let name: Vec<u16> = format!("div-tray-{name}-{}\0", std::process::id())
+        .encode_utf16()
+        .collect();
+    // SAFETY: `name` is null-terminated and outlives the call, and this
+    // thread has no window yet. The desktop lives until the process ends.
+    unsafe {
+        let desktop = CreateDesktopW(
+            name.as_ptr(),
+            std::ptr::null(),
+            std::ptr::null(),
+            0,
+            0x1000_0000, // GENERIC_ALL
+            std::ptr::null(),
+        );
+        assert!(!desktop.is_null(), "a desktop of its own");
+        assert_ne!(SetThreadDesktop(desktop), 0, "the test runs on it");
     }
 }
 
@@ -101,23 +190,7 @@ struct Test {
 impl Test {
     /// Trays on a desktop named after the test, which nobody sees.
     fn new(name: &str) -> Self {
-        let name: Vec<u16> = format!("div-tray-{name}-{}\0", std::process::id())
-            .encode_utf16()
-            .collect();
-        // SAFETY: `name` is null-terminated and outlives the call, and this
-        // thread has no window yet. The desktop lives until the process ends.
-        unsafe {
-            let desktop = CreateDesktopW(
-                name.as_ptr(),
-                std::ptr::null(),
-                std::ptr::null(),
-                0,
-                0x1000_0000, // GENERIC_ALL
-                std::ptr::null(),
-            );
-            assert!(!desktop.is_null(), "a desktop of its own");
-            assert_ne!(SetThreadDesktop(desktop), 0, "the test runs on it");
-        }
+        own_desktop(name);
         let notes = Rc::new(Notes::default());
         notes.size.set(16);
         let told = Arc::new(Mutex::new(Vec::new()));
@@ -150,9 +223,8 @@ impl Test {
 
     /// The taskbar's message about icon `uid`, at the point (-20, 1060).
     fn icon(&self, uid: u16, message: u32) {
-        let at = (1060usize << 16) | usize::from(-20i16 as u16);
-        let what = (u32::from(uid) << 16) | message;
-        self.send(ICON_MESSAGE, at, what as LPARAM);
+        let (at, what) = about(uid, message);
+        self.send(ICON_MESSAGE, at, what);
     }
 
     /// Handle what is posted to the hidden window.
@@ -376,6 +448,121 @@ fn a_menu_opens_where_the_taskbar_says() {
         test.told().is_empty(),
         "the menu is the answer to the click"
     );
+}
+
+#[test]
+fn an_open_menu_closes_with_its_icon() {
+    let mut test = Test::new("close");
+    let mut shown = options("One");
+    shown.menu = vec![entry(0)];
+    test.trays.apply(ONE, TrayCommand::Show(shown.clone()));
+    test.trays.apply(TrayId(42), TrayCommand::Show(shown));
+    let shared = test.trays.0.clone();
+    shared.open_menu.set(Some(ONE));
+    test.icon(2, WM_CONTEXTMENU);
+    assert!(test.notes.menus.take().is_empty(), "one menu at a time");
+    test.trays.apply(TrayId(42), TrayCommand::Remove);
+    assert_eq!(test.notes.closed.get(), 0, "it is another icon's");
+    test.trays.apply(ONE, TrayCommand::Remove);
+    assert_eq!(test.notes.closed.get(), 1);
+    shared.open_menu.set(None);
+    test.trays.close_menu();
+    assert_eq!(test.notes.closed.get(), 1, "none is open");
+}
+
+/// An app with an icon and no window. Each event leads to the next.
+struct Background {
+    notes: Rc<Notes>,
+    queue: Vec<WindowCommand>,
+    told: Rc<RefCell<Vec<TrayEvent>>>,
+    done: bool,
+    late: Arc<AtomicBool>,
+}
+
+impl WindowController for Background {
+    fn started(&mut self, waker: LoopWaker) {
+        let late = self.late.clone();
+        std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_secs(20));
+            late.store(true, Ordering::Release);
+            waker.wake();
+        });
+    }
+
+    fn take_commands(&mut self) -> Result<Vec<WindowCommand>, String> {
+        Ok(std::mem::take(&mut self.queue))
+    }
+
+    fn tray_event(&mut self, id: TrayId, event: TrayEvent) -> Result<(), String> {
+        assert_eq!(id, ONE);
+        self.told.borrow_mut().push(event);
+        match event {
+            TrayEvent::Available(true) => self.notes.post_icon(NIN_SELECT),
+            TrayEvent::Click | TrayEvent::MenuItem(_) => self.notes.post_icon(WM_CONTEXTMENU),
+            // The first menu is open: the app goes on, and the user chooses
+            // the item below the separator.
+            TrayEvent::MiddleClick if self.notes.menus.borrow().len() == 1 => {
+                let tooltip = TrayCommand::SetTooltip("While open".into());
+                self.queue.push(WindowCommand::Tray(id, tooltip));
+                for key in [VK_DOWN, VK_DOWN, VK_RETURN] {
+                    self.notes.post(WM_KEYDOWN, WPARAM::from(key), 0);
+                }
+            }
+            // The second one is open: the app ends.
+            _ => self.done = true,
+        }
+        Ok(())
+    }
+
+    fn exit_requested(&self, open_windows: usize) -> bool {
+        assert_eq!(open_windows, 0);
+        self.done || self.late.load(Ordering::Acquire)
+    }
+}
+
+/// The whole way from the taskbar's message to the app and back, through the
+/// event loop and a real menu. A process has one event loop, so this is the
+/// only test of it here.
+#[test]
+fn an_app_without_a_window_lives_on_its_icon() {
+    own_desktop("loop");
+    let notes = Rc::new(Notes::default());
+    notes.size.set(16);
+    notes.real_menus.set(true);
+    STAND_IN.set(Some(Box::new(Fake(notes.clone()))));
+    let mut shown = options("One");
+    shown.menu = vec![entry(7), MenuEntry::Separator, entry(8)];
+    let told = Rc::new(RefCell::default());
+    let late = Arc::new(AtomicBool::new(false));
+    crate::run_windows(Background {
+        notes: notes.clone(),
+        queue: vec![WindowCommand::Tray(ONE, TrayCommand::Show(shown))],
+        told: told.clone(),
+        done: false,
+        late: late.clone(),
+    })
+    .expect("the loop runs without a window");
+    assert_eq!(
+        *told.borrow(),
+        [
+            TrayEvent::Available(true),
+            TrayEvent::Click,
+            TrayEvent::MiddleClick,
+            TrayEvent::MenuItem(8),
+            TrayEvent::MiddleClick,
+        ]
+    );
+    assert_eq!(*notes.set_while_open.borrow(), ["While open"]);
+    assert_eq!(notes.menus.borrow().len(), 2);
+    assert_eq!(notes.closed.get(), 1, "the end closes the second menu");
+    assert!(!late.load(Ordering::Acquire), "nothing had to time out");
+    assert_eq!(notes.calls.borrow().last(), Some(&NIM_DELETE));
+    assert!(notes.icons.borrow().is_empty());
+}
+
+#[test]
+fn the_taskbars_scale_can_be_read() {
+    assert!((16..=64).contains(&Desktop.icon_size()));
 }
 
 #[test]
