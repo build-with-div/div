@@ -867,13 +867,24 @@ impl Document {
     /// Do what an insertion means for the element itself: a `details` joins
     /// its group, and an `img` or `source` that came into a `picture`, or
     /// left one, chooses anew.
-    fn follow_insertion(
+    pub(crate) fn follow_insertion(
         &self,
         from: Option<NodeHandle>,
         parent: NodeHandle,
         child: NodeHandle,
     ) -> Result<(), Error> {
         self.settle_details_groups(child)?;
+        self.follow_picture_move(from, parent, child)
+    }
+
+    /// The part of [`Self::follow_insertion`] that a move with its state has
+    /// too (`Element::move_before`).
+    pub(crate) fn follow_picture_move(
+        &self,
+        from: Option<NodeHandle>,
+        parent: NodeHandle,
+        child: NodeHandle,
+    ) -> Result<(), Error> {
         if let Some(from) = from.filter(|from| *from != parent) {
             self.follow_picture_child(from, child)?;
         }

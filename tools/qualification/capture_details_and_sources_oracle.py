@@ -2,7 +2,8 @@
 `divui/tests/details_and_sources_oracle.rs`:
 
 - `details`: what a click on each kind of element in a `summary` does, what
-  Enter and Space do, the groups that `name` makes, and the `toggle` events;
+  Enter and Space do, also in an editable element of the summary, the groups
+  that `name` makes, and the `toggle` events;
 - `sources`: the file an `img` takes from `srcset`, `sizes` and `picture` at
   several display scales, and its natural size and box;
 - `densities`: the same for lists of densities, and the sizes of files of
@@ -10,7 +11,10 @@
 - `scheme_change` and `resized`: what a new answer to a media query and a new
   window size do;
 - `lazy`: which images with `loading="lazy"` load at which distance;
-- `output`: `value`, `defaultValue` and a form reset;
+- `types`: which `type` of a `source` lets the image take its file;
+- `auto`: the size that `sizes="auto"` finds for a lazy image;
+- `output`: `value`, `defaultValue` and a form reset, also of an `output`
+  that code gave no value;
 - `hidden`: the computed `display` of `<input type="hidden">`.
 
 Trusted input goes through the DevTools input domain, the page is emulated as
@@ -81,6 +85,11 @@ SUMMARY = [
 ]
 CLICKED = ["summary", "span", "button", "link", "plain", "label", "field", "check", "area", "tab"]
 
+EDITABLE = [
+    ["details", {"id": "details"}, [
+        ["summary", {}, [["span", {"id": "host", "contenteditable": ""}, ["ab"]]]], "content"]],
+]
+
 GROUP = [
     ["details", {"id": "a", "name": "g", "open": ""}, [["summary", {}, ["a"]], "one"]],
     ["div", {"id": "between"}, [
@@ -145,6 +154,8 @@ SOURCES = {
     "svg_two": [["img", {"srcset": "v100.svg 2x"}, []]],
     "svg_ratio": [["img", {"src": "b100.svg", "style": "display: block"}, []]],
     "svg_ratio_two": [["img", {"srcset": "b100.svg 2x", "style": "display: block"}, []]],
+    "largest": [["img", {"srcset": "w100.png 1e-30x", "style": "display: block"}, []]],
+    "no_size": [["img", {"srcset": "w100.png 100w", "sizes": "0px"}, []]],
     "nothing": [["picture", {}, [["img", {}, []]]]],
     "empty_srcset": [["img", {"srcset": "", "src": "w100.png"}, []]],
     "empty_both": [["img", {"srcset": "", "src": ""}, []]],
@@ -152,6 +163,11 @@ SOURCES = {
         ["source", {"srcset": "w150.png", "media": "(prefers-color-scheme: dark)"}, []],
         ["img", {"src": "w100.png"}, []]]]],
 }
+TYPES = ["", " ", ";", "image/png", "IMAGE/PNG; x=y", "image/x-png", "image/apng", "image/jpeg",
+         "image/jpg", "image/pjpeg", "image/gif", "image/svg+xml", "image/svg", "image/tiff", "png"]
+# Styles of a lazy image whose content box is 100px wide.
+AUTO = ["", "padding: 100px", "border: 100px solid", "transform: scale(3)",
+        "box-sizing: border-box; padding: 0 30px; width: 160px"]
 # Images that depend on the window's width, and the widths it gets in turn.
 RESIZED = [
     ["img", {"id": "size", "srcset": "w100.png?a 100w, w400.png?a 400w, w800.png?a 800w",
@@ -205,6 +221,8 @@ OUTPUT_PAGE = [
         ["output", {"id": "output"}, ["zero ", ["b", {}, ["bold"]]]]]],
     ["output", {"id": "outside", "form": "form"}, ["out"]],
 ]
+# An `output` that code gives no value.
+OUTPUT_KEPT = [["form", {"id": "form"}, [["output", {"id": "output"}, ["zero ", ["b", {}, ["bold"]]]]]]]
 OUTPUT_STEPS = [
     "by('output').value = 'one'",
     "by('output').defaultValue = 'default'",
@@ -336,6 +354,14 @@ def capture(chrome: Path) -> dict:
                         up = {"events": events(), "open": browser.evaluate(f"by('{details}').open")}
                         keys[f"{focus} {name_} {cancelled or 'plain'}"] = {
                             "down": down, "up": up, "scroll": browser.evaluate("scrollY > 0")}
+            editable = {}
+            for name_, key_ in [("enter", "Enter"), ("space", " ")]:
+                open_page(browser, markup(EDITABLE))
+                browser.evaluate("by('host').focus()")
+                key("keyDown", key_)
+                key("keyUp", key_)
+                editable[name_] = browser.evaluate(
+                    "({open: by('details').open, edited: by('host').innerHTML !== 'ab'})")
             open_page(browser, markup(GROUP))
             state = "['a', 'b', 'c', 'd', 'e'].filter(id => by(id).open)"
             group = [{"events": events(), "open": browser.evaluate(state)}]
@@ -352,8 +378,8 @@ def capture(chrome: Path) -> dict:
               document.body.append(inserted);
             })()""")
             inserted = {"events": events(), "open": browser.evaluate("by('inserted').open")}
-            results["details"] = {"clicks": clicks, "keys": keys, "group": group,
-                                  "inserted": inserted}
+            results["details"] = {"clicks": clicks, "keys": keys, "editable": editable,
+                                  "group": group, "inserted": inserted}
 
             # output
             open_page(browser, markup(OUTPUT_PAGE))
@@ -369,6 +395,31 @@ def capture(chrome: Path) -> dict:
                 "display": browser.evaluate("getComputedStyle(by('output')).display"),
                 "form": browser.evaluate("by('outside').form.id"),
             }
+            open_page(browser, markup(OUTPUT_KEPT))
+            browser.evaluate("by('form').reset()")
+            results["output"]["kept"] = browser.evaluate(
+                "[...by('output').childNodes].map(node => node.nodeName.toLowerCase())")
+
+            # types
+            types = {}
+            for type_ in TYPES:
+                open_page(browser, markup([["picture", {}, [
+                    ["source", {"srcset": "w200.png", "type": type_}, []],
+                    ["img", {"src": "w100.png"}, []]]]]))
+                types[type_] = browser.evaluate("document.images[0].currentSrc.endsWith('w200.png')")
+            results["types"] = types
+
+            # auto
+            auto = []
+            for index, style in enumerate(AUTO):
+                files = ", ".join(f"w{width}.png?auto{index} {width}w" for width in [100, 200, 300, 400])
+                open_page(browser, markup([["img", {
+                    "loading": "lazy", "sizes": "auto", "srcset": files,
+                    "style": f"width: 100px; height: 50px; {style}"}, []]]))
+                time.sleep(0.5)
+                auto.append(browser.evaluate("(i => [i.currentSrc.split('/').pop().split('?')[0], "
+                                             "i.naturalWidth])(document.images[0])"))
+            results["auto"] = auto
 
             # hidden
             hidden = {}
@@ -497,10 +548,12 @@ def main() -> int:
         "chromium": windows_chrome.CHROMIUM_VERSION,
         "platform": "windows",
         "viewport": VIEWPORT,
-        "pages": {"summary": SUMMARY, "group": GROUP, "group_steps": GROUP_STEPS,
+        "pages": {"summary": SUMMARY, "editable": EDITABLE, "group": GROUP,
+                  "group_steps": GROUP_STEPS, "auto": AUTO,
                   "sources": SOURCES, "densities": DENSITIES, "sizes": SIZES, "lazy": LAZY,
                   "resized": RESIZED, "resized_widths": RESIZED_WIDTHS,
-                  "output": OUTPUT_PAGE, "output_steps": OUTPUT_STEPS},
+                  "output": OUTPUT_PAGE, "output_steps": OUTPUT_STEPS,
+                  "output_kept": OUTPUT_KEPT},
         "results": results,
     }
     args.output.parent.mkdir(parents=True, exist_ok=True)

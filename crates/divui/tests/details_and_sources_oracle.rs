@@ -7,6 +7,7 @@
 #[path = "support/recorded_fonts.rs"]
 mod recorded_fonts;
 
+use div::prelude::*;
 use div::testing::TestApp;
 use div::{ColorScheme, Element, Key, LogicalSize, Modifiers, MouseButton, StylePreset};
 use serde_json::{json, Value};
@@ -205,6 +206,26 @@ fn enter_and_space_open_what_has_the_focus() {
     }
 }
 
+/// Enter breaks a line in an editable element of the summary, and a space is
+/// typed there and opens the element too.
+#[test]
+fn keys_in_an_editable_element_of_a_summary_do_what_chromium_does() {
+    let oracle = oracle();
+    let chrome = &oracle["results"]["details"]["editable"];
+    for (name, key) in [("enter", Key::Enter), ("space", Key::Space)] {
+        let (mut app, log) = page(&oracle["pages"]["editable"]);
+        let host = app.by_id("host");
+        host.focus().unwrap();
+        app.key_down(Modifiers::NONE, key.clone());
+        app.key_up(Modifiers::NONE, key);
+        take(&mut app, &log);
+        assert_eq!(is_open(&app, "details"), chrome[name]["open"], "{name}");
+        let nodes = host.child_nodes().unwrap().len();
+        let edited = nodes != 1 || host.text_content().unwrap() != "ab";
+        assert_eq!(json!(edited), chrome[name]["edited"], "{name}");
+    }
+}
+
 #[test]
 fn one_details_of_a_group_is_open() {
     let oracle = oracle();
@@ -355,6 +376,42 @@ fn a_density_is_chosen_and_makes_the_size_as_in_chromium() {
         }
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+#[test]
+fn a_source_counts_with_the_types_that_chromium_takes() {
+    for (kind, taken) in oracle()["results"]["types"].as_object().unwrap() {
+        let rows = json!([["picture", {}, [
+            ["source", {"srcset": "w200.png", "type": kind}, []],
+            ["img", {"src": "w100.png"}, []],
+        ]]]);
+        let (app, _) = page(&rows);
+        let source = images(&app.document().body())[0].current_src().unwrap();
+        assert_eq!(json!(source == "w200.png"), *taken, "{kind:?}");
+    }
+}
+
+/// `auto` is the width of the content box, whatever is around it and however
+/// it is drawn.
+#[test]
+fn auto_sizes_are_chromiums() {
+    let oracle = oracle();
+    let styles = oracle["pages"]["auto"].as_array().unwrap();
+    for (style, chrome) in styles
+        .iter()
+        .zip(oracle["results"]["auto"].as_array().unwrap())
+    {
+        let style = style.as_str().unwrap();
+        let (app, _) = page(&json!([["img", {
+            "loading": "lazy",
+            "sizes": "auto",
+            "srcset": "w100.png 100w, w200.png 200w, w300.png 300w, w400.png 400w",
+            "style": format!("width: 100px; height: 50px; {style}"),
+        }, []]]));
+        let image = &images(&app.document().body())[0];
+        let div = json!([image.current_src().unwrap(), image.natural_width().unwrap()]);
+        assert_eq!(div, *chrome, "{style:?}");
+    }
 }
 
 #[test]
@@ -515,6 +572,41 @@ fn an_output_has_a_value_and_a_default() {
         step();
         assert_eq!(state(), chrome["steps"][index + 1], "step {index}");
     }
+}
+
+#[test]
+fn a_reset_leaves_an_output_that_code_gave_no_value() {
+    let oracle = oracle();
+    let (app, _) = page(&oracle["pages"]["output_kept"]);
+    app.by_id("form").reset().unwrap();
+    let nodes = app.by_id("output").child_nodes().unwrap();
+    let names: Vec<_> = nodes
+        .iter()
+        .map(|node| match node.as_element() {
+            Some(element) => element.local_name().unwrap().unwrap(),
+            None => "#text".to_owned(),
+        })
+        .collect();
+    assert_eq!(json!(names), oracle["results"]["output"]["kept"]);
+}
+
+/// Text that a signal gives goes on after a reset.
+#[test]
+fn dynamic_text_in_an_output_goes_on_after_a_reset() {
+    let slot = Rc::new(RefCell::new(None));
+    let kept = slot.clone();
+    let mut app = TestApp::new(LogicalSize::new(200.0, 100.0)).mount(move || {
+        let percent = create_signal(1);
+        *kept.borrow_mut() = Some(percent);
+        view! { <form id="form"><output id="output">{percent.get()}</output></form> }
+    });
+    let percent = slot.borrow().unwrap();
+    percent.set(2);
+    app.advance_frame(16.0);
+    app.by_id("form").reset().unwrap();
+    percent.set(3);
+    app.advance_frame(16.0);
+    assert_eq!(app.by_id("output").text_content().unwrap(), "3");
 }
 
 #[test]

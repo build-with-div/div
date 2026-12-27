@@ -111,6 +111,6 @@ decorative and not in the tree.
 | --- | --- |
 | WebP and AVIF | Not read |
 | An SVG file with a `viewBox` but no size of its own fills the line | Only with `display: block`, in a flex container or in a box with a fixed `width`; elsewhere give the image a `width` |
-| `sizes="auto"` gives an image without a size 300 by 150 pixels | It has no size until it loads |
-| `crossorigin`, `fetchpriority` | None |
+| `sizes="auto"` gives an image without a size 300 by 150 pixels, and chooses again when its box changes | It has no size until it loads, and keeps its file until the window or the color scheme changes |
+| `decoding`, `crossorigin`, `fetchpriority` | None |
 | Images can be dragged out of the page | Not by default |

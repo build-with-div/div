@@ -232,15 +232,24 @@ pub(crate) fn media_matches(media: &str, environment: &MediaValues) -> bool {
     parse_media_query_list(media).list.matches(environment)
 }
 
-/// Whether Div reads the type of file that a `source` names in `type`.
-/// Parameters, such as `codecs`, don't count.
+/// Whether Div reads the type of file that a `source` names in `type`, also
+/// by one of the names that pinned Chromium 147 takes for PNG and JPEG
+/// (`tests/fidelity/fixtures/details-and-sources-v1`). Parameters, such as
+/// `codecs`, don't count.
 pub(crate) fn is_supported_type(mime_type: &str) -> bool {
     let essence = mime_type.split(';').next().unwrap_or_default();
     let essence = essence.trim_matches(is_space).to_ascii_lowercase();
     essence.is_empty()
         || matches!(
             essence.as_str(),
-            "image/png" | "image/jpeg" | "image/gif" | "image/svg+xml"
+            "image/png"
+                | "image/x-png"
+                | "image/apng"
+                | "image/jpeg"
+                | "image/jpg"
+                | "image/pjpeg"
+                | "image/gif"
+                | "image/svg+xml"
         )
 }
 

@@ -61,8 +61,8 @@ own with `set_custom_validity`. `check_validity`, `report_validity`,
 
 `<output>` holds the result of a calculation or of what the user did. Its text
 is its value: `set_control_value` sets it and `control_value` reads it. A
-reset of the form gives back the text it had at first, which `default_value`
-reads. The form doesn't submit it.
+reset of the form gives back the text it had before `set_control_value`, which
+`default_value` reads. The form doesn't submit it.
 
 ```rust
 <form>
@@ -70,7 +70,7 @@ reads. The form doesn't submit it.
         let field = event.target().expect("the field");
         percent.set(field.control_value().ok().flatten().unwrap_or_default());
     }} />
-    <output>{percent}</output>
+    <output>{percent.get()}</output>
 </form>
 ```
 

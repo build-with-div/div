@@ -156,7 +156,7 @@ impl Engine {
         depth
     }
 
-    fn retained_resize_observation(&self, node: NodeId) -> ResizeObservation {
+    pub(crate) fn retained_resize_observation(&self, node: NodeId) -> ResizeObservation {
         match self.layout_of(node) {
             Some(root) => self.resize_observation_in(root, node),
             None => ResizeObservation::default(),

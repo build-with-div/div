@@ -13,8 +13,8 @@
 //! `picture`, give several files to choose from (`image_source_set.rs`). The
 //! choice is made with the other loads, and again when the window's size, its
 //! scale or another answer to a media query changes; the old picture stays
-//! until the new one is there or has failed. An image with `loading="lazy"` starts to load
-//! once its box is near what can be seen ([`LAZY_MARGIN`]).
+//! until the new one is there or has failed. An image with `loading="lazy"`
+//! starts to load once its box is near what can be seen ([`LAZY_MARGIN`]).
 //!
 //! ```
 //! # fn main() -> Result<(), div::Error> {
@@ -48,7 +48,7 @@ use div_engine::{ImageFile, MissingImage, NodeHandle};
 use div_style::media_query::MediaValues;
 use div_style::{AspectRatio, RendererStyleValue, StyleProperty, StyleValue};
 use std::cell::{Cell, RefCell};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::future::Future;
 use std::pin::Pin;
 use std::rc::Rc;
@@ -359,19 +359,57 @@ impl Document {
         })??)
     }
 
+    /// What `auto` in `sizes` stands for: the width of the content box of
+    /// each lazy image that asks for it. All are read before the first of
+    /// `starts` changes the page, so they need one layout.
+    fn auto_sizes(&self, starts: &[Start]) -> Result<HashMap<NodeHandle, f64>, Error> {
+        let mut targets = Vec::new();
+        for start in starts {
+            let target = start.target;
+            if start.source.is_some()
+                || !start.is_near
+                || !self.target_is_live(target)?
+                || !self.is_lazy_image(target)?
+            {
+                continue;
+            }
+            let asks = self.with_engine(|engine| {
+                let mut elements = vec![target];
+                if let Some(picture) = picture_of(engine, target)? {
+                    elements.extend(engine.children(picture)?);
+                }
+                for element in elements {
+                    let sizes = engine.attribute(element, "sizes")?.unwrap_or_default();
+                    if sizes.to_ascii_lowercase().contains("auto") {
+                        return Ok(true);
+                    }
+                }
+                Ok::<_, div_engine::EngineError>(false)
+            })??;
+            if asks {
+                targets.push(target);
+            }
+        }
+        if targets.is_empty() {
+            return Ok(HashMap::new());
+        }
+        let widths = self.with_engine_mut(|engine| engine.content_widths(&targets))?;
+        Ok(targets
+            .into_iter()
+            .zip(widths)
+            .filter_map(|(target, width)| Some((target, width?)))
+            .collect())
+    }
+
     /// The file an `img` with a choice shows here, and the `source` element
-    /// that gives it (HTML Standard, "Updating the source set").
+    /// that gives it (HTML Standard, "Updating the source set"). `auto` is
+    /// from [`Self::auto_sizes`].
     fn choose_image_source(
         &self,
         target: NodeHandle,
         shown: Option<&str>,
+        auto: Option<f64>,
     ) -> Result<Option<(source_set::ChosenSource, Option<NodeHandle>)>, Error> {
-        let auto = if self.is_lazy_image(target)? {
-            self.with_engine_mut(|engine| engine.bounds(target))?
-                .map(|bounds| f64::from(bounds.width))
-        } else {
-            None
-        };
         Ok(self.with_engine(|engine| {
             let environment = engine.image_environment();
             let size = |element| {
@@ -429,11 +467,13 @@ impl Document {
             return Ok(());
         }
         let mut starts = images.starts.borrow_mut();
-        let lazy = images.lazy.borrow();
+        // What has not started chooses when it does.
+        let waiting: HashSet<_> = (starts.iter())
+            .chain(images.lazy.borrow().iter())
+            .map(|start| (start.target, start.version))
+            .collect();
         for (target, version) in with_choice {
-            // What has not started chooses when it does.
-            let waits = |start: &Start| start.target == target && start.version == version;
-            if !starts.iter().any(waits) && !lazy.iter().any(waits) {
+            if !waiting.contains(&(target, version)) {
                 starts.push(Start {
                     target,
                     version,
@@ -511,6 +551,7 @@ impl Document {
                     pictures.extend(picture_of(engine, node)?);
                 }
             }
+            pictures.dedup();
             Ok::<_, div_engine::EngineError>(pictures)
         })??)
     }
@@ -571,6 +612,7 @@ impl Document {
         self.follow_image_environment()?;
         let images = &self.inner.image_elements;
         let starts = std::mem::take(&mut *images.starts.borrow_mut());
+        let auto = self.auto_sizes(&starts)?;
         for Start {
             target,
             mut version,
@@ -595,13 +637,16 @@ impl Document {
             }
             let source = match source {
                 Some(source) => source,
-                None => match self.start_chosen_image(target, version, is_again)? {
-                    Some((source, chosen_version)) => {
-                        version = chosen_version;
-                        source
+                None => {
+                    let auto = auto.get(&target).copied();
+                    match self.start_chosen_image(target, version, is_again, auto)? {
+                        Some((source, chosen_version)) => {
+                            version = chosen_version;
+                            source
+                        }
+                        None => continue,
                     }
-                    None => continue,
-                },
+                }
             };
             if let Some(image) = images.available(&source) {
                 self.finish_image_load(target, version, source, Some(image))?;
@@ -628,6 +673,7 @@ impl Document {
         target: NodeHandle,
         version: u64,
         is_again: bool,
+        auto: Option<f64>,
     ) -> Result<Option<(String, u64)>, Error> {
         let images = &self.inner.image_elements;
         // What is shown, or loading, stays if it can.
@@ -642,7 +688,7 @@ impl Document {
                 None => (None, false),
             }
         };
-        let chosen = self.choose_image_source(target, shown.as_deref())?;
+        let chosen = self.choose_image_source(target, shown.as_deref(), auto)?;
         let dimensions = chosen.as_ref().and_then(|(_, source)| *source);
         self.take_dimensions_from(target, dimensions)?;
         let Some((chosen, _)) = chosen else {
@@ -1162,7 +1208,9 @@ impl Element {
             image.map_or((0, 0), |image| {
                 let (width, height) = natural_size(&image.file());
                 if density > 0.0 && density != 1.0 {
-                    let shrink = |size: u32| (size as f32 / density as f32) as u32;
+                    // No length of layout is longer.
+                    let largest = i32::MAX as u32 / 64;
+                    let shrink = |size: u32| ((size as f32 / density as f32) as u32).min(largest);
                     (shrink(width), shrink(height))
                 } else {
                     (width, height)

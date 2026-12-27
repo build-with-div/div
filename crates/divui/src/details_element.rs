@@ -82,23 +82,53 @@ impl Document {
             None,
         )?;
         if is_open {
-            if let Some(other) =
-                self.with_engine(|engine| engine.open_details_in_group(target))??
-            {
+            if let Some(other) = self.open_details_in_group(target)? {
                 self.remove_element_attribute(other, "open")?;
             }
         }
         Ok(())
     }
 
+    /// Another open `details` with the name of `target`, which is open too,
+    /// in the same tree. Only one of such a group is open at a time (HTML
+    /// Standard, "details name group"). Looks at the ones that were open
+    /// before and not at the whole tree, which can have many groups.
+    fn open_details_in_group(&self, target: NodeHandle) -> Result<Option<NodeHandle>, Error> {
+        let name = self.with_engine(|engine| {
+            engine
+                .attribute(target, "name")
+                .map(|name| name.unwrap_or_default().to_owned())
+        })??;
+        if name.is_empty() {
+            return Ok(None);
+        }
+        let mut groups = self.inner.dialog_events.open_details.borrow_mut();
+        // Let go of names that no open element has, each time their number
+        // has doubled.
+        if groups.len() >= 64 && groups.len().is_power_of_two() && !groups.contains_key(&name) {
+            self.with_engine(|engine| {
+                groups.retain(|name, group| {
+                    group.retain(|member| engine.is_open_details_named(*member, name));
+                    !group.is_empty()
+                });
+            })?;
+        }
+        let group = groups.entry(name).or_default();
+        let other = self.with_engine(|engine| {
+            let name = engine.attribute(target, "name")?.unwrap_or_default();
+            group.retain(|member| engine.is_open_details_named(*member, name));
+            engine.in_the_tree_of(target, group)
+        })??;
+        if !group.contains(&target) {
+            group.push(target);
+        }
+        Ok(other)
+    }
+
     /// A group keeps the `details` that was open when another open one joins
     /// it.
     fn close_if_group_is_open(&self, target: NodeHandle) -> Result<(), Error> {
-        if self.has_open_attribute(target)?
-            && self
-                .with_engine(|engine| engine.open_details_in_group(target))??
-                .is_some()
-        {
+        if self.has_open_attribute(target)? && self.open_details_in_group(target)?.is_some() {
             self.remove_element_attribute(target, "open")?;
         }
         Ok(())

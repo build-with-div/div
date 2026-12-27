@@ -70,16 +70,20 @@ impl Document {
         self.replace_element_text(target, text)
     }
 
-    /// Give the `output` elements of `form` their defaults back.
+    /// Give the `output` elements of `form` their defaults back. One that code
+    /// gave no value keeps its content, elements included, as in pinned
+    /// Chromium 147 (`details-and-sources-v1`, `output.kept`), where the HTML
+    /// Standard writes its text anew.
     pub(super) fn reset_outputs(&self, form: NodeHandle) -> Result<(), Error> {
+        let defaults = &self.inner.form_events.output_defaults;
+        if defaults.borrow().is_empty() {
+            return Ok(());
+        }
         for output in self.with_engine(|engine| engine.form_outputs(form))?? {
-            let default = self.output_default(output)?;
-            self.replace_element_text(output, &default)?;
-            self.inner
-                .form_events
-                .output_defaults
-                .borrow_mut()
-                .remove(&output);
+            let default = defaults.borrow_mut().remove(&output);
+            if let Some(default) = default {
+                self.replace_element_text(output, &default)?;
+            }
         }
         Ok(())
     }

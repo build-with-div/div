@@ -61,11 +61,17 @@ impl Engine {
         handles: &[NodeHandle],
         margin: (f32, f32),
     ) -> Result<Vec<bool>, EngineError> {
+        // Once, and not with each `bounds`: an update that has nothing to do
+        // still looks at every image that is not there yet.
+        self.update()?;
         let mut views = std::collections::HashMap::new();
         let mut near = Vec::with_capacity(handles.len());
         for &handle in handles {
             let node = self.resolve(handle)?;
-            let Some(bounds) = self.bounds(handle)? else {
+            let bounds = self
+                .node_bounds(node)
+                .filter(|_| self.node_is_connected(node));
+            let Some(bounds) = bounds.map(|bounds| self.css_rect(bounds)) else {
                 near.push(false);
                 continue;
             };
@@ -85,6 +91,25 @@ impl Engine {
             );
         }
         Ok(near)
+    }
+
+    /// The width of each element's content box in CSS pixels, before
+    /// transforms, or `None` for one without a box.
+    pub fn content_widths(
+        &mut self,
+        handles: &[NodeHandle],
+    ) -> Result<Vec<Option<f64>>, EngineError> {
+        self.update()?;
+        let mut widths = Vec::with_capacity(handles.len());
+        for &handle in handles {
+            let node = self.resolve(handle)?;
+            let has_box = self.node_is_connected(node) && self.node_bounds(node).is_some();
+            widths.push(
+                has_box
+                    .then(|| f64::from(self.retained_resize_observation(node).content_rect.width)),
+            );
+        }
+        Ok(widths)
     }
 
     /// The part of the window in which `node` shows its content, if it clips

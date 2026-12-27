@@ -23,7 +23,8 @@ pub(crate) fn has_density(content: &ReplacedContent) -> bool {
 /// The natural size in whole layout units: the width is rounded, the height
 /// follows from it by the file's pixels, and the width again from the height.
 /// `tests/fidelity/fixtures/details-and-sources-v1` has pinned Chromium 147's
-/// sizes for five files at eight densities and five display scales.
+/// sizes for five files at eight densities and five display scales. A file
+/// with next to no pixels in a CSS pixel has the largest length of layout.
 pub(crate) fn in_layout_units(content: ReplacedContent) -> ReplacedContent {
     let (Some(width), Some((columns, rows))) = (content.intrinsic_width, content.intrinsic_ratio)
     else {
@@ -33,8 +34,17 @@ pub(crate) fn in_layout_units(content: ReplacedContent) -> ReplacedContent {
     if columns <= 0 || rows <= 0 {
         return content;
     }
-    let height = (width * UNITS).round() as i64 * rows / columns;
+    let height = i64::from((width * UNITS).round() as i32) * rows / columns;
     let width = height * columns / rows;
+    if height == 0 {
+        // Nothing has no ratio.
+        return ReplacedContent {
+            intrinsic_width: Some(0.0),
+            intrinsic_height: Some(0.0),
+            intrinsic_ratio: None,
+            ..content
+        };
+    }
     ReplacedContent {
         intrinsic_width: Some(width as f32 / UNITS),
         intrinsic_height: Some(height as f32 / UNITS),
@@ -66,6 +76,12 @@ mod tests {
         assert_eq!(
             (sized.intrinsic_width, sized.intrinsic_height),
             (Some(59.984375), Some(46.65625))
+        );
+        // A size that no length can have.
+        let sized = in_layout_units(picture(f32::INFINITY, f32::INFINITY, (100.0, 50.0)));
+        assert_eq!(
+            (sized.intrinsic_width, sized.intrinsic_height),
+            (Some(33_554_432.0), Some(16_777_216.0))
         );
         // Its own size, and a ratio that is not a number of pixels.
         assert!(!has_density(&picture(90.0, 70.0, (90.0, 70.0))));

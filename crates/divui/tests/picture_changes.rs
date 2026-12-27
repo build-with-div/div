@@ -78,6 +78,30 @@ fn an_image_that_moves_into_or_out_of_a_picture_chooses_again() {
     assert_eq!(source(&mut app, &image), "own.png");
 }
 
+// The same for the insertion and the removal in a replacement, and for a move
+// that keeps the state.
+#[test]
+fn a_replacement_and_a_move_choose_again() {
+    let mut app = app();
+    let picture = element(&app, "picture", &[]);
+    let old = element(&app, "source", &[("srcset", "old.png")]);
+    let new = element(&app, "source", &[("srcset", "new.png")]);
+    let image = element(&app, "img", &[("src", "own.png")]);
+    picture.append_child(&old).unwrap();
+    picture.append_child(&image).unwrap();
+    let body = app.document().body();
+    body.append_child(&picture).unwrap();
+    assert_eq!(source(&mut app, &image), "old.png");
+    picture.replace_child(&new, &old.into()).unwrap();
+    assert_eq!(source(&mut app, &image), "new.png");
+    body.move_before(&image, None).unwrap();
+    assert_eq!(source(&mut app, &image), "own.png");
+    picture.move_before(&image, None).unwrap();
+    assert_eq!(source(&mut app, &image), "new.png");
+    picture.move_before(&new, None).unwrap();
+    assert_eq!(source(&mut app, &image), "own.png");
+}
+
 #[test]
 fn the_attributes_of_the_image_choose_again() {
     let mut app = app();

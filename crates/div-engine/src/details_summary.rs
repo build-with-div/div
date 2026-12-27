@@ -138,27 +138,25 @@ impl Engine {
         }))
     }
 
-    /// Another open `details` element with the same `name` in the same tree.
-    /// Only one element of such a group is open at a time (HTML Standard,
-    /// "details name group").
-    pub fn open_details_in_group(
+    /// Whether `handle` is a live and open `details` element with this `name`.
+    pub fn is_open_details_named(&self, handle: NodeHandle, name: &str) -> bool {
+        self.element_tag(handle) == Ok(ElementTag::Details)
+            && self.attribute(handle, "name") == Ok(Some(name))
+            && matches!(self.attribute(handle, "open"), Ok(Some(_)))
+    }
+
+    /// The first of `others` that is in the same tree as `handle` and is not
+    /// `handle` itself.
+    pub fn in_the_tree_of(
         &self,
-        details: NodeHandle,
+        handle: NodeHandle,
+        others: &[NodeHandle],
     ) -> Result<Option<NodeHandle>, EngineError> {
-        let name = self.attribute(details, "name")?.unwrap_or_default();
-        if name.is_empty() || self.element_tag(details)? != ElementTag::Details {
-            return Ok(None);
-        }
-        let mut pending = vec![self.tree_root(details)?];
-        while let Some(node) = pending.pop() {
-            if node != details
-                && self.element_tag(node)? == ElementTag::Details
-                && self.attribute(node, "name")? == Some(name)
-                && self.attribute(node, "open")?.is_some()
-            {
-                return Ok(Some(node));
+        let root = self.tree_root(handle)?;
+        for &other in others.iter().filter(|other| **other != handle) {
+            if self.tree_root(other)? == root {
+                return Ok(Some(other));
             }
-            pending.extend(self.children(node)?.into_iter().rev());
         }
         Ok(None)
     }
