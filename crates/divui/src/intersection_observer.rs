@@ -112,7 +112,7 @@ pub(crate) struct ObserverInner {
 /// on_cleanup(move || observer.disconnect());
 /// view! {
 ///     <main>
-///         <p>{move || format!("pages: {}", page.get())}</p>
+///         <p>"Pages: " {page.get()}</p>
 ///         <div ref={move |end: &Element| watched.observe(end)}></div>
 ///     </main>
 /// }
