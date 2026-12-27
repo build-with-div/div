@@ -11,7 +11,8 @@ body { font-size: 14px }
     padding: 24px;
 }
 .app h1 { font-size: 20px; font-weight: 600 }
-.app form, .fields { padding-top: 12px }
+/* Not on the form: a component's own padding is stronger than a style sheet. */
+.panel { padding-top: 12px }
 .fields { display: flex; flex-direction: column; gap: 24px }
 .choice, .buttons { display: flex; align-items: center; gap: 8px }
 .status { min-height: 21px; margin-top: auto; color: var(--muted-foreground) }

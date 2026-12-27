@@ -10,7 +10,6 @@
 mod tests;
 
 use std::io::{Read, Seek, SeekFrom};
-use std::ops::Range;
 use std::path::PathBuf;
 use std::rc::Rc;
 use std::time::Duration;
@@ -135,7 +134,9 @@ impl Log {
     /// Filter every line again.
     fn filter(&self) {
         self.shown.set(self.passing(0));
-        self.scroll(0.0);
+        if !self.follow.get_untracked() {
+            self.scroll(0.0);
+        }
         self.keep_up();
     }
 
@@ -148,7 +149,9 @@ impl Log {
 
     fn scroll(&self, top: f64) {
         let Some(port) = self.port.get() else { return };
-        port.scroll_to(0.0, top).expect("the log scrolls");
+        // To the side, it stays where the user has scrolled it.
+        let left = port.scroll_left().expect("the log scrolls");
+        port.scroll_to(left, top).expect("the log scrolls");
         self.top.set(port.scroll_top().expect("the log scrolls"));
     }
 
@@ -159,14 +162,13 @@ impl Log {
         let top = port.scroll_top().expect("the log scrolls");
         if top != self.top.get_untracked() {
             self.top.set(top);
-            let end = self.shown.with_untracked(Vec::len) as f64 * ROW;
-            let bottom = top + self.height.get_untracked();
-            self.follow.set(bottom > end - ROW);
+            let last = (self.shown.with_untracked(Vec::len) as f64 - 1.0) * ROW;
+            self.follow.set(top + self.height.get_untracked() > last);
         }
     }
 
     /// The rows to build: the ones in sight and `SPARE` more on both sides.
-    fn window(&self) -> Range<usize> {
+    fn window(&self) -> std::ops::Range<usize> {
         let first = (self.top.get() / ROW) as usize;
         let count = (self.height.get() / ROW).ceil() as usize + 1;
         let rows = self.shown.with(Vec::len);
@@ -174,15 +176,19 @@ impl Log {
     }
 }
 
-/// Ask the source for new lines until the window closes.
+/// Ask the source for new lines, on another thread, until the window closes.
 fn watch(log: Log, mut source: Source) {
     spawn_local(async move {
         loop {
-            // A slow disk does not stop the window.
             let new;
             (new, source) = spawn_blocking(move || (source.read(), source)).await;
-            log.problem.set(new.as_ref().err().map(ToString::to_string));
-            log.append(new.unwrap_or_default());
+            let problem = new.as_ref().err().map(ToString::to_string);
+            let new = new.unwrap_or_default();
+            // Without news there is nothing to draw again.
+            if !new.is_empty() || problem != log.problem.get_untracked() {
+                log.problem.set(problem);
+                log.append(new);
+            }
             time::sleep(PERIOD).await;
         }
     })
@@ -256,14 +262,8 @@ fn app(log: Log) -> ViewNode {
     // A memo, so a scroll by a few pixels does not look at the rows again.
     let window = create_memo(move || log.window());
     let rows = move || {
-        let row = |shown: &Vec<usize>, row| Some((row, *shown.get(row)?));
-        let rows = |shown: &Vec<usize>| {
-            window
-                .get()
-                .filter_map(|at| row(shown, at))
-                .collect::<Vec<_>>()
-        };
-        log.shown.with(rows)
+        let place = |at| log.shown.with(|shown| Some((at, *shown.get(at)?)));
+        window.get().filter_map(place).collect::<Vec<_>>()
     };
     let view = view! {
         <main class="app">

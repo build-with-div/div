@@ -1,7 +1,6 @@
 //! Notes: a list with a search field, and an editor that saves by itself.
 //! Every note is a text file, in the app's data folder or in the folder given
-//! as the argument. `Ctrl+N` makes a note, `Ctrl+F` goes to the search field
-//! and `Ctrl+S` saves at once.
+//! as the argument. `Ctrl+N` makes a note, `Ctrl+F` searches, `Ctrl+S` saves.
 
 // A release build with a window opens no console on Windows.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
@@ -15,6 +14,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use div::prelude::*;
 use div::task::{spawn_local, time, Task};
+use div_components::primitives::{DialogOptions, DialogState};
 use div_components::*;
 
 const APP_ID: &str = "dev.example.notes";
@@ -49,8 +49,7 @@ impl Notes {
     /// cannot be read is left alone and named in the status line.
     fn load(folder: PathBuf) -> std::io::Result<Self> {
         std::fs::create_dir_all(&folder)?;
-        let mut all = Vec::new();
-        let mut status = String::new();
+        let (mut all, mut status) = (Vec::new(), String::new());
         for file in std::fs::read_dir(&folder)? {
             let path = file?.path();
             let Some(id) = note_id(&path) else { continue };
@@ -154,10 +153,9 @@ impl Notes {
                 return self.status.set(format!("Not deleted: {error}"));
             }
         }
-        self.unsaved
-            .update(|unsaved| unsaved.retain(|other| other.id != note.id));
-        self.all
-            .update(|all| all.retain(|other| other.id != note.id));
+        let others = |notes: &mut Vec<Note>| notes.retain(|other| other.id != note.id);
+        self.unsaved.update(others);
+        self.all.update(others);
         self.current.set(self.found().first().copied());
         self.status.set("Deleted".to_owned());
     }
@@ -181,9 +179,9 @@ fn typed(event: &Event) -> String {
     field.control_value().ok().flatten().unwrap_or_default()
 }
 
-fn delete_button(notes: Notes) -> ViewNode {
+fn delete_button(notes: Notes, question: DialogState) -> ViewNode {
     view! {
-        <AlertDialog>
+        <AlertDialog state={question}>
             <AlertDialogTrigger variant={ButtonVariant::Outline} size={ButtonSize::Sm}>"Delete"</AlertDialogTrigger>
             <AlertDialogContent size={AlertDialogSize::Sm}>
                 <AlertDialogHeader>
@@ -231,21 +229,23 @@ fn app(notes: Notes) -> ViewNode {
         }
         focus(editor);
     };
+    let question = DialogState::new(DialogOptions::default());
+    let asked = question.clone();
     document
         .on("keydown", move |event: &Event| {
-            if event.modifiers != Modifiers::CTRL.bits() as i32 {
+            // The question is about the note that was there when it came up.
+            if event.modifiers != Modifiers::CTRL.bits() as i32 || asked.is_open() {
                 return;
             }
             match event.key() {
-                Some(Key::Char('n')) => add(),
-                Some(Key::Char('s')) => notes.save(),
-                Some(Key::Char('f')) => focus(search),
+                Some(Key::Char('n' | 'N')) => add(),
+                Some(Key::Char('s' | 'S')) => notes.save(),
+                Some(Key::Char('f' | 'F')) => focus(search),
                 _ => return,
             }
             event.prevent_default();
         })
         .expect("listen for shortcuts");
-    let text = move || notes.current.get().map(|note| note.text.get());
     view! {
         <main class="app">
             <div class="side">
@@ -262,11 +262,11 @@ fn app(notes: Notes) -> ViewNode {
             <div class="page">
                 <textarea class="editor" aria-label="Note" placeholder="Write something"
                     ref={editor} disabled={notes.current.with(Option::is_none)}
-                    prop:value={text().unwrap_or_default()}
+                    prop:value={notes.current.get().map(|note| note.text.get()).unwrap_or_default()}
                     on:input={move |event: &Event| notes.edit(typed(event))} />
                 <div class="footer">
                     <p class="status" role="status">{notes.status.get()}</p>
-                    <div hidden={notes.current.with(Option::is_none)}>{delete_button(notes)}</div>
+                    <div hidden={notes.current.with(Option::is_none)}>{delete_button(notes, question)}</div>
                 </div>
             </div>
         </main>

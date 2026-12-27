@@ -33,7 +33,10 @@ folder: `-- my-notes`.
   `on_close_requested` saves once more, and keeps the window open the first
   time that fails.
 - **The question before deleting** is an `AlertDialog`. Its trigger, its
-  buttons and the focus work without code of the app's.
+  buttons and the focus work without code of the app's. The shortcuts are the
+  app's own, on the document, and they still arrive while the question is
+  open. So the app asks the dialog's state first: a new note must not take the
+  place of the one the question is about.
 
 The editor is a plain `<textarea>`, not the `Textarea` component: that one is
 as high as its text, and this one has to fill the window.

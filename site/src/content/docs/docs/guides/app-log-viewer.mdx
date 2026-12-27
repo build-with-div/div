@@ -36,7 +36,9 @@ a file, and what is added to it while you look, add its path: `-- my.log`.
 
 ## Styles
 
-`height` and `line-height` of `.row` are the same 20 pixels as `ROW`.
+The `height` of `.row` is the same 20 pixels as `ROW`. The font is set once, on
+the box around the rows: rows come and go with every scroll, and each rule that
+fits them is work for every new one.
 
 <AppSource app="log-viewer" file="log.css" />
 
@@ -55,3 +57,5 @@ a test starts it after mounting.
 - Rows out of sight have no elements. Selecting text ends at the rows that are
   there, and a screen reader hears only those, with their numbers.
 - The last line of a file shows up once a line break follows it.
+- The whole log stays in memory, and the filter looks at every line again after
+  each key.

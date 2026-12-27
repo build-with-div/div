@@ -74,10 +74,13 @@ fn control(app: &mut TestApp, key: char) {
     app.press_with(Modifiers::CTRL, Key::Char(key));
 }
 
-/// Press a button of the dialog and let the dialog go.
+/// Ask for the note to be deleted, press a button of the dialog and let the
+/// dialog go.
 fn answer(app: &mut TestApp, name: &str) {
     app.click(&app.by_role("button", "Delete"));
     app.advance_frames(20, 16.0);
+    // The question stays about the same note.
+    control(app, 'n');
     let button = app.find_by_role("button", name);
     app.click(&button);
     app.advance_frames(20, 16.0);
@@ -159,10 +162,31 @@ fn notes_are_there_again_with_the_newest_first() {
     app.click(&app.by_label("Note"));
     app.press_with(Modifiers::CTRL, Key::End);
     app.type_text("!");
-    control(&mut app, 's');
+    // With Caps Lock on.
+    control(&mut app, 'S');
     let after = folder.files();
     assert_eq!(after[1].1, "First\n\nwith a second line!");
     assert_eq!((&after[0], &after[2..]), (&before[0], &before[2..]));
+}
+
+#[test]
+fn undo_does_not_reach_into_another_note() {
+    let folder = Folder::new();
+    std::fs::write(folder.0.join("1.txt"), "First").unwrap();
+    std::fs::write(folder.0.join("2.txt"), "Second").unwrap();
+    let mut app = folder.open();
+    let editor = app.by_label("Note");
+    let text = || editor.control_value().unwrap().unwrap();
+    app.click(&editor);
+    app.press_with(Modifiers::CTRL, Key::End);
+    app.type_text(" one");
+    assert_eq!(text(), "Second one");
+    app.click(&app.by_text("First"));
+    app.click(&editor);
+    control(&mut app, 'z');
+    assert_eq!(text(), "First");
+    control(&mut app, 's');
+    assert_eq!(folder.texts(), ["First", "Second one"]);
 }
 
 #[test]

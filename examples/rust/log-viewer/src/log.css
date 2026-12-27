@@ -9,20 +9,23 @@ body { font-size: 14px }
     padding: 12px;
     border-bottom: 1px solid var(--border);
 }
+.controls label { white-space: nowrap }
 
 .port { flex: 1; min-height: 0; overflow: auto; outline: none }
 .port:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px }
-.all { position: relative }
+.all {
+    position: relative;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 20px;
+    white-space: pre;
+}
 .row {
     position: absolute;
     left: 0;
     min-width: 100%;
     height: 20px;
     padding-right: 12px;
-    font-family: var(--font-mono);
-    font-size: 12px;
-    line-height: 20px;
-    white-space: pre;
 }
 .row:hover { background-color: var(--accent) }
 .number {

@@ -125,6 +125,23 @@ fn the_profile_is_checked_saved_and_undone() {
 }
 
 #[test]
+fn undoing_changes_takes_the_messages_away() {
+    let folder = Folder::new("name = Ada\nemail = ada@example.com\n");
+    let mut app = folder.open();
+    fill(&mut app, "Email", "nobody");
+    click(&mut app, "button", "Save");
+    assert_eq!(app.all_by_role("alert").len(), 1);
+    click(&mut app, "button", "Undo changes");
+    assert_eq!(value(&app, "Email"), "ada@example.com");
+    assert!(app.all_by_role("alert").is_empty());
+    let email = app.by_role("textbox", "Email");
+    assert_ne!(
+        email.get_attribute("aria-invalid").unwrap().as_deref(),
+        Some("true")
+    );
+}
+
+#[test]
 fn the_theme_and_the_accent_change_at_once_and_stay() {
     let folder = Folder::new("");
     let mut app = folder.open();

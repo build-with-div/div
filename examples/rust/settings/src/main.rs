@@ -275,9 +275,9 @@ fn app(settings: Settings) -> ViewNode {
                     <TabsTrigger value={"appearance"}>"Appearance"</TabsTrigger>
                     <TabsTrigger value={"network"}>"Network"</TabsTrigger>
                 </TabsList>
-                <TabsContent value={"profile"}>{profile(settings)}</TabsContent>
-                <TabsContent value={"appearance"}>{appearance(settings)}</TabsContent>
-                <TabsContent value={"network"}>{network(settings)}</TabsContent>
+                <TabsContent value={"profile"}><div class="panel">{profile(settings)}</div></TabsContent>
+                <TabsContent value={"appearance"}><div class="panel">{appearance(settings)}</div></TabsContent>
+                <TabsContent value={"network"}><div class="panel">{network(settings)}</div></TabsContent>
             </Tabs>
             <p class="status" role="status">{settings.status.get()}</p>
         </main>

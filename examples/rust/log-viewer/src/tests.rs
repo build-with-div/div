@@ -190,6 +190,30 @@ fn the_filter_takes_words_and_a_level() {
         .all(|row| row.contains("WARN") || row.contains("ERROR")));
 }
 
+#[test]
+fn the_keys_scroll_it_and_a_long_line_stays_in_view() {
+    let (mut app, log, mut source) = open_made_up();
+    port(&app).focus().unwrap();
+    app.press(Key::Home);
+    app.advance_frames(60, 16.0);
+    assert!(in_sight(&app)[0].starts_with("1DEBUG job 0:"));
+    assert!(!follows(&app));
+    app.press(Key::End);
+    app.advance_frames(60, 16.0);
+    assert!(in_sight(&app).last().unwrap().starts_with("100000"));
+    assert!(follows(&app));
+
+    // New lines move the log down, and leave it where it is to the side.
+    log.append(vec![line(&"long ".repeat(400))]);
+    frame(&mut app);
+    port(&app).scroll_by(300.0, 0.0).unwrap();
+    log.append(source.read().unwrap());
+    frame(&mut app);
+    assert!(in_sight(&app).last().unwrap().starts_with("100004"));
+    assert_eq!(port(&app).scroll_left().unwrap(), 300.0);
+    assert!(app.take_reported_errors().is_empty());
+}
+
 /// A log file for one test, deleted when it ends.
 struct LogFile(PathBuf);
 
