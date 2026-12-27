@@ -119,10 +119,6 @@ import into this repository on 11 November 2026. Each change has a record in
 - **Input:** Pointer Events, click counting, keyboard scrolling, text
   selection, drag and drop, access keys, context menus, `Event::key`, `code`
   and `location`.
-- **Clipboard:** formatted text (`text/html`) beside plain text for copy, cut,
-  paste and drop in `contenteditable` areas and on the page, `copy`, `cut` and
-  `paste` events for every element, `clipboard::read` and `clipboard::write`,
-  and `clipboard::clean_html`, which takes scripts and remote content out.
 - **Frames and observers:** `request_animation_frame`, `ResizeObserver`,
   `match_media`, `resize` and `visibilitychange`.
 - **Windows:** icons, size limits, maximize, minimize, fullscreen and

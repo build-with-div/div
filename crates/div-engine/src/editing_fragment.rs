@@ -4,7 +4,7 @@
 //! content goes in at the caret, beside the formatting the caret is in. Blocks
 //! split the paragraph: their first line joins the text before the caret, the
 //! last one the text after it, and the others stand between them. Inline
-//! styles that say what the place already gives go, so that text copied from a
+//! styles that say what the place already gives go, so that a copy of text in the
 //! document comes back as plain text.
 
 use super::*;
