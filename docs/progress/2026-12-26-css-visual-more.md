@@ -34,6 +34,10 @@ runs were identical. Record it again on Linux with `tools/qualification/capture_
 Tests: `visual_effects_oracle`, `composed_values_in_motion`, `starting_style`, `scroll_driven_styles`,
 `clip_property`, `typed_style_constructors` (all `divui`), `interpolate_effects` (`div-style`).
 
+On Windows 157 `divui` tests in 25 files, 136 `div-style`, 239 `div-engine`, 243 `div-macros` and `div-ffi` and 19
+`div-components` tests passed; on Linux 92 `divui` tests in 16 files. They were chosen by name; the whole suites and the
+comparison of all pages were not run.
+
 ## Differences that remain
 
 - An animation on a timeline name that nobody declares has no effect; Chromium holds it at its start. It also goes on
