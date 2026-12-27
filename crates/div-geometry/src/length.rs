@@ -1,304 +1,283 @@
-//! CSS Length type — extracted from Blink's `platform/geometry/length.h`.
+//! One CSS sizing value: a length, a percentage, a mixture of the two, a sizing
+//! keyword or a flexible length.
 //!
-//! Blink's Length stores a type discriminant and a float value. It supports
-//! auto, percentage, fixed (px), min-content, max-content, stretch, fit-content,
-//! calc(), flex (fr), none, and content. We replicate this exactly.
+//! A [`Length`] is a computed value. Turning it into a used size needs the
+//! containing block and the contents, so that is left to layout. This module
+//! stores the value and says what kind it is.
 //!
-//! Source: third_party/blink/renderer/platform/geometry/length.h
+//! Comments cite these specifications by their short names:
+//!
+//! - CSS Values 4: CSS Values and Units Module Level 4
+//! - CSS Sizing 3 and CSS Sizing 4: CSS Box Sizing Module Level 3 and Level 4
+//! - CSS Flexbox 1: CSS Flexible Box Layout Module Level 1
+//! - CSS Grid 2: CSS Grid Layout Module Level 2
 
-/// The discriminant for a CSS length value.
+mod calc;
+
+/// The kind of value a [`Length`] holds.
 ///
-/// Extracted from Blink's `Length::Type` enum. The numeric values match Blink's
-/// ordering for consistency during development but are not ABI-relevant.
+/// The representation and the numbers are part of this crate's interface. No
+/// specification defines them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[repr(u8)]
 pub enum LengthType {
-    /// `auto` — let the layout algorithm decide.
+    /// `auto`: the layout mode chooses the size (CSS Sizing 3 § 3.2, "Sizing
+    /// Values").
     Auto = 0,
-    /// Percentage of the containing block's relevant dimension.
+    /// A `<percentage>` (CSS Values 4 § 5.5, "Percentages").
     Percent = 1,
-    /// Fixed pixel value (already resolved from CSS `px`).
+    /// A `<length>` in pixels (CSS Values 4 § 6, "Distance Units").
     Fixed = 2,
-    /// `min-content` intrinsic size.
+    /// `min-content` (CSS Sizing 3 § 3.2, "Sizing Values").
     MinContent = 3,
-    /// `max-content` intrinsic size.
+    /// `max-content` (CSS Sizing 3 § 3.2, "Sizing Values").
     MaxContent = 4,
-    /// `min-intrinsic` — Blink-internal, rarely used.
+    /// An intrinsic minimum size. The specifications above have no keyword for
+    /// it, and no constructor builds it.
     MinIntrinsic = 5,
-    /// `stretch` (formerly `fill-available`).
+    /// `stretch` (CSS Sizing 3 § 3.2, "Sizing Values").
     Stretch = 6,
-    /// `fit-content` — clamp between min-content and max-content.
+    /// The keyword `fit-content` (CSS Sizing 3 § 3.2, "Sizing Values") or the
+    /// function `fit-content()` (CSS Sizing 4 § 3.2, "New Sizing Values").
     FitContent = 7,
-    /// `calc()` expression — stored as a handle to a calculation tree.
-    /// For SP9 we store the pre-resolved float; full calc() comes later.
+    /// The sum of a `<percentage>` and a `<length>`, as `calc()` writes it (CSS
+    /// Values 4 § 5.6, "Mixing Percentages and Dimensions").
     Calculated = 8,
-    /// `fr` fractional unit (CSS Grid).
+    /// A `<flex>` in `fr` (CSS Grid 2 § 7.2.4, "Flexible Lengths").
     Flex = 9,
-    /// `none` — used for max-width/max-height initial value.
+    /// `none`: the size has no limit (CSS Sizing 3 § 3.2, "Sizing Values").
     None = 10,
-    /// `content` — used in certain grid contexts.
+    /// `content`, a value of `flex-basis` (CSS Flexbox 1 § 7.1, "The flex
+    /// Shorthand").
     Content = 11,
 }
 
-/// A CSS length value, storing a type and a numeric value.
+/// A computed `<length-percentage>`, sizing keyword or `<flex>`.
 ///
-/// This mirrors Blink's `Length` class (platform/geometry/length.h).
-/// The value field holds pixels for `Fixed`, a ratio (0.0–100.0+) for `Percent`,
-/// or 0.0 for types like `Auto`/`None` that carry no numeric payload.
+/// Numbers are kept exactly as given. They are not range checked, because the
+/// allowed range belongs to the property (CSS Values 4 § 10.12, "Range
+/// Checking"). A mixture is not simplified, because a zero percentage still
+/// makes it depend on a basis (CSS Values 4 § 10.11, "Computed Value").
 #[derive(Debug, Clone, Copy)]
 pub struct Length {
-    value: f32,
     length_type: LengthType,
-    /// For `Calculated` type: px offset added to the percentage result.
-    /// E.g., `calc(50% - 10px)` → value=50.0, calc_offset=-10.0.
-    /// Zero for all non-calc types.
+    /// The pixels, the percentage or the flex factor. For a mixture and for a
+    /// `fit-content()` argument, the percentage part.
+    value: f32,
+    /// The pixel part of a mixture or of a `fit-content()` argument.
     calc_offset: f32,
+    /// Whether a mixture that resolves below zero is clamped to zero.
     non_negative: bool,
-    calc_tree: u32,
+    /// Whether `fit-content` was given an argument. The numbers cannot say so,
+    /// because `fit-content(0px)` is not the keyword.
+    fit_content_function: bool,
 }
 
 impl Length {
-    // ── Constructors matching Blink's static factories ───────────────
+    const fn new(length_type: LengthType, value: f32, calc_offset: f32) -> Self {
+        Self {
+            length_type,
+            value,
+            calc_offset,
+            non_negative: false,
+            fit_content_function: false,
+        }
+    }
 
-    /// `Length()` — default is `Fixed(0)` in Blink.
+    const fn keyword(length_type: LengthType) -> Self {
+        Self::new(length_type, 0.0, 0.0)
+    }
+
+    const fn fit_content_argument(percent: f32, px: f32) -> Self {
+        Self {
+            fit_content_function: true,
+            ..Self::new(LengthType::FitContent, percent, px)
+        }
+    }
+
+    /// `0px` (CSS Values 4 § 6, "Distance Units").
     #[inline]
     pub const fn zero() -> Self {
-        Self {
-            value: 0.0,
-            length_type: LengthType::Fixed,
-            calc_offset: 0.0,
-            non_negative: false,
-            calc_tree: 0,
-        }
+        Self::px(0.0)
     }
 
-    /// `Length::Auto()` — the `auto` keyword.
+    /// `auto` (CSS Sizing 3 § 3.2, "Sizing Values").
     #[inline]
     pub const fn auto() -> Self {
-        Self {
-            value: 0.0,
-            length_type: LengthType::Auto,
-            calc_offset: 0.0,
-            non_negative: false,
-            calc_tree: 0,
-        }
+        Self::keyword(LengthType::Auto)
     }
 
-    /// `Length::None()` — used as initial value for max-width/max-height.
+    /// `none` (CSS Sizing 3 § 3.2, "Sizing Values").
     #[inline]
     pub const fn none() -> Self {
-        Self {
-            value: 0.0,
-            length_type: LengthType::None,
-            calc_offset: 0.0,
-            non_negative: false,
-            calc_tree: 0,
-        }
+        Self::keyword(LengthType::None)
     }
 
-    /// Fixed pixel value.
+    /// A `<length>` in `px`, the unit that computed lengths use (CSS Values 4
+    /// § 6, "Distance Units").
     #[inline]
     pub const fn px(value: f32) -> Self {
-        Self {
-            value,
-            length_type: LengthType::Fixed,
-            calc_offset: 0.0,
-            non_negative: false,
-            calc_tree: 0,
-        }
+        Self::new(LengthType::Fixed, value, 0.0)
     }
 
-    /// Percentage value (0.0 = 0%, 100.0 = 100%).
+    /// A `<percentage>`: `percent(50.0)` is `50%` (CSS Values 4 § 5.5,
+    /// "Percentages").
     #[inline]
     pub const fn percent(value: f32) -> Self {
-        Self {
-            value,
-            length_type: LengthType::Percent,
-            calc_offset: 0.0,
-            non_negative: false,
-            calc_tree: 0,
-        }
+        Self::new(LengthType::Percent, value, 0.0)
     }
 
-    /// `min-content` intrinsic keyword.
+    /// `min-content` (CSS Sizing 3 § 3.2, "Sizing Values").
     #[inline]
     pub const fn min_content() -> Self {
-        Self {
-            value: 0.0,
-            length_type: LengthType::MinContent,
-            calc_offset: 0.0,
-            non_negative: false,
-            calc_tree: 0,
-        }
+        Self::keyword(LengthType::MinContent)
     }
 
-    /// `max-content` intrinsic keyword.
+    /// `max-content` (CSS Sizing 3 § 3.2, "Sizing Values").
     #[inline]
     pub const fn max_content() -> Self {
-        Self {
-            value: 0.0,
-            length_type: LengthType::MaxContent,
-            calc_offset: 0.0,
-            non_negative: false,
-            calc_tree: 0,
-        }
+        Self::keyword(LengthType::MaxContent)
     }
 
-    /// `stretch` keyword.
+    /// `stretch` (CSS Sizing 3 § 3.2, "Sizing Values").
     #[inline]
     pub const fn stretch() -> Self {
-        Self {
-            value: 0.0,
-            length_type: LengthType::Stretch,
-            calc_offset: 0.0,
-            non_negative: false,
-            calc_tree: 0,
-        }
+        Self::keyword(LengthType::Stretch)
     }
 
-    /// `fit-content` keyword (bare, no argument).
+    /// The keyword `fit-content`, which fits the contents into the available
+    /// space (CSS Sizing 3 § 3.2, "Sizing Values").
     #[inline]
     pub const fn fit_content() -> Self {
-        Self {
-            value: 0.0,
-            length_type: LengthType::FitContent,
-            calc_offset: 0.0,
-            non_negative: false,
-            calc_tree: 0,
-        }
+        Self::keyword(LengthType::FitContent)
     }
 
-    /// `fit-content(<px>)` functional notation with a pixel argument.
-    /// Encodes as `value=0.0` (no percent), `calc_offset=px`.
+    /// `fit-content(<length>)`, which fits the contents into `px` pixels (CSS
+    /// Sizing 4 § 3.2, "New Sizing Values").
     #[inline]
     pub const fn fit_content_px(px: f32) -> Self {
-        Self {
-            value: 0.0,
-            length_type: LengthType::FitContent,
-            calc_offset: px,
-            non_negative: false,
-            calc_tree: 0,
-        }
+        Self::fit_content_argument(0.0, px)
     }
 
-    /// `fit-content(<percent>%)` functional notation with a percentage argument.
-    /// Encodes as `value=percent`, `calc_offset=0.0`.
+    /// `fit-content(<percentage>)`, which fits the contents into `percent` per
+    /// cent of the basis (CSS Sizing 4 § 3.2, "New Sizing Values").
     #[inline]
     pub const fn fit_content_percent(percent: f32) -> Self {
-        Self {
-            value: percent,
-            length_type: LengthType::FitContent,
-            calc_offset: 0.0,
-            non_negative: false,
-            calc_tree: 0,
-        }
+        Self::fit_content_argument(percent, 0.0)
     }
 
-    /// `content` keyword — used for flex-basis:content and certain grid contexts.
+    /// `content`, a value of `flex-basis` (CSS Flexbox 1 § 7.1, "The flex
+    /// Shorthand").
     #[inline]
     pub const fn content() -> Self {
-        Self {
-            value: 0.0,
-            length_type: LengthType::Content,
-            calc_offset: 0.0,
-            non_negative: false,
-            calc_tree: 0,
-        }
+        Self::keyword(LengthType::Content)
     }
 
-    /// `fr` fractional unit for CSS Grid.
+    /// A `<flex>`: `flex(2.0)` is `2fr` (CSS Grid 2 § 7.2.4, "Flexible
+    /// Lengths").
     #[inline]
-    pub const fn flex(value: f32) -> Self {
-        Self {
-            value,
-            length_type: LengthType::Flex,
-            calc_offset: 0.0,
-            non_negative: false,
-            calc_tree: 0,
-        }
+    pub const fn flex(factor: f32) -> Self {
+        Self::new(LengthType::Flex, factor, 0.0)
     }
 
-    /// `calc(<percent>% ± <px>px)` — percentage with a fixed pixel offset.
-    /// E.g., `calc(50% - 10px)` → `calc_percent_px(50.0, -10.0)`.
+    /// A mixture: `calc_percent_px(50.0, -10.0)` is `calc(50% - 10px)` (CSS
+    /// Values 4 § 5.6, "Mixing Percentages and Dimensions").
+    ///
+    /// The result is [`LengthType::Calculated`] even if a term is zero.
     #[inline]
-    pub const fn calc_percent_px(percent: f32, px_offset: f32) -> Self {
-        Self {
-            value: percent,
-            length_type: LengthType::Calculated,
-            calc_offset: px_offset,
-            non_negative: false,
-            calc_tree: 0,
-        }
+    pub const fn calc_percent_px(percent: f32, px: f32) -> Self {
+        Self::new(LengthType::Calculated, percent, px)
     }
 
-    // ── Type queries matching Blink's `Is*()` methods ────────────────
-
+    /// Whether this is `auto` (CSS Sizing 3 § 3.2, "Sizing Values").
     #[inline]
     pub const fn is_auto(&self) -> bool {
         matches!(self.length_type, LengthType::Auto)
     }
 
+    /// Whether this is a `<length>` (CSS Values 4 § 6, "Distance Units").
     #[inline]
     pub const fn is_fixed(&self) -> bool {
         matches!(self.length_type, LengthType::Fixed)
     }
 
+    /// Whether this is a `<percentage>` (CSS Values 4 § 5.5, "Percentages"). A
+    /// mixture is not one; see [`Self::is_calculated`].
     #[inline]
     pub const fn is_percent(&self) -> bool {
         matches!(self.length_type, LengthType::Percent)
     }
 
+    /// Whether this is `none` (CSS Sizing 3 § 3.2, "Sizing Values").
     #[inline]
     pub const fn is_none(&self) -> bool {
         matches!(self.length_type, LengthType::None)
     }
 
+    /// Whether this is a mixture of a `<percentage>` and a `<length>` (CSS
+    /// Values 4 § 5.6, "Mixing Percentages and Dimensions").
     #[inline]
     pub const fn is_calculated(&self) -> bool {
         matches!(self.length_type, LengthType::Calculated)
     }
 
+    /// Whether this is `min-content` (CSS Sizing 3 § 3.2, "Sizing Values").
     #[inline]
     pub const fn is_min_content(&self) -> bool {
         matches!(self.length_type, LengthType::MinContent)
     }
 
+    /// Whether this is `max-content` (CSS Sizing 3 § 3.2, "Sizing Values").
     #[inline]
     pub const fn is_max_content(&self) -> bool {
         matches!(self.length_type, LengthType::MaxContent)
     }
 
+    /// Whether this is `stretch` (CSS Sizing 3 § 3.2, "Sizing Values").
     #[inline]
     pub const fn is_stretch(&self) -> bool {
         matches!(self.length_type, LengthType::Stretch)
     }
 
+    /// Whether this is the keyword `fit-content` (CSS Sizing 3 § 3.2, "Sizing
+    /// Values") or the function `fit-content()` (CSS Sizing 4 § 3.2, "New
+    /// Sizing Values").
     #[inline]
     pub const fn is_fit_content(&self) -> bool {
         matches!(self.length_type, LengthType::FitContent)
     }
 
-    /// True if this is the `fit-content(<arg>)` functional notation (has an argument),
-    /// as opposed to the bare `fit-content` keyword.
+    /// Whether this is the function `fit-content()`, whose argument replaces
+    /// the available space that the keyword uses (CSS Sizing 4 § 3.2, "New
+    /// Sizing Values").
     #[inline]
-    pub fn is_fit_content_function(&self) -> bool {
-        matches!(self.length_type, LengthType::FitContent)
-            && (self.value != 0.0 || self.calc_offset != 0.0)
+    pub const fn is_fit_content_function(&self) -> bool {
+        self.fit_content_function
     }
 
+    /// Whether the size comes from the contents of the box: an intrinsic size
+    /// (CSS Sizing 3 § 5, "Intrinsic Size Determination"), either form of
+    /// `fit-content`, which intrinsic sizes bound (CSS Sizing 3 § 2.1, "Auto Box
+    /// Sizes"), or `content` (CSS Flexbox 1 § 7.1, "The flex Shorthand").
+    ///
+    /// `stretch` is not included, because it fills the containing block (CSS
+    /// Sizing 3 § 4.2, "Stretch-fit Sizing"). Nor is `auto`, which depends on
+    /// the layout mode.
     #[inline]
     pub const fn is_content_or_intrinsic(&self) -> bool {
         matches!(
             self.length_type,
             LengthType::MinContent
                 | LengthType::MaxContent
+                | LengthType::MinIntrinsic
                 | LengthType::FitContent
                 | LengthType::Content
         )
     }
 
-    /// True if the length is `Fixed` or `Percent` — the two types that can be
-    /// resolved against a containing block dimension.
+    /// Whether this is a `<length-percentage>`: a length, a percentage or a
+    /// mixture of the two (CSS Values 4 § 5.6, "Mixing Percentages and
+    /// Dimensions").
     #[inline]
     pub const fn is_specified(&self) -> bool {
         matches!(
@@ -307,88 +286,251 @@ impl Length {
         )
     }
 
-    // ── Value access ─────────────────────────────────────────────────
-
-    /// The raw numeric value. Interpretation depends on `length_type()`.
+    /// The number of a `<length>` in pixels, of a `<percentage>` or of a
+    /// `<flex>`. For a mixture (CSS Values 4 § 5.6, "Mixing Percentages and
+    /// Dimensions") and for a `fit-content()` argument, the percentage part.
+    /// Zero for a keyword.
     #[inline]
     pub const fn value(&self) -> f32 {
         self.value
     }
 
-    /// The type discriminant.
+    /// The kind of value this is.
     #[inline]
     pub const fn length_type(&self) -> LengthType {
         self.length_type
     }
 
-    /// The calc offset (px) for `Calculated` type. Zero for all other types.
+    /// The pixel part of a mixture (CSS Values 4 § 5.6, "Mixing Percentages and
+    /// Dimensions") or of a `fit-content()` argument. Zero for anything else.
     #[inline]
     pub const fn calc_offset(&self) -> f32 {
         self.calc_offset
     }
-
-    // ── Equality — Blink compares type + value ───────────────────────
 }
 
 impl PartialEq for Length {
+    /// Whether both are the same kind of value with the same numbers. `0px` and
+    /// `0%` differ, because only the percentage depends on a basis (CSS Values 4
+    /// § 5.5, "Percentages").
     fn eq(&self, other: &Self) -> bool {
-        self.length_type == other.length_type
-            && self.value == other.value
-            && self.calc_offset == other.calc_offset
-            && self.non_negative == other.non_negative
-            && self.calc_tree == other.calc_tree
+        if self.length_type != other.length_type {
+            return false;
+        }
+        match self.length_type {
+            LengthType::Fixed | LengthType::Percent | LengthType::Flex => self.value == other.value,
+            LengthType::Calculated => {
+                self.value == other.value
+                    && self.calc_offset == other.calc_offset
+                    && self.non_negative == other.non_negative
+            }
+            LengthType::FitContent => {
+                self.value == other.value
+                    && self.calc_offset == other.calc_offset
+                    && self.fit_content_function == other.fit_content_function
+            }
+            LengthType::Auto
+            | LengthType::None
+            | LengthType::MinContent
+            | LengthType::MaxContent
+            | LengthType::MinIntrinsic
+            | LengthType::Stretch
+            | LengthType::Content => true,
+        }
     }
 }
 
-impl Eq for Length {}
-
 impl Default for Length {
-    /// Blink's default `Length()` is `Fixed(0)`.
+    /// `0px`. This is part of the crate's interface; no specification defines
+    /// it. The initial value of a property comes from that property.
     fn default() -> Self {
         Self::zero()
     }
 }
 
-mod calc;
-pub use calc::CalcTree;
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
-    fn default_is_zero_fixed() {
-        let l = Length::default();
-        assert!(l.is_fixed());
-        assert_eq!(l.value(), 0.0);
+    fn constructors_set_the_type_and_the_numbers_in_const_contexts() {
+        const LENGTHS: [(Length, LengthType, f32, f32); 14] = [
+            (Length::zero(), LengthType::Fixed, 0.0, 0.0),
+            (Length::auto(), LengthType::Auto, 0.0, 0.0),
+            (Length::none(), LengthType::None, 0.0, 0.0),
+            (Length::px(-1.5), LengthType::Fixed, -1.5, 0.0),
+            (Length::percent(50.0), LengthType::Percent, 50.0, 0.0),
+            (Length::min_content(), LengthType::MinContent, 0.0, 0.0),
+            (Length::max_content(), LengthType::MaxContent, 0.0, 0.0),
+            (Length::stretch(), LengthType::Stretch, 0.0, 0.0),
+            (Length::fit_content(), LengthType::FitContent, 0.0, 0.0),
+            (
+                Length::fit_content_px(40.0),
+                LengthType::FitContent,
+                0.0,
+                40.0,
+            ),
+            (
+                Length::fit_content_percent(25.0),
+                LengthType::FitContent,
+                25.0,
+                0.0,
+            ),
+            (Length::content(), LengthType::Content, 0.0, 0.0),
+            (Length::flex(2.0), LengthType::Flex, 2.0, 0.0),
+            (
+                Length::calc_percent_px(50.0, 500.0),
+                LengthType::Calculated,
+                50.0,
+                500.0,
+            ),
+        ];
+        for (length, length_type, value, calc_offset) in LENGTHS {
+            assert_eq!(length.length_type(), length_type, "{length:?}");
+            assert_eq!(length.value().to_bits(), value.to_bits(), "{length:?}");
+            assert_eq!(
+                length.calc_offset().to_bits(),
+                calc_offset.to_bits(),
+                "{length:?}"
+            );
+        }
     }
 
     #[test]
-    fn auto_is_auto() {
-        let l = Length::auto();
-        assert!(l.is_auto());
-        assert!(!l.is_fixed());
-        assert!(!l.is_specified());
+    fn each_kind_answers_to_its_own_predicates_only() {
+        type Predicate = (&'static str, fn(&Length) -> bool);
+        let predicates: [Predicate; 12] = [
+            ("auto", Length::is_auto),
+            ("none", Length::is_none),
+            ("fixed", Length::is_fixed),
+            ("percent", Length::is_percent),
+            ("calculated", Length::is_calculated),
+            ("min-content", Length::is_min_content),
+            ("max-content", Length::is_max_content),
+            ("stretch", Length::is_stretch),
+            ("fit-content", Length::is_fit_content),
+            ("fit-content()", Length::is_fit_content_function),
+            ("specified", Length::is_specified),
+            ("from contents", Length::is_content_or_intrinsic),
+        ];
+        let cases: [(Length, &[&str]); 14] = [
+            (Length::auto(), &["auto"]),
+            (Length::none(), &["none"]),
+            (Length::zero(), &["fixed", "specified"]),
+            (Length::percent(0.0), &["percent", "specified"]),
+            (
+                Length::calc_percent_px(0.0, 0.0),
+                &["calculated", "specified"],
+            ),
+            (Length::min_content(), &["min-content", "from contents"]),
+            (Length::max_content(), &["max-content", "from contents"]),
+            (
+                Length::keyword(LengthType::MinIntrinsic),
+                &["from contents"],
+            ),
+            (Length::fit_content(), &["fit-content", "from contents"]),
+            (
+                Length::fit_content_px(40.0),
+                &["fit-content", "fit-content()", "from contents"],
+            ),
+            (
+                Length::fit_content_percent(25.0),
+                &["fit-content", "fit-content()", "from contents"],
+            ),
+            (Length::content(), &["from contents"]),
+            (Length::stretch(), &["stretch"]),
+            (Length::flex(1.0), &[]),
+        ];
+        for (length, expected) in cases {
+            let answers: Vec<&str> = predicates
+                .iter()
+                .filter(|(_, predicate)| predicate(&length))
+                .map(|(name, _)| *name)
+                .collect();
+            assert_eq!(answers, expected, "{length:?}");
+        }
+    }
+
+    /// Chromium 147 computes `max-width: calc(0% + 40px)` to itself, not to
+    /// `40px` (`tests/fidelity/fixtures/calc-sizing-v1`).
+    #[test]
+    fn a_mixture_keeps_its_zero_terms() {
+        assert_ne!(Length::calc_percent_px(0.0, 40.0), Length::px(40.0));
+        assert_ne!(Length::calc_percent_px(25.0, 0.0), Length::percent(25.0));
     }
 
     #[test]
-    fn percent_stores_value() {
-        let l = Length::percent(50.0);
-        assert!(l.is_percent());
-        assert!(l.is_specified());
-        assert_eq!(l.value(), 50.0);
+    fn a_zero_argument_does_not_make_fit_content_the_keyword() {
+        for function in [
+            Length::fit_content_px(0.0),
+            Length::fit_content_percent(0.0),
+        ] {
+            assert!(function.is_fit_content_function());
+            assert_ne!(function, Length::fit_content());
+        }
     }
 
     #[test]
-    fn none_for_max_dimensions() {
-        let l = Length::none();
-        assert!(l.is_none());
-        assert!(!l.is_auto());
+    fn numbers_keep_their_bits() {
+        for number in [-0.0_f32, f32::NAN, f32::INFINITY, f32::NEG_INFINITY] {
+            let bits = number.to_bits();
+            assert_eq!(Length::px(number).value().to_bits(), bits);
+            assert_eq!(Length::percent(number).value().to_bits(), bits);
+            assert_eq!(Length::flex(number).value().to_bits(), bits);
+            assert_eq!(Length::fit_content_px(number).calc_offset().to_bits(), bits);
+            assert_eq!(Length::fit_content_percent(number).value().to_bits(), bits);
+            let mixture = Length::calc_percent_px(number, number);
+            assert_eq!(mixture.value().to_bits(), bits);
+            assert_eq!(mixture.calc_offset().to_bits(), bits);
+        }
     }
 
     #[test]
-    fn equality() {
-        assert_eq!(Length::px(10.0), Length::px(10.0));
-        assert_ne!(Length::px(10.0), Length::percent(10.0));
-        assert_ne!(Length::auto(), Length::none());
+    fn equal_lengths_have_the_same_type_and_numbers() {
+        for length in [
+            Length::auto(),
+            Length::px(8.0),
+            Length::percent(8.0),
+            Length::flex(8.0),
+            Length::calc_percent_px(8.0, 4.0),
+            Length::fit_content(),
+            Length::fit_content_px(8.0),
+        ] {
+            let copy = length;
+            assert_eq!(length, copy);
+        }
+        for (left, right) in [
+            (Length::auto(), Length::none()),
+            (Length::px(0.0), Length::percent(0.0)),
+            (Length::px(8.0), Length::px(9.0)),
+            (Length::percent(8.0), Length::percent(9.0)),
+            (Length::flex(1.0), Length::flex(2.0)),
+            (
+                Length::calc_percent_px(8.0, 4.0),
+                Length::calc_percent_px(9.0, 4.0),
+            ),
+            (
+                Length::calc_percent_px(8.0, 4.0),
+                Length::calc_percent_px(8.0, 5.0),
+            ),
+            (Length::fit_content_px(8.0), Length::fit_content_px(9.0)),
+            (
+                Length::fit_content_px(8.0),
+                Length::fit_content_percent(8.0),
+            ),
+        ] {
+            assert_ne!(left, right);
+        }
+    }
+
+    #[test]
+    fn numbers_compare_as_floating_point() {
+        assert_eq!(Length::px(0.0), Length::px(-0.0));
+        assert_ne!(Length::px(f32::NAN), Length::px(f32::NAN));
+    }
+
+    #[test]
+    fn the_default_is_a_fixed_zero() {
+        assert_eq!(Length::default(), Length::px(0.0));
     }
 }
