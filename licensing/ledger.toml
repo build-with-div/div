@@ -720,6 +720,8 @@ ported_to = []
 referenced_by = [
     "crates/div-engine/src/animation_timeline.rs",
     "crates/div-engine/tests/animation_local_clock.rs",
+    "crates/div-ffi/src/timeline_reassignment_tests.rs",
+    "crates/divui/tests/native_attachment_ranges.rs",
 ]
 
 [[source]]
@@ -1047,6 +1049,7 @@ licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:23; 
 ported_to = [
     "crates/div-engine/src/interaction.rs",
     "crates/div-engine/src/lib.rs",
+    "crates/divui/src/pointer_dispatch.rs",
 ]
 referenced_by = [
     "crates/div-engine/tests/pointer_capture.rs",
@@ -2513,9 +2516,11 @@ ported_to = [
     "crates/div-paint/src/collapsed_table_painter.rs",
     "crates/div-paint/src/image_resource.rs",
     "crates/div-text/src/shaping/shape_result.rs",
+    "tools/wpt/port_wpt.py",
 ]
 referenced_by = [
     "crates/div-engine/src/scroll_button.rs",
+    "tests/fidelity/components/harness/reference_harness.py",
 ]
 
 [[source]]
@@ -2891,10 +2896,11 @@ revision = "147.0.7727.50"
 spdx = "BSD-3-Clause"
 notice = "chromium-147"
 licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:102; licence header check of 2026-11-23"
-ported_to = []
+ported_to = [
+    "crates/div-platform/src/wheel.rs",
+]
 referenced_by = [
     "crates/div-platform/src/click.rs",
-    "crates/div-platform/src/wheel.rs",
     "crates/divui/src/click_count.rs",
 ]
 
@@ -2906,12 +2912,12 @@ revision = "147.0.7727.50"
 spdx = "BSD-3-Clause"
 notice = "chromium-147"
 licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:103; licence header check of 2026-11-23"
-ported_to = []
-referenced_by = [
+ported_to = [
     "crates/div-platform/src/click.rs",
     "crates/div-platform/src/wheel.rs",
     "crates/divui/src/click_count.rs",
 ]
+referenced_by = []
 
 [[source]]
 id = "L0165"
@@ -2935,10 +2941,10 @@ revision = "147.0.7727.50"
 spdx = "BSD-3-Clause"
 notice = "chromium-147"
 licence_evidence = "out/chromium-ref/SOURCES-notices-headers-2026-11-23.txt:105; licence header check of 2026-11-23"
-ported_to = []
-referenced_by = [
+ported_to = [
     "crates/div-platform/src/wheel.rs",
 ]
+referenced_by = []
 
 [[source]]
 id = "L0167"
@@ -5332,6 +5338,7 @@ licence_evidence = "fetch_upstream.py, 2026-12-27: BSD-3-Clause (LICENSE file)"
 copyright = "2017 The Chromium Authors"
 ported_to = [
     "crates/div-paint/src/paint_record.rs",
+    "crates/div-svg/tests/paint_corpus.rs",
 ]
 referenced_by = [
     "crates/div-paint/src/damage.rs",
@@ -5406,7 +5413,9 @@ spdx = "BSD-3-Clause"
 notice = "chromium-147"
 licence_evidence = "fetch_upstream.py, 2026-12-27: BSD-3-Clause (LICENSE file)"
 copyright = "2017 The Chromium Authors"
-ported_to = []
+ported_to = [
+    "crates/div-svg/tests/paint_corpus.rs",
+]
 referenced_by = [
     "crates/div-paint/src/paint_record.rs",
 ]
@@ -5608,6 +5617,7 @@ notice = "chromium-147"
 licence_evidence = "fetch_upstream.py, 2026-12-27: BSD-3-Clause (LICENSE file)"
 copyright = "2014 The Chromium Authors"
 ported_to = [
+    "crates/divui/src/click_count.rs",
 ]
 referenced_by = [
     "crates/divui/src/lib.rs",
@@ -5924,10 +5934,10 @@ notice = "chromium-147"
 licence_evidence = "fetch_upstream.py, 2026-12-27: BSD-3-Clause (LICENSE file)"
 copyright = "2022 The Chromium Authors"
 ported_to = [
+    "crates/div-style/src/math.rs",
     "crates/div-style/src/media_query.rs",
 ]
-referenced_by = [
-]
+referenced_by = []
 
 [[source]]
 id = "L0390"
@@ -6373,6 +6383,83 @@ note = "the revision is the one read; the port's own revision is not recorded"
 ported_to = [
     "crates/div-svg/src/arc.rs",
     "crates/div-text/src/shaping/harfbuzz.rs",
+]
+referenced_by = [
+]
+
+[[source]]
+id = "L0419"
+upstream = "chromium"
+path = "base/files/file_path.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "fetch_upstream.py, 2026-12-27: BSD-3-Clause (LICENSE file)"
+copyright = "2012 The Chromium Authors"
+ported_to = [
+    "tools/qualification/windows_chrome.py",
+]
+referenced_by = [
+]
+
+[[source]]
+id = "L0420"
+upstream = "chromium"
+path = "components/input/mouse_wheel_event_queue.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "fetch_upstream.py, 2026-12-27: BSD-3-Clause (LICENSE file)"
+copyright = "2016 The Chromium Authors"
+ported_to = [
+    "crates/divui/src/document.rs",
+]
+referenced_by = [
+]
+
+[[source]]
+id = "L0421"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/css/properties/css_color_function_parser.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "fetch_upstream.py, 2026-12-27: BSD-3-Clause (LICENSE file)"
+copyright = "2023 The Chromium Authors"
+ported_to = [
+    "crates/div-style/src/color_function.rs",
+]
+referenced_by = [
+]
+
+[[source]]
+id = "L0422"
+upstream = "chromium"
+path = "third_party/blink/renderer/core/css/properties/longhands/longhands_custom.cc"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "fetch_upstream.py, 2026-12-27: BSD-3-Clause (LICENSE file)"
+copyright = "2019 The Chromium Authors"
+ported_to = [
+]
+referenced_by = [
+    "tools/wpt/port_wpt.py",
+]
+
+[[source]]
+id = "L0423"
+upstream = "chromium"
+path = "ui/events/event_constants.h"
+revision = "147.0.7727.50"
+spdx = "BSD-3-Clause"
+notice = "chromium-147"
+licence_evidence = "fetch_upstream.py, 2026-12-27: BSD-3-Clause (LICENSE file)"
+copyright = "2012 The Chromium Authors"
+ported_to = [
+    "crates/div-platform/src/click.rs",
+    "crates/divui/src/click_count.rs",
+    "tools/qualification/capture_click_count_oracle.py",
 ]
 referenced_by = [
 ]

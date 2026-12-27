@@ -43,9 +43,10 @@ These files say they are governed by a BSD-style licence found in Chromium's
 | L0379 | `base/numerics/angle_conversions.h` | 147.0.7727.50 | Copyright 2024 The Chromium Authors | `src/color_function.rs` |
 | L0387 | `third_party/blink/renderer/core/animation/number_property_functions.cc` | 147.0.7727.50 | Copyright 2015 The Chromium Authors | `src/animation_value.rs` |
 | L0388 | `third_party/blink/renderer/core/css/conditional_exp_node.cc` | 147.0.7727.50 | Copyright 2025 The Chromium Authors | `src/media_query.rs` |
-| L0389 | `third_party/blink/renderer/core/css/css_length_resolver.cc` | 147.0.7727.50 | Copyright 2022 The Chromium Authors | `src/media_query.rs` |
+| L0389 | `third_party/blink/renderer/core/css/css_length_resolver.cc` | 147.0.7727.50 | Copyright 2022 The Chromium Authors | `src/math.rs` and `src/media_query.rs` |
 | L0392 | `third_party/blink/renderer/core/css/css_value_clamping_utils.cc` | 147.0.7727.50 | Copyright 2021 The Chromium Authors | `src/math.rs` |
 | L0417 | `third_party/blink/renderer/core/css/parser/css_parser_fast_paths.cc` | 147.0.7727.50 | Copyright 2014 The Chromium Authors | `src/property.rs` |
+| L0421 | `third_party/blink/renderer/core/css/properties/css_color_function_parser.cc` | 147.0.7727.50 | Copyright 2023 The Chromium Authors | `src/color_function.rs` |
 
 ```text
 Copyright 2015 The Chromium Authors

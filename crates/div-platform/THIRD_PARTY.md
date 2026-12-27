@@ -14,7 +14,11 @@ These files say they are governed by a BSD-style licence found in Chromium's
 | Ledger id | File | Revision | Copyright | Ported to |
 | --- | --- | --- | --- | --- |
 | L0007 | `skia/BUILD.gn` | 147.0.7727.50 | The Chromium Authors | `src/text_raster.rs` |
+| L0163 | `ui/events/blink/web_input_event_builders_win.cc` | 147.0.7727.50 | The Chromium Authors | `src/wheel.rs` |
+| L0164 | `ui/events/event.cc` | 147.0.7727.50 | The Chromium Authors | `src/click.rs` and `src/wheel.rs` |
+| L0166 | `ui/events/x/events_x_utils.cc` | 147.0.7727.50 | The Chromium Authors | `src/wheel.rs` |
 | L0170 | `ui/gfx/font_util_win.cc` | 147.0.7727.50 | The Chromium Authors | `src/text_raster.rs` |
+| L0423 | `ui/events/event_constants.h` | 147.0.7727.50 | Copyright 2012 The Chromium Authors | `src/click.rs` |
 
 ```text
 Copyright 2015 The Chromium Authors

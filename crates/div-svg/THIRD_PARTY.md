@@ -20,6 +20,8 @@ These files say they are governed by a BSD-style licence found in Chromium's
 | L0090 | `third_party/blink/renderer/core/paint/svg_object_painter.cc` | 147.0.7727.50 | The Chromium Authors | `src/paint.rs` |
 | L0091 | `third_party/blink/renderer/core/paint/svg_root_painter.cc` | 147.0.7727.50 | The Chromium Authors | `src/paint.rs` |
 | L0092 | `third_party/blink/renderer/core/paint/svg_shape_painter.cc` | 147.0.7727.50 | The Chromium Authors | `src/paint.rs` |
+| L0351 | `cc/paint/paint_op_buffer_iterator.cc` | 147.0.7727.50 | Copyright 2017 The Chromium Authors | `tests/paint_corpus.rs` |
+| L0356 | `third_party/blink/renderer/platform/graphics/compositing/paint_chunks_to_cc_layer.cc` | 147.0.7727.50 | Copyright 2017 The Chromium Authors | `tests/paint_corpus.rs` |
 
 ```text
 Copyright 2015 The Chromium Authors

@@ -13,8 +13,13 @@ These files say they are governed by a BSD-style licence found in Chromium's
 
 | Ledger id | File | Revision | Copyright | Ported to |
 | --- | --- | --- | --- | --- |
+| L0034 | `third_party/blink/renderer/core/input/pointer_event_manager.cc` | 147.0.7727.50 | The Chromium Authors | `src/pointer_dispatch.rs` |
+| L0164 | `ui/events/event.cc` | 147.0.7727.50 | The Chromium Authors | `src/click_count.rs` |
 | L0320 | `third_party/blink/renderer/core/events/pointer_event_factory.cc` | 147.0.7727.50 | Copyright 2016 The Chromium Authors | `src/events.rs` |
+| L0369 | `ui/events/gesture_detection/gesture_detector.cc` | 147.0.7727.50 | Copyright 2014 The Chromium Authors | `src/click_count.rs` |
 | L0385 | `third_party/blink/common/input/web_mouse_wheel_event.cc` | 147.0.7727.50 | Copyright 2016 The Chromium Authors | `src/document.rs` |
+| L0420 | `components/input/mouse_wheel_event_queue.cc` | 147.0.7727.50 | Copyright 2016 The Chromium Authors | `src/document.rs` |
+| L0423 | `ui/events/event_constants.h` | 147.0.7727.50 | Copyright 2012 The Chromium Authors | `src/click_count.rs` |
 
 ```text
 Copyright 2015 The Chromium Authors

@@ -48,7 +48,7 @@ Files governed by Chromium's LICENSE (BSD-3-Clause):
   L0029  third_party/blink/renderer/core/html/canvas/unique_font_selector.cc @ 147.0.7727.50
          ported to crates/div-canvas/src/shape_cache.rs
   L0034  third_party/blink/renderer/core/input/pointer_event_manager.cc @ 147.0.7727.50
-         ported to crates/div-engine/src/interaction.rs, crates/div-engine/src/lib.rs
+         ported to crates/div-engine/src/interaction.rs, crates/div-engine/src/lib.rs, crates/divui/src/pointer_dispatch.rs
   L0036  third_party/blink/renderer/core/layout/block_break_token.h @ 147.0.7727.50
          ported to crates/div-layout/src/fragmentation/mod.rs
   L0037  third_party/blink/renderer/core/layout/block_layout_algorithm.cc @ 147.0.7727.50
@@ -185,6 +185,12 @@ Files governed by Chromium's LICENSE (BSD-3-Clause):
          ported to crates/div-text/src/bidi/mod.rs, crates/div-text/src/bidi/paragraph.rs
   L0161  third_party/blink/renderer/platform/wtf/text/case_map.cc @ 147.0.7727.50
          ported to crates/div-text/src/transform.rs in earlier versions; replaced in bd5dcdffb811
+  L0163  ui/events/blink/web_input_event_builders_win.cc @ 147.0.7727.50
+         ported to crates/div-platform/src/wheel.rs
+  L0164  ui/events/event.cc @ 147.0.7727.50
+         ported to crates/div-platform/src/click.rs, crates/div-platform/src/wheel.rs, crates/divui/src/click_count.rs
+  L0166  ui/events/x/events_x_utils.cc @ 147.0.7727.50
+         ported to crates/div-platform/src/wheel.rs
   L0167  ui/gfx/color_conversions.cc @ 147.0.7727.50
          ported to crates/div-style/src/animation_value.rs, crates/div-style/src/color_function.rs, tools/qualification/reproducers/oklch_chromium_emulation.py
   L0170  ui/gfx/font_util_win.cc @ 147.0.7727.50
@@ -298,13 +304,15 @@ Files governed by Chromium's LICENSE (BSD-3-Clause):
   L0350  cc/paint/paint_op_buffer.cc @ 147.0.7727.50
          ported to crates/div-paint/src/paint_record.rs
   L0351  cc/paint/paint_op_buffer_iterator.cc @ 147.0.7727.50
-         ported to crates/div-paint/src/paint_record.rs
+         ported to crates/div-paint/src/paint_record.rs, crates/div-svg/tests/paint_corpus.rs
   L0352  cc/paint/scoped_raster_flags.h @ 147.0.7727.50
          ported to crates/div-paint/src/paint_record.rs
   L0353  cc/paint/solid_color_analyzer.cc @ 147.0.7727.50
          ported to crates/div-paint/src/paint_record.rs
   L0354  cc/trees/layer_tree_settings.cc @ 147.0.7727.50
          ported to crates/div-paint/src/render.rs
+  L0356  third_party/blink/renderer/platform/graphics/compositing/paint_chunks_to_cc_layer.cc @ 147.0.7727.50
+         ported to crates/div-svg/tests/paint_corpus.rs
   L0357  third_party/blink/renderer/platform/graphics/paint/paint_controller.cc @ 147.0.7727.50
          ported to crates/div-paint/src/damage.rs
   L0358  third_party/blink/renderer/platform/graphics/paint/raster_invalidator.cc @ 147.0.7727.50
@@ -315,6 +323,8 @@ Files governed by Chromium's LICENSE (BSD-3-Clause):
          ported to crates/div-geometry/src/physical_rect.rs
   L0367  third_party/blink/renderer/core/resize_observer/resize_observation.cc @ 147.0.7727.50
          ported to crates/div-engine/src/resize_observation.rs
+  L0369  ui/events/gesture_detection/gesture_detector.cc @ 147.0.7727.50
+         ported to crates/divui/src/click_count.rs
   L0370  ui/gfx/geometry/quad_f.h @ 147.0.7727.50
          ported to crates/div-canvas/src/affine.rs
   L0379  base/numerics/angle_conversions.h @ 147.0.7727.50
@@ -332,7 +342,7 @@ Files governed by Chromium's LICENSE (BSD-3-Clause):
   L0388  third_party/blink/renderer/core/css/conditional_exp_node.cc @ 147.0.7727.50
          ported to crates/div-style/src/media_query.rs
   L0389  third_party/blink/renderer/core/css/css_length_resolver.cc @ 147.0.7727.50
-         ported to crates/div-style/src/media_query.rs
+         ported to crates/div-style/src/math.rs, crates/div-style/src/media_query.rs
   L0392  third_party/blink/renderer/core/css/css_value_clamping_utils.cc @ 147.0.7727.50
          ported to crates/div-style/src/math.rs
   L0394  third_party/blink/renderer/core/layout/box_fragment_builder.cc @ 147.0.7727.50
@@ -349,6 +359,14 @@ Files governed by Chromium's LICENSE (BSD-3-Clause):
          ported to crates/div-canvas/src/context/readback.rs
   L0417  third_party/blink/renderer/core/css/parser/css_parser_fast_paths.cc @ 147.0.7727.50
          ported to crates/div-style/src/property.rs
+  L0419  base/files/file_path.cc @ 147.0.7727.50
+         ported to tools/qualification/windows_chrome.py
+  L0420  components/input/mouse_wheel_event_queue.cc @ 147.0.7727.50
+         ported to crates/divui/src/document.rs
+  L0421  third_party/blink/renderer/core/css/properties/css_color_function_parser.cc @ 147.0.7727.50
+         ported to crates/div-style/src/color_function.rs
+  L0423  ui/events/event_constants.h @ 147.0.7727.50
+         ported to crates/div-platform/src/click.rs, crates/divui/src/click_count.rs, tools/qualification/capture_click_count_oracle.py
 
 Copyright 2015 The Chromium Authors
 
@@ -1008,7 +1026,7 @@ OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ------------------------------------------------------------------------------
   L0137  third_party/blink/renderer/platform/geometry/layout_unit.h @ 147.0.7727.50
-         ported to crates/div-engine/src/resize_observation.rs, crates/div-geometry/src/layout_unit.rs, crates/div-layout/src/intrinsic_sizing.rs, crates/div-layout/src/scroll_area.rs, crates/div-paint/src/collapsed_table_painter.rs, crates/div-paint/src/image_resource.rs, crates/div-text/src/shaping/shape_result.rs
+         ported to crates/div-engine/src/resize_observation.rs, crates/div-geometry/src/layout_unit.rs, crates/div-layout/src/intrinsic_sizing.rs, crates/div-layout/src/scroll_area.rs, crates/div-paint/src/collapsed_table_painter.rs, crates/div-paint/src/image_resource.rs, crates/div-text/src/shaping/shape_result.rs, tools/wpt/port_wpt.py
 
 Copyright (c) 2012, Google Inc. All rights reserved.
 
