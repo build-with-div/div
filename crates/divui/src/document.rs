@@ -605,6 +605,19 @@ impl Document {
             engine.set_control_value(target, value)
         })
     }
+    /// Give a control the value of a state that its own events write.
+    pub(crate) fn follow_control_value(
+        &self,
+        target: NodeHandle,
+        value: &str,
+    ) -> Result<(), Error> {
+        self.mutate_control(target, false, |engine| {
+            if engine.is_drop_down(target) || engine.is_list_box(target) {
+                return engine.choose_option_value(target, value);
+            }
+            engine.follow_control_value(target, value)
+        })
+    }
     pub(crate) fn set_selection(
         &self,
         target: NodeHandle,
@@ -2781,18 +2794,24 @@ impl Document {
         self.remove_nodes(&[handle])
     }
 
+    /// Take the focus out of each node that still exists, with its events.
+    pub(crate) fn blur_nodes(&self, nodes: &[NodeHandle]) -> Result<(), Error> {
+        for node in nodes {
+            if self.target_is_live(*node)? {
+                self.blur_subtree_before_move(*node)?;
+            }
+        }
+        Ok(())
+    }
+
     /// Remove and destroy several nodes. Nothing is removed when one of them
     /// is the document's `html` or `body`.
     pub(crate) fn remove_nodes(&self, nodes: &[NodeHandle]) -> Result<(), Error> {
         for node in nodes {
             self.validate_document_root_move(*node)?;
         }
-        for node in nodes {
-            if self.target_is_live(*node)? {
-                // `blur` and `focusout` come while it is still in the document.
-                self.blur_subtree_before_move(*node)?;
-            }
-        }
+        // `blur` and `focusout` come while they are still in the document.
+        self.blur_nodes(nodes)?;
         // Their listeners can have removed some themselves.
         let mut live = Vec::with_capacity(nodes.len());
         for node in nodes {
