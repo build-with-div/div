@@ -219,6 +219,16 @@ impl TokenEdge {
     }
 }
 
+/// How many `var()` may stand in each other's fallbacks.
+const MAX_FALLBACKS: usize = 64;
+
+/// The longest text a substitution may give, in bytes. A value of a few
+/// bytes that names another twice doubles with every step, so CSS Variables
+/// 1 (section 3.3, "Safely Handling Overly-Long Variables") has a limit: a
+/// value past it is invalid at computed-value time. An image written into a
+/// property as a `data:` URL is well below it.
+pub const MAX_SUBSTITUTED_BYTES: usize = 2 * 1024 * 1024;
+
 /// One part of an [`UnparsedValue`]: a run of literal text, or a `var()`.
 #[doc(hidden)]
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -332,8 +342,9 @@ impl UnparsedValue {
     }
 
     /// Replace every `var()` with `resolve(name)`, or its fallback when that
-    /// is `None`. `None` when a reference has neither: the value is then
-    /// invalid at computed-value time.
+    /// is `None`. `None`, for invalid at computed-value time, when a
+    /// reference has neither or the text would be longer than
+    /// [`MAX_SUBSTITUTED_BYTES`].
     #[doc(hidden)]
     pub fn substitute(
         &self,
@@ -363,9 +374,9 @@ impl UnparsedValue {
                     end,
                     first,
                     last,
-                } => out.push(&self.text[*start as usize..*end as usize], *first, *last),
+                } => out.push(&self.text[*start as usize..*end as usize], *first, *last)?,
                 UnparsedSegment::Var { name, fallback } => match resolve(name.as_str()) {
-                    Some(value) => out.push(&value.text, value.first, value.last),
+                    Some(value) => out.push(&value.text, value.first, value.last)?,
                     None => fallback.as_ref()?.substitute_into(out, resolve)?,
                 },
             }
@@ -429,9 +440,13 @@ struct Substitution {
 }
 
 impl Substitution {
-    fn push(&mut self, text: &str, first: TokenEdge, last: TokenEdge) {
+    /// `None` when the text gets too long.
+    fn push(&mut self, text: &str, first: TokenEdge, last: TokenEdge) -> Option<()> {
         if text.is_empty() {
-            return;
+            return Some(());
+        }
+        if self.text.len() + text.len() > MAX_SUBSTITUTED_BYTES {
+            return None;
         }
         if self
             .last
@@ -442,6 +457,7 @@ impl Substitution {
         self.first.get_or_insert(first);
         self.last = Some(last);
         self.text.push_str(text);
+        Some(())
     }
 
     fn finish(self) -> CustomValue {
@@ -651,6 +667,9 @@ pub fn expand_substituted(shorthand: Shorthand, text: &str) -> Result<crate::Lon
 }
 
 fn substituted_text(text: &str) -> Result<String, String> {
+    if crate::css_tokens::nests_too_deeply(text) {
+        return Err(crate::property::TOO_DEEP.to_owned());
+    }
     // A comment, including one substitution wrote, separates tokens.
     let text = crate::declaration_block::strip_comments(text).map_err(|error| error.message)?;
     let text = crate::declaration_block::collapse_whitespace(&text);
@@ -699,7 +718,8 @@ fn is_var(token: &Token) -> bool {
 
 /// Check a `<declaration-value>` and its `var()` references.
 fn check(text: &str, tokens: &[(Token, Range<usize>)]) -> Result<(), LiteralError> {
-    let mut stack: Vec<Token> = Vec::new();
+    // Each open bracket's closer, and how many `var()` are open with it.
+    let mut stack: Vec<(Token, usize)> = Vec::new();
     for (index, (token, _)) in tokens.iter().enumerate() {
         match token {
             Token::BadString => return Err(invalid("a value holds an unterminated string")),
@@ -711,14 +731,18 @@ fn check(text: &str, tokens: &[(Token, Range<usize>)]) -> Result<(), LiteralErro
                 return Err(invalid("a value cannot hold a top-level `!`"))
             }
             Token::CloseParen | Token::CloseBracket | Token::CloseBrace => {
-                if stack.pop().as_ref() != Some(token) {
+                if stack.pop().is_none_or(|(close, _)| close != *token) {
                     return Err(invalid("a value has an unmatched closing bracket"));
                 }
             }
             _ => {}
         }
         if let Some(close) = closer(token) {
-            stack.push(close);
+            let open = stack.last().map_or(0, |(_, open)| *open) + usize::from(is_var(token));
+            if open > MAX_FALLBACKS {
+                return Err(invalid("`var()` fallbacks are nested too deeply"));
+            }
+            stack.push((close, open));
         }
         if is_var(token) {
             let close = matching_close(tokens, index);
@@ -790,11 +814,10 @@ fn edges(
     tokens: &[(Token, Range<usize>)],
     range: Range<usize>,
 ) -> (TokenEdge, TokenEdge) {
-    let mut inside = tokens
-        .iter()
-        .filter(|(_, span)| span.start >= range.start && span.end <= range.end);
-    let first = inside.next();
-    let last = inside.last().or(first);
+    let from = tokens.partition_point(|(_, span)| span.start < range.start);
+    let to = tokens.partition_point(|(_, span)| span.end <= range.end);
+    let inside = tokens.get(from..to).unwrap_or_default();
+    let (first, last) = (inside.first(), inside.last());
     let first = match first {
         Some((token, span)) if span.start == range.start => TokenEdge::of(token),
         _ => TokenEdge::Other,

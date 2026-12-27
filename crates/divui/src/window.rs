@@ -38,13 +38,14 @@
 )]
 
 use crate::app::LogicalSize;
+use crate::document::{Document, DocumentInner};
 use crate::runtime::ScopeId;
 use crate::view_node::{IntoView, ViewNode};
 use crate::Signal;
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::fmt;
-use std::rc::Rc;
+use std::rc::{Rc, Weak};
 use std::sync::atomic::{AtomicU64, Ordering};
 
 /// Names a window. Opening a key that is already open focuses that window
@@ -224,7 +225,13 @@ impl WindowSpec {
     }
 
     /// Decide whether a close the user asked for goes ahead. Runs on the UI
-    /// thread with [`current`] returning this window.
+    /// thread with [`current`] returning this window, and with its document
+    /// current.
+    ///
+    /// A handler that panics has not prevented anything, so the window
+    /// closes, as a page does whose `beforeunload` listener throws. The panic
+    /// is reported and the other windows stay
+    /// ([`PanicPolicy::Report`](crate::PanicPolicy::Report)).
     pub fn on_close_requested(mut self, handler: impl Fn() -> Close + 'static) -> Self {
         self.on_close_requested = Some(Rc::new(handler));
         self
@@ -413,6 +420,7 @@ pub fn open<V: IntoView>(spec: WindowSpec, view: impl FnOnce() -> V + 'static) -
             Entry {
                 id,
                 on_close_requested: spec.on_close_requested.clone(),
+                document: None,
                 live,
             },
         );
@@ -437,6 +445,7 @@ pub(crate) fn adopt(app: crate::App) -> WindowHandle {
             Entry {
                 id,
                 on_close_requested: None,
+                document: None,
                 live,
             },
         );
@@ -509,6 +518,8 @@ pub(crate) enum Request {
 struct Entry {
     id: u64,
     on_close_requested: Option<Rc<dyn Fn() -> Close>>,
+    /// The window's document, once it is built and while it lives.
+    document: Option<Weak<DocumentInner>>,
     live: Live,
 }
 
@@ -616,25 +627,74 @@ pub(crate) fn key_of(id: u64) -> Option<WindowKey> {
     })
 }
 
+/// Window `id` shows `document`.
+#[cfg_attr(
+    not(any(
+        all(feature = "linux", target_os = "linux"),
+        all(feature = "windows", target_os = "windows")
+    )),
+    allow(dead_code)
+)]
+pub(crate) fn set_document(id: u64, document: &Document) {
+    with_registry(|registry| {
+        if let Some(entry) = registry.windows.values_mut().find(|entry| entry.id == id) {
+            entry.document = Some(Rc::downgrade(&document.inner));
+        }
+    });
+}
+
+/// The document of the window opened first of those that show one.
+#[cfg_attr(
+    not(any(
+        all(feature = "linux", target_os = "linux"),
+        all(feature = "windows", target_os = "windows")
+    )),
+    allow(dead_code)
+)]
+pub(crate) fn first_document() -> Option<Document> {
+    with_registry(|registry| {
+        registry
+            .windows
+            .values()
+            .filter_map(|entry| Some((entry.id, entry.document.as_ref()?.upgrade()?)))
+            .min_by_key(|(id, _)| *id)
+            .map(|(_, inner)| Document { inner })
+    })
+}
+
 /// Ask a window's close handler, then forget the window if it may close.
 pub(crate) fn close_requested(id: u64) -> bool {
     let Some(key) = key_of(id) else {
         return true;
     };
-    let handler = with_registry(|registry| {
-        registry
-            .windows
-            .get(&key)
-            .and_then(|entry| entry.on_close_requested.clone())
+    let (handler, document) = with_registry(|registry| {
+        let entry = registry.windows.get(&key);
+        (
+            entry.and_then(|entry| entry.on_close_requested.clone()),
+            entry.and_then(|entry| entry.document.as_ref()?.upgrade()),
+        )
     });
+    let document = document.map(|inner| Document { inner });
     let close = match handler {
-        Some(handler) => with_current(&key, || handler()),
+        Some(handler) => with_current(&key, || ask_to_close(document.as_ref(), &*handler)),
         None => Close::Allow,
     };
     if close == Close::Allow {
         forget(id);
     }
     close == Close::Allow
+}
+
+/// Run a close handler as a callback of the window's document. One that
+/// panics has not prevented the close (HTML, "prompt to unload": only a
+/// cancelled event does), so it does not make a window that cannot be closed.
+fn ask_to_close(document: Option<&Document>, handler: &dyn Fn() -> Close) -> Close {
+    let context = || "the `on_close_requested` handler".to_owned();
+    match document {
+        Some(document) => crate::context::run_callback(document, context, handler),
+        None => crate::panics::guard(None, context, || crate::runtime::unowned(handler)),
+    }
+    .unwrap_or(Close::Allow)
 }
 
 /// Show `entries` as window `id`'s native menu bar.
@@ -859,6 +919,67 @@ mod tests {
         assert!(handle.is_open());
         assert_eq!(*seen.borrow(), Some(WindowKey::new("doc")));
         assert_eq!(current(), None);
+        reset();
+    }
+
+    #[test]
+    fn a_close_handler_that_panics_is_reported_and_prevents_nothing() {
+        reset();
+        let _report = crate::panics::ReportByDefault::new();
+        let open_window = |key: &str| {
+            let spec = WindowSpec::new(key).on_close_requested(|| panic!("bad close handler"));
+            let handle = open(spec, || "a");
+            (handle, opened(&take_requests())[0])
+        };
+        let (other, _) = open_window("other");
+        // Before the window has a document, standard error gets the report.
+        let (early, id) = open_window("early");
+        assert!(close_requested(id));
+        assert!(!early.is_open());
+
+        let (handle, id) = open_window("doc");
+        let document = Document::new(10, 10).unwrap();
+        let reported = Rc::new(RefCell::new(Vec::new()));
+        let record = reported.clone();
+        document.on_error(move |error| record.borrow_mut().push(error.to_string()));
+        set_document(id, &document);
+        assert!(close_requested(id));
+        assert!(!handle.is_open());
+        assert!(other.is_open());
+        assert_eq!(current(), None);
+        let reported = reported.take();
+        assert_eq!(reported.len(), 1);
+        assert!(
+            reported[0].starts_with("the `on_close_requested` handler panicked at ")
+                && reported[0].ends_with(": bad close handler"),
+            "{reported:?}"
+        );
+        reset();
+    }
+
+    #[test]
+    fn a_close_handler_can_use_the_windows_document() {
+        reset();
+        let document = Document::new(10, 10).unwrap();
+        document.body().set_text("Letter").unwrap();
+        let text = Rc::new(RefCell::new(String::new()));
+        let seen = text.clone();
+        open(
+            WindowSpec::new("doc").on_close_requested(move || {
+                let body = crate::current_document().body();
+                *seen.borrow_mut() = body.text_content().unwrap();
+                Close::Prevent
+            }),
+            || "a",
+        );
+        let id = opened(&take_requests())[0];
+        assert!(first_document().is_none());
+        set_document(id, &document);
+        assert!(first_document().is_some());
+        assert!(!close_requested(id));
+        assert_eq!(*text.borrow(), "Letter");
+        drop(document);
+        assert!(first_document().is_none());
         reset();
     }
 

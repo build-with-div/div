@@ -12,6 +12,9 @@ use crate::selector_parser::parse_selector_list;
 /// Evaluate an `@supports` prelude. `Err` is a condition CSS drops the
 /// whole rule for.
 pub fn evaluate(text: &str) -> Result<bool, String> {
+    if crate::css_tokens::nests_too_deeply(text) {
+        return Err("the `@supports` condition is nested too deeply".to_owned());
+    }
     let mut parser = Parser {
         text,
         tokens: tokenize_spans(text),
@@ -146,7 +149,10 @@ fn supports_selector(text: &str) -> bool {
 /// The formats Div's font loader reads.
 fn supports_font_format(text: &str) -> bool {
     let name = text.trim().trim_matches(['"', '\'']).to_ascii_lowercase();
-    matches!(name.as_str(), "opentype" | "truetype" | "collection")
+    matches!(
+        name.as_str(),
+        "opentype" | "truetype" | "collection" | "woff" | "woff2"
+    )
 }
 
 #[cfg(test)]
@@ -171,12 +177,29 @@ mod tests {
             ("(width: 1px !important)", true),
             ("selector(a > b:hover)", true),
             ("selector(:no-such-thing)", false),
+            // css-fonts-4, section 4.3.1: these name what the loader decodes.
+            ("font-format(opentype)", true),
+            ("font-format(woff)", true),
+            ("font-format(woff2)", true),
+            ("font-format(\"woff2\")", true),
+            ("not font-format(WOFF2)", false),
+            ("font-format(embedded-opentype)", false),
+            ("font-format(svg)", false),
             ("no-such-function(1)", false),
             ("(some words)", false),
             // `not(` is a function, which `<general-enclosed>` takes.
             ("not(display: grid)", false),
         ] {
             assert_eq!(evaluate(text), Ok(wanted), "{text}");
+        }
+        // CSS Syntax 3.3: every line end is a newline.
+        for text in [
+            "(display: grid)\r\n",
+            "(display: grid) and\r\n(color: red)",
+            "(display: grid)\rand\u{c}(color:\r\nred)",
+            "not\r\n(display: nothing)",
+        ] {
+            assert_eq!(evaluate(text), Ok(true), "{text:?}");
         }
         for text in [
             "",
