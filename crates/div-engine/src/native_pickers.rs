@@ -149,7 +149,7 @@ pub(crate) fn number_text(kind: &str, value: f64) -> Option<String> {
         "week" => {
             let weeks = value.floor() as i64;
             // A week belongs to the year of its Thursday.
-            let (year, _, _) = civil(weeks * 7);
+            let (year, _, _) = civil(weeks.saturating_mul(7));
             (year >= 1).then(|| format!("{year:04}-W{:02}", weeks - first_week(year) + 1))
         }
         "time" => (0.0..86400.0).contains(&value).then(|| time(value)),
@@ -807,7 +807,7 @@ pub fn day_date(days: i64) -> (i64, i64, i64) {
 
 /// The ISO week number of the week `weeks` after the one of 1970-01-01.
 pub fn week_of_year(weeks: i64) -> i64 {
-    weeks - first_week(civil(weeks * 7).0) + 1
+    weeks - first_week(civil(weeks.saturating_mul(7)).0) + 1
 }
 
 #[cfg(test)]
@@ -827,6 +827,26 @@ mod tests {
         ] {
             let number = to_number(kind, text).unwrap();
             assert_eq!(number_text(kind, number).as_deref(), Some(text), "{kind}");
+        }
+    }
+
+    #[test]
+    fn a_number_outside_the_calendar_has_no_date() {
+        let last = to_number("date", "275760-09-13").unwrap();
+        assert_eq!(number_text("date", last).as_deref(), Some("275760-09-13"));
+        assert_eq!(number_text("date", last + 1.0), None);
+        let first = to_number("date", "0001-01-01").unwrap();
+        assert_eq!(number_text("date", first).as_deref(), Some("0001-01-01"));
+        assert_eq!(number_text("date", first - 1.0), None);
+        for kind in ["date", "week", "datetime-local"] {
+            for number in [f64::INFINITY, 1e300, 1e18, -1e18, -1e300, f64::NEG_INFINITY] {
+                // A text that no field takes counts as none.
+                let text = number_text(kind, number);
+                assert!(
+                    text.is_none_or(|text| to_number(kind, &text).is_none()),
+                    "{kind} {number}"
+                );
+            }
         }
     }
 }

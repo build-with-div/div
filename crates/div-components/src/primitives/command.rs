@@ -128,8 +128,9 @@ struct Command {
     empties: RefCell<Vec<WeakElement>>,
     separators: RefCell<Vec<WeakElement>>,
     /// The first order of the children of each parent the search
-    /// reordered, to put back when the search is cleared.
-    orders: RefCell<Vec<(Element, Vec<Element>)>>,
+    /// reordered, to put back when the search is cleared. The caller may
+    /// remove any of them meanwhile.
+    orders: RefCell<Vec<(WeakElement, Vec<WeakElement>)>>,
     scheduled: Cell<bool>,
 }
 
@@ -449,6 +450,15 @@ impl CommandState {
         self.set_active(first.unwrap_or_default());
     }
 
+    /// Forget the search, unless the caller holds it, and make the first
+    /// item active, as building the command again does.
+    pub(crate) fn start_again(&self) {
+        if !self.command.search.is_controlled() {
+            self.set_search("");
+        }
+        self.filter_and_activate_first();
+    }
+
     fn keep_active_or_first(&self) {
         let active = self.command.active.try_get().unwrap_or_default();
         let left = self.enabled_left();
@@ -562,12 +572,14 @@ impl CommandState {
         for parent in parents {
             let children = children_of(&parent);
             let mut orders = self.command.orders.borrow_mut();
-            let at = orders.iter().position(|(known, _)| same(known, &parent));
+            orders.retain(|(known, _)| known.upgrade().is_some());
+            let at = orders.iter().position(|(known, _)| is(known, &parent));
             if !searching {
                 if let Some(at) = at {
                     let (_, first) = orders.remove(at);
                     let mut wanted: Vec<Element> = first
-                        .into_iter()
+                        .iter()
+                        .filter_map(WeakElement::upgrade)
                         .filter(|element| children.iter().any(|child| same(child, element)))
                         .collect();
                     for child in &children {
@@ -580,7 +592,8 @@ impl CommandState {
                 continue;
             }
             if at.is_none() {
-                orders.push((parent.clone(), children.clone()));
+                let first = children.iter().map(Element::downgrade).collect();
+                orders.push((parent.downgrade(), first));
             }
             drop(orders);
             // Sortable children keep their slots; they are filled by score,
@@ -588,13 +601,13 @@ impl CommandState {
             let slots: Vec<usize> = (0..children.len())
                 .filter(|&index| score_of(&children[index]).is_some())
                 .collect();
-            let first_order = self
+            let first_order: Vec<Element> = self
                 .command
                 .orders
                 .borrow()
                 .iter()
-                .find(|(known, _)| same(known, &parent))
-                .map(|(_, first)| first.clone())
+                .find(|(known, _)| is(known, &parent))
+                .map(|(_, first)| first.iter().filter_map(WeakElement::upgrade).collect())
                 .unwrap_or_default();
             let rank = |element: &Element| {
                 first_order
@@ -602,15 +615,21 @@ impl CommandState {
                     .position(|known| same(known, element))
                     .unwrap_or(usize::MAX)
             };
-            let mut sortable: Vec<Element> = slots.iter().map(|&i| children[i].clone()).collect();
+            // Each score and rank is looked up once, not at every comparison.
+            let mut sortable: Vec<(f64, usize, Element)> = slots
+                .iter()
+                .map(|&i| {
+                    let child = &children[i];
+                    (score_of(child).unwrap_or(0.0), rank(child), child.clone())
+                })
+                .collect();
             sortable.sort_by(|a, b| {
-                let (sa, sb) = (score_of(a).unwrap_or(0.0), score_of(b).unwrap_or(0.0));
-                sb.partial_cmp(&sa)
+                b.0.partial_cmp(&a.0)
                     .unwrap_or(std::cmp::Ordering::Equal)
-                    .then(rank(a).cmp(&rank(b)))
+                    .then(a.1.cmp(&b.1))
             });
             let mut wanted = children.clone();
-            for (slot, element) in slots.iter().zip(sortable) {
+            for (slot, (_, _, element)) in slots.iter().zip(sortable) {
                 wanted[*slot] = element;
             }
             rearrange(&parent, &children, &wanted);
@@ -785,6 +804,11 @@ fn word_score(text: &str, word: &str) -> f64 {
     }
     let length = text.chars().count().max(1) as f64;
     0.5 * (word.chars().count() as f64 / length).min(1.0).max(0.1)
+}
+
+/// Whether `known` is still there and is `element`.
+fn is(known: &WeakElement, element: &Element) -> bool {
+    known.upgrade().is_some_and(|known| same(&known, element))
 }
 
 fn children_of(parent: &Element) -> Vec<Element> {
@@ -1065,6 +1089,61 @@ mod tests {
         );
         assert!(shown(&page.separator) && !shown(&page.empty));
         assert_eq!(active_value(&page).as_deref(), Some("Calendar"));
+    }
+
+    #[test]
+    fn an_item_or_a_group_may_go_while_a_search_is_typed() {
+        // The first and the last item of the first group, and with the whole
+        // second group what the list itself remembers.
+        for removed in [vec![0], vec![2], vec![0, 1, 3]] {
+            let mut page = page(CommandOptions::default());
+            type_text(&mut page, "e");
+            assert_eq!(values_shown(&page).len(), 5);
+            for &item in &removed {
+                page.items[item].remove().unwrap();
+            }
+            if removed.len() == 3 {
+                page.groups[1].remove().unwrap();
+            }
+            let late = with_document(&page.driver.document, || {
+                let late = page.state.item("Create e", &[], false, None);
+                late.set_attribute("style", "height: 30px").unwrap();
+                let holder = page.items[if removed[0] == 2 { 0 } else { 2 }]
+                    .parent()
+                    .unwrap()
+                    .unwrap();
+                holder.append_child(&late).unwrap();
+                late
+            });
+            page.items
+                .retain(|item| item.is_connected().unwrap_or(false));
+            page.items.push(late);
+            page.driver.frames(32.0);
+            type_text(&mut page, "t");
+            let shown = values_shown(&page);
+            assert!(
+                !shown.is_empty(),
+                "\"Create e\" holds \"et\" or a rest does"
+            );
+            assert_eq!(active_value(&page).as_ref(), shown.first());
+            page.state.set_search("");
+            page.driver.document.update_all().unwrap();
+            let all = values_shown(&page);
+            let first_order: Vec<&str> = [
+                "Calendar",
+                "Search Emoji",
+                "Calculator",
+                "Create e",
+                "Profile",
+                "Billing",
+                "Settings",
+            ]
+            .into_iter()
+            .filter(|value| all.iter().any(|shown| shown == value))
+            .collect();
+            assert_eq!(all, first_order, "the first order comes back");
+            assert_eq!(all.len(), page.items.len());
+        }
     }
 
     #[test]
