@@ -303,7 +303,9 @@
         "crates/div-paint/src/svg/image.rs",
         "crates/div-paint/src/top_layer.rs",
         "crates/div-engine/src/dialog.rs",
-        "crates/div-engine/src/selected_paint.rs"
+        "crates/div-engine/src/editing_fragment.rs",
+        "crates/div-engine/src/selected_paint.rs",
+        "crates/div-engine/src/selection_html.rs"
       ],
       "css_name": "background-color",
       "field": "background_color",
@@ -1110,10 +1112,12 @@
         "crates/div-engine/src/animation.rs",
         "crates/div-engine/src/contextual_values.rs",
         "crates/div-engine/src/editing_caret.rs",
+        "crates/div-engine/src/editing_fragment.rs",
         "crates/div-engine/src/html_hints.rs",
         "crates/div-engine/src/initial_color.rs",
         "crates/div-engine/src/lib.rs",
         "crates/div-engine/src/selected_paint.rs",
+        "crates/div-engine/src/selection_html.rs",
         "crates/div-engine/src/semantic_insertion_tests.rs"
       ],
       "css_name": "color",
@@ -1390,7 +1394,8 @@
         "crates/div-paint/src/partial_raster.rs",
         "crates/div-paint/src/render.rs",
         "crates/div-engine/src/generated_boxes.rs",
-        "crates/div-engine/src/hit_order.rs"
+        "crates/div-engine/src/hit_order.rs",
+        "crates/div-engine/src/html_tokens.rs"
       ],
       "css_name": "content",
       "field": "content",
@@ -1572,6 +1577,7 @@
         "crates/div-engine/src/dialog.rs",
         "crates/div-engine/src/editing_caret.rs",
         "crates/div-engine/src/editing_cells.rs",
+        "crates/div-engine/src/editing_fragment.rs",
         "crates/div-engine/src/editing_host.rs",
         "crates/div-engine/src/editing_joins.rs",
         "crates/div-engine/src/editing_moves.rs",
@@ -1589,6 +1595,7 @@
         "crates/div-engine/src/scroll_button.rs",
         "crates/div-engine/src/scroll_into_view.rs",
         "crates/div-engine/src/scroll_motion.rs",
+        "crates/div-engine/src/selection_html.rs",
         "crates/div-engine/src/semantic_insertion_tests.rs",
         "crates/div-engine/src/svg_html.rs",
         "crates/div-engine/src/svg_presentation.rs",
@@ -1792,6 +1799,7 @@
         "crates/div-engine/src/dialog.rs",
         "crates/div-engine/src/editing_caret.rs",
         "crates/div-engine/src/editing_cells.rs",
+        "crates/div-engine/src/editing_fragment.rs",
         "crates/div-engine/src/editing_history.rs",
         "crates/div-engine/src/editing_host.rs",
         "crates/div-engine/src/editing_joins.rs",
@@ -1803,7 +1811,11 @@
         "crates/div-engine/src/forms.rs",
         "crates/div-engine/src/generated_boxes.rs",
         "crates/div-engine/src/hit_order.rs",
+        "crates/div-engine/src/html_clean.rs",
+        "crates/div-engine/src/html_clean_tests.rs",
         "crates/div-engine/src/html_hints.rs",
+        "crates/div-engine/src/html_paste.rs",
+        "crates/div-engine/src/html_tree.rs",
         "crates/div-engine/src/image_fallback.rs",
         "crates/div-engine/src/image_playback.rs",
         "crates/div-engine/src/interaction.rs",
@@ -1820,6 +1832,7 @@
         "crates/div-engine/src/scroll_button.rs",
         "crates/div-engine/src/select_input.rs",
         "crates/div-engine/src/selected_paint.rs",
+        "crates/div-engine/src/selection_html.rs",
         "crates/div-engine/src/selector_match.rs",
         "crates/div-engine/src/sibling_rules.rs",
         "crates/div-engine/src/svg_html.rs",
@@ -2014,6 +2027,7 @@
         "crates/div-paint/src/paint_order.rs",
         "crates/div-paint/src/painter.rs",
         "crates/div-engine/src/blockify.rs",
+        "crates/div-engine/src/editing_fragment.rs",
         "crates/div-engine/src/rendered_text.rs"
       ],
       "css_name": "float",
@@ -2039,7 +2053,9 @@
         "crates/div-paint/src/painter.rs",
         "crates/div-paint/src/text_painter.rs",
         "crates/div-engine/src/authored_source.rs",
-        "crates/div-engine/src/font_size_defaults.rs"
+        "crates/div-engine/src/editing_fragment.rs",
+        "crates/div-engine/src/font_size_defaults.rs",
+        "crates/div-engine/src/selection_html.rs"
       ],
       "css_name": "font-family",
       "field": "font_family",
@@ -2052,7 +2068,8 @@
       "classification": "public-typed",
       "consumers": [
         "crates/div-layout/src/inline/items_builder.rs",
-        "crates/div-layout/src/inline/mixed_text_corpus.rs"
+        "crates/div-layout/src/inline/mixed_text_corpus.rs",
+        "crates/div-engine/src/editing_fragment.rs"
       ],
       "css_name": "font-feature-settings",
       "field": "font_feature_settings",
@@ -2064,7 +2081,8 @@
       "canonical_schema_entry": true,
       "classification": "public-typed",
       "consumers": [
-        "crates/div-layout/src/inline/items_builder.rs"
+        "crates/div-layout/src/inline/items_builder.rs",
+        "crates/div-engine/src/editing_fragment.rs"
       ],
       "css_name": "font-kerning",
       "field": "font_kerning",
@@ -2089,7 +2107,8 @@
       "classification": "public-typed",
       "consumers": [
         "crates/div-layout/src/inline/items_builder.rs",
-        "crates/div-paint/src/svg/text/layout.rs"
+        "crates/div-paint/src/svg/text/layout.rs",
+        "crates/div-engine/src/editing_fragment.rs"
       ],
       "css_name": "font-optical-sizing",
       "field": "font_optical_sizing",
@@ -2145,9 +2164,11 @@
         "crates/div-engine/src/control_geometry.rs",
         "crates/div-engine/src/css_animations.rs",
         "crates/div-engine/src/editing_caret.rs",
+        "crates/div-engine/src/editing_fragment.rs",
         "crates/div-engine/src/font_size_defaults.rs",
         "crates/div-engine/src/initial_color.rs",
         "crates/div-engine/src/lib.rs",
+        "crates/div-engine/src/selection_html.rs",
         "crates/div-engine/src/svg_presentation.rs",
         "crates/div-engine/src/top_layer.rs"
       ],
@@ -2161,7 +2182,8 @@
       "canonical_schema_entry": true,
       "classification": "public-typed",
       "consumers": [
-        "crates/div-layout/src/inline/items_builder.rs"
+        "crates/div-layout/src/inline/items_builder.rs",
+        "crates/div-engine/src/editing_fragment.rs"
       ],
       "css_name": "font-size-adjust",
       "field": "font_size_adjust",
@@ -2200,7 +2222,8 @@
       "consumers": [
         "crates/div-layout/src/inline/algorithm.rs",
         "crates/div-layout/src/inline/items_builder.rs",
-        "crates/div-engine/src/authored_source.rs"
+        "crates/div-engine/src/authored_source.rs",
+        "crates/div-engine/src/editing_fragment.rs"
       ],
       "css_name": "font-stretch",
       "field": "font_stretch",
@@ -2215,7 +2238,9 @@
         "crates/div-layout/src/inline/algorithm.rs",
         "crates/div-layout/src/inline/items_builder.rs",
         "crates/div-layout/src/inline/mixed_text_corpus.rs",
-        "crates/div-engine/src/authored_source.rs"
+        "crates/div-engine/src/authored_source.rs",
+        "crates/div-engine/src/editing_fragment.rs",
+        "crates/div-engine/src/selection_html.rs"
       ],
       "css_name": "font-style",
       "field": "font_style",
@@ -2275,7 +2300,8 @@
       "canonical_schema_entry": true,
       "classification": "public-typed",
       "consumers": [
-        "crates/div-layout/src/inline/items_builder.rs"
+        "crates/div-layout/src/inline/items_builder.rs",
+        "crates/div-engine/src/editing_fragment.rs"
       ],
       "css_name": "font-variant-alternates",
       "field": "font_variant_alternates",
@@ -2287,7 +2313,9 @@
       "canonical_schema_entry": true,
       "classification": "public-typed",
       "consumers": [
-        "crates/div-layout/src/inline/items_builder.rs"
+        "crates/div-layout/src/inline/items_builder.rs",
+        "crates/div-engine/src/editing_fragment.rs",
+        "crates/div-engine/src/selection_html.rs"
       ],
       "css_name": "font-variant-caps",
       "field": "font_variant_caps",
@@ -2299,7 +2327,8 @@
       "canonical_schema_entry": true,
       "classification": "public-typed",
       "consumers": [
-        "crates/div-layout/src/inline/items_builder.rs"
+        "crates/div-layout/src/inline/items_builder.rs",
+        "crates/div-engine/src/editing_fragment.rs"
       ],
       "css_name": "font-variant-east-asian",
       "field": "font_variant_east_asian",
@@ -2311,7 +2340,8 @@
       "canonical_schema_entry": true,
       "classification": "public-typed",
       "consumers": [
-        "crates/div-layout/src/inline/items_builder.rs"
+        "crates/div-layout/src/inline/items_builder.rs",
+        "crates/div-engine/src/editing_fragment.rs"
       ],
       "css_name": "font-variant-emoji",
       "field": "font_variant_emoji",
@@ -2324,7 +2354,9 @@
       "classification": "public-typed",
       "consumers": [
         "crates/div-layout/src/inline/items_builder.rs",
-        "crates/div-layout/src/intrinsic_sizing.rs"
+        "crates/div-layout/src/intrinsic_sizing.rs",
+        "crates/div-engine/src/editing_fragment.rs",
+        "crates/div-engine/src/selection_html.rs"
       ],
       "css_name": "font-variant-ligatures",
       "field": "font_variant_ligatures",
@@ -2336,7 +2368,8 @@
       "canonical_schema_entry": true,
       "classification": "public-typed",
       "consumers": [
-        "crates/div-layout/src/inline/items_builder.rs"
+        "crates/div-layout/src/inline/items_builder.rs",
+        "crates/div-engine/src/editing_fragment.rs"
       ],
       "css_name": "font-variant-numeric",
       "field": "font_variant_numeric",
@@ -2348,7 +2381,8 @@
       "canonical_schema_entry": true,
       "classification": "public-typed",
       "consumers": [
-        "crates/div-layout/src/inline/items_builder.rs"
+        "crates/div-layout/src/inline/items_builder.rs",
+        "crates/div-engine/src/editing_fragment.rs"
       ],
       "css_name": "font-variant-position",
       "field": "font_variant_position",
@@ -2360,7 +2394,8 @@
       "canonical_schema_entry": true,
       "classification": "public-typed",
       "consumers": [
-        "crates/div-layout/src/inline/items_builder.rs"
+        "crates/div-layout/src/inline/items_builder.rs",
+        "crates/div-engine/src/editing_fragment.rs"
       ],
       "css_name": "font-variation-settings",
       "field": "font_variation_settings",
@@ -2377,8 +2412,10 @@
         "crates/div-layout/src/inline/mixed_text_corpus.rs",
         "crates/div-engine/src/authored_source.rs",
         "crates/div-engine/src/contextual_values.rs",
+        "crates/div-engine/src/editing_fragment.rs",
         "crates/div-engine/src/font_size_defaults.rs",
-        "crates/div-engine/src/lib.rs"
+        "crates/div-engine/src/lib.rs",
+        "crates/div-engine/src/selection_html.rs"
       ],
       "css_name": "font-weight",
       "field": "font_weight",
@@ -2870,7 +2907,9 @@
         "crates/div-layout/src/inline/mixed_text_corpus.rs",
         "crates/div-layout/src/intrinsic_sizing.rs",
         "crates/div-paint/src/painter.rs",
-        "crates/div-paint/src/svg/text/layout.rs"
+        "crates/div-paint/src/svg/text/layout.rs",
+        "crates/div-engine/src/editing_fragment.rs",
+        "crates/div-engine/src/selection_html.rs"
       ],
       "css_name": "letter-spacing",
       "field": "letter_spacing",
@@ -2931,6 +2970,7 @@
         "crates/div-engine/src/browser_controls.rs",
         "crates/div-engine/src/control_geometry.rs",
         "crates/div-engine/src/editing_caret.rs",
+        "crates/div-engine/src/editing_fragment.rs",
         "crates/div-engine/src/lib.rs",
         "crates/div-engine/src/text_caret.rs"
       ],
@@ -3464,6 +3504,7 @@
         "crates/div-engine/src/accessibility_tree.rs",
         "crates/div-engine/src/aria.rs",
         "crates/div-engine/src/css_animations.rs",
+        "crates/div-engine/src/html_clean.rs",
         "crates/div-engine/src/page_text.rs",
         "crates/div-engine/src/scroll_button.rs",
         "crates/div-engine/src/semantic_insertion_tests.rs"
@@ -3491,7 +3532,9 @@
       "canonical_schema_entry": true,
       "classification": "public-typed",
       "consumers": [
-        "crates/div-layout/src/block.rs"
+        "crates/div-layout/src/block.rs",
+        "crates/div-engine/src/editing_fragment.rs",
+        "crates/div-engine/src/selection_html.rs"
       ],
       "css_name": "orphans",
       "field": "orphans",
@@ -3948,12 +3991,15 @@
         "crates/div-engine/src/custom_properties.rs",
         "crates/div-engine/src/date_fields.rs",
         "crates/div-engine/src/dialog.rs",
+        "crates/div-engine/src/editing_fragment.rs",
         "crates/div-engine/src/editing_host.rs",
         "crates/div-engine/src/editing_joins.rs",
         "crates/div-engine/src/editing_moves.rs",
         "crates/div-engine/src/find_text.rs",
         "crates/div-engine/src/focus_navigation.rs",
         "crates/div-engine/src/hit_order.rs",
+        "crates/div-engine/src/html_tokens.rs",
+        "crates/div-engine/src/html_tree.rs",
         "crates/div-engine/src/interaction.rs",
         "crates/div-engine/src/lib.rs",
         "crates/div-engine/src/offset_metrics.rs",
@@ -3963,6 +4009,7 @@
         "crates/div-engine/src/rule_cascade.rs",
         "crates/div-engine/src/scroll_into_view.rs",
         "crates/div-engine/src/select_keys.rs",
+        "crates/div-engine/src/selection_html.rs",
         "crates/div-engine/src/selector_match.rs",
         "crates/div-engine/src/sibling_index.rs",
         "crates/div-engine/src/svg_html.rs",
@@ -4733,7 +4780,9 @@
         "crates/div-layout/src/inline/mixed_text_corpus.rs",
         "crates/div-layout/src/retained_tests.rs",
         "crates/div-layout/src/text_control.rs",
-        "crates/div-engine/src/html_hints.rs"
+        "crates/div-engine/src/editing_fragment.rs",
+        "crates/div-engine/src/html_hints.rs",
+        "crates/div-engine/src/selection_html.rs"
       ],
       "css_name": "text-align",
       "field": "text_align",
@@ -4821,7 +4870,8 @@
       "consumers": [
         "crates/div-layout/src/inline/items_builder.rs",
         "crates/div-paint/src/applied_decorations.rs",
-        "crates/div-paint/src/decoration_painter.rs"
+        "crates/div-paint/src/decoration_painter.rs",
+        "crates/div-engine/src/editing_fragment.rs"
       ],
       "css_name": "text-decoration-color",
       "field": "text_decoration_color",
@@ -4836,7 +4886,9 @@
         "crates/div-layout/src/inline/items_builder.rs",
         "crates/div-paint/src/applied_decorations.rs",
         "crates/div-paint/src/decoration_painter.rs",
-        "crates/div-engine/src/lib.rs"
+        "crates/div-engine/src/editing_fragment.rs",
+        "crates/div-engine/src/lib.rs",
+        "crates/div-engine/src/selection_html.rs"
       ],
       "css_name": "text-decoration-line",
       "field": "text_decoration_line",
@@ -4864,7 +4916,8 @@
       "consumers": [
         "crates/div-layout/src/inline/items_builder.rs",
         "crates/div-paint/src/applied_decorations.rs",
-        "crates/div-paint/src/decoration_painter.rs"
+        "crates/div-paint/src/decoration_painter.rs",
+        "crates/div-engine/src/editing_fragment.rs"
       ],
       "css_name": "text-decoration-style",
       "field": "text_decoration_style",
@@ -4879,7 +4932,8 @@
         "crates/div-layout/src/inline/items_builder.rs",
         "crates/div-paint/src/applied_decorations.rs",
         "crates/div-paint/src/decoration_painter.rs",
-        "crates/div-paint/src/offscreen.rs"
+        "crates/div-paint/src/offscreen.rs",
+        "crates/div-engine/src/editing_fragment.rs"
       ],
       "css_name": "text-decoration-thickness",
       "field": "text_decoration_thickness",
@@ -4965,7 +5019,9 @@
         "crates/div-layout/src/inline/algorithm.rs",
         "crates/div-layout/src/inline/mixed_text_corpus.rs",
         "crates/div-layout/src/text_control.rs",
-        "crates/div-engine/src/lib.rs"
+        "crates/div-engine/src/editing_fragment.rs",
+        "crates/div-engine/src/lib.rs",
+        "crates/div-engine/src/selection_html.rs"
       ],
       "css_name": "text-indent",
       "field": "text_indent",
@@ -5086,7 +5142,9 @@
       "classification": "public-typed",
       "consumers": [
         "crates/div-paint/src/offscreen.rs",
-        "crates/div-paint/src/text_painter.rs"
+        "crates/div-paint/src/text_painter.rs",
+        "crates/div-engine/src/editing_fragment.rs",
+        "crates/div-engine/src/selection_html.rs"
       ],
       "css_name": "-webkit-text-stroke-width",
       "field": "text_stroke_width",
@@ -5102,7 +5160,9 @@
         "crates/div-layout/src/inline/mixed_text_corpus.rs",
         "crates/div-layout/src/intrinsic_sizing.rs",
         "crates/div-layout/src/text_control.rs",
-        "crates/div-engine/src/rendered_text.rs"
+        "crates/div-engine/src/editing_fragment.rs",
+        "crates/div-engine/src/rendered_text.rs",
+        "crates/div-engine/src/selection_html.rs"
       ],
       "css_name": "text-transform",
       "field": "text_transform",
@@ -5155,7 +5215,8 @@
       "canonical_schema_entry": true,
       "classification": "public-typed",
       "consumers": [
-        "crates/div-layout/src/inline/items_builder.rs"
+        "crates/div-layout/src/inline/items_builder.rs",
+        "crates/div-engine/src/editing_fragment.rs"
       ],
       "css_name": "text-wrap-mode",
       "field": "text_wrap_mode",
@@ -5507,7 +5568,8 @@
         "crates/div-layout/src/inline/pretty_wrap.rs",
         "crates/div-layout/src/retained_tests.rs",
         "crates/div-layout/src/table.rs",
-        "crates/div-paint/src/painter.rs"
+        "crates/div-paint/src/painter.rs",
+        "crates/div-engine/src/editing_fragment.rs"
       ],
       "css_name": "vertical-align",
       "field": "vertical_align",
@@ -5585,6 +5647,7 @@
         "crates/div-layout/src/text_control.rs",
         "crates/div-engine/src/image_fallback.rs",
         "crates/div-engine/src/lib.rs",
+        "crates/div-engine/src/selection_html.rs",
         "crates/div-engine/src/text_range.rs"
       ],
       "css_name": "white-space",
@@ -5599,10 +5662,12 @@
       "consumers": [
         "crates/div-layout/src/inline/items_builder.rs",
         "crates/div-paint/src/svg/text/layout.rs",
+        "crates/div-engine/src/editing_fragment.rs",
         "crates/div-engine/src/editing_host.rs",
         "crates/div-engine/src/editing_joins.rs",
         "crates/div-engine/src/page_text.rs",
-        "crates/div-engine/src/rendered_text.rs"
+        "crates/div-engine/src/rendered_text.rs",
+        "crates/div-engine/src/selection_html.rs"
       ],
       "css_name": "white-space-collapse",
       "field": "white_space_collapse",
@@ -5614,7 +5679,9 @@
       "canonical_schema_entry": true,
       "classification": "public-typed",
       "consumers": [
-        "crates/div-layout/src/block.rs"
+        "crates/div-layout/src/block.rs",
+        "crates/div-engine/src/editing_fragment.rs",
+        "crates/div-engine/src/selection_html.rs"
       ],
       "css_name": "widows",
       "field": "widows",
@@ -5800,7 +5867,9 @@
         "crates/div-layout/src/inline/items_builder.rs",
         "crates/div-layout/src/inline/mixed_text_corpus.rs",
         "crates/div-layout/src/intrinsic_sizing.rs",
-        "crates/div-paint/src/svg/text/layout.rs"
+        "crates/div-paint/src/svg/text/layout.rs",
+        "crates/div-engine/src/editing_fragment.rs",
+        "crates/div-engine/src/selection_html.rs"
       ],
       "css_name": "word-spacing",
       "field": "word_spacing",
