@@ -144,11 +144,6 @@ impl Engine {
         })
     }
 
-    fn node_handle(&self, node: NodeId) -> Option<NodeHandle> {
-        let index = self.node_slots.get(&node)?;
-        Some(self.handle_for_slot(*index))
-    }
-
     /// A backdrop has no box in the fragment tree; its element stands for it.
     fn boxed_origin(&self, node: NodeId) -> NodeId {
         self.backdrop_origin(node).unwrap_or(node)

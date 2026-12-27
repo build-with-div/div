@@ -2170,6 +2170,7 @@ pub fn parse_literal(property: StyleProperty, input: &str) -> Result<StyleValue,
         .or_else(|| crate::literals_misc::literal(property, input))
         .or_else(|| crate::css_animations::literal(property, input))
         .or_else(|| crate::scroll_timelines::literal(property, input))
+        .or_else(|| crate::clip_rect::literal(property, input))
         .or_else(|| crate::svg_style::parse(property, input))
     {
         return value.ok_or_else(|| invalid(property, input));

@@ -7,7 +7,7 @@ use div_geometry::Length;
 
 use crate::shorthand::parts;
 use crate::value_parts::{comma_list, function, pixels};
-use crate::{ComputedStyle, Position};
+use crate::{ComputedStyle, Position, RendererStyleValue, StyleProperty, StyleValue};
 
 /// `rect()`: the top, right, bottom and left edges of what stays visible.
 /// Each counts from the top left corner of the border box. `None` is `auto`,
@@ -60,7 +60,7 @@ impl ComputedStyle {
 
 /// `auto | rect(<top>, <right>, <bottom>, <left>)`. The commas may be left
 /// out, but only all of them.
-pub(crate) fn literal(input: &str) -> Option<Option<ClipRect>> {
+fn read(input: &str) -> Option<Option<ClipRect>> {
     if input.eq_ignore_ascii_case("auto") {
         return Some(None);
     }
@@ -99,6 +99,12 @@ pub(crate) fn literal(input: &str) -> Option<Option<ClipRect>> {
     }))
 }
 
+/// `clip`: `None` for another property, `Some(None)` for an invalid value.
+pub(crate) fn literal(property: StyleProperty, input: &str) -> Option<Option<StyleValue>> {
+    (property == StyleProperty::Clip)
+        .then(|| read(input).map(|rect| StyleValue::Renderer(RendererStyleValue::Clip(rect))))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -109,15 +115,15 @@ mod tests {
         let hidden = Some(Some(ClipRect {
             edges: [px(0.0); 4],
         }));
-        assert_eq!(literal("rect(0, 0, 0, 0)"), hidden);
-        assert_eq!(literal("rect(0 0 0 0)"), hidden);
+        assert_eq!(read("rect(0, 0, 0, 0)"), hidden);
+        assert_eq!(read("rect(0 0 0 0)"), hidden);
         assert_eq!(
-            literal("RECT(-1px, auto, 20px, AUTO)"),
+            read("RECT(-1px, auto, 20px, AUTO)"),
             Some(Some(ClipRect {
                 edges: [px(-1.0), None, px(20.0), None]
             }))
         );
-        assert_eq!(literal("auto"), Some(None));
+        assert_eq!(read("auto"), Some(None));
         for wrong in [
             "none",
             "rect(0, 0 0, 0)",
@@ -127,7 +133,7 @@ mod tests {
             "inset(0)",
             "rect(0, 0, 0, 0) auto",
         ] {
-            assert_eq!(literal(wrong), None, "{wrong}");
+            assert_eq!(read(wrong), None, "{wrong}");
         }
     }
 

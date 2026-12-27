@@ -639,7 +639,7 @@ impl Engine {
 
     /// The handle of a node in the tree. Generated content that no handle
     /// refers to has none.
-    fn node_handle(&self, node: NodeId) -> Option<NodeHandle> {
+    pub(crate) fn node_handle(&self, node: NodeId) -> Option<NodeHandle> {
         self.node_slots
             .get(&node)
             .map(|index| self.handle_for_slot(*index))
