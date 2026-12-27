@@ -13,7 +13,7 @@ use std::sync::Arc;
 use div_compositor::SceneRect;
 use div_dom::NodeId;
 use div_geometry::{LayoutUnit, PhysicalSize, ViewportMetrics};
-use div_layout::pages::{can_inset_first_page, layout_pages, FlowPage, PagedStyles};
+use div_layout::pages::{lay_out, paginate, right_edge, PageBreaks, PagedFlow, PaperStyles};
 use div_layout::Fragment;
 use div_paint::{PageBitmap, RecordedPicture};
 use div_style::page_rule::PageKind;
@@ -218,7 +218,7 @@ pub struct PrintedDocument {
 struct PlannedPage {
     kind: PageKind,
     geometry: PageGeometry,
-    /// The layout its content is from, and the page of it.
+    /// The flow its content is from, and the page of it.
     content: (usize, usize),
 }
 
@@ -231,29 +231,29 @@ struct PageScale {
     shrink: f64,
 }
 
-/// The layouts made so far, one for each size of page area.
-#[derive(Default)]
-struct Flows {
-    keys: Vec<(PhysicalSize, LayoutUnit)>,
-    pages: Vec<Vec<FlowPage>>,
+/// The document laid out for one width of the page area, with its pages.
+struct Flow {
+    width: LayoutUnit,
+    /// The number of its first page that is used, and which page that is.
+    numbered: (usize, usize),
+    paged: PagedFlow,
 }
 
-impl Flows {
-    /// The pages of the `group`th run: from one forced break to the next, or
+impl Flow {
+    /// The pages of the `run`th run: from one forced break to the next, or
     /// with `whole` all pages.
-    fn run(&self, flow: usize, group: usize, whole: bool) -> Option<Range<usize>> {
-        let pages = &self.pages[flow];
+    fn run(&self, run: usize, whole: bool) -> Option<Range<usize>> {
+        let pages = &self.paged.pages;
         if whole {
-            return (group == 0).then_some(0..pages.len());
+            return (run == 0).then_some(0..pages.len());
         }
         let mut starts = (0..pages.len()).filter(|&page| page == 0 || pages[page].starts_run);
-        let start = starts.nth(group)?;
+        let start = starts.nth(run)?;
         Some(start..starts.next().unwrap_or(pages.len()))
     }
 
-    fn run_count(&self, flow: usize) -> usize {
-        let later = self.pages[flow].iter().skip(1);
-        1 + later.filter(|page| page.starts_run).count()
+    fn run_count(&self) -> usize {
+        1 + self.paged.pages.iter().skip(1).filter(|page| page.starts_run).count()
     }
 }
 
@@ -398,64 +398,51 @@ impl Engine {
         };
         let mut geometry = boxes.geometry(&first)?;
         self.style_for_paper(&geometry, scale)?;
-        first.name = {
-            let paged = PagedStyles::apply(&mut self.document);
-            let name = paged.first_name(&self.document);
-            paged.restore(&mut self.document);
-            name
-        };
+        first.name = PageBreaks::of(&self.document).first_name;
         let named = boxes.geometry(&first)?;
         if named != geometry {
             geometry = named;
             self.style_for_paper(&geometry, scale)?;
         }
-        let (mut flows, mut planned) = self.lay_out_pages(&mut boxes, &first, scale)?;
-        // What is wider than its page makes the whole document smaller.
-        let widest = planned
-            .iter()
-            .map(|page| {
-                let (flow, index) = page.content;
-                let width = page.geometry.area[2] * scale.paper;
-                flows.pages[flow][index].right_edge.to_f64() / width
-            })
-            .fold(1.0, f64::max);
-        // Less than a layout unit of the narrowest page is no overflow.
-        if widest > 1.0 + 1e-4 && !first.left {
+        let (mut flows, mut planned, widest) = self.lay_out_pages(&mut boxes, &first, scale)?;
+        // What is wider than its page makes the whole document smaller. To
+        // the left of a right-to-left document there is no such thing.
+        if widest > 1.0 && !first.left {
             scale.shrink = widest.min(MOST_SHRINKING);
             self.style_for_paper(&geometry, scale)?;
-            (flows, planned) = self.lay_out_pages(&mut boxes, &first, scale)?;
+            (flows, planned, _) = self.lay_out_pages(&mut boxes, &first, scale)?;
         }
         let pages = self.record_pages(&mut boxes, &flows, planned, scale)?;
         Ok(PrintedDocument { pages })
     }
 
+    /// Break the document into pages. Also returns how many times as wide as
+    /// its page area the document is, at least 1.
     fn lay_out_pages(
         &mut self,
         boxes: &mut PageBoxes,
         first: &PageKind,
         scale: PageScale,
-    ) -> Result<(Flows, Vec<PlannedPage>), EngineError> {
+    ) -> Result<(Vec<Flow>, Vec<PlannedPage>, f64), EngineError> {
         let hidden_details_content = self.hide_closed_details_content();
         let unboxed_svg_content = self.hide_unboxed_svg_content();
         let svg_html_styles = self.use_svg_html_styles();
         let image_styles = self.use_image_fallback_styles();
         self.refresh_native_control_geometry();
-        let paged = PagedStyles::apply(&mut self.document);
-        let mut flows = Flows::default();
-        let planned = match self.plan_pages(&paged, boxes, first, scale, &mut flows, false) {
-            // The runs differ from one size of page to the other.
-            Ok(None) => self.plan_pages(&paged, boxes, first, scale, &mut flows, true),
+        let paper = PaperStyles::apply(&mut self.document);
+        let planned = match self.plan_pages(boxes, first, scale, false) {
+            // The runs differ from one width of the page to the other.
+            Ok(None) => self.plan_pages(boxes, first, scale, true),
             planned => planned,
         };
-        paged.restore(&mut self.document);
+        paper.restore(&mut self.document);
         self.restore_image_styles(image_styles);
         self.restore_svg_html_styles(svg_html_styles);
         self.restore_unboxed_svg_content(unboxed_svg_content);
         self.restore_closed_details_content(hidden_details_content);
-        let planned = planned?.ok_or_else(|| {
+        planned?.ok_or_else(|| {
             EngineError::Render("the document's pages have no common layout".into())
-        })?;
-        Ok((flows, planned))
+        })
     }
 
     /// Whether pages follow each other from right to left, so that the first
@@ -469,7 +456,7 @@ impl Engine {
     fn record_pages(
         &mut self,
         boxes: &mut PageBoxes,
-        flows: &Flows,
+        flows: &[Flow],
         planned: Vec<PlannedPage>,
         scale: PageScale,
     ) -> Result<Vec<PrintedPage>, EngineError> {
@@ -504,7 +491,9 @@ impl Engine {
                     })
                     .collect()
             };
-            let tree = Arc::new(flows.pages[flow][flow_page].tree(device_area(&geometry, scale)));
+            let size = device_area(&geometry, scale);
+            let tree = flows[flow].paged.tree(&self.document, flow_page, size);
+            let tree = Arc::new(tree);
             let viewport = ViewportMetrics::from_physical_size(
                 (far.0 - place.0).max(1.0) as u32,
                 (far.1 - place.1).max(1.0) as u32,
@@ -537,77 +526,112 @@ impl Engine {
 
     /// Decide what is on each page.
     ///
-    /// A forced break, and so each name of a page, starts a run of pages that
-    /// can come from a layout of its own page size. In a run, all pages are
-    /// laid out with one size of page area: the smallest of what the rules
-    /// give them. Only the first page of the document may be shorter or
-    /// taller than the others, which `@page :first` is mostly used for.
+    /// A page is as high as the `@page` rules make it. Its width is that of
+    /// the layout, so pages of different widths need more than one: a forced
+    /// break, and so each name of a page, starts a run of pages that can come
+    /// from a layout of its own. In a run, the narrowest page decides.
     ///
     /// With `whole`, the document is one run. Returns `None` if the runs
-    /// differ between two page sizes.
+    /// differ between two widths.
     fn plan_pages(
         &mut self,
-        paged: &PagedStyles,
         boxes: &mut PageBoxes,
         first: &PageKind,
         scale: PageScale,
-        flows: &mut Flows,
         whole: bool,
-    ) -> Result<Option<Vec<PlannedPage>>, EngineError> {
-        let mut planned: Vec<PlannedPage> = Vec::new();
+    ) -> Result<Option<(Vec<Flow>, Vec<PlannedPage>, f64)>, EngineError> {
+        let paper = scale.paper;
         let kind = |name: &Option<String>, number: usize| PageKind {
             name: name.clone(),
             first: number == 1,
             left: (number % 2 == 1) == first.left,
         };
-        let paper = scale.paper;
+        let breaks = PageBreaks::of(&self.document);
         let area = device_area(&boxes.geometry(first)?, paper);
-        let start = self.flow(paged, area, LayoutUnit::zero(), flows)?;
-        let count = if whole { 1 } else { flows.run_count(start) };
-        for group in 0..count {
+        let mut layouts: Vec<(LayoutUnit, Fragment)> = Vec::new();
+        let mut flows: Vec<Flow> = Vec::new();
+        let mut planned: Vec<PlannedPage> = Vec::new();
+        let mut widest: f64 = 1.0;
+        let mut width = area.width;
+        let mut run_index = 0;
+        loop {
             let number = planned.len() + 1;
-            let Some(run) = flows.run(start, group, whole) else {
-                return Ok(None);
-            };
-            let names: Vec<_> = flows.pages[start][run]
-                .iter()
-                .map(|page| page.name.clone())
-                .collect();
-            let area = device_area(&boxes.geometry(&kind(&names[0], number))?, paper);
-            let mut flow = self.flow(paged, area, LayoutUnit::zero(), flows)?;
-            let Some(mut run) = flows.run(flow, group, whole) else {
-                return Ok(None);
-            };
-            if run.len() > 1 {
-                // A page after the second is like the second or the third.
-                let mut width = area.width;
-                let mut height = None;
-                for name in &names {
-                    for later in 1..run.len().min(3) {
-                        let page = boxes.geometry(&kind(name, number + later))?;
-                        let page = device_area(&page, paper);
-                        width = width.min_of(page.width);
-                        height = Some(height.map_or(page.height, |one| page.height.min_of(one)));
+            // The run in the layout of the last width, then in that of its own.
+            let mut found = None;
+            for _ in 0..3 {
+                let flow = match flows.iter().position(|flow| {
+                    flow.width == width
+                        && flow.run(run_index, whole).is_some_and(|run| {
+                            run.start + flow.numbered.0 == number + flow.numbered.1
+                        })
+                }) {
+                    Some(flow) => flow,
+                    None => {
+                        let layout = match layouts.iter().position(|(one, _)| *one == width) {
+                            Some(layout) => layout,
+                            None => {
+                                let size = PhysicalSize::new(width, area.height);
+                                layouts.push((width, lay_out(&self.document, size)));
+                                layouts.len() - 1
+                            }
+                        };
+                        // Where the run starts in this layout is known when it
+                        // has been broken once.
+                        let known = flows.iter().find(|flow| flow.width == width);
+                        let start = known
+                            .and_then(|flow| flow.run(run_index, whole))
+                            .map_or(0, |run| run.start);
+                        let numbered = if known.is_some() { (number, start) } else { (1, 0) };
+                        let mut height = |index: usize, name: Option<&String>| {
+                            let number = (index + numbered.0).saturating_sub(numbered.1).max(1);
+                            let geometry = boxes.geometry(&kind(&name.cloned(), number));
+                            let geometry = geometry.map_err(|error| error.to_string())?;
+                            Ok(device_area(&geometry, paper).height)
+                        };
+                        let root = layouts[layout].1.clone();
+                        let paged = paginate(&self.document, &breaks, root, &mut height)
+                            .map_err(EngineError::Render)?;
+                        flows.push(Flow {
+                            width,
+                            numbered,
+                            paged,
+                        });
+                        flows.len() - 1
                     }
-                }
-                let mut height = height.unwrap_or(area.height);
-                let mut inset = LayoutUnit::zero();
-                if number == 1 && can_inset_first_page(&self.document) {
-                    inset = height - area.height;
-                } else {
-                    height = height.min_of(area.height);
-                }
-                flow = self.flow(paged, PhysicalSize::new(width, height), inset, flows)?;
-                run = match flows.run(flow, group, whole) {
-                    Some(run) => run,
-                    None => return Ok(None),
                 };
+                let Some(run) = flows[flow].run(run_index, whole) else {
+                    return Ok(None);
+                };
+                let mut narrowest: Option<LayoutUnit> = None;
+                for (index, page) in run.clone().enumerate() {
+                    let name = &flows[flow].paged.pages[page].name;
+                    let geometry = boxes.geometry(&kind(name, number + index))?;
+                    let page_width = device_area(&geometry, paper).width;
+                    narrowest = Some(narrowest.map_or(page_width, |one| one.min_of(page_width)));
+                }
+                let narrowest = narrowest.unwrap_or(width);
+                let starts_there =
+                    run.start + flows[flow].numbered.0 == number + flows[flow].numbered.1;
+                found = Some((flow, run));
+                if narrowest == width && starts_there {
+                    break;
+                }
+                width = narrowest;
             }
-            if !whole && flows.run_count(flow) != count {
+            let Some((flow, run)) = found else {
                 return Ok(None);
+            };
+            if !whole && flows[flow].run_count() != flows[0].run_count() {
+                return Ok(None);
+            }
+            if let Some((_, root)) = layouts.iter().find(|(one, _)| *one == flows[flow].width) {
+                let edge = right_edge(root);
+                if edge > width {
+                    widest = widest.max(edge.to_f64() / width.to_f64());
+                }
             }
             for page in run {
-                let name = &flows.pages[flow][page].name;
+                let name = &flows[flow].paged.pages[page].name;
                 let kind = kind(name, planned.len() + 1);
                 planned.push(PlannedPage {
                     geometry: boxes.geometry(&kind)?,
@@ -615,27 +639,11 @@ impl Engine {
                     content: (flow, page),
                 });
             }
+            run_index += 1;
+            if whole || run_index >= flows[0].run_count() {
+                return Ok(Some((flows, planned, widest)));
+            }
         }
-        Ok(Some(planned))
-    }
-
-    /// The document in pages of this size, laid out once.
-    fn flow(
-        &mut self,
-        paged: &PagedStyles,
-        area: PhysicalSize,
-        first_inset: LayoutUnit,
-        flows: &mut Flows,
-    ) -> Result<usize, EngineError> {
-        let key = (area, first_inset);
-        if let Some(index) = flows.keys.iter().position(|one| *one == key) {
-            return Ok(index);
-        }
-        let pages = layout_pages(&mut self.document, paged, area, first_inset)
-            .map_err(EngineError::Render)?;
-        flows.keys.push(key);
-        flows.pages.push(pages);
-        Ok(flows.pages.len() - 1)
     }
 }
 
