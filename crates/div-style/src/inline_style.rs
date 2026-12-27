@@ -67,6 +67,9 @@ pub fn parse_style_attribute(text: &str) -> ParsedStyleAttribute {
 
 /// Parse one value of `property` as a `style` attribute reads it.
 pub fn parse_value(property: StyleProperty, text: &str) -> Result<StyleValue, String> {
+    if crate::css_tokens::nests_too_deeply(text) {
+        return Err(crate::property::TOO_DEEP.to_owned());
+    }
     let error = match parse_literal(property, text) {
         Ok(value) if !crate::literals_box::is_css(property, &value) => {
             return Err(format!(

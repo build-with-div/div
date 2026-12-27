@@ -154,6 +154,8 @@ struct Shared {
     state: ToasterState,
     look: Cell<Look>,
     built: Cell<bool>,
+    /// The root element of the document its region is in.
+    root: RefCell<Option<WeakElement>>,
 }
 
 /// One toaster, for raising toasts on it. Give it to a [`Toaster`] to show
@@ -170,8 +172,9 @@ impl Default for Toasts {
 }
 
 thread_local! {
-    /// The toaster [`toast`] uses: the last [`Toaster`] built.
-    static DEFAULT_TOASTER: RefCell<Weak<Shared>> = const { RefCell::new(Weak::new()) };
+    /// The toasters [`toast`] chooses from, in the order their [`Toaster`]s
+    /// were built.
+    static TOASTERS: RefCell<Vec<Weak<Shared>>> = const { RefCell::new(Vec::new()) };
 }
 
 impl Toasts {
@@ -182,6 +185,7 @@ impl Toasts {
                 state: ToasterState::new(),
                 look: Cell::new(Look::PAGE),
                 built: Cell::new(false),
+                root: RefCell::new(None),
             }),
         }
     }
@@ -191,7 +195,8 @@ impl Toasts {
         &self.shared.state
     }
 
-    /// Raise a toast, newest at the top.
+    /// Raise a toast, newest at the top. Once its [`Toaster`] has gone away,
+    /// this shows nothing and returns the handle of a dismissed toast.
     ///
     /// # Panics
     ///
@@ -211,10 +216,21 @@ impl Toasts {
     }
 }
 
-/// Raise a toast on the last [`Toaster`] built that is still alive, as
-/// shadcn's `toast("Event has been created.")`. `None` when there is none.
+/// Raise a toast on the last [`Toaster`] built in the current document that is
+/// still there, as shadcn's `toast("Event has been created.")`. `None` when
+/// there is none.
 pub fn toast(options: impl Into<ToastOptions>) -> Option<ToastHandle> {
-    let shared = DEFAULT_TOASTER.with(|default| default.borrow().upgrade())?;
+    let root = current_document().document_element();
+    let toasters: Vec<_> = TOASTERS.with(|all| {
+        let mut all = all.borrow_mut();
+        all.retain(|shared| shared.strong_count() > 0);
+        all.iter().filter_map(Weak::upgrade).collect()
+    });
+    let shared = toasters.into_iter().rev().find(|shared| {
+        let its_root = shared.root.borrow().as_ref().and_then(WeakElement::upgrade);
+        shared.state.has_region()
+            && its_root.is_some_and(|its_root| its_root.is_same_node(&root).unwrap_or(false))
+    })?;
     Some(Toasts { shared }.toast(options))
 }
 
@@ -231,7 +247,14 @@ pub fn Toaster(
     let position = position.unwrap_or_default();
     toasts.shared.look.set(look());
     toasts.shared.built.set(true);
-    DEFAULT_TOASTER.with(|default| *default.borrow_mut() = Rc::downgrade(&toasts.shared));
+    let root = current_document().document_element().downgrade();
+    *toasts.shared.root.borrow_mut() = Some(root);
+    TOASTERS.with(|all| {
+        let mut all = all.borrow_mut();
+        let this = Rc::downgrade(&toasts.shared);
+        all.retain(|shared| shared.strong_count() > 0 && !shared.ptr_eq(&this));
+        all.push(this);
+    });
 
     let region = toasts.shared.state.region();
     styled(
@@ -714,5 +737,109 @@ mod tests {
                 _ => assert_eq!(region.x + region.width / 2.0, 400.0),
             }
         }
+    }
+
+    /// A page with a `Toaster` that `shown` mounts and unmounts.
+    fn leaving(toasts: &Toasts) -> (HeadlessApp, Signal<bool>) {
+        let slot: Rc<Cell<Option<Signal<bool>>>> = Rc::default();
+        let (out, toasts) = (slot.clone(), toasts.clone());
+        let viewport = ViewportMetrics::from_logical_size(800.0, 600.0, 1.0).unwrap();
+        let mut app = HeadlessApp::new(viewport).unwrap();
+        app.mount(move || {
+            let shown = create_signal(true);
+            out.set(Some(shown));
+            let page = move || {
+                let toasts = toasts.clone();
+                view! { <main><Toaster toasts={toasts} /></main> }
+            };
+            view! { <div>{Show(move || shown.get(), || ViewNode::Empty, page)}</div> }
+        })
+        .unwrap();
+        (app, slot.get().unwrap())
+    }
+
+    #[test]
+    fn a_toast_after_its_toaster_has_gone_shows_nothing() {
+        let toasts = Toasts::new();
+        let (app, shown) = leaving(&toasts);
+        with_document(app.document(), || {
+            let before = toasts.toast("Working");
+            assert!(toasts.state().toast_element(before.id()).is_some());
+            shown.set(false);
+            assert!(
+                toasts.state().toasts().is_empty(),
+                "its toasts went with it"
+            );
+            let late = toasts.toast(ToastOptions::new("Saved").action("Undo", || ()));
+            assert!(toasts.state().toast_element(late.id()).is_none());
+            late.dismiss();
+            before.dismiss();
+            assert!(toast("Saved").is_none());
+            // The page comes back, and so do the toasts.
+            shown.set(true);
+            let again = toasts.toast("Again");
+            assert!(toasts.state().toast_element(again.id()).is_some());
+            assert!(toast("Here too").is_some());
+            assert_eq!(toasts.state().toasts().len(), 2);
+        });
+        // The clocks of the toasts that went do not run out later.
+        app.advance_frames(400, 16.0).unwrap();
+        assert!(toasts.state().toasts().is_empty());
+    }
+
+    #[test]
+    fn toast_stays_in_its_document() {
+        let first = Page::new(ToasterPosition::TopLeft, Theme::LIGHT);
+        let second = Page::new(ToasterPosition::TopLeft, Theme::LIGHT);
+        let handle = first.run(|| toast("In the first")).expect("a toaster");
+        assert!(first.shown(&handle).is_some());
+        assert!(second.toasts.state().toasts().is_empty());
+        drop(second);
+        assert!(first.run(|| toast("Still there")).is_some());
+        let empty = Document::new(80, 40).unwrap();
+        assert!(with_document(&empty, || toast("No toaster")).is_none());
+    }
+
+    #[test]
+    fn toasts_free_what_their_buttons_created() {
+        let page = Page::new(ToasterPosition::TopLeft, Theme::LIGHT);
+        let raise = || {
+            let options = ToastOptions::new("Saved").action("Undo", || ());
+            page.toast(options.close_button())
+        };
+        raise().dismiss();
+        let before = div::runtime::live_counts();
+        for _ in 0..20 {
+            let handle = raise();
+            let toast = page.shown(&handle).expect("shown");
+            page.run(|| button(&toast, "action").unwrap().click().unwrap());
+            assert!(page.shown(&handle).is_none());
+        }
+        assert_eq!(div::runtime::live_counts(), before);
+        let (one, two) = (raise(), raise());
+        assert!(page.shown(&one).is_some() && page.shown(&two).is_some());
+        assert!(div::runtime::live_counts().2 > before.2);
+    }
+
+    /// An effect that raises a toast and runs again does not end the toast.
+    #[test]
+    fn a_toast_belongs_to_its_toaster_and_not_to_the_effect_that_raised_it() {
+        let page = Page::new(ToasterPosition::TopLeft, Theme::LIGHT);
+        page.run(|| {
+            let count = create_signal(0);
+            let toasts = page.toasts.clone();
+            create_effect(move || {
+                if count.get() == 0 {
+                    toasts.toast(ToastOptions::new("Saved").action("Undo", || ()));
+                }
+            });
+            count.set(1);
+        });
+        let id = page.toasts.state().toasts()[0];
+        let toast = page.toasts.state().toast_element(id).unwrap();
+        assert_eq!(
+            button(&toast, "action").unwrap().text_content().unwrap(),
+            "Undo"
+        );
     }
 }

@@ -8,8 +8,25 @@ import Guide from '../../../components/Guide.astro';
 Each recipe is one file of `examples/guides/cookbook`, shown whole. Those that
 run headless carry their test. The file picker and second window recipes
 compile but do not open desktop UI in tests; the clipboard uses private
-headless storage. In a checkout,
-run the guide and cookbook tests with:
+headless storage.
+
+To use a recipe, paste it into a file of your app, for example
+`src/recipe.rs`, and add `mod recipe;` to `src/lib.rs`, or to `src/main.rs` if
+the app has no `src/lib.rs`, as with the `minimal` template. Write `pub` before
+its view function, so that the rest of the app can call it. The second window
+and title bar recipes are whole apps: call their `run()` from `main`. Three
+things to know:
+
+- Some recipes need a Cargo feature of Div. The `default` template has them
+  all; for the others, see [Features](/docs/troubleshooting/#features).
+- The tests at the end of a file use `div::testing`, which needs the
+  [`testing` feature](/docs/services/testing/). Without it, leave out the
+  tests; the rest of the file does not use it.
+- Elements look as in a browser only if the app sets
+  `.style_preset(StylePreset::BROWSER)`. The `default` and `minimal` templates
+  do; `shadcn` sets the preset of its components.
+
+In a checkout of Div, run the guide and cookbook tests with:
 
 ```bash
 cargo test -p divui --features async,http,testing,dialog --test guides
@@ -47,13 +64,22 @@ One listener for the whole window. Menus have their own accelerators.
 
 ## Drag
 
-Pointer events with capture.
+Pointer events with capture. To drag data from one element to another, see
+[Drag and drop](/docs/guides/drag-and-drop/).
 
 <Guide name="cookbook/drag" />
 
+## Drop files
+
+Files from the file manager. On Linux, let the whole window take the drop: the
+events do not yet go to the element under the pointer.
+
+<Guide name="cookbook/drop_files" />
+
 ## Custom font
 
-Register a font from bytes.
+Register a font from bytes. Put your own file in place of `Ahem.ttf`: the path
+of `include_bytes!` is relative to the source file.
 
 <Guide name="cookbook/custom_font" />
 
@@ -131,18 +157,26 @@ Focus after the element is in the page.
 
 ## Keep state in a file
 
-Load at start, write on change.
+Load at start, write on change. [The app's folders](/docs/services/desktop/#the-apps-folders)
+says where the file belongs.
 
 <Guide name="cookbook/save_state" />
 
+## Shipped files
+
+The files that `div build` copies beside the program.
+
+<Guide name="cookbook/shipped_file" />
+
 ## Image from bytes
 
-Show a picture that is not a URL.
+Show a picture that is not a URL. `<img src={image} />` does the same as the
+`ref` here; see [Images](/docs/services/images/).
 
 <Guide name="cookbook/image_bytes" />
 
 ## Open a link
 
-Send the user to their browser.
+Send the user to their browser. Needs the `desktop` feature.
 
 <Guide name="cookbook/open_link" />

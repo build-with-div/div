@@ -19,7 +19,7 @@ use crate::effect::create_effect;
 use crate::region::{Content, Region};
 use crate::renderer::longest_increasing;
 use crate::runtime::{current_scope, ScopeId};
-use crate::scope::{create_kept_scope, dispose_scope};
+use crate::scope::create_kept_scope;
 use crate::signal::{create_signal, Signal};
 use crate::view_node::{IntoView, ViewNode};
 use crate::{provide_context, use_context, Document};
@@ -174,10 +174,7 @@ impl<K> List<K> {
             };
             items.remove(index)
         };
-        dispose_scope(item.scope);
-        if let Some(document) = self.region.document() {
-            self.region.remove(&document, &[item.content]);
-        }
+        self.region.end_one(item.scope, item.content);
         if !self.is_leaving() && self.settled.try_get().is_some() {
             self.settled.update(|count| *count += 1);
         }

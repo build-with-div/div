@@ -18,7 +18,7 @@ impl Document {
         self.enter_text(text, TextEntry::Typed)
     }
 
-    pub(super) fn focused_editing_host(&self) -> Result<Option<NodeHandle>, Error> {
+    pub(crate) fn focused_editing_host(&self) -> Result<Option<NodeHandle>, Error> {
         self.with_engine(|engine| match engine.focused() {
             Some(focused) => engine.editing_host_for_typing(focused),
             None => Ok(None),
@@ -35,7 +35,7 @@ impl Document {
         })
     }
 
-    fn edit_host(
+    pub(crate) fn edit_host(
         &self,
         host: NodeHandle,
         input_type: InputType,
@@ -45,7 +45,7 @@ impl Document {
         self.edit_host_with_transfer(host, input_type, data, None, apply)
     }
 
-    fn edit_host_with_transfer(
+    pub(crate) fn edit_host_with_transfer(
         &self,
         host: NodeHandle,
         input_type: InputType,
@@ -68,6 +68,10 @@ impl Document {
             }
             event
         };
+        let history = matches!(input_type, InputType::HistoryUndo | InputType::HistoryRedo);
+        if !history && !self.with_engine_mut(|engine| engine.editing_host_takes_edits(host))? {
+            return Ok(());
+        }
         let before = event("beforeinput", input_type);
         self.dispatch_to(host, &before)?;
         if before.default_prevented() || self.focused_editing_host()? != Some(host) {
@@ -140,7 +144,10 @@ impl Document {
         } else if key_code == 46 || key.eq_ignore_ascii_case("Delete") {
             TextDirection::Forward
         } else {
-            return Ok(false);
+            return match self.focused_editing_host()? {
+                Some(host) => self.host_caret_key(host, key_code, key, modifiers),
+                None => Ok(false),
+            };
         };
         if modifiers.contains(Modifiers::ALT) || modifiers.contains(Modifiers::META) {
             return Ok(false);
@@ -166,7 +173,7 @@ impl Document {
     }
 
     /// The focused text control, if the user may edit it.
-    fn editing_target(&self) -> Result<Option<NodeHandle>, Error> {
+    pub(crate) fn editing_target(&self) -> Result<Option<NodeHandle>, Error> {
         match self.with_engine(Engine::focused)? {
             Some(target) if self.is_editable_target(target)? => Ok(Some(target)),
             _ => Ok(None),
@@ -229,7 +236,7 @@ impl Document {
         Ok(())
     }
 
-    fn enter_text(&self, text: &str, entry: TextEntry) -> Result<(), Error> {
+    pub(crate) fn enter_text(&self, text: &str, entry: TextEntry) -> Result<(), Error> {
         let Some(target) = self.editing_target()? else {
             return Ok(());
         };
@@ -264,6 +271,11 @@ impl Document {
         let Some(target) = host.or(self.editing_target()?) else {
             return Ok(());
         };
+        if host.is_some()
+            && !self.with_engine_mut(|engine| engine.editing_host_takes_edits(target))?
+        {
+            return Ok(());
+        }
         let generation = self.inner.composition_generation.get().wrapping_add(1);
         self.inner.composition_generation.set(generation);
         self.inner.composition_target.set(Some(target));
@@ -509,6 +521,22 @@ impl Document {
         Ok(Some((target, text.unwrap_or_default())))
     }
 
+    /// End the composition in the editing host `target` as its window loses
+    /// the focus: the preview stays as one step of the undo list, and an
+    /// empty one leaves the content as before it. Returns the preview, or
+    /// `None` when `target` isn't an editing host with a composition.
+    pub(crate) fn keep_host_composition(
+        &self,
+        target: NodeHandle,
+    ) -> Result<Option<String>, Error> {
+        let Some(preview) = self.host_composition_text(target)? else {
+            return Ok(None);
+        };
+        let keeps = !preview.is_empty();
+        self.with_engine_mut(|engine| engine.finish_host_composition(target, keeps))?;
+        Ok(Some(preview))
+    }
+
     /// Commit the preview as it is, as Chromium does when the focus leaves. A
     /// listener of the composition's own events that moves the focus doesn't
     /// start a second commit.
@@ -599,37 +627,8 @@ impl Document {
         Ok(None)
     }
 
-    /// The clipboard's text: the system's while the app runs in a window,
-    /// else this document's own.
-    pub fn clipboard_text(&self) -> Result<String, Error> {
-        if crate::clipboard::is_native() {
-            return crate::clipboard::read_text();
-        }
-        Ok(self
-            .inner
-            .clipboard
-            .try_borrow()
-            .map_err(|_| Error::ReentrantMutation)?
-            .clone())
-    }
-
-    /// Replace the text on the clipboard that [`Self::clipboard_text`] reads.
-    pub fn set_clipboard_text(&self, text: impl Into<String>) -> Result<(), Error> {
-        let text = text.into();
-        if crate::clipboard::is_native() {
-            crate::clipboard::write_text(text);
-            return Ok(());
-        }
-        *self
-            .inner
-            .clipboard
-            .try_borrow_mut()
-            .map_err(|_| Error::ReentrantMutation)? = text;
-        Ok(())
-    }
-
     /// The text selected in a control, if it has any selected.
-    fn selected_text(&self, target: NodeHandle) -> Result<Option<String>, Error> {
+    pub(crate) fn selected_text(&self, target: NodeHandle) -> Result<Option<String>, Error> {
         self.with_engine(|engine| {
             engine.control_state(target).map(|state| {
                 state
@@ -646,112 +645,6 @@ impl Document {
             })
         })?
         .map_err(Into::into)
-    }
-
-    /// Copy the focused control's selection, and with `cut` delete it. With
-    /// only a caret, or in a password field, the clipboard stays as it is and
-    /// nothing is deleted.
-    pub(crate) fn copy_selection(&self, cut: bool) -> Result<(), Error> {
-        if let Some(host) = self.focused_editing_host()? {
-            let Some(text) =
-                self.with_engine_mut(|engine| engine.editing_host_selection_text(host, true))?
-            else {
-                return Ok(());
-            };
-            let transfer = crate::drag_drop::DataTransfer::clipboard(None);
-            if !self.dispatch_editing_clipboard(
-                host,
-                if cut { "cut" } else { "copy" },
-                &transfer,
-            )? {
-                if transfer.types().iter().any(|format| format == "text/plain") {
-                    self.set_clipboard_text(transfer.get_data("text/plain"))?;
-                }
-                return Ok(());
-            }
-            if !cut {
-                return self.set_clipboard_text(text);
-            }
-            let mut changed = false;
-            self.edit_host(host, InputType::DeleteByCut, None, |engine| {
-                changed = engine.cut_editing_host(host)?;
-                Ok(changed)
-            })?;
-            if changed {
-                self.set_clipboard_text(text)?;
-            }
-            return Ok(());
-        }
-        let Some(target) = self.focused_text_control()? else {
-            return if cut { Ok(()) } else { self.copy_page_text() };
-        };
-        let password = self.with_engine(|engine| {
-            engine
-                .control_state(target)
-                .map(|state| state.is_some_and(|state| state.password))
-        })??;
-        let Some(selection) = self.selected_text(target)?.filter(|_| !password) else {
-            return Ok(());
-        };
-        if cut && self.editing_target()? != Some(target) {
-            return Ok(());
-        }
-        self.set_clipboard_text(selection)?;
-        if !cut || !self.before_edit(target, InputType::DeleteByCut, None, false)? {
-            return Ok(());
-        }
-        if self
-            .mutate_control(target, false, |engine| engine.cut_text(target))?
-            .edited
-        {
-            self.after_edit(target, InputType::DeleteByCut, None, false)?;
-        }
-        Ok(())
-    }
-
-    fn dispatch_editing_clipboard(
-        &self,
-        target: NodeHandle,
-        kind: &str,
-        transfer: &crate::drag_drop::DataTransfer,
-    ) -> Result<bool, Error> {
-        let mut event = Event::keyboard(kind, 0, None, Modifiers::NONE);
-        event.set_data_transfer(transfer.clone());
-        self.dispatch_to(target, &event)?;
-        Ok(!event.default_prevented())
-    }
-
-    pub(crate) fn paste_clipboard(&self) -> Result<(), Error> {
-        if let Some(host) = self.focused_editing_host()? {
-            let Ok(text) = self.clipboard_text() else {
-                return Ok(());
-            };
-            let text = text.replace("\r\n", "\n").replace('\r', "\n");
-            let transfer = crate::drag_drop::DataTransfer::clipboard(Some(&text));
-            if !self.dispatch_editing_clipboard(host, "paste", &transfer)?
-                || self.focused_editing_host()? != Some(host)
-                || text.is_empty()
-            {
-                return Ok(());
-            }
-            let plaintext = self.with_engine(|engine| engine.editing_host_is_plaintext(host))??;
-            return self.edit_host_with_transfer(
-                host,
-                InputType::InsertFromPaste,
-                plaintext.then_some(text.as_str()),
-                (!plaintext).then_some(&transfer),
-                |engine| engine.paste_in_editing_host(host, &text),
-            );
-        }
-        if self.editing_target()?.is_none() {
-            return Ok(());
-        }
-        // Without text on it, or while another program uses it, the clipboard
-        // has nothing to paste.
-        let Ok(text) = self.clipboard_text() else {
-            return Ok(());
-        };
-        self.enter_text(&text, TextEntry::Pasted)
     }
 
     pub(crate) fn edit_focused(&self, command: EditCommand) -> Result<(), Error> {

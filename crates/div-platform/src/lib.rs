@@ -9,6 +9,11 @@ mod desktop;
     all(feature = "linux", target_os = "linux"),
     all(feature = "windows", target_os = "windows")
 ))]
+mod frame_pacing;
+#[cfg(any(
+    all(feature = "linux", target_os = "linux"),
+    all(feature = "windows", target_os = "windows")
+))]
 mod key_names;
 #[cfg(any(
     all(feature = "linux", target_os = "linux"),
@@ -26,6 +31,8 @@ mod window_icon;
     all(feature = "windows", target_os = "windows")
 ))]
 mod window_recovery;
+#[cfg(any(all(feature = "linux", target_os = "linux"), test))]
+mod x11;
 pub use window_icon::WindowIcon;
 
 pub mod clipboard_formats;
@@ -358,9 +365,9 @@ pub struct Clipboard(std::rc::Weak<dyn ClipboardBackend>);
 
 pub(crate) trait ClipboardBackend {
     fn load(&self) -> Result<String, PlatformError>;
-    fn store(&self, text: String);
+    fn store(&self, text: String) -> Result<(), PlatformError>;
     fn load_content(&self) -> Result<ClipboardContent, PlatformError>;
-    fn store_content(&self, content: ClipboardContent);
+    fn store_content(&self, content: ClipboardContent) -> Result<(), PlatformError>;
 }
 
 impl Clipboard {
@@ -381,12 +388,13 @@ impl Clipboard {
         self.0.upgrade().ok_or(PlatformError::Unavailable)?.load()
     }
 
-    /// Replace the clipboard's contents with `text`. Does nothing once the
-    /// runtime has ended.
-    pub fn write_text(&self, text: impl Into<String>) {
-        if let Some(backend) = self.0.upgrade() {
-            backend.store(text.into());
-        }
+    /// Replace the clipboard's contents with `text`. Fails if another program
+    /// keeps using the clipboard, or the runtime has ended.
+    pub fn write_text(&self, text: impl Into<String>) -> Result<(), PlatformError> {
+        self.0
+            .upgrade()
+            .ok_or(PlatformError::Unavailable)?
+            .store(text.into())
     }
 
     /// The clipboard's text and HTML. A format it does not hold is `None`.
@@ -398,12 +406,13 @@ impl Clipboard {
             .load_content()
     }
 
-    /// Replace the clipboard's contents with all formats of `content`. Does
-    /// nothing once the runtime has ended.
-    pub fn write_content(&self, content: ClipboardContent) {
-        if let Some(backend) = self.0.upgrade() {
-            backend.store_content(content);
-        }
+    /// Replace the clipboard's contents with all formats of `content`. Fails
+    /// if another program keeps using the clipboard, or the runtime has ended.
+    pub fn write_content(&self, content: ClipboardContent) -> Result<(), PlatformError> {
+        self.0
+            .upgrade()
+            .ok_or(PlatformError::Unavailable)?
+            .store_content(content)
     }
 }
 
@@ -655,7 +664,6 @@ pub struct SoftwareFrame {
     pub damage: Option<Vec<DamageRect>>,
 }
 
-/// Application-side contract used by the owned native event loop.
 /// A popup the application shows in a window of its own: a select's list, a
 /// picker or a menu.
 #[derive(Debug, Clone)]
@@ -670,6 +678,11 @@ pub struct PopupFrame {
     pub frame: SoftwareFrame,
 }
 
+/// Application-side contract used by the owned native event loop.
+///
+/// What draws one native window and gets its events. An implementation that
+/// wraps another must pass on every method: most have a default, which would
+/// answer instead of the wrapped application without an error.
 pub trait PlatformApplication: 'static {
     fn event(&mut self, event: PlatformEvent) -> Result<(), String>;
 

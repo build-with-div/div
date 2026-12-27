@@ -1,17 +1,115 @@
 //! Making cleaned HTML ready to go into a paragraph: the white space that
 //! only lays out the source goes, and formatting that encloses blocks moves
 //! inside them, so that the outermost nodes are plain lines or blocks.
+//! Elements that mean nothing here go and leave what they hold.
 
 use crate::html_clean::{split_declarations, HtmlNode};
 use crate::html_tokens::is_space;
 
+/// What goes in an editing host.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct PasteContent {
+    /// The nodes, one after the other.
+    pub nodes: Vec<HtmlNode>,
+    /// The end of the last line was copied with it, so the caret goes to the
+    /// line after it.
+    pub ends_line: bool,
+}
+
 /// Get cleaned nodes ready for an editing host.
-pub fn arrange_for_paste(nodes: Vec<HtmlNode>) -> Vec<HtmlNode> {
-    lift_all(tidy(nodes, "", false))
+pub fn arrange_for_paste(mut nodes: Vec<HtmlNode>) -> PasteContent {
+    // The mark of a copied line end, with the source's layout after it.
+    let last = nodes
+        .iter()
+        .rposition(|node| !matches!(node, HtmlNode::Text(text) if text.chars().all(is_space)));
+    let ends_line = last.is_some_and(|last| nodes.len() > 1 && is_copied_line_end(&nodes[last]));
+    if let Some(last) = last.filter(|_| ends_line) {
+        nodes.truncate(last);
+    }
+    PasteContent {
+        nodes: split_at_breaks(lift_all(tidy(nodes, "", false))),
+        ends_line,
+    }
+}
+
+fn is_copied_line_end(node: &HtmlNode) -> bool {
+    node.name() == Some("br")
+        && node
+            .attribute("class")
+            .is_some_and(|class| class.contains("interchange-newline"))
+}
+
+/// What an element is called in the paste. `None` for one without a meaning:
+/// a custom element, or a `span` that says nothing. Bold text that its own
+/// style makes normal again, as a word processor in a browser wraps a copy,
+/// is no bold text.
+fn as_plain(name: String, attributes: &[(String, String)]) -> Option<String> {
+    if name.contains('-') || name == "span" && attributes.is_empty() {
+        return None;
+    }
+    let weight = attributes
+        .iter()
+        .filter(|(attribute, _)| attribute == "style")
+        .flat_map(|(_, style)| split_declarations(style))
+        .filter_map(|declaration| declaration.split_once(':'))
+        .filter(|(property, _)| property.trim().eq_ignore_ascii_case("font-weight"))
+        .map(|(_, value)| value.trim().to_ascii_lowercase())
+        .next_back();
+    let normal = weight.is_some_and(|weight| weight == "normal" || weight == "400");
+    Some(if normal && matches!(name.as_str(), "b" | "strong") {
+        "span".to_owned()
+    } else {
+        name
+    })
+}
+
+/// Bring a `br` inside inline elements to the top, by splitting them.
+fn split_at_breaks(nodes: Vec<HtmlNode>) -> Vec<HtmlNode> {
+    let mut split = Vec::new();
+    for node in nodes {
+        if is_block(&node) || node.children().is_empty() || !holds_break(&node) {
+            split.push(node);
+            continue;
+        }
+        let HtmlNode::Element {
+            name,
+            attributes,
+            children,
+        } = node
+        else {
+            continue;
+        };
+        let mut line = Vec::new();
+        let finish = |line: &mut Vec<HtmlNode>, split: &mut Vec<HtmlNode>| {
+            if !line.is_empty() {
+                split.push(HtmlNode::Element {
+                    name: name.clone(),
+                    attributes: attributes.clone(),
+                    children: std::mem::take(line),
+                });
+            }
+        };
+        for child in split_at_breaks(children) {
+            if child.name() == Some("br") {
+                finish(&mut line, &mut split);
+                split.push(child);
+            } else {
+                line.push(child);
+            }
+        }
+        finish(&mut line, &mut split);
+    }
+    split
+}
+
+fn holds_break(node: &HtmlNode) -> bool {
+    node.children()
+        .iter()
+        .any(|child| child.name() == Some("br") || !is_block(child) && holds_break(child))
 }
 
 /// Whether HTML's own style sheet makes the element a block.
-fn is_block_name(name: &str) -> bool {
+pub(crate) fn is_block_name(name: &str) -> bool {
     matches!(
         name,
         "address"
@@ -94,7 +192,9 @@ fn keeps_space(node: &HtmlNode, inherited: bool) -> bool {
             || name.eq_ignore_ascii_case("white-space-collapse")
         {
             let value = value.to_ascii_lowercase();
-            keeps = ["pre", "break-spaces"].iter().any(|kept| value.contains(kept));
+            keeps = ["pre", "break-spaces"]
+                .iter()
+                .any(|kept| value.contains(kept));
         }
     }
     keeps
@@ -111,9 +211,13 @@ fn tidy(nodes: Vec<HtmlNode>, parent: &str, keeps: bool) -> Vec<HtmlNode> {
         before || after
     };
     let mut kept = Vec::with_capacity(count);
+    let push = |kept: &mut Vec<HtmlNode>, node| match (kept.last_mut(), node) {
+        (Some(HtmlNode::Text(last)), HtmlNode::Text(text)) => last.push_str(&text),
+        (_, node) => kept.push(node),
+    };
     for (index, node) in nodes.into_iter().enumerate() {
         match node {
-            HtmlNode::Text(text) if keeps => kept.push(HtmlNode::Text(text)),
+            HtmlNode::Text(text) if keeps => push(&mut kept, HtmlNode::Text(text)),
             HtmlNode::Text(text) => {
                 let blank = text.chars().all(is_space);
                 let at_end = index == 0 || index + 1 == count;
@@ -123,17 +227,11 @@ fn tidy(nodes: Vec<HtmlNode>, parent: &str, keeps: bool) -> Vec<HtmlNode> {
                     || beside_block(index)
                     || parent.is_empty() && at_end && text.contains('\n');
                 if !(blank && only_layout) {
-                    kept.push(HtmlNode::Text(collapse(&text)));
+                    push(&mut kept, HtmlNode::Text(collapse(&text)));
                 }
             }
-            HtmlNode::Element { ref name, .. }
-                if name == "br"
-                    && node
-                        .attribute("class")
-                        .is_some_and(|class| class.contains("interchange-newline")) =>
-            {
-                // The mark of a copied line end, not a line of its own.
-            }
+            // The end of a line inside the content is no line of its own.
+            element if is_copied_line_end(&element) => {}
             element => {
                 let keeps = keeps_space(&element, keeps);
                 if let HtmlNode::Element {
@@ -143,11 +241,16 @@ fn tidy(nodes: Vec<HtmlNode>, parent: &str, keeps: bool) -> Vec<HtmlNode> {
                 } = element
                 {
                     let children = tidy(children, &name, keeps);
-                    kept.push(HtmlNode::Element {
-                        name,
-                        attributes,
-                        children,
-                    });
+                    match as_plain(name, &attributes) {
+                        Some(name) => kept.push(HtmlNode::Element {
+                            name,
+                            attributes,
+                            children,
+                        }),
+                        None => children
+                            .into_iter()
+                            .for_each(|child| push(&mut kept, child)),
+                    }
                 }
             }
         }
@@ -271,7 +374,7 @@ mod tests {
     use crate::html_clean::{html_of, parse_clean_html};
 
     fn arranged(html: &str) -> String {
-        html_of(&arrange_for_paste(parse_clean_html(html)))
+        html_of(&arrange_for_paste(parse_clean_html(html)).nodes)
     }
 
     #[test]
@@ -280,7 +383,11 @@ mod tests {
             arranged("\n<ul>\n  <li>a\n   b</li>\n  <li> c </li>\n</ul>\n"),
             "<ul><li>a b</li><li> c </li></ul>"
         );
-        assert_eq!(arranged("<span> a </span>"), "<span> a </span>");
+        assert_eq!(arranged("<i> a </i>"), "<i> a </i>");
+        assert_eq!(
+            arranged("a<span>\u{a0}</span><span>b</span>"),
+            "a\u{a0}b".replace('\u{a0}', "&nbsp;")
+        );
         assert_eq!(arranged(" a  b "), " a b ");
         assert_eq!(arranged("<b>a</b> <i>b</i>"), "<b>a</b> <i>b</i>");
         assert_eq!(arranged("<pre>a\n  b</pre>"), "<pre>a\n  b</pre>");
@@ -301,16 +408,33 @@ mod tests {
             "<p><b id=\"x\">a <i>b</i></b></p><b id=\"x\">c</b><p><b id=\"x\">d</b></p>"
         );
         assert_eq!(
-            arranged("<span><ul><li>a</li></ul></span>"),
-            "<ul><li><span>a</span></li></ul>"
+            arranged("<i><ul><li>a</li></ul></i>"),
+            "<ul><li><i>a</i></li></ul>"
         );
     }
 
     #[test]
-    fn the_mark_of_a_copied_line_end_goes() {
+    fn a_copied_line_end_is_no_line_of_its_own() {
+        let mark = "<br class=\"Apple-interchange-newline\">";
+        let content = arrange_for_paste(parse_clean_html(&format!("<p>a</p>{mark}\n")));
+        assert_eq!(html_of(&content.nodes), "<p>a</p>");
+        assert!(content.ends_line);
+        let content = arrange_for_paste(parse_clean_html(&format!("<p>a</p>{mark}<p>b</p>")));
+        assert_eq!(html_of(&content.nodes), "<p>a</p><p>b</p>");
+        assert!(!content.ends_line);
+    }
+
+    #[test]
+    fn breaks_come_to_the_top_and_empty_wrappers_go() {
         assert_eq!(
-            arranged("<p>a</p><br class=\"Apple-interchange-newline\">"),
-            "<p>a</p>"
+            arranged("<b>a<i>b<br>c</i></b><br>d"),
+            "<b>a<i>b</i></b><br><b><i>c</i></b><br>d"
+        );
+        assert_eq!(arranged("<p><b>a<br>b</b></p>"), "<p><b>a<br>b</b></p>");
+        assert_eq!(arranged("<my-tag><b>a</b></my-tag>"), "<b>a</b>");
+        assert_eq!(
+            arranged("<b style=\"font-weight:normal\"><p>a</p></b>"),
+            "<p><span style=\"font-weight:normal;\">a</span></p>"
         );
     }
 }

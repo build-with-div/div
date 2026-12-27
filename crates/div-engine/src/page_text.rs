@@ -48,6 +48,23 @@ pub(crate) enum ItemKind {
     Empty,
 }
 
+/// One thing in an editing host that its caret can stand beside.
+#[derive(Debug, Clone, Copy)]
+pub(crate) enum HostCell {
+    /// Items `first..last`, which are one character to a user.
+    Text(usize, usize),
+    /// A space that a soft line break took.
+    Space(usize),
+    /// `<br>` or a preserved line break.
+    Hard(usize),
+    /// A block without text that has a height.
+    Empty(usize),
+    /// An image, a control or an element that can't be edited, in a line.
+    Atom(NodeId),
+    /// The boundary of a block or a table cell.
+    Edge,
+}
+
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct Item {
     pub kind: ItemKind,
@@ -186,7 +203,9 @@ impl Builder<'_> {
             _ => 0,
         };
         if lines > 0 {
-            self.push_break(lines);
+            // The blank line of a paragraph comes after it: there is none
+            // between a heading and a paragraph (`rich-clipboard-v1`).
+            self.push_break(1);
         }
         self.next_order += 1;
         let before = self.page.items.len();
@@ -605,6 +624,57 @@ impl PageText {
             gap += 1;
         }
         Some(gap)
+    }
+
+    /// What an editing host shows, in order. `atoms` are its elements that the
+    /// caret passes in one step, and whether each is a block.
+    pub fn host_cells(&self, root: NodeId, atoms: &[(NodeId, bool)]) -> Vec<HostCell> {
+        let Some(&(first, after)) = self.order.get(&root) else {
+            return Vec::new();
+        };
+        let mut atoms = atoms
+            .iter()
+            .filter_map(|&(node, block)| Some((node, block, *self.order.get(&node)?)))
+            .peekable();
+        let mut cells = Vec::new();
+        let mut inside = 0;
+        let from = self.items.partition_point(|item| item.order < first);
+        for index in from..=self.items.len() {
+            let item = self.items.get(index).filter(|item| item.order < after);
+            let order = item.map_or(after, |item| item.order);
+            while let Some((node, block, (_, end))) =
+                atoms.next_if(|(_, _, (start, _))| *start <= order)
+            {
+                cells.push(if block {
+                    HostCell::Edge
+                } else {
+                    HostCell::Atom(node)
+                });
+                inside = end;
+            }
+            let Some(item) = item else {
+                break;
+            };
+            if item.order < inside {
+                continue;
+            }
+            let cell = match item.kind {
+                ItemKind::Char => {
+                    if let Some(HostCell::Text(_, last)) = cells.last_mut().filter(|_| item.joined)
+                    {
+                        *last = index + 1;
+                        continue;
+                    }
+                    HostCell::Text(index, index + 1)
+                }
+                ItemKind::Space => HostCell::Space(index),
+                ItemKind::Newline | ItemKind::LineBreak => HostCell::Hard(index),
+                ItemKind::Empty => HostCell::Empty(index),
+                ItemKind::Break(_) | ItemKind::Tab => HostCell::Edge,
+            };
+            cells.push(cell);
+        }
+        cells
     }
 
     /// The gaps around all the text of an element.

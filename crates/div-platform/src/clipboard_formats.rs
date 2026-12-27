@@ -11,6 +11,9 @@ pub struct ClipboardContent {
     pub text: Option<String>,
     /// The formatted text (`text/html`).
     pub html: Option<String>,
+    /// Data in an app's own formats: a name and a value each. Only apps made
+    /// with Div read them.
+    pub custom: Vec<(String, String)>,
 }
 
 impl ClipboardContent {
@@ -18,14 +21,61 @@ impl ClipboardContent {
     pub fn from_text(text: impl Into<String>) -> Self {
         Self {
             text: Some(text.into()),
-            html: None,
+            ..Self::default()
         }
     }
 
     /// Whether there is nothing in it.
     pub fn is_empty(&self) -> bool {
-        self.text.is_none() && self.html.is_none()
+        self.text.is_none() && self.html.is_none() && self.custom.is_empty()
     }
+}
+
+/// The name of the Windows format that holds [`ClipboardContent::custom`].
+pub const WINDOWS_CUSTOM_FORMAT: &str = "Div Custom Data";
+
+/// The target of a Linux selection that holds [`ClipboardContent::custom`].
+pub const LINUX_CUSTOM_TARGET: &str = "application/x-div-custom-data";
+
+/// An app's own formats as bytes: the number of them, then each name and
+/// value, a string being its length in bytes and its UTF-8. Numbers are 32 bits,
+/// the lowest byte first. `None` when there are none.
+pub fn encode_custom(custom: &[(String, String)]) -> Option<Vec<u8>> {
+    if custom.is_empty() {
+        return None;
+    }
+    let mut data = u32::try_from(custom.len()).ok()?.to_le_bytes().to_vec();
+    for text in custom.iter().flat_map(|(name, value)| [name, value]) {
+        data.extend(u32::try_from(text.len()).ok()?.to_le_bytes());
+        data.extend_from_slice(text.as_bytes());
+    }
+    Some(data)
+}
+
+/// Read what [`encode_custom`] wrote. Another program can put anything there:
+/// data that breaks off or is no UTF-8 gives the formats before that.
+pub fn decode_custom(data: &[u8]) -> Vec<(String, String)> {
+    fn number(data: &mut &[u8]) -> Option<usize> {
+        let (number, rest) = data.split_first_chunk::<4>()?;
+        *data = rest;
+        usize::try_from(u32::from_le_bytes(*number)).ok()
+    }
+    fn text(data: &mut &[u8]) -> Option<String> {
+        let length = number(data)?;
+        let text = data.get(..length)?;
+        *data = &data[length..];
+        String::from_utf8(text.to_vec()).ok()
+    }
+    let mut data = data;
+    let count = number(&mut data).unwrap_or(0);
+    let mut custom = Vec::new();
+    while custom.len() < count {
+        let Some(format) = text(&mut data).zip(text(&mut data)) else {
+            break;
+        };
+        custom.push(format);
+    }
+    custom
 }
 
 /// The name Windows programs register the HTML clipboard format under.
@@ -163,15 +213,6 @@ pub const LINUX_TEXT_TARGETS: [&str; 5] = [
     "STRING",
 ];
 
-/// The first of `wanted` that the owner of a selection offers.
-pub fn choose_linux_target<'a>(wanted: &[&'a str], offered: &[&str]) -> Option<&'a str> {
-    wanted.iter().copied().find(|target| {
-        offered
-            .iter()
-            .any(|offered| offered.eq_ignore_ascii_case(target))
-    })
-}
-
 /// The targets a selection with this content offers, in the order it lists
 /// them.
 pub fn linux_targets(content: &ClipboardContent) -> Vec<&'static str> {
@@ -182,11 +223,17 @@ pub fn linux_targets(content: &ClipboardContent) -> Vec<&'static str> {
     if content.text.is_some() {
         targets.extend(LINUX_TEXT_TARGETS);
     }
+    if !content.custom.is_empty() {
+        targets.push(LINUX_CUSTOM_TARGET);
+    }
     targets
 }
 
 /// The bytes a selection answers a request for `target` with.
 pub fn encode_linux_target(content: &ClipboardContent, target: &str) -> Option<Vec<u8>> {
+    if target == LINUX_CUSTOM_TARGET {
+        return encode_custom(&content.custom);
+    }
     if LINUX_HTML_TARGETS.contains(&target) {
         let html = content.html.as_ref()?;
         // Programs that ignore the encoding of the target need it in the HTML.
@@ -324,7 +371,10 @@ mod tests {
         }
         assert_eq!(decode_windows_html(b""), None);
         assert_eq!(decode_windows_html(b"Version:0.9\r\n"), None);
-        assert_eq!(decode_windows_html(b"<i>a</i>").unwrap().fragment, "<i>a</i>");
+        assert_eq!(
+            decode_windows_html(b"<i>a</i>").unwrap().fragment,
+            "<i>a</i>"
+        );
         // An offset inside a character still gives text.
         let data = "StartFragment:36\nEndFragment:9999\n\u{e9}";
         assert!(decode_windows_html(data.as_bytes()).is_some());
@@ -335,6 +385,7 @@ mod tests {
         let both = ClipboardContent {
             text: Some("ü 日".into()),
             html: Some("<b>ü</b>".into()),
+            ..ClipboardContent::default()
         };
         assert_eq!(linux_targets(&both)[..2], ["text/html", "UTF8_STRING"]);
         assert!(!linux_targets(&ClipboardContent::from_text("a")).contains(&"text/html"));
@@ -352,17 +403,30 @@ mod tests {
     }
 
     #[test]
-    fn the_best_offered_linux_target_is_chosen() {
-        let offered = ["TARGETS", "STRING", "text/plain", "text/html"];
+    fn custom_formats_round_trip_and_broken_data_ends_early() {
+        let custom = vec![
+            ("app/x".to_owned(), "\u{fc}\0{}".to_owned()),
+            ("app/y".to_owned(), String::new()),
+        ];
+        let data = encode_custom(&custom).unwrap();
+        assert_eq!(decode_custom(&data), custom);
+        // Windows gives memory back that is longer than what went in.
+        assert_eq!(decode_custom(&[&data[..], &[0; 9]].concat()), custom);
+        for end in 0..data.len() {
+            let read = decode_custom(&data[..end]);
+            assert!(read.len() < 2 && custom.starts_with(&read), "{end}");
+        }
+        assert_eq!(decode_custom(&[0xff; 64]), []);
+        assert_eq!(encode_custom(&[]), None);
+        let content = ClipboardContent {
+            custom,
+            ..ClipboardContent::default()
+        };
+        assert_eq!(linux_targets(&content), [LINUX_CUSTOM_TARGET]);
         assert_eq!(
-            choose_linux_target(&LINUX_HTML_TARGETS, &offered),
-            Some("text/html")
+            encode_linux_target(&content, LINUX_CUSTOM_TARGET),
+            Some(data)
         );
-        assert_eq!(
-            choose_linux_target(&LINUX_TEXT_TARGETS, &offered),
-            Some("text/plain")
-        );
-        assert_eq!(choose_linux_target(&LINUX_HTML_TARGETS, &["STRING"]), None);
     }
 
     #[test]

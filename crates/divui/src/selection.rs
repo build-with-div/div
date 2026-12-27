@@ -40,13 +40,16 @@
 //! Offsets in text are bytes, as everywhere in Div, and not the UTF-16 units
 //! of the DOM.
 
+use crate::clipboard::ClipboardContent;
 use crate::document::Document;
 use crate::element::Element;
 use crate::events::{Event, Modifiers, MouseButton};
 use crate::node::Node;
 use crate::style::Error;
 use div_dom::FormControlRole;
-use div_engine::{EditCommand, Engine, NodeHandle, PagePoint, SelectionMove};
+use div_engine::{
+    EditCommand, Engine, HostMove, HostMovePlan, NodeHandle, PagePoint, SelectionMove,
+};
 
 /// What a [`Selection`] holds (DOM `Selection.type`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -159,10 +162,16 @@ impl Document {
         })
     }
 
-    /// Ctrl+A: everything in the focused field, or else on the page.
+    /// Ctrl+A: everything in the focused field or editing host, or else on
+    /// the page.
     pub(crate) fn select_all(&self) -> Result<(), Error> {
         if self.focused_text_control()?.is_some() {
             return self.edit_focused(EditCommand::SelectAll);
+        }
+        if let Some(host) = self.focused_editing_host()? {
+            let plan = self.with_engine_mut(|engine| engine.plan_select_host(host))?;
+            // An empty host has nothing to select.
+            return plan.map_or(Ok(()), |plan| self.select_in_host(plan).map(|_| ()));
         }
         let target = match self.with_engine(Engine::focused)? {
             Some(focused) => focused,
@@ -174,30 +183,101 @@ impl Document {
         Ok(())
     }
 
-    /// Ctrl+C with no field focused.
-    pub(crate) fn copy_page_text(&self) -> Result<(), Error> {
-        let Some(selection) = self.with_engine(Engine::page_selection)? else {
-            return Ok(());
+    /// Select what a key found in an editing host, unless a `selectstart`
+    /// listener refuses. Whether anything moved.
+    fn select_in_host(&self, plan: HostMovePlan) -> Result<bool, Error> {
+        if let Some(start) = plan.select_start {
+            let target = self.with_engine(|engine| {
+                Ok::<_, div_engine::EngineError>(if engine.is_authored_element(start)? {
+                    start
+                } else {
+                    engine.parent(start)?.unwrap_or(start)
+                })
+            })??;
+            if !self.may_start_selection(target)? {
+                return Ok(false);
+            }
+        }
+        self.with_engine_mut(|engine| engine.commit_host_move(&plan))?;
+        Ok(plan.changes)
+    }
+
+    /// Arrows, Home, End, Page Up and Page Down in the focused editing host.
+    /// They move its caret and leave the page alone, except that a page key
+    /// with nowhere to go scrolls.
+    pub(crate) fn host_caret_key(
+        &self,
+        host: NodeHandle,
+        key_code: i32,
+        key: &str,
+        modifiers: Modifiers,
+    ) -> Result<bool, Error> {
+        if modifiers.contains(Modifiers::ALT) || modifiers.contains(Modifiers::META) {
+            return Ok(false);
+        }
+        let control = modifiers.contains(Modifiers::CTRL);
+        let with_control = |plain, other| if control { other } else { plain };
+        let across = with_control(HostMove::Character, HostMove::Word);
+        let down = with_control(HostMove::Line, HostMove::Paragraph);
+        let edge = with_control(HostMove::LineEdge, HostMove::Document);
+        let keys = [
+            (37, "arrowleft", across, false),
+            (39, "arrowright", across, true),
+            (38, "arrowup", down, false),
+            (40, "arrowdown", down, true),
+            (36, "home", edge, false),
+            (35, "end", edge, true),
+            (33, "pageup", HostMove::Page, false),
+            (34, "pagedown", HostMove::Page, true),
+        ];
+        let Some((_, _, to, forward)) = keys
+            .into_iter()
+            .find(|(code, name, ..)| key_code == *code || key.eq_ignore_ascii_case(name))
+        else {
+            return Ok(false);
         };
-        let text = self.with_engine_mut(|engine| engine.page_selection_text(true))?;
+        let page = to == HostMove::Page;
+        if page && control {
+            return Ok(false);
+        }
+        let extend = modifiers.contains(Modifiers::SHIFT);
+        let plan =
+            self.with_engine_mut(|engine| engine.plan_host_move(host, to, forward, extend))?;
+        let moved = match plan {
+            Some(plan) => self.select_in_host(plan)?,
+            None => false,
+        };
+        Ok(moved || !page)
+    }
+
+    /// Put the page's selected text on the clipboard, with its formatting.
+    pub(crate) fn copy_page_text(&self) -> Result<(), Error> {
+        if self.with_engine(Engine::page_selection)?.is_none() {
+            return Ok(());
+        }
+        let content = self.selected_content()?;
+        if content.is_empty() {
+            return Ok(());
+        }
+        self.set_clipboard_content(content)
+    }
+
+    /// The page's selection as the clipboard takes it, or nothing.
+    pub(crate) fn selected_content(&self) -> Result<ClipboardContent, Error> {
+        let (text, html) = self.with_engine_mut(|engine| {
+            Ok((
+                engine.page_selection_text(true)?,
+                engine.page_selection_html()?,
+            ))
+        })?;
         if text.is_empty() {
-            return Ok(());
+            return Ok(ClipboardContent::default());
         }
-        // The event goes to the element the selection starts in.
-        let target = self.with_engine(|engine| {
-            let node = selection.anchor.node;
-            Ok::<_, div_engine::EngineError>(if engine.is_authored_element(node)? {
-                node
-            } else {
-                engine.parent(node)?.unwrap_or(node)
-            })
-        })??;
-        let event = Event::keyboard("copy", 0, None, Modifiers::NONE);
-        self.dispatch_to(target, &event)?;
-        if event.default_prevented() {
-            return Ok(());
-        }
-        self.set_clipboard_text(text)
+        Ok(ClipboardContent {
+            text: Some(text),
+            html,
+            ..ClipboardContent::default()
+        })
     }
 
     /// Shift with a caret key moves the end of a selection. Whether it did.

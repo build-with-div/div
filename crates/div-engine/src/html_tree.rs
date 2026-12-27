@@ -62,6 +62,7 @@ pub(crate) fn parse(html: &str) -> Tree {
         formatting: Vec::new(),
         foster: false,
         skip_line_feed: false,
+        form: None,
     };
     for token in tokenize(html) {
         builder.token(token);
@@ -81,6 +82,25 @@ struct Builder {
     foster: bool,
     /// The next token's first line feed goes, after `pre` or `textarea`.
     skip_line_feed: bool,
+    /// The form that is not closed yet: another one inside it is nothing.
+    form: Option<usize>,
+}
+
+/// Start tags of HTML that end an `svg` or `math` they are in (HTML, section
+/// 13.2.6.5).
+fn ends_foreign(tag: &Tag) -> bool {
+    match tag.name.as_str() {
+        "b" | "big" | "blockquote" | "body" | "br" | "center" | "code" | "dd" | "div" | "dl"
+        | "dt" | "em" | "embed" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "head" | "hr" | "i"
+        | "img" | "li" | "listing" | "menu" | "meta" | "nobr" | "ol" | "p" | "pre" | "ruby"
+        | "s" | "small" | "span" | "strong" | "strike" | "sub" | "sup" | "table" | "tt" | "u"
+        | "ul" | "var" => true,
+        "font" => tag
+            .attributes
+            .iter()
+            .any(|(name, _)| matches!(name.as_str(), "color" | "face" | "size")),
+        _ => false,
+    }
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -276,7 +296,9 @@ impl Builder {
 
     fn detach(&mut self, node: usize) {
         if let Some(parent) = self.tree.nodes[node].parent.take() {
-            self.tree.nodes[parent].children.retain(|child| *child != node);
+            self.tree.nodes[parent]
+                .children
+                .retain(|child| *child != node);
         }
     }
 
@@ -425,9 +447,7 @@ impl Builder {
     fn add_formatting(&mut self, node: usize) {
         let from = self.after_marker();
         let same: Vec<usize> = (from..self.formatting.len())
-            .filter(|at| {
-                self.formatting[*at].is_some_and(|entry| self.is_same_tag(entry, node))
-            })
+            .filter(|at| self.formatting[*at].is_some_and(|entry| self.is_same_tag(entry, node)))
             .collect();
         if same.len() >= 3 {
             self.formatting.remove(same[0]);
@@ -468,9 +488,7 @@ impl Builder {
         let from = self.after_marker();
         let first = (from..self.formatting.len())
             .rev()
-            .take_while(|at| {
-                self.formatting[*at].is_some_and(|entry| !self.open.contains(&entry))
-            })
+            .take_while(|at| self.formatting[*at].is_some_and(|entry| !self.open.contains(&entry)))
             .last();
         for at in first.unwrap_or(self.formatting.len())..self.formatting.len() {
             let Some(Kind::Element { name, attributes }) =
@@ -515,8 +533,8 @@ impl Builder {
             if !in_scope {
                 return;
             }
-            let block = (depth + 1..self.open.len())
-                .find(|at| is_special(self.tree.name(self.open[*at])));
+            let block =
+                (depth + 1..self.open.len()).find(|at| is_special(self.tree.name(self.open[*at])));
             let Some(block_at) = block else {
                 self.open.truncate(depth);
                 self.formatting.remove(entry);
@@ -541,7 +559,10 @@ impl Builder {
             if node == element {
                 break;
             }
-            let mut listed = self.formatting.iter().position(|known| *known == Some(node));
+            let mut listed = self
+                .formatting
+                .iter()
+                .position(|known| *known == Some(node));
             if let Some(position) = listed.filter(|_| count > 3) {
                 self.formatting.remove(position);
                 if position < bookmark {
@@ -671,7 +692,36 @@ impl Builder {
         self.foster = before;
     }
 
+    /// Whether the current element is part of an `svg` or a `math`, and not
+    /// HTML inside it.
+    fn in_foreign(&self) -> bool {
+        for &node in self.open.iter().rev() {
+            match self.tree.name(node) {
+                "svg" | "math" => return true,
+                "foreignobject" | "desc" | "mi" | "mo" | "mn" | "ms" | "mtext"
+                | "annotation-xml" => return false,
+                _ => {}
+            }
+        }
+        false
+    }
+
     fn start(&mut self, tag: Tag) {
+        if ends_foreign(&tag) {
+            while self.in_foreign() {
+                self.open.pop();
+            }
+        }
+        if tag.name == "form" {
+            if self.form.is_none() {
+                let in_table = matches!(self.mode(), Mode::Row | Mode::TableBody | Mode::Table);
+                if !in_table {
+                    self.start_in_body(tag);
+                    self.form = Some(self.current());
+                }
+            }
+            return;
+        }
         let name = tag.name.as_str();
         let part = TABLE_PARTS.contains(&name);
         match self.mode() {
@@ -922,6 +972,15 @@ impl Builder {
     }
 
     fn end(&mut self, name: &str) {
+        if name == "form" {
+            if let Some(form) = self.form.take() {
+                if self.has("form", Scope::Default) {
+                    self.imply_ends("");
+                    self.open.retain(|node| *node != form);
+                }
+            }
+            return;
+        }
         let section = matches!(name, "tbody" | "tfoot" | "thead");
         match self.mode() {
             Mode::Cell => match name {

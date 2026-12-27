@@ -109,6 +109,26 @@ pub fn html_of(nodes: &[HtmlNode]) -> String {
     nodes.iter().map(HtmlNode::to_html).collect()
 }
 
+/// Parse HTML as the contents of a `body`, comments aside. Nothing is cleaned:
+/// use [`parse_clean_html`] for HTML that goes into a document.
+pub fn parse_html(html: &str) -> Vec<HtmlNode> {
+    fn nodes(tree: &Tree, node: usize) -> Vec<HtmlNode> {
+        let children = tree.nodes[node].children.iter();
+        children
+            .filter_map(|&child| match &tree.nodes[child].kind {
+                Kind::Text(text) => Some(HtmlNode::Text(text.clone())),
+                Kind::Element { name, attributes } => Some(HtmlNode::Element {
+                    name: name.clone(),
+                    attributes: attributes.clone(),
+                    children: nodes(tree, child),
+                }),
+                Kind::Root | Kind::Comment(_) => None,
+            })
+            .collect()
+    }
+    nodes(&parse(html), ROOT)
+}
+
 /// Parse HTML from outside the app and keep only what is safe: no scripts, no
 /// event attributes and nothing that loads. When the HTML marks a fragment
 /// with `<!--StartFragment-->` and `<!--EndFragment-->`, as clipboards do,
@@ -244,7 +264,9 @@ fn encloses(name: &str, children: &[HtmlNode]) -> bool {
         "dl" => holds(&["dt", "dd"]),
         "tr" => holds(&["td", "th"]),
         "tbody" | "thead" | "tfoot" => holds(&["tr"]),
-        "table" => holds(&["tr", "tbody", "thead", "tfoot", "caption", "col", "colgroup"]),
+        "table" => holds(&[
+            "tr", "tbody", "thead", "tfoot", "caption", "col", "colgroup",
+        ]),
         "colgroup" => holds(&["col"]),
         _ => false,
     }
@@ -273,7 +295,6 @@ fn is_dropped(name: &str) -> bool {
             | "noembed"
             | "noframes"
             | "noscript"
-            | "object"
             | "param"
             | "script"
             | "source"
@@ -287,9 +308,10 @@ fn is_dropped(name: &str) -> bool {
 }
 
 /// Elements that go and leave what they hold: a form would send the user's
-/// data, and Office's own elements mean nothing here.
+/// data, an object shows what it holds when it loads nothing, and Office's own
+/// elements mean nothing here.
 fn is_unwrapped(name: &str) -> bool {
-    matches!(name, "form" | "map" | "picture") || name.contains(':')
+    matches!(name, "form" | "map" | "object" | "picture") || name.contains(':')
 }
 
 /// Names an element can have after a cleaning: the serialized HTML must read

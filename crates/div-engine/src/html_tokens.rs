@@ -177,10 +177,10 @@ impl<'a> Reader<'a> {
 
     /// The text up to the end tag of `name`.
     fn content(&mut self, name: &str, content: Content) {
-        let end = if content == Content::Plain {
-            self.rest.len()
-        } else {
-            end_tag_at(self.rest, name)
+        let end = match content {
+            Content::Plain => self.rest.len(),
+            _ if name == "script" => script_end_at(self.rest),
+            _ => end_tag_at(self.rest, name),
         };
         let (text, rest) = self.rest.split_at(end);
         if content == Content::Escapable {
@@ -221,7 +221,10 @@ impl<'a> Reader<'a> {
             if self.rest.is_empty() {
                 return None;
             }
-            let (name, value) = self.attribute()?;
+            let Some((name, value)) = self.attribute() else {
+                self.rest = "";
+                return None;
+            };
             if !tag.attributes.iter().any(|(known, _)| *known == name) {
                 tag.attributes.push((name, value));
             }
@@ -266,18 +269,46 @@ fn replace_nul(text: &str) -> String {
 fn end_tag_at(text: &str, name: &str) -> usize {
     let mut from = 0;
     while let Some(at) = text[from..].find("</").map(|at| at + from) {
-        let after = &text[at + 2..];
-        if after
-            .get(..name.len())
-            .is_some_and(|found| found.eq_ignore_ascii_case(name))
-            && after[name.len()..]
-                .chars()
-                .next()
-                .is_some_and(|next| is_space(next) || matches!(next, '/' | '>'))
-        {
+        if starts_with_name(&text[at + 2..], name) {
             return at;
         }
         from = at + 2;
+    }
+    text.len()
+}
+
+/// Whether `text` starts with a tag's `name` and what ends a name.
+fn starts_with_name(text: &str, name: &str) -> bool {
+    text.get(..name.len())
+        .is_some_and(|found| found.eq_ignore_ascii_case(name))
+        && text[name.len()..]
+            .chars()
+            .next()
+            .is_some_and(|next| is_space(next) || matches!(next, '/' | '>'))
+}
+
+/// Where the end tag of a script starts. Between `<!--` and `-->` a script can
+/// hold another one with its end tag (sections 13.2.5.18 to 13.2.5.31).
+fn script_end_at(text: &str) -> usize {
+    let (mut in_comment, mut in_script) = (false, false);
+    for (at, character) in text.char_indices() {
+        let rest = &text[at..];
+        if character == '-' && in_comment && rest.starts_with("-->") {
+            (in_comment, in_script) = (false, false);
+        }
+        if character != '<' {
+            continue;
+        }
+        if rest[1..].starts_with('/') && starts_with_name(&rest[2..], "script") {
+            if !in_script {
+                return at;
+            }
+            in_script = false;
+        } else if in_comment && starts_with_name(&rest[1..], "script") {
+            in_script = true;
+        } else if rest.starts_with("<!--") {
+            in_comment = true;
+        }
     }
     text.len()
 }
@@ -372,6 +403,33 @@ const LEGACY: &[(&str, char)] = &[
 /// letters word processors and web pages write.
 const NAMED: &[(&str, char)] = &[
     ("apos", '\''),
+    ("Tab", '\t'),
+    ("NewLine", '\n'),
+    ("excl", '!'),
+    ("num", '#'),
+    ("dollar", '$'),
+    ("percnt", '%'),
+    ("lpar", '('),
+    ("rpar", ')'),
+    ("ast", '*'),
+    ("plus", '+'),
+    ("comma", ','),
+    ("period", '.'),
+    ("sol", '/'),
+    ("colon", ':'),
+    ("semi", ';'),
+    ("equals", '='),
+    ("quest", '?'),
+    ("commat", '@'),
+    ("lbrack", '['),
+    ("bsol", '\\'),
+    ("rbrack", ']'),
+    ("Hat", '^'),
+    ("lowbar", '_'),
+    ("grave", '`'),
+    ("lbrace", '{'),
+    ("vert", '|'),
+    ("rbrace", '}'),
     ("OElig", '\u{152}'),
     ("oelig", '\u{153}'),
     ("Scaron", '\u{160}'),
@@ -544,7 +602,10 @@ mod tests {
     fn character_references_follow_the_standard() {
         assert_eq!(text("a &amp; b &lt;c&gt; &quot;"), "a & b <c> \"");
         assert_eq!(text("&#65;&#x42;&#X43 &#128;&#0;"), "ABC \u{20ac}\u{fffd}");
-        assert_eq!(text("&nbsp;&copy &notit; &yuml;"), "\u{a0}\u{a9} \u{ac}it; \u{ff}");
+        assert_eq!(
+            text("&nbsp;&copy &notit; &yuml;"),
+            "\u{a0}\u{a9} \u{ac}it; \u{ff}"
+        );
         assert_eq!(text("&;&#;&#x;&unknown; &"), "&;&#;&#x;&unknown; &");
         assert_eq!(text("&#99999999999999;"), "\u{fffd}");
         assert_eq!(text("&hellip;&hellip"), "\u{2026}&hellip");
@@ -588,6 +649,17 @@ mod tests {
             Token::Text("if (a</b) '</scripts>' &amp;".into())
         );
         assert_eq!(tokens[3], Token::Text("x".into()));
+        for script in [
+            "<!--<script></script>x()",
+            "<!-- </b> <script >a</script > <SCRIPT/>b</script> ",
+            "<!--> <script>",
+            "<!--<script>--><script>",
+            "<!--a<scripts>",
+        ] {
+            let tokens = tokenize(&format!("<script>{script}</script>x"));
+            assert_eq!(tokens[1], Token::Text(script.into()));
+            assert_eq!(tokens[3], Token::Text("x".into()));
+        }
     }
 
     #[test]

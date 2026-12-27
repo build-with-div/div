@@ -4,8 +4,9 @@
 //! connection: the owner of a selection has to answer for as long as it owns
 //! it, also while the app is busy.
 
-use std::sync::{Arc, Mutex};
+use std::sync::{mpsc, Arc, Mutex};
 use std::thread::JoinHandle;
+use std::time::Duration;
 
 use x11rb::connection::{Connection, RequestConnection};
 use x11rb::protocol::xproto::{
@@ -26,6 +27,13 @@ type Failure = Box<dyn std::error::Error + Send + Sync>;
 /// takes requests of 256 KiB at least, and this leaves room for the header.
 const PART: usize = 200 * 1024;
 
+/// How long a copy waits for the server to say that the clipboard is taken.
+const TAKE_LIMIT: Duration = Duration::from_secs(1);
+
+/// Content that waits for the thread, and who wants to know whether the
+/// clipboard was taken with it.
+type Waiting = Arc<Mutex<Option<(ClipboardContent, mpsc::Sender<bool>)>>>;
+
 struct Atoms {
     clipboard: Atom,
     targets: Atom,
@@ -33,6 +41,7 @@ struct Atoms {
     multiple: Atom,
     atom_pair: Atom,
     incr: Atom,
+    take: Atom,
     stop: Atom,
 }
 
@@ -40,9 +49,11 @@ struct Atoms {
 pub(crate) struct SelectionOwner {
     connection: Arc<RustConnection>,
     window: Window,
+    take: Atom,
     stop: Atom,
-    clipboard: Atom,
-    content: Arc<Mutex<Option<ClipboardContent>>>,
+    waiting: Waiting,
+    /// The targets of the last content stored.
+    targets: Mutex<Vec<&'static str>>,
     thread: Option<JoinHandle<()>>,
 }
 
@@ -65,7 +76,10 @@ impl SelectionOwner {
             &CreateWindowAux::new().event_mask(EventMask::PROPERTY_CHANGE),
         )?;
         let atom = |name: &str| -> Result<Atom, Failure> {
-            Ok(connection.intern_atom(false, name.as_bytes())?.reply()?.atom)
+            Ok(connection
+                .intern_atom(false, name.as_bytes())?
+                .reply()?
+                .atom)
         };
         let atoms = Atoms {
             clipboard: atom("CLIPBOARD")?,
@@ -74,17 +88,19 @@ impl SelectionOwner {
             multiple: atom("MULTIPLE")?,
             atom_pair: atom("ATOM_PAIR")?,
             incr: atom("INCR")?,
+            take: atom("DIV_CLIPBOARD_TAKE")?,
             stop: atom("DIV_CLIPBOARD_STOP")?,
         };
         connection.flush()?;
-        let (stop, clipboard) = (atoms.stop, atoms.clipboard);
+        let (take, stop) = (atoms.take, atoms.stop);
         let connection = Arc::new(connection);
-        let content = Arc::new(Mutex::new(None));
+        let waiting = Waiting::default();
         let mut server = Server {
             connection: connection.clone(),
             window,
             atoms,
-            content: content.clone(),
+            waiting: waiting.clone(),
+            content: None,
             owned_since: CURRENT_TIME,
             sending: Vec::new(),
         };
@@ -94,20 +110,44 @@ impl SelectionOwner {
         Ok(Self {
             connection,
             window,
+            take,
             stop,
-            clipboard,
-            content,
+            waiting,
+            targets: Mutex::default(),
             thread: Some(thread),
         })
     }
 
     /// Take the clipboard over with `content`.
     pub(crate) fn store(&self, content: ClipboardContent) -> Result<(), Failure> {
-        *lock(&self.content) = Some(content);
-        self.connection
-            .set_selection_owner(self.window, self.clipboard, CURRENT_TIME)?
-            .check()?;
-        Ok(())
+        *lock(&self.targets) = linux_targets(&content);
+        let (done, taken) = mpsc::channel();
+        *lock(&self.waiting) = Some((content, done));
+        // ICCCM, section 2.1: a client gets the time to take a selection at
+        // by adding nothing to a property, whose event has the time.
+        self.connection.change_property8(
+            PropMode::APPEND,
+            self.window,
+            self.take,
+            AtomEnum::STRING,
+            &[],
+        )?;
+        self.connection.flush()?;
+        match taken.recv_timeout(TAKE_LIMIT) {
+            Ok(true) => Ok(()),
+            Ok(false) => Err("another program took the clipboard".into()),
+            Err(_) => Err("the X server did not answer".into()),
+        }
+    }
+
+    /// The window that owns the clipboard while this program does.
+    pub(crate) fn window(&self) -> Window {
+        self.window
+    }
+
+    /// The names of the targets this program offers.
+    pub(crate) fn targets(&self) -> Vec<&'static str> {
+        lock(&self.targets).clone()
     }
 }
 
@@ -126,11 +166,9 @@ impl Drop for SelectionOwner {
     }
 }
 
-/// A poisoned lock still holds whole content: it is only replaced whole.
-fn lock(
-    content: &Mutex<Option<ClipboardContent>>,
-) -> std::sync::MutexGuard<'_, Option<ClipboardContent>> {
-    content
+/// A poisoned lock still holds a whole value: it is only replaced whole.
+fn lock<T>(value: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
+    value
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner)
 }
@@ -148,7 +186,9 @@ struct Server {
     connection: Arc<RustConnection>,
     window: Window,
     atoms: Atoms,
-    content: Arc<Mutex<Option<ClipboardContent>>>,
+    waiting: Waiting,
+    /// What the clipboard holds, while this program owns it.
+    content: Option<ClipboardContent>,
     owned_since: u32,
     sending: Vec<Sending>,
 }
@@ -159,18 +199,18 @@ impl Server {
             let answered = match event {
                 Event::SelectionRequest(request) => self.answer(&request),
                 Event::SelectionClear(clear) if clear.selection == self.atoms.clipboard => {
-                    self.owned_since = CURRENT_TIME;
                     // Another program owns the clipboard now, unless this
                     // one took it again since.
-                    let owner = self
-                        .connection
-                        .get_selection_owner(self.atoms.clipboard)
-                        .ok()
-                        .and_then(|cookie| cookie.reply().ok());
-                    if owner.is_some_and(|reply| reply.owner != self.window) {
-                        *lock(&self.content) = None;
+                    if self.owner().is_some_and(|owner| owner != self.window) {
+                        self.owned_since = CURRENT_TIME;
+                        self.content = None;
                     }
                     Ok(())
+                }
+                Event::PropertyNotify(event)
+                    if event.window == self.window && event.atom == self.atoms.take =>
+                {
+                    self.take(event.time)
                 }
                 Event::PropertyNotify(event) if event.state == Property::DELETE => {
                     self.send_part(&event)
@@ -186,6 +226,31 @@ impl Server {
             // A requestor can go away at any time; the others still count.
             let _ = answered;
         }
+    }
+
+    fn owner(&self) -> Option<Window> {
+        let cookie = self
+            .connection
+            .get_selection_owner(self.atoms.clipboard)
+            .ok()?;
+        Some(cookie.reply().ok()?.owner)
+    }
+
+    /// Own the clipboard from `time` on with the content that waits.
+    fn take(&mut self, time: u32) -> Result<(), Failure> {
+        let Some((content, done)) = lock(&self.waiting).take() else {
+            return Ok(());
+        };
+        self.connection
+            .set_selection_owner(self.window, self.atoms.clipboard, time)?;
+        let taken = self.owner() == Some(self.window);
+        if taken {
+            self.owned_since = time;
+            self.content = Some(content);
+        }
+        // Whoever stored it may have stopped waiting.
+        let _ = done.send(taken);
+        Ok(())
     }
 
     fn answer(&mut self, request: &SelectionRequestEvent) -> Result<(), Failure> {
@@ -234,7 +299,7 @@ impl Server {
             )?;
             return Ok(true);
         }
-        let Some(content) = lock(&self.content).clone() else {
+        let Some(content) = self.content.clone() else {
             return Ok(false);
         };
         if target == self.atoms.targets {
@@ -261,8 +326,13 @@ impl Server {
             return Ok(false);
         };
         if data.len() <= PART.min(self.connection.maximum_request_bytes() - 64) {
-            self.connection
-                .change_property8(PropMode::REPLACE, requestor, property, target, &data)?;
+            self.connection.change_property8(
+                PropMode::REPLACE,
+                requestor,
+                property,
+                target,
+                &data,
+            )?;
             return Ok(true);
         }
         // The requestor deletes the property to ask for each part.

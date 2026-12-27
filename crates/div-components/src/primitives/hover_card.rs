@@ -8,7 +8,8 @@
 //!   takes focus, and closes `close_delay_ms` after the pointer leaves
 //!   both trigger and card, or focus leaves the trigger. Coming back
 //!   before the delay ends cancels it, so the pointer can cross the gap
-//!   onto the card and stay there (SC 1.4.13 "hoverable").
+//!   onto the card and stay there (SC 1.4.13 "hoverable"). A select's list
+//!   or a menu open in the card keeps it open.
 //! - The content has `data-state` and `popover="manual"`: while open it is
 //!   in the top layer. Escape (SC 1.4.13 "dismissible") and a press outside
 //!   it and its trigger close it (`dismiss.rs`), through its state, so
@@ -31,7 +32,9 @@ use div::prelude::{create_effect, current_document, on_cleanup, Element, Signal,
 
 use super::controllable::{Controllable, OnChange};
 use super::dismiss::Layer;
-use super::popup::{place_popover, Align, Placement, Side};
+use super::popup::{
+    close_popups_within, has_modal_popup_within, place_popover, Align, Placement, Side,
+};
 use super::roving_focus::{listen, set_attribute};
 use super::timer::{after, FrameTimer};
 
@@ -188,6 +191,15 @@ impl HoverCardState {
     /// Open (or close) after the delay, unless already so; replaces any
     /// pending change, so coming back cancels a pending close.
     fn schedule(&self, open: bool) {
+        self.schedule_after_list(open, false);
+    }
+
+    /// [`Self::schedule`], with whether a list was open in the card when the
+    /// delay began. An open list or menu takes the page's pointer input, so
+    /// the pointer leaves the card without moving: the card stays until the
+    /// list has closed, and then for a full delay, in which the pointer
+    /// enters it again if it is still there.
+    fn schedule_after_list(&self, open: bool, had_list: bool) {
         self.cancel_pending();
         if self.card.open.try_get() == Some(open) {
             return;
@@ -200,7 +212,11 @@ impl HoverCardState {
         let state = self.clone();
         let timer = after(delay, move || {
             state.card.pending.borrow_mut().take();
-            if state.card.open.try_get().is_some() {
+            let content = state.card.content.borrow().clone();
+            let has_list = !open && content.is_some_and(|card| has_modal_popup_within(&card));
+            if has_list || had_list {
+                state.schedule_after_list(open, has_list);
+            } else if state.card.open.try_get().is_some() {
                 state.card.open.set(open);
             }
         });
@@ -253,6 +269,7 @@ impl HoverCardState {
                 }));
             }
         } else if !open && showing {
+            close_popups_within(&content);
             self.card.layer.borrow_mut().take();
             // A styled content animates out first.
             let state = self.clone();

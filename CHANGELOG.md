@@ -49,6 +49,12 @@ import into this repository on 11 November 2026. Each change has a record in
 
 **Rust API**
 
+- `view!` refuses what compiled before and did nothing useful: `className`,
+  `htmlFor`, `onclick` and the like, an attribute given twice, an SVG element
+  inside an HTML element, a tag that looks like a misspelt HTML element, and
+  the elements `Element::create` refuses. An element of your own whose name is
+  close to an HTML one, such as `<group>` to `<hgroup>`, needs
+  `Element::create`.
 - `Element::on` and `Element::on_capture` return a `ListenerHandle` instead of
   `()`. Dropping the handle does not remove the listener;
   `ListenerHandle::remove` does. A function that ends in `element.on(…)` and
