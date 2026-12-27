@@ -137,7 +137,10 @@ pub(crate) fn algorithm_box_from_logical_strut(strut: div_geometry::LogicalBoxSt
     )
 }
 
-fn definite_replaced_dimension(length: &Length, percentage_base: LayoutUnit) -> Option<LayoutUnit> {
+pub(crate) fn definite_replaced_dimension(
+    length: &Length,
+    percentage_base: LayoutUnit,
+) -> Option<LayoutUnit> {
     match length.length_type() {
         LengthType::Fixed => Some(LayoutUnit::from_f32(length.value())),
         LengthType::Percent | LengthType::Calculated

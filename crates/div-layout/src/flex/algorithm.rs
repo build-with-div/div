@@ -2175,18 +2175,13 @@ fn resolve_content_based_size(
         && !child_percentage_inline.is_indefinite()
         && crate::natural_sizes::fills_its_container(doc, child_id)
     {
-        let laid_out = crate::natural_sizes::filling_box(
+        return crate::natural_sizes::filling_flex_base(
             doc,
             child_id,
             child_percentage_inline,
             child_percentage_block,
+            is_main_axis_horizontal,
         );
-        let size = if is_main_axis_horizontal {
-            laid_out.size.width
-        } else {
-            laid_out.size.height
-        };
-        return (size - main_axis_border_padding).clamp_negative_to_zero();
     }
     let effective_aspect_ratio = effective_flex_item_aspect_ratio(doc, child_id, child_style);
     let (container_main_percentage, container_cross_percentage) = axis_mapping

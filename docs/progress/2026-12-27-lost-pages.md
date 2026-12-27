@@ -20,10 +20,13 @@ record gives the cause of each group, what was repaired and what is left.
    did so for blocks alone. Flex rows and columns, grid areas, lines and
    vertical text do too now, a `width` or `height` of zero counts as a size,
    and size containment replaces the natural sizes everywhere.
+   Beside other flex items it enters the row with the container's whole width
+   and shrinks from there; its limits in the row's direction count only when
+   the room is shared.
    Pages: `svg-root-as-flex-item-004` and `-005`,
    `aspect-ratio-intrinsic-size-007-ref`, `svg-intrinsic-size-007.tentative`,
    `nested-flexbox-image-percentage-max-height-computes-as-none`. Evidence: `inline-svg-sizes-v1`,
-   1,199 of 1,200 boxes.
+   1,199 of 1,200 boxes, and `inline-svg-siblings-v1`, 316 of 322.
 3. **An outer `svg` was clipped in both axes or in none.** `overflow-x` and
    `overflow-y` clip one axis each; with both, `overflow-clip-margin` and the
    rounded corners count, measured from the content box by default;
@@ -47,8 +50,8 @@ record gives the cause of each group, what was repaired and what is left.
    `display: block`, which stood in for sizes from a ratio alone before Div had
    them. The container then lost its baseline. The page's HTML has no such
    rule: the stand-in is gone from the converter (`tools/wpt/port_wpt.py`) and
-   from the ten images on nine pages of the main set that had it. One page of
-   the CSS grid set, `grid_reference_replaced_element_015_ref`, still has it.
+   from the ten images on nine pages of the main set that had it, and from one
+   page of the CSS grid set, `reference_replaced-element-015-ref`.
    A second converted page, `replaced-element-034`, left out that its SVG file
    is 50px wide; Div now uses natural sizes there, so the page says it.
 
@@ -99,6 +102,10 @@ gave the image's width. The other pages of both sets were not measured.
   (`crates/div-layout/src/multicol`).
 - `rounded-clipped-border-ref` at 2x: 37 pixels in the anti-aliased corners
   differ by one level. The cause is not known.
+- An `svg` with only a ratio that a flex container stretches to a definite
+  size (six boxes, `SIBLING_GAPS` in `crates/divui/tests/inline_svg_oracle.rs`;
+  the same before this change): `contain: size` doesn't take its ratio away,
+  and a minimum in the cross axis counts instead of the stretched size.
 - Outer `svg`: the edges of a clip under a rotation (at most 32 levels) and of
   a rounded clip between device pixels; HTML boxes and SVG roots don't round
   their corners for hits. `PIXEL_GAPS` and `HIT_GAPS` in
